@@ -5,6 +5,7 @@ import { globSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
+import { parse } from 'yaml';
 
 const PLUGIN = 'x-cloud-chat';
 const RPM_MANIFESTS =
@@ -70,10 +71,40 @@ function digests(root: string, dir = root, out = new Map<string, string>()) {
         else
             out.set(
                 path.slice(root.length + 1),
-                createHash('sha256').update(readFileSync(path)).digest('hex'),
+                createHash('sha256')
+                    .update(
+                        name === 'SKILL.md'
+                            ? skillMeaning(readFileSync(path, 'utf8'))
+                            : readFileSync(path),
+                    )
+                    .digest('hex'),
             );
     }
     return out;
+}
+
+/** a SKILL.md by its meaning: the desktop re-serializes the frontmatter, a folded `description: >-` comes back quoted */
+function skillMeaning(text: string) {
+    const head = /^---\n([\s\S]*?)\n---\n/.exec(text);
+    return head
+        ? JSON.stringify([
+              trimmed(parse(head[1] ?? '')),
+              text.slice(head[0].length),
+          ])
+        : text;
+}
+
+/** a parsed yaml value, its strings trimmed and its keys sorted */
+function trimmed(value: unknown): unknown {
+    if (typeof value === 'string') return value.trim();
+    if (Array.isArray(value)) return value.map(trimmed);
+    if (value && typeof value === 'object')
+        return Object.fromEntries(
+            Object.entries(value)
+                .sort(([a], [b]) => a.localeCompare(b))
+                .map(([key, inner]) => [key, trimmed(inner)]),
+        );
+    return value;
 }
 
 /* Types */

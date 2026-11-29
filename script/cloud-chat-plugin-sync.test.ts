@@ -29,7 +29,7 @@ function setup() {
             encoding: 'utf8',
             timeout: 10_000,
         });
-    return { installed, run };
+    return { installed, repo, run };
 }
 
 describe('cloud-chat-plugin-sync', () => {
@@ -46,6 +46,22 @@ describe('cloud-chat-plugin-sync', () => {
         const { status, stdout } = run();
         expect(stdout).toContain('drifted skills/notes/SKILL.md');
         expect(status).toBe(1);
+    });
+
+    it('reads a folded and a quoted SKILL.md description as in sync', () => {
+        const { installed, repo, run } = setup();
+        const body = '\n# notes\n\nthe body\n';
+        writeFileSync(
+            join(repo, 'skills/notes/SKILL.md'),
+            `---\nname: notes\ndescription: >\n  Load BEFORE a note,\n  any note.\n---\n${body}`,
+        );
+        writeFileSync(
+            join(installed, 'skills/notes/SKILL.md'),
+            `---\nname: notes\ndescription: 'Load BEFORE a note, any note.'\n---\n${body}`,
+        );
+        const { status, stdout } = run();
+        expect(stdout).toContain('in sync: 2 files');
+        expect(status).toBe(0);
     });
 
     it('names a file the installed copy lacks and exits 1', () => {
