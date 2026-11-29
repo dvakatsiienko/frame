@@ -6,6 +6,7 @@ import { describe, expect, test } from 'vitest';
 
 type Ticket = {
     id: string;
+    title?: string;
     description?: string;
     labels?: string[];
     relations?: { type: string; state: string }[];
@@ -316,6 +317,28 @@ describe('close-net', () => {
             );
             expect(out.stdout).not.toContain('a fixed wisp');
         });
+
+        test.each([
+            ['cli wisps', ['stash']],
+            ['herdr wishes: blocked upstream', []],
+            ['✨ cli wisps — the fixes stash', []],
+        ])('reds a stash off its shape: %s %j', (title, labels) => {
+            const out = run([{ id: 'FRM-9', labels, title }]);
+            expect(out.stdout).toContain('FRM-9: a stash off its shape');
+        });
+
+        test.each([
+            ['✨ cli wisps — the fixes stash', ['stash']],
+            ['🌠 herdr wishes — blocked upstream', ['stash']],
+            ['🌠 speak wishes', ['stash']],
+            ['speak ships to others', []],
+        ])(
+            'passes a stash in shape and any other ticket: %s',
+            (title, labels) => {
+                const out = run([{ id: 'FRM-9', labels, title }]);
+                expect(out.stdout).not.toContain('off its shape');
+            },
+        );
 
         test('reads only a ticket labelled stash', () => {
             const out = run(stash('* ✅ done', ['standing']));

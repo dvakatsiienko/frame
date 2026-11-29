@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 type Tickets = {
     id: string;
+    title?: string;
     description?: string;
     labels?: string[];
     relations?: { type: string; state: string }[];
@@ -131,8 +132,20 @@ function fixedStashLines(description = ''): string[] {
         return isKept && /^\s*[*-]\s*(✅|💀)|✅ built/.test(line);
     });
 }
+// one shape per stash (FRM-671): a wisps or wishes collector carries `stash` and its title, and a `stash` ticket is one of the two
+const STASH_TITLE =
+    /^(✨ \S.* wisps — the fixes stash|🌠 \S.* wishes( — .+)?)$/;
+const LOOKS_LIKE_STASH = /^\W*[\w-]+ (wisps|wishes)\b/;
 for (const t of todo) {
-    if (t.labels?.includes('stash'))
+    const isStash = t.labels?.includes('stash') ?? false;
+    const title = t.title ?? '';
+    if (isStash ? !STASH_TITLE.test(title) : LOOKS_LIKE_STASH.test(title)) {
+        reds++;
+        console.log(
+            `🔴 ${t.id}: a stash off its shape («✨ <area> wisps — the fixes stash» or «🌠 <area> wishes», label stash): ${title.slice(0, 80)}`,
+        );
+    }
+    if (isStash)
         for (const line of fixedStashLines(t.description)) {
             reds++;
             console.log(
