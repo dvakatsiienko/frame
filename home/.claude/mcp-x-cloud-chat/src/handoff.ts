@@ -57,6 +57,12 @@ export function registerHandoffTools(server: McpServer) {
     server.registerTool(
         'handoff_save',
         {
+            annotations: {
+                destructiveHint: false,
+                idempotentHint: false,
+                openWorldHint: false,
+                readOnlyHint: false,
+            },
             description:
                 `Persist a CST (Continuation State Transfer) of the current thread to the shared handoff store, ` +
                 `where any cloud-chat thread or cc session can pull it to continue this thread. ` +
@@ -114,6 +120,12 @@ export function registerHandoffTools(server: McpServer) {
     server.registerTool(
         'handoff_supersede',
         {
+            annotations: {
+                destructiveHint: true,
+                idempotentHint: false,
+                openWorldHint: false,
+                readOnlyHint: false,
+            },
             description:
                 'Save a CST that REPLACES a pending one instead of adding a second: the named handoff is deleted and this one takes its place, so a session keeps exactly one live handoff. ' +
                 'This is the upmerge — fold what still matters out of the old CST into the new one BEFORE calling, because the old file is gone afterwards. ' +
@@ -172,6 +184,7 @@ export function registerHandoffTools(server: McpServer) {
     server.registerTool(
         'handoff_list',
         {
+            annotations: { openWorldHint: false, readOnlyHint: true },
             description:
                 'List the pending CSTs in the shared handoff store — topic, who it is for, which lane it ran in, who wrote it, age, size, and tracker run id per entry — WITHOUT ingesting or deleting any of them. ' +
                 "Use when the user asks what handoffs are pending, and ALWAYS before saving one, to find this thread's own sibling. Entries listed separately as addressed to another agent must not be pulled. " +
@@ -186,6 +199,7 @@ export function registerHandoffTools(server: McpServer) {
     server.registerTool(
         'handoff_peek',
         {
+            annotations: { openWorldHint: false, readOnlyHint: true },
             description:
                 'Show ONLY the META block — the human-readable head — of one pending CST, picked by slug. Never deletes and never ingests the rest. ' +
                 'Use to check what a handoff is about before committing to it: handoff_ingest reads the whole CST and consumes the file, peek does neither. ' +
@@ -204,6 +218,12 @@ export function registerHandoffTools(server: McpServer) {
     server.registerTool(
         'handoff_ingest',
         {
+            annotations: {
+                destructiveHint: true,
+                idempotentHint: false,
+                openWorldHint: false,
+                readOnlyHint: false,
+            },
             description:
                 'Fetch a pending CST (Continuation State Transfer) from the shared handoff store so this thread continues the thread that produced it (in cloud-chat or cc). ' +
                 'Optional topic filters by filename when several are pending; naming a topic also forces a handoff addressed to another agent, which a bare call never takes. ' +
@@ -230,6 +250,12 @@ export function registerHandoffTools(server: McpServer) {
     server.registerTool(
         'handoff_delete_all',
         {
+            annotations: {
+                destructiveHint: true,
+                idempotentHint: true,
+                openWorldHint: false,
+                readOnlyHint: false,
+            },
             description:
                 'Delete ALL pending CST files from the shared handoff store, including -shared ones. Pending handoffs are transient by design; use when the user asks to clear/delete them.',
             inputSchema: {},
@@ -241,6 +267,12 @@ export function registerHandoffTools(server: McpServer) {
     server.registerTool(
         'handoff_delete',
         {
+            annotations: {
+                destructiveHint: true,
+                idempotentHint: true,
+                openWorldHint: false,
+                readOnlyHint: false,
+            },
             description:
                 'Delete ONE pending CST from the shared handoff store, picked by slug, leaving the rest alone. ' +
                 'Use when the user wants a specific handoff dropped — stale, wrong thread, no longer needed. handoff_delete_all is the one that clears everything. ' +

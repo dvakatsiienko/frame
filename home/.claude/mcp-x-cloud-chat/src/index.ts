@@ -9,6 +9,7 @@
  */
 
 /* Core */
+import { readFileSync } from 'node:fs';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 
@@ -17,7 +18,19 @@ import { registerFirelinkTools } from './firelink.js';
 import { registerHandoffTools } from './handoff.js';
 import { registerTranscriptTools } from './transcripts.js';
 
-const server = new McpServer({ name: 'x-cloud-chat', version: '0.1.0' });
+// src and dist both sit one level under the package
+const { version } = JSON.parse(
+    readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+) as { version: string };
+
+const server = new McpServer(
+    { name: 'x-cloud-chat', version },
+    {
+        instructions:
+            "Dima's mac doors for a chat with no shell: CST handoffs in the shared store (handoff_*), YouTube transcripts (yt_transcript_*), " +
+            'the clio coordinator snapshot (clio_mode), and his games: trophy-sys and the steamac vm (firelink_*).',
+    },
+);
 
 registerHandoffTools(server);
 registerTranscriptTools(server);

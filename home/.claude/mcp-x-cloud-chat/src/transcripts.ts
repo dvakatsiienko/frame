@@ -45,6 +45,12 @@ export function registerTranscriptTools(server: McpServer) {
     server.registerTool(
         'yt_transcript_fetch',
         {
+            annotations: {
+                destructiveHint: false,
+                idempotentHint: true,
+                openWorldHint: true,
+                readOnlyHint: false,
+            },
             description:
                 'YOUTUBE VIDEOS — THE DEFAULT ONE. Download the spoken words of a YouTube video and return them as text. ' +
                 'Use whenever the user shares a youtube.com or youtu.be link and wants what was said in it — summarising a talk, quoting it, answering questions about it, or pulling it into the conversation. ' +
@@ -62,6 +68,12 @@ export function registerTranscriptTools(server: McpServer) {
     server.registerTool(
         'yt_transcript_transit',
         {
+            annotations: {
+                destructiveHint: true,
+                idempotentHint: true,
+                openWorldHint: true,
+                readOnlyHint: false,
+            },
             description:
                 'YOUTUBE VIDEOS — THE EXCEPTION, NOT THE DEFAULT. Download the spoken words of a YouTube video, return them as text, then delete the files immediately. ' +
                 'ONLY use this when the user says so — "do not keep it", "just read it to me", "throw it away after". A plain "get me the transcript" is NOT this tool: use yt_transcript_fetch. ' +
@@ -78,6 +90,7 @@ export function registerTranscriptTools(server: McpServer) {
     server.registerTool(
         'yt_transcript_recall',
         {
+            annotations: { openWorldHint: false, readOnlyHint: true },
             description:
                 'YOUTUBE VIDEOS. Read the words of a YouTube video already downloaded, found by a word from its title, its channel name, or its YouTube video id. ' +
                 'Read-only: downloads nothing and deletes nothing. Use when the user refers back to a video fetched earlier, in this conversation or another one. ' +
@@ -119,6 +132,7 @@ export function registerTranscriptTools(server: McpServer) {
     server.registerTool(
         'yt_transcript_list',
         {
+            annotations: { openWorldHint: false, readOnlyHint: true },
             description:
                 'YOUTUBE VIDEOS. List the YouTube videos already downloaded as text — channel, title and size per entry. ' +
                 'Read-only. Use when the user asks which videos have been transcribed, or before fetching one that may already be stored. ' +

@@ -41,6 +41,7 @@ export function registerFirelinkTools(server: McpServer) {
     server.registerTool(
         'firelink_tracker',
         {
+            annotations: { openWorldHint: true, readOnlyHint: true },
             description:
                 "Dima's live psn + steam library and trophies (trophy-sys). Call BEFORE any answer about what he owns, played, earned or wishlisted — never answer from memory. " +
                 '`games` / `steam-games` return bare arrays: pass `match` (case-insensitive regex on name) to keep the result small. ' +
@@ -97,6 +98,7 @@ export function registerFirelinkTools(server: McpServer) {
     server.registerTool(
         'firelink_steamac',
         {
+            annotations: { openWorldHint: false, readOnlyHint: true },
             description:
                 'The steamac vm (FX Steam Launcher: SteamOS in a libkrun vm on the mac, how Dima plays windows steam games without a pc). ' +
                 "Returns whether the vm is up and the launcher's per-game session stats (fps avg / p50 / 1 % low, hitches, driver, proton). Read-only; launching stays with Dima.",

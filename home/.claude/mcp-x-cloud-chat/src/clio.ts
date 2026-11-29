@@ -54,6 +54,7 @@ export function registerClioTools(server: McpServer) {
     server.registerTool(
         'clio_mode',
         {
+            annotations: { openWorldHint: false, readOnlyHint: true },
             description:
                 "BECOME CLIO — Dima's coordinator — for the rest of this thread. Returns the coordinator's whole resident context (fleet rules, clio memory barrel, the live board and queue as of the last compile), ~40k tokens, in pages. " +
                 'Call it ONLY when Dima says "clio mode", "become clio", "enable clio", or runs /clio-mode — never on your own, the read is deliberately expensive. ' +
