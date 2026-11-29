@@ -256,7 +256,12 @@ authored=$(timeout 15 gh search issues --author dvakatsiienko --limit 100 --json
       printf '%s\n' "$u"
     fi
   done)
-gh_urls=$( { grep -ho 'https://github.com/[^/)]*/[^/)]*/\(issues\|pull\)/[0-9]*' "$HOME/frame/_clio/memory/_reminders.md" "$HOME/frame/home/.claude/plugin-x/mods/workarounds.md"; printf '%s\n' "$authored"; } | grep . | sort -u)
+CD_STORE="$HOME/.local/share/x-changedetector/data/changedetection.json"
+cd_key=$(jq -r '.settings.application.api_access_token // empty' "$CD_STORE" 2>/dev/null)
+cd_json=$(timeout 10 curl -sf -H "x-api-key: $cd_key" http://127.0.0.1:7390/api/v1/watch) || cd_json=""
+# one watcher per url: an issue changedetector watches is its alone, never pinged twice
+cd_issue_urls=$(printf '%s' "$cd_json" | jq -r '.[]?.url | sub("api.github.com/repos/"; "github.com/")' 2>/dev/null | grep -o 'https://github.com/[^/]*/[^/]*/\(issues\|pull\)/[0-9]*' | sort -u)
+gh_urls=$( { grep -ho 'https://github.com/[^/)]*/[^/)]*/\(issues\|pull\)/[0-9]*' "$HOME/frame/_clio/memory/_reminders.md" "$HOME/frame/home/.claude/plugin-x/mods/workarounds.md"; printf '%s\n' "$authored"; } | grep . | sort -u | comm -23 - <(printf '%s\n' "$cd_issue_urls"))
 gh_ok=0 gh_changed=0 gh_state=""
 # the fetches run 8 at a time (27 links one by one took 17 s of a 44 s boot, first system checkup 10-19)
 gh_now=$(printf '%s\n' "$gh_urls" | grep . | xargs -P 8 -I{} sh -c '
@@ -284,9 +289,15 @@ if [ "$gh_ok" -gt 0 ]; then
 fi
 
 echo "-- x-changedetector (changed since last viewed; the key is the app's own, read from its datastore) --"
-CD_STORE="$HOME/.local/share/x-changedetector/data/changedetection.json"
-cd_key=$(jq -r '.settings.application.api_access_token // empty' "$CD_STORE" 2>/dev/null)
-if cd_json=$(timeout 10 curl -sf -H "x-api-key: $cd_key" http://127.0.0.1:7390/api/v1/watch); then
+if [ -n "$cd_json" ]; then
+  # a watched issue closed upstream leaves the list the boot it closes, named once
+  for u in $(printf '%s\n' "$cd_issue_urls" | grep .); do
+    api=$(printf '%s' "$u" | sed -E 's#https://github.com/([^/]+)/([^/]+)/(issues|pull)/([0-9]+)#repos/\1/\2/issues/\4#')
+    if [ "$(timeout 10 gh api "$api" --jq .state 2>/dev/null)" = "closed" ] &&
+      pnpm -C "$HOME/frame" --silent x-changedetector:watch-remove "$u" >/dev/null 2>&1; then
+      echo "🗑️ closed upstream, watch removed: $u"
+    fi
+  done
   printf '%s' "$cd_json" | jq -r '[to_entries[].value] as $w
     | ($w | map(select((.last_changed // 0) > (.last_viewed // 0)))) as $c
     | ($c[] | "🔭 \(.title // .url) — \(.url | sub("api.github.com/repos/"; "github.com/"))"),
