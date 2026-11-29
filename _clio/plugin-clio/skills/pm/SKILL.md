@@ -105,8 +105,8 @@ importance, never sequence; re-sort when the milestone changes shape, never mid-
 
 ## app stash pairs
 
-each app keeps «<app> wisps» (fixes, p2) + «<app> wishes» (features) — trophy-sys BYT-88/89,
-atelier BYT-115/105, chords FRM-277/255, speak FRM-281 (**✨ wisp**: `rules/fleet-vibe.md`). bugs
+each app keeps «<app> wisps» (fixes, p2, label `stash`, never `standing`, titled «✨ <app> wisps — the fixes stash») + «<app> wishes» (features) — trophy-sys BYT-88/89,
+atelier BYT-115/105, chords FRM-277/255, speak FRM-281, glide FRM-527, cli FRM-572; a fixed line leaves the turn its fix lands, and close-net reds one left. bugs
 should not exist (dima, 2026-09-30): any round that touches an app carries its open wisps into the
 same brief, first. `standing` is for the fleet's records (pm, memory, nvim, skills), never an app's list.
 one linear project per app or area (PK-442:W8); a collector stays and is groomed in its milestone's sorting phase: a built or dead line out with its reason, a duplicate merged, each line one dated sentence (his o100).

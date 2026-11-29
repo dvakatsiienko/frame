@@ -291,6 +291,38 @@ describe('close-net', () => {
         expect(out.stdout).toContain('Todo tickets unread');
     });
 
+    describe('a wisp stash', () => {
+        const stash = (description: string, labels = ['stash']) => [
+            { description, id: 'FRM-9', labels },
+        ];
+
+        test.each([
+            '* ✅ the band flickers — fixed in ab12cd34',
+            '- 💀 dropped: the old pane',
+            '* the toast lingers ✅ built: #172',
+        ])('reds a fixed line: %s', (line) => {
+            const out = run(stash(`## open\n\n${line}`));
+            expect(out.status).toBe(1);
+            expect(out.stdout).toContain(
+                'FRM-9: a fixed wisp still in the stash',
+            );
+        });
+
+        test('passes his wish block, the sign block and open lines', () => {
+            const out = run(
+                stash(
+                    '## wish\n\n* FRM-9:W1 (dima): x ✅ built: #1\n\n## open\n\n* the band flickers\n\n## signed\n\n✅ signed',
+                ),
+            );
+            expect(out.stdout).not.toContain('a fixed wisp');
+        });
+
+        test('reads only a ticket labelled stash', () => {
+            const out = run(stash('* ✅ done', ['standing']));
+            expect(out.stdout).not.toContain('a fixed wisp');
+        });
+    });
+
     test('a Todo ticket never moved back, with no door, is skipped by name', () => {
         const out = run([{ id: 'FRM-1', labels: ['needs human'] }]);
         expect(out.status).toBe(0);

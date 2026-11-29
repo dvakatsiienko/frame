@@ -123,7 +123,22 @@ if (!todoList || !todo) {
 const today = new Date().toISOString().slice(0, 10);
 const built = builtSteps();
 const skipped: string[] = [];
+// a wisp stash keeps only open lines: a fixed one leaves the turn its fix lands (FRM-671); his wish block and the sign block stay as written
+function fixedStashLines(description = ''): string[] {
+    let isKept = true;
+    return description.split('\n').filter((line) => {
+        if (line.startsWith('## ')) isKept = !/^## (wish|signed)\b/.test(line);
+        return isKept && /^\s*[*-]\s*(✅|💀)|✅ built/.test(line);
+    });
+}
 for (const t of todo) {
+    if (t.labels?.includes('stash'))
+        for (const line of fixedStashLines(t.description)) {
+            reds++;
+            console.log(
+                `🔴 ${t.id}: a fixed wisp still in the stash, take it out: ${line.trim().slice(0, 120)}`,
+            );
+        }
     const bodies = (t.comments ?? []).map((c) => c.body);
     const moved = bodies.findLastIndex((body) => /^(↩️|⏳)/.test(body));
     const door = bodies
