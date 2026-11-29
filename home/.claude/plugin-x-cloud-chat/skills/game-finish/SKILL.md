@@ -5,7 +5,7 @@ description: load when dima says he finished, platinumed, dropped or wants to ar
 
 # game-finish — close a game so nothing is lost
 
-the step detail: `/mnt/project-files/games/README.md` § finishing a game. the why: memory `game-finish-flow`. this skill is the order.
+the step detail: `/mnt/project-files/games/README.md` § finishing a game. this skill is the order and his finish rules [dima 2 Nov 2026, decision card «export tabs, review in retro», 🔍 games inbox thread]: he wants tidy artifacts, and a deleted doc must not take his review or his tabs with it.
 
 📌 a finish is done only when the tails check in § 6 is clean.
 
@@ -16,6 +16,7 @@ the step detail: `/mnt/project-files/games/README.md` § finishing a game. the w
 
 ## 2. mini-interview
 
+- [dima 2 Nov 2026] every finished game, before the review; his answers seed the review and the scores doc's one-liner, taste lessons go to memory
 - four or five short questions in one message, easy to answer by voice:
   - what hooked you, and what dragged
   - the moment you'll remember
@@ -32,14 +33,15 @@ the step detail: `/mnt/project-files/games/README.md` § finishing a game. the w
   - **game** in bold
   - built for, and played on
   - finished, as a month
-  - score, his number only
+  - score, his number only; [dima 2 Nov 2026] his scale is % (stardew 94, rimworld 95), a /10 = the same ×10
   - verdict: his few words, linked to the review tab when one exists
 - no finish date in his words → the tracker: the last story trophy's `earnedAt` (psn) or the completion achievement (steam); no achievements → last played, said as such
 
 ## 4. archive his doc
 
-- every tab of `dima-<game>` exported byte-exact to `_finished/_archive/<game>/doc/<NN>-<tab>.md` + `doc/manifest.md`
-- the doc is deleted by him, or by me on his word only
+- every tab of `dima-<game>` exported byte-exact (Claude Docs `export`, markdown, decoded) to `_finished/_archive/<game>/doc/<NN>-<tab>.md` + `doc/manifest.md`; rebuild proven on chorus
+- while a game is still live (nms before platinum), the groomed review sits in a «dima's <game> review» tab of its doc and leaves with the export
+- the doc is deleted by him, or by me on his word only, so his sidebar stays tidy
 - resume = one rebuilt doc from `doc/`, same tabs and order; a line starting `: ` is escaped as `\: `
 
 ## 5. my side
