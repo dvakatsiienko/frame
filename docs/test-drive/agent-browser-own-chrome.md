@@ -1,7 +1,7 @@
 ---
 status: live
-until: 2026-11-29
-kill-read: 2026-11-27
+until: 2026-12-01
+kill-read: 2026-11-29
 dies-when: the verdict line below is written
 ---
 
