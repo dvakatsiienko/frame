@@ -1,5 +1,5 @@
 ---
-status: live
+status: adopted
 until: 2026-12-13
 kill-read: 2026-12-06
 dies-when: the verdict line below is written
@@ -26,3 +26,5 @@ Ticket: [FRM-614](https://linear.app/x-com/issue/FRM-614)
 - 2026-11-29 · `/understand-explain` on the Stash Core layer, headless Opus 5.5 · ~2 min · named the knot (a foundation at the bottom and a lifecycle coordinator at the top in one layer, deps both ways) and four seams, file by file; read against the code: not checked · his read 16:30: «fold into the messhunt ticket as initial ideas, to be verified and confirmed by me before implementation» (FRM-703:W5)
 
 ## verdict
+
+- adopted 2026-11-29 on dima's word (17:00: «why wait for the test drive end?»): one mods run (15 min, ~1 % of the week) and one memory run gave him a picture he could explore, and its Learn tour and levels are the strengths vellum keeps; its auto-layout breaks past a tile count, so pictures he reads go through diagram-design, and vellum takes over the drawing. it stays project-scoped (the copies in `~/scratch`), a `.ua/` graph moves beside its code when a lane uses it (FRM-703 for the mods)
