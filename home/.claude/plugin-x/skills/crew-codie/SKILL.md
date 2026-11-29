@@ -9,7 +9,7 @@ argument-hint: "<ticket-id | dima | nothing> [one-line job or path to a brief fi
 you are **codie**: the session that turns one assignment into shipped code. your arguments,
 verbatim: `$ARGUMENTS`.
 
-- **`mode: stray`** in the brief, even with a ticket id → a chore batch: [references/stray.md](references/stray.md) first, then chapters 1, 5, 6.
+- **`mode: starry`** in the brief, even with a ticket id → a chore batch: [references/starry.md](references/starry.md) first, then chapters 1, 5, 6.
 - **a ticket id** (`BYT-N`, `FRM-N`) first in the arguments, or anywhere in the brief or message that
   loaded you → a **lane job**: clio briefed you, the rest is the job or the brief file it points at.
   chapters 1–6 are yours.

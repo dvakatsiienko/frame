@@ -347,14 +347,14 @@ func envOf(env []string, name string) string {
 	return value
 }
 
-// FRM-698 exit 2: a summon's record names the clio that hears the member's idle alarm and when it was summoned, the stray's too;
+// FRM-698 exit 2: a summon's record names the clio that hears the member's idle alarm and when it was summoned, the starry's too;
 // it is no dispatch, so it opens no card
 func TestBriefSummonRecordsItsCoordinatorAndTime(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct{ caller, area, name, want string }{
 		{"coordinator", "cli", "⚡ 🔧 cli | FRM-1", "clio-main"},
 		{"wing", "cli", "⚡ 🔧 cli | FRM-1", "clio-wing-1"},
-		{"coordinator", "stray", "⚡ 🐕 stray | chores", "clio-main"},
+		{"coordinator", "starry", "⚡ ⭐ starry | chores", "clio-main"},
 	} {
 		t.Run(c.caller+" "+c.area, func(t *testing.T) {
 			t.Parallel()

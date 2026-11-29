@@ -4,7 +4,7 @@ read by `clio:evergreen` on the evergreen turn: **every ➡️ merge in the repo
 
 - **the round ends with a loot in both main checkouts, frame and bytes** (`git pull --ff-only`, or a
   proposed rebase when the tree is ahead too); the boot prefetch's ahead/behind line is the tell: behind-only = loot as a freebie at boot.
-- **the round upgrades everything upgradable, in one stray batch** after the PR merges (dima, 2026-11-18: «everything upgradable must be upgraded»):
+- **the round upgrades everything upgradable, in one starry batch** after the PR merges (dima, 2026-11-18: «everything upgradable must be upgraded»):
   - the sweep: every non-major row of `pnpm outdated -r` in both repos → `pnpm update -r <pkg>@latest`; the 3-day `minimumReleaseAge` already hides what may not go yet
   - the majors: each one on the renovate dashboard gets its breaking notes read against our use; no break for us → upgraded in the same batch; a real migration → one orbit ask naming what it needs
   - then every touched app builds, one commit per repo, bytes pushed once
@@ -13,10 +13,10 @@ read by `clio:evergreen` on the evergreen turn: **every ➡️ merge in the repo
   rule (bytes: the `package-json-shape` hook) — renovate commits skip our hooks. a bump in a deployed app
   is proven by that app's local `pnpm --filter <app> build`, never its typecheck — jotai-devtools broke
   x-com-chat's prod build behind a green typecheck (2026-09-26).
-- **merge** → `x lane merge-auto <n> --apply`, from that repo's checkout, only on a completed green check run of the pr's head, never on `"checks":null`; a fix pushed by the stray proves the repo's full CI set first, knip included. one back-to-back round per day: each bytes merge costs 6 prod deploys.
+- **merge** → `x lane merge-auto <n> --apply`, from that repo's checkout, only on a completed green check run of the pr's head, never on `"checks":null`; a fix pushed by starry proves the repo's full CI set first, knip included. one back-to-back round per day: each bytes merge costs 6 prod deploys.
 - a PR that answers «merge conflicts» after a sibling merged (lockfile) and carries no human commit → tick renovate's
   `<!-- rebase-check -->` box via `gh pr edit --body-file`; renovate rebases within its next scan (~hourly).
-- **a red PR gets its fix in the same round**, never parked to the next wednesday: a lint, a cycle or a small migration goes to the stray lane on its branch; a bigger migration gets codie through
+- **a red PR gets its fix in the same round**, never parked to the next wednesday: a lint, a cycle or a small migration goes to starry lane on its branch; a bigger migration gets codie through
   `x:crew-codie` («make this bump green; migrate what the release notes say changed»).
 - **a pnpm bump in bytes is a deploy risk**: its pin is the newest version past the 3-day release age, the one `pnpm outdated` names, so `pno -r` is clear; vercel's install refuses a younger one (12.23, five red deploys, 2026-11-25); the round counts as done only when every app's next head is Ready (12.16 → 12.21 moved the store, 2026-11-18).
 - **hold** → a peer-range hold gets `gh pr close --comment` with the range named; renovate

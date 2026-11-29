@@ -629,7 +629,7 @@ func dispatchNamed(flags Flags, tickets []dispatchTicket) [][2]string {
 	return named
 }
 
-// a scope with its own mode keeps it whatever the tickets say (the stray works quick on main); else a dispatch that names
+// a scope with its own mode keeps it whatever the tickets say (the starry works quick on main); else a dispatch that names
 // no mode keeps the one its record holds; side only when the record has none either
 func recordLaneKind(kind, sid, area string) string {
 	var held thread

@@ -9,8 +9,8 @@ import { parseThreadTabArgs } from './thread-tab.ts';
 
 describe('parseThreadTabArgs', () => {
     it('takes a terminal and a name', () => {
-        expect(parseThreadTabArgs(['t7b', '⚡ 🐕 stray | chores'])).toEqual({
-            name: '⚡ 🐕 stray | chores',
+        expect(parseThreadTabArgs(['t7b', '⚡ ⭐ starry | chores'])).toEqual({
+            name: '⚡ ⭐ starry | chores',
             terminal: 't7b',
         });
     });

@@ -395,11 +395,11 @@ for (const [name, over, want] of [
         'two of them: the newest takes the plan',
         [
             { id: 'l1', movedByHand: 100 },
-            { id: 'l2', movedByHand: 100, title: 'stray — by hand' },
+            { id: 'l2', movedByHand: 100, title: 'starry — by hand' },
         ],
         [
             ['l1', undefined, 'speak — by hand'],
-            ['l2', 'mods-lane-9', 'stray — by hand'],
+            ['l2', 'mods-lane-9', 'starry — by hand'],
         ],
     ],
     [

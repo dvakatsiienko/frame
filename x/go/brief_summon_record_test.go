@@ -109,9 +109,9 @@ func TestBriefSummonRefusesANameThatIsNotTheDrawnOne(t *testing.T) {
 		want        string
 	}{
 		{"a name typed by hand", "🌗 🔧 codie: FRM-1", nil, "x draws «🌗 🔧 cli | FRM-1»"},
-		{"the project word when an area is given", "🌗 🔧 cli | FRM-1", []string{"--area", "stray"}, "x draws «🌗 🐕 stray | chores»"},
+		{"the project word when an area is given", "🌗 🔧 cli | FRM-1", []string{"--area", "starry"}, "x draws «🌗 ⭐ starry | chores»"},
 		{"the drawn name", "🌗 🔧 cli | FRM-1", nil, ""},
-		{"the drawn name of an area", "🌗 🐕 stray | chores", []string{"--area", "stray"}, ""},
+		{"the drawn name of an area", "🌗 ⭐ starry | chores", []string{"--area", "starry"}, ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()

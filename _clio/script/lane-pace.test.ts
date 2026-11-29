@@ -124,7 +124,7 @@ describe('lanePace', () => {
         expect(pace.line).toContain('likely fix: bigger cycles');
     });
 
-    // 20 Nov's stray: small commits (44 lines), two thirds of its time waiting, its batch inside the budget
+    // 20 Nov's starry: small commits (44 lines), two thirds of its time waiting, its batch inside the budget
     test('keeps a small-commit lane green while its projection fits the budget', () => {
         const { commits, transcript } = chainLane({
             cycle: 330,
@@ -133,7 +133,7 @@ describe('lanePace', () => {
         });
         const pace = lane({
             commits,
-            name: 'stray | FRM-662',
+            name: 'starry | FRM-662',
             plan: { done: 3, total: 4 },
             transcript,
         });
@@ -795,7 +795,7 @@ describe('currentTicketOf', () => {
     });
 });
 
-// 20 Nov 16:50: the herdr lane built FRM-618 (M) while its record still named FRM-673 (S), and the stray kept the mods
+// 20 Nov 16:50: the herdr lane built FRM-618 (M) while its record still named FRM-673 (S), and the starry kept the mods
 // lane's record: each row reads the chunk its own lane plan marks current, its budget as «S 4 h» or «M 8 h»
 describe('lanePaceSection, the chunk a lane builds', () => {
     const home = mkdtempSync(path.join(tmpdir(), 'lane-pace-chunk-'));
@@ -827,7 +827,7 @@ describe('lanePaceSection, the chunk a lane builds', () => {
         'mods-lane-8',
         `${'- [x] 01 · FRM-662 a\n'.repeat(6)}- [ ] 02 · FRM-662 b\n`,
     );
-    plan('stray-batch-9', '- [ ] 01 · chore 1\n');
+    plan('starry-batch-9', '- [ ] 01 · chore 1\n');
     writeFileSync(
         path.join(home, '.claude/shelf/threads.json'),
         JSON.stringify({
@@ -849,9 +849,9 @@ describe('lanePaceSection, the chunk a lane builds', () => {
                     ticket: 'FRM-662',
                 },
                 {
-                    area: 'stray',
+                    area: 'starry',
                     cwd: '/frame',
-                    lane: 'stray-batch-9',
+                    lane: 'starry-batch-9',
                     role: 'codie',
                     sessionId: 's3',
                 },
@@ -881,14 +881,14 @@ describe('lanePaceSection, the chunk a lane builds', () => {
         expect(asked).not.toContain('FRM-673');
     });
 
-    test('each row reads its own lane plan, the stray never the mods lane', () => {
+    test('each row reads its own lane plan, the starry never the mods lane', () => {
         expect(rows.find((r) => r.includes('mods |'))).toContain(
             'mods | FRM-662',
         );
-        const stray = rows.find((r) => r.includes('stray |'));
-        expect(stray).not.toContain('FRM-662');
-        // a lane with no ticket on its steps names its lane after the bar, never an empty «stray |»
-        expect(stray).toContain('stray | stray-batch-9');
+        const starry = rows.find((r) => r.includes('starry |'));
+        expect(starry).not.toContain('FRM-662');
+        // a lane with no ticket on its steps names its lane after the bar, never an empty «starry |»
+        expect(starry).toContain('starry | starry-batch-9');
     });
 
     test('a budget prints as its size and hours, never as sessions', () => {

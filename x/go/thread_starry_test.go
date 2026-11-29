@@ -8,9 +8,9 @@ import (
 	"time"
 )
 
-// 20 Nov: a stray briefed from the mods lane's ticket kept `lane: mods-lane-8, ticket: FRM-662`, so the siesta's pace read
-// projected it against the mods plan; a stray's record names its own batch or no lane
-func TestThreadRecordKeepsAStrayOffAnotherLane(t *testing.T) {
+// 20 Nov: a starry briefed from the mods lane's ticket kept `lane: mods-lane-8, ticket: FRM-662`, so the siesta's pace read
+// projected it against the mods plan; a starry's record names its own batch or no lane
+func TestThreadRecordKeepsAStarryOffAnotherLane(t *testing.T) {
 	// serial: X_THREADS is the store writeThreadRecord reads
 	store := filepath.Join(t.TempDir(), "threads.json")
 	t.Setenv("X_THREADS", store)
@@ -25,16 +25,16 @@ func TestThreadRecordKeepsAStrayOffAnotherLane(t *testing.T) {
 		wantTicket   string
 	}{
 		{"a mods dispatch's lane, no batch plan yet", nil, "mods-lane-8", "FRM-662", "", ""},
-		{"a mods dispatch's lane, the newest batch is its own", []string{"stray-batch-8", "stray-batch-10", "stray-batch-9"}, "mods-lane-8", "FRM-662", "stray-batch-10", ""},
-		{"its own batch", nil, "stray-batch-9", "FRM-700", "stray-batch-9", "FRM-700"},
-		{"its standing lane", nil, "strays-lane", "FRM-701", "strays-lane", "FRM-701"},
+		{"a mods dispatch's lane, the newest batch is its own", []string{"starry-batch-8", "starry-batch-10", "starry-batch-9"}, "mods-lane-8", "FRM-662", "starry-batch-10", ""},
+		{"its own batch", nil, "starry-batch-9", "FRM-700", "starry-batch-9", "FRM-700"},
+		{"its standing lane", nil, "starry-lane", "FRM-701", "starry-lane", "FRM-701"},
 	} {
 		for _, batch := range c.batches {
 			if err := os.MkdirAll(filepath.Join(state, "lanes", batch), 0o755); err != nil {
 				t.Fatal(err)
 			}
 		}
-		if err := writeThreadRecord(thread{SessionID: "sid-stray", Role: "codie", Area: "stray", Lane: c.lane, Ticket: c.ticket}, now, true); err != nil {
+		if err := writeThreadRecord(thread{SessionID: "sid-starry", Role: "codie", Area: "starry", Lane: c.lane, Ticket: c.ticket}, now, true); err != nil {
 			t.Fatalf("%s: %v", c.name, err)
 		}
 		written, _ := readThreadStore(store)
@@ -58,11 +58,11 @@ func TestThreadRecordKeepsAMembersLaneWhoseScopeDrawsNoUnit(t *testing.T) {
 }
 
 // the sync cleans a record written before the rule, so the live store reads right the next call
-func TestThreadListDropsAStraysOtherLane(t *testing.T) {
+func TestThreadListDropsAStarrysOtherLane(t *testing.T) {
 	t.Parallel()
 	env, store, _, _ := threadWorld(t)
 	was, _ := readThreadStore(store)
-	was.Threads = append(was.Threads, thread{SessionID: "sid-plain", Role: "codie", Area: "stray", Lane: "mods-lane-8", Ticket: "FRM-662", Coordinator: "clio-main", DispatchedBy: "clio-main", At: time.Now().UnixMilli()})
+	was.Threads = append(was.Threads, thread{SessionID: "sid-plain", Role: "codie", Area: "starry", Lane: "mods-lane-8", Ticket: "FRM-662", Coordinator: "clio-main", DispatchedBy: "clio-main", At: time.Now().UnixMilli()})
 	raw, _ := json.Marshal(was)
 	write(t, store, string(raw))
 	if got := xIn(t, t.TempDir(), env, "thread", "list"); got.code != 0 {
@@ -71,7 +71,7 @@ func TestThreadListDropsAStraysOtherLane(t *testing.T) {
 	written, _ := readThreadStore(store)
 	for _, th := range written.Threads {
 		if th.SessionID == "sid-plain" && (th.Lane != "" || th.Ticket != "" || th.DispatchedBy != "" || th.Coordinator != "clio-main") {
-			t.Fatalf("sid-plain %+v, want the stray's lane, ticket and dispatch dropped, its coordinator kept", th)
+			t.Fatalf("sid-plain %+v, want the starry's lane, ticket and dispatch dropped, its coordinator kept", th)
 		}
 		if th.SessionID == "sid-codie" && th.Lane != "cli lane 8" {
 			t.Fatalf("sid-codie lane %q, want a cli codie's lane kept", th.Lane)
@@ -79,26 +79,26 @@ func TestThreadListDropsAStraysOtherLane(t *testing.T) {
 	}
 }
 
-// a brief naming the mods lane swaps the stray onto its own batch: that is no dispatch into the batch, so a card of the batch
+// a brief naming the mods lane swaps the starry onto its own batch: that is no dispatch into the batch, so a card of the batch
 // that ended stays ended
-func TestThreadRecordKeepsTheDispatchTimeWhenTheStrayIsSwappedOntoItsBatch(t *testing.T) {
+func TestThreadRecordKeepsTheDispatchTimeWhenTheStarryIsSwappedOntoItsBatch(t *testing.T) {
 	// serial: X_THREADS and X_STATE are what writeThreadRecord reads
 	store := filepath.Join(t.TempDir(), "threads.json")
 	t.Setenv("X_THREADS", store)
 	state := t.TempDir()
 	t.Setenv("X_STATE", state)
-	if err := os.MkdirAll(filepath.Join(state, "lanes", "stray-batch-9"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(state, "lanes", "starry-batch-9"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	first := time.UnixMilli(1_000_000)
-	if err := writeThreadRecord(thread{SessionID: "sid-stray", Role: "codie", Area: "stray", Lane: "stray-batch-9"}, first, true); err != nil {
+	if err := writeThreadRecord(thread{SessionID: "sid-starry", Role: "codie", Area: "starry", Lane: "starry-batch-9"}, first, true); err != nil {
 		t.Fatal(err)
 	}
-	if err := writeThreadRecord(thread{SessionID: "sid-stray", Role: "codie", Area: "stray", Lane: "mods-lane-8", Ticket: "FRM-662"}, first.Add(time.Hour), false); err != nil {
+	if err := writeThreadRecord(thread{SessionID: "sid-starry", Role: "codie", Area: "starry", Lane: "mods-lane-8", Ticket: "FRM-662"}, first.Add(time.Hour), false); err != nil {
 		t.Fatal(err)
 	}
 	written, _ := readThreadStore(store)
-	if got := written.Threads[0]; got.Lane != "stray-batch-9" || got.DispatchedAt != first.UnixMilli() {
-		t.Fatalf("record %+v, want the stray on stray-batch-9 with dispatchedAt %d kept", got, first.UnixMilli())
+	if got := written.Threads[0]; got.Lane != "starry-batch-9" || got.DispatchedAt != first.UnixMilli() {
+		t.Fatalf("record %+v, want the starry on starry-batch-9 with dispatchedAt %d kept", got, first.UnixMilli())
 	}
 }

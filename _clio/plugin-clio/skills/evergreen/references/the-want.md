@@ -43,4 +43,4 @@ proposed only when they matter, are relevant and actually help, never a useless 
 
 - after evergreen, `pnpm outdated` prints nothing in frame and bytes, if every merge succeeds and no upgrade is blocked by something tricky, like a complex or cross-major migration
 - no ignore list: a held major stays visible; i accept what the 3-day release age holds back, but everything upgradable must be upgraded
-- a stray lane fixes the merge and upgrade issues a long cadence brings, even one or two weeks of it
+- a starry lane fixes the merge and upgrade issues a long cadence brings, even one or two weeks of it

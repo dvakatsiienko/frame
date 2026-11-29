@@ -30,9 +30,7 @@ not content: leave it out. each item becomes one block:
 
 - a loss is an ask or idea of his forgotten or dropped, or a line groomed so far its context is gone; a
   reworded sentence that keeps his intention is the goal
-- so every sentence of his lands in a bullet or an ask, spelling and grammar fixed; filler (openers, hedges) goes
-  and a long sentence may be tightened, never in a machine way: his meaning, manner, jargon, vibe words and
-  lowercase stay. the same rules groom a mainline prompt in a `prompt-groom` chore
+- so every point of his lands in a bullet or an ask, in pristine English: «drop all fluff but keep my points» (dima, 2026-11-29): every filler word, repeat and hedge goes («by the way», «also», «actually», «so» when they carry no meaning: his 19:01 examples), fewer words make his wishes clearer; only fluff goes, never a word that carries meaning («do not overtry-too-hard with trimming my words»); a long sentence is tightened to what he meant to say, never in a machine way: his meaning, jargon, vibe words and lowercase stay. the same rules groom a mainline prompt in a `prompt-groom` chore
 - a `prompt-groom` W-line is stamp-first: `<home>:W<n> (YYYY-MM-DD HH:MM, dima): text` (`inbox` in place of the time for an inbox day), never `<home>:W<n> · text (stamp)`
 - his voice, first person: «i want…», «my idea…», as he wrote it; never «he» or «dima»
 - a line he pasted from clio's reply (the line above his `←`, a quoted board line) is context, never his words: it names what his line answers and gets no W-line

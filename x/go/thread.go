@@ -482,7 +482,7 @@ func writeThreadRecord(record thread, now time.Time, isMinted bool) error {
 	}
 	record.At = now.UnixMilli()
 	ownBatchOnly(&record)
-	// a lane swapped for the stray's own batch is no dispatch into that batch; a fresh summon is the member's own start
+	// a lane swapped for the starry's own batch is no dispatch into that batch; a fresh summon is the member's own start
 	if isMinted || named != "" && record.Lane == named {
 		record.DispatchedAt = now.UnixMilli()
 	}

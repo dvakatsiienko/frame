@@ -14,7 +14,7 @@ export type Context = {
     home?: string;
     // the session is clio's: it cleans its fleet's scratch trees and branches on its own
     isClio?: boolean;
-    // the session is a lane member's (a codie, a sixth sense, a stray, a probe): it never writes dima's clipboard
+    // the session is a lane member's (a codie, a sixth sense, a starry, a probe): it never writes dima's clipboard
     isMember?: boolean;
     // the call holds this session until it ends: no run_in_background
     isForeground?: boolean;

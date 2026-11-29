@@ -449,7 +449,7 @@ test('the phase lines knob caps a plan and its nudge', async ($, on) => {
 
 test("orbit's description fits the 4096 chars cc shows the model, every op named", async ($, on) => {
     world(on, {
-        [AREAS]: 'chords cli fleet herdr memory mods pm speak stray trophy-sys'
+        [AREAS]: 'chords cli fleet herdr memory mods pm speak starry trophy-sys'
             .split(' ')
             .join('\n'),
     });
@@ -476,7 +476,7 @@ test("orbit's text names the required area and why, and from with every starter"
     expect(add).toContain('area, required: chords, speak;');
     expect(add).toContain('why, required: 2+ words;');
     expect(add).toContain(
-        "from: a starter not you, { who: crow, wishkeeper, codie, sixth sense, wing N, main clio, designer, helga, dima's rule, plain cc, stray, a card }",
+        "from: a starter not you, { who: crow, wishkeeper, codie, sixth sense, wing N, main clio, designer, helga, dima's rule, plain cc, starry, a card }",
     );
 });
 

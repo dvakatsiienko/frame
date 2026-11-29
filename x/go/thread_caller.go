@@ -36,7 +36,7 @@ var roles = func() []role {
 }()
 
 // every scope a lane member's thread names, by its word: an emoji that replaces its role's mark, and a unit that replaces
-// its ticket, and a mode no dispatch moves; a new scope is one line here. stray draws «⚡ 🐕 stray | chores»
+// its ticket, and a mode no dispatch moves; a new scope is one line here. starry draws «⚡ ⭐ starry | chores»
 //
 //go:embed scopes.json
 var scopesJSON []byte

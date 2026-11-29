@@ -41,7 +41,7 @@ func TestThreadRenameMovesTheRecordTheTabAndTheCcName(t *testing.T) {
 		name, key string
 		noTab     bool
 	}{
-		{"by display name", "⚡ 🐕 stray | chores", false},
+		{"by display name", "⚡ ⭐ starry | chores", false},
 		{"by session id", "s1", false},
 		{"a terminal in no tab gets one first", "s1", true},
 	} {
@@ -49,23 +49,23 @@ func TestThreadRenameMovesTheRecordTheTabAndTheCcName(t *testing.T) {
 			t.Parallel()
 			w := renameFixture(t, `{"v":1,"threads":[`+quickCodie+`]}`, false, c.noTab, 0)
 
-			got := xIn(t, t.TempDir(), asCaller(t, w.env, "coordinator"), "thread", "rename", c.key, "⚡ 🐕 stray | renamed")
+			got := xIn(t, t.TempDir(), asCaller(t, w.env, "coordinator"), "thread", "rename", c.key, "⚡ ⭐ starry | renamed")
 
 			written, _ := readThreadStore(w.store)
 			sent, _ := os.ReadFile(w.hcLog)
 			tabs, _ := os.ReadFile(w.tabs)
-			if card, _ := got.data["card"].(map[string]any); card["name"] != "⚡ 🐕 stray | renamed" {
+			if card, _ := got.data["card"].(map[string]any); card["name"] != "⚡ ⭐ starry | renamed" {
 				t.Errorf("the card block %v, want the full new name for the claude apps' card", got.data["card"])
 			}
-			if got.code != 0 || len(written.Threads) != 1 || written.Threads[0].Title != "⚡ 🐕 stray | renamed" {
+			if got.code != 0 || len(written.Threads) != 1 || written.Threads[0].Title != "⚡ ⭐ starry | renamed" {
 				t.Fatalf("exit %d, records %+v, want the title taken:\n%s", got.code, written.Threads, got.stdout)
 			}
-			if string(sent) != "send t9 /rename ⚡ 🐕 stray | renamed\n" {
+			if string(sent) != "send t9 /rename ⚡ ⭐ starry | renamed\n" {
 				t.Errorf("hc was told %q, want the cc /rename", sent)
 			}
-			wantTab := `rename {"id":"tbA","name":"⚡ 🐕 stray | renamed"}` + "\n"
+			wantTab := `rename {"id":"tbA","name":"⚡ ⭐ starry | renamed"}` + "\n"
 			if c.noTab {
-				wantTab = `keep {"terminal":"t9","place":"tab"}` + "\n" + `rename {"id":"tbNew","name":"⚡ 🐕 stray | renamed"}` + "\n"
+				wantTab = `keep {"terminal":"t9","place":"tab"}` + "\n" + `rename {"id":"tbNew","name":"⚡ ⭐ starry | renamed"}` + "\n"
 			}
 			if string(tabs) != wantTab {
 				t.Errorf("herdr-app was told %q, want %q", tabs, wantTab)
@@ -78,7 +78,7 @@ func TestThreadRenameRefusesADisplayTwoThreadsDraw(t *testing.T) {
 	t.Parallel()
 	w := renameFixture(t, `{"v":1,"threads":[`+quickCodie+`,`+strings.Replace(quickCodie, `"s1"`, `"s2"`, 1)+`]}`, false, false, 0)
 
-	got := xIn(t, t.TempDir(), asCaller(t, w.env, "coordinator"), "thread", "rename", "⚡ 🐕 stray | chores", "⚡ 🐕 stray | renamed")
+	got := xIn(t, t.TempDir(), asCaller(t, w.env, "coordinator"), "thread", "rename", "⚡ ⭐ starry | chores", "⚡ ⭐ starry | renamed")
 
 	written, _ := readThreadStore(w.store)
 	tabs, _ := os.ReadFile(w.tabs)
@@ -91,10 +91,10 @@ func TestThreadRenameFailsNamingThePlaceThatDidNotTakeTheName(t *testing.T) {
 	t.Parallel()
 	w := renameFixture(t, `{"v":1,"threads":[`+quickCodie+`]}`, true, false, 0)
 
-	got := xIn(t, t.TempDir(), asCaller(t, w.env, "coordinator"), "thread", "rename", "s1", "⚡ 🐕 stray | renamed")
+	got := xIn(t, t.TempDir(), asCaller(t, w.env, "coordinator"), "thread", "rename", "s1", "⚡ ⭐ starry | renamed")
 
 	written, _ := readThreadStore(w.store)
-	if got.code != 1 || !strings.Contains(got.stdout, "not yet in herdr tab") || !strings.Contains(got.next, "herdr-app do tab.rename") || written.Threads[0].Title != "⚡ 🐕 stray | renamed" {
+	if got.code != 1 || !strings.Contains(got.stdout, "not yet in herdr tab") || !strings.Contains(got.next, "herdr-app do tab.rename") || written.Threads[0].Title != "⚡ ⭐ starry | renamed" {
 		t.Errorf("exit %d next %q, want a failure naming the herdr tab and its command, the record renamed:\n%s", got.code, got.next, got.stdout)
 	}
 }
@@ -106,12 +106,12 @@ func TestThreadRenameKeepsItsCallerGate(t *testing.T) {
 	codie := renameFixture(t, `{"v":1,"threads":[`+quickCodie+`]}`, false, false, 0)
 	dima := renameFixture(t, `{"v":1,"threads":[`+quickCodie+`]}`, false, false, 0)
 
-	byCodie := xIn(t, t.TempDir(), asCaller(t, codie.env, "codie"), "thread", "rename", "s1", "⚡ 🐕 stray | renamed")
-	byDima := scriptX(t, dima.env, "thread", "rename", "s1", "⚡ 🐕 stray | renamed")
+	byCodie := xIn(t, t.TempDir(), asCaller(t, codie.env, "codie"), "thread", "rename", "s1", "⚡ ⭐ starry | renamed")
+	byDima := scriptX(t, dima.env, "thread", "rename", "s1", "⚡ ⭐ starry | renamed")
 
 	refused, _ := readThreadStore(codie.store)
 	renamed, _ := readThreadStore(dima.store)
-	if byCodie.code != 1 || !strings.Contains(byCodie.stdout, "only the coordinator or dima") || refused.Threads[0].Title != "" || byDima.code != 0 || renamed.Threads[0].Title != "⚡ 🐕 stray | renamed" {
+	if byCodie.code != 1 || !strings.Contains(byCodie.stdout, "only the coordinator or dima") || refused.Threads[0].Title != "" || byDima.code != 0 || renamed.Threads[0].Title != "⚡ ⭐ starry | renamed" {
 		t.Errorf("a codie: exit %d, title %q; dima's terminal: exit %d, title %q:\n%s\n%s", byCodie.code, refused.Threads[0].Title, byDima.code, renamed.Threads[0].Title, byCodie.stdout, byDima.out)
 	}
 }
@@ -131,10 +131,10 @@ func TestThreadRenameWaitsForAnIdleThread(t *testing.T) {
 			t.Parallel()
 			w := renameFixture(t, `{"v":1,"threads":[`+quickCodie+`]}`, false, false, c.busy)
 
-			got := xIn(t, t.TempDir(), asCaller(t, append(w.env, "X_RENAME_WAIT=0.5"), "coordinator"), "thread", "rename", "s1", "⚡ 🐕 stray | renamed")
+			got := xIn(t, t.TempDir(), asCaller(t, append(w.env, "X_RENAME_WAIT=0.5"), "coordinator"), "thread", "rename", "s1", "⚡ ⭐ starry | renamed")
 
 			sent, _ := os.ReadFile(w.hcLog)
-			wantSent := "send t9 /rename ⚡ 🐕 stray | renamed\n"
+			wantSent := "send t9 /rename ⚡ ⭐ starry | renamed\n"
 			if c.wantCode != 0 {
 				wantSent = ""
 			}
@@ -148,7 +148,7 @@ func TestThreadRenameWaitsForAnIdleThread(t *testing.T) {
 // dima 15:28: a thread still busy after the nudge delay is asked once to end its turn, renamed once idle, then told to resume
 func TestThreadRenameAsksABusyThreadToEndItsTurn(t *testing.T) {
 	t.Parallel()
-	const name = "⚡ 🐕 stray | renamed"
+	const name = "⚡ ⭐ starry | renamed"
 	for _, c := range []struct {
 		name     string
 		busy     int
@@ -176,7 +176,7 @@ func TestThreadRenameAsksABusyThreadToEndItsTurn(t *testing.T) {
 // a nudged thread is told to resume however its rename ended: a send that failed, a draft in its box, the deadline
 func TestThreadRenameResumesANudgedThreadWhateverBecameOfTheRename(t *testing.T) {
 	t.Parallel()
-	const name = "⚡ 🐕 stray | renamed"
+	const name = "⚡ ⭐ starry | renamed"
 	for _, c := range []struct {
 		name, wantSent, wantSay string
 		knobs                   []string
@@ -204,7 +204,7 @@ func TestThreadRenameRetriesATabRenameRightAfterAKeep(t *testing.T) {
 	t.Parallel()
 	w := renameFixture(t, `{"v":1,"threads":[`+quickCodie+`]}`, false, true, 0)
 
-	got := xIn(t, t.TempDir(), asCaller(t, append(w.env, "TAB_FAILS=2"), "coordinator"), "thread", "rename", "s1", "⚡ 🐕 stray | renamed")
+	got := xIn(t, t.TempDir(), asCaller(t, append(w.env, "TAB_FAILS=2"), "coordinator"), "thread", "rename", "s1", "⚡ ⭐ starry | renamed")
 
 	tabs, _ := os.ReadFile(w.tabs)
 	renames := strings.Count(string(tabs), "rename {")
@@ -218,7 +218,7 @@ func TestThreadRenameDoesNotRetryATabThatWasAlreadyThere(t *testing.T) {
 	t.Parallel()
 	w := renameFixture(t, `{"v":1,"threads":[`+quickCodie+`]}`, false, false, 0)
 
-	got := xIn(t, t.TempDir(), asCaller(t, append(w.env, "TAB_FAILS=2"), "coordinator"), "thread", "rename", "s1", "⚡ 🐕 stray | renamed")
+	got := xIn(t, t.TempDir(), asCaller(t, append(w.env, "TAB_FAILS=2"), "coordinator"), "thread", "rename", "s1", "⚡ ⭐ starry | renamed")
 
 	tabs, _ := os.ReadFile(w.tabs)
 	if got.code != 1 || strings.Count(string(tabs), "rename {") != 1 {

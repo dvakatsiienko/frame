@@ -129,7 +129,7 @@ async function registryEntry($: EngineInterface, sid: string) {
 // a lane member by either sign: its thread record's role, or a member badge in its registry name; a record or a row
 // that does not read is no sign
 const MEMBER_ROLES = new Set(['codie', 'sixth-sense', 'probe']);
-const MEMBER_NAME = /🔧|🔎|🐕|^\s*probe/i;
+const MEMBER_NAME = /🔧|🔎|⭐|^\s*probe/i;
 async function isMemberSession($: EngineInterface, home: string | undefined) {
     const sid = await $.session.id().catch(() => undefined);
     if (!sid) return false;

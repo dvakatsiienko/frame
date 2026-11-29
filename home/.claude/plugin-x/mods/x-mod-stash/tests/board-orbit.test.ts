@@ -512,7 +512,7 @@ test('an ask draws its area before its text and only who started it under its pi
         [origin("dima's rule"), ': ', "🙋‍♂️ dima's rule"],
         [origin('plain cc'), ': ', '💻 cc'],
         [origin('retro'), ': ', '🦡 retro'],
-        [origin('stray'), ': ', '🐕 stray'],
+        [origin('starry'), ': ', '⭐ starry'],
     ];
     w.store.set(`kept:${SID}`, {
         at: w.clock.now(),

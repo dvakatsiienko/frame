@@ -99,17 +99,17 @@ func TestBriefSummonTakesTheLaneKindFromAFlag(t *testing.T) {
 		name, kind, typed string
 		wantCode          int
 	}{
-		{"quick", "quick", "⚡ 🐕 stray | chores", 0},
-		{"side beats nothing", "side", "🌗 🐕 stray | chores", 0},
-		{"a kind that is no mode", "later", "🌗 🐕 stray | chores", 2},
-		{"a name without the mode", "quick", "🐕 stray | chores", 1},
+		{"quick", "quick", "⚡ ⭐ starry | chores", 0},
+		{"side beats nothing", "side", "🌗 ⭐ starry | chores", 0},
+		{"a kind that is no mode", "later", "🌗 ⭐ starry | chores", 2},
+		{"a name without the mode", "quick", "⭐ starry | chores", 1},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			w := newSummonWorld(t)
 			command := strings.Replace(codieArgv(w.repo, w.brief(t, strings.Replace(goodBrief, "lane: side\n", "", 1), true)), "🌗 🔧 cli | FRM-1", c.typed, 1)
 
-			got := w.summonWith(t, command, []string{"--apply", "--area", "stray", "--lane-kind", c.kind}, "X_THREADS="+filepath.Join(t.TempDir(), "threads.json"), "X_SESSIONS="+t.TempDir())
+			got := w.summonWith(t, command, []string{"--apply", "--area", "starry", "--lane-kind", c.kind}, "X_THREADS="+filepath.Join(t.TempDir(), "threads.json"), "X_SESSIONS="+t.TempDir())
 
 			if got.code != c.wantCode || (c.wantCode == 0 && got.data["display"] != c.typed) {
 				t.Errorf("exit %d display %v, want exit %d and %q:\n%s", got.code, got.data["display"], c.wantCode, c.typed, got.stdout)

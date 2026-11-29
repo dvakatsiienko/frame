@@ -92,10 +92,10 @@ func TestThreadSyncGivesTheLivePlacesTheRecordsName(t *testing.T) {
 
 	sent, _ := os.ReadFile(w.hcLog)
 	tabs, _ := os.ReadFile(w.tabs)
-	if got.code != 0 || string(sent) != "send t9 /rename ⚡ 🐕 stray | chores\n" {
+	if got.code != 0 || string(sent) != "send t9 /rename ⚡ ⭐ starry | chores\n" {
 		t.Errorf("exit %d, hc was told %q: want the record's name sent once the thread idled:\n%s", got.code, sent, got.stdout)
 	}
-	if !strings.Contains(string(tabs), `"name":"⚡ 🐕 stray | chores"`) {
+	if !strings.Contains(string(tabs), `"name":"⚡ ⭐ starry | chores"`) {
 		t.Errorf("herdr-app was told %q, want the tab on the record's name", tabs)
 	}
 }
@@ -172,7 +172,7 @@ func TestARenameWaitReadsTheNameAgainBeforeEachTry(t *testing.T) {
 	// serial: renameThread reads its clis from the env
 	w := renameFixture(t, `{"v":1,"threads":[`+quickCodie+`]}`, false, false, 1)
 	setEnvs(t, append(w.env, "X_TEST=1"))
-	names := []string{"⚡ 🐕 stray | FRM-1", "⚡ 🐕 stray | FRM-2"}
+	names := []string{"⚡ ⭐ starry | FRM-1", "⚡ ⭐ starry | FRM-2"}
 
 	row := renameThread("s1", func() string {
 		name := names[0]
@@ -182,7 +182,7 @@ func TestARenameWaitReadsTheNameAgainBeforeEachTry(t *testing.T) {
 		return name
 	}, time.Second, time.Minute, renamePoll())
 
-	if sent, _ := os.ReadFile(w.hcLog); !placeTook(row) || string(sent) != "send t9 /rename ⚡ 🐕 stray | FRM-2\n" {
+	if sent, _ := os.ReadFile(w.hcLog); !placeTook(row) || string(sent) != "send t9 /rename ⚡ ⭐ starry | FRM-2\n" {
 		t.Errorf("row %v, hc was told %q: want the name read again after the busy try", row, sent)
 	}
 }
@@ -191,7 +191,7 @@ func TestARenameToTheRecordsOwnNamePinsNoTitle(t *testing.T) {
 	t.Parallel()
 	w := renameFixture(t, `{"v":1,"threads":[`+quickCodie+`]}`, false, false, 0)
 
-	got := xIn(t, t.TempDir(), asCaller(t, w.env, "coordinator"), "thread", "rename", "s1", "⚡ 🐕 stray | chores")
+	got := xIn(t, t.TempDir(), asCaller(t, w.env, "coordinator"), "thread", "rename", "s1", "⚡ ⭐ starry | chores")
 
 	written, _ := readThreadStore(w.store)
 	if got.code != 0 || len(written.Threads) != 1 || written.Threads[0].Title != "" {

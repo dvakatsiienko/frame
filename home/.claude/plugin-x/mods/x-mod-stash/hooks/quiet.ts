@@ -135,7 +135,7 @@ const SW_DONE = new RegExp(String.raw`${EMOJI_RUN}sw done\b(.*)$`, 'iu');
 const SW_DONE_PHRASES =
     /\bpicked up\b|\bingested\W+store empty(?: (?:for|of) it)?\b|\bstore holds no file of mine(?:, verified by list)?(?![\w-])|\b[0-9a-f]{7,40} is on origin\/main\b/giu;
 const SW_DONE_WORDS =
-    /^(?:and|at|back|cli|codie|fixes|handoff|herdr|ingested|lane|mods|next|of|on|parked|review|side|slices?|speak|starting|starts|steps?|stray|test-first|the|then|[a-h]|\d+[a-z]?|(?:frm|byt)-\d+|[a-z]+-lane(?:-\d+)+[a-z]?)$/iu;
+    /^(?:and|at|back|cli|codie|fixes|handoff|herdr|ingested|lane|mods|next|of|on|parked|review|side|slices?|speak|starting|starts|starry|steps?|test-first|the|then|[a-h]|\d+[a-z]?|(?:frm|byt)-\d+|[a-z]+-lane(?:-\d+)+[a-z]?)$/iu;
 const isBareSwDone = (line: string) =>
     line
         .match(SW_DONE)?.[1]

@@ -149,7 +149,7 @@ func TestBriefSummonTakesNoAreaThatIsNotAScope(t *testing.T) {
 			got := w.summonWith(t, codieArgv(w.repo, w.brief(t, goodBrief, true)), []string{"--apply", "--area", area}, "X_THREADS="+store, "X_SESSIONS="+t.TempDir())
 
 			written, _ := readThreadStore(store)
-			if got.code != 2 || !strings.Contains(got.stdout, "one of: chords, cli, herdr, mods, speak, stray, trophy-sys") || len(written.Threads) != 0 {
+			if got.code != 2 || !strings.Contains(got.stdout, "one of: chords, cli, herdr, mods, speak, starry, trophy-sys") || len(written.Threads) != 0 {
 				t.Errorf("exit %d, records %+v, want a usage refusal naming the table's words:\n%s", got.code, written.Threads, got.stdout)
 			}
 		})

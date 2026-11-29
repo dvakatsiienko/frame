@@ -7,7 +7,7 @@ the light boot: no cst ingest, no lanes. same silence, one opening message; the 
 - a side question gets a plain cc answer
 - it always ends in halt mini, even on a bare «halt»: the handoff is extended, never replaced
 - **🎀 helga** starts on the first groom; **🐦‍⬛ crow** only on his ask (a full boot starts her as usual)
-- no lane unless really needed; a **🐕 stray** only on a prepped batch, offered once enough chores pile up
+- no lane unless really needed; a **⭐ starry** only on a prepped batch, offered once enough chores pile up
 - a no-work day pauses the clocks on his word: dated waits move by the lost days (`until:`, flyway `on:`, `⏰ due:`, dated trials); calendar-bound lines stay
 
 1. healthcheck (`SKILL.md` step 1, unchanged; every step named here is there)

@@ -737,7 +737,7 @@ func TestDispatchGivesARoleOnlyFromTheCoordinatorToAKnownThread(t *testing.T) {
 func TestDispatchNamesTheThreadByItsScope(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct{ area, want string }{
-		{"stray", "⚡ 🐕 stray | chores"},
+		{"starry", "⚡ ⭐ starry | chores"},
 		{"mods", "⚡ 🔧 mods | FRM-1"},
 	} {
 		t.Run(c.area, func(t *testing.T) {
@@ -775,7 +775,7 @@ func TestDispatchRefusesAThreadWithNoScopeFromTheTable(t *testing.T) {
 
 			_, got := runDispatch(t, server, append([]string{"FRM-1", "--session", "s1", "--lane", "cli-3", "--apply"}, c.extra...)...)
 
-			if got.code != 2 || !strings.Contains(got.stdout, "chords, cli, herdr, mods, speak, stray, trophy-sys") || len(mutations(server)) != 0 {
+			if got.code != 2 || !strings.Contains(got.stdout, "chords, cli, herdr, mods, speak, starry, trophy-sys") || len(mutations(server)) != 0 {
 				t.Errorf("exit %d with %d linear writes, want a usage refusal naming the table before any write:\n%s", got.code, len(mutations(server)), got.stdout)
 			}
 		})
@@ -852,21 +852,21 @@ func TestDispatchOfATicketWithNoLaneLineKeepsTheRecordsMode(t *testing.T) {
 	}
 }
 
-// FRM-572: the stray works quick on main, so a ticket's lane: side line never renames it 🌗, its record's mode or none
-func TestDispatchOntoTheStrayKeepsItsOwnMode(t *testing.T) {
+// FRM-572: the starry works quick on main, so a ticket's lane: side line never renames it 🌗, its record's mode or none
+func TestDispatchOntoTheStarryKeepsItsOwnMode(t *testing.T) {
 	t.Parallel()
 	body := signedBody(dispatchAbove, "", dispatchAbove) + "\n⸻ 🪪 stamp — please keep 🙏"
 	for _, record := range []string{
-		`{"v":1,"threads":[{"sessionId":"s1","role":"codie","laneKind":"quick","area":"stray"}]}`,
-		`{"v":1,"threads":[{"sessionId":"s1","role":"codie","area":"stray"}]}`,
+		`{"v":1,"threads":[{"sessionId":"s1","role":"codie","laneKind":"quick","area":"starry"}]}`,
+		`{"v":1,"threads":[{"sessionId":"s1","role":"codie","area":"starry"}]}`,
 	} {
 		t.Run(record, func(t *testing.T) {
 			t.Parallel()
 
-			_, got, _, written, sent := dispatchOntoRecord(t, body, record, "stray")
+			_, got, _, written, sent := dispatchOntoRecord(t, body, record, "starry")
 
 			if got.code != 0 || len(written.Threads) != 1 || written.Threads[0].LaneKind != "quick" || strings.Contains(string(sent), "🌗") {
-				t.Errorf("exit %d, records %+v, hc was told %q: want the stray quick\n%s", got.code, written.Threads, sent, got.stdout)
+				t.Errorf("exit %d, records %+v, hc was told %q: want the starry quick\n%s", got.code, written.Threads, sent, got.stdout)
 			}
 		})
 	}
@@ -905,7 +905,7 @@ func TestDispatchRefusesTicketsWhoseLaneLinesDisagree(t *testing.T) {
 
 			frame := t.TempDir()
 			write(t, filepath.Join(frame, ".scratch/chores/spec.md"), "# chores\n\n## FRM-1 — one\n\n"+sealedSection(wishOf("FRM-1", signed(c.first)))+"\n## FRM-2 — two\n\n"+sealedSection(wishOf("FRM-2", signed(c.second))))
-			envelope, got := runDispatchIn(t, server, frame, "FRM-1", "FRM-2", "--session", "s1", "--area", "stray", "--lane", "chores")
+			envelope, got := runDispatchIn(t, server, frame, "FRM-1", "FRM-2", "--session", "s1", "--area", "starry", "--lane", "chores")
 
 			said := jsonOf(envelope["error"])
 			if c.isRefused != (got.code == 2) || (c.isRefused && !(strings.Contains(said, "FRM-1: side") && strings.Contains(said, "FRM-2: quick"))) {

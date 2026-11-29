@@ -429,7 +429,7 @@ function readMembers(home: string): ThreadMember[] {
             : [],
     );
     return threads
-        .filter((t) => t.role === 'codie' && t.area && t.area !== 'stray')
+        .filter((t) => t.role === 'codie' && t.area && t.area !== 'starry')
         .map((t) => ({
             isLive: alive.has(t.sessionId),
             lane: t.area ?? '',

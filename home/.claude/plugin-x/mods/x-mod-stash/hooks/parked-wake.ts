@@ -629,7 +629,7 @@ type RecordRead = {
     threads: ThreadRecord[];
     wakeAfter: number;
 };
-// a member x summoned that no open card names (a stray, a lane between two cards): its record alone shows it, and only its
+// a member x summoned that no open card names (a starry, a lane between two cards): its record alone shows it, and only its
 // open [done] or [ask] says anything, since idle between batches is its normal state (FRM-698, dima's o6)
 async function wakeForUncarded(
     $: EngineInterface,

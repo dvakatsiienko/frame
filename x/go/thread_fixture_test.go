@@ -82,4 +82,4 @@ esac
 	return w
 }
 
-const quickCodie = `{"sessionId":"s1","role":"codie","lane":"chores","laneKind":"quick","ticket":"FRM-1","area":"stray"}`
+const quickCodie = `{"sessionId":"s1","role":"codie","lane":"chores","laneKind":"quick","ticket":"FRM-1","area":"starry"}`

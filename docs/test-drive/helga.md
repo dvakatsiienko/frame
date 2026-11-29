@@ -1,5 +1,5 @@
 ---
-status: adopted
+status: dropped
 until: 2026-10-23
 dies-when: the verdict line below is written (2026-10-21, at the refresh-crew-coordinator-helga run)
 ---
@@ -630,6 +630,7 @@ retro (14:43 on):
 
 ## verdict
 
+- 2026-11-29 · **retired** (dima, 18:56: «data loss in my wishes is the worst case so i think it is decided then»): a blind groom A/B on 10 of his 29 Nov prompts went to starry (Sonnet 5.5); helga's shorter grooms dropped his points (one kept 56 of his 93 words and marked none of its questions), and ~89 % of her chores were grooms (437 of ~490 briefs over her last 30 sessions). grooming moves to starry with the rule «drop all fluff but keep my points» (FRM-718)
 - 2026-10-20 · **adopted, then reopened the same hour** (dima, 15:59: «how much effort did composer save for yourself?» — never measured: the 10-14 attempt had no fixed ruler, and on 10-20 cclio routed only the inbox prep to composer and wrote every pocket item herself). the quality numbers stand: 49 rounds, 61 of 65 chores green first pass, 1 rework (1.5 % against the 1-in-5 kill rule), inbox prep 79 → 86 over five rounds. the separate inbox-composer.md stays (dima, 2026-10-20: «let's keep both inbox files for now»). the start command and the receipt log stay in this file as the record.
 - 2026-10-22 · **adopted** (dima's o33): 61 of 65 chores green first pass, 1 rework (1.5 %); its grooming lost 1.4 % of his points against cclio's 9.4 % at first use (10-21 audit), so it becomes the one grooming runner; the effort it saves cclio was never measured on a fixed ruler — today's volume: 1 chore (the inbox prep)
 - 2026-10-27 · prompt-groom · 0 · 1 · 16:09 W265–W271: stamp at line end, not after the number (the check reads it first); two wispr mishears kept («worse»→worth, «math»→matt's), cclio reshaped

@@ -70,7 +70,7 @@ export const MESSAGE_ROWS = [
     [
         308,
         'held',
-        'the split has landed, so the 🐕 stray may go back to x-mod-stash.',
+        'the split has landed, so the ⭐ starry may go back to x-mod-stash.',
     ],
     [
         335,
@@ -236,7 +236,7 @@ export const MESSAGE_ROWS = [
     [
         192,
         'held',
-        '[progress] stray-batch-7 started 13:29 on frame main; sw done.\n- read stray.md',
+        '[progress] starry-batch-7 started 13:29 on frame main; sw done.\n- read starry.md',
     ],
     [
         234,
@@ -292,7 +292,7 @@ export const MESSAGE_ROWS = [
     [
         356,
         'held',
-        'stray batch 11 sixth sense: taken. I grade each [done] at its head, with named test files only.',
+        'starry batch 11 sixth sense: taken. I grade each [done] at its head, with named test files only.',
     ],
     [
         373,
