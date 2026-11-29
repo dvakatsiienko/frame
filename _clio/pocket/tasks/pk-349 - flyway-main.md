@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-11-29T12:21:58Z'
+updated_date: '2026-11-29T12:25:17Z'
 labels:
   - s
   - clio-main
@@ -21,25 +21,23 @@ ordinal: 1000
 - [ ] #3 f150 mini boot: how herdr marks a message as a proposal, FRM-582 herdr half — with: dima
 - [ ] #4 f153 mini boot: grill your cv and plan its build (his 19:39 «important»), then close planning tails — with: dima
 - [ ] #5 f154 mini boot: your crow retro of 26 Nov, when fresh (his 19:45 «maybe tomorrow») — with: dima
-- [ ] #6 f157 changedetector cleans itself: one watcher per url, a closed issue removed by the boot (his o8) — with: dima
-- [ ] #7 f158 mini boot opens with the changedetector review, a line in boot mini.md (his 13:31) — with: dima
-- [ ] #8 f159 your «learn anything» ask, before grill 2 (his 13:31) — with: dima
-- [ ] #9 f156 FRM-289 exit 6: the 200-read run, a read only — on: 2026-11-29 — parked: 2026-11-29
-- [ ] #10 f160 Monday: the cli batch (FRM-707, FRM-572 two lines) by the stray with a parked verifier; FRM-708 a mods rider beside FRM-712 — on: 2026-11-30 — parked: 2026-11-29
-- [ ] #11 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
-- [ ] #12 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
-- [ ] #13 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
-- [ ] #14 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
-- [ ] #15 f145 ⏳ stray 2nd chore: x lane gate passes on any herdr file (lefthook.yaml:128) — waits for: FRM-707
-- [ ] #16 f148 📅 CPU on Monday's four lanes: his read, still an open topic (FRM-678 want line) — on: 2026-11-30
-- [ ] #17 f151 📅 resume speak and herdr from their handoffs, the missed reviews first, then build — on: 2026-11-30
-- [ ] #18 f152 📅 speak: kokoro marks' wire shape, your pick before slice 62 (FRM-290) — on: 2026-11-30
-- [ ] #19 f155 📅 bun migration lane, grilled with wing 1, prepped; who runs it is his word — on: 2026-11-30
-- [ ] #20 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
-- [ ] #21 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
-- [ ] #22 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
-- [ ] #23 f110 📅 usage trial, all-fable, a fable reset only at fable 100 %: the 3-week verdict — on: 2026-12-11
-- [ ] #24 f42 🦥 FRM-368 tilde grill with dima — later: dima after the herdr move
+- [ ] #6 f159 your «learn anything» ask, before grill 2 (his 13:31) — with: dima
+- [ ] #7 f156 FRM-289 exit 6: the 200-read run, a read only — on: 2026-11-29 — parked: 2026-11-29
+- [ ] #8 f160 Monday: the stray's cli batch (FRM-707, FRM-572) with a parked verifier — on: 2026-11-30
+- [ ] #9 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
+- [ ] #10 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
+- [ ] #11 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
+- [ ] #12 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
+- [ ] #13 f145 ⏳ stray 2nd chore: x lane gate passes on any herdr file (lefthook.yaml:128) — waits for: FRM-707
+- [ ] #14 f148 📅 CPU on Monday's four lanes: his read, still an open topic (FRM-678 want line) — on: 2026-11-30
+- [ ] #15 f151 📅 resume speak and herdr from their handoffs, the missed reviews first, then build — on: 2026-11-30
+- [ ] #16 f152 📅 speak: kokoro marks' wire shape, your pick before slice 62 (FRM-290) — on: 2026-11-30
+- [ ] #17 f155 📅 bun migration lane, grilled with wing 1, prepped; who runs it is his word — on: 2026-11-30
+- [ ] #18 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
+- [ ] #19 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
+- [ ] #20 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
+- [ ] #21 f110 📅 usage trial, all-fable, a fable reset only at fable 100 %: the 3-week verdict — on: 2026-12-11
+- [ ] #22 f42 🦥 FRM-368 tilde grill with dima — later: dima after the herdr move
 <!-- AC:END -->
 
 ## Implementation Notes
