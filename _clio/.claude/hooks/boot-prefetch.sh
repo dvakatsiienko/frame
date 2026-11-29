@@ -400,6 +400,9 @@ else
   fail "test-drive:check could not run: $(printf '%s' "$out" | head -1)"
 fi
 
+echo "-- cloud chat plugin (pnpm cloud-chat:plugin-sync; a red: dima presses «Refresh plugin» in the desktop app) --"
+pnpm --silent -C "$HOME/frame" cloud-chat:plugin-sync 2>&1 | tail -4 || true
+
 echo "-- pocket (Backlog.md, _clio/script/pocket-check.ts; a red is drift to fix today, not a broken boot) --"
 # the halt archives the day's done items; one it missed, done before today, is archived here (PK-349:W1251)
 today=$(date +%Y-%m-%d)

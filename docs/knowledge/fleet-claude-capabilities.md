@@ -53,8 +53,7 @@ since.
 - **Claude Code Projects** — a coordinator plus threads; see [Projects](#projects).
 - **`cloud-chat`** — the Claude app's cowork side (merged with chat 2026-09-16). Gets the `x-cloud-chat` plugin, whose
   skills are symlinks into `plugin-x`; no `rules/`, no hooks, no output styles, no root `CLAUDE.md`
-  **[verified 2026-08-15]**. What `plugin-x` defers to a rules file reaches it another way:
-  `linear-flow.md` is symlinked into the plugin root and `x-cloud-chat__pm_guide` inlines it.
+  **[verified 2026-08-15]**. `pnpm cloud-chat:plugin-sync` reds when the installed copy drifts from the repo.
   - skills reach it only through this plugin: the 2026-07-28 MCP skills extension does not load from a `claude_desktop_config.json` server like `x-cloud-chat` (code.claude.com/docs/en/mcp, read 2026-11-29), and plugin x itself is refused here for its top-level `bin/` **[research 2026-11-29, FRM-719; a probe pending]**
   - the plugin updates only when Dima reopens the app or presses «Refresh plugin» after a push **[Dima, 2026-11-29]**; the installed copy once sat 4 days behind
   - from iOS/iPadOS, every thread type reaches the `x` skills even with the desktop app closed;
