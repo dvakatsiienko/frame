@@ -105,6 +105,20 @@ while IFS= read -r line; do
     fail "reminder with a date and no due: field: ${line:0:80}"
 done < <(grep '^⏰' "$reminders" 2>/dev/null | grep -v '^⏰📌')
 
+echo "-- met reminders (a ⏰ line's \`check: \`<command>\`\` exited 0; ask dima once to drop each) --"
+# a reminder whose change had landed sat 35 days until a stray chore proved it by hand (@types/react, FRM-715)
+tmo=$(command -v timeout || echo /opt/homebrew/bin/timeout)
+met=$(grep '^⏰' "$reminders" 2>/dev/null | while IFS= read -r line; do
+  cmd=$(printf '%s' "$line" | grep -o 'check: `[^`]*`' | head -1 | sed 's/^check: `//; s/`$//')
+  [ -n "$cmd" ] && printf '%s\0%s\0' "$cmd" "${line:0:120}"
+done | (cd "$HOME" && xargs -0 -n2 -P8 bash -c '
+  "$0" 10 bash -c "$1" >/dev/null 2>&1; rc=$?
+  case $rc in
+    0) printf "⏰✅ met: %s — drop it?\n" "$2" ;;
+    124) printf "⏰⌛ check hung past 10 s: %s\n" "$2" ;;
+  esac' "$tmo"))
+[ -n "$met" ] && echo "$met" || echo "none"
+
 echo "-- fleet: live sessions · worktrees · codie prs --"
 # the name is what SendMessage and the board use; a cwd count alone hid a peer editing frame (2026-09-27)
 # a lane codie's desktop thread (a mods codie) is clio's, archived at its lane's end; any other interactive non-clio session is dima's: 👤, never on a stop list.

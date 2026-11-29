@@ -6,11 +6,11 @@ argument-hint: "[stick|unstick|forget|list|clear]"
 
 # remind — dima's standing hooks, in `memory/_reminders.md`
 
-a reminder lives in `_clio/memory/_reminders.md` (git-backed), one line each, never in a chat message, a scratch file or a pocket item. the boot digest prints every `⏰📌` line and every `⏰` whose `due:` has come. both tiers die only when dima drops them.
+a reminder lives in `_clio/memory/_reminders.md` (git-backed), one line each, never in a chat message, a scratch file or a pocket item. the boot digest prints every `⏰📌` line and every `⏰` whose `due:` has come or whose `check:` exits 0. both tiers die only when dima drops them.
 
 ## the line
 
-`⏰ <the thing, his words folded (craft-pm § wishes)> — set <YYYY-MM-DD>`, plus ` · due: <YYYY-MM-DD>` when it has a date. the legend at the file's head: `⏰📌` stuck, `🦉` set by clio for herself (then 👁️ a watch, 📜 a doc kept alive, 🔬 a probe). a trial's date lives in its test-drive file, never here.
+`⏰ <the thing, his words folded (craft-pm § wishes)> — set <YYYY-MM-DD>`, plus ` · due: <YYYY-MM-DD>` when it has a date, ` · check: \`<command>\`` when one proves it met. the legend at the file's head: `⏰📌` stuck, `🦉` set by clio for herself (then 👁️ a watch, 📜 a doc kept alive, 🔬 a probe). a trial's date lives in its test-drive file, never here.
 
 ## verbs — confirm each in one line
 
