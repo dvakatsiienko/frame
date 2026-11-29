@@ -6,7 +6,7 @@ title: >-
 status: done
 assignee: []
 created_date: '2026-11-24T14:49:00Z'
-updated_date: '2026-11-29T16:11:00Z'
+updated_date: '2026-11-29T16:11:18Z'
 labels:
   - s
 dependencies: []
@@ -307,4 +307,6 @@ PK-468:W135 (2026-11-24 18:37, dima): Remind me that we removed or changed the s
 18:04 stays open for dima's read: the close list at ~/frame/.scratch/pk-468-close/close-list.md, 0 open; his close tick on orbit
 
 18:11 close: every one of the 136 wish lines has a home (close list ~/frame/.scratch/pk-468-close/close-list.md: 101 done, 7 moved, 28 answered, 0 open); dima's o2 close tick
+
+close: done W57, W58, W1, W3, W4, W5, W6, W7, W8, W9, W10, W11, W12, W13, W14, W15, W17, W19, W22, W23, W24, W28, W29, W30, W31, W32, W33, W34, W36, W37, W38, W39, W40, W42, W43, W44, W45, W46, W47, W48, W49, W50, W51, W52, W53, W54, W56, W59, W60, W61, W62, W63, W64, W65, W70, W71, W72, W73, W74, W75, W76, W77, W78, W79, W83, W84, W85, W86, W87, W88, W89, W90, W91, W92, W93, W94, W95, W96, W100, W101, W102, W103, W105, W107, W108, W109, W111, W118, W124, W125, W126, W127, W128, W129, W130, W131, W132, W133, W134, W135, W150; moved W2→FRM-700, W18→FRM-701, W25→FRM-701, W27→FRM-700, W41→FRM-700, W55→FRM-700, W104→FRM-406; answered W16, W20, W21, W26, W35, W66, W67, W68, W69, W80, W81, W82, W97, W98, W99, W106, W110, W112, W113, W114, W115, W116, W117, W119, W120, W121, W122, W123 (the close list at ~/frame/.scratch/pk-468-close/close-list.md, dima's o2 tick 2026-11-29)
 <!-- SECTION:NOTES:END -->
