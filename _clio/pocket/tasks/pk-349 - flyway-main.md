@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-11-29T16:04:38Z'
+updated_date: '2026-11-29T16:24:20Z'
 labels:
   - s
   - clio-main
@@ -34,11 +34,12 @@ ordinal: 1000
 - [ ] #16 f155 📅 bun migration lane, grilled with wing 1, prepped; who runs it is his word — on: 2026-11-30
 - [ ] #17 f168 📅 Monday: the herdr lane resumes with FRM-713 first, sealed at its resume, then its handoff queue — on: 2026-11-30
 - [ ] #18 f171 📅 Monday with wing 1: grill your cv and plan its build (his «important», moved 17:59) — on: 2026-11-30
-- [ ] #19 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
-- [ ] #20 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
-- [ ] #21 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
-- [ ] #22 f110 📅 usage trial, all-fable, a fable reset only at fable 100 %: the 3-week verdict — on: 2026-12-11
-- [ ] #23 f170 🦥 FRM-368 tilde: a few days of main coordinating only, 26 Nov first; the retro on your word — later: dima 17:57
+- [ ] #19 f173 📅 Monday: main coordinates only, a dated line in FRM-368 each mode day; wing 1 on his word — on: 2026-11-30
+- [ ] #20 f172 📅 FRM-368 tilde: the retro over 26 Nov + Mon–Tue–Wed, then the cut grill — on: 2026-12-02
+- [ ] #21 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
+- [ ] #22 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
+- [ ] #23 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
+- [ ] #24 f110 📅 usage trial, all-fable, a fable reset only at fable 100 %: the 3-week verdict — on: 2026-12-11
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -129,4 +130,6 @@ PK-349:W2522 (2026-11-29 13:31, dima, o8 steer): let's process this after the gr
 17:40 reopened f161 as a dated line: the parked herdr codie's handoff queue never named FRM-713 (wishkeeper 17:39)
 
 18:04 f155 bun: Monday's lanes start without bun; dima decides who runs it around midday, main or wing 1 (his 17:59)
+
+18:24 f155 bun: the spec is written first thing Monday, before the summon; Monday aims at all three slices (FRM-148:W62)
 <!-- SECTION:NOTES:END -->
