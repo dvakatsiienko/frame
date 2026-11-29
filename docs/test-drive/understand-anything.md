@@ -24,6 +24,7 @@ Ticket: [FRM-614](https://linear.app/x-com/issue/FRM-614)
 - 2026-11-29 · its 8 layers and their call counts redrawn by diagram-design (headless Opus 5.5, his sans profile), for an A/B against its Overview · one html file, the skill's checks clean · his read 16:30–16:35: «much, much better looks than UA… but it is static, which is the main drawback»; «DD is much better represented, much clearer, not even close… I did not even pick up on how the 2 screens relate to each other despite it being the same thing»; on its motion: «the appearing tiles are redundant, but animated arrows showing the data flow direction are pretty»
 
 - 2026-11-29 · `/understand-explain` on the Stash Core layer, headless Opus 5.5 · ~2 min · named the knot (a foundation at the bottom and a lifecycle coordinator at the top in one layer, deps both ways) and four seams, file by file; read against the code: not checked · his read 16:30: «fold into the messhunt ticket as initial ideas, to be verified and confirmed by me before implementation» (FRM-703:W5)
+- 2026-11-29 · `/understand-knowledge` on a copy of clio's memory (24 files), headless Opus 5.5 · $1.94 api-equivalent · 82 nodes, 114 links, 6 sections; his read: «UA shows the memory map, good, but the look is a little spaghetti», redrawn by diagram-design as a nested map he read cleanly · 📌 the headless run kept restarting its viewer for 28 min after the graph was done; a run is told to skip the dashboard
 
 ## verdict
 

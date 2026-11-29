@@ -1,5 +1,5 @@
 ---
-status: live
+status: adopted
 until: 2026-12-03
 kill-read: 2026-11-30
 dies-when: the verdict line below is written
@@ -34,3 +34,5 @@ Ticket: FRM-700
 ## rounds
 
 ## verdict
+
+- adopted 2026-11-29 on dima's word (o3 steer): «in my mind, the new flow is better. ticking on signing a ticket from my side was just dumb, useless clicking.» clio grooms and signs; his part is the pick at dispatch

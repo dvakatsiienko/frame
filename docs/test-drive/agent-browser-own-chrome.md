@@ -1,5 +1,5 @@
 ---
-status: live
+status: dropped
 until: 2026-12-01
 kill-read: 2026-11-29 — read 29 Nov: no lost or closed tab in its 2 rounds; superseded since 16 Nov by the fleet Chrome (`x:browser-headless`: «--auto-connect to his own Chrome is no longer used»), so nothing runs it now
 dies-when: the verdict line below is written
@@ -32,3 +32,5 @@ dima, 2026-11-10 01:20: «shape-test-drive for 2 weeks», after a probe through 
 - 2026-11-10 · the same removal through computer-use, the usual door for a native app · 1 call: `request_access` for Google Chrome refused before any click: a browser is granted read-only, «you cannot use them to interact with websites» · agent-browser wins outright on web; computer-use stays the native-app door
 
 ## verdict
+
+- dropped 2026-11-29 on dima's tick (o2): no lost tab in its 2 rounds, but the fleet Chrome replaced it on 16 Nov and nothing runs `--auto-connect` now; he turns remote debugging off in his Chrome
