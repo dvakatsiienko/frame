@@ -9,6 +9,8 @@ Binding on every rendered element, whatever the stack; a review flags each miss.
 from WCAG 2.2, MDN and Material 3 — the rules a senior reviewer flags on sight. Stack-specific
 guides (`guide-react`) sit on top of this one.
 
+- **ui work in an app with impeccable wired (a `.impeccable/` dir or a `DESIGN.md`) runs through
+  impeccable, unasked**; an app without it gets one offer to set it up (`x:app-setup-essentials` step 5)
 - **text ≥14px, dense data ≥12px, never below** — small AND dim is the failure pair; ≥4.5:1
   contrast for text, ≥3:1 for icons, chart marks, axis lines, focus rings
 - **`user-select: none` only on chrome** — buttons, icons, chart marks, drag handles. Values,
@@ -65,10 +67,9 @@ guides (`guide-react`) sit on top of this one.
   desaturated
 - one spacing scale (4px base), never ad-hoc px
 - **a structural change invalidates every layout measurement banked before it** — a landmark, a
-  wrapper, a grid item added above the measured element re-runs the numbers (a `<main>` made a
-  board unshrinkable at 768 while «no overflow» stood from an earlier commit, 2026-09-20)
-- **a control is measured in its enabled state** — the disabled one is grey on purpose and hides
-  a primary button at 1.16:1 (shipped through a polish pass, 2026-09-20)
+  wrapper, a grid item added above the measured element re-runs the numbers
+- **a control is measured in its enabled state** — the disabled one is grey on purpose and can
+  hide a primary button at 1.16:1
 - **a new visual style ships on one screen first** — it scales to the other screens only after
   dima approves that one, and each approved screen becomes a reference the next brief links, so the
   design language settles from refs, not re-steers
