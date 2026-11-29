@@ -290,14 +290,15 @@ fi
 
 echo "-- x-changedetector (changed since last viewed; the key is the app's own, read from its datastore) --"
 if [ -n "$cd_json" ]; then
-  # a watched issue closed upstream leaves the list the boot it closes, named once
-  for u in $(printf '%s\n' "$cd_issue_urls" | grep .); do
-    api=$(printf '%s' "$u" | sed -E 's#https://github.com/([^/]+)/([^/]+)/(issues|pull)/([0-9]+)#repos/\1/\2/issues/\4#')
-    if [ "$(timeout 10 gh api "$api" --jq .state 2>/dev/null)" = "closed" ] &&
-      pnpm -C "$HOME/frame" --silent x-changedetector:watch-remove "$u" >/dev/null 2>&1; then
-      echo "🗑️ closed upstream, watch removed: $u"
-    fi
-  done
+  # a watched issue fixed upstream (closed completed, or a merged pr) leaves the list, named once;
+  # a duplicate or an unmerged close stays: the problem is not solved
+  # the checks run 8 at a time, like the gh watch above
+  printf '%s\n' "$cd_issue_urls" | grep . | xargs -P 8 -I{} sh -c '
+    api=$(printf "%s" "$1" | sed -E "s#https://github.com/([^/]+)/([^/]+)/(issues|pull)/([0-9]+)#repos/\1/\2/issues/\4#")
+    [ "$(timeout 10 gh api "$api" --jq "if .pull_request then (.pull_request.merged_at != null) else (.state_reason == \"completed\") end" 2>/dev/null)" = "true" ] &&
+      pnpm -C "$HOME/frame" --silent x-changedetector:watch-remove "$1" >/dev/null 2>&1 &&
+      echo "🗑️ fixed upstream, watch removed: $1"
+  ' _ {}
   printf '%s' "$cd_json" | jq -r '[to_entries[].value] as $w
     | ($w | map(select((.last_changed // 0) > (.last_viewed // 0)))) as $c
     | ($c[] | "🔭 \(.title // .url) — \(.url | sub("api.github.com/repos/"; "github.com/"))"),
