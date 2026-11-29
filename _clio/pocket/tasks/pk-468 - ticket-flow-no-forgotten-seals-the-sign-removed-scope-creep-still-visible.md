@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-11-24T14:49:00Z'
-updated_date: '2026-11-29T11:19:28Z'
+updated_date: '2026-11-29T16:04:49Z'
 labels:
   - s
 dependencies: []
@@ -303,4 +303,6 @@ PK-468:W135 (2026-11-24 18:37, dima): Remind me that we removed or changed the s
 19:13 kept: 2026-11-24 — his 17:56 ask to keep track of the ticket flow here until the 1 Dec check; handed back at wing 1's halt, the flyway f61 reads it tomorrow
 
 13:19 kept: 2026-11-29 — the ticket-flow trial still runs (kill read 30 Nov, until 3 Dec, both +2 for the 2 idle days, dima's word)
+
+18:04 stays open for dima's read: the close list at ~/frame/.scratch/pk-468-close/close-list.md, 0 open; his close tick on orbit
 <!-- SECTION:NOTES:END -->
