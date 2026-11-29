@@ -3,10 +3,10 @@ id: PK-474
 title: >-
   stray → starry: the official tail and wisp hunter sidecar; helga's place
   decided by a groom A/B
-status: open
+status: done
 assignee: []
 created_date: '2026-11-29T16:23:52Z'
-updated_date: '2026-11-29T16:42:08Z'
+updated_date: '2026-11-29T16:42:20Z'
 labels:
   - s
 dependencies: []
@@ -39,4 +39,7 @@ PK-474:W16 (2026-11-29 18:40, dima): Q3: research is better done with smarter mo
 PK-474:W17 (2026-11-29 18:40, dima): Q4: summoned not at boot, but at the first good opportunity to actually have work; sometimes you are just tail-free, so why keep a free starry parked with no work?
 PK-474:W18 (2026-11-29 18:40, dima): starry will use the crew-codie skill (its stray part as it is now): a starry lane is essentially a mini codie, a quick stray lane on Sonnet 5.5; the skill approach stays, tweaked slightly for what we discussed today, especially the role shift. don't forget to test drive the new stray.
 PK-474:W19 (2026-11-29 18:41, dima): for the starry revamp, how should we run a recipe refresh? I remember we have a recipe for the stray lane somewhere; how should we refresh it for starry's slight role shift? ❓
+
+18:42 ticket: FRM-718
+close: moved to FRM-718, W1–W19 copied whole into its wish block, renumbered FRM-718:W1–W19
 <!-- SECTION:NOTES:END -->
