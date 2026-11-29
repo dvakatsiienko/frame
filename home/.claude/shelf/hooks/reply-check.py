@@ -208,6 +208,22 @@ JOB_READ = re.compile(rf"\b(?:tail|head|cat|sed|rg|grep)\b[^|;&>\n]*{JOB_FILE}")
 GIT_STATE = re.compile(r"\bgit\s+(?:status|log|rev-parse|ls-remote|branch\s+-r)\b")
 
 
+# «sent», «stopped», «fixed», «queued» stated as done needs a read in the turn (29 Nov: five such claims to dima were wrong, crow 17:54)
+STATE_CLAIM = re.compile(
+    r"\b(?:i|we)(?:'ve| have)?\s+(?:just\s+|already\s+)?(?:sent|stopped|fixed|queued)\b|\b(?:is|are|was|were)\s+(?:now\s+|already\s+|all\s+)?(?:sent|stopped|fixed|queued)\b|\bnow\s+(?:fixed|stopped|queued)\b",
+    re.I,
+)
+NEGATED_STATE = re.compile(r"\b(?:not|never|nothing|n't)\s+(?:\w+\s+){0,2}?(?:sent|stopped|fixed|queued)\b", re.I)
+
+
+def state_unread(path: str, reply: str) -> list[str]:
+    calls = turn_calls(path)
+    if any(name in EVIDENCE or EVIDENCE_MCP.match(name) for name, _ in calls):
+        return []
+    m = STATE_CLAIM.search(NEGATED_STATE.sub("", INLINE_CODE.sub("", FENCE.sub("", reply))))
+    return [m.group(0).strip().lower()] if m else []
+
+
 def landed_unread(path: str, reply: str) -> list[str]:
     # a one-word span is a branch or path name that stays in the sentence («is on `main`»); a spaced span is a quoted claim
     prose = lambda text: INLINE_CODE.sub(lambda m: m.group(0).strip("`") if " " not in m.group(0) else "", FENCE.sub("", text))
@@ -719,6 +735,7 @@ def main() -> None:
         hits += [("empty-promise", said) for said in empty_promises(path, reply)]
         hits += [("unevidenced", said) for said in unevidenced(path, reply)]
         hits += [("landed-unread", said) for said in landed_unread(path, reply)]
+        hits += [("state-unread", said) for said in state_unread(path, reply)]
         hits += [("estimate-unread", said) for said in estimate_unread(path, reply)]
         hits += [("grill-unprinted", head) for head in grill_asks_unprinted(reply, turn_calls(path))]
         hits += [("printed-early", head) for head in asks_printed_early(turn_calls(path))]
@@ -756,6 +773,8 @@ def main() -> None:
         reminds.append(f"the reply says «{said}» with no {'orbit add' if said == 'proposed in orbit' else 'command'} that turn — a promise lands with its call")
     if by_rule("landed-unread"):
         reminds.append(f"«{by_rule('landed-unread')[0]}» with no git or job read that turn — read `git log` or the job's output before saying it")
+    if by_rule("state-unread"):
+        reminds.append(f"«{by_rule('state-unread')[0]}» with no read that turn — read the thing back (a pid, a file, the target) before saying it")
     if by_rule("estimate-unread"):
         reminds.append("an estimate with no member read — ask the member for its count, or label it «my guess»")
     if by_rule("empty-reply"):

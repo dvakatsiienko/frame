@@ -459,6 +459,23 @@ describe('the dead-end claim with no check (FRM-487)', () => {
     });
 });
 
+describe('a done-state claim with no read', () => {
+    it.each(['I sent you both screenshots.', 'the 8 gaps are now fixed.', 'Both servers are already stopped.', "I've queued it for Monday.", 'the two pings were sent.'])(
+        'logs «%s» in a turn with no read',
+        (reply) => {
+            expect(loggedAfter(reply, noCalls)).toContain('state-unread\t');
+        },
+    );
+
+    it.each(['Bash', 'Read', 'mcp__linear__get_issue'])('passes the claim in a turn with a %s call', (name) => {
+        expect(loggedAfter('Both servers are already stopped.', turnWith({ calls: [{ name }], id: 'm1' }))).toBe('');
+    });
+
+    it.each(['the ping was not sent.', 'nothing is fixed yet.', 'a fixed date stays.', 'it stopped raining.', 'the `stopped` state.'])('passes «%s»', (reply) => {
+        expect(loggedAfter(reply, noCalls)).toBe('');
+    });
+});
+
 describe('a checked claim with no evidence call (FRM-429)', () => {
     it.each(['the files are copied whole.', 'I checked the files.', 'I verified the files.', 'proven: the files match.', 'the table is verified by read-back.'])(
         'logs «%s» in a turn with no evidence call',
