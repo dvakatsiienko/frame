@@ -11,6 +11,7 @@ the light boot: no cst ingest, no lanes. same silence, one opening message; the 
 - a no-work day pauses the clocks on his word: dated waits move by the lost days (`until:`, flyway `on:`, `⏰ due:`, dated trials); calendar-bound lines stay
 
 1. healthcheck (`SKILL.md` step 1, unchanged; every step named here is there)
+1.5. the changedetector review opens the board: every watch the digest names as changed is read (a `helper` card for 10+), a closed one removed (`x-changedetector:watch-remove`), and each change in an area we work in carries a CTA, what we could change on our surfaces, as an orbit ask (dima, 2026-11-29)
 2. inbox: optional. untouched by default: read only, his named items ordered, a done one ✅ in place, nothing copied or folded. his prompt asks to process it → step 3 runs whole (helga's prep, every item a pocket item) and step 8's wishkeeper reads the parse before the board (dima, 2026-11-15: «if asked to process inbox, full proper process, including wishkeeper»)
 3. merge monitor — only when codie with an open `codie/*` or `coder/*` pr is alive (step 4's monitor line)
 4. open renovate count (step 4's last line; the digest waits for his word)
