@@ -21,4 +21,8 @@ Ticket: FRM-718
 
 ## rounds
 
+- 2026-11-29 · FRM-719 chore 1, the desktop plugin sync check (Sonnet 5.5 high, frame main): 3250cb30 · ~1 min of a ~3 min batch (19:56 → 19:59), 0 rounds · `pnpm cloud-chat:plugin-sync` finds the install through the desktop rpm manifests and names 2 missing and 3 drifted files today, exit 1; 3 vitest rows, the drift and missing branches red-proven by `x verify red` · useful work: landed · misses by source: the brief ×1 (`_clio/script/boot-prefetch.sh` is not at that path; the digest line went to clio unwired), my code ×1 (the first run counted a `__pycache__` .pyc as missing, skipped since) · cost: the batch's, last row
+- 2026-11-29 · FRM-719 chore 2, `x-cloud-chat` annotations, instructions and version: ac1c6136 · ~1 min, 0 rounds · a stdio `initialize` + `tools/list` against the built server read version 0.7.1, a 229-char instructions string and hints on all 14 tools; its 18 tests green · useful work: landed · misses by source: none; one deviation from the research named (`handoff_supersede` destructive, it deletes the CST it replaces)
+- 2026-11-29 · FRM-719 chore 3, two dead files: b572dcab · <1 min, 0 rounds · rg found no caller of either; the `rules/linear-flow.md` symlink and the untracked `dist/pm.js` trashed, the link's target untouched · useful work: landed; the empty `rules/` dir left on disk, a delete names the file, never its dir · cost, the batch: 15.9M cache read, 94k cache write, 37k out ≈ $2.35 at the Sonnet 5.5 card; no wisphunter read, the brief asked for lean work at 99 % weekly
+
 ## verdict
