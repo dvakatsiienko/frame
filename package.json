@@ -57,6 +57,7 @@
         "jev:vet": "node ./script/jev-vet.ts",
         "macos:setup": "node ./script/macos-setup.ts",
         "mcp:build": "pnpm --filter mcp-x-cloud-chat build",
+        "cloud-chat:plugin-sync": "node ./script/cloud-chat-plugin-sync.ts",
         "mods:live": "node ./home/.claude/plugin-x/mods/live.ts",
         "mods:set": "node ./home/.claude/plugin-x/mods/set.ts",
         "mods:probe": "node ./home/.claude/plugin-x/mods/probe.ts",
