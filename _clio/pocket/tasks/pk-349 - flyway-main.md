@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-11-26T17:48:19Z'
+updated_date: '2026-11-29T11:19:20Z'
 labels:
   - s
   - clio-main
@@ -17,17 +17,17 @@ ordinal: 1000
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 f142 your one listening session on speak: cut-off sound, double read, pauses (FRM-288:W22) — with: dima
-- [ ] #2 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
-- [ ] #3 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
-- [ ] #4 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
-- [ ] #5 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
-- [ ] #6 f145 ⏳ stray 2nd chore: x lane gate passes on any herdr file (lefthook.yaml:128) — waits for: FRM-707
-- [ ] #7 f139 FRM-596: the seat switch, 3 test lines and 4 gaps left (its 25 Nov comment)
-- [ ] #8 f149 mini boot grill: one slipstream, a table of kinds (FRM-686), his 19:14
-- [ ] #9 f150 mini boot: how herdr marks a message as a proposal, FRM-582 herdr half
-- [ ] #10 f153 mini boot: grill your cv and plan its build (his 19:39 «important»), then close planning tails
-- [ ] #11 f154 mini boot: your crow retro of 26 Nov, when fresh (his 19:45 «maybe tomorrow»)
-- [ ] #12 f156 FRM-289 exit 6: the 200-read run, a read only
+- [ ] #2 f139 FRM-596: the seat switch, 3 test lines and 4 gaps left (its 25 Nov comment) — with: dima
+- [ ] #3 f149 mini boot grill: one slipstream, a table of kinds (FRM-686), his 19:14 — with: dima
+- [ ] #4 f150 mini boot: how herdr marks a message as a proposal, FRM-582 herdr half — with: dima
+- [ ] #5 f153 mini boot: grill your cv and plan its build (his 19:39 «important»), then close planning tails — with: dima
+- [ ] #6 f154 mini boot: your crow retro of 26 Nov, when fresh (his 19:45 «maybe tomorrow») — with: dima
+- [ ] #7 f156 FRM-289 exit 6: the 200-read run, a read only — parked: 2026-11-29
+- [ ] #8 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
+- [ ] #9 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
+- [ ] #10 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
+- [ ] #11 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
+- [ ] #12 f145 ⏳ stray 2nd chore: x lane gate passes on any herdr file (lefthook.yaml:128) — waits for: FRM-707
 - [ ] #13 f148 📅 CPU on Monday's four lanes: his read, still an open topic (FRM-678 want line) — on: 2026-11-30
 - [ ] #14 f151 📅 resume speak and herdr from their handoffs, the missed reviews first, then build — on: 2026-11-30
 - [ ] #15 f152 📅 speak: kokoro marks' wire shape, your pick before slice 62 (FRM-290) — on: 2026-11-30

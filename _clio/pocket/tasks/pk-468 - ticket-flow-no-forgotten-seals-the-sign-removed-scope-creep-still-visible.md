@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-11-24T14:49:00Z'
-updated_date: '2026-11-24T17:13:00Z'
+updated_date: '2026-11-29T11:19:28Z'
 labels:
   - s
 dependencies: []
@@ -301,4 +301,6 @@ PK-468:W135 (2026-11-24 18:37, dima): Remind me that we removed or changed the s
 18:52 stays open: the stray's two chunks, the trigger's first real line seen, his 1 Dec check; STATE.md is level
 
 19:13 kept: 2026-11-24 — his 17:56 ask to keep track of the ticket flow here until the 1 Dec check; handed back at wing 1's halt, the flyway f61 reads it tomorrow
+
+13:19 kept: 2026-11-29 — the ticket-flow trial still runs (kill read 30 Nov, until 3 Dec, both +2 for the 2 idle days, dima's word)
 <!-- SECTION:NOTES:END -->
