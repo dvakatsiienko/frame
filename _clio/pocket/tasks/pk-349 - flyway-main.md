@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-11-29T14:41:27Z'
+updated_date: '2026-11-29T15:40:21Z'
 labels:
   - s
   - clio-main
@@ -21,27 +21,25 @@ ordinal: 1000
 - [ ] #3 f150 mini boot: how herdr marks a message as a proposal, FRM-582 herdr half — with: dima
 - [ ] #4 f153 mini boot: grill your cv and plan its build (his 19:39 «important»), then close planning tails — with: dima
 - [ ] #5 f154 mini boot: your crow retro of 26 Nov, when fresh (his 19:45 «maybe tomorrow») — with: dima
-- [ ] #6 f161 FRM-713 herdr 0.1.18: map the workarounds, sign it into the herdr lane before its Monday resume — with: dima
-- [ ] #7 f163 FRM-715 reminder check: build at the nearest point, probe it live (his 14:48) — parked: 2026-11-29
-- [ ] #8 f164 UA memory probe: send him the dashboard link, then stop both viewers by pid (5173, 5174) — parked: 2026-11-29
-- [ ] #9 f165 UA trial: one rerun after a mods change, its cost against the first (stress list) — parked: 2026-11-29
-- [ ] #10 f166 blueprints: diagram-design taste rules on excalidraw boards (grid, ≤9 boxes, right angles) — parked: 2026-11-29
-- [ ] #11 f156 FRM-289 exit 6: the 200-read run, a read only — on: 2026-11-29 — parked: 2026-11-29
-- [ ] #12 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
-- [ ] #13 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
-- [ ] #14 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
-- [ ] #15 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
-- [ ] #16 f145 ⏳ stray 2nd chore: x lane gate passes on any herdr file (lefthook.yaml:128) — waits for: FRM-707
-- [ ] #17 f160 📅 Monday: the stray's cli batch (FRM-707, FRM-572) with a parked verifier — on: 2026-11-30
-- [ ] #18 f148 📅 CPU on Monday's four lanes: his read, still an open topic (FRM-678 want line) — on: 2026-11-30
-- [ ] #19 f151 📅 resume speak and herdr from their handoffs, the missed reviews first, then build — on: 2026-11-30
-- [ ] #20 f152 📅 speak: kokoro marks' wire shape, your pick before slice 62 (FRM-290) — on: 2026-11-30
-- [ ] #21 f155 📅 bun migration lane, grilled with wing 1, prepped; who runs it is his word — on: 2026-11-30
-- [ ] #22 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
-- [ ] #23 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
-- [ ] #24 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
-- [ ] #25 f110 📅 usage trial, all-fable, a fable reset only at fable 100 %: the 3-week verdict — on: 2026-12-11
-- [ ] #26 f42 🦥 FRM-368 tilde grill with dima — later: dima after the herdr move
+- [ ] #6 f165 UA trial: one rerun after a mods change, its cost against the first (stress list) — parked: 2026-11-29
+- [ ] #7 f166 blueprints: diagram-design taste rules on excalidraw boards (grid, ≤9 boxes, right angles) — parked: 2026-11-29
+- [ ] #8 f156 FRM-289 exit 6: the 200-read run, a read only — on: 2026-11-29 — parked: 2026-11-29
+- [ ] #9 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
+- [ ] #10 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
+- [ ] #11 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
+- [ ] #12 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
+- [ ] #13 f145 ⏳ stray 2nd chore: x lane gate passes on any herdr file (lefthook.yaml:128) — waits for: FRM-707
+- [ ] #14 f160 📅 Monday: the stray's cli batch (FRM-707, FRM-572) with a parked verifier — on: 2026-11-30
+- [ ] #15 f148 📅 CPU on Monday's four lanes: his read, still an open topic (FRM-678 want line) — on: 2026-11-30
+- [ ] #16 f151 📅 resume speak and herdr from their handoffs, the missed reviews first, then build — on: 2026-11-30
+- [ ] #17 f152 📅 speak: kokoro marks' wire shape, your pick before slice 62 (FRM-290) — on: 2026-11-30
+- [ ] #18 f155 📅 bun migration lane, grilled with wing 1, prepped; who runs it is his word — on: 2026-11-30
+- [ ] #19 f168 📅 Monday: the herdr lane resumes with FRM-713 first, sealed at its resume, then its handoff queue — on: 2026-11-30
+- [ ] #20 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
+- [ ] #21 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
+- [ ] #22 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
+- [ ] #23 f110 📅 usage trial, all-fable, a fable reset only at fable 100 %: the 3-week verdict — on: 2026-12-11
+- [ ] #24 f42 🦥 FRM-368 tilde grill with dima — later: dima after the herdr move
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -128,4 +126,6 @@ PK-349:W2539 (2026-11-29 14:55, dima): and let's configure.
 PK-349:W2520 (2026-11-29 13:31, dima, o8 steer): is it a freebie? can you solve? or stray? ❓
 PK-349:W2521 (2026-11-29 13:31, dima, o8 steer): and btw - what stray could solve today? ❓
 PK-349:W2522 (2026-11-29 13:31, dima, o8 steer): let's process this after the grill
+
+17:40 reopened f161 as a dated line: the parked herdr codie's handoff queue never named FRM-713 (wishkeeper 17:39)
 <!-- SECTION:NOTES:END -->
