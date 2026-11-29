@@ -13,7 +13,7 @@ const usage = `crow:start <${armList.join('|')}> [--pane] — park crow, clio's 
 
   starts a --bg --remote-control session «${SESSION_NAME}» from ${STATE_DIR}, effort medium,
   user settings off, only the stash mod loaded with 🔥 keep-hot on, peer lines accepted.
-  --pane runs it in a herdr pane (hc run) instead of a --bg job: no job id, stop kills the pane.
+  --pane runs it in a herdr pane (hc run) instead of a --bg job: no job id, stop kills the pane; a herdr seat always gets a pane.
   refuses while one already runs; pnpm crow:keep-cache-hot picks the day's arm and never refuses.`;
 
 const [arm, flag, ...extra] = process.argv.slice(2);
@@ -30,4 +30,5 @@ if (running) {
 
 // a fresh crow never inherits a wake parked for the last one
 dropStaleRelay();
-await startCrow(arm, flag === '--pane');
+// a herdr seat (HC_TERMINAL_ID) always parks her in a pane, so dima sees every member in herdr
+await startCrow(arm, flag === '--pane' || Boolean(process.env.HC_TERMINAL_ID));

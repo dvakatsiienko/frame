@@ -625,7 +625,10 @@ async function startHelga() {
         promptSuggestionEnabled: false,
         worktree: { bgIsolation: 'none' },
     });
-    const isPane = process.env.CLIO_SIDECAR_PANE === '1';
+    // a herdr seat (HC_TERMINAL_ID) always starts her in a pane, so dima sees every member in herdr
+    const isPane =
+        process.env.CLIO_SIDECAR_PANE === '1' ||
+        Boolean(process.env.HC_TERMINAL_ID);
     // her role is the record x brief summon writes (FRM-579): a pane start takes the id x mints, a --bg one is recorded
     // by the session its job started, since cc ignores --session-id there
     const minted = isPane
