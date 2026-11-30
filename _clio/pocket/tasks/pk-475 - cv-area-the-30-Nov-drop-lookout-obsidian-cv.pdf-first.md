@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-11-30T16:02:39Z'
+updated_date: '2026-11-30T16:07:14Z'
 labels:
   - s
   - clio-wing-1
@@ -418,4 +418,7 @@ PK-475:W227 (2026-11-30 18:02, dima): my nearest plans are to finish the cv, the
 PK-475:W228 (2026-11-30 18:02, dima): the idea of a fleet representation holds. for now i have no clear vision of where and how to have it; i think it is a part of the HQ app, to be built at some point.
 PK-475:W229 (2026-11-30 18:02, dima): q2: x-com chat is parked. vellum is just to start at some point, and the absence of ai there is not a big deal: the fact that it is built by my agentic fleet is enough for now.
 PK-475:W230 (2026-11-30 18:02, dima): q3: correct. we finish the refined cv.pdf in the best shape possible before anything else, so i can start applying in the current shape. i accept that my portfolio is not full: it will become fuller as we build something else useful, and we need to decide what.
+
+PK-475:W231 (2026-11-30 18:06, dima, o16 steer): yes. it is hard for me to set a priority right now, because i have a lot building in parallel: the one migration, the speak v2, mods and herdr. i need to finish at least something from this, and then i'll think about the priorities on my own. leave it: leave the priority decision to me.
+PK-475:W232 (2026-11-30 18:06, dima, o17 steer): yes, the portfolio as a separate website is discarded for now. it is too much, there is no capacity for it, and it is probably not even needed at all. i just need a few links in the cv for now, and that is enough. in the future i can revisit this; for now let's shrink this idea to just picking an app candidate to evolve.
 <!-- SECTION:NOTES:END -->
