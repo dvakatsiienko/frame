@@ -26,6 +26,8 @@ function world(on: On) {
     // the disk under the mocked home: every write, move and removal outside it is kept, never done
     const disk = new Map<string, string>();
     const outside: string[] = [];
+    // every disk write and move under the holds dir, in order
+    const shelfOps: string[] = [];
     const isHome = (path: string) =>
         path.startsWith(`${HOME}/`) || (outside.push(path), false);
     // a few hops between a disk call and its answer, as a real one takes
@@ -64,6 +66,7 @@ function world(on: On) {
     on('fs.write', async (_$, e) => {
         await fire('write');
         await tick();
+        if (e.path.startsWith(`${SHELF}/`)) shelfOps.push(`write ${e.path}`);
         if (isHome(e.path)) disk.set(e.path, e.text);
         return { value: undefined };
     });
@@ -109,6 +112,7 @@ function world(on: On) {
         if (cmd === 'sh') return out(`${PIDS[sid]}\n${START}\n`);
         if (cmd === 'mv') {
             const [, from = '', to = ''] = args;
+            if (to.startsWith(`${SHELF}/`)) shelfOps.push(`mv ${from} ${to}`);
             await tick();
             const text = disk.get(from);
             if (!isHome(from) || !isHome(to) || text === undefined)
@@ -190,6 +194,7 @@ function world(on: On) {
                 ? undefined
                 : (JSON.parse(text) as ShelfFile);
         },
+        shelfOps,
     };
 }
 
@@ -424,7 +429,8 @@ test('a file reached through a symlink stays held', async ($, on) => {
     ).toBeDefined();
 });
 
-test('a broken store never blocks an edit', async ($, on) => {
+// FRM-571: the holds live in the holds files, so a broken store keeps every hold
+test('a broken store never blocks an edit, and the hold is taken', async ($, on) => {
     const w = world(on);
     const broken = () => ({ deny: 'store unreadable' });
     on('store.get', broken);
@@ -432,8 +438,20 @@ test('a broken store never blocks an edit', async ($, on) => {
     on('store.keys', broken);
     on('store.delete', broken);
     await w.as($, B);
+    expect([(await edit($, w, '/repo/x.ts')).deny, held(w, B)]).toEqual([
+        undefined,
+        ['/repo/x.ts'],
+    ]);
+});
+
+test('a torn holds file holds nothing and never blocks an edit', async ($, on) => {
+    mock.store(on);
+    const w = world(on);
+    await w.as($, A);
+    await edit($, w, '/repo/x.ts');
+    w.disk.set(`${SHELF}/${A}.json`, '{"holder":{"pid":');
+    await w.as($, B);
     expect((await edit($, w, '/repo/x.ts')).deny).toBeUndefined();
-    expect(w.logs).toContainEqual(expect.stringContaining('store unreadable'));
 });
 
 // x-mod-holds' $.store as a Map the test reads back
@@ -452,12 +470,13 @@ function liveStore(on: On) {
     return store;
 }
 
-const heldBy = (store: Map<string, unknown>, sid: string) =>
-    [...store.keys()].filter((k) => k.startsWith(`hold:${sid}:`));
+// the files a session's holds file names
+const held = (w: ReturnType<typeof world>, sid: string) =>
+    w.shelf(sid)?.holds.map((h) => h.file) ?? [];
 
 // A holds x.ts, its file is clean again, and it runs one Bash command mid-turn
 async function holdsAfterBash($: Engine, on: On, command: string) {
-    const store = liveStore(on);
+    liveStore(on);
     on('session.cwd', () => ({ value: '/repo' }));
     on('env.get', () => ({ value: '/home' }));
     const w = world(on);
@@ -465,7 +484,7 @@ async function holdsAfterBash($: Engine, on: On, command: string) {
     await edit($, w, '/repo/x.ts');
     w.files.delete('/repo/x.ts');
     await bash($, command);
-    return heldBy(store, A);
+    return held(w, A);
 }
 
 test('a commit through Bash releases the clean holds before the turn ends', async ($, on) => {
@@ -485,17 +504,6 @@ for (const command of [
 
 test('a Bash command that commits nothing keeps the holds until the turn ends', async ($, on) => {
     expect(await holdsAfterBash($, on, 'ls')).toHaveLength(1);
-});
-
-test("a dead holder's holds go once another session's turn ends", async ($, on) => {
-    const store = liveStore(on);
-    const w = world(on);
-    await w.as($, A);
-    await edit($, w, '/repo/x.ts');
-    w.dead.add(PIDS[A] ?? 0);
-    await w.as($, B);
-    await endTurn($);
-    expect(heldBy(store, A)).toEqual([]);
 });
 
 function bash($: Engine, command: string) {
@@ -542,9 +550,9 @@ test('a tick quoting the held file lets the asking session write it', async ($, 
 });
 
 test('a pass takes no hold: the file stays the holder’s for every other session', async ($, on) => {
-    const { kept, store, w } = await passWorld($, on, passTick);
+    const { kept, w } = await passWorld($, on, passTick);
     await edit($, w, '/repo/x.ts');
-    expect(heldBy(store, B)).toEqual([]);
+    expect(held(w, B)).toEqual([]);
     kept.ticks = [];
     await w.as($, C);
     expect((await edit($, w, '/repo/x.ts')).deny).toContain(
@@ -931,4 +939,55 @@ test('no write, move or removal leaves the mocked home', async ($, on) => {
         [],
         true,
     ]);
+});
+
+test('every write of a holds file goes to a temp name, then one move into place', async ($, on) => {
+    mock.store(on);
+    const w = world(on);
+    await w.as($, A);
+    await edit($, w, '/repo/x.ts');
+    await edit($, w, '/repo/y.ts');
+    const final = `${SHELF}/${A}.json`;
+    const temp = `${SHELF}/.${A}.json.${PIDS[A]}.tmp`;
+    expect(w.shelfOps.length).toBeGreaterThan(0);
+    expect(w.shelfOps).toEqual(
+        Array.from({ length: w.shelfOps.length / 2 }, () => [
+            `write ${temp}`,
+            `mv ${temp} ${final}`,
+        ]).flat(),
+    );
+});
+
+test("a session's hold outlives a cleared store", async ($, on) => {
+    const store = liveStore(on);
+    const w = world(on);
+    await w.as($, A);
+    await edit($, w, '/repo/x.ts');
+    store.clear();
+    await endTurn($);
+    await w.as($, B);
+    expect([held(w, A), (await edit($, w, '/repo/x.ts')).deny]).toEqual([
+        ['/repo/x.ts'],
+        expect.stringContaining(`held by session ${A.slice(0, 8)}`),
+    ]);
+});
+
+// FRM-571: a session that started on the old mod kept its holds in the store; its next start (a reload) moves them
+test("a session's holds in the store move to its holds file at its start", async ($, on) => {
+    const store = liveStore(on);
+    store.set(`hold:${A}:/repo/x.ts`, {
+        at: 1_000_000,
+        file: '/repo/x.ts',
+        landed: true,
+        top: '/repo',
+    });
+    store.set(`holder:${A}`, { idleSince: null, pid: PIDS[A], start: START });
+    const w = world(on);
+    w.files.set('/repo/x.ts', 'modified');
+    await w.as($, A);
+    expect([
+        [...store.keys()].filter((k) => k.includes(A)),
+        held(w, A),
+        w.shelf(A)?.holder?.pid,
+    ]).toEqual([[], ['/repo/x.ts'], PIDS[A]]);
 });
