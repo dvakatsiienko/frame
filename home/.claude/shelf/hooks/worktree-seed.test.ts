@@ -77,3 +77,29 @@ it('keeps the branch of a worktree named without a ticket', () => {
     seed(tree);
     expect(branchOf(tree)).toBe('worktree-ab-knowledge-a');
 });
+
+// the lockfile picks the install: bun for ours and a repo with none, pnpm for a pnpm repo, nothing for npm or yarn
+it.each([
+    ['bun.lock', 'bun install'],
+    ['pnpm-lock.yaml', 'pnpm install'],
+    ['package-lock.json', ''],
+    ['yarn.lock', ''],
+    ['', 'bun install'],
+])('a tree holding %s gets «%s»', (lockfile, want) => {
+    const { tree } = fixture('worktree-lockfile');
+    writeFileSync(join(tree, 'package.json'), '{}\n');
+    if (lockfile) writeFileSync(join(tree, lockfile), '');
+    const bin = mkdtempSync(join(tmpdir(), 'seed-bin-'));
+    const log = join(bin, 'calls');
+    for (const pm of ['bun', 'pnpm'])
+        writeFileSync(join(bin, pm), `#!/bin/sh\necho "${pm} $*" >>${log}\n`, {
+            mode: 0o755,
+        });
+    execFileSync('sh', [HOOK], {
+        timeout: 10_000,
+        env: { ...env, PATH: `${bin}:${process.env.PATH}` },
+        input: JSON.stringify({ tool_response: { worktreePath: tree } }),
+    });
+    const calls = existsSync(log) ? readFileSync(log, 'utf8').trim() : '';
+    expect(calls).toBe(want);
+});

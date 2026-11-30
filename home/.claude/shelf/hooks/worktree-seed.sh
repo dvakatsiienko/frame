@@ -58,11 +58,13 @@ if [ -d "$main" ] && [ "$main" != "$wt" ]; then
   done
 fi
 [ -f "$wt/package.json" ] || exit 0
-# the lockfile names the package manager: pnpm-lock.yaml for a foreign repo, bun for ours and for a repo with none
+# the lockfile names the package manager: pnpm-lock.yaml for a foreign repo, bun for ours and for a repo with
+# none; an npm or yarn repo keeps its own tool, so it gets no install
 pm=
 [ -f "$wt/bun.lock" ] && pm=bun
 [ -z "$pm" ] && [ -f "$wt/pnpm-lock.yaml" ] && pm=pnpm
-[ -n "$pm" ] || pm=bun
+[ -n "$pm" ] || [ -f "$wt/package-lock.json" ] || [ -f "$wt/yarn.lock" ] || pm=bun
+[ -n "$pm" ] || exit 0
 if jq -e '.scripts["worktree:seed"]' "$wt/package.json" >/dev/null 2>&1; then
   # no `-s`: pnpm 12 reads it as --sequential, and the error hid behind the redirect for a month
   (cd "$wt" && CI=1 $pm run worktree:seed "$wt") >/dev/null 2>&1 \

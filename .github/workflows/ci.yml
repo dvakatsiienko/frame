@@ -69,11 +69,6 @@ jobs:
 
       # x is go, on a newer go than sline's. its toolchain comes before the vitest run: the x-cloud-chat
       # handoff tools are tested against a built x, which the x shim compiles on first call
-      # x spawns bun by default (X_PACKAGE_MANAGER overrides), and its tests run it
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.5
-
       - uses: actions/setup-go@v7
         with:
           go-version-file: x/go/go.mod
@@ -131,10 +126,10 @@ jobs:
       - name: Install git-crypt and zsh
         run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends git-crypt zsh
 
-      # x spawns bun by default (X_PACKAGE_MANAGER overrides), and its tests run it
-      - uses: oven-sh/setup-bun@v2
+      # x spawns bun, and X_PACKAGE_MANAGER=pnpm switches it back; its verify red tests run a real pnpm on a fixture
+      - uses: pnpm/action-setup@v6
         with:
-          bun-version: 1.4.5
+          version: 12
 
       - uses: actions/setup-go@v7
         with:
