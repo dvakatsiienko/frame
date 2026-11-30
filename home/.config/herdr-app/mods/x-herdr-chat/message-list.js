@@ -21,6 +21,7 @@ import { openPath } from './open-path.js';
 import { pathOf } from './path-links.js';
 import { END_GLIDE_MS, createPlace, isHoldOver } from './place.js';
 import { createSelections, passageOf, wordsOf } from './selection.js';
+import { createTripleCopy } from './triple-copy.js';
 import { missingNote } from './viewer.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
@@ -68,9 +69,6 @@ export const placeKey = (file) => `place:${file}`;
 // how long after his press ends a let-go text view draws its note links again: past a double or a triple click's next
 // press, whose selection a redraw between its clicks drops (his paragraph, the trace of 26 Nov 16:22)
 const RELINK_MS = 500;
-// herdr tells the words a double or a triple click selected only at the list's next paint, and a still thread paints
-// none: one redraw this long after the release brings the report (his look of 30 Nov 16:00, the probe at 16:12)
-const REPORT_MS = 60;
 
 /** @param {MessageListDeps} deps */
 export function createMessageList(deps) {
@@ -91,10 +89,6 @@ export function createMessageList(deps) {
     let relinking = null;
     /** a left press is down in the list */
     let isPressDown = false;
-    /** the left press's click count: 2 and 3 select a word and a paragraph */
-    let pressClicks = 1;
-    /** the redraw a double or triple click's release asked, so herdr reports its words @type {{ cancel: () => void } | null} */
-    let reporting = null;
     /** his last press or fresh words, which a hold off the newest lasts from */
     let holdAt = 0;
     /** the look that lets a hold go @type {{ cancel: () => void } | null} */
@@ -109,6 +103,7 @@ export function createMessageList(deps) {
         ]),
     ];
     const bodies = createMessageBodies();
+    const tripled = createTripleCopy();
     let isSyncing = false;
     /** the list's corner in the window, read off a press in it, for herdr reports a selection in window px @type {{ x: number, y: number } | null} */
     let origin = null;
@@ -276,8 +271,16 @@ export function createMessageList(deps) {
                           deps.rows.textsCount(row),
                       )
                     : null;
+                // herdr's words win when it told them after the triple click, which it fails to in a window of many panes
+                const triple = tripled.heldFor(key);
+                const isHeard =
+                    parts &&
+                    (!triple || selections.reportedAt(key) >= triple.at);
                 messageMenu.hit(event.position, {
-                    copied: copiedFrom(row, parts && wordsOf(parts)),
+                    copied: copiedFrom(
+                        row,
+                        isHeard ? wordsOf(parts) : (triple?.text ?? null),
+                    ),
                     selected: noteOn(row, parts, parts?.at(-1)?.position),
                 });
             })
@@ -297,22 +300,15 @@ export function createMessageList(deps) {
         return (
             div()
                 .id('chat-list')
+                .on_mouse_down_out((event) => {
+                    if (event.button === 'left') tripled.clear();
+                })
                 // a press ended: words let go draw their note links, a beat later, after herdr told a drag's new words; a
                 // view holding new words keeps its markdown still
                 .on_window_mouse_up('left', (_event, cx) => {
                     isPressDown = false;
                     relinking?.cancel();
                     relinking = null;
-                    // a release outside the list ends a press the list never saw: no count of its own
-                    const clicks = pressClicks;
-                    pressClicks = 1;
-                    reporting?.cancel();
-                    reporting = null;
-                    if (clicks > 1)
-                        reporting = cx.timer.after(REPORT_MS, (later) => {
-                            reporting = null;
-                            later.notify();
-                        });
                     if (!letGo.size) return;
                     relinking = cx.timer.after(RELINK_MS, (later) => {
                         relinking = null;
@@ -324,10 +320,9 @@ export function createMessageList(deps) {
                     // a click that follows is a double or a triple: no redraw under it
                     relinking?.cancel();
                     relinking = null;
-                    reporting?.cancel();
-                    reporting = null;
                     isPressDown = true;
-                    pressClicks = event.click_count ?? 1;
+                    // a text view's own press heard a triple first and held its words
+                    if ((event.click_count ?? 1) < 3) tripled.clear();
                     holdOn(cx);
                     readOrigin(event);
                     const local = event.local_position;
@@ -577,6 +572,8 @@ export function createMessageList(deps) {
                         // words let go: its note links come back once his press ends
                         if (isHeld && !part) letGo.add(`${row.id}#${block}`);
                     },
+                    triple: (/** @type {string} */ source) =>
+                        tripled.hold(key, source, Date.now()),
                 });
             }
             const made = bodies.sync(near, later);

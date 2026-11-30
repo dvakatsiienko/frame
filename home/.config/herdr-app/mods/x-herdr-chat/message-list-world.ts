@@ -76,6 +76,8 @@ export function createWindow(
         squares: new Map<string, Handler>(),
         /** how many text views each message draws */
         texts: 1,
+        /** a drawn body's text view as the body wraps it, by row */
+        wrapped: new Map<string, unknown>(),
     };
     const written: string[] = [];
     const earlier: number[] = [];
@@ -111,7 +113,7 @@ export function createWindow(
                     } as never,
                     `${row.id}-second` as never,
                 );
-                return (reporting as Handler)(
+                const text = (reporting as Handler)(
                     {
                         on_link_click(follow: Handler) {
                             bodies.links.set(row.id, follow);
@@ -129,6 +131,8 @@ export function createWindow(
                     ((range: { start: number; end: number }) =>
                         bodies.back(range)) as never,
                 );
+                bodies.wrapped.set(row.id, text);
+                return text;
             },
             hasBody: () => true,
             markTurn: () => {},
@@ -439,6 +443,10 @@ export function createWindow(
                 });
             }
             isDirty = true;
+        },
+        /** his press outside the list, with a button */
+        outsideDown(button: 'left' | 'right') {
+            fire(root, 'on_mouse_down_out', { button }, cx);
         },
         reset: () => list.reset(),
         resumeFollow: () => list.resumeFollow(cx as never),

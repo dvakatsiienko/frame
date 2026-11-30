@@ -1,10 +1,10 @@
 // until herdr-app#942: a handler may not sit in a list row. then this file goes, the handler moves onto the row, and with
 // it go message-list.js's syncBodies and message-row.js's bodyLook
-import { View } from 'gpui-kit';
+import { View, div } from 'gpui-kit';
 
 /** @typedef {import('gpui-kit').Element} Element */
 /** @typedef {import('gpui-base').TextViewElement} TextViewElement */
-/** @typedef {(view: TextViewElement, block: number, source: string, back: (range: { start: number, end: number }) => { start: number, end: number }) => TextViewElement} Reporting a text view that reports his selection and his click on a link; `back` puts a range of what it draws in `source` */
+/** @typedef {(view: TextViewElement, block: number, source: string, back: (range: { start: number, end: number }) => { start: number, end: number }) => Element} Reporting a text view that reports his selection, his click on a link and his triple click; `back` puts a range of what it draws in `source` */
 
 /** @typedef {(square: Element, picture: string) => Element} Pressing a picture's square that says it was pressed */
 /** @typedef {{ pressing: Pressing, reporting: Reporting }} Handlers */
@@ -18,6 +18,7 @@ import { View } from 'gpui-kit';
  * @property {(url: string, cx: import('gpui-kit').Context) => void} follow a click on a link in its text
  * @property {(picture: string) => void} press a left press on one of its squares, by the picture's id
  * @property {(block: number, part: import('./selection.js').Reported | null, cx: import('gpui-kit').Context) => void} report his selection in one of them
+ * @property {(source: string) => void} triple his triple click in one of them, by its markdown (triple-copy.js)
  */
 
 class MessageBody extends View {
@@ -44,20 +45,26 @@ const drawBody = (at) =>
         pressing: (square, picture) =>
             square.on_mouse_down('left', () => at.press(picture)),
         reporting: (view, block, source, back) =>
-            view
-                .on_link_click((url, cx) => at.follow(url, cx))
-                .on_selection_change((s, cx) =>
-                    at.report(
-                        block,
-                        s && {
-                            position: s.position ?? null,
-                            range: s.range ? back(s.range) : null,
-                            source,
-                            words: s.text,
-                        },
-                        cx,
-                    ),
-                ),
+            div()
+                .child(
+                    view
+                        .on_link_click((url, cx) => at.follow(url, cx))
+                        .on_selection_change((s, cx) =>
+                            at.report(
+                                block,
+                                s && {
+                                    position: s.position ?? null,
+                                    range: s.range ? back(s.range) : null,
+                                    source,
+                                    words: s.text,
+                                },
+                                cx,
+                            ),
+                        ),
+                )
+                .on_mouse_down('left', (event) => {
+                    if (event.click_count === 3) at.triple(source);
+                }),
     });
 
 export function createMessageBodies() {

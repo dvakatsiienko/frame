@@ -74,45 +74,6 @@ test('a thread he follows keeps up with its newest', () => {
     expect(following().grow()).toBe(true);
 });
 
-// his look of 30 Nov 16:00: herdr tells a click-made selection only at the next paint, and a still thread paints none
-test.each([
-    [1, 0],
-    [2, 1],
-    [3, 1],
-])(
-    'a still thread redraws %i-click press’s release %i time(s), so herdr tells its words',
-    (clicks, redraws) => {
-        const w = createWindow(Array(10).fill(300), (px) => px);
-        w.run(1_000);
-        const before = w.run(16).drawn;
-        w.leftDown(600, 200, clicks);
-        w.leftUp();
-        expect(w.isDirty()).toBe(false);
-        expect(w.run(300).drawn - before).toBe(redraws);
-    },
-);
-
-test('a release outside the list after a double click asks no redraw', () => {
-    const w = createWindow(Array(10).fill(300), (px) => px);
-    w.run(1_000);
-    w.leftDown(600, 200, 2);
-    w.leftUp();
-    w.run(300);
-    const before = w.run(16).drawn;
-    w.leftUp();
-    expect(w.run(300).drawn - before).toBe(0);
-});
-
-test('a triple click’s third press cancels the redraw its second release asked', () => {
-    const w = createWindow(Array(10).fill(300), (px) => px);
-    w.run(1_000);
-    const before = w.run(16).drawn;
-    w.leftDown(600, 200, 2);
-    w.leftUp();
-    w.leftDown(600, 200, 3);
-    expect(w.run(300).drawn - before).toBe(0);
-});
-
 test('a press stops the following', () => {
     const w = following();
     w.leftDown(600, 200);
