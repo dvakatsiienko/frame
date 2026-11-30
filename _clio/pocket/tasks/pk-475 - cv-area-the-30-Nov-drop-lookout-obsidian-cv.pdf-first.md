@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-11-30T11:21:40Z'
+updated_date: '2026-11-30T11:35:20Z'
 labels:
   - s
   - clio-wing-1
@@ -206,4 +206,32 @@ PK-475:W91 (2026-11-30 13:20, dima): the approved design comp: let's review it a
 PK-475:W92 (2026-11-30 13:20, dima): the cloud project does not exist any more: it is migrated to lookout fully.
 
 PK-475:W93 (2026-11-30 13:20, dima): photo and logos against the screening data is an important decision. photos and logos make the CV slightly fresher, more vibrant and alive: i think they make the CV PDF better. the data tells a different thing, so i would like a precise, measured and weighted answer on how to shape the CV better, because it contradicts my own feeling about the CV. weigh it yourself once more; it is worth thoroughly researching this question during the research wave over everything related to the CV and my job looking refresh.
+
+13:35 his 13:22 and 13:33 notes, groomed by hand
+
+PK-475:W94 (2026-11-30 13:22, dima): can you groom emojis (icons) for the job folder and all the notes inside it? also, obsidian notes look ugly when moved 1-to-1: groom them so they look pretty (the notes' insides).
+
+PK-475:W95 (2026-11-30 13:22, dima): you grooming my prompts is fine, even better than before: my prompts and wishes are the key information for you on what to do, and they are very important: they are my input to you. if that input gets cramped, lost or misworded, it is wrong input from me to you right from the start, and we build the wrong way right from the start. grooming my prompts with helga was incorrect: Haiku 5.5, even on extra high. it is fine for you to groom my prompts as well, since you usually run on Opus 5.5, currently on Fable. grooming via starry on Sonnet high, or by yourself, works better than via the previous helga.
+
+PK-475:W96 (2026-11-30 13:22, dima): the groom habit can be kept like this: usually starry grooms my prompts if it is free; if it is busy, just do the grooming yourself.
+
+PK-475:W97 (2026-11-30 13:22, dima): cv readers: i did not look into the mechanisms of CV parsing at all, even before the AI era. what i know for sure: the tools are present; they were there before and they are here now. the landscape shifted, and the fact holds. there are two sides of CV readers: humans (the HRs and others like hiring managers) and tools (automated CV readers and agents).
+
+PK-475:W98 (2026-11-30 13:22, dima): thoroughly research how the cv readers question is handled right now, via the latest stats and standards. everything is moving to an automated way, a lot of new tools appear, and agents do a lot of stuff on this side as well.
+
+PK-475:W99 (2026-11-30 13:22, dima): my assumption: human readers are still there and do not go anywhere. they most likely use assistance: tools and agents help HRs to parse the CV. the catch is the degree to which each HR uses tooling: it differs from HR to HR, from company to company.
+
+PK-475:W100 (2026-11-30 13:22, dima): research as much as possible and gather as much data as possible about how cv reading works everywhere. we then make a weighted decision, because it appears that a prettier CV is read better by humans, while agents and tools do not need photos at all.
+
+PK-475:W101 (2026-11-30 13:22, dima): one thing i know for sure: for the CV PDF i have no plans to create anything too fancy. by a pretty CV i mean only keeping the logos, my photo, and maybe some minimal twists: making the CV just slightly interesting, approximately like my current CV PDF. i want it refreshed and moved out of macOS Pages to some other way of having it.
+
+PK-475:W102 (2026-11-30 13:33, dima): the Turbo Stars code size is 160k: fix it everywhere.
+
+PK-475:W103 (2026-11-30 13:33, dima): the moved notes look ugly (screenshot). the «note from d to clio» opening notes: can i delete them now? or do you delete them yourself? or keep them until the migration is fully done? ❓
+
+PK-475:W104 (2026-11-30 13:33, dima): the gap between Corva and Anadea: correct, it was a career break.
+
+PK-475:W105 (2026-11-30 13:33, dima): Buki: reword its text; Nov 2019 - Apr 2020 is correct.
+
+PK-475:W106 (2026-11-30 13:33, dima): the volunteering inside the break: what's wrong here? i truly did volunteering for 15 months. ❓
 <!-- SECTION:NOTES:END -->
