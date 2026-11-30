@@ -278,7 +278,7 @@ describe('clio-lanes-radar', () => {
 
     test('the start hook stays silent for a parked sidecar and prints for a clio', () => {
         const w = world();
-        w.session('🎀 helga', 'sid-bg', { kind: 'bg' });
+        w.session('🐦‍⬛ crow', 'sid-bg', { kind: 'bg' });
         w.session('🦉 clio', 'sid-m');
         expect(w.run(['--hook'], '{"session_id": "sid-bg"}')).toBe('');
         expect(w.run(['--hook'], '{"session_id": "sid-m"}')).toContain(

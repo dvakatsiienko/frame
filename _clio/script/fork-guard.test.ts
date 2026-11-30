@@ -184,7 +184,7 @@ describe('fork-guard', () => {
         const sessions = mkdtempSync(join(tmpdir(), 'fg-s-'));
         writeFileSync(
             join(sessions, `${process.pid}.json`),
-            JSON.stringify({ kind: 'bg', name: '🎀 helga' }),
+            JSON.stringify({ kind: 'bg', name: '🐦‍⬛ crow' }),
         );
         const out = spawnSync('bash', [GUARD, 'start'], {
             encoding: 'utf8',
@@ -194,7 +194,7 @@ describe('fork-guard', () => {
                 FORK_GUARD_SESSIONS: sessions,
                 FORK_GUARD_STATE: state,
             },
-            input: '{"session_id":"s-helga","source":"startup"}',
+            input: '{"session_id":"s-crow","source":"startup"}',
             timeout: 10_000,
         });
         expect(out.stdout).toBe('');

@@ -282,7 +282,7 @@ describe('a pocket red blocks its owner, once per id', () => {
         });
 
         test('a parked sidecar is never blocked', () => {
-            thread('🎀 helga', 'bg');
+            thread('🐦‍⬛ crow', 'bg');
             itemWith('');
             const out = run(asThread, redWith('a'));
             rmSync(item);
@@ -441,7 +441,7 @@ describe('the flyway sweep before the check', () => {
         mkdirSync(sessions, { recursive: true });
         writeFileSync(
             join(sessions, 'thread.json'),
-            JSON.stringify({ kind: 'bg', name: 'helga', sessionId: 'sid-bg' }),
+            JSON.stringify({ kind: 'bg', name: 'crow', sessionId: 'sid-bg' }),
         );
         rmSync(marker, { force: true });
         run(

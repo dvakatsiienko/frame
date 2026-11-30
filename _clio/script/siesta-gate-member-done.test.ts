@@ -80,7 +80,7 @@ describe('the siesta comes due', () => {
         expect(said(stop(home, stopInput(home)))).toContain('siesta due');
     });
 
-    test.each(['🎀 helga', '🦉 clio (side)', '🐦 ⬛ crow'])(
+    test.each(['🦉 clio (side)', '🐦 ⬛ crow'])(
         'a done ping from «%s» makes none due',
         (name) => {
             const home = fixtureHome();

@@ -149,10 +149,10 @@ describe('checkPocket', () => {
         ['a wait with no tail', '- [ ] #1 ⏳ cpu read, until 11-14', true],
         [
             'a later with its tail',
-            '- [ ] #1 🦥 helga grill — later: dima 19:58',
+            '- [ ] #1 🦥 crow grill — later: dima 19:58',
             false,
         ],
-        ['a later with no tail', '- [ ] #1 🦥 helga grill', true],
+        ['a later with no tail', '- [ ] #1 🦥 crow grill', true],
         [
             'a dated with its date',
             '- [ ] #1 📅 crow read — on: 2026-11-14',

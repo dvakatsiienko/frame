@@ -62,7 +62,7 @@ describe('a resume reads the 5h window', () => {
         expect(said(out)).toContain('5h window');
     });
 
-    test('a resume to helga or a plain message to a member warns nothing', () => {
+    test('a resume to crow or a plain message to a member warns nothing', () => {
         const home = fixtureHome();
         const steer = {
             id: 't2',
@@ -70,7 +70,7 @@ describe('a resume reads the 5h window', () => {
             name: 'SendMessage',
         };
         expect(
-            stop(home, turn(home, resume('t1', '🎀 helga'), steer)),
+            stop(home, turn(home, resume('t1', '🐦‍⬛ crow'), steer)),
         ).toBeUndefined();
     });
 

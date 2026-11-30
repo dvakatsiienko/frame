@@ -28,7 +28,7 @@ describe('every clio on its own stamp', () => {
             );
         add(SID, '🦉 clio');
         add(WING, '🦉🪽 clio: wing 2');
-        add('s-helga', '🎀 helga', 'bg');
+        add('s-crow', '🐦‍⬛ crow', 'bg');
     };
     const asWing = (home: string) => ({
         ...stopInput(home),
@@ -132,10 +132,10 @@ describe('every clio on its own stamp', () => {
         threaded(home);
         commit(home, 15, 'clio');
         expect(
-            stop(home, { ...stopInput(home), session_id: 's-helga' }),
+            stop(home, { ...stopInput(home), session_id: 's-crow' }),
         ).toBeUndefined();
         expect(
-            prompt(home, { prompt: 'go', session_id: 's-helga' }),
+            prompt(home, { prompt: 'go', session_id: 's-crow' }),
         ).toBeUndefined();
     });
 });
