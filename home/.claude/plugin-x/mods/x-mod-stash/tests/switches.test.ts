@@ -1,6 +1,8 @@
 import type { On } from 'claude-code';
 
+import { TRANSCRIPT_PATH } from '../hooks/reaction-record.ts';
 import { PARTS } from '../hooks/settings-store.ts';
+import { HIS_TRANSCRIPT } from './fixtures/his-transcript.ts';
 import { movedFile } from './moved-file.ts';
 import { type Engine, expect, mock, test } from './shared-boot.ts';
 import { THREADS_FILE, recordOf, threadsFile } from './threads.ts';
@@ -45,13 +47,20 @@ function world(on: On, name = '🦉 clio') {
     on('env.get', () => ({ value: '/home' }));
     on('process.run', (_$, e) => {
         movedFile(files, e.argv);
+        // the transcript a reaction reads his messages from
+        const transcript = `/home/.claude/projects/-tmp/${SID}.jsonl`;
         return {
             value: {
                 exitCode: 0,
                 isStderrTruncated: false,
                 isStdoutTruncated: false,
                 stderr: '',
-                stdout: `${PID}\nMon Oct 12 15:00:00 2026\n`,
+                stdout:
+                    e.argv[2] === TRANSCRIPT_PATH
+                        ? transcript in files
+                            ? transcript
+                            : ''
+                        : `${PID}\nMon Oct 12 15:00:00 2026\n`,
             },
         };
     });
@@ -314,6 +323,21 @@ const SCENARIOS: Record<string, Scenario> = {
         },
         op: { lines: ['now: b'], op: 'plan' },
         trace: /phases|plan/,
+    },
+    'stash.reactions': {
+        // a message of his in the thread's transcript, and its 👀 through `react`
+        arm: async (_$, w) => {
+            w.files[`/home/.claude/projects/-tmp/${SID}.jsonl`] =
+                HIS_TRANSCRIPT;
+        },
+        fire: async ($, w) => {
+            const r = (await $.tool.call({
+                emoji: '👀',
+                tool: 'mcp__x-mod-stash__react',
+            } as never)) as { result?: string };
+            if (r.result) w.lines.push(r.result);
+        },
+        trace: /^on «/,
     },
     'stash.rounds': {
         arm: async (_$, w) => {

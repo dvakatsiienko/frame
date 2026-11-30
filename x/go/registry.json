@@ -69,7 +69,7 @@
             "name": "verify"
         },
         {
-            "example": "x gate run -- pnpm typecheck",
+            "example": "x gate run -- bun run typecheck",
             "gist": "a heavy check in its queue turn, log kept",
             "name": "gate"
         },
@@ -89,7 +89,7 @@
             "name": "stats"
         },
         {
-            "example": "x trace record --exit 0 --duration 840 -- pnpm x-go:test",
+            "example": "x trace record --exit 0 --duration 840 -- bun run x-go:test",
             "gist": "trace lines for commands x did not run",
             "name": "trace"
         }
@@ -1561,7 +1561,7 @@
             "hidden": true,
             "name": "trace record",
             "needsApply": false,
-            "purpose": "write the trace line for a pnpm script dima typed; only the zsh hook calls it, so help hides it"
+            "purpose": "write the trace line for a bun or pnpm script dima typed; only the zsh hook calls it, so help hides it"
         },
         {
             "args": [
@@ -1651,7 +1651,7 @@
             "steps": ["test", "gates"],
             "touches": [
                 "the job tmp (or the os tmp): the scratch copies and the overlay mods the tests run on",
-                "$X_STATE/gates-green.tsv: each touched mod's bytes a green overlay proved; `pnpm mods:test --skip-tested` reads it and adds its own greens"
+                "$X_STATE/gates-green.tsv: each touched mod's bytes a green overlay proved; `bun run mods:test --skip-tested` reads it and adds its own greens"
             ]
         },
         {

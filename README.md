@@ -5,7 +5,7 @@
   <img src="assets/badges/tests.svg" alt="tests">
   <img src="assets/badges/renovate.svg" alt="renovate">
   <img src="assets/badges/node.svg" alt="node">
-  <img src="assets/badges/pnpm.svg" alt="pnpm">
+  <img src="assets/badges/bun.svg" alt="bun">
   <img src="assets/badges/skills.svg" alt="skills">
   <img src="assets/badges/mirrored.svg" alt="mirrored">
 </p>
@@ -51,13 +51,13 @@ the `mirror` links dotfiles and configs. a path under `home/` is the same path u
 the link map is derived by walking the tree, so adding a file to `home/` auto-tracks it.
 
 ```bash
-pnpm frame:link                        # status
-pnpm frame:link apply                  # link everything not linked yet
-pnpm frame:link register ~/.foo        # move a file into the mirror and link it back
-pnpm frame:link untrack ~/.gitconfig   # hand a file back to ~
+bun run frame:link                        # status
+bun run frame:link apply                  # link everything not linked yet
+bun run frame:link register ~/.foo        # move a file into the mirror and link it back
+bun run frame:link untrack ~/.gitconfig   # hand a file back to ~
 ```
 
-<img src="assets/frame-link.gif" width="720" alt="pnpm frame:link, ending on everything mirrored">
+<img src="assets/frame-link.gif" width="720" alt="bun run frame:link, ending on everything mirrored">
 
 ## 💻 machine
 
@@ -65,7 +65,7 @@ the mac's setup is kept as data, because data does not rot and scripts do: the `
 macos defaults, the `duti` file bindings, and the launchd jobs under `schedule/`.
 
 ```bash
-pnpm macos:setup   # brew bundle, macos defaults, duti, vim-plug
+bun run macos:setup   # brew bundle, macos defaults, duti, vim-plug
 ```
 
 ## 🔗 link it
@@ -75,7 +75,7 @@ on a fresh machine, install the command line tools first — the clone itself ne
 ```bash
 xcode-select --install      # stop 0: the dialog, ~2 min
 git clone https://github.com/dvakatsiienko/frame ~/frame && cd ~/frame
-script/seed.sh                     # command line tools → brew → fnm, pnpm, node → pnpm i → macos:setup → sline → claude cli → frame:link apply
+script/seed.sh                     # command line tools → brew → fnm, bun, node → bun install → macos:setup → sline → claude cli → frame:link apply
 script/seed.sh --claude            # the same, with ~/.claude linked
 script/seed.sh --without-appstore  # skip the app store apps and their sign-in
 script/seed.sh --dry-run           # what it would do, nothing changed

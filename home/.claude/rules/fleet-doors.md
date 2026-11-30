@@ -12,7 +12,7 @@ door live in `rules/fleet-tooling.md` (cc) and the cloud chat leaf named on the 
   - his pane is read with `rex capture`, before a paste or a screenshot is asked
   - a command only his hands can finish is prefilled in a Rex tab, he presses enter
   - a run he should watch opens in a tab there
-- more screenshots or files than a prompt holds → dima drops them on the vorssaint utils shelf and says «check my shelf»; `pnpm vorssaint:shelf` (`--json`) lists their paths, in order; items stay until he drags them off, so a read names what it already read
+- more screenshots or files than a prompt holds → dima drops them on the vorssaint utils shelf and says «check my shelf»; `bun vorssaint:shelf` (`--json`) lists their paths, in order; items stay until he drags them off, so a read names what it already read
 
 ## doors
 

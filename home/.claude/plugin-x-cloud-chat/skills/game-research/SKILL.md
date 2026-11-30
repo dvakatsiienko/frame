@@ -19,7 +19,7 @@ this skill is the order and his research rules; his taste stays in project memor
 - anything bigger (a state, a «why», a «what is it», a comparison, several games) → load `x-cloud-chat:research` and run all its lanes: exa + parallel detached on the mac under `~/.local/share/research-lanes/games/<date>-<slug>/`, plus an opus subagent as the source lane on the primary pages; the brief carries his context (taste leaves, setup), the synthesis is mine
   - a game he might play: the lanes' and the subagent's brief asks by name for trophies the game gives no way to track (§ 3 🕵️)
   - the subagent reads through the mac fetch only: its prompt names the desktop commander tool, and `~/.local/share/web-bot-blocked-fetch/<game>/` exists before it starts (a missing folder fails every fetch)
-- bot-blocked page (psnprofiles, wikis) → `pnpm -C ~/frame --silent web-bot-blocked:fetch "<url>" --out <file>` on the mac (`firelink` § 2)
+- bot-blocked page (psnprofiles, wikis) → `bun run --cwd ~/frame web-bot-blocked:fetch "<url>" --out <file>` on the mac (`firelink` § 2)
 
 ## 3. judging what comes back
 

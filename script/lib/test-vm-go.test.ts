@@ -84,6 +84,15 @@ flock($fh, $op | $nb) or exit 1;
 `,
     );
     chmodSync(join(guestBin, 'flock'), 0o755);
+    // gnu mv -T, for a mac with none: rename(2) refuses a target dir that holds anything, as gnu's does
+    writeFileSync(
+        join(guestBin, 'mv'),
+        `#!/usr/bin/perl
+if ($ARGV[0] eq '-T') { rename($ARGV[1], $ARGV[2]) or die "mv: $ARGV[2]: $!\\n"; exit 0; }
+exec '/bin/mv', @ARGV;
+`,
+    );
+    chmodSync(join(guestBin, 'mv'), 0o755);
     fake(
         bin,
         'ssh',
@@ -416,6 +425,7 @@ describe('the vm leg', () => {
     });
 
     test('two runs at once each test their own commit and leave nothing behind', async () => {
+        // a cold vm: both first runs race to make its bare repo (ci, 2026-11-30)
         const { calls, code, guestRefs, guestRuns, runAsync } = fixture();
         // two threads' commits: each its own index, as each hook's GIT_INDEX_FILE names it
         const staged = (body: string) => {

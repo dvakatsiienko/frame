@@ -34,7 +34,7 @@ function fixture() {
         join(root, 'script/lib/memory-only.sh'),
         join(repo, 'script/lib/memory-only.sh'),
     );
-    writeFileSync(join(repo, 'pnpm-workspace.yaml'), 'packages: []\n');
+    writeFileSync(join(repo, 'bunfig.toml'), '');
     writeFileSync(join(repo, '.gitignore'), 'node_modules\n');
     writeFileSync(
         join(repo, 'node_modules/.bin/vitest'),

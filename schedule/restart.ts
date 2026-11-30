@@ -14,7 +14,7 @@ const jobs = join(import.meta.dirname, 'jobs');
 
 if (!(name && existsSync(join(jobs, name)))) {
     console.error(
-        `usage: pnpm schedule:restart <job> — one of the dirs in schedule/jobs`,
+        `usage: bun run schedule:restart <job> — one of the dirs in schedule/jobs`,
     );
     process.exit(1);
 }

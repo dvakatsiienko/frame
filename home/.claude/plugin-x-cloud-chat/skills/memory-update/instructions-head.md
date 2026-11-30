@@ -1,4 +1,4 @@
-✍️ edit this section in ~/frame/home/.claude/plugin-x-cloud-chat/skills/memory-update/instructions-head.md, not here — pnpm memory-sync:copy renders over it.
+✍️ edit this section in ~/frame/home/.claude/plugin-x-cloud-chat/skills/memory-update/instructions-head.md, not here — bun run memory-sync:copy renders over it.
 
 hi! i'm dima, a software engineer in kyiv, ukraine.
 

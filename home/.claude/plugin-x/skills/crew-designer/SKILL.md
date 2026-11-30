@@ -58,7 +58,7 @@ a fresh session and ends in one design-loupe round (his answers, handed back to 
 3. **states** — the pick across every state and window shape the brief names. each board's root
    names the states it shows (`data-states="paused, stuck"`); every state on the app's `FTR.md`
    `> states:` lines appears on at least one board — never every layout in every state. the check:
-   `pnpm -C ~/frame design:states <app> --ftr <FTR.md>` lists each state's boards, exit 1 on a gap.
+   `bun --cwd ~/frame design:states <app> --ftr <FTR.md>` lists each state's boards, exit 1 on a gap.
 4. **polish** — detail rounds, as many as the tweaks need; then the handoff (step 7).
 
 draw each phase at its own fidelity as well as it can be drawn: an outline is a good wireframe, never a
@@ -83,7 +83,7 @@ For each take, before any render:
    spacing rhythm, and an ascii wireframe of the key view.
 2. **the review** — read each plan against the brief's hard lines and the veto list
    ([veto.md](veto.md)). a part that reads like the default gets rewritten, not softened.
-   colour is computed, never eyeballed: `pnpm -C ~/frame design:contrast <tokens.json>` and
+   colour is computed, never eyeballed: `bun --cwd ~/frame design:contrast <tokens.json>` and
    `design:cvd` on every palette — absolute paths, the script runs from `~/frame` (`--help`
    names the tokens shape); `design:palette` builds a
    ramp at target ratios, `design:scale` the fluid steps.

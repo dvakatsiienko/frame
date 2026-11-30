@@ -9,9 +9,9 @@ description: >-
 
 Every write to cloud chat global memory goes through this skill. It owns HOW a memory is written;
 nothing else writes cloud chat memory. dima's account / profile / instructions is fed from `~/frame` by
-`pnpm memory-sync:copy` and his paste — his own section (above the `═══` line) from
+`bun run memory-sync:copy` and his paste — his own section (above the `═══` line) from
 `instructions-head.md` beside this skill, the cc masters (below it) from every section tagged
-`<!-- sync: cloud-chat -->`; `pnpm memory-sync:map` lists the routes. cloud chat never writes that field.
+`<!-- sync: cloud-chat -->`; `bun run memory-sync:map` lists the routes. cloud chat never writes that field.
 
 ## the menu — every way in
 
@@ -145,7 +145,7 @@ memory serves two readers: dima (must answer his question without re-asking) and
   exactly; never write a competing variant.
 - everything under the `═══` line in account / profile / instructions is a cc master rendered by
   `memory-sync` — never copy it into an entry; a change goes to the master in `~/frame`, then
-  `pnpm memory-sync:copy` and dima's paste.
+  `bun run memory-sync:copy` and dima's paste.
 
 ## arg: `dry`
 
@@ -157,7 +157,7 @@ is the account instructions field current? read-only.
 
 - render fresh on the mac (desktop-commander `start_process`: `cd ~/frame && node script/skill-memory-sync-mirror.ts`)
   and compare the manifest's `sha256` with the one in this session's account instructions.
-- print `account instructions: current` or `account instructions: stale — run pnpm memory-sync:copy, then paste`.
+- print `account instructions: current` or `account instructions: stale — run bun run memory-sync:copy, then paste`.
   never touch his clipboard; never print the block.
 - the text above the `═══` line differs from `instructions-head.md` → he typed in the field: say so,
   and offer to copy his field text into the file word for word before he runs `copy` — never

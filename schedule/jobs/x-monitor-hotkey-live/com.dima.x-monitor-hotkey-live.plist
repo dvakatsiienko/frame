@@ -10,9 +10,9 @@
   - idle cost — one stat per log file every 2s; the month's log is reparsed only after a change
   - output — ~/.local/share/x-monitor-hotkey-live/daemon.log, daemon.err.log for stderr
   - source — ~/frame/hotkeys/live.ts
-  - reader — pnpm hotkeys:top
+  - reader — bun run hotkeys:top
   - open — http://localhost:7373
-  - manual — pnpm hotkeys:live runs the same watcher and server in a terminal
+  - manual — bun run hotkeys:live runs the same watcher and server in a terminal
   - setup — mkdir -p ~/.local/share/x-monitor-hotkey-live; launchd will not create a missing log dir
   - gotcha — needs no permission of any kind; its socket is bound to every interface, a write is taken from loopback only
 

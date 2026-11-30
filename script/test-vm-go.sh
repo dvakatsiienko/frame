@@ -22,12 +22,10 @@ if [ "${1-}" = --create ]; then
     root=$(git rev-parse --show-toplevel)
     go_version=$(sed -n 's/^go //p' "$root/x/go/go.mod")
     node_major=$(cat "$root/.node-version")
-    pnpm_version=$(sed -n 's/.*"packageManager": "pnpm@\([0-9.]*\)".*/\1/p' "$root/package.json")
-    # x spawns bun by default; until frame pins bun, the vm takes the mac's own
-    bun_version=$(bun --version)
+    bun_version=$(sed -n 's/.*"packageManager": "bun@\([0-9.]*\)".*/\1/p' "$root/package.json")
     # a repo file reaches a root shell in the vm: only version shapes pass
-    [[ $go_version =~ ^[0-9]+(\.[0-9]+)+$ && $node_major =~ ^[0-9]+$ && $pnpm_version =~ ^[0-9]+(\.[0-9]+)+$ && $bun_version =~ ^[0-9]+(\.[0-9]+)+$ ]] || {
-        echo "test-vm-go: a pin is not a version: go '$go_version', node '$node_major', pnpm '$pnpm_version', bun '$bun_version'" >&2
+    [[ $go_version =~ ^[0-9]+(\.[0-9]+)+$ && $node_major =~ ^[0-9]+$ && $bun_version =~ ^[0-9]+(\.[0-9]+)+$ ]] || {
+        echo "test-vm-go: a pin is not a version: go '$go_version', node '$node_major', bun '$bun_version'" >&2
         exit 2
     }
     if limactl list -q | grep -qx "$vm"; then
@@ -39,9 +37,9 @@ if [ "${1-}" = --create ]; then
             --cpus=4 --memory=6 --disk=40 template:ubuntu-26.04
     fi
     [ "$(limactl list --format '{{.Status}}' "$vm")" = Running ] || limactl start --tty=false "$vm"
-    limactl shell "$vm" -- bash -s "$go_version" "$node_major" "$pnpm_version" "$bun_version" <<'SETUP'
+    limactl shell "$vm" -- bash -s "$go_version" "$node_major" "$bun_version" <<'SETUP'
 set -euo pipefail
-go_version=$1 node_major=$2 pnpm_version=$3 bun_version=$4
+go_version=$1 node_major=$2 bun_version=$3
 # the background a test vm has no use for: snaps, unattended upgrades and their apt timers, crash reports
 sudo systemctl mask --now snapd.service snapd.socket snapd.seeded.service unattended-upgrades.service \
     apt-daily.timer apt-daily-upgrade.timer apport.service >/dev/null 2>&1 || true
@@ -73,11 +71,12 @@ if [ "$(/usr/local/node/bin/node --version 2>/dev/null)" != "$(echo "$node_tar" 
     sudo tar -C /usr/local/node --strip-components=1 -xJf "/tmp/$node_tar"
 fi
 export PATH=/usr/local/node/bin:/usr/local/go/bin:$PATH
-[ "$(pnpm --version 2>/dev/null)" = "$pnpm_version" ] || sudo env PATH="$PATH" npm install -g --silent "pnpm@$pnpm_version"
 [ "$(bun --version 2>/dev/null)" = "$bun_version" ] || sudo env PATH="$PATH" npm install -g --silent "bun@$bun_version"
+# x's verify red tests run a real pnpm for the X_PACKAGE_MANAGER switch back, as ci's x job does
+command -v pnpm >/dev/null || sudo env PATH="$PATH" npm install -g --silent pnpm@12
 echo 'export PATH=/usr/local/node/bin:/usr/local/go/bin:$PATH' | sudo tee /etc/profile.d/vm-go-test.sh >/dev/null
 [ -d ~/runs.git ] || git init -q --bare ~/runs.git
-echo "in $HOSTNAME: $(go version | cut -d' ' -f3), node $(node --version), pnpm $(pnpm --version), bun $(bun --version), $(git --version | cut -d' ' -f3) git"
+echo "in $HOSTNAME: $(go version | cut -d' ' -f3), node $(node --version), bun $(bun --version), $(git --version | cut -d' ' -f3) git"
 SETUP
     exit 0
 fi
@@ -98,9 +97,10 @@ command -v limactl >/dev/null || on_mac mac
 
 ssh_vm=(ssh -F "$lima_home/$vm/ssh.config" -o BatchMode=yes -o ConnectTimeout=5 "lima-$vm")
 
-# the probe also makes the bare repo a first run pushes into
+# the probe also makes the bare repo a first run pushes into: made aside, then renamed in whole, so a second first run never sees it
+# half made (its push read «not a git repository», ci 2026-11-30); a lost race drops its own copy, `mv -T` never lands inside the winner's
 if [ "$(limactl list --format '{{.Status}}' "$vm" 2>/dev/null)" != Running ] ||
-    ! timeout 5 "${ssh_vm[@]}" '[ -d runs.git ] || git init -q --bare runs.git || [ -d runs.git ]' </dev/null >/dev/null 2>&1; then
+    ! timeout 5 "${ssh_vm[@]}" '[ -d runs.git ] || { aside=$(mktemp -d runs.git.XXXX) && { { git init -q --bare "$aside" && mv -T "$aside" runs.git; } 2>/dev/null || rm -rf "$aside"; }; [ -d runs.git ]; }' </dev/null >/dev/null 2>&1; then
     echo "$vm down: ran on the mac" >&2
     on_mac vm-down
 fi
@@ -203,17 +203,17 @@ else
     git -C "$repo" worktree add -q --detach "$tree" "$commit" >/dev/null 2>&1 || exit 125
 fi
 clean
-want=$(git -C "$repo" show "$commit:pnpm-lock.yaml" 2>/dev/null | sha1sum | cut -c1-12)
+want=$(git -C "$repo" show "$commit:bun.lock" 2>/dev/null | sha1sum | cut -c1-12)
 exec 9>"$HOME/deps.lock"
 flock --shared 9
-if [ "$(cat "$deps/.lock-hash" 2>/dev/null)" != "$want" ] && [ -n "$(git -C "$repo" ls-tree "$commit" pnpm-lock.yaml)" ]; then
+if [ "$(cat "$deps/.lock-hash" 2>/dev/null)" != "$want" ] && [ -n "$(git -C "$repo" ls-tree "$commit" bun.lock)" ]; then
     flock -u 9
     flock 9
     if [ "$(cat "$deps/.lock-hash" 2>/dev/null)" != "$want" ]; then
-        echo "$id: pnpm-lock.yaml moved, installing node_modules in the vm" >&2
+        echo "$id: bun.lock moved, installing node_modules in the vm" >&2
         [ -d "$deps" ] || git -C "$repo" worktree add -q --detach "$deps" "$commit" >/dev/null 2>&1
         { git -C "$deps" checkout -q --detach --force "$commit" &&
-            (cd "$deps" && CI=1 pnpm install --frozen-lockfile --ignore-scripts </dev/null >&2) && echo "$want" >"$deps/.lock-hash"; } || exit 125
+            (cd "$deps" && CI=1 bun install --frozen-lockfile --ignore-scripts </dev/null >&2) && echo "$want" >"$deps/.lock-hash"; } || exit 125
     fi
     # shared to the run's end, so no install swaps node_modules under a running suite; a peer's install in the gap is a cut
     flock -s 9

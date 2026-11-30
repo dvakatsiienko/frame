@@ -9,7 +9,7 @@ import { type Head, rawHeads, shellBasics } from './lib/cli-census.ts';
 const days = 14;
 
 if (process.argv.length > 2) {
-    console.error('usage: pnpm x:cli-census (takes no arguments)');
+    console.error('usage: bun run x:cli-census (takes no arguments)');
     process.exit(2);
 }
 

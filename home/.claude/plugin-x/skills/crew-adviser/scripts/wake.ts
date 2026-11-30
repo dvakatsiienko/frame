@@ -211,7 +211,7 @@ async function wake(transcriptPath: string, wakeMode: Wake['mode']) {
     );
     if (wakeInfo.phase === 'live' && state.arm && state.arm !== liveArm) {
         console.log(
-            `crow runs ${state.arm}, the arm is ${liveArm}: pnpm crow:stop, then pnpm crow:start ${liveArm}`,
+            `crow runs ${state.arm}, the arm is ${liveArm}: bun run crow:stop, then bun run crow:start ${liveArm}`,
         );
     }
 }

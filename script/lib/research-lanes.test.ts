@@ -91,7 +91,7 @@ test.each([
     expect(run.stdout).not.toMatch(/^(exa|parallel): /m);
 });
 
-test('a recipe brief with no shared-vectors marker is refused, naming pnpm recipe:brief', () => {
+test('a recipe brief with no shared-vectors marker is refused, naming bun run recipe:brief', () => {
     const { run, entries } = runLanes(
         `groomed: ${today} (dima)\n`,
         'recipe',
@@ -99,7 +99,7 @@ test('a recipe brief with no shared-vectors marker is refused, naming pnpm recip
     );
 
     expect(run.status).toBe(2);
-    expect(run.stderr).toContain('pnpm recipe:brief refresh-probe');
+    expect(run.stderr).toContain('bun run recipe:brief refresh-probe');
     expect(entries).toEqual(['brief.md']);
 });
 

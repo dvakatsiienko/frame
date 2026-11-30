@@ -12,7 +12,7 @@
  * ? back out with `<!-- sync: none -->`, and one line inside it with a trailing `<!-- cc -->` (its deeper-indented
  * ? lines go with it). a tag on its own line before the first heading routes the
  * ? whole file. cc strips html comments at load, so a tag costs cc nothing and the masters keep
- * ? their natural section order. `pnpm memory-sync:map` prints the routing table.
+ * ? their natural section order. `bun run memory-sync:map` prints the routing table.
  * ?
  * ? over the cap the render aborts first. the fragment renders
  * ? COMPACT: headers, bullets and marker-led paragraphs whole, plain prose and html comments
@@ -71,7 +71,7 @@ export const HEAD =
 export const SEPARATOR = [
     '═'.repeat(48),
     '⬇  synced from cc memory (~/frame) — edit the masters, not below',
-    '   routes: pnpm memory-sync:map',
+    '   routes: bun run memory-sync:map',
     '═'.repeat(48),
 ].join('\n');
 

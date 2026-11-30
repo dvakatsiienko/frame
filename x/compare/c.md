@@ -23,7 +23,7 @@ Measured on this mac (M-series, macOS 27), median of 30–50 runs, stdin closed,
   pipe and `--json` never ask (inference: ~1 ms in iTerm, not measured there)
 - binary: **18.9 MB** (`go build`), **14.2 MB** stripped (`-trimpath -ldflags "-s -w"`)
   - the source lane's 3.4 MB was go + lipgloss alone; huh, glamour + chroma, cobra + fang make the rest
-- install: one binary, but tied to the frame tree it was built in — `pnpm x-go:build` pins that
+- install: one binary, but tied to the frame tree it was built in — `bun run x-go:build` pins that
   tree, because `handoffs` runs `store.ts` (node) and `lane pr-open` the token wrap from it; the
   build pulls 48 modules (4.6 MB of charm sources in the module cache)
 - lines of code: **2 301** go across 8 files + **88** TS for the store bridge, **206** of go test
@@ -36,7 +36,7 @@ Measured on this mac (M-series, macOS 27), median of 30–50 runs, stdin closed,
 
 ## test + lint story
 
-- `go test ./...` (`pnpm x-go:test`) — 6 tests, 16 fixture calls among them, in 10 s
+- `go test ./...` (`bun run x-go:test`) — 6 tests, 16 fixture calls among them, in 10 s
   - a refused commit hands the hook's own output to an agent on stderr (red-proved)
   - the vague-word lint refuses what the TS lint refuses (red-proved)
   - every pipe-mode call of `calls.json` (15) and the agent-env tty call runs against the built binary in a fresh `setup.sh` world:

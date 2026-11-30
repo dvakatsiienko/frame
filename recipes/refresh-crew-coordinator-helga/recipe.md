@@ -33,7 +33,7 @@ keeps clio's editing sidecar (today: helga, Haiku 5.5) true: what clio actually 
 1. **groom** (step 0 of `clio:shape-recipe`), with helga's self-report folded in: ping it «read `x:crew-helga` and your receipt log in `docs/test-drive/helga.md`; which chores did you fail, which briefs were unclear, what would you take next?». done: dima's word. (template)
 2. **the hunt**: `helper-lite` agents (never general-purpose: no fleet memory) over clio's transcripts since the last run, answering the analysis vectors with counts and the command that produced them. done: one numbers file in `last/`, every vector answered or «no data». (template)
 3. **route**: each finding gets its home — a helga chore class, a graduation to a script or `x` verb, a settings knob or habit, a guard; nothing stays a bare finding. done: the routing list, one line per finding. (open)
-4. **lanes, from one brief**, only for the vectors the hunt left open: `researcher` + `pnpm research:lanes` + a `neuroarxiv` lane every run (dima, 2026-10-15), its paper reads on `researcher` agents. done: every lane landed or failed out loud. (template)
+4. **lanes, from one brief**, only for the vectors the hunt left open: `researcher` + `bun run research:lanes` + a `neuroarxiv` lane every run (dima, 2026-10-15), its paper reads on `researcher` agents. done: every lane landed or failed out loud. (template)
 5. **the critical review**: keep, revamp, or retire helga, against the kill rules in the test-drive file. done: one verdict line with its numbers, never skipped. (open)
 6. **distill** into the charter and the test-drive file; the findings print. done: printed, each change verdicted by dima. (open)
 7. **log** today's line. done: `log.md` has it.

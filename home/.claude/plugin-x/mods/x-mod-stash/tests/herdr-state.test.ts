@@ -1073,7 +1073,7 @@ test('exit 1: a grade, an annotation, a tick and a typed line queued while a tur
     ]);
 });
 
-test('exit 3: the turn after takes nothing again, and a failed turn hands its joins in once more, exactly once', async ($, on) => {
+test('exit 3: the turn after takes nothing again, and a failed turn hands its joins and ticks in once more, exactly once', async ($, on) => {
     const s = await session($, on);
     await fourQueued($, s);
     await endTurn($);
@@ -1090,54 +1090,60 @@ test('exit 3: the turn after takes nothing again, and a failed turn hands its jo
     await say($, 'last');
     expect([
         doorEntries(s, -3).length,
-        doorEntries(s, -2).filter((l) => !l.startsWith('orbit:')).length,
+        doorEntries(s, -2).length,
         doorEntries(s, -1),
-    ]).toEqual([5, 4, []]);
+    ]).toEqual([5, 5, []]);
 });
 
 // FRM-712 exit 5: a new channel is one row of the table, and a kind with no row fails loud
-const REACTION_JOIN = `${JSON.stringify({ id: 'r1', kind: 'reaction', text: '🌼 on reply 1a2b3c4d' })}\n`;
+const STICKER_JOIN = `${JSON.stringify({ id: 'r1', kind: 'sticker', text: '🌼 on reply 1a2b3c4d' })}\n`;
 const TICK_JOIN = `${JSON.stringify({ id: 't1', kind: 'tick', text: 'yes' })}\n`;
-test('exit 5: a reaction row added to the table joins from its row, with no other code change', () => {
+const NUMBER_JOIN = `${JSON.stringify({ id: 'n1', kind: 7, text: 'x' })}\n`;
+test('exit 5: a new kind row added to the table joins from its row, with no other code change', () => {
     const kinds = [
         ...MESSAGE_KINDS,
         {
-            does: 'his reaction on a reply',
+            does: 'his sticker on a reply',
             example: '🌼 on reply 1a2b3c4d',
-            kind: 'reaction',
+            kind: 'sticker',
             label: {
-                many: '🌼 dima reacted {n} times:',
-                one: '🌼 dima reacted:',
+                many: '🌼 dima stuck {n} stickers:',
+                one: '🌼 dima stuck a sticker:',
             },
             lands: 'waits',
             nudge: 'name it in this reply.',
-            reads: 'a join row of `kind: "reaction"`',
+            reads: 'a join row of `kind: "sticker"`',
             who: 'dima',
         },
     ] as const;
-    expect(slipstreamNotes({ kinds, rows: joinRows(REACTION_JOIN) })).toEqual([
-        '🌼 dima reacted:\n«🌼 on reply 1a2b3c4d»',
+    expect(slipstreamNotes({ kinds, rows: joinRows(STICKER_JOIN) })).toEqual([
+        '🌼 dima stuck a sticker:\n«🌼 on reply 1a2b3c4d»',
         'name it in this reply.',
     ]);
 });
 test('exit 5: a join of a kind no row names joins as an unknown kind and logs an error, never as his typed words', async ($, on) => {
     const s = await session($, on);
-    s.files.set(JOINS, REACTION_JOIN);
+    s.files.set(JOINS, STICKER_JOIN);
     await say($);
     expect([
         (s.contexts.at(-1) ?? []).filter((l) => /^(?:❓|💨)/u.test(l)),
         s.logs.filter((l) => l.includes('error')),
     ]).toEqual([
         [
-            '❓ unknown kind «reaction»: a row from herdr no row of the kinds table names, joined as herdr wrote it; say so in this reply:\n«🌼 on reply 1a2b3c4d»',
+            '❓ unknown kind «sticker»: a row from herdr no row of the kinds table names, joined as herdr wrote it; say so in this reply:\n«🌼 on reply 1a2b3c4d»',
         ],
         [
-            'x-mod-stash: error: a herdr join of kind «reaction» names no row of the kinds table; it joined as an unknown kind',
+            'x-mod-stash: error: a herdr join of kind «sticker» names no row of the kinds table; it joined as an unknown kind',
         ],
     ]);
 });
 test("exit 5: a join file row that names an orbit kind joins as an unknown kind, never under orbit's head", () => {
     expect(slipstreamNotes({ rows: joinRows(TICK_JOIN) })).toEqual([
         '❓ unknown kind «tick»: a row from herdr no row of the kinds table names, joined as herdr wrote it; say so in this reply:\n«yes»',
+    ]);
+});
+test('exit 5: a join file row whose kind is no text joins as an unknown kind, never as his typed words', () => {
+    expect(slipstreamNotes({ rows: joinRows(NUMBER_JOIN) })).toEqual([
+        '❓ unknown kind «7»: a row from herdr no row of the kinds table names, joined as herdr wrote it; say so in this reply:\n«x»',
     ]);
 });

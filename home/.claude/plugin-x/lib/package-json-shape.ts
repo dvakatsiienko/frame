@@ -297,7 +297,7 @@ export const readWorkspaceGlobs = (repoRoot: string): string[] => {
  * ? Every manifest the workspace covers, repo-relative and sorted.
  * ?
  * ? Derived, never hand-kept, so adding an app is covered without touching this.
- * ? A repo with no `pnpm-workspace.yaml` is not an error — it is a plain package,
+ * ? A repo with no workspace list (package.json `workspaces` or `pnpm-workspace.yaml`) is not an error — it is a plain package,
  * ? and its root manifest is the whole list.
  */
 export const findManifestPaths = (repoRoot: string) => {

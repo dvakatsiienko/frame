@@ -1,6 +1,6 @@
 // adds or updates a word in Wispr Flow's dictionary. safe while the app runs: the db is wal, and
 // the row shows in the app with no restart (proven 2026-10-01, nots → notes).
-// usage: pnpm wispr:add '<phrase>' ['<replacement>'] [--force]
+// usage: bun run wispr:add '<phrase>' ['<replacement>'] [--force]
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -12,7 +12,7 @@ const [phrase, replacement = null] = process.argv
     .filter((a) => a !== '--force');
 if (!phrase) {
     console.error(
-        "usage: pnpm wispr:add '<phrase>' ['<replacement>'] [--force]",
+        "usage: bun run wispr:add '<phrase>' ['<replacement>'] [--force]",
     );
     process.exit(1);
 }

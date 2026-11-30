@@ -44,7 +44,7 @@ the cloud refuses psnprofiles, fandom, miraheze, wikipedia and steam; the mac re
 
 ```zsh
 ls ~/.local/share/web-bot-blocked-fetch/<game>/   # cache first: a seed leaves the psnp guide and comments here
-pnpm -C ~/frame --silent web-bot-blocked:fetch "<url>" --out ~/.local/share/web-bot-blocked-fetch/<game>/<name>.md   # then rg it
+bun run --cwd ~/frame web-bot-blocked:fetch "<url>" --out ~/.local/share/web-bot-blocked-fetch/<game>/<name>.md   # then rg it
 ```
 
 - 📌 the verb only: a raw `curl` through the mac is blocked as bot-check circumvention; `WebSearch` finds urls

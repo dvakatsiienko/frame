@@ -1,9 +1,9 @@
 {
   "permissions": {
     "allow": [
-      "Bash(pnpm test)",
-      "Bash(pnpm typecheck)",
-      "Bash(pnpm frame:link)",
+      "Bash(bun run test)",
+      "Bash(bun run typecheck)",
+      "Bash(bun run frame:link)",
       "Bash(defaults read:*)",
       "mcp__computer-use__screenshot",
       "mcp__computer-use__zoom"

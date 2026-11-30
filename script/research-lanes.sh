@@ -1,6 +1,6 @@
 #!/bin/sh
 # runs the free research lanes on one brief, in parallel: an exa agent run and a parallel.ai core run.
-# usage: pnpm research:lanes <brief.md> [out-dir] — the opus lane is an Agent the caller spawns beside it.
+# usage: bun run research:lanes <brief.md> [out-dir] — the opus lane is an Agent the caller spawns beside it.
 # writes <out>/exa.md and <out>/parallel.md, then prints one line per lane: status, seconds, chars, cost.
 set -u
 self=$(cd "$(dirname "$0")" && pwd)/$(basename "$0")
@@ -50,7 +50,7 @@ case $brief_abs in
     }
     # the shared vectors ride every recipe brief, built by recipe:brief and marked with their hash (dima o73)
     grep -Eq '^<!-- shared-vectors: [0-9a-f]{64} -->$' "$brief" || {
-      echo "research-lanes: $brief carries no shared vectors — build it with pnpm recipe:brief ${name%%/*}" >&2
+      echo "research-lanes: $brief carries no shared vectors — build it with bun run recipe:brief ${name%%/*}" >&2
       exit 2
     }
     ;;

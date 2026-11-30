@@ -1,5 +1,5 @@
 // draws the readme's badges in the banner's style: gruvbox violet, scanlines, softly rounded.
-// `pnpm badges:sync` redraws the stored facts into assets/badges/. `--ci <result> <dir>` draws only
+// `bun run badges:sync` redraws the stored facts into assets/badges/. `--ci <result> <dir>` draws only
 // ci.svg — the ci workflow calls it after every main run and pushes it to the `badges` branch,
 // which is how a badge in our own style still turns red live.
 import { execFileSync } from 'node:child_process';
@@ -81,9 +81,9 @@ const tests: { numPassedTests: number } = JSON.parse(
     readFileSync(vitestOut, 'utf8'),
 );
 
-const pnpm: string = JSON.parse(
+const bun: string = JSON.parse(
     readFileSync(`${root}package.json`, 'utf8'),
-).packageManager.replace('pnpm@', '');
+).packageManager.replace('bun@', '');
 
 const node = readFileSync(`${root}.node-version`, 'utf8').trim();
 
@@ -109,7 +109,7 @@ const badges = [
         name: 'tests',
         value: String(tests.numPassedTests),
     },
-    { color: '#fabd2f', label: 'pnpm', name: 'pnpm', value: pnpm },
+    { color: '#fabd2f', label: 'bun', name: 'bun', value: bun },
     { color: '#689d6a', label: 'renovate', name: 'renovate', value: renovate },
 ];
 

@@ -110,6 +110,11 @@ export const PARTS = [
     { group: 'stash · board', key: 'stash.joins', label: '💨 herdr joins' },
     {
         group: 'stash · board',
+        key: 'stash.reactions',
+        label: '🫟 reactions: react and unreact',
+    },
+    {
+        group: 'stash · board',
         key: 'stash.rounds',
         label: "a lane's round count and its stop line",
     },

@@ -24,7 +24,7 @@ n_code=0 n_config=0 n_asset=0 n_other=0
 path_kind() {
     case $1 in
     # what every test leans on: the import graph cannot name them
-    package.json | pnpm-lock.yaml | pnpm-workspace.yaml | vitest.config.ts | tsconfig*.json | lefthook.yaml | script/lib/test-temp-dir.ts) kind_of=config ;;
+    package.json | bun.lock | bunfig.toml | vitest.config.ts | tsconfig*.json | lefthook.yaml | script/lib/test-temp-dir.ts) kind_of=config ;;
     *.ts | *.tsx | *.js | *.mjs) kind_of=code ;;
     # the no-test list: no test reads these kinds by path (a grep, 2026-11-09); the pocket runs none on its own too
     *.svg | *.png | *.jpg | *.jpeg | *.gif | *.webp | *.avif | *.ico | *.mp4 | *.mov | _clio/pocket/*) kind_of=asset ;;
@@ -120,7 +120,7 @@ over_cap() {
 code=0
 if [ "$mode" = related ]; then
     out=$(mktemp "${TMPDIR:-/tmp}/test-commit.XXXX")
-    capped pnpm exec vitest related --run --passWithNoTests "${reporters[@]}" "${code_paths[@]}" 2>&1 | tee "$out"
+    capped bun x --no-install vitest related --run --passWithNoTests "${reporters[@]}" "${code_paths[@]}" 2>&1 | tee "$out"
     code=${PIPESTATUS[0]}
     # code no test imports may still be one a test spawns by path: the push twin and ci read it
     if grep -q 'No affected test files found' "$out"; then
@@ -132,16 +132,16 @@ fi
 [ "$mode" != none ] || [ "$was" != whole ] || echo 'test-commit: no related tests, the push and ci run the suite'
 case $mode in
 whole)
-    # the whole command is pnpm test, which hands the reporters on to vitest run
+    # the whole command is bun run test, which hands the reporters on to vitest run
     capped "$@" "${reporters[@]}" || code=$?
     # index-run logs user + sys for a run marked whole; a run nested under vitest is a fixture, and it would mark a related run
     [ -n "${VITEST:-}" ] || [ -z "${INDEX_RUN_WHOLE_MARK:-}" ] || : >"$INDEX_RUN_WHOLE_MARK"
     ;;
-memory) capped pnpm exec vitest run "${reporters[@]}" "${MEMORY_TESTS[@]}" || code=$? ;;
+memory) capped bun x --no-install vitest run "${reporters[@]}" "${MEMORY_TESTS[@]}" || code=$? ;;
 esac
 # the row's mode column stays as the replays read it: the memory run rides beside the related or the none
 if [ -n "$any_memory" ] && [ "$code" -eq 0 ] && { [ "$mode" = related ] || [ "$mode" = none ]; }; then
-    capped pnpm exec vitest run "${reporters[@]}" "${MEMORY_TESTS[@]}" || code=$?
+    capped bun x --no-install vitest run "${reporters[@]}" "${MEMORY_TESTS[@]}" || code=$?
 fi
 over_cap "$code" || true
 rm -f "$running"

@@ -494,8 +494,8 @@ describe('gate-queue --long', () => {
         const go = join(state, 'go');
         const bin = join(state, 'bin');
         mkdirSync(bin);
-        // claude, pnpm and go only say their run's name, the RUN of its own env
-        for (const name of ['claude', 'pnpm', 'go', 'batch'])
+        // claude, bun, pnpm and go only say their run's name, the RUN of its own env
+        for (const name of ['claude', 'bun', 'pnpm', 'go', 'batch'])
             writeFileSync(
                 join(bin, name),
                 `#!/bin/sh\necho "$RUN" >>${log}\n`,
@@ -541,6 +541,9 @@ describe('gate-queue --long', () => {
         ['a package by one word', ['pnpm', '--filter=speak', 'test']],
         ['a timed suite', ['env', 'A=1', 'claude', 'plugin', 'test', 'mod']],
         ['a shell line of suites', ['sh', '-c', 'pnpm mods:test && pnpm test']],
+        ['a bun suite', ['bun', 'run', 'mods:test', 'x-mod-stash']],
+        ['a bun package suite', ['bun', 'run', '--filter', 'speak', 'test']],
+        ['a bun shell line', ['sh', '-c', 'bun run typecheck && bun run test']],
     ])(
         '%s takes the turn before a batch queued ahead of it',
         { timeout: 30_000 },
@@ -844,29 +847,123 @@ describe('gate-queue --long', () => {
         },
     );
 
-    test('a batch that ends before its line leaves no sleep of the line behind', async () => {
-        const { state } = fixture();
+    // a sleep with a child of its own, both named by this fixture's path, so a leftover is this run's: a kill of one pid, the
+    // line's or its sleep's, leaves the child behind
+    function sleeps(state: string) {
         const bin = join(state, 'bin');
         mkdirSync(bin);
-        writeFileSync(join(bin, 'mut.py'), '#!/bin/sh\nexit 0\n', {
-            mode: 0o755,
-        });
-        // a line no other run uses, so a leftover is this run's
-        const max = String(170 + (process.pid % 9));
-        queue(state, ['--long', 'mut.py'], '20', {
-            GATE_QUEUE_BATCH_MAX: max,
-            PATH: `${bin}:${process.env.PATH}`,
-        });
-        // a loaded ci runner reaps the sleep late, so wait for it instead of a fixed pause
+        const shim = join(bin, 'sleep');
+        writeFileSync(
+            shim,
+            '#!/bin/bash\n(exec -a "$0" /bin/sleep "$@")\nexit $?\n',
+            { mode: 0o755 },
+        );
         const leftovers = () =>
             spawnSync('ps', ['-ax', '-o', 'command='], {
                 encoding: 'utf8',
                 timeout: 10_000,
             })
                 .stdout.split('\n')
-                .filter((c) => c === `sleep ${max}`);
-        for (let i = 0; i < 30 && leftovers().length > 0; i++) await sleep(100);
-        expect(leftovers()).toEqual([]);
+                .filter((c) => c.includes(shim));
+        return {
+            // a loaded ci runner reaps a sleep late, so wait for it instead of a fixed pause
+            async afterReap() {
+                for (let i = 0; i < 30 && leftovers().length > 0; i++)
+                    await sleep(100);
+                return leftovers();
+            },
+            bin,
+            path: `${bin}:${process.env.PATH}`,
+        };
+    }
+
+    test('a batch that ends before its line leaves no process of the line behind', async () => {
+        const { state } = fixture();
+        const { afterReap, bin, path } = sleeps(state);
+        writeFileSync(join(bin, 'mut.py'), '#!/bin/sh\nexit 0\n', {
+            mode: 0o755,
+        });
+        queue(state, ['--long', 'mut.py'], '20', {
+            GATE_QUEUE_BATCH_MAX: '170',
+            PATH: path,
+        });
+        expect(await afterReap()).toEqual([]);
+    });
+
+    test('a signal while the batch and its line start leaves neither behind', async () => {
+        const { state } = fixture();
+        const { afterReap, path } = sleeps(state);
+        // a copy that pauses between the line's fork and the read of its pid, the window a signal once left the line alive in
+        const paused = join(state, 'paused');
+        const copy = join(state, 'gate-queue.sh');
+        const source = readFileSync(script, 'utf8');
+        const widened = source.replace(
+            '\nline=$!\n',
+            `\n: >${paused}; sleep 1\nline=$!\n`,
+        );
+        expect(widened).not.toBe(source);
+        writeFileSync(copy, widened, { mode: 0o755 });
+        const child = spawn(
+            copy,
+            ['--long', 'sh', '-c', 'sleep 30', 'mut.py'],
+            {
+                env: {
+                    ...queueEnv(state),
+                    GATE_QUEUE_KILL_GRACE: '0.2',
+                    PATH: path,
+                },
+                stdio: 'ignore',
+            },
+        );
+        const ended = new Promise((done) => child.on('exit', done));
+        for (let i = 0; i < 100 && !existsSync(paused); i++) await sleep(50);
+        child.kill('SIGTERM');
+        expect(await ended).toBe(143);
+        expect(await afterReap()).toEqual([]);
+    });
+
+    test("the line's end reaches neither the batch's children nor the caller", async () => {
+        const { state } = fixture();
+        const pidFile = join(state, 'child');
+        // the caller leads its own group, so a run past its bound ends with every process it started
+        const caller = spawn(
+            'sh',
+            [
+                '-c',
+                '"$@"; echo caller alive',
+                'caller',
+                script,
+                '--long',
+                'sh',
+                '-c',
+                `sleep 30 >/dev/null 2>&1 & echo $! >${pidFile}`,
+                // its $0: a word the line reads as a mutant script
+                'mut.py',
+            ],
+            {
+                detached: true,
+                env: queueEnv(state),
+                stdio: ['ignore', 'pipe', 'ignore'],
+            },
+        );
+        let stdout = '';
+        caller.stdout.on('data', (chunk) => {
+            stdout += chunk;
+        });
+        let isTimedOut = false;
+        const bound = setTimeout(() => {
+            isTimedOut = true;
+            if (caller.pid) process.kill(-caller.pid, 'SIGKILL');
+        }, 10_000);
+        await new Promise((done) => caller.on('close', done));
+        clearTimeout(bound);
+        expect(isTimedOut, 'the caller timed out, its group killed').toBe(
+            false,
+        );
+        const child = Number(readFileSync(pidFile, 'utf8'));
+        expect(() => process.kill(child, 0)).not.toThrow();
+        process.kill(child);
+        expect(stdout).toBe('caller alive\n');
     });
 
     test('a holder an older copy wrote is named by its command alone', () => {

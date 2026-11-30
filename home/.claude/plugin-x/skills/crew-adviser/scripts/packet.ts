@@ -197,12 +197,12 @@ function isPaidSource(path: string, cwd: string) {
     }
 }
 
-function isPaidPnpmVerb(words: string[], cwd: string) {
+function isPaidScriptVerb(words: string[], cwd: string) {
     let dir = cwd;
     let verb: string | undefined;
     for (let i = 1; i < words.length && !verb; i++) {
         const word = words[i] ?? '';
-        if (word === '-C' || word === '--dir')
+        if (word === '-C' || word === '--dir' || word === '--cwd')
             dir = resolve(
                 cwd,
                 (words[++i] ?? '').replace(/^~(?=\/)/, homedir()),
@@ -224,7 +224,7 @@ function isPaidPnpmVerb(words: string[], cwd: string) {
 function isPaidCall(words: string[], cwd: string, bodies: string[]): boolean {
     const [head = ''] = words;
     if (NETWORK_TOOL.test(head)) return words.some((w) => PAID_URL.test(w));
-    if (head === 'pnpm') return isPaidPnpmVerb(words, cwd);
+    if (head === 'bun' || head === 'pnpm') return isPaidScriptVerb(words, cwd);
     if (!SCRIPT_RUNNER.test(head)) return false;
     const args = words.slice(1);
     return (

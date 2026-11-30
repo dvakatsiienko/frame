@@ -647,9 +647,9 @@ async function appendPress(line) {
     }
 }
 
-/** x-mod-stash's door for a session's 🍃, run in frame where `pnpm mods:set` lives @param {string[]} args */
+/** x-mod-stash's door for a session's 🍃, run in frame where `bun mods:set` lives @param {string[]} args */
 async function autoWindDoor(args) {
-    const out = await exec('pnpm', [...AUTO_WIND_DOOR, ...args], {
+    const out = await exec('bun', [...AUTO_WIND_DOOR, ...args], {
         cwd: `${home()}/frame`,
         timeout: AUTO_WIND_DOOR_MS,
     });

@@ -27,6 +27,7 @@ import {
     quietDeliveryTest,
     receiveMessage,
 } from './quiet-gate.ts';
+import { clearLooks } from './reaction-record.ts';
 import {
     fixDrawnReply,
     fixStoredReply,
@@ -153,14 +154,18 @@ export const register: Register = (on) => {
         // a subagent's turn ending is not the session going idle
         if (e.agentId) return r;
         endBusy();
-        await joinsLocked(() =>
-            settleJoins($, !e.isAborted && e.reason !== 'error'),
-        ).catch(() => undefined);
+        const isLanded = !e.isAborted && e.reason !== 'error';
+        await joinsLocked(() => settleJoins($, isLanded)).catch(
+            () => undefined,
+        );
+        await clearLooks($).catch(() => undefined);
         // the herdr joins settle above, so the row counts what this turn kept
         await endRow($, e, await isLogOn($)).catch(() => undefined);
         await refreshThreads($);
         await inMarking(async () =>
-            saveOrbit($, turnEnded(await currentOrbit($)), () => keepShelf($)),
+            saveOrbit($, turnEnded(await currentOrbit($), isLanded), () =>
+                keepShelf($),
+            ),
         );
         await windAfterTurn($, viewDoors($)).catch(() => undefined);
         armRelease($, viewDoors($), WIND_DELAY_MS);

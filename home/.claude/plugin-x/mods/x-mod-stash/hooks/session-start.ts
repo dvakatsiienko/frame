@@ -36,6 +36,7 @@ import {
 import { orbitCall, registerOrbitTool } from './orbit-tool.ts';
 import { relayCrowWake, wakeForParkedLanes } from './parked-wake.ts';
 import { quietBooks, quietIdle } from './quiet-gate.ts';
+import { registerReactTools } from './reaction-record.ts';
 import { isOpen, openBoard } from './roster.ts';
 import { showClioAsks } from './rows.ts';
 import { seeSeat } from './seat.ts';
@@ -112,6 +113,7 @@ export async function startSession(
     // every board reads the fleet's lanes from the shelf file: at a start, a reload, and on each poll
     await reshowLanes($);
     await registerOrbitTool($);
+    await registerReactTools($);
     holdCap(kept.cap ?? undefined);
     // a mid-turn reload: the turn goes on, busy, and the band keeps what only it held
     restoreTurn(kept.ended ?? undefined, kept.turn ?? undefined);

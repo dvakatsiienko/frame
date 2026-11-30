@@ -145,5 +145,5 @@ for (const note of notes) {
     );
 }
 console.log(
-    `review: ${runDir}/review.json · vet: pnpm crow:note-vet ok|miss <id> <why>`,
+    `review: ${runDir}/review.json · vet: bun run crow:note-vet ok|miss <id> <why>`,
 );

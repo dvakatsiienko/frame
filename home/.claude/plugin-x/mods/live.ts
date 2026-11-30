@@ -139,7 +139,7 @@ function status() {
 async function act(what: LiveVerb, label: string) {
     if (!isServing()) {
         console.error(
-            `mods:live: no session serves ${name}; start pnpm mods:live ${modArg}`,
+            `mods:live: no session serves ${name}; start bun mods:live ${modArg}`,
         );
         process.exit(2);
     }

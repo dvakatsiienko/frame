@@ -39,7 +39,7 @@ thing is built lives in `AGENTS.md`, why it was chosen in `docs/adr/` (`X-nnnn`)
 - **trace** — the one line x writes when a call exits: verb, flag names, caller, time, exit and error kind, never a value ([X-0004](docs/adr/X-0004-local-trace-names-never-values.md)). avoid: log; never an **event**
 - **span** — the days from the first counted trace to the last, both included; never the window asked for
 - **shape** — what a raw-door query asks for, without a word of its text: the operation kind and its top-level fields (`mutation issueArchive`)
-- **head** — what a Bash command runs, past a leading `cd`, variable setup and wrappers: the tool's name, plus its verb for the tools that have one (`git commit`, `pnpm test`), or an interpreter with its script. not git's HEAD: a pr's newest commit is its **pr head**. avoid: command name
+- **head** — what a Bash command runs, past a leading `cd`, variable setup and wrappers: the tool's name, plus its verb for the tools that have one (`git commit`, `bun run test`), or an interpreter with its script. not git's HEAD: a pr's newest commit is its **pr head**. avoid: command name
 - **raw head** — a head no x door covers and no shell basic, run 5 times or more: a verb candidate
 - **bare run** — a `claude … --safe-mode` call in a Bash command: a cc session our setup cannot touch
 - **false fire** — a crew skill (`x:crew-codie`, `x:crew-sixth-sense`) loaded with no earlier message naming it; its opposite is **brief-led**

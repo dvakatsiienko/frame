@@ -19,16 +19,16 @@ pre-commit:
       # dozens of diagnostics, then "the number exceeds the limit", and the
       # actual cause scrolls off above lefthook's summary — the commit looks
       # like it just did not happen. That has cost two sessions.
-      run: pnpm exec biome check --no-errors-on-unmatched --max-diagnostics=5 {staged_files}
+      run: bun x --no-install biome check --no-errors-on-unmatched --max-diagnostics=5 {staged_files}
     # typecheck, test and mods read a temp copy of the index (script/index-run.sh): a peer session's half-done
     # edit in the shared checkout never blocks another session's commit (FRM-367)
     typecheck:
-      run: script/index-run.sh pnpm typecheck
+      run: script/index-run.sh bun run typecheck
     test:
       # every branch kind (main, codie/*, clio-wing-*, worktree-*, any other): only the tests related to the staged code, or none when the
       # import graph cannot judge; the whole suite stays at push and on ci. the kill rule's lever, related_kinds in script/test-commit.sh,
       # is the one whole run left at commit
-      run: script/index-run.sh script/test-commit.sh pnpm test
+      run: script/index-run.sh script/test-commit.sh bun run test
     x-go-reads:
       # a staged script x/go's tests read (script/lib/x-go-reads.txt, or anything under script/lib/) runs those tests here,
       # uncached: go's test cache cannot see a file outside the module, and ci was the first to see it (11-06, FRM-520).
@@ -47,20 +47,20 @@ pre-commit:
       glob: "home/.claude/plugin-x/mods/**"
       exclude:
         - "**/*.md"
-      run: script/index-run.sh sh -c 'pnpm mods:typecheck && pnpm mods:skew'
+      run: script/index-run.sh sh -c 'bun run mods:typecheck && bun run mods:skew'
     mods-test:
       # commit-only: `x mods edit test` runs a touched mod's tests itself and names this gate as the commit's;
       # it runs none: a mod whose bytes no green read refuses the commit (a suite in the gate slot roasted the mac, FRM-678).
       # no glob: lefthook's staged list drops a deleted file
       tags: [commit-only]
-      run: git diff --cached --name-only --no-renames | grep -qE '^home/\.claude/plugin-x/mods/' || exit 0; script/index-run.sh pnpm mods:test --skip-tested
+      run: git diff --cached --name-only --no-renames | grep -qE '^home/\.claude/plugin-x/mods/' || exit 0; script/index-run.sh bun run mods:test --skip-tested
     mods-vitest:
       # the vitest files beside the mods read the mods' files by path (twins.test.ts holds every twin copy equal), so no import
       # ties a hook to them and the related run never picks them; they run on any mod change, about 3 s, and in `x mods edit test`
       glob: "home/.claude/plugin-x/mods/**"
       exclude:
         - "**/*.md"
-      run: script/index-run.sh pnpm exec vitest run home/.claude/plugin-x/mods/
+      run: script/index-run.sh bun x --no-install vitest run home/.claude/plugin-x/mods/
     fleet-hazards:
       # a stumble becomes a guard, never a note (FRM-314): a hazard line added or reworded names its guard
       glob: "home/.claude/rules/fleet-hazards*.md"
@@ -78,7 +78,7 @@ pre-commit:
       # each code file's line cap (x:guide-code § file size): no import ties a file to its size test, so the related
       # test run never picks it; on a month's test drive, docs/test-drive/size-cap.md. no glob: lefthook's staged list
       # drops a deleted file, and a deleted giant must meet its dead row in the commit that deletes it
-      run: git diff --cached --name-only --no-renames | grep -qE '\.(ts|tsx|js|go|sh)$' || exit 0; script/index-run.sh pnpm exec vitest run script/lib/code-size.test.ts
+      run: git diff --cached --name-only --no-renames | grep -qE '\.(ts|tsx|js|go|sh)$' || exit 0; script/index-run.sh bun x --no-install vitest run script/lib/code-size.test.ts
     mods-boots:
       # a mods test file starts more hosts than its row in boots.tsv, counted from the file with no run, and a cpu cap in
       # test-cpu-budget.tsv raised with no tick of dima's (FRM-678). no glob:
@@ -89,7 +89,7 @@ pre-commit:
     stash-resets:
       # a stash module variable no quit gives back (FRM-678); the test reads the hooks by path, so the related test run
       # never picks it. no glob: lefthook's staged list drops a deleted file
-      run: git diff --cached --name-only --no-renames | grep -qE '^(home/\.claude/plugin-x/mods/x-mod-stash/hooks/|script/lib/stash-resets\.test\.ts)' || exit 0; script/index-run.sh pnpm exec vitest run script/lib/stash-resets.test.ts
+      run: git diff --cached --name-only --no-renames | grep -qE '^(home/\.claude/plugin-x/mods/x-mod-stash/hooks/|script/lib/stash-resets\.test\.ts)' || exit 0; script/index-run.sh bun x --no-install vitest run script/lib/stash-resets.test.ts
     surface-mirror:
       # the herdr and desktop leaves keep one heading list in one order. no glob: lefthook's staged list drops a deleted
       # file, so the script reads the index itself and passes at once when neither leaf nor it is staged
@@ -109,7 +109,7 @@ pre-push:
       # stdin names the pushed commit: a worktree's push runs from the main checkout, so HEAD is the wrong one.
       # only a main push carrying code runs it; a branch push and a pocket, memory or .md main push skip (FRM-557)
       use_stdin: true
-      run: pnpm test:twin
+      run: bun run test:twin
     mods-boots-raises:
       # every raised row prints at the push, so dima and the coordinator read it (FRM-678)
       use_stdin: true
@@ -117,7 +117,7 @@ pre-push:
     mirror:
       # The engine's own dogfood: if the manifest stops deriving, catch it here
       # rather than on the next machine.
-      run: pnpm frame:link
+      run: bun run frame:link
 
 commit-msg:
   commands:

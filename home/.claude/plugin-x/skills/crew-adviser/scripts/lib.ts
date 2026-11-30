@@ -270,7 +270,7 @@ export function oneCrow(): LiveSession | undefined {
     const live = findSessions();
     if (live.length > 1)
         fail(
-            `two crows are live (pids ${live.map((s) => s.pid).join(', ')}): stop the --bg one (pnpm crow:stop) or /clear the tab`,
+            `two crows are live (pids ${live.map((s) => s.pid).join(', ')}): stop the --bg one (bun run crow:stop) or /clear the tab`,
         );
     return live[0];
 }

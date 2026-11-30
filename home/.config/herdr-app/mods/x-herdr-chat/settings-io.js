@@ -112,7 +112,7 @@ export async function saveKeys(text, keys) {
     }
     await writeTextFile(keysPath(), `${JSON.stringify(keys, null, 2)}\n`, text);
     // the save drops every mod's bind_keys: the keys door reloads each x-herdr mod, this one too (FRM-569)
-    const reloaded = await exec('pnpm', ['exec', 'node', KEYS_DOOR, 'reload'], {
+    const reloaded = await exec('node', [KEYS_DOOR, 'reload'], {
         cwd: `${home()}/frame`,
         timeout: 10 * 1000,
     });

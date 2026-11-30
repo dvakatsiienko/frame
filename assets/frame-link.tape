@@ -21,7 +21,7 @@ Enter
 Show
 
 Sleep 500ms
-Type "pnpm --silent frame:link"
+Type "bun run --silent frame:link"
 Sleep 400ms
 Enter
 Sleep 3s

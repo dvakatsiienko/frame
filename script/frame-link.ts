@@ -2,11 +2,11 @@
 /**
  * ? frame — reconcile ~ with the mirror.
  * ?
- * ?   pnpm frame:link                        # status: what's linked, what conflicts
- * ?   pnpm frame:link apply                  # link everything that isn't linked yet
- * ?   pnpm frame:link apply --without-claude # the same, ~/.claude left alone (the seed's default)
- * ?   pnpm frame:link untrack ~/.gitconfig   # hand a file back to ~, drop it from the repo
- * ?   pnpm frame:link register ~/.foo        # move a file into the mirror and link it back
+ * ?   bun run frame:link                        # status: what's linked, what conflicts
+ * ?   bun run frame:link apply                  # link everything that isn't linked yet
+ * ?   bun run frame:link apply --without-claude # the same, ~/.claude left alone (the seed's default)
+ * ?   bun run frame:link untrack ~/.gitconfig   # hand a file back to ~, drop it from the repo
+ * ?   bun run frame:link register ~/.foo        # move a file into the mirror and link it back
  * ?
  * ? There is no install step and no backup directory. The tree under home/ is
  * ? the whole config — status and apply are one code path, and apply refuses to
@@ -86,7 +86,7 @@ else {
     zx.echo(rb(`Unknown verb: ${verb}`));
     zx.echo(
         bb(
-            'Usage: pnpm frame:link [status|apply|untrack <path>|register <path>] [--without-claude]',
+            'Usage: bun run frame:link [status|apply|untrack <path>|register <path>] [--without-claude]',
         ),
     );
     process.exit(1);
@@ -162,7 +162,7 @@ async function reconcile({ dryRun }: { dryRun: boolean }) {
             for (const { entry } of pending) skip(toTilde(entry.target));
         }
 
-        done('Dry run. Run `pnpm frame:link apply` to make it so.', {
+        done('Dry run. Run `bun run frame:link apply` to make it so.', {
             clean: false,
         });
         process.exit(1);
@@ -192,7 +192,9 @@ async function reconcile({ dryRun }: { dryRun: boolean }) {
 
 async function untrack(rawPath: string | undefined) {
     if (!rawPath) {
-        zx.echo(rb('❌ Which file? e.g. pnpm frame:link untrack ~/.gitconfig'));
+        zx.echo(
+            rb('❌ Which file? e.g. bun run frame:link untrack ~/.gitconfig'),
+        );
         process.exit(1);
     }
 
@@ -255,7 +257,7 @@ async function untrack(rawPath: string | undefined) {
 
 async function register(rawPath: string | undefined) {
     if (!rawPath) {
-        zx.echo(rb('❌ Which file? e.g. pnpm frame:link register ~/.foo'));
+        zx.echo(rb('❌ Which file? e.g. bun run frame:link register ~/.foo'));
         process.exit(1);
     }
 

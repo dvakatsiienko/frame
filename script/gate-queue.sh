@@ -63,7 +63,7 @@ hold_until_told() {
 load_now() { uptime | sed -E 's/.*load averages?: *([0-9.]+).*/\1/'; }
 is_mods_suite=
 case "$slot$is_hold $*" in "long "*"plugin test"* | "long "*mods:test* | "long "*mods/test.ts*) is_mods_suite=1 ;; esac
-# a whole suite: mods, go or a package's own `pnpm test`, read word by word from where the command starts, past its wrappers; a run
+# a whole suite: mods, go or a package's own `bun run test` (or `pnpm test`), read word by word from where the command starts, past its wrappers; a run
 # narrowed to a file or a test, a red round, or any other command is a batch. prints suite, neutral (a cd, a typecheck) or nothing
 kind_of() {
     local word
@@ -101,10 +101,10 @@ kind_of() {
             case $word in . | ./... | */...) echo suite && return 0 ;; esac
         done
         ;;
-    pnpm)
+    bun | pnpm)
         while :; do
             case ${1-} in
-            -C | --filter) shift 2 2>/dev/null || return 0 ;;
+            -C | --cwd | --filter) shift 2 2>/dev/null || return 0 ;;
             -* | run) shift ;;
             *) break ;;
             esac
@@ -329,7 +329,7 @@ release() {
     times >"$sample.times-after"
     rm -rf "$turn"
     # a signal ended this shell with the batch still running: its line and its group go with it
-    [ -n "$line" ] && kill "$line" 2>/dev/null
+    [ -n "$line" ] && kill -- "-$line" 2>/dev/null
     [ -n "$batch" ] && end_group "$batch"
     [ -e "$sample.capped" ] && code=124 && batch_capped=1
     rm -f "$sample.capped"
@@ -362,6 +362,12 @@ printf '%s\n%s\n%s\n%s\n%s\n' "$$" "$(started_at $$)" "$(printf %s "$*" | tr '\n
 # a batch run whole kept every suite behind it: two held the turn 21 min each while four suites stood 7 to 16 (2026-11-24). so a
 # batch ends at its line, in its own process group so every process it started goes; a terminal's stdin stays with this shell, since
 # a group outside the terminal's foreground that reads it stops
+# a signal between a fork and its pid's read would leave that group unkilled, so it waits until both pids are read; caught, not
+# ignored, so the children still hear it
+deferred=
+trap 'deferred=129' HUP
+trap 'deferred=130' INT
+trap 'deferred=143' TERM
 set -m
 if [ -t 0 ]; then
     GATE_QUEUE_HELD=$slot "$@" </dev/null &
@@ -369,20 +375,22 @@ else
     GATE_QUEUE_HELD=$slot "$@" &
 fi
 batch=$!
-set +m
 # the line marks a batch still alive, before its TERM, so the mark is there when the wait returns; it sends the KILL itself, since
 # a leader that ignores TERM keeps the wait below from returning
-# its sleep dies with it: a killed subshell leaves a plain sleep child behind under launchd
+# it leads its own group, so a kill of the group takes its sleep too: a killed subshell leaves a plain sleep child behind under
+# launchd, and a trap killing the sleep by its pid missed one a TERM caught before the pid was read (ci, 2026-11-30)
 (
-    trap 'kill "$nap" 2>/dev/null; exit 0' TERM
-    sleep "$batch_max" &
-    nap=$!
-    wait "$nap" && kill -0 -- "-$batch" && : >"$sample.capped" && end_group "$batch"
+    sleep "$batch_max" && kill -0 -- "-$batch" && : >"$sample.capped" && end_group "$batch"
 ) </dev/null >/dev/null 2>&1 &
 line=$!
+set +m
+trap - HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+[ -z "$deferred" ] || exit "$deferred"
 wait "$batch"
 code=$?
-kill "$line" 2>/dev/null
+kill -- "-$line" 2>/dev/null
 line=
 [ -e "$sample.capped" ] && end_group "$batch"
 batch=

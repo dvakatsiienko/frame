@@ -1,5 +1,6 @@
 import type { On } from 'claude-code';
 
+import { TRANSCRIPT_PATH } from '../hooks/reaction-record.ts';
 import { type Engine, mock } from './shared-boot.ts';
 
 // one thread's world for herdr's shelf files: its state file, its join file, its turns (FRM-568, FRM-584)
@@ -126,6 +127,15 @@ export async function session($: Engine, on: On) {
                 stdout,
             },
         });
+        // the transcript a reaction reads his messages from: the newest of this id under the projects dir
+        if (cmd === 'sh' && args[1] === TRANSCRIPT_PATH)
+            return out(
+                [...files.keys()].find(
+                    (f) =>
+                        f.startsWith('/home/.claude/projects/') &&
+                        f.endsWith(`/${String(args.at(-1))}.jsonl`),
+                ) ?? '',
+            );
         if (cmd === 'sh') return out(`100\n${START}\n`);
         if (cmd === 'id')
             return out('dima:*:501:20::0:0:Dima:/home:/bin/zsh\n');
@@ -166,9 +176,12 @@ export async function session($: Engine, on: On) {
     on('session.id', () => ({ value: sid }));
     on('session.repo', () => ({ value: null }));
     on('session.start', (_$, e) => ({ cwd: e.cwd }));
-    on('tool.register', (_$, e) => ({
-        value: { tool: `mcp__x-mod-stash__${e.name}` },
-    }));
+    // each tool's description as it last registered
+    const tools = new Map<string, string>();
+    on('tool.register', (_$, e) => {
+        tools.set(e.name, e.description);
+        return { value: { tool: `mcp__x-mod-stash__${e.name}` } };
+    });
     on('ui.render', ($, e) => $.ui.resolve(e).Box({}));
     on('ui.log', (_$, e) => (logs.push(e.text), { value: undefined }));
     on('session.end', (_$, e) => e);
@@ -199,6 +212,7 @@ export async function session($: Engine, on: On) {
         state,
         store,
         taps,
+        tools,
     };
 }
 

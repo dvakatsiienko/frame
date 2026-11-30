@@ -28,5 +28,5 @@ what every reviewer of a frame diff reads first: the local cards, the built-in `
 
 ## paths to skip
 
-- generated or vendored files: the `!` paths in `biome.jsonc` (`assets/`, `brand/`, `logos/marks/`), and `pnpm-lock.yaml`
+- generated or vendored files: the `!` paths in `biome.jsonc` (`assets/`, `brand/`, `logos/marks/`), and `bun.lock`
 - dated history: `gazette/`, `home/.claude/shelf/flawlog/`, a test-drive's past rounds

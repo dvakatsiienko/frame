@@ -19,7 +19,7 @@ const herdrShared = {
 
 // a bg codie's worktree under .claude/worktrees carries a full copy of the tests;
 // without this exclude every count doubles (measured 2026-09-03: 166 = 2 × 83)
-// cc mods (plugin-x/mods/<mod>) import the engine-only `claude-code/testing`; `pnpm mods:test` runs them — the scripts beside them stay vitest's
+// cc mods (plugin-x/mods/<mod>) import the engine-only `claude-code/testing`; `bun run mods:test` runs them — the scripts beside them stay vitest's
 export default defineConfig({
     plugins: [herdrShared],
     test: {

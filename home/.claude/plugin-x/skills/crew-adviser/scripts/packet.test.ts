@@ -250,7 +250,7 @@ describe('decisionOf', () => {
         expect(decisionOf(line)?.kind).toBe(kind);
     });
 
-    test('a script counts as paid by its own source, through a runner or a pnpm verb', () => {
+    test('a script counts as paid by its own source, through a runner or a bun or pnpm verb', () => {
         const dir = mkdtempSync(join(tmpdir(), 'crow-paid-'));
         writeFileSync(
             join(dir, 'paid.ts'),
@@ -271,6 +271,7 @@ describe('decisionOf', () => {
         expect(kindOf('node free.ts')).toBeUndefined();
         expect(kindOf('cat paid.ts')).toBeUndefined();
         expect(kindOf('pnpm paid:run')).toBe('paid');
+        expect(kindOf(`bun run --cwd ${dir} paid:run`)).toBe('paid');
         expect(kindOf(`pnpm -C ${dir} --silent paid:run`)).toBe('paid');
         expect(decisionOf('pnpm -C sub paid:run', join(dir, '..'))?.kind).toBe(
             undefined,

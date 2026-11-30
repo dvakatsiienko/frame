@@ -74,7 +74,7 @@ body, in this order. each section holds only its own kind of line:
 
 ## the check
 
-`script/lib/recipe-shape.test.ts` runs in the pre-commit `pnpm test` and proves this file's shape on every recipe. it also catches drift in content: a line restating the shared vectors below or `clio:shape-recipe`'s run steps, and a backticked repo path or `x:<skill>` that does not exist. a change to the shape here lands with its check in the same commit.
+`script/lib/recipe-shape.test.ts` runs in the pre-commit `bun run test` and proves this file's shape on every recipe. it also catches drift in content: a line restating the shared vectors below or `clio:shape-recipe`'s run steps, and a backticked repo path or `x:<skill>` that does not exist. a change to the shape here lands with its check in the same commit.
 
 ## the shared vectors — every refresh run asks these on top of its own
 <!-- moved from clio:shape-recipe (dima o73, 2026-10-12): a list in a skill was read and still missed -->
