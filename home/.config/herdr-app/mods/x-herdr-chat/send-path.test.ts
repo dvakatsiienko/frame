@@ -503,6 +503,25 @@ describe('a send herdr stopped at 30 s', () => {
         },
     );
 
+    test('words with a picture that landed late as Claude Code’s [Image #1] go no second time', async () => {
+        const t = stoppedThread({
+            screen: box(''),
+            transcript: [prompt('[Image #1] look at this', 0)],
+        });
+        const said = sent('look at this\n/Users/me/shot.png');
+        await vi.waitFor(() => expect(t.order).toContain('tail'));
+        await settled();
+        expect([t.sends(), said]).toEqual([1, [null]]);
+    });
+
+    test('a message of paths alone has no words to find: «Not sent», never a second copy', async () => {
+        const t = stoppedThread({ screen: box('') });
+        const said = sent('/Users/me/shot.png');
+        await vi.waitFor(() => expect(said.length).toBe(2));
+        expect(t.sends()).toBe(1);
+        expect(said[1]).toMatch(/^Not sent/);
+    });
+
     test('his own longer words in the box are no typed copy: never Enter, never typed over', async () => {
         const t = stoppedThread({ screen: box('yes, but wait') });
         const said = sent('yes');
