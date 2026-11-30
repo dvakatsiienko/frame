@@ -19,14 +19,14 @@ the cloud chat leaf `/areas/tooling.md`; the `cc only` section never leaves the 
 - **fj** — the codeberg cli (`brew "forgejo-cli"`), always `fj -H codeberg.org …`: without `-H` it takes the host from the cwd's git remote and answers 410 Gone; signed in with 1Password `codeberg-golden` (`CODEBERG_TOKEN` in `op.env`). codeberg holds read-only mirrors of frame and bytes, pushed by `.github/workflows/codeberg-mirror.yml`
 - **slk** — slack cli (package `slkcli`; binary is `slk`, auth rides the slack desktop session; `slk --help` is the whole api)
 - **jq** — prefer it for JSON parsing, filtering, and transformation
-- **a page your fetch can't read → `pnpm -C ~/frame --silent web-bot-blocked:fetch <url>`** (cloud chat: through Desktop Commander on the mac, wrapped as `zsh -lc '…'` so homebrew's `pnpm` is on PATH) — a MediaWiki page goes through the wiki's free api, `--index <wiki host>` lists every article; anything else through firecrawl, the escape hatch for bot-blocked sites (1 credit a page, 1,000 free a month, key `op://dev/firecrawl-golden/credential`); reddit, which firecrawl refuses, goes through `~/frame/script/op-run.sh parallel-cli extract <url>` (post bodies only); a docs site that serves `llms.txt` is read directly, never crawled
+- **a page your fetch can't read → `bun run --cwd ~/frame web-bot-blocked:fetch <url>`** (cloud chat: through Desktop Commander on the mac, wrapped as `zsh -lc '…'` so homebrew's `pnpm` is on PATH) — a MediaWiki page goes through the wiki's free api, `--index <wiki host>` lists every article; anything else through firecrawl, the escape hatch for bot-blocked sites (1 credit a page, 1,000 free a month, key `op://dev/firecrawl-golden/credential`); reddit, which firecrawl refuses, goes through `~/frame/script/op-run.sh parallel-cli extract <url>` (post bodies only); a docs site that serves `llms.txt` is read directly, never crawled
   - a source a reply names or quotes is opened first, never quoted from a search snippet; «couldn't open» is said only after `WebFetch` and this door both failed
 - **code examples across public github → `grep-mcp` first** (regex over ~1M repos, deferred, ~0 resident cost); `gh search code` only for one known repo — no cli exists for grep.app
 - **rg** (ripgrep, `brew "ripgrep"`) — the regex search over files
 - **yq** — yaml/toml read-write (`settings.toml`, lefthook)
 - **sd** — in-place text replace without sed's macos `-i ''` traps
 - **trash over rm** — `trash <path>` moves to the recoverable macos trash; prefer it wherever a deletion is approved but regret is possible
-- **install order for any tool** — `brew` (formula or cask) first; not in brew → `pnpm add -g`; never `npm -g`
+- **install order for any tool** — `brew` (formula or cask) first; not in brew → `bun add -g`; never `npm -g`
 
 <!-- measured 2026-09-10 (FRM-228): the mcp lanes lose on every metric, the notion connector costs 34× the time of `ntn` per edit -->
 

@@ -75,12 +75,12 @@ else
     hands brew 'install Homebrew with the one-line installer on https://brew.sh, skip its «next steps» (the seed writes a ~/.zprofile stub that does it), then re-run'
 fi
 
-# 3 · fnm + pnpm through brew, node through fnm (the version is .node-version's major)
-for f in fnm pnpm; do
+# 3 · fnm + bun through brew, node through fnm (the version is .node-version's major)
+for f in fnm bun; do
     if command -v "$f" >/dev/null 2>&1; then
         line "$f" "done" "$(command -v "$f")"
     else
-        act "$f" brew install "$f"
+        act "$f" brew install "$([ "$f" = bun ] && echo oven-sh/bun/bun || echo "$f")"
     fi
 done
 node_major="$(cat .node-version)"
@@ -97,19 +97,19 @@ else
     line node dry-run "fnm install $node_major (after fnm lands)"
 fi
 
-# 4 · the repo's own tooling — pnpm install also sets up the lefthook git hooks
-act deps pnpm install --frozen-lockfile
+# 4 · the repo's own tooling — bun install also sets up the lefthook git hooks
+act deps bun install --frozen-lockfile
 
 # 5 · the Brewfile, macos defaults, duti — the repo's existing script, unchanged
 # App Store apps wait on a sign-in no script can give (mas hangs on it) — brew skips them, step 9 names them
 mas_ids="$(sed -n 's/^mas .*id: *\([0-9][0-9]*\).*/\1/p' Brewfile | tr '\n' ' ')"
 export HOMEBREW_BUNDLE_MAS_SKIP="$mas_ids"
-if ! act macos pnpm macos:setup apply; then
+if ! act macos bun run macos:setup apply; then
     hands macos 'the Brewfile or a macos default failed — read the lines above, fix the cause, then re-run'
 fi
 
 # 5b · sline — the statusline binary is gitignored, so every clone builds it (go comes from the Brewfile)
-act sline pnpm sline:build
+act sline bun run sline:build
 
 # 5c · the Claude Code CLI — the official installer puts it in ~/.local/bin (cask "claude" is the desktop app)
 export PATH="$HOME/.local/bin:$PATH"

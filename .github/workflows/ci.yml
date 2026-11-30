@@ -29,17 +29,18 @@ jobs:
 
       # Version comes from `packageManager` in package.json, so there is no
       # number to keep in step with by hand and renovate can bump it.
-      - uses: pnpm/action-setup@v6
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
 
       - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
-          cache: pnpm
 
       # GitHub Actions sets CI=true itself, which is what makes lefthook's
       # postinstall exit early instead of rewriting the git hook shims.
       - name: Install
-        run: pnpm install --frozen-lockfile
+        run: bun ci
 
       # Renovate's config is only read by renovate, on its own schedule, so a
       # typo would sit undetected until someone noticed the bot going quiet.
@@ -61,18 +62,13 @@ jobs:
       # `biome check --write`, which rewrites files rather than failing on them,
       # so it can never report a problem from CI.
       - name: Check
-        run: pnpm exec biome ci .
+        run: bun x --no-install biome ci .
 
       - name: Typecheck
-        run: pnpm typecheck
+        run: bun run typecheck
 
       # x is go, on a newer go than sline's. its toolchain comes before the vitest run: the x-cloud-chat
       # handoff tools are tested against a built x, which the x shim compiles on first call
-      # x spawns bun by default (X_PACKAGE_MANAGER overrides), and its tests run it
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.5
-
       - uses: actions/setup-go@v7
         with:
           go-version-file: x/go/go.mod
@@ -86,7 +82,7 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends zsh
 
       - name: Test
-        run: pnpm test
+        run: bun run test
 
       # sline is a Go module, and renovate.json turns the gomod manager on for
       # it. Without these steps a Go update would merge with nothing having
@@ -99,7 +95,7 @@ jobs:
       # risks and the behaviour too. The one assertion that needs a real
       # ~/.claude now skips itself instead of failing here.
       - name: Test sline
-        run: pnpm sline:test
+        run: bun run sline:test
 
   # its own job, so a red step in `check` never skips it: a red vitest file hid #67's go tests for
   # three verifier rounds. x's tests run every calls.json call, tty ones on a pty, lock a git-crypt
@@ -115,31 +111,32 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v6
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
 
       - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
-          cache: pnpm
 
       - name: Install
-        run: pnpm install --frozen-lockfile
+        run: bun ci
 
       # a binary a test execs is installed in the job that runs it, or ci-binaries.test.ts goes red
       - name: Install git-crypt and zsh
         run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends git-crypt zsh
 
-      # x spawns bun by default (X_PACKAGE_MANAGER overrides), and its tests run it
-      - uses: oven-sh/setup-bun@v2
+      # x spawns bun, and X_PACKAGE_MANAGER=pnpm switches it back; its verify red tests run a real pnpm on a fixture
+      - uses: pnpm/action-setup@v6
         with:
-          bun-version: 1.4.5
+          version: 12
 
       - uses: actions/setup-go@v7
         with:
           go-version-file: x/go/go.mod
 
       - name: Test x
-        run: pnpm x-go:test
+        run: bun run x-go:test
 
   # The readme's ci badge in the repo's own style, redrawn after every main run. It lives on an
   # orphan `badges` branch, one commit force-replaced each time, so a status never lands in

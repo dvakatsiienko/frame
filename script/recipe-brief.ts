@@ -19,7 +19,7 @@ const recipe = path.join(recipesDir, name, 'recipe.md');
 
 if (!/^[\w-]+$/.test(name) || !existsSync(recipe))
     fail(
-        `no recipe «${name}» — usage: pnpm recipe:brief <name>, one of recipes/*/`,
+        `no recipe «${name}» — usage: bun run recipe:brief <name>, one of recipes/*/`,
     );
 
 const own = readFileSync(recipe, 'utf8');

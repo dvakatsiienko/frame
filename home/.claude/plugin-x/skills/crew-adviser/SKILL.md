@@ -77,7 +77,7 @@ a wake line arrives as a peer message:
 7. sending. send the note with SendMessage at its time to the thread the wake line's `reply to` names, «🦉 clio» when it names none; `none` is never sent. never more than one
    SendMessage to a thread in 30 minutes, wakes and talks with dima counted together. the sent note ends with one line, `vet id: <wake id>-<arm>` (the wake id from the
    wake line, the arm your session runs as), so clio records its verdict with
-   `pnpm --silent crow:note-vet ok|miss <that id> "<why>" --changed <what>` in the same turn.
+   `bun --silent crow:note-vet ok|miss <that id> "<why>" --changed <what>` in the same turn.
 
 ## a decision wake
 

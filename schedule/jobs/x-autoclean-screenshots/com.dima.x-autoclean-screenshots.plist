@@ -8,7 +8,7 @@
   - spares — hidden files, .DS_Store included
   - output — ~/.local/share/x-autoclean-screenshots/run.log, run.err.log for stderr
   - source — ~/frame/schedule/jobs/x-autoclean-screenshots/main.swift
-  - build — pnpm autoclean-screenshots:build
+  - build — bun run autoclean-screenshots:build
   - gotcha — needs Files and Folders → Desktop, or Full Disk Access, granted to the binary below
 
   Why a binary of our own: TCC gates ~/Desktop per executable, and a system binary cannot be
@@ -24,7 +24,7 @@
     <key>ProgramArguments</key>
     <array>
         <!-- launchd does not expand ~, so this path is absolute by necessity.
-             Build it first: pnpm autoclean-screenshots:build -->
+             Build it first: bun run autoclean-screenshots:build -->
         <string>/Users/dima/frame/schedule/jobs/x-autoclean-screenshots/bin/x-autoclean-screenshots</string>
     </array>
 

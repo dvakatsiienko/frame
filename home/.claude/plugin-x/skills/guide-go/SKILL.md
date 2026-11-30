@@ -18,7 +18,7 @@ gofmt -l .                 # prints nothing, or run gofmt -w on what it names
 go vet ./...
 staticcheck ./...          # brew, built with the module's go — see below
 go fix -diff ./...         # the modernizer: SplitSeq, errors.AsType, min/max, range-over-int
-go test -count=1 ./...     # frame's x/go: pnpm x-go:gate (all five) or pnpm x-go:test, in the vm vm-go-test (the mac when it is down);
+go test -count=1 ./...     # frame's x/go: bun x-go:gate (all five) or bun x-go:test, in the vm vm-go-test (the mac when it is down);
                            # one test: ../../script/test-vm-go.sh go test -run <Test> ./... from x/go
 ```
 

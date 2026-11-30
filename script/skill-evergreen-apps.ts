@@ -4,7 +4,7 @@
  * read it, and the newest entry the last run saw (`marker`). a run prints everything newer than
  * the marker, per app, for the evergreen skill to judge; `--mark` then advances every marker to
  * the newest entry seen and stamps `markedAt`, which the boot digest reads to say the lane is due.
- * by hand: `pnpm skill:evergreen-apps [--mark] [name…]`.
+ * by hand: `bun run skill:evergreen-apps [--mark] [name…]`.
  */
 
 /* Core */

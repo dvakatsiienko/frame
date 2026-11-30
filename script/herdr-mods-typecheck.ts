@@ -1,8 +1,8 @@
-// pnpm herdr-mods:typecheck — type-checks every herdr mod of ours whose jsconfig.json turns `strictNullChecks` on, then
+// bun run herdr-mods:typecheck — type-checks every herdr mod of ours whose jsconfig.json turns `strictNullChecks` on, then
 // prints one summary line; exit 1 when any is red or nothing was checked. herdr's own type files live only where herdr
 // is installed (~/.config/herdr-app), never in git: with them, every file of a mod is checked; without them (ci), each
 // file that imports herdr, or imports such a file, is left out, and the line names each one.
-// Usage: pnpm herdr-mods:typecheck [mods root]
+// Usage: bun run herdr-mods:typecheck [mods root]
 import { spawnSync } from 'node:child_process';
 import {
     existsSync,

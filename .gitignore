@@ -68,7 +68,7 @@ home/.claude/shelf/sounds/*
 home/.claude/shelf/clio-mode-snapshot.md
 
 # The memory-sync mirror is a build too (script/skill-memory-sync-mirror.ts): the cc masters rendered
-# into cloud-chat memory entries plus a manifest, re-rendered by pnpm memory-sync:copy / skill:memory-sync-mirror.
+# into cloud-chat memory entries plus a manifest, re-rendered by bun run memory-sync:copy / skill:memory-sync-mirror.
 home/.claude/shelf/memory-sync-mirror/
 __pycache__/
 home/.claude/shelf/ci-seen.json
@@ -84,7 +84,7 @@ home/.claude/shelf/barrel-probe.log
 # is written on anthropic's machines and lands here; nothing in the repo produces it.
 schedule/state/
 
-# The scan snapshot the daemon hands the chords app, rewritten by `pnpm hotkeys:scan`. A
+# The scan snapshot the daemon hands the chords app, rewritten by `bun run hotkeys:scan`. A
 # picture of this mac's app preferences, not source — and biome reformats it while the
 # generator re-emits raw json, so committing it means a tree that is dirty after every scan.
 # The page says which command is missing when it is absent.

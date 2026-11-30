@@ -213,12 +213,42 @@ describe('evergreen gate', () => {
         expect(result.code).toBe(0);
     });
 
-    test('an unreadable npm source fails the gate', async () => {
-        const result = await evergreenGate(plant({ failing: 'pnpm outdated' }));
+    test("bun's table reads once per package, its dev and age marks dropped", async () => {
+        const world = plant({
+            frameTable: [
+                'bun outdated v1.4.5 (a7733435c)',
+                '|-----------------------------------------------------------------------|',
+                '| Package              | Current | Update | Latest   | Workspace        |',
+                '|----------------------|---------|--------|----------|------------------|',
+                '| @raycast/api         | 2.13.1  | 2.13.1 | 2.14.0 * | x-ray            |',
+                '|----------------------|---------|--------|----------|------------------|',
+                '| @types/node (dev)    | 26.6.6  | 26.6.6 | 26.6.11  | frame            |',
+                '|----------------------|---------|--------|----------|------------------|',
+                '| ai                   | 7.0.183 | 7.0.183| 7.0.183 *| x-com-chat       |',
+                '|----------------------|---------|--------|----------|------------------|',
+                '| @types/node (dev)    | 26.6.6  | 26.6.6 | 26.6.11  | mcp-x-cloud-chat |',
+                '|-----------------------------------------------------------------------|',
+                "Note: The * indicates that version isn't true latest due to minimum release age",
+            ].join('\n'),
+            times: {
+                '@raycast/api': { '2.14.0': old },
+                '@types/node': { '26.6.11': old },
+            },
+        });
 
-        expect(result.lines).toContain(
-            '✖ frame: pnpm outdated printed no json (exit 1)',
-        );
+        const result = await evergreenGate(world);
+
+        expect(result.lines).toEqual([
+            'frame  @raycast/api  2.13.1 → 2.14.0',
+            'frame  @types/node  26.6.6 → 26.6.11',
+            'evergreen:gate — 2 behind',
+        ]);
+    });
+
+    test('an unreadable npm source fails the gate', async () => {
+        const result = await evergreenGate(plant({ failing: 'bun outdated' }));
+
+        expect(result.lines).toContain('✖ frame: bun outdated exited 1');
         expect(result.code).toBe(1);
     });
 
@@ -248,6 +278,7 @@ type World = {
     bytesOutdated?: Record<string, Row>;
     failing?: string;
     frameOutdated?: Record<string, Row>;
+    frameTable?: string;
     goLines?: { sline?: string; xGo?: string };
     renovate?: { bytes?: object; frame?: object };
     times?: Record<string, Record<string, string>>;
@@ -256,6 +287,16 @@ type World = {
 
 function row(current: string, latest: string): Row {
     return { current, latest };
+}
+
+function table(rows: Record<string, Row>) {
+    return [
+        '| Package | Current | Update | Latest | Workspace |',
+        ...Object.entries(rows).map(
+            ([name, r]) =>
+                `| ${name} | ${r.current} | ${r.current} | ${r.latest} | app |`,
+        ),
+    ].join('\n');
 }
 
 function hold(rule: {
@@ -299,15 +340,17 @@ function plant(world: World) {
     const exec: Exec = async (cmd, args, cwd) => {
         const key = `${cmd} ${args[0]}`;
         if (world.failing === key) return { code: 1, stdout: '' };
-        if (key === 'pnpm outdated') {
+        if (key === 'bun outdated') {
+            if (cwd === roots.frame && world.frameTable)
+                return { code: 0, stdout: world.frameTable };
             const rows =
                 cwd === roots.frame ? world.frameOutdated : world.bytesOutdated;
-            return { code: rows ? 1 : 0, stdout: JSON.stringify(rows ?? {}) };
+            return { code: 0, stdout: table(rows ?? {}) };
         }
-        if (key === 'pnpm view')
+        if (key === 'bun pm')
             return {
                 code: 0,
-                stdout: JSON.stringify(world.times?.[args[1] ?? ''] ?? {}),
+                stdout: JSON.stringify(world.times?.[args[2] ?? ''] ?? {}),
             };
         if (key === 'go list') {
             const goLines = cwd.endsWith('sline')

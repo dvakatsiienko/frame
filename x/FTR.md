@@ -118,7 +118,7 @@
   - given any other branch, then no job runs
   - given the repo's pre-commit hook is installed, executable, calls lefthook, and its `pre-commit:` block runs the `typecheck` or `test` script (frame both; bytes neither, its turbo typecheck sits under `pre-push:`), then that job is left to the hook and runs once; any other hook runs both here; `go test` runs either way
   - given the repo keeps `script/test-cpu-budget.sh`, then the go step runs through it with `--log-only`: a whole run past its line logs its row in `test-cpu-budget.log` and the commit still lands
-  - decision: a red on cost lives at `pnpm x-go:gate` and `pnpm x-go:test` by hand, never at a commit (dima, FRM-528)
+  - decision: a red on cost lives at `bun run x-go:gate` and `bun run x-go:test` by hand, never at a commit (dima, FRM-528)
   - decision: local, before the commit lands; nothing on github, pr branches untouched (dima, cli grill 2026-10-09)
   - decision: a check runs once, at commit (dima, 2026-10-15: «checks belong at commit, never per edit, and pre-commit stays short»)
 - ⬜ `x lane commit` retries a timeout-only red once (FRM-470)
@@ -332,9 +332,9 @@
   - given a run cut by a timeout or a kill, when it runs again on the same head, file, pairs, test, command and uncommitted state, then it resumes from its first unfinished pair, the clean run not repeated; a change to any of them starts over, and a finished run saves nothing to replay
   - given any run, finished or cut mid-command, then the real tree sees zero writes, a cache vitest keeps in `node_modules` included: the copy's `node_modules` is a real dir of links, its `.bin` shims and its plain files, pnpm's two state files among them, the copy's own, and pnpm's dir of run records left out, so a cache, a run record or a shim an install relinks lands in the copy
   - given a `pnpm` command, `-- pnpm exec vitest run <test>`, then it runs with pnpm's install before a run off (`pnpm_config_verify_deps_before_run=false`, never `CI=1`), so pnpm installs nothing and the store's own shims under `.pnpm`, which the copy shares, are never relinked
-  - given a `pnpm` command whose first word is not `exec`, `run` or `test`, so one that may write the store: `-- pnpm install`, `add`, `remove`, `update`, `dedupe`, one behind a flag or a prefix, `pnpm m install`, a bare `pnpm`, then it refuses before any run, exit 2, naming the store, `node_modules/.pnpm`, which the copy shares with the real tree
-  - decision: the refusal lists what may pass, so pnpm's flags go behind the subcommand and a bin runs as `pnpm exec <bin>`, never `pnpm <bin>`: a list of the writes leaked one per review round (FRM-554)
-  - given a package manager anywhere past that leading pnpm run, or as a word of a shell line, a word ending at any operator or quote (`true;pnpm i`, `"pnpm" i`): `-- pnpm exec pnpm install`, `-- pnpm exec npm i`, `-- env X=1 pnpm install`, `-- corepack pnpm install`, `-- npx pnpm install`, `-- sh -c 'pnpm install'`, then it refuses the same way, before the copy is built (FRM-560)
+  - given a `bun` command whose first word is not `run` or `x`, or a `pnpm` one whose first word is not `exec`, `run` or `test`, so one that may write the store: `-- bun install`, `add`, `update`, `pm cache rm`, a bare `bun`, `-- pnpm install`, `pnpm m install`, one behind a flag or a prefix, then it refuses before any run, exit 2, naming the store under `node_modules`, which the copy shares with the real tree; `bunx` passes as `bun x`
+  - decision: the refusal lists what may pass, so a manager's flags go behind the subcommand and a bin runs as `bun x <bin>` or `pnpm exec <bin>`, never `bun <bin>`: a list of the writes leaked one per review round (FRM-554)
+  - given a package manager anywhere past that leading run, or as a word of a shell line, a word ending at any operator or quote (`true;pnpm i`, `"pnpm" i`): `-- pnpm exec pnpm install`, `-- pnpm exec npm i`, `-- env X=1 pnpm install`, `-- corepack pnpm install`, `-- npx pnpm install`, `-- sh -c 'pnpm install'`, then it refuses the same way, before the copy is built (FRM-560)
   - given a script that calls a package manager, `-- pnpm run <script>` whose body runs `pnpm i`, then a shim first on the command's PATH refuses that call as it runs, and the clean run reads broken naming it; pnpm's own plain run passes on to the real pnpm; every command after `--` runs with the shims, a shell line no word read takes apart (`pn""pm i`) included, while a runner x picks for a test file keeps the real PATH, so a test that runs pnpm itself still runs it
   - limit: every other entry of `node_modules` stays a link to the real one, the store and a scoped dir among them, so a package manager called by its absolute path from inside a command writes the real tree, `"$npm_execpath" install` from a pnpm script included, since pnpm hands every script its own path, and so does one found after a `PATH=` reset inside a shell line (`sh -c 'PATH=/opt/homebrew/bin:$PATH; pn""pm i'`), which puts the real dir ahead of the shims; both are known limits, kept (dima, 2026-11-11)
   - limit: the argv check reads words, so a package manager's name as a plain argument, `-- pnpm exec vitest run -t npm`, refuses too, the safe side of a word read
@@ -373,7 +373,7 @@
   - given github refuses the `merge-brake` label, then the brake goes on from this mac's own record (`<state>/merge-brake/<owner>_<repo>.json`), which every merge-auto run reads beside the label, and the run exits 1 naming the hand label step; a record it cannot read holds the brake on
   - decision: both spots fail closed — a refused label or a result with no head never leaves the brake off (dima, o194)
   - given dima looked, when `x lane merge-auto <pr> --release-brake --dima-ok <pr>` runs, then the label and this mac's record for that pr come off and nothing merges; without `--dima-ok` it exits 2, and x-mod-guard lets the flag through only on his typed prompt naming the pr (FRM-423 grill, o142)
-  - given the add-on's files deleted, or `-tags nostacks`, then `go build`, `go vet` and every lane-verb test pass, which `pnpm x-go:test` proves on every run (FRM-422)
+  - given the add-on's files deleted, or `-tags nostacks`, then `go build`, `go vet` and every lane-verb test pass, which `bun run x-go:test` proves on every run (FRM-422)
   - decision: an add-on behind `//go:build !nostacks`, reaching core only through `laneAddOn`, its verbs hidden from the overview while stacks are on trial (FRM-404; dima, 2026-10-20: «easy to delete»)
   - given a stack whose lower layer moved, when `x lane restack --apply` runs on any layer, then each lower layer is merged up into the next, bottom-up, and every moved layer is pushed as a fast-forward of the sha read, never forced; a conflict pushes the layers under it, then stops on that layer mid-merge naming the files and the rerun; a dirty tree, a stopped rebase or merge, a bottom layer whose local copy differs from origin, or an upper layer another worktree holds refuses before any merge
   - given a rival push mid-restack, when `x lane restack --apply` reruns, then an upper layer whose only local commits are a restack's own merges takes origin's copy, naming what it dropped, and the push lands with the rival's commits under it; a commit no restack made refuses naming it; a hand resolution the reset loses is named with its sha
@@ -482,7 +482,7 @@
 
 - ✅ `x brief check` refuses a brief that names what is not there
   - makes: a stamp `~/.local/state/x/briefs/<sha256>.json` on a pass
-  - given a brief whose backticks name a path, a `pnpm` script or an `x` verb the repo lacks, or a ticket id linear cannot find
+  - given a brief whose backticks name a path, a `bun run` or `pnpm` script or an `x` verb the repo lacks, or a ticket id linear cannot find
   - when `x brief check <brief> --repo <path>` runs
   - then it fails and names each one with its line; a thing the brief asks to build passes when `(new)` follows it
 - ✅ `x brief check` lints the exit lines
@@ -734,7 +734,7 @@
   - when it runs, then the manifest reads a.b.(c+1), `claude plugin marketplace update` and `claude plugin update` run, `claude plugin list` reports the install at the new version with its cache dir on disk, and the board ends on `next /reload-plugins`
   - given a linked worktree (a wing's tree), then the bump commits on its branch, whatever its marketplace reads: main's `plugin.json` stays clean and the live install is never refreshed; the release is main's at the merge (FRM-436, from FRM-519 item 8)
   - given a tree its marketplace does not read, then the plan refuses: nothing is written and nothing refreshed
-  - decision: `pnpm plugin:release` retired into this verb (FRM-359); its moved-since status and the cloud chat symlink audit did not move
+  - decision: `bun run plugin:release` retired into this verb (FRM-359); its moved-since status and the cloud chat symlink audit did not move
   - given an install that stays at the old version, then it exits 1 naming the version claude reports — also when a dir for the new version is already in the cache
   - given a plugin not installed from a marketplace (the mods load `@inline`, `x-cloud-chat`'s marketplace is never added), then it bumps only and runs nothing
   - given a name no plugin carries, then exit 2 lists the names that exist
@@ -772,7 +772,7 @@
   - given an overlay whose every failed row timed out, then only the files holding those rows run once more, and that second run is their verdict; a run that died with no tally runs no second time (proof: mods_test.go::TestModsEditTestRunsOnlyTheTimedOutFileAgain; ::TestModsEditTestRunsNoSecondTimeWhenTheRunDiedPartway)
 - ⬜ `x mods edit test` and `push` run the overlay's tsc before any test (FRM-662)
   - given a mod the engine wrote types for, when a copy holds a type error or a dropped import, then the verb is red as `typecheck: <first tsc line>` and `claude plugin test` never starts; nothing is written
-  - given a mod with no engine types, then the step is skipped, as `pnpm mods:typecheck` skips it
+  - given a mod with no engine types, then the step is skipped, as `bun run mods:typecheck` skips it
 - ⬜ `x mods edit test` and `push` leave a peer's work in the mod out of the overlay (FRM-572)
   - given a file git sees dirty in the mod that this session never pulled, landed or held (untracked, staged new, an uncommitted edit or a delete of a tracked one), then the overlay holds HEAD's bytes of it, or none when HEAD has none, and its red waits for its owner's commit; each is named «skipped: <path>, not yours» on stderr and in the mod's `skipped` list, so no run reads green or red for it silently
   - given a file this session pulled, landed (not committed yet), holds in x-mod-holds or names with `--only`, then it stays; so do the engine's ignored types
@@ -795,16 +795,16 @@
   - given a path that matches nothing, then it reds naming it, as a real commit would; the ci jobs a real commit on main runs are not its gates and it skips them
   - given a tree with no `script/index-run.sh`, then it refuses, exit 2: it reads a frame-shaped hook
 - ⬜ a mod's tests run once across `x mods edit test`, `push` and `x lane commit` (FRM-473)
-  - given a green overlay, when the commit's index holds the same bytes of that mod, `.md` aside and however old the green, then the commit's `mods:test` passes it and runs nothing; other bytes refuse the commit, naming the mod, why (`no green yet`, `a green read others`), `x mods edit test` and `pnpm mods:test --commit <paths>`; a script beside the mods reaches no mod
+  - given a green overlay, when the commit's index holds the same bytes of that mod, `.md` aside and however old the green, then the commit's `mods:test` passes it and runs nothing; other bytes refuse the commit, naming the mod, why (`no green yet`, `a green read others`), `x mods edit test` and `bun run mods:test --commit <paths>`; a script beside the mods reaches no mod
   - decision: the hook refuses and never runs a suite — a whole suite in a commit's gate slot roasted the mac (FRM-678)
   - given a copy the commit's format step rewrites, then the overlay's tests read and record the bytes that step leaves and `push` writes them, so the commit still skips, across two overlays of one mod too
-  - given a green `pnpm mods:test --commit <paths>`, then the bytes a commit of those paths would hold are tested and recorded, the door for a change made outside `x mods edit`; a red one and any other hand run record nothing, and no hand run skips; given a clock read in a mod's hooks, then the commit reds it whatever was tested
+  - given a green `bun run mods:test --commit <paths>`, then the bytes a commit of those paths would hold are tested and recorded, the door for a change made outside `x mods edit`; a red one and any other hand run record nothing, and no hand run skips; given a clock read in a mod's hooks, then the commit reds it whatever was tested
 - ⬜ `x mods edit test` runs the commit hook's pre-commit gates on the overlay's bytes (FRM-473)
   - given `lefthook.yaml`, then each gate's name, glob and run come from it, on a temp index of HEAD plus the overlay, the tree and the real index untouched
   - given an unused variable, a dropped import, a retired name or a budget overrun, then the verb exits 1 naming the gate the commit would red; every gate's verdict prints in the hook's order
   - given a gate tagged `commit-only`, then its verdict reads «the commit's», and a glob no overlay path matches reads «no path»
   - given a gate x cannot run (an unknown placeholder or key, no run line, a `[` in a glob), then the verb names it and exits 1
-  - given a test output holding «hook was skipped», then the mod reads errored, whatever its rows say, and `pnpm mods:test` reds it too
+  - given a test output holding «hook was skipped», then the mod reads errored, whatever its rows say, and `bun run mods:test` reds it too
   - given a red test, then the gates still run, so one run names every red a commit would meet
   - given a peer's edit elsewhere in the mod, then no gate reads it: the gates read HEAD plus the overlay's own paths
   - given a clock read in a mod's hooks, then `mods-test` reads red here, not only at the commit
@@ -892,15 +892,15 @@
   - then it ranks the top 25 Bash command heads of that window with counts, each call once however many transcripts copy it; `x` calls are left out and counted apart as `x_calls`; `--top <n>` keeps n heads instead, and anything but a whole number ≥ 1 exits 2
   - then a head skips a leading `cd <dir> &&`, a subshell `(`, variable setup (`J=…;`, `S=$(…);`, `export S=…;`, `FOO=1 cmd`), a `source`/`pushd`/`set` line, a `#` comment and the wrappers `timeout <n>`, `env …`, `command`, `exec` and `time`, so `cd` and `S=` never top the list and the wrapped command ranks; `for` stays its own head; `git`, `claude`, `gh`, `pnpm`, `linear`, `go`, `brew`, `npm`, `npx` and `op` count two words (`git log`, `pnpm <script>`); an interpreter (`node`, `python3`, `bash`, …) is named with the script it runs (`node fixture-store.ts`)
   - then a head an x door already covers names it as `cover`, shown dim after the head: a family's raw door (`linear api` → `x linear api`), or the verb whose `replaces:` holds the script or pnpm name the command runs
-  - then `pnpm x:cli-census` reads its heads from here: one parser of cc transcripts, the census only filters
+  - then `bun run x:cli-census` reads its heads from here: one parser of cc transcripts, the census only filters
   - given `--outside --dev`, then it exits 2: cc transcripts hold no dev builds
   - then it prints its own elapsed time — no speed bar; slow over 7 days becomes a ✨ wisp
   - decision: cc transcripts only — dima's own typing is already traced by `x-trace.zsh`; grouping heads into operations is a later round (dima, 2026-10-08)
-- ✅ dima's `pnpm <script>` calls are traced too
+- ✅ dima's `bun run <script>` and `pnpm <script>` calls are traced too
   - given the zsh hook `home/.config/zsh-custom/x-trace.zsh`
-  - when dima types `pnpm <script>` at his prompt
+  - when dima types `bun run <script>` or `pnpm <script>` at his prompt
   - then `x trace record` writes the same line shape in the background, with the script's exit and time; an `x` call is not recorded twice
-  - then the name is `pnpm <script>` only for a script the nearest `package.json` defines, else plain `pnpm` — a flag's value or free text never becomes a name
-  - not traced: a line that does not start with `pnpm` — an env prefix (`FOO=1 pnpm dev`) or a compound (`cd app; pnpm dev`)
+  - then the name is `bun <script>` (or `pnpm <script>`) only for a script the nearest `package.json` defines, else plain `bun` or `pnpm` — a flag's value or free text never becomes a name
+  - not traced: a line that does not start with `bun` or `pnpm` — an env prefix (`FOO=1 pnpm dev`) or a compound (`cd app; pnpm dev`)
   - decision: the hook skips `x` — the dispatcher already traces it as `dima` (clio, 2026-10-07)
-  - decision: only lines that start with `pnpm`; the gap above is known and kept narrow (clio, 2026-10-07)
+  - decision: only lines that start with `bun` or `pnpm`; the gap above is known and kept narrow (clio, 2026-10-07)

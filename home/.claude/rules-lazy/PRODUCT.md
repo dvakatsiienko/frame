@@ -22,7 +22,7 @@ dima, 2026-10-04: «if we keep it, it must work very well and always load correc
 - `shelf/hooks/memory-load-rule-lazy.py`: the prompt trigger injects; the tool trigger refuses once with the rule; once per session; every load logged with its trigger
 - the miss detector: a Stop hook, signals = a ticket id, a `linear.app` link, a `- ticket:` line, a `linear` call
 - compaction: `SessionStart:compact` clears the loaded marks for both `memory-load-*` hooks — the path loader never reloaded an `AGENTS.md` after a compaction
-- `pnpm memory-load:replay --days 14` — the detector over real transcripts, the hit rate printed
+- `bun memory-load:replay --days 14` — the detector over real transcripts, the hit rate printed
 - cloud chat: the path constant in `mcp-x-cloud-chat/src/pm.ts`, rebuilt — undone 2026-10-11: cloud chat's `pm_guide` tool and `pm.ts` are gone (`FTR.md` § the move)
 - the path loader's rename to `memory-load-agents-md` on every layer: file, `settings.json`, log strings, docs
 

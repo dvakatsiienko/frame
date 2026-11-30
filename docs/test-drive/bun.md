@@ -16,6 +16,27 @@ Ticket: FRM-148
 ## the log — what happened in the move, dated
 
 - 2026-11-26 · shaped with dima (wing 1): package manager first, frame's scripts on the bun runtime second, next.js stays on node, research rounds 1 and 2 in the wing 1 tree's `.scratch/bun/`
+- 2026-11-30 11:35–11:53 · the bytes probe on clones at b6164611 and a frame clone at a58bcda9, bun 1.4.5 against pnpm 12.23.0 · every pass line green, the global store aside · scripts, tools and the raw notes: `~/.local/state/x/lanes/bun/probe/`
+  - install: `bun install` exit 0 in 8.6 s, migrated `pnpm-lock.yaml` and copied the workspace list into package.json; resolved versions 1488 against 1488, the diff empty (`tools/lock-diff.ts`); frame 472 against 471, pnpm's lock also kept `@types/node@26.6.5` as a resolved peer of `@inquirer/*`, bun folds it into the pinned 26.6.6 (types only)
+  - `trustedDependencies` = pnpm's 11 `allowBuilds: true` names; `bun pm untrusted` then lists only `@vgpu/adapter-node` and `webgpu`, the two pnpm `false` ones: blocked is bun's default, so `false` needs no twin
+  - `minimumReleaseAgeExclude`: all 17 pinned versions were published over 2 months ago, so the list is dead and dropped; `autoDedupe`, `.npmrc save-exact` → `install.exact`, `includeResolutionSettings`: no twin needed
+  - build, CI's filter (6 tasks; financial needs a db, x-com-chat convex): pnpm and bun both exit 0, the second run 6/6 cached, FULL TURBO
+  - turbo task hashes: `hashOfExternalDependencies` differs on all 34 tasks once turbo reads `bun.lock`, as it must for a different lockfile; turbo#15145's bad lookup reads workspace-scoped keys first, and `bun.lock` holds none (`tools/ws-scoped.ts`): inference, no failing case exists to show
+  - ⚠️ global store on, bytes: cv's `next build` red, 55 «Module not found» (`@swc/helpers`, `@floating-ui/utils`): next sits project-local (it peers on `@types/react`) while its deps link into `~/.bun/install/cache/links`, outside the root Turbopack resolves in; not bun#40243 (the two hookform apps, financial and space-explorer-ui, not four, built). the ticket's fallback: `globalStore = false` in bytes' `bunfig.toml`, proven green with it off. found 11:46, fallback proven 11:48. evidence: `probe/global-store-cv-build-red.log`
+  - global store on, frame: 359 of 372 entries linked, typecheck and a vitest file green: stays on
+  - ⚠️ filtered install: `bun install --filter 'cv'` skips the root manifest's devDependencies (322 packages, root `node_modules` empty), where pnpm's `-F 'cv...'` took them; `--filter 'cv' --filter bytes` → 443. `'<app>'` and `'<app>...'` install the same set. the vercel line from the app dir, `bunx bun@1.4.5 install --frozen-lockfile --filter '<app>' --filter bytes`, then the app's build: cv and trophy-sys exit 0. found 11:50, fixed 11:52
+  - 3a, the way back: the move commit reverted on a clone, `pnpm install --frozen-lockfile` exit 0 in 36.2 s, build exit 0, then FULL TURBO
+  - release-age gate: `"3d"` reads as 259200 s; `bun add turbo@2.11.14-canary.4` (published 29 Nov) refused, «blocked by minimum-release-age: 259200 seconds»; `turbo@canary` fell back to canary.3, written exact
+  - frame clone: install 2.5 s, `bun run typecheck` exit 0, a pre-commit with lefthook on bun (`pnpm exec` → `bun x`, `index-run.sh` and `runner-twin.sh` reading package.json `workspaces`) all jobs green, `x gate run -- bun run typecheck` exit 0
+  - 11:59 the first vercel preview of the bytes move (pr #181, 788d90c4): 5 of 6 apps READY on bun, x-com-chat's `convex deploy` included; vercel skipped its build cache by itself («Package Manager changed from pnpm to bun»). cv red before install: its project env `ENABLE_EXPERIMENTAL_COREPACK=1` makes vercel run `corepack enable bun`, which corepack refuses. a dashboard value, not bun: clio removes it. found 12:01
+  - the local reviews found the sweep had rewritten dated history (a 2026-09-05 incident, BYT-84 notes) and four pnpm-only process lines in skills into bun: reverted by hand, the skill lines listed for clio. found 11:59, fixed 12:00
+  - 12:05 the re-run preview after cv's env change: all six apps READY on c18384a7 and 88042a2f; sixth sense clean on 88042a2f, round 2
+  - a near miss in the bytes worktree: `bun install` with `pnpm-lock.yaml` already deleted re-resolves from scratch (1245 packages, not 1255); restoring the pnpm lockfile, migrating, then deleting it gave 1488 = 1488. found and fixed 11:55 (3 min)
+  - turbo answers `--affected --dry=json` from `bun.lock` on a PATH with no bun (deploy-main's runner): a one-app commit listed cv alone
+  - exit A4, a stray pnpm in a moved repo: refused, «ERR_PNPM_OTHER_PM_EXPECTED: This project is configured to use bun»; the reverse runs, bun runs a pnpm repo's scripts and `bun x lefthook`. so x must spawn bun before bytes lands (frame #188), and the shelf worktree-seed hook picks the manager by lockfile. found 12:09
+  - `package-json-shape`, the exact-pin gate, read workspaces only from `pnpm-workspace.yaml`: on bytes after the move it checked 1 manifest of 18. fixed in frame #188 to read package.json `workspaces` first. found 12:03, fixed 12:04
+  - 12:34 the evergreen gate moved to `bun outdated -r` and `bun pm view`: bun prints no json, only a table, with `(dev)` after a name and `*` after a latest the release age holds; a held row repeats current as its latest (7 rows in bytes), so the gate drops those. on the real trees: 12 behind, the same packages a table read shows. found 12:33, fixed 12:34
+- vercel: the preview runs by the `🚀 deploy:preview` label on a pr only, so it moved to the bytes move pr, a gate before its land; cv carries `ENABLE_EXPERIMENTAL_COREPACK` in its project env and x-com-chat a dashboard build command naming pnpm, both outside the repo
 
 ## stress list
 
@@ -37,5 +58,6 @@ Ticket: FRM-148
 ## rounds
 
 - 2026-11-26 · local probe by the researcher card · a tiny `.ts` file: bun 9.6–15 ms, node 121–176 ms; 0.35 cpu-s against 4.4 over 30 runs · bun ahead
+- 2026-11-30 · the bytes probe, install seconds, same clone base · warm (cache warm, no `node_modules`, 3 runs): pnpm 38.2 / 33.8 / 34.1, bun 4.3 / 2.7 / 2.5, bun with the global store 2.3 / 2.0 / 2.4; cold (empty cache): pnpm 45.2, bun 7.3; nothing changed (`hyperfine -N`, 10 runs): pnpm 0.124 ± 0.002, bun 0.485 ± 0.008 · bun about 13× faster warm and 6× cold, about 0.36 s slower when there is nothing to do
 
 ## verdict

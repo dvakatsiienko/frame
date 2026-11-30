@@ -15,7 +15,7 @@ prove an `x` verb by running it, not reading it. the checks `x/AGENTS.md` § ver
 
 ## the gate and the live checks
 
-- `timeout 600 pnpm x-go:gate` runs in the background, never piped (FRM-355)
+- `timeout 600 bun run x-go:gate` runs in the background, never piped (FRM-355)
 - `x lane pr-body` is proven live on a real frame pr (FRM-355)
 - `x brief preflight <ticket>` runs on the ticket under test (FRM-359 sixth sense)
 

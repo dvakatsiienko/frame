@@ -20,7 +20,7 @@ const verb = process.argv[2];
 if (verb === 'off') writeFileSync(ROUTER_OFF, `${new Date().toISOString()}\n`);
 else if (verb === 'on') rmSync(ROUTER_OFF, { force: true });
 else if (verb !== 'status') {
-    console.error('usage: pnpm jev:router on|off|status');
+    console.error('usage: bun run jev:router on|off|status');
     process.exit(2);
 }
 const today = new Date().toISOString().slice(0, 10);

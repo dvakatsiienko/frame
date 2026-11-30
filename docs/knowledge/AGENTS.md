@@ -14,4 +14,4 @@ a subject scattered across the filesystem. a subject that lives in one place kee
 
 ## how it reaches an agent
 
-a row in `home/.claude/rules-lazy/triggers.json` brings a file when its subject comes up: the first matching call is refused once, naming `x knowledge read <name>` (`shelf-load-macos-apps`). every other file is reached by name: `x knowledge list` in `crew-dna`, `x:author-memory`, the recipes. a new row waits for a miss that cost something; `pnpm memory-load:replay` shows its false fires before it ships.
+a row in `home/.claude/rules-lazy/triggers.json` brings a file when its subject comes up: the first matching call is refused once, naming `x knowledge read <name>` (`shelf-load-macos-apps`). every other file is reached by name: `x knowledge list` in `crew-dna`, `x:author-memory`, the recipes. a new row waits for a miss that cost something; `bun memory-load:replay` shows its false fires before it ships.

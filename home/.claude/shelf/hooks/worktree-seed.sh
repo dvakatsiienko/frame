@@ -58,16 +58,18 @@ if [ -d "$main" ] && [ "$main" != "$wt" ]; then
   done
 fi
 [ -f "$wt/package.json" ] || exit 0
-# the lockfile names the package manager: pnpm-lock.yaml for a foreign repo, bun for ours and for a repo with none
+# the lockfile names the package manager: pnpm-lock.yaml for a foreign repo, bun for ours and for a repo with
+# none; an npm or yarn repo keeps its own tool, so it gets no install
 pm=
 [ -f "$wt/bun.lock" ] && pm=bun
 [ -z "$pm" ] && [ -f "$wt/pnpm-lock.yaml" ] && pm=pnpm
-[ -n "$pm" ] || pm=bun
+[ -n "$pm" ] || [ -f "$wt/package-lock.json" ] || [ -f "$wt/yarn.lock" ] || pm=bun
+[ -n "$pm" ] || exit 0
 if jq -e '.scripts["worktree:seed"]' "$wt/package.json" >/dev/null 2>&1; then
   # no `-s`: pnpm 12 reads it as --sequential, and the error hid behind the redirect for a month
   (cd "$wt" && CI=1 $pm run worktree:seed "$wt") >/dev/null 2>&1 \
     || echo "worktree:seed failed in $wt — run \`cd $wt && $pm run worktree:seed $wt\` by hand to see why"
 else
-  (cd "$wt" && CI=1 $pm install) >/dev/null 2>&1 || echo "$pm install failed in $wt"
+  (cd "$wt" && CI=1 $pm install --frozen-lockfile) >/dev/null 2>&1 || echo "$pm install failed in $wt"
   echo "worktree seeded with a plain install — this repo has no \`worktree:seed\` script; add one if a tree needs env files or its own dev ports (bytes has the reference)"
 fi

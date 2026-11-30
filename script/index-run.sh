@@ -36,14 +36,13 @@ link() {
     *) ln -s "$1" "$2" ;;
     esac
 }
-for dir in . $(sed -n 's/^  - //p' "$repo/pnpm-workspace.yaml"); do
-    # a real dir of links: pnpm -r refuses a node_modules that is itself a symlink
+for dir in . $(jq -r '.workspaces // [] | .[]' "$repo/package.json"); do
+    # a real dir of links: a workspace run refuses a node_modules that is itself a symlink
     [ -d "$repo/$dir/node_modules" ] && [ -d "$copy/$dir" ] || continue
     mkdir "$copy/$dir/node_modules"
     for entry in "$repo/$dir/node_modules"/* "$repo/$dir/node_modules"/.[!.]*; do
         name=${entry##*/}
-        # pnpm's own task state stays the copy's, a real dir it makes itself
-        [ -e "$entry" ] && [ "$name" != .pnpm-task-run-state-v1 ] || continue
+        [ -e "$entry" ] || continue
         if [[ $name == @* ]] && [ -d "$entry" ] && [ ! -L "$entry" ]; then
             mkdir "$copy/$dir/node_modules/$name"
             for scoped in "$entry"/*; do link "$scoped" "$copy/$dir/node_modules/$name/"; done
@@ -60,8 +59,6 @@ main=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
         [ -e "$copy/$(dirname "$path")" ] && cp -R "$main/${path%/}" "$copy/${path%/}"
     done
 
-# pnpm checks its install before a script and dies on a symlinked node_modules; the copy never installs
-printf '\nverifyDepsBeforeRun: false\n' >>"$copy/pnpm-workspace.yaml"
 cd "$copy"
 # one row a gate in gate-steps.log, read by docs/test-drive/gate-speed.md. only git exports GIT_EXEC_PATH, and only a commit's hook
 # has an index beside it: a push hook has none, x's own gate runs have no git above them, and cc sets GIT_EDITOR in every shell

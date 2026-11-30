@@ -48,7 +48,7 @@ dima's words:
 - **measured** — homestead day: svg 199 KB · png 2× 2.9 MB · webp 2× 115 KB. the webp ships
   lighter than the svg
 
-- **the stage** — atelier (`bytes/apps/atelier`, `pnpm dev:atelier`; it replaced `frame/brand/diorama/stage` on 2026-09-25) imports the
+- **the stage** — atelier (`bytes/apps/atelier`, `bun run dev:atelier`; it replaced `frame/brand/diorama/stage` on 2026-09-25) imports the
   scene modules directly: no data-url build step, hmr on every edit. a designed side panel
   (dima: lil-gui «have ugly selector») — day/night switches in place, grouped sliders, a switch
   per effect: card thickness (a dark cut edge behind each sheet), paper fibre (a normal map),

@@ -43,7 +43,7 @@ const password =
     fail(
         'no passphrase. pass --password <p>, set RAYCONFIG_PASSWORD, or run this through\n' +
             '`script/op-run.sh`, which resolves it from op://dev/raycast-export/credential.\n' +
-            '`pnpm rayconfig:decrypt` already does that.',
+            '`bun run rayconfig:decrypt` already does that.',
     );
 
 if (!file)

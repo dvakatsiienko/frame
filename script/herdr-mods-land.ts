@@ -1,6 +1,6 @@
 // Lands our herdr mods from frame into herdr's mods folder as real folders: herdr reloads a real folder on save and
 // never a link, so frame stays the source and one landing write reaches dima's window.
-// Usage: pnpm herdr-mods:land <mod> [--dry] · pnpm herdr-mods:land --watch [mod…]
+// Usage: bun run herdr-mods:land <mod> [--dry] · bun run herdr-mods:land --watch [mod…]
 import { spawnSync } from 'node:child_process';
 import {
     copyFileSync,
@@ -38,9 +38,9 @@ const args = process.argv.slice(2);
 const named = args.filter((a) => !a.startsWith('--'));
 if (args.includes('--help') || (!named.length && !args.includes('--watch'))) {
     console.log(
-        'usage: pnpm herdr-mods:land <mod> [--dry]   (--dry: check a staged copy, copy nothing)',
+        'usage: bun run herdr-mods:land <mod> [--dry]   (--dry: check a staged copy, copy nothing)',
     );
-    console.log('       pnpm herdr-mods:land --watch [mod…]');
+    console.log('       bun run herdr-mods:land --watch [mod…]');
     console.log(
         `  copies ${sourceRoot}/<mod> into ${targetRoot}/<mod>, changed files only; --watch lands each save that passes herdr-app check`,
     );

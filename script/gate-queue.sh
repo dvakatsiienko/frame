@@ -63,7 +63,7 @@ hold_until_told() {
 load_now() { uptime | sed -E 's/.*load averages?: *([0-9.]+).*/\1/'; }
 is_mods_suite=
 case "$slot$is_hold $*" in "long "*"plugin test"* | "long "*mods:test* | "long "*mods/test.ts*) is_mods_suite=1 ;; esac
-# a whole suite: mods, go or a package's own `pnpm test`, read word by word from where the command starts, past its wrappers; a run
+# a whole suite: mods, go or a package's own `bun run test` (or `pnpm test`), read word by word from where the command starts, past its wrappers; a run
 # narrowed to a file or a test, a red round, or any other command is a batch. prints suite, neutral (a cd, a typecheck) or nothing
 kind_of() {
     local word
@@ -101,10 +101,10 @@ kind_of() {
             case $word in . | ./... | */...) echo suite && return 0 ;; esac
         done
         ;;
-    pnpm)
+    bun | pnpm)
         while :; do
             case ${1-} in
-            -C | --filter) shift 2 2>/dev/null || return 0 ;;
+            -C | --cwd | --filter) shift 2 2>/dev/null || return 0 ;;
             -* | run) shift ;;
             *) break ;;
             esac

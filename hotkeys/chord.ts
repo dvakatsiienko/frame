@@ -6,7 +6,7 @@ import type { Hotkey } from './manual.ts';
 
 // Carbon key codes → key caps (us layout). THE one table: the swift daemon's copy in
 // schedule/jobs/x-monitor-hotkey-stats/keycodes.swift is generated from this by
-// `pnpm monitor-hotkey:keycodes`, and a test fails the commit if the two drift.
+// `bun run monitor-hotkey:keycodes`, and a test fails the commit if the two drift.
 //
 // It sits here rather than in scan.ts because scan.ts is an entrypoint — it writes
 // hotkeys.json and prints at import time — so any reader wanting to name a key code would run

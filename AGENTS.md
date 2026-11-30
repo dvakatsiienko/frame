@@ -44,9 +44,9 @@ this project's own config. The global one nests under `home/` precisely so the t
 ### the link commands
 
 ```bash
-pnpm frame:link apply                  # link everything not linked yet
-pnpm frame:link register ~/.foo        # move a file into the mirror and link it back
-pnpm frame:link untrack ~/.gitconfig   # hand a file back to ~, drop it from the repo
+bun frame:link apply                  # link everything not linked yet
+bun frame:link register ~/.foo        # move a file into the mirror and link it back
+bun frame:link untrack ~/.gitconfig   # hand a file back to ~, drop it from the repo
 ```
 
 `package.json` `scripts` is the full list — read it rather than a copy here.
@@ -65,14 +65,14 @@ it in that home; `script/`, `docs/` and `lib/` are not homes, they are where sca
 
 <!-- the notes on scripts, the toolchain and the hooks moved to .claude/rules/scripts.md (2026-10-11 sweep), a paths: rule that loads with those files; this one line stays, because running a command touches no file -->
 
-- 📌 `pnpm check` itself WRITES repo-wide — run biome on your own paths only; `x lane commit` formats the paths it commits.
+- 📌 `bun check` itself WRITES repo-wide — run biome on your own paths only; `x lane commit` formats the paths it commits.
 
 ## what lives in `home/.claude/` that `ls` does not explain
 
 - **`plugin-x/`** — the personal plugin, registered as marketplace "x". `CST-SPEC.md` there is the
   single definition of the handoff format.
 - **`mcp-x-cloud-chat/`** — local stdio MCP server giving `cloud-chat` handoff and transcript tools against the
-  shared shelf. Build: `pnpm mcp:build`.
+  shared shelf. Build: `bun mcp:build`.
 - **`shelf/`** — everything we bake, symlinked wholesale into `~/.claude/`: handoffs,
   transcripts, flawlog, plus the `hooks/` settings.json points at and the `sounds/` they
   play. Colocate our produce here rather than scattering it across `~/.claude`.
@@ -82,7 +82,7 @@ it in that home; `script/`, `docs/` and `lib/` are not homes, they are where sca
 
 `README.md` shows live facts: the badge row, the sections, the clips. **A change to what it shows
 lands with its README update in the same commit** — a toolchain move (pnpm → bun), a renamed
-command, a new top-level feature. `pnpm badges:sync` redraws `assets/badges/` from the repo; the
+command, a new top-level feature. `bun badges:sync` redraws `assets/badges/` from the repo; the
 sline clip re-renders via `home/.claude/sline/showcase/` (`show.sh`, then `render-svg.ts`); the
 chords shot is `hotkeys/showcase.png`, retaken with agent-browser on `localhost:7373`.
 
@@ -102,7 +102,7 @@ chords shot is `hotkeys/showcase.png`, retaken with agent-browser on `localhost:
   `ctx-burn`, `notes-stack/` with its bench scripts). A test drive is a running measurement any session
   may append a round to, so it lives here and never under `_clio/`; it closes with a verdict line
   (adopted / dropped) and stays as the record. A research doc answers once; a test drive accumulates.
-  Its flow is clio's `clio:shape-test-drive`; `pnpm test-drive:check` reds an overdue, undated or copied date.
+  Its flow is clio's `clio:shape-test-drive`; `bun test-drive:check` reds an overdue, undated or copied date.
 
 ## Agent skills
 
@@ -124,7 +124,7 @@ multi-context: `GLOSSARY-MAP.md` lists every `GLOSSARY.md`. See `docs/agents/dom
 - `gifs/` — dima's gif storage, one dir per gif, `gifs/AGENTS.md` is the contract.
 - `brand/` — avatars and marks (`brand/avatars/fleet/` is the crew); `assets/` — the readme's own
   art, badges and clips, drawn by scripts.
-- `design/` — the designer's instruments (`pnpm design:*`: contrast, palette, cvd, scale, tokens,
+- `design/` — the designer's instruments (`bun design:*`: contrast, palette, cvd, scale, tokens,
   diff); the designer itself lives in `~/projects/studio`.
 - `gmail/` — the `gmailctl` filter set and the block list; `schedule/` — every launchd job.
 - `logos/` — `@frame/logos`, the one logo store every app imports (`workspace:*`); marks enter only
@@ -139,7 +139,7 @@ multi-context: `GLOSSARY-MAP.md` lists every `GLOSSARY.md`. See `docs/agents/dom
 
 - **a pre-commit `test` red in under 1 s on the first commit after staging is the known flake** — vitest needs ~2.5 s, and the identical retry went green both times (2026-10-04); retry once, a second red is real. guard: none, cause unknown
 - **each test run owns a `TMPDIR` that dies with it (`script/lib/test-temp-dir.ts`), and this mac's bare `mktemp` ignores `TMPDIR`** — bare `mktemp`, `-d` and `-t` all land in the user temp dir and stay; a test or script names it: `mktemp -d "${TMPDIR:-/tmp}/<name>.XXXX"`, and removes its own with `rm -rf` in a trap, since `trash` on exit piled 7,854 dirs in the Trash (2026-11-07). proof: `TMPDIR=/tmp/x mktemp -d`. guard: none
-- a frame worktree pushes only through `x lane push` (it pushes from the main checkout; a plain `git push` there dies on the `mirror` gate, which reads `~` symlinks that point at the main checkout), and runs `pnpm` only as `CI=1 pnpm install`: a plain install moves the shared hook shims into the worktree, and only `x lane seed` puts them back
+- a frame worktree pushes only through `x lane push` (it pushes from the main checkout; a plain `git push` there dies on the `mirror` gate, which reads `~` symlinks that point at the main checkout), and runs `bun` only as `CI=1 bun install`: a plain install moves the shared hook shims into the worktree, and only `x lane seed` puts them back
 - **the encrypted set is `.gitattributes`** (the `filter=git-crypt` lines) — read it before calling a task git-crypt-blocked; every other file works in a fresh clone or a cloud session with no key. a commit that moves a file out of the set is refused by the `git-crypt-rename` pre-commit check — the new path needs its own filter line
 - a git-crypt repo keeps its key in the main `.git`, so a fresh worktree holds ciphertext and even a pathspec `git add` dies on the clean filter: `x lane seed <path>` unlocks a hand-made tree (`EnterWorktree` trees unlock through `shelf/hooks/worktree-seed.sh`); the by-hand recipe lives in `x/AGENTS.md` § lane
 - **biome lints `.svg` in frame** (`useSortedAttributes`) — art shipped outside `assets/` and `brand/` gets its `!path` exclusion in `biome.jsonc` in the same commit, or the commit is refused

@@ -1,0 +1,16 @@
+telemetry = false
+
+[install]
+exact = true
+linker = "isolated"
+auto = "disable"
+# renovate's own gate: `bun outdated` reads it, so it stops listing what renovate may not take yet
+minimumReleaseAge = "3d"
+# dima's own package: its release is ours, so it never waits
+minimumReleaseAgeExcludes = ["biome-config-polished"]
+
+[run]
+shell = "system"
+# frame's scripts move onto the bun runtime in their own commit; until then node runs them
+bun = false
+silent = true

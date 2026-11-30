@@ -3,7 +3,7 @@ fed-by: incidents
 when:
   - { kind: skill, value: clio:shape-test-drive }
   - { kind: command, value: brew install }
-  - { kind: command, value: pnpm add -g }
+  - { kind: command, value: bun add -g }
 ---
 
 # scouts — every tool we looked at once, and what we decided

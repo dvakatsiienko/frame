@@ -1,5 +1,5 @@
 // a test run's own TMPDIR: every fixture dir its tests and their children leave goes with the run.
-// vitest loads this as its globalSetup, `pnpm mods:test` calls setup itself
+// vitest loads this as its globalSetup, `bun run mods:test` calls setup itself
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';

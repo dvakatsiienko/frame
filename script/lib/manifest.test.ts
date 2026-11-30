@@ -2,8 +2,8 @@
  * ? Tests for the mirror rule. Everything runs against a fixture tree in a temp
  * ? directory — nothing here reads or writes the real home directory.
  * ?
- * ?   pnpm test        # once
- * ?   pnpm test:watch  # on change
+ * ?   bun run test        # once
+ * ?   bun run test:watch  # on change
  */
 
 /* Core */
