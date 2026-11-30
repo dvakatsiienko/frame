@@ -11,6 +11,7 @@ import { resetOrbitStore } from './orbit-store.ts';
 import { resetOverride } from './override.ts';
 import { resetParkedWake } from './parked-wake.ts';
 import { resetQuietGate } from './quiet-gate.ts';
+import { resetReactionRecord } from './reaction-record.ts';
 import { resetRows } from './rows.ts';
 import { resetIdentity } from './session-identity.ts';
 import { resetSessionRecord } from './session-record.ts';
@@ -27,6 +28,7 @@ export function resetModules() {
     resetFields();
     resetHeld();
     resetJoins();
+    resetReactionRecord();
     resetKeepWarm();
     resetLanes();
     resetOrbitStore();

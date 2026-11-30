@@ -169,17 +169,20 @@ export type Reaction = {
     messageId: string;
     op: 'add' | 'remove';
 };
-// a reaction row missing a field reads as no reaction and is skipped, as a row with no text is
+// a reaction row missing a field, or whose emoji is no short word, reads as no reaction and is skipped, as a row with no
+// text is; its first words go on one line, capped, so a row never brings a head of its own into a turn
 const reactionOf = (row: Record<string, unknown>): Reaction | undefined =>
     (row.op === 'add' || row.op === 'remove') &&
     typeof row.emoji === 'string' &&
-    row.emoji &&
+    /^\S{1,16}$/u.test(row.emoji) &&
     typeof row.messageId === 'string' &&
     row.messageId
         ? {
               emoji: row.emoji,
               firstWords:
-                  typeof row.firstWords === 'string' ? row.firstWords : '',
+                  typeof row.firstWords === 'string'
+                      ? row.firstWords.replace(/\s+/g, ' ').trim().slice(0, 80)
+                      : '',
               messageId: row.messageId,
               op: row.op,
           }

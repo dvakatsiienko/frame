@@ -24,6 +24,10 @@ const KIND_WORDS = {
     yes: 'yes: that proposal only; a push, delete, merge, post or payment still needs its orbit ask',
 } as const satisfies Record<ReactionKind, string>;
 
+// text from another app's file, on one line and capped, so it never reads as a head of its own in a turn
+export const flat = (text: string, max: number) =>
+    text.replace(/\s+/g, ' ').trim().slice(0, max);
+
 // one key per emoji, so a toggle-off matches its add: no variation selector, no skin tone
 export const emojiKey = (emoji: string) =>
     emoji.replace(/️|[\u{1F3FB}-\u{1F3FF}]/gu, '');
@@ -36,7 +40,8 @@ const reactionKey = (r: Pick<Reaction, 'emoji' | 'messageId'>) =>
 // message's reactions one row of `kind: "reaction"` whose text is its whole line. a reaction written before a typed row
 // in the take says so. a key a landed turn delivered stays delivered: its later rows are dropped (his 26 Nov steer:
 // «un-removable once reached you»); an add and its removal in one take cancel; a removal of an add a turn read but never
-// landed (`seen`) is said as taken back, never silence
+// landed (`seen`), or one this turn already joined (`on`), is said as taken back, never silence; an add this turn already
+// joined joins no second time
 export function reactionTake(rows: readonly JoinRow[], book: ReactionBook) {
     const last = new Map<string, { at: number; row: Reaction }>();
     let typed = -1;
@@ -50,7 +55,9 @@ export function reactionTake(rows: readonly JoinRow[], book: ReactionBook) {
     const on: string[] = [];
     const off: string[] = [];
     for (const [key, hit] of last) {
+        const isRead = book.seen.includes(key) || book.on.includes(key);
         if (hit.row.op === 'add') {
+            if (book.on.includes(key)) continue;
             on.push(key);
             groups.set(hit.row.messageId, [
                 ...(groups.get(hit.row.messageId) ?? []),
@@ -59,7 +66,7 @@ export function reactionTake(rows: readonly JoinRow[], book: ReactionBook) {
             continue;
         }
         off.push(key);
-        if (book.seen.includes(key)) tookBack.push(hit.row);
+        if (isRead) tookBack.push(hit.row);
     }
     const lines = [...groups.values()].map((hits) => {
         const firstWords =
@@ -99,7 +106,8 @@ export const reactionLegend = (rows: Record<string, unknown>) =>
     reactionKinds
         .map((r) => {
             const words = rows[`react.${r.emoji}.label`];
-            return `${r.emoji}${typeof words === 'string' && words.trim() ? ` ${words.trim()}` : ''} · ${r.kind}`;
+            const said = typeof words === 'string' ? flat(words, 24) : '';
+            return `${r.emoji}${said ? ` ${said}` : ''} · ${r.kind}`;
         })
         .join(', ');
 
@@ -217,8 +225,12 @@ export const tookInto = (
     take: { off: readonly string[]; on: readonly string[] },
 ): ReactionBook => ({
     ...book,
-    off: [...new Set([...book.off, ...take.off])],
-    on: [...new Set([...book.on, ...take.on])],
+    off: [...new Set([...book.off, ...take.off])].filter(
+        (k) => !take.on.includes(k),
+    ),
+    on: [...new Set([...book.on, ...take.on])].filter(
+        (k) => !take.off.includes(k),
+    ),
 });
 
 // a turn's take moves the book at its end: a landed turn delivers what it joined and forgets what it took back; one

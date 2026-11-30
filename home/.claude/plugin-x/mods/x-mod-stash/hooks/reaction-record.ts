@@ -1,6 +1,6 @@
 import type { EngineInterface } from 'claude-code';
 
-import { hisMessages } from './his-messages.ts';
+import { type HisMessage, hisMessages } from './his-messages.ts';
 import { joinsOf } from './joins.ts';
 import {
     myReactionsOf,
@@ -12,7 +12,7 @@ import {
 } from './reactions.ts';
 import { currentId, identity } from './session-identity.ts';
 import { herdrRows, partsShown } from './settings-store.ts';
-import { writeWhole } from './util.ts';
+import { serial, writeWhole } from './util.ts';
 
 // an agent's own reactions on dima's messages (FRM-582): `~/.claude/shelf/reactions/<sid>.jsonl`, one file per writer,
 // one row a reaction, which herdr draws on his bubble; the only code that writes it, through `react` and `unreact`
@@ -58,21 +58,37 @@ export async function reactToolCall(
         await $.process.run(['sh', '-c', TRANSCRIPT_PATH, 'sh', home, sid])
     ).stdout.trim();
     const his = hisMessages(path ? await $.fs.read(path).catch(() => '') : '');
-    const mine = await readMine($, home, sid);
-    const r = reactCall(mine, his, input, isOff, await $.clock.now());
+    const r = await recordLocked(() =>
+        reactWrite($, home, sid, his, input, isOff),
+    );
     if ('deny' in r) return r;
-    await writeMine($, home, sid, myReactionsText(r.mine));
     const { rows } = await joinsOf($, home, sid);
     return {
         result: `on «${r.target.text.trim().slice(0, 60)}» (${r.target.id}): ${reactionsOn(rows, r.mine, r.target.id)}`,
     };
 }
 
+// the record's read-change-write: parallel calls of one message, and a turn end's clear, wait their turn
+const recordLocked = serial();
+async function reactWrite(
+    $: EngineInterface,
+    home: string,
+    sid: string,
+    his: HisMessage[],
+    input: Record<string, unknown>,
+    isOff: boolean,
+) {
+    const mine = await readMine($, home, sid);
+    const r = reactCall(mine, his, input, isOff, await $.clock.now());
+    if (!('deny' in r)) await writeMine($, home, sid, myReactionsText(r.mine));
+    return r;
+}
+
 // 👀 is «started on it»: a turn's end takes it off, whatever the end
 export async function clearLooks($: EngineInterface) {
     const sid = await currentId($);
     const home = await $.env.get('HOME').catch(() => undefined);
-    if (sid && home) await clearLooksOf($, home, sid);
+    if (sid && home) await recordLocked(() => clearLooksOf($, home, sid));
 }
 // a killed or crashed session runs no turn end: the sweep takes its 👀 off once its pid is gone
 export async function clearLooksOf(
@@ -106,6 +122,7 @@ const reactAbout = (isOff: boolean, legend: string) =>
               "React to a message of dima's with an emoji, in place of a reply line: one reaction a message, a second swaps it. Returns that message's reactions now, his and yours.",
               `the pinned seven, each with his words for it and its kind: ${legend}.`,
               "when: 👀 as you start on his message, in place of a «got it» reply (it leaves at your turn's end); ✅ on a line of his that needs no answer.",
+              'his yes on a bubble of yours that offered a step is go on that step; on any other bubble it is mood; unclear, ask him.',
               'a reaction never wakes him; his reaction reaches you at your next turn, a yes only on the proposal it names. a delete, push, merge, public post or payment keeps its own orbit ask quoting the target.',
           ].join('\n');
 
@@ -130,4 +147,8 @@ export async function registerReactTools($: EngineInterface) {
                     `x-mod-stash: the ${isOff ? 'unreact' : 'react'} tool was not registered`,
                 ),
             );
+}
+
+export function resetReactionRecord() {
+    recordLocked.reset();
 }

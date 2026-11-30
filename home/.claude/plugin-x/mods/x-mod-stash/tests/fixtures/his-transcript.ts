@@ -37,8 +37,21 @@ export const HIS_TRANSCRIPT = [
             ],
             role: 'user',
         },
+        toolUseResult: { stdout: 'done' },
         type: 'user',
         uuid: 't1t1t1t1-4444-4444-8444-444444444444',
+    }),
+    line({
+        message: {
+            content: [
+                { content: 'ran', tool_use_id: 'toolu_2', type: 'tool_result' },
+                { text: 'ok so a hook said this', type: 'text' },
+            ],
+            role: 'user',
+        },
+        toolUseResult: { stdout: 'ran' },
+        type: 'user',
+        uuid: 't2t2t2t2-8888-4888-8888-888888888888',
     }),
     line({
         isMeta: true,

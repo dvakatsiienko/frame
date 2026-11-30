@@ -157,12 +157,14 @@ export async function handBackJoins(
         const text = await $.fs.read(file).catch(() => '');
         const joined = new Set(
             joinRows(text)
-                .filter((r) => done.includes(r.id) || r.reaction)
+                .filter((r) => done.includes(r.id))
                 .map((r) => r.line),
         );
         const back = text
             .split('\n')
-            .filter((line) => line.trim() && !joined.has(line));
+            .filter(
+                (line) => line.trim() && !joined.has(line) && !isReaction(line),
+            );
         if (back.length) {
             const dir = `${home}/.claude/shelf/${JOINS_DIR}/back`;
             await $.process.run(['mkdir', '-p', dir]);
@@ -180,6 +182,17 @@ export async function handBackJoins(
     }
     await forgetJoins($, sid);
     return true;
+}
+
+// a reaction row, whole or broken, is this thread's bubble's: it never goes back
+function isReaction(line: string) {
+    try {
+        return (
+            (JSON.parse(line) as { kind?: unknown } | null)?.kind === 'reaction'
+        );
+    } catch {
+        return false;
+    }
 }
 
 // a conversation that leaves hands its taken rows back; a hand-back that fails is owed, so a later start retries it

@@ -33,6 +33,8 @@ const saidIn = (content: unknown) => {
 function hisOf(entry: Record<string, unknown>): HisMessage | undefined {
     if (entry.type !== 'user' || typeof entry.uuid !== 'string') return;
     if (entry.isSidechain || entry.isMeta || entry.isCompactSummary) return;
+    // a tool's answer, even one carrying a text block beside it
+    if (entry.toolUseResult !== undefined) return;
     // a prompt a plugin, a peer or a task notice sent: Claude Code names who sent it, and only his is human
     const origin = entry.origin as { kind?: unknown } | undefined;
     if (origin && origin.kind !== 'human') return;
