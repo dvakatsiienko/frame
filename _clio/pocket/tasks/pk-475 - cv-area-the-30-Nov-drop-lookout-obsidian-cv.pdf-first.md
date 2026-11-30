@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-11-30T11:35:20Z'
+updated_date: '2026-11-30T11:39:28Z'
 labels:
   - s
   - clio-wing-1
@@ -19,7 +19,7 @@ ordinal: 11000
 <!-- SECTION:NOTES:BEGIN -->
 13:08 the 30 Nov 13:04 drop, groomed by hand (starry busy on main's batch); raw: /Users/dima/.local/state/clio/grooms/wing-1/2026-11-30-1304.raw.md
 
-PK-475:W1 (2026-11-30 13:04, dima): i want a well organized cv area, in 2 places: lookout + obsidian. all data i want to see and be able to quickly edit goes to obsidian, and you have a lookout pointer. everything else lives inside lookout.
+PK-475:W1 (2026-11-30 13:04, dima): i want a well organized cv area. i propose 2 places: lookout + obsidian. all data i want to see and be able to quickly edit goes to obsidian, and you have a lookout pointer. everything else lives inside lookout.
 
 PK-475:W2 (2026-11-30 13:04, dima): the lookout is my place for job related stuff. the format i usually run: i summon cc or even clio, we go to lookout and you start applying with me: i send you a JD's description, you help me investigate one job or another, and we apply to it or reject it.
 
@@ -51,11 +51,11 @@ PK-475:W15 (2026-11-30 13:04, dima): add lookout into the cursor project manager
 
 PK-475:W16 (2026-11-30 13:04, dima): 💡 idea X444: you analyze our activity over a long period and tell me what the issues are. a dedicated task, over a few dedicated turns.
 
-PK-475:W17 (2026-11-30 13:04, dima): X444: what is the most useful thing to build after my cv is solved? what would fix the worst parts: a new app? an existing app or a flow tweak? a simpler fix? ❓
+PK-475:W17 (2026-11-30 13:04, dima): what is the most useful thing to build after my cv is solved? what would fix the worst parts: a new app? an existing app or a flow tweak? a simpler fix? ❓
 
 PK-475:W18 (2026-11-30 13:04, dima): a macos «pages» alternative: state of the art apps for drawing pdfs, which should fit my wanted cv.pdf style well. the want is to draw an editable base input for pdf output, with a beautiful UI.
 
-PK-475:W19 (2026-11-30 13:04, dima): pages allows assembling a page from its different parts: plain text editing, and column text boxes to the left. but pages is clunky, and it is very long and hard to change my cv layout now, especially because it is hard to fit my 10y engineering exp history into 2 pages. moving anything on the content side in pages causes a full soc (?) layout shift. so it is off.
+PK-475:W19 (2026-11-30 13:04, dima): pages allows assembling a page from its different parts: plain text editing, and column text boxes to the left. but pages is clunky, and it is very long and hard to change my cv layout now, especially because it is hard to fit my 10y engineering exp history into 2 pages. moving anything on the content side in pages causes a full doc layout shift. so it is off.
 
 PK-475:W20 (2026-11-30 13:04, dima): i want a more robust, fluent app that allows faster cv drawing, and the docs must look good, at an iA Writer or linear level of well thought design. maybe with some small, semi transparent twist: plain linear style does not always work either.
 
@@ -71,23 +71,23 @@ PK-475:W25 (2026-11-30 13:04, dima): this is the hard part of everything i ask a
 
 PK-475:W26 (2026-11-30 13:04, dima): my idea is to migrate it into dedicated places, the least amount of places possible, to kill the current problem where everything job-related of mine is scattered everywhere. the places i think of are the Lookout and Obsidian: let's fold everything into the two to kill the scattering in place.
 
-PK-475:W27 (2026-11-30 13:04, dima): learn the pages in Notion and propose how to properly refold them, and how to rebalance the info between Obsidian and your internal knowledge about me and my job, which will be parked in Lookout somehow: in Agents MD, or in Lookout docs linked from Agents MD.
+PK-475:W27 (2026-11-30 13:04, dima): learn the pages in Notion and propose how to properly refold them, and how to rebalance the info between Obsidian and your internal knowledge about me and my job, which will be parked in Lookout somehow: in Agents MD, or in Lookout docs, those docs linked in Agents MD, something like this.
 
 PK-475:W28 (2026-11-30 13:04, dima): the important requirement is clarity and good structure. the current problem with my docs is chaos, which is bad for such a topic. i want everything well organized.
 
-PK-475:W29 (2026-11-30 13:04, dima): another problem, only partially clear to me: what goes to Obsidian and what goes to your memories? ❓
+PK-475:W29 (2026-11-30 13:04, dima): another problem that is not very clear for me, only partially clear, is what goes to Obsidian and what goes to your memories.
 
 PK-475:W30 (2026-11-30 13:04, dima): some of the stuff i want visible in Obsidian, easy to read and to edit even from my phone. that's why i want it in Obsidian, and you link Obsidian into your memories so you know where to look.
 
 PK-475:W31 (2026-11-30 13:04, dima): what i want in Obsidian for sure: the «interview cheatsheet», «track openings», «interviews», «salary strategy» and «my career path». even those pages can be structurally reviewed, reshaped and refolded, with parts going to Obsidian and other parts to your memory.
 
-PK-475:W32 (2026-11-30 13:04, dima): we do the notion migration in a granular way: you propose actions to me on each side and do all updates on approval. i think we can move page by page pretty quickly.
+PK-475:W32 (2026-11-30 13:04, dima): the reshaping of those pages, with parts going to Obsidian and other parts to your memory: we should do this in a granular way. you propose actions to me on each side and do all updates on approval. i think we can move page by page pretty quickly.
 
 PK-475:W33 (2026-11-30 13:04, dima): cv.pdf, the pages problem: my current cv is pretty enough, pages allows that. but apple pages is ugly as an editor, and i found only one template/shape that i like. this is the first part to fix.
 
 PK-475:W34 (2026-11-30 13:04, dima): i want an app or a way to have a CV no less pretty but easy to edit, properly stored somewhere, and exportable to .pdf with no issues. the resulting pdf must be complete, clear, error-proof, with correct aspect ratios and sizes of all cv.pdf parts.
 
-PK-475:W35 (2026-11-30 13:04, dima): recruiters run a test against that ATS (i can be off with the abbreviation), an auto-validation against some criteria: my cv should pass that check and be compatible.
+PK-475:W35 (2026-11-30 13:04, dima): recruiters have a test against that ATS (automated screening protection, or something like this; i can be off with the abbreviation), an auto-validation against some criteria: my cv should pass that check and be compatible.
 
 PK-475:W36 (2026-11-30 13:04, dima): btw, what is that ATS, remind me? ❓
 
@@ -95,7 +95,7 @@ PK-475:W37 (2026-11-30 13:04, dima): agents readability: everything is moving in
 
 PK-475:W38 (2026-11-30 13:04, dima): the pdf export must use the most advanced tech under the hood, to have a very much optimized pdf file.
 
-PK-475:W39 (2026-11-30 13:04, dima): if the webapp cv.pdf idea works, here is what i want out of my cv.pdf; you can still suggest, research and steer this too.
+PK-475:W39 (2026-11-30 13:04, dima): if the webapp cv.pdf idea works, here is what i want out of my cv.pdf (you can still suggest and research my steer on this too).
 
 PK-475:W40 (2026-11-30 13:04, dima): it must look very pretty and clean.
 
@@ -157,7 +157,7 @@ PK-475:W68 (2026-11-30 13:04, dima): how to make the cv.pdf compatible with thos
 
 PK-475:W69 (2026-11-30 13:04, dima): the cv website: nothing to research, i think. it is just a website we have to make beautifully.
 
-PK-475:W70 (2026-11-30 13:04, dima): portfolio too: the content is to build, and we actually spend a dedicated session on what to fold there.
+PK-475:W70 (2026-11-30 13:04, dima): portfolio too: the content is to build, and actually spend a dedicated session on what to fold there.
 
 PK-475:W71 (2026-11-30 13:04, dima): optionally reuse my job hunting recipe /Users/dima/frame/recipes/refresh-job-market/recipe.md. is it compatible with my query about cv.pdf? ❓
 
@@ -234,4 +234,6 @@ PK-475:W104 (2026-11-30 13:33, dima): the gap between Corva and Anadea: correct,
 PK-475:W105 (2026-11-30 13:33, dima): Buki: reword its text; Nov 2019 - Apr 2020 is correct.
 
 PK-475:W106 (2026-11-30 13:33, dima): the volunteering inside the break: what's wrong here? i truly did volunteering for 15 months. ❓
+
+13:39 wishkeeper's second read of the 13:04 groom: 1 lost, 6 bent, 2 added; W1, W17, W27, W29, W32, W35, W39, W70 rewritten in place to his raw wording, W19 «soc» read as doc; W4 «lift» stays marked (?)
 <!-- SECTION:NOTES:END -->
