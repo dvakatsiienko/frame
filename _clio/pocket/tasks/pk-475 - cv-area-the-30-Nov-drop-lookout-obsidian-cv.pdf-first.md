@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-11-30T11:49:50Z'
+updated_date: '2026-11-30T12:00:03Z'
 labels:
   - s
   - clio-wing-1
@@ -260,4 +260,10 @@ PK-475:W113 (2026-11-30 13:47, dima, o3 steer): i corrected; any conflicts left?
 PK-475:W114 (2026-11-30 13:47, dima, o4 steer): change the live cv site to 160k; it is a freebie.
 
 PK-475:W115 (2026-11-30 13:47, dima, o5 steer): oh, i see now. no: i was volunteering for 6 months, not 15. 15 is more like my overall career break.
+
+14:00 his 13:58 lines
+
+PK-475:W116 (2026-11-30 13:58, dima): 💡 idea X444, a clarification: did you manage to link my prompt lines via this ID? ❓
+
+PK-475:W117 (2026-11-30 13:58, dima): go o1 (the three plain notion pages).
 <!-- SECTION:NOTES:END -->
