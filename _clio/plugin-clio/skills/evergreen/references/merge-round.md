@@ -11,7 +11,7 @@ read by `clio:evergreen` on the evergreen turn: **every ➡️ merge in the repo
 - **the round is done when `bun outdated -r` is empty in both repos**, or every row it prints is a major whose migration dima has in orbit, or a named hold: prisma on 7 (its latest is an 8.0 rc), graphql (a peer range, bytes `renovate.json`).
 - **before a merge that moves a shared dependency's major in one app only**, check the repo's one-version
   rule (bytes: the `package-json-shape` hook) — renovate commits skip our hooks. a bump in a deployed app
-  is proven by that app's local `pnpm --filter <app> build`, never its typecheck — jotai-devtools broke
+  is proven by that app's local `bun run --filter <app> build`, never its typecheck — jotai-devtools broke
   x-com-chat's prod build behind a green typecheck (2026-09-26).
 - **merge** → `x lane merge-auto <n> --apply`, from that repo's checkout, only on a completed green check run of the pr's head, never on `"checks":null`; a fix pushed by starry proves the repo's full CI set first, knip included. one back-to-back round per day: each bytes merge costs 6 prod deploys.
 - a PR that answers «merge conflicts» after a sibling merged (lockfile) and carries no human commit → tick renovate's

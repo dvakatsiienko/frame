@@ -37,7 +37,7 @@ it for 2 days … it should also propose action items, not just tell numbers».
 - **boot-digest** — settings symlink, repos vs origin, ci reds, sessions and worktrees, usage ·
   `BOOT_STRICT=1 ~/frame/_clio/.claude/hooks/boot-prefetch.sh`, its `🚨 FAIL` lines only
 
-- **pocket** — pocket drift · `node ~/frame/_clio/script/pocket-check.ts`
+- **pocket** — pocket drift · `bun ~/frame/_clio/script/pocket-check.ts`
 
 - **go-vulns** — `bun x-go:vuln`
 
@@ -54,12 +54,12 @@ it for 2 days … it should also propose action items, not just tell numbers».
   logic duplicated across skills · judgment, a `helper` card with the method and last run of
   `docs/research/skill-split-scriptify-scan.md` (deleted 2026-11-04, `git log` holds it); strength-3 items only, the rest stay in that doc
 
-- **naming-family-first** — a family's shared word gone last · script, `node scripts/naming-family-first.ts`
+- **naming-family-first** — a family's shared word gone last · script, `bun scripts/naming-family-first.ts`
   (🔴 a breach; a rename is an ask)
 
 - **memory-lint** — budgets, dead pointers, cut quotes in memory files; warns on quote drift vs `HEAD`, dead
   paths, closed tickets beside pending words, 12-word repeats · runs at every commit
-  (`recipes/nurture-memory/scripts/memory-lint.ts`); here its full run, `node <that path>`
+  (`recipes/nurture-memory/scripts/memory-lint.ts`); here its full run, `bun <that path>`
 
 ## apart — by name only, never inside a sitting
 
