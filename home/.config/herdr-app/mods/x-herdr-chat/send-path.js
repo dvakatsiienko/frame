@@ -207,17 +207,19 @@ export function createSendPath({
      * a message to a thread, as its Claude's next prompt; one herdr stopped at 30 s goes again once, only when the thread
      * neither has it nor holds it typed
      * @param {string} address @param {string} message @param {string | null} file the thread it went to
+     * @param {() => void} [onStopped] herdr stopped the first call, whatever came of it
      * @returns {Promise<string | null>} why it did not go
      */
-    async function deliver(address, message, file) {
+    async function deliver(address, message, file, onStopped) {
         // where its transcript ended at the send: whatever lands after is read whole, however much follows it
         const size = file
             ? await exec('stat', ['-f', '%z', file]).catch(() => null)
             : null;
         const sent = await sendOnce(address, message);
         if (sent.code === 0) return null;
-        if (!isStopped(sent.stderr) || !(await stoppedSendGone(address)))
-            return notSent(sent);
+        if (!isStopped(sent.stderr)) return notSent(sent);
+        onStopped?.();
+        if (!(await stoppedSendGone(address))) return notSent(sent);
         // a send that landed late reaches the transcript a beat after its process ends
         await joinIo.sleep(1000);
         const screen = await hc(['read', address, '--lines', '40']).catch(
@@ -381,12 +383,22 @@ export function createSendPath({
                 const isNote = words !== null && notePulled(file, words);
                 if (words && !isNote) toQuill([words]);
                 for (const [n, text] of rest.entries()) {
-                    if (!(await deliver(address, text, file))) continue;
+                    let isHeld = false;
+                    const reason = await deliver(address, text, file, () => {
+                        isHeld = true;
+                    });
                     // a re-send that failed is never lost: it and the ones after it come to the quill
-                    return say(
-                        `Not sent again: ${handBack(rest.slice(n))}`,
-                        cx,
-                    );
+                    if (reason)
+                        return say(
+                            `Not sent again: ${handBack(rest.slice(n))}`,
+                            cx,
+                        );
+                    // a dialog held that one ~40 s: the rest come to the quill now, never each held the same
+                    if (isHeld && n < rest.length - 1)
+                        return say(
+                            `A dialog held the thread: ${handBack(rest.slice(n + 1))}`,
+                            cx,
+                        );
                 }
                 const none = words ? null : 'It joined the turn first';
                 say(isNote ? 'Back in its note' : none, cx);

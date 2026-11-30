@@ -233,7 +233,7 @@ export function dropJoin(file, id) {
         .join('\n');
 }
 
-// x-mod-stash hands joins into a turn as one model-only context line (orbit.ts `joinRowsText`)
+// x-mod-stash hands joins into a turn as one model-only context line (slipstream.ts `slipstreamNotes`)
 const JOINED_HEAD =
     /^💨 dima wrote (?:this|these \d+, in order,) in herdr while you worked; it joins this turn as his own words:\n/;
 

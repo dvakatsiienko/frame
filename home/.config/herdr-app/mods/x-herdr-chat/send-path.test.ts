@@ -374,6 +374,32 @@ describe('a note sent now', () => {
         await vi.waitFor(() => expect(w.said.length).toBeGreaterThan(0));
         expect([t.sends(), w.said]).toEqual([2, [null]]);
     });
+    test('after a stopped re-send the rest come to the quill, never re-sent', async () => {
+        const w = await waiting();
+        const t = stoppedThread({
+            screen: 'Press up to edit queued messages\n───\n❯ \n───',
+        });
+        w.popped.push('else', 'first', 'second');
+        w.path.unsend('else', {
+            notify: () => {},
+            sleep: async () => {},
+            spawn: (run: (cx: unknown) => unknown) =>
+                run({ notify: () => {}, sleep: async () => {} }),
+        } as never);
+        await vi.waitFor(() => expect(w.said.length).toBeGreaterThan(0));
+        expect([
+            t.sends(),
+            w.said,
+            w.quills.show(THREAD, {
+                set_value() {},
+                value: () => '',
+            } as never),
+        ]).toEqual([
+            2,
+            ['A dialog held the thread: 1 in your quill'],
+            'second\n\nelse\n\nin the quill',
+        ]);
+    });
 });
 
 // FRM-713:W3: a /plugin dialog held the thread past herdr's 30 s, and «Not sent» came though his words may have landed
