@@ -4,7 +4,7 @@ title: 'flyway: wing 1'
 status: open
 assignee: []
 created_date: '2026-11-07T12:03:00Z'
-updated_date: '2026-11-30T16:21:33Z'
+updated_date: '2026-11-30T16:31:42Z'
 labels:
   - s
   - clio-wing-1
@@ -39,4 +39,10 @@ PK-346:W135 (2026-11-30 18:21, dima): then let's do a lanes health check for tom
 PK-346:W136 (2026-11-30 18:21, dima): /clio:lowtide-peek-lanes: first speak + bun. then, when these two are healthy, herdr, then mods.
 PK-346:W137 (2026-11-30 18:21, dima): important: consult with main clio before and after each lane is health-checked, because main holds lots of info on today's progress.
 PK-346:W138 (2026-11-30 18:21, dima): on each lane, give a short brief of what the lane was able to do today, and roughly how much time each part took (measure by chunks or slices, so the report is not huge). i ask mostly because of the herdr text selection issue: i suspect it took nearly the full day of herdr activity. just for info.
+
+PK-346:W139 (2026-11-30 18:29, dima): on today's speak timeline: good, but tell me how much time was spent on each part, instead of timestamps of when each part started and finished. i'm interested in how much time each part took.
+PK-346:W140 (2026-11-30 18:29, dima): «🌗 cli (bun) 🔴»: why is cli red? fix it. and let's go herdr and mods at once.
+PK-346:W141 (2026-11-30 18:29, dima, o1 steer): let's do how the tests use cpu, but i want it to be not redundant work, not work for work's sake. are you sure it will improve the perf of the tests? ❓ also look at what other cpu-related stuff is parked that the lane can take. from what i know, today my clio was measuring something related to performance. i had spikes today too: right now i see the cpu go red on my screen occasionally, so the problem is not fully solved. i agree that after the bun lane the lane can switch to the cpu problem, but i want their work efficient and not wasted. take a look yourself first at what is really worth spending effort on.
+
+PK-346:W142 (2026-11-30 18:31, dima): a bun question: my clio told me today that the bun lane has some stuff better done on a calm surface, when no lanes are active. is this still relevant? ❓ if it is, bun can start tomorrow as the first lane and solve the part that wants calm weather; afterwards all the other lanes get summoned. check with clio whether it is still relevant, so we create a proper plan for opening tomorrow.
 <!-- SECTION:NOTES:END -->
