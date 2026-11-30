@@ -47,6 +47,9 @@ function sent(message: string) {
     return said;
 }
 
+/** the deliver path's last awaits run out: a second send would be in by then */
+const settled = () => new Promise((done) => setTimeout(done, 20));
+
 /** `tail -c`'s answer: `+N` from byte N on, `N` the last N bytes @param {string} file @param {string} count */
 const tailOf = (file: string, count: string) =>
     count.startsWith('+')
@@ -58,6 +61,7 @@ const tailOf = (file: string, count: string) =>
  * its transcript lines, the Enter's and the retry's answers
  */
 function stoppedThread({
+    earlier = [],
     enter = 0,
     isStatRefused = false,
     psRuns = 0,
@@ -65,6 +69,7 @@ function stoppedThread({
     screen,
     transcript = [],
 }: {
+    earlier?: string[];
     enter?: number;
     isStatRefused?: boolean;
     psRuns?: number;
@@ -92,7 +97,7 @@ function stoppedThread({
         } as never;
     });
     /** the transcript's bytes at the send; what was written since follows them */
-    const before = 'x'.repeat(4096);
+    const before = `${[...earlier, 'x'.repeat(4096)].join('\n')}\n`;
     vi.mocked(exec).mockImplementation(async (command, args) => {
         if (command === 'ps')
             order.push(++ps <= psRuns ? 'ps running' : 'ps gone');
@@ -422,6 +427,7 @@ describe('a send herdr stopped at 30 s', () => {
         });
         const said = sent('hello there');
         await vi.waitFor(() => expect(t.order).toContain('tail'));
+        await settled();
         await vi.waitFor(() => expect(said).toEqual([null]));
         expect([t.sends(), t.keys]).toEqual([1, []]);
     });
@@ -447,6 +453,8 @@ describe('a send herdr stopped at 30 s', () => {
             });
             const said = sent(words);
             await vi.waitFor(() => expect(t.order).toContain('tail'));
+            await settled();
+            await settled();
             await vi.waitFor(() => expect(said).toEqual([null]));
             expect(t.sends()).toBe(1);
         },
@@ -465,8 +473,49 @@ describe('a send herdr stopped at 30 s', () => {
             ],
         });
         const said = sent('hello there');
-        await vi.waitFor(() => expect(said).toEqual([null]));
+        await vi.waitFor(() => expect(t.order).toContain('tail'));
+        await settled();
+        expect([t.sends(), said]).toEqual([1, [null]]);
+    });
+
+    test.each([
+        [
+            'a slash command, as Claude Code writes its tags',
+            '/clio:halt wire+',
+            '<command-message>clio:halt</command-message>\n<command-name>/clio:halt</command-name>\n<command-args>wire+</command-args>',
+        ],
+        [
+            'a paste, in its wrapper',
+            'see this:\nline one',
+            'see this:\n<pasted_content>\nline one\n</pasted_content>',
+        ],
+    ])(
+        '%s that landed late goes no second time',
+        async (_what, words, written) => {
+            const t = stoppedThread({
+                screen: box(''),
+                transcript: [prompt(written, 0)],
+            });
+            const said = sent(words);
+            await vi.waitFor(() => expect(t.order).toContain('tail'));
+            await settled();
+            expect([t.sends(), said]).toEqual([1, [null]]);
+        },
+    );
+
+    test('his own longer words in the box are no typed copy: never Enter, never typed over', async () => {
+        const t = stoppedThread({ screen: box('yes, but wait') });
+        const said = sent('yes');
+        await vi.waitFor(() => expect(said.length).toBe(2));
+        expect([t.sends(), t.keys]).toEqual([1, []]);
+    });
+
+    test('a box holding other words is never typed over: «Not sent», his draft kept', async () => {
+        const t = stoppedThread({ screen: box('[Pasted text #1 +40 lines]') });
+        const said = sent('hello there');
+        await vi.waitFor(() => expect(said.length).toBe(2));
         expect(t.sends()).toBe(1);
+        expect(said[1]).toMatch(/^Not sent/);
     });
 
     test('a transcript it cannot read says «Not sent» and sends nothing twice', async () => {
@@ -479,8 +528,8 @@ describe('a send herdr stopped at 30 s', () => {
 
     test('an older prompt of the same words is no landing: it goes once more', async () => {
         const t = stoppedThread({
+            earlier: [prompt('yes', 60_000)],
             screen: box(''),
-            transcript: [prompt('yes', 60_000)],
         });
         sent('yes');
         await vi.waitFor(() => expect(t.sends()).toBe(2));

@@ -2,13 +2,13 @@
 // Claude Code's box: once the stopped call is gone, the thread's transcript since the send and the box say whether to
 // send again
 
-import { promptLeft } from './queued.js';
+import { asTyped, promptLeft, unwrapPastes } from './queued.js';
 
 /** herdr's words for a call it stopped @param {string} stderr */
 export const isStopped = (stderr) =>
     /took longer than .* and was stopped/.test(stderr);
 
-/** a `ps -axo command=` print still holding the stopped send to this thread @param {string} ps @param {string} address */
+/** a `ps -axwwo command=` print still holding the stopped send to this thread @param {string} ps @param {string} address */
 export const isSendRunning = (ps, address) =>
     ps
         .split('\n')
@@ -28,16 +28,15 @@ const wordsOf = (content) =>
           : '';
 
 /**
- * the message reached the thread at or after `since`: his prompt, or Claude Code's queue taking it; never an older
- * prompt of the same words
- * @param {readonly string[]} lines every transcript line written since the send @param {string} message @param {number} since
+ * the message reached the thread in lines written since the send: his prompt, or Claude Code's queue taking it, read as
+ * he typed it (a slash command's tags, a paste's wrapper); an older prompt of the same words was written before
+ * @param {readonly string[]} lines every transcript line written since the send @param {string} message
  */
-export function hasLandedSince(lines, message, since) {
+export function hasLandedSince(lines, message) {
     const words = flat(message);
     return lines.some((line) => {
         try {
             const row = JSON.parse(line);
-            if (!(Date.parse(row.timestamp) >= since)) return false;
             const said =
                 row.type === 'user'
                     ? wordsOf(row.message?.content)
@@ -45,7 +44,7 @@ export function hasLandedSince(lines, message, since) {
                         row.operation === 'enqueue'
                       ? wordsOf(row.content)
                       : '';
-            return flat(said) === words;
+            return flat(asTyped(unwrapPastes(said))) === words;
         } catch {
             return false;
         }
@@ -63,6 +62,9 @@ export function afterStop(message, screen, isLanded) {
     if (isLanded) return 'landed';
     const box = screen === null ? null : promptLeft(screen);
     if (box === null) return 'unknown';
-    if (box && flat(box).includes(flat(message).slice(0, 60))) return 'typed';
+    if (box && flat(box) === flat(message)) return 'typed';
+    // a box holding other words may be his message shown another way (a long paste reads «[Pasted text #1]»): never
+    // typed over, only an empty box takes it again
+    if (box) return 'unknown';
     return isLanded === null ? 'unknown' : 'lost';
 }

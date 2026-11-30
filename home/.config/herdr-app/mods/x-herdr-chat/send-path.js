@@ -192,7 +192,10 @@ export function createSendPath({
     /** the stopped send's process is gone, read a beat apart, 10 s at most @param {string} address */
     async function stoppedSendGone(address) {
         for (let i = 0; i < 20; i++) {
-            const ps = await exec('ps', ['-axo', 'command=']).catch(() => null);
+            // ww: an unwidened line cuts the address off a long hc path
+            const ps = await exec('ps', ['-axwwo', 'command=']).catch(
+                () => null,
+            );
             if (ps?.code === 0 && !isSendRunning(ps.stdout, address))
                 return true;
             await joinIo.sleep(500);
@@ -207,7 +210,6 @@ export function createSendPath({
      * @returns {Promise<string | null>} why it did not go
      */
     async function deliver(address, message, file) {
-        const since = Date.now();
         // where its transcript ended at the send: whatever lands after is read whole, however much follows it
         const size = file
             ? await exec('stat', ['-f', '%z', file]).catch(() => null)
@@ -232,7 +234,7 @@ export function createSendPath({
             message,
             screen?.code === 0 ? screen.stdout : null,
             added?.code === 0
-                ? hasLandedSince(added.stdout.split('\n'), message, since)
+                ? hasLandedSince(added.stdout.split('\n'), message)
                 : null,
         );
         if (what === 'landed') return null;
