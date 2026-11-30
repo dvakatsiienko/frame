@@ -60,11 +60,15 @@ export function stashSweeps(command: string, cwd: string, ctx: Context) {
     }
     return dirs;
 }
-export const stashSweep = (dir: string, file: string): Refusal => ({
+export const stashSweep = (
+    dir: string,
+    file: string,
+    holder: string,
+): Refusal => ({
     door: STASH,
     rule: 'stash-sweep',
     targets: [dir],
-    why: `a whole-tree git stash also sets aside ${file}, which another session holds`,
+    why: `a whole-tree git stash also sets aside ${file}, which session ${holder.slice(0, 8)} holds`,
 });
 
 // what reads process ids by name

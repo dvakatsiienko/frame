@@ -5,15 +5,50 @@ import { type Engine, expect, mock, test } from './shared-boot.ts';
 const NOW = 10_000_000;
 const A = 'b1b1b1b1-aaaa';
 const B = 'a2a2a2a2-bbbb';
+const SHELF = '/home/.claude/shelf/holds';
 const STORE = '/home/.claude/plugins/store';
-const FILE = 'x-mod-holds_inline-abc.json';
+const STORE_FILE = 'x-mod-holds_inline-abc.json';
 const START = 'Sun Oct  4 21:00:00 2026';
+const HOLDER = { idleSince: null, pid: 100, start: START };
+const HOLD = {
+    at: NOW - 60_000,
+    file: '/repo/x.ts',
+    landed: true,
+    top: '/repo',
+};
 
-// session B in /repo; x-mod-holds' store says A holds /repo/x.ts, dirty in git; `pidAlive` false ends A
-function world(on: On, { pidAlive = true } = {}) {
+// where A's hold lives: its holds file (the default, with no store at all: the mod's store renamed away), an unreadable
+// holds file, only the old mod's store, or a holds file holding nothing beside a store that still holds the file
+type Kept = 'file' | 'unreadable' | 'store' | 'file and store';
+
+// session B in /repo; A holds /repo/x.ts, dirty in git; `pidAlive` false ends A
+function world(on: On, { pidAlive = true, kept = 'file' as Kept } = {}) {
     mock.clock(on, { now: NOW });
     mock.store(on);
     const ran: string[] = [];
+    const entry = (name: string) => ({
+        isLink: false,
+        kind: 'file' as const,
+        mtimeMs: 0,
+        name,
+        size: 1,
+    });
+    const files: Record<string, string> = {};
+    if (kept === 'file')
+        files[`${SHELF}/${A}.json`] = JSON.stringify({
+            holder: HOLDER,
+            holds: [HOLD],
+        });
+    if (kept === 'file and store')
+        files[`${SHELF}/${A}.json`] = JSON.stringify({
+            holder: HOLDER,
+            holds: [],
+        });
+    if (kept === 'store' || kept === 'file and store')
+        files[`${STORE}/${STORE_FILE}`] = JSON.stringify({
+            [`hold:${A}:/repo/x.ts`]: HOLD,
+            [`holder:${A}`]: HOLDER,
+        });
     on('session.id', () => ({ value: B }));
     on('session.cwd', () => ({ value: '/repo' }));
     on('env.get', (_$, e) => ({
@@ -22,36 +57,16 @@ function world(on: On, { pidAlive = true } = {}) {
     on('fs.exists', () => ({ value: false }));
     on('fs.list', (_$, e) => ({
         value:
-            e.path === STORE
-                ? [
-                      {
-                          isLink: false,
-                          kind: 'file' as const,
-                          mtimeMs: 0,
-                          name: FILE,
-                          size: 1,
-                      },
-                  ]
-                : [],
+            kept === 'unreadable' && e.path === SHELF
+                ? [entry(`${A}.json`)]
+                : Object.keys(files)
+                      .filter((p) => p.startsWith(`${e.path}/`))
+                      .map((p) => entry(p.slice(e.path.length + 1))),
     }));
-    on('fs.read', (_$, e) => ({
-        value:
-            e.path === `${STORE}/${FILE}`
-                ? JSON.stringify({
-                      [`hold:${A}:/repo/x.ts`]: {
-                          at: NOW - 60_000,
-                          file: '/repo/x.ts',
-                          landed: true,
-                          top: '/repo',
-                      },
-                      [`holder:${A}`]: {
-                          idleSince: null,
-                          pid: 100,
-                          start: START,
-                      },
-                  })
-                : '{}',
-    }));
+    on('fs.read', (_$, e) => {
+        const text = files[e.path];
+        return text === undefined ? { deny: 'no such file' } : { value: text };
+    });
     on('fs.stat', (_$, e) => ({
         value: {
             isLink: false,
@@ -109,7 +124,9 @@ for (const typed of SWEEPS)
         expect([
             w.ran,
             r.deny?.includes('git stash push -u -- <your paths>'),
-            r.deny?.includes('/repo/x.ts'),
+            r.deny?.includes(
+                `/repo/x.ts, which session ${A.slice(0, 8)} holds`,
+            ),
         ]).toEqual([[], true, true]);
     });
 
@@ -131,3 +148,18 @@ test('a whole-tree stash with no live holder elsewhere runs unwarned', async ($,
     world(on, { pidAlive: false });
     expect(swept((await bash($, 'git stash -u')).context)).toBe(0);
 });
+
+// FRM-571: the holds file is the one door; the store is read only for a session with no holds file (until: the release
+// after FRM-571)
+for (const [kept, isRefused] of [
+    ['store', true],
+    ['unreadable', false],
+    ['file and store', false],
+] as const)
+    test(`a whole-tree stash over A's hold kept in ${kept}: ${isRefused ? 'refused' : 'runs'}`, async ($, on) => {
+        const w = world(on, { kept });
+        const r = await bash($, 'git stash -u');
+        expect([w.ran.length, r.deny?.includes('/repo/x.ts')]).toEqual(
+            isRefused ? [0, true] : [1, undefined],
+        );
+    });
