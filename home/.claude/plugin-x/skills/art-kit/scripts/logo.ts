@@ -162,7 +162,7 @@ const saveAndBuild = () => {
     );
     writeFileSync(manifestPath, `${JSON.stringify(sorted, null, 4)}\n`);
     const build = join(storeDir, '..', 'build.ts');
-    if (existsSync(build)) execFileSync('node', [build], { stdio: 'inherit' });
+    if (existsSync(build)) execFileSync('bun', [build], { stdio: 'inherit' });
 };
 
 if (values.refresh) {

@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * ? frame — reconcile ~ with the mirror.
  * ?

@@ -31,7 +31,7 @@ def export_avatars():
     (HERE / 'avatars.json').write_text(json.dumps({k: uri(v) for k, v in AVATARS.items()}, indent=1))
 
 def panels(out, data):
-    subprocess.run(['node', str(HERE / 'redraw.ts'), '--data', str(data), '--out', str(out)], check=True)
+    subprocess.run(['bun', str(HERE / 'redraw.ts'), '--data', str(data), '--out', str(out)], check=True)
 
 # ---------- stack: one grid of linked icons ----------
 STACK = ('typescript swift react nextdotjs vite reactquery zustand graphql prisma drizzle convex clerk betterauth vitest prettier '

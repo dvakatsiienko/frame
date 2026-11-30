@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * ? edit-batch — many anchored edits in one call, all or nothing.
  * ?

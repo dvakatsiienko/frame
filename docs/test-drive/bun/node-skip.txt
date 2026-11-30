@@ -1,0 +1,17 @@
+^_clio/
+_clio/script/
+^home/\.claude/plugin-x/mods/
+^home/\.config/herdr-app/
+^home/\.config/zsh-custom/aliases\.zsh:
+^package\.json:[0-9]+: +"mods:
+^lefthook\.yaml:[0-9]+:.*plugin-x/mods/
+^x/go/[a-z_]+_test\.go:
+^x/go/gates\.go:
+^x/go/brief_summon\.go:[0-9]+:.*apps-essentials
+^x/FTR\.md:
+^script/lib/[a-z-]+\.test\.ts:
+^home/\.claude/plugin-x/skills/crew-adviser/scripts/[a-z-]+\.test\.ts:
+projects/bytes|apps-essentials|src/server/
+^docs/
+^recipes/[a-z-]+/recipe\.md:
+^script/gate-queue\.sh:[0-9]+: +#
