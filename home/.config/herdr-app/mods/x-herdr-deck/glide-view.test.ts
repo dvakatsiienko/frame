@@ -219,6 +219,16 @@ describe('he drags a card to change the order', () => {
         expect(order((await started(store)).glide)).toEqual(['l7', 'l1', 'l2']);
     });
 
+    test('a new card of a plan whose own card still shows lands last, never in that card’s place', async () => {
+        const plan = '~/.local/state/x/lanes/a/lane-plan.md';
+        at.lanes = [lane('l1', plan), lane('l2'), lane('l3')];
+        const { glide, store } = await started();
+        dragBy(glide, 'l1', 1);
+        expect(order(glide)).toEqual(['l2', 'l1', 'l3']);
+        at.lanes = [lane('l9', plan), lane('l2'), lane('l1', plan)];
+        expect(order((await started(store)).glide)).toEqual(['l2', 'l1', 'l9']);
+    });
+
     test('a kept order that is no list reads as none', async () => {
         const store = memory();
         store.setItem('glide:order', '{"l3": 0}');
