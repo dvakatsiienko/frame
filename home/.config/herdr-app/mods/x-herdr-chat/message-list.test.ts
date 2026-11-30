@@ -474,6 +474,7 @@ function createWindow(
                 {
                     click_count: clicks,
                     local_position: { x: x - 453, y: y - 82 },
+                    modifiers: { alt: false },
                     position: { x, y },
                 },
                 cx,

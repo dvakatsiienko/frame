@@ -108,6 +108,7 @@ export function createMessageList(deps) {
     let pressedAt = null;
     /** the last left press's count: 2 a double click, 3 a triple */
     let clicks = 1;
+    let isPassOn = false;
     /** the items on screen @type {string[]} */
     let drawnKeys = [];
     /**
@@ -278,6 +279,8 @@ export function createMessageList(deps) {
             })
             // a file row opens its file in its app, a png in Preview (FRM-587)
             .on_item_click((key, cx) => {
+                // a double or a triple click selects words: it opens, folds or redraws nothing under them
+                if (isPassOn) return;
                 const press = deps.rows.press(rows, key, pressed);
                 trace('item click', { key, kind: press?.kind ?? null });
                 if (press?.kind === 'redraw') cx.notify();
@@ -332,7 +335,11 @@ export function createMessageList(deps) {
                         : null;
                     pressed = pressing;
                     pressing = null;
-                    cx.stop_propagation();
+                    // probe 3 (FRM-713): ⌥ held lets a double or a triple click's press go on to herdr's own text
+                    // selection; without ⌥ only the measured copy's own id is tried
+                    isPassOn = clicks >= 2 && event.modifiers.alt;
+                    trace('pass', { isPassOn });
+                    if (!isPassOn) cx.stop_propagation();
                 })
                 .on_mouse_down('right', (event, cx) => {
                     readOrigin(event);
