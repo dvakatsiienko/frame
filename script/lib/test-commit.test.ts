@@ -92,7 +92,7 @@ function runGate(
 }
 
 // the related call as the stub records it, the gate's running reporter beside the default one
-const related = `x|vitest|related|--run|--passWithNoTests|--reporter=default|--reporter=${join(dirname(script), 'lib/vitest-running.ts')}`;
+const related = `x|--no-install|vitest|related|--run|--passWithNoTests|--reporter=default|--reporter=${join(dirname(script), 'lib/vitest-running.ts')}`;
 
 const noneLine = 'test-commit: no related tests, the push and ci run the suite';
 

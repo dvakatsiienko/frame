@@ -70,6 +70,6 @@ if jq -e '.scripts["worktree:seed"]' "$wt/package.json" >/dev/null 2>&1; then
   (cd "$wt" && CI=1 $pm run worktree:seed "$wt") >/dev/null 2>&1 \
     || echo "worktree:seed failed in $wt — run \`cd $wt && $pm run worktree:seed $wt\` by hand to see why"
 else
-  (cd "$wt" && CI=1 $pm install) >/dev/null 2>&1 || echo "$pm install failed in $wt"
+  (cd "$wt" && CI=1 $pm install --frozen-lockfile) >/dev/null 2>&1 || echo "$pm install failed in $wt"
   echo "worktree seeded with a plain install — this repo has no \`worktree:seed\` script; add one if a tree needs env files or its own dev ports (bytes has the reference)"
 fi

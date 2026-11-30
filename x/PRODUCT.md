@@ -4,7 +4,7 @@
 
 dima's words:
 
-> «make bun run scripts in dotfiles part of cli — bun run dotfiles and related» (FRM-14)
+> «make pnpm scripts in dotfiles part of cli — pnpm dotfiles and related» (FRM-14)
 >
 > «We will have a lot of methods for CLI, I think about 60 minimum … any fleet member would call a global `CLI --help` command … usually 90% of the time any thread would refer to fleet CLI anyways. Especially if we fold all our processes into that, CLI threads will be forced to use it because the stuff that they want to use is within a CLI.» (inbox, 2026-10-05)
 >
@@ -16,7 +16,7 @@ dima's words:
 >
 > dima likes charm's tools and style — «the look judged on my own terminal» (FRM-284)
 >
-> «we shouldn't migrate scripts one-to-one from bun run to CLI. Since we are rebuilding CLI from scratch, we can rethink the architecture … Everything, everywhere, essentially, was created in a random way … now we have an opportunity to properly rearchitect everything from scratch in an efficient way.» (chat, 2026-10-06)
+> «we shouldn't migrate scripts one-to-one from pnpm to CLI. Since we are rebuilding CLI from scratch, we can rethink the architecture … Everything, everywhere, essentially, was created in a random way … now we have an opportunity to properly rearchitect everything from scratch in an efficient way.» (chat, 2026-10-06)
 >
 > «How to actually properly architect a CLI so it would be top-notch, perform very well, and actually streamline Fleet Flow?» (chat, 2026-10-06)
 >
@@ -41,7 +41,7 @@ dima's words:
 
 a verb is planned only when it is ⚖️ worth it (root `CLAUDE.md` invariant 3, the one worth test); porting a working script into x is a move whose outcome is colocation, and it still passes ⚖️ (dima o91, 2026-11-02). then it lives in x only when all three hold:
 
-- **a fleet procedure, not a package's lifecycle** — build, dev, test, typecheck, lint, codegen, render stay turbo / bun run scripts, cached and ordered by the task graph; x may call a turbo task, never re-implements one
+- **a fleet procedure, not a package's lifecycle** — build, dev, test, typecheck, lint, codegen, render stay turbo / pnpm scripts, cached and ordered by the task graph; x may call a turbo task, never re-implements one
 - **more than one surface calls it** — agents and dima, or cc and cloud threads; a one-off script stays a script
 - **it hides a hazard, a sequence or a location** — where a thing lives, its format, its filter; a thin alias over one command is noise
 - **a thin verb lives while telemetry shows it used** — dima, 2026-10-07: «even if cli cmd is very basic and just a listing like x handoffs list — it is still good to have, because it lets us see the doors … not always for perf gains: for colocation». colocation is the reason, `x stats` is the proof
@@ -50,7 +50,7 @@ a verb is planned only when it is ⚖️ worth it (root `CLAUDE.md` invariant 3,
 ## two pr modes — plain and stacked (FRM-423, 2026-10-23)
 
 - the lane verbs serve two pr modes: plain prs onto main, and stacked prs (a github stack, one pr per layer) that `x lane merge-auto` lands in one call
-- stacked support never interferes with or breaks plain pr support (dima, o127); `bun run x-go:test` proves the lane verbs built without it on every run
+- stacked support never interferes with or breaks plain pr support (dima, o127); `pnpm x-go:test` proves the lane verbs built without it on every run
 - easy to delete: stacked prs live in the add-on behind `//go:build !nostacks`, out of core, on a 2-week trial — useful, the easy-to-delete clauses go; dead weight, the add-on goes (dima, o127, o128). this section keeps its «easy to delete» until the trial's verdict
 
 ## a verb is done when its old door is dead (2026-10-07)
@@ -100,7 +100,7 @@ the inventory: 119 scripts (82 frame, 37 bytes), 45 unused in 30 days, ~40 name 
   - error kinds: `usage` · `refused` · `external` · `bug`
   - raw daily files live 90 days — the cli changes fast while it is built
   - dima's terminal: a zsh hook (`home/.config/zsh-custom/x-trace.zsh`) writes a trace line for every `pnpm <script>` he types, same format, same dir; an `x` he types is traced by the dispatcher, once
-- **the bun run scripts:** each family's port deletes its scripts in its own commit; the ~45 dead for 30 days go in one prune pass, 14 days after the `preexec` hook starts, item by item with dima (granular)
+- **the pnpm scripts:** each family's port deletes its scripts in its own commit; the ~45 dead for 30 days go in one prune pass, 14 days after the `preexec` hook starts, item by item with dima (granular)
 - **`x stats`:** easy to extract for agents (the envelope), pretty for dima — a bubbletea board: calls per family as bars, a 30-day sparkline per verb, failure kinds, dima vs agents; `tab` switches family / verb view
 - **the charm stack, in full:** bubbletea · bubbles · lipgloss · glamour · huh · log · fang (in use) · **harmonica** — upfront: codie animates with it wherever a view can move; a continuous repaint is fine when it makes the ui prettier (dima) · **teatest** — golden frames for every redraw · **ntcharts** (third party) — the charts, tried first on `x stats` · **sequin** — the redraw debugger (`brew`) · **vhs** + **freeze** — the shots
 - **later, when needed:** **wish** — serve x's views over ssh

@@ -72,6 +72,8 @@ if [ "$(/usr/local/node/bin/node --version 2>/dev/null)" != "$(echo "$node_tar" 
 fi
 export PATH=/usr/local/node/bin:/usr/local/go/bin:$PATH
 [ "$(bun --version 2>/dev/null)" = "$bun_version" ] || sudo env PATH="$PATH" npm install -g --silent "bun@$bun_version"
+# x's verify red tests run a real pnpm for the X_PACKAGE_MANAGER switch back, as ci's x job does
+command -v pnpm >/dev/null || sudo env PATH="$PATH" npm install -g --silent pnpm@12
 echo 'export PATH=/usr/local/node/bin:/usr/local/go/bin:$PATH' | sudo tee /etc/profile.d/vm-go-test.sh >/dev/null
 [ -d ~/runs.git ] || git init -q --bare ~/runs.git
 echo "in $HOSTNAME: $(go version | cut -d' ' -f3), node $(node --version), bun $(bun --version), $(git --version | cut -d' ' -f3) git"

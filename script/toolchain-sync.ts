@@ -1,5 +1,5 @@
 /**
- * toolchain-sync — the installed node and bun run are the source of truth for every
+ * toolchain-sync — the installed node and bun are the source of truth for every
  * repo's runtime pins: `.node-version` (major only, so fnm resolves whatever patch is
  * installed), `packageManager`, `engines` and `devEngines.runtime` (the installed full node
  * version, so `bun outdated` lists no node row) and trophy-sys's two

@@ -133,7 +133,7 @@ DEAD_END = re.compile(
     re.I,
 )
 # the check that clears it: a try, a test, an inference label, or a backticked command (a cli head or a script path, never any backtick)
-TRIED = re.compile(r"\b(?:i|we) (?:just )?tried\b|(?<!not )(?<!never )\btested\b|\(inference\)|`(?:(?:x|pnpm|node|go|git|gh|rg|jq|claude|python3)\s[^`]*|[^`\s]*/[^`\s]*\.(?:sh|py|ts|mts))`", re.I)
+TRIED = re.compile(r"\b(?:i|we) (?:just )?tried\b|(?<!not )(?<!never )\btested\b|\(inference\)|`(?:(?:x|bun|pnpm|node|go|git|gh|rg|jq|claude|python3)\s[^`]*|[^`\s]*/[^`\s]*\.(?:sh|py|ts|mts))`", re.I)
 
 
 def dead_ends(prose: str) -> list[str]:
@@ -160,7 +160,7 @@ DOOR_CLAIM = re.compile(
     re.I,
 )
 # a source is a link, a backticked command (a cli head) or a backticked path, file or file:line; a bare `name` is none
-SOURCE = re.compile(r"https?://|\]\(|`(?:x|pnpm|node|go|git|gh|rg|jq|claude|python3)\s[^`]*`|`[^`\s]*(?:/|\.[a-z]{1,4}\b|:\d)[^`]*`", re.I)
+SOURCE = re.compile(r"https?://|\]\(|`(?:x|bun|pnpm|node|go|git|gh|rg|jq|claude|python3)\s[^`]*`|`[^`\s]*(?:/|\.[a-z]{1,4}\b|:\d)[^`]*`", re.I)
 
 
 def door_claims(prose: str) -> list[str]:

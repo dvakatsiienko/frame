@@ -80,11 +80,11 @@ it('keeps the branch of a worktree named without a ticket', () => {
 
 // the lockfile picks the install: bun for ours and a repo with none, pnpm for a pnpm repo, nothing for npm or yarn
 it.each([
-    ['bun.lock', 'bun install'],
-    ['pnpm-lock.yaml', 'pnpm install'],
+    ['bun.lock', 'bun install --frozen-lockfile'],
+    ['pnpm-lock.yaml', 'pnpm install --frozen-lockfile'],
     ['package-lock.json', ''],
     ['yarn.lock', ''],
-    ['', 'bun install'],
+    ['', 'bun install --frozen-lockfile'],
 ])('a tree holding %s gets «%s»', (lockfile, want) => {
     const { tree } = fixture('worktree-lockfile');
     writeFileSync(join(tree, 'package.json'), '{}\n');

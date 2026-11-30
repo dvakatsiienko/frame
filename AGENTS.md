@@ -145,4 +145,4 @@ multi-context: `GLOSSARY-MAP.md` lists every `GLOSSARY.md`. See `docs/agents/dom
 - **biome lints `.svg` in frame** (`useSortedAttributes`) — art shipped outside `assets/` and `brand/` gets its `!path` exclusion in `biome.jsonc` in the same commit, or the commit is refused
 - **launchd + tcc hazards live in `schedule/AGENTS.md`** (signing, tcc grants, plist edits) — read it before touching `schedule/` or a daemon under `hotkeys/`
 
-<!-- failure: bun check reformatted hotkeys/map.html under a coder (2026-09-15) · a «frame is git-crypt, so no cloud» call was wrong, the set was one file (2026-09-28) · speak's favicon refused at commit by the svg lint (2026-09-29) -->
+<!-- failure: pnpm check reformatted hotkeys/map.html under a coder (2026-09-15) · a «frame is git-crypt, so no cloud» call was wrong, the set was one file (2026-09-28) · speak's favicon refused at commit by the svg lint (2026-09-29) -->

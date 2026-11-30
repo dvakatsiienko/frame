@@ -43,7 +43,7 @@ Asked 2026-11-07: exa, parallel, an opus source lane, on our own rows. Raw lanes
 
 ## the habits that keep the gains
 
-- a by-hand go run takes `bun run x-go:test` or `bun run x-go:gate`, one test `script/test-vm-go.sh go test -run <T> ./...` from `x/go`: each runs in the vm. a bare `go test` runs on the mac at about 2× the cpu
+- a by-hand go run takes `pnpm x-go:test` or `pnpm x-go:gate`, one test `script/test-vm-go.sh go test -run <T> ./...` from `x/go`: each runs in the vm. a bare `go test` runs on the mac at about 2× the cpu
 - while you work, run your own test by name; the whole suite once, at the chunk's end (`crew-dna` § heavy runs)
 - every `spawnSync` and `execFileSync` in a test carries a `timeout`; the lint reds one without
 - a test reaches the code it covers through an import: a test that reads a file by path is invisible to `related` and runs only at the push twin and ci

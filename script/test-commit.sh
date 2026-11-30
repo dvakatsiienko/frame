@@ -120,7 +120,7 @@ over_cap() {
 code=0
 if [ "$mode" = related ]; then
     out=$(mktemp "${TMPDIR:-/tmp}/test-commit.XXXX")
-    capped bun x vitest related --run --passWithNoTests "${reporters[@]}" "${code_paths[@]}" 2>&1 | tee "$out"
+    capped bun x --no-install vitest related --run --passWithNoTests "${reporters[@]}" "${code_paths[@]}" 2>&1 | tee "$out"
     code=${PIPESTATUS[0]}
     # code no test imports may still be one a test spawns by path: the push twin and ci read it
     if grep -q 'No affected test files found' "$out"; then
@@ -137,11 +137,11 @@ whole)
     # index-run logs user + sys for a run marked whole; a run nested under vitest is a fixture, and it would mark a related run
     [ -n "${VITEST:-}" ] || [ -z "${INDEX_RUN_WHOLE_MARK:-}" ] || : >"$INDEX_RUN_WHOLE_MARK"
     ;;
-memory) capped bun x vitest run "${reporters[@]}" "${MEMORY_TESTS[@]}" || code=$? ;;
+memory) capped bun x --no-install vitest run "${reporters[@]}" "${MEMORY_TESTS[@]}" || code=$? ;;
 esac
 # the row's mode column stays as the replays read it: the memory run rides beside the related or the none
 if [ -n "$any_memory" ] && [ "$code" -eq 0 ] && { [ "$mode" = related ] || [ "$mode" = none ]; }; then
-    capped bun x vitest run "${reporters[@]}" "${MEMORY_TESTS[@]}" || code=$?
+    capped bun x --no-install vitest run "${reporters[@]}" "${MEMORY_TESTS[@]}" || code=$?
 fi
 over_cap "$code" || true
 rm -f "$running"

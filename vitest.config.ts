@@ -29,7 +29,7 @@ export default defineConfig({
             '**/plugin-x/mods/*/**',
             // `cc` is a symlink to home/.claude: through it its 17 tests ran twice (332 listed → 315, 2026-10-08)
             'cc/**',
-            // its own bun root with its own deps: `bun run --cwd _clio/blueprints/excalidraw test`
+            // its own pnpm root with its own deps: `pnpm -C _clio/blueprints/excalidraw test`
             '_clio/blueprints/excalidraw/**',
         ],
         globalSetup: './script/lib/test-temp-dir.ts',

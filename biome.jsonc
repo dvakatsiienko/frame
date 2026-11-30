@@ -17,7 +17,7 @@
       "!logos/data.gen.ts", // written by logos/build.ts
       "!_clio/blueprints/*.n8n.json", // n8n workflow exports, byte-for-byte what its api returns
       "!home/.claude/plugin-x/.ua", // Understand-Anything's mods graph, written by /understand, never hand-edited
-      "!_clio/blueprints/excalidraw", // its own bun run root; sorted keys would reorder the converter's elements and its diffs
+      "!_clio/blueprints/excalidraw", // its own pnpm root; sorted keys would reorder the converter's elements and its diffs
 
       // Not ours to format — editor/app config consumed verbatim, and themes
       // whose diffs would be pure noise.
