@@ -2,7 +2,6 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { $ } from 'bun';
 
 import {
     type ClioThread,
@@ -140,7 +139,10 @@ async function merge(
     transcriptPath: string,
     cwd: string | undefined,
 ) {
-    const pr: Pr = await $`gh ${prViewArgs(args)}`.cwd(cwd ?? '.').json();
+    // gh's own words carry the reason a view failed, as execFileSync's message did
+    const view = Bun.spawnSync(['gh', ...prViewArgs(args)], { cwd });
+    if (!view.success) throw new Error(view.stderr.toString().trim());
+    const pr: Pr = JSON.parse(view.stdout.toString());
     const repo = /github\.com\/([^/]+\/[^/]+)\/pull\//.exec(pr.url)?.[1] ?? '?';
     const verified = verifiedHead(`${repo}#${pr.number}`);
     const head = shortSha(pr.headRefOid);

@@ -16,7 +16,6 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { $ } from 'bun';
 
 const { values, positionals } = parseArgs({
     allowPositionals: true,
@@ -87,17 +86,22 @@ const fetchSvg = async ({
     (mono ? null : await fromSvgl(name, theme, wordmark)) ??
     (await fromSimpleIcons(name.toLowerCase().replace(/[^a-z0-9]/g, '')));
 
+// a tool's stderr reaches the terminal, as execFileSync's did; a non-zero exit throws
+function run(command: string[]) {
+    const done = Bun.spawnSync(command, { stderr: 'inherit' });
+    if (!done.success) throw new Error(`${command[0]} exit ${done.exitCode}`);
+    return done.stdout.toString();
+}
+
 // NSWorkspace draws the icon the Finder shows, Assets.car apps included; sips scales it. same bytes every run
-const fromApp = async ({ app, size }: AppSpec) => {
-    const path = (
-        await $`mdfind ${`kMDItemCFBundleIdentifier == '${app}'`}`.text()
-    )
+const fromApp = ({ app, size }: AppSpec) => {
+    const path = run(['mdfind', `kMDItemCFBundleIdentifier == '${app}'`])
         .split('\n')
         .find((line) => line.endsWith('.app'));
     if (!path) return null;
     const full = join(tmpdir(), `logo-${process.pid}.png`);
-    await $`osascript -l JavaScript -e ${ICON_JXA} ${path} ${full}`.quiet();
-    await $`sips -Z ${size} ${full} --out ${`${full}.small`}`.quiet();
+    run(['osascript', '-l', 'JavaScript', '-e', ICON_JXA, path, full]);
+    run(['sips', '-Z', String(size), full, '--out', `${full}.small`]);
     const png = readFileSync(`${full}.small`);
     rmSync(full);
     rmSync(`${full}.small`);
@@ -125,7 +129,7 @@ const slugOf = (spec: Spec) =>
 
 const fetchMark = async (spec: Spec) => {
     if ('app' in spec) {
-        const icon = await fromApp(spec);
+        const icon = fromApp(spec);
         return icon ? { data: icon.png, source: icon.source } : null;
     }
     const logo = await fetchSvg(spec);
@@ -135,7 +139,7 @@ const fetchMark = async (spec: Spec) => {
 const storeDir = resolve(
     values.store ??
         join(
-            (await $`git rev-parse --show-toplevel`.text()).trim(),
+            run(['git', 'rev-parse', '--show-toplevel']).trim(),
             'logos',
             'marks',
         ),
