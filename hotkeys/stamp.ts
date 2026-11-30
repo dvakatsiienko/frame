@@ -29,7 +29,9 @@ const JOB = 'com.dima.x-monitor-hotkey-stats';
 // a job launchd does not know exits non-zero and prints no PID
 const isRecorderUp = () =>
     /"PID" = \d+/.test(
-        Bun.spawnSync(['launchctl', 'list', JOB]).stdout.toString(),
+        Bun.spawnSync(['launchctl', 'list', JOB], {
+            stderr: 'inherit',
+        }).stdout.toString(),
     );
 
 if (isRecorderUp()) {

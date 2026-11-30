@@ -219,9 +219,9 @@ function readVercelNodes() {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     // asked of node itself: under bun, process.version is the node release bun mimics
-    const nodeVersion = Bun.spawnSync(['node', '--version'])
-        .stdout.toString()
-        .trim();
+    const node = Bun.spawnSync(['node', '--version'], { stderr: 'inherit' });
+    if (!node.success) throw new Error(`node --version exit ${node.exitCode}`);
+    const nodeVersion = node.stdout.toString().trim();
     process.exit(
         toolchainSync(process.argv.includes('--check'), {
             bunVersion: Bun.version,
