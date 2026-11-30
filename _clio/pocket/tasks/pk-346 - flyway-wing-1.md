@@ -4,7 +4,7 @@ title: 'flyway: wing 1'
 status: open
 assignee: []
 created_date: '2026-11-07T12:03:00Z'
-updated_date: '2026-11-30T10:01:40Z'
+updated_date: '2026-11-30T10:33:55Z'
 labels:
   - s
   - clio-wing-1
@@ -17,10 +17,10 @@ ordinal: 1001
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 f113 vellum lane (FRM-614): after the bun lane, its shape on dima's monday word — parked: 2026-11-30
-- [ ] #2 f177 FRM-719: the two hand-copied cloud chat notes into the plugin, then its close — with: dima
-- [ ] #3 f180 three reminder checks: fish.audio free tier, starry week 1 numbers, wind-down kill rule — with: dima
-- [ ] #4 f181 his cv: the grill and its build plan (his «important»), from main's f171 — with: dima
-- [ ] #5 f184 main's chore: leftover helga mentions in memory files, the two wishkeeper highs first — parked: 2026-11-30
+- [ ] #2 f180 three reminder checks: fish.audio free tier, starry week 1 numbers, wind-down kill rule — with: dima
+- [ ] #3 f181 his cv: the grill and its build plan (his «important»), from main's f171 — with: dima
+- [ ] #4 f184 main's chore: leftover helga mentions in memory files, the two wishkeeper highs first — parked: 2026-11-30
+- [ ] #5 f185 FRM-696 hang-heal: the shape-idea grill, after his cv (his 12:21 word) — with: dima
 - [ ] #6 f82 ⏳ FRM-702 the two slow test files split, once gate-queue.test.ts is quiet — waits for: FRM-596
 - [ ] #7 f93 ⏳ bytes#176 github-actions pr: merge it once renovate stability-days goes green — waits for: bytes#176 release age
 - [ ] #8 f52 📅 FRM-465 exit 5: did a scheduled renovate run open the minors prs inside the wednesday window — on: 2026-12-02
