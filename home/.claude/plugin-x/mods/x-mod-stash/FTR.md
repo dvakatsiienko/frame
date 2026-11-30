@@ -302,7 +302,7 @@
   - when the board draws, colour on or off
   - then a busy or shell row's time reads green; an idle row's time reads gray under 30 min, amber from 30, red from 45 and on
   - and the thresholds are idle's alone: a waiting, blocked or needs_input row keeps its own tint however long (dima's o106)
-  - decision: always on, never behind `/board colour` — it is a cache signal, not decoration (dima's ask, 2026-10-09)
+  - decision: always on, never behind the 🎛️ `🎨 board colour` switch — it is a cache signal, not decoration (dima's ask, 2026-10-09)
   - decision: red, not a cooling blue — red is what dima sees, and it says something is wrong (dima, 2026-10-09)
   - decision: 💤 holds the column and red says it all (o106 replaced the 15/22/30/60 ramp); ❄️ returns only as a mark beside the name, once the cache is gone (below)
   - given an idle row whose last own turn or 🔥 keep-hot ping is an hour old or more (the prompt cache's life), then ❄️ stands beside its name; a busy row, or an idle one inside the hour, shows none
