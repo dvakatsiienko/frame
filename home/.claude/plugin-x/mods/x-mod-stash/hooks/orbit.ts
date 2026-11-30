@@ -154,25 +154,68 @@ function jsonRows(text: string) {
 // herdr's chatter appends each message dima joins to a thread as one line of `~/.claude/shelf/herdr-joins/<sid>.jsonl`,
 // `{id, text, kind?}`: the rows in the order written, an id's first row only; a row with no id or no text is skipped.
 // its kind is the one herdr wrote (`grade` today), kept as written for the door to look up in the kinds table; a row
-// with none is known by its words: an annotation by its `dima on "` head, a slash command by its slash
+// with none is known by its words: an annotation by its `dima on "` head, a slash command by its slash. a reaction
+// (FRM-582) carries no text: `{id, kind: "reaction", op, emoji, messageId, firstWords, at}`, its first words its text
 export type JoinRow = {
     id: string;
     kind: string;
     line: string;
+    reaction?: Reaction;
     text: string;
 };
+export type Reaction = {
+    emoji: string;
+    firstWords: string;
+    messageId: string;
+    op: 'add' | 'remove';
+};
+// a reaction row missing a field reads as no reaction and is skipped, as a row with no text is
+const reactionOf = (row: Record<string, unknown>): Reaction | undefined =>
+    (row.op === 'add' || row.op === 'remove') &&
+    typeof row.emoji === 'string' &&
+    row.emoji &&
+    typeof row.messageId === 'string' &&
+    row.messageId
+        ? {
+              emoji: row.emoji,
+              firstWords:
+                  typeof row.firstWords === 'string' ? row.firstWords : '',
+              messageId: row.messageId,
+              op: row.op,
+          }
+        : undefined;
+// a kind herdr wrote that is no text still names a kind, kept as written, so it fails loud as unknown
 const joinKindOf = (kind: unknown, text: string) =>
     typeof kind === 'string' && kind
         ? kind
-        : text.startsWith('dima on "')
-          ? 'annotation'
-          : text.startsWith('/')
-            ? 'slash'
-            : 'typed';
+        : kind !== undefined && kind !== null && kind !== ''
+          ? JSON.stringify(kind)
+          : text.startsWith('dima on "')
+            ? 'annotation'
+            : text.startsWith('/')
+              ? 'slash'
+              : 'typed';
 export function joinRows(text: string) {
     const rows: JoinRow[] = [];
     for (const { line, row } of jsonRows(text)) {
         const { id, kind, text: said } = row;
+        if (kind === 'reaction') {
+            const reaction = reactionOf(row);
+            if (
+                typeof id === 'string' &&
+                id &&
+                reaction &&
+                !rows.some((r) => r.id === id)
+            )
+                rows.push({
+                    id,
+                    kind,
+                    line,
+                    reaction,
+                    text: reaction.firstWords,
+                });
+            continue;
+        }
         if (
             typeof id !== 'string' ||
             !id ||
@@ -263,22 +306,25 @@ export function marksGivenBack(o: StashOrbit, asks: OrbitAsk[]): StashOrbit {
 
 // the turn's answers leave, one with a closing word drawn dim one turn more; a marked ask it never resolved unlocks
 // with its mark spent, so the tick reached the model once and a re-tick arrives fresh (PK-262); an unmarked assumption leaves at its third turn end, the turn it was made in counted;
-// one sent back waits for his prompt
-export function turnEnded(o: StashOrbit): StashOrbit {
+// one sent back waits for his prompt. a turn that failed or was stopped (`isLanded` false) unlocks its marks unspent, so
+// the next turn hears them once, as herdr's joins are handed in again (FRM-712)
+export function turnEnded(o: StashOrbit, isLanded = true): StashOrbit {
     return {
         ...o,
         asks: o.asks
             .filter((a) => !a.isClosed && (!a.isResolved || a.word))
             .map((a) => (a.isResolved ? { ...a, isClosed: true } : a))
             .map((a) =>
-                a.isLocked
-                    ? {
-                          ...unsteer(a),
-                          isHerdrMark: undefined,
-                          isLocked: false,
-                          mark: undefined,
-                      }
-                    : a,
+                !a.isLocked
+                    ? a
+                    : isLanded
+                      ? {
+                            ...unsteer(a),
+                            isHerdrMark: undefined,
+                            isLocked: false,
+                            mark: undefined,
+                        }
+                      : { ...a, isLocked: undefined },
             ),
         assumed: (o.assumed ?? []).filter(
             (x) => x.isWrong || o.turns + 2 - x.at < ASSUMED_TURNS,

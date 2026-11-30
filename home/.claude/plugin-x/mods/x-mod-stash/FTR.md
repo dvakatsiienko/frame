@@ -760,6 +760,7 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - proven live on the desktop 2026-10-10 20:40: dima ticked o21 while clio ran a tool, and that same turn's reply answered it
   - decision: the tick rides the turn's next tool result as model-only context; one that no tool result reaches waits for dima's next prompt — a hidden appended message started a turn of its own when it landed after the turn's last read (dima, 20:31)
   - given dima ticks an ask once and the turn that took it never resolves it, then the next three turns do not carry the tick again; a re-tick of the still-open ask arrives as a fresh tick (FRM-426, PK-262: a tick was delivered five times)
+  - given the turn that took a tick failed or was stopped (an error, an Esc), then the next turn carries it once more, as herdr's joins are handed in again; the turn after carries nothing (FRM-712)
   - given a press from herdr's board lands on an ask whose steer dima is typing, then his typed steer stays; the press's steer fills only an empty one (PK-149)
   - decision: any running turn takes a tick, not only one dima's prompt started — his o32 waited through 5+ tool calls of a task-notification turn (dima's o10, 2026-10-11 12:20)
   - decision: every orbit write reads the orbit back from `$.state` first — a reload landing at a turn's end ran `turn.complete` before `session.start` and saved an empty orbit (dima, 20:20: «coder wiped the orbit»)
@@ -1067,7 +1068,7 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
   - proof: tests/herdr-state.test.ts::exit 1: a grade, an annotation, a tick and a typed line queued while a turn runs …; ::exit 3: the turn after takes nothing again …; ::the golden joined turn …; tests/orbit-presses.test.ts (a dropped prompt gives a mark back, once); ::exit 3: a join into an idle thread reads waiting and starts no turn …
 - ⬜ a new channel of his is one row of the table, and a kind with no row fails loud (FRM-712)
   - given herdr writes a join row of a kind the table names, then it joins under its row's head and nudge, with no other code change here; herdr marks it joined only under a head its reader knows (the typed words' head, or none: the row's text whole), so a row with a head of its own lands with herdr's reader change
-  - given a kind no row names, then it joins under «❓ unknown kind «<kind>»», never as his typed words, and an error line is logged
+  - given a kind no row names, a kind that is no text or orbit's own tick or steer, then it joins under «❓ unknown kind «<kind>»», never as his typed words, and an error line is logged
   - proof: tests/herdr-state.test.ts::exit 5: a reaction row added to the table joins from its row …; ::exit 5: a join of a kind no row names joins as an unknown kind …
 - ✅ held pings reach clio without a turn of their own
   - given pings are held

@@ -847,17 +847,23 @@ describe('gate-queue --long', () => {
         },
     );
 
-    test('a batch that ends before its line leaves no sleep of the line behind', async () => {
+    test('a batch that ends before its line leaves no process of the line behind', async () => {
         const { state } = fixture();
         const bin = join(state, 'bin');
         mkdirSync(bin);
         writeFileSync(join(bin, 'mut.py'), '#!/bin/sh\nexit 0\n', {
             mode: 0o755,
         });
-        // a line no other run uses, so a leftover is this run's
-        const max = String(170 + (process.pid % 9));
+        // a sleep with a child of its own, both named by this fixture's path, so a leftover is this run's: a kill of one pid,
+        // the line's or its sleep's, leaves the child behind
+        const shim = join(bin, 'sleep');
+        writeFileSync(
+            shim,
+            '#!/bin/bash\n(exec -a "$0" /bin/sleep "$@")\nexit $?\n',
+            { mode: 0o755 },
+        );
         queue(state, ['--long', 'mut.py'], '20', {
-            GATE_QUEUE_BATCH_MAX: max,
+            GATE_QUEUE_BATCH_MAX: '170',
             PATH: `${bin}:${process.env.PATH}`,
         });
         // a loaded ci runner reaps the sleep late, so wait for it instead of a fixed pause
@@ -867,9 +873,34 @@ describe('gate-queue --long', () => {
                 timeout: 10_000,
             })
                 .stdout.split('\n')
-                .filter((c) => c === `sleep ${max}`);
+                .filter((c) => c.includes(shim));
         for (let i = 0; i < 30 && leftovers().length > 0; i++) await sleep(100);
         expect(leftovers()).toEqual([]);
+    });
+
+    test("the line's end reaches neither the batch's children nor the caller", () => {
+        const { state } = fixture();
+        const pidFile = join(state, 'child');
+        const got = spawnSync(
+            'sh',
+            [
+                '-c',
+                '"$@"; echo caller alive',
+                'caller',
+                script,
+                '--long',
+                'sh',
+                '-c',
+                `sleep 30 >/dev/null 2>&1 & echo $! >${pidFile}`,
+                // its $0: a word the line reads as a mutant script
+                'mut.py',
+            ],
+            { encoding: 'utf8', env: queueEnv(state), timeout: 10_000 },
+        );
+        const child = Number(readFileSync(pidFile, 'utf8'));
+        expect(() => process.kill(child, 0)).not.toThrow();
+        process.kill(child);
+        expect(got.stdout).toBe('caller alive\n');
     });
 
     test('a holder an older copy wrote is named by its command alone', () => {

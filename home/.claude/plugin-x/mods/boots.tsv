@@ -69,6 +69,7 @@ x-mod-stash	tests/quiet-books.test.ts	1
 x-mod-stash	tests/quiet-gate-prompt.test.ts	1	
 x-mod-stash	tests/quiet-gate.test.ts	1	
 x-mod-stash	tests/quiet.test.ts	1	
+x-mod-stash	tests/reactions.test.ts	1	
 x-mod-stash	tests/replyfix.test.ts	1	
 x-mod-stash	tests/reset.test.ts	1	
 x-mod-stash	tests/rounds.test.ts	1	
