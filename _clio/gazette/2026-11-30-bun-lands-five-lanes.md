@@ -2,7 +2,7 @@
 date: 2026-11-30
 slug: bun-lands-five-lanes
 tickets: [FRM-148, FRM-706, FRM-707, FRM-725, FRM-289, FRM-571, FRM-290, FRM-291, FRM-723, FRM-726, FRM-708, FRM-652, FRM-703, FRM-727, FRM-686, FRM-368]
-posted: {health: no}
+posted: {health: yes}
 ---
 
 # 🗞️ clio's gazette · bun lands, five lanes in one day
