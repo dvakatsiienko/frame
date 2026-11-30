@@ -4,7 +4,7 @@ title: 'flyway: wing 1'
 status: open
 assignee: []
 created_date: '2026-11-07T12:03:00Z'
-updated_date: '2026-11-30T15:30:20Z'
+updated_date: '2026-11-30T16:21:33Z'
 labels:
   - s
   - clio-wing-1
@@ -17,24 +17,26 @@ ordinal: 1001
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 f113 vellum lane (FRM-614): after the bun lane, its shape on dima's monday word — parked: 2026-11-30
-- [ ] #2 f180 three reminder checks: fish.audio free tier, starry week 1 numbers, wind-down kill rule — with: dima
-- [ ] #3 f181 his cv: the grill and its build plan (his «important»), from main's f171 — with: dima
-- [ ] #4 f184 main's chore: leftover helga mentions in memory files, the two wishkeeper highs first — parked: 2026-11-30
-- [ ] #5 f185 FRM-696 hang-heal: the shape-idea grill, after his cv (his 12:21 word) — with: dima
-- [ ] #6 f189 FRM-702 the two slow test files split: the gate-queue test is quiet now, ready to run — parked: 2026-11-30
-- [ ] #7 f93 ⏳ bytes#176 github-actions pr: merge it once renovate stability-days goes green — waits for: bytes#176 release age
-- [ ] #8 f52 📅 FRM-465 exit 5: did a scheduled renovate run open the minors prs inside the wednesday window — on: 2026-12-02
-- [ ] #9 f103 📅 FRM-706 lost-ping alarm: 7 days after its land, a true gap since? none → the cut to dima — on: 2026-12-06
-- [ ] #10 f31 🦥 redraw the refresh-crew-coordinator board — later: dima 19:21
-- [ ] #11 f32 🦥 FRM-525 cpu overload: the sudo read first, then the stopped-sessions A/B — later: dima, after herdr and speak v2
-- [ ] #12 f33 🦥 FRM-537 perf probes: a menu to run when usage is spare — later: dima, after herdr and speak v2
-- [ ] #13 f35 🦥 FRM-650 measuring, one solution: the shape-idea grill — later: dima 20:47 («later, more important grills first»)
-- [ ] #14 f84 🦥 FRM-696 hang-heal: the full shape-idea grill — later: dima 15:08
-- [ ] #15 f85 🦥 github event streams: is gh event listen worth it for our ci and pr watches — later: dima 15:08
-- [ ] #16 f99 🦥 the guard, an emoji may allow anything (FRM-582:W94): a grill on his time — later: dima 16:55
+- [ ] #2 f181 his cv: the grill and its build plan (his «important»), from main's f171 — with: dima
+- [ ] #3 f185 FRM-696 hang-heal: the shape-idea grill, after his cv (his 12:21 word) — with: dima
+- [ ] #4 f93 ⏳ bytes#176 github-actions pr: merge it once renovate stability-days goes green — waits for: bytes#176 release age
+- [ ] #5 f52 📅 FRM-465 exit 5: did a scheduled renovate run open the minors prs inside the wednesday window — on: 2026-12-02
+- [ ] #6 f190 📅 FRM-706 lost-ping alarm: 7 days after its land, a true gap since? none → the cut to dima — on: 2026-12-07
+- [ ] #7 f31 🦥 redraw the refresh-crew-coordinator board — later: dima 19:21
+- [ ] #8 f32 🦥 FRM-525 cpu overload: the sudo read first, then the stopped-sessions A/B — later: dima, after herdr and speak v2
+- [ ] #9 f33 🦥 FRM-537 perf probes: a menu to run when usage is spare — later: dima, after herdr and speak v2
+- [ ] #10 f35 🦥 FRM-650 measuring, one solution: the shape-idea grill — later: dima 20:47 («later, more important grills first»)
+- [ ] #11 f84 🦥 FRM-696 hang-heal: the full shape-idea grill — later: dima 15:08
+- [ ] #12 f85 🦥 github event streams: is gh event listen worth it for our ci and pr watches — later: dima 15:08
+- [ ] #13 f99 🦥 the guard, an emoji may allow anything (FRM-582:W94): a grill on his time — later: dima 16:55
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
+PK-346:W134 (2026-11-30 18:11, dima): go check up and tell me what's left to solve. on the old helga mentions: check with clio, she ran starry today, i think it is solved. on the two slow test files: maybe also solved? on fish (o1 steer): i think fish was checked by main? consult with main on what was done, so there is no double work.
+PK-346:W135 (2026-11-30 18:21, dima): then let's do a lanes health check for tomorrow. you will do it, because you are main too: the main thread is overloaded with a lot of lanes, so let's do the health check with you instead. consult with main on today's progress, and let's check the lanes one by one.
+PK-346:W136 (2026-11-30 18:21, dima): /clio:lowtide-peek-lanes: first speak + bun. then, when these two are healthy, herdr, then mods.
+PK-346:W137 (2026-11-30 18:21, dima): important: consult with main clio before and after each lane is health-checked, because main holds lots of info on today's progress.
+PK-346:W138 (2026-11-30 18:21, dima): on each lane, give a short brief of what the lane was able to do today, and roughly how much time each part took (measure by chunks or slices, so the report is not huge). i ask mostly because of the herdr text selection issue: i suspect it took nearly the full day of herdr activity. just for info.
 <!-- SECTION:NOTES:END -->
