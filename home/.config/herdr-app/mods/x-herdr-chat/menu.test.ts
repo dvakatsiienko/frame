@@ -35,6 +35,7 @@ describe('one right-click reported twice', () => {
     });
 
     // FRM-723, the probe of 30 Nov: a second right press lands on the menu the first opened at that spot
+    // only the item-first order went empty before the fix; the list-first row guards that the fix kept it whole
     test.each([
         ['item first', true],
         ['list first', false],
