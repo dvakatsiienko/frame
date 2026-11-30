@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-11-30T09:47:31Z'
+updated_date: '2026-11-30T10:20:28Z'
 labels:
   - s
   - clio-main
@@ -23,7 +23,7 @@ ordinal: 1000
 - [ ] #5 f160 Monday: the stray's cli batch (FRM-707, FRM-572) with a parked verifier — parked: 2026-11-30
 - [ ] #6 f148 CPU on Monday's four lanes: his read, still an open topic (FRM-678 want line) — parked: 2026-11-30
 - [ ] #7 f173 Monday: main coordinates only, a dated line in FRM-368 each mode day; wing 1 on his word — parked: 2026-11-30
-- [ ] #8 f180 FRM-596, my half: the seat line before the first try and gaps 6, 7, 8 in my own hooks (seat-note, tree-sync, prompt-raw-save) — parked: 2026-11-30
+- [ ] #8 f180 FRM-596, my half: the seat line before the first try and gaps 6, 7, 8 in my own hooks — parked: 2026-11-30
 - [ ] #9 f165 ⏳ UA trial: one rerun after a mods change, its cost against the first (stress list) — waits for: FRM-706
 - [ ] #10 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
 - [ ] #11 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
@@ -47,4 +47,6 @@ ordinal: 1000
 11:47 f152 done: the kokoro wire shape pick is an orbit ask to dima (11:46), the speak codie's pick a).
 
 11:47 f176 done-moved: the weekly meter probe is FRM-720's own first step, a mods lane chunk in its milestone queue; a lane's step never sits in a flyway.
+
+12:20 FRM-713 after three probe builds and one bare probe (30 Nov): the double and triple click miss is ours, not herdr's (a bare TextView reports 7–17 ms after the press; log ~/.local/state/x/lanes/herdr-lane-3/frm-713-bare-probe-log.jsonl). slice A (the click) and slice B (the scroll) each become their own chunk; FRM-713 is re-signed without them at its pr's final; FRM-655's #1526 section is rewritten then. owed by clio: two tickets, the re-sign.
 <!-- SECTION:NOTES:END -->
