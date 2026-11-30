@@ -52,7 +52,11 @@ describe('seatName', () => {
         threads: [
             { display: '🦉 clio', sessionId: 's-main' },
             { display: '🦉🪽 clio: wing 1', sessionId: 's-old' },
+            { display: 'taxes', roleName: '🦉 clio', sessionId: 's-titled' },
         ],
+    });
+    test("a titled seat reads its role's own name", () => {
+        expect(seatName(records, 's-titled', 'taxes')).toBe('🦉 clio');
     });
     test('the thread record outranks the lagging live name', () => {
         expect(seatName(records, 's-main', '🦉🪽 clio: wing 1')).toBe(

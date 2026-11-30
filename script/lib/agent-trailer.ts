@@ -27,17 +27,21 @@ export function modelFor(modelId: string) {
     return `Claude ${name} ${minor ? `${major}.${minor}` : major}`;
 }
 
-// the name the session's thread record draws: x moves it at a seat switch, while the registry's live name lags until a
-// rename lands; no record, or a store that does not parse, keeps the live name
+// the name the session's thread record draws for its role: x moves it at a seat switch, while the registry's live name
+// lags until a rename lands; a title keeps the role's own name beside it (`roleName`); no record, or a store that does
+// not parse, keeps the live name
 export function seatName(records: string, sessionId: string, liveName: string) {
     try {
         const { threads } = JSON.parse(records) as {
-            threads?: { display?: unknown; sessionId?: unknown }[];
+            threads?: {
+                display?: unknown;
+                roleName?: unknown;
+                sessionId?: unknown;
+            }[];
         };
-        const display = threads?.find(
-            (t) => t.sessionId === sessionId,
-        )?.display;
-        if (typeof display === 'string' && display) return display;
+        const record = threads?.find((t) => t.sessionId === sessionId);
+        const name = record?.roleName ?? record?.display;
+        if (typeof name === 'string' && name) return name;
     } catch {}
     return liveName;
 }

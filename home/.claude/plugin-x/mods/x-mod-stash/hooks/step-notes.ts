@@ -83,6 +83,9 @@ export async function onToolCall(
     view: ViewDoors,
 ) {
     await flushFields($, view);
+    // a seat switch reaches a busy thread at its next step, whatever that step comes to: its prompt hook waits for a
+    // prompt (FRM-596 done test line 2)
+    const seat = e.agentId ? [] : await seatNoteStep($).catch(() => []);
     if ((e.tool as string) === ORBIT_TOOL) {
         const input = e as Record<string, unknown>;
         // his marks first, whatever the op comes to; a refusal is a result then, since a deny reason is capped at 4,096
@@ -95,9 +98,9 @@ export async function onToolCall(
         const r = await orbitToolCall($, input).catch((err: unknown) => ({
             deny: `orbit: ${errorText(err)}`,
         }));
-        if (!heard.length) return r as never;
+        if (!heard.length && !seat.length) return r as never;
         return {
-            context: heard,
+            context: [...heard, ...seat],
             result: 'deny' in r ? `refused — ${r.deny}` : r.result,
         } as never;
     }
@@ -111,6 +114,9 @@ export async function onToolCall(
               )
             : undefined;
     const r = await next(e);
+    // a refusal carries no context: the seat line rides its reason
+    if (r.deny !== undefined && seat.length)
+        return { ...r, deny: `${r.deny}\n${seat.join('\n')}` };
     if (r.deny !== undefined || e.agentId) return r;
     if (e.tool === 'TaskStop') noteTaskStop(e.task_id);
     if (
@@ -198,9 +204,7 @@ export async function onToolCall(
     const joins = isPing
         ? []
         : await joinsLocked(() => takeJoins($)).catch(() => []);
-    notes.push(...joinNotes(joins));
-    // a seat switch reaches a busy thread here, at its next step, before its prompt hook can (FRM-596 done test line 2)
-    notes.push(...(await seatNoteStep($).catch(() => [])));
+    notes.push(...joinNotes(joins), ...seat);
     if (!notes.length) return answer;
     return { ...answer, context: [...(r.context ?? []), ...notes] };
 }

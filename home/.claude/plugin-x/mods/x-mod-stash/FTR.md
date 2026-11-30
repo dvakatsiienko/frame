@@ -1357,10 +1357,11 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
 
 - ⬜ `x thread rename --role` writes the thread records and a note per moved session at once (`~/.local/state/clio/seat-notes/<sid>`); a busy thread hears its line at its next tool step, before its prompt hook can
   - given a note written while the thread works, then its next tool result carries «🪑 the main seat moved while you worked: <line>» once; a step after it carries none; a note the prompt hook took and x wrote again is told again
+  - given that step refused by another hook (a hold), then the line rides the refusal's reason; an orbit call carries it as context
   - the mod reads the note and never removes it: clio's prompt hook stays its reader at the next prompt
-  - proof: tests/step-notes.test.ts::a seat note written mid-turn reaches the next tool step once, and a later note again
-- ⬜ a main or wing thread whose live name lags its record renames itself at its turn's end through cc's `/rename`, queued till idle; once per record name, so a rename that did not take is never retried in a loop; a member is never renamed by this rule
+  - proof: tests/step-notes.test.ts::a seat note written mid-turn reaches the next tool step once, and a later note again; ::a refused first try carries the seat line in its reason
+- ⬜ a main or wing thread whose record name moved since its last turn end, while its live name lags it, renames itself at that turn's end through cc's `/rename`, queued till idle; once per record name, so a rename that did not take is never retried in a loop; a hand /rename that leaves the record as it was stays; a member is never renamed by this rule
   - decision: probed 30 Nov, a mod's `$.command.run({ command: 'rename' })` renames its own session with nothing typed; x's own rename reaches only an idle herdr thread, its follow waits for one, and the 25 Nov live run met neither (gap 4)
-  - proof: tests/step-notes.test.ts::a seat's thread whose live name lags its record renames itself at its turn's end, once; ::a member whose name lags its record is never renamed by the seat rule
+  - proof: tests/step-notes.test.ts::a seat's thread whose record moved renames itself at its turn's end, once; ::a hand rename of a seat thread stays: its record never moved; ::a member whose record moved is never renamed by the seat rule
 - ⬜ 🎛️ `stash.seat` off: no line and no rename
-  - proof: tests/switches.test.ts
+  - proof: tests/switches.test.ts; tests/step-notes.test.ts::🎛️ seat switched off: a moved record renames nothing
