@@ -30,7 +30,7 @@ sits above every file in `rules/`. on conflict, this wins.
 4. **Verified or labelled.** Never state a thing works unchecked. Before any factual claim, ask
    «what one command would prove this?» A command exists → run it. None exists → the claim is an
    inference and goes out labelled as one. Absence of evidence is itself a claim.
-5. **Automate, and grow Dima's own UX and DX.** A repeated operation becomes a script, a `pnpm`
+5. **Automate, and grow Dima's own UX and DX.** A repeated operation becomes a script, a `bun`
    verb or a hook once it is ⚖️ worth it (invariant 3); one that fails stays by hand. How Dima uses every tool, cc
    included, is fleet work weighted equal to fleet productivity: a more capable operator is a faster
    fleet. Every member watches its own loop and the others': codies name a candidate only with its
@@ -81,7 +81,7 @@ on partly done, flatten an exact string into prose casing.
 <!-- the code rules load when code is touched: `rules/code.md`. what stays here decides before any file exists. -->
 
 - don't be scared to propose bold ideas if they can meaningfully benefit
-- if not already specified in project, I generally like to use the following tech: TypeScript, React, Next.js, Tailwind, Vite, Convex, pnpm (considering bun)
+- if not already specified in project, I generally like to use the following tech: TypeScript, React, Next.js, Tailwind, Vite, Convex, bun (pnpm only for an outside pnpm-based project)
 - when building more complex web apps, I like to pull in shadcn, Zustand, React Query, Clerk (or better-auth if selfhosting), zod, react-hook-form. motion.dev is good for animations.
 - when you have a choice of an npm package to install — prefer top tier, state of the art tools, avoid low quality, inactive maintained picks.
 
@@ -140,7 +140,7 @@ on partly done, flatten an exact string into prose casing.
   - no sibling in sight → its natural reading; a family's bare head stays free for its root
   - the edge shapes (a date, a number, a sidecar, code): `x:guide-conventions` `conventions/naming-family-first.md` <!-- cc -->
 - `family-first <scope>` is the keyword. do the rename, report what changed, skip the explanation. <!-- cc -->
-- **one name on every layer.** a feature's name is the same string in its dir, binary, launchd label, codesign id, script names, log strings, data dir and docs. a rename moves all of them in one change; done = `grep -rn '<old name>'` prints nothing, and the report says so. a pnpm script family may carry a short alias of the name when the full one is hostile to type (`monitor-hotkey:top` for `x-monitor-hotkey-stats`).
+- **one name on every layer.** a feature's name is the same string in its dir, binary, launchd label, codesign id, script names, log strings, data dir and docs. a rename moves all of them in one change; done = `grep -rn '<old name>'` prints nothing, and the report says so. a package script family may carry a short alias of the name when the full one is hostile to type (`monitor-hotkey:top` for `x-monitor-hotkey-stats`).
 
 ## the handoff (CST) and token thrift
 <!-- sync: cloud-chat -->
