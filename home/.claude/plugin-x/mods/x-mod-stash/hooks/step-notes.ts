@@ -14,6 +14,7 @@ import { absorbMarks, currentOrbit, unreadAs } from './orbit-store.ts';
 import { orbitToolCall } from './orbit-tool.ts';
 import { AWAY_NOTE, takeLaneSteers } from './prompt-notes.ts';
 import { SEND_TOOL, quietSendEnd, quietSendStart } from './quiet-gate.ts';
+import { REACT_TOOL, UNREACT_TOOL, reactToolCall } from './reaction-record.ts';
 import { WRAP_UP_TOOL } from './reply-fix.ts';
 import { laneRoundLine } from './rounds.ts';
 import { markSeatTold, seatNoteStep } from './seat.ts';
@@ -93,6 +94,17 @@ export async function onToolCall(
         ? undefined
         : await seatNoteStep($).catch(() => undefined);
     const seat = seatNote ? [seatNote.line] : [];
+    if (
+        (e.tool as string) === REACT_TOOL ||
+        (e.tool as string) === UNREACT_TOOL
+    )
+        return (await reactToolCall(
+            $,
+            e.tool as string,
+            e as Record<string, unknown>,
+        ).catch((err: unknown) => ({
+            deny: `react: ${errorText(err)}`,
+        }))) as never;
     if ((e.tool as string) === ORBIT_TOOL) {
         const input = e as Record<string, unknown>;
         // his marks first, whatever the op comes to; a refusal is a result then, since a deny reason is capped at 4,096

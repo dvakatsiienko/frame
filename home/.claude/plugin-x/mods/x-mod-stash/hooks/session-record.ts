@@ -5,6 +5,7 @@ import { JOIN_OWED, handBackJoins, joinsOf } from './joins.ts';
 import { isShown } from './orbit-ask-kind.ts';
 import { PREFIX, currentOrbit } from './orbit-store.ts';
 import { backgroundWaits } from './parse.ts';
+import { clearLooksOf } from './reaction-record.ts';
 import { modelLabel } from './roster.ts';
 import { currentId, identity, sessionName } from './session-identity.ts';
 import { partsShown } from './settings-store.ts';
@@ -194,6 +195,10 @@ async function pruneStates($: EngineInterface) {
             .catch(() => undefined);
         if (typeof kept?.pid !== 'number') continue;
         const ps = await $.process.run(['ps', '-p', String(kept.pid)]);
+        if (ps.exitCode !== 0)
+            await clearLooksOf($, home, f.name.slice(0, -'.json'.length)).catch(
+                () => undefined,
+            );
         // a killed thread fires no end: its waiting joins go back first, and its file stays until they could
         if (
             ps.exitCode !== 0 &&

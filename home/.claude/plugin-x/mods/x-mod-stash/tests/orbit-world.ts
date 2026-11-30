@@ -110,6 +110,8 @@ export function world(on: On, files: Record<string, string> = {}) {
                 : [],
     }));
     on('tool.register', (_$, e) => {
+        if (e.name !== 'orbit')
+            return { value: { tool: `mcp__x-mod-stash__${e.name}` } };
         registered.described = e.description;
         registered.schema = e.inputSchema as typeof registered.schema;
         registered.isDeferred = e.isDeferred;

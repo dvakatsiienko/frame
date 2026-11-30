@@ -1,5 +1,20 @@
+import {
+    HIS_FIRST,
+    HIS_LATEST,
+    HIS_TRANSCRIPT,
+    REPLY,
+} from './fixtures/his-transcript.ts';
 import { reactionJoinRow as golden } from './fixtures/reaction-join-row.ts';
-import { A, BACK, JOINS, endTurn, row, say, session } from './herdr-world.ts';
+import {
+    A,
+    BACK,
+    DIR,
+    JOINS,
+    endTurn,
+    row,
+    say,
+    session,
+} from './herdr-world.ts';
 import { type Engine, expect, test } from './shared-boot.ts';
 
 // FRM-582: his emoji on a herdr bubble join the thread's next turn as their own line, never a wake
@@ -9,7 +24,7 @@ const react = (
     id: string,
     emoji: string,
     op: 'add' | 'remove' = 'add',
-    messageId = golden.messageId,
+    messageId: string = golden.messageId,
 ) => `${JSON.stringify({ ...golden, emoji, id, messageId, op })}\n`;
 const reacted = (s: { contexts: string[][] }) =>
     s.contexts.flat().filter((l) => l.startsWith('🫟'));
@@ -144,4 +159,131 @@ test('exit 6: a 👍 on an idle thread starts no turn and joins its next one as 
         0,
         [`🫟 dima reacted 👍 (${YES}) to: «${golden.firstWords}»`],
     ]);
+});
+
+// exit 3: the agent's own reactions, through `react` and `unreact`, on his messages in its transcript
+const TRANSCRIPT = `/home/.claude/projects/-tmp/${A}.jsonl`;
+const RECORD = `/home/.claude/shelf/reactions/${A}.jsonl`;
+const react$ = (
+    $: Engine,
+    input: Record<string, unknown>,
+    tool = 'mcp__x-mod-stash__react',
+) =>
+    $.tool.call({ tool, ...input } as never) as Promise<{
+        deny?: string;
+        result?: string;
+    }>;
+const record = (s: { files: Map<string, string> }) =>
+    (s.files.get(RECORD) ?? '')
+        .split('\n')
+        .filter(Boolean)
+        .map((l) => {
+            const r = JSON.parse(l) as { emoji: string; messageId: string };
+            return `${r.messageId} ${r.emoji}`;
+        });
+async function thread($: Engine, on: Parameters<typeof session>[1]) {
+    const s = await session($, on);
+    s.files.set(TRANSCRIPT, HIS_TRANSCRIPT);
+    return s;
+}
+
+test('exit 3: ✅ after 👀 on his latest message swaps it, and the return lists it', async ($, on) => {
+    const s = await thread($, on);
+    await react$($, { emoji: '👀' });
+    const r = await react$($, { emoji: '✅' });
+    expect([record(s), r.result]).toEqual([
+        [`${HIS_LATEST} ✅`],
+        `on «ok so wait, the docs first» (${HIS_LATEST}): his none; yours ✅`,
+    ]);
+});
+
+test('exit 3: with no messageId, his latest is his own words, past a tool result, a peer and a plugin', async ($, on) => {
+    const s = await thread($, on);
+    await react$($, { emoji: '👀' });
+    expect(record(s)).toEqual([`${HIS_LATEST} 👀`]);
+});
+
+test('exit 3: an emoji outside the pinned seven is refused, naming them', async ($, on) => {
+    await thread($, on);
+    expect((await react$($, { emoji: '💯' })).deny).toBe(
+        'react takes the pinned seven: 🚄 👍 👎 ✅ 👀 🤔 🎉',
+    );
+});
+
+test("exit 3: an agent's own message is refused", async ($, on) => {
+    await thread($, on);
+    expect((await react$($, { emoji: '✅', messageId: REPLY })).deny).toBe(
+        'react takes his messages only',
+    );
+});
+
+test('exit 3: first words two of his messages open with are refused, naming both', async ($, on) => {
+    await thread($, on);
+    expect((await react$($, { emoji: '✅', firstWords: 'ok so' })).deny).toBe(
+        `«ok so» opens 2 of his messages: name one by messageId: ${HIS_FIRST} «ok so push the riders now», ${HIS_LATEST} «ok so wait, the docs first»`,
+    );
+});
+
+test('exit 3: unreact takes off only its own, and the return shows his', async ($, on) => {
+    const s = await thread($, on);
+    s.files.set(JOINS, react('r1', '👍', 'add', HIS_FIRST));
+    await react$($, { emoji: '✅', messageId: HIS_FIRST });
+    const off = await react$(
+        $,
+        { emoji: '✅', messageId: HIS_FIRST },
+        'mcp__x-mod-stash__unreact',
+    );
+    const again = await react$(
+        $,
+        { emoji: '✅', messageId: HIS_FIRST },
+        'mcp__x-mod-stash__unreact',
+    );
+    expect([record(s), off.result, again.deny]).toEqual([
+        [],
+        `on «ok so push the riders now» (${HIS_FIRST}): his 👍; yours none`,
+        'unreact: you have no ✅ on «ok so push the riders now»',
+    ]);
+});
+
+test('exit 3: a turn that ends in an error takes the 👀 off the record', async ($, on) => {
+    const s = await thread($, on);
+    await react$($, { emoji: '✅', messageId: HIS_FIRST });
+    await react$($, { emoji: '👀' });
+    await failTurn($);
+    expect(record(s)).toEqual([`${HIS_FIRST} ✅`]);
+});
+
+test("exit 3: a dead session's 👀 leaves its record at the sweep", async ($, on) => {
+    const s = await session($, on);
+    const dead = 'dead-0000';
+    s.files.set(`${DIR}/${dead}.json`, JSON.stringify({ pid: 200, v: 1 }));
+    s.files.set(
+        `/home/.claude/shelf/reactions/${dead}.jsonl`,
+        `${JSON.stringify({ at: 1, emoji: '👀', messageId: HIS_LATEST })}\n${JSON.stringify({ at: 1, emoji: '✅', messageId: HIS_FIRST })}\n`,
+    );
+    // the sweep runs every 5th shelf pass, a shelf pass every 3rd poll
+    for (let i = 0; i < 15; i++) await s.clock.advance(4_000);
+    expect(s.files.get(`/home/.claude/shelf/reactions/${dead}.jsonl`)).toBe(
+        `${JSON.stringify({ at: 1, emoji: '✅', messageId: HIS_FIRST })}\n`,
+    );
+});
+
+test('🫟 reactions switched off: react is refused in one line naming the switch, the record untouched', async ($, on) => {
+    const s = await thread($, on);
+    s.store.set('shown', { 'stash.reactions': false });
+    expect([
+        (await react$($, { emoji: '👀' })).deny,
+        s.files.has(RECORD),
+    ]).toEqual(['react is switched off in 🎛️ settings (🫟 reactions)', false]);
+});
+
+test('exit 3: his messages are read since the last compact boundary', async ($, on) => {
+    const s = await thread($, on);
+    s.files.set(
+        TRANSCRIPT,
+        `${HIS_TRANSCRIPT}${JSON.stringify({ subtype: 'compact_boundary', type: 'system', uuid: 'c1' })}\n`,
+    );
+    expect((await react$($, { emoji: '✅', firstWords: 'ok so' })).deny).toBe(
+        'no message of his opens «ok so»',
+    );
 });

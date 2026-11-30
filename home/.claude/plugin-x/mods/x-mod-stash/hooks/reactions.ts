@@ -1,5 +1,6 @@
 // dima's emoji reactions on herdr's bubbles (FRM-582), pure: the kind each emoji weighs, and the lines a take of his
 // reaction rows joins into a turn. herdr writes them as join rows (`kind: "reaction"`); the store side is joins.ts
+import type { HisMessage } from './his-messages.ts';
 import type { JoinRow, Reaction } from './orbit.ts';
 
 // the pinned seven, in the picker's order, each kind fixed here: a word he gives an emoji in herdr's settings never
@@ -92,6 +93,99 @@ function itemsOf(emoji: string[]) {
     ].join(', ');
 }
 
+// an agent's own reactions, `react` and `unreact` (FRM-582): the pinned seven only, on his messages only, one a message
+// (a second is a swap), his latest unless the call names a `messageId` or the first words of one
+const opening = (text: string) => text.trim().replace(/\s+/g, ' ').slice(0, 40);
+export function reactCall(
+    mine: readonly MyReaction[],
+    his: readonly HisMessage[],
+    input: Record<string, unknown>,
+    isOff: boolean,
+    at: number,
+): { deny: string } | { mine: MyReaction[]; target: HisMessage } {
+    const tool = isOff ? 'unreact' : 'react';
+    const emoji = typeof input.emoji === 'string' ? emojiKey(input.emoji) : '';
+    if (!reactionKinds.some((r) => r.emoji === emoji))
+        return {
+            deny: `${tool} takes the pinned seven: ${reactionKinds.map((r) => r.emoji).join(' ')}`,
+        };
+    const target = targetOf(his, input);
+    if ('deny' in target) return target;
+    const own = mine.filter((r) => r.messageId === target.id);
+    if (isOff) {
+        if (!own.some((r) => r.emoji === emoji))
+            return {
+                deny: `unreact: you have no ${emoji} on «${opening(target.text)}»`,
+            };
+        return {
+            mine: mine.filter(
+                (r) => !(r.messageId === target.id && r.emoji === emoji),
+            ),
+            target,
+        };
+    }
+    return {
+        mine: [
+            ...mine.filter((r) => r.messageId !== target.id),
+            { at, emoji, messageId: target.id },
+        ],
+        target,
+    };
+}
+function targetOf(
+    his: readonly HisMessage[],
+    input: Record<string, unknown>,
+): HisMessage | { deny: string } {
+    if (typeof input.messageId === 'string' && input.messageId) {
+        const m = his.find((h) => h.id === input.messageId);
+        return m ?? { deny: 'react takes his messages only' };
+    }
+    if (typeof input.firstWords === 'string' && input.firstWords.trim()) {
+        const words = opening(input.firstWords);
+        const hits = his.filter((h) => opening(h.text).startsWith(words));
+        const [hit] = hits;
+        if (hit && hits.length === 1) return hit;
+        return {
+            deny: hits.length
+                ? `«${words}» opens ${hits.length} of his messages: name one by messageId: ${hits.map((h) => `${h.id} «${opening(h.text)}»`).join(', ')}`
+                : `no message of his opens «${words}»`,
+        };
+    }
+    return his.at(-1) ?? { deny: 'no message of his to react to yet' };
+}
+// one message's reactions now: his from herdr's join rows (the last op of each emoji wins), the caller's from its record
+export function reactionsOn(
+    rows: readonly JoinRow[],
+    mine: readonly MyReaction[],
+    messageId: string,
+) {
+    const his = new Map<string, boolean>();
+    for (const r of rows)
+        if (r.reaction?.messageId === messageId)
+            his.set(emojiKey(r.reaction.emoji), r.reaction.op === 'add');
+    const list = (xs: string[]) => (xs.length ? xs.join(' ') : 'none');
+    return `his ${list([...his].filter(([, on]) => on).map(([e]) => e))}; yours ${list(mine.filter((r) => r.messageId === messageId).map((r) => r.emoji))}`;
+}
+// the record's rows as stored: one per reaction, `{messageId, emoji, at}`; a row missing a field is dropped
+export const myReactionsOf = (text: string): MyReaction[] =>
+    text.split('\n').flatMap((line) => {
+        try {
+            const r = JSON.parse(line) as Partial<MyReaction>;
+            return typeof r.messageId === 'string' &&
+                typeof r.emoji === 'string' &&
+                typeof r.at === 'number'
+                ? [{ at: r.at, emoji: r.emoji, messageId: r.messageId }]
+                : [];
+        } catch {
+            return [];
+        }
+    });
+export const myReactionsText = (mine: readonly MyReaction[]) =>
+    mine.map((r) => `${JSON.stringify(r)}\n`).join('');
+// 👀 is «started on it»: it leaves the record when the turn ends, whatever the end
+export const withoutLooks = (mine: readonly MyReaction[]) =>
+    mine.filter((r) => r.emoji !== '👀');
+
 // the book `join-reactions:<sid>` keeps: what landed turns delivered, what a failed turn's model may have read, and the
 // running turn's own take, settled at its end; anything else stored reads as empty
 export const bookOf = (v: unknown): ReactionBook => {
@@ -142,6 +236,7 @@ export function settleReactions(
 /* Types */
 
 export type ReactionKind = (typeof KIND_ORDER)[number];
+export type MyReaction = { at: number; emoji: string; messageId: string };
 export type ReactionBook = {
     delivered: string[];
     off: string[];
