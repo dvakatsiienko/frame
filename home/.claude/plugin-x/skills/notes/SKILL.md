@@ -16,7 +16,7 @@ the vault's hazards first (cloud chat reads this skill through its plugin, no ha
 - 🚫 **icloud sync is whole-file, last-writer-wins, no conflict copy**: never edit before the synced
   version has arrived (sync lags minutes after obsidian opens; a relaunch often forces the pull), keep
   obsidian closed on the ipad during a session, and re-read right before every write
-- a lost edit → `pnpm -C ~/frame --silent notes-obsidian-recover '<text>' --note <vault path>`: every desktop snapshot holding the text, and the lines today's file lacks. it reads the file-recovery store (IndexedDB, snappy `.ldb`, UTF-16), which `strings` and `rg` miss; the tablet keeps its own store, opened in its File recovery settings
+- a lost edit → `bun run --cwd ~/frame notes-obsidian-recover '<text>' --note <vault path>`: every desktop snapshot holding the text, and the lines today's file lacks. it reads the file-recovery store (IndexedDB, snappy `.ldb`, UTF-16), which `strings` and `rg` miss; the tablet keeps its own store, opened in its File recovery settings
 
 - **read · append · property edit → raw files.** `cat`, `>>`, a frontmatter edit in place. 2–5 ms
   per note, payload only, nothing to time out. the vault lives at

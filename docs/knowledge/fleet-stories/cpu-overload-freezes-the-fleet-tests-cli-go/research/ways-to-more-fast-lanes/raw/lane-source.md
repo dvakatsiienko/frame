@@ -11,7 +11,7 @@ Headline: no git alternative replaces the write path, and the process start is n
 | 1 | Shared results by byte hash, for go, vitest and the twin. `gates-green.tsv` already does it for mods and dry runs | 30 to 50 % of heavy runs [I]; 27 of 69 whole mods runs repeat a head, an upper bound [M] | 1 line to measure, days to build | a test reads something outside the key: toolchain, `fixtures/`, env | add `git rev-parse HEAD:x/go` and the dirty flag to each `test-cpu-budget.log` row, read a day's repeats |
 | 2 | Vitest selection at commit, and the twin only where it can differ | whole on 260 of 368 commit rows, `related` on 29 [M]; about 26,000 cpu-s in 26 h at 100 each [I] | hours to read why it goes whole | a missed test reaches main; ci still catches it | read `script/test-commit.sh`'s reasons against `test-commit.log`, replay a day |
 | 3 | A Linux VM with the checkout on its own disk | unknown, the only door that could change the kernel cost per spawn, which is 60 % of the suite. No primary number exists | half a day, Lima 2.2.1 is already installed | git-crypt, hooks and Claude's shells move inside; bind mounts about 2.5× slower [R] | `limactl` with `vmType: vz`, 10 cpus, then the same 2,000-spawn go program as `measured-cases.md`, then one suite |
-| 4 | Move the `nostacks` pass of `pnpm x-go:test` to merge | it reruns 29 of 57 test files outside the budget row [M]; its cost is unread | 1 run to measure | a stack-less break lands later; ci still has it | `time sh x/go/nostacks-pass.sh`, once |
+| 4 | Move the `nostacks` pass of `bun run x-go:test` to merge | it reruns 29 of 57 test files outside the budget row [M]; its cost is unread | 1 run to measure | a stack-less break lands later; ci still has it | `time sh x/go/nostacks-pass.sh`, once |
 | 5 | Ad hoc scripts in the queue get a budget | 29,226 s of 69,553 s queue run wall, 42 % [M]; includes FRM-525's own trials | an hour to read | none; mutation runs wait | group `gate-queue.log`'s last field for a normal day |
 | 6 | Each `x` verb stops asking git the same thing | 5.9 git spawns per verb, 3,047 of 7,066 are `rev-parse` [M, before `LANG` and slim]; 20 to 35 cpu-s [I], and every lane's real `x` calls | a day | a stale answer after `x`'s own write | memoise toplevel and git dir in `gitIn`, read one budget row |
 | 7 | Cut `x`'s start | 16 ms cpu against 2.8 for slim git [M]; `GOGC=off` alone to 12.2 ms [M]; dropping chroma's init about 5 ms [I]; 5 to 13 cpu-s [I] | `GOGC=off` a line; chroma a day | a long verb without GC grows | `GODEBUG=inittrace=1 x --version`, then `GOGC=off` in `xIn`'s env |
@@ -79,7 +79,7 @@ Open source only here; Cursor, Devin, Factory and Conductor are closed, left to 
 
 **Template copy.** `copyFixture` opens, reads, rewrites every file, `fixture_template_test.go` 136-144, and each open passes the Sandbox hook. `clonefile` for files naming no path would skip that; no number, unread on this mac. A clone still gets a new inode, so a copied hook may pay the fresh scan ([cargo#17467](https://github.com/rust-lang/cargo/issues/17467), 2026-09-13, reported for a rebuild) «?»
 
-**The budget row hides a second pass.** `package.json` 98 is the suite and then `nostacks-pass.sh`, which builds, vets and reruns every test in a file with `"lane",` under another tag, 29 of 57 test files; `test-cpu-budget.sh` 21-31 sends a tagged run through with no row [M, read]. So 240 is not what `pnpm x-go:test` costs. Queue rows naming it: 16 of 153 go rows.
+**The budget row hides a second pass.** `package.json` 98 is the suite and then `nostacks-pass.sh`, which builds, vets and reruns every test in a file with `"lane",` under another tag, 29 of 57 test files; `test-cpu-budget.sh` 21-31 sends a tagged run through with no row [M, read]. So 240 is not what `bun run x-go:test` costs. Queue rows naming it: 16 of 153 go rows.
 
 **One package.** `go list ./...` gives 1 [M], so `-p` does nothing here, and go's test cache is all or nothing. `go test` also runs vet by default (`go help testflag`), and `x-go:gate` vets separately (`package.json` 99): `-vet=off` there is free, size unread.
 
@@ -102,7 +102,7 @@ Open source only here; Cursor, Devin, Factory and Conductor are closed, left to 
 | mods | 79 | 6,474 | 10,000 |
 | red-proof | 15 | 2,234 | 516 |
 
-Steps, `gate-steps.log`: `pnpm test` 352 rows, 8,394 s; `test:twin` at push 194 rows, 8,087 s, 42 s each; `mods:test --skip-tested` 51 rows, 5,085 s. `test-commit.log`: whole 260, none 79, related 29. So vitest at commit and its twin at push cost about as much wall as all go rows together [M], which our notes do not say.
+Steps, `gate-steps.log`: `bun run test` 352 rows, 8,394 s; `test:twin` at push 194 rows, 8,087 s, 42 s each; `mods:test --skip-tested` 51 rows, 5,085 s. `test-commit.log`: whole 260, none 79, related 29. So vitest at commit and its twin at push cost about as much wall as all go rows together [M], which our notes do not say.
 
 ## 4. macOS
 

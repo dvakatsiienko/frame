@@ -1541,7 +1541,7 @@
         {
             "args": [
                 {
-                    "description": "the command line as typed; only `pnpm <script>` is kept",
+                    "description": "the command line as typed; only `bun <script>` or `pnpm <script>` is kept",
                     "isVariadic": true,
                     "name": "command"
                 }

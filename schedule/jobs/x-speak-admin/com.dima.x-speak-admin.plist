@@ -9,9 +9,9 @@
   - output — ~/.local/share/x-speak-admin/daemon.log, daemon.err.log for stderr
   - source — ~/projects/bytes/apps/speak/server.ts (the app is ~/projects/bytes/apps/speak); this plist stays in frame
   - open — http://127.0.0.1:7386
-  - manual — pnpm --filter speak admin from the bytes root runs the same server in a terminal (stop this job first: one port)
+  - manual — bun run --filter speak admin from the bytes root runs the same server in a terminal (stop this job first: one port)
   - setup — mkdir -p ~/.local/share/x-speak-admin; launchd will not create a missing log dir
-  - gotcha — needs no permission; a ui change is live after pnpm --filter speak admin:build in bytes, no restart (the server reads dist on every request); a server.ts change needs pnpm schedule:restart x-speak-admin
+  - gotcha — needs no permission; a ui change is live after bun run --filter speak admin:build in bytes, no restart (the server reads dist on every request); a server.ts change needs bun run schedule:restart x-speak-admin
 
   node is fnm's `default` alias for the same reason as x-atelier-live: a shell's node dies with that shell, the
   alias is a stable symlink fnm repoints on every version bump.

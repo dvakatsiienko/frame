@@ -59,9 +59,9 @@ From transcripts (tool_use to tool_result, wait included):
 - `x lane push`: A 27.9/36.9 (125), B 33.6/47.6 (94), C 33.7/36.4 (2), E 105.6/202.6 (10), F 113.1 (1). [m] R
 - `go test` with `-run`: A 5.3/19.1 (144), B 6.5/19.9 (24), D 10.5/57.6 (39), E 31.7/62.3 (7), F 38.2/71.4 (5). [m] R. Different tests per call, so a direction only
 - `go test` whole, 10 s or more: A 32.2/52.9 (26), B 27.6 (1), D 106.8/149.4 (2), E 106.3/110.3 (2), F 91.5 (1). [m] R
-- `pnpm x-go:gate`: A 134/179 (3), B 89.9/100 (4), D 65.7/75.8 (2). [m] R. Too thin to read
-- `pnpm test` whole: A 8.4/40.9 (4), D 34.6/39.5 (3). [m] R. Too thin, and the matcher catches chained commands
-- `pnpm mods:test` whole: A 27.1/69.6 (19), B 78.7/253.2 (16), C 77.9/195.4 (4). [m] R. Mostly suite growth
+- `bun run x-go:gate`: A 134/179 (3), B 89.9/100 (4), D 65.7/75.8 (2). [m] R. Too thin to read
+- `bun run test` whole: A 8.4/40.9 (4), D 34.6/39.5 (3). [m] R. Too thin, and the matcher catches chained commands
+- `bun run mods:test` whole: A 27.1/69.6 (19), B 78.7/253.2 (16), C 77.9/195.4 (4). [m] R. Mostly suite growth
 - Hot-hour transcripts are thin: commit is n=3 in E against 110 trace rows. Queue rows show runs moved into wrapper scripts. [m] Q. [i] why
 
 Corrected to the same workload:

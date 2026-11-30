@@ -1,7 +1,7 @@
 name: renovate
 
 # renovate runs here, on a free public-repo runner, instead of the Mend app: Mend's 3 GB box
-# died in bytes' `pnpm install --lockfile-only`, and nothing opened there for two weeks while
+# died in bytes' `bun install --lockfile-only`, and nothing opened there for two weeks while
 # the digest read the silence as quiet. the rules live in `renovate/default.json` (frame) and
 # each repo's `renovate.json`; this file only decides WHEN renovate wakes.
 #

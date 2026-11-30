@@ -1,4 +1,4 @@
-// usage: pnpm x-changedetector:watch-add <url> --why '<reason>'  |  pnpm x-changedetector:watch-add --why-set <url> '<reason>'   — a github issue or pr becomes an api watch with a jq filter, any other url a page watch; the title is «<what> — why: <reason>», --why-set rewrites the reason of a watched url
+// usage: bun run x-changedetector:watch-add <url> --why '<reason>'  |  bun run x-changedetector:watch-add --why-set <url> '<reason>'   — a github issue or pr becomes an api watch with a jq filter, any other url a page watch; the title is «<what> — why: <reason>», --why-set rewrites the reason of a watched url
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -31,7 +31,7 @@ export function watchFor(url: string): WatchBody {
 }
 
 const whyTail = ' — why: ';
-const usage = `usage: pnpm x-changedetector:watch-add <url> --why '<reason>' (e.g. watch-add https://example.com/pricing --why 'we wait for the new plan') · pnpm x-changedetector:watch-add --why-set <url> '<reason>'`;
+const usage = `usage: bun run x-changedetector:watch-add <url> --why '<reason>' (e.g. watch-add https://example.com/pricing --why 'we wait for the new plan') · bun run x-changedetector:watch-add --why-set <url> '<reason>'`;
 
 export function parseCommand(argv: string[]): Command | undefined {
     if (argv.length !== 3) return undefined;

@@ -9,7 +9,7 @@ script `~/frame/script/web-bot-blocked-fetch.ts`, data dir `~/.local/share/web-b
 
 ## how to run
 
-- always a login shell: `zsh -lc 'pnpm -C ~/frame --silent web-bot-blocked:fetch "<url>"'`
+- always a login shell: `zsh -lc 'bun run --cwd ~/frame web-bot-blocked:fetch "<url>"'`
 - `--index <wiki host>` lists a mediawiki's articles, `- Title — URL` per line (miraheze nms: 3,535 articles, 6.7 s)
 
 ## habits

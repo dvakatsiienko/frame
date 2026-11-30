@@ -44,7 +44,7 @@ node ~/frame/home/.claude/plugin-x/skills/art-kit/scripts/logo.ts --refresh
   theme css show one.
 - frame's biome lints `.svg`: `!logos/marks` is the one exclusion, never one per app.
 - a TSX component is wanted only when a mark takes `currentColor` or a `size` prop:
-  `pnpm dlx @svgr/cli@8.1.0 --typescript --no-svgo --out-dir <dir> -- logos/marks`. `--no-svgo`
+  `bunx @svgr/cli@8.1.0 --typescript --no-svgo --out-dir <dir> -- logos/marks`. `--no-svgo`
   keeps the `viewBox`; strip the `fill` / `fill-opacity` declarations from svgl's `style` first
   (display-p3 fallbacks become duplicate `fill` keys and tsc fails).
 

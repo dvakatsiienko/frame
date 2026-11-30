@@ -254,7 +254,7 @@ const api = async (
     if (url.pathname === '/api/hotkeys') {
         if (!existsSync(SCAN_SNAPSHOT)) {
             return send(response, 503, {
-                error: 'no scan yet — run pnpm hotkeys:scan',
+                error: 'no scan yet — run bun run hotkeys:scan',
             });
         }
 
@@ -344,7 +344,7 @@ const api = async (
         }
         if (!existsSync(SCAN_SNAPSHOT)) {
             return send(response, 503, {
-                error: 'no scan yet — run pnpm hotkeys:scan',
+                error: 'no scan yet — run bun run hotkeys:scan',
             });
         }
 
@@ -383,7 +383,7 @@ const serveStatic = (response: ServerResponse, pathname: string) => {
         response.writeHead(503, { 'content-type': MIME['.html'] as string });
 
         return response.end(
-            '<h1>chords is not built</h1><p>run <code>pnpm --filter chords chords:build</code> in bytes</p>',
+            '<h1>chords is not built</h1><p>run <code>bun run --filter chords chords:build</code> in bytes</p>',
         );
     }
 

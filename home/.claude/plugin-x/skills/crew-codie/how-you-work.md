@@ -77,7 +77,7 @@ Part of the `x:crew-codie` contract, binding in full; read at step 0 and again a
   state the way the eye sees it, never through `aria-*`.
 - **removal is done when nothing teaches the old design**: grep docs, `.env.example`, `AGENTS.md` and doc
   comments for what described it.
-- **`pnpm knip` runs before every push in bytes**.
+- **`bun run knip` runs before every push in bytes**.
 - **before any commit, `pwd` is your worktree** (BYT-113: a shell left in studio committed there).
 
 ## the look card — the head of every done report (FRM-315)

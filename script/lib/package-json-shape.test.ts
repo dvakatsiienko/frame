@@ -129,6 +129,20 @@ describe('finding the manifests', () => {
         ]);
     });
 
+    it('reads a bun workspace from the root manifest before any yaml', () => {
+        const root = fixture({
+            'apps/alpha/package.json': '{}',
+            'package.json': '{"workspaces":["apps/*","!apps/skip"]}',
+            'pnpm-workspace.yaml': 'packages:\n  - stale/*\n',
+        });
+
+        expect(readWorkspaceGlobs(root)).toEqual(['apps/*']);
+        expect(findManifestPaths(root)).toEqual([
+            'apps/alpha/package.json',
+            'package.json',
+        ]);
+    });
+
     it('treats a repo with no workspace file as a single package', () => {
         const root = fixture({ 'package.json': '{}' });
         expect(findManifestPaths(root)).toEqual(['package.json']);

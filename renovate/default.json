@@ -10,7 +10,7 @@
     "osvVulnerabilityAlerts": true,
     "packageRules": [
         {
-            "description": "toolchain pins are owned by `pnpm toolchain:sync` (installed node + pnpm are the truth): .node-version, packageManager and engines never move here — #41 re-pinned node to a patch fnm did not have",
+            "description": "toolchain pins are owned by `bun run toolchain:sync` (installed node + bun are the truth): .node-version, packageManager and engines never move here — #41 re-pinned node to a patch fnm did not have",
             "enabled": false,
             "matchManagers": ["nodenv", "nvm"]
         },

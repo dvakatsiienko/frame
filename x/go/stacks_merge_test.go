@@ -190,7 +190,7 @@ func TestStackMergeStillEnqueuedLeavesTheTrees(t *testing.T) {
 	// no open pr to hold the branch: only the enqueued merge may keep it
 	w.hub.pages[repoPath+"/pulls"] = `[]`
 	w.hub.mu.Unlock()
-	w.withPnpm(t, "exit 0")
+	w.withPackageManager(t, "exit 0")
 	tree := w.laneTree(t)
 	gitT(t, w.seed, "push", "-q", "origin", "codie/x:codie/x-2")
 

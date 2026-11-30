@@ -73,7 +73,7 @@ _Avoid_: guide (that names the `guide-*` skills), instruction
 The normative half of `CST-SPEC.md` — the handoff store's mechanics (perms, naming, `-shared`, the sweep, membership, race tolerance), owned in one place because the implementations cannot share a library across bash, TypeScript and Go.
 
 **Sline state file** (`sline-state.json`):
-A disposable cross-render cache (emoji rotation, pnpm version). Deletable at any time without harm; never git-tracked.
+A disposable cross-render cache (emoji rotation, bun version). Deletable at any time without harm; never git-tracked.
 _Avoid_: sline-db, database
 
 ### Artifact shelf

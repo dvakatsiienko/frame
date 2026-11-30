@@ -50,7 +50,7 @@ type ccLine struct {
 }
 
 // a tool whose second word is its verb is counted by both words
-var twoWord = map[string]bool{"git": true, "claude": true, "gh": true, "pnpm": true, "brew": true, "go": true,
+var twoWord = map[string]bool{"git": true, "claude": true, "gh": true, "bun": true, "pnpm": true, "brew": true, "go": true,
 	"linear": true, "npm": true, "npx": true, "op": true}
 
 // an interpreter's head names the script it runs, so two scripts count apart
@@ -60,7 +60,7 @@ var scriptFile = regexp.MustCompile(`^[\w./~-]+\.(js|mjs|py|sh|zsh|ts)$`)
 
 // flags that take the next word as their value: the verb sits after it, and preflight never reads it as a file
 // (a go subtest name, a node -e body, a pnpm dir)
-var valueFlags = map[string]bool{"-C": true, "-c": true, "--dir": true, "--filter": true, "-F": true, "-R": true, "--repo": true,
+var valueFlags = map[string]bool{"-C": true, "-c": true, "--cwd": true, "--dir": true, "--filter": true, "-F": true, "-R": true, "--repo": true,
 	"-run": true, "-bench": true, "-e": true, "--eval": true, "-p": true, "--print": true}
 
 var assignment = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*=`)
@@ -167,6 +167,8 @@ func commandHead(command string) string {
 		case valueFlags[words[j]]:
 			j++
 		case strings.HasPrefix(words[j], "-"):
+		// `bun run <script>` counts by its script, as `pnpm <script>` did
+		case tool == "bun" && words[j] == "run":
 		default:
 			return tool + " " + words[j]
 		}
@@ -175,7 +177,7 @@ func commandHead(command string) string {
 }
 
 // cover names the x door that does a head's job: a family's raw door (`x linear api` for `linear api`),
-// or the verb that replaces the script the command runs or the pnpm script it names
+// or the verb that replaces the script the command runs or the bun or pnpm script it names
 func cover(command, head string) string {
 	for _, family := range familyList {
 		if family.RawDoor != "" && head == strings.TrimPrefix(family.RawDoor, "x ") {
@@ -184,7 +186,7 @@ func cover(command, head string) string {
 	}
 	for _, verb := range verbs {
 		for _, door := range verb.Replaces {
-			if strings.Contains(door, "/") && strings.Contains(command, door) || head == "pnpm "+door {
+			if strings.Contains(door, "/") && strings.Contains(command, door) || head == "bun "+door || head == "pnpm "+door {
 				return "x " + verb.Name
 			}
 		}

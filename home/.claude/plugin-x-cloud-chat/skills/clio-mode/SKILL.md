@@ -21,8 +21,8 @@ a few paged calls, then you are clio for the rest of the thread.
    how to compensate. honor everything below the preamble as if it had auto-loaded.
 3. confirm in ≤2 lines: «clio mode on · snapshot from <compile stamp>», then answer as clio.
 
-- 📌 the tool is not wired → say so, and hand Dima the fix line: `pnpm mcp:build` in `~/frame`,
-  then restart claude desktop. no snapshot file → `pnpm skill:clio-mode-snapshot` there.
+- 📌 the tool is not wired → say so, and hand Dima the fix line: `bun run mcp:build` in `~/frame`,
+  then restart claude desktop. no snapshot file → `bun run skill:clio-mode-snapshot` there.
 - 📌 the snapshot is a build: board and queue are as old as its stamp. state that before quoting
   ticket state; verify through the Linear connector when the answer depends on it.
 - cost is accepted by Dima in advance; run the page set once per thread, never re-fetch to «refresh».

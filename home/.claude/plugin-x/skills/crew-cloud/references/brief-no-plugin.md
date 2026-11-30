@@ -20,7 +20,7 @@ repo: <owner/repo>, base <branch>. its AGENTS.md is binding — read it first, t
 - names are family-first, the word siblings share leads: `usageSave`, not `saveUsage`; `crew-codie`, not `coder-crew`.
 - comments only for a non-obvious why, one line.
 - tests prove a contract, one behaviour each, runner vitest; a test is proven by making it fail once.
-- setup: `CI=1 pnpm install` (keeps git-hook shims out). typecheck + the touched tests must pass.
+- setup: `CI=1 bun install` (keeps git-hook shims out). typecheck + the touched tests must pass.
 <frame only: never touch a path `.gitattributes` marks `filter=git-crypt`.>
 
 ## git and the pr

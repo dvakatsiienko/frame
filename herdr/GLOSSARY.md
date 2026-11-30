@@ -49,5 +49,5 @@ the words `herdr/FTR.md` and our herdr mods use, each defined once (dima settled
 - **Tab member** — a mod's seat in the Tab loop: it publishes its Tab stops, asks for the next stop, and focuses its own when asked, or when its mod reloads under the keyboard; a mod joins the loop by making one, with no list to edit
 - **code block** — a fenced block in a reply, drawn with a ⧉ copy button that copies its text
 - **chip** — inline code in the quill drawn as one monospace token; the caret skips it, one delete removes it
-- **land** — copy a mod from frame into herdr's real mods folder (`pnpm herdr-mods:land`); the **watcher** lands each save that passes `herdr-app check`
+- **land** — copy a mod from frame into herdr's real mods folder (`bun run herdr-mods:land`); the **watcher** lands each save that passes `herdr-app check`
 - **zoo** — the third-party setup our chat, layout and clones began from; taken over on 2026-11-12, its mods set aside

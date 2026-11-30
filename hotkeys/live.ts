@@ -63,7 +63,7 @@ const logSignature = () =>
         .join('|');
 
 // The bindings go stale too: dima rebinds something in wispr or cursor and the map keeps
-// drawing yesterday's keyboard until someone remembers `pnpm hotkeys:scan`. Same trick,
+// drawing yesterday's keyboard until someone remembers `bun run hotkeys:scan`. Same trick,
 // different files — the scan's own source list, stat'd, and a change reruns it. A rebind made
 // from the chords ui lands in manual.ts, which is on that list, so it comes back the same way.
 const sourceSignature = () =>

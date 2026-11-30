@@ -67,9 +67,9 @@ verb (`mirror`, `snapshot`, `store` — not `render`, `compile`, `sync`).
 
 In a monorepo a tool-shaped devDependency (types, a compiler, a bundler and its plugins, a test
 runner, css tooling, codegen) goes into the **root** manifest, once, one version; an app's
-manifest lists only what its own code imports at runtime. `pnpm run` puts the root
+manifest lists only what its own code imports at runtime. `bun run run` puts the root
 `node_modules/.bin` on every package's PATH, node's module walk from `apps/x` reaches the root
-`node_modules`, and a filtered install (`pnpm i -F 'app...'`) still installs the root devDeps
+`node_modules`, and a filtered install (`bun install -F 'app...'`) still installs the root devDeps
 (measured on bytes, 2026-09-11). One renovate PR per bump instead of one per app. A tool that
 loads plugins from its own package location (eslint-style) gets a `public-hoist-pattern[]` line
 in `.npmrc`, never a copy into the app.
@@ -77,6 +77,6 @@ in `.npmrc`, never a copy into the app.
 ## the versions — exact, and looked up
 
 Every dependency is an exact pin, never `^`/`~` — when hand-authoring a manifest too
-(`~/.npmrc save-prefix=` only covers `pnpm add`). Pick and keep every package at the highest
+(`~/.npmrc save-prefix=` only covers `bun add`). Pick and keep every package at the highest
 stable version available; check `npm view <pkg> version` before writing ANY version, never one
 recalled from training data — that reflex produces dinosaurs (`^5.9` when TS 7 is stable).

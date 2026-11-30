@@ -53,7 +53,7 @@ since.
 - **Claude Code Projects** — a coordinator plus threads; see [Projects](#projects).
 - **`cloud-chat`** — the Claude app's cowork side (merged with chat 2026-09-16). Gets the `x-cloud-chat` plugin, whose
   skills are symlinks into `plugin-x`; no `rules/`, no hooks, no output styles, no root `CLAUDE.md`
-  **[verified 2026-08-15]**. `pnpm cloud-chat:plugin-sync` reds when the installed copy drifts from the repo.
+  **[verified 2026-08-15]**. `bun run cloud-chat:plugin-sync` reds when the installed copy drifts from the repo.
   - skills reach it only through this plugin: the 2026-07-28 MCP skills extension does not load from a `claude_desktop_config.json` server like `x-cloud-chat` (code.claude.com/docs/en/mcp, read 2026-11-29), and plugin x itself is refused here for its top-level `bin/` **[research 2026-11-29, FRM-719; a probe pending]**
   - the plugin updates only when Dima reopens the app or presses «Refresh plugin» after a push **[Dima, 2026-11-29]**; the installed copy once sat 4 days behind
   - from iOS/iPadOS, every thread type reaches the `x` skills even with the desktop app closed;
@@ -110,7 +110,7 @@ since.
   restricts file tools only — `start_process` still runs anything not in `blockedCommands`.
 - a session you start yourself (terminal, `--bg`, desktop local) cannot be added to a project; a cloud
   session can be moved in. A Remote Control session born in a terminal shows in the Code-tab thread list, without the app's native mods UI; `list_sessions` omits it (dima's look, 2026-11-07).
-- **shared memory across projects = the claude.ai profile instructions** (the `<!-- sync: cloud-chat -->` sections, `pnpm memory-sync:copy`): a coordinator and its threads read them, as a snapshot at session start — a new thread sees a paste at once, a running coordinator only after it is replaced **[observed by a coordinator, 2026-10-05]**
+- **shared memory across projects = the claude.ai profile instructions** (the `<!-- sync: cloud-chat -->` sections, `bun run memory-sync:copy`): a coordinator and its threads read them, as a snapshot at session start — a new thread sees a paste at once, a running coordinator only after it is replaced **[observed by a coordinator, 2026-10-05]**
 - **the fleet cli in a project:** no MCP mirror (decided 2026-10-05) — a cloud thread runs `x` through
   the `remote-devices` DC shell, a local thread runs it natively, the coordinator routes to a thread.
 
@@ -148,7 +148,7 @@ since.
   Desktop Commander. network: a fixed proxy allowlist (npm, github.com, pypi; api.github.com blocked);
   git clone yes, push never (no credentials). a scratchpad, not a coding environment.
 - **the Claude Code cloud VM** (cloud sessions and Projects threads) — Ubuntu 24.04 x86_64, 4 vCPU,
-  15–16 GiB, root; many toolchains incl. pnpm and docker; network levels None / Trusted / Full / Custom;
+  15–16 GiB, root; many toolchains incl. bun and docker; network levels None / Trusted / Full / Custom;
   git push works through a credential proxy. **`gh` is not preinstalled**; no secrets store (the docs
   say never to put keys in env vars).
   - the GitHub credential proxy is a separate gate from the allowlist: API and release-asset requests

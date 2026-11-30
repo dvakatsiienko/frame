@@ -1,8 +1,8 @@
 /**
- * toolchain-sync — the installed node and pnpm are the source of truth for every
+ * toolchain-sync — the installed node and bun run are the source of truth for every
  * repo's runtime pins: `.node-version` (major only, so fnm resolves whatever patch is
  * installed), `packageManager`, `engines` and `devEngines.runtime` (the installed full node
- * version, so `pnpm outdated` lists no node row) and trophy-sys's two
+ * version, so `bun outdated` lists no node row) and trophy-sys's two
  * node pins in bytes. Renovate is told to leave those alone.
  * `--check` reports drift and exits 1, and also reads each Vercel project's node version
  * (the logged-in vercel cli); without it the files are rewritten and each lockfile refreshed,
@@ -27,12 +27,12 @@ const pins = [
 ] as const;
 
 export function toolchainSync(check: boolean, deps: Deps) {
-    const { nodeInstalled, nodeMajor, pnpmVersion } = deps;
+    const { bunVersion, nodeInstalled, nodeMajor } = deps;
     const want = {
         devEngines: `>=${nodeInstalled}`,
-        engines: { node: `>=${nodeInstalled}`, pnpm: `>=${pnpmVersion}` },
+        engines: { node: `>=${nodeInstalled}` },
         nodeVersion: `${nodeMajor}\n`,
-        packageManager: `pnpm@${pnpmVersion}`,
+        packageManager: `bun@${bunVersion}`,
     };
 
     let drift = 0;
@@ -103,7 +103,7 @@ export function toolchainSync(check: boolean, deps: Deps) {
 
         if (diffs.length === 0) {
             console.log(
-                `${name}: in sync (node ${nodeMajor}, pnpm ${pnpmVersion})`,
+                `${name}: in sync (node ${nodeMajor}, bun ${bunVersion})`,
             );
             continue;
         }
@@ -209,14 +209,12 @@ function readVercelNodes() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-    // inside a repo pnpm switches itself to that repo's `packageManager` pin, so the
-    // installed version is only visible from a directory no manifest governs
-    const pnpmVersion = execFileSync('pnpm', ['--version'], {
-        cwd: tmpdir(),
+    const bunVersion = execFileSync('bun', ['--version'], {
         encoding: 'utf8',
     }).trim();
     process.exit(
         toolchainSync(process.argv.includes('--check'), {
+            bunVersion,
             fnm: {
                 current: process.version,
                 installed: readFnm,
@@ -227,18 +225,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
             },
             // a pin bump alone reds ci's frozen install; CI=1 keeps the hook shims where they are
             install: (repo) =>
-                execFileSync(
-                    'pnpm',
-                    ['install', '--lockfile-only', '--no-frozen-lockfile'],
-                    {
-                        cwd: repo,
-                        env: { ...process.env, CI: '1' },
-                        stdio: 'inherit',
-                    },
-                ),
+                execFileSync('bun', ['install', '--lockfile-only'], {
+                    cwd: repo,
+                    env: { ...process.env, CI: '1' },
+                    stdio: 'inherit',
+                }),
             nodeInstalled: process.version.slice(1),
             nodeMajor: process.version.slice(1).split('.')[0] ?? '',
-            pnpmVersion,
             readVercel: readVercelNodes,
             repos: [
                 join(homedir(), 'frame'),
@@ -254,9 +247,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 export interface Deps {
     install: (repo: string) => void;
     nodeMajor: string;
-    /** the installed node, `26.13.1`: the engines floor, so `pnpm outdated` has nothing to list for node */
+    /** the installed node, `26.13.1`: the engines floor, so `bun outdated` has nothing to list for node */
     nodeInstalled: string;
-    pnpmVersion: string;
+    bunVersion: string;
     /** the fnm-installed node versions (`v26.13.1`, never `system`) and the default one; the removal of one */
     fnm: {
         /** the node this run executes on, which is also the one it pins: never removed */

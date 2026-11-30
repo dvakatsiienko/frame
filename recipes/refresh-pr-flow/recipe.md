@@ -42,7 +42,7 @@ his standing calls:
 - suggest a run when: `gh stack` ships a release, or a codie lane's pr took more than 3 review rounds
 
 1. **shape**: `clio:shape-recipe` step 0, the grill. done: his word on the round. (open)
-2. **research** — the brief from `pnpm recipe:brief refresh-pr-flow`; `pnpm research:lanes <brief> <out>` + an opus source lane (gh and linear docs, our ci workflows). done: every lane returned or marked failed. (script)
+2. **research** — the brief from `bun run recipe:brief refresh-pr-flow`; `bun run research:lanes <brief> <out>` + an opus source lane (gh and linear docs, our ci workflows). done: every lane returned or marked failed. (script)
 3. **distill** — into `docs/knowledge/pr-flow.md` (the flow's core and its traps) and the pr part of `x:crew-codie`. done: both read and touched, or named «unchanged». (open)
 4. **log** — the line in `log.md`. done: the line is there. (template)
 

@@ -494,8 +494,8 @@ describe('gate-queue --long', () => {
         const go = join(state, 'go');
         const bin = join(state, 'bin');
         mkdirSync(bin);
-        // claude, pnpm and go only say their run's name, the RUN of its own env
-        for (const name of ['claude', 'pnpm', 'go', 'batch'])
+        // claude, bun, pnpm and go only say their run's name, the RUN of its own env
+        for (const name of ['claude', 'bun', 'pnpm', 'go', 'batch'])
             writeFileSync(
                 join(bin, name),
                 `#!/bin/sh\necho "$RUN" >>${log}\n`,
@@ -541,6 +541,9 @@ describe('gate-queue --long', () => {
         ['a package by one word', ['pnpm', '--filter=speak', 'test']],
         ['a timed suite', ['env', 'A=1', 'claude', 'plugin', 'test', 'mod']],
         ['a shell line of suites', ['sh', '-c', 'pnpm mods:test && pnpm test']],
+        ['a bun suite', ['bun', 'run', 'mods:test', 'x-mod-stash']],
+        ['a bun package suite', ['bun', 'run', '--filter', 'speak', 'test']],
+        ['a bun shell line', ['sh', '-c', 'bun run typecheck && bun run test']],
     ])(
         '%s takes the turn before a batch queued ahead of it',
         { timeout: 30_000 },

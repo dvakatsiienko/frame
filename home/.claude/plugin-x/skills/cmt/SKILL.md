@@ -93,7 +93,7 @@ In `frame` and `bytes` the `commit-msg` hook stamps it (`script/commit-agent-tra
 
 - Hyphen bullets, one change per line, `subject: what changed`; `→` for before/after
   (`- model: sonnet → fable-5`). Prose paragraphs only for single-concern commits needing a why.
-- 📦 bodies: `pkg old → new` lines + `- regenerate pnpm-lock.yaml`.
+- 📦 bodies: `pkg old → new` lines + `- regenerate bun.lock`.
 - End: the trailer `Agent: <role> · <model>` (`Agent: codie · Claude Fable 5.1`), stamped by the
   hook where it runs, one spelling. No `Co-Authored-By`, no `Claude-Session:` (Dima: useless to both sides; a
   `commit-msg` hook strips it in `frame` and `bytes`).

@@ -61,7 +61,7 @@ trap 'chmod -R u+w "$home"; rm -rf "$tmp" "$home"' EXIT
 # --shared reads the objects in place: a --no-local clone packed and copied the whole 450 MB object store, ~20 s of the twin
 git clone -q --shared --no-checkout "$repo" "$tmp/frame"
 git -C "$tmp/frame" checkout -q "$(git -C "$repo" rev-parse "$sha")"
-for dir in . $(sed -n 's/^  - //p' "$repo/pnpm-workspace.yaml"); do
+for dir in . $(jq -r '.workspaces // [] | .[]' "$repo/package.json"); do
     [ -d "$repo/$dir/node_modules" ] && ln -s "$repo/$dir/node_modules" "$tmp/frame/$dir/node_modules"
 done
 

@@ -38,10 +38,10 @@ function fixture(files: Record<string, string> = { 'old.ts': 'old\n' }) {
     git('commit', '-q', '--no-verify', '-m', 'base');
     // a stub on PATH: the suite is never really run
     writeFileSync(
-        join(bin, 'pnpm'),
+        join(bin, 'bun'),
         `#!/bin/sh\nIFS='|'; printf '%s\\n' "$*" >>"${dir}/calls"\n[ -z "\${STUB_OUT:-}" ] || echo "$STUB_OUT"\nexit "\${STUB_EXIT:-0}"\n`,
     );
-    chmodSync(join(bin, 'pnpm'), 0o755);
+    chmodSync(join(bin, 'bun'), 0o755);
     return { bin, dir, git, repo };
 }
 
@@ -57,19 +57,23 @@ function runGate(
     extra: NodeJS.ProcessEnv = {},
     gateDir = dirname(script),
 ) {
-    const got = spawnSync(join(gateDir, 'test-commit.sh'), ['pnpm', 'test'], {
-        cwd: repo,
-        encoding: 'utf8',
-        env: {
-            ...gitEnv(),
-            INDEX_RUN_BRANCH: branch,
-            PATH: `${bin}:${process.env.PATH}`,
-            STUB_EXIT: stubExit,
-            X_STATE: join(dir, 'state'),
-            ...extra,
+    const got = spawnSync(
+        join(gateDir, 'test-commit.sh'),
+        ['bun', 'run', 'test'],
+        {
+            cwd: repo,
+            encoding: 'utf8',
+            env: {
+                ...gitEnv(),
+                INDEX_RUN_BRANCH: branch,
+                PATH: `${bin}:${process.env.PATH}`,
+                STUB_EXIT: stubExit,
+                X_STATE: join(dir, 'state'),
+                ...extra,
+            },
+            timeout: 10_000,
         },
-        timeout: 10_000,
-    });
+    );
     const callsFile = join(dir, 'calls');
     const calls = existsSync(callsFile) ? readFileSync(callsFile, 'utf8') : '';
     const row = (
@@ -88,7 +92,7 @@ function runGate(
 }
 
 // the related call as the stub records it, the gate's running reporter beside the default one
-const related = `exec|vitest|related|--run|--passWithNoTests|--reporter=default|--reporter=${join(dirname(script), 'lib/vitest-running.ts')}`;
+const related = `x|vitest|related|--run|--passWithNoTests|--reporter=default|--reporter=${join(dirname(script), 'lib/vitest-running.ts')}`;
 
 const noneLine = 'test-commit: no related tests, the push and ci run the suite';
 
@@ -174,7 +178,7 @@ describe('test-commit', () => {
         );
         // the whole suite, the running reporter beside the default one, so a cap names its hung test there too
         expect(runGate(context, 'codie/FRM-1-x', '0', {}, copy).calls).toBe(
-            `test|--reporter=default|--reporter=${join(copy, 'lib/vitest-running.ts')}`,
+            `run|test|--reporter=default|--reporter=${join(copy, 'lib/vitest-running.ts')}`,
         );
         expect(runGate(context, 'main', '0', {}, copy).fields[1]).toBe(
             'related',
@@ -372,8 +376,8 @@ describe('test-commit', () => {
 
     test.each([
         'package.json',
-        'pnpm-lock.yaml',
-        'pnpm-workspace.yaml',
+        'bun.lock',
+        'bunfig.toml',
         'vitest.config.ts',
         'tsconfig.json',
         'tsconfig.base.json',
@@ -399,14 +403,14 @@ describe('test-commit', () => {
             join(frame, 'node_modules'),
             join(context.repo, 'node_modules'),
         );
-        // a pnpm whose exec runs the real vitest, so the hung test really hangs
+        // a bun whose x runs the real vitest, so the hung test really hangs
         writeFileSync(
-            join(context.bin, 'pnpm'),
+            join(context.bin, 'bun'),
             `#!/bin/sh\nshift\nshift\nexec "${frame}/node_modules/.bin/vitest" "$@"\n`,
         );
 
         const from = Date.now();
-        const got = spawnSync(script, ['pnpm', 'test'], {
+        const got = spawnSync(script, ['bun', 'run', 'test'], {
             cwd: context.repo,
             encoding: 'utf8',
             env: {

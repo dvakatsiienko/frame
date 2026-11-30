@@ -34,7 +34,7 @@ test("the hook's typecheck passes a commit while a peer's unstaged edit is broke
         join(root, 'script/index-run.sh'),
         join(repo, 'script/index-run.sh'),
     );
-    writeFileSync(join(repo, 'pnpm-workspace.yaml'), 'packages: []\n');
+    writeFileSync(join(repo, 'bunfig.toml'), '');
     writeFileSync(
         join(repo, 'package.json'),
         JSON.stringify({
@@ -87,7 +87,7 @@ test('the index copy registers no worktree', () => {
         join(root, 'script/index-run.sh'),
         join(repo, 'script/index-run.sh'),
     );
-    writeFileSync(join(repo, 'pnpm-workspace.yaml'), 'packages: []\n');
+    writeFileSync(join(repo, 'bunfig.toml'), '');
     execFileSync('git', ['init', '-q'], { cwd: repo, env, timeout: 10_000 });
     execFileSync('git', ['add', '-A'], { cwd: repo, env, timeout: 10_000 });
     execFileSync('git', ['commit', '-q', '-m', 'seed'], {
@@ -127,7 +127,7 @@ test("a gate run in a worktree reads the main checkout's engine types", () => {
         join(root, 'script/index-run.sh'),
         join(repo, 'script/index-run.sh'),
     );
-    writeFileSync(join(repo, 'pnpm-workspace.yaml'), 'packages: []\n');
+    writeFileSync(join(repo, 'bunfig.toml'), '');
     writeFileSync(
         join(repo, '.gitignore'),
         '**/.claude-plugin/types/\ntrees/\n',
@@ -162,7 +162,7 @@ function peerStaged() {
         join(root, 'script/index-run.sh'),
         join(repo, 'script/index-run.sh'),
     );
-    writeFileSync(join(repo, 'pnpm-workspace.yaml'), 'packages: []\n');
+    writeFileSync(join(repo, 'bunfig.toml'), '');
     writeFileSync(join(repo, 'a.txt'), 'a\n');
     const git = (args: string[], extra: NodeJS.ProcessEnv = {}) =>
         execFileSync('git', args, {
@@ -210,8 +210,8 @@ test("a pathspec commit's gate lists the commit's files, never a peer's staged o
 
     expect(run.stdout.split('\n').filter(Boolean), run.stderr).toEqual([
         'a.txt',
+        'bunfig.toml',
         'mine.txt',
-        'pnpm-workspace.yaml',
         'script/index-run.sh',
     ]);
 });
@@ -223,8 +223,8 @@ test('a gate with no commit index lists exactly the real index', () => {
 
     expect(run.stdout.split('\n').filter(Boolean), run.stderr).toEqual([
         'a.txt',
+        'bunfig.toml',
         'peer.test.ts',
-        'pnpm-workspace.yaml',
         'script/index-run.sh',
     ]);
 });
@@ -318,10 +318,10 @@ function wholeTestCommit() {
     return join(dir, 'test-commit.sh');
 }
 
-// a pnpm whose vitest finds the peer's staged test related, as the real one would, so the related step runs green
-function pnpmStub() {
+// a bun whose vitest finds the peer's staged test related, as the real one would, so the related step runs green
+function bunStub() {
     const bin = mkdtempSync(join(tmpdir(), 'index-run-bin-'));
-    writeFileSync(join(bin, 'pnpm'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+    writeFileSync(join(bin, 'bun'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
     return `${bin}:${process.env.PATH}`;
 }
 
@@ -342,7 +342,7 @@ test.each([
     });
 
     const run = gate(`bash ${testCommit()} true`, {
-        PATH: pnpmStub(),
+        PATH: bunStub(),
         VITEST: '',
         X_STATE: state,
     });

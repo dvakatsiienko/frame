@@ -52,7 +52,7 @@ conventions for pull requests and issues — the `gh` mechanics under the lanes 
 - **when main moves under an open pr, merge it into the branch within the hour** — github creates
   no `pull_request` run while a pr is CONFLICTING (no merge ref), and `gh pr checks` reads «no
   checks reported» as calm; a red run beats no run
-- **a merge that changes a `package.json` is followed, in the same turn, by `pnpm install` in the main
+- **a merge that changes a `package.json` is followed, in the same turn, by `bun install` in the main
   checkout and a restart of every live dev server it feeds** (`launchctl kickstart -k gui/$(id -u)/<label>`) —
   vite keeps a failed resolution until it restarts — then `/run` on every app the merge touched.
 - **`x lane merge-auto` squashes the pr's title and body as written, with no `--subject`, so the pr

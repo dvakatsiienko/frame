@@ -31,7 +31,7 @@ Pids move by what was spawned: 51 spawned, pid moved 60, so the control holds. R
 
 - no go run live: 282 to 302/s, 6 rows, very flat. The leak is 240 of it
 - go run, by `gate-queue.log` or `x.test` seen: 762 to 938/s
-- 📌 rows at 01:23:54 to 01:24:59 read «nothing queued» yet ran 870 to 890/s: **a go run outside the queue**. So «nothing queued» in `what-loads-the-cpu.md` is not nothing; pr 1's no-turn wrap (`pnpm x-go:gate` logs slot `none`) makes this more common. Its read of load 21 is weaker than it looks
+- 📌 rows at 01:23:54 to 01:24:59 read «nothing queued» yet ran 870 to 890/s: **a go run outside the queue**. So «nothing queued» in `what-loads-the-cpu.md` is not nothing; pr 1's no-turn wrap (`bun run x-go:gate` logs slot `none`) makes this more common. Its read of load 21 is weaker than it looks
 
 ## 3. cpu per spawn, children's rusage at load 11, 50 serial and 48 at 8 parallel
 

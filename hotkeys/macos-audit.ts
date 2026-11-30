@@ -304,7 +304,7 @@ const report = (reviewList: Review[]) => {
     }
 
     warn(
-        `\n${total} difference(s). Approve them, then re-snapshot: pnpm hotkeys:audit --snapshot`,
+        `\n${total} difference(s). Approve them, then re-snapshot: bun run hotkeys:audit --snapshot`,
     );
 
     return 1;

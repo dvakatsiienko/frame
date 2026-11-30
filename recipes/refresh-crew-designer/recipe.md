@@ -48,7 +48,7 @@ dima, 2026-11-19 (PK-457:W46–W52):
 - the model comparison is research only, never a live arena (dima, 2026-11-19: «i don't have a whole day for another arena run»)
 - suggest a run when: a big design job is about to start, a new model ships, or Claude Design ships a major update
 
-1. `clio:shape-recipe` steps 0–2: the grill, the lanes from `pnpm recipe:brief refresh-crew-designer`, the distill. done: its steps are done (template)
+1. `clio:shape-recipe` steps 0–2: the grill, the lanes from `bun run recipe:brief refresh-crew-designer`, the distill. done: its steps are done (template)
 2. beside the lanes, a `retro` card reads the designer and clio transcripts of the last design job and counts dima's side: his messages, the rounds, the context switches, the minutes, where he tired. done: the count is in the print, the bar any comms change must beat (open)
 3. the print answers each W46 question with a source per claim and ends with design-loupe's keep or retire verdict. done: printed (template)
 4. today's line in `log.md`. done: the line is there (template)

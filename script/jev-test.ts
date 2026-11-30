@@ -6,7 +6,7 @@
  * baseline, `RUNS` times (default 3), jev thresholds swept on the tune split, every rate printed
  * on the held-out split; exit 1 when v2's held precision is below FRM-268's. `REPLAY_RAW=<file>`
  * keeps the raw answers and the roster they ran on — a part the file holds is re-scored with no
- * call, a missing part is run and written back. usage: pnpm jev:test [flow…]
+ * call, a missing part is run and written back. usage: bun run jev:test [flow…]
  */
 
 /* Core */

@@ -21,7 +21,7 @@
     <array>
         <!-- launchd does not expand ~, so every path is absolute by necessity. the binary lives outside every
              repo, so its Accessibility grant survives a move of the source.
-             Build it first: pnpm -C ~/projects/bytes --filter speak daemon:build -->
+             Build it first: bun run --cwd ~/projects/bytes --filter speak daemon:build -->
         <string>/Users/dima/.local/libexec/x-speak/x-speak</string>
         <string>--config</string>
         <string>/Users/dima/Library/Application Support/speak/config.json</string>

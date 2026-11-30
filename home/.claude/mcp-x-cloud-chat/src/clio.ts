@@ -74,7 +74,7 @@ export function registerClioTools(server: McpServer) {
             const stat = statOrNull(SNAPSHOT_PATH);
             if (!body || !stat)
                 return text(
-                    `no snapshot at ${SNAPSHOT_PATH}. it is compiled at every clio halt; ask Dima to run \`pnpm skill:clio-mode-snapshot\` in ~/frame.`,
+                    `no snapshot at ${SNAPSHOT_PATH}. it is compiled at every clio halt; ask Dima to run \`bun run skill:clio-mode-snapshot\` in ~/frame.`,
                 );
             const ageH = ((Date.now() - stat.mtimeMs) / 3_600_000).toFixed(1);
             const pages = paginate(body);
