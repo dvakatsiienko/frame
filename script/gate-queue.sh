@@ -329,7 +329,7 @@ release() {
     times >"$sample.times-after"
     rm -rf "$turn"
     # a signal ended this shell with the batch still running: its line and its group go with it
-    [ -n "$line" ] && kill "$line" 2>/dev/null
+    [ -n "$line" ] && kill -- "-$line" 2>/dev/null
     [ -n "$batch" ] && end_group "$batch"
     [ -e "$sample.capped" ] && code=124 && batch_capped=1
     rm -f "$sample.capped"
@@ -369,20 +369,18 @@ else
     GATE_QUEUE_HELD=$slot "$@" &
 fi
 batch=$!
-set +m
 # the line marks a batch still alive, before its TERM, so the mark is there when the wait returns; it sends the KILL itself, since
 # a leader that ignores TERM keeps the wait below from returning
-# its sleep dies with it: a killed subshell leaves a plain sleep child behind under launchd
+# it leads its own group, so its sleep goes with it at any instant: a killed subshell leaves a plain sleep child behind under
+# launchd, and a trap killing the sleep by its pid missed one a TERM caught before the pid was read (ci, 2026-11-30)
 (
-    trap 'kill "$nap" 2>/dev/null; exit 0' TERM
-    sleep "$batch_max" &
-    nap=$!
-    wait "$nap" && kill -0 -- "-$batch" && : >"$sample.capped" && end_group "$batch"
+    sleep "$batch_max" && kill -0 -- "-$batch" && : >"$sample.capped" && end_group "$batch"
 ) </dev/null >/dev/null 2>&1 &
 line=$!
+set +m
 wait "$batch"
 code=$?
-kill "$line" 2>/dev/null
+kill -- "-$line" 2>/dev/null
 line=
 [ -e "$sample.capped" ] && end_group "$batch"
 batch=
