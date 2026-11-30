@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-11-30T12:56:20Z'
+updated_date: '2026-11-30T13:04:26Z'
 labels:
   - s
   - clio-wing-1
@@ -324,4 +324,6 @@ PK-475:W146 (2026-11-30 14:50, dima): what i like in reality is what i do in rea
 PK-475:W147 (2026-11-30 14:50, dima): on herdr taking 40 % of the commits: correct. i code herdr a lot recently: i want a good harness, and herdr is essentially a development tool for myself, my personal tool, so i enjoy creating it. if i found a good project with activities similar to what i do with herdr, i think i would like that as well.
 
 PK-475:W148 (2026-11-30 14:56, dima): on my ranking as a second column: it's better for you to do a full scan and tell me the numbers; then i'll back up the numbers with my own grading of what i like the most and what i like the least.
+
+PK-475:W149 (2026-11-30 15:03, dima): my grading of the areas by liking, 1–5, somehow like this: how the agents work (memory, skills, crew rules): 5; apps: 5; design: 5; tooling under the hood (mods, cli, tests): 4; the interface of our own tools, mostly herdr: 4; planning what to build: 3; running the agent team day to day: 3; infra and other: 2.
 <!-- SECTION:NOTES:END -->
