@@ -139,9 +139,9 @@ async function merge(
     transcriptPath: string,
     cwd: string | undefined,
 ) {
-    // gh's own words carry the reason a view failed, as execFileSync's message did
     const view = Bun.spawnSync(['gh', ...prViewArgs(args)], { cwd });
-    if (!view.success) throw new Error(view.stderr.toString().trim());
+    if (!view.success)
+        throw new Error(`gh exit ${view.exitCode}: ${view.stderr}`);
     const pr: Pr = JSON.parse(view.stdout.toString());
     const repo = /github\.com\/([^/]+\/[^/]+)\/pull\//.exec(pr.url)?.[1] ?? '?';
     const verified = verifiedHead(`${repo}#${pr.number}`);

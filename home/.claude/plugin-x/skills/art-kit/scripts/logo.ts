@@ -87,8 +87,8 @@ const fetchSvg = async ({
     (await fromSimpleIcons(name.toLowerCase().replace(/[^a-z0-9]/g, '')));
 
 // a tool's stderr reaches the terminal, as execFileSync's did; a non-zero exit throws
-function run(command: string[]) {
-    const done = Bun.spawnSync(command, { stderr: 'inherit' });
+function run(command: string[], stderr: 'inherit' | 'ignore' = 'inherit') {
+    const done = Bun.spawnSync(command, { stderr });
     if (!done.success) throw new Error(`${command[0]} exit ${done.exitCode}`);
     return done.stdout.toString();
 }
@@ -101,7 +101,8 @@ const fromApp = ({ app, size }: AppSpec) => {
     if (!path) return null;
     const full = join(tmpdir(), `logo-${process.pid}.png`);
     run(['osascript', '-l', 'JavaScript', '-e', ICON_JXA, path, full]);
-    run(['sips', '-Z', String(size), full, '--out', `${full}.small`]);
+    // sips warns on every run; its stderr stays quiet, as it always was
+    run(['sips', '-Z', String(size), full, '--out', `${full}.small`], 'ignore');
     const png = readFileSync(`${full}.small`);
     rmSync(full);
     rmSync(`${full}.small`);

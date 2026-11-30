@@ -239,7 +239,10 @@ export function parsePartMoveArgs(argv: string[]): Args | string {
 
 /** the shown layout's name, from the window's status */
 function activeLayout() {
-    const run = Bun.spawnSync(['herdr-app', 'status'], { timeout: 10_000 });
+    const run = Bun.spawnSync(['herdr-app', 'status'], {
+        stderr: 'inherit',
+        timeout: 10_000,
+    });
     if (!run.success) throw new Error(`herdr-app status exit ${run.exitCode}`);
     return JSON.parse(run.stdout.toString()).layout as string;
 }
