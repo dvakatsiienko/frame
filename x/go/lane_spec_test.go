@@ -13,7 +13,7 @@ func TestLandedReadsAnH1SpecInTheLanesOwnRepo(t *testing.T) {
 	write(t, filepath.Join(w.repo, ".scratch/lane-1/spec.md"), "# FRM-1 — the chunk\n\n### exit lines\n\n1. a line\n")
 	frame := repo(t)
 
-	envelope, got := runLinear(t, w.server, []string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + frame, stubPnpm(t)}, "lane", "landed", "FRM-1", "--repo", w.repo)
+	envelope, got := runLinear(t, w.server, []string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + frame, stubPackageManager(t)}, "lane", "landed", "FRM-1", "--repo", w.repo)
 
 	if out := linesOf(envelope); !strings.Contains(out, "lane-1 is not archived") {
 		t.Fatalf("exit %d: want the spec found in the lane's repo\n%s", got.code, out)

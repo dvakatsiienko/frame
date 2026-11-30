@@ -382,7 +382,7 @@ func fileArgument(word string) bool {
 	return strings.Contains(word, "/") && isPathLike(word)
 }
 
-// resolveFindings reds an exit-line command that cannot run here: a pnpm script its package lacks, a head off
+// resolveFindings reds an exit-line command that cannot run here: a bun or pnpm script its package lacks, a head off
 // the PATH, a file argument or script that does not exist. it resolves and never executes: an unattended
 // preflight must not write. `x` spans are the verbs step's
 func resolveFindings(body, repo string) []finding {
@@ -403,10 +403,10 @@ func resolveFindings(body, repo string) []finding {
 			switch {
 			case head == "x":
 				continue
-			case head == "pnpm":
+			case head == "bun" || head == "pnpm":
 				if _, err := exec.LookPath(head); err != nil {
 					found = append(found, finding{ref.line, "command", head, "not on the PATH"})
-				} else if kind, why := pnpmMissing(strings.Join(words, " "), repo); kind != "" {
+				} else if kind, why := scriptMissing(strings.Join(words, " "), repo); kind != "" {
 					found = append(found, finding{ref.line, kind, strings.Join(words[:min(2, len(words))], " "), why})
 				}
 				continue

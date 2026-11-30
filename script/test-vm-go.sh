@@ -23,9 +23,11 @@ if [ "${1-}" = --create ]; then
     go_version=$(sed -n 's/^go //p' "$root/x/go/go.mod")
     node_major=$(cat "$root/.node-version")
     pnpm_version=$(sed -n 's/.*"packageManager": "pnpm@\([0-9.]*\)".*/\1/p' "$root/package.json")
+    # x spawns bun by default; until frame pins bun, the vm takes the mac's own
+    bun_version=$(bun --version)
     # a repo file reaches a root shell in the vm: only version shapes pass
-    [[ $go_version =~ ^[0-9]+(\.[0-9]+)+$ && $node_major =~ ^[0-9]+$ && $pnpm_version =~ ^[0-9]+(\.[0-9]+)+$ ]] || {
-        echo "test-vm-go: a pin is not a version: go '$go_version', node '$node_major', pnpm '$pnpm_version'" >&2
+    [[ $go_version =~ ^[0-9]+(\.[0-9]+)+$ && $node_major =~ ^[0-9]+$ && $pnpm_version =~ ^[0-9]+(\.[0-9]+)+$ && $bun_version =~ ^[0-9]+(\.[0-9]+)+$ ]] || {
+        echo "test-vm-go: a pin is not a version: go '$go_version', node '$node_major', pnpm '$pnpm_version', bun '$bun_version'" >&2
         exit 2
     }
     if limactl list -q | grep -qx "$vm"; then
@@ -37,9 +39,9 @@ if [ "${1-}" = --create ]; then
             --cpus=4 --memory=6 --disk=40 template:ubuntu-26.04
     fi
     [ "$(limactl list --format '{{.Status}}' "$vm")" = Running ] || limactl start --tty=false "$vm"
-    limactl shell "$vm" -- bash -s "$go_version" "$node_major" "$pnpm_version" <<'SETUP'
+    limactl shell "$vm" -- bash -s "$go_version" "$node_major" "$pnpm_version" "$bun_version" <<'SETUP'
 set -euo pipefail
-go_version=$1 node_major=$2 pnpm_version=$3
+go_version=$1 node_major=$2 pnpm_version=$3 bun_version=$4
 # the background a test vm has no use for: snaps, unattended upgrades and their apt timers, crash reports
 sudo systemctl mask --now snapd.service snapd.socket snapd.seeded.service unattended-upgrades.service \
     apt-daily.timer apt-daily-upgrade.timer apport.service >/dev/null 2>&1 || true
@@ -72,9 +74,10 @@ if [ "$(/usr/local/node/bin/node --version 2>/dev/null)" != "$(echo "$node_tar" 
 fi
 export PATH=/usr/local/node/bin:/usr/local/go/bin:$PATH
 [ "$(pnpm --version 2>/dev/null)" = "$pnpm_version" ] || sudo env PATH="$PATH" npm install -g --silent "pnpm@$pnpm_version"
+[ "$(bun --version 2>/dev/null)" = "$bun_version" ] || sudo env PATH="$PATH" npm install -g --silent "bun@$bun_version"
 echo 'export PATH=/usr/local/node/bin:/usr/local/go/bin:$PATH' | sudo tee /etc/profile.d/vm-go-test.sh >/dev/null
 [ -d ~/runs.git ] || git init -q --bare ~/runs.git
-echo "in $HOSTNAME: $(go version | cut -d' ' -f3), node $(node --version), pnpm $(pnpm --version), $(git --version | cut -d' ' -f3) git"
+echo "in $HOSTNAME: $(go version | cut -d' ' -f3), node $(node --version), pnpm $(pnpm --version), bun $(bun --version), $(git --version | cut -d' ' -f3) git"
 SETUP
     exit 0
 fi

@@ -79,10 +79,11 @@ var (
 	skillName  = regexp.MustCompile("(?:\\b(?:x:|mattpocock-skills:|matt's `?)|(?:^|\\s)/(?:x:)?)([a-z][\\w-]*)|\\b([a-z][\\w-]*)`? skill\\b|\\b([a-z]+(?:-[a-z]+)+)\\b")
 	userQuiz   = regexp.MustCompile(`(?i)quiz the user|until the user approves`)
 	quizSkip   = regexp.MustCompile(`(?i)\bskip\b[^\n]*\bquiz`)
-	pnpmScript = regexp.MustCompile(`^pnpm\s+(?:(?:-C|--dir|--filter)\s+(\S+)\s+)?(?:(?:-s|--silent)\s+)?(?:run\s+)?([\w:.-]+)`)
+	scriptCall = regexp.MustCompile(`^(bun|pnpm)\s+(run\s+)?(?:(?:-s|--silent)\s+)?(?:(-C|--dir|--cwd|--filter)\s+(\S+)\s+)?(?:(?:-s|--silent)\s+)?(run\s+)?([\w:.-]+)`)
 )
 
-// pnpm's own commands are not scripts
+// a package manager's own commands are not scripts; bun's count only without `run`
+var bunBuiltins = []string{"install", "i", "add", "remove", "update", "outdated", "x", "pm", "ci", "test", "build", "create", "init", "link", "publish", "upgrade", "why", "info", "patch", "exec"}
 var pnpmBuiltins = []string{"install", "i", "add", "remove", "update", "exec", "dlx", "create", "link", "outdated", "why", "list", "ls", "store", "env", "view", "info"}
 
 // a pass's stamp is keyed by the sha256 of the brief's raw bytes; brief summon reads the same path
@@ -284,8 +285,8 @@ func missing(token, repo string, files []string) (kind, why string) {
 			return "", ""
 		}
 		return "verb", "no such x verb (x --help lists them)"
-	case strings.HasPrefix(token, "pnpm "):
-		return pnpmMissing(token, repo)
+	case strings.HasPrefix(token, "bun "), strings.HasPrefix(token, "pnpm "):
+		return scriptMissing(token, repo)
 	case isPathLike(token):
 		kind, why := pathMissing(token, repo, files)
 		// a bare file name is a path only when some file carries it: `Explore.md` names a card, never a repo file
@@ -335,17 +336,27 @@ func pathMissing(token, repo string, files []string) (string, string) {
 	return "path", "no such path in the repo"
 }
 
-func pnpmMissing(token, repo string) (string, string) {
-	match := pnpmScript.FindStringSubmatch(token)
-	if match == nil || slices.Contains(pnpmBuiltins, match[2]) {
+func scriptMissing(token, repo string) (string, string) {
+	match := scriptCall.FindStringSubmatch(token)
+	if match == nil {
 		return "", ""
 	}
-	dir := expandHome(match[1])
+	manager, flag, script := match[1], match[3], match[6]
+	isRun := match[2] != "" || match[5] != ""
+	builtin := slices.Contains(pnpmBuiltins, script)
+	if manager == "bun" {
+		builtin = !isRun && slices.Contains(bunBuiltins, script)
+	}
+	// a --filter names a package, not a dir, so its script is not looked up
+	if builtin || flag == "--filter" {
+		return "", ""
+	}
+	dir := expandHome(match[4])
 	if !filepath.IsAbs(dir) {
 		dir = filepath.Join(repo, dir)
 	}
-	// pnpm runs a package's bin by name as well as a script
-	if exists(filepath.Join(dir, "node_modules/.bin", match[2])) {
+	// a package manager runs a package's bin by name as well as a script
+	if exists(filepath.Join(dir, "node_modules/.bin", script)) {
 		return "", ""
 	}
 	manifest := filepath.Join(dir, "package.json")
@@ -357,10 +368,10 @@ func pnpmMissing(token, repo string) (string, string) {
 		Scripts map[string]string `json:"scripts"`
 	}
 	_ = json.Unmarshal(raw, &pkg)
-	if _, ok := pkg.Scripts[match[2]]; ok {
+	if _, ok := pkg.Scripts[script]; ok {
 		return "", ""
 	}
-	return "script", "no script " + match[2] + " in " + home(manifest)
+	return "script", "no script " + script + " in " + home(manifest)
 }
 
 // one linear query for every id: the ones it cannot find come back as errors naming their alias

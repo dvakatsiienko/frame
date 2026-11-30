@@ -149,7 +149,7 @@ func traceRecord(_ *Run, args []string, flags Flags) (any, error) {
 	took, errTook := strconv.Atoi(cmp.Or(flags["duration"].(string), "0"))
 	name := scriptOf(args)
 	if errExit != nil || errTook != nil || name == "" {
-		return nil, usageFail("expected --exit <code> --duration <ms> -- pnpm <script>", "x trace record --help")
+		return nil, usageFail("expected --exit <code> --duration <ms> -- bun run <script>", "x trace record --help")
 	}
 	recorded := &span{Start: time.Now().Add(-time.Duration(took) * time.Millisecond), Name: name, Flags: []string{},
 		Caller: callerOf(true), Repo: repoName(), Version: version(), Exit: exit}
@@ -161,19 +161,20 @@ func traceRecord(_ *Run, args []string, flags Flags) (any, error) {
 	return ordered{{"name", name}}, nil
 }
 
-// `pnpm … <script> …` → `pnpm <script>`, where the script is the first word the nearest package.json
-// defines: a flag's value or a word of free text is never a name. none found → plain `pnpm`
+// `bun run … <script> …` → `bun <script>`, where the script is the first word the nearest package.json
+// defines: a flag's value or a word of free text is never a name. none found → plain `bun`. pnpm reads the same
+// way, so the traces from before the move stay comparable
 func scriptOf(words []string) string {
-	if len(words) == 0 || words[0] != "pnpm" {
+	if len(words) == 0 || (words[0] != "bun" && words[0] != "pnpm") {
 		return ""
 	}
 	scripts := nearestScripts()
 	for _, word := range words[1:] {
 		if _, ok := scripts[word]; ok {
-			return "pnpm " + word
+			return words[0] + " " + word
 		}
 	}
-	return "pnpm"
+	return words[0]
 }
 
 func nearestScripts() map[string]any {
