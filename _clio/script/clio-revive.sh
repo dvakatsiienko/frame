@@ -7,7 +7,7 @@ usage='usage: clio-revive main | clio-revive wing <N>'
 case "${1:-}" in
   main) name='🦉 clio'; short=clio; role=coordinator; wing=0 ;;
   wing) [[ "${2:-}" == <-> ]] || { echo "$usage" >&2; exit 2; }; name="🦉🪽 clio: wing $2"; short="wing-$2"; role="wing:$2"; wing=$2 ;;
-  crow|helga) echo "clio-revive: $1 restarts by its own door: crow 'bun run --cwd ~/frame crow:start opus --pane', helga by the next groom" >&2; exit 2 ;;
+  crow) echo "clio-revive: crow restarts by its own door: 'bun run --cwd ~/frame crow:start opus --pane'" >&2; exit 2 ;;
   *) echo "$usage" >&2; exit 2 ;;
 esac
 
