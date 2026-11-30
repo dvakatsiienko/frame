@@ -146,8 +146,10 @@ export function createSendPath({
             if (shownFile() !== file) return;
             if (act === 'push') return send(text, note, cx);
             // a mark no turn takes in a minute comes off by itself
-            if (act === 'marked')
+            if (act === 'marked') {
+                sending(cx);
                 cx.timer.after(JOIN_TAKE_MS + 500, (later) => settle(later));
+            }
             say(note, cx);
         });
     }
@@ -256,14 +258,16 @@ export function createSendPath({
     /**
      * a note of the thread shown goes now, alone: the quill's words and its files stay
      * @param {ReturnType<typeof import('./notes.js').createNotes>} notes @param {string} id @param {number} back
+     * @param {Context} cx
      * @returns {Promise<string | null>} why it did not go
      */
-    async function sendNote(notes, id, back) {
+    async function sendNote(notes, id, back, cx) {
         const address = shownAddress();
         const file = shownFile();
         if (!address || !file) return NOT_IN_HERDR;
         const blocked = sendBlocked(address, typingInto);
         if (blocked) return blocked;
+        sending(cx);
         const out = await notes.release(file, id, back);
         if ('reason' in out) return out.reason;
         const reason = await deliver(address, out.line, file);

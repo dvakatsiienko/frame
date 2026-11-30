@@ -143,6 +143,11 @@ test('his send tells the list as it starts', async () => {
 describe('a note sent now', () => {
     const FILE = '/h/.claude/shelf/herdr-joins/a.jsonl';
     const THREAD = '/t/a.jsonl';
+    const CX = {
+        notify: () => {},
+        spawn: (run: (cx: unknown) => unknown) => run(CX),
+        timer: { after: () => {} },
+    } as never;
     async function waiting() {
         const files = new Map<string, string>();
         const on = { joined: [], push: [], taken: [], waiting: [] };
@@ -178,6 +183,7 @@ describe('a note sent now', () => {
         const typingInto = new Set<string>();
         const popped: string[] = [];
         const said: (string | null)[] = [];
+        const told = { sendings: 0 };
         const path = createSendPath({
             attachments: { of: () => [], take } as never,
             editorMode: () => null,
@@ -190,7 +196,9 @@ describe('a note sent now', () => {
             say: (note) => {
                 said.push(note);
             },
-            sending: () => {},
+            sending: () => {
+                told.sendings += 1;
+            },
             shownAddress: () => 't1',
             shownFile: () => THREAD,
             typingInto,
@@ -213,6 +221,7 @@ describe('a note sent now', () => {
             quills,
             said,
             take,
+            told,
             typingInto,
         };
     }
@@ -225,6 +234,19 @@ describe('a note sent now', () => {
         } as never);
     });
 
+    // FRM-723: a hold off the newest over his words lets go when they leave
+    test('tells the list as it starts', async () => {
+        const w = await waiting();
+        await w.path.sendNote(w.notes, w.id, 2, CX);
+        expect(w.told.sendings).toBe(1);
+    });
+
+    test('words he marks to join tell the list', async () => {
+        const w = await waiting();
+        w.path.click({ value: () => 'and this' } as never, CX);
+        await vi.waitFor(() => expect(w.told.sendings).toBe(1));
+    });
+
     test('goes alone, its row out first; the quill’s words and picture stay', async () => {
         const w = await waiting();
         expect(w.files.get(FILE)).toContain('why?');
@@ -233,7 +255,7 @@ describe('a note sent now', () => {
             rowAtSend.push(w.files.get(FILE));
             return { code: 0, stderr: '', stdout: '' } as never;
         });
-        expect(await w.path.sendNote(w.notes, w.id, 2)).toBeNull();
+        expect(await w.path.sendNote(w.notes, w.id, 2, CX)).toBeNull();
         expect(rowAtSend).toEqual(['']);
         expect(vi.mocked(hc).mock.calls).toHaveLength(1);
         expect(vi.mocked(hc).mock.calls[0]?.[0]).toEqual(
@@ -256,7 +278,7 @@ describe('a note sent now', () => {
             stderr: 'no thread',
             stdout: '',
         } as never);
-        expect(await w.path.sendNote(w.notes, w.id, 2)).toBe(
+        expect(await w.path.sendNote(w.notes, w.id, 2, CX)).toBe(
             'Not sent: no thread',
         );
         expect(w.note()).toMatchObject({
@@ -269,7 +291,7 @@ describe('a note sent now', () => {
     test('while a pick types into the thread it waits where it is', async () => {
         const w = await waiting();
         w.typingInto.add('t1');
-        expect(await w.path.sendNote(w.notes, w.id, 2)).toBeTruthy();
+        expect(await w.path.sendNote(w.notes, w.id, 2, CX)).toBeTruthy();
         expect(vi.mocked(hc)).not.toHaveBeenCalled();
         expect(w.note()?.state).toBe('waiting');
     });
@@ -281,7 +303,7 @@ describe('a note sent now', () => {
         'its × pulls %s out of the queue',
         async (_what, crossed, state, quill, note) => {
             const w = await waiting();
-            await w.path.sendNote(w.notes, w.id, 2);
+            await w.path.sendNote(w.notes, w.id, 2, CX);
             const line = 'dima on "the retry" (reply 1a2b3c4d, 2 back): why?';
             const queued = crossed === 'sent' ? line : crossed;
             vi.mocked(hc).mockImplementation(
@@ -336,7 +358,7 @@ describe('a note sent now', () => {
         'another’s × pulled it too, and %s: its words are its note’s',
         async (_what, left, code, quill, note) => {
             const w = await waiting();
-            await w.path.sendNote(w.notes, w.id, 2);
+            await w.path.sendNote(w.notes, w.id, 2, CX);
             const line = 'dima on "the retry" (reply 1a2b3c4d, 2 back): why?';
             let isPulled = false;
             vi.mocked(hc).mockImplementation(async (args) => {
@@ -373,7 +395,7 @@ describe('a note sent now', () => {
     );
     test('another’s × re-sent and stopped at 30 s goes once more, never «Not sent again»', async () => {
         const w = await waiting();
-        await w.path.sendNote(w.notes, w.id, 2);
+        await w.path.sendNote(w.notes, w.id, 2, CX);
         const line = 'dima on "the retry" (reply 1a2b3c4d, 2 back): why?';
         const t = stoppedThread({
             screen: 'Press up to edit queued messages\n───\n❯ \n───',
