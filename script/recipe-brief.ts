@@ -12,7 +12,7 @@ const GLOSSARY = `## the setup, in words a reader needs
 - sixth sense: a session that verifies codie's work
 - crow: clio's adviser, it reads her thread on a wake and sends one note
 - wishkeeper: clio's auditor, a subagent run at each pause
-- helga: clio's copyist, a cheap session for her mechanical chores`;
+- starry: clio's chore codie, it takes the small no-judgment tails she finds`;
 const recipesDir = path.resolve(import.meta.dirname, '../recipes');
 const name = process.argv[2] ?? '';
 const recipe = path.join(recipesDir, name, 'recipe.md');
