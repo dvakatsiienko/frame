@@ -25,7 +25,6 @@ import {
 } from './queued.js';
 import { sendBlocked } from './send.js';
 import {
-    TAIL_BYTES,
     afterStop,
     hasLandedSince,
     isSendRunning,
@@ -209,6 +208,10 @@ export function createSendPath({
      */
     async function deliver(address, message, file) {
         const since = Date.now();
+        // where its transcript ended at the send: whatever lands after is read whole, however much follows it
+        const size = file
+            ? await exec('stat', ['-f', '%z', file]).catch(() => null)
+            : null;
         const sent = await sendOnce(address, message);
         if (sent.code === 0) return null;
         if (!isStopped(sent.stderr) || !(await stoppedSendGone(address)))
@@ -218,16 +221,19 @@ export function createSendPath({
         const screen = await hc(['read', address, '--lines', '40']).catch(
             () => null,
         );
-        const tail = file
-            ? await exec('tail', ['-c', String(TAIL_BYTES), file]).catch(
-                  () => null,
-              )
-            : null;
+        const start = Number(size?.code === 0 ? size.stdout.trim() : NaN);
+        const added =
+            file && Number.isInteger(start)
+                ? await exec('tail', ['-c', `+${start + 1}`, file]).catch(
+                      () => null,
+                  )
+                : null;
         const what = afterStop(
             message,
             screen?.code === 0 ? screen.stdout : null,
-            tail?.code === 0 &&
-                hasLandedSince(tail.stdout.split('\n'), message, since),
+            added?.code === 0
+                ? hasLandedSince(added.stdout.split('\n'), message, since)
+                : null,
         );
         if (what === 'landed') return null;
         if (what === 'unknown') return notSent(sent);

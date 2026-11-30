@@ -17,10 +17,6 @@ export const isSendRunning = (ps, address) =>
 /** @param {string} text */
 const flat = (text) => text.replace(/\s+/g, ' ').trim();
 
-// a landing since the send is among the transcript's newest lines: its tail is read, never a search, which a common word
-// on a long thread swells past herdr's 8 MiB read (the sixth sense's 24 MB thread, 30 Nov)
-export const TAIL_BYTES = 262_144;
-
 /** @param {unknown} content a prompt's content: its words, or blocks of them */
 const wordsOf = (content) =>
     typeof content === 'string'
@@ -34,7 +30,7 @@ const wordsOf = (content) =>
 /**
  * the message reached the thread at or after `since`: his prompt, or Claude Code's queue taking it; never an older
  * prompt of the same words
- * @param {readonly string[]} lines the transcript's newest lines, the first maybe cut @param {string} message @param {number} since
+ * @param {readonly string[]} lines every transcript line written since the send @param {string} message @param {number} since
  */
 export function hasLandedSince(lines, message, since) {
     const words = flat(message);
@@ -58,15 +54,15 @@ export function hasLandedSince(lines, message, since) {
 
 /**
  * what a stopped send did, read once its call is gone: `landed` the thread has it since the send, `typed` it waits in
- * Claude's box with no Enter, `lost` neither, so it goes again; `unknown` when the screen could not be read
- * @param {string} message @param {string | null} screen @param {boolean} isLanded
+ * Claude's box with no Enter, `lost` neither, so it goes again; `unknown` when the transcript or the screen could not be
+ * read
+ * @param {string} message @param {string | null} screen @param {boolean | null} isLanded null: the transcript unread
  * @returns {'landed' | 'typed' | 'lost' | 'unknown'}
  */
 export function afterStop(message, screen, isLanded) {
     if (isLanded) return 'landed';
     const box = screen === null ? null : promptLeft(screen);
     if (box === null) return 'unknown';
-    return box && flat(box).includes(flat(message).slice(0, 60))
-        ? 'typed'
-        : 'lost';
+    if (box && flat(box).includes(flat(message).slice(0, 60))) return 'typed';
+    return isLanded === null ? 'unknown' : 'lost';
 }

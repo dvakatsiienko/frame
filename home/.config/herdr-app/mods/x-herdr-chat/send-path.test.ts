@@ -47,18 +47,26 @@ function sent(message: string) {
     return said;
 }
 
+/** `tail -c`'s answer: `+N` from byte N on, `N` the last N bytes @param {string} file @param {string} count */
+const tailOf = (file: string, count: string) =>
+    count.startsWith('+')
+        ? file.slice(Number(count.slice(1)) - 1)
+        : file.slice(-Number(count));
+
 /**
  * a thread whose first send herdr stops at 30 s: the stopped call shows in `ps` for `psRuns` reads, then its screen,
  * its transcript lines, the Enter's and the retry's answers
  */
 function stoppedThread({
     enter = 0,
+    isStatRefused = false,
     psRuns = 0,
     retry = 0,
     screen,
     transcript = [],
 }: {
     enter?: number;
+    isStatRefused?: boolean;
     psRuns?: number;
     retry?: number;
     screen: string;
@@ -83,18 +91,23 @@ function stoppedThread({
             stdout: args[0] === 'read' ? screen : '',
         } as never;
     });
-    vi.mocked(exec).mockImplementation(async (command) => {
+    /** the transcript's bytes at the send; what was written since follows them */
+    const before = 'x'.repeat(4096);
+    vi.mocked(exec).mockImplementation(async (command, args) => {
         if (command === 'ps')
             order.push(++ps <= psRuns ? 'ps running' : 'ps gone');
         if (command === 'tail') order.push('tail');
+        const file = `${before}${transcript.join('\n')}`;
         const stdout =
             command === 'ps' && ps <= psRuns
                 ? '/opt/homebrew/bin/hc send t1 -- hello there'
-                : command === 'tail'
-                  ? transcript.join('\n')
-                  : '';
+                : command === 'stat'
+                  ? `${before.length}\n`
+                  : command === 'tail'
+                    ? tailOf(file, String(args?.[1]))
+                    : '';
         return {
-            code: 0,
+            code: command === 'stat' && isStatRefused ? 1 : 0,
             stderr: '',
             stdout,
         } as never;
@@ -430,7 +443,7 @@ describe('a send herdr stopped at 30 s', () => {
         async (_what, words, line) => {
             const t = stoppedThread({
                 screen: box(''),
-                transcript: ['{"cut off by the tail', line],
+                transcript: [line],
             });
             const said = sent(words);
             await vi.waitFor(() => expect(t.order).toContain('tail'));
@@ -438,6 +451,31 @@ describe('a send herdr stopped at 30 s', () => {
             expect(t.sends()).toBe(1);
         },
     );
+
+    test('a landing followed by a megabyte of the thread’s own lines goes no second time', async () => {
+        const hook = JSON.stringify({
+            text: 'h'.repeat(4096),
+            type: 'attachment',
+        });
+        const t = stoppedThread({
+            screen: box(''),
+            transcript: [
+                prompt('hello there', -60_000),
+                ...Array(256).fill(hook),
+            ],
+        });
+        const said = sent('hello there');
+        await vi.waitFor(() => expect(said).toEqual([null]));
+        expect(t.sends()).toBe(1);
+    });
+
+    test('a transcript it cannot read says «Not sent» and sends nothing twice', async () => {
+        const t = stoppedThread({ isStatRefused: true, screen: box('') });
+        const said = sent('hello there');
+        await vi.waitFor(() => expect(said.length).toBe(2));
+        expect(t.sends()).toBe(1);
+        expect(said[1]).toMatch(/^Not sent/);
+    });
 
     test('an older prompt of the same words is no landing: it goes once more', async () => {
         const t = stoppedThread({
