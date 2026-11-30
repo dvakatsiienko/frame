@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-11-30T17:09:00Z'
+updated_date: '2026-11-30T18:15:56Z'
 labels:
   - s
   - clio-main
@@ -19,23 +19,20 @@ ordinal: 1000
 - [ ] #1 f142 your one listening session on speak: cut-off sound, double read, pauses (FRM-288:W22) — with: dima
 - [ ] #2 f150 mini boot: how herdr marks a message as a proposal, FRM-582 herdr half — with: dima
 - [ ] #3 f166 blueprints: diagram-design taste rules on excalidraw boards (grid, ≤9 boxes, right angles) — parked: 2026-11-30
-- [ ] #4 f173 Monday: main coordinates only, a dated line in FRM-368 each mode day; wing 1 on his word — parked: 2026-11-30
-- [ ] #5 f185 f160b stray cli batch, the rest: FRM-572 wisps with a parked verifier — waits for: FRM-572 — parked: 2026-11-30
-- [ ] #6 f189 UA trial: one rerun now that a mods change landed, its cost against the first (stress list) — parked: 2026-11-30
-- [ ] #7 f191 propose alone: one shared writer for the shelf files (5–9 fixes), parked at the ledger cleanup — with: dima
-- [ ] #8 f192 audits owed: the weekly crew comms run and the wish-loss audit two reds (both due 30 Nov) — parked: 2026-11-30
-- [ ] #9 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
-- [ ] #10 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
-- [ ] #11 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
-- [ ] #12 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
-- [ ] #13 f183 ⏳ evergreen skill's last pnpm lines to bun; boot and halt drop helga's lines — waits for: FRM-148
-- [ ] #14 f184 ⏳ click wisp: layout against chat look, a suspect from the code first — waits for: FRM-723
-- [ ] #15 f181 📅 boot, a draft (his o3): bun lane first and alone, the other lanes after (FRM-148) — on: 2026-12-01
-- [ ] #16 f172 📅 FRM-368 tilde: the retro over 26 Nov + Mon–Tue–Wed, then the cut grill — on: 2026-12-02
-- [ ] #17 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
-- [ ] #18 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
-- [ ] #19 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
-- [ ] #20 f110 📅 usage trial, all-fable, a fable reset only at fable 100 %: the 3-week verdict — on: 2026-12-11
+- [ ] #4 f189 UA trial: one rerun now that a mods change landed, its cost against the first (stress list) — parked: 2026-11-30
+- [ ] #5 f191 propose alone: one shared writer for the shelf files (5–9 fixes), parked at the ledger cleanup — with: dima
+- [ ] #6 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
+- [ ] #7 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
+- [ ] #8 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
+- [ ] #9 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
+- [ ] #10 f183 ⏳ evergreen skill's last pnpm lines to bun; boot and halt drop helga's lines — waits for: FRM-148
+- [ ] #11 f193 ⏳ herdr: the triple-click workaround lands in his calm minute; herdr-app#1640 watched — waits for: FRM-723
+- [ ] #12 f194 📅 tilde reference days: log 1 Dec and 2 Dec in FRM-368, one dated line each at the halt — on: 2026-12-01
+- [ ] #13 f172 📅 FRM-368 tilde: the retro over 26 Nov + Mon–Tue–Wed, then the cut grill — on: 2026-12-02
+- [ ] #14 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
+- [ ] #15 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
+- [ ] #16 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
+- [ ] #17 f110 📅 usage trial, all-fable, a fable reset only at fable 100 %: the 3-week verdict — on: 2026-12-11
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -62,4 +59,8 @@ ordinal: 1000
 19:05 dima's ticks on tomorrow's plan: ✓ on the one-codie line; on «herdr and speak can start right at boot»: «correct - summon everyone immediately, as part of boot».
 
 19:09 PK-349:W2540 (2026-11-30 12:56, dima): set a switch: at each probe step, tell me what I should expect to see, in each orbit test ask card. ❓ read: every test ask of a probe names, per step, what he should see; «a switch» may mean a setting: asked at the next boot
+
+20:15 PK-349:W2541 (2026-11-30 20:15, dima): before you halt: read this guide and do a quick web lookup about it (the talk https://youtu.be/uzf5HXtZUEc, https://developer.chrome.com/docs/modern-web-guidance, https://developer.chrome.com/docs/modern-web-guidance/modernization-workflow, https://github.com/GoogleChrome/modern-web-guidance-src). how do you think it will help? from what I saw it does what I want, and it partly overlaps with what I have in the guide-ux skill. will it help us build frontend? worth a test drive? ❓
+PK-349:W2542 (2026-11-30 20:15, dima): I think we could test drive it right now and measure for a week and then another week (2 measures).
+PK-349:W2543 (2026-11-30 20:15, dima): and let tomorrow's speak lane build frontend with this skill and do the initial testing of it.
 <!-- SECTION:NOTES:END -->
