@@ -279,10 +279,14 @@ function lint(stagedFiles: string[]) {
             );
     }
     // memory at net zero (dima's o7, 2026-11-24): the staged memory files together never grow, unless a grown file's row names his word in this commit
+    // mid-merge the staged set holds main's changes, each gated at its own commit, so growth counts from the merged-in side
+    const base = git('rev-parse', '-q', '--verify', 'MERGE_HEAD')
+        ? 'MERGE_HEAD'
+        : 'HEAD';
     const grown = files.flatMap((file) => {
         const now = indexed(file);
         if (now === undefined) return [];
-        const was = git('show', `HEAD:${file}`) ?? '';
+        const was = git('show', `${base}:${file}`) ?? '';
         return [{ by: Buffer.byteLength(now) - Buffer.byteLength(was), file }];
     });
     const net = grown.reduce((sum, row) => sum + row.by, 0);
