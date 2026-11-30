@@ -54,8 +54,8 @@ keys and the call path: `x-fleet` service account → vault `dev` → `script/op
   digest prints every streak. one flow today: `skill-router`.
 - **dima's policy (2026-09-20): a vetting flow is observed, never trusted — every answer gets my
   read. a green flow is trusted: acted on without a second read, and I stop observing it; the
-  fixture suite (`bun run jev:test`) and a weekly spot-check are what keep it honest.** a miss is
-  never just recorded — the criterion is reworded in the same halt. 🚨 **a miss is sharpened in the halt that finds it, never deferred** (dima, 2026-09-24): a halt report that says «reword tomorrow» is the miss repeated.
+  fixture suite (`pnpm jev:test`) and a weekly spot-check are what keep it honest.** (the suite
+  runs as `bun jev:test` now.) a miss is never just recorded — the criterion is reworded in the same halt. 🚨 **a miss is sharpened in the halt that finds it, never deferred** (dima, 2026-09-24): a halt report that says «reword tomorrow» is the miss repeated.
 
 🔒 **a green skill-router never auto-trusts a side-effect skill** (dima, 2026-09-25) — `clio:halt`,
 `x:cmt`, `x:handoff`, `clio:evergreen`'s merge hand: a load of one always waits for my read of dima's

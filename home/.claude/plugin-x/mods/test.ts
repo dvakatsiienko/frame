@@ -352,7 +352,7 @@ export function untested(
             );
     if (isGreen) return [];
     return [
-        `${mod}: no tested stamp on these bytes (${greens.length ? 'a green read others' : 'no green yet'}), so the commit is refused: run x mods edit test, or, for a change made outside it, pnpm mods:test --commit ${paths.join(' ')}`,
+        `${mod}: no tested stamp on these bytes (${greens.length ? 'a green read others' : 'no green yet'}), so the commit is refused: run x mods edit test, or, for a change made outside it, bun mods:test --commit ${paths.join(' ')}`,
     ];
 }
 const GREENS_READ = 10;
