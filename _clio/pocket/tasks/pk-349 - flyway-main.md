@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-11-30T17:02:26Z'
+updated_date: '2026-11-30T17:05:03Z'
 labels:
   - s
   - clio-main
@@ -58,4 +58,6 @@ ordinal: 1000
 18:11 homes for tails with no flyway line (cap 5): a) the lost-ping fix's live check (a crow ping to wing 1, then no ledger note at my next prompt), asked of crow 18:13. b) herdr wisp: the chat sticks on «Reading…» when drawn wide (960–1500 pt), notes ~/.local/state/x/lanes/herdr-lane-3/herdr-wisps-notes.md, to fold into the herdr wisps stash. c) evergreen on bun: six update and outdated commands, forms to check with the bun codie; merge-round.md:14 already swapped, uncommitted. d) f188 closed: dima ticked «keep it as is» on the ftr stamp 17:26.
 
 19:02 30 Nov, tomorrow's plan as folded from dima + wing 1 (PK-346:W135–W152, file .claude/worktrees/clio-wing-1/.scratch/lanes-health-check-2026-11-30.md): main runs every lane, wing 1 + dima on cv.pdf. ONE codie instead of a mods lane: the bun codie finishes bun's tails (wishkeeper's two mediums on #197, the skip reword, the close's cleanup), then the cpu re-measure, then FRM-652 the go split only if go is still the larger burner (else numbers to dima), FRM-710 waits for those numbers, then the mods leftovers from handoff mods-lane-9-708: FRM-708 first, then the mess hunt FRM-703, which opens with a short session with dima for its vector (FRM-703:W7). a context reset before its area switch. herdr: all text selection at once (FRM-723 land, FRM-726), then 713, 709, 620, 654, 630, 580, 711, 705, 582. speak: the warm probe, the cross A/B sheet, the admin slice A; FRM-292 next.
+
+19:05 dima's ticks on tomorrow's plan: ✓ on the one-codie line; on «herdr and speak can start right at boot»: «correct - summon everyone immediately, as part of boot».
 <!-- SECTION:NOTES:END -->
