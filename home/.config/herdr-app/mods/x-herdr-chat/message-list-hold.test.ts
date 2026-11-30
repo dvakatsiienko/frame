@@ -96,6 +96,15 @@ test('an empty press lets go 600 ms after its release', () => {
     expect(w.grow()).toBe(true);
 });
 
+test('a sideways swipe during a hold leaves its letting go on', () => {
+    const w = following();
+    w.leftDown(600, 200);
+    w.scroll(0);
+    w.leftUp();
+    w.run(800);
+    expect(w.grow()).toBe(true);
+});
+
 test('a press never let go holds 5 s', () => {
     const w = following();
     w.leftDown(600, 200);

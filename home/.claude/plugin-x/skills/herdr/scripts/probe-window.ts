@@ -200,6 +200,7 @@ function click(
     const pid = probePid();
     if (!pid) throw new Error('no probe runs: launch one first');
     const bounds = pointer('bounds', pid).out.split(' ').slice(1).map(Number);
+    if (bounds.length < 4) throw new Error('the probe window is not on screen');
     const at = clickPoint(bounds, opts.x, opts.y);
     if (!at)
         throw new Error(

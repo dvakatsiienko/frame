@@ -358,7 +358,7 @@ export function createMessageList(deps) {
                         messageMenu.close();
                         cx.notify();
                     }
-                    stopHoldWatch();
+                    // the hold's look stays: a sideways swipe or a step during a landing leaves the hold on
                     const step = at.wheel(
                         (event.delta?.y ?? 0) / zoom,
                         shownRows,
