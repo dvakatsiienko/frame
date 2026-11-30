@@ -15,6 +15,8 @@ import { createQuills } from './quill.js';
 import { createSendPath } from './send-path.js';
 
 // a / command pushed (⌘ held) says nothing of its own under the quill (dima, 19 Nov 17:28)
+let sendings = 0;
+
 function sent(message: string) {
     const said: (string | null)[] = [];
     const kept: Record<string, string> = {};
@@ -33,6 +35,9 @@ function sent(message: string) {
         }),
         say: (note) => {
             said.push(note);
+        },
+        sending: () => {
+            sendings += 1;
         },
         shownAddress: () => 't1',
         shownFile: () => '/t/a.jsonl',
@@ -126,6 +131,14 @@ test('a pushed / command leaves no note under the quill', async () => {
     expect(said).toEqual([null]);
 });
 
+// FRM-723: a hold off the newest over his press lets go when he sends
+test('his send tells the list as it starts', async () => {
+    const before = sendings;
+    const said = sent('words for the thread');
+    await vi.waitFor(() => expect(said.length).toBeGreaterThan(0));
+    expect(sendings).toBe(before + 1);
+});
+
 // FRM-585 A3: words and a picture wait in the quill, one note waits to join
 describe('a note sent now', () => {
     const FILE = '/h/.claude/shelf/herdr-joins/a.jsonl';
@@ -177,6 +190,7 @@ describe('a note sent now', () => {
             say: (note) => {
                 said.push(note);
             },
+            sending: () => {},
             shownAddress: () => 't1',
             shownFile: () => THREAD,
             typingInto,

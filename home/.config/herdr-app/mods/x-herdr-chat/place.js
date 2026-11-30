@@ -48,6 +48,21 @@ export const END_GLIDE_MS = 700;
 
 const END_PX = topOf(END_MARKS, END_MARKS.length);
 
+// a hold over a fresh selection lasts as long as the chat keeps that selection's stand (selection.js)
+export const HOLD_WORDS_MS = 5000;
+// a press that selected nothing holds past a double or triple click's next press, then lets go
+export const HOLD_EMPTY_MS = 600;
+
+/**
+ * whether a hold the list took off the newest lets go now (FRM-723): it never outlives its reason
+ * @param {{ isPressDown: boolean, hasWords: boolean, sinceMs: number, isActive: boolean }} now `sinceMs` since the
+ *   last press or selection
+ */
+export const isHoldOver = ({ isPressDown, hasWords, sinceMs, isActive }) =>
+    !isActive ||
+    sinceMs >= HOLD_WORDS_MS ||
+    (!isPressDown && !hasWords && sinceMs >= HOLD_EMPTY_MS);
+
 export function createPlace() {
     /** following the newest: only while he sits at the end */
     let follow = true;
@@ -83,6 +98,8 @@ export function createPlace() {
     let seen = { room: 0, since: 0 };
     /** the room at his last step up */
     let stepRoom = 0;
+    /** following stopped while he presses or holds fresh words, so they stay under his pointer (FRM-723) */
+    let isPaused = false;
 
     /**
      * his place from the rows the list drew last. never inside the row callback (its extra call names row 0), and
@@ -146,11 +163,14 @@ export function createPlace() {
         hold,
         /** at the very end: following the newest, or a held place resting there */
         get isAtNewest() {
-            return follow || isHeldAtEnd;
+            return follow || isHeldAtEnd || (isPaused && isAtEnd);
         },
         /** a place is held and still landing or resting until his next step */
         get isHeld() {
             return cut !== null;
+        },
+        get isPaused() {
+            return isPaused;
         },
         /** the room has stood still long enough for the end to be believed @param {number} now */
         isQuiet: (now) =>
@@ -174,6 +194,7 @@ export function createPlace() {
         },
         /** the ↓ pill, or a thread read again from its start: back to following the newest */
         newest() {
+            isPaused = false;
             follow = true;
             id = null;
             cut = null;
@@ -182,6 +203,19 @@ export function createPlace() {
             isSeekDue = false;
             isLifted = false;
             isHeldAtEnd = false;
+        },
+        /**
+         * his press or fresh words while he follows: the list stops following, new lines land below with the ↓
+         * @param {readonly Row[]} rows @param {number[]} sizes
+         * @returns {boolean} whether it stopped following now
+         */
+        pause(rows, sizes) {
+            if (!follow) return false;
+            follow = false;
+            isPaused = true;
+            hasLeftEnd = false;
+            read(rows, sizes);
+            return true;
         },
         /** the place to save: the message and the px of it above the view; null while following */
         get place() {
@@ -282,6 +316,7 @@ export function createPlace() {
         read,
         /** another thread, or this one read again from its start: nothing of the old rows steers the new ones */
         reset() {
+            isPaused = false;
             follow = true;
             id = null;
             share = null;
@@ -365,6 +400,12 @@ export function createPlace() {
             cut = null;
             return hold();
         },
+        /** a hold he did not take by his own scroll lets go: back to the newest @returns {boolean} whether one did */
+        resume() {
+            if (!isPaused) return false;
+            this.newest();
+            return true;
+        },
         get top() {
             return top;
         },
@@ -387,6 +428,8 @@ export function createPlace() {
                     isIgnored: true,
                 };
             const was = follow;
+            // his own step takes the place over from a hold
+            if (dy) isPaused = false;
             // a sideways swipe is no step
             if (!dy)
                 return {

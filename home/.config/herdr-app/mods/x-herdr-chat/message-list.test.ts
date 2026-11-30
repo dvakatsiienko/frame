@@ -103,6 +103,7 @@ vi.mock('gpui-base', () => ({
     },
 }));
 
+const QUIET_CX = { notify: () => {}, timer: { after: () => {} } };
 const kept = new Map<string, string>();
 vi.stubGlobal('localStorage', {
     getItem: (key: string) => kept.get(key) ?? null,
@@ -209,7 +210,7 @@ function createWindow(
                             bodies.reports.set(
                                 row.id,
                                 (s: unknown, c?: unknown) =>
-                                    report(s, c ?? { notify: () => {} }),
+                                    report(s, c ?? QUIET_CX),
                             ),
                     } as never,
                     0 as never,

@@ -37,7 +37,7 @@ import { sidOf } from './thread.js';
 const NOT_IN_HERDR = 'This thread does not run in herdr: nothing was sent';
 
 /** herdr's window answers only inside a call it made; a timer tick may get a throw, read as «still active» */
-function isWindowActive() {
+export function isWindowActive() {
     try {
         return window.is_window_active() !== false;
     } catch {
@@ -59,10 +59,11 @@ function isWindowActive() {
  *   resetPopped: () => void,
  *   editorMode: () => unknown,
  *   notePulled: (file: string, words: string) => boolean,
+ *   sending: (cx: Context) => void,
  * }} deps the shown thread's transcript and terminal, the quill's box, every thread's quill and its waiting files,
  *   the row model told of a slash command it will see queued, the note under the quill, and the threads a send or a
  *   pick types into now (one owner: the chat), whether the shown thread is in a turn, and whether a message pulled out of
- *   its queue was a note, his draft again
+ *   its queue was a note, his draft again, and the list told of his send (it lets go a hold over his press)
  */
 export function createSendPath({
     shownFile,
@@ -77,6 +78,7 @@ export function createSendPath({
     resetPopped,
     editorMode,
     notePulled,
+    sending,
 }) {
     /** the marks of the magic send: words waiting in the quill to join a turn */
     const magic = createMagic({
@@ -291,6 +293,7 @@ export function createSendPath({
         // Claude Code queues a slash command with no text: the model takes its words from here to draw it waiting
         if (message.startsWith('/')) pushed(message, Date.now());
         say(note, cx);
+        sending(cx);
         cx.spawn(async (cx) => {
             const reason = await deliver(address, message, file);
             if (!reason) return;

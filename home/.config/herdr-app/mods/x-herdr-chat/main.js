@@ -174,6 +174,7 @@ export default class Chat extends View {
         quills: this.quill.quills,
         resetPopped: () => this.model.resetPopped(),
         say: (note, cx) => this.say(note, cx),
+        sending: (cx) => this.list.resumeFollow(cx),
         shownAddress: () => this.feed.address(),
         shownFile: () => this.feed.file(),
         typingInto,
