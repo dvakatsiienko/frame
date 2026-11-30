@@ -4,8 +4,15 @@
 // old paths are read against HEAD's attributes, so a commit that also drops the pattern hides nothing
 import { $ } from 'bun';
 
-const git = (args: string[], input = '') =>
-    $`git ${args} < ${Buffer.from(input)}`.text();
+// git's stderr on the terminal and a throw on a non-zero exit, so a refused commit says why
+const git = (args: string[], input = '') => {
+    const run = Bun.spawnSync(['git', ...args], {
+        stderr: 'inherit',
+        stdin: Buffer.from(input),
+    });
+    if (!run.success) throw new Error(`Command failed: git ${args.join(' ')}`);
+    return run.stdout.toString();
+};
 
 async function cryptPaths(source: string[], paths: string[]) {
     if (paths.length === 0) return new Set<string>();
