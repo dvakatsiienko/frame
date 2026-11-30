@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-11-30T17:05:03Z'
+updated_date: '2026-11-30T17:09:00Z'
 labels:
   - s
   - clio-main
@@ -60,4 +60,6 @@ ordinal: 1000
 19:02 30 Nov, tomorrow's plan as folded from dima + wing 1 (PK-346:W135–W152, file .claude/worktrees/clio-wing-1/.scratch/lanes-health-check-2026-11-30.md): main runs every lane, wing 1 + dima on cv.pdf. ONE codie instead of a mods lane: the bun codie finishes bun's tails (wishkeeper's two mediums on #197, the skip reword, the close's cleanup), then the cpu re-measure, then FRM-652 the go split only if go is still the larger burner (else numbers to dima), FRM-710 waits for those numbers, then the mods leftovers from handoff mods-lane-9-708: FRM-708 first, then the mess hunt FRM-703, which opens with a short session with dima for its vector (FRM-703:W7). a context reset before its area switch. herdr: all text selection at once (FRM-723 land, FRM-726), then 713, 709, 620, 654, 630, 580, 711, 705, 582. speak: the warm probe, the cross A/B sheet, the admin slice A; FRM-292 next.
 
 19:05 dima's ticks on tomorrow's plan: ✓ on the one-codie line; on «herdr and speak can start right at boot»: «correct - summon everyone immediately, as part of boot».
+
+19:09 PK-349:W2540 (2026-11-30 12:56, dima): set a switch: at each probe step, tell me what I should expect to see, in each orbit test ask card. ❓ read: every test ask of a probe names, per step, what he should see; «a switch» may mean a setting: asked at the next boot
 <!-- SECTION:NOTES:END -->
