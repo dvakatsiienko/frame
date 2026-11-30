@@ -15,11 +15,12 @@ import { createQuills } from './quill.js';
 import { createSendPath } from './send-path.js';
 
 // a / command pushed (⌘ held) says nothing of its own under the quill (dima, 19 Nov 17:28)
-function sent(message: string) {
+function sent(message: string, newest: string | null = null) {
     const said: (string | null)[] = [];
     const kept: Record<string, string> = {};
     const path = createSendPath({
         attachments: { of: () => [], take: () => [] } as never,
+        newestPrompt: () => newest,
         pushed: () => {},
         quillBox: () => null,
         quills: createQuills({
@@ -284,4 +285,61 @@ describe('a note sent now', () => {
             ).toBe(code ? `else\n\n${quill}` : quill);
         },
     );
+});
+
+// FRM-713:W3: a /plugin dialog held the thread past herdr's 30 s, and «Not sent» came though his words may have landed
+describe('a send herdr stopped at 30 s', () => {
+    const STOPPED = new Error(
+        '`herdr.hc`: hc took longer than 30 s and was stopped',
+    );
+    const box = (left: string) => `───\n❯ ${left}\n───`;
+    /** the stopped send, then Claude's screen as given, then the retry's answer */
+    function thread(screen: string, retry: number) {
+        let sends = 0;
+        const keys: string[][] = [];
+        vi.mocked(hc).mockImplementation(async (args) => {
+            if (args[0] === 'send' && ++sends === 1) throw STOPPED;
+            if (args[0] === 'keys') keys.push(args.slice(2));
+            return {
+                code: args[0] === 'send' ? retry : 0,
+                stderr: args[0] === 'send' && retry ? 'refused' : '',
+                stdout: args[0] === 'read' ? screen : '',
+            } as never;
+        });
+        return { keys, sends: () => sends };
+    }
+
+    beforeEach(() => {
+        vi.mocked(hc).mockReset();
+    });
+
+    test('his words in neither the box nor the thread go once more, and no «Not sent» shows', async () => {
+        const t = thread(box(''), 0);
+        const said = sent('hello there');
+        await vi.waitFor(() => expect(t.sends()).toBe(2));
+        expect(said).toEqual([null]);
+    });
+
+    test('his words waiting typed in the box are sent with Enter, never typed twice', async () => {
+        const t = thread(box('hello there'), 0);
+        const said = sent('hello there');
+        await vi.waitFor(() => expect(t.keys).toEqual([['enter']]));
+        expect([t.sends(), said]).toEqual([1, [null]]);
+    });
+
+    test('a stopped send that landed late, the thread’s newest prompt, goes no second time', async () => {
+        const t = thread(box(''), 0);
+        const said = sent('hello there', 'hello  there');
+        await vi.waitFor(() =>
+            expect(vi.mocked(hc).mock.calls.at(-1)?.[0]?.[0]).toBe('read'),
+        );
+        expect([t.sends(), t.keys, said]).toEqual([1, [], [null]]);
+    });
+
+    test('a retry that fails too says «Not sent» and his words come back', async () => {
+        const t = thread(box(''), 1);
+        const said = sent('hello there');
+        await vi.waitFor(() => expect(said.length).toBe(2));
+        expect([t.sends(), said[1]]).toEqual([2, 'Not sent: refused']);
+    });
 });

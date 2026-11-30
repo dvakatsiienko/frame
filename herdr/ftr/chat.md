@@ -205,6 +205,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - when he presses cmd+Enter in the focused quill, then the words go now, no disc (dima, 20:41: «cmd+enter — sends immediately»)
   - and a thread that takes no joins is sent that way on a plain press, and a line over the quill says why; a slash command marks 🍕 and joins like any words (dima's a) tick, 19 Nov 17:37)
   - when a send is refused, or the thread does not run in herdr, then his words are back in the quill and a line over it says so
+  - and a send herdr stops at 30 s (a dialog holding the thread) goes once more after the stopped call ends, unless the thread already has it as its newest prompt or holds it typed in Claude's box, where Enter sends it; «Not sent» shows only when that fails too; a note's send and a × re-send follow the same rule (FRM-713:W3)
   - and a message waiting in Claude Code's queue is his last row, an outline of his bubble with dim words, reading «sent HH:MM» under it, until the turn takes it; words that joined a turn are drawn as his messages
   - and a picture waiting over the quill joins as its path and stays, as the words do, until a turn takes it
   - and with the quill empty the button keeps its face: a click, Enter or a hold there does nothing, no disc (dima, 20:30)

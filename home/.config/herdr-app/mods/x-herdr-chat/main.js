@@ -167,6 +167,9 @@ export default class Chat extends View {
     sendPath = createSendPath({
         attachments: this.quill.attachments,
         editorMode: () => this.claudeSettings?.editorMode,
+        newestPrompt: () =>
+            this.model.rows.filter((r) => r.kind === 'mine').at(-1)?.text ??
+            null,
         notePulled: (file, words) => this.notes.pulled(file, words),
         popped: () => this.model.popped(),
         pushed: (text, at) => this.model.pushed(text, at),
