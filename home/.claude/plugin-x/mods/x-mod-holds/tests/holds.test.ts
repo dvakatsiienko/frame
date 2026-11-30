@@ -805,17 +805,17 @@ type ShelfFile = {
     holds: { file: string; at: number; landed?: boolean; top: string }[];
 };
 
+// the writer's bytes for A's landed edit; `holds-file.test.ts` beside `twins.test.ts` keeps x's go fixture,
+// `x/go/testdata/holds/session.json`, equal to this line
+const WRITTEN =
+    '{"holder":{"pid":100,"start":"Sun Oct  4 21:00:00 2026","idleSince":null},"holds":[{"at":1000000,"file":"/repo/x.ts","top":"/repo","landed":true}]}\n';
+
 test('a landed edit names the file, its time and the holder in the holds file', async ($, on) => {
     mock.store(on);
     const w = world(on);
     await w.as($, A);
     await edit($, w, '/repo/x.ts');
-    expect(w.shelf(A)).toEqual({
-        holder: { idleSince: null, pid: PIDS[A], start: START },
-        holds: [
-            { at: 1_000_000, file: '/repo/x.ts', landed: true, top: '/repo' },
-        ],
-    });
+    expect(w.disk.get(`${SHELF}/${A}.json`)).toBe(WRITTEN);
 });
 
 test('a commit takes the hold out of the holds file', async ($, on) => {

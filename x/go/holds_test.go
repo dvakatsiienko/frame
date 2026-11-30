@@ -2,30 +2,46 @@ package main
 
 import (
 	"encoding/json"
+	"os"
+	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 )
 
-// holdsStore plants x-mod-holds' store file: session «other» holds readme.txt, landed or not, with the holder record given
-func holdsStore(t *testing.T, dir string, landed bool, holder any) string {
+// plantHolds plants a holds dir: session «other» holds readme.txt, landed or not, with the holder record given
+func plantHolds(t *testing.T, dir string, landed bool, holder any) string {
 	t.Helper()
-	return holdsStoreOf(t, filepath.Join(dir, "readme.txt"), landed, holder)
+	return plantHoldsOf(t, filepath.Join(dir, "readme.txt"), landed, holder)
 }
 
-// holdsStoreOf is holdsStore for any file: session «other» holds the absolute path given
-func holdsStoreOf(t *testing.T, file string, landed bool, holder any) string {
+// plantHoldsOf plants session «other»'s holds file over x-mod-holds' writer's own bytes (testdata/holds/session.json),
+// holding the absolute path given, taken 4 min ago, under the holder given (nil: none)
+func plantHoldsOf(t *testing.T, file string, landed bool, holder any) string {
 	t.Helper()
-	store := t.TempDir()
-	key := "hold:other-session-id:" + strings.ToLower(file)
-	body := map[string]any{key: map[string]any{"at": time.Now().Add(-4 * time.Minute).UnixMilli(), "file": file, "landed": landed}}
-	if holder != nil {
-		body["holder:other-session-id"] = holder
+	return plantHoldsFile(t, t.TempDir(), "other-session-id", file, time.Now().Add(-4*time.Minute), landed, holder)
+}
+
+func plantHoldsFile(t *testing.T, dir, session, file string, at time.Time, landed bool, holder any) string {
+	t.Helper()
+	raw, err := os.ReadFile("testdata/holds/session.json")
+	if err != nil {
+		t.Fatal(err)
 	}
-	raw, _ := json.Marshal(body)
-	write(t, filepath.Join(store, "x-mod-holds_inline-abc.json"), string(raw))
-	return store
+	var f struct {
+		Holder any              `json:"holder"`
+		Holds  []map[string]any `json:"holds"`
+	}
+	if err := json.Unmarshal(raw, &f); err != nil || len(f.Holds) != 1 {
+		t.Fatalf("testdata/holds/session.json: %v", err)
+	}
+	f.Holder = holder
+	f.Holds[0]["file"], f.Holds[0]["at"], f.Holds[0]["landed"] = file, at.UnixMilli(), landed
+	out, _ := json.Marshal(f)
+	write(t, filepath.Join(dir, session+".json"), string(out))
+	return dir
 }
 
 func TestCommitRefusesAPathAnotherSessionHolds(t *testing.T) {
@@ -43,9 +59,9 @@ func TestCommitRefusesAPathAnotherSessionHolds(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			dir := repo(t)
 			write(t, filepath.Join(dir, "readme.txt"), "two\n")
-			store := holdsStore(t, dir, c.landed, live)
+			holds := plantHolds(t, dir, c.landed, live)
 
-			got := xIn(t, dir, []string{"X_HOLDS=" + store, "CLAUDE_CODE_SESSION_ID=mine"}, "lane", "commit", message(t), "--", c.named)
+			got := xIn(t, dir, []string{"X_HOLDS=" + holds, "CLAUDE_CODE_SESSION_ID=mine"}, "lane", "commit", message(t), "--", c.named)
 
 			if got.code != 1 || !strings.Contains(got.stdout, c.held+" is held by session other-se") {
 				t.Fatalf("exit %d: %s", got.code, got.stdout)
@@ -78,9 +94,9 @@ func TestCommitPassesAHoldThatNoLongerHolds(t *testing.T) {
 			dir := repo(t)
 			// readme.txt stays clean, so only a released hold under the named dir lets new.txt through
 			write(t, filepath.Join(dir, "new.txt"), "new\n")
-			store := holdsStore(t, dir, c.landed, c.holder)
+			holds := plantHolds(t, dir, c.landed, c.holder)
 
-			got := xIn(t, dir, []string{"X_HOLDS=" + store, "CLAUDE_CODE_SESSION_ID=" + c.session}, "lane", "commit", message(t), "--", ".")
+			got := xIn(t, dir, []string{"X_HOLDS=" + holds, "CLAUDE_CODE_SESSION_ID=" + c.session}, "lane", "commit", message(t), "--", ".")
 
 			if got.code != 0 {
 				t.Fatalf("exit %d: %s", got.code, got.stdout)
@@ -97,5 +113,86 @@ func TestHeldKeyResolvesTheDirOfAFileNotWrittenYet(t *testing.T) {
 	want := strings.ToLower(filepath.Join(real, "New/File.ts"))
 	if got := heldKey(filepath.Join(dir, "New/File.ts")); got != want {
 		t.Errorf("heldKey = %q, want %q", got, want)
+	}
+}
+
+// FRM-571: the holds files alone tell lane commit who holds a file; the mod's store is never read for a session that has one
+func TestCommitReadsWhoHoldsAFileFromItsHoldsFile(t *testing.T) {
+	t.Parallel()
+	self := os.Getpid()
+	lstart, _ := exec.Command("ps", "-o", "lstart=", "-p", strconv.Itoa(self)).Output()
+	start := strings.TrimSpace(string(lstart))
+	idleFor := func(d time.Duration) map[string]any {
+		return map[string]any{"idleSince": time.Now().Add(-d).UnixMilli()}
+	}
+	cases := []struct {
+		name      string
+		landed    bool
+		holder    any
+		isRefused bool
+	}{
+		{"a live holder", false, map[string]any{"pid": self, "start": start, "idleSince": nil}, true},
+		{"a holder idle 29 min", false, idleFor(29 * time.Minute), true},
+		{"a holder idle 31 min", false, idleFor(31 * time.Minute), false},
+		{"a holder whose pid is gone", false, map[string]any{"pid": 999999, "start": start, "idleSince": nil}, false},
+		{"a reused pid with another start", false, map[string]any{"pid": self, "start": "Thu Jan  1 00:00:00 1970", "idleSince": nil}, false},
+		{"a landed hold clean in git", true, map[string]any{"pid": self, "start": start, "idleSince": nil}, false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			dir := repo(t)
+			file := "readme.txt"
+			if !c.landed {
+				file = "new.txt"
+				write(t, filepath.Join(dir, file), "new\n")
+			}
+			// no store at all: the mod's store renamed away changes nothing
+			holds := plantHoldsOf(t, filepath.Join(dir, file), c.landed, c.holder)
+
+			got := xIn(t, dir, []string{"X_HOLDS=" + holds, "CLAUDE_CODE_SESSION_ID=mine"}, "lane", "commit", message(t), "--", ".")
+
+			refused := got.code == 1 && strings.Contains(got.stdout, file+" is held by session other-se, which took it 4 min ago")
+			if refused != c.isRefused {
+				t.Fatalf("refused %v, want %v; exit %d: %s", refused, c.isRefused, got.code, got.stdout)
+			}
+		})
+	}
+}
+
+// until: the release after FRM-571. a session with no holds file (it started on the old mod) is read from the store's keys;
+// a session with a holds file never is
+func TestCommitReadsTheStoreOnlyForASessionWithNoHoldsFile(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		name      string
+		filed     bool
+		isRefused bool
+	}{
+		{"no holds file: the store's hold refuses", false, true},
+		{"a holds file holding nothing: the store's hold is not read", true, false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			dir := repo(t)
+			write(t, filepath.Join(dir, "new.txt"), "new\n")
+			file := filepath.Join(dir, "new.txt")
+			store := t.TempDir()
+			raw, _ := json.Marshal(map[string]any{
+				"hold:other-session-id:" + strings.ToLower(file): map[string]any{"at": time.Now().Add(-4 * time.Minute).UnixMilli(), "file": file, "landed": false},
+				"holder:other-session-id":                        map[string]any{"idleSince": nil},
+			})
+			write(t, filepath.Join(store, "x-mod-holds_inline-abc.json"), string(raw))
+			holds := t.TempDir()
+			if c.filed {
+				write(t, filepath.Join(holds, "other-session-id.json"), `{"holder":{"idleSince":null},"holds":[]}`+"\n")
+			}
+
+			got := xIn(t, dir, []string{"X_HOLDS=" + holds, "X_HOLDS_STORE=" + store, "CLAUDE_CODE_SESSION_ID=mine"}, "lane", "commit", message(t), "--", ".")
+
+			refused := got.code == 1 && strings.Contains(got.stdout, "new.txt is held by session other-se")
+			if refused != c.isRefused {
+				t.Fatalf("refused %v, want %v; exit %d: %s", refused, c.isRefused, got.code, got.stdout)
+			}
+		})
 	}
 }

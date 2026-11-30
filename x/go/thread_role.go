@@ -258,12 +258,3 @@ func seatTold(sid, line string, noteErr error) ordered {
 	}
 	return row
 }
-
-// the start time the guard wrote beside the pid, read the same way, so a reused pid reads gone
-func processStart(pid int) string {
-	got, _ := run("", nil, "", "ps", "-o", "lstart=", "-p", strconv.Itoa(pid))
-	if !got.ok {
-		return ""
-	}
-	return strings.TrimSpace(got.out)
-}

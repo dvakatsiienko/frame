@@ -117,9 +117,9 @@ func TestCommitFromASubfolderNamesTheTypedPathInAHeldRetry(t *testing.T) {
 	dir := subRepo(t)
 	write(t, filepath.Join(dir, "sub/a.txt"), "two\n")
 	write(t, filepath.Join(dir, "sub/old.txt"), "two\n")
-	store := holdsStoreOf(t, filepath.Join(dir, "sub/a.txt"), false, map[string]any{"idleSince": nil})
+	holds := plantHoldsOf(t, filepath.Join(dir, "sub/a.txt"), false, map[string]any{"idleSince": nil})
 
-	got := xIn(t, filepath.Join(dir, "sub"), []string{"X_HOLDS=" + store, "CLAUDE_CODE_SESSION_ID=mine"}, "lane", "commit", message(t), "--", "a.txt", "old.txt")
+	got := xIn(t, filepath.Join(dir, "sub"), []string{"X_HOLDS=" + holds, "CLAUDE_CODE_SESSION_ID=mine"}, "lane", "commit", message(t), "--", "a.txt", "old.txt")
 
 	if got.code != 1 || !strings.Contains(got.stdout, "sub/a.txt is held by session other-se") || !strings.Contains(got.stdout, `-- old.txt"`) {
 		t.Errorf("exit %d, want the hold on sub/a.txt and a retry naming only old.txt:\n%s", got.code, got.stdout)
