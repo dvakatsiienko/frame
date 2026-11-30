@@ -1,6 +1,7 @@
 import type { On } from 'claude-code';
 
 import { activityOf } from '../hooks/session-record.ts';
+import { GOLDEN_JOINED_TURN } from './fixtures/golden-joined-turn.ts';
 import {
     A,
     B,
@@ -996,3 +997,36 @@ test('the state file holds every field herdr/contracts/herdr-state.schema.json r
     expect(SCHEMA_REQUIRED.filter((k) => !(k in file))).toEqual([]);
     expect(SCHEMA_STATES).toContain(file.state);
 });
+
+// FRM-712 exit 2: what one turn carries when a grade, an annotation, an orbit tick and a typed line all join it, pinned
+// from main before the one door; herdr finds each joined line back by its exact text
+const ANNOTATION =
+    'dima on "The desktop app connected to the test server and asked it for its resources." (reply 71a62d30 11:40, 2 back): can you confirm that with a quick search?';
+test('the golden joined turn: a grade, an annotation, an orbit tick and a typed line, each line as main writes it', async ($, on) => {
+    const s = await session($, on);
+    await orbit($, {
+        asks: [
+            { area: 'mods', pick: 'yes', text: 'ship it', why: 'a test ask' },
+        ],
+        op: 'add',
+    });
+    s.files.set(
+        JOINS,
+        gradeRow('g1') +
+            `${JSON.stringify({ id: 'a1', text: ANNOTATION })}\n` +
+            row('j1', 'and also the second one'),
+    );
+    s.files.set(
+        `/home/.claude/shelf/orbit-ticks/${A}.jsonl`,
+        `${JSON.stringify({ at: s.clock.now() + 1, id: 'o1', pick: 'yes', text: 'ship it', verdict: 'tick' })}\n`,
+    );
+    await say($);
+    const lines = (s.contexts.at(-1) ?? []).flatMap((l) => l.split('\n'));
+    expect(
+        GOLDEN_JOINED_TURN.flatMap((l) => l.split('\n'))
+            .filter((l) => !GOLDEN_HEADS.test(l))
+            .filter((l) => !lines.includes(l)),
+    ).toEqual([]);
+});
+// the lines the kinds table may reword: the heads and the grade's nudge
+const GOLDEN_HEADS = /^(?:💨 dima wrote|orbit: dima marked|🎚️ dima graded)/u;
