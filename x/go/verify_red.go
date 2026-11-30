@@ -554,6 +554,9 @@ func pickHarness(file, test string, command []string, flags Flags) (redHarness, 
 		return newModHarness(abs, test)
 	case testFile.MatchString(test):
 		vitest := []string{"vitest", "run", "--bail=1"}
+		if testsOnBun(filepath.Dir(abs)) {
+			vitest = append([]string{"bun", "--bun", "x", "--no-install"}, vitest...)
+		}
 		if name != "" {
 			vitest = append(vitest, "-t", name)
 		}
@@ -631,8 +634,12 @@ var packageManagers = map[string]bool{"pnpm": true, "pnpx": true, "npm": true, "
 // pnpm's writes leaked one per read (`pnpm m install`, `pnpm with <version> install`, a flag's value that reads as a
 // subcommand); past it no word, and no word of a shell line, may name a package manager (`env X=1 pnpm i`, `npx pnpm i`)
 func mayWriteStore(command []string) bool {
-	words := command
 	head := strings.ToLower(filepath.Base(command[0]))
+	// bun's --bun only picks the runtime the bin starts on
+	if head == "bun" && len(command) > 1 && command[1] == "--bun" {
+		command = slices.Concat(command[:1], command[2:])
+	}
+	words := command
 	if runs, ok := managerRuns[head]; ok {
 		if len(command) < 2 || !runs[command[1]] {
 			return true
@@ -721,7 +728,12 @@ func writeGuard(dir string) error {
 			body = "#!/bin/sh\nexec " + quote(real) + " \"$@\"\n"
 		case managerRuns[name] != nil:
 			runs := strings.Join(slices.Sorted(maps.Keys(managerRuns[name])), "|")
-			body = "#!/bin/sh\ncase \"${1-}\" in " + runs + ") exec " + quote(real) + " \"$@\" ;; esac\n" + refuse
+			// bun's --bun before the run word picks the runtime, nothing more
+			word := `"${1-}"`
+			if name == "bun" {
+				word = `"$( [ "${1-}" = --bun ] && echo "${2-}" || echo "${1-}" )"`
+			}
+			body = "#!/bin/sh\ncase " + word + " in " + runs + ") exec " + quote(real) + " \"$@\" ;; esac\n" + refuse
 		}
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o755); err != nil {
 			return err
@@ -875,6 +887,23 @@ func (h *copyHarness) typeErrorsNow() []string {
 	}
 	h.unchecked = "no tsconfig above " + rel + " includes it, so its types go unchecked"
 	return nil
+}
+
+// whether the nearest package.json with a test script runs vitest on the bun runtime, as frame's does; bytes' stays on node
+func testsOnBun(dir string) bool {
+	for ; ; dir = filepath.Dir(dir) {
+		var manifest struct {
+			Scripts map[string]string `json:"scripts"`
+		}
+		if data, err := os.ReadFile(filepath.Join(dir, "package.json")); err == nil && json.Unmarshal(data, &manifest) == nil {
+			if test, ok := manifest.Scripts["test"]; ok {
+				return strings.HasPrefix(test, "bun --bun ")
+			}
+		}
+		if dir == filepath.Dir(dir) {
+			return false
+		}
+	}
 }
 
 func nearestBin(dir, name string) string {
