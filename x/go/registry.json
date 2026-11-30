@@ -738,7 +738,7 @@
                     "value": "kind"
                 },
                 "role": {
-                    "description": "a standing role, for a thread no lane brief starts: coordinator, wing:<n>, adviser or copyist",
+                    "description": "a standing role, for a thread no lane brief starts: coordinator, wing:<n> or adviser",
                     "type": "string",
                     "value": "role"
                 },

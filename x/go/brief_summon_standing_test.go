@@ -15,7 +15,6 @@ func TestBriefSummonStartsEachStandingRoleUnderItsPrettyName(t *testing.T) {
 		{"coordinator", "🦉 clio"},
 		{"wing:3", "🦉🪽 clio: wing 3"},
 		{"adviser", "🐦‍⬛ crow"},
-		{"copyist", "🎀 helga"},
 	} {
 		t.Run(c.role, func(t *testing.T) {
 			t.Parallel()

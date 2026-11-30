@@ -98,14 +98,13 @@ func TestBriefSummonRefusesBrokenInlineSettingsJson(t *testing.T) {
 	}
 }
 
-func TestBriefSummonSwitchesPromptSuggestionsOffForCrowAndHelgaOnly(t *testing.T) {
+func TestBriefSummonSwitchesPromptSuggestionsOffForCrowOnly(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
 		role, name string
 		isOff      bool
 	}{
 		{"adviser", "🐦‍⬛ crow", true},
-		{"copyist", "🎀 helga", true},
 		{"coordinator", "🦉 clio", false},
 		{"wing:2", "🦉🪽 clio: wing 2", false},
 	} {

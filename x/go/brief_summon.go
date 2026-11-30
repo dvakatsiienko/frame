@@ -338,8 +338,8 @@ func summonStandingPlan(r *Run, command string, words []string, home string, rec
 	if err := standingGate("x brief summon", record); err != nil {
 		return nil, err
 	}
-	// crow and helga work unprompted, so a grey suggestion would only block a rename; clio and her wings keep theirs
-	if record.Role == "adviser" || record.Role == "copyist" {
+	// crow works unprompted, so a grey suggestion would only block a rename; clio and her wings keep theirs
+	if record.Role == "adviser" {
 		var err error
 		if command, err = withoutPromptSuggestions(command); err != nil {
 			return nil, err
@@ -387,7 +387,7 @@ func standingGate(verb string, record thread) error {
 	return &Fail{Refused: true, Msg: verb + " gives a coordinator's role, never to a herdr terminal with no claude above it", Next: roleRefusalNext}
 }
 
-// --role's word: coordinator, wing:<n>, adviser or copyist, the ids roles.json gives a display of their own
+// --role's word: coordinator, wing:<n> or adviser, the ids roles.json gives a display of their own
 func standingRoleFlag(flags Flags) (thread, error) {
 	word := flagString(flags, "role")
 	if word == "" {
@@ -396,7 +396,7 @@ func standingRoleFlag(flags Flags) (thread, error) {
 	id, number, hasNumber := strings.Cut(word, ":")
 	r := roleOf(id)
 	if r.Display == "" {
-		return thread{}, usageFail("no standing role "+word, "x brief summon --role coordinator|wing:<n>|adviser|copyist …")
+		return thread{}, usageFail("no standing role "+word, "x brief summon --role coordinator|wing:<n>|adviser …")
 	}
 	n, err := strconv.Atoi(number)
 	needsNumber := strings.Contains(r.Display, "{n}")
