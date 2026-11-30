@@ -1,6 +1,6 @@
 #!/bin/zsh
 # a clio thread in its own herdr tab, from any terminal: `clio-start` main clio, opened with no message (the zsh alias
-# `clio-herdr`, `pnpm clio:start`); `clio-start wing <N> [first prompt]` a fresh wing, its prompt before --remote-control
+# `clio-herdr`, `bun run clio:start`); `clio-start wing <N> [first prompt]` a fresh wing, its prompt before --remote-control
 # so the claude apps' card keeps the -n name (FRM-600)
 # the role is the record x brief summon writes under the session id it mints, behind its caller gate (FRM-579)
 setopt err_return no_unset pipe_fail

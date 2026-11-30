@@ -184,11 +184,11 @@ if (import.meta.main) {
     console.log(`# evergreen delta since ${since} (logs: ${logs})\n`);
     const manifest = /(^|\/)package\.json$/;
     print(
-        'pnpm · frame',
+        'bun · frame',
         repoMoves(frame, saved.frame, since, manifest, manifestMoves),
     );
     print(
-        'pnpm · bytes',
+        'bun · bytes',
         repoMoves(bytes, saved.bytes, since, manifest, manifestMoves),
     );
     print(

@@ -465,7 +465,7 @@ function stoppedSidecarsWithoutCst(transcriptPath?: string) {
         c.name === 'Bash' ? (c.input?.command ?? '') : '',
     );
     const runs = (verb: string) =>
-        new RegExp(`(^|[;&]\\s*)pnpm\\b[^;&|]*\\bcrow:${verb}\\b`);
+        new RegExp(`(^|[;&]\\s*)bun\\b[^;&|]*\\bcrow:${verb}\\b`);
     const stopAt = commands.findLastIndex((c) => runs('stop').test(c));
     const after = commands.slice(stopAt);
     return (

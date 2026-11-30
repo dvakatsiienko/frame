@@ -70,7 +70,7 @@ fi
 
 if [ -z "${COMPACT:-}" ]; then
 # jev is snoozed: its vet and health read return with it (until: FRM-681)
-# echo "-- jev vet (pnpm jev:vet ok|miss <flow> <note> records a verdict; a miss restarts the window) --"
+# echo "-- jev vet (bun run jev:vet ok|miss <flow> <note> records a verdict; a miss restarts the window) --"
 # node "$HOME/frame/script/jev-vet.ts" 2>/dev/null || fail "jev vet registry unreadable"
 # health=$(timeout 15 "$HOME/frame/script/op-run.sh" node "$HOME/frame/script/jev-report.ts" --health 2>&1) && echo "jev health: $health" || fail "jev: ${health:-probe did not run}"
 
@@ -171,8 +171,8 @@ fi
 fi
 
 if [ -z "${COMPACT:-}" ]; then
-echo "-- go vulns in x/go (pnpm x-go:vuln, ~3 s) --"
-vuln=$(cd "$HOME/frame" && pnpm --silent x-go:vuln 2>&1)
+echo "-- go vulns in x/go (bun run x-go:vuln, ~3 s) --"
+vuln=$(cd "$HOME/frame" && bun run --silent x-go:vuln 2>&1)
 vulns=$(printf '%s\n' "$vuln" | grep -c '^Vulnerability #')
 if [ "$vulns" = 0 ]; then echo "x/go: no reachable vulns"; else echo "x/go: $vulns reachable vulns — fixed in: $(printf '%s\n' "$vuln" | sed -n 's/.*Fixed in: //p' | sort -u | tr '\n' ' ')"; fi
 else
@@ -211,8 +211,8 @@ for repo in "$HOME/frame" "$HOME/projects/bytes"; do
   git -C "$repo" pull -q --ff-only 2>/dev/null || { fail "ff-only pull refused in $name"; continue; }
   echo "$name: pulled +$behind"
   git -C "$repo" log --format='  - %s' "$old..HEAD"
-  git -C "$repo" diff --quiet "$old" HEAD -- pnpm-lock.yaml && continue
-  (cd "$repo" && pnpm install --frozen-lockfile --silent >/dev/null 2>&1) || { fail "pnpm install failed in $name after the pull"; continue; }
+  git -C "$repo" diff --quiet "$old" HEAD -- bun.lock && continue
+  (cd "$repo" && bun install --frozen-lockfile --silent >/dev/null 2>&1) || { fail "bun install failed in $name after the pull"; continue; }
   echo "  installed (lockfile moved)"
   # a vite dev server keeps a failed import until it restarts (bytes #102), so every job served from this repo restarts
   for plist in "$HOME"/Library/LaunchAgents/com.dima.*.plist; do
@@ -248,7 +248,7 @@ fi
 watches=$(ps -ax -o command | grep -c '[w]atch-pr.sh --watch\|[w]atch-ci.sh --watch' || true)
 echo "watches: $watches of 2 running — the boot arms the missing ones (watch-once.sh), as every boot does"
 # the fleet Chrome (port 9333) does not survive a reboot: start it when silent, a no-op when up (PK-445)
-echo "$(timeout 25 pnpm -C "$HOME/frame" --silent fleet-chrome:start 2>&1 | tail -1)"
+echo "$(timeout 25 bun run --cwd "$HOME/frame" --silent fleet-chrome:start 2>&1 | tail -1)"
 
 if [ -z "${COMPACT:-}" ]; then
 echo "-- app essentials (bytes/script/apps-essentials.ts, BYT-111; 🔴 = a gap to fold into today) --"
@@ -310,7 +310,7 @@ if [ -n "$cd_json" ]; then
   printf '%s\n' "$cd_issue_urls" | grep . | xargs -P 8 -I{} sh -c '
     api=$(printf "%s" "$1" | sed -E "s#https://github.com/([^/]+)/([^/]+)/(issues|pull)/([0-9]+)#repos/\1/\2/issues/\4#")
     [ "$(timeout 10 gh api "$api" --jq "if .pull_request then (.pull_request.merged_at != null) else (.state_reason == \"completed\") end" 2>/dev/null)" = "true" ] &&
-      pnpm -C "$HOME/frame" --silent x-changedetector:watch-remove "$1" >/dev/null 2>&1 &&
+      bun run --cwd "$HOME/frame" --silent x-changedetector:watch-remove "$1" >/dev/null 2>&1 &&
       echo "🗑️ fixed upstream, watch removed: $1"
   ' _ {}
   printf '%s' "$cd_json" | jq -r '[to_entries[].value] as $w
@@ -389,7 +389,7 @@ echo "📌 this hook proves the FILE chain in a fresh process; the running sessi
 
 fi
 
-echo "-- test drives (pnpm test-drive:check; a red runs clio:shape-test-drive § 4) --"
+echo "-- test drives (bun run test-drive:check; a red runs clio:shape-test-drive § 4) --"
 if out=$(node "$HOME/frame/script/test-drive-list.ts" --check 2>&1); then
   echo "$out"
 elif printf '%s\n' "$out" | head -1 | grep -q '^test-drive:check:'; then
@@ -400,8 +400,8 @@ else
   fail "test-drive:check could not run: $(printf '%s' "$out" | head -1)"
 fi
 
-echo "-- cloud chat plugin (pnpm cloud-chat:plugin-sync; a red: dima presses «Refresh plugin» in the desktop app) --"
-pnpm --silent -C "$HOME/frame" cloud-chat:plugin-sync 2>&1 | tail -4 || true
+echo "-- cloud chat plugin (bun run cloud-chat:plugin-sync; a red: dima presses «Refresh plugin» in the desktop app) --"
+bun run --cwd "$HOME/frame" --silent cloud-chat:plugin-sync 2>&1 | tail -4 || true
 
 echo "-- pocket (Backlog.md, _clio/script/pocket-check.ts; a red is drift to fix today, not a broken boot) --"
 # the halt archives the day's done items; one it missed, done before today, is archived here (PK-349:W1251)
@@ -468,7 +468,7 @@ init_ctx_digest() {
     echo "🟡 init-ctx trace could not run (or took over 3 s): $(printf '%s\n' "$out" | grep -m1 -i error | cut -c1-120)"
   fi
 }
-[ -z "${COMPACT:-}" ] && echo "-- init ctx (each thread's starting context, net of its first message; pnpm ctx-init:trace) --"
+[ -z "${COMPACT:-}" ] && echo "-- init ctx (each thread's starting context, net of its first message; bun run ctx-init:trace) --"
 [ -z "${COMPACT:-}" ] && init_ctx_digest
 
 date +%s > "$STAMP"

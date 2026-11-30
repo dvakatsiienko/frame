@@ -3,9 +3,10 @@
   "configurations": [
     {
       "name": "financial",
-      "runtimeExecutable": "pnpm",
+      "runtimeExecutable": "bun",
       "runtimeArgs": [
-        "-C",
+        "run",
+        "--cwd",
         "/Users/dima/projects/bytes",
         "--filter",
         "financial",
@@ -15,9 +16,10 @@
     },
     {
       "name": "cv",
-      "runtimeExecutable": "pnpm",
+      "runtimeExecutable": "bun",
       "runtimeArgs": [
-        "-C",
+        "run",
+        "--cwd",
         "/Users/dima/projects/bytes",
         "--filter",
         "cv",
@@ -29,9 +31,10 @@
     },
     {
       "name": "x-com-chat",
-      "runtimeExecutable": "pnpm",
+      "runtimeExecutable": "bun",
       "runtimeArgs": [
-        "-C",
+        "run",
+        "--cwd",
         "/Users/dima/projects/bytes",
         "--filter",
         "x-com-chat",
@@ -43,9 +46,10 @@
     },
     {
       "name": "figmentation",
-      "runtimeExecutable": "pnpm",
+      "runtimeExecutable": "bun",
       "runtimeArgs": [
-        "-C",
+        "run",
+        "--cwd",
         "/Users/dima/projects/bytes",
         "--filter",
         "figmentation",
@@ -57,9 +61,10 @@
     },
     {
       "name": "proto-lab",
-      "runtimeExecutable": "pnpm",
+      "runtimeExecutable": "bun",
       "runtimeArgs": [
-        "-C",
+        "run",
+        "--cwd",
         "/Users/dima/projects/bytes",
         "--filter",
         "proto-lab",
@@ -74,15 +79,16 @@
       "runtimeExecutable": "sh",
       "runtimeArgs": [
         "-c",
-        "cd /Users/dima/projects/bytes && (PORT=4000 pnpm --filter @space-explorer/api dev &) && PORT=5173 pnpm --filter @space-explorer/ui dev"
+        "cd /Users/dima/projects/bytes && (PORT=4000 bun run --filter @space-explorer/api dev &) && PORT=5173 bun run --filter @space-explorer/ui dev"
       ],
       "port": 5173
     },
     {
       "name": "trophy-sys",
-      "runtimeExecutable": "pnpm",
+      "runtimeExecutable": "bun",
       "runtimeArgs": [
-        "-C",
+        "run",
+        "--cwd",
         "/Users/dima/projects/bytes",
         "--filter",
         "trophy-sys",

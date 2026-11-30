@@ -28,7 +28,7 @@ describe('a halt that stopped crow writes its CST', () => {
         const home = fixtureHome();
         const out = stop(
             home,
-            bashTranscript(home, 'pnpm -C ~/frame crow:stop'),
+            bashTranscript(home, 'bun run --cwd ~/frame crow:stop'),
         );
         expect(out).toMatchObject({ decision: 'block' });
         expect(said(out)).toContain('CST');
@@ -40,7 +40,7 @@ describe('a halt that stopped crow writes its CST', () => {
             home,
             bashTranscript(
                 home,
-                'pnpm -C ~/frame crow:stop',
+                'bun run --cwd ~/frame crow:stop',
                 'x handoff write --audience clio --slug a-halt < cst.md',
             ),
         );
@@ -52,8 +52,8 @@ describe('a halt that stopped crow writes its CST', () => {
             home,
             bashTranscript(
                 home,
-                'pnpm -C ~/frame crow:stop',
-                'pnpm -C ~/frame crow:start opus --pane',
+                'bun run --cwd ~/frame crow:stop',
+                'bun run --cwd ~/frame crow:start opus --pane',
             ),
         );
         expect(said(out) ?? '').not.toContain('CST');

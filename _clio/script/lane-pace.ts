@@ -80,7 +80,7 @@ export function classify(command: string) {
         )
     )
         return 'commitpush';
-    if (/vitest|pnpm (run )?test|go test|x mods edit test/.test(c))
+    if (/vitest|bun (run )?test|go test|x mods edit test/.test(c))
         return 'test';
     if (/\btsc\b|typecheck/.test(c)) return 'tsc';
     if (c.includes('herdr-mods:land')) return 'land';

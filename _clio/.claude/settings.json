@@ -66,7 +66,7 @@
           },
           {
             "type": "command",
-            "command": "pnpm -C /Users/dima/frame --silent crow:decision",
+            "command": "bun run --cwd /Users/dima/frame --silent crow:decision",
             "timeout": 120
           },
           {
@@ -82,7 +82,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "pnpm -C /Users/dima/frame --silent crow:decision",
+            "command": "bun run --cwd /Users/dima/frame --silent crow:decision",
             "timeout": 120
           }
         ]
@@ -144,7 +144,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "pnpm -C /Users/dima/frame --silent crow:decision",
+            "command": "bun run --cwd /Users/dima/frame --silent crow:decision",
             "timeout": 30
           }
         ]
@@ -166,7 +166,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "pnpm -C /Users/dima/frame --silent crow:relay",
+            "command": "bun run --cwd /Users/dima/frame --silent crow:relay",
             "timeout": 10
           },
           {
@@ -212,12 +212,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "jq -r .transcript_path | xargs -I{} pnpm -C /Users/dima/frame --silent crow:wake --transcript {}",
+            "command": "jq -r .transcript_path | xargs -I{} bun run --cwd /Users/dima/frame --silent crow:wake --transcript {}",
             "timeout": 30
           },
           {
             "type": "command",
-            "command": "pnpm -C /Users/dima/frame --silent crow:unvetted",
+            "command": "bun run --cwd /Users/dima/frame --silent crow:unvetted",
             "timeout": 10
           },
           {
@@ -243,7 +243,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "jq -r .transcript_path | xargs -I{} pnpm -C /Users/dima/frame --silent crow:wake --transcript {} --precompact",
+            "command": "jq -r .transcript_path | xargs -I{} bun run --cwd /Users/dima/frame --silent crow:wake --transcript {} --precompact",
             "timeout": 30
           },
           {
