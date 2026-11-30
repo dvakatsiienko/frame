@@ -39,14 +39,14 @@ it for 2 days … it should also propose action items, not just tell numbers».
 
 - **pocket** — pocket drift · `node ~/frame/_clio/script/pocket-check.ts`
 
-- **go-vulns** — `pnpm x-go:vuln`
+- **go-vulns** — `bun x-go:vuln`
 
 ## sitting 2 · current — is anything out of date
 
 - **evergreen** — renovate prs, brew and the apps lane · `clio:evergreen`, its newest report read; a whole
   checkup runs its gather (`evergreen/references/read.md` § 1) without the full read
 
-- **test-drives** — overdue or undated trials · `pnpm test-drive:check`
+- **test-drives** — overdue or undated trials · `bun test-drive:check`
 
 ## sitting 3 · shaped right — is anything built the wrong way
 

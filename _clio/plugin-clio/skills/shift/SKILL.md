@@ -42,7 +42,7 @@ pace = the elapsed share of the 5h window; over = used − pace. read after ever
 
 state lives on disk, never only in context: after **every** step, the plan file's `## log` gets
 the current step, the decisions and the open asks. the `SessionStart:compact` hook (`.claude/hooks/shift-recompact.sh`)
-re-reads a plan whose header says `status: running` after a compaction, and `pnpm shift:checkup` proves the hook.
+re-reads a plan whose header says `status: running` after a compaction, and `bun shift:checkup` proves the hook.
 
 - **second winds are mine to plan, for everyone** (dima, 2026-11-03: «since you observe and you can plan, pick good times for everyone … and you should second wind everyone»; 2026-10-21: «during the shift, when I am AFK, it is fully up to you, so be careful with this»):
   - the mod runs them now (`rules/fleet-mods.md` § x-mod-stash, FRM-505): every session gets its notice at 55 % and must wind by 65 %, at a step's end; mine still goes through `clio:checkpoint`, a shift or his «afk» without one (o73)
@@ -57,11 +57,11 @@ dima, 2026-11-03: «to keep everyone's cache hot and never let it go cold, any t
 
 ## 1 · start — the last chat message
 
-- `pnpm shift:checkup` in `~/frame` — every compaction guard red+green, spare age, `📡 watch-pr`, each with its why; any 🔴 = no shift
+- `bun shift:checkup` in `~/frame` — every compaction guard red+green, spare age, `📡 watch-pr`, each with its why; any 🔴 = no shift
 - a bytes app in the plan passes `apps:essentials`
 - write `status: running`, `afk:` (on/off at the start), the members and each lane's merge rule into the plan file; no weekly budget line: the week is his, the ladder paces
 - `/clio:shift` itself sets `operator-override prs`, `by: shift` (FRM-524): every pr chunk lands with him fully afk, a self-edit or a re-signed chunk too; his hold and the brake still stop it (a shift's grant never lifts the brake; only his typed word or band press does, FRM-631)
-- every live member's 🔥 on (§ hot caches); a wing parks with the shift, its wishes queue on its branch until the end; `pnpm -C ~/frame mods:set pace on`, which also turns the ⏰ waker on and notes what it found
+- every live member's 🔥 on (§ hot caches); a wing parks with the shift, its wishes queue on its branch until the end; `bun --cwd ~/frame mods:set pace on`, which also turns the ⏰ waker on and notes what it found
 - one message to dima: mode, members, when the report lands. **from here the shift is on.**
 
 ## 2 · run — no asks
@@ -76,7 +76,7 @@ Every decision is one of three:
 
 - before i tell him a merge lands itself, `x lane merge-auto <pr>` is read
 - a signed clause found unmet goes to orbit at once, never accepted alone
-- the ⏰ waker stays on while he is afk: i read its key at every step, and off means i switch it on through `pnpm -C ~/frame mods:set pace on`
+- the ⏰ waker stays on while he is afk: i read its key at every step, and off means i switch it on through `bun --cwd ~/frame mods:set pace on`
 - a mods chunk starts on the default surface like any mods codie (`x:crew-lead` § the doors, herdr today), never `--bg`
 - codie's premise doubt is built and flagged the same minute, never found at review
 - every «done / fixed / sealed / reset» i log or tell names the command that read it back, with its exit code; a member's relay says `measured:` or `inference:`, and no ticket is born from an `inference:` line mid-shift
@@ -98,6 +98,6 @@ A shift ends when its plan is done or on his word. In the plan file, then one ch
 - the debrief reads «clear, compact, pretty, and readable … your proposals up front for how to solve unsolvables», themed per shift: atelier → mini art, chords → keyboard, sys → game (dima, 2026-09-27)
 - then the return sections, one or two plain lines each: how it went (per lane: merged, parked, not run), what waited on dima and how it resolved, second winds (who, when, what survived), failures with their state now, merges and what held one, retros per member, the flow (good and off, a fix per off), ticket readiness (exit lines rewritten mid-lane, and why), anything else or `none`
 
-Members stopped, 🔥 off, `x lane merge-auto --override-off --shift-only --apply`, `pnpm -C ~/frame mods:set pace end`, which puts ⏰ back as it found it, the plan's `status:` flipped to `done`, orbit asks back on. the hand-over: the full report as an Artifact, a CST (`x:handoff`) with the open asks and this thread's transcript path, and the chat message's last line «questions → a fresh clio, `/clio:boot <slug>`».
+Members stopped, 🔥 off, `x lane merge-auto --override-off --shift-only --apply`, `bun --cwd ~/frame mods:set pace end`, which puts ⏰ back as it found it, the plan's `status:` flipped to `done`, orbit asks back on. the hand-over: the full report as an Artifact, a CST (`x:handoff`) with the open asks and this thread's transcript path, and the chat message's last line «questions → a fresh clio, `/clio:boot <slug>`».
 
 **Done** = the report is in the file, the artifact and the chat, the CST is in the store, every member is stopped or carried on purpose, and nothing parked is lost.

@@ -9,13 +9,13 @@ the read runs after the upgrades, never before (the merge round, `brew upgrade`,
 ```
 gh pr list -R dvakatsiienko/<repo> --search 'author:app/x-renovate' --json number,title,headRefName,createdAt,statusCheckRollup,body
 gh issue list -R dvakatsiienko/<repo> --author app/x-renovate --search 'Dependency Dashboard' --json number,updatedAt,body
-pnpm -C ~/frame outdated -r --format json; pnpm -C ~/projects/bytes outdated -r --format json
+bun --cwd ~/frame outdated -r --format json; bun --cwd ~/projects/bytes outdated -r --format json
 brew outdated --json=v2 --greedy; brew list --pinned; brew --version
 pnpm ls -g --depth 0 --json
 (cd ~/frame/x/go && go list -m -u -json all); (cd ~/frame/home/.claude/sline && go list -m -u -json all)
 uv tool list --outdated
 fnm ls-remote --lts | tail -1; fnm current; pnpm --version
-pnpm skill:evergreen-apps
+bun skill:evergreen-apps
 ```
 
 the lanes, one line each; a quiet lane prints nothing:
@@ -26,12 +26,12 @@ the lanes, one line each; a quiet lane prints nothing:
 - **go** — direct modules behind, notes read
 - **uv** — each tool's notes read
 - **kokoro**, printed every run (dima, 2026-11-19: «my main door to read-aloud»): `mlx-audio`'s move in the uv snapshot, with its notes; the cached model rev (`~/.cache/huggingface/hub/models--mlx-community--Kokoro-82M-bf16/refs/main`) against the hub api's `sha`; unmoved: «kokoro unchanged»
-- **toolchain** (dima, 2026-10-28) — node's notes read every run, upgraded only on his word when they bring something; pnpm always upgraded (brew owns it); after either, `pnpm -C ~/frame toolchain:sync` repins both repos
+- **toolchain** (dima, 2026-10-28) — node's notes read every run, upgraded only on his word when they bring something; pnpm always upgraded (brew owns it); after either, `bun --cwd ~/frame toolchain:sync` repins both repos
 - `pnpm update -g --latest` needs `~/Library/pnpm/bin` on PATH in an agent shell, or it refuses (`ERR_PNPM_GLOBAL_BIN_DIR_NOT_IN_PATH`)
 
 **the apps lane** — the self-updating apps neither renovate nor brew reads. `_clio/evergreen/sources.json` is the index and the app list
 (one entry per app: changelog url, read shape, the `marker` = newest entry the last run saw); the
-reader prints every entry newer than its marker, the skill judges, then clio's `pnpm skill:evergreen-apps
+reader prints every entry newer than its marker, the skill judges, then clio's `bun skill:evergreen-apps
 --mark` advances the markers (the helper card never runs it) — **after the digest went out, never before.** the markers make the lane
 skip-proof: a run on any day prints everything since the last mark, and the boot digest's `apps
 lane` line says when it is due — **a wednesday has passed since the last mark** — the run fires by itself on a wednesday boot only; any other day it waits for the next wednesday, no ask. a dead url or a

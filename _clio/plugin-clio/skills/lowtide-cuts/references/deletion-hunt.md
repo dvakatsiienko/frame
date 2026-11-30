@@ -37,7 +37,7 @@ dima, PK-472:W20, PK-472:W21: «it must be very easy to read for me, and clear»
   - its ranked list goes to `~/frame/_clio/checkup/install-census.md`, rewritten each run
   - a 🔴 here is a removal, so it is always an orbit ask, one per item, never fixed in place; the memory sweep's prune step reads that list
 
-- **cli-purpose** — are the `x` verbs used, is a hand-typed command worth a verb · `pnpm x:cli-census`,
+- **cli-purpose** — are the `x` verbs used, is a hand-typed command worth a verb · `bun x:cli-census`,
   judged through `cli-drift-check`; a red line writes one pocket item per 0-call verb through `pocket-add`; plus dima's side (FRM-41): his zsh aliases and functions, raycast
   scripts and pnpm scripts, each absorb / leave / delete with its invoker, use read from `~/.zsh_history`
   — his tools are `granular`, so a verdict here is always an ask

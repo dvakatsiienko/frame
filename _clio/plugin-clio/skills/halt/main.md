@@ -88,11 +88,11 @@ pair into the CST META. the next boot prints it and reads no flawlog. grounded i
 absent, never invented.
 
 ## phase 3b — vet verdicts + the trial board
-**the jev router, only while it is on** (`pnpm jev:router status`): its day's loads (`shelf/jev/route.log` vs the flawlog's «skill not loaded» lines) get one `pnpm jev:vet ok|miss skill-router <why>`; a miss rewords its criterion in `script/lib/jev-questions.ts` the same halt, `RUNS=3`; then `pnpm jev:report` — a p95 over 2 s or a rising avg is a finding, since every prompt waits on it.
+**the jev router, only while it is on** (`bun jev:router status`): its day's loads (`shelf/jev/route.log` vs the flawlog's «skill not loaded» lines) get one `bun jev:vet ok|miss skill-router <why>`; a miss rewords its criterion in `script/lib/jev-questions.ts` the same halt, `RUNS=3`; then `bun jev:report` — a p95 over 2 s or a rising avg is a finding, since every prompt waits on it.
 **then the trial board — everything on trial, not only jev** (dima, 2026-09-25, «let's try»): one
 line per item — name · state (vetting n/14, open, due) · days left · today's evidence — built from
 two sources, each read, never recalled: `shelf/jev/vet.json` (the flows, after today's verdicts) and
-`pnpm test-drive:check` (every trial's own `status:` and `until:`). ⏰ leads any line due within 3 days, and a
+`bun test-drive:check` (every trial's own `status:` and `until:`). ⏰ leads any line due within 3 days, and a
 red runs `clio:shape-test-drive` § 4; an item with no evidence today still gets its line — a trial nobody
 names is being dropped by default.
 **then the summon base:** the first-request `cache_read_input_tokens` / `cache_creation_input_tokens` of the day's fresh agents (their transcripts' first assistant `usage`) — a base that moved re-sizes the grid in `x:crew-lead`.
@@ -143,7 +143,7 @@ the draft gets wishkeeper's checkpoint read before it is saved, the day's backst
 🐦‍⬛ crow lives one clio session; its notes and verdicts stay on disk for the trial board (phase 3b reads `~/.local/state/crow/notes.jsonl` + `verdicts.jsonl` into `docs/test-drive/crow.md`).
 - **the next boot's lanes dispatch clean**: after the day's last ticket write, `node ~/frame/_clio/script/sealed-ahead.ts --lanes <tomorrow's lanes>` exits 0, every lane 🟢: its next two chunks signed, undrifted, sealed and unblocked, its member live, parked with a handoff, or named «summon at boot»; a read that failed (exit 2) is not ready; each red is walked by `clio:lowtide-peek-lanes ready` before the CST says the lanes are ready, and a red that waits for dima carries his word (dima, 2026-11-23: «prep their plans 1 day ahead so tomorrow at boot you start immediately»; 11-13: 6 chunks drifted on wish lines folded after the last check)
 - **her own background first**: every background shell and agent stopped, and each live `Monitor` stopped by its id with `TaskStop`, a live watch makes a clio wait instead of halt; a lane watch still needed goes into the CST as a first-act, what it waited for
-- **stop order: after the continue-here ask and wishkeeper's checkpoint read, right before the CST is written, `pnpm -C ~/frame crow:stop` (a tab: 🔥 off, the tab stays) and helga's stop (`claude stop <id>`; a pane helga: `hc kill <its terminal>`), then `limactl stop vm-go-test` once no lane runs go tests (FRM-551: its ram back each night); the CST roster copies their output, never a guess**
+- **stop order: after the continue-here ask and wishkeeper's checkpoint read, right before the CST is written, `bun --cwd ~/frame crow:stop` (a tab: 🔥 off, the tab stays) and helga's stop (`claude stop <id>`; a pane helga: `hc kill <its terminal>`), then `limactl stop vm-go-test` once no lane runs go tests (FRM-551: its ram back each night); the CST roster copies their output, never a guess**
 - **then archive her desktop card** (by the surface leaf's door, desktop only; the stop ends the process but leaves the card in the sidebar, dima 2026-10-07: «archive yourself each time»)
 - note-vet: before the stop, every note id with no verdict is printed and vetted (`pnpm --silent crow:note-vet ok|miss <id> "<why>" --changed file|reply|ask|ticket|none --ref <path|id>`) — an unvetted note is a lost data point for the trial
 - crow-receipts trial, until 2026-11-17: each `#dima-caught` line of today's flawlog is checked against `notes.jsonl` for a crow note on it that came first; the count goes as a round in `docs/test-drive/crow-receipts.md`

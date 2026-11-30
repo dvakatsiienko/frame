@@ -30,7 +30,7 @@ read [exit-lines.md](exit-lines.md), then write 3–6 given/when/then lines per 
 
 a fold that adds a rule the signed ticket lacks (a critic's finding, a drafter's pick) is an orbit ask before the seal; «clio's call» covers only a mechanic no signed line answers, so the ticket's `decided` is grepped first.
 
-then the **blind critic**, on every lane: write the want plus the lines to a file and run `pnpm -C ~/frame crow:plan-critique <file>`; each finding is folded or answered in one line before the seal. a re-sign after 🚀 runs it first.
+then the **blind critic**, on every lane: write the want plus the lines to a file and run `bun --cwd ~/frame crow:plan-critique <file>`; each finding is folded or answered in one line before the seal. a re-sign after 🚀 runs it first.
 
 an exit line whose check reads shared state (a live session, `~/.local/state`, the tree) says how it stays steady; one that can flake is rewritten before the seal; one widening a rule or naming one example restates the list or names the code reading it
 

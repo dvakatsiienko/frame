@@ -1,12 +1,12 @@
 ---
-description: load on «test drive», «try X», «trial», «let's try», a new tool dima drops for a look; when a tool, a member, a skill or a habit goes on trial, a round is logged, `pnpm test-drive:check` reds or names a trial due, and at the halt's trial board.
+description: load on «test drive», «try X», «trial», «let's try», a new tool dima drops for a look; when a tool, a member, a skill or a habit goes on trial, a round is logged, `bun test-drive:check` reds or names a trial due, and at the halt's trial board.
 ---
 
 # /clio:shape-test-drive — a trial, born to verdict
 
 dima, 2026-10-14: «a shape-test-drive skill that sets the test drive flow properly with the correct sequence, so you never forget anything related to test drives». a trial is a running measurement: it is used as often as it fits, measured every time, and closed by a verdict, never by silence.
 
-**one home per trial**: `docs/test-drive/<subject>.md` (frame, so a member can append its own round; `_clio/` is closed to other sessions). its `status:` and `until:` live in its frontmatter and nowhere else (dima, 2026-10-11, o139: «keep the test drive list only in your single place, so it won't drift») — a rule, a skill, a recipe or a reminder points at the file, never copies the date. `pnpm test-drive:check` reds a copy.
+**one home per trial**: `docs/test-drive/<subject>.md` (frame, so a member can append its own round; `_clio/` is closed to other sessions). its `status:` and `until:` live in its frontmatter and nowhere else (dima, 2026-10-11, o139: «keep the test drive list only in your single place, so it won't drift») — a rule, a skill, a recipe or a reminder points at the file, never copies the date. `bun test-drive:check` reds a copy.
 
 ## 1. birth — done when the file exists and the check is green
 
@@ -14,7 +14,7 @@ dima, 2026-10-14: «a shape-test-drive skill that sets the test drive flow prope
 - **the test card**, four lines: we believe <the gain> · we test it by <the real asks it will meet> · we measure <seconds, cost, tokens, hit or miss, against the usual door> · we're right if <the threshold that means adopt>
 - **a kill rule**: what drops it early, countable; its `kill-read:` line is the day it is read, what it said written after the date (dima, 2026-11-25)
 - no ⏰ line or pocket item for the trial; a member on trial points at the file from its own contract
-- done: `pnpm test-drive:check` exits 0 and lists it
+- done: `bun test-drive:check` exits 0 and lists it
 
 ## 2. day 0 — before the first real use
 
@@ -32,7 +32,7 @@ two passes, both wide (dima, 2026-09-28: «encourage yourself to proactively use
 
 ## 4. due — done when each due trial has its verdict ask in orbit
 
-`pnpm test-drive:check` (the boot digest runs it) names what is due within 3 days and reds what is overdue, undated or past its `kill-read:`. for each:
+`bun test-drive:check` (the boot digest runs it) names what is due within 3 days and reds what is overdue, undated or past its `kill-read:`. for each:
 - read the file's rounds against its «we're right if»
 - one orbit ask per trial: **adopt** · **drop** · **extend once** with the reason and a new date; a second extension needs a new test card
 - the reply beside the ask tells each deciding number as one plain sentence (`rules/fleet-output-format.md` § shapes) and one verdict line; a verdict ask with no numbers is not ready (PK-349:W1296)

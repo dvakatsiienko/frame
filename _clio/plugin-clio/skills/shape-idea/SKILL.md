@@ -34,7 +34,7 @@ word. skipping a step happens only on his word, named out loud.
 4. **sharpen** — `neuroarxiv` when the question is an architecture or a method; `adhd` for a name
    or a fork with no clear answer. only where one applies; say which ran and what it changed.
    neuroarxiv's per-paper reads go to a `helper-lite` or `researcher` agent (no fleet memory, ~10k a read).
-   then, on every shape, a plan critic: write the plan to a file and run `pnpm -C ~/frame crow:plan-critique
+   then, on every shape, a plan critic: write the plan to a file and run `bun --cwd ~/frame crow:plan-critique
    <file>` — a fresh one-shot on crow's day arm, blind to the thread; its verdict and ≤5 located
    findings go to dima beside the grill (FRM-336).
 5. **the cut** — the smallest version worth using, and a written «out» list of what it is not. it is ⚖️ worth it, and its `🔌 fleet wired:` caller is named (root invariant 3).

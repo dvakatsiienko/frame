@@ -14,7 +14,7 @@ a session booted with `/clio:boot mini` always closes here, whatever word he use
 1. tails: `node script/prompt-groom.ts --day` and `node script/pocket-check.ts` green, every small chore of the day solved or named
 2. siesta and trial counts the day kept: one comment on their ticket (the siesta trigger count → FRM-680)
 3. commit and push what the day changed
-4. stop the day's sidecars and background jobs: helga (`pnpm -C ~/frame helga:stop`), crow (`pnpm -C ~/frame crow:stop`), every background shell
+4. stop the day's sidecars and background jobs: crow (`bun --cwd ~/frame crow:stop`), every background shell
 5. the addendum, when the day changed the plan
 6. phases set to the next session's first moves, read from the main CST
 

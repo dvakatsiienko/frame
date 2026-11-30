@@ -20,10 +20,10 @@
 ## how it runs
 
 - crow lives one clio session, in one of two modes, both first-class (dima, 2026-10-21):
-  - **`--bg`** — clio's boot runs `pnpm crow:start opus` (opus 5.5 medium; refuses while one is live): settings `project,local`, the stash mod only, so x-mod-guard is absent; wakes go over her socket
-  - **desktop tab** — dima opens a Code tab in `~/.local/state/crow/` named «🐦‍⬛ crow» and sends the opener; clio's boot runs `pnpm crow:keep-cache-hot` (finds the tab, writes its 🔥 key): settings `user,project,local`, so every user hook, mod and rule loads, x-mod-guard included; wakes go through `relay.json` (facts that bite)
-  - the halt runs `pnpm crow:stop` for `--bg` (FRM-335) and for a herdr pane crow (`crow:start opus --pane`), whose herdr terminal it kills by its cwd; a desktop tab is closed by dima
-  - `pnpm crow:stop` — `claude stop <jobId>`, switches 🔥 off, waits until the process is gone.
+  - **`--bg`** — clio's boot runs `bun crow:start opus` (opus 5.5 medium; refuses while one is live): settings `project,local`, the stash mod only, so x-mod-guard is absent; wakes go over her socket
+  - **desktop tab** — dima opens a Code tab in `~/.local/state/crow/` named «🐦‍⬛ crow» and sends the opener; clio's boot runs `bun crow:keep-cache-hot` (finds the tab, writes its 🔥 key): settings `user,project,local`, so every user hook, mod and rule loads, x-mod-guard included; wakes go through `relay.json` (facts that bite)
+  - the halt runs `bun crow:stop` for `--bg` (FRM-335) and for a herdr pane crow (`crow:start opus --pane`), whose herdr terminal it kills by its cwd; a desktop tab is closed by dima
+  - `bun crow:stop` — `claude stop <jobId>`, switches 🔥 off, waits until the process is gone.
     it harvests nothing; the halt reads `notes.jsonl` and `verdicts.jsonl` itself.
 - a start is a herdr pane (`crow:start opus --pane`), `--bg --remote-control` its fallback, from `~/.local/state/crow/`. that home is
   outside frame, so the global `CLAUDE.md` loads and frame `AGENTS.md` does not; the global
@@ -31,7 +31,7 @@
 - 🔥 keep-hot is stash's own: once the registry lists crow, the start writes `hot:<sessionId>`
   into stash's store file. stash reads it again after `session.start` too (`register.tsx`, the `hot:` reads), so 🔥 turns on
   once the key lands.
-- `pnpm crow:wake --transcript <clio jsonl> [--mode day|systematic] [--precompact]` — gates
+- `bun crow:wake --transcript <clio jsonl> [--mode day|systematic] [--precompact]` — gates
   (no `~/.local/state/crow/paused` file — clio's checkpoint holds it; 30 min since the last wake, ≥10 clio steps; `--precompact` waives the steps), copies the
   leaves named in `~/.local/state/crow/leaves.txt` plus the transcript delta into
   `packets/<id>/`, writes one line to crow's inbox socket, and leaves a detached `harvest.ts`
@@ -39,7 +39,7 @@
   packet as a `claude -p` one-shot.
 - **each clio session is a thread** (FRM-516): `clioThreadOf` reads `main` or `wing-<N>` off the registry name; a thread has its own `lastWakeAt` clock, a `w<N>` wake id suffix, its own ledger and held notes, and a `reply to` thread in its wake line. a wing's `crow:decision` fires only spawn and proposal; `crow:unvetted` asks a thread only for its notes; a skip logs thread and reason in `harvest.log`
 - every packet carries `## receipts`: one line per clio tool call since dima's last line, with its exit (`echo "exit $?"` read too), first error line and `[image: <path>]`; crow reads them and never re-runs one (FRM-502, `receiptsOf`)
-- `pnpm crow:decision` — clio's `PreToolUse` hook on every Bash and browser act, no `if`, since a wrapper (`op-run.sh`, `sh -c`) slips past a filter (110 ms; FRM-380, FRM-502). these get a `mode decision` wake outside the gates, `lastWakeAt` untouched:
+- `bun crow:decision` — clio's `PreToolUse` hook on every Bash and browser act, no `if`, since a wrapper (`op-run.sh`, `sh -c`) slips past a filter (110 ms; FRM-380, FRM-502). these get a `mode decision` wake outside the gates, `lastWakeAt` untouched:
   - held ≤ 90 s for the note: `merge <repo>#<n> · verified · head · note <path>` (the verified sha: `~/.claude/shelf/pr-verified.json`, sixth sense writes it through `watch-pr.sh --verified`), `paid` (an api url through curl, the batch verb, a script or `pnpm` verb whose source sends to one), `console` (a console or billing page, once a turn); an expired hold lets the call through, with a `timed out` row in `decisions/log.jsonl`
   - waiting for nothing: `spawn`, `post`, `close`; a push to main wakes nothing
   - a `--bg` crow gets the line on its socket; a tab gets none, so the first held call is denied with the line for clio to send with SendMessage by crow's registry name, and a rerun within 10 min (a marker in `decisions/`) waits for the note. every failure exits 0 with a context line: a PreToolUse exit 2 or timeout would block the call.
@@ -53,11 +53,11 @@
 - every packet opens with crow's ledger line: notes sent today, the last send's time, today's ok verdicts — `ledgerLine` in `lib.ts`
 - every packet whose delta lost older blocks or capped a tool output opens with one `cut:` line naming the
   transcript; crow reads its tail only then.
-- `pnpm crow:plan-critique <plan file>` — the blind plan review at `clio:shape-idea` step 4 (FRM-336): two fresh `claude -p` opus one-shots with `--tools ''`, never crow's own session; pass 1 sees only the want, constraints, not and done-test sections, pass 2 the whole plan plus pass 1; `notes.jsonl` gets `plan-<run>-0` for the run (the only row with the cost) and `plan-<run>-<n>` per finding with `located` (its quote is really in the plan) and `thread`, the clio thread that ran it; accepted is a `crow:note-vet` on that id, the review in `plans/<run>/review.json`
+- `bun crow:plan-critique <plan file>` — the blind plan review at `clio:shape-idea` step 4 (FRM-336): two fresh `claude -p` opus one-shots with `--tools ''`, never crow's own session; pass 1 sees only the want, constraints, not and done-test sections, pass 2 the whole plan plus pass 1; `notes.jsonl` gets `plan-<run>-0` for the run (the only row with the cost) and `plan-<run>-<n>` per finding with `located` (its quote is really in the plan) and `thread`, the clio thread that ran it; accepted is a `crow:note-vet` on that id, the review in `plans/<run>/review.json`
 <!-- --tools '': a one-shot that can read reaches clio's transcripts through the `~` extra dir and stops being blind -->
 
-- `pnpm crow:note-vet ok|miss <note-id> <why> --changed file|reply|ask|ticket|none --ref <path|id>` — appends the verdict to `verdicts.jsonl`, keyed by
-  note id, waiting ≤60 s for a note harvest.ts has not logged yet; `pnpm crow:unvetted`, clio's Stop hook,
+- `bun crow:note-vet ok|miss <note-id> <why> --changed file|reply|ask|ticket|none --ref <path|id>` — appends the verdict to `verdicts.jsonl`, keyed by
+  note id, waiting ≤60 s for a note harvest.ts has not logged yet; `bun crow:unvetted`, clio's Stop hook,
   blocks her turn end once per «🔴 sent» note, and per located plan finding stamped with her thread, still without a verdict, naming the command (an unstamped plan row blocks no thread); `notes.jsonl` is append-only, so a harvester writing mid-vet loses nothing.
 - `leaves.txt`: one glob per line, `{today}` → `YYYY-MM-DD`, a `latest ` prefix keeps the newest
   match only. clio owns it; the builder never reads under `_clio/`.
