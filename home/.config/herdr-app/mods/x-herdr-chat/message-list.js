@@ -21,6 +21,7 @@ import { openPath } from './open-path.js';
 import { pathOf } from './path-links.js';
 import { END_GLIDE_MS, createPlace } from './place.js';
 import { createSelections, passageOf, wordsOf } from './selection.js';
+import { trace } from './trace.js';
 import { missingNote } from './viewer.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
@@ -261,6 +262,13 @@ export function createMessageList(deps) {
                           deps.rows.textsCount(row),
                       )
                     : null;
+                const stand = selections.current(Date.now());
+                trace('menu', {
+                    key,
+                    parts: parts?.length ?? null,
+                    standKey: stand?.key ?? null,
+                    standParts: stand?.parts.length ?? null,
+                });
                 messageMenu.hit(event.position, {
                     copied: copiedFrom(row, parts && wordsOf(parts)),
                     selected: noteOn(row, parts, parts?.at(-1)?.position),
@@ -269,6 +277,7 @@ export function createMessageList(deps) {
             // a file row opens its file in its app, a png in Preview (FRM-587)
             .on_item_click((key, cx) => {
                 const press = deps.rows.press(rows, key, pressed);
+                trace('item click', { key, kind: press?.kind ?? null });
                 if (press?.kind === 'redraw') cx.notify();
                 else if (press?.kind === 'pictures')
                     deps.pictures.show(press.files, press.at, cx);
@@ -287,8 +296,10 @@ export function createMessageList(deps) {
                 .on_window_mouse_up('left', (_event, cx) => {
                     relinking?.cancel();
                     relinking = null;
+                    trace('up', { letGo: [...letGo] });
                     if (!letGo.size) return;
                     relinking = cx.timer.after(RELINK_MS, (later) => {
+                        trace('relink');
                         relinking = null;
                         letGo.clear();
                         later.notify();
@@ -296,6 +307,10 @@ export function createMessageList(deps) {
                 })
                 .on_mouse_down('left', (event, cx) => {
                     // a click that follows is a double or a triple: no redraw under it
+                    trace('down', {
+                        n: event.click_count,
+                        relinking: relinking !== null,
+                    });
                     relinking?.cancel();
                     relinking = null;
                     readOrigin(event);
@@ -505,6 +520,12 @@ export function createMessageList(deps) {
                         const isHeld = selections
                             .heldIn(row.id)
                             .includes(block);
+                        trace('report', {
+                            block,
+                            isHeld,
+                            key,
+                            words: part?.words.length ?? null,
+                        });
                         selections.report(key, stamp, block, part, Date.now());
                         // words let go: its note links come back once his press ends
                         if (isHeld && !part) letGo.add(`${row.id}#${block}`);

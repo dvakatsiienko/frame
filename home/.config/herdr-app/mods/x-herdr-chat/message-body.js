@@ -2,6 +2,8 @@
 // it go message-list.js's syncBodies and message-row.js's bodyLook
 import { View } from 'gpui-kit';
 
+import { trace } from './trace.js';
+
 /** @typedef {import('gpui-kit').Element} Element */
 /** @typedef {import('gpui-base').TextViewElement} TextViewElement */
 /** @typedef {(view: TextViewElement, block: number, source: string, back: (range: { start: number, end: number }) => { start: number, end: number }) => TextViewElement} Reporting a text view that reports his selection and his click on a link; `back` puts a range of what it draws in `source` */
@@ -97,7 +99,10 @@ export function createMessageBodies() {
                 }
                 const held = { at };
                 const entity = maker.new(MessageBody, {
-                    draw: () => drawBody(held.at),
+                    draw: () => {
+                        trace('body draw', { key: held.at.key });
+                        return drawBody(held.at);
+                    },
                 });
                 bodies.set(at.key, { entity, held });
                 made.push(at.key);
