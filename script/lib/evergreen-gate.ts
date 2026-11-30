@@ -7,6 +7,7 @@ import { parseOutdated } from './bun-outdated.ts';
 const GO_FORMAT =
     '{{if and .Update (not .Indirect) (not .Main)}}{{.Path}} {{.Version}} {{.Update.Version}} {{.Update.Time}}{{end}}';
 const DAY_MS = 24 * 60 * 60 * 1000;
+const VERSION = /^\d/;
 
 export async function evergreenGate({ exec, now, roots }: GateInput) {
     const preset = readConfig(join(roots.frame, 'renovate/default.json'));
@@ -91,8 +92,11 @@ async function npmSource(
         return { error: `${surface}: bun outdated exited ${out.code}` };
     const rows = new Map(
         parseOutdated(out.stdout).flatMap(({ name, current, latest }) =>
-            // a row whose latest equals current only waits on bun's release age
-            latest !== current ? [[name, { current, latest }] as const] : [],
+            // a row whose latest equals current only waits on bun's release age; a non-version
+            // cell (a link or git dependency) is no update
+            latest !== current && VERSION.test(current) && VERSION.test(latest)
+                ? [[name, { current, latest }] as const]
+                : [],
         ),
     );
     const items = [...rows].map(([name, row]) => ({

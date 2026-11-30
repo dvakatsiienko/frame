@@ -30,6 +30,19 @@ const FRAME_TABLE = [
     "Note: The * indicates that version isn't true latest due to minimum release age",
 ].join('\n');
 
+const ROOT_TABLE = [
+    'bun outdated v1.4.5 (a7733435c)',
+    '|-----------------------------------------------|',
+    '| Package         | Current | Update | Latest   |',
+    '|-----------------|---------|--------|----------|',
+    '| knip (dev)      | 6.47.0  | 6.47.0 | 6.48.0 * |',
+    '|-----------------|---------|--------|----------|',
+    '| postcss (dev)   | 8.5.33  | 8.5.33 | 8.5.34   |',
+    '|-----------------|---------|--------|----------|',
+    '| ultracite (dev) | 8.3.1   | 8.3.1  | 8.3.1 *  |',
+    '|-----------------------------------------------|',
+].join('\n');
+
 describe('bun-outdated', () => {
     it('folds a package repeated per workspace into one row', () => {
         expect(foldOutdated(parseOutdated(BYTES_TABLE))).toEqual([
@@ -50,10 +63,22 @@ describe('bun-outdated', () => {
         ]);
     });
 
-    it('prints no update column and drops a row only the release age holds', () => {
+    it('folds a dev and a plain dependency of one version under the bare name', () => {
+        const mixed = [
+            '| Package    | Current | Update | Latest | Workspace |',
+            '| vite (dev) | 8.3.8   | 8.3.8  | 8.4.0  | atelier   |',
+            '| vite       | 8.3.8   | 8.3.8  | 8.4.0  | speak     |',
+        ].join('\n');
+        expect(foldOutdated(parseOutdated(mixed))).toMatchObject([
+            { label: 'vite', workspaces: ['atelier', 'speak'] },
+        ]);
+    });
+
+    it('prints a header and no update column', () => {
         expect(
             formatOutdated(foldOutdated(parseOutdated(BYTES_TABLE))),
         ).toEqual([
+            'Package       Current → Latest   Workspaces',
             'lucide-react  1.77.0 → 1.82.0 *  atelier, cv',
             'graphql       16.15.0 → 17.1.0   @space-explorer/api, @space-explorer/ui',
             '',
@@ -61,23 +86,48 @@ describe('bun-outdated', () => {
         ]);
     });
 
+    it('drops a row only the release age holds', () => {
+        expect(
+            foldOutdated(parseOutdated(ROOT_TABLE)).map((row) => row.label),
+        ).toEqual(['knip (dev)', 'postcss (dev)']);
+    });
+
+    it('prints a table with no workspace column without one', () => {
+        expect(formatOutdated(foldOutdated(parseOutdated(ROOT_TABLE)))).toEqual(
+            [
+                'Package        Current → Latest',
+                'knip (dev)     6.47.0 → 6.48.0 *',
+                'postcss (dev)  8.5.33 → 8.5.34',
+                '',
+                '* a newer release exists, younger than the release age',
+            ],
+        );
+    });
+
     it('keeps the dev mark in the label and strips it from the name', () => {
         const [row] = parseOutdated(FRAME_TABLE);
         expect(row).toMatchObject({ label: 'vite (dev)', name: 'vite' });
-        expect(
-            formatOutdated(foldOutdated(parseOutdated(FRAME_TABLE))),
-        ).toEqual(['vite (dev)  8.3.8 → 8.4.0  frame']);
     });
 
     it('colours the changed part of latest by the kind of change', () => {
         const rows = foldOutdated(parseOutdated(BYTES_TABLE));
-        expect(formatOutdated(rows, true).slice(0, 2)).toEqual([
+        expect(formatOutdated(rows, true).slice(1, 3)).toEqual([
             'lucide-react  1.77.0 → 1.\x1b[33m82.0\x1b[0m *  atelier, cv',
             'graphql       16.15.0 → \x1b[31m17.1.0\x1b[0m   @space-explorer/api, @space-explorer/ui',
         ]);
         expect(
-            formatOutdated(foldOutdated(parseOutdated(FRAME_TABLE)), true),
-        ).toEqual(['vite (dev)  8.3.8 → 8.\x1b[33m4.0\x1b[0m  frame']);
+            formatOutdated(foldOutdated(parseOutdated(ROOT_TABLE)), true)[2],
+        ).toBe('postcss (dev)  8.5.33 → 8.5.\x1b[32m34\x1b[0m');
+    });
+
+    it('colours a minor bump under 1.0 as breaking', () => {
+        const zero = [
+            '| Package | Current | Update | Latest |',
+            '| cva     | 0.3.0   | 0.3.0  | 0.4.0  |',
+        ].join('\n');
+        expect(formatOutdated(foldOutdated(parseOutdated(zero)), true)[1]).toBe(
+            'cva      0.3.0 → 0.\x1b[31m4.0\x1b[0m',
+        );
     });
 
     it('says all current for an empty table or no table', () => {

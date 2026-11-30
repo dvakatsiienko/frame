@@ -4,6 +4,9 @@ const SEPARATOR = /^\|[-|]+\|$/;
 const NAME_KIND = /\s+\((?:dev|peer|optional)\)$/;
 const AGE_MARK = /\s+\*$/;
 // red, yellow, green: the first changed part is the major, the minor, the patch
+const HEADER_PACKAGE = 'Package';
+const HEADER_VERSION = 'Current → Latest';
+const HEADER_WORKSPACES = 'Workspaces';
 const CHANGE_COLOURS = [31, 33, 32] as const;
 
 export function parseOutdated(text: string): OutdatedRow[] {
@@ -35,10 +38,12 @@ export function foldOutdated(rows: OutdatedRow[]): FoldedRow[] {
     const folded = new Map<string, FoldedRow>();
     for (const row of rows) {
         if (row.latest === row.current) continue;
-        const key = `${row.label} ${row.current} ${row.latest}`;
+        const key = `${row.name} ${row.current} ${row.latest}`;
         const seen = folded.get(key);
         if (seen) {
             if (row.workspace) seen.workspaces.push(row.workspace);
+            // a dev dependency in one workspace and a plain one in another: the bare name
+            if (seen.label !== row.label) seen.label = row.name;
             continue;
         }
         folded.set(key, {
@@ -52,27 +57,51 @@ export function foldOutdated(rows: OutdatedRow[]): FoldedRow[] {
     return [...folded.values()];
 }
 
-// exact pins make Update always equal Current, so the column is dropped; with colour, the changed
-// part of latest is red for a major, yellow for a minor, green for a patch
+// our repos pin exact (bunfig's install.exact), so Update always equals Current and the column is
+// dropped; with colour, the changed part of latest is red for a breaking change, yellow for a
+// minor, green for a patch
 export function formatOutdated(rows: FoldedRow[], isColor = false): string[] {
     if (rows.length === 0) return ['all current'];
     const versions = rows.map(
         (row) => `${row.current} → ${row.latest}${row.isAgeHeld ? ' *' : ''}`,
     );
-    const labelWidth = Math.max(...rows.map((row) => row.label.length));
-    const versionWidth = Math.max(...versions.map((text) => text.length));
-    const lines = rows.map((row, index) => {
+    const labelWidth = Math.max(
+        HEADER_PACKAGE.length,
+        ...rows.map((row) => row.label.length),
+    );
+    const versionWidth = Math.max(
+        HEADER_VERSION.length,
+        ...versions.map((text) => text.length),
+    );
+    const line = (
+        label: string,
+        version: string,
+        plainVersion: string,
+        workspaces: string,
+    ) =>
+        [
+            label.padEnd(labelWidth),
+            version + ' '.repeat(versionWidth - plainVersion.length),
+            workspaces,
+        ]
+            .join('  ')
+            .trimEnd();
+    const hasWorkspaces = rows.some((row) => row.workspaces.length > 0);
+    const headerLine = line(
+        HEADER_PACKAGE,
+        HEADER_VERSION,
+        HEADER_VERSION,
+        hasWorkspaces ? HEADER_WORKSPACES : '',
+    );
+    const lines = [isColor ? `\x1b[2m${headerLine}\x1b[0m` : headerLine];
+    rows.forEach((row, index) => {
         const version = versions[index] ?? '';
         const painted = isColor
             ? `${row.current} → ${paintChange(row.current, row.latest)}${row.isAgeHeld ? ' *' : ''}`
             : version;
-        return [
-            row.label.padEnd(labelWidth),
-            painted + ' '.repeat(versionWidth - version.length),
-            row.workspaces.join(', '),
-        ]
-            .join('  ')
-            .trimEnd();
+        lines.push(
+            line(row.label, painted, version, row.workspaces.join(', ')),
+        );
     });
     if (rows.some((row) => row.isAgeHeld))
         lines.push(
@@ -87,7 +116,9 @@ function paintChange(current: string, latest: string) {
     const now = latest.split('.');
     const first = now.findIndex((part, index) => part !== was[index]);
     if (first === -1) return latest;
-    const colour = CHANGE_COLOURS[Math.min(first, 2)];
+    // under 1.0 a minor bump breaks, so every part counts one level higher
+    const level = now[0] === '0' && first > 0 ? first - 1 : first;
+    const colour = CHANGE_COLOURS[Math.min(level, 2)];
     const kept = now.slice(0, first).join('.');
     const changed = now.slice(first).join('.');
     return `${kept}${first > 0 ? '.' : ''}\x1b[${colour}m${changed}\x1b[0m`;

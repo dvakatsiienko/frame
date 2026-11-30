@@ -14,9 +14,14 @@ import {
 const args = process.argv.slice(2);
 const out = spawnSync('bun', ['outdated', ...(args.length ? args : ['-r'])], {
     encoding: 'utf8',
+    stdio: ['inherit', 'pipe', 'inherit'],
 });
+if (out.error) {
+    console.error(`bno: ${out.error.message}`);
+    process.exit(1);
+}
 if (out.status !== 0) {
-    process.stderr.write(out.stderr);
+    process.stdout.write(out.stdout);
     process.exit(out.status ?? 1);
 }
 const rows = foldOutdated(parseOutdated(out.stdout));
