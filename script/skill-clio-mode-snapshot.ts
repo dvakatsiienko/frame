@@ -77,13 +77,17 @@ if (!backlog.success)
 const pocket = backlog.stdout.toString();
 
 const board = (() => {
-    const prefetch = Bun.spawnSync(
-        [join(CLIO, '.claude/hooks/roadmap-prefetch.sh')],
-        { stderr: 'inherit', timeout: 30_000 },
-    );
-    return prefetch.success
-        ? prefetch.stdout.toString()
-        : '(roadmap prefetch unavailable at compile time — linear unreachable)';
+    const unavailable =
+        '(roadmap prefetch unavailable at compile time — linear unreachable)';
+    try {
+        const prefetch = Bun.spawnSync(
+            [join(CLIO, '.claude/hooks/roadmap-prefetch.sh')],
+            { stderr: 'inherit', timeout: 30_000 },
+        );
+        return prefetch.success ? prefetch.stdout.toString() : unavailable;
+    } catch {
+        return unavailable;
+    }
 })();
 
 const out = [

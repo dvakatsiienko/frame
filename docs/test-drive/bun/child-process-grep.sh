@@ -5,6 +5,7 @@
 repo="${1:-.}"
 skip="$(cd "$(dirname "$0")" && pwd)/child-process-skip.txt"
 cd "$repo" || exit 2
-git ls-files '*.ts' '*.mjs' '*.js' | grep -v -E '^(_clio|_crow|_helga|cc)/|plugin-x/mods/|home/\.config/herdr-app/|\.test\.ts$' |
-  xargs rg -l "node:child_process|from 'child_process'" 2>/dev/null |
+git ls-files -z '*.ts' '*.tsx' '*.mts' '*.cts' '*.js' '*.mjs' '*.cjs' |
+  grep -z -v -E '^(_clio|_crow|_helga|cc)/|plugin-x/mods/|home/\.config/herdr-app/|\.test\.tsx?$' |
+  xargs -0 rg -l -e "child_process['\"]" 2>/dev/null |
   awk -F'\t' 'NR == FNR { listed[$1] = 1; next } !($0 in listed)' "$skip" -

@@ -41,7 +41,7 @@ it('a plan critique run under CROW_STATE_DIR leaves the real notes file unchange
     chmodSync(join(bin, 'claude'), 0o755);
     const before = stamp(REAL_NOTES);
     const run = spawnSync(
-        'node',
+        process.execPath,
         [
             join(import.meta.dirname, 'plan-critique.ts'),
             join(import.meta.dirname, 'fixtures/plan.md'),

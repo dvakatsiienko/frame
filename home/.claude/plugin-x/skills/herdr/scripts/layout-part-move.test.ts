@@ -188,7 +188,7 @@ describe('the cli, on a fixture HOME', () => {
         return file;
     }
     const run = (...args: string[]) =>
-        spawnSync('node', [script, ...args, '--layout', 'itrout'], {
+        spawnSync(process.execPath, [script, ...args, '--layout', 'itrout'], {
             encoding: 'utf8',
             env: { ...process.env, HOME: home },
             timeout: 10_000,

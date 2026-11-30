@@ -1,14 +1,15 @@
-docs/knowledge/fleet-stories/cpu-overload-freezes-the-fleet-tests-cli-go/scripts/cpu-sample.mjs	a dated record: the sampler as it ran in that story
-docs/test-drive/gate-speed/collect.mjs	a dated record: the gate-speed test drive's tools as they ran
-docs/test-drive/gate-speed/commit-classes.mjs	a dated record: the gate-speed test drive's tools as they ran
-docs/test-drive/gate-speed/hook-replay.mjs	a dated record: the gate-speed test drive's tools as they ran
-docs/test-drive/gate-speed/slow-collect.mjs	a dated record: the gate-speed test drive's tools as they ran
+docs/knowledge/fleet-stories/cpu-overload-freezes-the-fleet-tests-cli-go/scripts/cpu-sample.mjs	a dated record under docs/, never run again: the sampler as it ran in that story
+docs/test-drive/gate-speed/collect.mjs	a dated record under docs/, never run again: the gate-speed test drive's tools as they ran
+docs/test-drive/gate-speed/commit-classes.mjs	a dated record under docs/, never run again: the gate-speed test drive's tools as they ran
+docs/test-drive/gate-speed/hook-replay.mjs	a dated record under docs/, never run again: the gate-speed test drive's tools as they ran
+docs/test-drive/gate-speed/slow-collect.mjs	a dated record under docs/, never run again: the gate-speed test drive's tools as they ran
 home/.claude/mcp-x-cloud-chat/src/handoff.ts	the cloud-chat mcp server runs on node, where Bun.* does not exist
 home/.claude/mcp-x-cloud-chat/src/shared.ts	the cloud-chat mcp server runs on node, where Bun.* does not exist
 home/.claude/mcp-x-cloud-chat/src/transcripts.ts	the cloud-chat mcp server runs on node, where Bun.* does not exist
 home/.claude/plugin-x/skills/herdr/scripts/thread-tab.ts	dima's aliases start it with node, and the aliases are his
+import/raycast/extensions/x-ray/src/gmail-block-sender.tsx	raycast runs its extensions on its own node, where Bun.* does not exist
 import/raycast/extensions/x-ray/src/lib/handoff.ts	raycast runs its extensions on its own node, where Bun.* does not exist
 import/raycast/extensions/x-ray/src/lib/launchd.ts	raycast runs its extensions on its own node, where Bun.* does not exist
-script/lib/gate-queue-kit.ts	a test kit whose node return shape 35 tests read
-script/lib/git-fixture.ts	a test kit whose node return shape 35 tests read
-script/lib/test-vm-go-kit.ts	a test kit whose node return shape 35 tests read
+script/lib/gate-queue-kit.ts	a test kit whose node return shape 30 test files read
+script/lib/git-fixture.ts	a test kit whose node return shape 30 test files read
+script/lib/test-vm-go-kit.ts	a test kit whose node return shape 30 test files read

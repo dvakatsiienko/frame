@@ -245,7 +245,8 @@ test('an unsent parked wake stays parked and puts nothing in clio’s context', 
             phase: 'live',
         }),
     );
-    const run = spawnSync('node', [join(import.meta.dirname, 'relay.ts')], {
+    const relayScript = join(import.meta.dirname, 'relay.ts');
+    const run = spawnSync(process.execPath, [relayScript], {
         encoding: 'utf8',
         env: { ...process.env, CROW_STATE_DIR: state },
         timeout: 10_000,

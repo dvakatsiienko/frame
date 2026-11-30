@@ -34,6 +34,13 @@ const wired = (settingsPath: string, hook: string) => {
     );
 };
 
+// as execFileSync did: ps's stderr on the terminal, a non-zero exit throws
+const psRead = (columns: string) => {
+    const ps = Bun.spawnSync(['ps', '-axo', columns], { stderr: 'inherit' });
+    if (!ps.success) throw new Error(`Command failed: ps -axo ${columns}`);
+    return ps.stdout.toString();
+};
+
 const scratch = mkdtempSync(join(tmpdir(), 'shift-checkup-'));
 
 const checks: Check[] = [
@@ -108,11 +115,7 @@ const checks: Check[] = [
     {
         name: 'bg-spare age',
         run: () => {
-            const ps = Bun.spawnSync([
-                'ps',
-                '-axo',
-                'etime=,command=',
-            ]).stdout.toString();
+            const ps = psRead('etime=,command=');
             const old = ps
                 .split('\n')
                 .filter(
@@ -130,11 +133,7 @@ const checks: Check[] = [
     {
         name: '📡 watch-pr live',
         run: () => {
-            const ps = Bun.spawnSync([
-                'ps',
-                '-axo',
-                'command=',
-            ]).stdout.toString();
+            const ps = psRead('command=');
             return (
                 ps.split('\n').some((l) => l.includes('watch-pr.sh --watch')) ||
                 'no watch-pr.sh --watch process — start it from the clio plugin monitor'
