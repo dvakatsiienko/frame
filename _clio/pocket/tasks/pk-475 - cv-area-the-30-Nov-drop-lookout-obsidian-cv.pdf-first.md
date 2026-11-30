@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-11-30T13:20:26Z'
+updated_date: '2026-11-30T13:36:04Z'
 labels:
   - s
   - clio-wing-1
@@ -340,4 +340,12 @@ PK-475:W159 (2026-11-30 15:20, dima): it would be a nice-to-have to have some ot
 PK-475:W160 (2026-11-30 15:20, dima): another roughly working example is x-com chat: an agentic chat, deployed, which i show as a portfolio example of my agentic skill set. it is raw and old: i created it about 16 months ago. it was a good portfolio piece then, but it is dated now, because such an app is very easy to create with the newest models. not the strongest piece, but better than nothing: i would keep it until we find a better one.
 PK-475:W161 (2026-11-30 15:20, dima): my refreshed raycast snippet, the opener base message: «Product engineer with ten years of frontend craft. I design and build agent-driven developer tools: the workflows the agents run on, the tooling under them, and the interface on top. My daily stack: TypeScript, React, Next.js, Tailwind, TanStack Query, Zod, Zustand. My daily AI driver: Claude Code and Claude Desktop. Brief about me: https://ripeluokte.vercel.app/cover How about setting up a call to discuss the details?»
 PK-475:W162 (2026-11-30 15:20, dima): product engineer: if i set it in my cv, can i apply to JDs that are listed as «frontend engineer» or «fullstack engineer»? ❓
+
+PK-475:W163 (2026-11-30 15:23, dima): on «yes, you can apply to frontend and fullstack posts with it (my inference, not checked)»: ok, let's have it like this, and verify and back it up with research when we get there: +1 research vector topic.
+PK-475:W164 (2026-11-30 15:23, dima): on the two title lines (product or agent-tools post, frontend post): i'm confused. do you propose one cv that supports multiple apply modes, adjusted each time i apply to a kind of role? or a few cv versions for different kinds of JDs: a cv.pdf for product engineering, a cv.pdf for frontend engineering? ❓
+
+PK-475:W165 (2026-11-30 15:35, dima): go: draft the cv.pdf research vectors for my edit (his o10 tick, option b).
+PK-475:W166 (2026-11-30 15:35, dima): on «only the title line and the two-line summary switch»: so in the result at least 2 cv.pdfs, product engineer and FE engineer? honestly i'd like to have 1 pdf. but i raised the concern myself, so let's see if we can make multiple cv.pdf support easy when we get to the actual cv.pdf revamp.
+PK-475:W167 (2026-11-30 15:35, dima): my take: i am not a fan of a zoo of cv.pdf versions, but i'd accept it if the process is very easy. currently i use the Apple Pages app to create my cv.pdf export. Pages is very clunky: it is hard to fold my full cv into a few pages there. if i start tweaking that line and the content to adapt a cv for a product engineering or frontend engineering split, the layout will shift and i will spend a lot of time tweaking it. even if it would work, the cv.pdf creation process should be solved first.
+PK-475:W168 (2026-11-30 15:35, dima): idea, add as a research vector: the practice of having a zoo of cvs. how does it work? is it relevant? is it useful? in my mind it is not the greatest thing, but i am also confused by the state of the job area now, so i am interested in what the research brings. ❓
 <!-- SECTION:NOTES:END -->
