@@ -57,7 +57,7 @@ two sessions, A and B, in one checkout.
   - proof: tests/holds.test.ts::a commit releases the holder's file; tests/holds.test.ts::a commit through Bash releases the clean holds before the turn ends; tests/holds.test.ts::a commit behind git's own options releases the clean holds too (H5)
 - ✅ a commit through Bash releases at once
   - given A holds `x.ts` and commits it through Bash (`x lane commit …`, `git commit …`) mid-turn
-  - then A's clean holds drop from the store right after the command, so B's edit goes through; a command that commits nothing keeps them to the turn's end (FRM-337)
+  - then A's clean holds drop from A's holds file right after the command, so B's edit goes through; a command that commits nothing keeps them to the turn's end (FRM-337)
   - decision: before, a hold dropped only at A's turn end or on B's next try — a coordinator in one long turn kept its holds ~30 min past the commit and blocked FRM-336's codie
   - proof: tests/holds.test.ts::a commit through Bash releases the clean holds before the turn ends; tests/holds.test.ts::a commit behind git's own options releases the clean holds too (H5); tests/holds.test.ts::a Bash command that commits nothing keeps the holds until the turn ends
 - ✅ the old main's holds follow the main seat (FRM-596)
@@ -66,7 +66,8 @@ two sessions, A and B, in one checkout.
   - given the seat moved A to B to C, then C's record names B alone, so A's holds stay closed to C until they age out
   - 📌 an Edit or Write alone follows the seat: a whole-tree `git stash` over A's file (x-mod-guard) and `x lane commit` of it (x's own reader) are refused until B has edited it once
   - 📌 an x older than the two fields drops them at its refresh, which keeps A's holds
-  - decision: x writes `seatTakenFrom` and `seatTakenAt` on the new main's record and holds reads them, never x writing this store (the store boundary)
+  - decision: x writes `seatTakenFrom` and `seatTakenAt` on the new main's record and holds reads them, never x writing this mod's files (the store boundary)
+  - decision: A's hold stays in A's holds file, since a session writes only its own; once B's edit of the file lands, B's hold stands in for A's for every other session (FRM-571)
   - proof: tests/holds.test.ts::the new main takes the old main's hold / a third session is still refused the old main's file after the switch / a hold the old main took after the switch stays its own / a hold in a worktree stays the old main’s after the switch / a file the old main edited again after the switch stays its own / a new main's edit that … leaves the old main's hold to every other session / a seat moved twice opens only the last main’s holds / a new main whose record is … takes no hold over
 - ✅ a new file stays held until committed
   - given A created a new file and left it uncommitted
@@ -90,22 +91,25 @@ two sessions, A and B, in one checkout.
   - then never both of them hold it
   - decision: no compare-and-set, so after its write a claim that sees any rival yields; a true tie refuses both and the next try settles it — earliest `at` let both win when one session's write landed late (sixth sense round 1)
   - proof: tests/holds.test.ts::one winner when two sessions take a new file in the same second; tests/holds.test.ts::one winner when a rival writes while the claim is in flight
-- ✅ a broken store never blocks work
+- ✅ a broken store or holds file never blocks work
   - given the store file is unreadable
   - when B edits
-  - then the edit goes through and the error is logged
-  - proof: tests/holds.test.ts::a broken store never blocks an edit
-- ✅ a whole-tree `git stash` over a held file is refused — by x-mod-guard, which reads this store; its `FTR.md`, «held files»; a Bash write to a held file runs since FRM-581
+  - then the edit goes through and B's hold is taken: holds live in the holds files (FRM-571)
+  - given A's holds file is torn, then it holds nothing and B's edit goes through
+  - proof: tests/holds.test.ts::a broken store never blocks an edit, and the hold is taken; a torn holds file holds nothing and never blocks an edit
+- ✅ a whole-tree `git stash` over a held file is refused — by x-mod-guard, which reads the holds files; its `FTR.md`, «held files»; a Bash write to a held file runs since FRM-581
   - proof: x-mod-guard/tests/stash.test.ts
 
 ## the holds file
 
-- ⬜ each session's holds land in its own holds file (FRM-571)
-  - makes: `~/.claude/shelf/holds/<session id>.json`, the session's holder (`pid`, `start`, `idleSince`) and its holds (`file`, `at`, `landed`, `top`)
+- ⬜ each session's holds live in its own holds file (FRM-571)
+  - makes: `~/.claude/shelf/holds/<session id>.json`, the session's holder (`pid`, `start`, `idleSince`) and its holds (`file`, `at`, `landed`, `top`): their one home, which x and x-mod-guard read
   - given A's first edit of a tracked file
   - when the edit lands
   - then A's holds file names the file, its time, `landed: true` and A's holder; A's commit takes the hold out, a turn that ends idle stamps `idleSince`, and A's end, a `/clear` or a `/resume` removes the file
   - then a peer's released hold stays in the peer's file: a session writes only its own
-  - then a file whose holder is dead or idle 30 min is removed at another session's start
-  - decision: one file a session, written whole (a temp file, then `mv -f`) and one write at a time inside a session, since subagents fire the hooks under its id
-  - proof: tests/holds.test.ts::a landed edit names the file, its time and the holder in the holds file; a commit takes the hold out of the holds file; a turn that ends idle with a hold left stamps the holder idle; a session's end removes its holds file; a /clear removes the holds file; a /resume removes the holds file; a peer's released hold stays in the peer's file; a dead holder's file is gone after another session's start; two edits of one session at once both keep their hold in the file
+  - then a file whose holder is dead or idle 30 min is removed at another session's start, with its keys in this store
+  - given this mod's store is cleared, then every hold stands: the store keeps only passes, refusals and spent ticks
+  - given a session that started on the old mod with holds in this store, then its next start (a reload) moves them to its holds file and out of the store
+  - decision: one file a session, written whole (a temp file, then `mv -f`) and one change at a time inside a session, since subagents fire the hooks under its id
+  - proof: tests/holds.test.ts::a landed edit names the file, its time and the holder in the holds file; a commit takes the hold out of the holds file; a turn that ends idle with a hold left stamps the holder idle; a session's end removes its holds file; a /clear removes the holds file; a /resume removes the holds file; a peer's released hold stays in the peer's file; a dead holder's file is gone after another session's start; two edits of one session at once both keep their hold in the file; every write of a holds file goes to a temp name, then one move into place; a session's hold outlives a cleared store; a session's holds in the store move to its holds file at its start

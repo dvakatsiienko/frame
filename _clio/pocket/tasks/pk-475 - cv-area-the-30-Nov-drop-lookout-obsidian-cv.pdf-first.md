@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-11-30T14:54:48Z'
+updated_date: '2026-11-30T15:38:45Z'
 labels:
   - s
   - clio-wing-1
@@ -380,4 +380,25 @@ PK-475:W193 (2026-11-30 16:54, dima): let's go: the market findings and the five
 PK-475:W194 (2026-11-30 16:54, dima): then the career path review: tell me what's missing, and create a short list of stuff for me to tweak or fill in in the obsidian «career path» note, so the data is full.
 PK-475:W195 (2026-11-30 16:54, dima): then my strong and weak spots.
 PK-475:W196 (2026-11-30 16:54, dima): then continue to the end of the list, so nothing stays except the actual cv.pdf creation. do everything that is possible without me yourself.
+
+PK-475:W197 (2026-11-30 16:55, dima): on the «remote europe stops one hour west of you» trap: fold this trick on your side, in lookout.
+PK-475:W198 (2026-11-30 16:55, dima): on reservation needing a labour contract: good to flag. i solve the contract if needed, no problem.
+PK-475:W199 (2026-11-30 16:55, dima): on corva's «rendering improved by 20 %»: keep it, i can explain.
+PK-475:W200 (2026-11-30 16:55, dima): on «Slater»: it was just about having lookout as a private github repo. that's it. «Slater» is a stray word.
+PK-475:W201 (2026-11-30 17:25, dima, o16 steer): yes: for the few short-timed entries like corva, let's blur them a little. i have a lot of short-timed contracts in my cv history, and the large amount of them makes my project history look like i am a job hopper. i am not a job hopper: it was fine from my side and i invested well in all the roles; the picture came together in an unnatural way, kind of a coincidence. i was just trying myself in different projects.
+PK-475:W202 (2026-11-30 17:25, dima, o16 steer): the short ones were either planned, such as buki, truly a short-termed, part-time project; or, like corva, i didn't like the internals: it was very messy, no one cared about source code quality there, the platform was in rough shape and no one planned to change that. i value high tech and attention to detail: if no one cares about project and product quality, i don't like that place.
+PK-475:W203 (2026-11-30 17:25, dima, o16 steer): in summary: blur the picture on short-time contracts in the cv, but do not blur the dates in the source of truth file. that file should still tell the precise numbers.
+PK-475:W204 (2026-11-30 17:25, dima): boosta is also affected by this: i did not fully like that role, for reasons similar to corva: no one cared about the mess under the hood and no one wanted to improve it, so i left. rocky, for example, i liked: i had full freedom to configure the tech weather at the frontend there, and i did that; i left it for a personal reason (kept private, in his career note).
+PK-475:W205 (2026-11-30 17:25, dima, o22 steer): the impeccable part changes: cv v2 will be created with the /designer skill and a designer summon in the first place; impeccable joins as a complementary tool for the actual building, as our standardized process of frontend builds. web-to-pdf export still holds, but as a fallback plan if typst won't work for me, as do the typst alternatives.
+PK-475:W206 (2026-11-30 17:25, dima): the career path fill list: ok, i fill that file later; it won't be ready today, maybe tomorrow.
+PK-475:W207 (2026-11-30 17:25, dima): on concrete interface feedback: well yes, i am picky on details; it is one of my strong sides.
+PK-475:W208 (2026-11-30 17:25, dima): on running the team by hand: yes, it is true. i know, i see it, and i want to fix it somehow. i'm currently building the comms model with the fleet in a too-manual way. it isn't bad: manual prompting allows granular decisions; the flip side is that i get overwhelmed by requests and asks from all sides. it is not fully optimal, not a critical issue: i think i will tweak it and fix it with time. communications became better after the recent fixes and the herdr features like annotations. still, the data is interesting.
+PK-475:W209 (2026-11-30 17:25, dima): on fleet work pushing product work out: also true, i know. now i just like to build tooling and herdr, so it is a consequence of my lean. i think we will move closer to apps when herdr stabilizes; we almost solved all the multiscope, so we will move to apps soon.
+PK-475:W210 (2026-11-30 17:25, dima): on design-loupe as the best candidate: vellum? design-loupe is planned to be a part of vellum. ❓
+PK-475:W211 (2026-11-30 17:25, dima): what else is left to solve before the portfolio grill? if something is left, let's solve the smaller stuff first; otherwise do a second wind and open the portfolio grill. ❓
+
+PK-475:W212 (2026-11-30 17:29, dima, o31 steer): i think i meant for you to research all the topics i asked for and fold them into your local mini database in lookout somewhere. i meant a list, most likely, or a short list. the idea is for researchers to fold the researched parts into a local log in lookout, to use that data for easier understanding between sessions: where and what we searched, where i applied, and everything else. essentially: keep the data that would let us reconstruct the history log between sessions, because you lose your memory when you stop.
+
+PK-475:W213 (2026-11-30 17:38, dima, on the research log): is AGENTS.md updated? it should be a habit.
+PK-475:W214 (2026-11-30 17:38, dima): a clarification on where the cv topics live. everything is collocated and migrated now, right? two main places are intended: the lookout folder, mostly for your side, and the obsidian notes in the job folder for my side. you should have a link to the obsidian side as well, so you are always aware of those files too: they are essentially part of lookout, just located remotely for my easy edits.
 <!-- SECTION:NOTES:END -->

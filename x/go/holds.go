@@ -14,11 +14,11 @@ import (
 )
 
 // x-mod-holds (the cc mod) holds a file from a session's first edit until it is committed; lane commit
-// reads its store and refuses a named path another live session holds, so a coordinator's commit never
-// sweeps a codie's hunk (clio took a live codie's package.json, 2026-10-06). the release checks are the
-// mod's own: an idle holder, a dead pid, a landed hold that is clean in git. a broken store never blocks
-
-var holdsFile = regexp.MustCompile(`^x-mod-holds_.*\.json$`)
+// reads the holds and refuses a named path another live session holds, so a coordinator's commit never
+// sweeps a codie's hunk (clio took a live codie's package.json, 2026-10-06). the mod writes each session's
+// holder and holds to its own file on the shelf, `holds/<sid>.json`, the one door x reads. the release
+// checks are the mod's own: an idle holder, a dead pid, a landed hold that is clean in git. an unreadable
+// file reads as no holds, so it never blocks
 
 const holdsIdle = 30 * time.Minute
 
@@ -34,13 +34,19 @@ type modHolder struct {
 	IdleSince *int64 `json:"idleSince"`
 }
 
+// one session's holds file, as the mod writes it
+type holdsFile struct {
+	Holder *modHolder `json:"holder"`
+	Holds  []modHold  `json:"holds"`
+}
+
 // named is the path the caller passed, file the held file under it (the same path unless named is a dir)
 type heldPath struct {
 	named, file, session string
 	since                time.Duration
 }
 
-// the store dir: X_HOLDS in a test, none under X_TEST without it, cc's plugin store otherwise
+// the holds dir: X_HOLDS in a test, none under X_TEST without it, the shelf's otherwise
 func holdsDir() string {
 	if dir := os.Getenv("X_HOLDS"); dir != "" {
 		return dir
@@ -49,7 +55,7 @@ func holdsDir() string {
 		return ""
 	}
 	userHome, _ := os.UserHomeDir()
-	return filepath.Join(userHome, ".claude", "plugins", "store")
+	return filepath.Join(userHome, ".claude", "shelf", "holds")
 }
 
 func heldByOthers(tree string, paths []string) []heldPath { return heldBy(tree, paths, false) }
@@ -60,10 +66,85 @@ func heldBy(tree string, paths []string, mine bool) []heldPath {
 	if dir == "" {
 		return nil
 	}
+	sessions := readHoldsFiles(dir)
+	storeHolds(sessions)
+	self, now := os.Getenv("CLAUDE_CODE_SESSION_ID"), time.Now()
+	var held []heldPath
+	for _, path := range paths {
+		key := heldKey(filepath.Join(tree, path))
+		for session, f := range sessions {
+			if (session == self) != mine {
+				continue
+			}
+			for _, hold := range f.Holds {
+				file := strings.ToLower(hold.File)
+				// a named dir takes every held file under it
+				if file != key && !strings.HasPrefix(file, key+"/") {
+					continue
+				}
+				if holdReleased(f.Holder, hold, now) {
+					continue
+				}
+				rel, err := filepath.Rel(tree, hold.File)
+				if err != nil {
+					rel = hold.File
+				}
+				held = append(held, heldPath{path, rel, session, now.Sub(time.UnixMilli(hold.At))})
+			}
+		}
+	}
+	return held
+}
+
+// every `<sid>.json` in the holds dir, by session id; one that does not parse holds nothing
+func readHoldsFiles(dir string) map[string]holdsFile {
+	sessions := map[string]holdsFile{}
+	entries, _ := os.ReadDir(dir)
+	for _, entry := range entries {
+		session, ok := strings.CutSuffix(entry.Name(), ".json")
+		if !ok || entry.IsDir() || strings.HasPrefix(session, ".") {
+			continue
+		}
+		raw, err := os.ReadFile(filepath.Join(dir, entry.Name()))
+		if err != nil {
+			sessions[session] = holdsFile{}
+			continue
+		}
+		var f holdsFile
+		if json.Unmarshal(raw, &f) != nil {
+			f = holdsFile{}
+		}
+		sessions[session] = f
+	}
+	return sessions
+}
+
+// until: the release after FRM-571. a session that started on the old mod keeps taking holds into the mod's
+// store until its turn ends and the mod reloads (holds.go once read the store alone, the reason it read it at
+// all): a session with no holds file is read from the store's `hold:<sid>:` keys, one with a file never
+var storeHoldsFile = regexp.MustCompile(`^x-mod-holds_.*\.json$`)
+
+// the store dir: X_HOLDS_STORE in a test, none under X_TEST without it, cc's plugin store otherwise
+func holdsStoreDir() string {
+	if dir := os.Getenv("X_HOLDS_STORE"); dir != "" {
+		return dir
+	}
+	if os.Getenv("X_TEST") != "" {
+		return ""
+	}
+	userHome, _ := os.UserHomeDir()
+	return filepath.Join(userHome, ".claude", "plugins", "store")
+}
+
+func storeHolds(sessions map[string]holdsFile) {
+	dir := holdsStoreDir()
+	if dir == "" {
+		return
+	}
 	entries, _ := os.ReadDir(dir)
 	store := map[string]json.RawMessage{}
 	for _, entry := range entries {
-		if !holdsFile.MatchString(entry.Name()) {
+		if !storeHoldsFile.MatchString(entry.Name()) {
 			continue
 		}
 		raw, err := os.ReadFile(filepath.Join(dir, entry.Name()))
@@ -75,36 +156,27 @@ func heldBy(tree string, paths []string, mine bool) []heldPath {
 			maps.Copy(store, one)
 		}
 	}
-	self, now := os.Getenv("CLAUDE_CODE_SESSION_ID"), time.Now()
-	var held []heldPath
-	for _, path := range paths {
-		key := heldKey(filepath.Join(tree, path))
-		for name, value := range store {
-			rest, ok := strings.CutPrefix(name, "hold:")
-			session, file, cut := strings.Cut(rest, ":")
-			// a named dir takes every held file under it
-			if !ok || !cut || (file != key && !strings.HasPrefix(file, key+"/")) || (session == self) != mine {
-				continue
-			}
-			var hold modHold
-			if json.Unmarshal(value, &hold) != nil {
-				continue
-			}
-			var holder *modHolder
-			if raw, ok := store["holder:"+session]; ok {
-				_ = json.Unmarshal(raw, &holder)
-			}
-			if holdReleased(holder, hold, now) {
-				continue
-			}
-			file, err := filepath.Rel(tree, hold.File)
-			if err != nil {
-				file = hold.File
-			}
-			held = append(held, heldPath{path, file, session, now.Sub(time.UnixMilli(hold.At))})
+	old := map[string]holdsFile{}
+	for name, value := range store {
+		rest, ok := strings.CutPrefix(name, "hold:")
+		session, _, cut := strings.Cut(rest, ":")
+		if _, filed := sessions[session]; !ok || !cut || filed {
+			continue
 		}
+		var hold modHold
+		if json.Unmarshal(value, &hold) != nil {
+			continue
+		}
+		f := old[session]
+		if f.Holder == nil {
+			if raw, ok := store["holder:"+session]; ok {
+				_ = json.Unmarshal(raw, &f.Holder)
+			}
+		}
+		f.Holds = append(f.Holds, hold)
+		old[session] = f
 	}
-	return held
+	maps.Copy(sessions, old)
 }
 
 // the mod keys a hold by the real path, lowercased (apfs is case-insensitive); a new file by its nearest real dir

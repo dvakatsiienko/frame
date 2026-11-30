@@ -214,6 +214,8 @@
 ## held files — x-mod-holds' holds
 
 - ✅ a whole-tree `git stash` is refused while another session holds a file in that repo (FRM-428 rider; verified clean round 2)
-  - given A holds `x.ts` in `/repo`, when B runs `git stash`, `git stash -u`, `git stash save …` or `git stash push` with no pathspec there, or with `.`, `*` or `:/` for one, then nothing runs: rule `stash-sweep` refuses it, door `git stash push -u -- <your paths>`, naming A's file
+  - given A holds `x.ts` in `/repo`, read from A's holds file (`~/.claude/shelf/holds/<A>.json`, FRM-571), when B runs `git stash`, `git stash -u`, `git stash save …` or `git stash push` with no pathspec there, or with `.`, `*` or `:/` for one, then nothing runs: rule `stash-sweep` refuses it, door `git stash push -u -- <your paths>`, naming A's file and A's session
+  - given x-mod-holds' private store renamed away, then the same refusal: the holds file is the one door; given A's holds file unreadable, then the stash runs
+  - given A has no holds file (it started on the old x-mod-holds), then A's holds are read from that mod's store keys; a session with a holds file never is (until: the release after FRM-571)
   - given a pathspec (`git stash push -- y.ts`), a read verb (`list`, `show`, `pop`, `apply`), another repo, or no live holder, then it runs
-  - proof: tests/stash.test.ts::a whole-tree stash while another session holds a file is refused: …; no stash-sweep warning: …; a whole-tree stash with no live holder elsewhere runs unwarned
+  - proof: tests/stash.test.ts::a whole-tree stash while another session holds a file is refused: …; no stash-sweep warning: …; a whole-tree stash with no live holder elsewhere runs unwarned; a whole-tree stash over A's hold kept in store: refused; … in unreadable: runs; … in file and store: runs
