@@ -19,3 +19,7 @@ _Avoid_: override, unlock, share
 **Release**:
 The end of a hold: the file is clean in git, the holder is dead, or the holder sat idle 30 minutes since its last turn; to the new main alone, the main seat moved to it from the holder after the hold was taken.
 _Avoid_: unlock, expiry
+
+**Holds file**:
+A session's own file on the shelf, `holds/<session id>.json`, naming its holder and its holds; the one place another area reads them.
+_Avoid_: lock file, holds store

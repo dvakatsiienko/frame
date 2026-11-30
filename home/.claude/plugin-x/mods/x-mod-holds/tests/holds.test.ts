@@ -12,6 +12,9 @@ const B = 'a2a2a2a2-bbbb';
 const C = 'c3c3c3c3-cccc';
 const PIDS: Record<string, number> = { [A]: 100, [B]: 200, [C]: 300 };
 const WORKTREE = '/repo/.claude/worktrees/w1';
+// the home the seat rows name too
+const HOME = '/home';
+const SHELF = `${HOME}/.claude/shelf/holds`;
 
 // two sessions in one checkout at /repo, with a git that answers like the real one
 function world(on: On) {
@@ -20,6 +23,15 @@ function world(on: On) {
     const dead = new Set<number>();
     const links = new Map<string, string>();
     const logs: string[] = [];
+    // the disk under the mocked home: every write, move and removal outside it is kept, never done
+    const disk = new Map<string, string>();
+    const outside: string[] = [];
+    const isHome = (path: string) =>
+        path.startsWith(`${HOME}/`) || (outside.push(path), false);
+    // a few hops between a disk call and its answer, as a real one takes
+    const tick = async () => {
+        for (let i = 0; i < 5; i++) await Promise.resolve();
+    };
     // one-shot hooks into the middle of a claim: inside git rev-parse, inside the tool itself
     const fails = { next: false };
     // a hook beneath (x-mod-guard) refuses the next call before the tool runs
@@ -27,6 +39,7 @@ function world(on: On) {
     const during: {
         revParse?: () => Promise<void>;
         tool?: () => Promise<void>;
+        write?: () => Promise<void>;
     } = {};
     const fire = async (k: keyof typeof during) => {
         const f = during[k];
@@ -45,6 +58,34 @@ function world(on: On) {
         logs.push(e.text);
         return { value: undefined };
     });
+    on('env.get', (_$, e) => ({
+        value: e.name === 'HOME' ? HOME : undefined,
+    }));
+    on('fs.write', async (_$, e) => {
+        await fire('write');
+        await tick();
+        if (isHome(e.path)) disk.set(e.path, e.text);
+        return { value: undefined };
+    });
+    // a path off the disk goes on to a row's own reader (the seat rows' threads.json)
+    on('fs.read', async (_$, e, next) => {
+        await tick();
+        const text = disk.get(e.path);
+        return text === undefined ? next(e) : { value: text };
+    });
+    on('session.end', (_$, e) => ({ sessionId: e.sessionId }));
+    on('command.run', () => ({ text: '' }));
+    on('fs.list', (_$, e) => ({
+        value: [...disk.keys()]
+            .filter((p) => p.startsWith(`${e.path}/`))
+            .map((p) => ({
+                isLink: false,
+                kind: 'file' as const,
+                mtimeMs: 0,
+                name: p.slice(e.path.length + 1),
+                size: 1,
+            })),
+    }));
     on('fs.stat', (_$, e) => ({
         value: {
             isLink: false,
@@ -66,6 +107,21 @@ function world(on: On) {
             },
         });
         if (cmd === 'sh') return out(`${PIDS[sid]}\n${START}\n`);
+        if (cmd === 'mv') {
+            const [, from = '', to = ''] = args;
+            await tick();
+            const text = disk.get(from);
+            if (!isHome(from) || !isHome(to) || text === undefined)
+                return out('', 1, `mv: ${from}: No such file or directory`);
+            disk.delete(from);
+            disk.set(to, text);
+            return out('');
+        }
+        if (cmd === 'rm') {
+            const path = String(args.at(-1));
+            if (isHome(path)) disk.delete(path);
+            return out('');
+        }
         if (cmd === 'ps') {
             const pid = Number(args.at(-1));
             return out(
@@ -119,12 +175,21 @@ function world(on: On) {
         },
         clock,
         dead,
+        disk,
         during,
         fails,
         files,
         links,
         logs,
+        outside,
         refuses,
+        // a session's holds file as the mod wrote it, or undefined
+        shelf: (who: string) => {
+            const text = disk.get(`${SHELF}/${who}.json`);
+            return text === undefined
+                ? undefined
+                : (JSON.parse(text) as ShelfFile);
+        },
     };
 }
 
@@ -733,3 +798,137 @@ for (const [why, threads] of [
             `held by session ${A.slice(0, 8)}`,
         );
     });
+
+// FRM-571: each session's holder and holds land in `~/.claude/shelf/holds/<sid>.json`, the file x and x-mod-guard read
+type ShelfFile = {
+    holder: { pid?: number; start?: string; idleSince: number | null } | null;
+    holds: { file: string; at: number; landed?: boolean; top: string }[];
+};
+
+test('a landed edit names the file, its time and the holder in the holds file', async ($, on) => {
+    mock.store(on);
+    const w = world(on);
+    await w.as($, A);
+    await edit($, w, '/repo/x.ts');
+    expect(w.shelf(A)).toEqual({
+        holder: { idleSince: null, pid: PIDS[A], start: START },
+        holds: [
+            { at: 1_000_000, file: '/repo/x.ts', landed: true, top: '/repo' },
+        ],
+    });
+});
+
+test('a commit takes the hold out of the holds file', async ($, on) => {
+    mock.store(on);
+    const w = world(on);
+    await w.as($, A);
+    await edit($, w, '/repo/x.ts');
+    w.files.delete('/repo/x.ts');
+    await bash($, 'git commit -m x');
+    expect(w.shelf(A)?.holds).toEqual([]);
+});
+
+test('a turn that ends idle with a hold left stamps the holder idle', async ($, on) => {
+    mock.store(on);
+    const w = world(on);
+    await w.as($, A);
+    await edit($, w, '/repo/x.ts');
+    await w.clock.advance(2 * MIN);
+    await endTurn($);
+    expect(w.shelf(A)?.holder?.idleSince).toBe(1_000_000 + 2 * MIN);
+});
+
+test("a session's end removes its holds file", async ($, on) => {
+    mock.store(on);
+    const w = world(on);
+    await w.as($, A);
+    await edit($, w, '/repo/x.ts');
+    await $.session.end({ reason: 'other', sessionId: A } as never);
+    expect(w.shelf(A)).toBeUndefined();
+});
+
+for (const command of ['clear', 'resume'])
+    test(`a /${command} removes the holds file`, async ($, on) => {
+        mock.store(on);
+        const w = world(on);
+        await w.as($, A);
+        await edit($, w, '/repo/x.ts');
+        await $.command.run({
+            args: '',
+            command,
+            origin: { kind: 'composer' },
+            presentation: { columns: 80, isFullscreen: false },
+        });
+        expect(w.shelf(A)).toBeUndefined();
+    });
+
+test("a peer's released hold stays in the peer's file", async ($, on) => {
+    mock.store(on);
+    const w = world(on);
+    await w.as($, A);
+    await edit($, w, '/repo/x.ts');
+    const before = w.shelf(A);
+    w.files.delete('/repo/x.ts');
+    await w.as($, B);
+    await edit($, w, '/repo/x.ts');
+    expect([w.shelf(A), w.shelf(B)?.holds.map((h) => h.file)]).toEqual([
+        before,
+        ['/repo/x.ts'],
+    ]);
+});
+
+test("a dead holder's file is gone after another session's start", async ($, on) => {
+    mock.store(on);
+    const w = world(on);
+    await w.as($, A);
+    await edit($, w, '/repo/x.ts');
+    await w.as($, B);
+    await edit($, w, '/repo/y.ts');
+    w.dead.add(PIDS[A] ?? 0);
+    await w.as($, C);
+    expect([w.shelf(A), w.shelf(B)?.holds.length]).toEqual([undefined, 1]);
+});
+
+// two subagents of one session: the second edit runs whole while the first one's write is in flight
+test('two edits of one session at once both keep their hold in the file', async ($, on) => {
+    mock.store(on);
+    const w = world(on);
+    await w.as($, A);
+    let second: Promise<unknown> = Promise.resolve();
+    w.during.write = async () => {
+        second = edit($, w, '/repo/y.ts');
+        // a queued second write waits for this one, so the first goes on after a bounded wait
+        let hops = 2000;
+        const waited = (async () => {
+            while (hops-- > 0) await Promise.resolve();
+        })();
+        await Promise.race([second, waited]);
+    };
+    await edit($, w, '/repo/x.ts');
+    await second;
+    expect(
+        w
+            .shelf(A)
+            ?.holds.map((h) => h.file)
+            .sort(),
+    ).toEqual(['/repo/x.ts', '/repo/y.ts']);
+});
+
+test('no write, move or removal leaves the mocked home', async ($, on) => {
+    mock.store(on);
+    const w = world(on);
+    await w.as($, A);
+    await edit($, w, '/repo/x.ts');
+    await w.as($, B);
+    await edit($, w, '/repo/y.ts');
+    w.files.delete('/repo/y.ts');
+    await bash($, 'git commit -m y');
+    await endTurn($);
+    w.dead.add(PIDS[A] ?? 0);
+    await w.as($, C);
+    await $.session.end({ reason: 'other', sessionId: B } as never);
+    expect([w.outside, w.disk.size > 0 || w.shelf(B) === undefined]).toEqual([
+        [],
+        true,
+    ]);
+});

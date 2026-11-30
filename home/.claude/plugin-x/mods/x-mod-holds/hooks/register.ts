@@ -138,6 +138,92 @@ async function isGone(
 }
 // twin end
 
+// twin write-whole — a copy lives in x-mod-stash; the twins lint keeps them equal
+// whole or not at all: a reader never meets a half-written file
+export async function writeWhole(
+    $: EngineInterface,
+    pid: number,
+    path: string,
+    text: string,
+) {
+    const cut = path.lastIndexOf('/');
+    // the pid in the name: every session writes the second-wind store, and a shared temp would let one session's
+    // rename move another's half-written file into place
+    const temp = `${path.slice(0, cut)}/.${path.slice(cut + 1)}.${pid}.tmp`;
+    await $.fs.write(temp, text);
+    const r = await $.process.run(['mv', '-f', temp, path]);
+    if (r.exitCode !== 0) throw new Error(r.stderr.trim() || 'mv failed');
+}
+// twin end
+
+// twin serial — a copy lives in x-mod-stash; the twins lint keeps them equal
+// one job at a time over a read-change-write that spans awaits: each waits for the one before, and a throw never stops
+// the queue
+export function serial() {
+    let tail: Promise<unknown> = Promise.resolve();
+    const locked = <T>(job: () => Promise<T>) => {
+        const run = tail.then(job);
+        tail = run.catch(() => undefined);
+        return run;
+    };
+    const reset = () => {
+        tail = Promise.resolve();
+    };
+    return Object.assign(locked, { reset });
+}
+// twin end
+
+// `~/.claude/shelf/holds/<sid>.json`: a session's holder and holds, the file x and x-mod-guard read; a session writes
+// only its own. subagents fire these hooks under the session's id, so every write of it waits its turn here
+const shelfQueue = serial();
+
+async function holdsDir($: EngineInterface) {
+    return `${await $.env.get('HOME')}/.claude/shelf/holds`;
+}
+
+// the session's file rewritten whole from its keys; a session holding nothing has none
+function keepShelf($: EngineInterface, sid: string) {
+    return shelfQueue(() => writeShelf($, sid)).catch(() =>
+        $.ui.log(
+            `x-mod-holds: could not write the holds file of ${short(sid)}`,
+        ),
+    );
+}
+
+async function writeShelf($: EngineInterface, sid: string) {
+    const path = `${await holdsDir($)}/${sid}.json`;
+    const holder = (await $.store.get(HOLDER + sid)) as Holder | undefined;
+    const holds: Hold[] = [];
+    for (const key of await $.store.keys()) {
+        if (parseHoldKey(key)?.sid !== sid) continue;
+        const hold = (await $.store.get(key)) as Hold | undefined;
+        if (hold) holds.push(hold);
+    }
+    if (!holder && !holds.length) {
+        await $.process.run(['rm', '-f', path]);
+        return;
+    }
+    const body = { holder: holder ?? null, holds };
+    await writeWhole($, proc?.pid ?? 0, path, `${JSON.stringify(body)}\n`);
+}
+
+// a session that died or sat idle never removes its own file: any session's start does
+async function pruneShelf($: EngineInterface, self: string) {
+    const dir = await holdsDir($);
+    const now = await $.clock.now();
+    for (const f of await $.fs.list(dir).catch(() => [])) {
+        if (f.kind !== 'file' || !f.name.endsWith('.json')) continue;
+        if (f.name === `${self}.json`) continue;
+        const raw = await $.fs.read(`${dir}/${f.name}`).catch(() => '');
+        let holder: Holder | undefined;
+        try {
+            holder = (JSON.parse(raw) as { holder?: Holder }).holder;
+        } catch {}
+        if (await isGone($, holder ?? undefined, now))
+            await $.process.run(['rm', '-f', `${dir}/${f.name}`]);
+    }
+}
+
 async function isReleased(
     $: EngineInterface,
     sid: string,
@@ -360,8 +446,9 @@ async function land($: EngineInterface, key: string, follows: string[]) {
 async function markBusy($: EngineInterface) {
     const sid = await $.session.id();
     const holder = (await $.store.get(HOLDER + sid)) as Holder | undefined;
-    if (holder?.idleSince != null)
-        await $.store.set(HOLDER + sid, { ...holder, idleSince: null });
+    if (holder?.idleSince == null) return;
+    await $.store.set(HOLDER + sid, { ...holder, idleSince: null });
+    await keepShelf($, sid);
 }
 
 // drop this session's holds whose files are clean again; answers how many are left
@@ -387,15 +474,16 @@ async function settle($: EngineInterface) {
     await sweep($, sid);
     const holder = (await $.store.get(HOLDER + sid)) as Holder | undefined;
     if (!holder) return;
-    if (await releaseClean($, sid)) {
+    if (await releaseClean($, sid))
         await $.store.set(HOLDER + sid, {
             ...holder,
             idleSince: await $.clock.now(),
         });
-        return;
+    else {
+        await $.store.delete(HOLDER + sid);
+        await $.store.delete(REFUSED + sid);
     }
-    await $.store.delete(HOLDER + sid);
-    await $.store.delete(REFUSED + sid);
+    await keepShelf($, sid);
 }
 
 async function dropAll($: EngineInterface, sid: string) {
@@ -433,6 +521,8 @@ export const register: Register = (on) => {
             );
             return undefined;
         });
+        const sid = await $.session.id().catch(() => undefined);
+        if (sid) await pruneShelf($, sid).catch(() => undefined);
         return next(e);
     });
 
@@ -458,6 +548,7 @@ export const register: Register = (on) => {
 
     on('session.end', async ($, e, next) => {
         await dropAll($, e.sessionId).catch(() => undefined);
+        await keepShelf($, e.sessionId);
         return next(e);
     });
 
@@ -466,7 +557,9 @@ export const register: Register = (on) => {
         if (e.command !== 'clear' && e.command !== 'resume') return next(e);
         const left = await $.session.id().catch(() => undefined);
         const r = await next(e);
-        if (left) await dropAll($, left).catch(() => undefined);
+        if (!left) return r;
+        await dropAll($, left).catch(() => undefined);
+        await keepShelf($, left);
         return r;
     });
 
@@ -490,6 +583,7 @@ export const register: Register = (on) => {
                 await dropUnlanded($, g.key).catch(() => undefined);
             else if (g.key)
                 await land($, g.key, g.follows ?? []).catch(() => undefined);
+            if (g.key) await keepShelf($, await $.session.id());
             return r;
         },
     );
@@ -504,6 +598,7 @@ export const register: Register = (on) => {
             await releaseClean($, sid).catch(() =>
                 $.ui.log('x-mod-holds: could not release after a commit'),
             );
+            await keepShelf($, sid);
         }
         return r;
     });

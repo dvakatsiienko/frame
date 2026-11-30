@@ -97,3 +97,15 @@ two sessions, A and B, in one checkout.
   - proof: tests/holds.test.ts::a broken store never blocks an edit
 - ✅ a whole-tree `git stash` over a held file is refused — by x-mod-guard, which reads this store; its `FTR.md`, «held files»; a Bash write to a held file runs since FRM-581
   - proof: x-mod-guard/tests/stash.test.ts
+
+## the holds file
+
+- ⬜ each session's holds land in its own holds file (FRM-571)
+  - makes: `~/.claude/shelf/holds/<session id>.json`, the session's holder (`pid`, `start`, `idleSince`) and its holds (`file`, `at`, `landed`, `top`)
+  - given A's first edit of a tracked file
+  - when the edit lands
+  - then A's holds file names the file, its time, `landed: true` and A's holder; A's commit takes the hold out, a turn that ends idle stamps `idleSince`, and A's end, a `/clear` or a `/resume` removes the file
+  - then a peer's released hold stays in the peer's file: a session writes only its own
+  - then a file whose holder is dead or idle 30 min is removed at another session's start
+  - decision: one file a session, written whole (a temp file, then `mv -f`) and one write at a time inside a session, since subagents fire the hooks under its id
+  - proof: tests/holds.test.ts::a landed edit names the file, its time and the holder in the holds file; a commit takes the hold out of the holds file; a turn that ends idle with a hold left stamps the holder idle; a session's end removes its holds file; a /clear removes the holds file; a /resume removes the holds file; a peer's released hold stays in the peer's file; a dead holder's file is gone after another session's start; two edits of one session at once both keep their hold in the file

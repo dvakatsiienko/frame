@@ -32,6 +32,7 @@ export const onOneLine = (s: string) => s.replace(/\s*\n\s*/g, ' — ');
 export const text = (v: unknown) =>
     typeof v === 'string' && v ? v : undefined;
 
+// twin write-whole — a copy lives in x-mod-holds; the twins lint keeps them equal
 // whole or not at all: a reader never meets a half-written file
 export async function writeWhole(
     $: EngineInterface,
@@ -47,7 +48,9 @@ export async function writeWhole(
     const r = await $.process.run(['mv', '-f', temp, path]);
     if (r.exitCode !== 0) throw new Error(r.stderr.trim() || 'mv failed');
 }
+// twin end
 
+// twin serial — a copy lives in x-mod-holds; the twins lint keeps them equal
 // one job at a time over a read-change-write that spans awaits: each waits for the one before, and a throw never stops
 // the queue
 export function serial() {
@@ -62,6 +65,7 @@ export function serial() {
     };
     return Object.assign(locked, { reset });
 }
+// twin end
 
 // an object back to what it loaded with: a key it gained goes too
 export function resetObject<T extends object>(target: T, loaded: T) {
