@@ -416,7 +416,14 @@ describe('the vm leg', () => {
     });
 
     test('two runs at once each test their own commit and leave nothing behind', async () => {
-        const { calls, code, guestRefs, guestRuns, runAsync } = fixture();
+        const { calls, code, guest, guestRefs, guestRuns, runAsync } =
+            fixture();
+        // a vm that has run before: two first runs race on the bare repo's init, and the one that sees the dir mid-init cuts
+        // its sync and re-runs on the mac (ci, 2026-11-30)
+        spawnSync('git', ['init', '-q', '--bare', join(guest, 'runs.git')], {
+            env: gitEnv(),
+            timeout: 10_000,
+        });
         // two threads' commits: each its own index, as each hook's GIT_INDEX_FILE names it
         const staged = (body: string) => {
             const index = join(code, `.git/index-${body}`);
