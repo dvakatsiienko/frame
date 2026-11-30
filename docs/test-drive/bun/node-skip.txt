@@ -1,0 +1,19 @@
+^_clio/
+_clio/script/
+^home/\.claude/plugin-x/mods/
+^home/\.config/herdr-app/
+^home/\.config/zsh-custom/aliases\.zsh:
+^package\.json:[0-9]+: +"mods:
+^lefthook\.yaml:[0-9]+:.*plugin-x/mods/
+^x/go/[a-z_]+_test\.go:
+^x/go/gates\.go:[0-9]+:.*gateCopyRun, "node", suite
+^x/go/brief_summon\.go:[0-9]+:.*apps-essentials
+^script/lib/[a-z-]+\.test\.ts:
+^home/\.claude/plugin-x/skills/crew-adviser/scripts/[a-z-]+\.test\.ts:
+projects/bytes|apps-essentials|src/server/
+^docs/research/lane-pace\.md:38:
+^docs/test-drive/crow-receipts\.md:28:
+^docs/test-drive/stray-lane\.md:33:
+^docs/test-drive/wishkeeper-cache\.md:11:
+^script/gate-queue\.sh:[0-9]+: +# a typecheck is whole whatever runs it \(node \./mods/
+^x/FTR\.md:893:

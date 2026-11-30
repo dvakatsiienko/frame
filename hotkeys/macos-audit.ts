@@ -1,8 +1,8 @@
 /**
  * hotkeys:audit — does macOS still hold the hotkey settings we committed?
  *
- *   node ./hotkeys/macos-audit.ts             diff live against hotkeys/macos/, exit 1 on any drift
- *   node ./hotkeys/macos-audit.ts --snapshot  rewrite the snapshot from live, once dima approves a diff
+ *   bun ./hotkeys/macos-audit.ts             diff live against hotkeys/macos/, exit 1 on any drift
+ *   bun ./hotkeys/macos-audit.ts --snapshot  rewrite the snapshot from live, once dima approves a diff
  *
  * The three domains are where every system-level chord lives, and macOS rewrites them behind
  * our back: an OS update seeds new symbolic hotkeys with apple's defaults, and a stray click in

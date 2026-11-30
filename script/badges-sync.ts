@@ -72,7 +72,7 @@ const skills = globSync(
 ).length;
 
 const mirrored = Number(
-    run('node', ['script/frame-link.ts']).match(/(\d+) entries mirrored/)?.[1],
+    run('bun', ['script/frame-link.ts']).match(/(\d+) entries mirrored/)?.[1],
 );
 
 const vitestOut = '/tmp/frame-badges-vitest.json';

@@ -123,8 +123,8 @@ fi
 link_flag=--without-claude
 [ "$claude" = 1 ] && link_flag=
 if [ "$dry" = 1 ]; then
-    line link dry-run "node script/frame-link.ts apply $link_flag"
-elif ! node script/frame-link.ts apply $link_flag; then
+    line link dry-run "bun script/frame-link.ts apply $link_flag"
+elif ! bun script/frame-link.ts apply $link_flag; then
     hands link 'frame-link failed — a file «in the way» above is kept (mv into home/) or dropped; any other error is a bug to report; then re-run'
 fi
 

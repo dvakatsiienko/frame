@@ -64,16 +64,16 @@ pre-commit:
     fleet-hazards:
       # a stumble becomes a guard, never a note (FRM-314): a hazard line added or reworded names its guard
       glob: "home/.claude/rules/fleet-hazards*.md"
-      run: node script/fleet-hazards-check.ts
+      run: bun script/fleet-hazards-check.ts
     crew-contract:
       # the crew's messaging contract is one table (FRM-686): a crew skill or rule naming a tag outside it, or asking a member
       # for a receipt or a step line, and a `x:crew-dna` section that lost a pushing tag. no glob: the table's own edit counts too
-      run: git diff --cached --name-only --no-renames | grep -qE '^home/\.claude/(plugin-x/skills/crew-|rules|plugin-x/mods/x-mod-stash/hooks/quiet\.ts)|^script/(lib/)?crew-contract' || exit 0; script/index-run.sh node script/crew-contract-check.ts
+      run: git diff --cached --name-only --no-renames | grep -qE '^home/\.claude/(plugin-x/skills/crew-|rules|plugin-x/mods/x-mod-stash/hooks/quiet\.ts)|^script/(lib/)?crew-contract' || exit 0; script/index-run.sh bun script/crew-contract-check.ts
     memory-lint:
       # memory rots at write time and a sweep cleans it months later: a size budget per memory file (a useful add
       # raises its row in recipes/nurture-memory/scripts/memory-budgets.tsv with a reason, in the same commit),
       # merged bullets, a new memory file with no row, a row whose file is gone. no glob: the memory set lives in the script
-      run: node recipes/nurture-memory/scripts/memory-lint.ts {staged_files}
+      run: bun recipes/nurture-memory/scripts/memory-lint.ts {staged_files}
     code-size:
       # each code file's line cap (x:guide-code § file size): no import ties a file to its size test, so the related
       # test run never picks it; on a month's test drive, docs/test-drive/size-cap.md. no glob: lefthook's staged list
@@ -97,7 +97,7 @@ pre-commit:
     git-crypt-rename:
       # a git-crypt file moved to a path no filter line covers ships plaintext — d1bddfb5 put one on
       # public main (2026-10-07). no glob: the moved file can live anywhere
-      run: node script/git-crypt-rename-check.ts
+      run: bun script/git-crypt-rename-check.ts
 
 pre-push:
   parallel: true
@@ -125,7 +125,7 @@ commit-msg:
       # the x:cmt format, refused before the commit lands: emoji canon, a domain scope, no closing
       # keyword beside a ticket id — script/lib/commit-msg-lint.ts holds the rules and why each blocks.
       # it runs from the commit's index copy: from the working tree, a peer's half-done lint edit blocked every commit (11-09)
-      run: m={1}; case $m in /*) ;; *) m=$PWD/$m ;; esac; script/index-run.sh node ./script/commit-msg-lint.ts "$m"
+      run: m={1}; case $m in /*) ;; *) m=$PWD/$m ;; esac; script/index-run.sh bun ./script/commit-msg-lint.ts "$m"
     lane-gate:
       # a remembered rule fails, a gate does not (FRM-367): a context's contract lands with its glossary or adr,
       # a crew-/guide- skill never only grows, an app's code lands with its FTR.md — each half has a message line
@@ -153,4 +153,4 @@ commit-msg:
       # tells every model to write no attribution line — the why: script/commit-agent-trailer.ts.
       # last in the block (commit-msg runs in sequence), and a human commit is left untouched
       # from the commit's index copy too, like the lint above; the message path is made absolute before the copy moves the cwd
-      run: m={1}; case $m in /*) ;; *) m=$PWD/$m ;; esac; script/index-run.sh node ./script/commit-agent-trailer.ts "$m"
+      run: m={1}; case $m in /*) ;; *) m=$PWD/$m ;; esac; script/index-run.sh bun ./script/commit-agent-trailer.ts "$m"

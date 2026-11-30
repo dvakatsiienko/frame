@@ -5,7 +5,7 @@ script `~/frame/script/web-bot-blocked-fetch.ts`, data dir `~/.local/share/web-b
 ## why it exists
 
 - the cloud proxy refuses the SKILL.md § 2 hosts with `connect_rejected` before the site answers; WebSearch doesn't index miraheze
-- the mac reaches them: `"web-bot-blocked:fetch": "./script/op-run.sh node ./script/web-bot-blocked-fetch.ts"` in `~/frame/package.json`
+- the mac reaches them: `"web-bot-blocked:fetch": "./script/op-run.sh bun ./script/web-bot-blocked-fetch.ts"` in `~/frame/package.json`
 
 ## how to run
 
