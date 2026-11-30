@@ -10,8 +10,7 @@ pick per op is the cheapest lane that does not break the vault; nothing here is 
 
 ## obsidian
 
-the vault's hazards first (the cloud chat leaf `/topics/obsidian.md` keeps a hand copy — an edit here is
-copied there by hand):
+the vault's hazards first (cloud chat reads this skill through its plugin, no hand copy):
 - the vault is **not under git** — no undo, no history; a bad overwrite is gone
 - **writes only when dima asks**, except clio's inbox reset and pocket mirror (`habit-shared-files`); reads anytime
 - 🚫 **icloud sync is whole-file, last-writer-wins, no conflict copy**: never edit before the synced
