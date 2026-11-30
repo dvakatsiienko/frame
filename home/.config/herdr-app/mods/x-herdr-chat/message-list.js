@@ -301,7 +301,10 @@ export function createMessageList(deps) {
                     relinking?.cancel();
                     relinking = null;
                     trace('up', { clicks, letGo: [...letGo] });
-                    if (clicks >= 2)
+                    // a release elsewhere after it is no click of the list's
+                    const isMultiClick = clicks >= 2;
+                    clicks = 1;
+                    if (isMultiClick)
                         cx.timer.after(0, (later) =>
                             bodies.paint(drawnKeys, later),
                         );

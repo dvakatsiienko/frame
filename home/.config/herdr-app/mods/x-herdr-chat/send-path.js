@@ -5,7 +5,7 @@
 import { exec, hc, home } from 'herdr';
 
 import { withPaths } from './attach.js';
-import { joinIo, newId } from './join-io.js';
+import { joinIo, linesWith, newId } from './join-io.js';
 import {
     HOLD_DELAY_MS,
     HOLD_PUSH_MS,
@@ -24,7 +24,13 @@ import {
     unwrapPastes,
 } from './queued.js';
 import { sendBlocked } from './send.js';
-import { afterStop, isSendRunning, isStopped } from './send-retry.js';
+import {
+    afterStop,
+    hasLandedSince,
+    isSendRunning,
+    isStopped,
+    searchWords,
+} from './send-retry.js';
 import { sidOf } from './thread.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
@@ -54,11 +60,10 @@ function isWindowActive() {
  *   resetPopped: () => void,
  *   editorMode: () => unknown,
  *   notePulled: (file: string, words: string) => boolean,
- *   newestPrompt: () => string | null,
  * }} deps the shown thread's transcript and terminal, the quill's box, every thread's quill and its waiting files,
  *   the row model told of a slash command it will see queued, the note under the quill, and the threads a send or a
  *   pick types into now (one owner: the chat), whether the shown thread is in a turn, and whether a message pulled out of
- *   its queue was a note, his draft again, and the shown thread's newest prompt of his, queued ones included
+ *   its queue was a note, his draft again
  */
 export function createSendPath({
     shownFile,
@@ -73,7 +78,6 @@ export function createSendPath({
     resetPopped,
     editorMode,
     notePulled,
-    newestPrompt,
 }) {
     /** the marks of the magic send: words waiting in the quill to join a turn */
     const magic = createMagic({
@@ -204,6 +208,7 @@ export function createSendPath({
      * @returns {Promise<string | null>} why it did not go
      */
     async function deliver(address, message, file) {
+        const since = Date.now();
         const sent = await sendOnce(address, message);
         if (sent.code === 0) return null;
         if (!isStopped(sent.stderr) || !(await stoppedSendGone(address)))
@@ -213,10 +218,12 @@ export function createSendPath({
         const screen = await hc(['read', address, '--lines', '40']).catch(
             () => null,
         );
+        const words = searchWords(message);
+        const lines = file && words ? await linesWith(file, words) : null;
         const what = afterStop(
             message,
             screen?.code === 0 ? screen.stdout : null,
-            file !== null && file === shownFile() ? newestPrompt() : null,
+            !!lines && hasLandedSince(lines, message, since),
         );
         if (what === 'landed') return null;
         if (what === 'unknown') return notSent(sent);

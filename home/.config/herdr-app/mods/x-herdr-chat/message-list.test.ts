@@ -761,6 +761,20 @@ test.each([2, 3])(
     },
 );
 
+test('a release elsewhere after a double click paints no body', () => {
+    const w = createWindow(Array(5).fill(60), (px) => px);
+    w.run(500);
+    w.leftDown(553, 182, 1);
+    w.leftUp();
+    w.leftDown(553, 182, 2);
+    w.leftUp();
+    w.run(50);
+    w.bodies.notified.clear();
+    w.leftUp();
+    w.run(50);
+    expect(w.bodies.notified.size).toBe(0);
+});
+
 test('a plain click’s release paints no body', () => {
     const w = createWindow(Array(5).fill(60), (px) => px);
     w.run(500);

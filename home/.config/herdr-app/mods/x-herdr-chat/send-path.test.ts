@@ -1,4 +1,4 @@
-import { hc } from 'herdr';
+import { exec, hc } from 'herdr';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 vi.mock('herdr', () => ({
@@ -15,12 +15,11 @@ import { createQuills } from './quill.js';
 import { createSendPath } from './send-path.js';
 
 // a / command pushed (⌘ held) says nothing of its own under the quill (dima, 19 Nov 17:28)
-function sent(message: string, newest: string | null = null) {
+function sent(message: string) {
     const said: (string | null)[] = [];
     const kept: Record<string, string> = {};
     const path = createSendPath({
         attachments: { of: () => [], take: () => [] } as never,
-        newestPrompt: () => newest,
         pushed: () => {},
         quillBox: () => null,
         quills: createQuills({
@@ -46,6 +45,61 @@ function sent(message: string, newest: string | null = null) {
     };
     path.push({ value: () => message } as never, cx as never);
     return said;
+}
+
+/**
+ * a thread whose first send herdr stops at 30 s: the stopped call shows in `ps` for `psRuns` reads, then its screen,
+ * its transcript lines, the Enter's and the retry's answers
+ */
+function stoppedThread({
+    enter = 0,
+    psRuns = 0,
+    retry = 0,
+    screen,
+    transcript = [],
+}: {
+    enter?: number;
+    psRuns?: number;
+    retry?: number;
+    screen: string;
+    transcript?: string[];
+}) {
+    let sends = 0;
+    let ps = 0;
+    const keys: string[][] = [];
+    const order: string[] = [];
+    vi.mocked(hc).mockImplementation(async (args) => {
+        order.push(args[0] ?? '');
+        if (args[0] === 'send' && ++sends === 1)
+            throw new Error(
+                '`herdr.hc`: hc took longer than 30 s and was stopped',
+            );
+        if (args[0] === 'keys') keys.push(args.slice(2));
+        const code =
+            args[0] === 'send' ? retry : args[0] === 'keys' ? enter : 0;
+        return {
+            code,
+            stderr: code ? 'refused' : '',
+            stdout: args[0] === 'read' ? screen : '',
+        } as never;
+    });
+    vi.mocked(exec).mockImplementation(async (command) => {
+        if (command === 'ps')
+            order.push(++ps <= psRuns ? 'ps running' : 'ps gone');
+        if (command === 'grep') order.push('grep');
+        const stdout =
+            command === 'ps' && ps <= psRuns
+                ? '/opt/homebrew/bin/hc send t1 -- hello there'
+                : command === 'grep'
+                  ? transcript.join('\n')
+                  : '';
+        return {
+            code: command === 'grep' && !transcript.length ? 1 : 0,
+            stderr: '',
+            stdout,
+        } as never;
+    });
+    return { keys, order, sends: () => sends };
 }
 
 test('a pushed / command leaves no note under the quill', async () => {
@@ -285,59 +339,91 @@ describe('a note sent now', () => {
             ).toBe(code ? `else\n\n${quill}` : quill);
         },
     );
+    test('another’s × re-sent and stopped at 30 s goes once more, never «Not sent again»', async () => {
+        const w = await waiting();
+        await w.path.sendNote(w.notes, w.id, 2);
+        const line = 'dima on "the retry" (reply 1a2b3c4d, 2 back): why?';
+        const t = stoppedThread({
+            screen: 'Press up to edit queued messages\n───\n❯ \n───',
+        });
+        w.popped.push('else', line);
+        w.path.unsend('else', {
+            notify: () => {},
+            sleep: async () => {},
+            spawn: (run: (cx: unknown) => unknown) =>
+                run({ notify: () => {}, sleep: async () => {} }),
+        } as never);
+        await vi.waitFor(() => expect(w.said.length).toBeGreaterThan(0));
+        expect([t.sends(), w.said]).toEqual([2, [null]]);
+    });
 });
 
 // FRM-713:W3: a /plugin dialog held the thread past herdr's 30 s, and «Not sent» came though his words may have landed
 describe('a send herdr stopped at 30 s', () => {
-    const STOPPED = new Error(
-        '`herdr.hc`: hc took longer than 30 s and was stopped',
-    );
     const box = (left: string) => `───\n❯ ${left}\n───`;
-    /** the stopped send, then Claude's screen as given, then the retry's answer */
-    function thread(screen: string, retry: number) {
-        let sends = 0;
-        const keys: string[][] = [];
-        vi.mocked(hc).mockImplementation(async (args) => {
-            if (args[0] === 'send' && ++sends === 1) throw STOPPED;
-            if (args[0] === 'keys') keys.push(args.slice(2));
-            return {
-                code: args[0] === 'send' ? retry : 0,
-                stderr: args[0] === 'send' && retry ? 'refused' : '',
-                stdout: args[0] === 'read' ? screen : '',
-            } as never;
+    /** a transcript line of his prompt, `ago` ms before now */
+    const prompt = (text: string, ago: number) =>
+        JSON.stringify({
+            message: { content: text, role: 'user' },
+            timestamp: new Date(Date.now() - ago).toISOString(),
+            type: 'user',
         });
-        return { keys, sends: () => sends };
-    }
 
     beforeEach(() => {
         vi.mocked(hc).mockReset();
+        vi.mocked(exec).mockReset();
     });
 
-    test('his words in neither the box nor the thread go once more, and no «Not sent» shows', async () => {
-        const t = thread(box(''), 0);
+    test('his words in neither the box nor the thread go once more, after the stopped call is gone, and no «Not sent» shows', async () => {
+        const t = stoppedThread({ psRuns: 2, screen: box('') });
         const said = sent('hello there');
         await vi.waitFor(() => expect(t.sends()).toBe(2));
-        expect(said).toEqual([null]);
+        expect([
+            said,
+            t.order.filter((o) => o !== 'read' && o !== 'grep'),
+        ]).toEqual([
+            [null],
+            ['send', 'ps running', 'ps running', 'ps gone', 'send'],
+        ]);
     });
 
     test('his words waiting typed in the box are sent with Enter, never typed twice', async () => {
-        const t = thread(box('hello there'), 0);
+        const t = stoppedThread({ screen: box('hello there') });
         const said = sent('hello there');
         await vi.waitFor(() => expect(t.keys).toEqual([['enter']]));
         expect([t.sends(), said]).toEqual([1, [null]]);
     });
 
-    test('a stopped send that landed late, the thread’s newest prompt, goes no second time', async () => {
-        const t = thread(box(''), 0);
-        const said = sent('hello there', 'hello  there');
-        await vi.waitFor(() =>
-            expect(vi.mocked(hc).mock.calls.at(-1)?.[0]?.[0]).toBe('read'),
-        );
-        expect([t.sends(), t.keys, said]).toEqual([1, [], [null]]);
+    test('an Enter that fails on his typed words says «Not sent»', async () => {
+        const t = stoppedThread({ enter: 1, screen: box('hello there') });
+        const said = sent('hello there');
+        await vi.waitFor(() => expect(said.length).toBe(2));
+        expect(t.sends()).toBe(1);
+        expect(said[1]).toMatch(/^Not sent/);
+    });
+
+    test('a stopped send that landed late in the thread goes no second time', async () => {
+        const t = stoppedThread({
+            screen: box(''),
+            transcript: [prompt('hello  there', -500)],
+        });
+        const said = sent('hello there');
+        await vi.waitFor(() => expect(t.order).toContain('grep'));
+        await vi.waitFor(() => expect(said).toEqual([null]));
+        expect([t.sends(), t.keys]).toEqual([1, []]);
+    });
+
+    test('an older prompt of the same words is no landing: it goes once more', async () => {
+        const t = stoppedThread({
+            screen: box(''),
+            transcript: [prompt('yes', 60_000)],
+        });
+        sent('yes');
+        await vi.waitFor(() => expect(t.sends()).toBe(2));
     });
 
     test('a retry that fails too says «Not sent» and his words come back', async () => {
-        const t = thread(box(''), 1);
+        const t = stoppedThread({ retry: 1, screen: box('') });
         const said = sent('hello there');
         await vi.waitFor(() => expect(said.length).toBe(2));
         expect([t.sends(), said[1]]).toEqual([2, 'Not sent: refused']);
