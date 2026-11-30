@@ -94,6 +94,19 @@ export const isInFile = (note) =>
 /** a note not yet on its way for good @param {Note} note */
 export const isUnsent = (note) => !isLocked(note);
 
+/** @typedef {'parked' | 'ready' | 'joined'} NoteTone */
+
+/**
+ * the colour its words and its row carry: typed and left is parked, marked «Ready to send» is ready, the thread has it or
+ * is getting it is joined (FRM-725:W3, W4) @param {Note} note @returns {NoteTone}
+ */
+export const toneOf = (note) =>
+    note.state === 'draft'
+        ? 'parked'
+        : note.state === 'waiting'
+          ? 'ready'
+          : 'joined';
+
 /** where it stands, in his words @param {Note} note */
 export const stateWord = (note) =>
     note.state === 'taken' ? 'waiting' : note.state;

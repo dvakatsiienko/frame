@@ -256,12 +256,12 @@ test('his notes’ words are painted under find’s hits, the stepped one last, 
     const before = view.bodyLook(rows[2] as never, t, 'p');
     notes.set('new', [note('a', 'waiting'), note('b', 'joined')]);
     expect(view.bodyLook(rows[2] as never, t, 'p')).not.toBe(before);
-    // a waiting note in the theme's amber, a joined one in its green (FRM-585:W75 W86)
+    // a ready note in the theme's working amber, a joined one in its green (FRM-725:W4)
     const hues = new Proxy(
         {},
         {
             get: (_t, k) =>
-                k === 'blocked'
+                k === 'working'
                     ? '#cc8800'
                     : k === 'ansi2'
                       ? '#22aa55'

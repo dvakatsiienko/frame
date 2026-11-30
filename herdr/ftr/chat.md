@@ -142,13 +142,15 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and Copy on it gives what the bubble shows: the «on» line, then his words
   - and a note that joined a turn draws no bubble at all: its quiet row under the message it is on is the one place it shows (dima's o1, 26 Nov 15:20)
 - ✅ the words he wrote a note on stay highlighted in their message (FRM-585:W2, W50, W51)
-  - given notes on a message, then each one's words are painted behind: in the theme's waiting amber while the thread has not got the note, in its green once it has, two hues told apart at a glance (W75, W86); opening the box paints them at once
+  - given notes on a message, then each one's words are painted behind in where the note stands, three hues told apart at a glance: red while it is typed and parked, amber once marked «Ready to send», green once the thread has it or is getting it (FRM-725:W3, W4); opening the box paints them at once
+  - when he marks a parked note ready, or takes a ready one back, then its words turn amber or red in the same redraw; a joined note's never change
   - and they are found again after the reply grew or an older page landed above it; words that are gone, or stand twice and moved, show none and the note stays
   - and find's hits are painted over them, and leave them as they were
   - and a path in them that became a link later is still found; a folded reply paints none past the lines it shows
   - when he clicks them with nothing selected, then the box opens on that note under the words he clicked, over them when there is no room below (dima, 26 Nov 14:39); a drag or a double click on them selects as anywhere else; of two notes on the same words the click opens the newer, the other by its row; words across bold or a line break open it run by run; in a code block, a code span, a link or a table they are painted but open nothing, and its row is the door (B5, dima 26 Nov 16:23)
 - ⬜ each note the thread has is one quiet row under its message (FRM-585:W2, W10, W73)
   - given notes on a message, then under it and its files comes a row for each the thread has or is getting, in the order he made them: 📝, its words on one line, and where it stands (joined, sending, sent); a draft or a waiting note has none, its highlighted words are its door (dima, 26 Nov 15:37: «i do not need this»)
+  - and where it stands is drawn in its words' hue, so a row and its words never disagree (FRM-725)
   - when he clicks one, then the box opens on that note where he clicked: to edit while the thread has not got it, to read after
   - and a row that comes or goes above what he reads moves nothing; a reading place saved on one finds its message
 - 🧭 Reply quotes only the words he selected, never a whole message (dima, 20:35; FRM-585)

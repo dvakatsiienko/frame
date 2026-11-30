@@ -1,13 +1,21 @@
 // where the words of each note stand in its message as drawn now: a reply that grew or took an earlier page's text still
 // shows them, words that are gone or could be either of two places show none and the note stays
 
-import { isLocked } from './note-states.js';
+import { toneOf } from './note-states.js';
 import { withoutPathLinks } from './path-links.js';
 
 /** @typedef {import('./note-states.js').Note} Note */
 /** @typedef {import('./note-states.js').Part} Part */
 /** @typedef {{ block: number, start: number, end: number }} PartRange a range of one text view's markdown */
-/** @typedef {PartRange & { id: string, isStrong: boolean }} NoteMark `isStrong`: a note the thread has not got */
+/** @typedef {import('./note-states.js').NoteTone} NoteTone */
+/** @typedef {PartRange & { id: string, tone: NoteTone }} NoteMark */
+
+// the quieter first, so a stronger one paints over it
+const TONES = /** @type {const} */ (['joined', 'ready', 'parked']);
+
+/** a state's hue in the theme: the theme names no warning tone, so ready takes its working amber @param {NoteTone} tone @param {import('./chat-types.js').Theme} t */
+export const toneColor = (tone, t) =>
+    ({ joined: t.ansi2, parked: t.blocked, ready: t.working })[tone];
 
 /** @param {Part} part @param {readonly string[]} sources the markdown of each text view of the row @returns {PartRange | null} */
 function partRange(part, sources) {
@@ -67,7 +75,7 @@ function linkedRange(range, source) {
 }
 
 /**
- * the marks of a row's notes, the quieter first, so a stronger one paints over it
+ * the marks of a row's notes, the quieter first
  * @param {readonly Note[]} notes @param {readonly string[]} sources the markdown of each text view of the row
  * @returns {NoteMark[]}
  */
@@ -77,8 +85,8 @@ export const noteMarks = (notes, sources) =>
             note.passage.parts.flatMap((part) => {
                 const range = partRange(part, sources);
                 return range
-                    ? [{ ...range, id: note.id, isStrong: !isLocked(note) }]
+                    ? [{ ...range, id: note.id, tone: toneOf(note) }]
                     : [];
             }),
         )
-        .sort((a, b) => Number(a.isStrong) - Number(b.isStrong));
+        .sort((a, b) => TONES.indexOf(a.tone) - TONES.indexOf(b.tone));

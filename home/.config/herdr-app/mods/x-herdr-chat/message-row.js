@@ -11,7 +11,7 @@ import { fileAt, isSentRow, isUnsendRow, withFileRows } from './files.js';
 import { replyFold } from './fold.js';
 import { ICONS } from './icons.js';
 import { linkNotes } from './note-links.js';
-import { noteMarks } from './note-marks.js';
+import { noteMarks, toneColor } from './note-marks.js';
 import { noteIdOf, noteRows } from './note-rows.js';
 import { tint } from './tint.js';
 import {
@@ -34,10 +34,9 @@ const SENT_THUMB = 96;
 const CHAR_PX = 7.5;
 // how strong find paints a match, and the one it stepped to
 const HIT_ALPHA = '4d';
-// the words of a note the thread has not got, in the theme's waiting amber, and of one it has, in its accent: two hues,
-// told apart at a glance (dima, 26 Nov, FRM-585:W75 W76)
-const NOTE_ALPHA = '47';
-const HAD_NOTE_ALPHA = '2e';
+// a note's words in its state's hue, told apart at a glance: parked red, ready amber, joined green, the joined one quieter
+// (dima, 30 Nov, FRM-725:W3 W4)
+const NOTE_ALPHA = { joined: '2e', parked: '47', ready: '47' };
 const STEPPED_ALPHA = 'b3';
 
 /**
@@ -289,10 +288,12 @@ export function createMessageRows(deps) {
             t.accent,
             t.ansi2,
             t.background,
+            t.blocked,
             t.border,
             t.dim,
             t.muted,
             t.raised,
+            t.working,
         ].join('|');
     }
 
@@ -352,13 +353,11 @@ export function createMessageRows(deps) {
         const linked = linkedOf(row, block, source);
         const plain = TextView.markdown(id, linked.source).selectable(true);
         const view = marksIn(row, block, source).reduce(
-            (el, { end, isStrong, start }) =>
+            (el, { end, start, tone }) =>
                 el.highlight_range(
                     linked.at(start),
                     linked.at(end),
-                    isStrong
-                        ? tint(t.blocked, NOTE_ALPHA)
-                        : tint(t.ansi2, HAD_NOTE_ALPHA),
+                    tint(toneColor(tone, t), NOTE_ALPHA[tone]),
                 ),
             plain,
         );
@@ -527,7 +526,9 @@ export function createMessageRows(deps) {
                     .child(
                         div()
                             .flex_none()
-                            .text_color(t.dim)
+                            .text_color(
+                                row.note ? toneColor(row.note.tone, t) : t.dim,
+                            )
                             .child(`· ${row.note?.word ?? ''}`),
                     ),
             );
