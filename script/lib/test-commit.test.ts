@@ -403,10 +403,10 @@ describe('test-commit', () => {
             join(frame, 'node_modules'),
             join(context.repo, 'node_modules'),
         );
-        // a bun whose x runs the real vitest, so the hung test really hangs
+        // a bun whose x runs the real vitest on the real bun, so the hung test really hangs and the cap reaps bun's workers
         writeFileSync(
             join(context.bin, 'bun'),
-            `#!/bin/sh\nshift 3\nexec "${frame}/node_modules/.bin/vitest" "$@"\n`,
+            `#!/bin/sh\nshift 4\nexec "${Bun.which('bun')}" --bun "${frame}/node_modules/.bin/vitest" "$@"\n`,
         );
 
         const from = Date.now();
