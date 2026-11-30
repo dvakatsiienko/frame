@@ -17,7 +17,6 @@ import path from 'node:path';
 export const gate = { isBlocking: true };
 const MAIN: Thread = { dir: '', role: 'clio' };
 const FILES_DUE = 15;
-const MISSED_AFTER_MS = 30 * 60_000;
 // an ignored nudge comes back, and a card nobody closed stops pausing the count
 const RENUDGE_AFTER_MS = 60 * 60_000;
 const OPEN_GRACE_MS = 30 * 60_000;
@@ -38,7 +37,7 @@ const REMINDER = /<system-reminder>[\s\S]*?<\/system-reminder>/g;
 const PEER_PREFIX = /^Another Claude session sent a message:\s*/;
 // a lane's done: `[done]`, or a line naming «final» beside a sha (`final main:<base> <head>`, `<pr> <sha> final`)
 const MEMBER_DONE = /(^|\n)\s*\[done\]|^(?=.*\bfinal\b).*\b[0-9a-f]{7,40}\b/m;
-// only a lane member's done ends a chunk; a sidecar's chore report (helga, clio side, crow) never does
+// only a lane member's done ends a chunk; a sidecar's chore report (clio side, crow) never does
 const LANE_MEMBER = /from-name="[^"]*\b(codie|sixth sense|designer)\b/;
 // a lane dima steers live batches its bare `[done]`s; clio lists such a lane by a piece of its name, one per line, in `live-lanes`
 const FINAL_SHA = /^(?=.*\bfinal\b).*\b[0-9a-f]{7,40}\b/m;
@@ -173,84 +172,13 @@ export function prompt(
     return isDima && state.due ? '🌤️ siesta due — load clio:siesta' : undefined;
 }
 
-// helga's chore classes, as her receipts write them (crew-helga); clio's «groom chore» is a prompt-groom
-const CHORE_CLASSES = [
-    'bulk-replace',
-    'pocket-write',
-    'gate-retry',
-    'inbox-prep',
-    'prompt-groom',
-];
-const CHORE_CLASS = new RegExp(
-    `\\b(${CHORE_CLASSES.join('|')}|groom(?= chore))\\b`,
-);
-
-// clio's chore sends to helga, one line per chore, so the siesta card can name a receipt that never came
-export function sent(home: string, input: SentInput) {
-    const { message = '', to = '' } = input.tool_input ?? {};
-    if (!/\bhelga\b/.test(to)) return;
-    const numbered = [...message.matchAll(/^\d+\s+([a-z][a-z-]*)\b/gm)]
-        .map((m) => m[1] ?? '')
-        .filter((c) => CHORE_CLASSES.includes(c));
-    const first = message.match(CHORE_CLASS)?.[1];
-    const classes = numbered.length
-        ? numbered
-        : first
-          ? [first === 'groom' ? 'prompt-groom' : first]
-          : [];
-    if (!classes.length) return;
-    const head = (message.split('\n')[0] ?? '').slice(0, 80);
-    const at = new Date().toISOString();
-    mkdirSync(groomsDir(home), { recursive: true });
-    appendFileSync(
-        path.join(groomsDir(home), 'sent.log'),
-        classes.map((c) => `${at}\t${c}\t${head}\n`).join(''),
-    );
+// the card's chore line: pocket writes by hand today
+export function cardLines(transcriptPath?: string) {
+    return [`pocket writes by hand: ${handPocketWrites(transcriptPath)}`];
 }
 
-// the card's chore lines: pocket writes by hand today, each send no receipt answered within 30 min, receipt-woken turns
-export function cardLines(home: string, transcriptPath?: string) {
-    const since = siestaLast(
-        home,
-        threadOf(home, process.env.CLAUDE_CODE_SESSION_ID) ?? MAIN,
-    ).getTime();
-    const sends = tabbed(path.join(groomsDir(home), 'sent.log')).filter(
-        ([at = '']) => new Date(at).getTime() > since,
-    );
-    const receipts = tabbed(path.join(groomsDir(home), 'receipts.log'));
-    const missed = sends.filter(([at = '', cls = '']) => {
-        const i = receipts.findIndex(
-            ([rAt = '', rCls = '']) => rCls === cls && rAt >= at,
-        );
-        if (i >= 0) {
-            receipts.splice(i, 1);
-            return false;
-        }
-        return Date.now() - new Date(at).getTime() > MISSED_AFTER_MS;
-    });
-    const wakes = transcriptRows(transcriptPath).filter((r) => {
-        const content = r.message?.content;
-        return (
-            r.type === 'user' &&
-            typeof content === 'string' &&
-            /^(Another Claude session sent a message:\n)?<cross-session-message[^>]*from-name="[^"]*helga[^>]*>\s*(?!\[done\])[^\n]*\breceipt\b/i.test(
-                content,
-            ) &&
-            new Date(r.timestamp ?? 0).getTime() > since
-        );
-    }).length;
-    return [
-        `pocket writes by hand: ${handPocketWrites(transcriptPath)}`,
-        ...missed.map(
-            ([at = '', cls = '', head = '']) =>
-                `missed receipt: ${cls} sent ${new Date(at).toLocaleTimeString('sv').slice(0, 5)} — ${head}`,
-        ),
-        `receipt wakes since the last siesta: ${wakes}`,
-    ];
-}
-
-// clio's own pocket writes today, read from her transcript: her pocket hook commits helga's writes under clio's trailer too,
-// so git cannot tell them apart
+// clio's own pocket writes today, read from her transcript: her pocket hook commits any session's pocket write under clio's
+// trailer, so git cannot tell them apart
 function handPocketWrites(transcriptPath?: string) {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -274,14 +202,6 @@ function transcriptRows(transcriptPath?: string) {
             [],
     );
     return [...new Map(rows.map((r, i) => [r.uuid ?? `#${i}`, r])).values()];
-}
-
-function tabbed(file: string) {
-    return readLines(file).map((l) => l.split('\t'));
-}
-
-function groomsDir(home: string) {
-    return path.join(stateDir(home), 'grooms');
 }
 
 export function compact(
@@ -736,7 +656,7 @@ if (import.meta.main) {
     const home = process.env.HOME ?? '';
     const [verb = '', ...args] = process.argv.slice(2);
     const hook = () =>
-        parsed<StopInput & SentInput & { prompt?: string; trigger?: string }>(
+        parsed<StopInput & { prompt?: string; trigger?: string }>(
             readFileSync(0, 'utf8'),
         ) ?? {};
     if (verb === 'stop') {
@@ -746,15 +666,11 @@ if (import.meta.main) {
         const line = prompt(home, hook());
         if (line) console.log(line);
     } else if (verb === 'compact') compact(home, hook());
-    else if (verb === 'sent') sent(home, hook());
-    else if (verb === 'card-lines')
-        console.log(cardLines(home, args[0]).join('\n'));
+    else if (verb === 'card-lines') console.log(cardLines(args[0]).join('\n'));
     else door(home, [verb, ...args]);
 }
 
 /* Types */
-
-type SentInput = { tool_input?: { message?: string; to?: string } };
 
 type StopInput = {
     session_id?: string;
