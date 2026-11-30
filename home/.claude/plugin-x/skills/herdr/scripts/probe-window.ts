@@ -181,29 +181,46 @@ function launch(
     };
 }
 
+/**
+ * the screen point of a click in the window's own points, or null when it falls outside the window: a click there would
+ * land on whatever lies beside the probe, his own window included
+ * @param bounds the window's `x y w h` on screen, as `probe-pointer bounds` prints them
+ */
+export function clickPoint(bounds: number[], x: number, y: number) {
+    const [wx, wy, w, h] = bounds;
+    if ([wx, wy, w, h].some((n) => n === undefined || Number.isNaN(n)))
+        return null;
+    if (x < 0 || y < 0 || x >= Number(w) || y >= Number(h)) return null;
+    return { x: Number(wx) + x, y: Number(wy) + y };
+}
+
 function click(
     opts: Extract<ReturnType<typeof parseProbeArgs>, { verb: 'click' }>,
 ) {
     const pid = probePid();
     if (!pid) throw new Error('no probe runs: launch one first');
-    const [, wx, wy] = pointer('bounds', pid).out.split(' ').map(Number);
-    if (wx === undefined || wy === undefined)
-        throw new Error('the probe window is not on screen');
+    const bounds = pointer('bounds', pid).out.split(' ').slice(1).map(Number);
+    const at = clickPoint(bounds, opts.x, opts.y);
+    if (!at)
+        throw new Error(
+            `(${opts.x}, ${opts.y}) is outside the probe window (${bounds.join(' ')}): no click sent`,
+        );
     const was = pointer('where').out.split(' ');
     const front = pointer('front').out;
     if (pointer('raise', pid).code !== 0)
         throw new Error('the probe would not come to the front: no click sent');
     spawnSync('sleep', ['0.4']);
-    pointer(
+    const sent = pointer(
         'click',
-        String(wx + opts.x),
-        String(wy + opts.y),
+        String(at.x),
+        String(at.y),
         opts.button,
         String(opts.count),
     );
     pointer('raise', front);
     pointer('move', was[0] ?? '0', was[1] ?? '0');
-    return { at: { x: wx + opts.x, y: wy + opts.y }, back: front };
+    if (sent.code !== 0) throw new Error(`the click was refused: ${sent.out}`);
+    return { at, back: front };
 }
 
 function main(argv: string[]) {

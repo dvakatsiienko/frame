@@ -1,6 +1,28 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseProbeArgs } from './probe-window.ts';
+import { clickPoint, parseProbeArgs } from './probe-window.ts';
+
+describe('clickPoint', () => {
+    it('puts a point of the window on the screen', () => {
+        expect(clickPoint([100, 50, 800, 600], 300, 72)).toEqual({
+            x: 400,
+            y: 122,
+        });
+    });
+
+    it.each([
+        [-1, 10],
+        [10, -1],
+        [800, 10],
+        [10, 600],
+    ])('refuses (%d, %d) outside an 800 × 600 window', (x, y) => {
+        expect(clickPoint([100, 50, 800, 600], x, y)).toBeNull();
+    });
+
+    it('refuses a window it could not read', () => {
+        expect(clickPoint([Number.NaN], 1, 1)).toBeNull();
+    });
+});
 
 describe('parseProbeArgs', () => {
     it('takes a launch with its layout, mods, the growth mod and a place', () => {
