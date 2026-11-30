@@ -86,15 +86,15 @@ function stoppedThread({
     vi.mocked(exec).mockImplementation(async (command) => {
         if (command === 'ps')
             order.push(++ps <= psRuns ? 'ps running' : 'ps gone');
-        if (command === 'grep') order.push('grep');
+        if (command === 'tail') order.push('tail');
         const stdout =
             command === 'ps' && ps <= psRuns
                 ? '/opt/homebrew/bin/hc send t1 -- hello there'
-                : command === 'grep'
+                : command === 'tail'
                   ? transcript.join('\n')
                   : '';
         return {
-            code: command === 'grep' && !transcript.length ? 1 : 0,
+            code: 0,
             stderr: '',
             stdout,
         } as never;
@@ -380,7 +380,7 @@ describe('a send herdr stopped at 30 s', () => {
         await vi.waitFor(() => expect(t.sends()).toBe(2));
         expect([
             said,
-            t.order.filter((o) => o !== 'read' && o !== 'grep'),
+            t.order.filter((o) => o !== 'read' && o !== 'tail'),
         ]).toEqual([
             [null],
             ['send', 'ps running', 'ps running', 'ps gone', 'send'],
@@ -408,10 +408,36 @@ describe('a send herdr stopped at 30 s', () => {
             transcript: [prompt('hello  there', -500)],
         });
         const said = sent('hello there');
-        await vi.waitFor(() => expect(t.order).toContain('grep'));
+        await vi.waitFor(() => expect(t.order).toContain('tail'));
         await vi.waitFor(() => expect(said).toEqual([null]));
         expect([t.sends(), t.keys]).toEqual([1, []]);
     });
+
+    test.each([
+        ['his «ok», a word too short to search', 'ok', prompt('ok', -60_000)],
+        [
+            'Claude Code’s queue taking it while the thread works',
+            'fix the "scroll"',
+            JSON.stringify({
+                content: 'fix the "scroll"',
+                operation: 'enqueue',
+                timestamp: new Date(Date.now() + 60_000).toISOString(),
+                type: 'queue-operation',
+            }),
+        ],
+    ])(
+        'a late landing read as %s goes no second time',
+        async (_what, words, line) => {
+            const t = stoppedThread({
+                screen: box(''),
+                transcript: ['{"cut off by the tail', line],
+            });
+            const said = sent(words);
+            await vi.waitFor(() => expect(t.order).toContain('tail'));
+            await vi.waitFor(() => expect(said).toEqual([null]));
+            expect(t.sends()).toBe(1);
+        },
+    );
 
     test('an older prompt of the same words is no landing: it goes once more', async () => {
         const t = stoppedThread({

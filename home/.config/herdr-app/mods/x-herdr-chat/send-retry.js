@@ -17,11 +17,9 @@ export const isSendRunning = (ps, address) =>
 /** @param {string} text */
 const flat = (text) => text.replace(/\s+/g, ' ').trim();
 
-/** what a transcript is searched by: a line of the message plain enough to stand in its json as written @param {string} message */
-export const searchWords = (message) =>
-    (message.split('\n').find((l) => /^[^"\\]{3,}$/.test(l.trim())) ?? '')
-        .trim()
-        .slice(0, 60);
+// a landing since the send is among the transcript's newest lines: its tail is read, never a search, which a common word
+// on a long thread swells past herdr's 8 MiB read (the sixth sense's 24 MB thread, 30 Nov)
+export const TAIL_BYTES = 262_144;
 
 /** @param {unknown} content a prompt's content: its words, or blocks of them */
 const wordsOf = (content) =>
@@ -36,7 +34,7 @@ const wordsOf = (content) =>
 /**
  * the message reached the thread at or after `since`: his prompt, or Claude Code's queue taking it; never an older
  * prompt of the same words
- * @param {readonly string[]} lines transcript lines holding its words @param {string} message @param {number} since
+ * @param {readonly string[]} lines the transcript's newest lines, the first maybe cut @param {string} message @param {number} since
  */
 export function hasLandedSince(lines, message, since) {
     const words = flat(message);

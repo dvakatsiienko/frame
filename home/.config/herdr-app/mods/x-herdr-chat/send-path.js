@@ -5,7 +5,7 @@
 import { exec, hc, home } from 'herdr';
 
 import { withPaths } from './attach.js';
-import { joinIo, linesWith, newId } from './join-io.js';
+import { joinIo, newId } from './join-io.js';
 import {
     HOLD_DELAY_MS,
     HOLD_PUSH_MS,
@@ -25,11 +25,11 @@ import {
 } from './queued.js';
 import { sendBlocked } from './send.js';
 import {
+    TAIL_BYTES,
     afterStop,
     hasLandedSince,
     isSendRunning,
     isStopped,
-    searchWords,
 } from './send-retry.js';
 import { sidOf } from './thread.js';
 
@@ -218,12 +218,16 @@ export function createSendPath({
         const screen = await hc(['read', address, '--lines', '40']).catch(
             () => null,
         );
-        const words = searchWords(message);
-        const lines = file && words ? await linesWith(file, words) : null;
+        const tail = file
+            ? await exec('tail', ['-c', String(TAIL_BYTES), file]).catch(
+                  () => null,
+              )
+            : null;
         const what = afterStop(
             message,
             screen?.code === 0 ? screen.stdout : null,
-            !!lines && hasLandedSince(lines, message, since),
+            tail?.code === 0 &&
+                hasLandedSince(tail.stdout.split('\n'), message, since),
         );
         if (what === 'landed') return null;
         if (what === 'unknown') return notSent(sent);
