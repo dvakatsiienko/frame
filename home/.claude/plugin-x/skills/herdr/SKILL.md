@@ -61,7 +61,7 @@ printf '\e]7501;id=%s:state=%s:msg=%s\e\\' build working "$(printf %s 'building'
 ```
 
 **click a change before he does** — `node scripts/probe-window.ts --help`: a second herdr on a scratch home holds the mods you name and `--grow`'s five-step selection probe; `click` drives it with the real pointer, so only in a minute he is away, asked through your coordinator; `close` ends it by its own pid
-- 📌 a selection proof runs on a still thread, nothing appended near the presses: any paint brings herdr's report (FRM-723)
+- 📌 a proof runs in his layout and chat look; a selection proof on a still thread, nothing appended near presses (FRM-723)
 
 **map his window** — `uv run -q --with pillow python -I scripts/window-map.py <out.png>`: shoots it, boxes from its layout (`window-map.json`), a hidden panel listed, never drawn; open nothing for it
 

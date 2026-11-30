@@ -31,7 +31,9 @@ its three parts:
   2. the clicks: click <x> <y> <left|right> [count], in the probe window's own points
      the real pointer: only in a minute dima is away. the probe comes to the front, then his pointer and the app
      he had in front go back
-  3. the look: shot <file.png> | status | close (the probe's own pid, never his)`;
+  3. the look: shot <file.png> | status | close (the probe's own pid, never his)
+     a selection proof: one throwaway click on empty chat, then the aiming shot, then the presses and a shot before
+     the right press; probe-shot-changed.py on that shot says «invalid» when the press drew no selection`;
 
 export function parseProbeArgs(argv: string[]) {
     const [verb, ...rest] = argv;
