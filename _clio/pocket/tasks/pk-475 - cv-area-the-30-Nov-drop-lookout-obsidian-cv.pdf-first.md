@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-11-30T14:43:50Z'
+updated_date: '2026-11-30T14:54:48Z'
 labels:
   - s
   - clio-wing-1
@@ -369,4 +369,15 @@ PK-475:W183 (2026-11-30 16:43, dima): typst can work though, but it needs refine
 PK-475:W184 (2026-11-30 16:43, dima): the cv.pdf refinement is a slightly attention-demanding topic: i'd do it slightly later. today i will soon start the wind-down, so let's see what other cv-related questions are not solved. i'd reopen the typst topic tomorrow.
 PK-475:W185 (2026-11-30 16:43, dima): what is left to fully solve all cv-related topics, so that only the typst part (the actual cv.pdf creation) is left? ❓
 PK-475:W186 (2026-11-30 16:43, dima): also typst-related: where are the source files then? in lookout? and how do i do edits to the cv via typst myself? ❓
+
+PK-475:W187 (2026-11-30 16:54, dima, o1 steer): go with all tails until nothing is left except the actual cv.pdf refining.
+PK-475:W188 (2026-11-30 16:54, dima): on editing the cv myself (data.yaml, cv.typ, the live preview): show me all of this tomorrow, when we get to the cv.pdf tweaking.
+PK-475:W189 (2026-11-30 16:54, dima): on Reactive Resume: fold it in as another test candidate (a fallback).
+PK-475:W190 (2026-11-30 16:54, dima): on the market findings: reading the full doc will overwhelm me. can you translate for me the most interesting parts i was asking about? ❓
+PK-475:W191 (2026-11-30 16:54, dima): on «which repo Slater is»: a wispr-cramped word. tell me what the surrounding context was, i can't recall. ❓
+PK-475:W192 (2026-11-30 16:54, dima): on the cv website, later through the designer: yes, not now: at least after the cv.pdf is done.
+PK-475:W193 (2026-11-30 16:54, dima): let's go: the market findings and the five facts.
+PK-475:W194 (2026-11-30 16:54, dima): then the career path review: tell me what's missing, and create a short list of stuff for me to tweak or fill in in the obsidian «career path» note, so the data is full.
+PK-475:W195 (2026-11-30 16:54, dima): then my strong and weak spots.
+PK-475:W196 (2026-11-30 16:54, dima): then continue to the end of the list, so nothing stays except the actual cv.pdf creation. do everything that is possible without me yourself.
 <!-- SECTION:NOTES:END -->
