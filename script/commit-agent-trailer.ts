@@ -7,13 +7,29 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 
-import { modelFor, roleFor, trailerAdd } from './lib/agent-trailer.ts';
+import {
+    modelFor,
+    roleFor,
+    seatName,
+    trailerAdd,
+} from './lib/agent-trailer.ts';
 
 const file = process.argv[2];
 if (file && process.env.CLAUDECODE === '1') {
-    const role = roleFor(sessionName());
+    const role = roleFor(
+        seatName(
+            threadRecords(),
+            process.env.CLAUDE_CODE_SESSION_ID ?? '',
+            sessionName(),
+        ),
+    );
     const model = modelFor(modelId());
     writeFileSync(file, trailerAdd(readFileSync(file, 'utf8'), role, model));
+}
+
+function threadRecords() {
+    const store = path.join(homedir(), '.claude/shelf/threads.json');
+    return existsSync(store) ? readFileSync(store, 'utf8') : '';
 }
 
 function sessionName() {

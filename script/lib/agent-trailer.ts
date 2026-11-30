@@ -27,6 +27,21 @@ export function modelFor(modelId: string) {
     return `Claude ${name} ${minor ? `${major}.${minor}` : major}`;
 }
 
+// the name the session's thread record draws: x moves it at a seat switch, while the registry's live name lags until a
+// rename lands; no record, or a store that does not parse, keeps the live name
+export function seatName(records: string, sessionId: string, liveName: string) {
+    try {
+        const { threads } = JSON.parse(records) as {
+            threads?: { display?: unknown; sessionId?: unknown }[];
+        };
+        const display = threads?.find(
+            (t) => t.sessionId === sessionId,
+        )?.display;
+        if (typeof display === 'string' && display) return display;
+    } catch {}
+    return liveName;
+}
+
 export function trailerAdd(message: string, role: string, model: string) {
     if (/^Agent:/m.test(message)) return message;
     return `${message.replace(/\s*$/, '')}\n\nAgent: ${role} · ${model}\n`;
