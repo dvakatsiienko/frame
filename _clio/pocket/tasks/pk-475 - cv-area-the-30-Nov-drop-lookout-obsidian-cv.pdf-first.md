@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-11-30T12:24:13Z'
+updated_date: '2026-11-30T12:39:46Z'
 labels:
   - s
   - clio-wing-1
@@ -308,4 +308,10 @@ PK-475:W133 (2026-11-30 14:23, dima): the career path's raw copy staying off Git
 PK-475:W134 (2026-11-30 14:23, dima): actually, what do you think? can you create a private repo on GitHub for Lookout and Slater (?)? can you do this without me? ❓
 
 PK-475:W135 (2026-11-30 14:23, dima): o5 (the role analysis): you are at 51 %, maybe do a second wind and do o5 after? otherwise you will do the second wind mid o5. ❓
+
+PK-475:W136 (2026-11-30 14:38, dima): let's start (the role analysis: the rubric and the one-week sample, Sep–Nov as the window; his o1 tick).
+PK-475:W137 (2026-11-30 14:38, dima): the essential idea now is to identify how to shape my role, based on what i do now, and also how to shape it in a short role description.
+PK-475:W138 (2026-11-30 14:38, dima): currently it seems i do a full zoo of activity: design, frontend, backend, fullstack, devops, and agentic flows everywhere. it is not good to describe this zoo of activities in a role positioning.
+PK-475:W139 (2026-11-30 14:38, dima): i would like a clear role that somehow folds everything around it, or a primary role picked by what i do the most and what i like the most.
+PK-475:W140 (2026-11-30 14:38, dima): on the ATS answer: fold this as a research vector: how does ATS tooling work currently? how to create a cv that is best read by today's popular ATS? ❓
 <!-- SECTION:NOTES:END -->
