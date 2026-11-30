@@ -94,7 +94,7 @@ dima's, 2026-09-30:
 
 - art flaws: `grep -il 'art-kit\|gif\|logo\|svg\|atelier' ~/.claude/shelf/flawlog/*.md` since the
   last run — which branch failed, what the doc said
-- logo freshness: `node …/art-kit/scripts/logo.ts --manifest <each logos.json>` across bytes and
+- logo freshness: `bun …/art-kit/scripts/logo.ts --manifest <each logos.json>` across bytes and
   frame — every `~` line is a rebrand the vendored copy missed
 - hand-drawn strays: grep the repos for svg components with no `logos.json` entry (a mark drawn,
   not fetched)

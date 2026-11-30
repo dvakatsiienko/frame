@@ -1,6 +1,8 @@
 #!/bin/sh
 # exit B1 of FRM-148: every tracked line where node starts a frame .ts file, minus node-skip.txt beside
-# this file; then the three launchd plists, whose program sits on its own line. prints nothing when done
+# this file; then the three launchd plists, whose program sits on its own line. prints nothing when done.
+# the skip list holds only: other lanes' fences (_clio, the mods, herdr-app, dima's aliases), test fixture
+# strings, bytes code, and five dated records that quote an old command as it ran
 repo="${1:-.}"
 skip="$(dirname "$0")/node-skip.txt"
 cd "$repo" || exit 2
