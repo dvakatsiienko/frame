@@ -2,7 +2,7 @@
 status: live
 until: 2026-12-14
 kill-read: 2026-12-07
-fits: codie:react
+fits: codie:ts
 dies-when: the verdict line below is written
 ---
 
@@ -17,7 +17,7 @@ wish: PK-349:W2541–W2543 and PK-349:W2544 (dima, 2026-11-30 20:26: «any front
 
 ## how the lane uses it (no install, our skills untouched)
 
-- every frontend lane, not speak alone: its `fits:` line makes the summon gate name this trial in the brief of any codie that writes React or web UI, and in its sixth sense's `trials:`; a frontend summon without it is a miss to log here
+- every frontend lane, not speak alone: its `fits: codie:ts` line makes the summon gate ask every TypeScript codie's brief to name this trial or skip it with a why (a non-frontend one skips: «no UI in this chunk»); the gate knows no sixth-sense kind, so clio writes it into the sixth sense's `trials:` by hand; a frontend summon without it is a miss to log here
 
 - a brief line, never the plugin: before a UI step run `DISABLE_TELEMETRY=1 npx -y modern-web-guidance@latest search "<2–5 plain words, no React or Tailwind>"`, then `retrieve "<id>"` for the one to three guides that fit; adapt the vanilla HTML/CSS/JS to React and our kit
 - on a conflict `x:guide-ui-ux` wins, and the conflict is one line in the round (known at birth: their roving `tabindex` fallback against our «base-ui composite, never hand-rolled `tabIndex`»; their «no `px` for font-size» against our px thresholds; both claim to bind every UI task)
