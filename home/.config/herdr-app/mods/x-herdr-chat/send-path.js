@@ -37,7 +37,7 @@ import { sidOf } from './thread.js';
 const NOT_IN_HERDR = 'This thread does not run in herdr: nothing was sent';
 
 /** herdr's window answers only inside a call it made; a timer tick may get a throw, read as «still active» */
-export function isWindowActive() {
+function isWindowActive() {
     try {
         return window.is_window_active() !== false;
     } catch {

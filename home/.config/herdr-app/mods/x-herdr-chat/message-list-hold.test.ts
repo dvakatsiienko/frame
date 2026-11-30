@@ -64,6 +64,8 @@ function following() {
                 { text: 'two words' } as never,
                 w.cx as never,
             ),
+        unselect: (id: string) =>
+            (w.bodies.reports.get(id) as Handler)(null as never, w.cx as never),
     };
 }
 
@@ -103,25 +105,46 @@ test('a press never let go holds 5 s', () => {
     expect(w.grow()).toBe(true);
 });
 
-test('words selected hold 5 s', () => {
+// dima, 30 Nov 14:44: the hold stays as long as words are selected
+test('words selected hold for as long as they stand', () => {
     const w = following();
     w.select('r8');
-    w.run(4_500);
+    w.run(30_000);
     expect(w.grow()).toBe(false);
-    w.run(800);
-    expect(w.grow()).toBe(true);
 });
 
-test('the same words told again keep the hold’s clock', () => {
+test('his words gone let it go', () => {
     const w = following();
     w.select('r8');
-    w.run(3_000);
-    w.select('r8');
-    w.run(2_300);
+    w.run(1_000);
+    w.unselect('r8');
+    w.run(300);
     expect(w.grow()).toBe(true);
 });
 
-test('a place handed back follows the newest again', () => {
+test('an empty press over his words lets it go', () => {
+    const w = following();
+    w.select('r8');
+    w.run(1_000);
+    w.leftDown(600, 200);
+    w.unselect('r8');
+    w.leftUp();
+    w.run(400);
+    expect(w.grow()).toBe(false);
+    w.run(400);
+    expect(w.grow()).toBe(true);
+});
+
+test('his steps down to the end follow again', () => {
+    const w = following();
+    w.select('r8');
+    w.grow();
+    w.scroll(200);
+    w.run(1_000);
+    expect(w.grow()).toBe(true);
+});
+
+test('his send follows the newest again', () => {
     const w = following();
     w.leftDown(600, 200);
     w.resumeFollow();

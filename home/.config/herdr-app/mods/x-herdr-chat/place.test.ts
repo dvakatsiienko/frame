@@ -4,7 +4,7 @@ import { topOf } from './follow.js';
 import {
     END_QUIET_MS,
     HOLD_EMPTY_MS,
-    HOLD_WORDS_MS,
+    HOLD_PRESS_MS,
     WHEEL_REST_MS,
     createPlace,
     isHoldOver,
@@ -742,23 +742,16 @@ describe('an older page landing above his place (FRM-638 slice 6b)', () => {
 
 // FRM-723: the hold over his press never outlives its reason, one row per lift
 describe('a hold lets go', () => {
-    const held = {
-        hasWords: true,
-        isActive: true,
-        isPressDown: false,
-        sinceMs: 0,
-    };
+    const held = { hasWords: true, isPressDown: false, sinceMs: 0 };
 
-    test('not while his fresh words stand', () => {
-        expect(isHoldOver({ ...held, sinceMs: HOLD_WORDS_MS - 1 })).toBe(false);
-    });
-
-    test('when the stand of his words ends', () => {
-        expect(isHoldOver({ ...held, sinceMs: HOLD_WORDS_MS })).toBe(true);
-    });
-
-    test('when the window loses focus', () => {
-        expect(isHoldOver({ ...held, isActive: false })).toBe(true);
+    // dima, 30 Nov 14:44: the hold stays as long as words are selected
+    test.each([
+        ['let go', false],
+        ['still pressed', true],
+    ])('never while his words stand, 30 s on, %s', (_how, isPressDown) => {
+        expect(isHoldOver({ ...held, isPressDown, sinceMs: 30_000 })).toBe(
+            false,
+        );
     });
 
     test('a beat after a press that selected nothing, past a double click’s next press', () => {
@@ -769,9 +762,9 @@ describe('a hold lets go', () => {
         expect(isHoldOver({ ...empty, sinceMs: HOLD_EMPTY_MS })).toBe(true);
     });
 
-    test('a press whose release never came, with the stand window', () => {
+    test('a press that selected nothing and never told its release, after 5 s', () => {
         const down = { ...held, hasWords: false, isPressDown: true };
-        expect(isHoldOver({ ...down, sinceMs: HOLD_EMPTY_MS })).toBe(false);
-        expect(isHoldOver({ ...down, sinceMs: HOLD_WORDS_MS })).toBe(true);
+        expect(isHoldOver({ ...down, sinceMs: HOLD_PRESS_MS - 1 })).toBe(false);
+        expect(isHoldOver({ ...down, sinceMs: HOLD_PRESS_MS })).toBe(true);
     });
 });

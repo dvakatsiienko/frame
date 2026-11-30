@@ -21,7 +21,6 @@ import { openPath } from './open-path.js';
 import { pathOf } from './path-links.js';
 import { END_GLIDE_MS, createPlace, isHoldOver } from './place.js';
 import { createSelections, passageOf, wordsOf } from './selection.js';
-import { isWindowActive } from './send-path.js';
 import { missingNote } from './viewer.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
@@ -93,8 +92,6 @@ export function createMessageList(deps) {
     let holdAt = 0;
     /** the look that lets a hold go @type {{ cancel: () => void } | null} */
     let holdWatch = null;
-    /** the words his last report held: a report of the same words again keeps the hold's clock */
-    let heldWords = '';
     /** @param {string} id */
     const frozenIn = (id) => [
         ...new Set([
@@ -453,7 +450,6 @@ export function createMessageList(deps) {
             const now = Date.now();
             const isOver = isHoldOver({
                 hasWords: selections.current(now) !== null,
-                isActive: isWindowActive(),
                 isPressDown,
                 sinceMs: now - holdAt,
             });
@@ -557,8 +553,7 @@ export function createMessageList(deps) {
                             .heldIn(row.id)
                             .includes(block);
                         selections.report(key, stamp, block, part, Date.now());
-                        if (part && part.words !== heldWords) holdOn(cx);
-                        heldWords = part?.words ?? '';
+                        if (part) holdOn(cx);
                         // words let go: its note links come back once his press ends
                         if (isHeld && !part) letGo.add(`${row.id}#${block}`);
                     },

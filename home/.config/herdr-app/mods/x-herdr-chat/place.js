@@ -48,20 +48,18 @@ export const END_GLIDE_MS = 700;
 
 const END_PX = topOf(END_MARKS, END_MARKS.length);
 
-// a hold over a fresh selection lasts as long as the chat keeps that selection's stand (selection.js)
-export const HOLD_WORDS_MS = 5000;
 // a press that selected nothing holds past a double or triple click's next press, then lets go
 export const HOLD_EMPTY_MS = 600;
+// a press that selected nothing and never told its release: the release was lost, so the hold lets go after this
+export const HOLD_PRESS_MS = 5000;
 
 /**
- * whether a hold the list took off the newest lets go now (FRM-723): it never outlives its reason
- * @param {{ isPressDown: boolean, hasWords: boolean, sinceMs: number, isActive: boolean }} now `sinceMs` since the
- *   last press or selection
+ * whether a hold the list took off the newest lets go now (FRM-723): words he selected hold it for as long as they
+ * stand, whatever the clock or the focus (dima, 30 Nov 14:44); his steps down to the end and his send end it elsewhere
+ * @param {{ isPressDown: boolean, hasWords: boolean, sinceMs: number }} now `sinceMs` since the last press or selection
  */
-export const isHoldOver = ({ isPressDown, hasWords, sinceMs, isActive }) =>
-    !isActive ||
-    sinceMs >= HOLD_WORDS_MS ||
-    (!isPressDown && !hasWords && sinceMs >= HOLD_EMPTY_MS);
+export const isHoldOver = ({ isPressDown, hasWords, sinceMs }) =>
+    !hasWords && sinceMs >= (isPressDown ? HOLD_PRESS_MS : HOLD_EMPTY_MS);
 
 export function createPlace() {
     /** following the newest: only while he sits at the end */
