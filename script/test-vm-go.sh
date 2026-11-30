@@ -98,9 +98,10 @@ command -v limactl >/dev/null || on_mac mac
 
 ssh_vm=(ssh -F "$lima_home/$vm/ssh.config" -o BatchMode=yes -o ConnectTimeout=5 "lima-$vm")
 
-# the probe also makes the bare repo a first run pushes into
+# the probe also makes the bare repo a first run pushes into: made aside, then renamed in whole, so a second first run never sees it
+# half made (its push read «not a git repository», ci 2026-11-30); a lost race drops its own copy, `mv -T` never lands inside the winner's
 if [ "$(limactl list --format '{{.Status}}' "$vm" 2>/dev/null)" != Running ] ||
-    ! timeout 5 "${ssh_vm[@]}" '[ -d runs.git ] || git init -q --bare runs.git || [ -d runs.git ]' </dev/null >/dev/null 2>&1; then
+    ! timeout 5 "${ssh_vm[@]}" '[ -d runs.git ] || { aside=$(mktemp -d runs.git.XXXX) && { { git init -q --bare "$aside" && mv -T "$aside" runs.git; } 2>/dev/null || rm -rf "$aside"; }; [ -d runs.git ]; }' </dev/null >/dev/null 2>&1; then
     echo "$vm down: ran on the mac" >&2
     on_mac vm-down
 fi
