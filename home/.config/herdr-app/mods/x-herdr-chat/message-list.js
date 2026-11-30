@@ -68,6 +68,9 @@ export const placeKey = (file) => `place:${file}`;
 // how long after his press ends a let-go text view draws its note links again: past a double or a triple click's next
 // press, whose selection a redraw between its clicks drops (his paragraph, the trace of 26 Nov 16:22)
 const RELINK_MS = 500;
+// herdr tells the words a double or a triple click selected only at the list's next paint, and a still thread paints
+// none: one redraw this long after the release brings the report (his look of 30 Nov 16:00, the probe at 16:12)
+const REPORT_MS = 60;
 
 /** @param {MessageListDeps} deps */
 export function createMessageList(deps) {
@@ -88,6 +91,10 @@ export function createMessageList(deps) {
     let relinking = null;
     /** a left press is down in the list */
     let isPressDown = false;
+    /** the left press's click count: 2 and 3 select a word and a paragraph */
+    let pressClicks = 1;
+    /** the redraw a double or triple click's release asked, so herdr reports its words @type {{ cancel: () => void } | null} */
+    let reporting = null;
     /** his last press or fresh words, which a hold off the newest lasts from */
     let holdAt = 0;
     /** the look that lets a hold go @type {{ cancel: () => void } | null} */
@@ -296,6 +303,11 @@ export function createMessageList(deps) {
                     isPressDown = false;
                     relinking?.cancel();
                     relinking = null;
+                    if (pressClicks > 1)
+                        reporting = cx.timer.after(REPORT_MS, (later) => {
+                            reporting = null;
+                            later.notify();
+                        });
                     if (!letGo.size) return;
                     relinking = cx.timer.after(RELINK_MS, (later) => {
                         relinking = null;
@@ -307,7 +319,10 @@ export function createMessageList(deps) {
                     // a click that follows is a double or a triple: no redraw under it
                     relinking?.cancel();
                     relinking = null;
+                    reporting?.cancel();
+                    reporting = null;
                     isPressDown = true;
+                    pressClicks = event.click_count ?? 1;
                     holdOn(cx);
                     readOrigin(event);
                     const local = event.local_position;

@@ -378,11 +378,12 @@ export function createWindow(
             isDirty = true;
         },
         /** his left press at a place in the window, the list's corner at (453, 82) */
-        leftDown(x: number, y: number) {
+        leftDown(x: number, y: number, clicks = 1) {
             fire(
                 root,
                 'on_mouse_down_left',
                 {
+                    click_count: clicks,
                     local_position: { x: x - 453, y: y - 82 },
                     position: { x, y },
                 },

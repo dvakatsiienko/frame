@@ -74,6 +74,24 @@ test('a thread he follows keeps up with its newest', () => {
     expect(following().grow()).toBe(true);
 });
 
+// his look of 30 Nov 16:00: herdr tells a click-made selection only at the next paint, and a still thread paints none
+test.each([
+    [1, 0],
+    [2, 1],
+    [3, 1],
+])(
+    'a still thread redraws %i-click press’s release %i time(s), so herdr tells its words',
+    (clicks, redraws) => {
+        const w = createWindow(Array(10).fill(300), (px) => px);
+        w.run(1_000);
+        const before = w.run(16).drawn;
+        w.leftDown(600, 200, clicks);
+        w.leftUp();
+        expect(w.isDirty()).toBe(false);
+        expect(w.run(300).drawn - before).toBe(redraws);
+    },
+);
+
 test('a press stops the following', () => {
     const w = following();
     w.leftDown(600, 200);

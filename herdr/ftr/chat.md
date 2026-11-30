@@ -98,6 +98,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - when he picks it, then the message as written is on the clipboard, with no note (dima, 25 Nov 15:15: «remove it»)
 - ⬜ a right-click copies only the words he selected, the whole message when none (FRM-699:W1, dima, 20:35)
   - given he selected words in a message: a drag, a double or a triple click
+  - and a double or triple click on a still thread offers them too: its release asks one redraw, the paint that brings herdr's report of the words (FRM-723, his look of 30 Nov 16:00)
   - when he right-clicks that message, then the menu reads «Copy text», and picking it puts those words on the clipboard as he reads them
   - and a right-click on a message with no selection copies it whole, whatever is selected in another
   - and a selection across two messages copies the part in the one he right-clicked; two blocks of one message join with an empty line
