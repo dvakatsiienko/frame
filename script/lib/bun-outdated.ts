@@ -116,8 +116,9 @@ function paintChange(current: string, latest: string) {
     const now = latest.split('.');
     const first = now.findIndex((part, index) => part !== was[index]);
     if (first === -1) return latest;
-    // under 1.0 a minor bump breaks, so every part counts one level higher
-    const level = now[0] === '0' && first > 0 ? first - 1 : first;
+    // under 1.0 every part counts one level higher, a minor bump breaks; under 0.1 any bump breaks
+    const zeros = now.findIndex((part) => part !== '0');
+    const level = Math.max(0, first - Math.max(0, Math.min(zeros, 2)));
     const colour = CHANGE_COLOURS[Math.min(level, 2)];
     const kept = now.slice(0, first).join('.');
     const changed = now.slice(first).join('.');

@@ -130,6 +130,20 @@ describe('bun-outdated', () => {
         );
     });
 
+    it('colours any bump under 0.1 as breaking, a patch under 1.0 as a minor', () => {
+        const zero = [
+            '| Package | Current | Update | Latest |',
+            '| tiny    | 0.0.3   | 0.0.3  | 0.0.4  |',
+            '| cva     | 0.3.0   | 0.3.0  | 0.3.1  |',
+        ].join('\n');
+        expect(
+            formatOutdated(foldOutdated(parseOutdated(zero)), true).slice(1, 3),
+        ).toEqual([
+            'tiny     0.0.3 → 0.0.\x1b[31m4\x1b[0m',
+            'cva      0.3.0 → 0.3.\x1b[33m1\x1b[0m',
+        ]);
+    });
+
     it('says all current for an empty table or no table', () => {
         expect(formatOutdated(foldOutdated(parseOutdated('')))).toEqual([
             'all current',
