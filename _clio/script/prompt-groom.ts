@@ -1,5 +1,5 @@
 // FRM-418: a prompt of dima's is groomed before it is folded, and a fold with no groom reds
-// usage: node prompt-groom.ts <HH:MM|oN> [--date YYYY-MM-DD] [--transcript <jsonl>] [--by-hand]   cut the raw prompt (or orbit steer oN, FRM-451), start helga if down unless --by-hand, print the chore brief
+// usage: node prompt-groom.ts <HH:MM|oN> [--date YYYY-MM-DD] [--transcript <jsonl>] [--by-hand]   cut the raw prompt (or orbit steer oN, FRM-451), print the chore brief; --by-hand changes nothing
 //        node prompt-groom.ts --next <PK-N|FRM-N|BYT-N>      print the home's next full wish id, <home>:W1 for an empty home (PK-312, PK-338)
 //        node prompt-groom.ts --move <PK-N> <FRM-N|BYT-N> <W-id…>   print the wishes renumbered into the ticket's series and the pocket's «moved:» line (o98); writes nothing
 //        node prompt-groom.ts --no-wish <HH:MM|HH:MM ×N|oN> '<why>'     write today's no-wish line for a prompt minute or an orbit steer, one call (dima's o76)
@@ -8,7 +8,7 @@
 //        node prompt-groom.ts --lift <W-id|all>            turn today's ` #standing` W-line(s) ` #lifted`; exit 1 when none matched
 //        node prompt-groom.ts --check <file…>              red each W-line stamped from the rules start through today with no groom (the halt: linear bodies updated in the last 2 days)
 //        node prompt-groom.ts --day [YYYY-MM-DD] [--now HH:MM] [--transcript <jsonl>]   red each prompt of that day (default today; a past day's now is its 23:59) older than 10 minutes with no groom and no `HH:MM — <why>` line in grooms/<day>.no-wish.md (slash-command-only and harness-event-only prompts skipped), each orbit steer of that day with no groom and no `oN — <why>` line, and each W-line of that day's groomed files whose id and text share no line of a pocket task file, no .scratch spec.md and no linear ticket body updated yesterday or today (linear unreachable: a 🟡 line, the no-home check skipped)
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import {
     appendFileSync,
     existsSync,
@@ -19,7 +19,6 @@ import {
     writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
-import { stripVTControlCharacters } from 'node:util';
 
 import { steersOf } from './chat-lines.ts';
 import { readArchive } from './flyway-notes.ts';
@@ -572,170 +571,6 @@ const steerText = (id: string, day: string, transcript?: string) =>
         ),
     ].join('\n') || undefined;
 
-// helga is up when a live thread's record holds the copyist role (FRM-579), never by a name
-export const isCopyistLive = (threads: { name?: string; role?: string }[]) =>
-    threads.some((t) => t.role === 'copyist');
-
-function helgaUp() {
-    try {
-        const { data } = JSON.parse(
-            execFileSync('x', ['thread', 'list', '--json'], {
-                encoding: 'utf8',
-                stdio: ['ignore', 'pipe', 'ignore'],
-            }),
-        ) as { data?: { threads?: { name?: string; role?: string }[] } };
-        return isCopyistLive(data?.threads ?? []) || helgaPaneUp();
-    } catch {
-        return helgaPaneUp();
-    }
-}
-
-// a pane helga is no --bg agent: hc ls lists only live terminals, so a labelled one is up (no hc or no core: not up)
-function helgaPaneUp() {
-    try {
-        const { terminals } = JSON.parse(
-            execFileSync('hc', ['ls', '--json', '--label', 'seat=helga'], {
-                encoding: 'utf8',
-                stdio: ['ignore', 'pipe', 'ignore'],
-            }),
-        ) as { terminals: unknown[] };
-        return terminals.length > 0;
-    } catch {
-        return false;
-    }
-}
-
-// helga's cwd sits outside frame with CLAUDE.md loading off, so her passport rides the boot prompt
-export function helgaBootPrompt(frame: string) {
-    const skill = readFileSync(
-        path.join(frame, 'home/.claude/plugin-x/skills/crew-helga/SKILL.md'),
-        'utf8',
-    ).replace(/^---\n[\s\S]*?\n---\n+/, '');
-    const passport = readFileSync(path.join(frame, '_helga/AGENTS.md'), 'utf8');
-    return `${skill}\n\n---\n\n${passport}`;
-}
-
-async function startHelga() {
-    const skill = helgaBootPrompt(path.join(home, 'frame'));
-    const cwd = path.join(home, '.local/state/helga');
-    mkdirSync(cwd, { recursive: true });
-    const settings = JSON.stringify({
-        autoCompactWindow: 160000,
-        env: { CLAUDE_CODE_DISABLE_CLAUDE_MDS: '1' },
-        promptSuggestionEnabled: false,
-        worktree: { bgIsolation: 'none' },
-    });
-    // a herdr seat (HC_TERMINAL_ID) always starts her in a pane, so dima sees every member in herdr
-    const isPane =
-        process.env.CLIO_SIDECAR_PANE === '1' ||
-        Boolean(process.env.HC_TERMINAL_ID);
-    // her role is the record x brief summon writes (FRM-579): a pane start takes the id x mints, a --bg one is recorded
-    // by the session its job started, since cc ignores --session-id there
-    const minted = isPane
-        ? summonCopyist(cwd, [`cd ${cwd} && claude -n '🎀 helga' 'start'`])
-        : undefined;
-    const claudeArgs = [
-        ...(minted ? ['--session-id', minted.sessionId] : []),
-        '-n',
-        minted?.display ?? '🎀 helga',
-        '--model',
-        'haiku',
-        '--effort',
-        'xhigh',
-        '--settings',
-        settings,
-    ];
-    // a herdr seat sets CLIO_SIDECAR_PANE=1: the prompt rides inside hc run, no job id
-    if (isPane) {
-        const started = execFileSync(
-            'hc',
-            [
-                'run',
-                '--bg',
-                '--no-parent',
-                '--no-notify',
-                '--name',
-                'helga',
-                '--cwd',
-                cwd,
-                '--label',
-                'seat=helga',
-                '--',
-                'claude',
-                ...claudeArgs,
-                '--remote-control',
-                '🎀 helga',
-                skill,
-            ],
-            { encoding: 'utf8' },
-        );
-        process.stdout.write(started);
-        // loaded only here: the tests run this script from a copy of `_clio/script` alone
-        const { keepThreadInTab } = await import(
-            '../../home/.claude/plugin-x/skills/herdr/scripts/thread-tab.ts'
-        );
-        keepThreadInTab(JSON.parse(started).address, 'helga');
-        return;
-    }
-    const started = execFileSync(
-        'claude',
-        ['--bg', ...claudeArgs, skill, '--remote-control'],
-        { cwd, encoding: 'utf8' },
-    );
-    process.stdout.write(started);
-    const jobId = /backgrounded · (\S+)/.exec(
-        stripVTControlCharacters(started),
-    )?.[1];
-    for (let i = 0; jobId && i < 30; i++) {
-        const sid = sessionOfJob(jobId);
-        if (sid) {
-            summonCopyist(cwd, ['--session', sid]);
-            return;
-        }
-        await new Promise((done) => setTimeout(done, 1000));
-    }
-    console.error(
-        `helga's job ${jobId ?? '(none printed)'} not in the registry after 30 s, so she has no record`,
-    );
-}
-
-function summonCopyist(cwd: string, args: string[]) {
-    const run = spawnSync(
-        'x',
-        ['brief', 'summon', '--apply', '--role', 'copyist', ...args, '--json'],
-        { cwd, encoding: 'utf8' },
-    );
-    const envelope = JSON.parse(run.stdout || '{}') as {
-        data?: { display: string; sessionId: string };
-        error?: string;
-        ok?: boolean;
-    };
-    if (!envelope.ok || !envelope.data)
-        throw new Error(
-            `x brief summon refused helga's record: ${envelope.error ?? run.stderr}`,
-        );
-    return envelope.data;
-}
-
-// the session id the registry holds for a --bg job, matched by its job id, never the newest file
-export function sessionOfJob(
-    jobId: string,
-    dir = path.join(home, '.claude/sessions'),
-): string | undefined {
-    for (const file of readdirSync(dir).filter((f) => /^\d+\.json$/.test(f))) {
-        try {
-            const entry = JSON.parse(
-                readFileSync(path.join(dir, file), 'utf8'),
-            ) as {
-                jobId?: string;
-                sessionId?: string;
-            };
-            if (entry.jobId === jobId && entry.sessionId)
-                return entry.sessionId;
-        } catch {}
-    }
-}
-
 // a wish id numbers on inside its home, never from a global counter (PK-312, dima o94, o96, o98)
 const highestWish = (homeText: string) =>
     Math.max(
@@ -1023,8 +858,6 @@ if (import.meta.main) {
         mkdirSync(groomDir, { recursive: true });
         const rawFile = groomFile(day, hhmm, 'raw');
         writeFileSync(rawFile, `${raw}\n`);
-        // --by-hand: clio grooms it herself, so a stopped helga stays stopped
-        if (!args.includes('--by-hand') && !helgaUp()) await startHelga();
         console.log(
             isSteer
                 ? `prompt-groom: dima's ${day} ${hhmm} steer, raw text in ${rawFile}; groom it into numbered W-lines stamped «(${day} <HH:MM>, dima, ${hhmm} steer)», first number from «prompt-groom.ts --next <home>», written to ${groomFile(day, hhmm, 'groomed')}`

@@ -14,17 +14,19 @@ import { describe, expect, test, vi } from 'vitest';
 import { day, steer } from './prompt-groom-world.ts';
 
 describe('prompt-groom oN (FRM-451)', () => {
-    function groom(id: string) {
+    function groom(id: string, extra: string[] = []) {
         const root = mkdtempSync(join(tmpdir(), 'prompt-groom-'));
         try {
             const grooms = join(root, 'grooms');
             mkdirSync(join(root, 'bin'));
-            // helga is stubbed up by her record, so nothing is spawned
-            writeFileSync(
-                join(root, 'bin', 'x'),
-                `#!/bin/sh\necho '{"data":{"threads":[{"role":"copyist"}]}}'\n`,
-                { mode: 0o755 },
-            );
+            // a groom only cuts and prints: any member start would run one of these
+            const spawned = join(root, 'spawned');
+            for (const name of ['x', 'hc', 'claude'])
+                writeFileSync(
+                    join(root, 'bin', name),
+                    `#!/bin/sh\necho ${name} >>${spawned}\n`,
+                    { mode: 0o755 },
+                );
             const transcript = join(root, 't.jsonl');
             writeFileSync(
                 transcript,
@@ -44,6 +46,7 @@ describe('prompt-groom oN (FRM-451)', () => {
                     day,
                     '--transcript',
                     transcript,
+                    ...extra,
                 ],
                 {
                     encoding: 'utf8',
@@ -60,6 +63,9 @@ describe('prompt-groom oN (FRM-451)', () => {
             return {
                 out,
                 raw: existsSync(rawFile) && readFileSync(rawFile, 'utf8'),
+                spawned: existsSync(spawned)
+                    ? readFileSync(spawned, 'utf8')
+                    : '',
             };
         } finally {
             rmSync(root, { force: true, recursive: true });
@@ -71,6 +77,15 @@ describe('prompt-groom oN (FRM-451)', () => {
         expect(out.status).toBe(0);
         expect(raw).toBe('ship it\n');
         expect(out.stdout).toContain(`${day}-o69.groomed.md`);
+    });
+
+    test.each([
+        ['', []],
+        ['--by-hand', ['--by-hand']],
+    ])('a groom %s starts no member, only cuts and prints', (_name, extra) => {
+        const { out, spawned } = groom('o69', extra);
+        expect([out.status, spawned]).toEqual([0, '']);
+        expect(out.stdout).toContain(`prompt-groom: dima's ${day} o69 steer`);
     });
 
     test('an id with two steers cuts both, a redelivered one once', () => {
