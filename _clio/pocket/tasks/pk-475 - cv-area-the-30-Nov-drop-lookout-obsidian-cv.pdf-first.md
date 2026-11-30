@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-11-30T12:17:03Z'
+updated_date: '2026-11-30T12:24:13Z'
 labels:
   - s
   - clio-wing-1
@@ -300,4 +300,12 @@ PK-475:W130 (2026-11-30 14:14, dima): in my vision it is tooling around agentic 
 PK-475:W131 (2026-11-30 14:14, dima): the tooling area is my thing and i like it. the agentic flows are also what i like to tweak and tinker on, and the design topic too. the design topic is not very developed in our flow, purely because it is complicated and hard to do well; before that it was also hard to reach, because i do a lot of meta work with you on tooling, memories and all this stuff. all these areas are interesting for me.
 
 PK-475:W132 (2026-11-30 14:14, dima): remind me when you plan to do that analysis of my likes and wants: it is very related to my role positioning, the role we should refresh in my CV PDF and CV website (e.g. what i look for?). ❓
+
+14:24 his 14:23 lines; the Notion «job» tree trashed on his o9 tick (in_trash read back on the root and the career page)
+
+PK-475:W133 (2026-11-30 14:23, dima): the career path's raw copy staying off GitHub: correct. let's have everything related to my job as a local repo currently.
+
+PK-475:W134 (2026-11-30 14:23, dima): actually, what do you think? can you create a private repo on GitHub for Lookout and Slater (?)? can you do this without me? ❓
+
+PK-475:W135 (2026-11-30 14:23, dima): o5 (the role analysis): you are at 51 %, maybe do a second wind and do o5 after? otherwise you will do the second wind mid o5. ❓
 <!-- SECTION:NOTES:END -->
