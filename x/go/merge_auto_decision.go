@@ -1,9 +1,6 @@
 package main
 
-import (
-	"slices"
-	"strings"
-)
+import "strings"
 
 type mergeCheck struct {
 	Name   string `json:"name"`
@@ -163,23 +160,24 @@ func layerWait(repo, api, trunk, n string, d *mergeDecision) (string, error) {
 	}
 	// a layer lands with the stack, so its own paths ask their checks; its sixth sense stays, as a layer's always did
 	tier := tierOf(paths)
-	security := mergeCheck{Name: "security", OK: true}
-	if slices.Contains(tier.Asks, "security") {
-		security = securityCheck(repo, n, pr.Head.Sha, pr.Base.Ref, pr.Head.Ref)
+	// main's deploy and runs are the merged pr's own checks, read once for the whole stack
+	checks := mergeChecks{sixthSense: sixthSense, ci: ci, round: round, threads: threads, mergeable: mergeable,
+		security: mergeCheck{Name: "security", OK: true}, wishkeeper: mergeCheck{Name: "wishkeeper", OK: true},
+		deploy: mergeCheck{Name: "deploy", OK: true}, mainCI: mergeCheck{Name: "main-ci", OK: true}}
+	if tier.asks("security") {
+		checks.security = securityCheck(repo, n, pr.Head.Sha, pr.Base.Ref, pr.Head.Ref)
 	}
-	wishkeeper := mergeCheck{Name: "wishkeeper", OK: true}
-	if slices.Contains(tier.Asks, "wishkeeper") {
-		if wishkeeper, err = wishkeeperCheck(api, n, pr.Head.Sha, pr.Base.Ref, pr.Head.Ref, paths); err != nil {
+	if tier.asks("wishkeeper") {
+		if checks.wishkeeper, err = wishkeeperCheck(api, n, pr.Head.Sha, pr.Base.Ref, pr.Head.Ref, paths); err != nil {
 			return "", err
 		}
 	}
 	layer := "#" + n + " (" + pr.Head.Ref + ")"
-	// main's deploy is the merged pr's own check, read once for the whole stack
-	decision, wait := decide("", selfWait, sixthSense, security, wishkeeper, round, ci, mergeable, threads)
+	decision, wait := decide("", selfWait, checks.inWaitOrder()...)
 	if decision == "merge" {
 		return "", nil
 	}
-	for _, c := range []mergeCheck{sixthSense, security, wishkeeper, ci, round, mergeable, threads} {
+	for _, c := range checks.inWaitOrder() {
 		if !c.OK && c.Detail == wait {
 			wait = c.Name + ": " + wait
 		}

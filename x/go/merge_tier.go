@@ -157,6 +157,8 @@ func tierOf(paths []string) prTier {
 	return t
 }
 
+func (t prTier) asks(check string) bool { return slices.Contains(t.Asks, check) }
+
 func (t prTier) shown() string {
 	if len(t.Asks) == 0 {
 		return t.Tier + ": no sixth sense, the round only"
