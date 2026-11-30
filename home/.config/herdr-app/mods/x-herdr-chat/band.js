@@ -164,7 +164,7 @@ const WIND_SAY = {
 export const statesShown = (states, isShown) =>
     isShown ? states : { ...states, presses: {}, thread: null };
 
-// x-mod-stash's door for a session's 🍃 key, run in frame: `pnpm --silent mods:set second-wind-auto <sid> [on|off]`
+// x-mod-stash's door for a session's 🍃 key, run in frame: `bun --silent mods:set second-wind-auto <sid> [on|off]`
 export const AUTO_WIND_DOOR = ['--silent', 'mods:set', 'second-wind-auto'];
 
 /**
