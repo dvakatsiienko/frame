@@ -133,8 +133,8 @@ func TestLandedApplyDecampsOnlyTheCleanTrees(t *testing.T) {
 	write(t, filepath.Join(trees["unpushed"], "y.txt"), "local only\n")
 	gitT(t, trees["unpushed"], "add", "y.txt")
 	gitT(t, trees["unpushed"], "commit", "-q", "-m", "local only")
-	// hooksHome runs lefthook install through pnpm; the fixture has no node_modules
-	envelope, got := runLinear(t, w.server, []string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubPnpm(t)},
+	// hooksHome runs lefthook install through bun; the fixture has no node_modules
+	envelope, got := runLinear(t, w.server, []string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubPackageManager(t)},
 		"lane", "landed", "FRM-1", "--repo", w.repo, "--apply")
 
 	out := linesOf(envelope)
@@ -174,7 +174,7 @@ func TestLandedApplyTakesATreeOnceItsSessionEnded(t *testing.T) {
 	session := filepath.Join(sessions, "1.json")
 	body, _ := json.Marshal(map[string]any{"cwd": tree, "pid": processIn(t, tree)})
 	write(t, session, string(body))
-	env := []string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, "X_SESSIONS=" + sessions, stubPnpm(t)}
+	env := []string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, "X_SESSIONS=" + sessions, stubPackageManager(t)}
 
 	envelope, _ := runLinear(t, w.server, env, "lane", "landed", "FRM-1", "--repo", w.repo, "--apply")
 	if !exists(tree) || !strings.Contains(linesOf(envelope), "a live session sits in it") {
@@ -261,7 +261,7 @@ func TestASetToDoneWarnsALanesLandedReds(t *testing.T) {
 					"team":{"id":"t-frm","states":{"nodes":[{"id":"s-done","name":"Done"}]}},"projectMilestone":null,"description":` + string(body) + `,
 					"updatedAt":"2026-10-30T00:00:00.000Z","comments":{"nodes":[]},"relations":{"nodes":[]}}}}`
 			})
-			env := asCaller(t, []string{"X_KEYS=" + linearKeys(t), "X_LINEAR_URL=" + server.URL, "X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubPnpm(t)}, "coordinator")
+			env := asCaller(t, []string{"X_KEYS=" + linearKeys(t), "X_LINEAR_URL=" + server.URL, "X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubPackageManager(t)}, "coordinator")
 
 			got := xIn(t, w.repo, env, "linear", "set", "FRM-1", "--state", "Done")
 
@@ -476,7 +476,7 @@ func TestLandedReadsABytesTicketFromBytesWithNoRepoLine(t *testing.T) {
 	gitT(t, bytesRepo, "commit", "-q", "-m", "the change", "-m", "- ticket: BYT-1")
 	gitT(t, bytesRepo, "update-ref", "refs/remotes/origin/main", "HEAD")
 
-	envelope, _ := runLinear(t, w.server, []string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, "HOME=" + home, stubPnpm(t)}, "lane", "landed", "BYT-1")
+	envelope, _ := runLinear(t, w.server, []string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, "HOME=" + home, stubPackageManager(t)}, "lane", "landed", "BYT-1")
 
 	if out := linesOf(envelope); !strings.Contains(out, "✅ merged") {
 		t.Errorf("a BYT ticket must read the bytes repo:\n%s", out)
@@ -510,7 +510,7 @@ func TestLandedReadsTheRepoOfTheTicket(t *testing.T) {
 	gitT(t, bytesRepo, "commit", "-q", "-m", "the change", "-m", "- ticket: FRM-1")
 	gitT(t, bytesRepo, "update-ref", "refs/remotes/origin/main", "HEAD")
 
-	envelope, _ := runLinear(t, w.server, []string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, "HOME=" + home, stubPnpm(t)}, "lane", "landed", "FRM-1")
+	envelope, _ := runLinear(t, w.server, []string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, "HOME=" + home, stubPackageManager(t)}, "lane", "landed", "FRM-1")
 
 	if out := linesOf(envelope); !strings.Contains(out, "✅ merged") {
 		t.Errorf("a bytes ticket must read the bytes repo:\n%s", out)
@@ -738,13 +738,13 @@ func TestLandedPrintsOneWiredLinePerNewVerb(t *testing.T) {
 	}
 }
 
-func stubPnpm(t *testing.T) string { return stubTools(t, wishCoverGreen) }
+func stubPackageManager(t *testing.T) string { return stubTools(t, wishCoverGreen) }
 
-// a PATH whose pnpm does nothing and whose node answers as `wish-cover.ts` would: a lane's W-lines are cited unless a case says otherwise
+// a PATH whose bun does nothing and whose node answers as `wish-cover.ts` would: a lane's W-lines are cited unless a case says otherwise
 func stubTools(t *testing.T, node string) string {
 	t.Helper()
 	bin := t.TempDir()
-	write(t, filepath.Join(bin, "pnpm"), "#!/bin/sh\nexit 0\n")
+	write(t, filepath.Join(bin, "bun"), "#!/bin/sh\nexit 0\n")
 	write(t, filepath.Join(bin, "node"), "#!/bin/sh\n"+node)
 	return "PATH=" + bin + ":" + os.Getenv("PATH")
 }
@@ -776,7 +776,7 @@ func TestLandedApplyDecampsASquashMergedTreeWhoseBranchIsGone(t *testing.T) {
 		"keychain:x-token-linear-clio:x":   farFuture + ":tok-clio",
 	})
 
-	got := runAs(t, []string{"X_KEYS=" + keys, "X_GITHUB_URL=" + server.URL, "X_LINEAR_URL=" + w.server.URL, "X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubPnpm(t)},
+	got := runAs(t, []string{"X_KEYS=" + keys, "X_GITHUB_URL=" + server.URL, "X_LINEAR_URL=" + w.server.URL, "X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubPackageManager(t)},
 		"lane", "landed", "FRM-1", "--repo", w.repo, "--pr", "7", "--apply")
 
 	if exists(squashed) {
@@ -805,7 +805,7 @@ func TestLandedReadsTheSpecFromFrameAndTheMergeFromTheLanesRepo(t *testing.T) {
 	tree := filepath.Join(lane, ".claude/worktrees/app")
 	gitT(t, lane, "worktree", "add", "-q", tree, "-b", "codie/FRM-1-app")
 
-	envelope, _ := runLinear(t, w.server, []string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubPnpm(t)},
+	envelope, _ := runLinear(t, w.server, []string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubPackageManager(t)},
 		"lane", "landed", "FRM-1", "--repo", lane, "--apply")
 
 	if !exists(filepath.Join(w.repo, ".scratch/_archive/lane-1/spec.md")) {
@@ -1059,7 +1059,7 @@ func TestLandedRefusesAPrThatIsNotTheTickets(t *testing.T) {
 				"keychain:x-token-linear-clio:x":   farFuture + ":tok-clio",
 			})
 
-			got := runAs(t, []string{"X_KEYS=" + keys, "X_GITHUB_URL=" + server.URL, "X_LINEAR_URL=" + w.server.URL, "X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubPnpm(t)},
+			got := runAs(t, []string{"X_KEYS=" + keys, "X_GITHUB_URL=" + server.URL, "X_LINEAR_URL=" + w.server.URL, "X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubPackageManager(t)},
 				"lane", "landed", "FRM-1", "--repo", w.repo, "--pr", "8", "--apply")
 
 			if refused := strings.Contains(got.stdout, "is not FRM-1's pr"); refused != c.refused {
@@ -1150,7 +1150,7 @@ func TestLandedArchivesTheMainCheckoutsSpecFromALaneTree(t *testing.T) {
 	tree := w.laneTree(t, "copy")
 	write(t, filepath.Join(tree, ".scratch/lane-1/spec.md"), "# lane 1\n\n## FRM-1 — the chunk\n")
 
-	runLinear(t, w.server, []string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubPnpm(t)}, "lane", "landed", "FRM-1", "--repo", tree, "--apply")
+	runLinear(t, w.server, []string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubPackageManager(t)}, "lane", "landed", "FRM-1", "--repo", tree, "--apply")
 
 	if !exists(filepath.Join(w.repo, ".scratch/_archive/lane-1/spec.md")) || exists(filepath.Join(tree, ".scratch/_archive")) {
 		t.Error("the main checkout's spec must move into its own archive, never the tree's copy")
@@ -1162,7 +1162,7 @@ func TestLandedKeepsTheTreeXRunsFrom(t *testing.T) {
 	w := newLandedWorld(t)
 	tree := w.laneTree(t, "here")
 
-	got := xIn(t, tree, []string{"X_KEYS=" + linearKeys(t), "X_LINEAR_URL=" + w.server.URL, "X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubPnpm(t)},
+	got := xIn(t, tree, []string{"X_KEYS=" + linearKeys(t), "X_LINEAR_URL=" + w.server.URL, "X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubPackageManager(t)},
 		"lane", "landed", "FRM-1", "--repo", w.repo, "--apply")
 
 	if !exists(tree) || !strings.Contains(got.stdout, "x runs from it") {

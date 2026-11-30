@@ -45,7 +45,7 @@ func seedTree(r *Run, tree, main string) error {
 	}
 	// the hook's install points the shared shims at this tree; a repo without lefthook has none to move
 	if exists(filepath.Join(main, "lefthook.yml")) || exists(filepath.Join(main, "lefthook.yaml")) {
-		return r.Step("hooks", "pnpm exec lefthook install in the main checkout", func() (string, error) { return hooksHome(main, tree) })
+		return r.Step("hooks", "lefthook install in the main checkout", func() (string, error) { return hooksHome(main, tree) })
 	}
 	return nil
 }

@@ -1,6 +1,6 @@
-# x trace — every `pnpm <script>` typed at the prompt leaves one trace line through `x trace record`,
+# x trace — every `bun run <script>` (or `pnpm <script>`) typed at the prompt leaves one trace line through `x trace record`,
 # in the background, so the prompt never waits. `x` itself is traced by its own dispatcher.
-# X_TRACE=0 turns it off. the prune of dead pnpm scripts reads these lines (FRM-340).
+# X_TRACE=0 turns it off. the prune of dead package.json scripts reads these lines (FRM-340).
 
 zmodload zsh/datetime
 autoload -Uz add-zsh-hook
@@ -8,11 +8,11 @@ autoload -Uz add-zsh-hook
 typeset -ga _x_trace_cmd
 typeset -g _x_trace_start
 
-# $3 is the line with aliases expanded, so an alias for pnpm counts too
+# $3 is the line with aliases expanded, so an alias for bun run counts too
 _x_trace_preexec() {
   local -a words=(${(z)3})
   _x_trace_cmd=()
-  [[ ${words[1]} == pnpm ]] || return
+  [[ ${words[1]} == (bun|pnpm) ]] || return
   _x_trace_cmd=($words)
   _x_trace_start=$EPOCHREALTIME
 }

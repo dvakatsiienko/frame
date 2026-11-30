@@ -304,11 +304,11 @@ func (w *mergeWorld) laneTree(t *testing.T) string {
 	return tree
 }
 
-func (w *mergeWorld) withPnpm(t *testing.T, body string) (sessions string) {
+func (w *mergeWorld) withPackageManager(t *testing.T, body string) (sessions string) {
 	t.Helper()
 	bin, _, _ := strings.Cut(strings.TrimPrefix(w.env[0], "PATH="), ":")
-	write(t, filepath.Join(bin, "pnpm"), "#!/bin/sh\n"+body+"\n")
-	if err := os.Chmod(filepath.Join(bin, "pnpm"), 0o755); err != nil {
+	write(t, filepath.Join(bin, "bun"), "#!/bin/sh\n"+body+"\n")
+	if err := os.Chmod(filepath.Join(bin, "bun"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	sessions = t.TempDir()
@@ -356,7 +356,7 @@ func TestMergeAutoReadsASessionsProcessCwdNeverItsRegistryDir(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			w := newMergeWorld(t, "script/foo.ts")
-			sessions := w.withPnpm(t, "exit 0")
+			sessions := w.withPackageManager(t, "exit 0")
 			tree := w.laneTree(t)
 			registry, pid := c.pid(t, tree)
 			plantSession(t, sessions, registry, pid)
@@ -388,7 +388,7 @@ func TestMergeAutoSparesATreeASessionEnteredByCd(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			w := newMergeWorld(t, "script/foo.ts")
-			sessions := w.withPnpm(t, "exit 0")
+			sessions := w.withPackageManager(t, "exit 0")
 			tree := w.laneTree(t)
 			home := t.TempDir()
 			w.env = append(w.env, "HOME="+home)
@@ -412,7 +412,7 @@ func TestMergeAutoSparesATreeASessionEnteredByCd(t *testing.T) {
 func TestMergeAutoReadsASessionsNewestTranscript(t *testing.T) {
 	t.Parallel()
 	w := newMergeWorld(t, "script/foo.ts")
-	sessions := w.withPnpm(t, "exit 0")
+	sessions := w.withPackageManager(t, "exit 0")
 	tree := w.laneTree(t)
 	home := t.TempDir()
 	w.env = append(w.env, "HOME="+home)
@@ -448,7 +448,7 @@ func TestLastCwdReadsPastARowLongerThanTheTail(t *testing.T) {
 func TestMergeAutoDecampsACleanTreeAtTheLandedHead(t *testing.T) {
 	t.Parallel()
 	w := newMergeWorld(t, "script/foo.ts")
-	w.withPnpm(t, "exit 0")
+	w.withPackageManager(t, "exit 0")
 	tree := w.laneTree(t)
 
 	got := w.run(t, "7", "--apply")
@@ -491,7 +491,7 @@ func TestMergeAutoNamesWhyATreeStays(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			w := newMergeWorld(t, "script/foo.ts")
-			home := w.withPnpm(t, "exit 0")
+			home := w.withPackageManager(t, "exit 0")
 			tree := w.laneTree(t)
 			c.plant(t, w, tree, home)
 
@@ -507,7 +507,7 @@ func TestMergeAutoNamesWhyATreeStays(t *testing.T) {
 func TestMergeAutoKeepsTheTreeItRunsFrom(t *testing.T) {
 	t.Parallel()
 	w := newMergeWorld(t, "script/foo.ts")
-	w.withPnpm(t, "exit 0")
+	w.withPackageManager(t, "exit 0")
 	tree := w.laneTree(t)
 
 	got := xIn(t, tree, w.env, "lane", "merge-auto", "7", "--apply")
@@ -520,7 +520,7 @@ func TestMergeAutoKeepsTheTreeItRunsFrom(t *testing.T) {
 func TestMergeAutoDecampsATreeWhoseSessionDied(t *testing.T) {
 	t.Parallel()
 	w := newMergeWorld(t, "script/foo.ts")
-	home := w.withPnpm(t, "exit 0")
+	home := w.withPackageManager(t, "exit 0")
 	tree := w.laneTree(t)
 	plantSession(t, home, tree, 99999999)
 
@@ -534,7 +534,7 @@ func TestMergeAutoDecampsATreeWhoseSessionDied(t *testing.T) {
 func TestMergeAutoLeavesAnUpperLayerTree(t *testing.T) {
 	t.Parallel()
 	w := newMergeWorld(t, "script/foo.ts")
-	w.withPnpm(t, "exit 0")
+	w.withPackageManager(t, "exit 0")
 	gitT(t, w.clone, "fetch", "-q", "origin", "codie/x:codie/x")
 	upper := filepath.Join(w.clone, ".claude/worktrees/upper")
 	gitT(t, w.clone, "worktree", "add", "-q", "-b", "codie/x-2", upper, "codie/x")
@@ -553,7 +553,7 @@ func TestMergeAutoLeavesAnUpperLayerTree(t *testing.T) {
 func TestMergeAutoLeavesAFreshUpperLayerTree(t *testing.T) {
 	t.Parallel()
 	w := newMergeWorld(t, "script/foo.ts")
-	w.withPnpm(t, "exit 0")
+	w.withPackageManager(t, "exit 0")
 	gitT(t, w.clone, "fetch", "-q", "origin", "codie/x:codie/x")
 	upper := filepath.Join(w.clone, ".claude/worktrees/upper")
 	gitT(t, w.clone, "worktree", "add", "-q", "-b", "codie/x-2", upper, "codie/x")
@@ -569,7 +569,7 @@ func TestMergeAutoLeavesAFreshUpperLayerTree(t *testing.T) {
 func TestMergeAutoLeavesADetachedTreeElsewhere(t *testing.T) {
 	t.Parallel()
 	w := newMergeWorld(t, "script/foo.ts")
-	w.withPnpm(t, "exit 0")
+	w.withPackageManager(t, "exit 0")
 	verify := filepath.Join(w.clone, ".claude/worktrees/verify-pr-9")
 	gitT(t, w.clone, "worktree", "add", "-q", "--detach", verify, "origin/main")
 
@@ -583,7 +583,7 @@ func TestMergeAutoLeavesADetachedTreeElsewhere(t *testing.T) {
 func TestMergeAutoNamesTheDoorForATreeThatStayed(t *testing.T) {
 	t.Parallel()
 	w := newMergeWorld(t, "script/foo.ts")
-	w.withPnpm(t, "exit 0")
+	w.withPackageManager(t, "exit 0")
 	write(t, filepath.Join(w.laneTree(t), "loose.txt"), "not committed\n")
 
 	got := w.run(t, "7", "--apply")
@@ -596,7 +596,7 @@ func TestMergeAutoNamesTheDoorForATreeThatStayed(t *testing.T) {
 func TestMergeAutoWarnsWhenItsDecampFails(t *testing.T) {
 	t.Parallel()
 	w := newMergeWorld(t, "script/foo.ts")
-	w.withPnpm(t, "exit 1")
+	w.withPackageManager(t, "exit 1")
 	w.laneTree(t)
 
 	got := w.run(t, "7", "--apply")

@@ -1,7 +1,7 @@
 #!/bin/sh
 # PostToolUse(EnterWorktree), user scope: make a fresh worktree runnable in any repo.
 # A repo that owns a `worktree:seed` script (bytes: env copies, install, port offset)
-# runs it; any other pnpm repo gets `CI=1 pnpm install` so lefthook's postinstall
+# runs it; any other bun or pnpm repo gets `CI=1 <pm> install` so lefthook's postinstall
 # cannot rewrite the shared .git/hooks (rules/fleet-hazards.md, git hooks).
 # Payload: .tool_response.worktreePath (measured 2026-08-30, cc 2.1.251).
 input=$(cat)
@@ -58,11 +58,16 @@ if [ -d "$main" ] && [ "$main" != "$wt" ]; then
   done
 fi
 [ -f "$wt/package.json" ] || exit 0
+# the lockfile names the package manager: pnpm-lock.yaml for a foreign repo, bun for ours and for a repo with none
+pm=
+[ -f "$wt/bun.lock" ] && pm=bun
+[ -z "$pm" ] && [ -f "$wt/pnpm-lock.yaml" ] && pm=pnpm
+[ -n "$pm" ] || pm=bun
 if jq -e '.scripts["worktree:seed"]' "$wt/package.json" >/dev/null 2>&1; then
   # no `-s`: pnpm 12 reads it as --sequential, and the error hid behind the redirect for a month
-  CI=1 pnpm --dir "$wt" worktree:seed "$wt" >/dev/null 2>&1 \
-    || echo "worktree:seed failed in $wt — run \`pnpm worktree:seed $wt\` by hand to see why"
-elif [ -f "$wt/pnpm-lock.yaml" ]; then
-  CI=1 pnpm install --dir "$wt" >/dev/null 2>&1 || echo "pnpm install failed in $wt"
+  (cd "$wt" && CI=1 $pm run worktree:seed "$wt") >/dev/null 2>&1 \
+    || echo "worktree:seed failed in $wt — run \`cd $wt && $pm run worktree:seed $wt\` by hand to see why"
+else
+  (cd "$wt" && CI=1 $pm install) >/dev/null 2>&1 || echo "$pm install failed in $wt"
   echo "worktree seeded with a plain install — this repo has no \`worktree:seed\` script; add one if a tree needs env files or its own dev ports (bytes has the reference)"
 fi

@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -148,6 +149,28 @@ func TestCommitWithRepoResolvesPathsFromTheCwdOnlyInsideThatRepo(t *testing.T) {
 
 			if got.code != 0 || committedFiles(t, dir) != "M\tsub/a.txt" {
 				t.Errorf("exit %d, the commit holds %q, want M sub/a.txt:\n%s", got.code, committedFiles(t, dir), got.stdout)
+			}
+		})
+	}
+}
+
+// a hook line's typecheck and test jobs; bun's own `bun test` runner is not the repo's test script
+func TestHookJobsSkipBunsOwnRunner(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		line string
+		want []string
+	}{
+		{"      run: bun run typecheck", []string{"typecheck"}},
+		{"      run: bun run test", []string{"test"}},
+		{"      run: bun typecheck && bun test", []string{"typecheck"}},
+		{"      run: pnpm test", []string{"test"}},
+		{"      run: bunx turbo test", []string{"test"}},
+	} {
+		t.Run(c.line, func(t *testing.T) {
+			t.Parallel()
+			if got := hookJobs(c.line); !slices.Equal(got, c.want) {
+				t.Fatalf("hookJobs(%q) = %v, want %v", c.line, got, c.want)
 			}
 		})
 	}

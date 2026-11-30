@@ -130,7 +130,7 @@ func TestLandedReadsATreeLockAgainstItsHolder(t *testing.T) {
 			tree := w.laneTree(t, "locked")
 			lockTree(t, w.repo, tree, c.reason)
 
-			env := []string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubPnpm(t)}
+			env := []string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubPackageManager(t)}
 			planned, _ := runLinear(t, w.server, env, "lane", "landed", "FRM-1", "--repo", w.repo)
 			_, got := runLinear(t, w.server, env, "lane", "landed", "FRM-1", "--repo", w.repo, "--apply")
 

@@ -35,7 +35,7 @@ func (w *mergeWorld) squashOntoMain(t *testing.T, name string) {
 func TestLandedApplyTakesASquashMergedLaneBranchAndItsCleanTree(t *testing.T) {
 	t.Parallel()
 	w := newMergeWorld(t, "script/foo.ts")
-	w.withPnpm(t, "exit 0")
+	w.withPackageManager(t, "exit 0")
 	tip := w.sideBranch(t, "codie/FRM-1-old", "first line", "second line")
 	w.squashOntoMain(t, "codie/FRM-1-old")
 	// a squash of two commits leaves git cherry two + lines: the merged pr is what vouches
@@ -127,7 +127,7 @@ func TestLandedApplyKeepsAMergedBranchAnOpenPrIsBasedOn(t *testing.T) {
 func TestLandedNamesATreeHeldBranchMainLacksAsStaying(t *testing.T) {
 	t.Parallel()
 	w := newMergeWorld(t, "script/foo.ts")
-	w.withPnpm(t, "exit 0")
+	w.withPackageManager(t, "exit 0")
 	w.sideBranch(t, "codie/FRM-1-wip", "pushed, never merged")
 	tree := filepath.Join(w.clone, ".claude/worktrees/wip")
 	gitT(t, w.clone, "worktree", "add", "-q", tree, "codie/FRM-1-wip")

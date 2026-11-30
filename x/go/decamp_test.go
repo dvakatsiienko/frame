@@ -14,12 +14,12 @@ func TestDecampPointsTheHookShimsBackAtTheMainCheckout(t *testing.T) {
 	gitT(t, main, "worktree", "add", "-q", tree, "-b", "side")
 	tree, _ = filepath.EvalSymlinks(tree)
 	shim := filepath.Join(main, ".git/hooks/pre-commit")
-	// what a pnpm run in the worktree leaves behind
+	// what an install in the worktree leaves behind
 	write(t, shim, "#!/bin/sh\n"+tree+"/node_modules/.bin/lefthook run pre-commit\n")
 	// lefthook install writes the shim against the dir it runs in
 	bin := t.TempDir()
-	write(t, filepath.Join(bin, "pnpm"), "#!/bin/sh\nprintf '#!/bin/sh\\n%s/node_modules/.bin/lefthook run pre-commit\\n' \"$PWD\" > \"$PWD/.git/hooks/pre-commit\"\n")
-	if err := os.Chmod(filepath.Join(bin, "pnpm"), 0o755); err != nil {
+	write(t, filepath.Join(bin, "bun"), "#!/bin/sh\nprintf '#!/bin/sh\\n%s/node_modules/.bin/lefthook run pre-commit\\n' \"$PWD\" > \"$PWD/.git/hooks/pre-commit\"\n")
+	if err := os.Chmod(filepath.Join(bin, "bun"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
@@ -40,10 +40,10 @@ func TestDecampFailsWhenTheShimStillPointsElsewhere(t *testing.T) {
 	tree := filepath.Join(t.TempDir(), "tree")
 	gitT(t, main, "worktree", "add", "-q", tree, "-b", "side")
 	write(t, filepath.Join(main, ".git/hooks/pre-commit"), "#!/bin/sh\n/elsewhere/node_modules/.bin/lefthook run pre-commit\n")
-	// a pnpm that succeeds and writes nothing
+	// a bun that succeeds and writes nothing
 	bin := t.TempDir()
-	write(t, filepath.Join(bin, "pnpm"), "#!/bin/sh\nexit 0\n")
-	if err := os.Chmod(filepath.Join(bin, "pnpm"), 0o755); err != nil {
+	write(t, filepath.Join(bin, "bun"), "#!/bin/sh\nexit 0\n")
+	if err := os.Chmod(filepath.Join(bin, "bun"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
@@ -94,7 +94,7 @@ func TestDecampTakesADetachedTreeWhoseCommitsMainHoldsByASquash(t *testing.T) {
 			gitT(t, main, "commit", "-q", "-m", "the squash")
 			gitT(t, main, "update-ref", "refs/remotes/origin/main", "HEAD")
 
-			got := xIn(t, main, []string{stubPnpm(t)}, "lane", "decamp", tree, "--apply")
+			got := xIn(t, main, []string{stubPackageManager(t)}, "lane", "decamp", tree, "--apply")
 
 			if exists(tree) == c.gone {
 				t.Fatalf("tree gone: %v, want %v, exit %d\n%s", !exists(tree), c.gone, got.code, got.stdout)

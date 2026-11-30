@@ -41,7 +41,7 @@ func (w *mergeWorld) onClone(t *testing.T, branch string) bool {
 func TestMergeAutoTakesTheMergedBranchLocalAndRemote(t *testing.T) {
 	t.Parallel()
 	w := newMergeWorld(t, "script/foo.ts")
-	w.withPnpm(t, "exit 0")
+	w.withPackageManager(t, "exit 0")
 	tree := w.laneTree(t)
 
 	got := w.run(t, "7", "--apply")
@@ -79,7 +79,7 @@ func rebaseStops(t *testing.T, tree string, args ...string) {
 func TestMergeAutoLeavesATreeWithAStoppedRebase(t *testing.T) {
 	t.Parallel()
 	w := newMergeWorld(t, "script/foo.ts")
-	w.withPnpm(t, "exit 0")
+	w.withPackageManager(t, "exit 0")
 	tree := w.laneTree(t)
 	rebaseStops(t, tree, "--exec", "false", "HEAD~1")
 
@@ -136,7 +136,7 @@ func TestMergeAutoKeepsABranchAndNamesWhy(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			w := newMergeWorld(t, "script/foo.ts")
-			w.withPnpm(t, "exit 0")
+			w.withPackageManager(t, "exit 0")
 			gitT(t, w.clone, "fetch", "-q", "origin", "codie/x:codie/x")
 			c.plant(t, w)
 
@@ -152,7 +152,7 @@ func TestMergeAutoKeepsABranchAndNamesWhy(t *testing.T) {
 func TestMergeAutoLeavesABranchOutsideTheLaneShapes(t *testing.T) {
 	t.Parallel()
 	w := newMergeWorld(t, "script/foo.ts")
-	w.withPnpm(t, "exit 0")
+	w.withPackageManager(t, "exit 0")
 	w.laneBranch(t, "feature/x")
 
 	got := w.run(t, "7", "--apply")
@@ -216,7 +216,7 @@ func TestBranchStaysWhenOriginDoesNotRead(t *testing.T) {
 func TestLandedApplyTakesATreeAndItsBranchOnceClean(t *testing.T) {
 	t.Parallel()
 	w := newMergeWorld(t, "script/foo.ts")
-	w.withPnpm(t, "exit 0")
+	w.withPackageManager(t, "exit 0")
 	w.laneBranch(t, "codie/FRM-1-x")
 	tree := w.treeOn(t, "codie/FRM-1-x")
 	loose := filepath.Join(tree, "loose.txt")
@@ -238,7 +238,7 @@ func TestLandedApplyTakesATreeAndItsBranchOnceClean(t *testing.T) {
 func TestLandedNamesWhatHoldsABranchItCannotTake(t *testing.T) {
 	t.Parallel()
 	w := newMergeWorld(t, "script/foo.ts")
-	w.withPnpm(t, "exit 0")
+	w.withPackageManager(t, "exit 0")
 	w.laneBranch(t, "codie/FRM-1-x")
 	gitT(t, w.clone, "fetch", "-q", "origin", "codie/FRM-1-x:codie/FRM-1-x")
 	w.hub.pages[repoPath+"/pulls"] = `[{"number":9}]`
@@ -274,7 +274,7 @@ func TestLandedApplyTakesAMergedBranchWithNoTree(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			w := newMergeWorld(t, "script/foo.ts")
-			w.withPnpm(t, "exit 0")
+			w.withPackageManager(t, "exit 0")
 			w.laneBranch(t, "codie/FRM-1-x")
 			release := c.keep(t, w)
 			if got := w.run(t, "7", "--apply"); got.code != 0 || !w.onClone(t, "codie/FRM-1-x") {
@@ -310,7 +310,7 @@ func TestLandedApplyKeepsAndNamesABranchItCannotTake(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			w := newMergeWorld(t, "script/foo.ts")
-			w.withPnpm(t, "exit 0")
+			w.withPackageManager(t, "exit 0")
 			w.laneBranch(t, "codie/FRM-1-x")
 			c.hold(t, w)
 			if got := w.run(t, "7", "--apply"); got.code != 0 || !w.onClone(t, "codie/FRM-1-x") {
@@ -331,7 +331,7 @@ func TestLandedApplyKeepsAndNamesABranchItCannotTake(t *testing.T) {
 func TestLandedApplyClearsWorktreeBranchesAndOtherLanesCleanVerifyTrees(t *testing.T) {
 	t.Parallel()
 	w := newMergeWorld(t, "script/foo.ts")
-	w.withPnpm(t, "exit 0")
+	w.withPackageManager(t, "exit 0")
 	gitT(t, w.clone, "fetch", "-q", "origin", "main")
 	onMain := gitT(t, w.clone, "rev-parse", "origin/main")
 	clean := filepath.Join(w.clone, ".claude/worktrees/verify-"+onMain[:8])
@@ -358,7 +358,7 @@ func TestLandedApplyClearsWorktreeBranchesAndOtherLanesCleanVerifyTrees(t *testi
 func TestLandedApplyKeepsAWorktreeBranchMainDoesNotHold(t *testing.T) {
 	t.Parallel()
 	w := newMergeWorld(t, "script/foo.ts")
-	w.withPnpm(t, "exit 0")
+	w.withPackageManager(t, "exit 0")
 	gitT(t, w.clone, "fetch", "-q", "origin", "main")
 	// a real change: a commit with main's own tree would merge as nothing, so main would hold it
 	scratch := filepath.Join(t.TempDir(), "y")
@@ -398,7 +398,7 @@ func (w *mergeWorld) landedAfterMerge(t *testing.T, args ...string) ran {
 func TestAMergedChunkLeavesNoTreeNoBranchAndKeepsItsRetro(t *testing.T) {
 	t.Parallel()
 	w := newMergeWorld(t, "script/foo.ts")
-	w.withPnpm(t, "exit 0")
+	w.withPackageManager(t, "exit 0")
 	w.laneBranch(t, "codie/FRM-1-x")
 	tree := w.treeOn(t, "codie/FRM-1-x")
 	retro := filepath.Join(w.state, "lanes/lane-1/lane-1-codie-retro.md")
@@ -447,7 +447,7 @@ func forkWorld(t *testing.T, landing string) (main, tree string) {
 
 func decampIn(t *testing.T, main string, args ...string) ran {
 	t.Helper()
-	return xIn(t, main, []string{stubPnpm(t), "X_STATE=" + t.TempDir()}, append([]string{"lane", "decamp"}, args...)...)
+	return xIn(t, main, []string{stubPackageManager(t), "X_STATE=" + t.TempDir()}, append([]string{"lane", "decamp"}, args...)...)
 }
 
 func TestDecampTakesAForkWhoseCommitsAreOnMain(t *testing.T) {
@@ -503,7 +503,7 @@ func TestDecampLeavesABranchOutsideTheForkShape(t *testing.T) {
 func squashedLane(t *testing.T) (*mergeWorld, string) {
 	t.Helper()
 	w := newMergeWorld(t, "script/foo.ts")
-	w.withPnpm(t, "exit 0")
+	w.withPackageManager(t, "exit 0")
 	w.laneBranch(t, "codie/FRM-1-x")
 	tree := w.treeOn(t, "codie/FRM-1-x")
 	w.hub.mu.Lock()
@@ -636,7 +636,7 @@ func TestDecampLeavesTheLanesRetro(t *testing.T) {
 	retro := filepath.Join(state, "lanes/fork/fork-codie-retro.md")
 	write(t, retro, "- a line\n")
 
-	got := xIn(t, main, []string{stubPnpm(t), "X_STATE=" + state}, "lane", "decamp", tree, "--apply")
+	got := xIn(t, main, []string{stubPackageManager(t), "X_STATE=" + state}, "lane", "decamp", tree, "--apply")
 
 	if got.code != 0 || !exists(retro) {
 		t.Fatalf("exit %d, retro %v\n%s", got.code, exists(retro), got.stdout)
@@ -676,7 +676,7 @@ func landedOnTwoCommitPr(t *testing.T, plant func(w landedWorld, earlier, merged
 		"keychain:x-token-linear-codie:x":  farFuture + ":tok-codie",
 		"keychain:x-token-linear-clio:x":   farFuture + ":tok-clio",
 	})
-	return runAs(t, []string{"X_KEYS=" + keys, "X_GITHUB_URL=" + server.URL, "X_LINEAR_URL=" + w.server.URL, "X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubPnpm(t)},
+	return runAs(t, []string{"X_KEYS=" + keys, "X_GITHUB_URL=" + server.URL, "X_LINEAR_URL=" + w.server.URL, "X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubPackageManager(t)},
 		"lane", "landed", "FRM-1", "--repo", w.repo, "--pr", "7", "--apply")
 }
 
@@ -728,7 +728,7 @@ func TestDecampListStaleCountsWhatForEachRefCounts(t *testing.T) {
 	}
 	gitT(t, main, "switch", "-q", "main")
 
-	got := xIn(t, main, []string{stubPnpm(t), "X_STATE=" + t.TempDir(), "X_NOW=2026-11-06T00:00:00Z"}, "lane", "decamp", "--list-stale")
+	got := xIn(t, main, []string{stubPackageManager(t), "X_STATE=" + t.TempDir(), "X_NOW=2026-11-06T00:00:00Z"}, "lane", "decamp", "--list-stale")
 
 	var envelope struct {
 		Data struct {
@@ -887,7 +887,7 @@ func TestLandedPrintsNoWarnLineForAQuickLaneThatAddedNoRule(t *testing.T) {
 func TestLandedClearsTheTicketOffTheThreadsName(t *testing.T) {
 	t.Parallel()
 	w := newMergeWorld(t, "script/foo.ts")
-	w.withPnpm(t, "exit 0")
+	w.withPackageManager(t, "exit 0")
 	w.laneBranch(t, "codie/FRM-1-x")
 	store, sessions := filepath.Join(t.TempDir(), "threads.json"), t.TempDir()
 	write(t, store, `{"v":1,"threads":[{"sessionId":"s1","role":"codie","laneKind":"side","area":"mods","ticket":"FRM-1","display":"🌗 🔧 mods | FRM-1"},{"sessionId":"s2","role":"codie","laneKind":"side","area":"cli","ticket":"FRM-2","display":"🌗 🔧 cli | FRM-2"}]}`)
@@ -913,7 +913,7 @@ func TestLandedClearsTheTicketOffTheThreadsName(t *testing.T) {
 func TestLandedRenamesTheLiveThreadWithItsRecord(t *testing.T) {
 	t.Parallel()
 	w := newMergeWorld(t, "script/foo.ts")
-	w.withPnpm(t, "exit 0")
+	w.withPackageManager(t, "exit 0")
 	w.laneBranch(t, "codie/FRM-1-x")
 	live := renameFixture(t, `{"v":1,"threads":[{"sessionId":"s1","role":"codie","laneKind":"side","area":"mods","ticket":"FRM-1"}]}`, false, false, 0)
 	w.env = append(w.env, live.env...)
