@@ -2,7 +2,7 @@
 // list row blanks the list, herdr-app#894). a note still his, a draft or waiting for a turn, draws none: its words are
 // highlighted and a click on them opens it (dima, 26 Nov 15:37, FRM-585:W73: «i do not need this»)
 
-import { isEmpty, stateWord } from './note-states.js';
+import { isEmpty, stateWord, toneOf } from './note-states.js';
 import { NO_WHY, THUMBS } from './note-text.js';
 
 /** @typedef {import('./note-states.js').Note} Note */
@@ -42,6 +42,7 @@ export const noteRows = (row, notes, isMarked = () => true) =>
                 isMine: row.kind === 'mine',
                 // a reply-grade says so by its thumb (FRM-630)
                 mark: note.grade ? THUMBS[note.grade] : '📝',
+                tone: toneOf(note),
                 word: stateWord(note),
             },
             pictures: [],
