@@ -19,7 +19,7 @@ import { noteOfUrl } from './note-links.js';
 import { notesBefore } from './note-rows.js';
 import { openPath } from './open-path.js';
 import { pathOf } from './path-links.js';
-import { END_GLIDE_MS, createPlace } from './place.js';
+import { END_GLIDE_MS, createPlace, isHoldOver } from './place.js';
 import { createSelections, passageOf, wordsOf } from './selection.js';
 import { missingNote } from './viewer.js';
 
@@ -36,6 +36,8 @@ const PLACE_SAVE_MS = 600;
 const SETTLE_MS = 120;
 // the list's end is looked at this often: after a draw till the list stands still, after his wheel step for a glide
 const END_LOOK_MS = 50;
+// how often a hold over his press looks whether its reason is gone
+const HOLD_LOOK_MS = 200;
 // the right-click menu's width, its one row's height and one more's
 const MENU = { more: 26, one: 34, w: 200 };
 // the rows past the view whose text views stand ready, so a row he scrolls to can report his selection at once
@@ -84,6 +86,12 @@ export function createMessageList(deps) {
     const letGo = new Set();
     /** the relink a press's end set off, waiting out a next click @type {{ cancel: () => void } | null} */
     let relinking = null;
+    /** a left press is down in the list */
+    let isPressDown = false;
+    /** his last press or fresh words, which a hold off the newest lasts from */
+    let holdAt = 0;
+    /** the look that lets a hold go @type {{ cancel: () => void } | null} */
+    let holdWatch = null;
     /** @param {string} id */
     const frozenIn = (id) => [
         ...new Set([
@@ -285,6 +293,7 @@ export function createMessageList(deps) {
                 // a press ended: words let go draw their note links, a beat later, after herdr told a drag's new words; a
                 // view holding new words keeps its markdown still
                 .on_window_mouse_up('left', (_event, cx) => {
+                    isPressDown = false;
                     relinking?.cancel();
                     relinking = null;
                     if (!letGo.size) return;
@@ -298,6 +307,8 @@ export function createMessageList(deps) {
                     // a click that follows is a double or a triple: no redraw under it
                     relinking?.cancel();
                     relinking = null;
+                    isPressDown = true;
+                    holdOn(cx);
                     readOrigin(event);
                     const local = event.local_position;
                     pressedAt = local
@@ -347,6 +358,7 @@ export function createMessageList(deps) {
                         messageMenu.close();
                         cx.notify();
                     }
+                    // the hold's look stays: a sideways swipe or a step during a landing leaves the hold on
                     const step = at.wheel(
                         (event.delta?.y ?? 0) / zoom,
                         shownRows,
@@ -385,6 +397,7 @@ export function createMessageList(deps) {
                             .tooltip('Go to the newest')
                             .child(ICONS.newest)
                             .on_click((_event, cx) => {
+                                stopHoldWatch();
                                 at.newest();
                                 forgetPlace();
                                 cx.notify();
@@ -409,6 +422,40 @@ export function createMessageList(deps) {
             if (isNewestShown === at.isAtNewest) later.notify();
             if (Date.now() < endWatchUntil || !at.isQuiet(Date.now()))
                 watchEnd(later, 0);
+        });
+    }
+
+    /**
+     * his press or fresh words: a thread he follows stops moving under his pointer until the reason is gone (FRM-723,
+     * run C: a growing thread moved the words between a double click's presses)
+     * @param {Context} cx
+     */
+    function holdOn(cx) {
+        holdAt = Date.now();
+        if (at.isPaused || at.pause(shownRows, sizes)) watchHold(cx);
+    }
+
+    /** the hold's look dies with the hold, whatever ended it */
+    function stopHoldWatch() {
+        holdWatch?.cancel();
+        holdWatch = null;
+    }
+
+    /** @param {Context} cx */
+    function watchHold(cx) {
+        if (holdWatch) return;
+        holdWatch = cx.timer.after(HOLD_LOOK_MS, (later) => {
+            holdWatch = null;
+            if (!at.isPaused) return;
+            const now = Date.now();
+            const isOver = isHoldOver({
+                hasWords: selections.current(now) !== null,
+                isPressDown,
+                sinceMs: now - holdAt,
+            });
+            if (!isOver) return watchHold(later);
+            at.resume();
+            later.notify();
         });
     }
 
@@ -506,6 +553,7 @@ export function createMessageList(deps) {
                             .heldIn(row.id)
                             .includes(block);
                         selections.report(key, stamp, block, part, Date.now());
+                        if (part) holdOn(cx);
                         // words let go: its note links come back once his press ends
                         if (isHeld && !part) letGo.add(`${row.id}#${block}`);
                     },
@@ -743,6 +791,7 @@ export function createMessageList(deps) {
         },
         /** a thread opened or its transcript replaced: no place, menu or landing of the old rows steers the new */
         reset() {
+            stopHoldWatch();
             at.reset();
             messageMenu.close();
             items = null;
@@ -756,6 +805,11 @@ export function createMessageList(deps) {
          */
         restore(id, offset, fromBottom) {
             at.restore(id, offset, fromBottom);
+        },
+        /** his send ends a hold over his press: the thread follows the newest again @param {Context} cx */
+        resumeFollow(cx) {
+            stopHoldWatch();
+            if (at.resume()) cx.notify();
         },
         room,
         /** the words that stood selected at a press, for a note @param {number} time */
