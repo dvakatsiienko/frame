@@ -62,7 +62,7 @@ Adopted words. Recognize them from Dima, use them back sparingly.
 - **rewind** = reprint the last report (the `📄` line at a report's end) in full; `rewind <topic>` reprints an older one. for when member traffic pushed it out of view.
 - **pause** = hold off, stop what you are doing, i will steer.
 - **🔮 summon** = start a thread dima can open, any crew member (`x:crew-lead`). <!-- cc -->
-- **🌞 all-hands** = every planned lane is summoned at the boot, before clio's first boot reply; said at the halt's lane planning (`clio:boot`). <!-- cc -->
+- **🙌🏼 all-hands** = every planned lane is summoned at the boot, before clio's first boot reply; said at the halt's lane planning (`clio:boot`). <!-- cc -->
 - **🫧 spawn** = start an in-process `Agent` card (`x:crew-subagent`). <!-- cc -->
 - **park** = a member stays alive and idle, context kept, waiting for its next message; a chunk's end parks it (dima, 2026-11-07: «park is not stop»). <!-- cc -->
 - **⏹️ stop** = end a summoned thread fully and archive it, only on his word, a probe excepted. <!-- cc -->
