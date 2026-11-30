@@ -107,6 +107,27 @@ test('a member that sent clio more pings than her log holds is a gap in the ledg
     ]).toEqual([[{ from: PEER_NAME, logged: 1, sent: 2 }], undefined]);
 });
 
+// FRM-706 exit 2: crow's 14 sends to wing 1 beside 8 to main, her log holding the 8, book no gap
+test('a send to a wing is no send to main clio, so the ledger books no gap for it', async ($, on) => {
+    const to = (n: number, name: string) =>
+        Array.from({ length: n }, (_, i) => ({
+            at: at(NOW - (40 - i) * MIN),
+            to: name,
+        }));
+    const { clock, store } = fleet(
+        on,
+        {},
+        {
+            isOwner: true,
+            log: to(8, '').map((s) => logged(PEER_NAME, Date.parse(s.at))),
+            sends: {
+                [PEER]: [...to(14, '🦉🪽 clio: wing 1'), ...to(8, '🦉 clio')],
+            },
+        },
+    );
+    expect(await gapRow($, clock, store)).toBeUndefined();
+});
+
 const RENAMED = 'FRM-426 code: band and board read true';
 // a rename keeps the session id: x's one record names the peer as it is now, and its lines logged under the old name
 // carry that id (FRM-570: no record ever carries an old name)

@@ -197,14 +197,19 @@ test('the ledger counts a send to clio by her name, her socket or her session id
     expect(
         [
             sent('{"to":"🦉 clio [271ab4]","message":"x"}'),
+            sent('{"to":"🦉 clio","message":"x"}'),
+            sent('{"to":"clio","message":"x"}'),
             sent(
                 '{"summary":"s","to":"uds:/tmp/cc-socks/35832.sock","message":"x"}',
             ),
             sent('{"message":"x","to":"local_a955"}'),
             sent('{"to":"🔎 sixth sense","message":"clio said so"}'),
             sent('{"to":"uds:/tmp/cc-socks/999.sock","message":"x"}'),
+            // FRM-706 exit 2: a wing's name, and a member whose name holds the word, are no send to main
+            sent('{"to":"🦉🪽 clio: wing 1","message":"x"}'),
+            sent('{"to":"⚡ 🔧 codie: clio-lean | FRM-491","message":"x"}'),
         ].map((l) => to.test(l)),
-    ).toEqual([true, true, true, false, false]);
+    ).toEqual([true, true, true, true, true, false, false, false, false]);
 });
 
 /* brief 8 item 2: clio's thread sends crow's wake itself */

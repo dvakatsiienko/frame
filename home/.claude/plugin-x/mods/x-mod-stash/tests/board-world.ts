@@ -53,7 +53,8 @@ export function fleet(
         threads = [] as ThreadRow[],
         dirs = {} as Record<string, FsEntry[]>,
         isOwner = false,
-        sends = {} as Record<string, string[]>,
+        // a send's timestamp, or with its `to` so the ledger's own pattern picks it as grep does
+        sends = {} as Record<string, (string | { at: string; to: string })[]>,
         // a transcript's birth, epoch seconds by path, as `stat -f %B` prints it
         born = {} as Record<string, number>,
         // the day's quiet log
@@ -146,7 +147,21 @@ export function fleet(
                               ? isOwner
                                   ? '1\nMon Oct 12 15:00:00 2026\n'
                                   : ''
-                              : (sends[e.argv[5] ?? ''] ?? []).join('\n'),
+                              : (sends[e.argv[5] ?? ''] ?? [])
+                                    .filter(
+                                        (s) =>
+                                            typeof s === 'string' ||
+                                            new RegExp(
+                                                e.argv[6] ?? '',
+                                                'u',
+                                            ).test(
+                                                `{"name":"SendMessage","input":{"to":"${s.to}"}}`,
+                                            ),
+                                    )
+                                    .map((s) =>
+                                        typeof s === 'string' ? s : s.at,
+                                    )
+                                    .join('\n'),
             },
         };
     });

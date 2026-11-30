@@ -485,16 +485,19 @@ export const QUIET_NOTICE = 'notice';
 
 export const QUIET_DELIVERY_TEST = /^\s*quiet delivery test ([\w-]+):/i;
 
-// every way a member addresses clio in a SendMessage `to`: her name (any ref after it), the socket a reply copies from
-// her envelope's `from`, her session ids — as one grep -E alternation, read wherever `to` sits in the input
+// every way a member addresses main clio in a SendMessage `to`: her whole name, bare or with its ref, the socket a reply
+// copies from her envelope's `from`, her session ids — as one grep -E alternation, read wherever `to` sits in the input;
+// a wing's name («🦉🪽 clio: wing 1») holds «clio» and is no send to main (17 of 17 rebuilt gaps, 25 Nov)
 export function clioAddress(ids: { pid?: number; sids: string[] }) {
     const literal = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const alts = [
-        'clio',
         ...(ids.pid ? [`cc-socks/${ids.pid}\\.sock`] : []),
         ...ids.sids.filter(Boolean).map(literal),
     ];
-    return `"to":"[^"]*(${alts.join('|')})`;
+    const name = '(🦉 )?clio( \\[[0-9a-f]+\\])?"';
+    return alts.length
+        ? `"to":"(${name}|[^"]*(${alts.join('|')}))`
+        : `"to":"${name}`;
 }
 
 // a peer delivery's body and sender: a cli peer's envelope names it `from-name`, a desktop one `name` (probe, 14:49)
