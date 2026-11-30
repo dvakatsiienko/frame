@@ -65,14 +65,8 @@ var (
 	// per-step line; a line that says «never» or «no» states the rule
 	receiptAsk = regexp.MustCompile(`(?i)(?:` + sendWord + `)[^.;\n]{0,50}?\b(?:receipts?|acks?|progress|sw done|status (?:line|ping|update)s?|(?:per|each|every) (?:step|commit|push|slice|edit))\b|\b(?:report|post|share|give)s? (?:(?:me|us|clio|the coordinator) )?(?:a |the |your )?(?:step-by-step )?(?:status|progress)\b|\bconfirms? (?:the )?receipt\b|\backnowledges? (?:every|each|all|the) messages?\b|\b(?:per|each|every) (?:step|commit|push|slice|edit)\b[^.;\n]{0,50}(?:` + sendWord + `)`)
 	noAsk      = regexp.MustCompile(`(?i)\b(?:no|never|not|nothing|without|only|unless)\b|n['’]t\b`)
-	doneAsk    = regexp.MustCompile(`(?i)\b(?:send|ping|message|report|reply|answer)s?\b[^.;\n]{0,50}\[done\]`)
 	inProgress = regexp.MustCompile(`(?i)\bin progress\b`)
-	helgaHead  = regexp.MustCompile(`(?i)^[^\pL\d]*helga(?:[^\pL\d'’]|$)|(?:use the (?:x:)?|/x:)crew-helga\b`)
 	clauseHead = regexp.MustCompile(`(?:[^.;:]|:[^ .;:]){0,60}$`)
-	// the brief marks itself: on its first line, at a line's start or in backticks
-	blocking   = regexp.MustCompile("(?i)^\\W*blocking\\b|`blocking`")
-	firstBlock = regexp.MustCompile(`(?i)\bblocking\b`)
-	nonBlock   = regexp.MustCompile(`(?i)(?:\bnon[- ]?|\bnot |n['’]t )blocking\b`)
 	otherPush  = regexp.MustCompile(`(?i)\b(?:clio|the coordinator|dima)\s+(?:will\s+|then\s+)?push(?:es)?\b`)
 	// a skill however it is named: prefixed, a slash command, «the <name> skill», or any hyphenated word (`to-tickets`);
 	// a word naming no skill reads no file
@@ -432,7 +426,6 @@ func askedIn(ask *regexp.Regexp, line string) string {
 func lint(lines []briefLine, skill func(name string) string) []finding {
 	var found []finding
 	jevAt, pushAt, modAt, hasBudget, skipsQuiz, namesAuthoring := 0, 0, 0, false, false, false
-	doneAt, isHelga, isBlocking, hasText := 0, false, false, false
 	var skills []string
 	skillAt := map[string]int{}
 	for _, line := range lines {
@@ -442,18 +435,8 @@ func lint(lines []briefLine, skill func(name string) string) []finding {
 		if reuseWord.MatchString(prose) && !keepWord.MatchString(prose) {
 			found = append(found, finding{line.n, "lint", "reuse", "a «reuse» names what to keep (the worktree, the branch, the context) on the same line"})
 		}
-		if strings.TrimSpace(text) != "" {
-			// a helga brief opens on her name or names her skill
-			isHelga = isHelga || (helgaHead.MatchString(text) && (!hasText || strings.Contains(text, "crew-helga")))
-			own := nonBlock.ReplaceAllString(text, "")
-			isBlocking = isBlocking || blocking.MatchString(own) || (!hasText && firstBlock.MatchString(own))
-			hasText = true
-		}
 		if asked := askedIn(receiptAsk, inProgress.ReplaceAllString(prose, "")); asked != "" {
 			found = append(found, finding{line.n, "lint", strings.TrimSpace(asked), "a member sends no receipt and no step line: a question, a finished chunk or a block (x:crew-dna § messages to clio)"})
-		}
-		if doneAt == 0 && askedIn(doneAsk, text) != "" {
-			doneAt = line.n
 		}
 		if pushAt == 0 && otherPush.MatchString(prose) {
 			pushAt = line.n
@@ -490,9 +473,6 @@ func lint(lines []briefLine, skill func(name string) string) []finding {
 	// a mod's hooks contract lives in cc's own skill, which no brief router loads for a member
 	if modAt > 0 && !namesAuthoring {
 		found = append(found, finding{modAt, "lint", "mod path", "a brief that names a cc mod's files names the `plugin-authoring` skill to load first"})
-	}
-	if doneAt > 0 && isHelga && !isBlocking {
-		found = append(found, finding{doneAt, "lint", "[done]", "helga logs her receipts; only a brief that says `blocking` asks her for a [done]"})
 	}
 	if jevAt > 0 && !hasBudget {
 		found = append(found, finding{jevAt, "lint", "jev", "a brief that touches jev names its budget"})
