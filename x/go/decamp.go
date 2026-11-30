@@ -87,11 +87,11 @@ func decampPlan(r *Run, args []string, flags Flags) (any, error) {
 		if tree, main, err = linkedWorktree(args[0]); err != nil {
 			return "", err
 		}
-		listed, err := mustGitIn(main, "worktree", "worktree", "list", "--porcelain")
+		trees, err := treesOf(main)
 		if err != nil {
 			return "", err
 		}
-		for _, e := range worktreesOf(listed) {
+		for _, e := range trees {
 			if e.path != tree {
 				continue
 			}
@@ -117,7 +117,7 @@ func decampPlan(r *Run, args []string, flags Flags) (any, error) {
 // on main by ancestry, or by a squash: merging any of its commits into main would change nothing. each commit, since a
 // branch that reverted its own work matches main at its tip
 func onMain(main, sha string) bool {
-	if ok(gitIn(main, "merge-base", "--is-ancestor", sha, "origin/main")) {
+	if isAncestor(main, sha, "origin/main") {
 		return true
 	}
 	tree, _ := gitIn(main, "rev-parse", "origin/main^{tree}")

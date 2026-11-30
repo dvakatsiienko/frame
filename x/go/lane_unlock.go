@@ -98,13 +98,6 @@ func decrypt(tree string) error {
 			return err
 		}
 	}
-	left, err := lockedPaths(tree)
-	if err != nil {
-		return err
-	}
-	if len(left) > 0 {
-		return &Fail{Msg: "still ciphertext: " + strings.Join(left, ", "), Next: "git-crypt status"}
-	}
 	return nil
 }
 

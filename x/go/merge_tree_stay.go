@@ -25,6 +25,6 @@ func whyMergedTreeStays(d *mergeDecision, e worktreeEntry, main string, selves, 
 
 func gitAncestorOfAny(tree string, shas []string) bool {
 	return slices.ContainsFunc(shas, func(sha string) bool {
-		return ok(gitIn(tree, "merge-base", "--is-ancestor", sha, "HEAD"))
+		return isAncestor(tree, sha, "HEAD")
 	})
 }

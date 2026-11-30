@@ -83,8 +83,7 @@ func treeDirt(tree, main string, selves []string, mergedHead string) string {
 	// a tree at the merged pr's head, or at an earlier one, holds nothing the pr did not carry
 	carried := false
 	if mergedHead != "" {
-		within, _ := gitIn(tree, "merge-base", "--is-ancestor", "HEAD", mergedHead)
-		carried = within.ok
+		carried = isAncestor(tree, "HEAD", mergedHead)
 	}
 	if !carried {
 		ahead, _ := gitIn(tree, "rev-list", "HEAD", "--not", "--remotes=origin")

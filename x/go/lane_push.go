@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"path/filepath"
 	"regexp"
@@ -114,7 +115,7 @@ func push(r *Run, _ []string, _ Flags, plan any) (any, error) {
 			return "", err
 		}
 		if remote != sha {
-			return "", &Fail{Msg: fmt.Sprintf("remote is %s, HEAD is %s", or(remote, "empty"), sha), Next: "x lane push --apply"}
+			return "", &Fail{Msg: fmt.Sprintf("remote is %s, HEAD is %s", cmp.Or(remote, "empty"), sha), Next: "x lane push --apply"}
 		}
 		return "the remote holds " + short(remote), nil
 	}); err != nil {

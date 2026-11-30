@@ -5,13 +5,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
-func isMerging() bool {
-	path, _ := git("rev-parse", "--path-format=absolute", "--git-path", "MERGE_HEAD")
-	return path.ok && exists(path.out)
-}
+// a merge stopped in cwd's tree, its MERGE_HEAD where git keeps it (a linked worktree keeps its own)
+func midMerge(cwd string) bool { return slices.ContainsFunc(gitPaths(cwd, "MERGE_HEAD"), exists) }
 
 // worktreeOf answers the repo's common git dir and whether tree is a linked worktree of it
 func worktreeOf(tree string) (common string, linked bool, err error) {
@@ -90,6 +89,10 @@ func runCmd(c *exec.Cmd) (result, error) {
 }
 
 func ok(got result, _ error) bool { return got.ok }
+
+func isAncestor(dir, a, b string) bool {
+	return ok(gitIn(dir, "merge-base", "--is-ancestor", a, b))
+}
 
 func exists(path string) bool { _, err := os.Stat(path); return err == nil }
 

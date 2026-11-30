@@ -54,7 +54,7 @@ func laneBranchWhy(as, main, slug, ref, head string) (string, branchTips) {
 		return why, branchTips{}
 	}
 	return branchStay(main, ref, "the merge did not carry", func(sha string) bool {
-		return sha == head || ok(gitIn(main, "merge-base", "--is-ancestor", sha, head))
+		return sha == head || isAncestor(main, sha, head)
 	})
 }
 

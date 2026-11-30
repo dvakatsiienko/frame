@@ -41,7 +41,7 @@ func wishkeeperCheck(api, n, head, base, ref string, paths []string) (mergeCheck
 		// a read vouches only for the memory it saw: a memory path of the pr changed after it is unread (steer 20:32); a read
 		// a rebase carried saw the same change, and a memory file only main changed is not the pr's
 		// no rename folding: a memory file moved off its path still names its old one; a diff git could not read vouches nothing
-		if ok(gitIn("", "merge-base", "--is-ancestor", read[1], head)) {
+		if isAncestor("", read[1], head) {
 			// -z: a path with a space or a non-ascii byte comes whole and unquoted, as github names it
 			changed, _ := gitIn("", "diff", "-z", "--name-only", "--no-renames", read[1], head)
 			if !changed.ok {

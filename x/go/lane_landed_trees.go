@@ -30,7 +30,7 @@ type laneRefs struct {
 
 func laneTrees(main, repo, id string, refs laneRefs) ([]laneTree, error) {
 	mergedHead := refs.mergedHead
-	listed, err := mustGitIn(main, "worktree", "worktree", "list", "--porcelain")
+	listed, err := treesOf(main)
 	if err != nil {
 		return nil, err
 	}
@@ -41,7 +41,7 @@ func laneTrees(main, repo, id string, refs laneRefs) ([]laneTree, error) {
 		selves = append(selves, resolved(cwd))
 	}
 	var trees []laneTree
-	for _, entry := range worktreesOf(listed) {
+	for _, entry := range listed {
 		path, branch, sha, detached := entry.path, entry.branch, entry.sha, entry.detached
 		ours := branch != "" && (strings.HasPrefix(branch, "codie/"+id+"-") || branch == refs.headRef)
 		name := filepath.Base(path)
@@ -82,7 +82,12 @@ type worktreeEntry struct {
 	lockReason string
 }
 
-func worktreesOf(listed string) []worktreeEntry {
+// every worktree of main's repo, as git lists them
+func treesOf(main string) ([]worktreeEntry, error) {
+	listed, err := mustGitIn(main, "worktree", "worktree", "list", "--porcelain")
+	if err != nil {
+		return nil, err
+	}
 	var entries []worktreeEntry
 	for block := range strings.SplitSeq(listed, "\n\n") {
 		var e worktreeEntry
@@ -103,5 +108,5 @@ func worktreesOf(listed string) []worktreeEntry {
 		}
 		entries = append(entries, e)
 	}
-	return entries
+	return entries, nil
 }

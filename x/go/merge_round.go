@@ -41,7 +41,7 @@ var standDownSteps = []string{"A green review means a clean review", "A round wi
 
 // a run reaches the head from its history, or by a rebase that kept the code, as a clean carries (dima, o66, o95)
 func roundReaches(sha, head, base, ref string) bool {
-	if ok(gitIn("", "merge-base", "--is-ancestor", sha, head)) {
+	if isAncestor("", sha, head) {
 		return true
 	}
 	carries, _ := carried(sha, "the reviewer", head, base, ref)
