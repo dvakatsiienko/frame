@@ -35,4 +35,14 @@ Ticket: FRM-718
 - 2026-11-30 · read-only, «x lane gate passes on any herdr file» (Sonnet 5.5 high): no commit · 17:21 → 17:22, 0 rounds · the gate holds (a fixture repo: mod code alone exit 1, «ftr: none» or herdr/ftr staged exit 0); the bypass is `x lane commit` stamping «ftr: none» itself, 25 of the last 50 herdr code commits; dima ticked keep · useful work: a verdict, no edit · misses by source: the brief ×1 (its premise, a mod with its own FTR.md: none has one, herdr/FTR.md claims the dir) · cost: 8.9M cache read, 580k cache write, 16k out ≈ $3.35 at the Sonnet 5.5 card
 - 2026-11-30 · a batch of two in x/go: d88c0446, `x lane landed` keeps a spec while a sibling chunk's ticket is open · 17:44 → 17:55, 1 ask (the verb had no ticket state in hand, the brief's own stop; clio picked one `fetchIssues` batch) · red rows first, 3 `x verify red` swaps red, the x go suite 1196 pass 0 fail after; chore 2 (`processStart`) already gone in 3113b897 · useful work: landed · misses by source: my code ×1 (a «before» suite in an unseeded throwaway tree read 40 tooling fails, so its count is no baseline) · cost: 25.1M cache read, 116k cache write, 63k out ≈ $3.60 at the Sonnet 5.5 card
 
+## week 1 numbers, 19 Nov 19:30 → 30 Nov 18:00 (read 2026-11-30 by wing 1, a helper's count over `stray-lane.md` lines 89–101, the rows above counted by hand)
+
+- rows: 26 (13 in `stray-lane.md`, 13 here), on 4 working days: 19, 20, 23, 29 and 30 Nov
+- review rounds per row: 12 over 26, average ~0.5, max 2 (three rows on 20 and 23 Nov)
+- P1s found in its work: 1 (20 Nov, batch 11: a host test imported no hooks file)
+- redone by clio after `[done]`: none said in any row; one change taken back after the wisphunter read (23 Nov, 73fe2e6b)
+- wall time: ~10 h summed (436 min there, ~178 min here); the median row ~20 min, the longest ~2 h 37 (batch 11)
+- cost, where a row names it: ≈ $2.35 (29 Nov, three chores) and ≈ $9.30 (30 Nov, four chores with three grooms)
+- not measured: tails clio kept that starry could have taken, the card's own «we're right if» line
+
 ## verdict
