@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-11-30T15:38:45Z'
+updated_date: '2026-11-30T16:02:39Z'
 labels:
   - s
   - clio-wing-1
@@ -401,4 +401,21 @@ PK-475:W212 (2026-11-30 17:29, dima, o31 steer): i think i meant for you to rese
 
 PK-475:W213 (2026-11-30 17:38, dima, on the research log): is AGENTS.md updated? it should be a habit.
 PK-475:W214 (2026-11-30 17:38, dima): a clarification on where the cv topics live. everything is collocated and migrated now, right? two main places are intended: the lookout folder, mostly for your side, and the obsidian notes in the job folder for my side. you should have a link to the obsidian side as well, so you are always aware of those files too: they are essentially part of lookout, just located remotely for my easy edits.
+
+PK-475:W215 (2026-11-30 17:42, dima): so can we start the grill? ❓
+PK-475:W216 (2026-11-30 17:43, dima): on the cv wishes pushed to the public frame repo: i think it's not too critical. if you can move them to lookout gracefully and in an easy way, then move; otherwise just keep your pocket items. it's not a big deal.
+PK-475:W217 (2026-11-30 17:43, dima): and after the grill, tell me what's left, so we solve all the open cv questions until only the cv.pdf is left. ❓
+PK-475:W218 (2026-11-30 18:02, dima): on «trophy-sys is not the showcase»: we actually can add it to the showcase, but it would be good to refine it into trophy-sys v2 with a new design and, ideally, untied from only my data. if anyone could sign in and see their own trophies, that would be a not-bad portfolio piece; still, it would be good to have some better one.
+PK-475:W219 (2026-11-30 18:02, dima): on «chords, speak and atelier do not work for a visitor»: chords and atelier, no: they are very sharpened to me and least likely to work for anyone except me. maybe chords, if anyone would be interested in tracking their hotkey presses, but it is in a rough shape right now, so it is not a candidate at this moment.
+PK-475:W220 (2026-11-30 18:02, dima): speak is a good candidate: it is not tied to my internal wishes, and it is getting upgraded to a pretty good v2; i like how it changes. to make speak a portfolio piece, we just need a way to turn it into something downloadable, so anyone could download and install it, bind a hotkey, and it would work for anyone (at least on macOS) as a pretty solid read-aloud tool, because it works nearly flawlessly with Kokoro (🎙️ heard «Cocora»).
+PK-475:W221 (2026-11-30 18:02, dima): on x-com chat: currently yes, it stays as the first portfolio piece. i plan to most likely delete it after some time, when i have another solid, well-working portfolio piece that is better, because i don't have any ideas what to grow x-com chat into.
+PK-475:W222 (2026-11-30 18:02, dima): on the career note's twelve lines: tomorrow at least.
+PK-475:W223 (2026-11-30 18:02, dima): on the rest of the grill: let's finish it!
+PK-475:W224 (2026-11-30 18:02, dima): on «nothing else is left in the cv area»: all clear? good.
+PK-475:W225 (2026-11-30 18:02, dima): q1: yes, a visual representation of how my fleet works is a good idea, but it should be thoroughly grilled: i want to make it good right away and build nothing unnecessary. it must be easy to change and refresh, because my fleet changes very quickly and such a representation goes stale very fast.
+PK-475:W226 (2026-11-30 18:02, dima): i don't want that website to be astray somewhere: it should be a part of something i use very often, so it is never forgotten. the best candidate is my HQ app, which i planned somewhere but have no plans to do soon.
+PK-475:W227 (2026-11-30 18:02, dima): my nearest plans are to finish the cv, the speak app and herdr; then i review what to do next. maybe turn speak v2 into an easily distributable app, so anyone could install it and use read-aloud via speak and Kokoro. or maybe start the HQ app. vellum is also pending: it is very useful, it improves the design communications and my designing flow, which would make designing every other app easier; i think vellum is very needed too.
+PK-475:W228 (2026-11-30 18:02, dima): the idea of a fleet representation holds. for now i have no clear vision of where and how to have it; i think it is a part of the HQ app, to be built at some point.
+PK-475:W229 (2026-11-30 18:02, dima): q2: x-com chat is parked. vellum is just to start at some point, and the absence of ai there is not a big deal: the fact that it is built by my agentic fleet is enough for now.
+PK-475:W230 (2026-11-30 18:02, dima): q3: correct. we finish the refined cv.pdf in the best shape possible before anything else, so i can start applying in the current shape. i accept that my portfolio is not full: it will become fuller as we build something else useful, and we need to decide what.
 <!-- SECTION:NOTES:END -->
