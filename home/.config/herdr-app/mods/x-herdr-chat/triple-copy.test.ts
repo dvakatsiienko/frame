@@ -169,3 +169,23 @@ test.each([
 ])('his own message with %s copies as he typed it', (_what, typed, words) => {
     expect(paragraphText(typedMarkdown(typed))).toBe(words);
 });
+
+test('a few words of the paragraph told after the triple click are a stray', () => {
+    const w = thread();
+    w.triple('r1');
+    vi.setSystemTime(Date.now() + 10);
+    (w.bodies.reports.get('r1') as Handler)({ text: 'written' } as never);
+    expect(w.rightPress('r1').written).toBe('the written source');
+});
+
+test.each([
+    [
+        'code spans as written',
+        'use `__init__.py` and `**kwargs`',
+        'use __init__.py and **kwargs',
+    ],
+    ['a two-space line break', 'a  \nb', 'a\nb'],
+    ['digits of its own', 'the 160k site', 'the 160k site'],
+])('a text view with %s copies as drawn', (_what, source, words) => {
+    expect(paragraphText(source)).toBe(words);
+});

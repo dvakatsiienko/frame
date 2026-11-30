@@ -11,27 +11,38 @@ export const TRIPLE_COPY_UNTIL =
 const NOT_ONE_PARAGRAPH =
     /\n\s*\n|^\s*(?:[-*+]\s|\d+[.)]\s|>|#{1,6}\s|\||```|~~~|[=-]{3,}\s*$)/m;
 
-// a mark his own message escapes (typed.js), kept from plainOf as a private-use stand-in until the words are plain
+// a mark his own message escapes (typed.js) and a code span's inside draw as written: both wait out plainOf behind a
+// private-use stand-in
 const ESCAPED = /\\([!-/:-@[-`{-~])/g;
-const KEPT = /(\d+)/g;
+const CODE_SPAN = /`([^`\n]+)`/g;
+const OPEN = String.fromCharCode(0xe000);
+const SHUT = String.fromCharCode(0xe001);
+const KEPT = new RegExp(`${OPEN}(\\d+)${SHUT}`, 'g');
+// a backslash or two spaces at a line's end break the line where it draws
+const HARD_BREAK = /(?:\\| {2,})\n/;
 
 /**
  * a text view's words as he reads them when it is one plain paragraph, else null: a soft line break draws as a space,
- * a hard one (a backslash at a line's end) as a new line, an escaped mark as itself
+ * a hard one as a new line
  * @param {string} source its markdown
  */
 export function paragraphText(source) {
     const text = source.trim();
     if (!text || NOT_ONE_PARAGRAPH.test(text)) return null;
+    /** @type {string[]} */
+    const kept = [];
+    /** @param {string} written */
+    const keep = (written) => `${OPEN}${kept.push(written) - 1}${SHUT}`;
     return text
-        .split(/\\\n/)
+        .split(HARD_BREAK)
         .map((line) =>
             line
-                .replace(ESCAPED, (_, mark) => `${mark.codePointAt(0)}`)
+                .replace(CODE_SPAN, (_, inside) => keep(inside))
+                .replace(ESCAPED, (_, mark) => keep(mark))
                 .split('\n')
                 .map((part) => plainOf(part).trim())
                 .join(' ')
-                .replace(KEPT, (_, code) => String.fromCodePoint(Number(code))),
+                .replace(KEPT, (_, i) => kept[Number(i)] ?? ''),
         )
         .join('\n');
 }

@@ -274,13 +274,20 @@ export function createMessageList(deps) {
                 // TRIPLE_COPY_UNTIL: herdr's words win when it told them after the triple click, which it fails to in a
                 // window of many panes
                 const triple = tripled.heldFor(key);
+                // a few words of the paragraph told late are a double click's stray, never the triple's words
+                const heard = parts && wordsOf(parts);
+                const isStray =
+                    Boolean(heard && triple?.text) &&
+                    heard !== triple?.text &&
+                    Boolean(triple?.text?.includes(heard ?? ''));
                 const isHeard =
-                    parts &&
+                    heard &&
+                    !isStray &&
                     (!triple || selections.reportedAt(key) >= triple.at);
                 messageMenu.hit(event.position, {
                     copied: copiedFrom(
                         row,
-                        isHeard ? wordsOf(parts) : (triple?.text ?? null),
+                        isHeard ? heard : (triple?.text ?? null),
                     ),
                     selected: noteOn(row, parts, parts?.at(-1)?.position),
                 });
