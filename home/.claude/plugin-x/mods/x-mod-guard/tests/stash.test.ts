@@ -20,9 +20,18 @@ const HOLD = {
 // where A's hold lives: its holds file (the default, with no store at all: the mod's store renamed away), an unreadable
 // holds file, only the old mod's store, or a holds file holding nothing beside a store that still holds the file
 type Kept = 'file' | 'unreadable' | 'store' | 'file and store';
+// a third session's holds file of another shape, beside A's good one
+const MALFORMED = ['null', '{"holds":{}}', '{"holder":null,"holds":[null,{}]}'];
 
 // session B in /repo; A holds /repo/x.ts, dirty in git; `pidAlive` false ends A
-function world(on: On, { pidAlive = true, kept = 'file' as Kept } = {}) {
+function world(
+    on: On,
+    {
+        pidAlive = true,
+        kept = 'file' as Kept,
+        peer = undefined as string | undefined,
+    } = {},
+) {
     mock.clock(on, { now: NOW });
     mock.store(on);
     const ran: string[] = [];
@@ -44,6 +53,7 @@ function world(on: On, { pidAlive = true, kept = 'file' as Kept } = {}) {
             holder: HOLDER,
             holds: [],
         });
+    if (peer !== undefined) files[`${SHELF}/c3c3c3c3-cccc.json`] = peer;
     if (kept === 'store' || kept === 'file and store')
         files[`${STORE}/${STORE_FILE}`] = JSON.stringify({
             [`hold:${A}:/repo/x.ts`]: HOLD,
@@ -162,4 +172,11 @@ for (const [kept, isRefused] of [
         expect([w.ran.length, r.deny?.includes('/repo/x.ts')]).toEqual(
             isRefused ? [0, true] : [1, undefined],
         );
+    });
+
+for (const peer of MALFORMED)
+    test(`a peer's holds file of another shape never lets the stash through: ${peer}`, async ($, on) => {
+        const w = world(on, { peer });
+        const r = await bash($, 'git stash -u');
+        expect([w.ran, r.deny?.includes('/repo/x.ts')]).toEqual([[], true]);
     });

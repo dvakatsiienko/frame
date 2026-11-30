@@ -23,13 +23,15 @@ function world(on: On) {
     const dead = new Set<number>();
     const links = new Map<string, string>();
     const logs: string[] = [];
-    // the disk under the mocked home: every write, move and removal outside it is kept, never done
+    // the disk under the mocked home: a write, move or removal outside it fails the row that made it
     const disk = new Map<string, string>();
-    const outside: string[] = [];
     // every disk write and move under the holds dir, in order
     const shelfOps: string[] = [];
-    const isHome = (path: string) =>
-        path.startsWith(`${HOME}/`) || (outside.push(path), false);
+    const isHome = (path: string) => {
+        if (!path.startsWith(`${HOME}/`))
+            throw new Error(`a disk change outside the mocked home: ${path}`);
+        return true;
+    };
     // a few hops between a disk call and its answer, as a real one takes
     const tick = async () => {
         for (let i = 0; i < 5; i++) await Promise.resolve();
@@ -40,6 +42,7 @@ function world(on: On) {
     const refuses = { next: false };
     const during: {
         revParse?: () => Promise<void>;
+        status?: () => Promise<void>;
         tool?: () => Promise<void>;
         write?: () => Promise<void>;
     } = {};
@@ -143,6 +146,7 @@ function world(on: On) {
             return out('', 128, 'fatal: not a git repository');
         const file = String(args.at(-1));
         const state = files.get(file);
+        if (args[0] === 'status') await fire('status');
         if (args[0] === 'status')
             return out(
                 state ? `${state === 'untracked' ? '??' : ' M'} ${file}\n` : '',
@@ -185,7 +189,6 @@ function world(on: On) {
         files,
         links,
         logs,
-        outside,
         refuses,
         // a session's holds file as the mod wrote it, or undefined
         shelf: (who: string) => {
@@ -935,11 +938,57 @@ test('no write, move or removal leaves the mocked home', async ($, on) => {
     w.dead.add(PIDS[A] ?? 0);
     await w.as($, C);
     await $.session.end({ reason: 'other', sessionId: B } as never);
-    expect([w.outside, w.disk.size > 0 || w.shelf(B) === undefined]).toEqual([
+    expect([w.shelf(A), w.shelf(B), w.logs]).toEqual([
+        undefined,
+        undefined,
         [],
-        true,
     ]);
 });
+
+// the main turn ends while a subagent of the session still edits: its new hold survives the turn's settle
+test("a subagent's hold taken while the turn settles stays in the file", async ($, on) => {
+    mock.store(on);
+    const w = world(on);
+    await w.as($, A);
+    await edit($, w, '/repo/x.ts');
+    w.files.delete('/repo/x.ts');
+    let late: Promise<unknown> = Promise.resolve();
+    // the subagent's edit starts while the settle reads git; the settle goes on only once that edit has queued its write
+    w.during.status = async () => {
+        let queued = () => {};
+        const atWrite = new Promise<void>((r) => {
+            queued = r;
+        });
+        w.during.revParse = async () => {
+            queued();
+        };
+        late = edit($, w, '/repo/y.ts');
+        await atWrite;
+        for (let i = 0; i < 50; i++) await Promise.resolve();
+    };
+    await endTurn($);
+    await late;
+    expect(held(w, A)).toEqual(['/repo/y.ts']);
+});
+
+for (const [why, body] of [
+    ['an entry with no file', '{"holder":{"idleSince":null},"holds":[{}]}'],
+    ['a null entry', '{"holder":{"idleSince":null},"holds":[null]}'],
+    ['a body of null', 'null'],
+    ['holds of another shape', '{"holder":{"idleSince":null},"holds":{}}'],
+] as const)
+    test(`a peer's holds file with ${why} never turns the holds off`, async ($, on) => {
+        mock.store(on);
+        const w = world(on);
+        await w.as($, A);
+        await edit($, w, '/repo/x.ts');
+        w.disk.set(`${SHELF}/${C}.json`, body);
+        await w.as($, B);
+        expect([(await edit($, w, '/repo/x.ts')).deny, w.logs]).toEqual([
+            expect.stringContaining(`held by session ${A.slice(0, 8)}`),
+            [],
+        ]);
+    });
 
 test('every write of a holds file goes to a temp name, then one move into place', async ($, on) => {
     mock.store(on);

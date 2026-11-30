@@ -188,13 +188,20 @@ async function readHolds(
     try {
         const f = JSON.parse(await $.fs.read(path)) as Partial<HoldsFile>;
         return {
-            holder: f.holder ?? null,
-            holds: Array.isArray(f.holds) ? f.holds : [],
+            holder: isObject(f?.holder) ? (f.holder as Holder) : null,
+            holds: (Array.isArray(f?.holds) ? f.holds : []).filter(isHold),
         };
     } catch {
         return undefined;
     }
 }
+
+// any session writes a holds file: an entry of another shape holds nothing, so one bad file never turns every hold off
+const isObject = (v: unknown) => typeof v === 'object' && v !== null;
+const isHold = (h: unknown): h is Hold =>
+    isObject(h) &&
+    typeof (h as Hold).file === 'string' &&
+    typeof (h as Hold).at === 'number';
 
 // every session's holds file, by session id
 async function allHolds($: EngineInterface) {
@@ -555,14 +562,22 @@ async function settle($: EngineInterface) {
     const sid = await $.session.id();
     await dropPasses($, sid);
     const now = await $.clock.now();
-    const left = await releaseClean($, sid);
-    await changeHolds($, sid, async (f) => ({
-        file:
-            f && left
-                ? { ...f, holder: f.holder && { ...f.holder, idleSince: now } }
-                : undefined,
-        out: undefined,
-    }));
+    // one step: a subagent's edit queued between a release and the idle stamp would be lost with the file
+    const left = await changeHolds($, sid, async (f) => {
+        const holds: Hold[] = [];
+        for (const h of f?.holds ?? [])
+            if (!(await isClean($, h.file))) holds.push(h);
+        return {
+            file:
+                f && holds.length
+                    ? {
+                          holder: f.holder && { ...f.holder, idleSince: now },
+                          holds,
+                      }
+                    : undefined,
+            out: holds.length,
+        };
+    });
     if (!left) await $.store.delete(REFUSED + sid);
 }
 

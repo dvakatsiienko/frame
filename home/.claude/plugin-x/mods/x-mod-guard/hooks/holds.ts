@@ -59,12 +59,28 @@ async function holdsFiles($: EngineInterface, dir: string) {
         if (!f.name.endsWith('.json') || f.name.startsWith('.')) continue;
         let file: HoldsFile = {};
         try {
-            file = JSON.parse(await $.fs.read(`${dir}/${f.name}`)) as HoldsFile;
+            const raw = JSON.parse(await $.fs.read(`${dir}/${f.name}`)) as {
+                holder?: unknown;
+                holds?: unknown;
+            } | null;
+            file = {
+                holder: isObject(raw?.holder) ? (raw?.holder as Holder) : null,
+                holds: (Array.isArray(raw?.holds) ? raw.holds : []).filter(
+                    isHold,
+                ),
+            };
         } catch {}
         sessions.set(f.name.slice(0, -'.json'.length), file);
     }
     return sessions;
 }
+
+// any session writes a holds file: an entry of another shape holds nothing, so one bad file never lets every stash through
+const isObject = (v: unknown) => typeof v === 'object' && v !== null;
+const isHold = (h: unknown): h is Hold =>
+    isObject(h) &&
+    typeof (h as Hold).file === 'string' &&
+    typeof (h as Hold).at === 'number';
 
 // until: the release after FRM-571. a session that started on the old x-mod-holds keeps its holds in that mod's store until
 // its turn ends and the mod reloads: a session with no holds file is read from the store's `hold:<sid>:` keys, one with a
