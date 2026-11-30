@@ -56,7 +56,6 @@ const ROLES = [
     ['🦉', 'clio'],
     ['🔧', 'codie'],
     ['🔎', 'sixth-sense'],
-    ['🎀', 'helga'],
     ['🎨', 'designer'],
     ['🐦‍⬛', 'crow'],
     ['☁️', 'cloud'],

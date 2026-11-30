@@ -16,7 +16,6 @@ describe('roleFor', () => {
         ['⚡ 🔧 codie: mods lane 3 | FRM-467', 'codie'],
         ['🌗 🔎 sixth sense: cli lane | #125', 'sixth-sense'],
         ['☕️ 🔎 BYT-100 verify: #125', 'sixth-sense'],
-        ['🎀 helga', 'helga'],
         ['frame-df', 'frame-df'],
     ])('reads the role of %s', (name, role) => {
         expect(roleFor(name)).toBe(role);
