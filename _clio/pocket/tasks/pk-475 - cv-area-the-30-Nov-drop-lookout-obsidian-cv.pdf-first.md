@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-11-30T12:39:46Z'
+updated_date: '2026-11-30T12:56:20Z'
 labels:
   - s
   - clio-wing-1
@@ -314,4 +314,14 @@ PK-475:W137 (2026-11-30 14:38, dima): the essential idea now is to identify how 
 PK-475:W138 (2026-11-30 14:38, dima): currently it seems i do a full zoo of activity: design, frontend, backend, fullstack, devops, and agentic flows everywhere. it is not good to describe this zoo of activities in a role positioning.
 PK-475:W139 (2026-11-30 14:38, dima): i would like a clear role that somehow folds everything around it, or a primary role picked by what i do the most and what i like the most.
 PK-475:W140 (2026-11-30 14:38, dima): on the ATS answer: fold this as a research vector: how does ATS tooling work currently? how to create a cv that is best read by today's popular ATS? ❓
+
+PK-475:W141 (2026-11-30 14:50, dima): go: run the full Sep–Nov pass with the two rubric fixes (his o2 tick).
+PK-475:W142 (2026-11-30 14:50, dima): on the sample's low numbers (other, infra, apps, design): interesting numbers, true, but they need a correction. those areas are lower not because i don't like them, but because the areas that ate more of my activity are just naturally longer to do. fleet memory, for example, is very complicated and takes a lot of time; that's why i did more of it.
+PK-475:W143 (2026-11-30 14:50, dima): apps and design are actually much more interesting to do: it's visual work, and i like doing frontend. their real numbers are lower because i just don't get to them: i'm overloaded with everything else. i also want to sharpen my herdr, because i want a good harness.
+PK-475:W144 (2026-11-30 14:50, dima): essentially apps and design go second or third, somewhere beside the tooling topic. my real list of what i like is equal: tooling, frontend and design; then everything else, roughly.
+PK-475:W145 (2026-11-30 14:50, dima): on the act mix (i set order and pace, ask, decide, judge): partially true. it possibly correlates with the product engineer role and maybe slightly with the architect role. i don't know if i would position myself as an architect: architecting is a wide role with its own quirks and specifics, and i'm not sure i want architectural activity at full scale.
+PK-475:W146 (2026-11-30 14:50, dima): what i like in reality is what i do in reality, and i like to tinker on things. a full-scale architect role: not right now, at least. product engineering possibly; still, i expect you to propose how to properly shape my role based on what i do and what i like.
+PK-475:W147 (2026-11-30 14:50, dima): on herdr taking 40 % of the commits: correct. i code herdr a lot recently: i want a good harness, and herdr is essentially a development tool for myself, my personal tool, so i enjoy creating it. if i found a good project with activities similar to what i do with herdr, i think i would like that as well.
+
+PK-475:W148 (2026-11-30 14:56, dima): on my ranking as a second column: it's better for you to do a full scan and tell me the numbers; then i'll back up the numbers with my own grading of what i like the most and what i like the least.
 <!-- SECTION:NOTES:END -->
