@@ -63,6 +63,7 @@ const drawBody = (at) =>
                         ),
                 )
                 .on_mouse_down('left', (event) => {
+                    // TRIPLE_COPY_UNTIL: the wrapper and this press go with the workaround
                     if (event.click_count === 3) at.triple(source);
                 }),
     });

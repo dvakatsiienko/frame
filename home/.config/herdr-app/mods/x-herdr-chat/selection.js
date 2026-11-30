@@ -152,7 +152,7 @@ export function createSelections() {
                 now,
             );
         },
-        /** when herdr last told a list item's words, 0 when never @param {string} key */
+        /** when herdr last told a list item's words, 0 when never (TRIPLE_COPY_UNTIL) @param {string} key */
         reportedAt: (key) => items.get(key)?.at ?? 0,
     };
 }

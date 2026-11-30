@@ -1,6 +1,12 @@
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import {
+    cpSync,
+    existsSync,
+    mkdirSync,
+    readFileSync,
+    writeFileSync,
+} from 'node:fs';
+import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { PROBE_HOME } from './probe-window.ts';
@@ -34,8 +40,12 @@ type Line = {
 export function tripleVerdict(lines: Line[]) {
     const triple = lines.findLast((l) => l.what === 'press' && l.clicks === 3);
     if (!triple) return 'invalid' as const;
+    // the paragraph's own words: a double click's word told late would read as a triple fixed
     const isReported = lines.some(
-        (l) => l.what === 'report' && l.at >= triple.at && Boolean(l.words),
+        (l) =>
+            l.what === 'report' &&
+            l.at >= triple.at &&
+            Boolean(l.words?.startsWith('Second paragraph')),
     );
     return isReported ? ('reports' as const) : ('silent' as const);
 }
@@ -58,6 +68,7 @@ function main(argv: string[]) {
     cpSync(join(HERE, 'probe-triple'), join(PROBE_HOME, 'mods/probe-triple'), {
         recursive: true,
     });
+    mkdirSync(dirname(LOG), { recursive: true });
     writeFileSync(LOG, '');
     writeFileSync(
         LAYOUT,
@@ -109,4 +120,10 @@ function main(argv: string[]) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href)
-    process.exitCode = main(process.argv.slice(2));
+    try {
+        process.exitCode = main(process.argv.slice(2));
+    } catch (error) {
+        // a crash must never read as exit 1, «remove the workaround»
+        console.error(`invalid: ${String(error)}`);
+        process.exitCode = 2;
+    }

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { paragraphText } from './triple-copy.js';
+import { typedMarkdown } from './typed.js';
 
 type Handler = (...args: never[]) => unknown;
 
@@ -140,8 +141,11 @@ test.each([
     [
         'a paragraph wrapped over two lines',
         'one line\nand the next',
-        'one line\nand the next',
+        'one line and the next',
     ],
+    ['a heading underlined', 'Title\n===', null],
+    ['a rule', 'words\n---', null],
+    ['a tilde fence', '~~~\ncode\n~~~', null],
     ['two paragraphs', 'one\n\ntwo', null],
     ['a list', '- first\n- second', null],
     ['a quote', '> said', null],
@@ -154,3 +158,14 @@ test.each([
         expect(paragraphText(source)).toBe(words);
     },
 );
+
+test.each([
+    [
+        'marks he typed',
+        'fix foo.ts (now) - *really*',
+        'fix foo.ts (now) - *really*',
+    ],
+    ['his line breaks', 'first line\nsecond line', 'first line\nsecond line'],
+])('his own message with %s copies as he typed it', (_what, typed, words) => {
+    expect(paragraphText(typedMarkdown(typed))).toBe(words);
+});

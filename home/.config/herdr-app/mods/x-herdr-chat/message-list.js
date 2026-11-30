@@ -271,7 +271,8 @@ export function createMessageList(deps) {
                           deps.rows.textsCount(row),
                       )
                     : null;
-                // herdr's words win when it told them after the triple click, which it fails to in a window of many panes
+                // TRIPLE_COPY_UNTIL: herdr's words win when it told them after the triple click, which it fails to in a
+                // window of many panes
                 const triple = tripled.heldFor(key);
                 const isHeard =
                     parts &&
@@ -300,6 +301,7 @@ export function createMessageList(deps) {
         return (
             div()
                 .id('chat-list')
+                // TRIPLE_COPY_UNTIL: a left press anywhere else lets the triple click's words go
                 .on_mouse_down_out((event) => {
                     if (event.button === 'left') tripled.clear();
                 })
@@ -321,7 +323,7 @@ export function createMessageList(deps) {
                     relinking?.cancel();
                     relinking = null;
                     isPressDown = true;
-                    // a text view's own press heard a triple first and held its words
+                    // TRIPLE_COPY_UNTIL: a text view's own press heard a triple first and held its words
                     if ((event.click_count ?? 1) < 3) tripled.clear();
                     holdOn(cx);
                     readOrigin(event);
@@ -573,6 +575,7 @@ export function createMessageList(deps) {
                         if (isHeld && !part) letGo.add(`${row.id}#${block}`);
                     },
                     triple: (/** @type {string} */ source) =>
+                        // TRIPLE_COPY_UNTIL
                         tripled.hold(key, source, Date.now()),
                 });
             }

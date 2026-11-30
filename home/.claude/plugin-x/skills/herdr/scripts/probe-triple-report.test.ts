@@ -22,6 +22,11 @@ test.each([
     ],
     ['only an empty report after it', [press(3, 3), report(9, null)], 'silent'],
     [
+        'only a double click’s word told after it',
+        [press(1, 1), press(2, 2), press(3, 3), report(4, 'triple')],
+        'silent',
+    ],
+    [
         'words told before it only',
         [press(1, 2), report(2, 'double'), press(3, 3)],
         'silent',

@@ -9,15 +9,30 @@ export const TRIPLE_COPY_UNTIL =
 // herdr's triple lights one paragraph: a text view of more than one, a list, a quote, a heading, a table or code copies
 // as its whole message instead
 const NOT_ONE_PARAGRAPH =
-    /\n\s*\n|^\s*(?:[-*+]\s|\d+[.)]\s|>|#{1,6}\s|\||```)/m;
+    /\n\s*\n|^\s*(?:[-*+]\s|\d+[.)]\s|>|#{1,6}\s|\||```|~~~|[=-]{3,}\s*$)/m;
 
-/** a text view's words as he reads them when it is one plain paragraph, else null @param {string} source its markdown */
+// a mark his own message escapes (typed.js), kept from plainOf as a private-use stand-in until the words are plain
+const ESCAPED = /\\([!-/:-@[-`{-~])/g;
+const KEPT = /(\d+)/g;
+
+/**
+ * a text view's words as he reads them when it is one plain paragraph, else null: a soft line break draws as a space,
+ * a hard one (a backslash at a line's end) as a new line, an escaped mark as itself
+ * @param {string} source its markdown
+ */
 export function paragraphText(source) {
     const text = source.trim();
     if (!text || NOT_ONE_PARAGRAPH.test(text)) return null;
     return text
-        .split('\n')
-        .map((line) => plainOf(line))
+        .split(/\\\n/)
+        .map((line) =>
+            line
+                .replace(ESCAPED, (_, mark) => `${mark.codePointAt(0)}`)
+                .split('\n')
+                .map((part) => plainOf(part).trim())
+                .join(' ')
+                .replace(KEPT, (_, code) => String.fromCodePoint(Number(code))),
+        )
         .join('\n');
 }
 
