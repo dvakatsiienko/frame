@@ -64,7 +64,14 @@ export async function takeJoins($: EngineInterface) {
         await $.store.get(JOIN_REACTIONS + sid).catch(() => undefined),
     );
     const take = reactionTake(fresh, book);
-    await $.store.set(JOIN_REACTIONS + sid, tookInto(book, take));
+    // a book that cannot be kept never costs the turn his rows, which are already held as taken
+    await $.store
+        .set(JOIN_REACTIONS + sid, tookInto(book, take))
+        .catch((err: unknown) =>
+            $.ui.log(
+                `x-mod-stash: error: the reactions book was not kept (${String(err)}); his reactions join this turn as read`,
+            ),
+        );
     return take.rows;
 }
 // a completed turn stamps what it took; an interrupted or failed one hands it in again at the next turn

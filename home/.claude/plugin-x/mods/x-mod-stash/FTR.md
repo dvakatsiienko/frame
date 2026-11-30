@@ -903,8 +903,9 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - and the 👀 leaves the record at every turn's end, whatever the end; a session whose pid is gone loses its 👀 at the sweep
   - and `react`'s description names each emoji with his words from herdr's settings row `react.<emoji>.label` (the fixture: `tests/fixtures/reaction-settings-row.ts`), «👍 thanks · yes»: his words never move a kind
   - and with 🎛️ `🫟 reactions` off, both tools are refused in one line naming the switch, the record untouched
+  - and a subagent's `react` is refused «react: a subagent reacts on nothing; the main session does», the record untouched
   - makes: `~/.claude/shelf/reactions/<sid>.jsonl`, one `{messageId, emoji, at}` a line
-  - proof: tests/reactions.test.ts::exit 3 rows; ::exit 4: his settings row names 👍 «thanks» …; ::🫟 reactions switched off …; tests/switches.test.ts::stash.reactions on / off
+  - proof: tests/reactions.test.ts::exit 3 rows; ::exit 4: his settings row names 👍 «thanks» …; ::🫟 reactions switched off …; ::a subagent's react is refused …; tests/switches.test.ts::stash.reactions on / off
 
 ## the prompt — the tickets it names
 

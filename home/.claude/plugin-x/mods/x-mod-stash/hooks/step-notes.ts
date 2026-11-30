@@ -98,13 +98,19 @@ export async function onToolCall(
         (e.tool as string) === REACT_TOOL ||
         (e.tool as string) === UNREACT_TOOL
     )
-        return (await reactToolCall(
-            $,
-            e.tool as string,
-            e as Record<string, unknown>,
-        ).catch((err: unknown) => ({
-            deny: `react: ${errorText(err)}`,
-        }))) as never;
+        return (
+            e.agentId
+                ? {
+                      deny: 'react: a subagent reacts on nothing; the main session does',
+                  }
+                : await reactToolCall(
+                      $,
+                      e.tool as string,
+                      e as Record<string, unknown>,
+                  ).catch((err: unknown) => ({
+                      deny: `react: ${errorText(err)}`,
+                  }))
+        ) as never;
     if ((e.tool as string) === ORBIT_TOOL) {
         const input = e as Record<string, unknown>;
         // his marks first, whatever the op comes to; a refusal is a result then, since a deny reason is capped at 4,096

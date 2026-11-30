@@ -284,6 +284,17 @@ test('🫟 reactions switched off: react is refused in one line naming the switc
     ]).toEqual(['react is switched off in 🎛️ settings (🫟 reactions)', false]);
 });
 
+test("a subagent's react is refused, the record untouched", async ($, on) => {
+    const s = await thread($, on);
+    expect([
+        (await react$($, { agentId: 'a1', emoji: '👀' })).deny,
+        s.files.has(RECORD),
+    ]).toEqual([
+        'react: a subagent reacts on nothing; the main session does',
+        false,
+    ]);
+});
+
 test('exit 3: his messages are read since the last compact boundary', async ($, on) => {
     const s = await thread($, on);
     s.files.set(
@@ -402,4 +413,19 @@ test('an add this turn already joined joins no second time at its tool step', as
     expect(
         (await step($)).split('\n').filter((l) => l.startsWith('🫟')),
     ).toEqual([]);
+});
+
+// the sixth sense's round 1 on 1f570c8c: a reactions book that cannot be kept never costs the turn his words
+test('a reactions book write that fails still joins his typed row and the reaction', async ($, on) => {
+    const s = await session($, on);
+    s.refused.setPrefix = 'join-reactions:';
+    s.files.set(JOINS, row('t1', 'use the second one') + react('r1', '👍'));
+    await say($);
+    expect([
+        s.contexts.flat().some((l) => l.includes('«use the second one»')),
+        reacted(s),
+    ]).toEqual([
+        true,
+        [`🫟 dima reacted 👍 (${YES}) to: «${golden.firstWords}»`],
+    ]);
 });

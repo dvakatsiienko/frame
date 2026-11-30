@@ -48,13 +48,17 @@ export async function session($: Engine, on: On) {
         reads.push(e.key);
         return { value: store.get(e.key) };
     });
+    // a full or read-only store refuses a delete, or a write of a key under this prefix
+    const refused = { isDelete: false, setPrefix: '' };
     on('store.set', (_$, e) => {
+        if (refused.setPrefix && e.key.startsWith(refused.setPrefix))
+            return { deny: 'the store is read-only' };
         store.set(e.key, e.value);
         return { value: undefined };
     });
     on('store.keys', () => ({ value: [...store.keys()] }));
     // a full or read-only store refuses a delete
-    const refused = { isDelete: false };
+
     on('store.delete', (_$, e) => {
         if (refused.isDelete) return { deny: 'the store is read-only' };
         store.delete(e.key);
