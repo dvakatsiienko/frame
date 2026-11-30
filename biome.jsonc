@@ -73,7 +73,8 @@
       // `herdr-app check` with «cannot resolve module» (herdr-app 0.1.14, 2026-11-10).
       "includes": [
         "home/.config/herdr-app/mods/**",
-        "home/.claude/plugin-x/skills/herdr/scripts/probe-grow/**"
+        "home/.claude/plugin-x/skills/herdr/scripts/probe-grow/**",
+        "home/.claude/plugin-x/skills/herdr/scripts/probe-triple/**"
       ],
       "linter": {
         "rules": {

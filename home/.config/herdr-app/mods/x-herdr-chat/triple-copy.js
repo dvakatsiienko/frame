@@ -1,5 +1,6 @@
 // a triple click's words for «Copy text» while herdr sends no report for it in a window of many panes; goes when herdr's
-// fix lands, found by searching for TRIPLE_COPY_UNTIL
+// fix lands, found by searching for TRIPLE_COPY_UNTIL; the herdr skill's probe-triple-report.ts, run at each herdr
+// upgrade, says when
 import { plainOf } from './note-text.js';
 
 export const TRIPLE_COPY_UNTIL =
