@@ -2,12 +2,11 @@ import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { parseOutdated } from './bun-outdated.ts';
+
 const GO_FORMAT =
     '{{if and .Update (not .Indirect) (not .Main)}}{{.Path}} {{.Version}} {{.Update.Version}} {{.Update.Time}}{{end}}';
 const DAY_MS = 24 * 60 * 60 * 1000;
-// bun outdated prints only a table: | name (dev) | current | update | latest * | workspace |
-const OUTDATED_ROW =
-    /^\|\s*([^\s|]+)(?:\s+\((?:dev|peer|optional)\))?\s*\|\s*(\d[^\s|]*)\s*\|\s*[^\s|]+\s*\|\s*(\d[^\s|]*)(?:\s+\*)?\s*\|/;
 
 export async function evergreenGate({ exec, now, roots }: GateInput) {
     const preset = readConfig(join(roots.frame, 'renovate/default.json'));
@@ -91,14 +90,10 @@ async function npmSource(
     if (out.code !== 0)
         return { error: `${surface}: bun outdated exited ${out.code}` };
     const rows = new Map(
-        out.stdout.split('\n').flatMap((tableLine) => {
-            const [, name, current, latest] =
-                tableLine.match(OUTDATED_ROW) ?? [];
+        parseOutdated(out.stdout).flatMap(({ name, current, latest }) =>
             // a row whose latest equals current only waits on bun's release age
-            return name && current && latest && latest !== current
-                ? [[name, { current, latest }] as const]
-                : [];
-        }),
+            latest !== current ? [[name, { current, latest }] as const] : [],
+        ),
     );
     const items = [...rows].map(([name, row]) => ({
         current: row.current,
