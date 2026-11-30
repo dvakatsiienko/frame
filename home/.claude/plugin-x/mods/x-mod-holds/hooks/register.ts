@@ -2,16 +2,13 @@ import type { EngineInterface, Register } from 'claude-code';
 
 // x-mod-holds: no two sessions write the same file. a session's first Edit or Write of a file holds it until the file
 // is committed, the session ends or sits idle; another session's edit of it, or a Bash write to it, is refused and
-// names the holder. x-mod-guard refuses a Bash write to a held file from this store.
+// names the holder. a session's holds live in its holds file on the shelf, which x and x-mod-guard read.
 
 const errorText = (err: unknown) =>
     err instanceof Error ? err.message : String(err);
 
 // this session's claude process, so a rival can tell a dead holder from a live one
 let proc: Proc | undefined;
-
-// holds: a session's first edit of a file holds it; another session's edit of it is refused.
-// $.store has no compare-and-set, so each session writes only its own keys and the earliest claim wins.
 
 // file is the real path in its own case, for git; landed once the edit went through
 // editedAt: the holder's last edit past its first
@@ -27,11 +24,11 @@ type Claim = { deny?: string; key?: string; follows?: string[] };
 type Holder = { pid?: number; start?: string; idleSince: number | null };
 type Proc = { pid: number; start: string };
 
+// a session's holds and holder in the store, from before FRM-571: read only to move them to its holds file
 const HOLD = 'hold:';
 const HOLDER = 'holder:';
 const REFUSED = 'refused:';
-// `pass:<sid>:<path>`: dima's tick let this session write a file another holds, until its next commit or its turn's end;
-// x-mod-guard reads it from this store file for a Bash write
+// `pass:<sid>:<path>`: dima's tick let this session write a file another holds, until its next commit or its turn's end
 const PASS = 'pass:';
 // `passed:<holder sid>:<asking sid>:<path>`: the line the holder reads at its next prompt, written by the asking session
 const PASSED = 'passed:';
@@ -42,7 +39,6 @@ const TICK_MS = 2 * 60 * 60 * 1000;
 // dima's ticks, x-mod-stash's record that only his press writes
 const STASH_TICKS = { key: 'ticks', plugin: 'x-mod-stash' } as const;
 
-const holdKey = (sid: string, path: string) => `${HOLD}${sid}:${path}`;
 const passKey = (sid: string, path: string) => `${PASS}${sid}:${path}`;
 const short = (sid: string) => sid.slice(0, 8);
 const dirname = (file: string) => file.slice(0, file.lastIndexOf('/')) || '/';
@@ -173,88 +169,129 @@ export function serial() {
 }
 // twin end
 
-// `~/.claude/shelf/holds/<sid>.json`: a session's holder and holds, the file x and x-mod-guard read; a session writes
-// only its own. subagents fire these hooks under the session's id, so every write of it waits its turn here
+// `~/.claude/shelf/holds/<sid>.json`: a session's holder and its holds, their one home; x and x-mod-guard read them there.
+// a session writes only its own file, so «the earliest claim wins» needs no lock between sessions; subagents fire these
+// hooks under the session's id, so every change to its file waits its turn here
 const shelfQueue = serial();
+
+type HoldsFile = { holder: Holder | null; holds: Hold[] };
 
 async function holdsDir($: EngineInterface) {
     return `${await $.env.get('HOME')}/.claude/shelf/holds`;
 }
 
-// the session's file rewritten whole from its keys; a session holding nothing has none
-function keepShelf($: EngineInterface, sid: string) {
-    return shelfQueue(() => writeShelf($, sid)).catch(() =>
-        $.ui.log(
-            `x-mod-holds: could not write the holds file of ${short(sid)}`,
-        ),
-    );
+// a file that does not read or parse holds nothing
+async function readHolds(
+    $: EngineInterface,
+    path: string,
+): Promise<HoldsFile | undefined> {
+    try {
+        const f = JSON.parse(await $.fs.read(path)) as Partial<HoldsFile>;
+        return {
+            holder: f.holder ?? null,
+            holds: Array.isArray(f.holds) ? f.holds : [],
+        };
+    } catch {
+        return undefined;
+    }
 }
 
-async function writeShelf($: EngineInterface, sid: string) {
-    const path = `${await holdsDir($)}/${sid}.json`;
-    const holder = (await $.store.get(HOLDER + sid)) as Holder | undefined;
-    const holds: Hold[] = [];
-    for (const key of await $.store.keys()) {
-        if (parseHoldKey(key)?.sid !== sid) continue;
-        const hold = (await $.store.get(key)) as Hold | undefined;
-        if (hold) holds.push(hold);
-    }
-    if (!holder && !holds.length) {
-        await $.process.run(['rm', '-f', path]);
-        return;
-    }
-    const body = { holder: holder ?? null, holds };
-    await writeWhole($, proc?.pid ?? 0, path, `${JSON.stringify(body)}\n`);
-}
-
-// a session that died or sat idle never removes its own file: any session's start does
-async function pruneShelf($: EngineInterface, self: string) {
+// every session's holds file, by session id
+async function allHolds($: EngineInterface) {
     const dir = await holdsDir($);
-    const now = await $.clock.now();
+    const files = new Map<string, HoldsFile>();
     for (const f of await $.fs.list(dir).catch(() => [])) {
         if (f.kind !== 'file' || !f.name.endsWith('.json')) continue;
-        if (f.name === `${self}.json`) continue;
-        const raw = await $.fs.read(`${dir}/${f.name}`).catch(() => '');
-        let holder: Holder | undefined;
-        try {
-            holder = (JSON.parse(raw) as { holder?: Holder }).holder;
-        } catch {}
-        if (await isGone($, holder ?? undefined, now))
-            await $.process.run(['rm', '-f', `${dir}/${f.name}`]);
+        if (f.name.startsWith('.')) continue;
+        const held = await readHolds($, `${dir}/${f.name}`);
+        if (held) files.set(f.name.slice(0, -'.json'.length), held);
+    }
+    return files;
+}
+
+// this session's file changed in one step: read, change, written whole; a change that answers undefined removes it
+function changeHolds<T>(
+    $: EngineInterface,
+    sid: string,
+    change: (
+        f: HoldsFile | undefined,
+    ) => Promise<{ file: HoldsFile | undefined; out: T }>,
+) {
+    return shelfQueue(async () => {
+        const path = `${await holdsDir($)}/${sid}.json`;
+        const { file, out } = await change(await readHolds($, path));
+        if (!file) await $.process.run(['rm', '-f', path]);
+        else
+            await writeWhole(
+                $,
+                proc?.pid ?? 0,
+                path,
+                `${JSON.stringify(file)}\n`,
+            );
+        return out;
+    });
+}
+
+// a session that started on the old mod kept its holds in the store: they move to its file, once
+async function moveFromStore($: EngineInterface, sid: string) {
+    const keys = (await $.store.keys()).filter(
+        (k) => parseHoldKey(k)?.sid === sid,
+    );
+    const holder = (await $.store.get(HOLDER + sid)) as Holder | undefined;
+    if (!keys.length && !holder) return;
+    const moved: Hold[] = [];
+    for (const key of keys) {
+        const hold = (await $.store.get(key)) as Hold | undefined;
+        if (hold) moved.push(hold);
+    }
+    await changeHolds($, sid, async (f) => {
+        const kept = f?.holds ?? [];
+        const known = new Set(kept.map((h) => h.file.toLowerCase()));
+        const holds = [
+            ...kept,
+            ...moved.filter((h) => !known.has(h.file.toLowerCase())),
+        ];
+        return {
+            file: { holder: f?.holder ?? holder ?? null, holds },
+            out: undefined,
+        };
+    });
+    for (const key of keys) await $.store.delete(key);
+    await $.store.delete(HOLDER + sid);
+}
+
+// a session that died or sat idle never removes its own file: any session's start does, and its store keys go with it
+async function pruneHolds($: EngineInterface, self: string) {
+    const now = await $.clock.now();
+    const dir = await holdsDir($);
+    for (const f of await $.fs.list(dir).catch(() => [])) {
+        if (f.kind !== 'file' || !f.name.endsWith('.json')) continue;
+        const sid = f.name.slice(0, -'.json'.length);
+        if (sid === self || sid.startsWith('.')) continue;
+        const held = await readHolds($, `${dir}/${f.name}`);
+        if (!(await isGone($, held?.holder ?? undefined, now))) continue;
+        await $.process.run(['rm', '-f', `${dir}/${f.name}`]);
+        await dropAll($, sid);
     }
 }
 
 async function isReleased(
     $: EngineInterface,
-    sid: string,
+    holder: Holder | null,
     hold: Hold,
     now: number,
 ) {
-    const holder = (await $.store.get(HOLDER + sid)) as Holder | undefined;
-    if (await isGone($, holder, now)) return true;
+    if (await isGone($, holder ?? undefined, now)) return true;
     // a hold whose edit has not landed yet (a permission prompt open) is clean and still held
     return hold.landed === true && isClean($, hold.file);
 }
 
-// a holder that crashed or went idle never settles its own keys
-async function sweep($: EngineInterface, self: string) {
-    const now = await $.clock.now();
-    for (const key of await $.store.keys()) {
-        if (!key.startsWith(HOLDER) || key === HOLDER + self) continue;
-        const holder = (await $.store.get(key)) as Holder | undefined;
-        if (await isGone($, holder, now))
-            await dropAll($, key.slice(HOLDER.length));
-    }
-}
-
 async function claimsOn($: EngineInterface, path: string) {
-    const claims: { sid: string; key: string; hold: Hold }[] = [];
-    for (const key of await $.store.keys()) {
-        const parsed = parseHoldKey(key);
-        if (parsed?.path !== path) continue;
-        const hold = (await $.store.get(key)) as Hold | undefined;
-        if (hold) claims.push({ hold, key, sid: parsed.sid });
-    }
+    const claims: { sid: string; hold: Hold; holder: Holder | null }[] = [];
+    for (const [sid, f] of await allHolds($))
+        for (const hold of f.holds)
+            if (hold.file.toLowerCase() === path)
+                claims.push({ hold, holder: f.holder, sid });
     return claims;
 }
 
@@ -298,8 +335,9 @@ async function followsSeat(
     }
 }
 
-// the refusal when another live session holds the path; a released hold is cleared on the way, one that follows the seat only
-// as this session's edit lands: until then it still keeps every other session out
+// the refusal when another live session holds the path. a released hold is passed over, never rewritten: it stays in its
+// holder's file until that session settles it. a hold that follows the seat opens only to the new main; once the new main's
+// own edit of the file landed, it takes the old main's place for every other session
 async function heldBy(
     $: EngineInterface,
     sid: string,
@@ -308,16 +346,15 @@ async function heldBy(
     now: number,
 ) {
     const follows: string[] = [];
-    for (const c of await claimsOn($, path)) {
+    const claims = await claimsOn($, path);
+    for (const c of claims) {
         if (c.sid === sid) continue;
-        if (await isReleased($, c.sid, c.hold, now)) {
-            await $.store.delete(c.key);
-            continue;
-        }
+        if (await isReleased($, c.holder, c.hold, now)) continue;
         if (await followsSeat($, sid, c.sid, c.hold)) {
-            follows.push(c.key);
+            follows.push(c.sid);
             continue;
         }
+        if (await isTakenOver($, c, claims)) continue;
         await $.store.set(REFUSED + c.sid, { at: now, by: sid, path });
         return {
             deny: refusal(file, c.sid, c.hold, now),
@@ -326,6 +363,22 @@ async function heldBy(
         };
     }
     return { follows };
+}
+
+// the new main's landed hold on the same file stands in for the old main's
+async function isTakenOver(
+    $: EngineInterface,
+    c: { sid: string; hold: Hold },
+    claims: { sid: string; hold: Hold }[],
+) {
+    for (const d of claims)
+        if (
+            d.sid !== c.sid &&
+            d.hold.landed === true &&
+            (await followsSeat($, d.sid, c.sid, c.hold))
+        )
+            return true;
+    return false;
 }
 
 // dima's tick on an ask quoting this file in one backtick span, live 2 h and not yet spent here, opens a pass: this
@@ -389,7 +442,7 @@ async function passedNotes($: EngineInterface) {
     return notes;
 }
 
-// a deny when another session holds the file; the key when this call took a new hold
+// a deny when another session holds the file; the path when this call took or keeps a hold
 async function claim(
     $: EngineInterface,
     file: string,
@@ -405,87 +458,115 @@ async function claim(
             ? {}
             : { deny: held.deny };
     const { follows } = held;
-    const mine = holdKey(sid, path);
-    const own = (await $.store.get(mine)) as Hold | undefined;
-    // the edit that goes through lands a hold a failed one left unlanded, and stamps a landed one
-    if (own) return { follows, key: mine };
-    // the holder first: a rival reading the hold without it would take it for released
-    if (!(await $.store.get(HOLDER + sid)))
-        await $.store.set(HOLDER + sid, { ...proc, idleSince: null });
-    await $.store.set(mine, {
-        at: now,
-        file: real,
-        top: await topOf($, dirname(real)),
+    const top = await topOf($, dirname(real));
+    const isNew = await changeHolds($, sid, async (f) => {
+        // the edit that goes through lands a hold a failed one left unlanded, and stamps a landed one
+        if (f?.holds.some((h) => h.file.toLowerCase() === path))
+            return { file: f, out: false };
+        return {
+            file: {
+                holder: f?.holder ?? { ...proc, idleSince: null },
+                holds: [...(f?.holds ?? []), { at: now, file: real, top }],
+            },
+            out: true,
+        };
     });
+    if (!isNew) return { key: path };
     // no compare-and-set: a rival that wrote meanwhile refuses this claim; a true tie refuses both, the next try settles it
-    const rival = (await claimsOn($, path)).find(
-        (c) => c.sid !== sid && !follows.includes(c.key),
-    );
-    if (!rival) return { follows, key: mine };
-    await $.store.delete(mine);
-    return { deny: refusal(file, rival.sid, rival.hold, now) };
+    const claims = await claimsOn($, path);
+    for (const rival of claims) {
+        if (rival.sid === sid || follows.includes(rival.sid)) continue;
+        if (await isReleased($, rival.holder, rival.hold, now)) continue;
+        if (await isTakenOver($, rival, claims)) continue;
+        await dropHold($, sid, path);
+        return { deny: refusal(file, rival.sid, rival.hold, now) };
+    }
+    return { key: path };
 }
 
-async function dropUnlanded($: EngineInterface, key: string) {
-    const hold = (await $.store.get(key)) as Hold | undefined;
-    if (hold && !hold.landed) await $.store.delete(key);
+async function dropHold($: EngineInterface, sid: string, path: string) {
+    await changeHolds($, sid, async (f) => ({
+        file: f && {
+            ...f,
+            holds: f.holds.filter((h) => h.file.toLowerCase() !== path),
+        },
+        out: undefined,
+    }));
 }
 
-async function land($: EngineInterface, key: string, follows: string[]) {
-    const hold = (await $.store.get(key)) as Hold | undefined;
-    if (!hold) return;
-    await $.store.set(
-        key,
-        hold.landed
-            ? { ...hold, editedAt: await $.clock.now() }
-            : { ...hold, landed: true },
-    );
-    for (const old of follows) await $.store.delete(old);
+async function dropUnlanded($: EngineInterface, path: string) {
+    const sid = await $.session.id();
+    await changeHolds($, sid, async (f) => ({
+        file: f && {
+            ...f,
+            holds: f.holds.filter(
+                (h) => h.landed || h.file.toLowerCase() !== path,
+            ),
+        },
+        out: undefined,
+    }));
+}
+
+async function land($: EngineInterface, path: string) {
+    const sid = await $.session.id();
+    const at = await $.clock.now();
+    await changeHolds($, sid, async (f) => ({
+        file: f && {
+            ...f,
+            holds: f.holds.map((h) =>
+                h.file.toLowerCase() !== path
+                    ? h
+                    : h.landed
+                      ? { ...h, editedAt: at }
+                      : { ...h, landed: true },
+            ),
+        },
+        out: undefined,
+    }));
 }
 
 async function markBusy($: EngineInterface) {
     const sid = await $.session.id();
-    const holder = (await $.store.get(HOLDER + sid)) as Holder | undefined;
-    if (holder?.idleSince == null) return;
-    await $.store.set(HOLDER + sid, { ...holder, idleSince: null });
-    await keepShelf($, sid);
+    await changeHolds($, sid, async (f) => ({
+        file:
+            f?.holder?.idleSince != null
+                ? { ...f, holder: { ...f.holder, idleSince: null } }
+                : f,
+        out: undefined,
+    }));
 }
 
 // drop this session's holds whose files are clean again; answers how many are left
 async function releaseClean($: EngineInterface, sid: string) {
-    let left = 0;
-    for (const key of await $.store.keys()) {
-        if (parseHoldKey(key)?.sid !== sid) continue;
-        const hold = (await $.store.get(key)) as Hold | undefined;
-        if (!hold || (await isClean($, hold.file))) await $.store.delete(key);
-        else left++;
-    }
-    return left;
+    return changeHolds($, sid, async (f) => {
+        if (!f) return { file: f, out: 0 };
+        const holds: Hold[] = [];
+        for (const h of f.holds) if (!(await isClean($, h.file))) holds.push(h);
+        return { file: { ...f, holds }, out: holds.length };
+    });
 }
 
 // a commit run through the shell, `git commit` (past git's own `-C <dir>`, `-c <k=v>` and `--flags`) or `x lane commit`
 const COMMIT =
     /\b(?:git(?:\s+(?:-[Cc]\s+\S+|--[a-z][a-z-]*(?:=\S+)?))*|x\s+lane)\s+commit\b/;
 
-// a turn ended: start the idle clock and drop the holds whose files are clean again
+// a turn ended: start the idle clock, or with nothing left held, the session holds nothing and its file goes
 async function settle($: EngineInterface) {
     const sid = await $.session.id();
     await dropPasses($, sid);
-    await sweep($, sid);
-    const holder = (await $.store.get(HOLDER + sid)) as Holder | undefined;
-    if (!holder) return;
-    if (await releaseClean($, sid))
-        await $.store.set(HOLDER + sid, {
-            ...holder,
-            idleSince: await $.clock.now(),
-        });
-    else {
-        await $.store.delete(HOLDER + sid);
-        await $.store.delete(REFUSED + sid);
-    }
-    await keepShelf($, sid);
+    const now = await $.clock.now();
+    const left = await releaseClean($, sid);
+    await changeHolds($, sid, async (f) => ({
+        file:
+            f && left
+                ? { ...f, holder: f.holder && { ...f.holder, idleSince: now } }
+                : undefined,
+        out: undefined,
+    }));
+    if (!left) await $.store.delete(REFUSED + sid);
 }
 
+// a session's keys in this store; its holds file is its own to remove, or a start's prune
 async function dropAll($: EngineInterface, sid: string) {
     for (const key of await $.store.keys())
         if (
@@ -499,7 +580,14 @@ async function dropAll($: EngineInterface, sid: string) {
     await $.store.delete(SPENT + sid);
 }
 
-// fail-open: a store or git error lets the edit through, with a line in the transcript
+async function dropFile($: EngineInterface, sid: string) {
+    await changeHolds($, sid, async () => ({
+        file: undefined,
+        out: undefined,
+    }));
+}
+
+// fail-open: a store, file or git error lets the edit through, with a line in the transcript
 // the tool input is the model's: a path that is not a string is not guarded
 async function guard($: EngineInterface, file: unknown): Promise<Claim> {
     if (typeof file !== 'string') return {};
@@ -522,7 +610,12 @@ export const register: Register = (on) => {
             return undefined;
         });
         const sid = await $.session.id().catch(() => undefined);
-        if (sid) await pruneShelf($, sid).catch(() => undefined);
+        if (sid) {
+            await moveFromStore($, sid).catch(() =>
+                $.ui.log("x-mod-holds: could not move this session's holds"),
+            );
+            await pruneHolds($, sid).catch(() => undefined);
+        }
         return next(e);
     });
 
@@ -548,7 +641,7 @@ export const register: Register = (on) => {
 
     on('session.end', async ($, e, next) => {
         await dropAll($, e.sessionId).catch(() => undefined);
-        await keepShelf($, e.sessionId);
+        await dropFile($, e.sessionId).catch(() => undefined);
         return next(e);
     });
 
@@ -559,7 +652,7 @@ export const register: Register = (on) => {
         const r = await next(e);
         if (!left) return r;
         await dropAll($, left).catch(() => undefined);
-        await keepShelf($, left);
+        await dropFile($, left).catch(() => undefined);
         return r;
     });
 
@@ -581,9 +674,7 @@ export const register: Register = (on) => {
             // block a rival, unlanded and never released, until its holder idles 30 min
             if (g.key && (r.deny !== undefined || r.isError))
                 await dropUnlanded($, g.key).catch(() => undefined);
-            else if (g.key)
-                await land($, g.key, g.follows ?? []).catch(() => undefined);
-            if (g.key) await keepShelf($, await $.session.id());
+            else if (g.key) await land($, g.key).catch(() => undefined);
             return r;
         },
     );
@@ -598,7 +689,6 @@ export const register: Register = (on) => {
             await releaseClean($, sid).catch(() =>
                 $.ui.log('x-mod-holds: could not release after a commit'),
             );
-            await keepShelf($, sid);
         }
         return r;
     });

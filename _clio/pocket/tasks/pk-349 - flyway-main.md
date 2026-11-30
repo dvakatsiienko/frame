@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-11-30T15:21:49Z'
+updated_date: '2026-11-30T15:26:16Z'
 labels:
   - s
   - clio-main
@@ -23,18 +23,19 @@ ordinal: 1000
 - [ ] #5 f185 f160b stray cli batch, the rest: FRM-572 wisps with a parked verifier — waits for: FRM-572 — parked: 2026-11-30
 - [ ] #6 f188 stray chore: does x lane gate pass a herdr-only commit with no FTR line; starry reads first — parked: 2026-11-30
 - [ ] #7 f189 UA trial: one rerun now that a mods change landed, its cost against the first (stress list) — parked: 2026-11-30
-- [ ] #8 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
-- [ ] #9 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
-- [ ] #10 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
-- [ ] #11 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
-- [ ] #12 f183 ⏳ evergreen skill's last pnpm lines to bun; boot and halt drop helga's lines — waits for: FRM-148
-- [ ] #13 f184 ⏳ click wisp: layout against chat look, a suspect from the code first — waits for: FRM-723
-- [ ] #14 f181 📅 boot, a draft (his o3): bun lane first and alone, the other lanes after (FRM-148) — on: 2026-12-01
-- [ ] #15 f172 📅 FRM-368 tilde: the retro over 26 Nov + Mon–Tue–Wed, then the cut grill — on: 2026-12-02
-- [ ] #16 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
-- [ ] #17 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
-- [ ] #18 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
-- [ ] #19 f110 📅 usage trial, all-fable, a fable reset only at fable 100 %: the 3-week verdict — on: 2026-12-11
+- [ ] #8 f190 propose alone: one shared writer for the shelf files (5–9 fixes, FRM-706 parked it) — with: dima
+- [ ] #9 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
+- [ ] #10 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
+- [ ] #11 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
+- [ ] #12 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
+- [ ] #13 f183 ⏳ evergreen skill's last pnpm lines to bun; boot and halt drop helga's lines — waits for: FRM-148
+- [ ] #14 f184 ⏳ click wisp: layout against chat look, a suspect from the code first — waits for: FRM-723
+- [ ] #15 f181 📅 boot, a draft (his o3): bun lane first and alone, the other lanes after (FRM-148) — on: 2026-12-01
+- [ ] #16 f172 📅 FRM-368 tilde: the retro over 26 Nov + Mon–Tue–Wed, then the cut grill — on: 2026-12-02
+- [ ] #17 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
+- [ ] #18 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
+- [ ] #19 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
+- [ ] #20 f110 📅 usage trial, all-fable, a fable reset only at fable 100 %: the 3-week verdict — on: 2026-12-11
 <!-- AC:END -->
 
 ## Implementation Notes

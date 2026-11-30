@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-11-30T15:25:41Z'
+updated_date: '2026-11-30T15:29:08Z'
 labels:
   - s
   - clio-wing-1
@@ -396,4 +396,6 @@ PK-475:W208 (2026-11-30 17:25, dima): on running the team by hand: yes, it is tr
 PK-475:W209 (2026-11-30 17:25, dima): on fleet work pushing product work out: also true, i know. now i just like to build tooling and herdr, so it is a consequence of my lean. i think we will move closer to apps when herdr stabilizes; we almost solved all the multiscope, so we will move to apps soon.
 PK-475:W210 (2026-11-30 17:25, dima): on design-loupe as the best candidate: vellum? design-loupe is planned to be a part of vellum. ❓
 PK-475:W211 (2026-11-30 17:25, dima): what else is left to solve before the portfolio grill? if something is left, let's solve the smaller stuff first; otherwise do a second wind and open the portfolio grill. ❓
+
+PK-475:W212 (2026-11-30 17:29, dima, o31 steer): i think i meant for you to research all the topics i asked for and fold them into your local mini database in lookout somewhere. i meant a list, most likely, or a short list. the idea is for researchers to fold the researched parts into a local log in lookout, to use that data for easier understanding between sessions: where and what we searched, where i applied, and everything else. essentially: keep the data that would let us reconstruct the history log between sessions, because you lose your memory when you stop.
 <!-- SECTION:NOTES:END -->
