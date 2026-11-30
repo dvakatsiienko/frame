@@ -1,7 +1,7 @@
 #!/bin/zsh
 # sline on a clean stage, for render-svg.ts: a throwaway home + shallow clone, so no live stash,
 # handoff or peer-socket state leaks in. `show.sh stage` builds it, `show.sh ansi` writes each
-# fixture state (fresh, mid, heavy) as raw ansi. then: node render-svg.ts
+# fixture state (fresh, mid, heavy) as raw ansi. then: bun render-svg.ts
 stage=/tmp/sline-stage
 bin=/Users/dima/.claude/sline/bin; dir=/Users/dima/.claude/sline/showcase
 if [[ $1 == stage ]]; then

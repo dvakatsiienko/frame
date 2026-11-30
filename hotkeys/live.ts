@@ -1,6 +1,6 @@
 // The always-on half of the hotkey map: it counts what has actually been pressed, reruns the
 // binding scan when an app's preferences move, and serves the chords app that draws both.
-//   node ./hotkeys/live.ts [--watch]
+//   bun ./hotkeys/live.ts [--watch]
 //
 // Counts live in this process now and travel to the page as server-sent events. They used to
 // be written to a presses.js the page re-inserted on a 2s timer, because a page opened off

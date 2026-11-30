@@ -518,11 +518,11 @@ func summonRefused(failed []summonCheck, command string) error {
 // trialGate asks the trial list's own spawn hook, the one source of which trials fit a member
 func trialGate(command string) string {
 	input, _ := json.Marshal(map[string]any{"tool_input": map[string]string{"command": command}})
-	c := exec.Command("node", filepath.Join(frameRoot(), "script/test-drive-list.ts"), "--spawn-hook")
+	c := exec.Command("bun", filepath.Join(frameRoot(), "script/test-drive-list.ts"), "--spawn-hook")
 	c.Stdin = bytes.NewReader(input)
 	out, err := c.Output()
 	if err != nil {
-		return "the trial list did not answer (node script/test-drive-list.ts --spawn-hook): " + err.Error()
+		return "the trial list did not answer (bun script/test-drive-list.ts --spawn-hook): " + err.Error()
 	}
 	var verdict struct {
 		Hook struct {

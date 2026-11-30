@@ -24,7 +24,7 @@ const glyphs: Glyphs = JSON.parse(readFileSync(join(here, 'glyphs.json'), 'utf8'
 const avatars: Record<CrewName, string> = JSON.parse(readFileSync(join(here, 'avatars.json'), 'utf8'));
 
 const { values: args } = parseArgs({ options: { data: { type: 'string' }, out: { type: 'string' }, fetch: { type: 'boolean', default: false } } });
-if (!args.data || !args.out) throw new Error('usage: node redraw.ts --data <fleet.json> --out <dir> [--fetch]');
+if (!args.data || !args.out) throw new Error('usage: bun redraw.ts --data <fleet.json> --out <dir> [--fetch]');
 
 // read-both: data written before 10-29 keys sixth sense as verifier; the next write moves it
 const { verifier, ...stored } = JSON.parse(readFileSync(args.data, 'utf8')) as Fleet & { verifier?: string };

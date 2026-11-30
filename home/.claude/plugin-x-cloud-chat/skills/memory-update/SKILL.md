@@ -155,7 +155,7 @@ run the full pass, print every intended write as a diff, write nothing.
 
 is the account instructions field current? read-only.
 
-- render fresh on the mac (desktop-commander `start_process`: `cd ~/frame && node script/skill-memory-sync-mirror.ts`)
+- render fresh on the mac (desktop-commander `start_process`: `cd ~/frame && bun script/skill-memory-sync-mirror.ts`)
   and compare the manifest's `sha256` with the one in this session's account instructions.
 - print `account instructions: current` or `account instructions: stale — run bun run memory-sync:copy, then paste`.
   never touch his clipboard; never print the block.

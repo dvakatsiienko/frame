@@ -1,7 +1,7 @@
 // the research log (FRM-675): one dated entry per one-off research, kept after its research doc dies
-// usage: node research-log.ts prior <brief>   print the newest entries sharing the brief's topics, as «what we knew»
-//        node research-log.ts stub <brief>    write today's entry stub, print its path
-//        node research-log.ts check           exit 1 on an entry still pending from an earlier day
+// usage: bun research-log.ts prior <brief>   print the newest entries sharing the brief's topics, as «what we knew»
+//        bun research-log.ts stub <brief>    write today's entry stub, print its path
+//        bun research-log.ts check           exit 1 on an entry still pending from an earlier day
 import {
     existsSync,
     mkdirSync,

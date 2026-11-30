@@ -1,8 +1,8 @@
 // official product logos into a logo store: svgl first (color, light/dark, wordmarks), simple-icons as
 // the mono fallback, and --app for an installed mac app's own icon when neither catalogue carries it
-// usage: node logo.ts <name> [--dark] [--wordmark] [--mono] [--store <dir>]
-//        node logo.ts --app <bundle id> [--size <px>] [--store <dir>]
-//        node logo.ts --refresh [--store <dir>]   re-fetch every entry, print what changed
+// usage: bun logo.ts <name> [--dark] [--wordmark] [--mono] [--store <dir>]
+//        bun logo.ts --app <bundle id> [--size <px>] [--store <dir>]
+//        bun logo.ts --refresh [--store <dir>]   re-fetch every entry, print what changed
 // a store is a dir of marks with logos.json beside them, defaulting to the repo's logos/marks; after a
 // write, the store package's own build (../build.ts) runs when it exists
 import { execFileSync } from 'node:child_process';
@@ -162,7 +162,7 @@ const saveAndBuild = () => {
     );
     writeFileSync(manifestPath, `${JSON.stringify(sorted, null, 4)}\n`);
     const build = join(storeDir, '..', 'build.ts');
-    if (existsSync(build)) execFileSync('node', [build], { stdio: 'inherit' });
+    if (existsSync(build)) execFileSync('bun', [build], { stdio: 'inherit' });
 };
 
 if (values.refresh) {
@@ -197,7 +197,7 @@ if (values.refresh) {
           : null;
     if (!spec) {
         console.error(
-            'usage: node logo.ts <name> [--dark] [--wordmark] [--mono] | --app <bundle id> [--size <px>] | --refresh, each [--store <dir>]',
+            'usage: bun logo.ts <name> [--dark] [--wordmark] [--mono] | --app <bundle id> [--size <px>] | --refresh, each [--store <dir>]',
         );
         process.exit(2);
     }

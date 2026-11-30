@@ -11,6 +11,6 @@ minimumReleaseAgeExcludes = ["biome-config-polished"]
 
 [run]
 shell = "system"
-# frame's scripts move onto the bun runtime in their own commit; until then node runs them
+# frame's scripts name bun themselves; a tool's own `node` shebang (vitest, next) stays on node
 bun = false
 silent = true

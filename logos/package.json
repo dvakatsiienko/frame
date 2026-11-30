@@ -8,6 +8,6 @@
         ".": "./index.ts"
     },
     "scripts": {
-        "build": "node build.ts"
+        "build": "bun build.ts"
     }
 }

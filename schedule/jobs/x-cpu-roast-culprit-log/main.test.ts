@@ -322,13 +322,13 @@ describe('the span is wall time', () => {
 describe('the plist', () => {
     const file = join(JOB, 'com.dima.x-cpu-roast-culprit-log.plist');
 
-    it('names the job, runs node on main.ts every 60 s, reaches x and opens with its comment', () => {
+    it('names the job, runs bun on main.ts every 60 s, reaches x and opens with its comment', () => {
         const plist = readFileSync(file, 'utf8');
 
         expect(plist).toMatch(
             /<key>Label<\/key>\s*<string>com\.dima\.x-cpu-roast-culprit-log<\/string>/,
         );
-        expect(plist).toMatch(/<string>\/[^<]*\/bin\/node<\/string>/);
+        expect(plist).toContain('<string>/opt/homebrew/bin/bun</string>');
         expect(plist).toContain(
             '<string>/Users/dima/frame/schedule/jobs/x-cpu-roast-culprit-log/main.ts</string>',
         );

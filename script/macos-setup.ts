@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * ? macos — bring a Mac up to this repo's baseline.
  * ?

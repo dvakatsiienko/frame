@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * ? edit-anchored — replace one exact stretch of text in a file, or write nothing.
  * ?

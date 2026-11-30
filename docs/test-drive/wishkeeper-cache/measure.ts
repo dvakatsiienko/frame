@@ -1,5 +1,5 @@
 // one row per wishkeeper run since a date: its requests, cache reads and writes by ttl, output, the first request's warm share, and its cost at opus 5.5 prices
-// usage: node docs/test-drive/wishkeeper-cache/measure.ts <since YYYY-MM-DDTHH:MM, local time> [card]; rows print at_utc
+// usage: bun docs/test-drive/wishkeeper-cache/measure.ts <since YYYY-MM-DDTHH:MM, local time> [card]; rows print at_utc
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
