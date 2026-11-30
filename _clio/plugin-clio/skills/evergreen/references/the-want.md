@@ -41,6 +41,6 @@ proposed only when they matter, are relevant and actually help, never a useless 
 
 ## the finish line (dima, 2026-11-18 18:45, 19:09, 19:14)
 
-- after evergreen, `pnpm outdated` prints nothing in frame and bytes, if every merge succeeds and no upgrade is blocked by something tricky, like a complex or cross-major migration
+- after evergreen, `bun outdated -r` prints nothing in frame and bytes, if every merge succeeds and no upgrade is blocked by something tricky, like a complex or cross-major migration
 - no ignore list: a held major stays visible; i accept what the 3-day release age holds back, but everything upgradable must be upgraded
 - a starry lane fixes the merge and upgrade issues a long cadence brings, even one or two weeks of it
