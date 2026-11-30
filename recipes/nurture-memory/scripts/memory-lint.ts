@@ -13,14 +13,15 @@
  */
 
 /* Core */
-import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-const ROOT = execFileSync('git', ['rev-parse', '--show-toplevel'], {
-    encoding: 'utf8',
-}).trim();
+const top = Bun.spawnSync(['git', 'rev-parse', '--show-toplevel'], {
+    stderr: 'inherit',
+});
+if (!top.success) process.exit(top.exitCode || 1);
+const ROOT = top.stdout.toString().trim();
 const BUDGETS = 'recipes/nurture-memory/scripts/memory-budgets.tsv';
 const MEMORY = [
     'home/.claude/CLAUDE.md',
@@ -64,16 +65,11 @@ function indexed(path: string) {
 }
 
 function git(...args: string[]) {
-    try {
-        return execFileSync('git', args, {
-            cwd: ROOT,
-            encoding: 'utf8',
-            maxBuffer: 1 << 26,
-            stdio: ['ignore', 'pipe', 'ignore'],
-        });
-    } catch {
-        return undefined;
-    }
+    const run = Bun.spawnSync(['git', ...args], {
+        cwd: ROOT,
+        stderr: 'ignore',
+    });
+    return run.success ? run.stdout.toString() : undefined;
 }
 
 function readBudgets(text: string | undefined) {
@@ -172,14 +168,15 @@ function ticketStates(ids: string[]) {
     const stale = ids.filter((id) => now - (cache[id]?.at ?? 0) > CACHE_TTL_MS);
     if (stale.length)
         try {
-            const out = execFileSync('x', ['linear', 'read', ...stale], {
-                encoding: 'utf8',
-                maxBuffer: 1 << 26,
-                stdio: ['ignore', 'pipe', 'ignore'],
+            // a failed or timed-out read throws into the catch, as execFileSync did
+            const read = Bun.spawnSync(['x', 'linear', 'read', ...stale], {
+                stderr: 'ignore',
                 timeout: LOOKUP_TIMEOUT_MS,
             });
-            const tickets: { id: string; stateType: string }[] =
-                JSON.parse(out).data.tickets;
+            if (!read.success) throw new Error(`x exit ${read.exitCode}`);
+            const tickets: { id: string; stateType: string }[] = JSON.parse(
+                read.stdout.toString(),
+            ).data.tickets;
             for (const { id, stateType } of tickets)
                 cache[id] = { at: now, stateType };
             mkdirSync(dirname(CACHE), { recursive: true });

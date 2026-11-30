@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process';
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -240,13 +239,9 @@ export function parsePartMoveArgs(argv: string[]): Args | string {
 
 /** the shown layout's name, from the window's status */
 function activeLayout() {
-    const status = JSON.parse(
-        execFileSync('herdr-app', ['status'], {
-            encoding: 'utf8',
-            timeout: 10_000,
-        }),
-    );
-    return status.layout as string;
+    const run = Bun.spawnSync(['herdr-app', 'status'], { timeout: 10_000 });
+    if (!run.success) throw new Error(`herdr-app status exit ${run.exitCode}`);
+    return JSON.parse(run.stdout.toString()).layout as string;
 }
 
 function main(argv: string[]) {

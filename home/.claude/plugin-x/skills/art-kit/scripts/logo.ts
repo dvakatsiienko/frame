@@ -5,7 +5,7 @@
 //        bun logo.ts --refresh [--store <dir>]   re-fetch every entry, print what changed
 // a store is a dir of marks with logos.json beside them, defaulting to the repo's logos/marks; after a
 // write, the store package's own build (../build.ts) runs when it exists
-import { execFileSync } from 'node:child_process';
+
 import {
     existsSync,
     mkdirSync,
@@ -16,6 +16,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { $ } from 'bun';
 
 const { values, positionals } = parseArgs({
     allowPositionals: true,
@@ -87,20 +88,16 @@ const fetchSvg = async ({
     (await fromSimpleIcons(name.toLowerCase().replace(/[^a-z0-9]/g, '')));
 
 // NSWorkspace draws the icon the Finder shows, Assets.car apps included; sips scales it. same bytes every run
-const fromApp = ({ app, size }: AppSpec) => {
-    const path = execFileSync(
-        'mdfind',
-        [`kMDItemCFBundleIdentifier == '${app}'`],
-        { encoding: 'utf8' },
+const fromApp = async ({ app, size }: AppSpec) => {
+    const path = (
+        await $`mdfind ${`kMDItemCFBundleIdentifier == '${app}'`}`.text()
     )
         .split('\n')
         .find((line) => line.endsWith('.app'));
     if (!path) return null;
     const full = join(tmpdir(), `logo-${process.pid}.png`);
-    execFileSync('osascript', ['-l', 'JavaScript', '-e', ICON_JXA, path, full]);
-    execFileSync('sips', ['-Z', String(size), full, '--out', `${full}.small`], {
-        stdio: 'ignore',
-    });
+    await $`osascript -l JavaScript -e ${ICON_JXA} ${path} ${full}`.quiet();
+    await $`sips -Z ${size} ${full} --out ${`${full}.small`}`.quiet();
     const png = readFileSync(`${full}.small`);
     rmSync(full);
     rmSync(`${full}.small`);
@@ -128,7 +125,7 @@ const slugOf = (spec: Spec) =>
 
 const fetchMark = async (spec: Spec) => {
     if ('app' in spec) {
-        const icon = fromApp(spec);
+        const icon = await fromApp(spec);
         return icon ? { data: icon.png, source: icon.source } : null;
     }
     const logo = await fetchSvg(spec);
@@ -138,9 +135,7 @@ const fetchMark = async (spec: Spec) => {
 const storeDir = resolve(
     values.store ??
         join(
-            execFileSync('git', ['rev-parse', '--show-toplevel'], {
-                encoding: 'utf8',
-            }).trim(),
+            (await $`git rev-parse --show-toplevel`.text()).trim(),
             'logos',
             'marks',
         ),
@@ -162,7 +157,12 @@ const saveAndBuild = () => {
     );
     writeFileSync(manifestPath, `${JSON.stringify(sorted, null, 4)}\n`);
     const build = join(storeDir, '..', 'build.ts');
-    if (existsSync(build)) execFileSync('bun', [build], { stdio: 'inherit' });
+    if (existsSync(build)) {
+        const built = Bun.spawnSync([process.execPath, build], {
+            stdio: ['inherit', 'inherit', 'inherit'],
+        });
+        if (!built.success) throw new Error(`${build} exit ${built.exitCode}`);
+    }
 };
 
 if (values.refresh) {

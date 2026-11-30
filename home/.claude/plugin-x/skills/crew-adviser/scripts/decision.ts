@@ -1,8 +1,8 @@
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { $ } from 'bun';
 
 import {
     type ClioThread,
@@ -140,9 +140,7 @@ async function merge(
     transcriptPath: string,
     cwd: string | undefined,
 ) {
-    const pr: Pr = JSON.parse(
-        execFileSync('gh', prViewArgs(args), { cwd, encoding: 'utf8' }),
-    );
+    const pr: Pr = await $`gh ${prViewArgs(args)}`.cwd(cwd ?? '.').json();
     const repo = /github\.com\/([^/]+\/[^/]+)\/pull\//.exec(pr.url)?.[1] ?? '?';
     const verified = verifiedHead(`${repo}#${pr.number}`);
     const head = shortSha(pr.headRefOid);
