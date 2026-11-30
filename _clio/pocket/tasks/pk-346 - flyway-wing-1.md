@@ -4,7 +4,7 @@ title: 'flyway: wing 1'
 status: open
 assignee: []
 created_date: '2026-11-07T12:03:00Z'
-updated_date: '2026-11-30T16:50:24Z'
+updated_date: '2026-11-30T16:53:05Z'
 labels:
   - s
   - clio-wing-1
@@ -57,4 +57,6 @@ PK-346:W149 (2026-11-30 18:47, dima, on the herdr order): then maybe move everyt
 
 PK-346:W150 (2026-11-30 18:50, dima, on the mess hunt being run by main with him present): yes, do a little session with me before the mess hunt (🎙️ heard «mass hunting»), so we define a proper mess hunt vector. i want to ensure that my wish about why we have that mess hunt is correctly imported into your processing.
 PK-346:W151 (2026-11-30 18:50, dima): on landing bun tonight: remind me what is left for bun except this. ❓ if this lands today, does bun still open tomorrow as the bun lane? ❓
+
+PK-346:W152 (2026-11-30 18:51, dima): and after this you are parked now, right? and i can now tell clio to wind down? ❓ bun's split: the last batch of scripts with its review and the merge on the calm surface today; the cpu re-measure and the small cleanup main holds tomorrow; then the two small leftovers outside the code. if yes, ok.
 <!-- SECTION:NOTES:END -->
