@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-11-30T09:47:23Z'
+updated_date: '2026-11-30T09:47:31Z'
 labels:
   - s
   - clio-main
@@ -23,7 +23,7 @@ ordinal: 1000
 - [ ] #5 f160 Monday: the stray's cli batch (FRM-707, FRM-572) with a parked verifier — parked: 2026-11-30
 - [ ] #6 f148 CPU on Monday's four lanes: his read, still an open topic (FRM-678 want line) — parked: 2026-11-30
 - [ ] #7 f173 Monday: main coordinates only, a dated line in FRM-368 each mode day; wing 1 on his word — parked: 2026-11-30
-- [ ] #8 f176 FRM-720 weekly meter: probe the desktop usage source, a lane chunk — parked: 2026-11-30
+- [ ] #8 f180 FRM-596, my half: the seat line before the first try and gaps 6, 7, 8 in my own hooks (seat-note, tree-sync, prompt-raw-save) — parked: 2026-11-30
 - [ ] #9 f165 ⏳ UA trial: one rerun after a mods change, its cost against the first (stress list) — waits for: FRM-706
 - [ ] #10 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
 - [ ] #11 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
@@ -45,4 +45,6 @@ ordinal: 1000
 11:29 30 Nov: f151 done: speak and herdr resumed 11:21, members summoned from their handoffs. f155 done: his 11:18 «you.», main runs the bun lane, spec at bytes .scratch/bun/spec.md. f168 done: the herdr lane is up, FRM-713's seal is the lane's next step. f171, f177, f178 moved to wing 1's flyway (PK-346), wing 1 told in its first prompt 11:21 (his 11:18 «me with wing 1», «via wing 1?»).
 
 11:47 f152 done: the kokoro wire shape pick is an orbit ask to dima (11:46), the speak codie's pick a).
+
+11:47 f176 done-moved: the weekly meter probe is FRM-720's own first step, a mods lane chunk in its milestone queue; a lane's step never sits in a flyway.
 <!-- SECTION:NOTES:END -->
