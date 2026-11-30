@@ -18,7 +18,7 @@ const touchFence = 2 * time.Hour
 // a verify-<sha> tree, of any lane, at a sha origin/main holds is spent: landed decamps it clean, and names it when it stays
 func spentVerifyTree(main, name, sha string, detached bool) bool {
 	return detached && verifyShaName.MatchString(name) && strings.HasPrefix(sha, strings.TrimPrefix(name, "verify-")) &&
-		ok(gitIn(main, "merge-base", "--is-ancestor", sha, "origin/main"))
+		isAncestor(main, sha, "origin/main")
 }
 
 // treeStay, and for another lane's tree its age too. the age is read first: treeStay's git status can rewrite a racy index,

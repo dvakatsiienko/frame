@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-11-30T13:41:04Z'
+updated_date: '2026-11-30T16:09:59Z'
 labels:
   - s
   - clio-wing-1
@@ -353,4 +353,75 @@ PK-475:W169 (2026-11-30 15:40, dima): go: run the research with the 13 vectors (
 PK-475:W170 (2026-11-30 15:40, dima): on the vectors left out (target companies, channels, the ukraine and miltech branches, herdr-likes): maybe it's better to research everything at once? or do you plan another wave of research after this one? if another wave is planned, we can split, but ensure all points are eventually covered: channels in ukraine, miltech and herdr-like JDs are also relevant for me. ❓
 PK-475:W171 (2026-11-30 15:40, dima): if i don't find any applicable project or job, i will apply to miltech as a fallback. miltech is an applicable area for me: i'm not a fan of it, but it is an open area, because i live in ukraine and the war is happening here. it would still be a job, just not as preferable as my other wishes.
 PK-475:W172 (2026-11-30 15:40, dima): since there is a chance i won't find a good project or won't get hired, i still need a source of income, so i will then do a miltech round of searches. that's why i want the miltech area and all the other areas in that line covered as well.
+
+PK-475:W173 (2026-11-30 16:21, dima): let's try (the cv.pdf probe in Typst; his o1 tick, option a).
+PK-475:W174 (2026-11-30 16:21, dima): on photo and logos: what does it translate to? a photo is ok to have, it does not hurt? and logos are unknown? if yes, let's just keep them. ❓
+PK-475:W175 (2026-11-30 16:21, dima): on several versions: then, as we planned, let's stick to one main cv.pdf, with a very easy way to support multiple cv.pdf output targets. the primary is product engineer as planned, and the first alternative is frontend.
+PK-475:W176 (2026-11-30 16:21, dima): on adding Senior and TypeScript/React to the headline: so how will it be? «senior product typescript react engineer»? sounds long. ❓
+PK-475:W177 (2026-11-30 16:21, dima): so what to solve now? do i try typst? how to install it? does typst have a door for you? can you build a cv via typst? ❓
+PK-475:W178 (2026-11-30 16:21, dima): if typst won't work for me: any alternatives before trying the vite build? ❓
+
+PK-475:W179 (2026-11-30 16:43, dima, o23 steer): for now it is so-so: it looks clearly worse than my current pages output, so it needs refinement.
+PK-475:W180 (2026-11-30 16:43, dima): the initial impression is so-so: the typst version looks worse than the one i have in the pages output pdf. look yourself (screenshot, both side by side). did you compare the typst output against my current pdf from a beauty perspective? ❓
+PK-475:W181 (2026-11-30 16:43, dima): the font is ugly. it is cramped too: the vertical spacing is too low. the heading is worth making smaller: my name should likely come first, but not in so large a font.
+PK-475:W182 (2026-11-30 16:43, dima): the typst cli is a surprise: does it mean i cannot edit the cv like i do with a GUI in apple pages, and only you can edit it? i'd like a way to tweak it too, because now cv editing is locked onto you. ❓
+PK-475:W183 (2026-11-30 16:43, dima): typst can work though, but it needs refinement, and i want to see how good a look it is able to create.
+PK-475:W184 (2026-11-30 16:43, dima): the cv.pdf refinement is a slightly attention-demanding topic: i'd do it slightly later. today i will soon start the wind-down, so let's see what other cv-related questions are not solved. i'd reopen the typst topic tomorrow.
+PK-475:W185 (2026-11-30 16:43, dima): what is left to fully solve all cv-related topics, so that only the typst part (the actual cv.pdf creation) is left? ❓
+PK-475:W186 (2026-11-30 16:43, dima): also typst-related: where are the source files then? in lookout? and how do i do edits to the cv via typst myself? ❓
+
+PK-475:W187 (2026-11-30 16:54, dima, o1 steer): go with all tails until nothing is left except the actual cv.pdf refining.
+PK-475:W188 (2026-11-30 16:54, dima): on editing the cv myself (data.yaml, cv.typ, the live preview): show me all of this tomorrow, when we get to the cv.pdf tweaking.
+PK-475:W189 (2026-11-30 16:54, dima): on Reactive Resume: fold it in as another test candidate (a fallback).
+PK-475:W190 (2026-11-30 16:54, dima): on the market findings: reading the full doc will overwhelm me. can you translate for me the most interesting parts i was asking about? ❓
+PK-475:W191 (2026-11-30 16:54, dima): on «which repo Slater is»: a wispr-cramped word. tell me what the surrounding context was, i can't recall. ❓
+PK-475:W192 (2026-11-30 16:54, dima): on the cv website, later through the designer: yes, not now: at least after the cv.pdf is done.
+PK-475:W193 (2026-11-30 16:54, dima): let's go: the market findings and the five facts.
+PK-475:W194 (2026-11-30 16:54, dima): then the career path review: tell me what's missing, and create a short list of stuff for me to tweak or fill in in the obsidian «career path» note, so the data is full.
+PK-475:W195 (2026-11-30 16:54, dima): then my strong and weak spots.
+PK-475:W196 (2026-11-30 16:54, dima): then continue to the end of the list, so nothing stays except the actual cv.pdf creation. do everything that is possible without me yourself.
+
+PK-475:W197 (2026-11-30 16:55, dima): on the «remote europe stops one hour west of you» trap: fold this trick on your side, in lookout.
+PK-475:W198 (2026-11-30 16:55, dima): on reservation needing a labour contract: good to flag. i solve the contract if needed, no problem.
+PK-475:W199 (2026-11-30 16:55, dima): on corva's «rendering improved by 20 %»: keep it, i can explain.
+PK-475:W200 (2026-11-30 16:55, dima): on «Slater»: it was just about having lookout as a private github repo. that's it. «Slater» is a stray word.
+PK-475:W201 (2026-11-30 17:25, dima, o16 steer): yes: for the few short-timed entries like corva, let's blur them a little. i have a lot of short-timed contracts in my cv history, and the large amount of them makes my project history look like i am a job hopper. i am not a job hopper: it was fine from my side and i invested well in all the roles; the picture came together in an unnatural way, kind of a coincidence. i was just trying myself in different projects.
+PK-475:W202 (2026-11-30 17:25, dima, o16 steer): the short ones were either planned, such as buki, truly a short-termed, part-time project; or, like corva, i didn't like the internals: it was very messy, no one cared about source code quality there, the platform was in rough shape and no one planned to change that. i value high tech and attention to detail: if no one cares about project and product quality, i don't like that place.
+PK-475:W203 (2026-11-30 17:25, dima, o16 steer): in summary: blur the picture on short-time contracts in the cv, but do not blur the dates in the source of truth file. that file should still tell the precise numbers.
+PK-475:W204 (2026-11-30 17:25, dima): boosta is also affected by this: i did not fully like that role, for reasons similar to corva: no one cared about the mess under the hood and no one wanted to improve it, so i left. rocky, for example, i liked: i had full freedom to configure the tech weather at the frontend there, and i did that; i left it for a personal reason (kept private, in his career note).
+PK-475:W205 (2026-11-30 17:25, dima, o22 steer): the impeccable part changes: cv v2 will be created with the /designer skill and a designer summon in the first place; impeccable joins as a complementary tool for the actual building, as our standardized process of frontend builds. web-to-pdf export still holds, but as a fallback plan if typst won't work for me, as do the typst alternatives.
+PK-475:W206 (2026-11-30 17:25, dima): the career path fill list: ok, i fill that file later; it won't be ready today, maybe tomorrow.
+PK-475:W207 (2026-11-30 17:25, dima): on concrete interface feedback: well yes, i am picky on details; it is one of my strong sides.
+PK-475:W208 (2026-11-30 17:25, dima): on running the team by hand: yes, it is true. i know, i see it, and i want to fix it somehow. i'm currently building the comms model with the fleet in a too-manual way. it isn't bad: manual prompting allows granular decisions; the flip side is that i get overwhelmed by requests and asks from all sides. it is not fully optimal, not a critical issue: i think i will tweak it and fix it with time. communications became better after the recent fixes and the herdr features like annotations. still, the data is interesting.
+PK-475:W209 (2026-11-30 17:25, dima): on fleet work pushing product work out: also true, i know. now i just like to build tooling and herdr, so it is a consequence of my lean. i think we will move closer to apps when herdr stabilizes; we almost solved all the multiscope, so we will move to apps soon.
+PK-475:W210 (2026-11-30 17:25, dima): on design-loupe as the best candidate: vellum? design-loupe is planned to be a part of vellum. ❓
+PK-475:W211 (2026-11-30 17:25, dima): what else is left to solve before the portfolio grill? if something is left, let's solve the smaller stuff first; otherwise do a second wind and open the portfolio grill. ❓
+
+PK-475:W212 (2026-11-30 17:29, dima, o31 steer): i think i meant for you to research all the topics i asked for and fold them into your local mini database in lookout somewhere. i meant a list, most likely, or a short list. the idea is for researchers to fold the researched parts into a local log in lookout, to use that data for easier understanding between sessions: where and what we searched, where i applied, and everything else. essentially: keep the data that would let us reconstruct the history log between sessions, because you lose your memory when you stop.
+
+PK-475:W213 (2026-11-30 17:38, dima, on the research log): is AGENTS.md updated? it should be a habit.
+PK-475:W214 (2026-11-30 17:38, dima): a clarification on where the cv topics live. everything is collocated and migrated now, right? two main places are intended: the lookout folder, mostly for your side, and the obsidian notes in the job folder for my side. you should have a link to the obsidian side as well, so you are always aware of those files too: they are essentially part of lookout, just located remotely for my easy edits.
+
+PK-475:W215 (2026-11-30 17:42, dima): so can we start the grill? ❓
+PK-475:W216 (2026-11-30 17:43, dima): on the cv wishes pushed to the public frame repo: i think it's not too critical. if you can move them to lookout gracefully and in an easy way, then move; otherwise just keep your pocket items. it's not a big deal.
+PK-475:W217 (2026-11-30 17:43, dima): and after the grill, tell me what's left, so we solve all the open cv questions until only the cv.pdf is left. ❓
+PK-475:W218 (2026-11-30 18:02, dima): on «trophy-sys is not the showcase»: we actually can add it to the showcase, but it would be good to refine it into trophy-sys v2 with a new design and, ideally, untied from only my data. if anyone could sign in and see their own trophies, that would be a not-bad portfolio piece; still, it would be good to have some better one.
+PK-475:W219 (2026-11-30 18:02, dima): on «chords, speak and atelier do not work for a visitor»: chords and atelier, no: they are very sharpened to me and least likely to work for anyone except me. maybe chords, if anyone would be interested in tracking their hotkey presses, but it is in a rough shape right now, so it is not a candidate at this moment.
+PK-475:W220 (2026-11-30 18:02, dima): speak is a good candidate: it is not tied to my internal wishes, and it is getting upgraded to a pretty good v2; i like how it changes. to make speak a portfolio piece, we just need a way to turn it into something downloadable, so anyone could download and install it, bind a hotkey, and it would work for anyone (at least on macOS) as a pretty solid read-aloud tool, because it works nearly flawlessly with Kokoro (🎙️ heard «Cocora»).
+PK-475:W221 (2026-11-30 18:02, dima): on x-com chat: currently yes, it stays as the first portfolio piece. i plan to most likely delete it after some time, when i have another solid, well-working portfolio piece that is better, because i don't have any ideas what to grow x-com chat into.
+PK-475:W222 (2026-11-30 18:02, dima): on the career note's twelve lines: tomorrow at least.
+PK-475:W223 (2026-11-30 18:02, dima): on the rest of the grill: let's finish it!
+PK-475:W224 (2026-11-30 18:02, dima): on «nothing else is left in the cv area»: all clear? good.
+PK-475:W225 (2026-11-30 18:02, dima): q1: yes, a visual representation of how my fleet works is a good idea, but it should be thoroughly grilled: i want to make it good right away and build nothing unnecessary. it must be easy to change and refresh, because my fleet changes very quickly and such a representation goes stale very fast.
+PK-475:W226 (2026-11-30 18:02, dima): i don't want that website to be astray somewhere: it should be a part of something i use very often, so it is never forgotten. the best candidate is my HQ app, which i planned somewhere but have no plans to do soon.
+PK-475:W227 (2026-11-30 18:02, dima): my nearest plans are to finish the cv, the speak app and herdr; then i review what to do next. maybe turn speak v2 into an easily distributable app, so anyone could install it and use read-aloud via speak and Kokoro. or maybe start the HQ app. vellum is also pending: it is very useful, it improves the design communications and my designing flow, which would make designing every other app easier; i think vellum is very needed too.
+PK-475:W228 (2026-11-30 18:02, dima): the idea of a fleet representation holds. for now i have no clear vision of where and how to have it; i think it is a part of the HQ app, to be built at some point.
+PK-475:W229 (2026-11-30 18:02, dima): q2: x-com chat is parked. vellum is just to start at some point, and the absence of ai there is not a big deal: the fact that it is built by my agentic fleet is enough for now.
+PK-475:W230 (2026-11-30 18:02, dima): q3: correct. we finish the refined cv.pdf in the best shape possible before anything else, so i can start applying in the current shape. i accept that my portfolio is not full: it will become fuller as we build something else useful, and we need to decide what.
+
+PK-475:W231 (2026-11-30 18:06, dima, o16 steer): yes. it is hard for me to set a priority right now, because i have a lot building in parallel: the one migration, the speak v2, mods and herdr. i need to finish at least something from this, and then i'll think about the priorities on my own. leave it: leave the priority decision to me.
+PK-475:W232 (2026-11-30 18:06, dima, o17 steer): yes, the portfolio as a separate website is discarded for now. it is too much, there is no capacity for it, and it is probably not even needed at all. i just need a few links in the cv for now, and that is enough. in the future i can revisit this; for now let's shrink this idea to just picking an app candidate to evolve.
+
+PK-475:W233 (2026-11-30 18:09, dima): so we solved all the possible open cv questions, and only the ones you listed are left? if yes, good: then you're done. ❓
+PK-475:W234 (2026-11-30 18:09, dima): a final ask: go see what other tails you have outside the cv. can we solve anything now? propose; i'll look and pick something, or you just stay parked.
 <!-- SECTION:NOTES:END -->

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"errors"
 	"fmt"
 	"io"
@@ -86,13 +87,11 @@ func enterMain(repo string) error {
 	}
 	name, _ := gitIn(root.out, "symbolic-ref", "--quiet", "--short", "HEAD")
 	if name.out != "main" {
-		return &Fail{Refused: true, Msg: fmt.Sprintf("%s is on %s, not main", root.out, or(name.out, "a detached HEAD")),
+		return &Fail{Refused: true, Msg: fmt.Sprintf("%s is on %s, not main", root.out, cmp.Or(name.out, "a detached HEAD")),
 			Next: "switch " + root.out + " to main, then rerun"}
 	}
 	// the bare mid-merge commit would conclude someone else's merge under this message
-	// absolute: in a linked worktree --git-path already answers absolute, and joining it to root breaks
-	mergeHead, _ := gitIn(root.out, "rev-parse", "--path-format=absolute", "--git-path", "MERGE_HEAD")
-	if mergeHead.ok && exists(mergeHead.out) {
+	if midMerge(root.out) {
 		return &Fail{Refused: true, Msg: root.out + " is mid-merge — not committing into someone else's merge",
 			Next: "finish the merge in " + root.out + ", then rerun"}
 	}

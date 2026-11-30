@@ -10,11 +10,11 @@ import { WIND_ROWS, WIND_TEXT_EDITS } from './wind-store.ts';
 // the 🎛️ settings: every switch, knob and part in one table each, their store keys, and the one reader and writer of each;
 // herdr's settings rows join here as a second editor of the same store
 
-// the board's colour MVP: one fleet-wide switch, `/board colour`, off by default (FRM-329)
+// the board's colour MVP: one fleet-wide 🎛️ switch, off by default (FRM-329)
 const COLOUR = 'board-colour';
 // the row's ctx meter as a ring (C) or the % with a thin bar under it (B): dima keeps both, a 🎛️ switch picks (10-13 17:00)
 const CTX_RING_KEY = 'ctx-ring';
-// `/board breathe`: the bars breathe idle too, while dima refines the look (2026-10-11 12:20); off by default, a try
+// the 🎛️ «bars breathe all the time»: the bars breathe idle too, while dima refines the look (2026-10-11 12:20); off by default
 const BREATH_PREVIEW = 'breath-preview';
 // the 🎛️ knobs (FRM-391 slice 06), fleet-wide in stash's store like the switches: a missing key is the default
 const BREATHE = 'breathe';

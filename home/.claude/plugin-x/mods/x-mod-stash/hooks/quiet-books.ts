@@ -20,19 +20,13 @@ import {
 import { readLanes } from './lanes.ts';
 import { LEDGER_SENDS, QUIET_LOG_APPEND } from './parse.ts';
 import { QUIET_NOTICE, clioAddress } from './quiet.ts';
-import {
-    type Registered,
-    laneMemberRow,
-    memberOf,
-    registry,
-} from './roster.ts';
+import { laneMember, registry } from './roster.ts';
 import {
     MAIN_OWNER,
     currentId,
     ownerOf,
     procNow,
     selfRecord,
-    successorOf,
     threadRecords,
 } from './session-identity.ts';
 import { QUIET_KINDS, readNumber } from './settings-store.ts';
@@ -423,19 +417,6 @@ export async function quietBooksOf(
         },
     };
 }
-// the session of a card's role, through a /clear; one that ended keeps the id its link was given
-export async function laneSid(
-    $: EngineInterface,
-    rows: Registered[],
-    lane: StashLane,
-    role: LaneRole,
-) {
-    const name = lane.members[role];
-    const linked = lane.linkedIds?.[role];
-    const id = linked && (await successorOf($, linked));
-    const row = laneMemberRow(rows, name && (await successorOf($, name)), id);
-    return row?.base.sid ?? id;
-}
 export const openSteps = (lane: StashLane) =>
     lane.items.slice(lane.current).filter((x) => !x.isDone);
 // a hung member sends nothing, so an open lane's member past three waits raises one alarm per silence, under a shift also one
@@ -460,10 +441,9 @@ export async function quietSilentMembers(
     for (const lane of lanes) {
         // a finished card stays on the board until the siesta's end, its members parked
         if (lane.endedAt || lane.current >= lane.items.length) continue;
-        const reviewer = await laneSid($, rows, lane, 'sixth-sense');
-        for (const [role, name] of Object.entries(lane.members)) {
-            if (!name) continue;
-            const row = memberOf(rows, await successorOf($, name));
+        const reviewer = (await laneMember($, rows, lane, 'sixth-sense')).sid;
+        for (const role of Object.keys(lane.members) as LaneRole[]) {
+            const { row } = await laneMember($, rows, lane, role);
             if (!row || row.base.sid === me) continue;
             if (
                 role === 'codie' &&

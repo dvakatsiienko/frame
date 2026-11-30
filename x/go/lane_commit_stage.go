@@ -45,7 +45,7 @@ func stageCommit(r *Run, tree string, present, paths []string) (waited time.Dura
 				return "", &Fail{Msg: "git add failed: " + added.log, Next: "git status"}
 			}
 		}
-		if !isMerging() && ok(git(append([]string{"diff", "--cached", "--quiet", "--"}, paths...)...)) {
+		if !midMerge("") && ok(git(append([]string{"diff", "--cached", "--quiet", "--"}, paths...)...)) {
 			return "", &Fail{Refused: true, Msg: "nothing staged under " + strings.Join(paths, ", ") + " (repo-root paths) — empty diff, no commit",
 				Next: "x lane commit <msg-file> -- <paths that changed>"}
 		}

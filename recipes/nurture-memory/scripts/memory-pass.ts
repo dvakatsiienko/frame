@@ -1,5 +1,5 @@
 // the weekly memory pass's pre-pass: duckdb narrows the week's added lines to candidates, the llm judges only those
-// usage: node memory-pass.ts [--days 7] [--out <file>]   prints the candidate report (markdown) to stdout or --out
+// usage: bun memory-pass.ts [--days 7] [--out <file>]   prints the candidate report (markdown) to stdout or --out
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

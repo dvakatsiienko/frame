@@ -29,14 +29,14 @@ they ship with each herdr update and are the truth for the installed version: sy
 
 ## recipes
 
-**start a member in a pane** — a wing, the mods codie, a thread that outlives the window (`~/frame/.scratch/herdr-summon-probe/findings.md`)
+**start a member in a pane** — a wing, the mods codie, a thread that outlives the window
 
 ```sh
 hc run --bg --no-parent --no-notify --name <short> --cwd <dir> -- claude -n '<registry name>' --model <model> --effort medium "<its first task>" --remote-control
 ```
 
 - this is every member's summon door; a wing starts by `~/frame/_clio/script/clio-start.sh wing <N> '<first prompt>'`, the prompt before `--remote-control`; a lane member's line carries its brief, `"$(cat <brief file>)"`, its argv per role and its preflight (`x brief summon '<the line>'`) in `x:crew-lead`
-- 📌 then its tab, the same turn (a `--no-parent` thread has none, so herdr's agents list skips it): `node scripts/thread-tab.ts <t> '<registry name>'` prints the tab id (it runs `terminal.keep`, then `tab.rename`; exit 1 and one line when no tab came back); done when `herdr-app ls` shows the tab by its registry name
+- 📌 then its tab, the same turn (a `--no-parent` thread has none, so herdr's agents list skips it): `bun scripts/thread-tab.ts <t> '<registry name>'` prints the tab id (it runs `terminal.keep`, then `tab.rename`; exit 1 and one line when no tab came back); done when `herdr-app ls` shows the tab by its registry name
 - 📌 the cc `-n` is its name for `ListAgents` and `threadOf` (`🦉🪽 clio: wing <N>` makes a wing; `SendMessage` by it); herdr's `--name` and `--label` only tag the pane; `hc ls --json` lists the live threads
 - a plain `hc run` probe stays out of `x thread list`, known by its `-n` alone
 - its session id: `~/.claude/sessions/<pid>.json`, the pid from `hc get <t> --json`; its idle notice lands when your own turn ends
@@ -60,14 +60,13 @@ hc run --bg --no-parent --no-notify --name <short> --cwd <dir> -- claude -n '<re
 printf '\e]7501;id=%s:state=%s:msg=%s\e\\' build working "$(printf %s 'building' | base64)"
 ```
 
-**click a change before he does** — `node scripts/probe-window.ts --help`: a second herdr on a scratch home holds the mods you name and `--grow`'s five-step selection probe; `click` drives it with the real pointer, so only in a minute he is away, asked through your coordinator; `close` ends it by its own pid
-- 📌 a proof runs in his layout and chat look; a selection proof on a still thread, nothing appended near presses (FRM-723)
+**click a change before he does** — `bun scripts/probe-window.ts --help`: a second herdr on a scratch home holds the mods you name and `--grow`'s five-step selection probe; `click` drives the real pointer, so only while he is away, asked through your coordinator; `close` ends it by its pid; a proof uses his layout and chat look, a selection a still thread
 
 **map his window** — `uv run -q --with pillow python -I scripts/window-map.py <out.png>`: shoots it, boxes from its layout (`window-map.json`), a hidden panel listed, never drawn; open nothing for it
 
-**move a part between the sidebar and the deck** — `node scripts/layout-part-move.ts antenna deck --before orbit --size px:279`, then `glide deck --before orbit`; back: `antenna sidebar --size weight:1`, then `glide sidebar`. one part a call, the shown layout unless `--layout <name>`
+**move a part between the sidebar and the deck** — `bun scripts/layout-part-move.ts antenna deck --before orbit --size px:279`, then `glide deck --before orbit`; back: `antenna sidebar --size weight:1`, then `glide sidebar`. one part a call, the shown layout unless `--layout <name>`
 
-**change a key** — only `node scripts/keys-change.ts set|remove <global|terminal> <key> [command|json]`, or `reload` after a save elsewhere: a bare `keys.json` save kills x-herdr mods' keys
+**change a key** — only `bun scripts/keys-change.ts set|remove <global|terminal> <key> [command|json]`, or `reload` after a save elsewhere: a bare `keys.json` save kills x-herdr mods' keys
 
 ## traps
 

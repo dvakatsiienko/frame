@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -194,7 +195,7 @@ func installedAt(id, to string) (string, error) {
 		versions = append(versions, got.Version)
 	}
 	// a marketplace added from the main checkout reads it there, so a worktree's bump never arrives
-	return "", &Fail{Msg: fmt.Sprintf("claude reports %s at %s, not %s", id, or(strings.Join(versions, ", "), "nothing"), to),
+	return "", &Fail{Msg: fmt.Sprintf("claude reports %s at %s, not %s", id, cmp.Or(strings.Join(versions, ", "), "nothing"), to),
 		Next: "claude plugin marketplace list --json — bump where the marketplace's source lives"}
 }
 

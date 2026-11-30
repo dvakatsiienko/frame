@@ -67,7 +67,23 @@ function repo(leaf: string, budget: number) {
     const drop = (path: string) => git('rm', '-q', path);
     // memory stays at net zero: a test that grows the leaf trims the pad in the same commit
     const pay = () => stage(PAD, '- padding\n');
-    return { drop, lint, pay, read, seed, stage, states };
+    return { drop, git, lint, pay, read, seed, stage, states };
+}
+
+// a lane branch mid-merge of a main that grew the leaf by itself: MERGE_HEAD stands, the leaf staged as main has it
+function midMerge() {
+    const r = repo('- one line\n', 1000);
+    const grown = '- one line\n- a line main added, gated at its own commit\n';
+    r.git('checkout', '-qb', 'lane');
+    r.stage('lane.txt', 'the lane work\n');
+    r.git('commit', '-qm', 'lane work');
+    r.git('checkout', '-q', '-');
+    r.stage(LEAF, grown);
+    r.git('commit', '-qm', 'main grows the leaf');
+    r.git('tag', 'main-tip');
+    r.git('checkout', '-q', 'lane');
+    r.git('merge', '-q', '--no-ff', '--no-commit', 'main-tip');
+    return { ...r, grown };
 }
 
 describe('memory-lint', () => {
@@ -246,5 +262,28 @@ describe('memory-lint', () => {
             `${LEAF}\t900\ta raise with its reason`,
         );
         expect(r.read(BUDGETS)).toContain('_clio/memory/new-leaf.md');
+    });
+});
+
+// a merge's staged set holds main's own changes; each was gated at its commit on main, so a merge counts only what it adds
+describe('memory-lint net zero across a merge', () => {
+    it('passes a merge whose only memory growth came from main', () => {
+        expect(midMerge().lint(LEAF).status).toBe(0);
+    });
+
+    it('refuses a merge whose resolution adds bytes on top of main', () => {
+        const r = midMerge();
+        r.stage(LEAF, `${r.grown}- a line the resolution adds\n`);
+        const out = r.lint(LEAF);
+        expect(out.status).toBe(1);
+        expect(out.stderr).toContain(`${LEAF}: it grew 29 B`);
+    });
+
+    it('refuses a plain commit that grows a memory file, as before', () => {
+        const r = repo('- one line\n', 1000);
+        r.stage(LEAF, '- one line\n- a line added\n');
+        const out = r.lint(LEAF);
+        expect(out.status).toBe(1);
+        expect(out.stderr).toContain(`${LEAF}: it grew 15 B`);
     });
 });

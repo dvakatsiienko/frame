@@ -1,7 +1,5 @@
 package main
 
-import "slices"
-
 type mergeChecks struct {
 	sixthSense, security, wishkeeper, ci, mergeable, deploy, mainCI, round, threads mergeCheck
 }
@@ -17,13 +15,13 @@ func (checks mergeChecks) card(repo string, tier prTier) []mergeCheck {
 	if roundGated(repo) {
 		card = []mergeCheck{checks.sixthSense, checks.ci, checks.mergeable, checks.deploy, checks.mainCI, checks.round, checks.threads}
 	}
-	if !slices.Contains(tier.Asks, "sixth-sense") {
+	if !tier.asks("sixth-sense") {
 		card = card[1:]
 	}
-	if slices.Contains(tier.Asks, "security") {
+	if tier.asks("security") {
 		card = append(card, checks.security)
 	}
-	if slices.Contains(tier.Asks, "wishkeeper") {
+	if tier.asks("wishkeeper") {
 		card = append(card, checks.wishkeeper)
 	}
 	return card
@@ -106,7 +104,7 @@ func readMergeChecks(r *Run, d *mergeDecision, read mergeRead, trunk string) (me
 // the three the tier may not ask
 func readAskedChecks(r *Run, d *mergeDecision, read mergeRead, checks *mergeChecks) error {
 	api := githubBase() + "/repos/" + d.Repo
-	if !slices.Contains(read.tier.Asks, "sixth-sense") {
+	if !read.tier.asks("sixth-sense") {
 		r.skip("sixth-sense")
 		checks.sixthSense = mergeCheck{Name: "sixth-sense", OK: true, Detail: "light: no sixth sense asked"}
 	} else if err := r.Step("sixth-sense", "reading sixth sense's clean", func() (string, error) {
@@ -116,7 +114,7 @@ func readAskedChecks(r *Run, d *mergeDecision, read mergeRead, checks *mergeChec
 		return err
 	}
 	checks.security = mergeCheck{Name: "security", OK: true, Detail: "no risky path: no security pass asked"}
-	if !slices.Contains(read.tier.Asks, "security") {
+	if !read.tier.asks("security") {
 		r.skip("security")
 	} else if err := r.Step("security", "reading the security pass on the risky paths", func() (string, error) {
 		checks.security = securityCheck(d.Repo, d.PR, read.pr.Head.Sha, read.pr.Base.Ref, read.pr.Head.Ref)
@@ -125,7 +123,7 @@ func readAskedChecks(r *Run, d *mergeDecision, read mergeRead, checks *mergeChec
 		return err
 	}
 	checks.wishkeeper = mergeCheck{Name: "wishkeeper", OK: true, Detail: "no memory path: no wishkeeper read asked"}
-	if !slices.Contains(read.tier.Asks, "wishkeeper") {
+	if !read.tier.asks("wishkeeper") {
 		r.skip("wishkeeper")
 	} else if err := r.Step("wishkeeper", "reading clio's wishkeeper read on the memory paths", func() (string, error) {
 		var err error

@@ -227,6 +227,8 @@ describe('evergreen gate', () => {
                 '| ai                   | 7.0.183 | 7.0.183| 7.0.183 *| x-com-chat       |',
                 '|----------------------|---------|--------|----------|------------------|',
                 '| @types/node (dev)    | 26.6.6  | 26.6.6 | 26.6.11  | mcp-x-cloud-chat |',
+                '|----------------------|---------|--------|----------|------------------|',
+                '| tiny-lib             | github:a/b#1a2b | github:a/b#1a2b | github:a/b#4d5e | frame |',
                 '|-----------------------------------------------------------------------|',
                 "Note: The * indicates that version isn't true latest due to minimum release age",
             ].join('\n'),

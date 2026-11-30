@@ -20,7 +20,7 @@ func commitHooked(r *Run, tree, branch, message, retryLine string, paths []strin
 	}
 	stopped = r.Step("commit", "hooks, then the commit", func() (string, error) {
 		commitArgs := []string{"commit", "-F", message}
-		merging := isMerging()
+		merging := midMerge("")
 		if !merging {
 			commitArgs = append(append(commitArgs, "--"), paths...)
 		}

@@ -24,7 +24,7 @@ const EMPTY = ['300', '500'];
 
 const HELP = `probe-triple-report — does herdr tell a triple click's words beside ${OTHER_PANES} other panes? (herdr-app#1640)
 
-  node probe-triple-report.ts       launch the probe, triple click a paragraph, close; the real pointer, so only in a
+  bun probe-triple-report.ts        launch the probe, triple click a paragraph, close; the real pointer, so only in a
                                     minute dima is away
 exit 0: herdr stays silent, the chat's workaround is still needed · 1: herdr reports, remove TRIPLE_COPY_UNTIL's
 workaround · 2: invalid, the triple click never reached the paragraph`;
@@ -51,7 +51,7 @@ export function tripleVerdict(lines: Line[]) {
 }
 
 function probe(...args: string[]) {
-    const done = spawnSync('node', [join(HERE, 'probe-window.ts'), ...args], {
+    const done = spawnSync('bun', [join(HERE, 'probe-window.ts'), ...args], {
         encoding: 'utf8',
     });
     if (done.status !== 0)

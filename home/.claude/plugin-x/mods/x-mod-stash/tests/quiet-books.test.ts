@@ -328,7 +328,6 @@ const seedOldStore = (store: Map<string, unknown>) => {
             store.set(`quiet-held:${sid}`, []);
             store.set(`kept:${sid}`, { asks: longAs(420), at });
             store.set(`succ:${sid}`, { at, to: sid });
-            store.set(`words:${dayOf(ago)}:${sid}`, longAs(60));
         }
 };
 // the oldest day each family still holds a key of, in days
@@ -354,19 +353,6 @@ test('a store fed 40 days of each family keeps its ages and stays under the cap'
     });
     seedOldStore(w.store);
     await start($);
-    // the words go at a reply that bolds one
-    await $.session
-        .append({
-            door: 'response',
-            message: {
-                content: [{ text: 'a wisp', type: 'text' }],
-                role: 'assistant',
-                type: 'assistant',
-            },
-            origin: { kind: 'model', model: 'claude-opus-5-5' },
-            uuid: 'u1',
-        })
-        .catch(() => undefined);
     expect(oldestDays(w.store)).toEqual({
         'band-read': 6,
         context: 6,
@@ -376,7 +362,6 @@ test('a store fed 40 days of each family keeps its ages and stays under the cap'
         'quiet-held': 6,
         reply: 6,
         succ: 6,
-        words: 30,
     });
     expect(JSON.stringify(Object.fromEntries(w.store)).length).toBeLessThan(
         CAP,
@@ -459,6 +444,20 @@ test('a member that spoke and fell silent again alarms again', async ($, on) => 
     w.spoke.at = EVEN + 4 * MIN;
     await w.skip(4 * MIN);
     expect(silentAlarms(w).length).toBe(2);
+});
+
+// FRM-706 exit 1: the card keeps the old name, its link the session id
+test('a codie renamed after its link still raises the silent alarm, under its new name', async ($, on) => {
+    const renamed = '🌗 🔧 codie: herdr | FRM-9';
+    const w = silentWorld(on, {
+        card: { linkedIds: { codie: CODIE_SID } },
+        peer: { ...codiePeer, name: renamed },
+    });
+    await start($);
+    await w.skip(4 * MIN);
+    expect(silentAlarms(w)).toEqual([
+        expect.stringContaining(`${renamed} silent `),
+    ]);
 });
 
 test('a member whose last word to clio was its [done] raises none', async ($, on) => {

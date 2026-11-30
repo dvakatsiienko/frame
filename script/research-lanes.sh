@@ -65,10 +65,10 @@ lane_brief=$brief
 [ -f "$log" ] && case $brief_abs in
   */recipes/*/last/*) ;;
   *)
-    node "$log" check || exit 2
+    bun "$log" check || exit 2
     lane_brief="$out/brief.md"
-    { cat "$brief"; node "$log" prior "$brief"; } > "$lane_brief" || exit 2
-    entry=$(node "$log" stub "$brief") || exit 2
+    { cat "$brief"; bun "$log" prior "$brief"; } > "$lane_brief" || exit 2
+    entry=$(bun "$log" stub "$brief") || exit 2
     echo "research-log: $entry — fill its summary and verdict when the research lands"
     ;;
 esac

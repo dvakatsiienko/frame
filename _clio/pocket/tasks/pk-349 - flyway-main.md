@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-11-30T12:28:30Z'
+updated_date: '2026-11-30T16:11:52Z'
 labels:
   - s
   - clio-main
@@ -19,19 +19,23 @@ ordinal: 1000
 - [ ] #1 f142 your one listening session on speak: cut-off sound, double read, pauses (FRM-288:W22) — with: dima
 - [ ] #2 f150 mini boot: how herdr marks a message as a proposal, FRM-582 herdr half — with: dima
 - [ ] #3 f166 blueprints: diagram-design taste rules on excalidraw boards (grid, ≤9 boxes, right angles) — parked: 2026-11-30
-- [ ] #4 f160 Monday: the stray's cli batch (FRM-707, FRM-572) with a parked verifier — parked: 2026-11-30
-- [ ] #5 f173 Monday: main coordinates only, a dated line in FRM-368 each mode day; wing 1 on his word — parked: 2026-11-30
-- [ ] #6 f165 ⏳ UA trial: one rerun after a mods change, its cost against the first (stress list) — waits for: FRM-706
-- [ ] #7 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
-- [ ] #8 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
-- [ ] #9 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
-- [ ] #10 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
-- [ ] #11 f145 ⏳ stray 2nd chore: x lane gate passes on any herdr file (lefthook.yaml:128) — waits for: FRM-707
-- [ ] #12 f172 📅 FRM-368 tilde: the retro over 26 Nov + Mon–Tue–Wed, then the cut grill — on: 2026-12-02
-- [ ] #13 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
-- [ ] #14 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
-- [ ] #15 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
-- [ ] #16 f110 📅 usage trial, all-fable, a fable reset only at fable 100 %: the 3-week verdict — on: 2026-12-11
+- [ ] #4 f173 Monday: main coordinates only, a dated line in FRM-368 each mode day; wing 1 on his word — parked: 2026-11-30
+- [ ] #5 f185 f160b stray cli batch, the rest: FRM-572 wisps with a parked verifier — waits for: FRM-572 — parked: 2026-11-30
+- [ ] #6 f189 UA trial: one rerun now that a mods change landed, its cost against the first (stress list) — parked: 2026-11-30
+- [ ] #7 f191 propose alone: one shared writer for the shelf files (5–9 fixes), parked at the ledger cleanup — with: dima
+- [ ] #8 f192 audits owed: the weekly crew comms run and the wish-loss audit two reds (both due 30 Nov) — parked: 2026-11-30
+- [ ] #9 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
+- [ ] #10 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
+- [ ] #11 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
+- [ ] #12 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
+- [ ] #13 f183 ⏳ evergreen skill's last pnpm lines to bun; boot and halt drop helga's lines — waits for: FRM-148
+- [ ] #14 f184 ⏳ click wisp: layout against chat look, a suspect from the code first — waits for: FRM-723
+- [ ] #15 f181 📅 boot, a draft (his o3): bun lane first and alone, the other lanes after (FRM-148) — on: 2026-12-01
+- [ ] #16 f172 📅 FRM-368 tilde: the retro over 26 Nov + Mon–Tue–Wed, then the cut grill — on: 2026-12-02
+- [ ] #17 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
+- [ ] #18 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
+- [ ] #19 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
+- [ ] #20 f110 📅 usage trial, all-fable, a fable reset only at fable 100 %: the 3-week verdict — on: 2026-12-11
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -46,4 +50,10 @@ ordinal: 1000
 11:47 f176 done-moved: the weekly meter probe is FRM-720's own first step, a mods lane chunk in its milestone queue; a lane's step never sits in a flyway.
 
 12:20 FRM-713 after three probe builds and one bare probe (30 Nov): the double and triple click miss is ours, not herdr's (a bare TextView reports 7–17 ms after the press; log ~/.local/state/x/lanes/herdr-lane-3/frm-713-bare-probe-log.jsonl). slice A (the click) and slice B (the scroll) each become their own chunk; FRM-713 is re-signed without them at its pr's final; FRM-655's #1526 section is rewritten then. owed by clio: two tickets, the re-sign.
+
+17:21 reopened as open lines: f145 → f145b and f165 → f165b, their waits (FRM-707, FRM-706) closed 30 Nov; f160 → f160b, its FRM-572 half left.
+
+17:38 f183's whole scope, after his 17:32 word (FRM-148:W71–W72). a) the cloud chat copies of four synced lines I changed 30 Nov: fleet-tooling.md's package-manager line, and root CLAUDE.md's invariant 5 («a bun verb»), coding preferences (bun) and naming («a package script family»). b) the pnpm lines left in: plugin-clio evergreen (SKILL.md, references/the-want.md, merge-round.md, read.md), author-blueprint/SKILL.md, lowtide-cuts/references/deletion-hunt.md, _clio/memory/_reminders.md; plugin-x firelink/SKILL.md, guide-conventions/conventions/package-json.md, crew-cloud/SKILL.md, author-memory/references/memory.md, crew-lead/references/spawn-mechanics.md, crew-adviser/scripts (packet.ts and three tests: test data, likely stays); shape-lane and shape-lane-dispatch's «pnpm crow:plan-critique» lines; two recipe pointers at main-only .scratch paths (nurture-memory, refresh-crew-coordinator-helga).
+
+18:11 homes for tails with no flyway line (cap 5): a) the lost-ping fix's live check (a crow ping to wing 1, then no ledger note at my next prompt), asked of crow 18:13. b) herdr wisp: the chat sticks on «Reading…» when drawn wide (960–1500 pt), notes ~/.local/state/x/lanes/herdr-lane-3/herdr-wisps-notes.md, to fold into the herdr wisps stash. c) evergreen on bun: six update and outdated commands, forms to check with the bun codie; merge-round.md:14 already swapped, uncommitted. d) f188 closed: dima ticked «keep it as is» on the ftr stamp 17:26.
 <!-- SECTION:NOTES:END -->

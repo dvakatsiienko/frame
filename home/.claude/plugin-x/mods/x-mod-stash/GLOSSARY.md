@@ -70,7 +70,7 @@ The `/board` pane: every live session, its state as cc wrote it, what it waits o
 _Avoid_: dock, roster, dashboard
 
 **Board colour**:
-The colour MVP on the board, flipped by `/board colour`, off by default; it tints only what a word already says.
+The colour MVP on the board, flipped by the 🎛️ `🎨 board colour` switch, off by default; it tints only what a word already says.
 _Avoid_: theme, palette mode
 
 **Cooling**:

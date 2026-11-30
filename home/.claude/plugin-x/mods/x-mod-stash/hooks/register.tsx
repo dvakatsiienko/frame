@@ -217,7 +217,7 @@ export const register: Register = (on) => {
 
     on('command.run', { command: 'quiet' }, ($, e) => quietCommand($, e.args));
 
-    on('command.run', { command: 'board' }, ($, e) => boardCommand($, e.args));
+    on('command.run', { command: 'board' }, ($) => boardCommand($));
 
     // the row's 🚦 shows whether the board is open
     on('ui.close', async ($, e, next) => {

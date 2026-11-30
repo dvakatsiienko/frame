@@ -1,8 +1,10 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -93,5 +95,40 @@ func TestPushOfAForkBranchInTheMainCheckoutStillStopsForApply(t *testing.T) {
 	cwd, _ := pushTree(t, "worktree-fork-0a1b2c", false)
 	if got := xIn(t, cwd, nil, "lane", "push"); got.code != 4 {
 		t.Errorf("exit %d, want the plan stop:\n%s", got.code, got.stdout)
+	}
+}
+
+// a plan is read by its field names: the ask, the unasked check and the confirm envelope each name the value they show
+func TestPlansReadTheirFieldsByName(t *testing.T) {
+	t.Parallel()
+	pushed := pushTarget{Branch: "codie/FRM-1-plans", Sha: "0123456789abcdef", From: "/frame", Reason: "the main checkout", Own: true}
+	opened := prTarget{Argv: []string{"pr", "create"}, Branch: "codie/FRM-1-plans", Base: "stack/base"}
+	cases := []struct {
+		name, ask, want string
+		plan            any
+		labels          map[string]any
+	}{
+		{"lane push", askPush(pushed), "push 0123456 to origin/codie/FRM-1-plans?", pushed,
+			map[string]any{"branch": "codie/FRM-1-plans", "sha": "0123456789abcdef", "from": "/frame", "reason": "the main checkout", "own": true}},
+		{"lane pr-open", askPR(opened), "open a pr from codie/FRM-1-plans onto stack/base as x-codie-cc?", opened,
+			map[string]any{"argv": []any{"pr", "create"}, "branch": "codie/FRM-1-plans", "base": "stack/base"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			if c.ask != c.want {
+				t.Errorf("ask = %q, want %q", c.ask, c.want)
+			}
+			var labels map[string]any
+			if err := json.Unmarshal([]byte(marshal(c.plan)), &labels); err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(labels, c.labels) {
+				t.Errorf("confirm plan = %v, want %v", labels, c.labels)
+			}
+		})
+	}
+	if !ownBranchPush(pushed) || ownBranchPush(pushTarget{Branch: "main", Sha: "0123456789abcdef"}) {
+		t.Error("the unasked push reads another field than own")
 	}
 }

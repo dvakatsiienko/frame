@@ -271,39 +271,35 @@ test('a printed «❓ **Q20**» does not stand in for «Q2»', async ($, on) => 
 /* the fleet words, bold */
 
 test('a bare fleet word prints bold with its badge', () => {
-    expect(boldFleetWords('that becomes a wisp.').text).toBe(
+    expect(boldFleetWords('that becomes a wisp.')).toBe(
         'that becomes a **✨ wisp**.',
     );
 });
 
 test('a plural keeps its badge', () => {
-    expect(boldFleetWords('two wisps, then a siesta').text).toBe(
+    expect(boldFleetWords('two wisps, then a siesta')).toBe(
         'two **✨ wisps**, then a **🌤️ siesta**',
     );
 });
 
 test('a freebie prints bold with its clover', () => {
-    expect(boldFleetWords('do the freebies').text).toBe(
-        'do the **🍀 freebies**',
-    );
+    expect(boldFleetWords('do the freebies')).toBe('do the **🍀 freebies**');
 });
 
 test('a wish is bolded as a noun, never as a verb', () => {
-    expect(boldFleetWords('i wish it ran; the wish holds').text).toBe(
+    expect(boldFleetWords('i wish it ran; the wish holds')).toBe(
         'i wish it ran; the **🌠 wish** holds',
     );
 });
 
 test('a fleet member prints bold with its badge', () => {
-    expect(
-        boldFleetWords('clio asks crow; codie and two sixth senses').text,
-    ).toBe(
+    expect(boldFleetWords('clio asks crow; codie and two sixth senses')).toBe(
         '**🦉 clio** asks **🐦‍⬛ crow**; **🔧 codie** and two **🔎 sixth senses**',
     );
 });
 
 test("dima's name takes his badge, a path through a member's dir keeps its own", () => {
-    expect(boldFleetWords("dima's word, read _clio/AGENTS.md").text).toBe(
+    expect(boldFleetWords("dima's word, read _clio/AGENTS.md")).toBe(
         "**🙋‍♂️ dima**'s word, read _clio/AGENTS.md",
     );
 });
@@ -317,17 +313,17 @@ test("a skill name, a quote, a session name and another member's badge keep thei
         'ping 🌗 🔎 cli lane sixth sense: #12',
         'a 🔎 codie',
     ].join('\n');
-    expect(boldFleetWords(text).text).toBe(text);
+    expect(boldFleetWords(text)).toBe(text);
 });
 
 test('helga prints bold with her badge', () => {
-    expect(boldFleetWords('ask helga to edit').text).toBe(
+    expect(boldFleetWords('ask helga to edit')).toBe(
         'ask **🎀 helga** to edit',
     );
 });
 
 test('a badged word only gains the bold', () => {
-    expect(boldFleetWords('a ✨ wisp here').text).toBe('a **✨ wisp** here');
+    expect(boldFleetWords('a ✨ wisp here')).toBe('a **✨ wisp** here');
 });
 
 test('code, fences, bold text, quotes, links and names keep their words', () => {
@@ -342,14 +338,7 @@ test('code, fences, bold text, quotes, links and names keep their words', () => 
         'x-mod-wisp and wisp.md',
         'stay in the lane',
     ].join('\n');
-    expect(boldFleetWords(text).text).toBe(text);
-});
-
-test('each rewrite is counted by its word', () => {
-    expect(boldFleetWords('a wisp, two wisps, a freebie').hits).toEqual({
-        freebie: 1,
-        wisp: 2,
-    });
+    expect(boldFleetWords(text)).toBe(text);
 });
 
 // the harness keeps no rows: this hook sees what would be stored
@@ -395,12 +384,15 @@ test("a reply's bare fleet word is stored bold", async ($, on) => {
     expect(w.stored.join()).toContain('that becomes a **✨ wisp**');
 });
 
-test("a reply's fleet-word rewrites are counted for the day", async ($, on) => {
+// FRM-706 exit 4: the counter is cut, the bolding stays
+test("a reply's fleet words are stored bold and no words: key is written", async ($, on) => {
     const w = storedWorld(on);
     await reply($, 'a wisp and a freebie');
-    await reply($, 'one more wisp');
-    expect(w.store.get('words:2026-10-08:s1s1s1s1-0000')).toEqual({
-        freebie: 1,
-        wisp: 2,
-    });
+    expect([
+        w.stored.join(),
+        [...w.store.keys()].filter((k) => k.startsWith('words:')),
+    ]).toEqual([
+        expect.stringContaining('a **✨ wisp** and a **🍀 freebie**'),
+        [],
+    ]);
 });

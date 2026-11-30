@@ -14,10 +14,11 @@ import (
 type landedWorld struct {
 	repo, state string
 	server      *fakeLinear
-	comments    *string // the ticket's comments as linear's json nodes
-	body        *string // the ticket's body
-	milestone   *string // the ticket's projectMilestone as linear's json
-	relations   *string // the ticket's relations as linear's json nodes
+	comments    *string           // the ticket's comments as linear's json nodes
+	body        *string           // the ticket's body
+	milestone   *string           // the ticket's projectMilestone as linear's json
+	relations   *string           // the ticket's relations as linear's json nodes
+	states      map[string]string // another chunk's ticket's state type; «started» when unnamed
 }
 
 // the head of a done report, as crew-codie's how-you-work.md shapes it
@@ -25,7 +26,7 @@ const lookCardComment = `[{"body":"- **what**: the verb\n- **proven**: go test o
 
 func newLandedWorld(t *testing.T) landedWorld {
 	t.Helper()
-	w := landedWorld{repo: repo(t), state: t.TempDir(), comments: new(string), body: new(string), milestone: new(string), relations: new(string)}
+	w := landedWorld{repo: repo(t), state: t.TempDir(), comments: new(string), body: new(string), milestone: new(string), relations: new(string), states: map[string]string{}}
 	*w.comments = "[]"
 	*w.relations = "[]"
 	*w.milestone = "null"
@@ -36,7 +37,10 @@ func newLandedWorld(t *testing.T) landedWorld {
 	gitT(t, w.repo, "update-ref", "refs/remotes/origin/main", "HEAD")
 	write(t, filepath.Join(w.repo, wishCoverScript), "// the script, which the stub node stands in for\n")
 	write(t, filepath.Join(w.repo, ".scratch/lane-1/spec.md"), "# lane 1\n\n## FRM-1 — the chunk\n\n### exit lines\n\n1. `x lane unlock` prints ok\n")
-	w.server = newFakeLinear(t, func(gqlCall) string {
+	w.server = newFakeLinear(t, func(call gqlCall) string {
+		if strings.Contains(call.Query, "i0: issue(") {
+			return chunkStatesAnswer(call, w.states)
+		}
 		body, _ := json.Marshal(*w.body)
 		return `{"data":{"issue":{"id":"uuid-1","projectMilestone":` + *w.milestone + `,"description":` + string(body) + `,"updatedAt":"2026-10-30T00:00:00.000Z","comments":{"nodes":` + *w.comments + `},"relations":{"nodes":` + *w.relations + `}}}}`
 	})
@@ -197,21 +201,6 @@ func TestLandedReadsAJointSpecSection(t *testing.T) {
 	envelope, _ := w.landed(t)
 	if out := linesOf(envelope); !strings.Contains(out, "lane-1 is not archived") {
 		t.Errorf("want the joint section read as FRM-1's spec:\n%s", out)
-	}
-}
-
-// a sibling joint chunk merged under one of its ids is merged: its pr names one ticket
-func TestLandedReadsASiblingJointChunkMergedByOneId(t *testing.T) {
-	t.Parallel()
-	w := newLandedWorld(t)
-	write(t, filepath.Join(w.repo, ".scratch/lane-1/spec.md"), "# lane 1\n\n## FRM-2 + FRM-3 — the joint chunk\n\n## FRM-1 — the chunk\n")
-	write(t, filepath.Join(w.repo, "y.txt"), "the joint change\n")
-	gitT(t, w.repo, "add", "y.txt")
-	gitT(t, w.repo, "commit", "-q", "-m", "the joint change", "-m", "- ticket: FRM-3")
-	gitT(t, w.repo, "update-ref", "refs/remotes/origin/main", "HEAD")
-	envelope, _ := w.landed(t)
-	if out := linesOf(envelope); !strings.Contains(out, "lane-1 is not archived") {
-		t.Errorf("want the joint sibling read as merged:\n%s", out)
 	}
 }
 
@@ -813,37 +802,6 @@ func TestLandedReadsTheSpecFromFrameAndTheMergeFromTheLanesRepo(t *testing.T) {
 	}
 	if exists(tree) {
 		t.Errorf("the lane repo's clean tree was not decamped:\n%s", linesOf(envelope))
-	}
-}
-
-func TestLandedKeepsASpecWhoseSiblingChunkIsStillBuilding(t *testing.T) {
-	t.Parallel()
-	w := newLandedWorld(t)
-	write(t, filepath.Join(w.repo, ".scratch/lane-1/spec.md"), "# lane 1\n\n## FRM-1 — landed\n\n## FRM-2 — still building\n")
-
-	envelope, got := w.landed(t, "--apply")
-
-	if !exists(filepath.Join(w.repo, ".scratch/lane-1/spec.md")) {
-		t.Fatal("the spec moved while FRM-2 has no commit on origin/main")
-	}
-	if out := linesOf(envelope); !strings.Contains(out, "waits on FRM-2") || got.code != 1 {
-		t.Errorf("exit %d, want the spec line red naming FRM-2:\n%s", got.code, out)
-	}
-}
-
-func TestLandedArchivesASpecWhoseSiblingChunkMergedToo(t *testing.T) {
-	t.Parallel()
-	w := newLandedWorld(t)
-	write(t, filepath.Join(w.repo, ".scratch/lane-1/spec.md"), "# lane 1\n\n## FRM-1 — landed\n\n## FRM-2 — landed in the same squash\n")
-	write(t, filepath.Join(w.repo, "z.txt"), "the squash\n")
-	gitT(t, w.repo, "add", "z.txt")
-	gitT(t, w.repo, "commit", "-q", "-m", "the squash", "-m", "- ticket: FRM-2")
-	gitT(t, w.repo, "update-ref", "refs/remotes/origin/main", "HEAD")
-
-	w.landed(t, "--apply")
-
-	if !exists(filepath.Join(w.repo, ".scratch/_archive/lane-1/spec.md")) {
-		t.Error("the spec stayed though every chunk has a commit on origin/main")
 	}
 }
 

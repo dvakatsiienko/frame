@@ -14,6 +14,7 @@ import {
     severeOf,
 } from './parse.ts';
 import { isToCoordinator } from './quiet-gate.ts';
+import { laneMember, registry } from './roster.ts';
 import {
     MAIN_ROLE,
     type ThreadRecord,
@@ -22,7 +23,6 @@ import {
     runnerOf,
     selfRecord,
     sessionName,
-    successorOf,
     threadRecords,
 } from './session-identity.ts';
 import { bare, errorText, memberKey, text, writeWhole } from './util.ts';
@@ -235,17 +235,15 @@ async function capTold(
         (t) => t.pid !== undefined && t.sessionId !== sid,
     );
     const name = await sessionName($);
+    const rows = await registry($).catch(() => []);
     let wing: ThreadRecord | undefined;
     for (const card of await readLanes($)) {
         const { runner } = card;
         const codie = card.members.codie;
         if (card.endedAt || !runner || !codie) continue;
-        // a card keeps its codie by registry name, by the id its link resolved, or (an old card) by id alone; the id
-        // or the name, as the parked wake reads a member: a resume under a new id leaves the linked one behind
-        const linked = card.linkedIds?.codie;
+        // the card's codie as every reader finds it, else by name: a resume under a new id leaves the linked one behind
         const isMine =
-            (linked && (await successorOf($, linked)) === sid) ||
-            (await successorOf($, codie)) === sid ||
+            (await laneMember($, rows, card, 'codie')).sid === sid ||
             memberKey(codie) === memberKey(name ?? '');
         if (!isMine) continue;
         wing ??= threads.find(

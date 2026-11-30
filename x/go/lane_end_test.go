@@ -182,9 +182,9 @@ func TestBranchDropLeavesALocalBranchThatMovedSinceItsRead(t *testing.T) {
 	t.Parallel()
 	main, old, moved := movedBranchWorld(t)
 
-	note := branchDrop(main, "codie/x", branchTips{local: old})
+	note, gone := branchDrop(main, "codie/x", branchTips{local: old})
 
-	if at := strings.TrimSpace(gitT(t, main, "for-each-ref", "--format=%(objectname)", "refs/heads/codie/x")); !strings.HasPrefix(note, "⚠") || at != moved {
+	if at := strings.TrimSpace(gitT(t, main, "for-each-ref", "--format=%(objectname)", "refs/heads/codie/x")); gone || at != moved {
 		t.Fatalf("note %q, local at %q: want %s kept and a warning", note, at, moved)
 	}
 }
@@ -193,9 +193,9 @@ func TestBranchDropLeavesARemoteBranchThatMovedSinceItsRead(t *testing.T) {
 	t.Parallel()
 	main, old, moved := movedBranchWorld(t)
 
-	note := branchDrop(main, "codie/x", branchTips{remote: old})
+	note, gone := branchDrop(main, "codie/x", branchTips{remote: old})
 
-	if at, err := remoteBranch(main, "codie/x"); err != nil || !strings.HasPrefix(note, "⚠") || at != moved {
+	if at, err := remoteBranch(main, "codie/x"); err != nil || gone || at != moved {
 		t.Fatalf("note %q, origin at %q, %v: want %s kept and a warning", note, at, err, moved)
 	}
 }
@@ -928,5 +928,20 @@ func TestLandedRenamesTheLiveThreadWithItsRecord(t *testing.T) {
 	}
 	if string(sent) != "send t9 /rename 🌗 🔧 mods\n" || string(tabs) != `rename {"id":"tbA","name":"🌗 🔧 mods"}`+"\n" {
 		t.Errorf("exit %d, hc was told %q and herdr-app %q, want the cleared name sent to both:\n%s", got.code, sent, tabs, got.stdout)
+	}
+}
+
+// a ticket no lane spec holds reads no reds, whatever words its spec line prints
+func TestLandedRedsSkipATicketNoSpecHoldsByItsFact(t *testing.T) {
+	t.Parallel()
+	lines := []landedLine{
+		{name: "merged", detail: "FRM-1 is not on origin/main"},
+		{name: "spec", detail: "nothing under .scratch names FRM-1"},
+	}
+	if reds := redsOf(landedPlan{lines: lines, noSpec: true}); reds != nil {
+		t.Errorf("reds = %q, want none for a ticket no lane spec holds", reds)
+	}
+	if reds := redsOf(landedPlan{lines: lines}); len(reds) != 2 {
+		t.Errorf("reds = %q, want both red lines of a ticket a spec holds", reds)
 	}
 }

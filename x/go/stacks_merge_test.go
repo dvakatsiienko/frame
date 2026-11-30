@@ -49,8 +49,7 @@ func TestMergeAutoRefusesAStackMergeTheRepoHasNoDoorFor(t *testing.T) {
 
 	got := w.run(t, "8", "--apply")
 
-	if got.code == 0 || !strings.Contains(envelopeOf(got).Error, "no async merge") || exists(filepath.Join(w.state, "merge-brake")) ||
-		slices.ContainsFunc(w.hub.sent("POST "+repoPath+"/issues/8/labels"), func(call string) bool { return strings.Contains(call, `"`+brakeLabel+`"`) }) {
+	if _, labelled := w.brakeLabelled(); got.code == 0 || !strings.Contains(envelopeOf(got).Error, "no async merge") || exists(filepath.Join(w.state, "merge-brake")) || labelled {
 		t.Fatalf("exit %d, error %q: want a refusal and no brake", got.code, envelopeOf(got).Error)
 	}
 }

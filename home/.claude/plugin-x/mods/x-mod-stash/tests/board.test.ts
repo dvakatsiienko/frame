@@ -627,37 +627,6 @@ test('🚦 in the row closes an open board', async ($, on) => {
     expect(calls).toEqual(['close x-cc-deck']);
 });
 
-test('a reload that finds the board open under its old id reopens it as x-cc-deck', async ($, on) => {
-    fleet(on, {}, { isBoardOpen: false });
-    const calls: string[] = [];
-    on('ui.panes', () => ({
-        value: [
-            {
-                id: 'fleet-board',
-                isFocused: false,
-                isPlaced: true,
-                isShown: true,
-                plugin: 'x-mod-stash',
-                title: '🚦 board',
-            },
-        ],
-    }));
-    on('ui.open', (_$, e) => {
-        calls.push(`open ${e.id}`);
-        return { value: { isPlaced: true as const } };
-    });
-    on('ui.close', (_$, e) => {
-        calls.push(`close ${e.id}`);
-        return { value: undefined };
-    });
-    await $.session.start({
-        cwd: '/tmp',
-        isInteractive: true,
-        surface: 'desktop',
-    });
-    expect(calls).toEqual(['close fleet-board', 'open x-cc-deck']);
-});
-
 // the model answers every request with nothing; `step` sends one of this session's main loop, or of a subagent's when `agentId` is given
 function steps($: Engine, on: On) {
     // biome-ignore lint/correctness/useYield: the model's empty answer streams no chunk, only its result
@@ -756,17 +725,24 @@ test('the board draws its state dots without colour by default', async ($, on) =
     expect(await dotColour($)).toBe('none');
 });
 
-test('/board colour turns the board colour on', async ($, on) => {
-    fleet(on);
-    on('command.run', () => ({ text: '' }));
-    await $.command.run({
-        args: 'colour',
-        command: 'board',
-        origin: { kind: 'composer' },
-        presentation: { columns: 80, isFullscreen: false },
+// FRM-706 exit 5: the words after `/board` flip nothing; the colour and the breath are 🎛️ knobs alone
+for (const args of ['colour', 'breathe'])
+    test(`/board ${args} opens the board and flips no knob`, async ($, on) => {
+        const { store } = fleet(on, {}, { isBoardOpen: false });
+        const calls = panes(on, false);
+        on('command.run', () => ({ text: '' }));
+        await $.command.run({
+            args,
+            command: 'board',
+            origin: { kind: 'composer' },
+            presentation: { columns: 80, isFullscreen: false },
+        });
+        expect([
+            calls,
+            store.has('board-colour'),
+            store.has('breath-preview'),
+        ]).toEqual([['open x-cc-deck'], false, false]);
     });
-    expect(await dotColour($)).toMatch(/^#/);
-});
 
 test('the 🎛️ colour switch reaches the open board at once, never at the next poll', async ($, on) => {
     fleet(on);

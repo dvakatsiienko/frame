@@ -1,7 +1,7 @@
 ---
 status: live
 until: 2026-12-03
-kill-read: 2026-11-30
+kill-read: 2026-11-30 not fired, 0 of 2 in a row: seven runs, one lane past its window (18 Nov, mods, 11 min), the next run inside
 dies-when: the verdict line below is written
 fits: clio
 ---

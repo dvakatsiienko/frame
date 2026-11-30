@@ -36,8 +36,10 @@ describe('twin blocks across mods', () => {
             'holder-gone',
             'operator-override-store',
             'proc-of',
+            'serial',
             'shared-boot',
             'tick-spans',
+            'write-whole',
         ]);
     });
     for (const [name, copies] of twins)

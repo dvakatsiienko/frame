@@ -22,7 +22,7 @@ var (
 func ftrMissing(tree string, paths []string) []string {
 	args := []string{"diff", "--cached", "--name-only", "--diff-filter=ACMRD"}
 	// mid-merge the commit takes the whole index, and so does the gate
-	if !isMerging() {
+	if !midMerge("") {
 		args = append(append(args, "--"), paths...)
 	}
 	got, _ := gitIn(tree, args...)

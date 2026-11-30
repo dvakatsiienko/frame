@@ -212,11 +212,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const bunVersion = execFileSync('bun', ['--version'], {
         encoding: 'utf8',
     }).trim();
+    // asked of node itself: under bun, process.version is the node release bun mimics
+    const nodeVersion = execFileSync('node', ['--version'], {
+        encoding: 'utf8',
+    }).trim();
     process.exit(
         toolchainSync(process.argv.includes('--check'), {
             bunVersion,
             fnm: {
-                current: process.version,
+                current: nodeVersion,
                 installed: readFnm,
                 uninstall: (version) =>
                     execFileSync('fnm', ['uninstall', version], {
@@ -230,8 +234,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
                     env: { ...process.env, CI: '1' },
                     stdio: 'inherit',
                 }),
-            nodeInstalled: process.version.slice(1),
-            nodeMajor: process.version.slice(1).split('.')[0] ?? '',
+            nodeInstalled: nodeVersion.slice(1),
+            nodeMajor: nodeVersion.slice(1).split('.')[0] ?? '',
             readVercel: readVercelNodes,
             repos: [
                 join(homedir(), 'frame'),

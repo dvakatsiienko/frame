@@ -242,9 +242,9 @@ func TestHoldUnstagedKeepsAWriteThatLandedDuringTheHold(t *testing.T) {
 func TestHoldUnstagedLeavesAPathALivePeerHolds(t *testing.T) {
 	t.Parallel()
 	dir, seen := gatedRepo(t, "exit 0")
-	store := holdsStoreOf(t, filepath.Join(dir, "tracked.txt"), false, map[string]any{"idleSince": nil})
+	holds := plantHoldsOf(t, filepath.Join(dir, "tracked.txt"), false, map[string]any{"idleSince": nil})
 
-	got := xIn(t, dir, []string{"X_HOLDS=" + store, "CLAUDE_CODE_SESSION_ID=mine"}, "lane", "commit", "--hold-unstaged", message(t), "--", "readme.txt")
+	got := xIn(t, dir, []string{"X_HOLDS=" + holds, "CLAUDE_CODE_SESSION_ID=mine"}, "lane", "commit", "--hold-unstaged", message(t), "--", "readme.txt")
 
 	if got.code != 0 || read(t, seen) != "wip edit\n" {
 		t.Fatalf("exit %d, the hook saw %q: want the peer's file left in place: %s", got.code, read(t, seen), got.stdout)

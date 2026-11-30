@@ -26,17 +26,35 @@ func specChunks(spec string) [][]string {
 
 var chunkHeading = regexp.MustCompile(`(?m)^##? ((?:FRM|BYT|PK)-\d+(?: \+ (?:FRM|BYT|PK)-\d+)*)\b`)
 
-// unmergedChunks names the spec's other chunks with no commit on origin/main; a squash merge carries the pr
-// body's «- ticket:» lines, so a chunk merged in the same pr reads merged, and a joint chunk merged by any of its ids
-func unmergedChunks(repo, spec, id string) []string {
-	var waiting []string
+// openChunks names the spec's other chunks whose tickets are not all done or canceled in linear: a dispatched chunk
+// pushes its steps to origin/main while it still runs, so a commit there is no merge
+func openChunks(flags Flags, spec, id string) (open []string, err error) {
+	var others [][]string
+	var ids []string
 	for _, chunk := range specChunks(spec) {
-		if slices.Contains(chunk, id) || slices.ContainsFunc(chunk, func(other string) bool { return len(ticketCommits(repo, other)) > 0 }) {
+		if !slices.Contains(chunk, id) {
+			others, ids = append(others, chunk), append(ids, chunk...)
+		}
+	}
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	closed := map[string]bool{}
+	actor, err := actorOf(flags)
+	if err == nil {
+		var issues []rawIssue
+		issues, err = fetchIssues(actor, ids, "")
+		for _, issue := range issues {
+			closed[issue.Identifier] = issue.State.Type == "completed" || issue.State.Type == "canceled"
+		}
+	}
+	for _, chunk := range others {
+		if !slices.ContainsFunc(chunk, func(other string) bool { return !closed[other] }) {
 			continue
 		}
-		waiting = append(waiting, strings.Join(chunk, " + "))
+		open = append(open, strings.Join(chunk, " + "))
 	}
-	return waiting
+	return open, err
 }
 
 // the archived spec that holds § id, beside the main checkout's other specs

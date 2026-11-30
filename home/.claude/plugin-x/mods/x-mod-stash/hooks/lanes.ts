@@ -12,7 +12,7 @@ import type {
 } from '../types/stash.d.ts';
 import { steered } from './orbit.ts';
 import { PREFIX, currentOrbit } from './orbit-store.ts';
-import { type Registered, laneMemberRow, registry } from './roster.ts';
+import { type Registered, laneMember, registry } from './roster.ts';
 import {
     MAIN_ROLE,
     type ThreadRecord,
@@ -46,10 +46,6 @@ const LANE_MOVES = 'lane-moves';
 // dima's steer on a lane's current step and its 🛎️ tick, one store key per lane: any board writes it, so the shelf file
 // keeps its one writer, clio's lane op
 export const LANE_STEER = 'lane-steer:';
-// the retired glide reorder's store key (o84, dropped by o138): clio's stash deletes any left behind
-const LANE_ORDER = 'lane-order:';
-// a lane steer typed before the rename sits under the old prefix: read as a steer, retired at its next write
-export const LANE_STEER_OLD = 'lane-note:';
 export const LANE_ROLES = ['codie', 'sixth-sense'] as const;
 // read-both: lanes linked before the 10-29 rename keep the old role keys; both words resolve
 const LANE_ROLE_OLD: Readonly<Record<string, (typeof LANE_ROLES)[number]>> = {
@@ -433,11 +429,9 @@ async function handCardOf(
     for (const l of lanes) {
         if (l.endedAt || l.plan) continue;
         if (bare(l.runner ?? '') !== bare(runner)) continue;
-        const linked = l.linkedIds?.codie;
-        const sid = linked && (await successorOf($, linked));
-        // a link made before its registry row, or an old card, holds a name alone: read as the board reads a member
-        const row = laneMemberRow(live, l.members.codie, sid);
-        if ([sid, row?.base.sid].some((id) => id && codies.includes(id)))
+        // a link made before its registry row counts by the id, an old card holding a name alone by its row
+        const { linkedSid, row } = await laneMember($, live, l, 'codie');
+        if ([linkedSid, row?.base.sid].some((id) => id && codies.includes(id)))
             hand = l;
     }
     return hand;
@@ -712,10 +706,8 @@ export async function followPlans($: EngineInterface) {
         });
     }
     if (!isChanged || (await changeLanes($, lanes, next))) return;
-    for (const id of steersDone) {
+    for (const id of steersDone)
         await $.store.delete(LANE_STEER + id).catch(() => undefined);
-        await $.store.delete(LANE_STEER_OLD + id).catch(() => undefined);
-    }
 }
 
 async function heldLaneMoves($: EngineInterface) {
@@ -916,16 +908,11 @@ type LaneSteer = { steer?: string; isTaken?: boolean };
 export async function laneSteers($: EngineInterface) {
     const steers: Record<string, LaneSteer> = {};
     for (const key of await $.store.keys().catch(() => [] as string[])) {
-        const prefix = [LANE_STEER, LANE_STEER_OLD].find((p) =>
-            key.startsWith(p),
-        );
-        if (!prefix) continue;
-        const id = key.slice(prefix.length);
+        if (!key.startsWith(LANE_STEER)) continue;
         const n = (await $.store.get(key).catch(() => undefined)) as
             | LaneSteer
             | undefined;
-        if (n && (prefix === LANE_STEER || !steers[id]))
-            steers[id] = steered(n);
+        if (n) steers[key.slice(LANE_STEER.length)] = steered(n);
     }
     return steers;
 }
@@ -940,15 +927,7 @@ export async function changeLaneSteer(
     // a bare tick counts too: «good to go on this step», no steer needed (dima's shot, 10-13 18:01: the tick did nothing)
     if (n.steer || n.isTaken) await $.store.set(LANE_STEER + id, n);
     else await $.store.delete(LANE_STEER + id);
-    await $.store.delete(LANE_STEER_OLD + id).catch(() => undefined);
     await showLanes($, await readLanes($));
-}
-
-// the glide reorder left (dima's o138): a `lane-order:` key a board wrote before that is dropped by clio's stash, never applied
-export async function dropLaneOrders($: EngineInterface) {
-    for (const key of await $.store.keys().catch(() => [] as string[]))
-        if (key.startsWith(LANE_ORDER))
-            await $.store.delete(key).catch(() => undefined);
 }
 
 // the live lanes into this session's state, only when they changed: a write redraws the board; each carries its steer
@@ -972,14 +951,10 @@ export async function showLanes($: EngineInterface, lanes: StashLane[]) {
         const memberSids: Partial<Record<LaneRole, string>> = {};
         for (const [role, member] of Object.entries(lane.members)) {
             if (!member) continue;
-            const linked = lane.linkedIds?.[role as LaneRole];
-            const id = await successorOf($, member);
+            // no live row: the name, as the card's asks were keyed before any link
             const sid =
-                laneMemberRow(
-                    rows,
-                    id,
-                    linked && (await successorOf($, linked)),
-                )?.base.sid ?? id;
+                (await laneMember($, rows, lane, role as LaneRole)).row?.base
+                    .sid ?? (await successorOf($, member));
             memberSids[role as LaneRole] = sid;
             if (asks[sid]) continue;
             const entry = (await $.store

@@ -65,7 +65,7 @@ func quickMerged(repo, id, base string, issue landedRead) ([]string, landedLine)
 	}
 	tip := verified
 	merged.fix = "land " + id + "'s commits on main"
-	if !ok(gitIn(repo, "merge-base", "--is-ancestor", tip, "origin/main")) {
+	if !isAncestor(repo, tip, "origin/main") {
 		merged.detail = short(tip) + " is not on origin/main"
 		return nil, merged
 	}

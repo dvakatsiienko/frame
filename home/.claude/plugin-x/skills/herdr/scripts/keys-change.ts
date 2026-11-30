@@ -81,7 +81,7 @@ if (
     const change = parseKeysChangeArgs(process.argv.slice(2));
     if (!change) {
         console.error(
-            "usage: node keys-change.ts set <global|terminal> <key> <command | '{json}'> | remove <global|terminal> <key> | reload",
+            "usage: bun keys-change.ts set <global|terminal> <key> <command | '{json}'> | remove <global|terminal> <key> | reload",
         );
         process.exit(2);
     }

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -72,13 +71,8 @@ func TestModsEditOverlayKeepsAFileTheSessionHolds(t *testing.T) {
 	dir, env := modsFixture(t)
 	file := filepath.Join(dir, modTestB)
 	write(t, file, "RED, my own edit\n")
-	store := t.TempDir()
-	raw, _ := json.Marshal(map[string]any{
-		"hold:mine:" + strings.ToLower(file): map[string]any{"at": time.Now().Add(-2 * time.Minute).UnixMilli(), "file": file, "landed": false},
-		"holder:mine":                        map[string]any{"idleSince": nil},
-	})
-	write(t, filepath.Join(store, "x-mod-holds_inline-abc.json"), string(raw))
-	env = append(env, "X_HOLDS="+store, "CLAUDE_CODE_SESSION_ID=mine")
+	holds := plantHoldsFile(t, t.TempDir(), "mine", file, time.Now().Add(-2*time.Minute), false, map[string]any{"idleSince": nil})
+	env = append(env, "X_HOLDS="+holds, "CLAUDE_CODE_SESSION_ID=mine")
 	write(t, pullCopy(t, dir, env, modTestA), "green, edited\n")
 
 	got := xIn(t, dir, env, "mods", "edit", "test", "--whole")

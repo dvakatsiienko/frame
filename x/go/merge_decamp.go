@@ -13,7 +13,7 @@ func decampMerged(d *mergeDecision) []string {
 		return []string{"⚠ no tree decamped: " + err.Error()}
 	}
 	main := mainCheckout(repo)
-	listed, err := mustGitIn(main, "worktree", "worktree", "list", "--porcelain")
+	trees, err := treesOf(main)
 	if err != nil {
 		return []string{"⚠ no tree decamped: " + err.Error()}
 	}
@@ -24,7 +24,7 @@ func decampMerged(d *mergeDecision) []string {
 	under := resolved(filepath.Join(main, ".claude", "worktrees")) + string(filepath.Separator)
 	selves := []string{resolved(repo), resolved(frameRoot())}
 	var notes []string
-	for _, e := range worktreesOf(listed) {
+	for _, e := range trees {
 		if !strings.HasPrefix(resolved(e.path), under) {
 			continue
 		}
@@ -39,7 +39,7 @@ func decampMerged(d *mergeDecision) []string {
 		notes = append(notes, decampTree(main, e.path))
 	}
 	if d.Merged != "" {
-		if note := laneBranchNote(asDima, main, d.Repo, d.headRef, d.Head); note != "" {
+		if note, _ := laneBranchNote(asDima, main, d.Repo, d.headRef, d.Head); note != "" {
 			notes = append(notes, note)
 		}
 	}

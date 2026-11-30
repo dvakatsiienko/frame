@@ -22,6 +22,7 @@ func landedLines(repo string, plan *landedPlan, issue landedRead, issueErr error
 		return nil, err
 	}
 	spec, paths := specLine(frame, plan)
+	plan.merged = merged.line
 	lines = append(lines, merged.line, spec)
 	if closing, open, has := closingLine(frame, id); has {
 		lines = append(lines, closing)
@@ -36,6 +37,7 @@ func landedLines(repo string, plan *landedPlan, issue landedRead, issueErr error
 	look, wish := lookAndWishLines(id, issue, issueErr, merged.line.ok)
 	lines = append(lines, look, wish)
 	if line := wishCoverLine(frame, paths, id, issue, issueErr); line != nil {
+		plan.wishCover = line
 		lines = append(lines, *line)
 	}
 	if line := habitsLine(issue.Description, id); issueErr == nil && line != nil {
@@ -133,9 +135,12 @@ func specLine(frame string, plan *landedPlan) (landedLine, []string) {
 	}
 	if len(paths) > 0 {
 		dir := filepath.Dir(paths[0])
-		if waiting := unmergedChunks(main, paths[0], id); len(waiting) > 0 {
-			spec.detail = home(dir) + " waits on " + strings.Join(waiting, ", ") + ", no commit on " + home(main) + "'s origin/main: a spec moves when its every chunk merged"
-			spec.fix = "git -C " + home(main) + " fetch origin main, or land " + strings.Join(waiting, ", ") + "; then x lane landed " + id + " --apply"
+		if open, err := openChunks(plan.flags, paths[0], id); err != nil {
+			spec.detail = home(dir) + " waits on " + strings.Join(open, ", ") + ": its state did not read (" + err.Error() + ")"
+			spec.fix = "x linear read " + strings.Join(open, " ") + "; then x lane landed " + id + " --apply"
+		} else if len(open) > 0 {
+			spec.detail = home(dir) + " waits on " + strings.Join(open, ", ") + ", not done or canceled in linear: a spec moves when its every chunk's ticket is closed"
+			spec.fix = "land and close " + strings.Join(open, ", ") + "; then x lane landed " + id + " --apply"
 		} else {
 			plan.specDir, plan.archive = dir, filepath.Join(filepath.Dir(dir), archived, filepath.Base(dir))
 			spec.detail = home(dir) + " is not archived"
@@ -143,6 +148,7 @@ func specLine(frame string, plan *landedPlan) (landedLine, []string) {
 	} else if found := cmp.Or(archivedSpec(frame, id), archivedSpec(main, id)); found != "" {
 		spec.ok, spec.detail = true, home(filepath.Dir(found))
 	} else {
+		plan.noSpec = true
 		spec.detail, spec.fix = "no lane spec holds § "+id, "find the lane's .scratch/<feature>/spec.md"
 	}
 	return spec, paths

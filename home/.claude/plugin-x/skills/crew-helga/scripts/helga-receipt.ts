@@ -34,7 +34,7 @@ if (import.meta.main) {
         .map((field) => field.replace(/\s+/g, ' ').trim());
     if (fields.length !== 4) {
         console.error(
-            'usage: node helga-receipt.ts <class> <first pass> <rework> <note>',
+            'usage: bun helga-receipt.ts <class> <first pass> <rework> <note>',
         );
         process.exit(2);
     }

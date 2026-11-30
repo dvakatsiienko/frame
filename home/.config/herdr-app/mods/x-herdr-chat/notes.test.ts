@@ -4,7 +4,8 @@ import { describe, expect, test, vi } from 'vitest';
 vi.mock('herdr', () => ({ exec: vi.fn() }));
 
 import { JOIN_TAKE_MS } from './joins.js';
-import { noteMarks } from './note-marks.js';
+import { noteMarks, toneColor } from './note-marks.js';
+import { noteIdOf, noteRows } from './note-rows.js';
 import { JOINS_OFF, NEW_NOTE, NOTES } from './notes.js';
 import { FILE, ON, ROW, THREAD, passage, world } from './notes-world.ts';
 import { linkPaths } from './path-links.js';
@@ -979,19 +980,101 @@ describe('where a note’s words are painted (FRM-585 B1)', () => {
         expect(slices(on('is cheap'), ['another text'])).toEqual([]);
     });
 
-    test('one the thread has is the quieter, under the others', () => {
+    test('one the thread has is the quieter, a parked one over a ready one', () => {
         const marks = noteMarks(
             [
                 note(on('is cheap'), 'draft', 'a'),
-                note(on('is cheap'), 'joined', 'b'),
-                note(on('is cheap'), 'sent', 'c'),
+                note(on('is cheap'), 'waiting', 'b'),
+                note(on('is cheap'), 'joined', 'c'),
+                note(on('is cheap'), 'sent', 'd'),
             ],
             [TEXT],
         );
-        expect(marks.map(({ id, isStrong }) => [id, isStrong])).toEqual([
-            ['b', false],
-            ['c', false],
-            ['a', true],
+        expect(marks.map(({ id, tone }) => [id, tone])).toEqual([
+            ['c', 'joined'],
+            ['d', 'joined'],
+            ['b', 'ready'],
+            ['a', 'parked'],
         ]);
+    });
+});
+
+describe('a note shows where it stands: parked red, ready amber, joined green (FRM-725)', () => {
+    const TEXT = 'parked here, ready there, joined at last';
+    const at = (words: string) =>
+        passage(words, TEXT.indexOf(words), ROW, TEXT);
+    const tones = (w: ReturnType<typeof world>) => {
+        const notes = w.notes.of(THREAD);
+        const rows = noteRows(
+            { ...ROW, version: 1 } as never,
+            notes,
+            () => false,
+        );
+        return {
+            marks: Object.fromEntries(
+                noteMarks(notes, [TEXT]).map((m) => [m.id, m.tone]),
+            ),
+            rows: Object.fromEntries(
+                rows.map((r) => [noteIdOf(r.id), r.note?.tone]),
+            ),
+        };
+    };
+    const three = async () => {
+        const w = world();
+        const joined = await w.draft('seen', at('joined at last'));
+        await w.notes.join(THREAD, joined, 0);
+        w.notes.arrived(THREAD, w.arrive());
+        const ready = await w.draft('send this', at('ready there'));
+        await w.notes.join(THREAD, ready, 0);
+        const parked = await w.draft('later', at('parked here'));
+        return { joined, parked, ready, w };
+    };
+
+    test('three notes, three states, each row the same as its words', async () => {
+        const { joined, parked, ready, w } = await three();
+        const want = {
+            [joined]: 'joined',
+            [parked]: 'parked',
+            [ready]: 'ready',
+        };
+        expect(tones(w)).toEqual({ marks: want, rows: want });
+    });
+
+    test('one a turn took is green, its row saying joined', async () => {
+        const { ready, w } = await three();
+        await w.settle({ ...ON, taken: [w.note(ready).joinId ?? ''] });
+        expect(w.note(ready).state).toBe('taken');
+        expect(tones(w).marks[ready]).toBe('joined');
+        const row = noteRows(
+            { ...ROW, version: 1 } as never,
+            w.notes.of(THREAD),
+            () => false,
+        ).find((r) => noteIdOf(r.id) === ready);
+        expect(row?.note).toMatchObject({ tone: 'joined', word: 'joined' });
+    });
+
+    test('marked ready and back: amber, then red, the joined one never moves', async () => {
+        const { joined, parked, w } = await three();
+        await w.notes.join(THREAD, parked, 0);
+        expect(tones(w).marks[parked]).toBe('ready');
+        expect(tones(w).rows[parked]).toBe('ready');
+        expect(tones(w).marks[joined]).toBe('joined');
+        expect(await w.notes.takeBack(THREAD, parked)).toBeNull();
+        expect(tones(w).marks[parked]).toBe('parked');
+        expect(tones(w).rows[parked]).toBe('parked');
+        expect(tones(w).marks[joined]).toBe('joined');
+    });
+
+    test.each([
+        [
+            'graphite',
+            { ansi2: '#a6bd91', blocked: '#f0705f', working: '#e5c07b' },
+        ],
+        ['paper', { ansi2: '#1a7f37', blocked: '#c93c2c', working: '#9a6700' }],
+    ])('on %s, three hues', (_theme, t) => {
+        const hues = (['parked', 'ready', 'joined'] as const).map((tone) =>
+            toneColor(tone, t as never),
+        );
+        expect(new Set(hues).size).toBe(3);
     });
 });

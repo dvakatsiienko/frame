@@ -15,9 +15,9 @@ prints mapped to a `LogoName` (`'google chrome': 'chrome'`).
 ## fetch
 
 ```sh
-node ~/frame/home/.claude/plugin-x/skills/art-kit/scripts/logo.ts <name> [--dark] [--wordmark] [--mono]
-node ~/frame/home/.claude/plugin-x/skills/art-kit/scripts/logo.ts --app <bundle id> [--size <px>]
-node ~/frame/home/.claude/plugin-x/skills/art-kit/scripts/logo.ts --refresh
+bun ~/frame/home/.claude/plugin-x/skills/art-kit/scripts/logo.ts <name> [--dark] [--wordmark] [--mono]
+bun ~/frame/home/.claude/plugin-x/skills/art-kit/scripts/logo.ts --app <bundle id> [--size <px>]
+bun ~/frame/home/.claude/plugin-x/skills/art-kit/scripts/logo.ts --refresh
 ```
 
 - the store defaults to the repo's `logos/marks`; `--store <dir>` points elsewhere. a write adds the

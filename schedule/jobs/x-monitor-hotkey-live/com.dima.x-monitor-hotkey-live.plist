@@ -16,10 +16,8 @@
   - setup — mkdir -p ~/.local/share/x-monitor-hotkey-live; launchd will not create a missing log dir
   - gotcha — needs no permission of any kind; its socket is bound to every interface, a write is taken from loopback only
 
-  Why the node path below is fnm's `default` alias and not `which node`: a shell's node lives
-  under ~/.local/state/fnm_multishells/<pid>_<stamp>, which dies with that shell, and launchd
-  has no shell to ask. The alias is a stable symlink fnm repoints on every version bump, so a
-  node upgrade needs no edit here.
+  Why the bun path below is homebrew's /opt/homebrew/bin/bun: launchd has no shell to ask for a
+  PATH, and that link is stable, brew repoints it at every upgrade, so a bun bump needs no edit here.
 -->
 <plist version="1.0">
 <dict>
@@ -29,7 +27,7 @@
     <key>ProgramArguments</key>
     <array>
         <!-- launchd does not expand ~, so both paths are absolute by necessity. -->
-        <string>/Users/dima/.local/share/fnm/aliases/default/bin/node</string>
+        <string>/opt/homebrew/bin/bun</string>
         <string>/Users/dima/frame/hotkeys/live.ts</string>
         <string>--watch</string>
     </array>
@@ -40,7 +38,7 @@
     <key>KeepAlive</key>
     <true/>
 
-    <!-- A missing node or a syntax error exits at once; without this the relaunch spins. -->
+    <!-- A missing bun or a syntax error exits at once; without this the relaunch spins. -->
     <key>ThrottleInterval</key>
     <integer>10</integer>
 

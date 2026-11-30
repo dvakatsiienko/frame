@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * ? package-json-shape — check every manifest in a workspace against the
  * ? convention, print what drifted, exit non-zero if anything did.

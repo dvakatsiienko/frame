@@ -23,8 +23,7 @@ import { isBgSelf, sessionName } from './session-identity.ts';
 import { SHOWN, partsShown, shownOf } from './settings-store.ts';
 import { REPLY, type Reply } from './store-keys.ts';
 import { clearWrap, endUserTurn, turn } from './turn.ts';
-import { countWords } from './usage.ts';
-import { STALE_MS, errorText, onOneLine } from './util.ts';
+import { STALE_MS, onOneLine } from './util.ts';
 
 // the Stop's two reds, once a turn (FRM-427): a wrap_up ask while an orbit ask is open (PK-227, one home for the next
 // move), and an orbit add opening «Q<n>» whose round the reply never printed as «❓ **Q<n>**» (the 10-25 rider); a --bg
@@ -137,17 +136,11 @@ export async function fixStoredReply(
         bullets: switches['stash.bullets'] !== false,
     };
     let isChanged = false;
-    const hits: Record<string, number> = {};
     const content = e.message.content.map((b) => {
         if (b.type !== 'text' || typeof b.text !== 'string') return b;
         // the stored row is what the Stop hooks read: a ·-list fixed here never trips reply-check
         const dotted = isOn.bullets ? bulletDots(b.text) : b.text;
-        const fixed = isOn.bold
-            ? boldFleetWords(dotted)
-            : { hits: {}, text: dotted };
-        for (const [word, n] of Object.entries(fixed.hits))
-            hits[word] = (hits[word] ?? 0) + n;
-        const bulleted = fixed.text;
+        const bulleted = isOn.bold ? boldFleetWords(dotted) : dotted;
         if (bulleted !== b.text) isChanged = true;
         const text = bulleted.replace(
             STAMP,
@@ -159,12 +152,6 @@ export async function fixStoredReply(
         );
         return { ...b, text };
     });
-    if (Object.keys(hits).length)
-        await countWords($, hits).catch((err) =>
-            $.ui.log(
-                `x-mod-stash: the fleet-word count was not kept: ${errorText(err)}`,
-            ),
-        );
     if (!isChanged) return next(e);
     return next({ ...e, message: { ...e.message, content } });
 }
@@ -192,11 +179,10 @@ export async function fixDrawnReply(
             (t, [key, fix]) => (switches[key] !== false ? fix(t) : t),
             dotted,
         );
-        text = (
+        text =
             switches['stash.boldwords'] !== false
                 ? boldFleetWords(fixed)
-                : { text: fixed }
-        ).text;
+                : fixed;
     } catch {
         return next(e);
     }

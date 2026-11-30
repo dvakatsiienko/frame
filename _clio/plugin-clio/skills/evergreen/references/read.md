@@ -67,7 +67,7 @@ between. a release post on the project's blog beats the github release body when
 
 - **brings** — the 1–2 facts he would use, numbers where the release gives them
 - **breaks** — two halves, both mandatory: (a) **peer ranges of every dependant** —
-  `pnpm why <pkg>` in the repo, then `npm view <dependant> peerDependencies` for each; a range
+  `bun why <pkg>` in the repo, then `npm view <dependant> peerDependencies` for each; a range
   that excludes the new major is a hold, whatever the src says; (b) grep the repo for the apis the notes
   name as removed or changed; (c) **deprecated or yanked**: `npm view <pkg>@<locked version> deprecated` and deps.dev
   (`curl -s api.deps.dev/v3/systems/npm/packages/<pkg>/versions/<ver>` → `isDeprecated`, `advisoryKeys`) for the version

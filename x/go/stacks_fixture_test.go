@@ -3,7 +3,10 @@
 package main
 
 import (
+	"bytes"
+	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -26,6 +29,22 @@ func stackedMergeWorld(t *testing.T, base, lower string) *mergeWorld {
 	w.hub.pages[repoPath+"/pulls"] = `[{"number":9,"state":"open","head":{"ref":"codie/y"}},` + lower + `]`
 	w.hub.pages[repoPath+"/pulls/8/files"] = w.hub.pages[repoPath+"/pulls/7/files"]
 	return w
+}
+
+// a merge-auto run with its stderr, which ran does not keep
+func (w *mergeWorld) runSplit(args ...string) (code int, stdout, stderr string) {
+	c := exec.Command(xbin, append([]string{"lane", "merge-auto"}, args...)...)
+	c.Dir = w.clone
+	c.Env = append(append(cleanEnv(), "X_TEST=1"), w.env...)
+	var out, errs bytes.Buffer
+	c.Stdout, c.Stderr = &out, &errs
+	return exitOf(c.Run()), out.String(), errs.String()
+}
+
+// the label calls on #8, and whether one put the brake on
+func (w *mergeWorld) brakeLabelled() (calls []string, labelled bool) {
+	calls = w.hub.sent("POST " + repoPath + "/issues/8/labels")
+	return calls, slices.ContainsFunc(calls, func(call string) bool { return strings.Contains(call, `"`+brakeLabel+`"`) })
 }
 
 // a linked stack on github: #7 (codie/x onto main) under #8, both clean, green and threadless; the async

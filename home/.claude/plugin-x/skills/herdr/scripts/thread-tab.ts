@@ -43,7 +43,7 @@ if (
 ) {
     const args = parseThreadTabArgs(process.argv.slice(2));
     if (!args) {
-        console.error("usage: node thread-tab.ts <terminal> '<name>'");
+        console.error("usage: bun thread-tab.ts <terminal> '<name>'");
         process.exit(2);
     }
     const tab = keepThreadInTab(args.terminal, args.name);

@@ -152,12 +152,15 @@
   - then the commit body carries a bare `ftr: none` line in its own paragraph, before the `Agent:` trailer, and the caller's message file is unchanged
   - given the same commit also names the app's `FTR.md`, or the message already says `ftr: none`, then the body is the message as written
 - ✅ `x lane commit` refuses a path another session holds
-  - given a named path x-mod-holds holds for another live session (`~/.claude/plugins/store/x-mod-holds_*.json`)
+  - given a named path x-mod-holds holds for another live session, read from that session's holds file (`~/.claude/shelf/holds/<sid>.json`, FRM-571)
   - when `x lane commit` runs
   - then it refuses before staging or formatting, names the held file, the holder's session and how long ago it took it, and its next command names the free paths
   - given a named dir with a held file under it, then the same refusal
-  - given the holder idle 30 min, its pid dead, or the hold landed and clean, then the path is free — the mod's own release checks
-  - decision: reads the mod's store instead of a diff snapshot (grill 2026-10-09); this session's own holds (`CLAUDE_CODE_SESSION_ID`) never refuse
+  - given the holder idle 30 min, its pid dead or reused by a process started at another time, or the hold landed and clean, then the path is free — the mod's own release checks
+  - given the mod's private store renamed away, then the same verdicts: the holds file is the one door
+  - given a session with no holds file (it started on the old mod), then its holds are read from the mod's store keys; a session with a holds file never is (until: the release after FRM-571)
+  - decision: reads the mod's holds files instead of a diff snapshot (grill 2026-10-09; the store until FRM-571); this session's own holds (`CLAUDE_CODE_SESSION_ID`) never refuse
+  - proof: go/holds_test.go::TestCommitRefusesAPathAnotherSessionHolds, TestCommitPassesAHoldThatNoLongerHolds, TestCommitReadsWhoHoldsAFileFromItsHoldsFile, TestCommitReadsTheStoreOnlyForASessionWithNoHoldsFile
 - ✅ `x lane push` pushes HEAD's sha and reads the remote back
   - given a remote that answers a 5xx, then the push tries again, up to 3 tries 2 s and 4 s apart, and lands once the remote recovers
   - given a 4xx or a hook refusal, then it fails on the first try
