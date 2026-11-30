@@ -80,6 +80,13 @@ export function createMessageBodies() {
                 ? { entity: body.entity, isStale: body.held.at.look !== look }
                 : null;
         },
+        /** the bodies of these items paint again, as they look @param {readonly string[]} keys @param {import('gpui-kit').AsyncContext} cx */
+        paint(keys, cx) {
+            for (const key of keys) {
+                const body = bodies.get(key);
+                if (body) cx.notify(body.entity);
+            }
+        },
         /**
          * the list items near the view each have theirs, drawn as they look now; the rest are let go. never inside a draw,
          * which may make none

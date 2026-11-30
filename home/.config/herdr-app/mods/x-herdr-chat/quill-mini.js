@@ -391,12 +391,14 @@ export function createQuillMini(deps) {
         made.set_auto_grow(1, 6);
         made.on('change', (_event, cx) => type(made.value(), cx));
         made.on('focus', (_event, cx) => {
+            trace('mini focus');
             isFocused = true;
             partHeld = null;
             deps.tab.held(MINI_STOP);
             cx.notify();
         });
         made.on('blur', (_event, cx) => {
+            trace('mini blur');
             isFocused = false;
             isCmdDown = false;
             enter.blurred();

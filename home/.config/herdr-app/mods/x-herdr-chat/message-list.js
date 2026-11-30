@@ -106,6 +106,8 @@ export function createMessageList(deps) {
     let noteKey = '';
     /** the last left press, in the list's px @type {{ x: number, y: number } | null} */
     let pressedAt = null;
+    /** the last left press's count: 2 a double click, 3 a triple */
+    let clicks = 1;
     /** the items on screen @type {string[]} */
     let drawnKeys = [];
     /**
@@ -292,11 +294,17 @@ export function createMessageList(deps) {
             div()
                 .id('chat-list')
                 // a press ended: words let go draw their note links, a beat later, after herdr told a drag's new words; a
-                // view holding new words keeps its markdown still
+                // view holding new words keeps its markdown still. herdr tells a double or a triple click's words only
+                // after their text view paints again, and a press paints none (the probe of 30 Nov, FRM-713: he
+                // right-clicks ~350 ms after): the drawn bodies paint at once, as they look, their markdown unchanged
                 .on_window_mouse_up('left', (_event, cx) => {
                     relinking?.cancel();
                     relinking = null;
-                    trace('up', { letGo: [...letGo] });
+                    trace('up', { clicks, letGo: [...letGo] });
+                    if (clicks >= 2)
+                        cx.timer.after(0, (later) =>
+                            bodies.paint(drawnKeys, later),
+                        );
                     if (!letGo.size) return;
                     relinking = cx.timer.after(RELINK_MS, (later) => {
                         trace('relink');
@@ -313,6 +321,7 @@ export function createMessageList(deps) {
                     });
                     relinking?.cancel();
                     relinking = null;
+                    clicks = event.click_count;
                     readOrigin(event);
                     const local = event.local_position;
                     pressedAt = local
