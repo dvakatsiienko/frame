@@ -67,7 +67,7 @@ func hasDarkBackground() bool {
 	return lipgloss.HasDarkBackground(os.Stdin, os.Stdout)
 }
 
-// the five work families hold a colour each (cvd-checked with pnpm design:cvd); the meta ones, schema and
+// the five work families hold a colour each (cvd-checked with bun run design:cvd); the meta ones, schema and
 // completion, take the neutral chip
 func (t theme) familyColor(name string) color.Color {
 	for i, family := range families() {

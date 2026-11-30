@@ -3,8 +3,8 @@ import type { On } from 'claude-code';
 import {
     allAsksTicks,
     isAllAsksMarkable,
-    joinText,
     orbitOp,
+    tickLines,
 } from '../hooks/orbit.ts';
 import { strandedLine } from '../hooks/orbit-ask-kind.ts';
 import type { OrbitAsk } from '../types/stash.d.ts';
@@ -361,7 +361,7 @@ test('a titled ask draws on one line where one line is read, and an emoji-led me
     ) as [OrbitAsk, OrbitAsk, OrbitAsk];
     const line = `look: ${TITLED_TEXT.replaceAll(/\n+/g, ' — ')}`;
     expect([
-        joinText([{ ...a, mark: 'accepted' }]).split('\n')[1],
+        tickLines([{ ...a, mark: 'accepted' }])[0],
         strandedLine(a, 'p', undefined).includes(`«${line}»`),
         [a, merge, { ...a, text: '⚠️ x' }].map(isAllAsksMarkable),
         allAsksTicks([gated], 1)[0]?.targets,

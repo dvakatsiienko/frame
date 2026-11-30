@@ -254,7 +254,7 @@ func TestVerifyRedRunsAPnpmCommandWithNoInstall(t *testing.T) {
 
 // FRM-554: the copy shares the store, so a pnpm command that may write it would write the real tree's: any but a plain run as
 // pnpm's first word refuses before any run
-func TestVerifyRedRefusesAPnpmCommandThatWritesTheStore(t *testing.T) {
+func TestVerifyRedRefusesAPackageManagerCommandThatWritesTheStore(t *testing.T) {
 	t.Parallel()
 	f, watched := shimsFixture(t)
 	before := treeWrites(t, watched...)
@@ -274,10 +274,13 @@ func TestVerifyRedRefusesAPnpmCommandThatWritesTheStore(t *testing.T) {
 		{"corepack", "pnpm", "install"}, {"npx", "pnpm", "install"}, {"sh", "-c", "pnpm install"}, {"pnpm", "exec", "sh", "-c", "pnpm install"},
 		// a shell word glued to its neighbour by an operator or a quote
 		{"sh", "-c", "true;pnpm install"}, {"bash", "-c", "cd .&&pnpm i"}, {"sh", "-c", "echo $(npm i)"}, {"sh", "-c", `"pnpm" i`},
+		// bun's writes, and a bun run that reaches one
+		{"bun", "install"}, {"bun", "i"}, {"bun", "add", "left-pad"}, {"bun", "update"}, {"bun", "pm", "cache", "rm"}, {"bun"},
+		{"bun", "run", "sh", "-c", "bun install"}, {"bunx", "bun", "install"},
 	} {
 		got, log := verifyRedIn(t, f, nil, append([]string{f.file, f.anchor, f.replacement, "--"}, command...)...)
 
-		if got.code != 2 || !strings.Contains(got.stdout, "node_modules/.pnpm") || log != "" {
+		if got.code != 2 || !strings.Contains(got.stdout, "the store under node_modules") || log != "" {
 			t.Errorf("%v: exit %d, the command logged %q, want a usage refusal naming the store and no run:\n%s", command, got.code, log, got.stdout)
 		}
 	}

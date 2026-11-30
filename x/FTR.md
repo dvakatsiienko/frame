@@ -114,9 +114,9 @@
 - ✅ `x lane commit` on main runs the ci jobs for the touched paths first
   - given a commit on main whose paths sit in a go module, or name a `.ts`/`.tsx` file
   - when `x lane commit` runs
-  - then `go test ./...` in that module, and the repo's `pnpm typecheck` and `pnpm test` for ts, run before the hooks; a red job refuses the commit with its output, and HEAD does not move
+  - then `go test ./...` in that module, and the repo's `typecheck` and `test` scripts for ts, through the package manager `X_PACKAGE_MANAGER` names (bun by default), run before the hooks; a red job refuses the commit with its output, and HEAD does not move
   - given any other branch, then no job runs
-  - given the repo's pre-commit hook is installed, executable, calls lefthook, and its `pre-commit:` block runs `pnpm typecheck` or `pnpm test` (frame both; bytes neither, its turbo typecheck sits under `pre-push:`), then that job is left to the hook and runs once; any other hook runs both here; `go test` runs either way
+  - given the repo's pre-commit hook is installed, executable, calls lefthook, and its `pre-commit:` block runs the `typecheck` or `test` script (frame both; bytes neither, its turbo typecheck sits under `pre-push:`), then that job is left to the hook and runs once; any other hook runs both here; `go test` runs either way
   - given the repo keeps `script/test-cpu-budget.sh`, then the go step runs through it with `--log-only`: a whole run past its line logs its row in `test-cpu-budget.log` and the commit still lands
   - decision: a red on cost lives at `pnpm x-go:gate` and `pnpm x-go:test` by hand, never at a commit (dima, FRM-528)
   - decision: local, before the commit lands; nothing on github, pr branches untouched (dima, cli grill 2026-10-09)

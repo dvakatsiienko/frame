@@ -1,12 +1,21 @@
 // the quiet gate's words, one source for the hold, the sender's line and the 11-03 replay: pure, no `$`
 
+import { ORBIT_TOOL } from './orbit.ts';
 import { type Registered, memberOf } from './roster.ts';
 import { memberKey } from './util.ts';
 
-// the one table of slipstream message kinds (FRM-583, FRM-564:W22, FRM-686:W8): every hold names a held message by its kind
-// from here, the push tags and the sender's line are read from it, and a kind not on it is no kind. `who` may send it,
-// `reads` is how a message is classified as it, `does` what it is for, `lands` what becomes of it in clio's thread;
-// `isTag` a kind its message opens with; `door` when a held message's sender resends it opening this tag
+// the one table of slipstream message kinds (FRM-583, FRM-564:W22, FRM-686:W8, FRM-712): every hold names a held message by
+// its kind from here, the push tags and the sender's line are read from it, and a kind not on it is no kind. `who` may send
+// it, `reads` is how a message is classified as it, `does` what it is for, `lands` what becomes of it in clio's thread;
+// `isTag` a kind its message opens with; `door` when a held message's sender resends it opening this tag. dima's own
+// channels add `label`, the head his input joins under, `nudge`, the must-answer line after it (`{n}` the count, one or
+// many), and `joined`, how herdr marks it joined: a fact a test checks, never a value herdr reads
+// his herdr words and his annotations join under this one head: herdr's chat finds a joined line back only under it
+// (`JOINED_HEAD`, x-herdr-chat joins.js)
+const HERDR_WORDS_HEAD = {
+    many: '💨 dima wrote these {n}, in order, in herdr while you worked; it joins this turn as his own words:',
+    one: '💨 dima wrote this in herdr while you worked; it joins this turn as his own words:',
+} as const;
 export const MESSAGE_KINDS = [
     {
         does: 'a question for the receiver',
@@ -88,11 +97,85 @@ export const MESSAGE_KINDS = [
         who: 'x-mod-stash',
     },
     {
-        does: "dima's own words: join the thread's next turn or tool step, never start one; a slash command only pushes",
-        example: 'use the second one',
-        kind: 'herdr-join',
+        does: 'his 🛎️ or ↩️ on an orbit ask, its steer inside its line: answered, then resolved or followed',
+        example: '- o1 🛎️ accepted from herdr: ship it (your pick: yes)',
+        joined: "the ask's mark is locked to the turn; herdr reads it in the thread's state file",
+        kind: 'tick',
+        label: {
+            many: 'orbit: dima marked {n} asks.',
+            one: 'orbit: dima marked an ask.',
+        },
         lands: 'waits',
-        reads: "a row herdr's chatter wrote to `~/.claude/shelf/herdr-joins/<sid>.jsonl`",
+        nudge: `answer each in this reply, then call ${ORBIT_TOOL}: resolve the answered ids, or follow one that needs another round.`,
+        reads: "a press on the board or a line of herdr's `~/.claude/shelf/orbit-ticks/<sid>.jsonl`",
+        who: 'dima',
+    },
+    {
+        does: 'an assumption he sent back, with his steer',
+        example:
+            '- a1 wrong assumption: the cut is fine · his steer: «keep it»',
+        joined: 'the assumption leaves orbit once its turn took it',
+        kind: 'steer',
+        label: {
+            many: 'orbit: dima marked {n} assumptions wrong;',
+            one: 'orbit: dima marked an assumption wrong;',
+        },
+        lands: 'waits',
+        nudge: 'take it into account in this reply.',
+        reads: 'an assumption he marked wrong on the board or in herdr',
+        who: 'dima',
+    },
+    {
+        does: 'his grade of a reply: a case for the comms log, a 👍 a shape to keep, a 👎 one to cut',
+        example:
+            '🎚️ grade: dima graded 👍🏼 "the cut list" (reply 1a2b3c4d 12:00): keep this shape',
+        joined: 'its own entry, its text byte-equal, which herdr finds back by its exact text',
+        kind: 'grade',
+        label: { many: '', one: '' },
+        lands: 'waits',
+        nudge: {
+            many: '🎚️ dima graded {n} replies: name each grade and its reply in this reply, then write its comms case: a 👍 a shape to keep, a 👎 one to cut.',
+            one: '🎚️ dima graded a reply: name its grade and the reply in this reply, then write its comms case: a 👍 a shape to keep, a 👎 one to cut.',
+        },
+        reads: 'a join row of `kind: "grade"` herdr wrote to `~/.claude/shelf/herdr-joins/<sid>.jsonl`',
+        who: 'dima',
+    },
+    {
+        does: 'his note on words he selected in a reply or a message of his: answered',
+        example:
+            'dima on "the second step" (reply 1a2b3c4d 12:00): why this one?',
+        joined: 'its line byte-equal inside the entry, which herdr finds back by its exact text',
+        kind: 'annotation',
+        label: HERDR_WORDS_HEAD,
+        lands: 'waits',
+        nudge: {
+            many: '💨 {n} of the lines above opening «dima on» are his notes on words he selected: answer each in this reply.',
+            one: '💨 the line above opening «dima on» is his note on words he selected: answer it in this reply.',
+        },
+        reads: 'a join row with no kind whose text opens `dima on "`',
+        who: 'dima',
+    },
+    {
+        does: "dima's own words: join the thread's next turn or tool step, never start one",
+        example: 'use the second one',
+        joined: 'its line byte-equal inside the entry, which herdr finds back by its exact text',
+        kind: 'typed',
+        label: HERDR_WORDS_HEAD,
+        lands: 'waits',
+        reads: 'any other join row with no kind',
+        who: 'dima',
+    },
+    {
+        does: 'a slash command: herdr sends it to an idle thread, the one push; one queued while a turn runs joins as his words (o3)',
+        example: '/compact',
+        joined: "as a typed line's",
+        kind: 'slash',
+        label: {
+            many: '💨 dima wrote these {n}, in order, in herdr while you worked; it joins this turn as his own words:',
+            one: '💨 dima wrote this in herdr while you worked; it joins this turn as his own words:',
+        },
+        lands: 'pushes',
+        reads: 'a join row with no kind whose text opens `/`',
         who: 'dima',
     },
 ] as const satisfies readonly MessageRow[];
@@ -368,13 +451,17 @@ export const isAppPrompt = (text: string) => {
 
 /* Types */
 
+type Counted = { many: string; one: string };
 export type MessageRow = {
     does: string;
     door?: string;
     example: string;
     isTag?: true;
+    joined?: string;
     kind: string;
+    label?: Counted;
     lands: 'logged' | 'pushes' | 'waits';
+    nudge?: string | Counted;
     reads: string;
     who: 'any member' | 'dima' | 'x-mod-stash';
 };

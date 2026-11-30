@@ -40,11 +40,12 @@ func linkedWorktree(path string) (tree, main string, err error) {
 }
 
 // hooksHome reinstalls the shared lefthook shims from the main checkout: worktrees share .git/hooks,
-// and a pnpm run in one points every shim at it
+// and an install in one points every shim at it
 func hooksHome(main, tree string) (string, error) {
-	installed, _ := run(main, nil, "", "pnpm", "exec", "lefthook", "install")
+	install := packageManagerExec("lefthook", "install")
+	installed, _ := run(main, nil, "", install[0], install[1:]...)
 	if !installed.ok {
-		return "", &Fail{Msg: "lefthook install failed", Next: "pnpm exec lefthook install", Log: nonBlank(installed.log)}
+		return "", &Fail{Msg: "lefthook install failed", Next: strings.Join(install, " "), Log: nonBlank(installed.log)}
 	}
 	for _, name := range []string{"pre-commit", "commit-msg", "pre-push"} {
 		shim := filepath.Join(main, ".git/hooks", name)
@@ -53,7 +54,7 @@ func hooksHome(main, tree string) (string, error) {
 			continue
 		}
 		if err != nil || strings.Contains(string(body), tree) || !strings.Contains(string(body), main+"/node_modules") {
-			return "", &Fail{Msg: name + " does not point at the main checkout", Next: "pnpm exec lefthook install", Log: []string{shim}}
+			return "", &Fail{Msg: name + " does not point at the main checkout", Next: strings.Join(packageManagerExec("lefthook", "install"), " "), Log: []string{shim}}
 		}
 	}
 	return "the shims point at " + home(main), nil
@@ -201,7 +202,7 @@ func decamp(r *Run, _ []string, _ Flags, plan any) (any, error) {
 	if err := r.Step("remove", "git worktree remove", func() (string, error) { return "removed", removeTree(main, tree) }); err != nil {
 		return nil, err
 	}
-	if err := r.Step("hooks", "pnpm exec lefthook install in the main checkout", func() (string, error) { return hooksHome(main, tree) }); err != nil {
+	if err := r.Step("hooks", "lefthook install in the main checkout", func() (string, error) { return hooksHome(main, tree) }); err != nil {
 		return nil, err
 	}
 	said := home(tree) + " removed, hooks home"

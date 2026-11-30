@@ -618,22 +618,28 @@ type copyHarness struct {
 	project, unchecked string
 }
 
-// pnpm's subcommands that only run a command or a script
-var pnpmRuns = map[string]bool{"exec": true, "run": true, "run-script": true, "test": true, "t": true, "tst": true}
+// each package manager's subcommands that only run a command or a script; bunx is `bun x`, a run as its own name
+var managerRuns = map[string]map[string]bool{
+	"bun":  {"run": true, "x": true},
+	"pnpm": {"exec": true, "run": true, "run-script": true, "test": true, "t": true, "tst": true},
+}
 
 // the tools that install a package, each of which may write a store
 var packageManagers = map[string]bool{"pnpm": true, "pnpx": true, "npm": true, "npx": true, "yarn": true, "corepack": true, "bun": true, "bunx": true}
 
-// whether a command may write the store. what passes is a leading pnpm with a plain run as its first word, since a list of
+// whether a command may write the store. what passes is a leading bun or pnpm with a plain run as its first word, since a list of
 // pnpm's writes leaked one per read (`pnpm m install`, `pnpm with <version> install`, a flag's value that reads as a
 // subcommand); past it no word, and no word of a shell line, may name a package manager (`env X=1 pnpm i`, `npx pnpm i`)
 func mayWriteStore(command []string) bool {
 	words := command
-	if strings.EqualFold(filepath.Base(command[0]), "pnpm") {
-		if len(command) < 2 || !pnpmRuns[command[1]] {
+	head := strings.ToLower(filepath.Base(command[0]))
+	if runs, ok := managerRuns[head]; ok {
+		if len(command) < 2 || !runs[command[1]] {
 			return true
 		}
 		words = command[2:]
+	} else if head == "bunx" {
+		words = command[1:]
 	}
 	for _, arg := range words {
 		// a shell glues a word to an operator or a quote (`true;pnpm i`, `"pnpm"`), so a word ends at any of them
@@ -655,8 +661,8 @@ func isShellBreak(r rune) bool {
 // its PATH: a command the caller wrote is guarded, a runner x picks for a test file is not
 func newCopyHarness(file string, command []string, runDir string, guarded bool) (redHarness, error) {
 	if mayWriteStore(command) {
-		return nil, usageFail("«"+strings.Join(command, " ")+"» may write the store, node_modules/.pnpm, which the copy shares with the real tree: only a leading pnpm exec, run or test may name a package manager",
-			"run the test itself: x verify red <file> <anchor> <replacement> -- pnpm exec <runner> <test>")
+		return nil, usageFail("«"+strings.Join(command, " ")+"» may write the store under node_modules, which the copy shares with the real tree: only a leading bun run, bun x or bunx (pnpm exec, run or test) may name a package manager",
+			"run the test itself: x verify red <file> <anchor> <replacement> -- bun x <runner> <test>")
 	}
 	root, err := mustGitIn(filepath.Dir(file), "rev-parse", "rev-parse", "--show-toplevel")
 	if err != nil {
@@ -698,18 +704,23 @@ func newCopyHarness(file string, command []string, runDir string, guarded bool) 
 // the line a guard shim prints when it refuses
 const guardRefused = "x verify red refused: "
 
-// a shim per package manager, first on the command's PATH, so one a script calls is refused as it runs; pnpm's own plain run
-// passes on to the real pnpm. a package manager called by its absolute path, by "$npm_execpath", or after a PATH= reset
+// a shim per package manager, first on the command's PATH, so one a script calls is refused as it runs; bun's and pnpm's own
+// plain runs, and bunx, pass on to the real one. a package manager called by its absolute path, by "$npm_execpath", or after a PATH= reset
 // in a shell line is never seen
 func writeGuard(dir string) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	refuse := `echo "` + guardRefused + `«$(basename "$0") $*» may write the store, node_modules/.pnpm, which the copy shares with the real tree" >&2; exit 97` + "\n"
+	refuse := `echo "` + guardRefused + `«$(basename "$0") $*» may write the store under node_modules, which the copy shares with the real tree" >&2; exit 97` + "\n"
 	for name := range packageManagers {
 		body := "#!/bin/sh\n" + refuse
-		if real, err := exec.LookPath(name); err == nil && name == "pnpm" {
-			runs := strings.Join(slices.Sorted(maps.Keys(pnpmRuns)), "|")
+		real, err := exec.LookPath(name)
+		switch {
+		case err != nil:
+		case name == "bunx":
+			body = "#!/bin/sh\nexec " + quote(real) + " \"$@\"\n"
+		case managerRuns[name] != nil:
+			runs := strings.Join(slices.Sorted(maps.Keys(managerRuns[name])), "|")
 			body = "#!/bin/sh\ncase \"${1-}\" in " + runs + ") exec " + quote(real) + " \"$@\" ;; esac\n" + refuse
 		}
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o755); err != nil {

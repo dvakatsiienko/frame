@@ -10,6 +10,6 @@ taken="$note.taken.$$"
 mv "$note" "$taken" 2>/dev/null || exit 0
 line=$(cat "$taken" 2>/dev/null)
 trash "$taken" 2>/dev/null
-# an idle herdr thread gets the same line as its prompt
-jq -e --arg line "$line" '(.prompt // "") | contains($line)' <<<"$input" >/dev/null 2>&1 || printf '%s\n' "$line"
+# an idle herdr thread gets the same line as its prompt; a prompt that only quotes it still reads the line
+jq -e --arg line "$line" '((.prompt // "") | gsub("^\\s+|\\s+$"; "")) == $line' <<<"$input" >/dev/null 2>&1 || printf '%s\n' "$line"
 exit 0
