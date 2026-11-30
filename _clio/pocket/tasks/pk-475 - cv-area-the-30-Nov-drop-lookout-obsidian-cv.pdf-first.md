@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-11-30T15:29:08Z'
+updated_date: '2026-11-30T15:38:45Z'
 labels:
   - s
   - clio-wing-1
@@ -398,4 +398,7 @@ PK-475:W210 (2026-11-30 17:25, dima): on design-loupe as the best candidate: vel
 PK-475:W211 (2026-11-30 17:25, dima): what else is left to solve before the portfolio grill? if something is left, let's solve the smaller stuff first; otherwise do a second wind and open the portfolio grill. ❓
 
 PK-475:W212 (2026-11-30 17:29, dima, o31 steer): i think i meant for you to research all the topics i asked for and fold them into your local mini database in lookout somewhere. i meant a list, most likely, or a short list. the idea is for researchers to fold the researched parts into a local log in lookout, to use that data for easier understanding between sessions: where and what we searched, where i applied, and everything else. essentially: keep the data that would let us reconstruct the history log between sessions, because you lose your memory when you stop.
+
+PK-475:W213 (2026-11-30 17:38, dima, on the research log): is AGENTS.md updated? it should be a habit.
+PK-475:W214 (2026-11-30 17:38, dima): a clarification on where the cv topics live. everything is collocated and migrated now, right? two main places are intended: the lookout folder, mostly for your side, and the obsidian notes in the job folder for my side. you should have a link to the obsidian side as well, so you are always aware of those files too: they are essentially part of lookout, just located remotely for my easy edits.
 <!-- SECTION:NOTES:END -->

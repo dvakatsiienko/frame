@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-11-30T15:26:16Z'
+updated_date: '2026-11-30T15:38:45Z'
 labels:
   - s
   - clio-main
@@ -23,7 +23,7 @@ ordinal: 1000
 - [ ] #5 f185 f160b stray cli batch, the rest: FRM-572 wisps with a parked verifier — waits for: FRM-572 — parked: 2026-11-30
 - [ ] #6 f188 stray chore: does x lane gate pass a herdr-only commit with no FTR line; starry reads first — parked: 2026-11-30
 - [ ] #7 f189 UA trial: one rerun now that a mods change landed, its cost against the first (stress list) — parked: 2026-11-30
-- [ ] #8 f190 propose alone: one shared writer for the shelf files (5–9 fixes, FRM-706 parked it) — with: dima
+- [ ] #8 f191 propose alone: one shared writer for the shelf files (5–9 fixes), parked at the ledger cleanup — with: dima
 - [ ] #9 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
 - [ ] #10 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
 - [ ] #11 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
@@ -52,4 +52,6 @@ ordinal: 1000
 12:20 FRM-713 after three probe builds and one bare probe (30 Nov): the double and triple click miss is ours, not herdr's (a bare TextView reports 7–17 ms after the press; log ~/.local/state/x/lanes/herdr-lane-3/frm-713-bare-probe-log.jsonl). slice A (the click) and slice B (the scroll) each become their own chunk; FRM-713 is re-signed without them at its pr's final; FRM-655's #1526 section is rewritten then. owed by clio: two tickets, the re-sign.
 
 17:21 reopened as open lines: f145 → f145b and f165 → f165b, their waits (FRM-707, FRM-706) closed 30 Nov; f160 → f160b, its FRM-572 half left.
+
+17:38 f183's whole scope, after his 17:32 word (FRM-148:W71–W72). a) the cloud chat copies of four synced lines I changed 30 Nov: fleet-tooling.md's package-manager line, and root CLAUDE.md's invariant 5 («a bun verb»), coding preferences (bun) and naming («a package script family»). b) the pnpm lines left in: plugin-clio evergreen (SKILL.md, references/the-want.md, merge-round.md, read.md), author-blueprint/SKILL.md, lowtide-cuts/references/deletion-hunt.md, _clio/memory/_reminders.md; plugin-x firelink/SKILL.md, guide-conventions/conventions/package-json.md, crew-cloud/SKILL.md, author-memory/references/memory.md, crew-lead/references/spawn-mechanics.md, crew-adviser/scripts (packet.ts and three tests: test data, likely stays); shape-lane and shape-lane-dispatch's «pnpm crow:plan-critique» lines; two recipe pointers at main-only .scratch paths (nurture-memory, refresh-crew-coordinator-helga).
 <!-- SECTION:NOTES:END -->
