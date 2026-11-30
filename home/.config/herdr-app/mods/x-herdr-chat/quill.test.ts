@@ -296,7 +296,8 @@ describe('the quills of every thread, kept and shown by one owner', () => {
             .filter((name) => name.endsWith('.js'))
             .filter((name) =>
                 /\.set_value\(/.test(readFileSync(`${dir}${name}`, 'utf8')),
-            );
+            )
+            .sort();
         expect(writers).toEqual([
             'quill-mini.js',
             'quill.js',

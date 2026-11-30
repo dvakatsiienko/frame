@@ -92,7 +92,7 @@ function runGate(
 }
 
 // the related call as the stub records it, the gate's running reporter beside the default one
-const related = `x|--no-install|vitest|related|--run|--passWithNoTests|--reporter=default|--reporter=${join(dirname(script), 'lib/vitest-running.ts')}`;
+const related = `--bun|x|--no-install|vitest|related|--run|--passWithNoTests|--reporter=default|--reporter=${join(dirname(script), 'lib/vitest-running.ts')}`;
 
 const noneLine = 'test-commit: no related tests, the push and ci run the suite';
 
@@ -406,7 +406,7 @@ describe('test-commit', () => {
         // a bun whose x runs the real vitest, so the hung test really hangs
         writeFileSync(
             join(context.bin, 'bun'),
-            `#!/bin/sh\nshift\nshift\nexec "${frame}/node_modules/.bin/vitest" "$@"\n`,
+            `#!/bin/sh\nshift 3\nexec "${frame}/node_modules/.bin/vitest" "$@"\n`,
         );
 
         const from = Date.now();

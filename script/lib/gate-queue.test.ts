@@ -161,16 +161,16 @@ describe('gate-queue --hold: the turn x takes', () => {
     test('an x gone before its turn leaves the turn free, its row at exit 141', async () => {
         const { gateTurn, state } = fixture();
         plantHolder(gateTurn, String(process.pid), liveSince());
-        const child = spawn(script, ['--hold', 'x'], {
+        // the pipe's reader is `true`, gone at once: bun's stdout.destroy() leaves the parent's end open, so the ready line went through
+        const child = spawn('sh', ['-c', '"$0" --hold x | true', script], {
             env: queueEnv(state),
-            stdio: ['pipe', 'pipe', 'ignore'],
+            stdio: ['pipe', 'ignore', 'ignore'],
         });
         const ended = new Promise((done) => child.on('exit', done));
         const tickets = `${gateTurn}.tickets`;
         while (!existsSync(tickets) || readdirSync(tickets).length === 0)
             await sleep(20);
         child.stdin.destroy();
-        child.stdout.destroy();
         rmSync(gateTurn, { recursive: true });
         await ended;
         expect(existsSync(gateTurn)).toBe(false);

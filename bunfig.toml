@@ -11,6 +11,6 @@ minimumReleaseAgeExcludes = ["biome-config-polished"]
 
 [run]
 shell = "system"
-# frame's scripts name bun themselves; a tool's own `node` shebang (vitest, next) stays on node
+# frame's scripts name bun themselves; a tool's own `node` shebang stays on node, and vitest's every door says `bun --bun`
 bun = false
 silent = true
