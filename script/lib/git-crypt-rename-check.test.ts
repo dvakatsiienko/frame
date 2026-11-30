@@ -40,7 +40,7 @@ function renamed(to: string, attributesAfter: string) {
     git(dir, 'mv', 'secret.txt', to);
     writeFileSync(path.join(dir, '.gitattributes'), attributesAfter);
     git(dir, 'add', '.gitattributes');
-    return spawnSync('node', [script], {
+    return spawnSync(process.execPath, [script], {
         cwd: dir,
         encoding: 'utf8',
         env,
@@ -86,7 +86,7 @@ test('a git-crypt file deleted beside a plaintext add is refused', () => {
     );
     git(dir, 'add', 'elsewhere.md');
 
-    const run = spawnSync('node', [script], {
+    const run = spawnSync(process.execPath, [script], {
         cwd: dir,
         encoding: 'utf8',
         env,
@@ -113,7 +113,7 @@ test('a git-crypt file deleted beside an add the filter covers goes through', ()
     writeFileSync(path.join(dir, 'vault.txt'), 'a secret, edited on the way\n');
     git(dir, 'add', 'vault.txt');
 
-    const run = spawnSync('node', [script], {
+    const run = spawnSync(process.execPath, [script], {
         cwd: dir,
         encoding: 'utf8',
         env,

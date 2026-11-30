@@ -69,7 +69,7 @@ cd "$tmp/frame"
 step_start=$(date +%FT%T%z)
 step_load=$(uptime | sed -E 's/.*load averages?: *([0-9.]+).*/\1/')
 step_code=0
-env HOME="$home" CI=1 PATH="$PATH" "$repo/node_modules/.bin/vitest" run --reporter=dot || step_code=$?
+env HOME="$home" CI=1 PATH="$PATH" bun --bun x --no-install vitest run --reporter=dot || step_code=$?
 # one row in gate-steps.log, read by docs/test-drive/gate-speed.md: a red here on a commit whose test step was related is what the trial counts.
 # its 9th column is the cpu one (a dash here), its 10th the remote sha, for a replay
 if [ -z "${VITEST:-}" ]; then

@@ -1,17 +1,14 @@
-import { spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 export function runScript(script: string, args: string[]) {
-    const result = spawnSync(
+    const result = Bun.spawnSync([
         process.execPath,
-        [join(import.meta.dirname, '..', `${script}.ts`), ...args],
-        {
-            encoding: 'utf8',
-        },
-    );
-    return { status: result.status, stdout: result.stdout };
+        join(import.meta.dirname, '..', `${script}.ts`),
+        ...args,
+    ]);
+    return { status: result.exitCode, stdout: result.stdout.toString() };
 }
 
 export function writeTemp(name: string, content: string | Uint8Array): string {

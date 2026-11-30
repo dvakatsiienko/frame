@@ -3,7 +3,6 @@
 // is installed (~/.config/herdr-app), never in git: with them, every file of a mod is checked; without them (ci), each
 // file that imports herdr, or imports such a file, is left out, and the line names each one.
 // Usage: bun run herdr-mods:typecheck [mods root]
-import { spawnSync } from 'node:child_process';
 import {
     existsSync,
     mkdtempSync,
@@ -184,11 +183,11 @@ if (import.meta.main) {
                     files: hasHerdrTypes ? [...files, herdrTypes[0]] : files,
                 }),
             );
-            const run = spawnSync('tsc', ['-p', config], { encoding: 'utf8' });
+            const run = Bun.spawnSync(['tsc', '-p', config]);
             process.stdout.write(`${run.stdout}${run.stderr}`);
             tally.checked += files.length;
             tally.mods++;
-            if (run.status !== 0) tally.red.push(mod);
+            if (!run.success) tally.red.push(mod);
         }
     } finally {
         rmSync(scratch, { force: true, recursive: true });

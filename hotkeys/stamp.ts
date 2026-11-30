@@ -15,7 +15,6 @@
  *   bun run hotkeys:stamp [--prune]
  *   launchctl bootstrap gui/$UID ~/Library/LaunchAgents/com.dima.x-monitor-hotkey-stats.plist
  */
-import { execFileSync } from 'node:child_process';
 import { cpSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -27,15 +26,13 @@ import { featureOf, labelAt, liveFeatures } from './stats.ts';
 const DATA = join(homedir(), '.local/share/x-monitor-hotkey-stats');
 const JOB = 'com.dima.x-monitor-hotkey-stats';
 
-const isRecorderUp = () => {
-    try {
-        return /"PID" = \d+/.test(
-            execFileSync('launchctl', ['list', JOB], { encoding: 'utf8' }),
-        );
-    } catch {
-        return false;
-    }
-};
+// a job launchd does not know exits non-zero and prints no PID
+const isRecorderUp = () =>
+    /"PID" = \d+/.test(
+        Bun.spawnSync(['launchctl', 'list', JOB], {
+            stderr: 'inherit',
+        }).stdout.toString(),
+    );
 
 if (isRecorderUp()) {
     console.error(

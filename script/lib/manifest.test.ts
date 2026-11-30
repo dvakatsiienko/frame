@@ -146,9 +146,8 @@ describe('exclusions', () => {
 
 describe('repo root', () => {
     test('resolves to the directory holding package.json', async () => {
-        await expect(
-            fs.access(path.join(repoRoot, 'package.json')),
-        ).resolves.toBeUndefined();
+        // a reject is the failure; bun resolves null where node resolves undefined
+        await fs.access(path.join(repoRoot, 'package.json'));
     });
 
     test('finds the root from any depth, not by counting levels', () => {

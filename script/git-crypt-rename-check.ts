@@ -2,16 +2,18 @@
 // d1bddfb5 put one on public main (2026-10-07). git pairs that move only as a delete plus an add
 // (ciphertext and plaintext share nothing), so a crypt delete beside any plaintext add is refused too.
 // old paths are read against HEAD's attributes, so a commit that also drops the pattern hides nothing
-import { execFileSync } from 'node:child_process';
+import { $ } from 'bun';
 
-const git = (args: string[], input?: string) =>
-    execFileSync('git', args, { encoding: 'utf8', input, maxBuffer: 1 << 24 });
+const git = (args: string[], input = '') =>
+    $`git ${args} < ${Buffer.from(input)}`.text();
 
-function cryptPaths(source: string[], paths: string[]) {
+async function cryptPaths(source: string[], paths: string[]) {
     if (paths.length === 0) return new Set<string>();
-    const out = git(
-        ['check-attr', ...source, '--stdin', '-z', 'filter'],
-        `${paths.join('\0')}\0`,
+    const out = (
+        await git(
+            ['check-attr', ...source, '--stdin', '-z', 'filter'],
+            `${paths.join('\0')}\0`,
+        )
     ).split('\0');
     const crypted = new Set<string>();
     for (let i = 0; i + 2 < out.length; i += 3)
@@ -19,21 +21,13 @@ function cryptPaths(source: string[], paths: string[]) {
     return crypted;
 }
 
-try {
-    git(['rev-parse', '--verify', '-q', 'HEAD']);
-} catch {
+if ((await $`git rev-parse --verify -q HEAD`.nothrow().quiet()).exitCode !== 0)
     process.exit(0);
-}
 
 // -z name-status: a rename or copy is `R100\0old\0new`, any other change `A\0path`
-const fields = git([
-    'diff',
-    '--cached',
-    '--name-status',
-    '-M',
-    '-C',
-    '-z',
-]).split('\0');
+const fields = (
+    await git(['diff', '--cached', '--name-status', '-M', '-C', '-z'])
+).split('\0');
 const moves: { from: string; to: string }[] = [];
 const deleted: string[] = [];
 const added: string[] = [];
@@ -49,11 +43,11 @@ for (let i = 0; i < fields.length; ) {
     i += 2;
 }
 
-const wasCrypted = cryptPaths(
+const wasCrypted = await cryptPaths(
     ['--source', 'HEAD'],
     [...moves.map((m) => m.from), ...deleted],
 );
-const isCrypted = cryptPaths(
+const isCrypted = await cryptPaths(
     ['--cached'],
     [...moves.map((m) => m.to), ...added],
 );

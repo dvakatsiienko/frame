@@ -12,7 +12,6 @@
 // map shows is derived here, from the log it already writes. A page format that reached into
 // main.swift would need a swift rebuild, a codesign and an Input Monitoring re-grant every
 // time the map wanted a new number.
-import { execFileSync } from 'node:child_process';
 import { statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -78,9 +77,11 @@ const sourceSignature = () =>
 // any of them must not take the watcher down with it. scan.ts rewrites hotkeys.json as it runs.
 const rescan = () => {
     try {
-        execFileSync(process.execPath, [SCAN], {
-            stdio: ['ignore', 'ignore', 'inherit'],
+        const scan = Bun.spawnSync([process.execPath, SCAN], {
+            stderr: 'inherit',
+            stdout: 'ignore',
         });
+        if (!scan.success) throw new Error(`scan.ts exit ${scan.exitCode}`);
         console.log(`bindings rescanned — ${new Date().toISOString()}`);
 
         return true;

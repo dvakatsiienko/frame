@@ -2,13 +2,21 @@
  * schedule:restart <job> — restart ONE job on the plist launchd already holds, and wait until it runs again.
  * a changed plist still needs schedule:install; this is for a rebuilt binary.
  */
-import { execFile } from 'node:child_process';
+
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir, userInfo } from 'node:os';
 import { join } from 'node:path';
-import { promisify } from 'node:util';
+import { $ } from 'bun';
 
-const run = promisify(execFile);
+// promisify(execFile)'s contract: stdout on success, «Command failed: …» with stderr below it on a non-zero exit
+const run = async (file: string, args: string[]) => {
+    const done = await $`${file} ${args}`.nothrow().quiet();
+    if (done.exitCode !== 0)
+        throw new Error(
+            `Command failed: ${[file, ...args].join(' ')}\n${done.stderr}`,
+        );
+    return { stdout: done.stdout.toString() };
+};
 const name = process.argv[2];
 const jobs = join(import.meta.dirname, 'jobs');
 

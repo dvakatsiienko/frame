@@ -73,6 +73,6 @@ describe('x-mod-stash: one module names each shelf file it writes', () => {
 
     for (const [token, owner] of Object.entries(OWNERS))
         it(`${token}: only ${owner} names it`, () => {
-            expect(namers(token)).toEqual([owner].flat());
+            expect(namers(token).sort()).toEqual([owner].flat());
         });
 });

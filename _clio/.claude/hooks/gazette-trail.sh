@@ -11,4 +11,4 @@ out="$dir/_trail.md"
   done
 } > "$out"
 # the cloud-chat snapshot rides the same moment: every gazette post is a halt, and the compile is ~1 s.
-node "$HOME/frame/script/skill-clio-mode-snapshot.ts" >/dev/null || echo "🚨 FAIL · cloud-chat clio-mode snapshot did not build (script/skill-clio-mode-snapshot.ts)" >&2
+bun "$HOME/frame/script/skill-clio-mode-snapshot.ts" >/dev/null || echo "🚨 FAIL · cloud-chat clio-mode snapshot did not build (script/skill-clio-mode-snapshot.ts)" >&2

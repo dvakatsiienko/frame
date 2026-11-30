@@ -1,13 +1,15 @@
 // prints what dima dropped on the vorssaint utils shelf: one path per line, «(gone)» when the file moved;
 // the app keeps the list as json inside its preferences, under shelfItems
-import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 
 type ShelfItem = { path?: string; title: string; kind: string };
 
-const raw = execFileSync('defaults', ['export', 'com.vorssaint.utils', '-'], {
-    encoding: 'utf8',
-});
+const exported = Bun.spawnSync(
+    ['defaults', 'export', 'com.vorssaint.utils', '-'],
+    { stderr: 'inherit' },
+);
+if (!exported.success) process.exit(exported.exitCode || 1);
+const raw = exported.stdout.toString();
 const json = raw.match(
     /<key>shelfItems<\/key>\s*<data>([\s\S]*?)<\/data>/,
 )?.[1];

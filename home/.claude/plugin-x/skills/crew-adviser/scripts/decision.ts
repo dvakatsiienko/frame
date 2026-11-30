@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -140,9 +139,10 @@ async function merge(
     transcriptPath: string,
     cwd: string | undefined,
 ) {
-    const pr: Pr = JSON.parse(
-        execFileSync('gh', prViewArgs(args), { cwd, encoding: 'utf8' }),
-    );
+    const view = Bun.spawnSync(['gh', ...prViewArgs(args)], { cwd });
+    if (!view.success)
+        throw new Error(`gh exit ${view.exitCode}: ${view.stderr}`);
+    const pr: Pr = JSON.parse(view.stdout.toString());
     const repo = /github\.com\/([^/]+\/[^/]+)\/pull\//.exec(pr.url)?.[1] ?? '?';
     const verified = verifiedHead(`${repo}#${pr.number}`);
     const head = shortSha(pr.headRefOid);
