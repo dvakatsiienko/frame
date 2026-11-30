@@ -427,6 +427,14 @@ describe('nothing moves the view without him', () => {
         expect(sim.isPaused()).toBe(false);
     });
 
+    test('a place handed back during a hold stays his when the hold would let go', () => {
+        const sim = createSim(thread());
+        sim.pause();
+        sim.restore({ id: `r${REPLY}`, offset: 40 });
+        expect(sim.resume()).toBe(false);
+        expect(sim.truth()).toEqual({ id: `r${REPLY}`, offset: 40 });
+    });
+
     test('a hold at the very end with nothing below shows no ↓', () => {
         const sim = createSim(thread());
         sim.pause();

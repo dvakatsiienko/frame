@@ -367,6 +367,8 @@ export function createPlace() {
          * @param {number | null} [fromBottom] a page joined the row above him: his place is this far above its bottom
          */
         restore(rowId, px, fromBottom = null) {
+            // a place handed back is his, never a hold's to let go
+            isPaused = false;
             follow = false;
             id = rowId;
             offset = px;

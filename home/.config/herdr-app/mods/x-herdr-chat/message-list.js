@@ -91,7 +91,10 @@ export function createMessageList(deps) {
     let isPressDown = false;
     /** his last press or fresh words, which a hold off the newest lasts from */
     let holdAt = 0;
-    let isHoldWatched = false;
+    /** the look that lets a hold go @type {{ cancel: () => void } | null} */
+    let holdWatch = null;
+    /** the words his last report held: a report of the same words again keeps the hold's clock */
+    let heldWords = '';
     /** @param {string} id */
     const frozenIn = (id) => [
         ...new Set([
@@ -358,6 +361,7 @@ export function createMessageList(deps) {
                         messageMenu.close();
                         cx.notify();
                     }
+                    stopHoldWatch();
                     const step = at.wheel(
                         (event.delta?.y ?? 0) / zoom,
                         shownRows,
@@ -396,6 +400,7 @@ export function createMessageList(deps) {
                             .tooltip('Go to the newest')
                             .child(ICONS.newest)
                             .on_click((_event, cx) => {
+                                stopHoldWatch();
                                 at.newest();
                                 forgetPlace();
                                 cx.notify();
@@ -433,12 +438,17 @@ export function createMessageList(deps) {
         if (at.isPaused || at.pause(shownRows, sizes)) watchHold(cx);
     }
 
+    /** the hold's look dies with the hold, whatever ended it */
+    function stopHoldWatch() {
+        holdWatch?.cancel();
+        holdWatch = null;
+    }
+
     /** @param {Context} cx */
     function watchHold(cx) {
-        if (isHoldWatched) return;
-        isHoldWatched = true;
-        cx.timer.after(HOLD_LOOK_MS, (later) => {
-            isHoldWatched = false;
+        if (holdWatch) return;
+        holdWatch = cx.timer.after(HOLD_LOOK_MS, (later) => {
+            holdWatch = null;
             if (!at.isPaused) return;
             const now = Date.now();
             const isOver = isHoldOver({
@@ -547,7 +557,8 @@ export function createMessageList(deps) {
                             .heldIn(row.id)
                             .includes(block);
                         selections.report(key, stamp, block, part, Date.now());
-                        if (part) holdOn(cx);
+                        if (part && part.words !== heldWords) holdOn(cx);
+                        heldWords = part?.words ?? '';
                         // words let go: its note links come back once his press ends
                         if (isHeld && !part) letGo.add(`${row.id}#${block}`);
                     },
@@ -785,6 +796,7 @@ export function createMessageList(deps) {
         },
         /** a thread opened or its transcript replaced: no place, menu or landing of the old rows steers the new */
         reset() {
+            stopHoldWatch();
             at.reset();
             messageMenu.close();
             items = null;
@@ -801,6 +813,7 @@ export function createMessageList(deps) {
         },
         /** his send ends a hold over his press: the thread follows the newest again @param {Context} cx */
         resumeFollow(cx) {
+            stopHoldWatch();
             if (at.resume()) cx.notify();
         },
         room,
