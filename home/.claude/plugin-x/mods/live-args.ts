@@ -1,4 +1,4 @@
-// pnpm mods:live's arguments: a mod dir alone serves it; a verb with text acts in the running session; status names
+// bun run mods:live's arguments: a mod dir alone serves it; a verb with text acts in the running session; status names
 // who holds the slot; --plant <file> <anchor> <replacement> serves a scratch copy with that one change
 export const LIVE_VERBS = ['hover', 'click', 'type', 'fill'] as const;
 export type LiveVerb = (typeof LIVE_VERBS)[number];

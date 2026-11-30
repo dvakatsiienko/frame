@@ -1,4 +1,4 @@
-// pnpm mods:probe-x-mod-redact — proves x-mod-redact live: a headless session gets a planted fake key in its prompt, pipes it
+// bun run mods:probe-x-mod-redact — proves x-mod-redact live: a headless session gets a planted fake key in its prompt, pipes it
 // through Bash into a file, and no record of its transcript may hold the key raw (cc 2.1.312 writes the argv prompt's
 // enqueue row with no text, so it needs no exemption; a prompt queued mid-turn is masked through prompt.submit, todo 24)
 import { spawnSync } from 'node:child_process';

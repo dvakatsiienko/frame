@@ -101,7 +101,7 @@ test.each(['abc', '0', '1.5'])(
         );
         expect([r.status, r.stderr]).toEqual([
             2,
-            expect.stringContaining('usage: pnpm mods:replay'),
+            expect.stringContaining('usage: bun run mods:replay'),
         ]);
     },
 );

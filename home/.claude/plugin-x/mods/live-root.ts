@@ -1,4 +1,4 @@
-// what pnpm mods:live serves for a dir: the dir alone when it is a mod, else every mod of its mods root — the dir
+// what bun run mods:live serves for a dir: the dir alone when it is a mod, else every mod of its mods root — the dir
 // itself, or a frame tree's home/.claude/plugin-x/mods — each swapped into its live namesake's place
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, realpathSync } from 'node:fs';

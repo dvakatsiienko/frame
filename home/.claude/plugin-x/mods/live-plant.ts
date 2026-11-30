@@ -1,4 +1,4 @@
-// pnpm mods:live --plant <file> <anchor> <replacement>: the live frame runs a scratch copy of the file's mod with one change
+// bun run mods:live --plant <file> <anchor> <replacement>: the live frame runs a scratch copy of the file's mod with one change
 // planted, so a pane test sees a known fault drawn and the tree is never written
 import {
     cpSync,

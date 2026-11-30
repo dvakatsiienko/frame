@@ -1,4 +1,4 @@
-// pnpm mods:probe <mod> <"prompt" | --bash '<line>' | --rows <tsv>> — one headless cc session with the dev copy of a mod (a
+// bun run mods:probe <mod> <"prompt" | --bash '<line>' | --rows <tsv>> — one headless cc session with the dev copy of a mod (a
 // worktree's, a scratch copy) loaded in place of the live one. a prompt prints the reply and every debug line naming the mod;
 // a bash line or rows run through the real hooks behind a `false &&` and print each verdict. the swap rides the child's
 // CLAUDE_CODE_PLUGIN_DIRS: a child inherits this session's, and the engine reads the plugin dirs from the process env
@@ -255,7 +255,7 @@ if (import.meta.main) {
         (!hasRows && mode.startsWith('--'))
     )
         fail(
-            `usage: pnpm mods:probe <mod> <"<prompt>" | --bash '<line>' | --rows <tsv>> [<claude args…>]`,
+            `usage: bun run mods:probe <mod> <"<prompt>" | --bash '<line>' | --rows <tsv>> [<claude args…>]`,
         );
     const extra = rest
         .slice(hasRows ? 2 : 1)
