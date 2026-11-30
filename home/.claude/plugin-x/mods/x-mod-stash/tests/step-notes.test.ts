@@ -432,10 +432,12 @@ test("a subagent's step leaves the seat line for the thread's own next step", as
     await start($);
     await say($, 'go');
     w.writeNote('you are a wing now');
+    // its orbit call: the one path a subagent's answer would carry the line on
     const sub = await $.tool.call({
         agentId: 'a1',
-        command: 'ls',
-        tool: 'Bash',
+        lines: ['now: a'],
+        op: 'plan',
+        tool: 'mcp__x-mod-stash__orbit',
     } as never);
     const own = await $.tool.call({ command: 'ls', tool: 'Bash' });
     expect([seatLines(sub), seatLines(own)]).toEqual([[], [WING_LINE]]);
