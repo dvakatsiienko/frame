@@ -15,7 +15,6 @@ import { isEmpty, isLocked, stateWord } from './note-states.js';
 import { quoteOf } from './note-text.js';
 import { pressButton } from './press-button.js';
 import { PARTS, gradeParts, partAfter, withKeys } from './quill-mini-grade.js';
-import { trace } from './trace.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
 /** @typedef {import('./chat-types.js').Theme} Theme */
@@ -391,14 +390,12 @@ export function createQuillMini(deps) {
         made.set_auto_grow(1, 6);
         made.on('change', (_event, cx) => type(made.value(), cx));
         made.on('focus', (_event, cx) => {
-            trace('mini focus');
             isFocused = true;
             partHeld = null;
             deps.tab.held(MINI_STOP);
             cx.notify();
         });
         made.on('blur', (_event, cx) => {
-            trace('mini blur');
             isFocused = false;
             isCmdDown = false;
             enter.blurred();
@@ -539,13 +536,7 @@ export function createQuillMini(deps) {
                         })
                         // a press on the box is the box's, never the list's under it; it keeps the keyboard in its field,
                         // or a click inside left it unfocused and a second gave it none (dima, 26 Nov 15:51, FRM-585:W74)
-                        .on_mouse_down('left', (e, cx) => {
-                            trace('mini down', {
-                                isFocused,
-                                isLocked: note ? isLocked(note) : null,
-                                n: e.click_count,
-                                state: note ? stateWord(note) : null,
-                            });
+                        .on_mouse_down('left', (_e, cx) => {
                             cx.stop_propagation();
                             if (!isFocused && note && !isClosed(note))
                                 box?.focus();
@@ -555,10 +546,6 @@ export function createQuillMini(deps) {
                         )
                         // herdr follows a link under the box on a mouse-up
                         .on_mouse_up('left', (_e, cx) => {
-                            trace('mini up', {
-                                isFocused,
-                                range: box?.selected_range() ?? null,
-                            });
                             cx.stop_propagation();
                             if (!isFocused && note && !isClosed(note))
                                 box?.focus();

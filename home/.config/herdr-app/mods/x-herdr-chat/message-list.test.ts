@@ -1,4 +1,3 @@
-// size: one window harness every list row drives; its herdr and gpui mocks hoist per file, so a split copies them whole
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 type Handler = (...args: never[]) => unknown;
@@ -466,15 +465,13 @@ function createWindow(
             list.land(id, offset);
             isDirty = true;
         },
-        /** his left press at a place in the window, the list's corner at (453, 82); `clicks` 2 a double click's second */
-        leftDown(x: number, y: number, clicks = 1) {
+        /** his left press at a place in the window, the list's corner at (453, 82) */
+        leftDown(x: number, y: number) {
             fire(
                 root,
                 'on_mouse_down_left',
                 {
-                    click_count: clicks,
                     local_position: { x: x - 453, y: y - 82 },
-                    modifiers: { alt: false },
                     position: { x, y },
                 },
                 cx,
@@ -741,50 +738,6 @@ test('a settled selection asks the chat for no draw, which would drop it', () =>
     w.leftUp();
     w.run(600);
     expect(w.heldIn('r1')).toEqual([]);
-});
-
-// FRM-713:W6–W8, his presses of 30 Nov: herdr tells a double or a triple click's words only once their text view paints
-// again, and nothing painted after the press, so the menu read «Copy message»
-test.each([2, 3])(
-    'a release of a %i-click paints the bodies on screen, so herdr tells its words',
-    (clicks) => {
-        const w = createWindow(Array(5).fill(60), (px) => px);
-        w.run(500);
-        for (let n = 1; n <= clicks; n++) {
-            w.leftDown(553, 182, n);
-            w.itemClick('r1');
-            if (n < clicks) w.leftUp();
-        }
-        w.bodies.notified.clear();
-        w.leftUp();
-        w.run(50);
-        expect(w.bodies.notified.size).toBe(w.bodies.live);
-    },
-);
-
-test('a release elsewhere after a double click paints no body', () => {
-    const w = createWindow(Array(5).fill(60), (px) => px);
-    w.run(500);
-    w.leftDown(553, 182, 1);
-    w.leftUp();
-    w.leftDown(553, 182, 2);
-    w.leftUp();
-    w.run(50);
-    w.bodies.notified.clear();
-    w.leftUp();
-    w.run(50);
-    expect(w.bodies.notified.size).toBe(0);
-});
-
-test('a plain click’s release paints no body', () => {
-    const w = createWindow(Array(5).fill(60), (px) => px);
-    w.run(500);
-    w.bodies.notified.clear();
-    w.leftDown(553, 182);
-    w.itemClick('r1');
-    w.leftUp();
-    w.run(50);
-    expect(w.bodies.notified.size).toBe(0);
 });
 
 test('a click opens the square he pressed, and the first when he pressed beside them', () => {

@@ -66,7 +66,6 @@ import {
 import { TAB_HELD, createTabMember, loopOf } from './tab-loop.js';
 import { START_ROW, createThreadFeed } from './thread-feed.js';
 import { NAMES_KEY } from './thread-keys.js';
-import { trace } from './trace.js';
 
 /** @typedef {import('./chat-types.js').Color} Color */
 /** @typedef {import('./chat-types.js').Context} Context */
@@ -782,7 +781,6 @@ export default class Chat extends View {
     /** @param {Parameters<typeof openingKeys>[1]} event */
     tellKeys(event) {
         const { focus, keys } = openingKeys(this.keys, event);
-        if (focus) trace('tellKeys', { focus });
         this.keys = keys;
         if (this.pictures.isOpen() || this.pickers.isOpen()) return;
         if (focus === 'quill') this.quill.focus();
@@ -791,7 +789,6 @@ export default class Chat extends View {
 
     /** a press outside the quill: find closes, else the chat takes the keyboard, unless the quill-mini has it @param {Context} cx */
     leaveQuill(cx) {
-        trace('leaveQuill', { isMiniOpen: this.quillMini.isOpen() });
         if (this.findBar.find.state.isOpen) this.findBar.close(cx);
         else if (!this.quillMini.isOpen()) this.chatKeys?.focus();
     }

@@ -199,8 +199,7 @@ export function createMessageRows(deps) {
      * @param {import('./message-body.js').Reporting} [reporting]
      */
     function texts(row, t, pre, isShown = true, reporting = (view) => view) {
-        // the measured copy keeps its own id: herdr holds a text view's selection by its id
-        const id = `${isShown ? '' : 'measured:'}${stampOf(row, pre)}`;
+        const id = stampOf(row, pre);
         /** @param {number} block @param {string} source */
         const viewAt = (block, source) =>
             reporting(
@@ -415,7 +414,7 @@ export function createMessageRows(deps) {
                         .text_size(12)
                         .child(
                             textView(row, t, {
-                                id: `${isShown ? '' : 'measured:'}${pre}${row.id}@${row.version}`,
+                                id: `${pre}${row.id}@${row.version}`,
                                 isShown,
                                 source: drawnBlocks(row)[0] ?? '',
                             }),

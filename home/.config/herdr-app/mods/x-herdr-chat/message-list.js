@@ -21,7 +21,6 @@ import { openPath } from './open-path.js';
 import { pathOf } from './path-links.js';
 import { END_GLIDE_MS, createPlace } from './place.js';
 import { createSelections, passageOf, wordsOf } from './selection.js';
-import { trace } from './trace.js';
 import { missingNote } from './viewer.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
@@ -106,9 +105,6 @@ export function createMessageList(deps) {
     let noteKey = '';
     /** the last left press, in the list's px @type {{ x: number, y: number } | null} */
     let pressedAt = null;
-    /** the last left press's count: 2 a double click, 3 a triple */
-    let clicks = 1;
-    let isPassOn = false;
     /** the items on screen @type {string[]} */
     let drawnKeys = [];
     /**
@@ -265,13 +261,6 @@ export function createMessageList(deps) {
                           deps.rows.textsCount(row),
                       )
                     : null;
-                const stand = selections.current(Date.now());
-                trace('menu', {
-                    key,
-                    parts: parts?.length ?? null,
-                    standKey: stand?.key ?? null,
-                    standParts: stand?.parts.length ?? null,
-                });
                 messageMenu.hit(event.position, {
                     copied: copiedFrom(row, parts && wordsOf(parts)),
                     selected: noteOn(row, parts, parts?.at(-1)?.position),
@@ -279,10 +268,7 @@ export function createMessageList(deps) {
             })
             // a file row opens its file in its app, a png in Preview (FRM-587)
             .on_item_click((key, cx) => {
-                // a double or a triple click selects words: it opens, folds or redraws nothing under them
-                if (isPassOn) return;
                 const press = deps.rows.press(rows, key, pressed);
-                trace('item click', { key, kind: press?.kind ?? null });
                 if (press?.kind === 'redraw') cx.notify();
                 else if (press?.kind === 'pictures')
                     deps.pictures.show(press.files, press.at, cx);
@@ -297,23 +283,12 @@ export function createMessageList(deps) {
             div()
                 .id('chat-list')
                 // a press ended: words let go draw their note links, a beat later, after herdr told a drag's new words; a
-                // view holding new words keeps its markdown still. herdr tells a double or a triple click's words only
-                // after their text view paints again, and a press paints none (the probe of 30 Nov, FRM-713: he
-                // right-clicks ~350 ms after): the drawn bodies paint at once, as they look, their markdown unchanged
+                // view holding new words keeps its markdown still
                 .on_window_mouse_up('left', (_event, cx) => {
                     relinking?.cancel();
                     relinking = null;
-                    trace('up', { clicks, letGo: [...letGo] });
-                    // a release elsewhere after it is no click of the list's
-                    const isMultiClick = clicks >= 2;
-                    clicks = 1;
-                    if (isMultiClick)
-                        cx.timer.after(0, (later) =>
-                            bodies.paint(drawnKeys, later),
-                        );
                     if (!letGo.size) return;
                     relinking = cx.timer.after(RELINK_MS, (later) => {
-                        trace('relink');
                         relinking = null;
                         letGo.clear();
                         later.notify();
@@ -321,13 +296,8 @@ export function createMessageList(deps) {
                 })
                 .on_mouse_down('left', (event, cx) => {
                     // a click that follows is a double or a triple: no redraw under it
-                    trace('down', {
-                        n: event.click_count,
-                        relinking: relinking !== null,
-                    });
                     relinking?.cancel();
                     relinking = null;
-                    clicks = event.click_count;
                     readOrigin(event);
                     const local = event.local_position;
                     pressedAt = local
@@ -335,11 +305,7 @@ export function createMessageList(deps) {
                         : null;
                     pressed = pressing;
                     pressing = null;
-                    // probe 3 (FRM-713): ⌥ held lets a double or a triple click's press go on to herdr's own text
-                    // selection; without ⌥ only the measured copy's own id is tried
-                    isPassOn = clicks >= 2 && event.modifiers.alt;
-                    trace('pass', { isPassOn });
-                    if (!isPassOn) cx.stop_propagation();
+                    cx.stop_propagation();
                 })
                 .on_mouse_down('right', (event, cx) => {
                     readOrigin(event);
@@ -539,12 +505,6 @@ export function createMessageList(deps) {
                         const isHeld = selections
                             .heldIn(row.id)
                             .includes(block);
-                        trace('report', {
-                            block,
-                            isHeld,
-                            key,
-                            words: part?.words.length ?? null,
-                        });
                         selections.report(key, stamp, block, part, Date.now());
                         // words let go: its note links come back once his press ends
                         if (isHeld && !part) letGo.add(`${row.id}#${block}`);
