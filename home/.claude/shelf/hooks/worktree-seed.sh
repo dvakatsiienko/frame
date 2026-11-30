@@ -58,11 +58,11 @@ if [ -d "$main" ] && [ "$main" != "$wt" ]; then
   done
 fi
 [ -f "$wt/package.json" ] || exit 0
-# the lockfile names the package manager: bun.lock for ours, pnpm-lock.yaml for a foreign repo
+# the lockfile names the package manager: pnpm-lock.yaml for a foreign repo, bun for ours and for a repo with none
 pm=
 [ -f "$wt/bun.lock" ] && pm=bun
 [ -z "$pm" ] && [ -f "$wt/pnpm-lock.yaml" ] && pm=pnpm
-[ -n "$pm" ] || exit 0
+[ -n "$pm" ] || pm=bun
 if jq -e '.scripts["worktree:seed"]' "$wt/package.json" >/dev/null 2>&1; then
   # no `-s`: pnpm 12 reads it as --sequential, and the error hid behind the redirect for a month
   (cd "$wt" && CI=1 $pm run worktree:seed "$wt") >/dev/null 2>&1 \

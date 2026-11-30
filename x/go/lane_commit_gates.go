@@ -161,7 +161,7 @@ func quotesKept(message, msgFile string, paths []string) (string, error) {
 // a bun, pnpm or turbo typecheck/test call on a run line; a comment or a `mods:test` never matches
 var lefthookCall = regexp.MustCompile(`(?m)^\s*\S*lefthook\s+run\s+"?pre-commit"?`)
 
-var hookJob = regexp.MustCompile(`(?:^|\s)(?:bun|bunx|pnpm|turbo)(?:\s+(?:run|turbo|exec\s+turbo|x\s+turbo))?\s+(typecheck|test)(?:\s|'|$)`)
+var hookJob = regexp.MustCompile(`(?:^|\s)(bun|bunx|pnpm|turbo)(\s+(?:run|turbo|exec\s+turbo|x\s+turbo))?\s+(typecheck|test)(?:\s|'|$)`)
 
 // the jobs the repo's own pre-commit runs, only while its hook is installed and calls lefthook
 func preCommitRuns(tree string) map[string]bool {
@@ -196,11 +196,24 @@ func preCommitRuns(tree string) map[string]bool {
 		if !inPreCommit || strings.HasPrefix(strings.TrimSpace(line), "#") {
 			continue
 		}
-		for _, match := range hookJob.FindAllStringSubmatch(line, -1) {
-			runs[match[1]] = true
+		for _, job := range hookJobs(line) {
+			runs[job] = true
 		}
 	}
 	return runs
+}
+
+// the typecheck and test jobs one lefthook run line calls
+func hookJobs(line string) []string {
+	var jobs []string
+	for _, match := range hookJob.FindAllStringSubmatch(line, -1) {
+		// a bare `bun test` is bun's own runner, never the repo's test script
+		if match[1] == "bun" && match[2] == "" && match[3] == "test" {
+			continue
+		}
+		jobs = append(jobs, match[3])
+	}
+	return jobs
 }
 
 // goModule is the nearest dir at or above dir, inside the tree, that holds a go.mod

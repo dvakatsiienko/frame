@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -92,5 +93,30 @@ func TestIsPathLike(t *testing.T) {
 		if got := isPathLike(c.token); got != c.want {
 			t.Errorf("isPathLike(%q) = %v, want %v", c.token, got, c.want)
 		}
+	}
+}
+
+// `bun <file>` runs a file; only a word with no path and no source extension is looked up as a script
+func TestScriptMissingReadsAFileRunAsNoScript(t *testing.T) {
+	t.Parallel()
+	repo := t.TempDir()
+	if err := os.WriteFile(filepath.Join(repo, "package.json"), []byte(`{"scripts":{"typecheck":"tsc"}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		token, kind string
+	}{
+		{"bun script/toolchain-sync.ts --check", ""},
+		{"bun run script/toolchain-sync.ts", ""},
+		{"bun sync.ts", ""},
+		{"bun run typecheck", ""},
+		{"bun run nothing-here", "script"},
+	} {
+		t.Run(c.token, func(t *testing.T) {
+			t.Parallel()
+			if kind, _ := scriptMissing(c.token, repo); kind != c.kind {
+				t.Fatalf("scriptMissing(%q) = %q, want %q", c.token, kind, c.kind)
+			}
+		})
 	}
 }

@@ -79,7 +79,9 @@ var (
 	skillName  = regexp.MustCompile("(?:\\b(?:x:|mattpocock-skills:|matt's `?)|(?:^|\\s)/(?:x:)?)([a-z][\\w-]*)|\\b([a-z][\\w-]*)`? skill\\b|\\b([a-z]+(?:-[a-z]+)+)\\b")
 	userQuiz   = regexp.MustCompile(`(?i)quiz the user|until the user approves`)
 	quizSkip   = regexp.MustCompile(`(?i)\bskip\b[^\n]*\bquiz`)
-	scriptCall = regexp.MustCompile(`^(bun|pnpm)\s+(run\s+)?(?:(?:-s|--silent)\s+)?(?:(-C|--dir|--cwd|--filter)\s+(\S+)\s+)?(?:(?:-s|--silent)\s+)?(run\s+)?([\w:.-]+)`)
+	scriptCall = regexp.MustCompile(`^(bun|pnpm)\s+(run\s+)?(?:(?:-s|--silent)\s+)?(?:(-C|--dir|--cwd|--filter)\s+(\S+)\s+)?(?:(?:-s|--silent)\s+)?(run\s+)?([\w:./-]+)`)
+	// `bun <file>` and `bun run <file>` run a file, never a script; the path is preflight's own check
+	scriptFileRun = regexp.MustCompile(`/|\.[cm]?[jt]sx?$`)
 )
 
 // a package manager's own commands are not scripts; bun's count only without `run`
@@ -348,7 +350,7 @@ func scriptMissing(token, repo string) (string, string) {
 		builtin = !isRun && slices.Contains(bunBuiltins, script)
 	}
 	// a --filter names a package, not a dir, so its script is not looked up
-	if builtin || flag == "--filter" {
+	if builtin || flag == "--filter" || scriptFileRun.MatchString(script) {
 		return "", ""
 	}
 	dir := expandHome(match[4])
