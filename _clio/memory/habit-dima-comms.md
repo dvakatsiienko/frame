@@ -45,7 +45,7 @@ floods; no other member prints one.
 
 **A remove or uninstall instruction to dima goes out only after its target's source is read**.
 
-**A ui part is shown, never described** (dima, 2026-11-10: «let's use screenshots to communicate»): a shot with the part boxed and named, drawn by me, helga or a `helper-lite`; where its window is shot: the surface leaf.
+**A ui part is shown, never described** (dima, 2026-11-10: «let's use screenshots to communicate»): a shot with the part boxed and named, drawn by me or a `helper-lite`; where its window is shot: the surface leaf.
 
 **An ask that needs his hand names the exact place** (door, app, screen) and numbered steps shown; a test ≤3 presses, each with what he should see, the rest ours (dima, 2026-11-25); a restart ask names every process it restarts.
 
