@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-11-30T16:07:14Z'
+updated_date: '2026-11-30T16:09:59Z'
 labels:
   - s
   - clio-wing-1
@@ -421,4 +421,7 @@ PK-475:W230 (2026-11-30 18:02, dima): q3: correct. we finish the refined cv.pdf 
 
 PK-475:W231 (2026-11-30 18:06, dima, o16 steer): yes. it is hard for me to set a priority right now, because i have a lot building in parallel: the one migration, the speak v2, mods and herdr. i need to finish at least something from this, and then i'll think about the priorities on my own. leave it: leave the priority decision to me.
 PK-475:W232 (2026-11-30 18:06, dima, o17 steer): yes, the portfolio as a separate website is discarded for now. it is too much, there is no capacity for it, and it is probably not even needed at all. i just need a few links in the cv for now, and that is enough. in the future i can revisit this; for now let's shrink this idea to just picking an app candidate to evolve.
+
+PK-475:W233 (2026-11-30 18:09, dima): so we solved all the possible open cv questions, and only the ones you listed are left? if yes, good: then you're done. ❓
+PK-475:W234 (2026-11-30 18:09, dima): a final ask: go see what other tails you have outside the cv. can we solve anything now? propose; i'll look and pick something, or you just stay parked.
 <!-- SECTION:NOTES:END -->
