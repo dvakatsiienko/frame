@@ -84,7 +84,7 @@
   - then it reads **🦉 clio**, **🐦‍⬛ crow**, **🔧 codie**, **🔎 sixth sense**, **🎨 designer**, **🐝 researcher**, **🪶 helper-lite**, **☁️ cloud chat**, **🙋‍♂️ dima** (FRM-357)
   - decision: members that are plain english too stay out — `helper`, `retro`, `classifier`, `scout`, `cc` would badge a helper function, the retro file or the verb
   - then a fence, a `>` quote, a «quote», inline code, bold text, a link or url, a session name (`☕️ 🔧 mods codie`), a word behind another word's badge (`🔎 codie`), and a name like `x-mod-wisp`, `wisp.md` or `clio:halt` keep theirs; «i wish» stays a verb; «lane» is never touched
-  - makes: one `words:<yyyy-mm-dd>:<session>` key in x-mod-stash's `$.store`, `{ <word>: <rewrites> }`, counted from the stored row only (a redraw never counts); keys older than 30 days are dropped
+  - makes: nothing kept: the fleet-word counter is cut, its stored `words:` keys stay until dima says (FRM-706; proof: tests/replyfix.test.ts::a reply's fleet words are stored bold and no words: key is written)
   - decision: fixed in the output, never policed — clio wrote «that becomes a wisp» plain at 17:43 and dima wanted it fixed in place (2026-10-08)
   - proven live 2026-10-08: a headless reply told to print «that becomes a wisp, then a siesta; i wish the wish were a freebie» was stored with all four bolded, the verb left, and the day's key written; freebie took its 🍀 the same day (dima, 18:25)
 - ✅ three more reply-style misses are redrawn on screen, never blocked (todo 29, dima's o171)
@@ -248,7 +248,7 @@
   - decision: the registry's `cwd`, not `session.start`'s — clio's session.start read `~/frame`, and dima's 90 landed in the repo root's file, lowering every `~/frame` session's point too (19:19)
   - proof: tests/meters.test.ts::typing a compaction point saves it with no Enter / a compaction point outside 10–99 is refused / a settings file that is not a json object is refused and left untouched, plus the repo-top and subdir cases
 - ✅ a gone session's keys leave the store (FRM-658:W2)
-  - given a session start, once a day, when a session is neither in cc's registry nor wrote its transcript in the last 7 days (`GONE_DAYS`), then its `reply:`, `band-read:`, `model:`, `hot:`, `context:` and `quiet-held:` keys are dropped; `words:` keeps its 30 days, `kept:` its 7
+  - given a session start, once a day, when a session is neither in cc's registry nor wrote its transcript in the last 7 days (`GONE_DAYS`), then its `reply:`, `band-read:`, `model:`, `hot:`, `context:` and `quiet-held:` keys are dropped; old `words:` keys stay until dima says, `kept:` its 7
   - given a transcript lookup that fails or finds none, an empty registry or a torn file in it, then no key is dropped; the starting session's own keys and a `hot:` key dima switched off stay
   - given 40 days of each of these families at 12 sessions a day, when one prune pass ran, then no family holds a key past its age and the store is under 160 KB
   - not aged: `asks:`, `fill:`, `wind:` and `band-refused:`, which a session drops at its own end and only a killed one leaves (dima's ages do not name them), `lane-step:` and `parked-woke:`, one short key a lane and a lane's member, and the `lane-rounds:` keys no build writes any more
@@ -1169,7 +1169,7 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
   - proof: tests/parked-wake.test.ts whole; tests/parked-wake-records.test.ts whole; tests/parked-wake-replay.test.ts, the four stretches of 23 Nov each woken once, four quiet ones never
 - ✅ a member silent on an open lane raises a native alarm
   - given a live member of an open glide card, by its own transcript's last write, silent past three times the 🎛️ `🤫 quiet comms` wait, 30 min by default, then one notification names it and its lane, at his keyboard and under afk, with no turn of clio's unless the parked wake above took one
-  - and again only after it spoke and fell silent again; a keep-hot ping's reply is no word of the member's, and real work after a ping is; a coordinator's nudge counts as speaking (inference); a member with no open lane, a finished card's member, a settled codie (above), a member the card names by an old title, or quiet off, raises none
+  - and again only after it spoke and fell silent again; a keep-hot ping's reply is no word of the member's, and real work after a ping is; a coordinator's nudge counts as speaking (inference); a member with no open lane, a finished card's member, a settled codie (above), a member the card names by an old title with no link, or quiet off, raises none
   - and under a shift it also wakes clio once; a refused or a busy turn asks again at the next poll
   - decision: a hung member can't push `[escalate]`, and turn-end notes stop reaching clio, so this is what shows it (dima's ticks, 2026-11-06: «the alarm goes to clio too: it wakes her once, shifts only»)
   - and a member whose newest tagged line to clio is its `[done]` raises none, however long it stays silent: a turn-end note or an untagged receipt after it changes nothing, a later `[ask]` or `[escalate]` does, a week back at most
