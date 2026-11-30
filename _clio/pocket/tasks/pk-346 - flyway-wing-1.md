@@ -4,7 +4,7 @@ title: 'flyway: wing 1'
 status: open
 assignee: []
 created_date: '2026-11-07T12:03:00Z'
-updated_date: '2026-11-30T13:43:13Z'
+updated_date: '2026-11-30T14:22:10Z'
 labels:
   - s
   - clio-wing-1
@@ -21,7 +21,7 @@ ordinal: 1001
 - [ ] #3 f181 his cv: the grill and its build plan (his «important»), from main's f171 — with: dima
 - [ ] #4 f184 main's chore: leftover helga mentions in memory files, the two wishkeeper highs first — parked: 2026-11-30
 - [ ] #5 f185 FRM-696 hang-heal: the shape-idea grill, after his cv (his 12:21 word) — with: dima
-- [ ] #6 f186 cv: the market wave was folded into the 30 Nov run; its findings on companies, channels, ukraine and miltech reach dima — with: dima
+- [ ] #6 f187 cv: the market findings reach dima (open roles, the time-zone trap, the reservation rule) — with: dima
 - [ ] #7 f82 ⏳ FRM-702 the two slow test files split, once gate-queue.test.ts is quiet — waits for: FRM-596
 - [ ] #8 f93 ⏳ bytes#176 github-actions pr: merge it once renovate stability-days goes green — waits for: bytes#176 release age
 - [ ] #9 f52 📅 FRM-465 exit 5: did a scheduled renovate run open the minors prs inside the wednesday window — on: 2026-12-02

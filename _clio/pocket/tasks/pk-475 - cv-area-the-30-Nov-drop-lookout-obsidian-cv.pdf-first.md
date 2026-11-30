@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-11-30T14:22:01Z'
+updated_date: '2026-11-30T14:43:50Z'
 labels:
   - s
   - clio-wing-1
@@ -360,4 +360,13 @@ PK-475:W175 (2026-11-30 16:21, dima): on several versions: then, as we planned, 
 PK-475:W176 (2026-11-30 16:21, dima): on adding Senior and TypeScript/React to the headline: so how will it be? «senior product typescript react engineer»? sounds long. ❓
 PK-475:W177 (2026-11-30 16:21, dima): so what to solve now? do i try typst? how to install it? does typst have a door for you? can you build a cv via typst? ❓
 PK-475:W178 (2026-11-30 16:21, dima): if typst won't work for me: any alternatives before trying the vite build? ❓
+
+PK-475:W179 (2026-11-30 16:43, dima, o23 steer): for now it is so-so: it looks clearly worse than my current pages output, so it needs refinement.
+PK-475:W180 (2026-11-30 16:43, dima): the initial impression is so-so: the typst version looks worse than the one i have in the pages output pdf. look yourself (screenshot, both side by side). did you compare the typst output against my current pdf from a beauty perspective? ❓
+PK-475:W181 (2026-11-30 16:43, dima): the font is ugly. it is cramped too: the vertical spacing is too low. the heading is worth making smaller: my name should likely come first, but not in so large a font.
+PK-475:W182 (2026-11-30 16:43, dima): the typst cli is a surprise: does it mean i cannot edit the cv like i do with a GUI in apple pages, and only you can edit it? i'd like a way to tweak it too, because now cv editing is locked onto you. ❓
+PK-475:W183 (2026-11-30 16:43, dima): typst can work though, but it needs refinement, and i want to see how good a look it is able to create.
+PK-475:W184 (2026-11-30 16:43, dima): the cv.pdf refinement is a slightly attention-demanding topic: i'd do it slightly later. today i will soon start the wind-down, so let's see what other cv-related questions are not solved. i'd reopen the typst topic tomorrow.
+PK-475:W185 (2026-11-30 16:43, dima): what is left to fully solve all cv-related topics, so that only the typst part (the actual cv.pdf creation) is left? ❓
+PK-475:W186 (2026-11-30 16:43, dima): also typst-related: where are the source files then? in lookout? and how do i do edits to the cv via typst myself? ❓
 <!-- SECTION:NOTES:END -->

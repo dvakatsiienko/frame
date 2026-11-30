@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-11-30T14:03:42Z'
+updated_date: '2026-11-30T14:38:27Z'
 labels:
   - s
   - clio-main
@@ -27,8 +27,8 @@ ordinal: 1000
 - [ ] #9 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
 - [ ] #10 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
 - [ ] #11 f145 ⏳ stray 2nd chore: x lane gate passes on any herdr file (lefthook.yaml:128) — waits for: FRM-707
-- [ ] #12 f182 ⏳ paste the eleven bn aliases under the pn block (his o9 tick 15:58), once pr 192 lands — waits for: FRM-148
-- [ ] #13 f183 ⏳ evergreen skill's last pnpm lines to bun; boot and halt drop helga's lines — waits for: FRM-148
+- [ ] #12 f183 ⏳ evergreen skill's last pnpm lines to bun; boot and halt drop helga's lines — waits for: FRM-148
+- [ ] #13 f184 ⏳ click wisp: layout against chat look, a suspect from the code first — waits for: FRM-723
 - [ ] #14 f181 📅 boot, a draft (his o3): bun lane first and alone, the other lanes after (FRM-148) — on: 2026-12-01
 - [ ] #15 f172 📅 FRM-368 tilde: the retro over 26 Nov + Mon–Tue–Wed, then the cut grill — on: 2026-12-02
 - [ ] #16 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
