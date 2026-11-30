@@ -6,9 +6,11 @@ set -uo pipefail
 root="${TREE_SYNC_ROOT:-$HOME/frame}"
 trees="$root/.claude/worktrees"
 
-# the thread's tree outlives the session, so its number is read from the registry; a tree from before threads goes by session id
+# the seat record decides first, since a registry name lags a seat move by minutes: the main has no tree, whatever its name says
+# then the thread's tree, which outlives the session, is read by its number from the registry; a tree from before threads goes by session id
 thread_tree() {
 	local sid=$1 file name
+	[ -n "$sid" ] && [ "$sid" = "$(sed -n 's/^session=//p' "${FORK_GUARD_STATE:-$HOME/.local/state/clio}/main-session" 2>/dev/null)" ] && return
 	file=$(grep -lE "\"sessionId\": *\"$sid" "${TREE_SYNC_SESSIONS:-$HOME/.claude/sessions}"/*.json 2>/dev/null | head -1)
 	if [ -n "$file" ] && [[ $(<"$file") =~ \"name\":\ *\"[^\"]*wing\ ([0-9]+) ]]; then
 		name="$trees/clio-wing-${BASH_REMATCH[1]}"
