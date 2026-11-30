@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="24" viewBox="0 0 96 24" role="img" aria-label="bun: 1.4.5">
+<defs>
+<clipPath id="r"><rect width="96" height="24" rx="4"/></clipPath>
+<pattern id="scan" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="3" height="1" fill="#000" opacity=".06"/></pattern>
+</defs>
+<g clip-path="url(#r)">
+<rect width="40" height="24" fill="#1d2021"/>
+<rect x="40" width="56" height="24" fill="#fabd2f"/>
+<rect width="96" height="24" fill="url(#scan)"/>
+</g>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" text-anchor="middle">
+<text x="20" y="16.5" fill="#ebdbb2">bun</text>
+<text x="68" y="16.5" fill="#1d2021" font-weight="700">1.4.5</text>
+</g>
+</svg>

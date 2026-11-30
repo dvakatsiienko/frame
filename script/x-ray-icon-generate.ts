@@ -1,6 +1,6 @@
 // renders an emoji into an x-ray command tile — 512×512 png, clipped to the 22% round-rect
 // every icon in the extension wears, transparent outside the glyph.
-//   pnpm x-ray:icon-generate 📜 handoff      → import/raycast/extensions/x-ray/assets/handoff.png
+//   bun run x-ray:icon-generate 📜 handoff      → import/raycast/extensions/x-ray/assets/handoff.png
 //
 // the pipeline was run four times by hand on 2026-09-18 and thrown away each time, so the
 // icons shipped and the recipe did not. the render itself needs CoreText, which node cannot
@@ -14,7 +14,7 @@ const [emoji, name] = process.argv.slice(2);
 const repoRoot = join(import.meta.dirname, '..');
 const assetDir = join(repoRoot, 'import/raycast/extensions/x-ray/assets');
 
-if (!emoji || !name) fail('usage: pnpm x-ray:icon-generate <emoji> <name>');
+if (!emoji || !name) fail('usage: bun run x-ray:icon-generate <emoji> <name>');
 
 // the name becomes a path, so it is a raycast command name or nothing — a stray `../` here
 // would write a png anywhere in the tree the shell can reach.

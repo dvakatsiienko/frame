@@ -7,14 +7,14 @@ and its build output together.
 
 - `jobs/<name>/` — one job: `com.dima.<name>.plist`, `main.swift`, `bin/` (gitignored)
 - `state/` — heartbeats from jobs we cannot poll (gitignored)
-- `install.ts` — `pnpm schedule:install`
+- `install.ts` — `bun run schedule:install`
 
 logs stay outside the repo at `~/.local/share/<name>/`. they are runtime output, not source.
 
 ## installing
 
 ```bash
-pnpm schedule:install
+bun run schedule:install
 ```
 
 📌 **launchd reads plists only from `~/Library/LaunchAgents`.** it will not read this directory,

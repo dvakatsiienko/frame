@@ -234,7 +234,6 @@ func gateFixture(t *testing.T, hook string) (string, []string) {
 		}
 		write(t, filepath.Join(dir, path), string(body))
 	}
-	write(t, filepath.Join(dir, "pnpm-workspace.yaml"), "packages: []\n")
 	write(t, filepath.Join(dir, "recipes/nurture-memory/scripts/memory-budgets.tsv"), "# path\tbudget bytes\treason\n"+modAgents+"\t40\tfixture\n")
 	write(t, filepath.Join(dir, modAgents), "# m\n")
 	write(t, filepath.Join(dir, "lefthook.yaml"), hook)

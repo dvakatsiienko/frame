@@ -48,16 +48,16 @@ brew "backlog-md"                # `backlog`, markdown task tracker — clio's p
 
 # ── Languages and package managers ──────────────────────────────────────────
 brew "fnm"                       # Node version manager
-brew "pnpm"                      # the package manager for every JS project here
-brew "oven-sh/bun/bun"           # Bun runtime
+brew "pnpm"                      # for a foreign repo that still pins pnpm; ours run bun
+brew "oven-sh/bun/bun"           # the package manager and script runtime for every JS project here
 brew "go"                        # sline and x are written in Go
-brew "govulncheck"               # go dependency vulnerability scan (pnpm x-go:vuln)
+brew "govulncheck"               # go dependency vulnerability scan (bun run x-go:vuln)
 brew "gopls"                     # the go language server, for the LSP and editors
 brew "staticcheck"               # go lint; brew rebuilds it on each go release
 brew "uv"                        # the only approved Python package manager
 brew "typescript"                # global tsc/tsserver; the pnpm global shim died in the
                                  # brew move. no global `turbo` on purpose — it has no
-                                 # formula, and bytes pins its own, which pnpm exec runs
+                                 # formula, and bytes pins its own, which bun x runs
 
 # ── Editors and formatters ──────────────────────────────────────────────────
 brew "vim"

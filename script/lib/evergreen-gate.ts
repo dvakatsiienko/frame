@@ -5,6 +5,9 @@ import { join } from 'node:path';
 const GO_FORMAT =
     '{{if and .Update (not .Indirect) (not .Main)}}{{.Path}} {{.Version}} {{.Update.Version}} {{.Update.Time}}{{end}}';
 const DAY_MS = 24 * 60 * 60 * 1000;
+// bun outdated prints only a table: | name (dev) | current | update | latest * | workspace |
+const OUTDATED_ROW =
+    /^\|\s*([^\s|]+)(?:\s+\((?:dev|peer|optional)\))?\s*\|\s*(\d[^\s|]*)\s*\|\s*[^\s|]+\s*\|\s*(\d[^\s|]*)(?:\s+\*)?\s*\|/;
 
 export async function evergreenGate({ exec, now, roots }: GateInput) {
     const preset = readConfig(join(roots.frame, 'renovate/default.json'));
@@ -84,17 +87,20 @@ async function npmSource(
     holds: Hold[],
     exec: Exec,
 ): Promise<Source> {
-    const out = await exec(
-        'pnpm',
-        ['outdated', '-r', '--format', 'json'],
-        root,
+    const out = await exec('bun', ['outdated', '-r'], root);
+    if (out.code !== 0)
+        return { error: `${surface}: bun outdated exited ${out.code}` };
+    const rows = new Map(
+        out.stdout.split('\n').flatMap((tableLine) => {
+            const [, name, current, latest] =
+                tableLine.match(OUTDATED_ROW) ?? [];
+            // a row whose latest equals current only waits on bun's release age
+            return name && current && latest && latest !== current
+                ? [[name, { current, latest }] as const]
+                : [];
+        }),
     );
-    const rows = parseJson<Record<string, OutdatedRow>>(out.stdout);
-    if (!rows)
-        return {
-            error: `${surface}: pnpm outdated printed no json (exit ${out.code})`,
-        };
-    const items = Object.entries(rows).map(([name, row]) => ({
+    const items = [...rows].map(([name, row]) => ({
         current: row.current,
         holds,
         kind: 'npm' as const,
@@ -181,8 +187,8 @@ async function uvSource(cwd: string, exec: Exec): Promise<Source> {
 
 async function npmReleased(item: Item, exec: Exec) {
     const out = await exec(
-        'pnpm',
-        ['view', item.name, 'time', '--json'],
+        'bun',
+        ['pm', 'view', item.name, 'time', '--json'],
         tmpdir(),
     );
     const at = parseJson<Record<string, string>>(out.stdout)?.[item.latest];
@@ -310,8 +316,6 @@ type Hold = {
     names: string[];
     updateTypes?: string[];
 };
-
-type OutdatedRow = { current: string; latest: string };
 
 type BrewRow = {
     current_version: string;

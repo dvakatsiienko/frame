@@ -8,7 +8,7 @@ sources: `~/.config/herdr-app/installed.json` (what herdr ships and replaces on 
 - it places: `x-herdr-chat`, `x-herdr-chat-header` (above the chat and on each Terminal pane), `x-herdr-status`, `x-herdr-tab-pills`, `x-herdr-terminal-header`, `x-herdr-antenna`, `x-herdr-deck`, plus herdr's own `changes`, `files`
 - themes on disk: `atom-one-dark.json`, `win98.json`; the layout names no theme of its own
 
-## mods — ours (in frame, landed by `pnpm herdr-mods:land`)
+## mods — ours (in frame, landed by `bun run herdr-mods:land`)
 
 - `x-herdr-chat` — the Chat view, built new (FRM-638)
 - `x-herdr-chat-header` — a thread's top row, above the chat and on each Terminal pane

@@ -60,7 +60,7 @@ caps), so a drag-and-drop view needs its own checks for those.
 a second Chrome with its own profile and debug port; observed 2026-11-16 on one mac: no approval dialog, focus stays with dima. `--auto-connect` to his own Chrome is no longer used.
 
 ```bash
-pnpm -C ~/frame fleet-chrome:start
+bun --cwd ~/frame fleet-chrome:start
 agent-browser --cdp 9333 <verb>
 ```
 

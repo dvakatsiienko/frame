@@ -1,7 +1,7 @@
 /**
  * memory-sync:copy — renders `account / profile / instructions` fresh and puts it on the clipboard.
  * dima runs it himself right before he pastes, so the block never waits on a clipboard his other
- * work overwrites. `pnpm memory-sync:copy`, then settings › account › profile › instructions for
+ * work overwrites. `bun run memory-sync:copy`, then settings › account › profile › instructions for
  * claude → select all → paste.
  */
 

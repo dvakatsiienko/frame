@@ -45,7 +45,7 @@ const DATA = join(homedir(), '.local/share/x-monitor-hotkey-stats');
 const HELP = `
 monitor-hotkey:top — read the chord and app-switch log
 
-  pnpm monitor-hotkey:top [options]
+  bun run monitor-hotkey:top [options]
 
   --days <n>       how far back to look, in days           (default all time)
   --app <text>     only events whose bundle id contains    (default all apps)

@@ -1,7 +1,7 @@
 /**
  * memory-sync:map — prints what reaches cloud-chat from the cc masters: every `<!-- sync: cloud-chat -->` section,
  * grouped by master, with the chars it costs in dima's `account / profile / instructions` field and the room
- * left. read-only: renders in memory, writes nothing. `pnpm memory-sync:map`.
+ * left. read-only: renders in memory, writes nothing. `bun run memory-sync:map`.
  */
 
 /* Core */

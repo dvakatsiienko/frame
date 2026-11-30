@@ -9,7 +9,7 @@
 # clears their marks and reloads at once each prompt or project rule loaded before it — the summary carries the
 # work on, and no trigger fires again for work already under way; a refusal-only rule refuses once more. an env trigger
 # (the app the thread runs in, scoped to its project) injects its `file` at every SessionStart, read from that start's env.
-# `pnpm memory-load:replay` runs the same matching over real transcripts.
+# `bun memory-load:replay` runs the same matching over real transcripts.
 import glob
 import hashlib
 import json

@@ -182,7 +182,7 @@ describe('untested', () => {
         ]).join('');
         expect(said).toContain(`m: no tested stamp on these bytes (${why})`);
         expect(said).toContain('x mods edit test');
-        expect(said).toContain('pnpm mods:test --commit m/a.ts');
+        expect(said).toContain('bun mods:test --commit m/a.ts');
     });
     const greens = `${row('m', 'bbb')}\n${row('m', 'aaa')}`;
     it('these bytes pass, however old their green', () => {
@@ -293,7 +293,7 @@ describe('the script in a scratch repo', () => {
         const refused = mods('--skip-tested');
         expect(refused.status).toBe(1);
         expect(refused.stdout).toContain('m: no tested stamp on these bytes');
-        expect(refused.stdout).toContain(`pnpm mods:test --commit ${HOOK}\n`);
+        expect(refused.stdout).toContain(`bun mods:test --commit ${HOOK}\n`);
         expect([mods('m').status, mods('--skip-tested').status]).toEqual([
             0, 1,
         ]);

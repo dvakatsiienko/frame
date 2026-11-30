@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-// Run: pnpm monitor-hotkey:test. Plain swiftc has no test framework, so a failure prints the
+// Run: bun run monitor-hotkey:test. Plain swiftc has no test framework, so a failure prints the
 // case, what came out and what was expected, and the exit code turns the build red.
 
 enum Key {

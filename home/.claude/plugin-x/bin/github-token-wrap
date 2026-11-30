@@ -12,4 +12,4 @@ if [ -n "${CLAUDE_CODE_SESSION_ID:-}" ]; then
 	"🦉"*clio*) app=x-clio-cc ;;
 	esac
 fi
-GH_TOKEN=$(cd ~/frame && pnpm --silent github:agent-token "$app") exec gh "$@"
+GH_TOKEN=$(cd ~/frame && bun run --silent github:agent-token "$app") exec gh "$@"

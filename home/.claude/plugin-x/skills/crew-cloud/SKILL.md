@@ -62,7 +62,7 @@ expanded, zero tool calls, the same door as a `--bg` summon. Then only the cloud
 cloud mode — you run on an anthropic vm, not the mac:
 - you cannot message anyone: skip every ping and SendMessage step; the pr body is your report, the exit lines graded ✅/❌ in it.
 - nobody answers questions: an open decision goes in the pr body as `? <question>`, and you take the safer option.
-- no worktree: you are already on a fresh clone; branch `codie/<BYT-N>-<slug>`, `CI=1 pnpm install`, push, open ONE pr with gh.
+- no worktree: you are already on a fresh clone; branch `codie/<BYT-N>-<slug>`, `CI=1 bun install`, push, open ONE pr with gh.
 - run everything in the foreground; the vm is reclaimed when idle.
 - your last act, pr or no pr: push your final report as REPORT.md to a branch `cloud/<short-slug>` — clio's watch-pr sees that branch; nothing else tells it you finished.
 ```

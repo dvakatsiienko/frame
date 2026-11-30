@@ -12,7 +12,7 @@
  * recorder holds its month's file open, and a file replaced under it would swallow new presses.
  *
  *   launchctl bootout gui/$UID/com.dima.x-monitor-hotkey-stats
- *   pnpm hotkeys:stamp [--prune]
+ *   bun run hotkeys:stamp [--prune]
  *   launchctl bootstrap gui/$UID ~/Library/LaunchAgents/com.dima.x-monitor-hotkey-stats.plist
  */
 import { execFileSync } from 'node:child_process';

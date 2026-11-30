@@ -20,7 +20,7 @@ const vaultDir = join(
     "Library/Mobile Documents/iCloud~md~obsidian/Documents/Obsidian Dima's Vault",
 );
 
-const usage = `usage: pnpm notes-obsidian-recover <query> [--note <path inside the vault>]
+const usage = `usage: bun run notes-obsidian-recover <query> [--note <path inside the vault>]
 
 Prints every distinct Obsidian File Recovery snapshot containing <query> (case-insensitive).
 With --note, lists under each snapshot the lines absent from the live note file.`;

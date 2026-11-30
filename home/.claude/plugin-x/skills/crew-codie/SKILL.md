@@ -45,7 +45,7 @@ then whatever the brief calls for:
   first: the tool's docs answer mechanics, that file answers order, gates and who runs what.
 - **a design canvas linked** → render its boards to png before the first file: `Artifact read <canvas url>`
   with `path: artifact-type/dc-runtime.js`, save it, then
-  `pnpm -C ~/frame design:comp-render <studio>/jobs/<app>/takes/project <runtime.js> <out dir>`
+  `bun --cwd ~/frame design:comp-render <studio>/jobs/<app>/takes/project <runtime.js> <out dir>`
   (`--help` for one board and its dials). read the pngs as a checklist of the comp's devices. before
   «final», shoot the built view at every window shape the brief names (at least 1728×1117, 1440×900,
   900×1200) and compare each with `design:diff`.

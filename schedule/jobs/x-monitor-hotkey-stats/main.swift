@@ -14,7 +14,7 @@ import Cocoa
 
 // `chordFor` and the bare-modifier state machine sit in chord.swift, pure so chord.test.swift
 // can replay event sequences through them. `keyCap` sits in keycodes.swift, generated from
-// hotkeys/chord.ts by `pnpm monitor-hotkey:keycodes`.
+// hotkeys/chord.ts by `bun run monitor-hotkey:keycodes`.
 
 final class Log {
     private var handle: FileHandle?

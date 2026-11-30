@@ -30,7 +30,7 @@ keeps the classifier thread true: the engine (jev today, unless a better one win
 
 - suggest a run when: a jev model bump ships, a flow's vet streak breaks twice in a week
 
-1. **research**: after the groom (`clio:shape-recipe` step 0), one brief from the vectors below; `pnpm research:lanes <brief> <out>` (exa + parallel) + an opus source lane (vectors 2–4 need source reading) + a `neuroarxiv` lane every run (dima, 2026-10-21), its paper reads one `helper-lite` per paper — `x:research`. done: every lane returned or marked failed. (script)
+1. **research**: after the groom (`clio:shape-recipe` step 0), one brief from the vectors below; `bun run research:lanes <brief> <out>` (exa + parallel) + an opus source lane (vectors 2–4 need source reading) + a `neuroarxiv` lane every run (dima, 2026-10-21), its paper reads one `helper-lite` per paper — `x:research`. done: every lane returned or marked failed. (script)
 2. **distill** — clever-merge into the guide and the rubrics' comments; raw lane output stays in `last/` until the next run's distill. done: the artifacts carry the merge, or are named «unchanged». (open)
 3. **eval + findings** — grade every lane in `docs/test-drive/{exa,parallel}.md`; findings print. done: the grades are in the test-drive files. (template)
 4. **resolve** — with dima: a rubric change ships as a commit with `RUNS=3` numbers in its body; noop is fine. done: his word on each change. (open)
@@ -50,8 +50,8 @@ keeps the classifier thread true: the engine (jev today, unless a better one win
 
 ### analysis
 
-1. the vet: `pnpm jev:vet` streaks and every miss since the last run (`shelf/jev/<flow>.log`) — a miss pattern is a rubric to reword
-2. the router: `pnpm jev:report` health (avg, p95 against the hook's 8 s timeout), `pnpm jev:route --from-log` near-misses, fixture coverage (every skill with ≥ 1 positive, the held-out split)
+1. the vet: `bun run jev:vet` streaks and every miss since the last run (`shelf/jev/<flow>.log`) — a miss pattern is a rubric to reword
+2. the router: `bun run jev:report` health (avg, p95 against the hook's 8 s timeout), `bun run jev:route --from-log` near-misses, fixture coverage (every skill with ≥ 1 positive, the held-out split)
 3. the rubrics: `script/lib/jev-questions.ts` — every flow against the guide's rules; a rule the code breaks is a finding
 4. the guide: is every rule in it still true on our numbers?
 5. **a living eval set** — each run hand-labels ~10 fresh prompts from `route.log` (and the inputs of every other flow) and adds every real miss as a fixture, so the fixtures follow how dima talks instead of freezing

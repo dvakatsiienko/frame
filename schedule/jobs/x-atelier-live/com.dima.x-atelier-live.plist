@@ -9,9 +9,9 @@
   - output — ~/.local/share/x-atelier-live/daemon.log, daemon.err.log for stderr
   - source — ~/projects/bytes/apps/atelier (bytes repo, BYT-103)
   - open — http://localhost:5180
-  - manual — pnpm dev:atelier from the bytes root runs the same server in a terminal
+  - manual — bun run dev:atelier from the bytes root runs the same server in a terminal
   - setup — mkdir -p ~/.local/share/x-atelier-live; launchd will not create a missing log dir
-  - gotcha — needs no permission; a new dependency in atelier needs `pnpm install` in bytes, then a restart (pnpm schedule:install)
+  - gotcha — needs no permission; a new dependency in atelier needs `bun install` in bytes, then a restart (bun run schedule:install)
 
   node is fnm's `default` alias for the same reason as x-monitor-hotkey-live: a shell's node dies
   with that shell, the alias is a stable symlink fnm repoints on every version bump.

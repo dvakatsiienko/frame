@@ -40,12 +40,12 @@ export const mirrorRoot = `${repoRoot}/home`;
 
 // ? Stored in home/ but never linked into ~. The reason is the interesting part
 // ? and there are two of them, so it is data rather than a comment above a
-// ? flat list — `pnpm frame:link` prints it, and a new entry has to declare
+// ? flat list — `bun run frame:link` prints it, and a new entry has to declare
 // ? which rule it belongs to instead of joining an undifferentiated set.
 export const noLinkReasons = {
     absolutePath: 'reached by absolute path, so a link would be dead weight',
     landedByCopy:
-        'copied by pnpm herdr-mods:land, since herdr reloads a real folder live and never a link',
+        'copied by bun run herdr-mods:land, since herdr reloads a real folder live and never a link',
     // ? Cowork refuses to trust any folder that a protected home path resolves
     // ? into, and its protected list covers the shell rc files. A real ~/.zshrc
     // ? that sources this one keeps the resolved path in ~ and leaves the repo

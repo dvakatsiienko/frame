@@ -2,7 +2,7 @@
 fed-by: recipe refresh-crew-classifier
 when:
   - { kind: skill, value: typesafe:typesafe-ai }
-  - { kind: command, value: pnpm jev: }
+  - { kind: command, value: bun run jev: }
   - { kind: import, value: ./lib/jev.ts }
 ---
 
@@ -17,7 +17,7 @@ we pull, it judges, we write back. one flow left: the inbox and flawlog lanes re
   clio:pm 0.81, …` for every skill ≥ 0.6, score included. the built-in router runs alone; jev's catch of
   its misses is off since v2 merged (FRM-305): 75 % precision on real prompts against a 90 % bar, re-measured 10-19 (`_reminders.md`). 📌 the hook is synchronous — every prompt in clio waits for it (~0.8–1.8 s measured
   2026-09-22). log: `~/.claude/shelf/jev/route.log` (time · top pick · loads · prompt · ms). kill
-  switch: `pnpm jev:router off|on|status` (a flag file, `router.off`); the digest and `jev:report`
+  switch: `bun run jev:router off|on|status` (a flag file, `router.off`); the digest and `jev:report`
   print `router: OFF` or `router: on · avg · p95`.
 
 **the rules that came out of the first day**
@@ -50,12 +50,12 @@ keys and the call path: `x-fleet` service account → vault `dev` → `script/op
 **the vet — a flow earns trust** (dima's model, 2026-09-20)
 - every flow sits in `shelf/jev/vet.json`: `vetting` until 14 clean days, then `green`; a miss
   restarts the window from that day, and a green flow that misses drops back. verdicts are
-  `pnpm jev:vet ok|miss <flow> [lane=<x>] [spot] <note>` (a lane tag credits that lane's precision; `spot` stamps a weekly spot-check on a green flow, the boot says when one is due), logged per flow in `shelf/jev/<flow>.log`; the boot
+  `bun run jev:vet ok|miss <flow> [lane=<x>] [spot] <note>` (a lane tag credits that lane's precision; `spot` stamps a weekly spot-check on a green flow, the boot says when one is due), logged per flow in `shelf/jev/<flow>.log`; the boot
   digest prints every streak. one flow today: `skill-router`.
 - **dima's policy (2026-09-20): a vetting flow is observed, never trusted — every answer gets my
   read. a green flow is trusted: acted on without a second read, and I stop observing it; the
-  fixture suite (`pnpm jev:test`) and a weekly spot-check are what keep it honest.** a miss is
-  never just recorded — the criterion is reworded in the same halt. 🚨 **a miss is sharpened in the halt that finds it, never deferred** (dima, 2026-09-24): a halt report that says «reword tomorrow» is the miss repeated.
+  fixture suite (`pnpm jev:test`) and a weekly spot-check are what keep it honest.** (the suite
+  runs as `bun jev:test` now.) a miss is never just recorded — the criterion is reworded in the same halt. 🚨 **a miss is sharpened in the halt that finds it, never deferred** (dima, 2026-09-24): a halt report that says «reword tomorrow» is the miss repeated.
 
 🔒 **a green skill-router never auto-trusts a side-effect skill** (dima, 2026-09-25) — `clio:halt`,
 `x:cmt`, `x:handoff`, `clio:evergreen`'s merge hand: a load of one always waits for my read of dima's
@@ -66,7 +66,7 @@ re-check this list first**; the hook already tags these picks «⚠ read first»
 **the sharpening loop, run at every halt**
 1. router: `grep -c` the flawlog's «skill not loaded» lines vs `route.log`'s picks for the day.
    a skill that never routes gets its description sharpened («magic keywords»), not the threshold.
-   `pnpm jev:route --from-log` replays the day's near-misses (0.30–0.70) with the description each
+   `bun run jev:route --from-log` replays the day's near-misses (0.30–0.70) with the description each
    low pick carries — the rewrite candidates. then read the router latency off `jev:report`'s health
    line: a rising avg or a p95 over 2 s is a finding, not noise — it is dima's typing that waits.
 2. any change → `RUNS=3` on the live input, then commit with the numbers in the body.
@@ -81,4 +81,4 @@ re-check this list first**; the hook already tags these picks «⚠ read first»
 
 ## parked from root `CLAUDE.md` (2026-10-11 sweep) — restore there when the router is back on
 
-a `skills (jev router): …` line in the prompt is jev's pick with its score: carry the score onto the reply's skills line — «skills: clio:pm (jev 0.82), x:cmt» — and when jev's pick is wrong for the task, say so on that line and skip it; a wrong pick is recorded with `pnpm jev:vet miss skill-router lane=<skill> <why>` in `~/frame`.
+a `skills (jev router): …` line in the prompt is jev's pick with its score: carry the score onto the reply's skills line — «skills: clio:pm (jev 0.82), x:cmt» — and when jev's pick is wrong for the task, say so on that line and skip it; a wrong pick is recorded with `bun run jev:vet miss skill-router lane=<skill> <why>` in `~/frame`.

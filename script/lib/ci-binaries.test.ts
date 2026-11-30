@@ -32,6 +32,10 @@ function jobBinaries(ci: string) {
             installed.add('npx');
         }
         if (block.includes('pnpm/action-setup')) installed.add('pnpm');
+        if (block.includes('oven-sh/setup-bun')) {
+            installed.add('bun');
+            installed.add('bunx');
+        }
         jobs.set(name, installed);
     }
     return jobs;

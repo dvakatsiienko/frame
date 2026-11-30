@@ -1,7 +1,7 @@
 /**
  * reply-check:report — counts what the reply-check Stop hook logged, per rule, over the last N days
  * (default 7). a rule near the top is one to fix at its root, not one to start blocking on.
- *   pnpm reply-check:report [--days N]
+ *   bun run reply-check:report [--days N]
  */
 
 import { existsSync, readFileSync } from 'node:fs';

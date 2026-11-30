@@ -46,7 +46,7 @@ from the v1.1 coder's retro, 2026-10-06:
 
 - go codie and sixth sense retros since the last run (`shelf/retros/*` on `x/go` tickets): every trap the guide did not warn of is a guide line
 - `x --json` start-up time against the budget in `x/FTR.md`
-- the go gate (`pnpm x-go:gate`) green on the current toolchain
+- the go gate (`bun run x-go:gate`) green on the current toolchain
 - `go list -m -u all` in `x/go`: what is behind
 
 ## artifacts

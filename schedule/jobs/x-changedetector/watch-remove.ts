@@ -1,9 +1,9 @@
-// usage: pnpm x-changedetector:watch-remove <url>   — drops the watch that pnpm x-changedetector:watch-add made for that url
+// usage: bun run x-changedetector:watch-remove <url>   — drops the watch that bun run x-changedetector:watch-add made for that url
 import { apiKey, watchApi, watchFor } from './watch-add.ts';
 
 async function main(input: string | undefined) {
     if (!input) {
-        console.error('usage: pnpm x-changedetector:watch-remove <url>');
+        console.error('usage: bun run x-changedetector:watch-remove <url>');
         process.exit(2);
     }
     const headers = { 'x-api-key': apiKey() };

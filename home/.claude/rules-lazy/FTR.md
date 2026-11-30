@@ -64,13 +64,13 @@
   - then the Stop hook logs a miss
 - ✅ the replay gate
   - given the last 14 days of clio and codie transcripts
-  - when `pnpm memory-load:replay --days 14` runs
+  - when `bun memory-load:replay --days 14` runs
   - then 100 % of linear signals come after a load
   - a signal in a tool call is also a tool trigger, so it hits by construction; the replies are the real measure
 - ✅ each row's fires print
-  - when `pnpm memory-load:replay --days 7` runs
+  - when `bun memory-load:replay --days 7` runs
   - then every row prints its fires, grouped by tool and hit
 - ✅ the guide share reads a refused call as no edit
   - given a transcript with refuse, load, retry
-  - when `pnpm memory-load:guide-share --transcript <path>` runs
+  - when `bun memory-load:guide-share --transcript <path>` runs
   - then the guide counts as loaded before the first edit

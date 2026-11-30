@@ -80,7 +80,7 @@ var (
 	userQuiz   = regexp.MustCompile(`(?i)quiz the user|until the user approves`)
 	quizSkip   = regexp.MustCompile(`(?i)\bskip\b[^\n]*\bquiz`)
 	scriptCall = regexp.MustCompile(`^(bun|pnpm)\s+(run\s+)?(?:(?:-s|--silent)\s+)?(?:(-C|--dir|--cwd|--filter)\s+(\S+)\s+)?(?:(?:-s|--silent)\s+)?(run\s+)?([\w:./-]+)`)
-	// `bun <file>` and `bun run <file>` run a file, never a script; the path is preflight's own check
+	// `bun <file>` and `bun run <file>` run a file, never a script, so no script is looked up for them
 	scriptFileRun = regexp.MustCompile(`/|\.[cm]?[jt]sx?$`)
 )
 

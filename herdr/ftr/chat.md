@@ -12,7 +12,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - then herdr places no zoo chat: `x-herdr-chatter` and `x-herdr-chatter-header` retired at FRM-638's end step (2026-11-18)
   - decision: a new mod beside the old chat, moved in file by file under a strict type check, swapped in once at the end (dima, 2026-11-16 16:36: «pull only clean, decided features»)
 - ✅ the chat mod passes its own type check
-  - given `pnpm herdr-mods:typecheck`
+  - given `bun run herdr-mods:typecheck`
   - then x-herdr-chat exits 0, its test files included
 - ⬜ the chat mod has tests
   - given its pure modules (the reader, the row model, the quill, joins, find, the fold)
