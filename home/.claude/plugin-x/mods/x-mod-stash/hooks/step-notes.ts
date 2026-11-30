@@ -16,7 +16,7 @@ import { AWAY_NOTE, takeLaneSteers } from './prompt-notes.ts';
 import { SEND_TOOL, quietSendEnd, quietSendStart } from './quiet-gate.ts';
 import { WRAP_UP_TOOL } from './reply-fix.ts';
 import { laneRoundLine } from './rounds.ts';
-import { seatNoteStep } from './seat.ts';
+import { markSeatTold, seatNoteStep } from './seat.ts';
 import { isLaneOwner } from './session-identity.ts';
 import { keepShelf } from './session-record.ts';
 import { type IsPartOn, turnParts } from './settings-store.ts';
@@ -84,8 +84,11 @@ export async function onToolCall(
 ) {
     await flushFields($, view);
     // a seat switch reaches a busy thread at its next step, whatever that step comes to: its prompt hook waits for a
-    // prompt (FRM-596 done test line 2)
-    const seat = e.agentId ? [] : await seatNoteStep($).catch(() => []);
+    // prompt (FRM-596 done test line 2); marked told only on the answer that carries it
+    const seatNote = e.agentId
+        ? undefined
+        : await seatNoteStep($).catch(() => undefined);
+    const seat = seatNote ? [seatNote.line] : [];
     if ((e.tool as string) === ORBIT_TOOL) {
         const input = e as Record<string, unknown>;
         // his marks first, whatever the op comes to; a refusal is a result then, since a deny reason is capped at 4,096
@@ -99,6 +102,7 @@ export async function onToolCall(
             deny: `orbit: ${errorText(err)}`,
         }));
         if (!heard.length && !seat.length) return r as never;
+        await markSeatTold($, seatNote).catch(() => undefined);
         return {
             context: [...heard, ...seat],
             result: 'deny' in r ? `refused — ${r.deny}` : r.result,
@@ -115,8 +119,10 @@ export async function onToolCall(
             : undefined;
     const r = await next(e);
     // a refusal carries no context: the seat line rides its reason
-    if (r.deny !== undefined && seat.length)
-        return { ...r, deny: `${r.deny}\n${seat.join('\n')}` };
+    if (r.deny !== undefined && seatNote) {
+        await markSeatTold($, seatNote).catch(() => undefined);
+        return { ...r, deny: `${r.deny}\n${seatNote.line}` };
+    }
     if (r.deny !== undefined || e.agentId) return r;
     if (e.tool === 'TaskStop') noteTaskStop(e.task_id);
     if (
@@ -206,5 +212,6 @@ export async function onToolCall(
         : await joinsLocked(() => takeJoins($)).catch(() => []);
     notes.push(...joinNotes(joins), ...seat);
     if (!notes.length) return answer;
+    await markSeatTold($, seatNote).catch(() => undefined);
     return { ...answer, context: [...(r.context ?? []), ...notes] };
 }

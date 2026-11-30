@@ -38,6 +38,7 @@ import { relayCrowWake, wakeForParkedLanes } from './parked-wake.ts';
 import { quietBooks, quietIdle } from './quiet-gate.ts';
 import { isOpen, openBoard } from './roster.ts';
 import { showClioAsks } from './rows.ts';
+import { seeSeat } from './seat.ts';
 import { pruneEnded } from './session-end.ts';
 import { identity, refreshThreads, startIdentity } from './session-identity.ts';
 import { keepShelf, pollShelf } from './session-record.ts';
@@ -83,6 +84,7 @@ export async function startSession(
     await seedTurnNo($, identity.selfId).catch(() => undefined);
     await refreshThreads($);
     await seatDefaults($, view).catch(() => undefined);
+    await seeSeat($).catch(() => undefined);
     await syncWindStore($).catch(() => undefined);
     await armHeldTells($, view).catch(() => undefined);
     const panes = await $.ui.panes().catch(() => undefined);
