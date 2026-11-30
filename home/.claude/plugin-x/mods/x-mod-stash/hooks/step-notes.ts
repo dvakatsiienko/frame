@@ -8,7 +8,7 @@ import { flushFields, isTypedHere } from './fields.ts';
 import { joinsLocked, takeJoins } from './joins.ts';
 import { type ViewDoors, paceStep, warm } from './keep-warm.ts';
 import { readLanes, takeLaneMoves } from './lanes.ts';
-import { ORBIT_TOOL, isFresh, joinNotes, joinText, planText } from './orbit.ts';
+import { ORBIT_TOOL, isFresh, planText } from './orbit.ts';
 import { takeMarks, takePlanMark } from './orbit-presses.ts';
 import { absorbMarks, currentOrbit, unreadAs } from './orbit-store.ts';
 import { orbitToolCall } from './orbit-tool.ts';
@@ -16,9 +16,11 @@ import { AWAY_NOTE, takeLaneSteers } from './prompt-notes.ts';
 import { SEND_TOOL, quietSendEnd, quietSendStart } from './quiet-gate.ts';
 import { WRAP_UP_TOOL } from './reply-fix.ts';
 import { laneRoundLine } from './rounds.ts';
+import { markSeatTold, seatNoteStep } from './seat.ts';
 import { isLaneOwner } from './session-identity.ts';
 import { keepShelf } from './session-record.ts';
 import { type IsPartOn, turnParts } from './settings-store.ts';
+import { slipstreamNotes } from './slipstream.ts';
 import {
     countTool,
     markNudged,
@@ -70,7 +72,10 @@ async function hearMarks(
         return asks;
     });
     return fresh.length
-        ? [joinText(fresh, tickSentence(await orbitTexts($), fresh.length))]
+        ? slipstreamNotes({
+              asks: fresh,
+              tickSentence: tickSentence(await orbitTexts($), fresh.length),
+          })
         : [];
 }
 // every tool call: orbit's own ops, then the notes a step carries back — afk flipped, a tick, a lane steer, the
@@ -82,6 +87,12 @@ export async function onToolCall(
     view: ViewDoors,
 ) {
     await flushFields($, view);
+    // a seat switch reaches a busy thread at its next step, whatever that step comes to: its prompt hook waits for a
+    // prompt (FRM-596 done test line 2); marked told only on the answer that carries it
+    const seatNote = e.agentId
+        ? undefined
+        : await seatNoteStep($).catch(() => undefined);
+    const seat = seatNote ? [seatNote.line] : [];
     if ((e.tool as string) === ORBIT_TOOL) {
         const input = e as Record<string, unknown>;
         // his marks first, whatever the op comes to; a refusal is a result then, since a deny reason is capped at 4,096
@@ -94,9 +105,10 @@ export async function onToolCall(
         const r = await orbitToolCall($, input).catch((err: unknown) => ({
             deny: `orbit: ${errorText(err)}`,
         }));
-        if (!heard.length) return r as never;
+        if (!heard.length && !seat.length) return r as never;
+        await markSeatTold($, seatNote).catch(() => undefined);
         return {
-            context: heard,
+            context: [...heard, ...seat],
             result: 'deny' in r ? `refused — ${r.deny}` : r.result,
         } as never;
     }
@@ -110,6 +122,11 @@ export async function onToolCall(
               )
             : undefined;
     const r = await next(e);
+    // a refusal carries no context: the seat line rides its reason
+    if (r.deny !== undefined && seatNote) {
+        await markSeatTold($, seatNote).catch(() => undefined);
+        return { ...r, deny: `${r.deny}\n${seatNote.line}` };
+    }
     if (r.deny !== undefined || e.agentId) return r;
     if (e.tool === 'TaskStop') noteTaskStop(e.task_id);
     if (
@@ -197,7 +214,8 @@ export async function onToolCall(
     const joins = isPing
         ? []
         : await joinsLocked(() => takeJoins($)).catch(() => []);
-    notes.push(...joinNotes(joins));
+    notes.push(...slipstreamNotes({ rows: joins }), ...seat);
     if (!notes.length) return answer;
+    await markSeatTold($, seatNote).catch(() => undefined);
     return { ...answer, context: [...(r.context ?? []), ...notes] };
 }

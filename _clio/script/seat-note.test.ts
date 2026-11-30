@@ -72,6 +72,13 @@ test('a prompt that is the line itself reads it once', async () => {
     expect(existsSync(noteOf('s1'))).toBe(false);
 });
 
+test('a prompt that quotes the line in a longer sentence still reads it', async () => {
+    writeFileSync(noteOf('s1'), 'you are main now\n');
+    expect(
+        await readNote('s1', 'why did it say "you are main now" to me?'),
+    ).toEqual({ code: 0, out: 'you are main now\n' });
+});
+
 test("another session's note stays", async () => {
     writeFileSync(noteOf('s2'), 'you are main now\n');
     expect((await readNote('s1')).out).toBe('');

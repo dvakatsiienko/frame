@@ -352,6 +352,18 @@ const SCENARIOS: Record<string, Scenario> = {
         name: '⚡ 🔧 codie: x',
         trace: /round \d with a P0 or P1 in this chunk/,
     },
+    'stash.seat': {
+        // x moved the main seat while this thread works: its note waits for the thread
+        arm: async (_$, w) => {
+            w.files[`/home/.local/state/clio/seat-notes/${SID}`] =
+                'you are a wing now\n';
+        },
+        fire: async ($, w) => {
+            await say($, 'go');
+            await edit($, w);
+        },
+        trace: /^🪑 the main seat moved/u,
+    },
     'stash.second-wind': {
         // a board asked this session: the note rides its next prompt, and the op takes the handoff it wrote
         arm: async (_$, w) => {

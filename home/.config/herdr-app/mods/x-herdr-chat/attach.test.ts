@@ -1,22 +1,31 @@
 import { describe, expect, it, vi } from 'vitest';
 
-const exec = vi.hoisted(() => vi.fn(async () => ({ code: 0 })));
-vi.mock('herdr', () => ({ exec }));
-const { fileName, isImagePath, pictureOpenArgs, pickedPaths, promptPath } =
+const pickFiles = vi.hoisted(() =>
+    vi.fn<() => Promise<string[] | null>>(async () => null),
+);
+vi.mock('herdr', () => ({ pickFiles }));
+const { chooseFiles, fileName, isImagePath, pictureOpenArgs, promptPath } =
     await import('./attach.js');
 
-describe('pickedPaths', () => {
-    it('reads one path a line', () => {
-        expect(pickedPaths('/a/one.png\n/b/two.md\n')).toEqual([
-            '/a/one.png',
-            '/b/two.md',
-        ]);
+describe('chooseFiles, the + button', () => {
+    it('attaches the files he picked, several at once', async () => {
+        pickFiles.mockResolvedValueOnce(['/a/one.png', '/b/two.md']);
+        expect(await chooseFiles()).toEqual(['/a/one.png', '/b/two.md']);
+        expect(pickFiles).toHaveBeenLastCalledWith(
+            expect.objectContaining({ multiple: true }),
+        );
     });
-    it('reads a cancel as none', () => {
-        expect(pickedPaths('')).toEqual([]);
+    it('attaches nothing when the picker gives an empty list', async () => {
+        pickFiles.mockResolvedValueOnce([]);
+        expect(await chooseFiles()).toEqual([]);
     });
-    it('drops a carriage return', () => {
-        expect(pickedPaths('/a/one.png\r\n')).toEqual(['/a/one.png']);
+    it('attaches nothing when he cancels', async () => {
+        pickFiles.mockResolvedValueOnce(null);
+        expect(await chooseFiles()).toEqual([]);
+    });
+    it('attaches nothing when the picker fails', async () => {
+        pickFiles.mockRejectedValueOnce(new Error('no picker'));
+        expect(await chooseFiles()).toEqual([]);
     });
 });
 

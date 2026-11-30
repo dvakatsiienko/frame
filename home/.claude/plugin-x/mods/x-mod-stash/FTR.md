@@ -1060,6 +1060,15 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
   - and a send clio's gate held reads «held, delivered at clio's next turn», never the desktop's «did not accept it», so no sender retries; a refusal with no `held` line in her log stays a refusal, and it or any failed send carries no line
   - decision: «held» only once her log says so; a real refusal read as held would lose the message
   - proof: tests/quiet.test.ts::a send to … carries the contract, no skill loaded; ::a send to … carries no contract; ::a push reads as pushed, never as slipstreamed; ::an answer inside the window reads as pushed; ::a held message reads as held to its sender, never as refused; ::a refusal with no held line stays a refusal; ::a refusal carries no contract line; ::a send to no session carries no contract line; ::a delivered send keeps its own words with a held line in the log; ::an answer past 30 min reads as slipstreamed; ::a [progress] line reads as slipstreamed, its door named; ::with a kind switched off, the line names neither it nor its door; ::a row added to the table shows in the sender line, a row with no tag does not; ::an older held line of the same member leaves a refusal a refusal — not asserted: in mobile mode nothing is held, and the sender still reads «slipstreamed»; a mobile line «[ask] is switched off»
+- ⬜ dima's own channels are rows of the same table (FRM-712): a tick, a steer, a grade, an annotation, a typed line, a slash command, each with its label, its must-answer nudge and how herdr marks it joined; the members' rows only gain those columns
+  - proof: tests/quiet.test.ts::the members' rows read as main held them before dima's kinds joined
+- ⬜ one door hands every channel of his into a turn (`hooks/slipstream.ts`, FRM-712): from herdr's join file and orbit's store, at the prompt and at a tool step, each entry headed and nudged from its row; his ticks, a sent-back assumption, his typed lines, slash lines and annotations under one head in the order written (the head herdr reads back), the annotations' nudge a line after, each grade its own entry with one nudge naming both thumbs
+  - and a dima kind's own lines stay byte for byte, since herdr finds a joined line back by its exact text
+  - proof: tests/herdr-state.test.ts::exit 1: a grade, an annotation, a tick and a typed line queued while a turn runs …; ::exit 3: the turn after takes nothing again …; ::the golden joined turn …; tests/orbit-presses.test.ts (a dropped prompt gives a mark back, once); ::exit 3: a join into an idle thread reads waiting and starts no turn …
+- ⬜ a new channel of his is one row of the table, and a kind with no row fails loud (FRM-712)
+  - given herdr writes a join row of a kind the table names, then it joins under its row's head and nudge, with no other code change here; herdr marks it joined only under a head its reader knows (the typed words' head, or none: the row's text whole), so a row with a head of its own lands with herdr's reader change
+  - given a kind no row names, then it joins under «❓ unknown kind «<kind>»», never as his typed words, and an error line is logged
+  - proof: tests/herdr-state.test.ts::exit 5: a reaction row added to the table joins from its row …; ::exit 5: a join of a kind no row names joins as an unknown kind …
 - ✅ held pings reach clio without a turn of their own
   - given pings are held
   - when the next prompt of any origin reaches her, then they ride it as one hidden block, «n held member pings», each with its time, sender and whole text, once
@@ -1352,3 +1361,16 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
 - ⬜ 🎛️ `stash.events` off: no row and no open stamp is written
   - proof: tests/turn-log.test.ts::📊 switched off, a turn writes no row and no open stamp
 - decision: `$.fs.write` is not atomic (probe 5, 26 Nov: a reader meets a new file at 0 bytes), so the fold counts an empty or unparsable row as torn, never as a turn
+
+## 🪑 the seat switch — a busy thread hears it mid-turn (FRM-596)
+
+- ⬜ `x thread rename --role` writes the thread records and a note per moved session at once (`~/.local/state/clio/seat-notes/<sid>`); a busy thread hears its line at its next tool step, before its prompt hook can
+  - given a note written while the thread works, then its next tool result carries «🪑 the main seat moved while you worked: <line>» once; a step after it carries none; a note x writes again is told again, its line the same or not (told by write time and line); a subagent's step never takes it; it is marked told only on the answer that carries it
+  - given that step refused by another hook (a hold), then the line rides the refusal's reason; an orbit call carries it as context
+  - the mod reads the note and never removes it: clio's prompt hook stays its reader at the next prompt
+  - proof: tests/step-notes.test.ts::a seat note written mid-turn reaches the next tool step once, and a later note again; ::a refused first try carries the seat line in its reason; ::a switch back while the prompt hook took the last note is told again …; ::a subagent's step leaves the seat line …
+- ⬜ a main or wing thread whose record name moved since its last turn end, while its live name lags it, renames itself at that turn's end through cc's `/rename` (its start notes the record, so a switch in its first turn renames too), queued till idle; once per record name, so a rename that did not take is never retried in a loop; a hand /rename that leaves the record as it was stays; a member is never renamed by this rule
+  - decision: probed 30 Nov, a mod's `$.command.run({ command: 'rename' })` renames its own session with nothing typed; x's own rename reaches only an idle herdr thread, its follow waits for one, and the 25 Nov live run met neither (gap 4)
+  - proof: tests/step-notes.test.ts::a seat's thread whose record moved renames itself at its turn's end, once; ::a hand rename of a seat thread stays: its record never moved; ::a member whose record moved is never renamed by the seat rule; ::a switch in a seat thread's first turn renames it …; ::a moved record the live name already reads renames nothing
+- ⬜ 🎛️ `stash.seat` off: no line and no rename
+  - proof: tests/switches.test.ts; tests/step-notes.test.ts::🎛️ seat switched off: a moved record renames nothing

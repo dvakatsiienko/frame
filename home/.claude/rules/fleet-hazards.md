@@ -4,7 +4,7 @@ common traps any surface can hit. one section per subject; add a section only fo
 that bites 2+ repos or every session — a hazard that bites one repo goes to that repo's `AGENTS.md`.
 every hazard names its guard — `guard: <hook | x verb>` or `guard: none`; a line dies when its guard
 makes the failure impossible, a partial guard is named beside the line, so the file shrinks as the `x` cli grows. cc-only, deliberately not mirrored; the vault hazards
-live in `x:notes`, copied by hand into the cloud chat leaf `/topics/obsidian.md`.
+live in `x:notes`, which cloud chat reads through its plugin.
 📌 **a hazard stays a line here, or a hint; `x-mod-guard` refuses only destroyed work, the floor** (dima's o163, 2026-11-12, after the guard grew from this line into a lockout: `docs/knowledge/fleet-stories/guard-locks-out-the-fleet/story.md`).
 
 📌 hazards that bite one subject live beside it: frame `AGENTS.md` (git-crypt), `schedule/AGENTS.md` (launchd + tcc), frame

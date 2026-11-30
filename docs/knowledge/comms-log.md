@@ -6,6 +6,7 @@ when:
 
 # comms log — dima's graded comms cases
 
+- the whole point, his words (2026-11-15, FRM-630:W65): «improve my comms with everyone, and balance the load on me. without both results the feature is useless.»
 - every comms slip or good reply dima grades, with its context, his words and the fix
 - the one source is `~/.claude/shelf/comms-log.jsonl` (duckdb); the readable cases render into [the story](fleet-stories/comms-log/story.md) by `node ~/frame/_clio/script/comms-log-render.ts`, run after every case write
 - a case comes only from dima, who points at a message and says what did not land and why; the thumbs up/down are herdr's next piece after annotate, [FRM-630](https://linear.app/x-com/issue/FRM-630) (dima, 2026-11-25: «comms-log is filled only on my request - manual or from herdr ui thumbs up/down feature»)

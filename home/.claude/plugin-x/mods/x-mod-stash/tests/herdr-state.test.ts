@@ -1,6 +1,10 @@
 import type { On } from 'claude-code';
 
+import { joinRows } from '../hooks/orbit.ts';
+import { MESSAGE_KINDS } from '../hooks/quiet.ts';
 import { activityOf } from '../hooks/session-record.ts';
+import { slipstreamNotes } from '../hooks/slipstream.ts';
+import { GOLDEN_JOINED_TURN } from './fixtures/golden-joined-turn.ts';
 import {
     A,
     B,
@@ -493,7 +497,7 @@ const gradeRow = (id: string) =>
     `${JSON.stringify({ id, kind: 'grade', text: GRADE })}\n`;
 
 const NUDGE_ONE =
-    '🎚️ dima graded a reply: name each grade and its reply in this reply, then write its comms case.';
+    '🎚️ dima graded a reply: name its grade and the reply in this reply, then write its comms case: a 👍 a shape to keep, a 👎 one to cut.';
 
 test('a grade row joins as its own entry, its text whole, outside his words', async ($, on) => {
     const s = await session($, on);
@@ -525,7 +529,7 @@ test('two grades get one nudge that counts them, and words alone get none', asyn
     await say($);
     await endTurn($);
     expect(said(s).filter((l) => l.startsWith('🎚️ dima graded'))).toEqual([
-        '🎚️ dima graded 2 replies: name each grade and its reply in this reply, then write its comms case.',
+        '🎚️ dima graded 2 replies: name each grade and its reply in this reply, then write its comms case: a 👍 a shape to keep, a 👎 one to cut.',
     ]);
 });
 
@@ -995,4 +999,145 @@ test('the state file holds every field herdr/contracts/herdr-state.schema.json r
     const file = s.read(A) ?? {};
     expect(SCHEMA_REQUIRED.filter((k) => !(k in file))).toEqual([]);
     expect(SCHEMA_STATES).toContain(file.state);
+});
+
+// FRM-712 exit 2: what one turn carries when a grade, an annotation, an orbit tick and a typed line all join it, pinned
+// from main before the one door; herdr finds each joined line back by its exact text
+const ANNOTATION =
+    'dima on "The desktop app connected to the test server and asked it for its resources." (reply 71a62d30 11:40, 2 back): can you confirm that with a quick search?';
+test('the golden joined turn: a grade, an annotation, an orbit tick and a typed line, each line as main writes it', async ($, on) => {
+    const s = await session($, on);
+    await orbit($, {
+        asks: [
+            { area: 'mods', pick: 'yes', text: 'ship it', why: 'a test ask' },
+        ],
+        op: 'add',
+    });
+    s.files.set(
+        JOINS,
+        gradeRow('g1') +
+            `${JSON.stringify({ id: 'a1', text: ANNOTATION })}\n` +
+            row('j1', 'and also the second one'),
+    );
+    s.files.set(
+        `/home/.claude/shelf/orbit-ticks/${A}.jsonl`,
+        `${JSON.stringify({ at: s.clock.now() + 1, id: 'o1', pick: 'yes', text: 'ship it', verdict: 'tick' })}\n`,
+    );
+    await say($);
+    const lines = (s.contexts.at(-1) ?? []).flatMap((l) => l.split('\n'));
+    expect(
+        GOLDEN_JOINED_TURN.flatMap((l) => l.split('\n'))
+            .filter((l) => !GOLDEN_HEADS.test(l))
+            .filter((l) => !lines.includes(l)),
+    ).toEqual([]);
+});
+// the lines the kinds table may reword: the heads and the grade's nudge
+const GOLDEN_HEADS = /^(?:💨 dima wrote|orbit: dima marked|🎚️ dima graded)/u;
+
+// FRM-712 exits 1 and 3: one door over herdr's join file and orbit's store, each entry from its row of the kinds table
+const ORBIT_TICKS = `/home/.claude/shelf/orbit-ticks/${A}.jsonl`;
+const DOOR_HEADS = /^(?:💨|🎚️|orbit: dima marked)/u;
+async function fourQueued($: Engine, s: Awaited<ReturnType<typeof session>>) {
+    await orbit($, {
+        asks: [
+            { area: 'mods', pick: 'yes', text: 'ship it', why: 'a test ask' },
+        ],
+        op: 'add',
+    });
+    await say($);
+    s.files.set(
+        JOINS,
+        gradeRow('g1') +
+            `${JSON.stringify({ id: 'a1', text: ANNOTATION })}\n` +
+            row('j1', 'and also the second one'),
+    );
+    s.files.set(
+        ORBIT_TICKS,
+        `${JSON.stringify({ at: s.clock.now() + 1, id: 'o1', pick: 'yes', text: 'ship it', verdict: 'tick' })}\n`,
+    );
+}
+const doorEntries = (s: { contexts: string[][] }, turn: number) =>
+    (s.contexts.at(turn) ?? []).filter((l) => DOOR_HEADS.test(l));
+
+test('exit 1: a grade, an annotation, a tick and a typed line queued while a turn runs join the next one, each from its row', async ($, on) => {
+    const s = await session($, on);
+    await fourQueued($, s);
+    await endTurn($);
+    await say($, 'next');
+    expect(doorEntries(s, -1)).toEqual([
+        'orbit: dima marked an ask. answer each in this reply, then call mcp__x-mod-stash__orbit: resolve the answered ids, or follow one that needs another round.\n- o1 🛎️ accepted from herdr: ship it (your pick: yes)',
+        `💨 dima wrote these 2, in order, in herdr while you worked; it joins this turn as his own words:\n«${ANNOTATION}»\n«and also the second one»`,
+        '💨 the line above opening «dima on» is his note on words he selected: answer it in this reply.',
+        GRADE,
+        NUDGE_ONE,
+    ]);
+});
+
+test('exit 3: the turn after takes nothing again, and a failed turn hands its joins in once more, exactly once', async ($, on) => {
+    const s = await session($, on);
+    await fourQueued($, s);
+    await endTurn($);
+    await say($, 'next');
+    await $.turn.complete({
+        answer: '',
+        durationMs: 1,
+        isAborted: false,
+        reason: 'error',
+        turnId: 't',
+    });
+    await say($, 'again');
+    await endTurn($);
+    await say($, 'last');
+    expect([
+        doorEntries(s, -3).length,
+        doorEntries(s, -2).filter((l) => !l.startsWith('orbit:')).length,
+        doorEntries(s, -1),
+    ]).toEqual([5, 4, []]);
+});
+
+// FRM-712 exit 5: a new channel is one row of the table, and a kind with no row fails loud
+const REACTION_JOIN = `${JSON.stringify({ id: 'r1', kind: 'reaction', text: '🌼 on reply 1a2b3c4d' })}\n`;
+const TICK_JOIN = `${JSON.stringify({ id: 't1', kind: 'tick', text: 'yes' })}\n`;
+test('exit 5: a reaction row added to the table joins from its row, with no other code change', () => {
+    const kinds = [
+        ...MESSAGE_KINDS,
+        {
+            does: 'his reaction on a reply',
+            example: '🌼 on reply 1a2b3c4d',
+            kind: 'reaction',
+            label: {
+                many: '🌼 dima reacted {n} times:',
+                one: '🌼 dima reacted:',
+            },
+            lands: 'waits',
+            nudge: 'name it in this reply.',
+            reads: 'a join row of `kind: "reaction"`',
+            who: 'dima',
+        },
+    ] as const;
+    expect(slipstreamNotes({ kinds, rows: joinRows(REACTION_JOIN) })).toEqual([
+        '🌼 dima reacted:\n«🌼 on reply 1a2b3c4d»',
+        'name it in this reply.',
+    ]);
+});
+test('exit 5: a join of a kind no row names joins as an unknown kind and logs an error, never as his typed words', async ($, on) => {
+    const s = await session($, on);
+    s.files.set(JOINS, REACTION_JOIN);
+    await say($);
+    expect([
+        (s.contexts.at(-1) ?? []).filter((l) => /^(?:❓|💨)/u.test(l)),
+        s.logs.filter((l) => l.includes('error')),
+    ]).toEqual([
+        [
+            '❓ unknown kind «reaction»: a row from herdr no row of the kinds table names, joined as herdr wrote it; say so in this reply:\n«🌼 on reply 1a2b3c4d»',
+        ],
+        [
+            'x-mod-stash: error: a herdr join of kind «reaction» names no row of the kinds table; it joined as an unknown kind',
+        ],
+    ]);
+});
+test("exit 5: a join file row that names an orbit kind joins as an unknown kind, never under orbit's head", () => {
+    expect(slipstreamNotes({ rows: joinRows(TICK_JOIN) })).toEqual([
+        '❓ unknown kind «tick»: a row from herdr no row of the kinds table names, joined as herdr wrote it; say so in this reply:\n«yes»',
+    ]);
 });

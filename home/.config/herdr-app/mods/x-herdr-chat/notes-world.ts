@@ -1,10 +1,8 @@
 /// <reference types="node" />
 // the notes in memory: the store, the join file and the transcript, for the notes tests
 
-import {
-    joinRows,
-    joinRowsText,
-} from '../../../../.claude/plugin-x/mods/x-mod-stash/hooks/orbit.ts';
+import { joinRows } from '../../../../.claude/plugin-x/mods/x-mod-stash/hooks/orbit.ts';
+import { slipstreamNotes } from '../../../../.claude/plugin-x/mods/x-mod-stash/hooks/slipstream.ts';
 import { withGrade } from './grades.js';
 import type { Joins } from './magic.js';
 import { createNotes } from './notes.js';
@@ -111,7 +109,7 @@ export function world() {
         arrive(taken = rows()) {
             const entry = {
                 attachment: {
-                    content: [joinRowsText(taken)],
+                    content: slipstreamNotes({ rows: taken }),
                     type: 'hook_additional_context',
                 },
                 timestamp: new Date(now).toISOString(),

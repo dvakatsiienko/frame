@@ -7,6 +7,7 @@ import {
     quietPush,
     quietSenderLine,
 } from '../hooks/quiet.ts';
+import { MEMBER_KINDS } from './fixtures/member-kinds.ts';
 import { MESSAGE_ROWS, PUSHED_BEFORE } from './message-rows.ts';
 import {
     EVENT,
@@ -299,4 +300,9 @@ test('a meta idle notice let in never counts as his turn', async ($, on) => {
         wait: false,
     } as never);
     expect(w.isHisTurn()).toBe(false);
+});
+
+// FRM-712 exit 6, the members' half: dima's kinds join the table and no member's row moves
+test("the members' rows read as main held them before dima's kinds joined", () => {
+    expect(MESSAGE_KINDS.filter((r) => r.who !== 'dima')).toEqual(MEMBER_KINDS);
 });

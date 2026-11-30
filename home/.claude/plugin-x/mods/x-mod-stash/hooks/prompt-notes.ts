@@ -17,14 +17,7 @@ import {
     showLanes,
     takeLaneMoves,
 } from './lanes.ts';
-import {
-    ORBIT_TOOL,
-    isFresh,
-    joinNotes,
-    joinText,
-    planText,
-    wrongText,
-} from './orbit.ts';
+import { ORBIT_TOOL, isFresh, planText } from './orbit.ts';
 import { giveBackMarks, takeMarks, takePlanMark } from './orbit-presses.ts';
 import {
     absorbMarks,
@@ -41,6 +34,7 @@ import { settleTask } from './reply-fix.ts';
 import { currentId, isLaneOwner } from './session-identity.ts';
 import { keepShelf } from './session-record.ts';
 import { turnParts } from './settings-store.ts';
+import { slipstreamNotes } from './slipstream.ts';
 import { markActive, setPrimed, startTurn, turn } from './turn.ts';
 import { notePrompt } from './turn-log.ts';
 import {
@@ -242,10 +236,11 @@ export async function composePrompt(
             ...(e.context ?? []),
             clock,
             ...(warm.afk && isOn('stash.afk') ? [AWAY_NOTE] : []),
-            ...(marked.length
-                ? [joinText(marked, tickSentence(texts, marked.length))]
-                : []),
-            ...(wrong.length ? [wrongText(wrong)] : []),
+            ...slipstreamNotes({
+                asks: marked,
+                tickSentence: tickSentence(texts, marked.length),
+                wrong,
+            }),
             ...(isFirst && isOn('stash.phases') ? [PHASES_START] : []),
             ...(reminder ? [reminder] : []),
             ...(how && how !== toldHow ? [how] : []),
@@ -254,7 +249,7 @@ export async function composePrompt(
             ...laneSteers,
             ...(planMark ? [planText(planMark)] : []),
             ...(quiet.held.length ? [quietNote(quiet.held)] : []),
-            ...joinNotes(joins),
+            ...slipstreamNotes({ rows: joins }),
             ...gapNotes,
             ...(tickets ? [tickets] : []),
             ...(fillLine ? [fillLine] : []),

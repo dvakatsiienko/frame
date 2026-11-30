@@ -178,6 +178,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - then each shows as a «📎 name» chip above the quill, its path on hover, × takes it off; a picture shows in the preview row instead
   - and a send puts each path on its own line after the text, spaces escaped the way a terminal drop types them
   - and a drop joins the quill once, the draft's words staying; over the Terminal view or a steer box it goes where it went
+  - and + opens herdr's own file picker, several files at once; a cancel or a failed picker attaches nothing (FRM-713)
   - decision: no sign while a file is over the chat: herdr gives a mod a drop, never a drag on its way
   - decision: a drop looks like a paste, one preview row (dima, 14:09: «dnd does not shows preview»)
 - ⬜ a reply's files open in one click from rows under it (FRM-587)
@@ -204,6 +205,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - when he presses cmd+Enter in the focused quill, then the words go now, no disc (dima, 20:41: «cmd+enter — sends immediately»)
   - and a thread that takes no joins is sent that way on a plain press, and a line over the quill says why; a slash command marks 🍕 and joins like any words (dima's a) tick, 19 Nov 17:37)
   - when a send is refused, or the thread does not run in herdr, then his words are back in the quill and a line over it says so
+  - and a send herdr stops at 30 s (a dialog holding the thread) goes once more after the stopped call ends, but only into an empty box and only when its transcript took no prompt of those words since the send; words waiting typed in Claude's box get Enter; a box it cannot read, or holding other words, says «Not sent» and keeps his draft; a note's send and a × re-send follow the same rule, and once a × re-send is stopped the messages after it come back to his quill at once, never held 30 s each (FRM-713:W3)
   - and a message waiting in Claude Code's queue is his last row, an outline of his bubble with dim words, reading «sent HH:MM» under it, until the turn takes it; words that joined a turn are drawn as his messages
   - and a picture waiting over the quill joins as its path and stays, as the words do, until a turn takes it
   - and with the quill empty the button keeps its face: a click, Enter or a hold there does nothing, no disc (dima, 20:30)

@@ -58,6 +58,8 @@ function world() {
     const env = {
         ...gitEnv(),
         CLAUDE_CODE_SESSION_ID: SID,
+        // the seat record the hook reads first, a fixture and never dima's own
+        FORK_GUARD_STATE: join(base, 'state'),
         PATH: `${bin}:${process.env.PATH}`,
         TREE_SYNC_LOCK_TRIES: '2',
         TREE_SYNC_ROOT: root,
@@ -156,6 +158,48 @@ describe('tree-sync thread', () => {
         });
         expect(out.stdout).toContain('tree synced');
         expect(existsSync(join(thread, 'b.txt'))).toBe(true);
+    });
+
+    describe('a session whose registry name still says wing 1', () => {
+        // the name lags a seat move by minutes: the seat record is what the hook trusts
+        function laggingWing(seatHolder: string) {
+            const w = world();
+            const thread = w.addTree('clio-wing-1');
+            const sessions = mkdtempSync(join(tmpdir(), 'tree-sync-s-'));
+            writeFileSync(
+                join(sessions, '1.json'),
+                JSON.stringify({
+                    name: '🦉🪽 clio: wing 1',
+                    sessionId: 'swapped-back',
+                }),
+            );
+            mkdirSync(w.env.FORK_GUARD_STATE);
+            writeFileSync(
+                join(w.env.FORK_GUARD_STATE, 'main-session'),
+                `pid=1\nsession=${seatHolder}\n`,
+            );
+            w.write(w.root, 'b.txt', 'b\n');
+            const out = spawnSync('bash', [SYNC], {
+                encoding: 'utf8',
+                env: { ...w.env, TREE_SYNC_SESSIONS: sessions },
+                input: JSON.stringify({ session_id: 'swapped-back' }),
+                timeout: 10_000,
+            });
+            return { out, thread };
+        }
+
+        test('holding the main seat has no tree: nothing printed, the wing tree untouched', () => {
+            const { out, thread } = laggingWing('swapped-back');
+            expect(out.status).toBe(0);
+            expect(out.stdout).toBe('');
+            expect(existsSync(join(thread, 'b.txt'))).toBe(false);
+        });
+
+        test('not holding it syncs the wing 1 tree as the name says', () => {
+            const { out, thread } = laggingWing('someone-else');
+            expect(out.stdout).toContain('tree synced');
+            expect(existsSync(join(thread, 'b.txt'))).toBe(true);
+        });
     });
 });
 
