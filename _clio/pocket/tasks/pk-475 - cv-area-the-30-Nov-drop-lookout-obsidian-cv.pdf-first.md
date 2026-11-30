@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-11-30T12:08:45Z'
+updated_date: '2026-11-30T12:17:03Z'
 labels:
   - s
   - clio-wing-1
@@ -280,4 +280,24 @@ PK-475:W121 (2026-11-30 14:07, dima, o12 steer): let's try (lookout keeps the ap
 PK-475:W122 (2026-11-30 14:07, dima, o13 steer): yes, banking is boring. i don't want to work in a bank project. insurance is boring too.
 
 PK-475:W123 (2026-11-30 14:07, dima, o14 steer): outsource/outstaff is not a hard skip. i just prefer ycombinator jobs, or applying via companies like g2i, because the offers there are usually better, and it is harder to find a really good project via outsource/outstaff. outside of this, outsource/outstaff is acceptable.
+
+14:17 his 14:14 lines and the o2 steer, groomed by hand
+
+PK-475:W124 (2026-11-30 14:14, dima, o2 steer): dualentry: i did not receive any reply for it, so there is no continuation on that story.
+
+PK-475:W125 (2026-11-30 14:14, dima): i also like tooling work.
+
+PK-475:W126 (2026-11-30 14:14, dima): one more reason i prefer ycombinator over outsource/outstaff: ycombinator-like JDs usually offer higher comp than outsource/outstaff. so we search there first, then go to outsource/outstaff if nothing good is found.
+
+PK-475:W127 (2026-11-30 14:14, dima): the dualentry apply day: i can't recall. try a himalaya lookup.
+
+PK-475:W128 (2026-11-30 14:14, dima): as for my preferences, i also like to do essentially what i do with you right now. this is for the later steps.
+
+PK-475:W129 (2026-11-30 14:14, dima): for some of the other cv-related asks, i asked you to scan everything we do together (everything in frame and in bytes) and analyze what i actually do with you. for the recent few months i was coding stuff that i actually like to code: what we have is what i like and what i want to do.
+
+PK-475:W130 (2026-11-30 14:14, dima): in my vision it is tooling around agentic development: the entire fleet system was created purely by me and you, via my design and your implementation. our fleet flows, the coordination memory, the clio model, the crew model, all the skills and all the tooling: this is all what i like to do.
+
+PK-475:W131 (2026-11-30 14:14, dima): the tooling area is my thing and i like it. the agentic flows are also what i like to tweak and tinker on, and the design topic too. the design topic is not very developed in our flow, purely because it is complicated and hard to do well; before that it was also hard to reach, because i do a lot of meta work with you on tooling, memories and all this stuff. all these areas are interesting for me.
+
+PK-475:W132 (2026-11-30 14:14, dima): remind me when you plan to do that analysis of my likes and wants: it is very related to my role positioning, the role we should refresh in my CV PDF and CV website (e.g. what i look for?). ❓
 <!-- SECTION:NOTES:END -->
