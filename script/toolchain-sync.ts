@@ -8,7 +8,6 @@
  * (the logged-in vercel cli); without it the files are rewritten and each lockfile refreshed,
  * and every fnm node but the default is uninstalled (`--check` only says which).
  */
-import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -183,23 +182,33 @@ export function parseFnmList(text: string) {
     };
 }
 
+// a step whose failure stops the sync, printing as it runs
+function runOrThrow(
+    command: string[],
+    options: { cwd?: string; env?: Record<string, string | undefined> } = {},
+) {
+    const run = Bun.spawnSync(command, {
+        ...options,
+        stderr: 'inherit',
+        stdout: 'inherit',
+    });
+    if (!run.success)
+        throw new Error(`${command.join(' ')} exit ${run.exitCode}`);
+}
+
 // no fnm reads as nothing installed
 function readFnm() {
     return parseFnmList(
-        spawnSync('fnm', ['list'], { encoding: 'utf8' }).stdout ?? '',
+        Bun.which('fnm')
+            ? Bun.spawnSync(['fnm', 'list']).stdout.toString()
+            : '',
     );
 }
 
 // `vercel project ls` prints one row per project, its node version the last column; the cli writes the table to stderr
 function readVercelNodes() {
-    const ls = spawnSync('vercel', ['project', 'ls'], {
-        cwd: tmpdir(),
-        encoding: 'utf8',
-    });
-    if (ls.error || ls.status !== 0)
-        throw new Error(
-            ls.error?.message ?? `vercel project ls exit ${ls.status}`,
-        );
+    const ls = Bun.spawnSync(['vercel', 'project', 'ls'], { cwd: tmpdir() });
+    if (!ls.success) throw new Error(`vercel project ls exit ${ls.exitCode}`);
     const versions: Record<string, string> = {};
     for (const row of `${ls.stdout}${ls.stderr}`.split('\n')) {
         const match = row.match(/^\s*(\S+)\s.*?(\d+\.x)\s*$/);
@@ -209,30 +218,24 @@ function readVercelNodes() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-    const bunVersion = execFileSync('bun', ['--version'], {
-        encoding: 'utf8',
-    }).trim();
     // asked of node itself: under bun, process.version is the node release bun mimics
-    const nodeVersion = execFileSync('node', ['--version'], {
-        encoding: 'utf8',
-    }).trim();
+    const nodeVersion = Bun.spawnSync(['node', '--version'])
+        .stdout.toString()
+        .trim();
     process.exit(
         toolchainSync(process.argv.includes('--check'), {
-            bunVersion,
+            bunVersion: Bun.version,
             fnm: {
                 current: nodeVersion,
                 installed: readFnm,
                 uninstall: (version) =>
-                    execFileSync('fnm', ['uninstall', version], {
-                        stdio: 'inherit',
-                    }),
+                    runOrThrow(['fnm', 'uninstall', version]),
             },
             // a pin bump alone reds ci's frozen install; CI=1 keeps the hook shims where they are
             install: (repo) =>
-                execFileSync('bun', ['install', '--lockfile-only'], {
+                runOrThrow([process.execPath, 'install', '--lockfile-only'], {
                     cwd: repo,
                     env: { ...process.env, CI: '1' },
-                    stdio: 'inherit',
                 }),
             nodeInstalled: nodeVersion.slice(1),
             nodeMajor: nodeVersion.slice(1).split('.')[0] ?? '',

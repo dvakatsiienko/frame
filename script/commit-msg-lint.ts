@@ -1,5 +1,4 @@
 // commit-msg hook: the x:cmt format, refused before the commit lands; the rules live in lib/commit-msg-lint.ts
-import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 import { commitMsgLint } from './lib/commit-msg-lint.ts';
@@ -14,12 +13,6 @@ for (const line of errors) console.log(`commit-msg: 🚫 ${line}`);
 if (errors.length) process.exit(1);
 
 function merging() {
-    try {
-        execFileSync('git', ['rev-parse', '-q', '--verify', 'MERGE_HEAD'], {
-            stdio: 'ignore',
-        });
-        return true;
-    } catch {
-        return false;
-    }
+    return Bun.spawnSync(['git', 'rev-parse', '-q', '--verify', 'MERGE_HEAD'])
+        .success;
 }

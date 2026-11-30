@@ -1,7 +1,6 @@
 // Lands our herdr mods from frame into herdr's mods folder as real folders: herdr reloads a real folder on save and
 // never a link, so frame stays the source and one landing write reaches dima's window.
 // Usage: bun run herdr-mods:land <mod> [--dry] · bun run herdr-mods:land --watch [mod…]
-import { spawnSync } from 'node:child_process';
 import {
     copyFileSync,
     existsSync,
@@ -150,14 +149,18 @@ function filesOf(mod: string): Map<string, string> | string {
 function checkStaged(mod: string) {
     const staged = stage(mod);
     if (typeof staged === 'string') return staged;
-    const checked = spawnSync('herdr-app', ['check', staged.dir], {
-        encoding: 'utf8',
-    });
-    staged.done();
-    return checked.status === 0
-        ? null
-        : `${checked.stdout}${checked.stderr}`.trim().split('\n')[0] ||
-              'herdr-app check failed';
+    try {
+        const checked = Bun.spawnSync(['herdr-app', 'check', staged.dir]);
+        return checked.success
+            ? null
+            : `${checked.stdout}${checked.stderr}`.trim().split('\n')[0] ||
+                  'herdr-app check failed';
+    } catch (error) {
+        // bun throws where node's spawnSync returned: herdr-app not on the PATH
+        return (error as Error).message;
+    } finally {
+        staged.done();
+    }
 }
 
 /** the mod as herdr would read it, its shared files beside its own, in a temp folder `herdr-app check` can read */
@@ -237,10 +240,10 @@ function land(mod: string, isDry: boolean, isChecked = false) {
     if (isDry) return true;
 
     if (isLink) {
-        const trashed = spawnSync('trash', [target], { encoding: 'utf8' });
-        if (trashed.status !== 0) {
+        const trashed = Bun.spawnSync(['trash', target]);
+        if (!trashed.success) {
             console.error(
-                `herdr-mods:land: trash failed: ${trashed.stderr.trim()}`,
+                `herdr-mods:land: trash failed: ${trashed.stderr.toString().trim()}`,
             );
             return false;
         }
