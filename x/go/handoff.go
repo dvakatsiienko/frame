@@ -374,7 +374,7 @@ func schema(r *Run, args []string, flags Flags) (any, error) {
 		}
 	}
 	if r.human {
-		b := frame{width: frameWidth(), titleLeft: titleOf("schema"), titleRight: ui.dim.Render(or(prefix, "every verb") + ", " + level),
+		b := frame{width: frameWidth(), titleLeft: titleOf("schema"), titleRight: ui.dim.Render(cmp.Or(prefix, "every verb") + ", " + level),
 			footLeft: ui.dim.Render("json when piped, or with --json"), padRows: true}
 		if level == "short" {
 			for _, verb := range matched {

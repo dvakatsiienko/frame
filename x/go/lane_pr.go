@@ -5,6 +5,16 @@ import (
 	"fmt"
 )
 
+type prTarget struct {
+	argv         []string
+	branch, base string
+}
+
+// the confirm envelope prints the plan's fields in this order
+func (p prTarget) MarshalJSON() ([]byte, error) {
+	return ordered{{"argv", p.argv}, {"branch", p.branch}, {"base", p.base}}.MarshalJSON()
+}
+
 func prPlan(r *Run, args []string, flags Flags) (any, error) {
 	title, bodyFile := args[0], args[1]
 	if !exists(bodyFile) {
@@ -41,17 +51,17 @@ func prPlan(r *Run, args []string, flags Flags) (any, error) {
 	}); err != nil {
 		return nil, err
 	}
-	return ordered{{"argv", argv}, {"branch", name}, {"base", base}}, nil
+	return prTarget{argv: argv, branch: name, base: base}, nil
 }
 
 func askPR(plan any) string {
-	fields := plan.(ordered)
-	return fmt.Sprintf("open a pr from %s onto %s as x-codie-cc?", fields[1].value, fields[2].value)
+	p := plan.(prTarget)
+	return fmt.Sprintf("open a pr from %s onto %s as x-codie-cc?", p.branch, p.base)
 }
 
 func prOpen(r *Run, _ []string, _ Flags, plan any) (any, error) {
-	fields := plan.(ordered)
-	name, argv := fields[1].value.(string), fields[0].value.([]string)
+	p := plan.(prTarget)
+	name, argv := p.branch, p.argv
 	var url string
 	if err := r.Step("open", "gh pr create as x-codie-cc", func() (string, error) {
 		opened, err := ghRaw(argv...)

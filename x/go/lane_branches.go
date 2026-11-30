@@ -16,11 +16,11 @@ type branchTips struct{ local, remote string }
 // branchStay's rule with the trees freed names (nil: none) read as gone: a tree landed decamps before the drop
 func branchStayUnless(main, ref, uncarried string, carried func(sha string) bool, freed func(tree string) bool) (string, branchTips) {
 	var tips branchTips
-	listed, err := mustGitIn(main, "worktree", "worktree", "list", "--porcelain")
+	trees, err := treesOf(main)
 	if err != nil {
 		return "the worktree list did not read", tips
 	}
-	for _, e := range worktreesOf(listed) {
+	for _, e := range trees {
 		if (e.branch == ref || (e.detached && stoppedOn(e.path) == ref)) && (freed == nil || !freed(e.path)) {
 			return "a tree holds it, " + home(e.path), tips
 		}
@@ -114,7 +114,7 @@ func mergedBranchStay(as, main, ref string, freed func(tree string) bool) (strin
 			return why + ", and " + prWhy, tips
 		}
 		why, tips = branchStayUnless(main, ref, "its merged pr lacks", func(sha string) bool {
-			return sha == tip || ok(gitIn(main, "merge-base", "--is-ancestor", sha, tip))
+			return sha == tip || isAncestor(main, sha, tip)
 		}, freed)
 	}
 	if why != "" {

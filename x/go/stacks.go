@@ -383,7 +383,7 @@ func restackPlan(r *Run, _ []string, _ Flags) (any, error) {
 	if name, paused := pausedRebase(); paused {
 		return nil, &Fail{Refused: true, Msg: "a rebase of " + name + " is stopped here; finish it with git rebase --continue, or git rebase --abort", Next: "git rebase --continue"}
 	}
-	if merging, _ := git("rev-parse", "-q", "--verify", "MERGE_HEAD"); merging.ok {
+	if midMerge("") {
 		return nil, &Fail{Refused: true, Msg: "a merge is stopped here; finish it with git merge --continue, or git merge --abort", Next: "git merge --continue"}
 	}
 	if dirty, _ := git("status", "--porcelain", "--untracked-files=no"); dirty.out != "" {
@@ -472,7 +472,7 @@ func (t *restackTarget) readLocalOnly(layer, local string) error {
 		if clean, _ := git("merge-tree", "--write-tree", "--no-messages", parents[0], parents[1]); !clean.ok || clean.out != tree {
 			if t.Lost[owner] == "" {
 				t.Lost[owner] = short(sha)
-			} else if newer, _ := git("merge-base", "--is-ancestor", t.Lost[owner], sha); newer.ok {
+			} else if isAncestor("", t.Lost[owner], sha) {
 				t.Lost[owner] = short(sha)
 			}
 		}
@@ -522,7 +522,7 @@ func restack(r *Run, _ []string, _ Flags, plan any) (any, error) {
 				if lost := t.Lost[layer]; lost != "" {
 					earlier = " Your earlier resolution sits in " + lost + ": git checkout " + lost + " -- <file>."
 				}
-				stop := &Fail{Msg: layer + " conflicts with the layer below in " + strings.ReplaceAll(or(conflicts.out, "no file"), "\n", ", ") +
+				stop := &Fail{Msg: layer + " conflicts with the layer below in " + strings.ReplaceAll(cmp.Or(conflicts.out, "no file"), "\n", ", ") +
 					" — the tree is on " + layer + " mid-merge: resolve, git add, git merge --continue, x lane push --apply, then x lane restack --apply again; or git merge --abort." + earlier,
 					Next: "git merge --continue", Log: nonBlank(merged.log)}
 				// the layers under it merged clean: pushed now, a rerun reads them equal to origin

@@ -50,7 +50,7 @@ func laneGate(r *Run, args []string, flags Flags) (any, error) {
 	if err != nil {
 		return nil, usageFail("cannot read the commit message "+args[0], "x lane gate .git/COMMIT_EDITMSG")
 	}
-	if isMerging() {
+	if midMerge("") {
 		return nil, nil
 	}
 	root, _ := git("rev-parse", "--show-toplevel")

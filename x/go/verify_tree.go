@@ -73,7 +73,7 @@ func verifyTree(r *Run, args []string, flags Flags) (any, error) {
 			if err != nil {
 				return "", usageFail(match[1]+" is no commit in this repo", help)
 			}
-			if !ok(gitIn(main, "merge-base", "--is-ancestor", sha, "origin/main")) {
+			if !isAncestor(main, sha, "origin/main") {
 				return "", usageFail(short(sha)+" is not on origin/main", help)
 			}
 			return sha, nil

@@ -78,9 +78,9 @@ describe('bun-outdated', () => {
         expect(
             formatOutdated(foldOutdated(parseOutdated(BYTES_TABLE))),
         ).toEqual([
-            'Package       Current → Latest   Workspaces',
-            'lucide-react  1.77.0 → 1.82.0 *  atelier, cv',
-            'graphql       16.15.0 → 17.1.0   @space-explorer/api, @space-explorer/ui',
+            'Package       Current → Latest    Workspaces',
+            'lucide-react  1.77.0  → 1.82.0 *  atelier, cv',
+            'graphql       16.15.0 → 17.1.0    @space-explorer/api, @space-explorer/ui',
             '',
             '* a newer release exists, younger than the release age',
         ]);
@@ -96,8 +96,8 @@ describe('bun-outdated', () => {
         expect(formatOutdated(foldOutdated(parseOutdated(ROOT_TABLE)))).toEqual(
             [
                 'Package        Current → Latest',
-                'knip (dev)     6.47.0 → 6.48.0 *',
-                'postcss (dev)  8.5.33 → 8.5.34',
+                'knip (dev)     6.47.0  → 6.48.0 *',
+                'postcss (dev)  8.5.33  → 8.5.34',
                 '',
                 '* a newer release exists, younger than the release age',
             ],
@@ -112,12 +112,12 @@ describe('bun-outdated', () => {
     it('colours the changed part of latest by the kind of change', () => {
         const rows = foldOutdated(parseOutdated(BYTES_TABLE));
         expect(formatOutdated(rows, true).slice(1, 3)).toEqual([
-            'lucide-react  1.77.0 → 1.\x1b[33m82.0\x1b[0m *  atelier, cv',
-            'graphql       16.15.0 → \x1b[31m17.1.0\x1b[0m   @space-explorer/api, @space-explorer/ui',
+            'lucide-react  1.77.0  → 1.\x1b[33m82.0\x1b[0m *  atelier, cv',
+            'graphql       16.15.0 → \x1b[31m17.1.0\x1b[0m    @space-explorer/api, @space-explorer/ui',
         ]);
         expect(
             formatOutdated(foldOutdated(parseOutdated(ROOT_TABLE)), true)[2],
-        ).toBe('postcss (dev)  8.5.33 → 8.5.\x1b[32m34\x1b[0m');
+        ).toBe('postcss (dev)  8.5.33  → 8.5.\x1b[32m34\x1b[0m');
     });
 
     it('colours a minor bump under 1.0 as breaking', () => {
@@ -126,7 +126,7 @@ describe('bun-outdated', () => {
             '| cva     | 0.3.0   | 0.3.0  | 0.4.0  |',
         ].join('\n');
         expect(formatOutdated(foldOutdated(parseOutdated(zero)), true)[1]).toBe(
-            'cva      0.3.0 → 0.\x1b[31m4.0\x1b[0m',
+            'cva      0.3.0   → 0.\x1b[31m4.0\x1b[0m',
         );
     });
 
@@ -139,9 +139,29 @@ describe('bun-outdated', () => {
         expect(
             formatOutdated(foldOutdated(parseOutdated(zero)), true).slice(1, 3),
         ).toEqual([
-            'tiny     0.0.3 → 0.0.\x1b[31m4\x1b[0m',
-            'cva      0.3.0 → 0.3.\x1b[33m1\x1b[0m',
+            'tiny     0.0.3   → 0.0.\x1b[31m4\x1b[0m',
+            'cva      0.3.0   → 0.3.\x1b[33m1\x1b[0m',
         ]);
+    });
+
+    it('lines every arrow, the header one too, in one column', () => {
+        const ragged = [
+            '| Package  | Current  | Update   | Latest   |',
+            '| vite     | 8.3.8    | 8.3.8    | 8.4.0    |',
+            '| raycast  | 2.13.1   | 2.13.1   | 2.14.0   |',
+            '| graphql  | 16.15.0  | 16.15.0  | 17.1.0   |',
+            '| prisma   | 7.10.1   | 7.10.1   | 8.0.0-rc.36 |',
+        ].join('\n');
+        for (const isColor of [false, true]) {
+            const arrows = formatOutdated(
+                foldOutdated(parseOutdated(ragged)),
+                isColor,
+            ).map((text) =>
+                // biome-ignore lint/suspicious/noControlCharactersInRegex: strips the colour codes
+                text.replace(/\x1b\[\d+m/g, '').indexOf('→'),
+            );
+            expect(new Set(arrows).size).toBe(1);
+        }
     });
 
     it('says all current for an empty table or no table', () => {

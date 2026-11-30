@@ -9,7 +9,6 @@ import {
     LANE_MAX,
     LANE_ROLES,
     LANE_STEER,
-    LANE_STEER_OLD,
     LANE_STEP,
     LANE_TEXT_MAX,
     changeLanes,
@@ -380,12 +379,8 @@ export async function orbitCall(
             before.map((l) => [l.id, l.items[l.current]?.text]),
         );
         for (const l of op.lanes)
-            if (was.has(l.id) && was.get(l.id) !== l.items[l.current]?.text) {
+            if (was.has(l.id) && was.get(l.id) !== l.items[l.current]?.text)
                 await $.store.delete(LANE_STEER + l.id);
-                await $.store
-                    .delete(LANE_STEER_OLD + l.id)
-                    .catch(() => undefined);
-            }
         markWork();
         return { result: op.result };
     }

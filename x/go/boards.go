@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"regexp"
 	"strings"
@@ -159,7 +160,7 @@ func familyBoard(family string, members []Verb) string {
 	var verbRows, flagRows [][2]string
 	seen := map[string]bool{}
 	for _, verb := range members {
-		verbRows = append(verbRows, [2]string{ui.verb(family, or(verb.Short(), verb.Name)), ui.fg.Render(gist(verb.Purpose))})
+		verbRows = append(verbRows, [2]string{ui.verb(family, cmp.Or(verb.Short(), verb.Name)), ui.fg.Render(gist(verb.Purpose))})
 		for _, name := range append(verb.OwnFlags(), globalFlagNames...) {
 			if seen[name] || name == "help" || (name == "apply" && !verb.NeedsApply) {
 				continue

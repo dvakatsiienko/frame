@@ -28,6 +28,12 @@ type landedPlan struct {
 	archive string
 	main    string
 	clean   []string
+	// the merged line, the first one printed; --apply runs only past it
+	merged landedLine
+	// no lane spec, open or archived, names the ticket
+	noSpec bool
+	// the wish-cover line, when the ticket's W-lines were read against the spec
+	wishCover *landedLine
 	// the clean trees a stale lock alone held, unlocked before their decamp
 	unlocks []string
 	// the lane plan whose closing slice for this ticket is still open, ticked on --apply
@@ -91,11 +97,15 @@ func landedReds(r *Run, id string) []string {
 	if err != nil {
 		return nil
 	}
+	return redsOf(planned.(landedPlan))
+}
+
+func redsOf(plan landedPlan) []string {
+	if plan.noSpec {
+		return nil
+	}
 	var reds []string
-	for _, line := range planned.(landedPlan).lines {
-		if line.name == "spec" && strings.HasPrefix(line.detail, "no lane spec holds") {
-			return nil
-		}
+	for _, line := range plan.lines {
 		if !line.ok {
 			reds = append(reds, line.String())
 		}
@@ -110,14 +120,12 @@ func askLanded(plan any) string {
 // laneLanded moves the spec dir into the archive and decamps the clean trees, then reads the list again
 func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 	plan := planned.(landedPlan)
-	if merged := plan.lines[0]; !merged.ok {
+	if merged := plan.merged; !merged.ok {
 		return nil, &Fail{Refused: true, Msg: "the lane has not landed (" + merged.detail + "): --apply archives and decamps only after the merge", Next: merged.fix}
 	}
 	// a lost ask is the worst close: nothing below runs while a W-line sits in no slice
-	for _, line := range plan.lines {
-		if line.name == "wish-cover" && !line.ok {
-			return nil, &Fail{Refused: true, Msg: plan.id + " holds W-lines no slice cites, so nothing was closed: " + line.detail, Next: line.fix}
-		}
+	if line := plan.wishCover; line != nil && !line.ok {
+		return nil, &Fail{Refused: true, Msg: plan.id + " holds W-lines no slice cites, so nothing was closed: " + line.detail, Next: line.fix}
 	}
 	if plan.openClosing != "" {
 		if err := r.Step("closing", plan.id+"'s closing slice in "+home(plan.openClosing), func() (string, error) {
@@ -162,18 +170,18 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 	dropped := ""
 	if plan.mergedRef != "" {
 		_ = r.Step("branch", plan.mergedRef, func() (string, error) {
-			note := laneBranchNote(asCodie, plan.main, plan.ghRepo, plan.mergedRef, plan.mergedHead)
-			if note == plan.mergedRef+" gone" {
+			note, gone := laneBranchNote(asCodie, plan.main, plan.ghRepo, plan.mergedRef, plan.mergedHead)
+			if gone {
 				dropped = note
 			}
 			return note, nil
 		})
 	}
-	var takenBranches []string
+	var takenBranches []landedLine
 	for _, drop := range plan.worktreeDrops {
 		_ = r.Step("branch", drop.ref, func() (string, error) {
-			note := branchDrop(plan.main, drop.ref, drop.tips)
-			takenBranches = append(takenBranches, note)
+			note, gone := branchDrop(plan.main, drop.ref, drop.tips)
+			takenBranches = append(takenBranches, landedLine{name: "branch", ok: gone, detail: note, fix: "x lane decamp --list-stale"})
 			return note, nil
 		})
 	}
@@ -182,8 +190,8 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 		return nil, err
 	}
 	after := again.(landedPlan)
-	for _, note := range takenBranches {
-		after.Lines = append(after.Lines, landedLine{name: "branch", ok: !strings.HasPrefix(note, "⚠"), detail: note, fix: "x lane decamp --list-stale"}.String())
+	for _, taken := range takenBranches {
+		after.Lines = append(after.Lines, taken.String())
 	}
 	// a branch that stays is the re-read's own red line; a gone one leaves no trace there, so it is named here
 	if dropped != "" {

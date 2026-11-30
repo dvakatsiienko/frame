@@ -31,7 +31,6 @@ import {
 } from './look.ts';
 import { ticketOf, unbold, waitSpans } from './parse.ts';
 import { type Member, openBoard } from './roster.ts';
-import { flipKnob } from './settings-store.ts';
 import { cleanTree, drawn } from './tree.ts';
 import { meterNow } from './usage.ts';
 import { load, publish, viewDoors } from './view.ts';
@@ -639,20 +638,9 @@ export async function drawBoard($: EngineInterface, e: RenderInput<'Pane'>) {
     }
 }
 
-// `/board`, `/board colour`, `/board breathe`
-export async function boardCommand($: EngineInterface, args: string) {
-    if (args.trim() === 'breathe') {
-        const isOn = await flipKnob($, 'always', () => publish($));
-        return {
-            text: `bars breathe ${isOn ? 'all the time' : 'only while a turn runs'}`,
-        };
-    }
-    const isColourFlip = /^colou?r$/.test(args.trim());
-    const isColour = isColourFlip
-        ? await flipKnob($, 'colour', () => publish($))
-        : undefined;
+// `/board`, whatever follows it: its colour and breath are 🎛️ knobs
+export async function boardCommand($: EngineInterface) {
     await openBoard($);
     await publish($);
-    if (isColour === undefined) return { text: 'fleet board opened' };
-    return { text: `fleet board colour ${isColour ? 'on' : 'off'}` };
+    return { text: 'fleet board opened' };
 }

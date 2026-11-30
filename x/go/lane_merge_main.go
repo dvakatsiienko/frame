@@ -11,7 +11,7 @@ func mergeMain(r *Run, _ []string, _ Flags) (any, error) {
 	}
 	r.Open(name)
 	// git stops a merge over staged work with a line that names no file; the order out of it is said here, before anything moves
-	if unmerged, _ := git("diff", "--name-only", "--diff-filter=U"); isMerging() && unmerged.out != "" {
+	if unmerged, _ := git("diff", "--name-only", "--diff-filter=U"); midMerge("") && unmerged.out != "" {
 		files := strings.Split(unmerged.out, "\n")
 		return nil, &Fail{Refused: true, Msg: "a merge of main is under way, with conflicts: " + strings.Join(files, ", ") + "; nothing was fetched or merged",
 			Next: "resolve them, then x lane commit <msg-file> -- <resolved paths>", Log: files}

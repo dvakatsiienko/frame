@@ -157,7 +157,6 @@ const DETERMINER =
     /(?:^|\s)(?:a|an|the|his|her|this|that|each|every|one|new|your|my|our|their|dima's)\s+(?:🌠 )?$/i;
 
 export function boldFleetWords(text: string) {
-    const hits: Partial<Record<FleetWord, number>> = {};
     let isFence = false;
     const lines = text.split('\n').map((line) => {
         if (/^\s*```/.test(line)) isFence = !isFence;
@@ -181,11 +180,10 @@ export function boldFleetWords(text: string) {
             const shown = m[0].slice(m[1] ? m[1].length + 1 : 0);
             out += `${line.slice(from, at)}**${badge} ${shown}**`;
             from = at + m[0].length;
-            hits[word] = (hits[word] ?? 0) + 1;
         }
         return out + line.slice(from);
     });
-    return { hits, text: lines.join('\n') };
+    return lines.join('\n');
 }
 
 // a reply line as a person reads it: links reduced to their labels, code marks and the list or heading marker dropped; **bold**

@@ -23,8 +23,8 @@ func securityCheck(repo, n, head, base, ref string) mergeCheck {
 		c.Detail = "the security pass recorded for " + repo + "#" + n + " is not a commit sha: " + passed + "; a new pass and its stamp: " + stamp
 	// one pass a risky pr, never rerun (dima, grill 2 Q6): a pass on the head's history holds after a later push, but only
 	// on the pr's own commits: a base commit sits in every pr's history and holds none of its code
-	case ok(gitIn("", "fetch", "-q", "origin", "refs/heads/"+ref)) && ok(gitIn("", "merge-base", "--is-ancestor", passed, head)) &&
-		!ok(gitIn("", "merge-base", "--is-ancestor", passed, "origin/"+base)):
+	case ok(gitIn("", "fetch", "-q", "origin", "refs/heads/"+ref)) && isAncestor("", passed, head) &&
+		!isAncestor("", passed, "origin/"+base):
 		c.OK, c.Detail = true, "security pass on "+short(passed)+", on the history of "+short(head)
 	default:
 		if c.OK, c.Detail = carried(passed, "the security pass", head, base, ref); !c.OK {

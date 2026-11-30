@@ -10,8 +10,6 @@ import { joinsLocked, takeJoins } from './joins.ts';
 import { PING, type ViewDoors, prepareTurn, warm } from './keep-warm.ts';
 import {
     LANE_STEER,
-    LANE_STEER_OLD,
-    dropLaneOrders,
     laneSteers,
     readLanes,
     showLanes,
@@ -80,10 +78,7 @@ export async function takeLaneSteers($: EngineInterface, lanes: StashLane[]) {
         $,
         taken.map((l) => `lane:${l.id}:steer`),
     );
-    for (const l of taken) {
-        await $.store.delete(LANE_STEER + l.id);
-        await $.store.delete(LANE_STEER_OLD + l.id).catch(() => undefined);
-    }
+    for (const l of taken) await $.store.delete(LANE_STEER + l.id);
     await showLanes($, lanes);
     return taken.map((l) => {
         const step = `${l.id} «${l.items[l.current]?.text ?? l.title}»`;
@@ -197,7 +192,6 @@ export async function composePrompt(
             }),
         );
     const laneSteers = turn.isUserTurn ? await takeLaneSteers($, lanes) : [];
-    if (isOwner) await dropLaneOrders($);
     // dima's own prompt carries his phases mark
     const planMark =
         turn.isUserTurn && isOn('stash.phases')

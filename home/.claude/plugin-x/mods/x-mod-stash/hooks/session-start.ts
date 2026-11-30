@@ -37,7 +37,7 @@ import { orbitCall, registerOrbitTool } from './orbit-tool.ts';
 import { relayCrowWake, wakeForParkedLanes } from './parked-wake.ts';
 import { quietBooks, quietIdle } from './quiet-gate.ts';
 import { registerReactTools } from './reaction-record.ts';
-import { isOpen, openBoard } from './roster.ts';
+import { isOpen } from './roster.ts';
 import { showClioAsks } from './rows.ts';
 import { seeSeat } from './seat.ts';
 import { pruneEnded } from './session-end.ts';
@@ -65,8 +65,6 @@ const VIEW = { key: 'view', plugin: 'x-mod-stash' } as const;
 // wakes, keep 4 s (FRM-555, dima o58, o59)
 const IDLE_AFTER_MS = 5 * 60_000;
 const IDLE_POLL_MS = 30_000;
-// read-both: the board's id before dima's x-cc-deck name (o25); a reload finds it open and swaps it
-const OLD_BOARD = 'fleet-board';
 // when the last main turn ended: 🔥 switched on while idle counts its 50 min from here, so the ping lands inside the cache's hour
 const ENDED = { key: 'ended', plugin: 'x-mod-stash' } as const;
 const CAP = { key: 'cap', plugin: 'x-mod-stash' } as const;
@@ -88,11 +86,6 @@ export async function startSession(
     await seeSeat($).catch(() => undefined);
     await syncWindStore($).catch(() => undefined);
     await armHeldTells($, view).catch(() => undefined);
-    const panes = await $.ui.panes().catch(() => undefined);
-    if (panes?.some((p) => p.id === OLD_BOARD)) {
-        await $.ui.close({ id: OLD_BOARD }).catch(() => undefined);
-        await openBoard($).catch(() => undefined);
-    }
     // what a reload finds in `$.state`, read once: every get of one dispatch reads the moment it began
     const kept = {
         cap: (await $.state.get(CAP)).value,
@@ -131,7 +124,7 @@ export async function startSession(
     await $.command
         .register({
             description:
-                'open the fleet board: every live session, busy or idle, its last message; `/board colour` flips its colour',
+                'open the fleet board: every live session, busy or idle, its last message',
             name: 'board',
         })
         .catch(() => $.ui.log('x-mod-stash: /board was not registered'));

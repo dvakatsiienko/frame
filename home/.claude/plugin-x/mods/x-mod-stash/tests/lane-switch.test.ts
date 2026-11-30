@@ -137,37 +137,6 @@ test("the step's text gives way before its link: it truncates, the link keeps it
     ]);
 });
 
-test('a lane steer typed before the rename survives: drawn in the field, sent by tick, its old key gone', async ($, on) => {
-    const w = world(on);
-    w.store.set('lane-note:l1', { note: 'cards first' });
-    await start($);
-    const ui = await board($);
-    await create($);
-    const drawn = (await ui.find({ key: 'lane:l1:steer', type: 'Input' }))
-        ?.props.value;
-    await take(ui);
-    await say($, 'go');
-    expect([
-        drawn,
-        w.contexts.at(-1)?.some((c) => c.includes('«cards first»')),
-        w.store.has('lane-note:l1'),
-    ]).toEqual(['cards first', true, false]);
-});
-
-test('a lane steer ticked before the rename joins once, never again', async ($, on) => {
-    const w = world(on);
-    w.store.set('lane-note:l1', { isTaken: true, note: 'cards first' });
-    await start($);
-    await board($);
-    await create($);
-    await say($, 'go');
-    await say($, 'again');
-    expect([
-        w.contexts.at(-2)?.some((c) => c.includes('«cards first»')),
-        w.contexts.at(-1)?.some((c) => c.includes('«cards first»')),
-    ]).toEqual([true, false]);
-});
-
 test("a link by the member's desktop id keeps its registry name", async ($, on) => {
     const w = world(on, { peers: [codieAt(CODIE)] });
     await start($);
@@ -393,15 +362,4 @@ test('no glide row carries ↑ or ↓, queued steps included', async ($, on) => 
             .map(async (key) => Boolean(await ui.find({ key }))),
     );
     expect(arrows.some(Boolean)).toBe(false);
-});
-
-test("a lane-order key a board left before o138 is dropped by clio's stash, never applied", async ($, on) => {
-    const w = world(on, { files: shelf(threeQueued()) });
-    w.store.set('lane-order:l1', { at: 0, order: ['d', 'c', 'b'] });
-    await start($);
-    await say($, 'go');
-    expect([
-        w.store.has('lane-order:l1'),
-        kept(w)[0]?.items.map((x) => x.text),
-    ]).toEqual([false, ['a', 'b', 'c', 'd']]);
 });
