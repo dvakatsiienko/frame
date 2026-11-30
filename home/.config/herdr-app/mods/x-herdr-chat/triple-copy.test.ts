@@ -117,10 +117,12 @@ test('herdr’s report after the triple click wins over its words', () => {
     const w = thread();
     w.triple('r1');
     vi.setSystemTime(Date.now() + 10);
-    (w.bodies.reports.get('r1') as Handler)({ text: 'one paragraph' } as never);
+    (w.bodies.reports.get('r1') as Handler)({
+        text: 'the written source, as herdr drew it',
+    } as never);
     expect(w.rightPress('r1')).toEqual({
         label: 'Copy text',
-        written: 'one paragraph',
+        written: 'the written source, as herdr drew it',
     });
 });
 
@@ -170,11 +172,14 @@ test.each([
     expect(paragraphText(typedMarkdown(typed))).toBe(words);
 });
 
-test('a few words of the paragraph told after the triple click are a stray', () => {
+test.each([
+    ['of the paragraph', 'written'],
+    ['of another paragraph', 'elsewhere'],
+])('a word %s told after the triple click is a stray', (_where, word) => {
     const w = thread();
     w.triple('r1');
     vi.setSystemTime(Date.now() + 10);
-    (w.bodies.reports.get('r1') as Handler)({ text: 'written' } as never);
+    (w.bodies.reports.get('r1') as Handler)({ text: word } as never);
     expect(w.rightPress('r1').written).toBe('the written source');
 });
 
