@@ -1,6 +1,5 @@
 // the weekly memory pass's pre-pass: duckdb narrows the week's added lines to candidates, the llm judges only those
 // usage: bun memory-pass.ts [--days 7] [--out <file>]   prints the candidate report (markdown) to stdout or --out
-import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -15,11 +14,13 @@ const { values } = parseArgs({
         out: { type: 'string' },
     },
 });
-const git = (...args: string[]) =>
-    execFileSync('git', ['-C', root, ...args], {
-        encoding: 'utf8',
-        maxBuffer: 64 << 20,
-    });
+// execFileSync's contract: stdout as text, the tool's stderr on the terminal, a non-zero exit throws
+const run = (command: string[]) => {
+    const done = Bun.spawnSync(command, { stderr: 'inherit' });
+    if (!done.success) throw new Error(`${command[0]} exit ${done.exitCode}`);
+    return done.stdout.toString();
+};
+const git = (...args: string[]) => run(['git', '-C', root, ...args]);
 
 const budgets = readFileSync(
     path.join(import.meta.dirname, 'memory-budgets.tsv'),
@@ -107,7 +108,7 @@ copy (
 copy (select count(*) filter (where added) as added, count(distinct file) filter (where added) as files from lines)
   to '${dir}/counts.json' (format json, array true);
 `;
-execFileSync('duckdb', ['-no-agent', '-c', sql], { encoding: 'utf8' });
+run(['duckdb', '-no-agent', '-c', sql]);
 const read = <T>(name: string) =>
     JSON.parse(readFileSync(path.join(dir, `${name}.json`), 'utf8')) as T[];
 
