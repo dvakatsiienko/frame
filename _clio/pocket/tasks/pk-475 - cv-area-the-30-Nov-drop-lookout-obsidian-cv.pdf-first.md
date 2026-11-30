@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-11-30T11:08:48Z'
+updated_date: '2026-11-30T11:21:40Z'
 labels:
   - s
   - clio-wing-1
@@ -190,4 +190,20 @@ PK-475:W84 (2026-11-30 13:04, dima): idea: since you will dig lots of my data, t
 PK-475:W85 (2026-11-30 13:04, dima): but first tell me how you could analyze it: the data collection strategy is key to getting a real answer to my question. ❓
 
 PK-475:W86 (2026-11-30 13:04, dima): take care of the cv-related tickets: they were parked in linear for a long time. groom them, refresh, actualize. i want everything well organized.
+
+13:21 his 13:20 notes on my 13:10 reply and the o1 steer, groomed by hand
+
+PK-475:W87 (2026-11-30 13:20, dima, o1 steer): ok, let's start organizing the cv area first. the cv.pdf research: i'd like to refine the research vectors before it starts, and it is better to start it after the cv area is done, so we process the research results right after the research lands (one thing at a time).
+
+PK-475:W88 (2026-11-30 13:20, dima): who grooms my prompts now, when helga is retired? starry? how do you solve my prompt grooms when starry is busy? do you stash my prompts for a groom while waiting for starry (a queue)? ❓
+
+PK-475:W89 (2026-11-30 13:20, dima): the cv website code in bytes is my currently active cv website. it is dated and i want to refresh it (cv website, phase 2) via a new design with our designer.
+
+PK-475:W90 (2026-11-30 13:20, dima): the cv design bench: we already did that, and i did not like the results generally. we did it via impeccable and other design-based skills. my pick is to do designs via the /design skill and the designer: making random output via impeccable does not work for me.
+
+PK-475:W91 (2026-11-30 13:20, dima): the approved design comp: let's review it at some point (show it, remind me) when we get to that part.
+
+PK-475:W92 (2026-11-30 13:20, dima): the cloud project does not exist any more: it is migrated to lookout fully.
+
+PK-475:W93 (2026-11-30 13:20, dima): photo and logos against the screening data is an important decision. photos and logos make the CV slightly fresher, more vibrant and alive: i think they make the CV PDF better. the data tells a different thing, so i would like a precise, measured and weighted answer on how to shape the CV better, because it contradicts my own feeling about the CV. weigh it yourself once more; it is worth thoroughly researching this question during the research wave over everything related to the CV and my job looking refresh.
 <!-- SECTION:NOTES:END -->
