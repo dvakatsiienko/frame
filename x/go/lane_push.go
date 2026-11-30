@@ -19,15 +19,14 @@ const (
 	pushPause = 2 * time.Second
 )
 
-type pushTarget struct {
-	branch, sha, from, reason string
-	// a codie/* branch pushed from the linked tree that has it checked out
-	own bool
-}
-
 // the confirm envelope prints the plan's fields in this order
-func (t pushTarget) MarshalJSON() ([]byte, error) {
-	return ordered{{"branch", t.branch}, {"sha", t.sha}, {"from", t.from}, {"reason", t.reason}, {"own", t.own}}.MarshalJSON()
+type pushTarget struct {
+	Branch string `json:"branch"`
+	Sha    string `json:"sha"`
+	From   string `json:"from"`
+	Reason string `json:"reason"`
+	// a codie/* branch pushed from the linked tree that has it checked out
+	Own bool `json:"own"`
 }
 
 func pushPlan(r *Run, _ []string, _ Flags) (any, error) {
@@ -47,7 +46,7 @@ func pushPlan(r *Run, _ []string, _ Flags) (any, error) {
 		return nil, &Fail{Refused: true, Msg: name + " is a fork's branch: it lands through the wing's door, never as a branch on origin", Next: "tree-sync.sh land"}
 	}
 	r.Open(name)
-	target := pushTarget{own: linked && strings.HasPrefix(name, "codie/")}
+	target := pushTarget{Own: linked && strings.HasPrefix(name, "codie/")}
 	if err := r.Step("tree", "checking the tree", func() (string, error) { return home(tree), nil }); err != nil {
 		return nil, err
 	}
@@ -57,7 +56,7 @@ func pushPlan(r *Run, _ []string, _ Flags) (any, error) {
 			return "", err
 		}
 		from, reason, err := pushHome()
-		target.branch, target.sha, target.from, target.reason = name, sha, from, reason
+		target.Branch, target.Sha, target.From, target.Reason = name, sha, from, reason
 		// counted from the remote's own sha: a local origin/<branch> ref can be stale
 		detail := fmt.Sprintf("%s to origin/%s", short(sha), name)
 		if remote, _ := remoteBranch(".", name); remote != "" {
@@ -78,16 +77,16 @@ func pushPlan(r *Run, _ []string, _ Flags) (any, error) {
 
 // the lane's own branch from its own tree: the push sends that tree's HEAD to that branch only, never forced, and the
 // pr's gates sit between it and main, so the plan stop guards nothing there
-func ownBranchPush(plan any) bool { return plan.(pushTarget).own }
+func ownBranchPush(plan any) bool { return plan.(pushTarget).Own }
 
 func askPush(plan any) string {
 	t := plan.(pushTarget)
-	return fmt.Sprintf("push %s to origin/%s?", short(t.sha), t.branch)
+	return fmt.Sprintf("push %s to origin/%s?", short(t.Sha), t.Branch)
 }
 
 func push(r *Run, _ []string, _ Flags, plan any) (any, error) {
 	t := plan.(pushTarget)
-	name, sha, from := t.branch, t.sha, t.from
+	name, sha, from := t.Branch, t.Sha, t.From
 	if err := r.Step("push", "git push", func() (_ string, err error) {
 		leave, err := takeGateTurn("x lane push "+name, "x lane push --apply")
 		if err != nil {

@@ -29,10 +29,8 @@ type landedPlan struct {
 	main    string
 	clean   []string
 	// the merged line, the first one printed; --apply runs only past it
-	merged landedLine
-	// no lane spec, open or archived, names the ticket
-	noSpec bool
-	// the wish-cover line, when the ticket's W-lines were read against the spec
+	merged    landedLine
+	noSpec    bool
 	wishCover *landedLine
 	// the clean trees a stale lock alone held, unlocked before their decamp
 	unlocks []string
@@ -177,11 +175,11 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 			return note, nil
 		})
 	}
-	var takenBranches []landedLine
+	var takenBranches []string
 	for _, drop := range plan.worktreeDrops {
 		_ = r.Step("branch", drop.ref, func() (string, error) {
 			note, gone := branchDrop(plan.main, drop.ref, drop.tips)
-			takenBranches = append(takenBranches, landedLine{name: "branch", ok: gone, detail: note, fix: "x lane decamp --list-stale"})
+			takenBranches = append(takenBranches, landedLine{name: "branch", ok: gone, detail: note, fix: "x lane decamp --list-stale"}.String())
 			return note, nil
 		})
 	}
@@ -190,9 +188,7 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 		return nil, err
 	}
 	after := again.(landedPlan)
-	for _, taken := range takenBranches {
-		after.Lines = append(after.Lines, taken.String())
-	}
+	after.Lines = append(after.Lines, takenBranches...)
 	// a branch that stays is the re-read's own red line; a gone one leaves no trace there, so it is named here
 	if dropped != "" {
 		after.Lines = append(after.Lines, landedLine{name: "branch", ok: true, detail: dropped}.String())

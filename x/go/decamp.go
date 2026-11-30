@@ -20,7 +20,7 @@ func linkedWorktree(path string) (tree, main string, err error) {
 		return "", "", &Fail{IsUsage: true, Msg: path + " is not inside a git repo", Next: "git worktree list"}
 	}
 	main = filepath.Dir(common)
-	list, err := mustGitIn(main, "worktree", "worktree", "list", "--porcelain")
+	trees, err := treesOf(main)
 	if err != nil {
 		return "", "", err
 	}
@@ -30,10 +30,9 @@ func linkedWorktree(path string) (tree, main string, err error) {
 		rb, _ := filepath.EvalSymlinks(b)
 		return a == b || (ra != "" && ra == rb)
 	}
-	for line := range strings.SplitSeq(list, "\n") {
-		listed, ok := strings.CutPrefix(line, "worktree ")
-		if ok && same(listed, abs) && !same(listed, main) {
-			return listed, main, nil
+	for _, e := range trees {
+		if same(e.path, abs) && !same(e.path, main) {
+			return e.path, main, nil
 		}
 	}
 	return "", "", &Fail{IsUsage: true, Msg: path + " is not a linked worktree of " + home(main), Next: "git worktree list"}

@@ -586,15 +586,10 @@ func (t *restackTarget) push(moved map[string]string) error {
 // the first of these branches another worktree has checked out, with that worktree's path
 func heldElsewhere(branches []string) string {
 	here, _ := top()
-	list, _ := git("worktree", "list", "--porcelain")
-	path := ""
-	for line := range strings.SplitSeq(list.out, "\n") {
-		if p, ok := strings.CutPrefix(line, "worktree "); ok {
-			path = p
-		}
-		ref, ok := strings.CutPrefix(line, "branch refs/heads/")
-		if ok && !samePath(path, here) && slices.Contains(branches, ref) {
-			return ref + " is checked out in " + path
+	trees, _ := treesOf(here)
+	for _, e := range trees {
+		if !samePath(e.path, here) && slices.Contains(branches, e.branch) {
+			return e.branch + " is checked out in " + e.path
 		}
 	}
 	return ""

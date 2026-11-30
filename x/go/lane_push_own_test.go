@@ -101,8 +101,8 @@ func TestPushOfAForkBranchInTheMainCheckoutStillStopsForApply(t *testing.T) {
 // a plan is read by its field names: the ask, the unasked check and the confirm envelope each name the value they show
 func TestPlansReadTheirFieldsByName(t *testing.T) {
 	t.Parallel()
-	pushed := pushTarget{branch: "codie/FRM-1-plans", sha: "0123456789abcdef", from: "/frame", reason: "the main checkout", own: true}
-	opened := prTarget{argv: []string{"pr", "create"}, branch: "codie/FRM-1-plans", base: "stack/base"}
+	pushed := pushTarget{Branch: "codie/FRM-1-plans", Sha: "0123456789abcdef", From: "/frame", Reason: "the main checkout", Own: true}
+	opened := prTarget{Argv: []string{"pr", "create"}, Branch: "codie/FRM-1-plans", Base: "stack/base"}
 	cases := []struct {
 		name, ask, want string
 		plan            any
@@ -128,7 +128,7 @@ func TestPlansReadTheirFieldsByName(t *testing.T) {
 			}
 		})
 	}
-	if !ownBranchPush(pushed) || ownBranchPush(pushTarget{branch: "main", sha: "0123456789abcdef"}) {
+	if !ownBranchPush(pushed) || ownBranchPush(pushTarget{Branch: "main", Sha: "0123456789abcdef"}) {
 		t.Error("the unasked push reads another field than own")
 	}
 }
