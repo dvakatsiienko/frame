@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-11-30T13:41:04Z'
+updated_date: '2026-11-30T14:22:01Z'
 labels:
   - s
   - clio-wing-1
@@ -353,4 +353,11 @@ PK-475:W169 (2026-11-30 15:40, dima): go: run the research with the 13 vectors (
 PK-475:W170 (2026-11-30 15:40, dima): on the vectors left out (target companies, channels, the ukraine and miltech branches, herdr-likes): maybe it's better to research everything at once? or do you plan another wave of research after this one? if another wave is planned, we can split, but ensure all points are eventually covered: channels in ukraine, miltech and herdr-like JDs are also relevant for me. ❓
 PK-475:W171 (2026-11-30 15:40, dima): if i don't find any applicable project or job, i will apply to miltech as a fallback. miltech is an applicable area for me: i'm not a fan of it, but it is an open area, because i live in ukraine and the war is happening here. it would still be a job, just not as preferable as my other wishes.
 PK-475:W172 (2026-11-30 15:40, dima): since there is a chance i won't find a good project or won't get hired, i still need a source of income, so i will then do a miltech round of searches. that's why i want the miltech area and all the other areas in that line covered as well.
+
+PK-475:W173 (2026-11-30 16:21, dima): let's try (the cv.pdf probe in Typst; his o1 tick, option a).
+PK-475:W174 (2026-11-30 16:21, dima): on photo and logos: what does it translate to? a photo is ok to have, it does not hurt? and logos are unknown? if yes, let's just keep them. ❓
+PK-475:W175 (2026-11-30 16:21, dima): on several versions: then, as we planned, let's stick to one main cv.pdf, with a very easy way to support multiple cv.pdf output targets. the primary is product engineer as planned, and the first alternative is frontend.
+PK-475:W176 (2026-11-30 16:21, dima): on adding Senior and TypeScript/React to the headline: so how will it be? «senior product typescript react engineer»? sounds long. ❓
+PK-475:W177 (2026-11-30 16:21, dima): so what to solve now? do i try typst? how to install it? does typst have a door for you? can you build a cv via typst? ❓
+PK-475:W178 (2026-11-30 16:21, dima): if typst won't work for me: any alternatives before trying the vite build? ❓
 <!-- SECTION:NOTES:END -->
