@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-11-30T12:00:03Z'
+updated_date: '2026-11-30T12:08:45Z'
 labels:
   - s
   - clio-wing-1
@@ -266,4 +266,18 @@ PK-475:W115 (2026-11-30 13:47, dima, o5 steer): oh, i see now. no: i was volunte
 PK-475:W116 (2026-11-30 13:58, dima): 💡 idea X444, a clarification: did you manage to link my prompt lines via this ID? ❓
 
 PK-475:W117 (2026-11-30 13:58, dima): go o1 (the three plain notion pages).
+
+14:08 his 14:07 wish and the o12–o14 steers, groomed by hand
+
+PK-475:W118 (2026-11-30 14:07, dima): fold (merge) my latest wish into «what I actually want». mostly it holds with my previous wishes, and the freshest one is like this: i want a high-tech project with good technical weather and an interesting topic area, like fashion tech (ffern-likes), healthcare, fintech, maybe some app development like electron-based, maybe some minimal gamedev area with an llm element like https://spellbrush.com/ (only if the product is solid, with good design).
+
+PK-475:W119 (2026-11-30 14:07, dima): i also like UI/UX areas, so i would also like to work on a project like https://candycode.com/.
+
+PK-475:W120 (2026-11-30 14:07, dima): https://www.moonvalley.com/: i like it for its look (design).
+
+PK-475:W121 (2026-11-30 14:07, dima, o12 steer): let's try (lookout keeps the applications log, an obsidian note mirrors it).
+
+PK-475:W122 (2026-11-30 14:07, dima, o13 steer): yes, banking is boring. i don't want to work in a bank project. insurance is boring too.
+
+PK-475:W123 (2026-11-30 14:07, dima, o14 steer): outsource/outstaff is not a hard skip. i just prefer ycombinator jobs, or applying via companies like g2i, because the offers there are usually better, and it is harder to find a really good project via outsource/outstaff. outside of this, outsource/outstaff is acceptable.
 <!-- SECTION:NOTES:END -->
