@@ -144,6 +144,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ✅ the words he wrote a note on stay highlighted in their message (FRM-585:W2, W50, W51)
   - given notes on a message, then each one's words are painted behind in where the note stands, three hues told apart at a glance: red while it is typed and parked, amber once marked «Ready to send», green once the thread has it or is getting it (FRM-725:W3, W4); opening the box paints them at once
   - when he marks a parked note ready, or takes a ready one back, then its words turn amber or red in the same redraw; a joined note's never change
+  - decision: one quiet mark for all three; the words are a link in the theme's accent over it, read no worse than before and still under the 4.5 bar, a known gap — dima, 30 Nov 16:54: «quiet marks for all three states; accept link contrast at today's level»
   - and they are found again after the reply grew or an older page landed above it; words that are gone, or stand twice and moved, show none and the note stays
   - and find's hits are painted over them, and leave them as they were
   - and a path in them that became a link later is still found; a folded reply paints none past the lines it shows

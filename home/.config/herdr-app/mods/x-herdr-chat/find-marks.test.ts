@@ -282,7 +282,7 @@ test('his notes’ words are painted under find’s hits, the stepped one last, 
     // drawn inside the newer note's link: «one [viewer](note:b)»
     const mine = [
         ['#22aa552e', 5, 11],
-        ['#cc880047', 5, 11],
+        ['#cc88002e', 5, 11],
     ];
     gpui.sources.length = 0;
     expect(paint()).toEqual(mine);

@@ -34,9 +34,10 @@ const SENT_THUMB = 96;
 const CHAR_PX = 7.5;
 // how strong find paints a match, and the one it stepped to
 const HIT_ALPHA = '4d';
-// a note's words in its state's hue, told apart at a glance: parked red, ready amber, joined green, the joined one quieter
-// (dima, 30 Nov, FRM-725:W3 W4)
-const NOTE_ALPHA = { joined: '2e', parked: '47', ready: '47' };
+// a note's words in its state's hue, told apart at a glance: parked red, ready amber, joined green (dima, 30 Nov,
+// FRM-725:W3 W4). one quiet alpha for all three: the words are a link in the theme's accent over the mark, and a
+// stronger mark reads it worse (his pick 16:54: «quiet marks for all three states»)
+const NOTE_ALPHA = '2e';
 const STEPPED_ALPHA = 'b3';
 
 /**
@@ -357,7 +358,7 @@ export function createMessageRows(deps) {
                 el.highlight_range(
                     linked.at(start),
                     linked.at(end),
-                    tint(toneColor(tone, t), NOTE_ALPHA[tone]),
+                    tint(toneColor(tone, t), NOTE_ALPHA),
                 ),
             plain,
         );
