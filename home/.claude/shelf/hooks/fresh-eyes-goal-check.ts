@@ -1,4 +1,4 @@
-// usage: node fresh-eyes-goal-check.ts <app src dir> <goal…> — refuses a goal that names a UI label, so fresh-eyes is never told which button to press
+// usage: bun fresh-eyes-goal-check.ts <app src dir> <goal…> — refuses a goal that names a UI label, so fresh-eyes is never told which button to press
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -32,7 +32,7 @@ function sources(dir: string): string[] {
 if (import.meta.main) {
     const [dir, ...goals] = process.argv.slice(2);
     if (!dir || goals.length === 0) {
-        console.error('usage: node fresh-eyes-goal-check.ts <app src dir> <goal…>');
+        console.error('usage: bun fresh-eyes-goal-check.ts <app src dir> <goal…>');
         process.exit(2);
     }
     const labels = new Set(

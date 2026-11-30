@@ -382,6 +382,18 @@ func fileArgument(word string) bool {
 	return strings.Contains(word, "/") && isPathLike(word)
 }
 
+// fileRun is the path `bun <file>` or `bun run <file>` starts; empty for a script, a builtin or a flag first
+func fileRun(words []string) string {
+	i := 1
+	if i < len(words) && words[i] == "run" {
+		i++
+	}
+	if i < len(words) && scriptFileRun.MatchString(words[i]) && fileArgument(words[i]) {
+		return words[i]
+	}
+	return ""
+}
+
 // resolveFindings reds an exit-line command that cannot run here: a bun or pnpm script its package lacks, a head off
 // the PATH, a file argument or script that does not exist. it resolves and never executes: an unattended
 // preflight must not write. `x` spans are the verbs step's
@@ -408,6 +420,10 @@ func resolveFindings(body, repo string) []finding {
 					found = append(found, finding{ref.line, "command", head, "not on the PATH"})
 				} else if kind, why := scriptMissing(strings.Join(words, " "), repo); kind != "" {
 					found = append(found, finding{ref.line, kind, strings.Join(words[:min(2, len(words))], " "), why})
+				} else if file := fileRun(words); file != "" {
+					if kind, why := pathMissing(file, repo, files); kind != "" {
+						found = append(found, finding{ref.line, kind, file, why})
+					}
 				}
 				continue
 			case slices.Contains(commandHeads, head):

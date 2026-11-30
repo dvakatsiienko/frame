@@ -1,6 +1,6 @@
 // prints every hotkey the machine will tell us about, as json: wispr flow, macos, plus
 // the hand-kept list in manual.ts.
-//   node ./hotkeys/scan.ts
+//   bun ./hotkeys/scan.ts
 //
 // stdout is an api — top.ts parses it — so it stays json. the same payload is also dropped
 // beside this file as hotkeys.json, which is what the daemon hands the chords app over

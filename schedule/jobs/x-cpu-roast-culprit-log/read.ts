@@ -7,7 +7,7 @@ import { LAST_POLL, LOG } from './roast.ts';
 // a job that has not polled for this long is not running, whatever the log says
 const STALE_MS = 10 * 60_000;
 
-// `node read.ts --since <HH:MM | iso>`: the roast rows after the stamp, whole, one per line; exit 1 on a row after it, or when the
+// `bun read.ts --since <HH:MM | iso>`: the roast rows after the stamp, whole, one per line; exit 1 on a row after it, or when the
 // job is not running. HH:MM is today, the way the siesta passes a stamp
 const since = process.argv[process.argv.indexOf('--since') + 1] ?? '';
 const stateDir = process.env.X_STATE ?? join(homedir(), '.local/state/x');

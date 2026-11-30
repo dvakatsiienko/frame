@@ -1,5 +1,5 @@
 // reads a raycast `.rayconfig` export and prints what it has bound inside.
-//   node script/rayconfig-decrypt.ts <file.rayconfig> [--json]
+//   bun script/rayconfig-decrypt.ts <file.rayconfig> [--json]
 // the passphrase comes from --password or $RAYCONFIG_PASSWORD, never from a literal here.
 //
 // the container, confirmed against this machine's own export (2026-09-18):
@@ -48,7 +48,7 @@ const password =
 
 if (!file)
     fail(
-        'usage: node script/rayconfig-decrypt.ts <file.rayconfig> [--json] [--drop-hotkey <command>]',
+        'usage: bun script/rayconfig-decrypt.ts <file.rayconfig> [--json] [--drop-hotkey <command>]',
     );
 
 let opened: ReturnType<typeof decryptExport>;

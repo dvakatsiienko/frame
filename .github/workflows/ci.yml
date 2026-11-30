@@ -164,7 +164,7 @@ jobs:
           TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          node script/badges-sync.ts --ci "$RESULT" /tmp/badge
+          bun script/badges-sync.ts --ci "$RESULT" /tmp/badge
           cd /tmp/badge
           git init -q -b badges
           git config user.name "github-actions[bot]"

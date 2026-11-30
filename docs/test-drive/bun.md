@@ -36,6 +36,8 @@ Ticket: FRM-148
   - exit A4, a stray pnpm in a moved repo: refused, «ERR_PNPM_OTHER_PM_EXPECTED: This project is configured to use bun»; the reverse runs, bun runs a pnpm repo's scripts and `bun x lefthook`. so x must spawn bun before bytes lands (frame #188), and the shelf worktree-seed hook picks the manager by lockfile. found 12:09
   - `package-json-shape`, the exact-pin gate, read workspaces only from `pnpm-workspace.yaml`: on bytes after the move it checked 1 manifest of 18. fixed in frame #188 to read package.json `workspaces` first. found 12:03, fixed 12:04
   - 12:34 the evergreen gate moved to `bun outdated -r` and `bun pm view`: bun prints no json, only a table, with `(dev)` after a name and `*` after a latest the release age holds; a held row repeats current as its latest (7 rows in bytes), so the gate drops those. on the real trees: 12 behind, the same packages a table read shows. found 12:33, fixed 12:34
+- 2026-11-30 16:12 · slice B: 72 moved entrypoints bundle for bun with every import resolved (`bun build --target bun`, nothing run); 22 read-only ones run once on node and once on bun, the same exit each. one broke quietly: `toolchain-sync --check` read node's version from `process.version`, which under bun is the node release bun mimics (26.3.0, the mac's node 26.13.1), so it proposed pinning `engines` down. it now asks `node --version`. found 16:12, fixed 16:13. no other frame script reads `process.version`; three spawn `process.execPath`, which under bun is bun, running frame `.ts` files bun runs
+- 2026-11-30 · slice B: the three launchd jobs (`x-cc-otel` and its pm2 file, `x-cpu-roast-culprit-log`, `x-monitor-hotkey-live`) name `/opt/homebrew/bin/bun`, brew's stable link, in place of fnm's node alias; a `bun = false` in bunfig stays, so vitest and next, started through their own `node` shebang, stay on node
 - vercel: the preview runs by the `🚀 deploy:preview` label on a pr only, so it moved to the bytes move pr, a gate before its land; cv carries `ENABLE_EXPERIMENTAL_COREPACK` in its project env and x-com-chat a dashboard build command naming pnpm, both outside the repo
 
 ## stress list
@@ -59,5 +61,6 @@ Ticket: FRM-148
 
 - 2026-11-26 · local probe by the researcher card · a tiny `.ts` file: bun 9.6–15 ms, node 121–176 ms; 0.35 cpu-s against 4.4 over 30 runs · bun ahead
 - 2026-11-30 · the bytes probe, install seconds, same clone base · warm (cache warm, no `node_modules`, 3 runs): pnpm 38.2 / 33.8 / 34.1, bun 4.3 / 2.7 / 2.5, bun with the global store 2.3 / 2.0 / 2.4; cold (empty cache): pnpm 45.2, bun 7.3; nothing changed (`hyperfine -N`, 10 runs): pnpm 0.124 ± 0.002, bun 0.485 ± 0.008 · bun about 13× faster warm and 6× cold, about 0.36 s slower when there is nothing to do
+- 2026-11-30 16:17 · slice B, a small frame script (`script/fleet-hazards-check.ts`, `hyperfine -N -w 3 -r 30`) · wall median node 132.1 ms, bun 16.4 ms; cpu median 135.7 ms against 13.8 ms; peak memory 70.5 MB against 20.0 MB · bun about 8× faster to start, a tenth of the cpu
 
 ## verdict

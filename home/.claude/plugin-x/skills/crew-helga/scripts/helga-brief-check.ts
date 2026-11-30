@@ -106,7 +106,7 @@ function clip(s: string) {
 if (import.meta.main) {
     const brief = process.argv[2];
     if (!brief) {
-        console.error('usage: node helga-brief-check.ts <brief.md>');
+        console.error('usage: bun helga-brief-check.ts <brief.md>');
         process.exit(2);
     }
     const store =

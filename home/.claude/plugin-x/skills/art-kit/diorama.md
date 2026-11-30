@@ -27,7 +27,7 @@ dima's words:
 - **generators** — `.ts` run by node 26, one module per concern: `paper.ts` (filters, smooth
   curves, ridges), `flora.ts`, `props.ts`, `crew.ts`, the dino models, one module per scene;
   `draw.ts` writes `out/<repo>/<piece>-{light,dark}.svg`
-- **the look loop** — `node draw.ts` → a scratch `look.sh` (one svg in an html page,
+- **the look loop** — `bun draw.ts` → a scratch `look.sh` (one svg in an html page,
   `agent-browser` screenshot) → read the png → fix → repeat. ~5 s and ~3k tokens per look;
   a pair script puts light and dark side by side. two to four loops per piece.
 - **solo renders** — a character is judged alone at 2× before it goes into a scene
