@@ -58,4 +58,4 @@ run starts with step 0's grill like any other, and `groomed: <today> (dima)` lan
 - ✅ every run asks «can a step here become a script?» and names the step
 
 **completion criterion:** for a run — `log.md` holds the line and the findings print reached dima; for a
-new or reshaped recipe — `pnpm test` passes the recipe shape test (`script/lib/recipe-shape.test.ts`).
+new or reshaped recipe — `bun run test` passes the recipe shape test (`script/lib/recipe-shape.test.ts`).

@@ -47,7 +47,7 @@ re-reads a plan whose header says `status: running` after a compaction, and `bun
 - **second winds are mine to plan, for everyone** (dima, 2026-11-03: «since you observe and you can plan, pick good times for everyone … and you should second wind everyone»; 2026-10-21: «during the shift, when I am AFK, it is fully up to you, so be careful with this»):
   - the mod runs them now (`rules/fleet-mods.md` § x-mod-stash, FRM-505): every session gets its notice at 55 % and must wind by 65 %, at a step's end; mine still goes through `clio:checkpoint`, a shift or his «afk» without one (o73)
   - my part is the watch: after every step i read each member's % on the band, and a wind that did not land by 65 % is an x-mod-stash bug, ticketed, never a hand wind in its place
-  - everyone means everyone live: codie, sixth sense, crow, helga, and a parked wing
+  - everyone means everyone live: codie, sixth sense, crow, and a parked wing
 
 ## hot caches — no member goes cold
 
