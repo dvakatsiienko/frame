@@ -4,6 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
+updated_date: '2026-11-30T11:08:48Z'
 labels:
   - s
   - clio-wing-1
@@ -13,4 +14,180 @@ type: task
 ordinal: 11000
 ---
 
+## Implementation Notes
 
+<!-- SECTION:NOTES:BEGIN -->
+13:08 the 30 Nov 13:04 drop, groomed by hand (starry busy on main's batch); raw: /Users/dima/.local/state/clio/grooms/wing-1/2026-11-30-1304.raw.md
+
+PK-475:W1 (2026-11-30 13:04, dima): i want a well organized cv area, in 2 places: lookout + obsidian. all data i want to see and be able to quickly edit goes to obsidian, and you have a lookout pointer. everything else lives inside lookout.
+
+PK-475:W2 (2026-11-30 13:04, dima): the lookout is my place for job related stuff. the format i usually run: i summon cc or even clio, we go to lookout and you start applying with me: i send you a JD's description, you help me investigate one job or another, and we apply to it or reject it.
+
+PK-475:W3 (2026-11-30 13:04, dima): you log everything we do.
+
+PK-475:W4 (2026-11-30 13:04, dima): you keep short lift (?) data about the companies and projects we researched, and the data for each.
+
+PK-475:W5 (2026-11-30 13:04, dima): you keep a log of all my applications; they should be branched and support history, so you always know where i applied and at which stage. this system should be very versatile and reliable, flexible, and easy to read and change.
+
+PK-475:W6 (2026-11-30 13:04, dima): one of the crucial parts is my job history (the notion page https://app.notion.com/p/my-career-path-324631438240803094bacdb652001ce3?source=copy_link): save it in obsidian and put a link for yourself. i will groom it, and it will be the source of truth for my career history: from it you fill outbound docs like cv.pdf and the cv website, and you use it when you help me construct replies to any job related messaging (when applicable).
+
+PK-475:W7 (2026-11-30 13:04, dima): the link to my career history for yourself: in agents.md? ❓
+
+PK-475:W8 (2026-11-30 13:04, dima): i want a good cv.pdf (phase 1) and a cv website (phase 2); both are to be grilled and designed with the designer.
+
+PK-475:W9 (2026-11-30 13:04, dima): cv.pdf: its asks are scattered across all my prompts; collect them, and let's take it first.
+
+PK-475:W10 (2026-11-30 13:04, dima): cv website: after cv.pdf is fully done, another dedicated grill.
+
+PK-475:W11 (2026-11-30 13:04, dima): the drops below were written at different times across the recent few weeks. pay special attention to prepping them for execution.
+
+PK-475:W12 (2026-11-30 13:04, dima): my cv and job-related topics are scattered everywhere: list where they are scattered.
+
+PK-475:W13 (2026-11-30 13:04, dima): propose how to organize it, with good structure and colocation.
+
+PK-475:W14 (2026-11-30 13:04, dima): process my drops.
+
+PK-475:W15 (2026-11-30 13:04, dima): add lookout into the cursor project manager, after herdr-app, before studio.
+
+PK-475:W16 (2026-11-30 13:04, dima): 💡 idea X444: you analyze our activity over a long period and tell me what the issues are. a dedicated task, over a few dedicated turns.
+
+PK-475:W17 (2026-11-30 13:04, dima): X444: what is the most useful thing to build after my cv is solved? what would fix the worst parts: a new app? an existing app or a flow tweak? a simpler fix? ❓
+
+PK-475:W18 (2026-11-30 13:04, dima): a macos «pages» alternative: state of the art apps for drawing pdfs, which should fit my wanted cv.pdf style well. the want is to draw an editable base input for pdf output, with a beautiful UI.
+
+PK-475:W19 (2026-11-30 13:04, dima): pages allows assembling a page from its different parts: plain text editing, and column text boxes to the left. but pages is clunky, and it is very long and hard to change my cv layout now, especially because it is hard to fit my 10y engineering exp history into 2 pages. moving anything on the content side in pages causes a full soc (?) layout shift. so it is off.
+
+PK-475:W20 (2026-11-30 13:04, dima): i want a more robust, fluent app that allows faster cv drawing, and the docs must look good, at an iA Writer or linear level of well thought design. maybe with some small, semi transparent twist: plain linear style does not always work either.
+
+PK-475:W21 (2026-11-30 13:04, dima): the pages alternative is also a dedicated task, over a few turns + research. let's first discuss how to query the research lanes, so the search is precise.
+
+PK-475:W22 (2026-11-30 13:04, dima): important update: i remembered that i have a Notion entry for the job with a few pages (https://app.notion.com/p/job-32163143824080b69994dd7ff62dd5c5?source=copy_link): peek inside and learn what's there.
+
+PK-475:W23 (2026-11-30 13:04, dima): on each notion page i left an opening comment for you, a Markdown section at the start of the page. it tells you a little about the page: use it to understand what each page is about and what to do with it. in some notes i left you instructions and clarifications; they are important.
+
+PK-475:W24 (2026-11-30 13:04, dima): there are a number of notion pages, mostly all dated. some data can even be deleted, other data should be moved or merged, and other data should be refreshed.
+
+PK-475:W25 (2026-11-30 13:04, dima): this is the hard part of everything i ask about the CV: my queries are randomly scattered (i assembled them from different places in time) and unstructured for you. spend additional effort on building the migration plan of all the data about my job into one unified, pretty place and a well-structured shape.
+
+PK-475:W26 (2026-11-30 13:04, dima): my idea is to migrate it into dedicated places, the least amount of places possible, to kill the current problem where everything job-related of mine is scattered everywhere. the places i think of are the Lookout and Obsidian: let's fold everything into the two to kill the scattering in place.
+
+PK-475:W27 (2026-11-30 13:04, dima): learn the pages in Notion and propose how to properly refold them, and how to rebalance the info between Obsidian and your internal knowledge about me and my job, which will be parked in Lookout somehow: in Agents MD, or in Lookout docs linked from Agents MD.
+
+PK-475:W28 (2026-11-30 13:04, dima): the important requirement is clarity and good structure. the current problem with my docs is chaos, which is bad for such a topic. i want everything well organized.
+
+PK-475:W29 (2026-11-30 13:04, dima): another problem, only partially clear to me: what goes to Obsidian and what goes to your memories? ❓
+
+PK-475:W30 (2026-11-30 13:04, dima): some of the stuff i want visible in Obsidian, easy to read and to edit even from my phone. that's why i want it in Obsidian, and you link Obsidian into your memories so you know where to look.
+
+PK-475:W31 (2026-11-30 13:04, dima): what i want in Obsidian for sure: the «interview cheatsheet», «track openings», «interviews», «salary strategy» and «my career path». even those pages can be structurally reviewed, reshaped and refolded, with parts going to Obsidian and other parts to your memory.
+
+PK-475:W32 (2026-11-30 13:04, dima): we do the notion migration in a granular way: you propose actions to me on each side and do all updates on approval. i think we can move page by page pretty quickly.
+
+PK-475:W33 (2026-11-30 13:04, dima): cv.pdf, the pages problem: my current cv is pretty enough, pages allows that. but apple pages is ugly as an editor, and i found only one template/shape that i like. this is the first part to fix.
+
+PK-475:W34 (2026-11-30 13:04, dima): i want an app or a way to have a CV no less pretty but easy to edit, properly stored somewhere, and exportable to .pdf with no issues. the resulting pdf must be complete, clear, error-proof, with correct aspect ratios and sizes of all cv.pdf parts.
+
+PK-475:W35 (2026-11-30 13:04, dima): recruiters run a test against that ATS (i can be off with the abbreviation), an auto-validation against some criteria: my cv should pass that check and be compatible.
+
+PK-475:W36 (2026-11-30 13:04, dima): btw, what is that ATS, remind me? ❓
+
+PK-475:W37 (2026-11-30 13:04, dima): agents readability: everything is moving in a direction where agents do most of the stuff, so my cv could be read by agents too. it must be easily accessible and approachable by agents (maybe connected to the ATS request).
+
+PK-475:W38 (2026-11-30 13:04, dima): the pdf export must use the most advanced tech under the hood, to have a very much optimized pdf file.
+
+PK-475:W39 (2026-11-30 13:04, dima): if the webapp cv.pdf idea works, here is what i want out of my cv.pdf; you can still suggest, research and steer this too.
+
+PK-475:W40 (2026-11-30 13:04, dima): it must look very pretty and clean.
+
+PK-475:W41 (2026-11-30 13:04, dima): i think i do not want any fancy stuff here: no neobrutalism and similar stuff.
+
+PK-475:W42 (2026-11-30 13:04, dima): the look: similar to what i have currently in my cv, but refined, with rethought design, ui and ux. my current cv, while pretty, is still an apple pages product, so why not make it prettier?
+
+PK-475:W43 (2026-11-30 13:04, dima): it is a clean page with text. i want a solid, beautiful, easy to read font, a top tier one out of the free ones. i have tt-commons and tt-norms (stashed from my old startup job long ago): a beautiful font, and it is in my current apple pages cv. but it is paid and the licence is not mine: i just have the font files, stashed/borrowed from that old job.
+
+PK-475:W44 (2026-11-30 13:04, dima): the layout may be rethought. the current problem: my 10y of exp brings a long list of companies and roles i worked at, and it is hard to fit everything into a compact cv. it barely fits into 3 pages and falls off; if i add anything else it goes over 4 pages (too long). so the layout may be rethought to save on space, but still leave the cv enough breathing room and read well.
+
+PK-475:W45 (2026-11-30 13:04, dima): the biggest suspect is the left side, where i have «name, email, town, links» etc. it looks nice and gives clarity to distinguish sections, but i am not sure how efficient it is on vertical space economy.
+
+PK-475:W46 (2026-11-30 13:04, dima): it should not be boring though, and twists are allowed. i like high tech and want it to look like i like it. i just don't want a whole color palette fitted in just because you can. a few pretty twists are allowed; a boring plain cv is not preferable.
+
+PK-475:W47 (2026-11-30 13:04, dima): the logos and images: i have lots of them, my own photo, a few companies' logos etc. debatable, but i think they make the cv slightly less boring, so i'd keep them in the new cv.pdf too.
+
+PK-475:W48 (2026-11-30 13:04, dima): bold fonts stay, where they look good. flavoured links too.
+
+PK-475:W49 (2026-11-30 13:04, dima): tldr: a clean, easy to read cv.pdf, a beautiful one given its simplicity. so how solid a cv.pdf can my fleet build me now, after all of this? ❓
+
+PK-475:W50 (2026-11-30 13:04, dima): don't forget about the content! i have a notion page with the detailed story of my 10y experience. plus, the content in my current cv actually holds: i refined it quite a lot via multiple iterations. if something is off and needs improving, tell me.
+
+PK-475:W51 (2026-11-30 13:04, dima): the content should still be compatible with the recent best standards of cv content shape (docs/knowledge/job). maybe re-run a recipe to see how to craft a cv the best way nowadays? ❓
+
+PK-475:W52 (2026-11-30 13:04, dima): i want either another, more approachable app for editing my cv (other than pages, a better one), or you build it. my idea is a vite app, built via css, because it is the most flexible approach and allows both flexible and beautiful output; plus, the designer can draw.
+
+PK-475:W53 (2026-11-30 13:04, dima): if the webapp path works, pdf export is the thing that can break the whole idea: i think it may not work, pdf export from a browser is not reliable.
+
+PK-475:W54 (2026-11-30 13:04, dima): the cv website: one like https://ripeluokte.vercel.app. but it is old: i built it myself during some weekend in the pre-ai era. it is a little clunky and does not have great UX and UI.
+
+PK-475:W55 (2026-11-30 13:04, dima): i want the cv website, but it can wait until trophy.sys is done: the cv website should be processed through the designer properly (a solid prod build), and the designer flow is not refined well enough. i want it to be solid.
+
+PK-475:W56 (2026-11-30 13:04, dima): portfolio: what the cv.pdf and the cv website tell about (examples). my cv has quite a long record (~10y of frontend exp), but the best data is what i do recently: the record of what i was doing for the recent ~3 months with you (everything in frame and bytes) should fit into my record somehow.
+
+PK-475:W57 (2026-11-30 13:04, dima): the portfolio is also a little blocked: i want it beautiful, and that wants a sharpened designer skill/flow. that's why i planned the speak → chords → sys → cv (whole) path.
+
+PK-475:W58 (2026-11-30 13:04, dima): how to reflect what i am strong at is still open. on your side: analyze what we were doing during the recent months with me, and tell me what i am strong in (coding wise) and how to reflect it in a portfolio. ❓
+
+PK-475:W59 (2026-11-30 13:04, dima): clarification on what i am asking for: in the pre-ai era i was strong and focused on frontend: the typescript, react, next.js, tailwind stack. but i stopped plain frontend coding: it does not work like previously anymore, when you could code everything in a sweep. the flow changed, and an open question appears: what do i do then, if not frontend? what roles do i apply to? and how do i tell about that in my cv.md and cv.website? ❓
+
+PK-475:W60 (2026-11-30 13:04, dima): in my mind, i am currently building agentic workflows: optimizing your chains, under the hood systematic flows, actually coding stuff in parallel with our agentic-laned fleet: cli, mods, herdr. i like all of this very much and enjoy it. i like building tools, especially what we do with herdr currently. i also build webapps (we are just focused on mods and herdr atm), and stuff like the speak app and chords.
+
+PK-475:W61 (2026-11-30 13:04, dima): so how do i properly name and shape what i currently do, based on my activity in my own repos? ❓
+
+PK-475:W62 (2026-11-30 13:04, dima): either way, the portfolio needs to be seeded and filled with proofs of my activity, ideally beautiful ones. so i won't rush this part: if i have nothing to show, i show nothing, until i have good stuff to show. not having that atm means i am slow at creating it; this is a different question now.
+
+PK-475:W63 (2026-11-30 13:04, dima): cv.pdf should be done a little faster, because i am running low on money and do not have income atm. if i run out of money i won't be able to have the anthropic subscription and code with you, which will close lots of doors for me, the ones i want to have. so let's have cv.pdf solved sooner rather than later. i think it is doable, because it is essentially a research, then a quick probe build on how pdf export works, and see.
+
+PK-475:W64 (2026-11-30 13:04, dima): the rest, the website and the portfolio, waits until the designer is sharpened, i think.
+
+PK-475:W65 (2026-11-30 13:04, dima): to answer the pending questions, a research or a few researches need to be made. cv.pdf: hunt the top apps for cv creation. what are the best ones out there nowadays? is apple pages a good app for building a cv.pdf? (imo it can produce a good output but is clunky to use: bad usage ux of the app itself.) is there a way for me to have a solid cv.pdf via an external tool or app: important, free, not paid? ❓
+
+PK-475:W66 (2026-11-30 13:04, dima): if no good app is present, a workaround please: will my idea work, the cv drawn as a webpage, then exported to pdf? if yes, how to have it? research all possible doors to a solid pdf export that supports that ATS stuff i asked for. the export should be able to give a cv.pdf of the proper shape and size. ❓
+
+PK-475:W67 (2026-11-30 13:04, dima): when i export my https://ripeluokte.vercel.app/, the default browser pdf export breaks the website into ugly «pages» parts: it breaks in bad places. how to have a flexible pdf export door, so it exports the way i want: cleanly, without flow breaks, when the web page is long (my cv is quite long, 3 pages currently)? ❓
+
+PK-475:W68 (2026-11-30 13:04, dima): how to make the cv.pdf compatible with those ATS readers and easily readable by agents? what tactics are recruiters using nowadays to parse the CVs of candidates? i want my cv to be as parsable as possible, by anyone: for humans, to read well by eye; for agents, to read well by parser; for that ATS tool, to read well by parser too. ❓
+
+PK-475:W69 (2026-11-30 13:04, dima): the cv website: nothing to research, i think. it is just a website we have to make beautifully.
+
+PK-475:W70 (2026-11-30 13:04, dima): portfolio too: the content is to build, and we actually spend a dedicated session on what to fold there.
+
+PK-475:W71 (2026-11-30 13:04, dima): optionally reuse my job hunting recipe /Users/dima/frame/recipes/refresh-job-market/recipe.md. is it compatible with my query about cv.pdf? ❓
+
+PK-475:W72 (2026-11-30 13:04, dima): after my cv.pdf is done, i start applying right away.
+
+PK-475:W73 (2026-11-30 13:04, dima): what my plan was: speak app v2 done → sharpen designer skill → chords app v2 designed and done → sharpen designer skill → sys app v2 designed and done → sharpen designer skill → cv.pdf v2 → sharpen designer skill → cv.website v2 → sharpen designer skill → fill my portfolio with beautiful refs/content.
+
+PK-475:W74 (2026-11-30 13:04, dima): what my plan is now: cv.pdf v2 sooner (yanked from the plan) → the rest +- holds, unless i plan to yank cv.website v2. currently i have no plans to yank cv.website v2: i suspect that if i do, it will be wasted time and effort on a low-or-mid quality build. i want a high grade build for my cv.website.
+
+PK-475:W75 (2026-11-30 13:04, dima): the requirement for everything related to all parts of my cv: all pieces are production grade, the look is top notch, ui/ux studio grade.
+
+PK-475:W76 (2026-11-30 13:04, dima): note: i was writing multiple queries during multiple days, and i think the role query relates to, or is similar to, X444.
+
+PK-475:W77 (2026-11-30 13:04, dima): how do i know which role i specialize in best now? after 10 years of doing frontend with TypeScript, React, Next.js and Tailwind, my skills are still useful, but the system changed. i want to figure out the role that matches best given what i do in the fleet. i like my current activity: building the fleet, agentic memory systems, optimizing stuff, upgrading stuff. ❓
+
+PK-475:W78 (2026-11-30 13:04, dima): the role question is not a web-research question. it is a consultation with your memory databank: rely on your inference this time, deliberately. web searches are allowed if some verified data is needed: i want verified answers too.
+
+PK-475:W79 (2026-11-30 13:04, dima): how i'd expect you to answer the role question: you analyze what i do in place, by just looking around my activity in frame and bytes. for the recent 2-3 months i code with you almost every day, almost a full day each: i currently code my fleet on all surfaces as a full time job (non profit). this is perfect evidence data.
+
+PK-475:W80 (2026-11-30 13:04, dima): the catch: you do the actual coding: ship source, do commits. what i do is steering everything. so what we have in frame/bytes is my software property; roughly, what we have is what i like to do.
+
+PK-475:W81 (2026-11-30 13:04, dima): you analyze everything at once, and compare against well known job roles: frontend engineer, backend, fullstack, devops, tools engineer, product engineer, forward deployed engineer, design engineer, etc.
+
+PK-475:W82 (2026-11-30 13:04, dima): i think i do a little of everything. in that case i'd like to see the approximate % distribution of the areas i do the most, both time and volume based. for example, i did a little for our designer skill and not too much actual designing work, but it is still there, just rare and parked now. like this: product engineer: 24%, tools: 17%, frontend: 10%, etc.
+
+PK-475:W83 (2026-11-30 13:04, dima): after the analysis is done and the numbers are in, aside from the ranked list, propose me one role from another angle of view: what role, in your pov as a machine, do i match best with? if you were an HR that saw where i am best, which job role would you suggest me? ❓
+
+PK-475:W84 (2026-11-30 13:04, dima): idea: since you will dig lots of my data, tell me before we start: how can you evaluate what i do well and what i do not do well in my activity? if i operate the fleet in a not-the-best-efficient way: where? why? and how do i fix my weak spots? ❓
+
+PK-475:W85 (2026-11-30 13:04, dima): but first tell me how you could analyze it: the data collection strategy is key to getting a real answer to my question. ❓
+
+PK-475:W86 (2026-11-30 13:04, dima): take care of the cv-related tickets: they were parked in linear for a long time. groom them, refresh, actualize. i want everything well organized.
+<!-- SECTION:NOTES:END -->
