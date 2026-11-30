@@ -1,6 +1,6 @@
 # a wing's halt — this wing closes, main and the other wings go on
 
-it starts on dima's «halt» in this window, or on main's message when she halts (PK-351:W41, W77). the CST, the gazette, the flawlog flush, the inbox and stopping crow or helga are main's; a wing runs none of them.
+it starts on dima's «halt» in this window, or on main's message when she halts (PK-351:W41, W77). the CST, the gazette, the flawlog flush, the inbox and stopping crow are main's; a wing runs none of them.
 
 run in order, each step done before the next:
 

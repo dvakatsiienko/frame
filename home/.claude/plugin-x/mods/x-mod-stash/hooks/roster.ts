@@ -1,7 +1,7 @@
 import type { EngineInterface } from 'claude-code';
 
-import type { StashMember } from '../types/stash.d.ts';
-import { ADVISER_ROLE, MAIN_ROLE } from './session-identity.ts';
+import type { LaneRole, StashLane, StashMember } from '../types/stash.d.ts';
+import { ADVISER_ROLE, MAIN_ROLE, successorOf } from './session-identity.ts';
 import { STALE_MS, bare, short, text } from './util.ts';
 
 // the fleet board: cc's registry gives each session's state; each session's stash adds its 🔭 wait and context fill
@@ -76,6 +76,21 @@ export function laneMemberRow(
         id &&
         rows.find((r) => r.isAlive && (r.base.sid === id || r.hostId === id));
     return linked || (name ? memberOf(rows, name) : undefined);
+}
+
+// the one answer to «which live session is this card's member»: its link, then its name, each through its /clears; a
+// member with no live row keeps the id its link was given (FRM-706: four readers each kept their own copy)
+export async function laneMember(
+    $: EngineInterface,
+    rows: Pick<Registered, 'base' | 'hostId' | 'isAlive' | 'startedAt'>[],
+    lane: Pick<StashLane, 'linkedIds' | 'members'>,
+    role: LaneRole,
+) {
+    const name = lane.members[role];
+    const linked = lane.linkedIds?.[role];
+    const id = linked && (await successorOf($, linked));
+    const row = laneMemberRow(rows, name && (await successorOf($, name)), id);
+    return { linkedSid: id, row, sid: row?.base.sid ?? id };
 }
 
 // cc's registry stores the black bird's zero-width joiner as a space: «🐦 ⬛ crow» for «🐦‍⬛ crow»

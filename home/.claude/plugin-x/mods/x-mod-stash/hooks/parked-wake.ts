@@ -14,12 +14,11 @@ import { readLanes } from './lanes.ts';
 import { unbold } from './parse.ts';
 import {
     LEDGER_EVERY_MS,
-    laneSid,
     lastTurnAt,
     openSteps,
     quietBooksOf,
 } from './quiet-books.ts';
-import { type Registered, laneMemberRow, registry } from './roster.ts';
+import { type Registered, laneMember, registry } from './roster.ts';
 import {
     ADVISER_ROLE,
     MAIN_OWNER,
@@ -30,7 +29,6 @@ import {
     isLaneOwner,
     ownerOf,
     runnerOf,
-    successorOf,
     threadRecords,
 } from './session-identity.ts';
 import { herdrRow, partsShown, readSwitch } from './settings-store.ts';
@@ -721,7 +719,7 @@ export async function wakeForParkedLanes($: EngineInterface, view: ViewDoors) {
     );
     for (const lane of lanes)
         for (const role of ['codie', 'sixth-sense'] as const) {
-            const sid = await laneSid($, rows, lane, role);
+            const { sid } = await laneMember($, rows, lane, role);
             if (sid) onCard.add(sid);
         }
     await wakeForUncarded(
@@ -751,11 +749,7 @@ export async function wakeForParkedLanes($: EngineInterface, view: ViewDoors) {
             const id = lane.linkedIds?.[role as LaneRole];
             if (isFinished && [name, id].some((x) => x && onOpenCard.has(x)))
                 continue;
-            const row = laneMemberRow(
-                rows,
-                await successorOf($, name),
-                id && (await successorOf($, id)),
-            );
+            const { row } = await laneMember($, rows, lane, role as LaneRole);
             if (!row) {
                 unread.push(`${role} «${name}»`);
                 continue;
@@ -780,7 +774,7 @@ export async function wakeForParkedLanes($: EngineInterface, view: ViewDoors) {
         const woke = await wokeOf($, members);
         const isSaid = (m: Parked, reason: string) =>
             isSaidOf(woke.get(m.sid), m, reason);
-        const reviewer = await laneSid($, rows, lane, 'sixth-sense');
+        const reviewer = (await laneMember($, rows, lane, 'sixth-sense')).sid;
         const settledAt = (m: Parked) =>
             m.role === 'codie' && isBooked
                 ? books.settledAt(lane, m.sid, reviewer)

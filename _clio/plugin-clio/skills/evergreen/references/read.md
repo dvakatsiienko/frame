@@ -9,7 +9,7 @@ the read runs after the upgrades, never before (the merge round, `brew upgrade`,
 ```
 gh pr list -R dvakatsiienko/<repo> --search 'author:app/x-renovate' --json number,title,headRefName,createdAt,statusCheckRollup,body
 gh issue list -R dvakatsiienko/<repo> --author app/x-renovate --search 'Dependency Dashboard' --json number,updatedAt,body
-bun --cwd ~/frame outdated -r --format json; bun --cwd ~/projects/bytes outdated -r --format json
+bun outdated -r --cwd ~/frame; bun outdated -r --cwd ~/projects/bytes
 brew outdated --json=v2 --greedy; brew list --pinned; brew --version
 pnpm ls -g --depth 0 --json
 (cd ~/frame/x/go && go list -m -u -json all); (cd ~/frame/home/.claude/sline && go list -m -u -json all)

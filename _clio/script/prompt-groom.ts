@@ -46,7 +46,7 @@ const pocketDir =
 // the check binds every fold from the day the rules landed (dima's o61–o63) through today
 // FRM-418's rule landed 2026-10-25 14:50; an earlier prompt was never groomed by design
 const RULES_FROM = '2026-10-25 14:50';
-// both shapes, an old head bare or a head with its home: helga's stamp-first `<home>:W<n> (<date> <HH:MM>, dima): text` and its drift `<home>:W<n> · text (<date> <HH:MM>, dima)`
+// both shapes, an old head bare or a head with its home: the groom's stamp-first `<home>:W<n> (<date> <HH:MM>, dima): text` and its drift `<home>:W<n> · text (<date> <HH:MM>, dima)`
 const STAMP =
     /^\s*(?:[*-]\s+)?(?:(?:PK|FRM|BYT)-\d+:)?W\d+(?: \(| · [^\n]*\()(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}|inbox), dima(?:, (o\d+) steer)?/gm;
 
@@ -399,7 +399,7 @@ function isOtherHome(line: string, id: string) {
 }
 
 // a prompt groom's (never the inbox prep's) `❓ ask` line with no W-id: [file, line]
-// a session-wide instruction of dima's: helga tags its W-line ` #standing`; a lift turns it ` #lifted` (FRM-482)
+// a session-wide instruction of dima's: the groomer tags its W-line ` #standing`; a lift turns it ` #lifted` (FRM-482)
 function dayGrooms(day: string, dir: string) {
     return readdirSync(dir)
         .filter(

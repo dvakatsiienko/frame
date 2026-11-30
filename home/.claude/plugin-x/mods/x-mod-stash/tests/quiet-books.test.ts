@@ -461,6 +461,20 @@ test('a member that spoke and fell silent again alarms again', async ($, on) => 
     expect(silentAlarms(w).length).toBe(2);
 });
 
+// FRM-706 exit 1: the card keeps the old name, its link the session id
+test('a codie renamed after its link still raises the silent alarm, under its new name', async ($, on) => {
+    const renamed = '🌗 🔧 codie: herdr | FRM-9';
+    const w = silentWorld(on, {
+        card: { linkedIds: { codie: CODIE_SID } },
+        peer: { ...codiePeer, name: renamed },
+    });
+    await start($);
+    await w.skip(4 * MIN);
+    expect(silentAlarms(w)).toEqual([
+        expect.stringContaining(`${renamed} silent `),
+    ]);
+});
+
 test('a member whose last word to clio was its [done] raises none', async ($, on) => {
     const w = silentWorld(on);
     await start($);

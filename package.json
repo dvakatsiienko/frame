@@ -11,6 +11,7 @@
         "herdr-mods:land": "bun ./script/herdr-mods-land.ts",
         "herdr-mods:typecheck": "bun ./script/herdr-mods-typecheck.ts",
         "toolchain:sync": "bun script/toolchain-sync.ts",
+        "bun-outdated": "bun ./script/bun-outdated.ts",
         "evergreen:gate": "bun ./script/evergreen-gate.ts",
         "ctx-init:trace": "bun ./script/ctx-init-trace.ts",
         "vorssaint:export": "defaults export com.vorssaint.utils - | plutil -convert xml1 -o import/vorssaint/com.vorssaint.utils.plist -",
