@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-11-30T13:36:04Z'
+updated_date: '2026-11-30T13:41:04Z'
 labels:
   - s
   - clio-wing-1
@@ -348,4 +348,9 @@ PK-475:W165 (2026-11-30 15:35, dima): go: draft the cv.pdf research vectors for 
 PK-475:W166 (2026-11-30 15:35, dima): on «only the title line and the two-line summary switch»: so in the result at least 2 cv.pdfs, product engineer and FE engineer? honestly i'd like to have 1 pdf. but i raised the concern myself, so let's see if we can make multiple cv.pdf support easy when we get to the actual cv.pdf revamp.
 PK-475:W167 (2026-11-30 15:35, dima): my take: i am not a fan of a zoo of cv.pdf versions, but i'd accept it if the process is very easy. currently i use the Apple Pages app to create my cv.pdf export. Pages is very clunky: it is hard to fold my full cv into a few pages there. if i start tweaking that line and the content to adapt a cv for a product engineering or frontend engineering split, the layout will shift and i will spend a lot of time tweaking it. even if it would work, the cv.pdf creation process should be solved first.
 PK-475:W168 (2026-11-30 15:35, dima): idea, add as a research vector: the practice of having a zoo of cvs. how does it work? is it relevant? is it useful? in my mind it is not the greatest thing, but i am also confused by the state of the job area now, so i am interested in what the research brings. ❓
+
+PK-475:W169 (2026-11-30 15:40, dima): go: run the research with the 13 vectors (his o1 tick).
+PK-475:W170 (2026-11-30 15:40, dima): on the vectors left out (target companies, channels, the ukraine and miltech branches, herdr-likes): maybe it's better to research everything at once? or do you plan another wave of research after this one? if another wave is planned, we can split, but ensure all points are eventually covered: channels in ukraine, miltech and herdr-like JDs are also relevant for me. ❓
+PK-475:W171 (2026-11-30 15:40, dima): if i don't find any applicable project or job, i will apply to miltech as a fallback. miltech is an applicable area for me: i'm not a fan of it, but it is an open area, because i live in ukraine and the war is happening here. it would still be a job, just not as preferable as my other wishes.
+PK-475:W172 (2026-11-30 15:40, dima): since there is a chance i won't find a good project or won't get hired, i still need a source of income, so i will then do a miltech round of searches. that's why i want the miltech area and all the other areas in that line covered as well.
 <!-- SECTION:NOTES:END -->
