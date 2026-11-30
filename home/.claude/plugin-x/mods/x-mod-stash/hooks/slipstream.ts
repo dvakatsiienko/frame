@@ -6,44 +6,77 @@ import type { OrbitAsk, OrbitAssumption } from '../types/stash.d.ts';
 import { type JoinRow, tickLines, wrongLines } from './orbit.ts';
 import { MESSAGE_KINDS, type MessageRow } from './quiet.ts';
 
-type DimaKind = JoinRow['kind'] | 'steer' | 'tick';
-const ROWS: readonly MessageRow[] = MESSAGE_KINDS;
-const rowOf = (kind: DimaKind) => ROWS.find((r) => r.kind === kind);
-const counted = (
-    words: string | { many: string; one: string } | undefined,
-    n: number,
-) =>
+type Words = MessageRow['label'] | MessageRow['nudge'];
+const counted = (words: Words, n: number) =>
     words === undefined
         ? ''
         : typeof words === 'string'
           ? words
           : (n === 1 ? words.one : words.many).replaceAll('{n}', String(n));
-const headOf = (kind: DimaKind, n: number) => counted(rowOf(kind)?.label, n);
-const nudgeOf = (kind: DimaKind, n: number) => counted(rowOf(kind)?.nudge, n);
-// his words in herdr, under one head: the typed lines and the slash commands a turn queued, in the order written
-const WORDS = ['typed', 'slash'] as const satisfies readonly DimaKind[];
 const quoted = (rows: JoinRow[]) => rows.map((r) => `«${r.text}»`);
+const entry = (head: string, nudge: string, lines: string[]) =>
+    [[head, nudge].filter(Boolean).join(' '), ...lines].join('\n');
+// a kind no row names fails loud: never the typed words' head, which herdr would read back as joined
+const unknownHead = (kind: string, n: number) =>
+    `❓ unknown kind «${kind}»: ${n === 1 ? 'a row' : `${n} rows`} from herdr no row of the kinds table names, joined as herdr wrote ${n === 1 ? 'it' : 'them'}; say so in this reply:`;
 
-// the entries one turn carries: his ticks and sent-back assumptions first, then his herdr rows by kind. `tickSentence`
-// is his own reword of the tick's nudge (herdr's settings), the table's when he set none
+// the herdr rows whose kind no dima row of the table names, for the caller to log
+export const unknownKinds = (
+    rows: JoinRow[],
+    kinds: readonly MessageRow[] = MESSAGE_KINDS,
+) => [
+    ...new Set(
+        rows
+            .map((r) => r.kind)
+            .filter(
+                (k) => !kinds.some((r) => r.who === 'dima' && r.kind === k),
+            ),
+    ),
+];
+
+// the entries one turn carries: his ticks and sent-back assumptions first, then his herdr rows in the table's order,
+// the kinds that share a head under one entry, in the order written, each kind's nudge its own line after (herdr reads
+// every line under a head as his words), a kind with no head its text whole; `tickSentence` is his own reword of the
+// tick's nudge (herdr's settings), the table's when he set none; `kinds` is the table, a test's extended one included
 export function slipstreamNotes({
     asks = [],
+    kinds = MESSAGE_KINDS,
     rows = [],
     tickSentence,
     wrong = [],
 }: {
     asks?: OrbitAsk[];
+    kinds?: readonly MessageRow[];
     rows?: JoinRow[];
     tickSentence?: string;
     wrong?: OrbitAssumption[];
 }) {
-    const words = rows.filter((r) =>
-        (WORDS as readonly DimaKind[]).includes(r.kind),
+    const dima = kinds.filter((r) => r.who === 'dima');
+    const rowOf = (kind: string) => dima.find((r) => r.kind === kind);
+    const headOf = (kind: string, n: number) => counted(rowOf(kind)?.label, n);
+    const nudgeOf = (kind: string, n: number) => counted(rowOf(kind)?.nudge, n);
+    const ofKind = (kind: string) => rows.filter((r) => r.kind === kind);
+    const known = dima.filter((r) => ofKind(r.kind).length);
+    // the kinds read under a head first, the whole-text ones (a grade) after, as main joined them
+    const heads = [...new Set(known.map((r) => r.label))].sort(
+        (x, y) => Number(!counted(x, 1)) - Number(!counted(y, 1)),
     );
-    const notes = rows.filter((r) => r.kind === 'annotation');
-    const grades = rows.filter((r) => r.kind === 'grade');
-    const entry = (head: string, nudge: string, lines: string[]) =>
-        [[head, nudge].filter(Boolean).join(' '), ...lines].join('\n');
+    const herdr = heads.flatMap((label) => {
+        const group = known.filter((r) => r.label === label);
+        const said = rows.filter((r) => group.some((g) => g.kind === r.kind));
+        const head = counted(label, said.length);
+        return [
+            ...(head
+                ? [entry(head, '', quoted(said))]
+                : said.map((r) => r.text)),
+            ...group
+                .map((r) => nudgeOf(r.kind, ofKind(r.kind).length))
+                .filter(Boolean),
+        ];
+    });
+    const unknown = unknownKinds(rows, kinds).map((kind) =>
+        entry(unknownHead(kind, ofKind(kind).length), '', quoted(ofKind(kind))),
+    );
     return [
         ...(asks.length
             ? [
@@ -63,18 +96,7 @@ export function slipstreamNotes({
                   ),
               ]
             : []),
-        ...(words.length
-            ? [entry(headOf('typed', words.length), '', quoted(words))]
-            : []),
-        // the nudge is its own entry: herdr reads every line under the head as his words
-        ...(notes.length
-            ? [
-                  entry(headOf('annotation', notes.length), '', quoted(notes)),
-                  nudgeOf('annotation', notes.length),
-              ]
-            : []),
-        // a grade is its own entry, its text whole, never led by a head: herdr reads the text back to mark it joined
-        ...grades.map((r) => r.text),
-        ...(grades.length ? [nudgeOf('grade', grades.length)] : []),
+        ...herdr,
+        ...unknown,
     ];
 }
