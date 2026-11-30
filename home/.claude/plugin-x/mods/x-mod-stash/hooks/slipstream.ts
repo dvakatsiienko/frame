@@ -20,7 +20,15 @@ const entry = (head: string, nudge: string, lines: string[]) =>
 const unknownHead = (kind: string, n: number) =>
     `❓ unknown kind «${kind}»: ${n === 1 ? 'a row' : `${n} rows`} from herdr no row of the kinds table names, joined as herdr wrote ${n === 1 ? 'it' : 'them'}; say so in this reply:`;
 
-// the herdr rows whose kind no dima row of the table names, for the caller to log
+// the dima rows herdr's join file may carry: orbit's own tick and steer never come from it
+const ORBIT_KINDS = ['steer', 'tick'] as const;
+const herdrRows = (kinds: readonly MessageRow[]) =>
+    kinds.filter(
+        (r) =>
+            r.who === 'dima' &&
+            !(ORBIT_KINDS as readonly string[]).includes(r.kind),
+    );
+// the herdr rows whose kind no herdr row of the table names, for the caller to log
 export const unknownKinds = (
     rows: JoinRow[],
     kinds: readonly MessageRow[] = MESSAGE_KINDS,
@@ -28,9 +36,7 @@ export const unknownKinds = (
     ...new Set(
         rows
             .map((r) => r.kind)
-            .filter(
-                (k) => !kinds.some((r) => r.who === 'dima' && r.kind === k),
-            ),
+            .filter((k) => !herdrRows(kinds).some((r) => r.kind === k)),
     ),
 ];
 
@@ -56,7 +62,7 @@ export function slipstreamNotes({
     const headOf = (kind: string, n: number) => counted(rowOf(kind)?.label, n);
     const nudgeOf = (kind: string, n: number) => counted(rowOf(kind)?.nudge, n);
     const ofKind = (kind: string) => rows.filter((r) => r.kind === kind);
-    const known = dima.filter((r) => ofKind(r.kind).length);
+    const known = herdrRows(kinds).filter((r) => ofKind(r.kind).length);
     // the kinds read under a head first, the whole-text ones (a grade) after, as main joined them
     const heads = [...new Set(known.map((r) => r.label))].sort(
         (x, y) => Number(!counted(x, 1)) - Number(!counted(y, 1)),
