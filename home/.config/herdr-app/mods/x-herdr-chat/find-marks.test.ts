@@ -7,7 +7,10 @@ const gpui = vi.hoisted(() => {
     const sources: string[] = [];
     /** the plain words handed to an element as a child */
     const words: string[] = [];
+    /** the plain words handed to an element, with the text colour it held then */
+    const colored: { color: string | null; text: string }[] = [];
     const make = (id = ''): unknown => {
+        let color: string | null = null;
         const self: unknown = new Proxy(
             {},
             {
@@ -20,8 +23,11 @@ const gpui = vi.hoisted(() => {
                                 id,
                                 range: args.slice(0, 2) as number[],
                             });
-                        if (name === 'child' && typeof args[0] === 'string')
+                        if (name === 'text_color') color = String(args[0]);
+                        if (name === 'child' && typeof args[0] === 'string') {
                             words.push(args[0]);
+                            colored.push({ color, text: args[0] });
+                        }
                         if (name === 'when' && args[0])
                             (args[1] as Handler)(self);
                         return self;
@@ -30,7 +36,7 @@ const gpui = vi.hoisted(() => {
         );
         return self;
     };
-    return { make, painted, sources, words };
+    return { colored, make, painted, sources, words };
 });
 vi.mock('herdr', () => ({ home: () => '/Users/me' }));
 vi.mock('gpui-kit', () => ({
@@ -256,12 +262,12 @@ test('his notes’ words are painted under find’s hits, the stepped one last, 
     const before = view.bodyLook(rows[2] as never, t, 'p');
     notes.set('new', [note('a', 'waiting'), note('b', 'joined')]);
     expect(view.bodyLook(rows[2] as never, t, 'p')).not.toBe(before);
-    // a waiting note in the theme's amber, a joined one in its green (FRM-585:W75 W86)
+    // a ready note in the theme's working amber, a joined one in its green (FRM-725:W4)
     const hues = new Proxy(
         {},
         {
             get: (_t, k) =>
-                k === 'blocked'
+                k === 'working'
                     ? '#cc8800'
                     : k === 'ansi2'
                       ? '#22aa55'
@@ -276,7 +282,7 @@ test('his notes’ words are painted under find’s hits, the stepped one last, 
     // drawn inside the newer note's link: «one [viewer](note:b)»
     const mine = [
         ['#22aa552e', 5, 11],
-        ['#cc880047', 5, 11],
+        ['#cc88002e', 5, 11],
     ];
     gpui.sources.length = 0;
     expect(paint()).toEqual(mine);
@@ -299,6 +305,37 @@ test('the list draws a note’s row under its message', () => {
     ]);
     const ids = view.shown(rows, { tools: 'show' } as never).map((r) => r.id);
     expect(ids.slice(-2)).toEqual(['new', 'new#note-n1']);
+});
+
+// FRM-725: the row says where the note stands in its words' hue
+test.each([
+    ['joined', '#22aa55'],
+    ['sending', '#22aa55'],
+])('a %s note’s row draws its state word in its hue', (state, hue) => {
+    const { notes, view } = createRows();
+    notes.set('new', [
+        { id: 'n1', passage: { parts: [] }, state, text: 'why?' },
+    ]);
+    const note = view
+        .shown(rows, { tools: 'show' } as never)
+        .find((r) => r.id === 'new#note-n1');
+    const hues = new Proxy(
+        {},
+        {
+            get: (_t, k) =>
+                k === 'ansi2'
+                    ? '#22aa55'
+                    : k === 'working'
+                      ? '#cc8800'
+                      : '#336699',
+        },
+    ) as never;
+    gpui.colored.length = 0;
+    view.row(note as never, hues, 'p');
+    expect(gpui.colored.find((w) => w.text.startsWith('·'))).toEqual({
+        color: hue,
+        text: `· ${state}`,
+    });
 });
 
 // FRM-585 C3

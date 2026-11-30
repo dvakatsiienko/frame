@@ -38,6 +38,7 @@ the words `herdr/FTR.md` and our herdr mods use, each defined once (dima settled
 - **draft** — what dima has typed in the quill and not yet sent; kept per thread across a reload
 - **mark** — the quill's words marked to join a thread's turn (🍕), kept with the draft by one owner (`quill.js`) until a turn takes them or he takes the mark off
 - **note** — what dima writes on words he selected in a message (FRM-585), one per passage, kept by `notes.js` until a turn takes it or it goes by itself
+  - **parked**, **ready**, **joined** — where a note stands, its words and its row in one hue: parked (red) he typed it and left it, ready (amber) he pressed «Ready to send», joined (green) the thread has it or is getting it (FRM-725)
 - **quill-mini** — the small box over the chat's list a note is written in, opened by F6 or «tell <thread>» in a message's right-click menu
 - **reply-grade** — a note with dima's 👍🏼 or 👎🏼 lit (FRM-630): its words are the why, and clio folds it into the comms log as a case
 - **press** — dima's tick, replay or untick on an ask, one record each in the deck (`createPresses`) until the thread's shelf shows it
