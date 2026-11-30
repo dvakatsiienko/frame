@@ -135,9 +135,12 @@ func specLine(frame string, plan *landedPlan) (landedLine, []string) {
 	}
 	if len(paths) > 0 {
 		dir := filepath.Dir(paths[0])
-		if waiting := unmergedChunks(main, paths[0], id); len(waiting) > 0 {
-			spec.detail = home(dir) + " waits on " + strings.Join(waiting, ", ") + ", no commit on " + home(main) + "'s origin/main: a spec moves when its every chunk merged"
-			spec.fix = "git -C " + home(main) + " fetch origin main, or land " + strings.Join(waiting, ", ") + "; then x lane landed " + id + " --apply"
+		if open, err := openChunks(plan.flags, paths[0], id); err != nil {
+			spec.detail = home(dir) + " waits on " + strings.Join(open, ", ") + ": its state did not read (" + err.Error() + ")"
+			spec.fix = "x linear read " + strings.Join(open, " ") + "; then x lane landed " + id + " --apply"
+		} else if len(open) > 0 {
+			spec.detail = home(dir) + " waits on " + strings.Join(open, ", ") + ", not done or canceled in linear: a spec moves when its every chunk's ticket is closed"
+			spec.fix = "land and close " + strings.Join(open, ", ") + "; then x lane landed " + id + " --apply"
 		} else {
 			plan.specDir, plan.archive = dir, filepath.Join(filepath.Dir(dir), archived, filepath.Base(dir))
 			spec.detail = home(dir) + " is not archived"

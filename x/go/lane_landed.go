@@ -24,6 +24,7 @@ type landedPlan struct {
 	Lines   []string `json:"lines"`
 	lines   []landedLine
 	id, pr  string
+	flags   Flags
 	specDir string
 	archive string
 	main    string
@@ -74,7 +75,7 @@ func landedPlanOf(r *Run, args []string, flags Flags) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	plan := landedPlan{id: id, pr: flagString(flags, "pr")}
+	plan := landedPlan{id: id, pr: flagString(flags, "pr"), flags: flags}
 	var lines []landedLine
 	if err := r.Step("read", "the pr, the spec, the review line, the trees, the wish", func() (string, error) {
 		lines, err = landedLines(repo, &plan, issue, issueErr)
