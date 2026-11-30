@@ -8,7 +8,7 @@ description: Load BEFORE creating or wiring up an app — «new app», «scaffol
 Every app carries the same essentials, and one script proves it. **The list lives only in the
 script**: `bytes/script/apps-essentials.ts` (BYT-111). Read its data, never a copy here.
 
-- bytes: `pnpm apps:essentials` (every app) · `--app <name|path>` (one) · `--staged` (the commit hook)
+- bytes: `bun apps:essentials` (every app) · `--app <name|path>` (one) · `--staged` (the commit hook)
 - it is a required check on bytes main, runs in the commit hook, and prints in clio's boot digest
 - a gap prints `🔴 <app> <row> — <detail>` and names the tool that fills it; a 🟡 is a doc gone stale
   and never fails

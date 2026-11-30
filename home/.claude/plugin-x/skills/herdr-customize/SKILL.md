@@ -21,7 +21,7 @@ sed -n '/^## Mods/,/^## herdr-core/p' ~/.config/herdr-app/AGENTS.md
 ## the loop, every save
 
 ```sh
-pnpm -C ~/frame herdr-mods:land <name> --dry       # staged check: a bare one writes types in
+bun --cwd ~/frame herdr-mods:land <name> --dry       # staged check: a bare one writes types in
 herdr-app status                                   # mod and file errors the window holds
 herdr-app shot /tmp/<name>.png                     # then read the png
 ```
@@ -34,12 +34,12 @@ herdr-app shot /tmp/<name>.png                     # then read the png
 
 - herdr loads only `.js` mods; its guide names no TypeScript and its repo shows no plan for it (0.1.14). dima, PK-363:W69: «ok lets do for now. would be good to have native ts support» — JS with a JSDoc check now, native TS the day herdr ships it
 - each mod's `jsconfig.json` is written once and is ours after: `checkJs` and `strict` on, `strictNullChecks` off by design
-- the check: `pnpm -C ~/frame exec tsc -p ~/.config/herdr-app/mods/<name>/jsconfig.json` (pass the file; `-p <dir>` looks for a `tsconfig.json`). types come from JSDoc: `/** @param {string} path */`
+- the check: `bun --cwd ~/frame x tsc -p ~/.config/herdr-app/mods/<name>/jsconfig.json` (pass the file; `-p <dir>` looks for a `tsconfig.json`). types come from JSDoc: `/** @param {string} path */`
 - `x-herdr-deck` fails it today with 46 implicit-any errors (run 2026-11-09): a mod we own reaches 0 before its chunk closes
 
 ## where our mods live
 
-- 📌 a mod's source belongs in `~/frame/home/.config/herdr-app/mods/<name>/`, so it gets git and our gates; it reaches herdr as a real folder, copied by `pnpm herdr-mods:land <mod>` (`--watch` lands each save that passes `herdr-app check`)
+- 📌 a mod's source belongs in `~/frame/home/.config/herdr-app/mods/<name>/`, so it gets git and our gates; it reaches herdr as a real folder, copied by `bun herdr-mods:land <mod>` (`--watch` lands each save that passes `herdr-app check`)
 - 📌 a mod outside the mirror (herdr's own, zoo's) has no undo: copy the folder aside before a rewrite
 - 📌 a mod linked into herdr never hot-reloads (a write through the link sends the watched dir no event), so no mod is linked: a landed real folder reloads live
 - a shipped mod or layout belongs to herdr and is replaced on every start; our copy comes from `mod.clone` or `layout.clone` and never takes upstream fixes, so it is diffed against the new shipped one at each herdr update

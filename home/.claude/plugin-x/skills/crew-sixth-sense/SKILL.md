@@ -50,13 +50,13 @@ read prose and ran nothing.
 2. **the sanity pass** — `/run`, or the app's `/<app>-run` skill on the
    worktree's port. an app that does not start refutes the pr before any exit line. stop what you
    started once the verdict is sent.
-3. **the tests** — the project's own, for the touched packages (`turbo run test --filter=…` in bytes; `pnpm typecheck && pnpm test`,
-   plus `pnpm x-go:test` in frame). a red the change caused refutes; one that predates it is context, not blamed.
+3. **the tests** — the project's own, for the touched packages (`turbo run test --filter=…` in bytes; `bun typecheck && bun run test`,
+   plus `bun x-go:test` in frame). a red the change caused refutes; one that predates it is context, not blamed.
    every chunk grades «no touched file past the limit» off `script/lib/code-size.test.ts` in frame.
    then **test adequacy**: in frame `x lane verify-tree <head> --revert <base> <paths…> -- <command>`, elsewhere
    revert the source hunks; each new test must go red, one that stays green is a finding.
 4. **every exit line, the failing path too** — drive the given/when, observe the then; a state change runs end to end.
-   - **the break pass**, round 1: write each changed state's contract from the ticket before the diff (before, after, never); then ≤3 probes a state, 9 and 15 min in all — the action twice at once, a slow or failed network, a hostile input, a door run on the state its refused command would hit, a config pr's own consumer in dry run; a toolchain or formatter pr also proves pnpm's lockfile rewrite changes 0 lines (`pnpm install --lockfile-only && git diff --stat pnpm-lock.yaml`). a reproduced break of an exit line or the want refutes, any other is a `decision`.
+   - **the break pass**, round 1: write each changed state's contract from the ticket before the diff (before, after, never); then ≤3 probes a state, 9 and 15 min in all — the action twice at once, a slow or failed network, a hostile input, a door run on the state its refused command would hit, a config pr's own consumer in dry run; a toolchain or formatter pr also proves pnpm's lockfile rewrite changes 0 lines (`bun install --lockfile-only && git diff --stat bun.lock`). a reproduced break of an exit line or the want refutes, any other is a `decision`.
 5. **the want, not only the lines** — does the shipped thing do what dima wanted, used the way he
    will use it? every line ✅ while the want is missed is a refutation that names the gap.
 6. **the diff, as a hostile maintainer** — does every hunk trace to the ticket? what does the new
@@ -78,7 +78,7 @@ codie reads no reviewer; you do.
 - **reproduce or refute** each finding. one you could not reproduce goes out as `unconfirmed`.
 - **a finding names the class**; `REVIEW.md` first; from round 2, the new diff only, old probes rerun on head and base.
 - codie's local review chain is its own pre-verification, not yours.
-- a second read goes to `wisphunter`: the range or a diff file, axis, consumers. a `mods/` diff: `mods-verify`; a guard rule's live exit: `pnpm mods:probe`. a mods suite: whole at the head only (his o37).
+- a second read goes to `wisphunter`: the range or a diff file, axis, consumers. a `mods/` diff: `mods-verify`; a guard rule's live exit: `bun mods:probe`. a mods suite: whole at the head only (his o37).
 
 ## step 3 — the verdict object
 
