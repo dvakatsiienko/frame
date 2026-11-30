@@ -40,15 +40,16 @@ describe('one right-click reported twice', () => {
         ['item first', true],
         ['list first', false],
     ])(
-        'a second right press on the open menu holds the words again: %s',
+        'a second right press on the open menu holds its own words: %s',
         (_what, isItemFirst) => {
             const menu = createMessageMenu();
-            for (const _second of [false, true]) {
-                if (isItemFirst) menu.hit(press, { copied: hello, selected });
+            const again = { isSelection: true, text: 'hello again' };
+            for (const copied of [hello, again]) {
+                if (isItemFirst) menu.hit(press, { copied, selected });
                 menu.open(press, local);
-                if (!isItemFirst) menu.hit(press, { copied: hello, selected });
+                if (!isItemFirst) menu.hit(press, { copied, selected });
             }
-            expect(menu.state).toMatchObject({ copied: hello, selected });
+            expect(menu.state).toMatchObject({ copied: again, selected });
         },
     );
 

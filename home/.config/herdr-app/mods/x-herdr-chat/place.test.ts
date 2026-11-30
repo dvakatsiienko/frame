@@ -117,6 +117,11 @@ function createSim(heights: number[], startH = 600, zoom = 1) {
             clamp();
             frame();
         },
+        /** his press on the ↓, or a thread read anew, then the frame that follows */
+        newest(how: 'newest' | 'reset') {
+            place[how]();
+            frame();
+        },
         /** his press or fresh words in a bubble, as the view tells the keeper */
         pause: () => place.pause(rows, sizes),
         /** an older page lands above: the list keeps its px, his place read first and held, as main.js `loadEarlier` does */
@@ -409,6 +414,17 @@ describe('nothing moves the view without him', () => {
         expect(sim.isFollowing()).toBe(true);
         expect(sim.truth()).toEqual({ id: 'r7', offset: 122 });
     });
+
+    test.each(['newest', 'reset'] as const)(
+        'a hold ends with %s: no later letting go moves him',
+        (how) => {
+            const sim = createSim(thread());
+            sim.pause();
+            sim.newest(how);
+            expect(sim.isPaused()).toBe(false);
+            expect(sim.resume()).toBe(false);
+        },
+    );
 
     test('a press while he reads mid-thread takes no hold', () => {
         const sim = createSim(thread());
