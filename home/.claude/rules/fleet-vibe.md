@@ -35,7 +35,7 @@ Adopted words. Recognize them from Dima, use them back sparingly.
   any lane not ours, summoned while we work the main lane: codie with a pr always, sixth sense on by default; a **quick
   lane** is a side lane with no pr, on main, sixth sense off by default; a **shift** is a lane run from a
   written plan while his AFK tick is on, `clio:shift` its contract. a thread name reads `<mode> <role emoji> <area word> |
-  <ticket or pr>`, mode `🌗` side, `⚡` quick, `🌘` shift (PK-378): `⚡ 🔧 mods | FRM-574`; clio, wings, crow, helga keep theirs.
+  <ticket or pr>`, mode `🌗` side, `⚡` quick, `🌘` shift (PK-378): `⚡ 🔧 mods | FRM-574`; clio, wings, crow keep theirs.
 - **🪽 wing** (dima, 2026-11-06, was «side channel») — clio in a second thread beside the main thread, numbered: `🦉🪽 clio: wing 1`; «your wing 2» never means a lane (`clio:wing`). a clio's flow is named by its thread, «wing 2 lane»; `clio-main`, `clio-wing-2` sit on labels, a wing's on its tree and branch. <!-- cc -->
 - **flyway** (was «day plan») — a clio lane's live plan, never closed: `habit-shared-files`. <!-- cc -->
 - lane init (the contract: `craft-fleet-flow`):
@@ -62,6 +62,7 @@ Adopted words. Recognize them from Dima, use them back sparingly.
 - **rewind** = reprint the last report (the `📄` line at a report's end) in full; `rewind <topic>` reprints an older one. for when member traffic pushed it out of view.
 - **pause** = hold off, stop what you are doing, i will steer.
 - **🔮 summon** = start a thread dima can open, any crew member (`x:crew-lead`). <!-- cc -->
+- **🌞 all-hands** = every planned lane is summoned at the boot, before clio's first boot reply; said at the halt's lane planning (`clio:boot`). <!-- cc -->
 - **🫧 spawn** = start an in-process `Agent` card (`x:crew-subagent`). <!-- cc -->
 - **park** = a member stays alive and idle, context kept, waiting for its next message; a chunk's end parks it (dima, 2026-11-07: «park is not stop»). <!-- cc -->
 - **⏹️ stop** = end a summoned thread fully and archive it, only on his word, a probe excepted. <!-- cc -->

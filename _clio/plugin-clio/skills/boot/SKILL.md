@@ -49,6 +49,7 @@ and the next ticket from it; never re-query what it already printed.
 - 🍴 flyway cleaned; a `clio-wing-<N>` pocket item stays that wing's until handed back; the board prints each wing's open count, «🍴 wing 1: N» (`backlog task list --labels clio-wing-<N> -s open --plain`), and lists a closed wing's items for main, sorted like an inbox drop
 
 ## 4. continuity
+- 🌞 **a handoff first-act reading `all-hands` summons every lane it names before the first boot reply** (`rules/fleet-vibe.md`): each from its handoff, by `x:crew-lead`'s preflight, in one turn; the board then says who runs.
 - 📬 **pending handoff addressed to you → PULL IT NOW** via `/x:handoff-ingest`; a topic
   argument on the boot line (`/clio:boot <slug>`) is that ingest's topic. never `ls` the
   store and read the file by hand — 🚨 **the skill DELETES on ingest, and that deletion is the

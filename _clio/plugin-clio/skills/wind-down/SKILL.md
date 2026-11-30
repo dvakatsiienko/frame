@@ -30,6 +30,7 @@ his want (PK-363:W1124–W1130, 2026-11-11; reshaped PK-349, 2026-11-24): a wind
 
 ## never
 
+- the stop word before his go on a plan he asked to refine: the answer comes first, its first line the fact that changes the plan (30 Nov: bun was already ready, the reply led with an estimate)
 - a park or a stop decided by the estimate alone (his W1127: off estimates stopped lanes too early)
 - a lane stopped before his tick, told «nothing new», or parked while another still works
 - a wing running its own wind-down: main runs one, the wings follow it
