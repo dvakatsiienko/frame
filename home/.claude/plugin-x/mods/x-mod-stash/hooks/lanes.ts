@@ -12,7 +12,7 @@ import type {
 } from '../types/stash.d.ts';
 import { steered } from './orbit.ts';
 import { PREFIX, currentOrbit } from './orbit-store.ts';
-import { type Registered, laneMemberRow, registry } from './roster.ts';
+import { type Registered, laneMember, registry } from './roster.ts';
 import {
     MAIN_ROLE,
     type ThreadRecord,
@@ -433,11 +433,9 @@ async function handCardOf(
     for (const l of lanes) {
         if (l.endedAt || l.plan) continue;
         if (bare(l.runner ?? '') !== bare(runner)) continue;
-        const linked = l.linkedIds?.codie;
-        const sid = linked && (await successorOf($, linked));
-        // a link made before its registry row, or an old card, holds a name alone: read as the board reads a member
-        const row = laneMemberRow(live, l.members.codie, sid);
-        if ([sid, row?.base.sid].some((id) => id && codies.includes(id)))
+        // a link made before its registry row counts by the id, an old card holding a name alone by its row
+        const { linkedSid, row } = await laneMember($, live, l, 'codie');
+        if ([linkedSid, row?.base.sid].some((id) => id && codies.includes(id)))
             hand = l;
     }
     return hand;
@@ -972,14 +970,10 @@ export async function showLanes($: EngineInterface, lanes: StashLane[]) {
         const memberSids: Partial<Record<LaneRole, string>> = {};
         for (const [role, member] of Object.entries(lane.members)) {
             if (!member) continue;
-            const linked = lane.linkedIds?.[role as LaneRole];
-            const id = await successorOf($, member);
+            // no live row: the name, as the card's asks were keyed before any link
             const sid =
-                laneMemberRow(
-                    rows,
-                    id,
-                    linked && (await successorOf($, linked)),
-                )?.base.sid ?? id;
+                (await laneMember($, rows, lane, role as LaneRole)).row?.base
+                    .sid ?? (await successorOf($, member));
             memberSids[role as LaneRole] = sid;
             if (asks[sid]) continue;
             const entry = (await $.store
