@@ -51,8 +51,15 @@ case "scroll":
 case "front":
     print(NSWorkspace.shared.frontmostApplication?.processIdentifier ?? 0)
 case "raise":
-    let app = NSRunningApplication(processIdentifier: pid_t(number(1)))
-    print(app?.activate() == true ? "raised" : "not raised")
+    // `NSRunningApplication.activate` from a background process is refused without a word (30 Nov: the probe stayed
+    // behind and ate the clicks), so the front goes through System Events
+    let source = "tell application \"System Events\" to set frontmost of (first process whose unix id is \(Int(number(1)))) to true"
+    var error: NSDictionary?
+    NSAppleScript(source: source)?.executeAndReturnError(&error)
+    usleep(200_000)
+    let isFront = NSWorkspace.shared.frontmostApplication?.processIdentifier == pid_t(number(1))
+    print(isFront ? "raised" : "not raised")
+    if !isFront { exit(1) }
 case "bounds":
     let pid = Int(number(1))
     let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []

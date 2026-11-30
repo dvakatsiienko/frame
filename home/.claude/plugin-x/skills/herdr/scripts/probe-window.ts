@@ -191,7 +191,8 @@ function click(
         throw new Error('the probe window is not on screen');
     const was = pointer('where').out.split(' ');
     const front = pointer('front').out;
-    pointer('raise', pid);
+    if (pointer('raise', pid).code !== 0)
+        throw new Error('the probe would not come to the front: no click sent');
     spawnSync('sleep', ['0.4']);
     pointer(
         'click',
