@@ -19,5 +19,6 @@ if (out.status !== 0) {
     process.stderr.write(out.stderr);
     process.exit(out.status ?? 1);
 }
-for (const line of formatOutdated(foldOutdated(parseOutdated(out.stdout))))
+const rows = foldOutdated(parseOutdated(out.stdout));
+for (const line of formatOutdated(rows, process.stdout.isTTY))
     console.log(line);

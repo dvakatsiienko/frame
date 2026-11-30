@@ -3,6 +3,8 @@
 const SEPARATOR = /^\|[-|]+\|$/;
 const NAME_KIND = /\s+\((?:dev|peer|optional)\)$/;
 const AGE_MARK = /\s+\*$/;
+// red, yellow, green: the first changed part is the major, the minor, the patch
+const CHANGE_COLOURS = [31, 33, 32] as const;
 
 export function parseOutdated(text: string): OutdatedRow[] {
     const [header, ...body] = text
@@ -50,29 +52,45 @@ export function foldOutdated(rows: OutdatedRow[]): FoldedRow[] {
     return [...folded.values()];
 }
 
-// exact pins make Update always equal Current, so the column is dropped
-export function formatOutdated(rows: FoldedRow[]): string[] {
+// exact pins make Update always equal Current, so the column is dropped; with colour, the changed
+// part of latest is red for a major, yellow for a minor, green for a patch
+export function formatOutdated(rows: FoldedRow[], isColor = false): string[] {
     if (rows.length === 0) return ['all current'];
     const versions = rows.map(
         (row) => `${row.current} → ${row.latest}${row.isAgeHeld ? ' *' : ''}`,
     );
     const labelWidth = Math.max(...rows.map((row) => row.label.length));
     const versionWidth = Math.max(...versions.map((text) => text.length));
-    const lines = rows.map((row, index) =>
-        [
+    const lines = rows.map((row, index) => {
+        const version = versions[index] ?? '';
+        const painted = isColor
+            ? `${row.current} → ${paintChange(row.current, row.latest)}${row.isAgeHeld ? ' *' : ''}`
+            : version;
+        return [
             row.label.padEnd(labelWidth),
-            (versions[index] ?? '').padEnd(versionWidth),
+            painted + ' '.repeat(versionWidth - version.length),
             row.workspaces.join(', '),
         ]
             .join('  ')
-            .trimEnd(),
-    );
+            .trimEnd();
+    });
     if (rows.some((row) => row.isAgeHeld))
         lines.push(
             '',
             '* a newer release exists, younger than the release age',
         );
     return lines;
+}
+
+function paintChange(current: string, latest: string) {
+    const was = current.split('.');
+    const now = latest.split('.');
+    const first = now.findIndex((part, index) => part !== was[index]);
+    if (first === -1) return latest;
+    const colour = CHANGE_COLOURS[Math.min(first, 2)];
+    const kept = now.slice(0, first).join('.');
+    const changed = now.slice(first).join('.');
+    return `${kept}${first > 0 ? '.' : ''}\x1b[${colour}m${changed}\x1b[0m`;
 }
 
 function cellsOf(line: string) {

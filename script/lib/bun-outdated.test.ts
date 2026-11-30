@@ -69,6 +69,17 @@ describe('bun-outdated', () => {
         ).toEqual(['vite (dev)  8.3.8 → 8.4.0  frame']);
     });
 
+    it('colours the changed part of latest by the kind of change', () => {
+        const rows = foldOutdated(parseOutdated(BYTES_TABLE));
+        expect(formatOutdated(rows, true).slice(0, 2)).toEqual([
+            'lucide-react  1.77.0 → 1.\x1b[33m82.0\x1b[0m *  atelier, cv',
+            'graphql       16.15.0 → \x1b[31m17.1.0\x1b[0m   @space-explorer/api, @space-explorer/ui',
+        ]);
+        expect(
+            formatOutdated(foldOutdated(parseOutdated(FRAME_TABLE)), true),
+        ).toEqual(['vite (dev)  8.3.8 → 8.\x1b[33m4.0\x1b[0m  frame']);
+    });
+
     it('says all current for an empty table or no table', () => {
         expect(formatOutdated(foldOutdated(parseOutdated('')))).toEqual([
             'all current',
