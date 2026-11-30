@@ -4,7 +4,7 @@ title: 'flyway: wing 1'
 status: open
 assignee: []
 created_date: '2026-11-07T12:03:00Z'
-updated_date: '2026-11-30T16:44:55Z'
+updated_date: '2026-11-30T16:47:40Z'
 labels:
   - s
   - clio-wing-1
@@ -52,4 +52,6 @@ PK-346:W145 (2026-11-30 18:41, dima): «⚡ mods 🔴»: why red? ❓ FRM-708: f
 PK-346:W146 (2026-11-30 18:41, dima): what does the mods lane do right now? only 2 chunks are left for it? so after the mess hunt is done it parks too? ❓ can the bun lane tomorrow finish bun, do the perf optimization and then take care of the mods leftover, so we summon no dedicated mods lane and the bun lane morphs into the cc mods lane? or is it good as is? where do you plan to summon the bun lane, so they pick up the cc mods AGENTS.md correctly? ❓ i ask and try to optimize because i have nothing else planned for cc mods, so it will just park after they are done. i look for ways to optimize the effort spent.
 PK-346:W147 (2026-11-30 18:41, dima): other than that, all lanes are healthy and able to start tomorrow, right? ❓ if so, let's see if bun can land today.
 PK-346:W148 (2026-11-30 18:41, dima): for example: we close the lane health check and you park; i then go to main and ask her to wind down myself. she routes everyone to a good point to stop, and bun finishes last. when everyone is stopped, bun finishes its part and does the merge they want to do in a calm moment. this way it is resolved. can it work like this? ❓
+
+PK-346:W149 (2026-11-30 18:47, dima, on the herdr order): then maybe move everything related to text selection to be done first? the codie was just doing this earlier. why postpone it? it is a similar area, so let that codie finish everything related to text selection at once.
 <!-- SECTION:NOTES:END -->
