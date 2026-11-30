@@ -362,6 +362,12 @@ printf '%s\n%s\n%s\n%s\n%s\n' "$$" "$(started_at $$)" "$(printf %s "$*" | tr '\n
 # a batch run whole kept every suite behind it: two held the turn 21 min each while four suites stood 7 to 16 (2026-11-24). so a
 # batch ends at its line, in its own process group so every process it started goes; a terminal's stdin stays with this shell, since
 # a group outside the terminal's foreground that reads it stops
+# a signal between a fork and its pid's read would leave that group unkilled, so it waits until both pids are read; caught, not
+# ignored, so the children still hear it
+deferred=
+trap 'deferred=129' HUP
+trap 'deferred=130' INT
+trap 'deferred=143' TERM
 set -m
 if [ -t 0 ]; then
     GATE_QUEUE_HELD=$slot "$@" </dev/null &
@@ -371,13 +377,17 @@ fi
 batch=$!
 # the line marks a batch still alive, before its TERM, so the mark is there when the wait returns; it sends the KILL itself, since
 # a leader that ignores TERM keeps the wait below from returning
-# it leads its own group, so its sleep goes with it at any instant: a killed subshell leaves a plain sleep child behind under
+# it leads its own group, so a kill of the group takes its sleep too: a killed subshell leaves a plain sleep child behind under
 # launchd, and a trap killing the sleep by its pid missed one a TERM caught before the pid was read (ci, 2026-11-30)
 (
     sleep "$batch_max" && kill -0 -- "-$batch" && : >"$sample.capped" && end_group "$batch"
 ) </dev/null >/dev/null 2>&1 &
 line=$!
 set +m
+trap - HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+[ -z "$deferred" ] || exit "$deferred"
 wait "$batch"
 code=$?
 kill -- "-$line" 2>/dev/null
