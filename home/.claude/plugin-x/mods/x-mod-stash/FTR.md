@@ -1352,3 +1352,15 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
 - ⬜ 🎛️ `stash.events` off: no row and no open stamp is written
   - proof: tests/turn-log.test.ts::📊 switched off, a turn writes no row and no open stamp
 - decision: `$.fs.write` is not atomic (probe 5, 26 Nov: a reader meets a new file at 0 bytes), so the fold counts an empty or unparsable row as torn, never as a turn
+
+## 🪑 the seat switch — a busy thread hears it mid-turn (FRM-596)
+
+- ⬜ `x thread rename --role` writes the thread records and a note per moved session at once (`~/.local/state/clio/seat-notes/<sid>`); a busy thread hears its line at its next tool step, before its prompt hook can
+  - given a note written while the thread works, then its next tool result carries «🪑 the main seat moved while you worked: <line>» once; a step after it carries none; a note the prompt hook took and x wrote again is told again
+  - the mod reads the note and never removes it: clio's prompt hook stays its reader at the next prompt
+  - proof: tests/step-notes.test.ts::a seat note written mid-turn reaches the next tool step once, and a later note again
+- ⬜ a main or wing thread whose live name lags its record renames itself at its turn's end through cc's `/rename`, queued till idle; once per record name, so a rename that did not take is never retried in a loop; a member is never renamed by this rule
+  - decision: probed 30 Nov, a mod's `$.command.run({ command: 'rename' })` renames its own session with nothing typed; x's own rename reaches only an idle herdr thread, its follow waits for one, and the 25 Nov live run met neither (gap 4)
+  - proof: tests/step-notes.test.ts::a seat's thread whose live name lags its record renames itself at its turn's end, once; ::a member whose name lags its record is never renamed by the seat rule
+- ⬜ 🎛️ `stash.seat` off: no line and no rename
+  - proof: tests/switches.test.ts

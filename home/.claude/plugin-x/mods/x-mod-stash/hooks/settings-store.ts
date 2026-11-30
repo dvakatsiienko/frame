@@ -118,6 +118,11 @@ export const PARTS = [
     { group: 'stash · board', key: 'stash.glide', label: '🛼 glide' },
     {
         group: 'stash · board',
+        key: 'stash.seat',
+        label: '🪑 a seat switch: its line mid-turn, the thread renamed',
+    },
+    {
+        group: 'stash · board',
         key: 'stash.speak',
         label: '🔊 ⏯️ ⏹️ speak buttons',
     },

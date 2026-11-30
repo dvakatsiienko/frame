@@ -1,5 +1,8 @@
+import type { On } from 'claude-code';
+
 import { bgWorld, oldPlan, partOff } from './orbit-helpers.ts';
 import {
+    SID,
     add,
     asksShown,
     board,
@@ -12,6 +15,7 @@ import {
     world,
 } from './orbit-world.ts';
 import { type Engine, expect, test } from './shared-boot.ts';
+import { THREADS_FILE, threadsFile } from './threads.ts';
 
 test("a peer's prompt carries no mark, but its turn takes the tick at its next tool call", async ($, on) => {
     const w = world(on);
@@ -271,3 +275,77 @@ test("with 🌔 phases switched off, dima's phases tick joins no running turn", 
 });
 
 /* one no-board reply reminder: 📱 mobile mode and 🪐 orbit switched off both inject it (dima's o162) */
+
+// FRM-596 done test line 2 and gap 4: x moved the main seat while this thread works, its record and note at once
+const NOTE = `/home/.local/state/clio/seat-notes/${SID}`;
+function seatWorld(on: On, name: string, role: string, display: string) {
+    on('process.run', () => ({
+        value: {
+            exitCode: 0,
+            isStderrTruncated: false,
+            isStdoutTruncated: false,
+            stderr: '',
+            stdout: '4242\nMon Oct 12 15:00:00 2026\n',
+        },
+    }));
+    const renames: string[] = [];
+    on('command.run', (_$, e) => {
+        if (e.command === 'rename') renames.push(e.args);
+        return { text: '' };
+    });
+    const w = world(on, {
+        [THREADS_FILE]: threadsFile([
+            { display, pid: 4242, role, sessionId: SID },
+        ]),
+        '/home/.claude/sessions/4242.json': JSON.stringify({
+            name,
+            pid: 4242,
+            sessionId: SID,
+        }),
+    });
+    return { ...w, renames };
+}
+const seatLines = (r: { context?: readonly string[] }) =>
+    (r.context ?? []).filter((l) => l.startsWith('🪑'));
+
+test('a seat note written mid-turn reaches the next tool step once, and a later note again', async ($, on) => {
+    const w = seatWorld(on, '🦉 clio', 'wing', '🦉🪽 clio: wing 1');
+    await start($);
+    await say($, 'go');
+    w.files[NOTE] = 'you are a wing now\n';
+    const first = await $.tool.call({ command: 'ls', tool: 'Bash' });
+    const second = await $.tool.call({ command: 'ls', tool: 'Bash' });
+    delete w.files[NOTE];
+    await $.tool.call({ command: 'ls', tool: 'Bash' });
+    w.files[NOTE] = 'you are a wing now\n';
+    const again = await $.tool.call({ command: 'ls', tool: 'Bash' });
+    expect([
+        seatLines(first),
+        seatLines(second),
+        seatLines(again).length,
+    ]).toEqual([
+        [
+            '🪑 the main seat moved while you worked: you are a wing now. read your role from that line before your next step',
+        ],
+        [],
+        1,
+    ]);
+});
+
+test("a seat's thread whose live name lags its record renames itself at its turn's end, once", async ($, on) => {
+    const w = seatWorld(on, '🦉🪽 clio: wing 1', 'coordinator', '🦉 clio');
+    await start($);
+    await say($, 'go');
+    await endTurn($);
+    await say($, 'more');
+    await endTurn($);
+    expect(w.renames).toEqual(['🦉 clio']);
+});
+
+test('a member whose name lags its record is never renamed by the seat rule', async ($, on) => {
+    const w = seatWorld(on, 'old name', 'codie', '⚡ 🔧 mods | FRM-1');
+    await start($);
+    await say($, 'go');
+    await endTurn($);
+    expect(w.renames).toEqual([]);
+});

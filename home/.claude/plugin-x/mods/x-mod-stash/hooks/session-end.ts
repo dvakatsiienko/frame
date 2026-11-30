@@ -10,6 +10,7 @@ import { forgetWarm } from './keep-warm.ts';
 import { forgetAsks, keepState, pruneKept } from './orbit-store.ts';
 import { forgetReply, pruneReplies } from './reply-fix.ts';
 import { registry } from './roster.ts';
+import { forgetSeat } from './seat.ts';
 import {
     endIdentity,
     pruneSuccessors,
@@ -36,6 +37,7 @@ export async function forget($: EngineInterface, sid: string, isExit = false) {
     await forgetModel($, sid);
     await forgetWind($, sid);
     await forgetFill($, sid);
+    await forgetSeat($, sid);
 }
 
 // a killed session ends with no session.end, so `forget` never runs for it: past this age its keys go at a start, once a day.

@@ -16,6 +16,7 @@ import { AWAY_NOTE, takeLaneSteers } from './prompt-notes.ts';
 import { SEND_TOOL, quietSendEnd, quietSendStart } from './quiet-gate.ts';
 import { WRAP_UP_TOOL } from './reply-fix.ts';
 import { laneRoundLine } from './rounds.ts';
+import { seatNoteStep } from './seat.ts';
 import { isLaneOwner } from './session-identity.ts';
 import { keepShelf } from './session-record.ts';
 import { type IsPartOn, turnParts } from './settings-store.ts';
@@ -198,6 +199,8 @@ export async function onToolCall(
         ? []
         : await joinsLocked(() => takeJoins($)).catch(() => []);
     notes.push(...joinNotes(joins));
+    // a seat switch reaches a busy thread here, at its next step, before its prompt hook can (FRM-596 done test line 2)
+    notes.push(...(await seatNoteStep($).catch(() => [])));
     if (!notes.length) return answer;
     return { ...answer, context: [...(r.context ?? []), ...notes] };
 }
