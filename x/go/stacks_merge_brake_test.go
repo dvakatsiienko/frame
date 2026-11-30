@@ -3,11 +3,8 @@
 package main
 
 import (
-	"bytes"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 )
@@ -21,19 +18,13 @@ func TestMergeAutoBrakesWhenTheStackMergedAnotherHead(t *testing.T) {
 	w.hub.pages[repoPath+"/pulls/8/merge-async/u1"] = `{"status":"merged","details":{"sha":"` + mergedSha + `","expected_head_sha":"` + moved + `"}}`
 	w.hub.mu.Unlock()
 
-	c := exec.Command(xbin, "lane", "merge-auto", "8", "--apply")
-	c.Dir = w.clone
-	c.Env = append(append(cleanEnv(), "X_TEST=1"), w.env...)
-	var stdout, stderr bytes.Buffer
-	c.Stdout, c.Stderr = &stdout, &stderr
-	code := exitOf(c.Run())
+	code, _, stderr := w.runSplit("8", "--apply")
 
-	labelled := w.hub.sent("POST " + repoPath + "/issues/8/labels")
-	if code != 1 || !strings.Contains(stderr.String(), short(moved)) || !strings.Contains(stderr.String(), short(w.head)) {
-		t.Fatalf("exit %d, stderr %q: want a loud mismatch naming %s and %s", code, stderr.String(), short(moved), short(w.head))
+	if code != 1 || !strings.Contains(stderr, short(moved)) || !strings.Contains(stderr, short(w.head)) {
+		t.Fatalf("exit %d, stderr %q: want a loud mismatch naming %s and %s", code, stderr, short(moved), short(w.head))
 	}
-	if !slices.ContainsFunc(labelled, func(call string) bool { return strings.Contains(call, `"`+brakeLabel+`"`) }) {
-		t.Errorf("label calls %q, want #8 marked %s", labelled, brakeLabel)
+	if calls, labelled := w.brakeLabelled(); !labelled {
+		t.Errorf("label calls %q, want #8 marked %s", calls, brakeLabel)
 	}
 }
 
@@ -95,19 +86,13 @@ func TestMergeAutoBrakesWhenTheStackMergeNamesNoHead(t *testing.T) {
 			w.hub.pages[repoPath+"/pulls/8/merge-async/u1"] = c.answer
 			w.hub.mu.Unlock()
 
-			cmd := exec.Command(xbin, "lane", "merge-auto", "8", "--apply")
-			cmd.Dir = w.clone
-			cmd.Env = append(append(cleanEnv(), "X_TEST=1", "X_FAKE_SLEEP=1"), w.env...)
-			var stdout, stderr bytes.Buffer
-			cmd.Stdout, cmd.Stderr = &stdout, &stderr
-			code := exitOf(cmd.Run())
+			code, stdout, stderr := w.runSplit("8", "--apply")
 
-			labelled := w.hub.sent("POST " + repoPath + "/issues/8/labels")
-			if code != 1 || !strings.Contains(stderr.String(), "unverified") || !slices.ContainsFunc(labelled, func(call string) bool { return strings.Contains(call, `"`+brakeLabel+`"`) }) {
-				t.Fatalf("exit %d, stderr %q, label calls %q: want the merge called unverified and #8 marked %s", code, stderr.String(), labelled, brakeLabel)
+			if calls, labelled := w.brakeLabelled(); code != 1 || !strings.Contains(stderr, "unverified") || !labelled {
+				t.Fatalf("exit %d, stderr %q, label calls %q: want the merge called unverified and #8 marked %s", code, stderr, calls, brakeLabel)
 			}
-			if !strings.Contains(stdout.String(), releaseBrake("8")) {
-				t.Errorf("want the release named as the next step\n%s", stdout.String())
+			if !strings.Contains(stdout, releaseBrake("8")) {
+				t.Errorf("want the release named as the next step\n%s", stdout)
 			}
 		})
 	}
@@ -124,19 +109,13 @@ func TestMergeAutoBrakesWhenTheStackMergeSubmitFails(t *testing.T) {
 			w.hub.pages[repoPath+"/pulls/8/merge-async"] = answer
 			w.hub.mu.Unlock()
 
-			cmd := exec.Command(xbin, "lane", "merge-auto", "8", "--apply")
-			cmd.Dir = w.clone
-			cmd.Env = append(append(cleanEnv(), "X_TEST=1"), w.env...)
-			var stdout, stderr bytes.Buffer
-			cmd.Stdout, cmd.Stderr = &stdout, &stderr
-			code := exitOf(cmd.Run())
+			code, stdout, stderr := w.runSplit("8", "--apply")
 
-			labelled := w.hub.sent("POST " + repoPath + "/issues/8/labels")
-			if code != 1 || !strings.Contains(stderr.String(), "unverified") || !slices.ContainsFunc(labelled, func(call string) bool { return strings.Contains(call, `"`+brakeLabel+`"`) }) {
-				t.Fatalf("exit %d, stderr %q, label calls %q: want the submit called unverified and #8 marked %s", code, stderr.String(), labelled, brakeLabel)
+			if calls, labelled := w.brakeLabelled(); code != 1 || !strings.Contains(stderr, "unverified") || !labelled {
+				t.Fatalf("exit %d, stderr %q, label calls %q: want the submit called unverified and #8 marked %s", code, stderr, calls, brakeLabel)
 			}
-			if !strings.Contains(stdout.String(), releaseBrake("8")) {
-				t.Errorf("want the release named as the next step\n%s", stdout.String())
+			if !strings.Contains(stdout, releaseBrake("8")) {
+				t.Errorf("want the release named as the next step\n%s", stdout)
 			}
 		})
 	}
