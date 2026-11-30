@@ -1073,7 +1073,7 @@ test('exit 1: a grade, an annotation, a tick and a typed line queued while a tur
     ]);
 });
 
-test('exit 3: the turn after takes nothing again, and a failed turn hands its joins in once more, exactly once', async ($, on) => {
+test('exit 3: the turn after takes nothing again, and a failed turn hands its joins and ticks in once more, exactly once', async ($, on) => {
     const s = await session($, on);
     await fourQueued($, s);
     await endTurn($);
@@ -1090,14 +1090,15 @@ test('exit 3: the turn after takes nothing again, and a failed turn hands its jo
     await say($, 'last');
     expect([
         doorEntries(s, -3).length,
-        doorEntries(s, -2).filter((l) => !l.startsWith('orbit:')).length,
+        doorEntries(s, -2).length,
         doorEntries(s, -1),
-    ]).toEqual([5, 4, []]);
+    ]).toEqual([5, 5, []]);
 });
 
 // FRM-712 exit 5: a new channel is one row of the table, and a kind with no row fails loud
 const REACTION_JOIN = `${JSON.stringify({ id: 'r1', kind: 'reaction', text: '🌼 on reply 1a2b3c4d' })}\n`;
 const TICK_JOIN = `${JSON.stringify({ id: 't1', kind: 'tick', text: 'yes' })}\n`;
+const NUMBER_JOIN = `${JSON.stringify({ id: 'n1', kind: 7, text: 'x' })}\n`;
 test('exit 5: a reaction row added to the table joins from its row, with no other code change', () => {
     const kinds = [
         ...MESSAGE_KINDS,
@@ -1139,5 +1140,10 @@ test('exit 5: a join of a kind no row names joins as an unknown kind and logs an
 test("exit 5: a join file row that names an orbit kind joins as an unknown kind, never under orbit's head", () => {
     expect(slipstreamNotes({ rows: joinRows(TICK_JOIN) })).toEqual([
         '❓ unknown kind «tick»: a row from herdr no row of the kinds table names, joined as herdr wrote it; say so in this reply:\n«yes»',
+    ]);
+});
+test('exit 5: a join file row whose kind is no text joins as an unknown kind, never as his typed words', () => {
+    expect(slipstreamNotes({ rows: joinRows(NUMBER_JOIN) })).toEqual([
+        '❓ unknown kind «7»: a row from herdr no row of the kinds table names, joined as herdr wrote it; say so in this reply:\n«x»',
     ]);
 });
