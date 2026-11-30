@@ -45,7 +45,7 @@ func warnEnv(t *testing.T, w landedWorld, head string) []string {
 		"keychain:x-token-linear-codie:x":  farFuture + ":tok-codie",
 		"keychain:x-token-linear-clio:x":   farFuture + ":tok-clio",
 	})
-	return []string{"X_KEYS=" + keys, "X_GITHUB_URL=" + server.URL, "X_LINEAR_URL=" + w.server.URL, "X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubPnpm(t)}
+	return []string{"X_KEYS=" + keys, "X_GITHUB_URL=" + server.URL, "X_LINEAR_URL=" + w.server.URL, "X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubPackageManager(t)}
 }
 
 func TestLandedRedsARuleThePrLeftWarnOnly(t *testing.T) {

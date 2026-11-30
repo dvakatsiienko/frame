@@ -1,2 +1,6 @@
 # flawlog 2026-11-30 · monday-lanes-resume · main clio (Fable 5.2) · run cc·20261022·pm-revamp
 
+- 11:48 «65 homeless» carried from the halt handoff, then «only 4» from a helper's reading by meaning, reached dima before the close door ran; the door said 67 uncited; his tick rode the wrong number and two tickets were born on it · one correction reply, a triage redo owed · any ask whose pick ends in a close runs the close door's dry run first (crow's catch)
+- 11:55 FRM-630's closing word went into the live ticket body before the close ran; wishkeeper caught it · fixed: taken out, kept as a draft · a closing word is written by the close, never ahead of it
+- 12:57 the seat try's «refused without a tick» step ran with the operator override on (scope prs, on since 23 Nov): wing 1 read the override and ran the switch in one shell call, so the seat moved unasked · the step proves nothing, a second try owed with the override off · a check and the act it gates go in two calls; open: does a prs-scope override cover a seat move
+- 12:38 a new reminder line cited a research path in backticks and reddened the cited-docs go test; then memory-lint refused the same commit on five old lines of _reminders.md · two failed commits · open: the old lines need dima's word, the file is uncommitted

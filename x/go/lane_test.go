@@ -482,6 +482,38 @@ func TestCommitOnMainLeavesToThePreCommitTheJobsItRuns(t *testing.T) {
 	}
 }
 
+func TestCommitOnMainSpawnsThePackageManagerTheVariableNames(t *testing.T) {
+	t.Parallel()
+	cases := []struct{ name, override, want string }{
+		{"bun by default", "", "bun run typecheck\nbun run test\n"},
+		{"pnpm by the env override", "pnpm", "pnpm run typecheck\npnpm run test\n"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			dir := repo(t)
+			bin, log := t.TempDir(), filepath.Join(t.TempDir(), "spawned")
+			for _, name := range []string{"bun", "pnpm"} {
+				write(t, filepath.Join(bin, name), "#!/bin/sh\necho \""+name+" $*\" >> "+log+"\n")
+				if err := os.Chmod(filepath.Join(bin, name), 0o755); err != nil {
+					t.Fatal(err)
+				}
+			}
+			write(t, filepath.Join(dir, "package.json"), `{"scripts":{"typecheck":"x","test":"x"}}`)
+			gitT(t, dir, "add", ".")
+			gitT(t, dir, "commit", "-q", "-m", "plant")
+			write(t, filepath.Join(dir, "src/a.ts"), "export const a = 1\n")
+
+			got := xIn(t, dir, []string{"GIT_CONFIG_GLOBAL=/dev/null", "PATH=" + bin + ":" + os.Getenv("PATH"), "X_PACKAGE_MANAGER=" + c.override},
+				"lane", "commit", message(t), "--", "src/a.ts")
+
+			if spawned := readOr(log, ""); got.code != 0 || spawned != c.want {
+				t.Fatalf("exit %d, spawned %q, want %q\n%s", got.code, spawned, c.want, got.stdout)
+			}
+		})
+	}
+}
+
 // a repo whose rules file holds one of dima's quotes, then the commit's message and the quote edited
 func quotedRules(t *testing.T, msg string) (dir string, got ran) {
 	t.Helper()

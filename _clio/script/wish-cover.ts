@@ -252,9 +252,9 @@ export function followMoved(
     return { rest, unchecked: [...unchecked] };
 }
 
-// a line he settled elsewhere says so: «→ FRM-585» (moved, answered, dropped on his word) is no loss for --all to red;
+// a line he settled elsewhere says so: «→ FRM-585» or «→ moved to FRM-585» (moved, answered, dropped on his word) is no loss for --all to red;
 // the note sits outside his quote, so an arrow inside «…» or "…" is his words, never the note
-const settledElsewhere = /→\s*(?:PK|FRM|BYT)-\d+/;
+const settledElsewhere = /→\s*(?:moved to\s+)?(?:PK|FRM|BYT)-\d+/;
 const quotedWords = /«[^»]*»|“[^”]*”|"[^"]*"/g;
 const isSettledElsewhere = (text: string) =>
     settledElsewhere.test(text.replace(quotedWords, ''));

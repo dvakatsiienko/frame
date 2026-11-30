@@ -6,7 +6,7 @@ import { Textarea, TextareaState, h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
 import { appHome } from 'herdr';
 
-import { isImagePath, pickFiles } from './attach.js';
+import { chooseFiles, isImagePath } from './attach.js';
 import { readClipboard } from './attach-files.js';
 import { attachRow } from './attach-row.js';
 import { createAttachments } from './attachments.js';
@@ -373,7 +373,7 @@ export function createQuill({
             .tooltip('Attach files')
             .on_click((_e, cx) => {
                 const file = shownFile();
-                cx.spawn(async (cx) => addFiles(await pickFiles(), cx, file));
+                cx.spawn(async (cx) => addFiles(await chooseFiles(), cx, file));
             })
             .child('+');
     }

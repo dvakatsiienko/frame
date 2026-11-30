@@ -1,6 +1,6 @@
 //go:build !nostacks
 
-// the gh stacks add-on reaches core only through laneAddOn; `pnpm x-go:test` proves it with -tags nostacks
+// the gh stacks add-on reaches core only through laneAddOn; `bun run x-go:test` proves it with -tags nostacks
 package main
 
 import (

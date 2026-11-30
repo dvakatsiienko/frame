@@ -254,14 +254,24 @@ export const checkVersionAgreement = (
 };
 
 /**
- * ? The `packages:` entries of a pnpm workspace, and only those.
+ * ? The workspace globs: the root manifest's `workspaces` (bun, npm) first, else
+ * ? the `packages:` entries of a pnpm workspace, and only those.
  * ?
  * ? Reading every `- ` line is the obvious shortcut and it is wrong: frame's
  * ? own workspace also lists `minimumReleaseAgeExclude`, whose items are package
  * ? NAMES rather than paths. So the block is bounded by indentation — items
  * ? belong to `packages:` until a line returns to column zero.
  */
-export const readWorkspaceGlobs = (repoRoot: string) => {
+export const readWorkspaceGlobs = (repoRoot: string): string[] => {
+    const root = join(repoRoot, 'package.json');
+    const workspaces = existsSync(root)
+        ? readManifest(repoRoot, 'package.json').workspaces
+        : undefined;
+    const listed = Array.isArray(workspaces)
+        ? workspaces
+        : workspaces?.packages;
+    if (listed) return listed.filter((glob) => !glob.startsWith('!'));
+
     const path = join(repoRoot, 'pnpm-workspace.yaml');
     if (!existsSync(path)) return [];
 
@@ -334,6 +344,7 @@ export interface Manifest {
     devDependencies?: Record<string, string>;
     peerDependencies?: Record<string, string>;
     scripts?: Record<string, string>;
+    workspaces?: string[] | { packages?: string[] };
 }
 export interface ManifestEntry {
     manifest: Manifest;

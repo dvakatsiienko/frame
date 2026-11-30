@@ -178,6 +178,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - then each shows as a «📎 name» chip above the quill, its path on hover, × takes it off; a picture shows in the preview row instead
   - and a send puts each path on its own line after the text, spaces escaped the way a terminal drop types them
   - and a drop joins the quill once, the draft's words staying; over the Terminal view or a steer box it goes where it went
+  - and + opens herdr's own file picker, several files at once; a cancel or a failed picker attaches nothing (FRM-713)
   - decision: no sign while a file is over the chat: herdr gives a mod a drop, never a drag on its way
   - decision: a drop looks like a paste, one preview row (dima, 14:09: «dnd does not shows preview»)
 - ⬜ a reply's files open in one click from rows under it (FRM-587)

@@ -23,7 +23,7 @@ var gateRunLogName = regexp.MustCompile(`^\d{8}T\d{6}Z-\d+\.log$`)
 // gate run takes the long turn for one command, keeps everything it prints in a file and prints the exit, the file and
 // the last lines: what a pipe to tail was after, with the exit code kept and the whole log one read away
 func gateRun(r *Run, args []string, flags Flags) (any, error) {
-	const example = "x gate run -- pnpm typecheck"
+	const example = "x gate run -- bun run typecheck"
 	// the command is every word after a leading --: a dash further in would be dropped by the flag parser, and the
 	// command run would no longer be the one x-mod-guard read
 	if dash, _ := flags[argsBeforeDash].(int); dash != 0 || len(args) == 0 {

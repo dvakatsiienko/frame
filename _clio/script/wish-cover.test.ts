@@ -153,6 +153,11 @@ describe('wish-cover', () => {
     test.each([
         ['a → home note', 'W3 plain words → FRM-1', []],
         ['a → home note with its line', 'W3 plain words → FRM-1:W9', []],
+        [
+            'a → moved to home note',
+            'W3 plain words → moved to FRM-1:W9 (30 Nov)',
+            [],
+        ],
         ['a → with no home', 'W3 plain words →', ['W3']],
         ['a home with no →', 'W3 plain words, see FRM-1', ['W3']],
         ['a → to a word, not a home', 'W3 plain words → later', ['W3']],

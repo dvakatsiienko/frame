@@ -14,7 +14,7 @@ import (
 )
 
 // held is the work a commit's hooks must not see: unstaged edits and untracked files outside the
-// named paths. a hook (frame's `pnpm test`) reads the whole tree, and lefthook stashes only the
+// named paths. a hook (frame's `bun run test`) reads the whole tree, and lefthook stashes only the
 // partially staged files, so a fully unstaged wip file can fail the gate it has nothing to do with.
 // the files move into the git dir — the same volume, so a rename never copies — never the shared
 // stash stack another session could pop
