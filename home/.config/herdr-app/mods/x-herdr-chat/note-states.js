@@ -107,9 +107,9 @@ export const toneOf = (note) =>
           ? 'ready'
           : 'joined';
 
-/** where it stands, in his words @param {Note} note */
+/** where it stands, in his words: a turn took it, so the thread has it @param {Note} note */
 export const stateWord = (note) =>
-    note.state === 'taken' ? 'waiting' : note.state;
+    note.state === 'taken' ? 'joined' : note.state;
 
 /** the line the thread gets of it @param {Note} note */
 export const lineOf = (note) =>

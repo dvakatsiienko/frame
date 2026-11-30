@@ -1040,6 +1040,19 @@ describe('a note shows where it stands: parked red, ready amber, joined green (F
         expect(tones(w)).toEqual({ marks: want, rows: want });
     });
 
+    test('one a turn took is green, its row saying joined', async () => {
+        const { ready, w } = await three();
+        await w.settle({ ...ON, taken: [w.note(ready).joinId ?? ''] });
+        expect(w.note(ready).state).toBe('taken');
+        expect(tones(w).marks[ready]).toBe('joined');
+        const row = noteRows(
+            { ...ROW, version: 1 } as never,
+            w.notes.of(THREAD),
+            () => false,
+        ).find((r) => noteIdOf(r.id) === ready);
+        expect(row?.note).toMatchObject({ tone: 'joined', word: 'joined' });
+    });
+
     test('marked ready and back: amber, then red, the joined one never moves', async () => {
         const { joined, parked, w } = await three();
         await w.notes.join(THREAD, parked, 0);
