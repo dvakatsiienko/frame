@@ -6,16 +6,18 @@ fits: codie:react
 dies-when: the verdict line below is written
 ---
 
-# modern-web-guidance — Chrome's on-demand frontend guides for coding agents, tried on the speak admin build
+# modern-web-guidance — Chrome's on-demand frontend guides for coding agents, used by every frontend lane while on trial
 
 Ticket: none
 
-wish: PK-349:W2541–W2543 (dima, 2026-11-30 20:15: «from what I saw it does what I want … worth a test drive? … measure for a week and then another week (2 measures) … let tomorrow's speak lane build frontend with this skill and do the initial testing»)
+wish: PK-349:W2541–W2543 and PK-349:W2544 (dima, 2026-11-30 20:26: «any frontend work should use it during the trial … applied to vellum too at least, or to any other frontend I decide we do»; 20:15: «from what I saw it does what I want … worth a test drive? … measure for a week and then another week (2 measures) … let tomorrow's speak lane build frontend with this skill and do the initial testing»)
 
-**test card:** we believe a codie that pulls one to three of its guides before a UI step ships fewer UI findings and uses platform features (popover, anchor positioning, focus handling, forms) it would have hand-rolled · we test it by the speak admin's slices (FRM-291) from 1 Dec, each UI step looking up a guide first, beside `x:guide-ui-ux` as today · we measure, per slice: the sixth sense's UI findings (count, P0–P2), dima's look catches, guides retrieved and their tokens, minutes the lookups added, and every place a guide and `x:guide-ui-ux` disagreed · we're right if over the two weeks the UI findings a slice fall against FRM-290's rounds, at least one platform feature replaced hand-rolled code he can see, and the lookups cost under 5 % of a slice's tokens
+**test card:** we believe a codie that pulls one to three of its guides before a UI step ships fewer UI findings and uses platform features (popover, anchor positioning, focus handling, forms) it would have hand-rolled · we test it by every frontend lane that runs while it is live: the speak admin's slices (FRM-291) from 1 Dec, then vellum (FRM-614) when the speak lane switches to it, and any other frontend dima starts; each UI step looks up a guide first, beside `x:guide-ui-ux` as today · we measure, per slice: the sixth sense's UI findings (count, P0–P2), dima's look catches, guides retrieved and their tokens, minutes the lookups added, and every place a guide and `x:guide-ui-ux` disagreed · we're right if over the two weeks the UI findings a slice fall against FRM-290's rounds, at least one platform feature replaced hand-rolled code he can see, and the lookups cost under 5 % of a slice's tokens
 **kill rule:** dropped early if two slices in a row show no guide changed what was built, or a guide's advice ships a regression dima catches · read 7 Dec (measure 1), the verdict 14 Dec (measure 2)
 
 ## how the lane uses it (no install, our skills untouched)
+
+- every frontend lane, not speak alone: its `fits:` line makes the summon gate name this trial in the brief of any codie that writes React or web UI, and in its sixth sense's `trials:`; a frontend summon without it is a miss to log here
 
 - a brief line, never the plugin: before a UI step run `DISABLE_TELEMETRY=1 npx -y modern-web-guidance@latest search "<2–5 plain words, no React or Tailwind>"`, then `retrieve "<id>"` for the one to three guides that fit; adapt the vanilla HTML/CSS/JS to React and our kit
 - on a conflict `x:guide-ui-ux` wins, and the conflict is one line in the round (known at birth: their roving `tabindex` fallback against our «base-ui composite, never hand-rolled `tabIndex`»; their «no `px` for font-size» against our px thresholds; both claim to bind every UI task)
@@ -38,6 +40,13 @@ wish: PK-349:W2541–W2543 (dima, 2026-11-30 20:15: «from what I saw it does wh
 - popover and anchor positioning — the first hover card or menu the admin needs — hand-rolled lines replaced
 - `legacy-scan` — one run over `apps/speak` as it stands, before slice A — findings, false positives, minutes
 - performance guides — the stats screen (FRM-292) — one Core Web Vitals read before and after
+- vellum's first screen (FRM-614), once that lane starts — the same per-slice numbers, a second app
+
+## at adoption, before any install (his 20:26 question)
+
+- who leads: `x:guide-ui-ux` stays binding and names this as its library for platform features, or the two merge; both cannot claim every UI task
+- the two rule clashes get one answer each: keyboard focus (our base-ui composite against their roving `tabindex` fallback) and font-size units (our px thresholds against their «no px»)
+- the trigger: the plugin's «MANDATORY first» line against our skill routing; and whether an install can be scoped to a project
 
 ## rounds
 
