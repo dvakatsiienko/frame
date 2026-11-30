@@ -10,6 +10,12 @@ import { memberKey } from './util.ts';
 // `isTag` a kind its message opens with; `door` when a held message's sender resends it opening this tag. dima's own
 // channels add `label`, the head his input joins under, `nudge`, the must-answer line after it (`{n}` the count, one or
 // many), and `joined`, how herdr marks it joined: a fact a test checks, never a value herdr reads
+// his herdr words and his annotations join under this one head: herdr's chat finds a joined line back only under it
+// (`JOINED_HEAD`, x-herdr-chat joins.js)
+const HERDR_WORDS_HEAD = {
+    many: '💨 dima wrote these {n}, in order, in herdr while you worked; it joins this turn as his own words:',
+    one: '💨 dima wrote this in herdr while you worked; it joins this turn as his own words:',
+} as const;
 export const MESSAGE_KINDS = [
     {
         does: 'a question for the receiver',
@@ -140,14 +146,11 @@ export const MESSAGE_KINDS = [
             'dima on "the second step" (reply 1a2b3c4d 12:00): why this one?',
         joined: 'its line byte-equal inside the entry, which herdr finds back by its exact text',
         kind: 'annotation',
-        label: {
-            many: '💨 dima wrote these {n}, in order, in herdr while you worked; it joins this turn as his own words:',
-            one: '💨 dima wrote this in herdr while you worked; it joins this turn as his own words:',
-        },
+        label: HERDR_WORDS_HEAD,
         lands: 'waits',
         nudge: {
-            many: 'answer each in this reply.',
-            one: 'answer it in this reply.',
+            many: '💨 {n} of the lines above opening «dima on» are his notes on words he selected: answer each in this reply.',
+            one: '💨 the line above opening «dima on» is his note on words he selected: answer it in this reply.',
         },
         reads: 'a join row with no kind whose text opens `dima on "`',
         who: 'dima',
@@ -157,10 +160,7 @@ export const MESSAGE_KINDS = [
         example: 'use the second one',
         joined: 'its line byte-equal inside the entry, which herdr finds back by its exact text',
         kind: 'typed',
-        label: {
-            many: '💨 dima wrote these {n}, in order, in herdr while you worked; it joins this turn as his own words:',
-            one: '💨 dima wrote this in herdr while you worked; it joins this turn as his own words:',
-        },
+        label: HERDR_WORDS_HEAD,
         lands: 'waits',
         reads: 'any other join row with no kind',
         who: 'dima',

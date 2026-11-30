@@ -152,13 +152,23 @@ function jsonRows(text: string) {
 }
 
 // herdr's chatter appends each message dima joins to a thread as one line of `~/.claude/shelf/herdr-joins/<sid>.jsonl`,
-// `{id, text, kind?}`: the rows in the order written, an id's first row only; a row with no id or no text is skipped
+// `{id, text, kind?}`: the rows in the order written, an id's first row only; a row with no id or no text is skipped.
+// its kind is the kinds table's (`MESSAGE_KINDS`): herdr writes `grade`, else none, and a row with none is known by its
+// words: an annotation by its `dima on "` head, a slash command by its slash
 export type JoinRow = {
     id: string;
-    isGrade: boolean;
+    kind: 'annotation' | 'grade' | 'slash' | 'typed';
     line: string;
     text: string;
 };
+const joinKindOf = (kind: unknown, text: string): JoinRow['kind'] =>
+    kind === 'grade'
+        ? 'grade'
+        : text.startsWith('dima on "')
+          ? 'annotation'
+          : text.startsWith('/')
+            ? 'slash'
+            : 'typed';
 export function joinRows(text: string) {
     const rows: JoinRow[] = [];
     for (const { line, row } of jsonRows(text)) {
@@ -171,27 +181,9 @@ export function joinRows(text: string) {
             rows.some((r) => r.id === id)
         )
             continue;
-        rows.push({ id, isGrade: kind === 'grade', line, text: said });
+        rows.push({ id, kind: joinKindOf(kind, said), line, text: said });
     }
     return rows;
-}
-
-export const joinRowsText = (rows: Pick<JoinRow, 'text'>[]) =>
-    `💨 dima wrote ${rows.length === 1 ? 'this' : `these ${rows.length}, in order,`} in herdr while you worked; it joins this turn as his own words:\n${rows.map((r) => `«${r.text}»`).join('\n')}`;
-
-// a grade must be answered like a tick, so a nudge rides after it; never led «🎚️ grade: », the lead herdr reads back as joined
-export const gradeNudge = (n: number) =>
-    `🎚️ dima graded ${n === 1 ? 'a reply' : `${n} replies`}: name each grade and its reply in this reply, then write its comms case.`;
-
-// a grade is a case for the comms log, not his words: its own entry, its text byte-equal, which herdr reads back to mark it joined
-export function joinNotes(rows: JoinRow[]) {
-    const words = rows.filter((r) => !r.isGrade);
-    const grades = rows.filter((r) => r.isGrade).map((r) => r.text);
-    return [
-        ...(words.length ? [joinRowsText(words)] : []),
-        ...grades,
-        ...(grades.length ? [gradeNudge(grades.length)] : []),
-    ];
 }
 
 // a marked ask no turn has taken yet
@@ -298,33 +290,24 @@ export function turnEnded(o: StashOrbit): StashOrbit {
 const markWord = (mark: OrbitAsk['mark']) =>
     mark === 'accepted' ? '🛎️ accepted' : '↩️ rejected';
 
-// what the session reads for each assumption dima sent back: the assumption and his steer
-export const wrongText = (wrong: OrbitAssumption[]) =>
-    [
-        `orbit: dima marked ${wrong.length === 1 ? 'an assumption' : `${wrong.length} assumptions`} wrong; take it into account in this reply.`,
-        ...wrong.map(
-            (x) =>
-                `- ${x.id} wrong assumption: ${x.text}` +
-                (x.steer ? ` · his steer: «${x.steer.trim()}»` : ''),
-        ),
-    ].join('\n');
+// a line for each assumption dima sent back: the assumption and his steer; its head is the kinds table's
+export const wrongLines = (wrong: OrbitAssumption[]) =>
+    wrong.map(
+        (x) =>
+            `- ${x.id} wrong assumption: ${x.text}` +
+            (x.steer ? ` · his steer: «${x.steer.trim()}»` : ''),
+    );
 
-// what the session reads for each marked ask: the mark, the ask, its pick, both steers
-// the sentence after the fixed prefix «orbit: dima marked N asks.»: crow finds his ticks by that prefix, so only what
-// follows it is his to reword (herdr's settings, FRM-640)
-export const TICK_SENTENCE = `answer each in this reply, then call ${ORBIT_TOOL}: resolve the answered ids, or follow one that needs another round.`;
-export function joinText(asks: OrbitAsk[], sentence = TICK_SENTENCE) {
-    const lines = asks.map(
+// a line for each marked ask: the mark, the ask, its pick, both steers; its head is the kinds table's. crow finds his
+// ticks by that head's fixed prefix «orbit: dima marked N asks.», so only the sentence after it is his to reword (herdr's
+// settings, FRM-640)
+export const tickLines = (asks: OrbitAsk[]) =>
+    asks.map(
         (a) =>
             `- ${a.id} ${markWord(a.mark)}${a.isHerdrMark ? ' from herdr' : ''}: ${onOneLine(a.text)} (your pick: ${a.pick})` +
             (a.steer ? ` · his steer: «${a.steer.trim()}»` : '') +
             (a.hiddenNote ? ` · your note: «${a.hiddenNote}»` : ''),
     );
-    return [
-        `orbit: dima marked ${asks.length === 1 ? 'an ask' : `${asks.length} asks`}. ${sentence}`,
-        ...lines,
-    ].join('\n');
-}
 
 const named = (x: string) => `«${[...x].slice(0, 40).join('')}»`;
 const overCapText = (x: string) =>

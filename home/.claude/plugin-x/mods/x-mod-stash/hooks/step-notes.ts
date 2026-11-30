@@ -8,7 +8,7 @@ import { flushFields, isTypedHere } from './fields.ts';
 import { joinsLocked, takeJoins } from './joins.ts';
 import { type ViewDoors, paceStep, warm } from './keep-warm.ts';
 import { readLanes, takeLaneMoves } from './lanes.ts';
-import { ORBIT_TOOL, isFresh, joinNotes, joinText, planText } from './orbit.ts';
+import { ORBIT_TOOL, isFresh, planText } from './orbit.ts';
 import { takeMarks, takePlanMark } from './orbit-presses.ts';
 import { absorbMarks, currentOrbit, unreadAs } from './orbit-store.ts';
 import { orbitToolCall } from './orbit-tool.ts';
@@ -20,6 +20,7 @@ import { markSeatTold, seatNoteStep } from './seat.ts';
 import { isLaneOwner } from './session-identity.ts';
 import { keepShelf } from './session-record.ts';
 import { type IsPartOn, turnParts } from './settings-store.ts';
+import { slipstreamNotes } from './slipstream.ts';
 import {
     countTool,
     markNudged,
@@ -71,7 +72,10 @@ async function hearMarks(
         return asks;
     });
     return fresh.length
-        ? [joinText(fresh, tickSentence(await orbitTexts($), fresh.length))]
+        ? slipstreamNotes({
+              asks: fresh,
+              tickSentence: tickSentence(await orbitTexts($), fresh.length),
+          })
         : [];
 }
 // every tool call: orbit's own ops, then the notes a step carries back — afk flipped, a tick, a lane steer, the
@@ -210,7 +214,7 @@ export async function onToolCall(
     const joins = isPing
         ? []
         : await joinsLocked(() => takeJoins($)).catch(() => []);
-    notes.push(...joinNotes(joins), ...seat);
+    notes.push(...slipstreamNotes({ rows: joins }), ...seat);
     if (!notes.length) return answer;
     await markSeatTold($, seatNote).catch(() => undefined);
     return { ...answer, context: [...(r.context ?? []), ...notes] };
