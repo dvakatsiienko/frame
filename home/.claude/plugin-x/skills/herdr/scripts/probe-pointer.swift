@@ -1,6 +1,6 @@
 // the system pointer and windows for probe-window.ts: macOS drops clicks posted to an app that is not in front
 // (30 Nov: none reached the probe), so a click goes through the real pointer
-//   where | move <x> <y> | click <x> <y> <left|right> <count> | front | raise <pid> | bounds <pid>
+//   where | move <x> <y> | click <x> <y> <left|right> <count> | scroll <x> <y> <lines> | front | raise <pid> | bounds <pid>
 import AppKit
 import CoreGraphics
 import Foundation
@@ -40,6 +40,14 @@ case "click":
         post(isRight ? .rightMouseUp : .leftMouseUp, at, isRight ? .right : .left, Int64(n))
         if n < count { usleep(90_000) }
     }
+case "scroll":
+    // lines up (positive) or down (negative), at a point
+    let at = CGPoint(x: number(1), y: number(2))
+    post(.mouseMoved, at, .left)
+    usleep(60_000)
+    let wheel = CGEvent(scrollWheelEvent2Source: source, units: .line, wheelCount: 1, wheel1: Int32(number(3)), wheel2: 0, wheel3: 0)
+    wheel?.location = at
+    wheel?.post(tap: .cghidEventTap)
 case "front":
     print(NSWorkspace.shared.frontmostApplication?.processIdentifier ?? 0)
 case "raise":

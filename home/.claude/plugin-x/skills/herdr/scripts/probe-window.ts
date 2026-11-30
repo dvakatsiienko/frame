@@ -37,7 +37,8 @@ export function parseProbeArgs(argv: string[]) {
     const [verb, ...rest] = argv;
     const flag = (name: string) => {
         const i = rest.indexOf(`--${name}`);
-        return i >= 0 ? (rest[i + 1] ?? null) : null;
+        const value = i >= 0 ? rest[i + 1] : undefined;
+        return value && !value.startsWith('--') ? value : null;
     };
     if (verb === 'launch') {
         const layout = flag('layout');
@@ -56,6 +57,8 @@ export function parseProbeArgs(argv: string[]) {
         const [x, y, button = 'left', count = '1'] = rest.map(String);
         if (Number.isNaN(Number(x)) || Number.isNaN(Number(y))) return null;
         if (button !== 'left' && button !== 'right') return null;
+        if (!(Number.isInteger(Number(count)) && Number(count) >= 1))
+            return null;
         return {
             button,
             count: Number(count),
@@ -93,9 +96,14 @@ const hisStatus = () => {
 const hisPid = () =>
     run('pgrep', ['-x', 'Herdr']).out.split('\n').filter(Boolean).at(0) ?? null;
 
+// the recorded pid while it is still the probe: a probe he quit leaves its pid behind, and macOS may hand it on, so it
+// counts only while its process runs `herdr-app` (his window runs `Herdr`, so never his)
 const probePid = () => {
     const file = join(PROBE_HOME, 'probe.pid');
-    return existsSync(file) ? readFileSync(file, 'utf8').trim() : null;
+    const pid = existsSync(file) ? readFileSync(file, 'utf8').trim() : '';
+    if (!/^\d+$/.test(pid)) return null;
+    const command = run('ps', ['-o', 'comm=', '-p', pid]).out;
+    return command.endsWith('herdr-app') ? pid : null;
 };
 
 function pointer(...args: string[]) {

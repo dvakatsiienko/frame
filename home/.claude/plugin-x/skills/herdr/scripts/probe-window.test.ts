@@ -42,6 +42,9 @@ describe('parseProbeArgs', () => {
         [['launch', '--layout', 'p.json', '--at', '1,2,x,4']],
         [['click', 'x', '2']],
         [['click', '1', '2', 'middle']],
+        [['click', '1', '2', 'right', 'abc']],
+        [['click', '1', '2', 'left', '0']],
+        [['launch', '--layout', '--grow']],
         [['shot']],
         [['kill']],
     ])('refuses %j', (argv) => {
