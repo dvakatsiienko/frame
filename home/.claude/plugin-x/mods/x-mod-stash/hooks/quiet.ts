@@ -170,10 +170,7 @@ export const MESSAGE_KINDS = [
         example: '/compact',
         joined: "as a typed line's",
         kind: 'slash',
-        label: {
-            many: '💨 dima wrote these {n}, in order, in herdr while you worked; it joins this turn as his own words:',
-            one: '💨 dima wrote this in herdr while you worked; it joins this turn as his own words:',
-        },
+        label: HERDR_WORDS_HEAD,
         lands: 'pushes',
         reads: 'a join row with no kind whose text opens `/`',
         who: 'dima',

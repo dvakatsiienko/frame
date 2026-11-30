@@ -109,7 +109,7 @@ export function world() {
         arrive(taken = rows()) {
             const entry = {
                 attachment: {
-                    content: [slipstreamNotes({ rows: taken })[0]],
+                    content: slipstreamNotes({ rows: taken }),
                     type: 'hook_additional_context',
                 },
                 timestamp: new Date(now).toISOString(),

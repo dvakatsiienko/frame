@@ -153,17 +153,17 @@ function jsonRows(text: string) {
 
 // herdr's chatter appends each message dima joins to a thread as one line of `~/.claude/shelf/herdr-joins/<sid>.jsonl`,
 // `{id, text, kind?}`: the rows in the order written, an id's first row only; a row with no id or no text is skipped.
-// its kind is the kinds table's (`MESSAGE_KINDS`): herdr writes `grade`, else none, and a row with none is known by its
-// words: an annotation by its `dima on "` head, a slash command by its slash
+// its kind is the one herdr wrote (`grade` today), kept as written for the door to look up in the kinds table; a row
+// with none is known by its words: an annotation by its `dima on "` head, a slash command by its slash
 export type JoinRow = {
     id: string;
-    kind: 'annotation' | 'grade' | 'slash' | 'typed';
+    kind: string;
     line: string;
     text: string;
 };
-const joinKindOf = (kind: unknown, text: string): JoinRow['kind'] =>
-    kind === 'grade'
-        ? 'grade'
+const joinKindOf = (kind: unknown, text: string) =>
+    typeof kind === 'string' && kind
+        ? kind
         : text.startsWith('dima on "')
           ? 'annotation'
           : text.startsWith('/')

@@ -23,6 +23,7 @@ export async function session($: Engine, on: On) {
     const failMv = new Set<string>();
     // each prompt's model-only context, and each tool result's
     const contexts: string[][] = [];
+    const logs: string[] = [];
     const state = new Map<string, unknown>();
     on('prompt.submit', (_$, e) => {
         contexts.push([...(e.context ?? [])]);
@@ -169,7 +170,7 @@ export async function session($: Engine, on: On) {
         value: { tool: `mcp__x-mod-stash__${e.name}` },
     }));
     on('ui.render', ($, e) => $.ui.resolve(e).Box({}));
-    on('ui.log', () => ({ value: undefined }));
+    on('ui.log', (_$, e) => (logs.push(e.text), { value: undefined }));
     on('session.end', (_$, e) => e);
     await $.session.start({
         cwd: '/tmp',
@@ -183,6 +184,7 @@ export async function session($: Engine, on: On) {
         dirs,
         failMv,
         files,
+        logs,
         midway,
         mtimes,
         read: (id: string) => {
