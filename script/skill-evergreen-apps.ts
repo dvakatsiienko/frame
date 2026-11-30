@@ -7,11 +7,11 @@
  * by hand: `bun run skill:evergreen-apps [--mark] [name…]`.
  */
 
-/* Core */
-import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+/* Core */
+import { $ } from 'bun';
 
 const SOURCES = join(homedir(), 'frame/_clio/evergreen/sources.json');
 const BODY_CAP = 1_500;
@@ -78,11 +78,14 @@ const readers: Record<Shape, (s: Source) => Promise<Delta>> = {
         return untilMarker(entries, s.marker);
     },
     'github-releases': async (s) => {
-        const raw = execFileSync(
-            'gh',
-            ['api', `repos/${s.repo}/releases?per_page=${PAGE}`],
-            { encoding: 'utf8' },
-        );
+        // gh's stderr on the terminal and in the thrown message, as execFileSync's «Command failed» carried it
+        const path = `repos/${s.repo}/releases?per_page=${PAGE}`;
+        const gh = Bun.spawnSync(['gh', 'api', path]);
+        if (!gh.success) {
+            process.stderr.write(gh.stderr);
+            throw new Error(`Command failed: gh api ${path}\n${gh.stderr}`);
+        }
+        const raw = gh.stdout.toString();
         const releases = JSON.parse(raw) as {
             tag_name: string;
             published_at: string;
@@ -178,9 +181,7 @@ if (isMarking) {
     }));
     writeFileSync(SOURCES, `${JSON.stringify(next, null, 2)}\n`);
     // biome owns this file's shape; an unformatted write failed the next commit's hook
-    execFileSync('npx', ['biome', 'format', '--write', SOURCES], {
-        stdio: 'ignore',
-    });
+    await $`npx biome format --write ${SOURCES}`.quiet();
     console.log(
         `\nmarkers advanced: ${Object.keys(newest).join(', ') || 'none'}`,
     );
