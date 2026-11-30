@@ -3,6 +3,7 @@ import type { EngineInterface } from 'claude-code';
 import { joinRows } from './orbit.ts';
 import { currentId, identity } from './session-identity.ts';
 import { partsShown } from './settings-store.ts';
+import { unknownKinds } from './slipstream.ts';
 import { noteHerdrJoins } from './turn-log.ts';
 import { serial, writeWhole } from './util.ts';
 
@@ -46,6 +47,10 @@ export async function takeJoins($: EngineInterface) {
     );
     if (!fresh.length) return [];
     await $.store.set(JOIN_TAKEN + sid, [...taken, ...fresh.map((r) => r.id)]);
+    for (const kind of unknownKinds(fresh))
+        $.ui.log(
+            `x-mod-stash: error: a herdr join of kind «${kind}» names no row of the kinds table; it joined as an unknown kind`,
+        );
     return fresh;
 }
 // a completed turn stamps what it took; an interrupted or failed one hands it in again at the next turn
