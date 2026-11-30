@@ -25,6 +25,11 @@ type pushTarget struct {
 	own bool
 }
 
+// the confirm envelope prints the plan's fields in this order
+func (t pushTarget) MarshalJSON() ([]byte, error) {
+	return ordered{{"branch", t.branch}, {"sha", t.sha}, {"from", t.from}, {"reason", t.reason}, {"own", t.own}}.MarshalJSON()
+}
+
 func pushPlan(r *Run, _ []string, _ Flags) (any, error) {
 	name, err := branch()
 	if err != nil {
@@ -68,28 +73,21 @@ func pushPlan(r *Run, _ []string, _ Flags) (any, error) {
 	}); err != nil {
 		return nil, err
 	}
-	return planOf(target), nil
-}
-
-func planOf(t pushTarget) ordered {
-	return ordered{{"branch", t.branch}, {"sha", t.sha}, {"from", t.from}, {"reason", t.reason}, {"own", t.own}}
+	return target, nil
 }
 
 // the lane's own branch from its own tree: the push sends that tree's HEAD to that branch only, never forced, and the
 // pr's gates sit between it and main, so the plan stop guards nothing there
-func ownBranchPush(plan any) bool {
-	own, _ := plan.(ordered)[4].value.(bool)
-	return own
-}
+func ownBranchPush(plan any) bool { return plan.(pushTarget).own }
 
 func askPush(plan any) string {
-	fields := plan.(ordered)
-	return fmt.Sprintf("push %s to origin/%s?", short(fields[1].value.(string)), fields[0].value)
+	t := plan.(pushTarget)
+	return fmt.Sprintf("push %s to origin/%s?", short(t.sha), t.branch)
 }
 
 func push(r *Run, _ []string, _ Flags, plan any) (any, error) {
-	fields := plan.(ordered)
-	name, sha, from := fields[0].value.(string), fields[1].value.(string), fields[2].value.(string)
+	t := plan.(pushTarget)
+	name, sha, from := t.branch, t.sha, t.from
 	if err := r.Step("push", "git push", func() (_ string, err error) {
 		leave, err := takeGateTurn("x lane push "+name, "x lane push --apply")
 		if err != nil {
