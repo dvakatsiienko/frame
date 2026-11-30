@@ -60,6 +60,8 @@ hc run --bg --no-parent --no-notify --name <short> --cwd <dir> -- claude -n '<re
 printf '\e]7501;id=%s:state=%s:msg=%s\e\\' build working "$(printf %s 'building' | base64)"
 ```
 
+**click a change before he does** — `node scripts/probe-window.ts --help`: a second herdr on a scratch home holds the mods you name and `--grow`'s five-step selection probe; `click` drives it with the real pointer, so only in a minute he is away, asked through your coordinator; `close` ends it by its own pid
+
 **map his window** — `uv run -q --with pillow python -I scripts/window-map.py <out.png>`: shoots it, boxes from its layout (`window-map.json`), a hidden panel listed, never drawn; open nothing for it
 
 **move a part between the sidebar and the deck** — `node scripts/layout-part-move.ts antenna deck --before orbit --size px:279`, then `glide deck --before orbit`; back: `antenna sidebar --size weight:1`, then `glide sidebar`. one part a call, the shown layout unless `--layout <name>`
