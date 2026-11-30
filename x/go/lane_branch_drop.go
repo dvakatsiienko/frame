@@ -33,19 +33,19 @@ func branchStay(main, ref, uncarried string, carried func(sha string) bool) (str
 	return branchStayUnless(main, ref, uncarried, carried, nil)
 }
 
-func branchDrop(main, ref string, tips branchTips) string {
+func branchDrop(main, ref string, tips branchTips) (note string, gone bool) {
 	if tips.local != "" {
 		if deleted, _ := gitIn(main, "update-ref", "-d", "refs/heads/"+ref, tips.local); !deleted.ok {
-			return "⚠ " + ref + " stays: it moved since the read"
+			return "⚠ " + ref + " stays: it moved since the read", false
 		}
 	}
 	if tips.remote != "" {
 		// a ref delete carries no commit for the pre-push gates to read
 		if deleted, _ := gitIn(main, "-c", "core.hooksPath=/dev/null", "push", "-q", "--force-with-lease=refs/heads/"+ref+":"+tips.remote, "origin", ":refs/heads/"+ref); !deleted.ok {
-			return "⚠ " + ref + " stays on origin: the delete failed or it moved since the read"
+			return "⚠ " + ref + " stays on origin: the delete failed or it moved since the read", false
 		}
 	}
-	return ref + " gone"
+	return ref + " gone", true
 }
 
 // an open pr based on the branch would close with it
@@ -59,13 +59,13 @@ func laneBranchWhy(as, main, slug, ref, head string) (string, branchTips) {
 }
 
 // one line on the merged branch, "" when no lane branch stands
-func laneBranchNote(as, main, slug, ref, head string) string {
+func laneBranchNote(as, main, slug, ref, head string) (note string, gone bool) {
 	if !isLaneBranch(ref) || !branchStands(main, ref) {
-		return ""
+		return "", false
 	}
 	why, tips := laneBranchWhy(as, main, slug, ref, head)
 	if why != "" {
-		return ref + " stays: " + why
+		return ref + " stays: " + why, false
 	}
 	return branchDrop(main, ref, tips)
 }

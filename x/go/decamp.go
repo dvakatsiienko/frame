@@ -142,7 +142,8 @@ func mergedLaneBranchNote(main, branch string) string {
 		return branch + " stays: " + why
 	}
 	// the merged pr carries the tip, so the tip is the head the rule reads
-	return laneBranchNote(asDima, main, originSlugIn(main), branch, tip)
+	note, _ := laneBranchNote(asDima, main, originSlugIn(main), branch, tip)
+	return note
 }
 
 type staleBranch struct {
@@ -217,7 +218,7 @@ func decamp(r *Run, _ []string, _ Flags, plan any) (any, error) {
 				why, tips := branchStay(main, branch, "main does not hold", func(sha string) bool { return onMain(main, sha) })
 				note = branch + " stays: " + why
 				if why == "" {
-					note = branchDrop(main, branch, tips)
+					note, _ = branchDrop(main, branch, tips)
 				}
 			}
 			if strings.HasPrefix(note, "⚠") {

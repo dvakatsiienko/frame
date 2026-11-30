@@ -39,7 +39,7 @@ func decampMerged(d *mergeDecision) []string {
 		notes = append(notes, decampTree(main, e.path))
 	}
 	if d.Merged != "" {
-		if note := laneBranchNote(asDima, main, d.Repo, d.headRef, d.Head); note != "" {
+		if note, _ := laneBranchNote(asDima, main, d.Repo, d.headRef, d.Head); note != "" {
 			notes = append(notes, note)
 		}
 	}

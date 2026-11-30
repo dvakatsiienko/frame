@@ -22,6 +22,7 @@ func landedLines(repo string, plan *landedPlan, issue landedRead, issueErr error
 		return nil, err
 	}
 	spec, paths := specLine(frame, plan)
+	plan.merged = merged.line
 	lines = append(lines, merged.line, spec)
 	if closing, open, has := closingLine(frame, id); has {
 		lines = append(lines, closing)
@@ -36,6 +37,7 @@ func landedLines(repo string, plan *landedPlan, issue landedRead, issueErr error
 	look, wish := lookAndWishLines(id, issue, issueErr, merged.line.ok)
 	lines = append(lines, look, wish)
 	if line := wishCoverLine(frame, paths, id, issue, issueErr); line != nil {
+		plan.wishCover = line
 		lines = append(lines, *line)
 	}
 	if line := habitsLine(issue.Description, id); issueErr == nil && line != nil {
@@ -143,6 +145,7 @@ func specLine(frame string, plan *landedPlan) (landedLine, []string) {
 	} else if found := cmp.Or(archivedSpec(frame, id), archivedSpec(main, id)); found != "" {
 		spec.ok, spec.detail = true, home(filepath.Dir(found))
 	} else {
+		plan.noSpec = true
 		spec.detail, spec.fix = "no lane spec holds § "+id, "find the lane's .scratch/<feature>/spec.md"
 	}
 	return spec, paths
