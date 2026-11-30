@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-11-30T18:16:02Z'
+updated_date: '2026-11-30T18:26:22Z'
 labels:
   - s
   - clio-main
@@ -65,4 +65,6 @@ PK-349:W2542 (2026-11-30 20:15, dima): I think we could test drive it right now 
 PK-349:W2543 (2026-11-30 20:15, dima): and let tomorrow's speak lane build frontend with this skill and do the initial testing of it.
 
 PK-349:W2541 (2026-11-30 20:15, dima): before you halt: read this guide and do a quick web lookup about it (the talk https://youtu.be/uzf5HXtZUEc, https://developer.chrome.com/docs/modern-web-guidance, https://developer.chrome.com/docs/modern-web-guidance/modernization-workflow, https://github.com/GoogleChrome/modern-web-guidance-src). how do you think it will help? from what I saw it does what I want, and it partly overlaps with what I have in the guide-ux skill. will it help us build frontend? worth a test drive? ❓
+
+PK-349:W2544 (2026-11-30 20:26, dima): ok, let's not install yet, but adjust a reminder: any frontend work should use it during the trial, because after speak is done we likely do another frontend, vellum. I want that skill applied to vellum too at least, or to any other frontend I decide we do.
 <!-- SECTION:NOTES:END -->
