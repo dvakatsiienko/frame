@@ -5,6 +5,7 @@ import {
     REPLY,
 } from './fixtures/his-transcript.ts';
 import { reactionJoinRow as golden } from './fixtures/reaction-join-row.ts';
+import { reactionSettings } from './fixtures/reaction-settings-row.ts';
 import {
     A,
     BACK,
@@ -286,4 +287,26 @@ test('exit 3: his messages are read since the last compact boundary', async ($, 
     expect((await react$($, { emoji: '✅', firstWords: 'ok so' })).deny).toBe(
         'no message of his opens «ok so»',
     );
+});
+
+test("exit 4: his settings row names 👍 «thanks» in react's legend, its kind still yes, and his 👍 still joins as yes", async ($, on) => {
+    const s = await thread($, on);
+    s.files.set(
+        '/home/.claude/shelf/herdr-settings/settings.json',
+        JSON.stringify(reactionSettings),
+    );
+    await $.session.start({
+        cwd: '/tmp',
+        isInteractive: true,
+        surface: 'terminal',
+    });
+    s.files.set(JOINS, react('r1', '👍'));
+    await say($);
+    expect([
+        s.tools.get('react')?.includes('👍 thanks · yes, 👎 · replay'),
+        reacted(s),
+    ]).toEqual([
+        true,
+        [`🫟 dima reacted 👍 (${YES}) to: «${golden.firstWords}»`],
+    ]);
 });

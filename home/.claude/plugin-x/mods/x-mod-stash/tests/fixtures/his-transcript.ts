@@ -1,6 +1,6 @@
 // FRM-582: a thread's transcript as cc writes it, each line's shape copied from a real one (30 Nov, its words made up):
 // two messages of his (one with the `human` origin, one from before cc wrote it), a reply, then a tool result, a peer's
-// message and a plugin's prompt, none of them his
+// message, a command's output and a plugin's prompt, none of them his
 const line = (entry: Record<string, unknown>) =>
     `${JSON.stringify({ isSidechain: false, parentUuid: null, ...entry })}\n`;
 export const HIS_FIRST = 'h1h1h1h1-1111-4111-8111-111111111111';
@@ -50,6 +50,15 @@ export const HIS_TRANSCRIPT = [
         origin: { kind: 'peer', name: '🦉 clio' },
         type: 'user',
         uuid: 'p1p1p1p1-5555-4555-8555-555555555555',
+    }),
+    line({
+        message: {
+            content:
+                '<local-command-stdout>Compacted (ctrl+o to see full summary)</local-command-stdout>',
+            role: 'user',
+        },
+        type: 'user',
+        uuid: 'l1l1l1l1-7777-4777-8777-777777777777',
     }),
     line({
         message: { content: 'resume', role: 'user' },

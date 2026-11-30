@@ -176,9 +176,12 @@ export async function session($: Engine, on: On) {
     on('session.id', () => ({ value: sid }));
     on('session.repo', () => ({ value: null }));
     on('session.start', (_$, e) => ({ cwd: e.cwd }));
-    on('tool.register', (_$, e) => ({
-        value: { tool: `mcp__x-mod-stash__${e.name}` },
-    }));
+    // each tool's description as it last registered
+    const tools = new Map<string, string>();
+    on('tool.register', (_$, e) => {
+        tools.set(e.name, e.description);
+        return { value: { tool: `mcp__x-mod-stash__${e.name}` } };
+    });
     on('ui.render', ($, e) => $.ui.resolve(e).Box({}));
     on('ui.log', (_$, e) => (logs.push(e.text), { value: undefined }));
     on('session.end', (_$, e) => e);
@@ -209,6 +212,7 @@ export async function session($: Engine, on: On) {
         state,
         store,
         taps,
+        tools,
     };
 }
 

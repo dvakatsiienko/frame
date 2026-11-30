@@ -93,6 +93,16 @@ function itemsOf(emoji: string[]) {
     ].join(', ');
 }
 
+// the pinned seven as the `react` tool names them: each emoji, his words from herdr's settings row
+// (`react.<emoji>.label`) when he set some, and its kind, which no word of his changes
+export const reactionLegend = (rows: Record<string, unknown>) =>
+    reactionKinds
+        .map((r) => {
+            const words = rows[`react.${r.emoji}.label`];
+            return `${r.emoji}${typeof words === 'string' && words.trim() ? ` ${words.trim()}` : ''} · ${r.kind}`;
+        })
+        .join(', ');
+
 // an agent's own reactions, `react` and `unreact` (FRM-582): the pinned seven only, on his messages only, one a message
 // (a second is a swap), his latest unless the call names a `messageId` or the first words of one
 const opening = (text: string) => text.trim().replace(/\s+/g, ' ').slice(0, 40);

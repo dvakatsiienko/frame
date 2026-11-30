@@ -6,12 +6,12 @@ import {
     myReactionsOf,
     myReactionsText,
     reactCall,
-    reactionKinds,
+    reactionLegend,
     reactionsOn,
     withoutLooks,
 } from './reactions.ts';
 import { currentId, identity } from './session-identity.ts';
-import { partsShown } from './settings-store.ts';
+import { herdrRows, partsShown } from './settings-store.ts';
 import { writeWhole } from './util.ts';
 
 // an agent's own reactions on dima's messages (FRM-582): `~/.claude/shelf/reactions/<sid>.jsonl`, one file per writer,
@@ -99,21 +99,24 @@ const REACT_PROPS = {
         type: 'string',
     },
 } as const;
-const reactAbout = (isOff: boolean) =>
+const reactAbout = (isOff: boolean, legend: string) =>
     isOff
         ? "Take one of your own reactions off a message of dima's. Returns that message's reactions now, his and yours."
         : [
               "React to a message of dima's with an emoji, in place of a reply line: one reaction a message, a second swaps it. Returns that message's reactions now, his and yours.",
-              `the pinned seven and their kinds: ${reactionKinds.map((r) => `${r.emoji} ${r.kind}`).join(', ')}.`,
+              `the pinned seven, each with his words for it and its kind: ${legend}.`,
               "when: 👀 as you start on his message, in place of a «got it» reply (it leaves at your turn's end); ✅ on a line of his that needs no answer.",
               'a reaction never wakes him; his reaction reaches you at your next turn, a yes only on the proposal it names. a delete, push, merge, public post or payment keeps its own orbit ask quoting the target.',
           ].join('\n');
 
+// the legend is rebuilt from his settings rows at each register: his words are his, the kind stays the mod's
 export async function registerReactTools($: EngineInterface) {
+    const home = await $.env.get('HOME').catch(() => undefined);
+    const legend = reactionLegend(home ? await herdrRows($, home) : {});
     for (const isOff of [false, true])
         await $.tool
             .register({
-                description: reactAbout(isOff),
+                description: reactAbout(isOff, legend),
                 inputSchema: {
                     properties: REACT_PROPS,
                     required: ['emoji'],
