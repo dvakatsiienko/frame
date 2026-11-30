@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process';
 import { availableParallelism, homedir } from 'node:os';
 import { join } from 'node:path';
 
@@ -11,13 +10,12 @@ const SPAN_SECONDS = 300;
 // the cpu window a row measures is at least this long
 const GAP_SECONDS = 5;
 
-const run = (file: string, args: string[], timeout: number) =>
-    execFileSync(file, args, {
-        encoding: 'utf8',
-        maxBuffer: 64 * 1024 * 1024,
-        stdio: ['ignore', 'pipe', 'ignore'],
-        timeout,
-    });
+// a failed or timed-out call throws, so each reader's catch keeps its fallback
+const run = (file: string, args: string[], timeout: number) => {
+    const child = Bun.spawnSync([file, ...args], { stderr: 'ignore', timeout });
+    if (!child.success) throw new Error(`${file} exit ${child.exitCode}`);
+    return child.stdout.toString();
+};
 
 const deps: RoastDeps = {
     busyCores: () => {

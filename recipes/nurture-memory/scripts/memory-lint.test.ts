@@ -50,14 +50,18 @@ function repo(leaf: string, budget: number) {
         writeFileSync(runEnv.MEMORY_LINT_STATES, JSON.stringify(table));
     states({});
     const lint = (...files: string[]) =>
-        spawnSync('node', [LINT, ...(files.length ? files : [LEAF, PAD])], {
-            cwd: dir,
-            encoding: 'utf8',
-            env: runEnv,
-            timeout: 10_000,
-        });
+        spawnSync(
+            process.execPath,
+            [LINT, ...(files.length ? files : [LEAF, PAD])],
+            {
+                cwd: dir,
+                encoding: 'utf8',
+                env: runEnv,
+                timeout: 10_000,
+            },
+        );
     const seed = () =>
-        spawnSync('node', [LINT, '--seed'], {
+        spawnSync(process.execPath, [LINT, '--seed'], {
             cwd: dir,
             encoding: 'utf8',
             env,

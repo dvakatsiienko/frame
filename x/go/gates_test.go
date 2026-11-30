@@ -210,7 +210,7 @@ const realGatesHook = `pre-commit:
       glob: "*.ts"
       run: "\"$X_TSC\" --noEmit --strict --noUnusedLocals --target esnext --module esnext --moduleResolution bundler --allowImportingTsExtensions {staged_files}"
     memory-lint:
-      run: node recipes/nurture-memory/scripts/memory-lint.ts {staged_files}
+      run: bun recipes/nurture-memory/scripts/memory-lint.ts {staged_files}
     mods-test:
       glob: "` + modsDir + `**"
       tags: [commit-only]

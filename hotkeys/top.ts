@@ -4,7 +4,6 @@
  * Aggregation lives in `stats.ts`; the daemon that fills the log is `main.swift`.
  */
 
-import { execFileSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
@@ -99,12 +98,12 @@ const limit = capped === 0 ? Number.POSITIVE_INFINITY : capped;
 
 const readBindings = (): Hotkey[] => {
     try {
-        const raw = execFileSync(
-            process.execPath,
-            [join(import.meta.dirname, 'scan.ts')],
-            { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
+        const scan = Bun.spawnSync(
+            [process.execPath, join(import.meta.dirname, 'scan.ts')],
+            { stderr: 'ignore' },
         );
-        return JSON.parse(raw).hotkeys as Hotkey[];
+        if (!scan.success) throw new Error(`scan.ts exit ${scan.exitCode}`);
+        return JSON.parse(scan.stdout.toString()).hotkeys as Hotkey[];
     } catch (error) {
         // Silence here cost a day: the move into schedule/ left this path one level short, and
         // the join simply stopped happening behind the tidy "skipping" line below.

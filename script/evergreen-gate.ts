@@ -4,7 +4,6 @@
  * configs, majors wait for the major round, a release younger than the preset's
  * minimumReleaseAge is skipped.
  */
-import { execFile } from 'node:child_process';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
@@ -21,21 +20,17 @@ const result = await evergreenGate({
 for (const reportLine of result.lines) console.log(reportLine);
 process.exit(result.code);
 
-function run(cmd: string, args: string[], cwd: string) {
-    return new Promise<{ code: number; stdout: string }>((resolve) => {
-        execFile(
-            cmd,
-            args,
-            {
-                cwd,
-                env: { ...process.env, HOMEBREW_NO_AUTO_UPDATE: '1' },
-                maxBuffer: 64 * 1024 * 1024,
-            },
-            (error, stdout) => {
-                const exitCode =
-                    typeof error?.code === 'number' ? error.code : 1;
-                resolve({ code: error ? exitCode : 0, stdout });
-            },
-        );
-    });
+async function run(cmd: string, args: string[], cwd: string) {
+    try {
+        const child = Bun.spawn([cmd, ...args], {
+            cwd,
+            env: { ...process.env, HOMEBREW_NO_AUTO_UPDATE: '1' },
+            stderr: 'ignore',
+        });
+        const stdout = await new Response(child.stdout).text();
+        return { code: await child.exited, stdout };
+    } catch {
+        // a tool off the PATH: bun throws where node's execFile handed back an error
+        return { code: 1, stdout: '' };
+    }
 }

@@ -4,7 +4,6 @@
 // the app's private key (base64 of the pem) + id live in the macos keychain as github-x-codie-cc-key / github-x-codie-cc-id
 // (account x-codie-cc); the token caches in ~/.cache/github/x-codie-cc-token.json, re-minted when <10 min remain.
 // flow: RS256 jwt signed with the app key (10 min) → POST /app/installations/<id>/access_tokens (1 h).
-import { execFileSync } from 'node:child_process';
 import { createSign } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -22,14 +21,15 @@ if (existsSync(cacheFile)) {
     }
 }
 
-const keychain = (service: string) =>
-    execFileSync(
-        'security',
-        ['find-generic-password', '-a', app, '-s', service, '-w'],
-        {
-            encoding: 'utf8',
-        },
-    ).trim();
+// a missing key exits non-zero and throws, its stderr on the terminal, as execFileSync did
+const keychain = (service: string) => {
+    const done = Bun.spawnSync(
+        ['security', 'find-generic-password', '-a', app, '-s', service, '-w'],
+        { stderr: 'inherit' },
+    );
+    if (!done.success) throw new Error(`security exit ${done.exitCode}`);
+    return done.stdout.toString().trim();
+};
 
 const b64url = (input: string | Buffer) =>
     Buffer.from(input).toString('base64url');

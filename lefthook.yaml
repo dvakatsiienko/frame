@@ -60,7 +60,7 @@ pre-commit:
       glob: "home/.claude/plugin-x/mods/**"
       exclude:
         - "**/*.md"
-      run: script/index-run.sh bun x --no-install vitest run home/.claude/plugin-x/mods/
+      run: script/index-run.sh bun --bun x --no-install vitest run home/.claude/plugin-x/mods/
     fleet-hazards:
       # a stumble becomes a guard, never a note (FRM-314): a hazard line added or reworded names its guard
       glob: "home/.claude/rules/fleet-hazards*.md"
@@ -78,7 +78,7 @@ pre-commit:
       # each code file's line cap (x:guide-code § file size): no import ties a file to its size test, so the related
       # test run never picks it; on a month's test drive, docs/test-drive/size-cap.md. no glob: lefthook's staged list
       # drops a deleted file, and a deleted giant must meet its dead row in the commit that deletes it
-      run: git diff --cached --name-only --no-renames | grep -qE '\.(ts|tsx|js|go|sh)$' || exit 0; script/index-run.sh bun x --no-install vitest run script/lib/code-size.test.ts
+      run: git diff --cached --name-only --no-renames | grep -qE '\.(ts|tsx|js|go|sh)$' || exit 0; script/index-run.sh bun --bun x --no-install vitest run script/lib/code-size.test.ts
     mods-boots:
       # a mods test file starts more hosts than its row in boots.tsv, counted from the file with no run, and a cpu cap in
       # test-cpu-budget.tsv raised with no tick of dima's (FRM-678). no glob:
@@ -89,7 +89,7 @@ pre-commit:
     stash-resets:
       # a stash module variable no quit gives back (FRM-678); the test reads the hooks by path, so the related test run
       # never picks it. no glob: lefthook's staged list drops a deleted file
-      run: git diff --cached --name-only --no-renames | grep -qE '^(home/\.claude/plugin-x/mods/x-mod-stash/hooks/|script/lib/stash-resets\.test\.ts)' || exit 0; script/index-run.sh bun x --no-install vitest run script/lib/stash-resets.test.ts
+      run: git diff --cached --name-only --no-renames | grep -qE '^(home/\.claude/plugin-x/mods/x-mod-stash/hooks/|script/lib/stash-resets\.test\.ts)' || exit 0; script/index-run.sh bun --bun x --no-install vitest run script/lib/stash-resets.test.ts
     surface-mirror:
       # the herdr and desktop leaves keep one heading list in one order. no glob: lefthook's staged list drops a deleted
       # file, so the script reads the index itself and passes at once when neither leaf nor it is staged

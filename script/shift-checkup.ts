@@ -1,6 +1,5 @@
 // Every guard a shift leans on, checked red and green where a fixture can prove it, each with the
 // reason it exists. Any red → no shift. Run by clio:shift's preflight.
-import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -17,11 +16,10 @@ const hookOut = (
     stdin: string,
     env: Record<string, string> = {},
 ) =>
-    spawnSync('bash', [hook], {
-        encoding: 'utf8',
+    Bun.spawnSync(['bash', hook], {
         env: { ...process.env, ...env },
-        input: stdin,
-    }).stdout;
+        stdin: Buffer.from(stdin),
+    }).stdout.toString();
 
 const wired = (settingsPath: string, hook: string) => {
     const settings = JSON.parse(readFileSync(settingsPath, 'utf8'));
@@ -34,6 +32,13 @@ const wired = (settingsPath: string, hook: string) => {
                 h.command.includes(hook.split('/').pop() ?? ''),
             ),
     );
+};
+
+// as execFileSync did: ps's stderr on the terminal, a non-zero exit throws
+const psRead = (columns: string) => {
+    const ps = Bun.spawnSync(['ps', '-axo', columns], { stderr: 'inherit' });
+    if (!ps.success) throw new Error(`Command failed: ps -axo ${columns}`);
+    return ps.stdout.toString();
 };
 
 const scratch = mkdtempSync(join(tmpdir(), 'shift-checkup-'));
@@ -90,11 +95,15 @@ const checks: Check[] = [
     {
         name: 'one running plan at most',
         run: () => {
-            const out = spawnSync(
+            const out = Bun.spawnSync([
                 'grep',
-                ['-l', '^status: running', '-r', join(frame, '_clio/shifts')],
-                { encoding: 'utf8' },
-            ).stdout.trim();
+                '-l',
+                '^status: running',
+                '-r',
+                join(frame, '_clio/shifts'),
+            ])
+                .stdout.toString()
+                .trim();
             const running = out ? out.split('\n') : [];
             return (
                 running.length <= 1 ||
@@ -106,9 +115,7 @@ const checks: Check[] = [
     {
         name: 'bg-spare age',
         run: () => {
-            const ps = execFileSync('ps', ['-axo', 'etime=,command='], {
-                encoding: 'utf8',
-            });
+            const ps = psRead('etime=,command=');
             const old = ps
                 .split('\n')
                 .filter(
@@ -126,9 +133,7 @@ const checks: Check[] = [
     {
         name: '📡 watch-pr live',
         run: () => {
-            const ps = execFileSync('ps', ['-axo', 'command='], {
-                encoding: 'utf8',
-            });
+            const ps = psRead('command=');
             return (
                 ps.split('\n').some((l) => l.includes('watch-pr.sh --watch')) ||
                 'no watch-pr.sh --watch process — start it from the clio plugin monitor'
@@ -151,7 +156,7 @@ for (const c of checks) {
         `${verdict === true ? '🟢' : '🔴'} ${c.name}${verdict === true ? '' : ` — ${verdict}`}\n   why: ${c.why}`,
     );
 }
-spawnSync('trash', [scratch]);
+Bun.spawnSync(['trash', scratch]);
 console.log(
     red
         ? `\n🔴 ${red} red — no shift`

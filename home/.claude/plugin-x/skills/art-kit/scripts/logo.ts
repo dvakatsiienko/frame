@@ -5,7 +5,7 @@
 //        bun logo.ts --refresh [--store <dir>]   re-fetch every entry, print what changed
 // a store is a dir of marks with logos.json beside them, defaulting to the repo's logos/marks; after a
 // write, the store package's own build (../build.ts) runs when it exists
-import { execFileSync } from 'node:child_process';
+
 import {
     existsSync,
     mkdirSync,
@@ -86,21 +86,23 @@ const fetchSvg = async ({
     (mono ? null : await fromSvgl(name, theme, wordmark)) ??
     (await fromSimpleIcons(name.toLowerCase().replace(/[^a-z0-9]/g, '')));
 
+// a tool's stderr reaches the terminal, as execFileSync's did; a non-zero exit throws
+function run(command: string[], stderr: 'inherit' | 'ignore' = 'inherit') {
+    const done = Bun.spawnSync(command, { stderr });
+    if (!done.success) throw new Error(`${command[0]} exit ${done.exitCode}`);
+    return done.stdout.toString();
+}
+
 // NSWorkspace draws the icon the Finder shows, Assets.car apps included; sips scales it. same bytes every run
 const fromApp = ({ app, size }: AppSpec) => {
-    const path = execFileSync(
-        'mdfind',
-        [`kMDItemCFBundleIdentifier == '${app}'`],
-        { encoding: 'utf8' },
-    )
+    const path = run(['mdfind', `kMDItemCFBundleIdentifier == '${app}'`])
         .split('\n')
         .find((line) => line.endsWith('.app'));
     if (!path) return null;
     const full = join(tmpdir(), `logo-${process.pid}.png`);
-    execFileSync('osascript', ['-l', 'JavaScript', '-e', ICON_JXA, path, full]);
-    execFileSync('sips', ['-Z', String(size), full, '--out', `${full}.small`], {
-        stdio: 'ignore',
-    });
+    run(['osascript', '-l', 'JavaScript', '-e', ICON_JXA, path, full]);
+    // sips warns on every run; its stderr stays quiet, as it always was
+    run(['sips', '-Z', String(size), full, '--out', `${full}.small`], 'ignore');
     const png = readFileSync(`${full}.small`);
     rmSync(full);
     rmSync(`${full}.small`);
@@ -138,9 +140,7 @@ const fetchMark = async (spec: Spec) => {
 const storeDir = resolve(
     values.store ??
         join(
-            execFileSync('git', ['rev-parse', '--show-toplevel'], {
-                encoding: 'utf8',
-            }).trim(),
+            run(['git', 'rev-parse', '--show-toplevel']).trim(),
             'logos',
             'marks',
         ),
@@ -162,7 +162,12 @@ const saveAndBuild = () => {
     );
     writeFileSync(manifestPath, `${JSON.stringify(sorted, null, 4)}\n`);
     const build = join(storeDir, '..', 'build.ts');
-    if (existsSync(build)) execFileSync('bun', [build], { stdio: 'inherit' });
+    if (existsSync(build)) {
+        const built = Bun.spawnSync([process.execPath, build], {
+            stdio: ['inherit', 'inherit', 'inherit'],
+        });
+        if (!built.success) throw new Error(`${build} exit ${built.exitCode}`);
+    }
 };
 
 if (values.refresh) {

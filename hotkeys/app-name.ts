@@ -5,7 +5,6 @@
 //
 // Shared by `hotkeys:top` and the chords stats api on purpose: the page must show the same
 // names the terminal does, and a second copy of the query would be a second escaping decision.
-import { execFileSync } from 'node:child_process';
 import { basename } from 'node:path';
 
 // What the swift daemon writes when macos names no frontmost application: the gap between one
@@ -32,11 +31,11 @@ export const appName = (id: string) => {
 
     if (plain.test(id)) {
         try {
-            const found = execFileSync(
-                'mdfind',
-                [`kMDItemCFBundleIdentifier == '${id}'`],
-                { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
+            const found = Bun.spawnSync(
+                ['mdfind', `kMDItemCFBundleIdentifier == '${id}'`],
+                { stderr: 'ignore' },
             )
+                .stdout.toString()
                 .split('\n')[0]
                 ?.trim();
 

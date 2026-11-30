@@ -43,7 +43,7 @@ function fixture() {
 }
 
 const run = (env: NodeJS.ProcessEnv, ...args: string[]) =>
-    spawnSync('node', [SCRIPT, ...args], {
+    spawnSync(process.execPath, [SCRIPT, ...args], {
         encoding: 'utf8',
         env,
         timeout: 10_000,
@@ -118,7 +118,7 @@ describe('the watcher lands a save only when herdr-app check passes', () => {
     afterEach(() => child?.kill());
 
     const watching = (env: NodeJS.ProcessEnv) => {
-        child = spawn('node', [SCRIPT, '--watch', 'probe'], { env });
+        child = spawn(process.execPath, [SCRIPT, '--watch', 'probe'], { env });
         let out = '';
         child.stdout?.on('data', (b) => {
             out += b;

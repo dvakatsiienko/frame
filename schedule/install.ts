@@ -1,14 +1,22 @@
 /**
  * schedule:install — link every job's plist into ~/Library/LaunchAgents and load it.
  */
-import { execFile } from 'node:child_process';
+
 import { lstat, readdir, readlink, symlink, unlink } from 'node:fs/promises';
 import { homedir, userInfo } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
+import { $ } from 'bun';
 
-const run = promisify(execFile);
+// promisify(execFile)'s contract: stdout on success, «Command failed: …» with stderr below it on a non-zero exit
+const run = async (file: string, args: string[]) => {
+    const done = await $`${file} ${args}`.nothrow().quiet();
+    if (done.exitCode !== 0)
+        throw new Error(
+            `Command failed: ${[file, ...args].join(' ')}\n${done.stderr}`,
+        );
+    return { stdout: done.stdout.toString() };
+};
 const jobDir = join(dirname(fileURLToPath(import.meta.url)), 'jobs');
 const agentDir = join(homedir(), 'Library', 'LaunchAgents');
 const domain = `gui/${userInfo().uid}`;

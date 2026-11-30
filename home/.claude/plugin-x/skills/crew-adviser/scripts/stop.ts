@@ -1,5 +1,3 @@
-import { spawnSync } from 'node:child_process';
-
 import {
     clearHot,
     fail,
@@ -33,13 +31,7 @@ if (!running.jobId && running.entrypoint === 'cli') {
         fail(
             `crow pid ${running.pid} is a cli session, but no herdr terminal matches cwd ${running.cwd}`,
         );
-    const killed = spawnSync('hc', ['kill', address], { encoding: 'utf8' });
-    if (killed.error) fail(`cannot run hc: ${killed.error.message}`);
-    if (killed.status !== 0) {
-        fail(
-            `hc kill ${address} failed: ${(killed.stderr || killed.stdout).trim()}`,
-        );
-    }
+    runOrFail(['hc', 'kill', address]);
     if (store) clearHot(store, running.sessionId);
     console.log(`crow stopped (herdr terminal ${address})`);
     process.exit(0);
@@ -53,13 +45,7 @@ if (!running.jobId) {
     process.exit(0);
 }
 const handle = running.jobId;
-const result = spawnSync('claude', ['stop', handle], { encoding: 'utf8' });
-if (result.error) fail(`cannot run claude: ${result.error.message}`);
-if (result.status !== 0) {
-    fail(
-        `claude stop ${handle} failed: ${(result.stderr || result.stdout).trim()}`,
-    );
-}
+runOrFail(['claude', 'stop', handle]);
 
 if (store) clearHot(store, running.sessionId);
 writeState({ ...readState(), jobId: undefined });
@@ -74,3 +60,16 @@ if (isAlive(running.pid)) {
     );
 }
 console.log(`crow stopped (job ${handle})`);
+
+function runOrFail(command: string[]) {
+    let run: ReturnType<typeof Bun.spawnSync>;
+    try {
+        run = Bun.spawnSync(command);
+    } catch (error) {
+        fail(`cannot run ${command[0]}: ${(error as Error).message}`);
+    }
+    if (!run.success)
+        fail(
+            `${command.join(' ')} failed: ${(run.stderr?.toString() || run.stdout?.toString() || '').trim()}`,
+        );
+}

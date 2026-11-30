@@ -5,7 +5,6 @@
 // stdout is an api — top.ts parses it — so it stays json. the same payload is also dropped
 // beside this file as hotkeys.json, which is what the daemon hands the chords app over
 // /api/hotkeys; the scan shells out to plutil and the page must not wait on it.
-import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -72,11 +71,16 @@ const wispr = (): Hotkey[] => {
 };
 
 const macos = (): Hotkey[] => {
-    const plist = execFileSync(
+    const plutil = Bun.spawnSync([
         'plutil',
-        ['-convert', 'json', '-o', '-', macosPreference],
-        { encoding: 'utf8' },
-    );
+        '-convert',
+        'json',
+        '-o',
+        '-',
+        macosPreference,
+    ]);
+    if (!plutil.success) throw new Error(plutil.stderr.toString());
+    const plist = plutil.stdout.toString();
     const all: Record<
         string,
         { enabled: boolean; value?: { parameters: number[] } }

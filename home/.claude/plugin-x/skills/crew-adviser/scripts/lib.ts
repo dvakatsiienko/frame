@@ -1,4 +1,3 @@
-import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
     globSync,
@@ -208,13 +207,12 @@ export type LiveThread = {
     wing?: number;
 };
 export function liveThreads(): LiveThread[] {
-    const run = spawnSync('x', ['thread', 'list', '--json'], {
-        cwd: homedir(),
-        encoding: 'utf8',
-        timeout: 4000,
-    });
     try {
-        return JSON.parse(run.stdout).data?.threads ?? [];
+        const run = Bun.spawnSync(['x', 'thread', 'list', '--json'], {
+            cwd: homedir(),
+            timeout: 4000,
+        });
+        return JSON.parse(run.stdout.toString()).data?.threads ?? [];
     } catch {
         return [];
     }
@@ -333,11 +331,11 @@ export function takesSocketLines(
 
 // a pane crow has no job id: its herdr terminal is found by cwd, as hc ls --json lists no pid
 export function findPaneTerminal(cwd: string): string | undefined {
-    const listed = spawnSync('hc', ['ls', '--json'], { encoding: 'utf8' });
-    if (listed.status !== 0) return undefined;
     try {
+        const listed = Bun.spawnSync(['hc', 'ls', '--json']);
+        if (!listed.success) return undefined;
         const { terminals }: { terminals: PaneTerminal[] } = JSON.parse(
-            listed.stdout,
+            listed.stdout.toString(),
         );
         return terminals.find(
             // herdr names the agent «claude-code» since 0.1.16, «claude» before
@@ -353,17 +351,27 @@ export function summonAdviser(args: string[]): {
     display: string;
     sessionId: string;
 } {
-    const run = spawnSync(
-        'x',
-        ['brief', 'summon', '--role', 'adviser', ...args, '--apply', '--json'],
-        { cwd: STATE_DIR, encoding: 'utf8' },
+    const run = Bun.spawnSync(
+        [
+            'x',
+            'brief',
+            'summon',
+            '--role',
+            'adviser',
+            ...args,
+            '--apply',
+            '--json',
+        ],
+        { cwd: STATE_DIR },
     );
     try {
-        const envelope = JSON.parse(run.stdout);
+        const envelope = JSON.parse(run.stdout.toString());
         if (envelope.ok) return envelope.data;
         fail(`x brief summon refused crow's record: ${envelope.error}`);
     } catch {
-        fail(`x brief summon answered no envelope: ${run.stderr.trim()}`);
+        fail(
+            `x brief summon answered no envelope: ${run.stderr.toString().trim()}`,
+        );
     }
 }
 
@@ -401,45 +409,36 @@ export async function startCrow(arm: Arm, isPane = false) {
         SESSION_NAME,
         readCharter(),
     ];
-    const result = isPane
-        ? spawnSync(
+    const command = isPane
+        ? [
               'hc',
-              [
-                  'run',
-                  '--bg',
-                  '--no-parent',
-                  '--no-notify',
-                  '--name',
-                  'crow',
-                  '--cwd',
-                  STATE_DIR,
-                  '--label',
-                  'seat=crow',
-                  '--',
-                  'claude',
-                  ...claudeArgv,
-              ],
-              { encoding: 'utf8' },
-          )
-        : spawnSync('claude', ['--bg', ...claudeArgv], {
-              cwd: STATE_DIR,
-              encoding: 'utf8',
-          });
-    if (result.error) {
-        fail(`cannot run ${isPane ? 'hc' : 'claude'}: ${result.error.message}`);
-    }
+              'run',
+              '--bg',
+              '--no-parent',
+              '--no-notify',
+              '--name',
+              'crow',
+              '--cwd',
+              STATE_DIR,
+              '--label',
+              'seat=crow',
+              '--',
+              'claude',
+              ...claudeArgv,
+          ]
+        : ['claude', '--bg', ...claudeArgv];
+    const result = Bun.spawnSync(command, isPane ? {} : { cwd: STATE_DIR });
+    const stdout = result.stdout.toString();
     const jobId = isPane
         ? undefined
-        : /backgrounded · (\S+)/.exec(
-              stripVTControlCharacters(result.stdout),
-          )?.[1];
-    if (result.status !== 0 || (!isPane && !jobId)) {
+        : /backgrounded · (\S+)/.exec(stripVTControlCharacters(stdout))?.[1];
+    if (!result.success || (!isPane && !jobId)) {
         fail(
-            `${isPane ? 'hc run' : 'claude --bg'} failed: ${(result.stderr || result.stdout).trim()}`,
+            `${isPane ? 'hc run' : 'claude --bg'} failed: ${(result.stderr.toString() || stdout).trim()}`,
         );
     }
     // a --no-parent thread starts paneless: herdr's agents list shows it only once it has a tab
-    if (isPane) keepThreadInTab(JSON.parse(result.stdout).address, 'crow');
+    if (isPane) keepThreadInTab(JSON.parse(stdout).address, 'crow');
     writeState({
         ...readState(),
         arm,
@@ -515,10 +514,13 @@ export function spawnHarvest(wake: Wake, proposal?: string) {
 }
 
 export function spawnHarvester(args: string[]) {
-    spawn(
-        process.execPath,
-        [new URL('harvest.ts', import.meta.url).pathname, ...args],
-        { detached: true, stdio: 'ignore' },
+    Bun.spawn(
+        [
+            process.execPath,
+            new URL('harvest.ts', import.meta.url).pathname,
+            ...args,
+        ],
+        { detached: true, stdio: ['ignore', 'ignore', 'ignore'] },
     ).unref();
 }
 
@@ -684,21 +686,19 @@ export async function runOneShot(
     prompt: string,
     cwd: string,
 ): Promise<{ result: OneShotResult } | { error: string }> {
-    const child = spawn(
-        'claude',
-        ['-p', ...args, '--output-format', 'json', prompt],
-        { cwd },
-    );
-    const timer = setTimeout(() => child.kill(), ONE_SHOT_DEADLINE_MS);
     let stdout = '';
-    child.stdout.on('data', (chunk) => {
-        stdout += chunk;
-    });
-    const exit = await new Promise<string>((resolve) => {
-        child.on('error', (error) => resolve(error.message));
-        child.on('close', (code, signal) => resolve(`exit ${code ?? signal}`));
-    });
-    clearTimeout(timer);
+    let exit: string;
+    try {
+        const child = Bun.spawn(
+            ['claude', '-p', ...args, '--output-format', 'json', prompt],
+            { cwd, stderr: 'ignore', timeout: ONE_SHOT_DEADLINE_MS },
+        );
+        stdout = await new Response(child.stdout).text();
+        const code = await child.exited;
+        exit = `exit ${child.signalCode ?? code}`;
+    } catch (error) {
+        exit = (error as Error).message;
+    }
     let result: OneShotResult;
     try {
         result = JSON.parse(stdout);

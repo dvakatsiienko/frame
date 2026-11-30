@@ -2,7 +2,6 @@
 // `bun run badges:sync` redraws the stored facts into assets/badges/. `--ci <result> <dir>` draws only
 // ci.svg — the ci workflow calls it after every main run and pushes it to the `badges` branch,
 // which is how a badge in our own style still turns red live.
-import { execFileSync } from 'node:child_process';
 import {
     existsSync,
     globSync,
@@ -14,8 +13,15 @@ import {
 const root = new URL('../', import.meta.url).pathname;
 const out = `${root}assets/badges`;
 
-const run = (cmd: string, args: string[]) =>
-    execFileSync(cmd, args, { cwd: root, encoding: 'utf8' });
+// execFileSync's contract: stdout as text, the tool's stderr on the terminal, a non-zero exit throws
+const run = (cmd: string, args: string[]) => {
+    const done = Bun.spawnSync([cmd, ...args], {
+        cwd: root,
+        stderr: 'inherit',
+    });
+    if (!done.success) throw new Error(`${cmd} exit ${done.exitCode}`);
+    return done.stdout.toString();
+};
 
 const fontSize = 13;
 const charWidth = 7.9;
@@ -76,7 +82,15 @@ const mirrored = Number(
 );
 
 const vitestOut = '/tmp/frame-badges-vitest.json';
-run('npx', ['vitest', 'run', '--reporter=json', `--outputFile=${vitestOut}`]);
+run('bun', [
+    '--bun',
+    'x',
+    '--no-install',
+    'vitest',
+    'run',
+    '--reporter=json',
+    `--outputFile=${vitestOut}`,
+]);
 const tests: { numPassedTests: number } = JSON.parse(
     readFileSync(vitestOut, 'utf8'),
 );

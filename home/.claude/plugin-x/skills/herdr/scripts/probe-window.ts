@@ -1,4 +1,3 @@
-import { spawn, spawnSync } from 'node:child_process';
 import {
     copyFileSync,
     cpSync,
@@ -78,14 +77,18 @@ function run(
     args: string[],
     env: Record<string, string> = {},
 ) {
-    const done = spawnSync(command, args, {
-        encoding: 'utf8',
-        env: { ...process.env, ...env },
-    });
-    return {
-        code: done.status ?? 1,
-        out: `${done.stdout ?? ''}${done.stderr ?? ''}`.trim(),
-    };
+    // a tool off the PATH reads as exit 1, as node's spawnSync did; bun throws there
+    try {
+        const done = Bun.spawnSync([command, ...args], {
+            env: { ...process.env, ...env },
+        });
+        return {
+            code: done.exitCode,
+            out: `${done.stdout}${done.stderr}`.trim(),
+        };
+    } catch (error) {
+        return { code: 1, out: (error as Error).message };
+    }
 }
 
 const hisStatus = () => {
@@ -158,14 +161,14 @@ function launch(
             recursive: true,
         });
     const before = { pid: hisPid(), status: hisStatus() };
-    const app = spawn('herdr-app', [], {
+    const app = Bun.spawn(['herdr-app'], {
         detached: true,
         env: { ...process.env, HERDR_APP_HOME: PROBE_HOME },
-        stdio: 'ignore',
+        stdio: ['ignore', 'ignore', 'ignore'],
     });
     app.unref();
     writeFileSync(join(PROBE_HOME, 'probe.pid'), String(app.pid));
-    spawnSync('sleep', ['3']);
+    Bun.sleepSync(3000);
     const after = { pid: hisPid(), status: hisStatus() };
     return {
         his: {
@@ -210,7 +213,7 @@ function click(
     const front = pointer('front').out;
     if (pointer('raise', pid).code !== 0)
         throw new Error('the probe would not come to the front: no click sent');
-    spawnSync('sleep', ['0.4']);
+    Bun.sleepSync(400);
     const sent = pointer(
         'click',
         String(at.x),

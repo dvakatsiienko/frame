@@ -1,6 +1,5 @@
 // every thread's starting context, traced over time (FRM-408): a session's init number is its first main-thread
 // assistant entry's input + cache read + cache creation tokens; the history is already on disk, so the trace starts with its back data
-import { execFileSync } from 'node:child_process';
 import {
     appendFileSync,
     createReadStream,
@@ -385,20 +384,19 @@ function writeBaseline(baseline: Baseline) {
 // the memory files that grew in the last two weeks, with their size and their budget line
 function growthFiles() {
     const root = path.resolve(import.meta.dirname, '..');
-    const log = execFileSync(
+    const git = Bun.spawnSync([
         'git',
-        [
-            '-C',
-            root,
-            'log',
-            '--numstat',
-            '--format=',
-            `--since=${DIGEST_DAYS} days ago`,
-            '--',
-            ...MEMORY_PATHS,
-        ],
-        { encoding: 'utf8' },
-    );
+        '-C',
+        root,
+        'log',
+        '--numstat',
+        '--format=',
+        `--since=${DIGEST_DAYS} days ago`,
+        '--',
+        ...MEMORY_PATHS,
+    ]);
+    if (!git.success) throw new Error(git.stderr.toString());
+    const log = git.stdout.toString();
     const budgets = new Map(
         readFileSync(
             path.join(

@@ -3,8 +3,6 @@
  * package that has a newer release, its workspaces joined. no arguments → `-r`, every workspace;
  * any arguments go to `bun outdated` as they are (`bno -g`, `bno --filter cv`).
  */
-import { spawnSync } from 'node:child_process';
-
 import {
     foldOutdated,
     formatOutdated,
@@ -12,18 +10,15 @@ import {
 } from './lib/bun-outdated.ts';
 
 const args = process.argv.slice(2);
-const out = spawnSync('bun', ['outdated', ...(args.length ? args : ['-r'])], {
-    encoding: 'utf8',
-    stdio: ['inherit', 'pipe', 'inherit'],
-});
-if (out.error) {
-    console.error(`bno: ${out.error.message}`);
-    process.exit(1);
+const out = Bun.spawnSync(
+    [process.execPath, 'outdated', ...(args.length ? args : ['-r'])],
+    { stderr: 'inherit', stdin: 'inherit' },
+);
+const stdout = out.stdout.toString();
+if (!out.success) {
+    process.stdout.write(stdout);
+    process.exit(out.exitCode || 1);
 }
-if (out.status !== 0) {
-    process.stdout.write(out.stdout);
-    process.exit(out.status ?? 1);
-}
-const rows = foldOutdated(parseOutdated(out.stdout));
+const rows = foldOutdated(parseOutdated(stdout));
 for (const line of formatOutdated(rows, process.stdout.isTTY))
     console.log(line);

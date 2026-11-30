@@ -9,7 +9,6 @@
  * System Settings flips one. The snapshot is the record of what we decided; this is the check
  * that the decision survived.
  */
-import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -42,18 +41,23 @@ const audit = () => {
 const exportDomain = (domain: string, into: string) => {
     const path = join(into, `${domain}.plist`);
 
-    execFileSync('defaults', ['export', domain, path]);
+    run(['defaults', 'export', domain, path]);
 
     return path;
 };
+
+// execFileSync's contract: stdout as text, the tool's stderr on the terminal, a non-zero exit throws
+function run(command: string[]) {
+    const done = Bun.spawnSync(command, { stderr: 'inherit' });
+    if (!done.success) throw new Error(`${command[0]} exit ${done.exitCode}`);
+    return done.stdout.toString();
+}
 
 // `plutil -convert json` refuses any plist holding <data> or <date>, and universalaccess holds
 // both — so the whole-file comparison reads xml, the one format every value survives. A drift
 // detector with a blind spot is the bug it was written to catch.
 const readXml = (path: string) =>
-    execFileSync('plutil', ['-convert', 'xml1', '-o', '-', path], {
-        encoding: 'utf8',
-    });
+    run(['plutil', '-convert', 'xml1', '-o', '-', path]);
 
 // The unit of comparison is a top-level key and the xml block under it: that is the grain a
 // reader thinks in ("universalaccess changed AccessibilityReaderEnabled"), and it needs no
@@ -102,9 +106,7 @@ const readBlockMap = (xml: string): Record<string, string> => {
 const extract = (path: string, key: string): Value => {
     try {
         return JSON.parse(
-            execFileSync('plutil', ['-extract', key, 'json', '-o', '-', path], {
-                encoding: 'utf8',
-            }),
+            run(['plutil', '-extract', key, 'json', '-o', '-', path]),
         );
     } catch {
         return null;
@@ -314,10 +316,10 @@ const snapshot = (scratch: string) => {
     for (const domain of DOMAIN_LIST) {
         const target = join(SNAPSHOT_DIR, `${domain}.plist`);
 
-        execFileSync('defaults', ['export', domain, target]);
+        run(['defaults', 'export', domain, target]);
         // `defaults export` writes a binary plist, and a binary blob in git is a diff nobody
         // can read — the whole point of committing these is that a change is legible in review.
-        execFileSync('plutil', ['-convert', 'xml1', target]);
+        run(['plutil', '-convert', 'xml1', target]);
         note(`${domain} — snapshot rewritten`);
     }
 

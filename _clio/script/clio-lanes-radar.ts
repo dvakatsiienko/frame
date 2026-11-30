@@ -188,7 +188,7 @@ function placeTrees() {
         return [];
     }
     const orphans: string[] = [];
-    for (const name of readdirSync(dir)) {
+    for (const name of readdirSync(dir).sort()) {
         const wing = /^clio-wing-(\d+)$/.exec(name)?.[1];
         const fork = /^fork-(.+)$/.exec(name)?.[1];
         if (!wing && !fork) {
