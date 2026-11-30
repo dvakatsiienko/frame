@@ -100,7 +100,6 @@ export function threadOf(dir: string, firstMessage: string): Thread {
         /^-Users-dima(-projects-dotfiles-cclio|-frame-cclio|-frame--clio)$/; // read-both
     if (clioDir.test(dir)) return 'clio';
     if (/^-Users-dima--local-state-(ccrow|crow)/.test(dir)) return 'crow'; // read-both
-    if (/^-Users-dima--local-state-(composer|helga)/.test(dir)) return 'helga'; // read-both
     if (dir === '-Users-dima-frame') return 'cc';
     return 'other';
 }
@@ -110,7 +109,6 @@ const PAST_THREADS: Record<string, Thread> = {
     cclio: 'clio', // read-both
     ccrow: 'crow', // read-both
     coder: 'codie', // read-both
-    composer: 'helga', // read-both
     verifier: 'sixth-sense', // read-both
 };
 const threadNow = (thread: string) =>
@@ -315,14 +313,7 @@ export function lineOf(alarm: Alarm, cause: Cause) {
     return `⚠ ${head}, ${against} — ${why}`;
 }
 
-const THREAD_ORDER: Thread[] = [
-    'clio',
-    'crow',
-    'helga',
-    'codie',
-    'sixth-sense',
-    'cc',
-];
+const THREAD_ORDER: Thread[] = ['clio', 'crow', 'codie', 'sixth-sense', 'cc'];
 const DIGEST_DAYS = 14;
 const DIGEST_SESSIONS = 5;
 
@@ -474,14 +465,7 @@ export type Cause =
     | { files: GrownFile[]; kind: 'files' }
     | { from: string; kind: 'version'; to: string };
 
-export type Thread =
-    | 'clio'
-    | 'crow'
-    | 'cc'
-    | 'codie'
-    | 'helga'
-    | 'other'
-    | 'sixth-sense';
+export type Thread = 'clio' | 'crow' | 'cc' | 'codie' | 'other' | 'sixth-sense';
 
 export type Baseline = Record<string, { ceiling: number; median: number }>;
 

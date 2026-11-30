@@ -152,18 +152,14 @@ describe('the init-context scan', () => {
         );
         writeFileSync(
             file,
-            ['cclio', 'ccrow', 'composer'] // read-both
+            ['cclio', 'ccrow'] // read-both
                 .map(
                     (thread) =>
                         `${JSON.stringify({ seat: thread, sid: thread })}\n`,
                 )
                 .join(''),
         );
-        expect(readTrace(file).map((r) => r.seat)).toEqual([
-            'clio',
-            'crow',
-            'helga',
-        ]);
+        expect(readTrace(file).map((r) => r.seat)).toEqual(['clio', 'crow']);
     });
 });
 
@@ -171,10 +167,8 @@ describe('a session names its thread', () => {
     it.each([
         ['-Users-dima-frame-cclio', 'hi', 'clio'],
         ['-Users-dima--local-state-ccrow-plans-2026', 'hi', 'crow'],
-        ['-Users-dima--local-state-composer', 'hi', 'helga'], // read-both
         ['-Users-dima-frame--clio', 'hi', 'clio'],
         ['-Users-dima--local-state-crow-plans-2026', 'hi', 'crow'],
-        ['-Users-dima--local-state-helga', 'hi', 'helga'],
         ['-Users-dima-frame', 'use the crew-codie skill', 'codie'],
         ['-Users-dima-bytes', '/x:crew-sixth-sense FRM-1', 'sixth-sense'],
         ['-Users-dima-frame', 'hi', 'cc'],
@@ -375,14 +369,14 @@ describe('the boot digest', () => {
             ...[1, 2, 3].map((d) => row(d, 129_000)),
         ];
         expect(digestOf(rows, {}, NOW, none)).toEqual([
-            'starting ctx (net, newest 5 sessions): clio 129k opus-5-5 · codie 100k opus-5-5 · crow no session in 14 days · helga no session in 14 days · sixth-sense no session in 14 days · cc no session in 14 days',
+            'starting ctx (net, newest 5 sessions): clio 129k opus-5-5 · codie 100k opus-5-5 · crow no session in 14 days · sixth-sense no session in 14 days · cc no session in 14 days',
         ]);
     });
 
     it('adds the alarm line under it when a thread grew', () => {
         const rows = weeks(100_000, 112_000);
         expect(digestOf(rows, {}, NOW, none)).toEqual([
-            'starting ctx (net, newest 5 sessions): clio 112k opus-5-5 · crow no session in 14 days · helga no session in 14 days · codie no session in 14 days · sixth-sense no session in 14 days · cc no session in 14 days',
+            'starting ctx (net, newest 5 sessions): clio 112k opus-5-5 · crow no session in 14 days · codie no session in 14 days · sixth-sense no session in 14 days · cc no session in 14 days',
             expect.stringMatching(
                 /^⚠ clio \(claude-opus-5-5\): starting ctx 112k, 12 % over 100k/,
             ),
