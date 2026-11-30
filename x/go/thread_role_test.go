@@ -2,13 +2,10 @@ package main
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
-	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -365,212 +362,28 @@ func TestThreadRenameRoleTwoAtOnceLeaveOneMain(t *testing.T) {
 	}
 }
 
-// the process that typed `operator-override all`, as the guard writes it beside the pid
-func startHere(t *testing.T) string {
-	t.Helper()
-	out, err := exec.Command("ps", "-o", "lstart=", "-p", strconv.Itoa(os.Getpid())).Output()
-	if err != nil {
-		t.Fatal(err)
-	}
-	return strings.TrimSpace(string(out))
-}
-
-// FRM-596 exit 1: from a thread the switch runs while dima's operator override is on
-func TestThreadRenameRoleFromAThreadRunsWhileTheOverrideIsOn(t *testing.T) {
+// FRM-596 exit 1b: from a thread, with no operator override and no tick, the switch runs and both records move: a seat move runs
+// on dima's word, with no check in code (W10–W12); a codie still has no seat to move
+func TestThreadRenameRoleFromAThreadRunsWithNoCheck(t *testing.T) {
 	t.Parallel()
-	for _, c := range []struct{ name, store string }{
-		{"a live all", fmt.Sprintf(`{"all":{"by":"word","at":"%s","pid":%d,"start":"%s"}}`, overrideAt, os.Getpid(), startHere(t))},
-		{"prs by his band press", `{"prs":{"by":"band","at":"` + overrideAt + `"}}`},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			w := newSeatWorld(t)
-			store := filepath.Join(t.TempDir(), "operator-override.json")
-			write(t, store, c.store)
-			env := append(w.env, "X_OVERRIDE_STORE="+store)
-
-			got := xIn(t, t.TempDir(), asCaller(t, env, "wing"), "thread", "rename", "wing1", "--role", "main")
-
-			if _, _, main := w.seats(t); got.code != 0 || main != "sid-b" {
-				t.Errorf("exit %d, main-session %q, want exit 0 and sid-b main:\n%s", got.code, main, got.stdout)
-			}
-			if log := readFile0(overrideLog(store)); strings.Count(log, "wing1 to main") != 1 {
-				t.Errorf("the log holds %q, want one line for the move", log)
-			}
-		})
-	}
-}
-
-// FRM-596 exit 1: every other override state refuses with nothing written. a refusal leaves the world as it was, so the rows share one
-func TestThreadRenameRoleFromAThreadIsRefused(t *testing.T) {
-	t.Parallel()
-	w := newSeatWorld(t)
-	before := readFile0(w.store)
 	for _, c := range []struct {
-		name, caller, store string
-		grant               string
-		flags               []string
-		code                int
+		caller, main string
+		code         int
 	}{
-		{"no override", "coordinator", "", "", nil, 1},
-		{"prs by a shift", "coordinator", `{"prs":{"by":"shift","at":"` + overrideAt + `"}}`, "", nil, 1},
-		{"prs by a typed word", "coordinator", prsOn(), "", nil, 1},
-		{"a store that does not parse", "coordinator", `{"prs":{"by":"band"`, "", nil, 1},
-		{"the old word flag, which is gone", "coordinator", "", "", []string{"--dima-ok", "wing1"}, 2},
-		{"a codie, the override on", "codie", `{"prs":{"by":"band","at":"` + overrideAt + `"}}`, "", nil, 1},
-		{"a codie, a grant of its own", "codie", "", seatGrantOf("wing1", "main", "tick o7", 0), nil, 1},
-		{"a grant for another thread", "coordinator", "", seatGrantOf("wing2", "main", "tick o7", 0), nil, 1},
-		{"a grant for another role", "coordinator", "", seatGrantOf("wing1", "wing:1", "tick o7", 0), nil, 1},
-		{"a grant older than 60 s", "coordinator", "", seatGrantOf("wing1", "main", "tick o7", 61*time.Second), nil, 1},
-		{"a grant from the future", "coordinator", "", seatGrantOf("wing1", "main", "tick o7", -time.Hour), nil, 1},
-		{"a grant for another session", "coordinator", "sid-b", seatGrantOf("wing1", "main", "tick o7", 0), nil, 1},
-		{"a grant with no tick id", "coordinator", "", seatGrantOf("wing1", "main", "tick ", 0), nil, 1},
-		{"a grant by a word", "coordinator", "", seatGrantOf("wing1", "main", "word", 0), nil, 1},
-		{"a grant of another shape", "coordinator", "", `["tick o7"]`, nil, 1},
-		{"a grant already taken", "coordinator", "taken", seatGrantOf("wing1", "main", "tick o7", 0), nil, 1},
+		{"coordinator", "sid-b", 0},
+		{"wing", "sid-b", 0},
+		{"codie", "sid-a", 1},
 	} {
-		t.Run(c.name, func(t *testing.T) {
-			store := filepath.Join(t.TempDir(), "operator-override.json")
-			grant := seatGrantPath(store, "sid-caller")
-			switch c.store {
-			case "":
-			case "sid-b":
-				grant = seatGrantPath(store, "sid-b")
-			case "taken":
-				grant += ".taken"
-			default:
-				write(t, store, c.store)
-			}
-			if c.grant != "" {
-				write(t, grant, c.grant)
-			}
-			env := append(slices.Clone(w.env), "X_OVERRIDE_STORE="+store)
-
-			got := xIn(t, t.TempDir(), asCaller(t, env, c.caller), append([]string{"thread", "rename", "wing1", "--role", "main"}, c.flags...)...)
-
-			if _, _, main := w.seats(t); got.code != c.code || main != "sid-a" || readFile0(w.store) != before {
-				t.Errorf("exit %d, main-session %q, want exit %d and the seat and the store as they were:\n%s", got.code, main, c.code, got.stdout)
-			}
-			if c.code == 1 && c.caller == "coordinator" && (!strings.Contains(got.next, "override on") || !strings.Contains(got.next, "his tick") || !strings.Contains(got.next, "own terminal")) {
-				t.Errorf("next %q, want every way on: the override, his tick and dima's own terminal", got.next)
-			}
-			if c.grant != readFile0(grant) {
-				t.Errorf("the grant reads %q, want it untouched: %q", readFile0(grant), c.grant)
-			}
-		})
-	}
-}
-
-// what x-mod-guard writes from his tick, and where
-func seatGrantOf(thread, role, by string, age time.Duration) string {
-	return fmt.Sprintf(`{"at":"%s","by":"%s","role":"%s","thread":"%s","spends":["o7@1:x"]}`, time.Now().Add(-age).UTC().Format(time.RFC3339Nano), by, role, thread)
-}
-
-func seatGrantPath(store, session string) string {
-	return filepath.Join(filepath.Dir(store), "seat-grants", session+".o7-1.json")
-}
-
-// FRM-596 exit 2: his tick, carried as a grant, moves the seat once; the override store is never written
-func TestThreadRenameRoleFromAThreadRunsOnceOnHisTick(t *testing.T) {
-	t.Parallel()
-	w := newSeatWorld(t)
-	store := filepath.Join(t.TempDir(), "operator-override.json")
-	grant := seatGrantPath(store, "sid-caller")
-	write(t, store, prsOn())
-	write(t, grant, seatGrantOf("wing1", "main", "tick o7", 0))
-	env := asCaller(t, append(w.env, "X_OVERRIDE_STORE="+store), "coordinator")
-
-	first := xIn(t, t.TempDir(), env, "thread", "rename", "wing1", "--role", "main")
-	_, _, main := w.seats(t)
-	if first.code != 0 || main != "sid-b" {
-		t.Fatalf("exit %d, main-session %q, want the seat with sid-b:\n%s", first.code, main, first.stdout)
-	}
-	if readFile0(grant) != "" || readFile0(grant+".taken") == "" || readFile0(store) != prsOn() {
-		t.Errorf("the grant reads %q, want it taken and the override store as it was: %s", readFile0(grant), readFile0(store))
-	}
-	if log := readFile0(overrideLog(store)); !strings.Contains(log, `"by":"tick o7"`) || !strings.Contains(log, "wing1 to main") {
-		t.Errorf("the log holds %q, want one line naming the tick and the move", log)
-	}
-	second := xIn(t, t.TempDir(), env, "thread", "rename", "wing1", "--role", "main")
-	if _, _, after := w.seats(t); second.code != 1 || after != "sid-b" {
-		t.Errorf("exit %d, main-session %q, want the second run refused and the seat where it was", second.code, after)
-	}
-}
-
-// FRM-596 exit 4: a switch that fails leaves the grant to x-mod-guard, which hands the tick back and removes it: one that failed
-// before it took the grant, and one whose seat file could not be written after
-func TestThreadRenameRoleThatFailsLeavesTheGrant(t *testing.T) {
-	t.Parallel()
-	blocker := filepath.Join(t.TempDir(), "file")
-	write(t, blocker, "not a dir")
-	for _, c := range []struct{ name, thread, env string }{
-		{"the thread is gone", "wing3", ""},
-		{"the seat file cannot be written", "wing1", "X_MAIN_SESSION=" + filepath.Join(blocker, "main-session")},
-	} {
-		t.Run(c.name, func(t *testing.T) {
+		t.Run(c.caller, func(t *testing.T) {
 			t.Parallel()
 			w := newSeatWorld(t)
-			store := filepath.Join(t.TempDir(), "operator-override.json")
-			grant, body := seatGrantPath(store, "sid-caller"), seatGrantOf(c.thread, "main", "tick o7", 0)
-			write(t, grant, body)
-			before := readFile0(w.store)
-			env := append(w.env, "X_OVERRIDE_STORE="+store)
-			if c.env != "" {
-				env = append(env, c.env)
-			}
+			env := append(w.env, "X_OVERRIDE_STORE="+filepath.Join(t.TempDir(), "operator-override.json"))
 
-			got := xIn(t, t.TempDir(), asCaller(t, env, "coordinator"), "thread", "rename", c.thread, "--role", "main")
+			got := xIn(t, t.TempDir(), asCaller(t, env, c.caller), "thread", "rename", "wing1", "--role", "main")
 
-			if got.code != 1 || readFile0(w.store) != before || readFile0(grant) != body {
-				t.Errorf("exit %d, grant %q, want a refusal that left the seat and the grant:\n%s", got.code, readFile0(grant), got.stdout)
-			}
-			if log := readFile0(overrideLog(store)); log != "" {
-				t.Errorf("the log holds %q, want no line for a seat that did not move", log)
-			}
-		})
-	}
-}
-
-// what let the switch start is read again under the store's lock: a grant gone or past its 60 s, or an override he pressed off,
-// while the switch waited moves nothing
-func TestThreadRenameRoleReadsItsPassAgainUnderTheLock(t *testing.T) {
-	t.Parallel()
-	band := `{"prs":{"by":"band","at":"` + overrideAt + `"}}`
-	for _, c := range []struct {
-		name, store string
-		meanwhile   func(t *testing.T, store, grant string)
-	}{
-		{"the grant is gone", "", func(_ *testing.T, _, grant string) { _ = os.Remove(grant) }},
-		{"the grant is past its 60 s", "", func(t *testing.T, _, grant string) {
-			write(t, grant, seatGrantOf("wing1", "main", "tick o7", 61*time.Second))
-		}},
-		{"he pressed the override off", band, func(t *testing.T, store, _ string) { write(t, store, `{}`) }},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			w := newSeatWorld(t)
-			store := filepath.Join(t.TempDir(), "operator-override.json")
-			grant := seatGrantPath(store, "sid-caller")
-			if c.store != "" {
-				write(t, store, c.store)
-			} else {
-				// its 60 s start here: a parallel row can queue past them after the table is built
-				write(t, grant, seatGrantOf("wing1", "main", "tick o7", 0))
-			}
-			env := asCaller(t, append(w.env, "X_OVERRIDE_STORE="+store), "coordinator")
-			unlock, err := lockThreadStore(w.store)
-			if err != nil {
-				t.Fatal(err)
-			}
-			done := make(chan int)
-			go func() { done <- xIn(t, t.TempDir(), env, "thread", "rename", "wing1", "--role", "main").code }()
-			waitForLine(t, w.log, "waiting on the thread store lock")
-			c.meanwhile(t, store, grant)
-			unlock()
-
-			code := <-done
-			if _, _, main := w.seats(t); code != 1 || main != "sid-a" {
-				t.Errorf("exit %d, main-session %q, want a refusal and sid-a still main", code, main)
+			roles, _, main := w.seats(t)
+			if got.code != c.code || main != c.main || roles[c.main] != "coordinator" {
+				t.Errorf("exit %d, main-session %q, roles %v, want exit %d and %s main in both records:\n%s", got.code, main, roles, c.code, c.main, got.stdout)
 			}
 		})
 	}
@@ -587,9 +400,7 @@ func TestThreadRenameRoleNeverWaitsForABusyThread(t *testing.T) {
 		t.Fatal(err)
 	}
 	follow := filepath.Join(t.TempDir(), "follow.log")
-	store := filepath.Join(t.TempDir(), "operator-override.json")
-	write(t, store, `{"prs":{"by":"band","at":"`+overrideAt+`"}}`)
-	env := asCaller(t, append(w.env, "X_OVERRIDE_STORE="+store, "X_RENAME_WAIT=20", "X_RENAME_NUDGE=0.1", "X_RENAME_FOLLOW="+follow), "wing")
+	env := asCaller(t, append(w.env, "X_RENAME_WAIT=20", "X_RENAME_NUDGE=0.1", "X_RENAME_FOLLOW="+follow), "wing")
 	start := time.Now()
 
 	got := xIn(t, t.TempDir(), env, "thread", "rename", "wing1", "--role", "main")
@@ -605,69 +416,5 @@ func TestThreadRenameRoleNeverWaitsForABusyThread(t *testing.T) {
 	}
 	if log := readFile0(follow); !strings.Contains(log, "thread sync sid-a") || !strings.Contains(log, "thread sync sid-b") {
 		t.Errorf("the follow log holds %q, want both threads followed", log)
-	}
-}
-
-// the reader of «override on», row by row, as x-mod-guard's masterOverride reads the same store
-func TestSeatOverrideOn(t *testing.T) {
-	t.Parallel()
-	here, pid := startHere(t), os.Getpid()
-	ago := func(d time.Duration) string { return time.Now().Add(-d).UTC().Format(time.RFC3339Nano) }
-	for _, c := range []struct {
-		name, body string
-		want       bool
-	}{
-		{"all by its live process", fmt.Sprintf(`{"all":{"by":"word","at":"%s","pid":%d,"start":"%s"}}`, ago(48*time.Hour), pid, here), true},
-		{"all whose pid now starts at another time", fmt.Sprintf(`{"all":{"by":"word","at":"%s","pid":%d,"start":"Mon Jan  1 00:00:00 2024"}}`, ago(0), pid), false},
-		{"all with no process and no until", fmt.Sprintf(`{"all":{"by":"word","at":"%s"}}`, ago(0)), false},
-		{"all before its until", fmt.Sprintf(`{"all":{"by":"word","at":"%s","until":"%s"}}`, ago(0), ago(-time.Hour)), true},
-		{"all past its until, its process alive", fmt.Sprintf(`{"all":{"by":"word","at":"%s","until":"%s","pid":%d,"start":"%s"}}`, ago(time.Hour), ago(time.Minute), pid, here), false},
-		{"all with no one named", fmt.Sprintf(`{"all":{"at":"%s","pid":%d,"start":"%s"}}`, ago(0), pid, here), false},
-		{"a dead all beside a band press", fmt.Sprintf(`{"all":{"by":"word","at":"%s"},"prs":{"by":"band","at":"%s"}}`, ago(0), ago(0)), true},
-		{"a band press 13 h old", fmt.Sprintf(`{"prs":{"by":"band","at":"%s"}}`, ago(13*time.Hour)), true},
-		{"a band press before its until", fmt.Sprintf(`{"prs":{"by":"band","at":"%s","until":"%s"}}`, ago(time.Hour), ago(-time.Hour)), true},
-		{"a band press past its until", fmt.Sprintf(`{"prs":{"by":"band","at":"%s","until":"%s"}}`, ago(time.Hour), ago(time.Minute)), false},
-		{"prs by a shift", fmt.Sprintf(`{"prs":{"by":"shift","at":"%s"}}`, ago(0)), false},
-		{"prs by a typed word", fmt.Sprintf(`{"prs":{"by":"word","at":"%s"}}`, ago(0)), false},
-		{"one scope of a wrong shape", fmt.Sprintf(`{"prs":{"by":"band","at":"%s"},"all":[]}`, ago(0)), false},
-		{"an empty store", `{}`, false},
-		{"a store that does not parse", `{"prs"`, false},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			store := filepath.Join(t.TempDir(), "operator-override.json")
-			write(t, store, c.body)
-			if _, _, got := seatOverride(store); got != c.want {
-				t.Errorf("seatOverride(%s) = %v, want %v", c.body, got, c.want)
-			}
-		})
-	}
-	if _, _, on := seatOverride(filepath.Join(t.TempDir(), "none.json")); on {
-		t.Error("a store that is not there reads on")
-	}
-}
-
-// a process table that cannot be read fails the seat gate closed, so a failing ps never opens it; a readable table with no session
-// above x leaves the gate open for dima's own terminal
-func TestSeatGateFailsClosedWhenPsFails(t *testing.T) {
-	t.Parallel()
-	sessions := t.TempDir()
-	write(t, filepath.Join(sessions, strconv.Itoa(os.Getppid())+".json"), `{"sessionId":"sid-caller"}`)
-	for _, c := range []struct {
-		name string
-		err  error
-		dir  string
-		want bool
-	}{
-		{"ps failed", errors.New("ps did not list the processes"), t.TempDir(), true},
-		{"ps read and no session above x", nil, t.TempDir(), false},
-		{"ps read and a session above x", nil, sessions, true},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			if got := threadFromTable(processTable{}, c.err, c.dir); got != c.want {
-				t.Errorf("threadFromTable = %v, want %v", got, c.want)
-			}
-		})
 	}
 }

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
@@ -186,15 +185,6 @@ func threadRoleSwitch(r *Run, key, role string) (any, error) {
 		unlock()
 		return nil, &Fail{Refused: true, Msg: next.SessionID + " is not a live session, so it cannot take the main seat", Next: "x thread list"}
 	}
-	// read again under the lock: his off press or the grant's end while the switch waited stops it
-	pass, err := seatLeave(key, role)
-	if err == nil {
-		err = pass.take(key, role)
-	}
-	if err != nil {
-		unlock()
-		return nil, err
-	}
 	wing, now := next.Wing, time.Now()
 	store.Threads[promote].SeatTakenFrom, store.Threads[promote].SeatTakenAt = "", 0
 	if demote >= 0 {
@@ -220,7 +210,6 @@ func threadRoleSwitch(r *Run, key, role string) (any, error) {
 			return nil, &Fail{Msg: "the seat file was not written (" + err.Error() + ") and the store could not be put back (" + restoreErr.Error() + "): " + path + " holds the new seat, main-session the old", Next: "x thread list"}
 		}
 		err = fmt.Errorf("%w; the store is as it was", err)
-		pass.putBack()
 	}
 	lines, noteErrs := map[string]string{}, map[string]error{}
 	if err == nil {
@@ -235,7 +224,6 @@ func threadRoleSwitch(r *Run, key, role string) (any, error) {
 	if err != nil {
 		return nil, &Fail{Msg: "the seat was not moved: " + err.Error(), Next: "x thread list"}
 	}
-	pass.log(key, role)
 	var places, told []ordered
 	behind := 0
 	for _, sid := range moved {
@@ -269,134 +257,6 @@ func seatTold(sid, line string, noteErr error) ordered {
 		row = append(row, kv{"command", command})
 	}
 	return row
-}
-
-// whether x runs under a registered claude session, a thread, and not at dima's own terminal; a process table that cannot be
-// read stands as a thread, so the gate fails closed
-func callerIsThread() bool {
-	table, err := readProcessTable()
-	return threadFromTable(table, err, powerSessionsDir())
-}
-
-func threadFromTable(table processTable, tableErr error, sessionsDir string) bool {
-	return tableErr != nil || len(callerChain(table, sessionsDir)) > 0
-}
-
-// what lets a thread's switch run: the override as it stood, or the grant x-mod-guard wrote from his tick, its file
-type seatPass struct {
-	used  overrideUsed
-	grant string
-}
-
-// from a thread the switch runs while dima's operator override is on, or on his tick's grant; nil at his own terminal, which
-// needs neither
-func seatLeave(key, role string) (*seatPass, error) {
-	if !callerIsThread() {
-		return nil, nil
-	}
-	if grant, scope, on := seatOverride(overrideStore()); on {
-		return &seatPass{used: overrideUsed{Scope: scope, By: grant.By, At: grant.At}}, nil
-	}
-	if pass, on := seatGrantFor(overrideStore(), seatCaller(), key, role); on {
-		return &pass, nil
-	}
-	command := "x thread rename " + quote(key) + " --role " + role
-	return nil, &Fail{Refused: true, Msg: "moving the main seat from a thread runs while dima's operator override is on, or on his tick of a board ask whose pick quotes the whole command; neither stands", Next: command + " (with the override on, on his tick, or in dima's own terminal)"}
-}
-
-const seatGrantLife = 60 * time.Second
-
-// the session x runs under, "" at no thread
-func seatCaller() string {
-	table, err := readProcessTable()
-	if err != nil {
-		return ""
-	}
-	if chain := callerChain(table, powerSessionsDir()); len(chain) > 0 {
-		return chain[0].SessionID
-	}
-	return ""
-}
-
-// x-mod-guard's grant (hooks/operator-override.ts, writeSeatGrant): a file `seat-grants/<session>.….json` beside the
-// override store, one switch, 60 s. any Bash of this mac user can write one, so it is named, not proven
-func seatGrantFor(store, session, key, role string) (seatPass, bool) {
-	if store == "" || session == "" {
-		return seatPass{}, false
-	}
-	files, _ := filepath.Glob(filepath.Join(filepath.Dir(store), "seat-grants", "*.json"))
-	for _, file := range files {
-		if !strings.HasPrefix(filepath.Base(file), session+".") {
-			continue
-		}
-		var grant struct {
-			By     string `json:"by"`
-			At     string `json:"at"`
-			Role   string `json:"role"`
-			Thread string `json:"thread"`
-		}
-		body, err := os.ReadFile(file)
-		if err != nil || json.Unmarshal(body, &grant) != nil {
-			continue
-		}
-		at, err := time.Parse(time.RFC3339, grant.At)
-		age := clock().Sub(at)
-		tick, isTick := strings.CutPrefix(grant.By, "tick ")
-		if err == nil && age >= 0 && age <= seatGrantLife && isTick && tick != "" && grant.Thread == key && grant.Role == role {
-			return seatPass{used: overrideUsed{Scope: "seat", By: grant.By, At: grant.At}, grant: file}, true
-		}
-	}
-	return seatPass{}, false
-}
-
-// takes the grant by renaming it, before the seat moves and under the store's lock; x-mod-guard drops one by unlinking it, so
-// one of the two wins. an override needs no taking
-func (p *seatPass) take(key, role string) error {
-	if p == nil || p.grant == "" {
-		return nil
-	}
-	if os.Rename(p.grant, p.grant+".taken") != nil {
-		return &Fail{Refused: true, Msg: "the grant from dima's tick is no longer there, so the seat did not move", Next: "x thread rename " + quote(key) + " --role " + role + " (on a new tick)"}
-	}
-	return nil
-}
-
-// a switch that failed after taking it gives the grant back, for x-mod-guard to hand his tick back
-func (p *seatPass) putBack() {
-	if p != nil && p.grant != "" {
-		_ = os.Rename(p.grant+".taken", p.grant)
-	}
-}
-
-// one line a move a thread made; the log is the one place a forged grant or override would show, and a line that cannot land
-// stops nothing
-func (p *seatPass) log(key, role string) {
-	if p != nil {
-		p.used.DevBuild = isDevBuild()
-		_ = overrideLogPass(&p.used, "moved the seat from session "+seatCaller()+": "+key+" to "+role)
-	}
-}
-
-// twin of x-mod-guard's masterOverride (hooks/operator-override.ts), the one rule for «override on»: a live `all`, by its until or
-// by the process that typed it, else `prs` by his band press, which holds until he presses off. prs by a shift or a typed word lands
-// prs alone and never moves the seat
-func seatOverride(store string) (grant overrideGrant, scope string, on bool) {
-	if grant, on := overrideGrantIn(store, "all", ""); on {
-		var raw map[string]struct {
-			Pid   int    `json:"pid"`
-			Start string `json:"start"`
-			Until string `json:"until"`
-		}
-		body, err := os.ReadFile(store)
-		if err != nil || json.Unmarshal(body, &raw) != nil {
-			return overrideGrant{}, "", false
-		}
-		if all := raw["all"]; all.Until != "" || (all.Pid > 0 && all.Start != "" && processStart(all.Pid) == all.Start) {
-			return grant, "all", true
-		}
-	}
-	press, on := overrideGrantIn(store, overrideScopePrs, "")
-	return press, overrideScopePrs, on && press.By == "band"
 }
 
 // the start time the guard wrote beside the pid, read the same way, so a reused pid reads gone

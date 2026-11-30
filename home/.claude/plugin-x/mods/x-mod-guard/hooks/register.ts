@@ -3,14 +3,10 @@ import type { EngineInterface, Register, ToolCallResult } from 'claude-code';
 import { herdrSafeOf, keepTabsMade } from './herdr-close.ts';
 import { stashOver } from './holds.ts';
 import {
-    SEAT_GRANT_MS,
     brakeOf,
-    dropSeatGrant,
     masterOverride,
     overrideFlip,
     overrideLogPass,
-    seatSpends,
-    writeSeatGrant,
 } from './operator-override.ts';
 import { CLIPBOARD, CLIPBOARD_TOOL, clipboardTool } from './rules/clipboard.ts';
 import type { Context, Refusal } from './rules/command.ts';
@@ -30,7 +26,6 @@ import {
     releasesBrake,
 } from './rules/raw-merge.ts';
 import { rewrite } from './rules/rewrite.ts';
-import { seatMove } from './rules/seat-move.ts';
 import {
     branchDeletePlan,
     branchKey,
@@ -452,53 +447,6 @@ function unjudgedStop(typed: string): Refusal | undefined {
 }
 const JUDGE_MS = 2000;
 
-// his tick on a seat switch reaches x as a grant; what drops it, undefined when no tick covers the line. the grant's file is the
-// whole record of the spend, never `$.state`: a background run says nothing of how it ended, and a timer's `$` may read the
-// state as it was at the call, so writing it back would revive a tick another call spent meanwhile
-// one at a time, so two overlapping runs never both read the tick as unspent before either writes its grant
-let seatTurn: Promise<unknown> = Promise.resolve();
-async function openSeat($: EngineInterface, command: string, cwd: string) {
-    const move = seatMove(command, cwd);
-    if (!move) return undefined;
-    const turn = seatTurn
-        .then(() => grantSeat($, command, move))
-        .catch(() => undefined);
-    seatTurn = turn;
-    return turn;
-}
-async function grantSeat(
-    $: EngineInterface,
-    command: string,
-    move: { role: string; thread: string },
-) {
-    const sid = await $.session.id().catch(() => undefined);
-    if (!sid) return undefined;
-    const held = await seatSpends($, sid).catch(() => undefined);
-    if (!held) return undefined;
-    const before = held.length;
-    const tick = await tickFor(
-        $,
-        guardedOf(command),
-        quotesCommand(command),
-        held,
-    );
-    if (!tick) return undefined;
-    const path = await writeSeatGrant($, {
-        ...move,
-        command,
-        sid,
-        spends: held.slice(before),
-        tick,
-    }).catch((err: unknown) => {
-        $.ui.log(`x-mod-guard: the seat grant was not written: ${String(err)}`);
-        return undefined;
-    });
-    if (path === undefined) return undefined;
-    const close = () => dropSeatGrant($, path);
-    $.clock.after(SEAT_GRANT_MS, close);
-    return close;
-}
-
 export const register: Register = (on) => {
     // a member's call of computer use's pasteboard writer: the clipboard rule by the tool's name, his tick on an ask
     // quoting that name and the off switch open it as they open the floor; no member sign, or one that does not read, runs
@@ -705,12 +653,10 @@ export const register: Register = (on) => {
                     `x-mod-guard: ran on dima's tick ${tick?.id}: ${targets}`,
                 );
         }
-        const closeSeat = master ? undefined : await openSeat($, command, cwd);
         await spend($, spends);
         const result = await next(run !== typed ? { ...e, command: run } : e);
         if (result.deny !== undefined || result.isError) {
             await unspend($, spends);
-            await closeSeat?.();
         }
         if (result.deny !== undefined)
             return {
