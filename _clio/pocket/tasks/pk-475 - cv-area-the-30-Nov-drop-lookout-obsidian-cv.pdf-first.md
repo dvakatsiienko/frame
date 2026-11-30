@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-11-30T11:40:03Z'
+updated_date: '2026-11-30T11:49:50Z'
 labels:
   - s
   - clio-wing-1
@@ -240,4 +240,24 @@ PK-475:W106 (2026-11-30 13:33, dima): the volunteering inside the break: what's 
 13:39 the corrected lines, each replacing its line above (↻ marks a corrected groom, his raw wording restored):
 
 13:40 the «corrected lines» note above is empty by mistake: the corrections sit in place, in the W-lines themselves
+
+13:49 his 13:47 and 13:49 answers and the o3–o5 steers, groomed by hand
+
+PK-475:W107 (2026-11-30 13:47, dima): an emoji for the «job» folder too, please (screenshot of the vault's folder list).
+
+PK-475:W108 (2026-11-30 13:49, dima): my raycast message: is it fresh as it is, or do we change it after we refine my role positioning? e.g. currently i am a «frontend engineer», and i look for a refresher into a product / ai / tooling / frontend / fullstack engineer. but i want a shorter line, because it is too many words. ❓
+
+PK-475:W109 (2026-11-30 13:49, dima): Keystone's backend: i can't recall what was there. let's pick symphony? ❓
+
+PK-475:W110 (2026-11-30 13:49, dima): Keystone's Next.js: it was both actually: one of the projects was a fresh next app, while i migrated the other projects from CRA to next.
+
+PK-475:W111 (2026-11-30 13:49, dima): CCT's stack: next, redux, apollo graphql and styled components are true.
+
+PK-475:W112 (2026-11-30 13:49, dima): obsidian is closed: go (the job folder's icon).
+
+PK-475:W113 (2026-11-30 13:47, dima, o3 steer): i corrected; any conflicts left? ❓
+
+PK-475:W114 (2026-11-30 13:47, dima, o4 steer): change the live cv site to 160k; it is a freebie.
+
+PK-475:W115 (2026-11-30 13:47, dima, o5 steer): oh, i see now. no: i was volunteering for 6 months, not 15. 15 is more like my overall career break.
 <!-- SECTION:NOTES:END -->
