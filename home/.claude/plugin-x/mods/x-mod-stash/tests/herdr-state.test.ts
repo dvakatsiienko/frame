@@ -1097,6 +1097,7 @@ test('exit 3: the turn after takes nothing again, and a failed turn hands its jo
 
 // FRM-712 exit 5: a new channel is one row of the table, and a kind with no row fails loud
 const REACTION_JOIN = `${JSON.stringify({ id: 'r1', kind: 'reaction', text: '🌼 on reply 1a2b3c4d' })}\n`;
+const TICK_JOIN = `${JSON.stringify({ id: 't1', kind: 'tick', text: 'yes' })}\n`;
 test('exit 5: a reaction row added to the table joins from its row, with no other code change', () => {
     const kinds = [
         ...MESSAGE_KINDS,
@@ -1133,5 +1134,10 @@ test('exit 5: a join of a kind no row names joins as an unknown kind and logs an
         [
             'x-mod-stash: error: a herdr join of kind «reaction» names no row of the kinds table; it joined as an unknown kind',
         ],
+    ]);
+});
+test("exit 5: a join file row that names an orbit kind joins as an unknown kind, never under orbit's head", () => {
+    expect(slipstreamNotes({ rows: joinRows(TICK_JOIN) })).toEqual([
+        '❓ unknown kind «tick»: a row from herdr no row of the kinds table names, joined as herdr wrote it; say so in this reply:\n«yes»',
     ]);
 });

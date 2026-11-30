@@ -123,7 +123,7 @@ what a slipstream message is, from the one list in `hooks/quiet.ts` (`MESSAGE_KI
 _Avoid_: tag (the quiet log's stored word), message type, category
 
 **Herdr join**:
-a message dima writes in herdr's chatter for a thread, a row `{id, text}` in `~/.claude/shelf/herdr-joins/<sid>.jsonl`, a `typed`, `annotation`, `grade` or `slash` row in `MESSAGE_KINDS`: it joins the thread's next turn or tool step, never starts one, reads `joined` in the thread's state file only once that turn completed, and goes back to herdr (`herdr-joins/back/<sid>.jsonl`) when the thread ends first (FRM-584).
+a message dima writes in herdr's chatter for a thread, a row `{id, text, kind?}` in `~/.claude/shelf/herdr-joins/<sid>.jsonl`, a `typed`, `annotation`, `grade` or `slash` row in `MESSAGE_KINDS`, a kind no row names joining as «unknown kind» with an error logged: it joins through the one door, `slipstreamNotes` (FRM-712), and joins the thread's next turn or tool step, never starts one, reads `joined` in the thread's state file only once that turn completed, and goes back to herdr (`herdr-joins/back/<sid>.jsonl`) when the thread ends first (FRM-584).
 _Avoid_: queued message (herdr's word for a draft it types into the prompt), herdr ping
 
 **Glued prompt**:
