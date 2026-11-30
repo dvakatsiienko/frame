@@ -2,7 +2,7 @@
 // cmd+Enter pushes them now; the hold's fill, the marks against the thread's state, a send that did not go coming
 // back. the rules live in magic.js, joins.js and send.js
 
-import { exec, hc, home } from 'herdr';
+import { hc, home } from 'herdr';
 
 import { withPaths } from './attach.js';
 import { joinIo, newId } from './join-io.js';
@@ -24,12 +24,6 @@ import {
     unwrapPastes,
 } from './queued.js';
 import { sendBlocked } from './send.js';
-import {
-    afterStop,
-    hasLandedSince,
-    isSendRunning,
-    isStopped,
-} from './send-retry.js';
 import { sidOf } from './thread.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
@@ -176,77 +170,17 @@ export function createSendPath({
         });
     }
 
-    /** @param {string} address @param {string} message */
-    const sendOnce = (address, message) =>
-        hc(sendArgs(address, message)).catch(
+    /** a message to a thread, as its Claude's next prompt @param {string} address @param {string} message @returns {Promise<string | null>} why it did not go */
+    async function deliver(address, message) {
+        const sent = await hc(sendArgs(address, message)).catch(
             (/** @type {unknown} */ error) => ({
                 code: 1,
                 stderr: String(error),
             }),
         );
-
-    /** @param {{ stderr: string }} sent */
-    const notSent = (sent) =>
-        `Not sent: ${sent.stderr.trim() || 'herdr refused it'}`;
-
-    /** the stopped send's process is gone, read a beat apart, 10 s at most @param {string} address */
-    async function stoppedSendGone(address) {
-        for (let i = 0; i < 20; i++) {
-            // ww: an unwidened line cuts the address off a long hc path
-            const ps = await exec('ps', ['-axwwo', 'command=']).catch(
-                () => null,
-            );
-            if (ps?.code === 0 && !isSendRunning(ps.stdout, address))
-                return true;
-            await joinIo.sleep(500);
-        }
-        return false;
-    }
-
-    /**
-     * a message to a thread, as its Claude's next prompt; one herdr stopped at 30 s goes again once, only when the thread
-     * neither has it nor holds it typed
-     * @param {string} address @param {string} message @param {string | null} file the thread it went to
-     * @returns {Promise<string | null>} why it did not go
-     */
-    async function deliver(address, message, file) {
-        // where its transcript ended at the send: whatever lands after is read whole, however much follows it
-        const size = file
-            ? await exec('stat', ['-f', '%z', file]).catch(() => null)
-            : null;
-        const sent = await sendOnce(address, message);
-        if (sent.code === 0) return null;
-        if (!isStopped(sent.stderr) || !(await stoppedSendGone(address)))
-            return notSent(sent);
-        // a send that landed late reaches the transcript a beat after its process ends
-        await joinIo.sleep(1000);
-        const screen = await hc(['read', address, '--lines', '40']).catch(
-            () => null,
-        );
-        const start = Number(size?.code === 0 ? size.stdout.trim() : NaN);
-        const added =
-            file && Number.isInteger(start)
-                ? await exec('tail', ['-c', `+${start + 1}`, file]).catch(
-                      () => null,
-                  )
-                : null;
-        const what = afterStop(
-            message,
-            screen?.code === 0 ? screen.stdout : null,
-            added?.code === 0
-                ? hasLandedSince(added.stdout.split('\n'), message)
-                : null,
-        );
-        if (what === 'landed') return null;
-        if (what === 'unknown') return notSent(sent);
-        if (what === 'typed') {
-            const enter = await hc(['keys', address, 'enter']).catch(
-                () => null,
-            );
-            return enter?.code === 0 ? null : notSent(sent);
-        }
-        const again = await sendOnce(address, message);
-        return again.code === 0 ? null : notSent(again);
+        return sent.code === 0
+            ? null
+            : `Not sent: ${sent.stderr.trim() || 'herdr refused it'}`;
     }
 
     /**
@@ -262,7 +196,7 @@ export function createSendPath({
         if (blocked) return blocked;
         const out = await notes.release(file, id, back);
         if ('reason' in out) return out.reason;
-        const reason = await deliver(address, out.line, file);
+        const reason = await deliver(address, out.line);
         if (reason) notes.returned(file, id, reason);
         else notes.landed(file, id);
         return reason;
@@ -290,7 +224,7 @@ export function createSendPath({
         if (message.startsWith('/')) pushed(message, Date.now());
         say(note, cx);
         cx.spawn(async (cx) => {
-            const reason = await deliver(address, message, file);
+            const reason = await deliver(address, message);
             if (!reason) return;
             // his words come back before what he typed since, and his files with them, never lost, on screen or not
             quills.apply(file, { said: text, type: 'returned' });
@@ -381,7 +315,10 @@ export function createSendPath({
                 const isNote = words !== null && notePulled(file, words);
                 if (words && !isNote) toQuill([words]);
                 for (const [n, text] of rest.entries()) {
-                    if (!(await deliver(address, text, file))) continue;
+                    const sent = await hc(sendArgs(address, text)).catch(
+                        () => ({ code: 1 }),
+                    );
+                    if (sent.code === 0) continue;
                     // a re-send that failed is never lost: it and the ones after it come to the quill
                     return say(
                         `Not sent again: ${handBack(rest.slice(n))}`,

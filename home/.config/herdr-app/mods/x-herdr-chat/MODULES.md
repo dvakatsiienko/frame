@@ -18,7 +18,6 @@ read this before a change: find the one module that owns the state you touch, an
 - `message-row.js` — each row as drawn (his bubble, a reply and its fold, tool calls, files), the rows shown of the model's, which replies and tool calls he opened
 - `quill-view.js` — the quill: the text box, each thread's draft, the files over it, the + picker, the / menu
 - `send-path.js` — a send: a note's own, the magic send's marks, the hold, a push, a send that did not go coming back
-- `send-retry.js` — what a send herdr stopped at 30 s did: landed, typed in Claude's box, or lost and sent again
 - `band-view.js` — the band over the quill and the bar under it: meters, 🍃 auto wind, the deck button, Stop
 - `pickers.js` — the model, effort and permission pickers under the quill
 - `picture-viewer.js` — the full-window picture viewer
