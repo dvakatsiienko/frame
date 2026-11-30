@@ -6,7 +6,6 @@
  */
 
 /* Core */
-import { spawnSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
@@ -25,8 +24,8 @@ if (r.chars > target.cap) {
     );
     process.exit(1);
 }
-const copied = spawnSync('pbcopy', { input: r.body });
-if (copied.status !== 0) {
+const copied = Bun.spawnSync(['pbcopy'], { stdin: Buffer.from(r.body) });
+if (!copied.success) {
     fail('pbcopy failed', String(copied.stderr));
     process.exit(1);
 }

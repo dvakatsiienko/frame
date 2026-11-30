@@ -6,7 +6,6 @@
 // icons shipped and the recipe did not. the render itself needs CoreText, which node cannot
 // reach — `script/lib/x-ray-icon-generate.swift` is that half, and this half owns the arguments, the
 // path, and reading the result back off disk.
-import { execFileSync } from 'node:child_process';
 import { existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -26,11 +25,17 @@ if (!/^[a-z0-9-]+$/.test(name))
 const outPath = join(assetDir, `${name}.png`);
 const isReplacing = existsSync(outPath);
 
-const rendered = execFileSync(
-    'swift',
-    [join(repoRoot, 'script/lib/x-ray-icon-generate.swift'), emoji, outPath],
-    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] },
-).trim();
+const swift = Bun.spawnSync(
+    [
+        'swift',
+        join(repoRoot, 'script/lib/x-ray-icon-generate.swift'),
+        emoji,
+        outPath,
+    ],
+    { stderr: 'inherit' },
+);
+if (!swift.success) throw new Error(`swift exit ${swift.exitCode}`);
+const rendered = swift.stdout.toString().trim();
 
 // swift measured the bitmap it held; this reads the file that actually landed.
 if (!existsSync(outPath))

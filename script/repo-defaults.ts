@@ -1,10 +1,13 @@
 // github has no account-wide defaults for repo settings, so this applies ours to every repo dima
 // owns — run it again after each `gh repo create`. `bun run repo:defaults` covers all owned, unarchived
 // repos; `bun run repo:defaults <name>...` covers the named ones.
-import { execFileSync } from 'node:child_process';
-
 const owner = 'dvakatsiienko';
-const gh = (args: string[]) => execFileSync('gh', args, { encoding: 'utf8' });
+// execFileSync's contract: stdout as text, gh's stderr on the terminal, a non-zero exit throws
+const gh = (args: string[]) => {
+    const done = Bun.spawnSync(['gh', ...args], { stderr: 'inherit' });
+    if (!done.success) throw new Error(`gh exit ${done.exitCode}`);
+    return done.stdout.toString();
+};
 
 // squash + rebase keep history linear; a merge commit forks it
 const settings = {
