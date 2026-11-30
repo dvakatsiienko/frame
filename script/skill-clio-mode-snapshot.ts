@@ -9,7 +9,6 @@
  */
 
 /* Core */
-import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -65,25 +64,26 @@ const clio = [
     ...importWalk(join(CLIO, 'memory/_MEMORY.md')),
 ];
 // the pocket is a Backlog.md board since 2026-10-11; its ordered list is what a booted clio reads
-const pocket = execFileSync(
-    'backlog',
-    ['task', 'list', '--plain', '--sort', 'ordinal'],
+const backlog = Bun.spawnSync(
+    ['backlog', 'task', 'list', '--plain', '--sort', 'ordinal'],
     {
         cwd: CLIO,
-        encoding: 'utf8',
         env: { ...process.env, BACKLOG_CWD: CLIO },
+        stderr: 'inherit',
     },
 );
+if (!backlog.success)
+    throw new Error('Command failed: backlog task list --plain --sort ordinal');
+const pocket = backlog.stdout.toString();
 
 const board = (() => {
-    try {
-        return execFileSync(join(CLIO, '.claude/hooks/roadmap-prefetch.sh'), {
-            encoding: 'utf8',
-            timeout: 30_000,
-        });
-    } catch {
-        return '(roadmap prefetch unavailable at compile time — linear unreachable)';
-    }
+    const prefetch = Bun.spawnSync(
+        [join(CLIO, '.claude/hooks/roadmap-prefetch.sh')],
+        { stderr: 'inherit', timeout: 30_000 },
+    );
+    return prefetch.success
+        ? prefetch.stdout.toString()
+        : '(roadmap prefetch unavailable at compile time — linear unreachable)';
 })();
 
 const out = [
