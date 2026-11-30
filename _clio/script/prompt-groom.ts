@@ -402,6 +402,7 @@ function isOtherHome(line: string, id: string) {
 // a session-wide instruction of dima's: the groomer tags its W-line ` #standing`; a lift turns it ` #lifted` (FRM-482)
 function dayGrooms(day: string, dir: string) {
     return readdirSync(dir)
+        .sort()
         .filter(
             (name) =>
                 name.startsWith(`${day}-`) && name.endsWith('.groomed.md'),
