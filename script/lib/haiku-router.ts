@@ -1,13 +1,21 @@
 /* Core */
-import { execFile } from 'node:child_process';
+
 import { tmpdir } from 'node:os';
-import { promisify } from 'node:util';
+import { $ } from 'bun';
 
 /* Instruments */
 import type { RouterSkill } from './jev-questions.ts';
 import type { RouteInput } from './skill-router.ts';
 
-const run = promisify(execFile);
+// promisify(execFile)'s contract: stdout on success, «Command failed: …» with stderr below it on a non-zero exit
+const run = async (file: string, args: string[], options: { cwd: string }) => {
+    const done = await $`${file} ${args}`.cwd(options.cwd).nothrow().quiet();
+    if (done.exitCode !== 0)
+        throw new Error(
+            `Command failed: ${[file, ...args].join(' ')}\n${done.stderr}`,
+        );
+    return { stdout: done.stdout.toString() };
+};
 
 // the baseline arm (FRM-305, dima): is jev the right tool at all? one haiku call through the
 // `claude` cli with a schema. hooks, thinking and every CLAUDE.md are off — measured: with
@@ -67,7 +75,7 @@ export async function haikuRoute(
             settings,
         ],
         // a neutral cwd: no project CLAUDE.md or settings to find
-        { cwd: tmpdir(), maxBuffer: 4 * 1024 * 1024 },
+        { cwd: tmpdir() },
     );
     const ms = Math.round(performance.now() - started);
     const out = JSON.parse(stdout) as CliResult;

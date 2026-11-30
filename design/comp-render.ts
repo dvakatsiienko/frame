@@ -1,8 +1,8 @@
-import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, resolve } from 'node:path';
-import { parseArgs, promisify } from 'node:util';
+import { parseArgs } from 'node:util';
+import { $ } from 'bun';
 
 import type { AddressInfo } from 'node:net';
 
@@ -82,7 +82,15 @@ await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
 const { port } = server.address() as AddressInfo;
 
 const session = `comp-render-${process.pid}`;
-const run = promisify(execFile);
+// promisify(execFile)'s contract: stdout on success, «Command failed: …» with stderr below it on a non-zero exit
+const run = async (file: string, args: string[]) => {
+    const done = await $`${file} ${args}`.nothrow().quiet();
+    if (done.exitCode !== 0)
+        throw new Error(
+            `Command failed: ${[file, ...args].join(' ')}\n${done.stderr}`,
+        );
+    return { stdout: done.stdout.toString() };
+};
 const browser = (...args: string[]) =>
     run('agent-browser', ['--session', session, ...args]);
 const settled =
