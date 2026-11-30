@@ -92,6 +92,27 @@ test.each([
     },
 );
 
+test('a release outside the list after a double click asks no redraw', () => {
+    const w = createWindow(Array(10).fill(300), (px) => px);
+    w.run(1_000);
+    w.leftDown(600, 200, 2);
+    w.leftUp();
+    w.run(300);
+    const before = w.run(16).drawn;
+    w.leftUp();
+    expect(w.run(300).drawn - before).toBe(0);
+});
+
+test('a triple click’s third press cancels the redraw its second release asked', () => {
+    const w = createWindow(Array(10).fill(300), (px) => px);
+    w.run(1_000);
+    const before = w.run(16).drawn;
+    w.leftDown(600, 200, 2);
+    w.leftUp();
+    w.leftDown(600, 200, 3);
+    expect(w.run(300).drawn - before).toBe(0);
+});
+
 test('a press stops the following', () => {
     const w = following();
     w.leftDown(600, 200);

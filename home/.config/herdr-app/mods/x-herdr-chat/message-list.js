@@ -303,7 +303,12 @@ export function createMessageList(deps) {
                     isPressDown = false;
                     relinking?.cancel();
                     relinking = null;
-                    if (pressClicks > 1)
+                    // a release outside the list ends a press the list never saw: no count of its own
+                    const clicks = pressClicks;
+                    pressClicks = 1;
+                    reporting?.cancel();
+                    reporting = null;
+                    if (clicks > 1)
                         reporting = cx.timer.after(REPORT_MS, (later) => {
                             reporting = null;
                             later.notify();
