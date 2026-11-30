@@ -10,7 +10,7 @@ dima's board, band and orbit in one cc mod: `hooks/register.tsx` is the hook wir
 - **the hook features** — `session-start.ts` (a start or a reload, the poll), `prompt-notes.ts` (what a prompt carries), `step-notes.ts` (what a tool step carries back), `session-end.ts` (what a conversation leaves behind), `session-reset.ts` (a quit gives every module variable its load value)
 - **the features over the owners** — `fields.ts`, `orbit-presses.ts`, `orbit-tool.ts`, `turn-notes.ts`, `wind-run.ts`, `quiet-gate.ts`, `parked-wake.ts`, `band-presses.ts`, `reply-fix.ts`, `rows.ts`
 - **the owners** — each holds one store or shelf file and the only code that writes it
-- **the pure rules** — no `$`: `orbit.ts`, `orbit-ask-*.ts`, `parse.ts`, `pace.ts`, `quiet.ts`, `rounds.ts`' math, `look.ts`, `tree.ts`, `util.ts` (`serial()` for a read-change-write across awaits)
+- **the pure rules** — no `$`: `orbit.ts`, `orbit-ask-*.ts`, `parse.ts`, `pace.ts`, `quiet.ts`, `reactions.ts`, `his-messages.ts`, `rounds.ts`' math, `look.ts`, `tree.ts`, `util.ts` (`serial()` for a read-change-write across awaits)
 - **the x door** — `x-cli.ts`: `xRead`, every `x … --json` read
 
 ## the rules a move or a change keeps
@@ -49,6 +49,7 @@ dima's board, band and orbit in one cc mod: `hooks/register.tsx` is the hook wir
 - `rounds.ts` — the round count and `lane-rounds.json`
 - `wind.ts` · `wind-store.ts` · `wind-run.ts` — second wind's `wind:` key, `second-wind.json`, and the state machine above held, with what a compact sets off
 - `joins.ts` — dima's herdr rows joined into a turn
+- `reaction-record.ts` — `reactions/<sid>.jsonl`, the `react` and `unreact` tools
 - `override.ts` — the operator override file
 - `speak.ts` — x-speak's play state
 - `band-presses.ts` — a press from another surface's band
@@ -56,5 +57,4 @@ dima's board, band and orbit in one cc mod: `hooks/register.tsx` is the hook wir
 
 ## checking a change
 
-- every edit goes through `x mods edit` (`../AGENTS.md`); its push runs the overlay's tsc, validate and the tests the change reaches
 - every hooks file stays under 1,200 lines (`~/frame/script/lib/code-size.test.ts`); one past it carries a `size:` line in its head

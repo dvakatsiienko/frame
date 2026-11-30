@@ -227,7 +227,12 @@ test('exit 3: first words two of his messages open with are refused, naming both
 
 test('exit 3: unreact takes off only its own, and the return shows his', async ($, on) => {
     const s = await thread($, on);
-    s.files.set(JOINS, react('r1', '👍', 'add', HIS_FIRST));
+    s.files.set(
+        JOINS,
+        react('r1', '👍', 'add', HIS_FIRST) +
+            react('r2', '👎', 'add', HIS_FIRST) +
+            react('r3', '👎', 'remove', HIS_FIRST),
+    );
     await react$($, { emoji: '✅', messageId: HIS_FIRST });
     const off = await react$(
         $,
