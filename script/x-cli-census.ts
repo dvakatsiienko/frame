@@ -2,7 +2,6 @@
  * x-cli-census — the cli's facts for a drift check: per family its verbs and their runs
  * (`x stats`), then the raw Bash heads in cc transcripts that no x door covers (`x stats --outside`). no model.
  */
-import { execFileSync } from 'node:child_process';
 
 import { type Head, rawHeads, shellBasics } from './lib/cli-census.ts';
 
@@ -53,11 +52,10 @@ for (const { calls, name } of rawHeads(outside.heads))
     console.log(`  ${calls}  ${name}`);
 
 function x<T>(...args: string[]): T {
-    const out = execFileSync('x', [...args, '--json'], {
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'ignore'],
-    });
-    return JSON.parse(out).data;
+    const run = Bun.spawnSync(['x', ...args, '--json'], { stderr: 'ignore' });
+    if (!run.success)
+        throw new Error(`x ${args.join(' ')} exit ${run.exitCode}`);
+    return JSON.parse(run.stdout.toString()).data;
 }
 
 /* Types */
