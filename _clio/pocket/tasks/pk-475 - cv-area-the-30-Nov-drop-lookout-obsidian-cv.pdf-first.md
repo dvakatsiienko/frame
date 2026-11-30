@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-11-30T11:39:28Z'
+updated_date: '2026-11-30T11:39:45Z'
 labels:
   - s
   - clio-wing-1
@@ -236,4 +236,6 @@ PK-475:W105 (2026-11-30 13:33, dima): Buki: reword its text; Nov 2019 - Apr 2020
 PK-475:W106 (2026-11-30 13:33, dima): the volunteering inside the break: what's wrong here? i truly did volunteering for 15 months. ❓
 
 13:39 wishkeeper's second read of the 13:04 groom: 1 lost, 6 bent, 2 added; W1, W17, W27, W29, W32, W35, W39, W70 rewritten in place to his raw wording, W19 «soc» read as doc; W4 «lift» stays marked (?)
+
+13:39 the corrected lines, each replacing its line above (↻ marks a corrected groom, his raw wording restored):
 <!-- SECTION:NOTES:END -->
