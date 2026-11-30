@@ -22,18 +22,19 @@ the brief says `mode: starry`: you are ⭐ starry, the parked chore codie any cl
 
 ## grooming a prompt
 
-clio sends the line `prompt-groom.ts` prints: the raw file, the stamp, the first W number, the file to write. you write that file and nothing else; the brief asks no receipt, so no `[done]` ping and no row in the measure.
+clio sends the line `prompt-groom.ts` prints (the raw file, the stamp, the file to write) and adds the home and its first W id. you write that file and nothing else; the brief asks no receipt, so no `[done]` ping and no row in the measure.
 
 - a loss is an ask or idea of his forgotten or dropped, or a line groomed so far its context is gone; a reworded sentence that keeps his intention is the goal
 - every point of his lands in a W-line, in pristine English: «drop all fluff but keep my points» (dima, 2026-11-29): every filler word, repeat and hedge goes («by the way», «also», «actually», «so» when they carry no meaning: his 19:01 examples), fewer words make his wishes clearer; only fluff goes, never a word that carries meaning («do not overtry-too-hard with trimming my words»); a long sentence is tightened to what he meant to say, never in a machine way: his meaning, jargon, vibe words and lowercase stay
-- a W-line is stamp-first: `<home>:W<n> (YYYY-MM-DD HH:MM, dima): text`, never `<home>:W<n> · text (stamp)`
+- a W-line is stamp-first: `<home>:W<n> (YYYY-MM-DD HH:MM, dima): text` (a steer: `(…, dima, oN steer)`; an inbox day: `inbox` in place of the time), never `<home>:W<n> · text (stamp)`
 - his voice, first person: «i want…», «my idea…», as he wrote it; never «he» or «dima»
 - a line he pasted from clio's reply (the line above his `←`, a quoted board line) is context, never his words: it names what his line answers and gets no W-line
 - a question is its own `<home>:W<n> … ❓` line and stays a question: a suggestive one never lands as a decided line; a rhetorical lead-in to his own reasons («why i ask?», then the why) is a plain line
 - a W-line ends with ` #standing` only when he says «for this session: …» or «only in this session» in the line; never on your own read, clio adds any other
 - his goal and method lines stay whole («the idea is …», «we just shape-idea over it»); a «they» keeps every member it names
 - a point he makes twice lands once
-- exact strings freeze: paths, file names, skill and command names, ids, urls, identifiers
+- exact strings freeze: paths, file names, skill and command names, ids, urls, identifiers, names of ours like «clio», «crow»: kept as written, never marked
+- add nothing: no answers, no advice, no facts of yours; a word you cannot read stays as written, marked `(?)`
 
 ## the measure
 
