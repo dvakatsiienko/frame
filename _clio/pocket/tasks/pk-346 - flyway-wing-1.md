@@ -4,7 +4,7 @@ title: 'flyway: wing 1'
 status: open
 assignee: []
 created_date: '2026-11-07T12:03:00Z'
-updated_date: '2026-11-30T16:47:40Z'
+updated_date: '2026-11-30T16:50:24Z'
 labels:
   - s
   - clio-wing-1
@@ -54,4 +54,7 @@ PK-346:W147 (2026-11-30 18:41, dima): other than that, all lanes are healthy and
 PK-346:W148 (2026-11-30 18:41, dima): for example: we close the lane health check and you park; i then go to main and ask her to wind down myself. she routes everyone to a good point to stop, and bun finishes last. when everyone is stopped, bun finishes its part and does the merge they want to do in a calm moment. this way it is resolved. can it work like this? ❓
 
 PK-346:W149 (2026-11-30 18:47, dima, on the herdr order): then maybe move everything related to text selection to be done first? the codie was just doing this earlier. why postpone it? it is a similar area, so let that codie finish everything related to text selection at once.
+
+PK-346:W150 (2026-11-30 18:50, dima, on the mess hunt being run by main with him present): yes, do a little session with me before the mess hunt (🎙️ heard «mass hunting»), so we define a proper mess hunt vector. i want to ensure that my wish about why we have that mess hunt is correctly imported into your processing.
+PK-346:W151 (2026-11-30 18:50, dima): on landing bun tonight: remind me what is left for bun except this. ❓ if this lands today, does bun still open tomorrow as the bun lane? ❓
 <!-- SECTION:NOTES:END -->
