@@ -4,7 +4,7 @@ title: 'flyway: wing 1'
 status: open
 assignee: []
 created_date: '2026-11-07T12:03:00Z'
-updated_date: '2026-11-30T16:54:27Z'
+updated_date: '2026-11-30T16:54:33Z'
 labels:
   - s
   - clio-wing-1
@@ -19,7 +19,7 @@ ordinal: 1001
 - [ ] #1 f113 vellum lane (FRM-614): after the bun lane, its shape on dima's monday word — parked: 2026-11-30
 - [ ] #2 f181 his cv: the grill and its build plan (his «important»), from main's f171 — with: dima
 - [ ] #3 f185 FRM-696 hang-heal: the shape-idea grill, after his cv (his 12:21 word) — with: dima
-- [ ] #4 f191 cv.pdf round with dima on 1 Dec, his 18:53 word: the Typst look refined beside Pages, how he edits it, Reactive Resume fallback (BYT-120) — with: dima
+- [ ] #4 f192 cv.pdf round on 1 Dec (BYT-120): the Typst look beside Pages, how he edits it — with: dima
 - [ ] #5 f93 ⏳ bytes#176 github-actions pr: merge it once renovate stability-days goes green — waits for: bytes#176 release age
 - [ ] #6 f52 📅 FRM-465 exit 5: did a scheduled renovate run open the minors prs inside the wednesday window — on: 2026-12-02
 - [ ] #7 f190 📅 FRM-706 lost-ping alarm: 7 days after its land, a true gap since? none → the cut to dima — on: 2026-12-07
