@@ -1,6 +1,12 @@
 import type { EngineInterface } from 'claude-code';
 
 import { joinRows } from './orbit.ts';
+import {
+    bookOf,
+    reactionTake,
+    settleReactions,
+    tookInto,
+} from './reactions.ts';
 import { currentId, identity } from './session-identity.ts';
 import { partsShown } from './settings-store.ts';
 import { unknownKinds } from './slipstream.ts';
@@ -14,6 +20,8 @@ import { serial, writeWhole } from './util.ts';
 // completed turn took, which herdr reads as `joined`, kept whole while the thread lives, since its rows stay in the file
 const JOIN_TAKEN = 'join-taken:';
 const JOIN_DONE = 'join-done:';
+// `join-reactions:<sid>`: his reactions' book (reactions.ts `ReactionBook`), so a delivered one stays delivered
+const JOIN_REACTIONS = 'join-reactions:';
 // `join-owed:<sid>`: an ended thread whose hand-back a held lock refused, retried at the sweep
 export const JOIN_OWED = 'join-owed:';
 const JOINS_DIR = 'herdr-joins';
@@ -51,7 +59,13 @@ export async function takeJoins($: EngineInterface) {
         $.ui.log(
             `x-mod-stash: error: a herdr join of kind «${kind}» names no row of the kinds table; it joined as an unknown kind`,
         );
-    return fresh;
+    if (!fresh.some((r) => r.reaction)) return fresh;
+    const book = bookOf(
+        await $.store.get(JOIN_REACTIONS + sid).catch(() => undefined),
+    );
+    const take = reactionTake(fresh, book);
+    await $.store.set(JOIN_REACTIONS + sid, tookInto(book, take));
+    return take.rows;
 }
 // a completed turn stamps what it took; an interrupted or failed one hands it in again at the next turn
 export async function settleJoins($: EngineInterface, isLanded: boolean) {
@@ -61,6 +75,14 @@ export async function settleJoins($: EngineInterface, isLanded: boolean) {
         await $.store.get(JOIN_TAKEN + sid).catch(() => undefined),
     );
     if (!taken.length) return;
+    const book = bookOf(
+        await $.store.get(JOIN_REACTIONS + sid).catch(() => undefined),
+    );
+    if (book.on.length || book.off.length)
+        await $.store.set(
+            JOIN_REACTIONS + sid,
+            settleReactions(book, isLanded),
+        );
     if (isLanded) {
         await noteHerdrJoins($, taken.length).catch(() => undefined);
         const done = idsOf(
@@ -76,6 +98,7 @@ export async function settleJoins($: EngineInterface, isLanded: boolean) {
 async function forgetJoins($: EngineInterface, sid: string) {
     await $.store.delete(JOIN_TAKEN + sid).catch(() => undefined);
     await $.store.delete(JOIN_DONE + sid).catch(() => undefined);
+    await $.store.delete(JOIN_REACTIONS + sid).catch(() => undefined);
 }
 // a lock dir this old was left by a crash, never by a live writer (both hold it for well under a second): broken and
 // taken. herdr's chat reads the same age (`JOIN_LOCK_STALE_MS` in x-herdr-chat/joins.js:12)
@@ -128,12 +151,13 @@ export async function handBackJoins(
         return true;
     }
     try {
-        // every line no turn joined goes back as herdr wrote it, a line this side could not read included
+        // every line no turn joined goes back as herdr wrote it, a line this side could not read included; a reaction
+        // never goes to a successor (his tick, 26 Nov): it was on this thread's bubble
         const { done } = await joinsOf($, home, sid);
         const text = await $.fs.read(file).catch(() => '');
         const joined = new Set(
             joinRows(text)
-                .filter((r) => done.includes(r.id))
+                .filter((r) => done.includes(r.id) || r.reaction)
                 .map((r) => r.line),
         );
         const back = text
