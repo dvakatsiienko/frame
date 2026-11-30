@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-11-30T13:04:26Z'
+updated_date: '2026-11-30T13:20:26Z'
 labels:
   - s
   - clio-wing-1
@@ -326,4 +326,18 @@ PK-475:W147 (2026-11-30 14:50, dima): on herdr taking 40 % of the commits: corre
 PK-475:W148 (2026-11-30 14:56, dima): on my ranking as a second column: it's better for you to do a full scan and tell me the numbers; then i'll back up the numbers with my own grading of what i like the most and what i like the least.
 
 PK-475:W149 (2026-11-30 15:03, dima): my grading of the areas by liking, 1–5, somehow like this: how the agents work (memory, skills, crew rules): 5; apps: 5; design: 5; tooling under the hood (mods, cli, tests): 4; the interface of our own tools, mostly herdr: 4; planning what to build: 3; running the agent team day to day: 3; infra and other: 2.
+
+PK-475:W150 (2026-11-30 15:20, dima): on «Product Engineer, AI agents and developer tools»: let's start with this, and refine it after the research (his o1 tick: option a). when you start the research, refresh your knowledge about what each role currently is about, for example what a product engineer is about, to sharpen the precision.
+PK-475:W151 (2026-11-30 15:20, dima): on the short role line («Product engineer with ten years of frontend craft. I design and build agent-driven developer tools: the workflows the agents run on, the tooling under them, and the interface on top.»): sounds good. i am putting it into my raycast snippet.
+PK-475:W152 (2026-11-30 15:20, dima): on «keep away from a pure frontend seat at a big company»: i tend to agree, although it depends on the company. if it were a company with very good design and flows, and an interesting area, i think i would be interested. it mostly depends on the characteristics of the project and the area.
+PK-475:W153 (2026-11-30 15:20, dima): i still like frontend and would like to do frontend as well: no one takes the agents and tooling out of me if i do frontend. even building pure frontend only, i would still do it with my own tools. i would be fine with it if the actual project is very good, with nice design, and the company is nice as well.
+PK-475:W154 (2026-11-30 15:20, dima): ML is not a most wanted topic for me, but not the least either. i would be interested in exploring that area, but not as a main priority.
+PK-475:W155 (2026-11-30 15:20, dima): model training: same as ML, not the priority, not disliked. my main concern is that it is slightly out of my skill set currently, and the area requires a lot of specific knowledge and experience. if i ever moved in that direction, i would need to learn a lot, and the hiring side would have to agree with my current skill level and my ability to grow.
+PK-475:W156 (2026-11-30 15:20, dima): devops: yes, i can do that, but i am not really a fan of it.
+PK-475:W157 (2026-11-30 15:20, dima): on «the title needs one public proof»: true, and at some point we should do a short grill on this. scan all my apps and look for candidates we can grow into my portfolio piece.
+PK-475:W158 (2026-11-30 15:20, dima): currently one of the most visible apps is trophy-sys (🎙️ heard «HR Offices»), but it is slightly unfinished because of the design: it was vibe-coded via Opus on my random prompt. i want to create trophy-sys v2 with a new design and new features. it purely tracks my own trophies and doesn't let anyone sign in and see his own. it is about games and trophies, which is not the best showcase item for my portfolio, i think.
+PK-475:W159 (2026-11-30 15:20, dima): it would be a nice-to-have to have some other portfolio piece. it is a little problem currently that all my apps are tied to me: chords, speak and atelier are all tied to my flows and don't work for anyone who visits the site from outside.
+PK-475:W160 (2026-11-30 15:20, dima): another roughly working example is x-com chat: an agentic chat, deployed, which i show as a portfolio example of my agentic skill set. it is raw and old: i created it about 16 months ago. it was a good portfolio piece then, but it is dated now, because such an app is very easy to create with the newest models. not the strongest piece, but better than nothing: i would keep it until we find a better one.
+PK-475:W161 (2026-11-30 15:20, dima): my refreshed raycast snippet, the opener base message: «Product engineer with ten years of frontend craft. I design and build agent-driven developer tools: the workflows the agents run on, the tooling under them, and the interface on top. My daily stack: TypeScript, React, Next.js, Tailwind, TanStack Query, Zod, Zustand. My daily AI driver: Claude Code and Claude Desktop. Brief about me: https://ripeluokte.vercel.app/cover How about setting up a call to discuss the details?»
+PK-475:W162 (2026-11-30 15:20, dima): product engineer: if i set it in my cv, can i apply to JDs that are listed as «frontend engineer» or «fullstack engineer»? ❓
 <!-- SECTION:NOTES:END -->
