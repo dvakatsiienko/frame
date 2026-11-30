@@ -88,7 +88,7 @@ export function noteWord(note, isRefused) {
  * @param {() => string} deps.threadName
  * @param {(id: string) => string} deps.rowOf the row that holds a message's line now: an older page may join it
  * @param {(id: string) => number} deps.back how many replies stand below a message
- * @param {(id: string, back: number) => Promise<string | null>} deps.sendNote why it did not go
+ * @param {(id: string, back: number, cx: Context) => Promise<string | null>} deps.sendNote why it did not go
  * @param {(note: string, cx: Context) => void} deps.say the chat's line under the quill
  * @param {(cx: Context) => void} deps.settle the shown thread's notes stand by its state
  * @param {() => { width: number, height: number }} deps.room the list's size
@@ -283,7 +283,7 @@ export function createQuillMini(deps) {
         if (!open || !note || isClosed(note) || isEmpty(note)) return;
         const at = open;
         sending.add(at.id);
-        const answer = deps.sendNote(at.id, deps.back(note.passage.row.id));
+        const answer = deps.sendNote(at.id, deps.back(note.passage.row.id), cx);
         cx.spawn(async (cx) => {
             const reason = await answer.catch(String);
             sending.delete(at.id);

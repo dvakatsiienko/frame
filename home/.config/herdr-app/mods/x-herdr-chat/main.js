@@ -174,6 +174,7 @@ export default class Chat extends View {
         quills: this.quill.quills,
         resetPopped: () => this.model.resetPopped(),
         say: (note, cx) => this.say(note, cx),
+        sending: (cx) => this.list.resumeFollow(cx),
         shownAddress: () => this.feed.address(),
         shownFile: () => this.feed.file(),
         typingInto,
@@ -201,7 +202,8 @@ export default class Chat extends View {
         room: () => this.list.size(),
         rowOf: (id) => this.rowOf(id),
         say: (note, cx) => this.say(note, cx),
-        sendNote: (id, back) => this.sendPath.sendNote(this.notes, id, back),
+        sendNote: (id, back, cx) =>
+            this.sendPath.sendNote(this.notes, id, back, cx),
         settle: (cx) => this.feed.settleNotes(cx),
         tab: this.tab,
         thread: () => this.feed.file(),

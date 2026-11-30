@@ -59,10 +59,11 @@ function isWindowActive() {
  *   resetPopped: () => void,
  *   editorMode: () => unknown,
  *   notePulled: (file: string, words: string) => boolean,
+ *   sending: (cx: Context) => void,
  * }} deps the shown thread's transcript and terminal, the quill's box, every thread's quill and its waiting files,
  *   the row model told of a slash command it will see queued, the note under the quill, and the threads a send or a
  *   pick types into now (one owner: the chat), whether the shown thread is in a turn, and whether a message pulled out of
- *   its queue was a note, his draft again
+ *   its queue was a note, his draft again, and the list told of his send (it lets go a hold over his press)
  */
 export function createSendPath({
     shownFile,
@@ -77,6 +78,7 @@ export function createSendPath({
     resetPopped,
     editorMode,
     notePulled,
+    sending,
 }) {
     /** the marks of the magic send: words waiting in the quill to join a turn */
     const magic = createMagic({
@@ -144,8 +146,10 @@ export function createSendPath({
             if (shownFile() !== file) return;
             if (act === 'push') return send(text, note, cx);
             // a mark no turn takes in a minute comes off by itself
-            if (act === 'marked')
+            if (act === 'marked') {
+                sending(cx);
                 cx.timer.after(JOIN_TAKE_MS + 500, (later) => settle(later));
+            }
             say(note, cx);
         });
     }
@@ -254,14 +258,16 @@ export function createSendPath({
     /**
      * a note of the thread shown goes now, alone: the quill's words and its files stay
      * @param {ReturnType<typeof import('./notes.js').createNotes>} notes @param {string} id @param {number} back
+     * @param {Context} cx
      * @returns {Promise<string | null>} why it did not go
      */
-    async function sendNote(notes, id, back) {
+    async function sendNote(notes, id, back, cx) {
         const address = shownAddress();
         const file = shownFile();
         if (!address || !file) return NOT_IN_HERDR;
         const blocked = sendBlocked(address, typingInto);
         if (blocked) return blocked;
+        sending(cx);
         const out = await notes.release(file, id, back);
         if ('reason' in out) return out.reason;
         const reason = await deliver(address, out.line, file);
@@ -291,6 +297,7 @@ export function createSendPath({
         // Claude Code queues a slash command with no text: the model takes its words from here to draw it waiting
         if (message.startsWith('/')) pushed(message, Date.now());
         say(note, cx);
+        sending(cx);
         cx.spawn(async (cx) => {
             const reason = await deliver(address, message, file);
             if (!reason) return;

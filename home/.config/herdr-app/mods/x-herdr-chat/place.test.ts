@@ -1,7 +1,14 @@
 import { describe, expect, test } from 'vitest';
 
 import { topOf } from './follow.js';
-import { END_QUIET_MS, WHEEL_REST_MS, createPlace } from './place.js';
+import {
+    END_QUIET_MS,
+    HOLD_EMPTY_MS,
+    HOLD_PRESS_MS,
+    WHEEL_REST_MS,
+    createPlace,
+    isHoldOver,
+} from './place.js';
 
 // the place keeper the view runs, against a list that behaves as herdr's was probed to (2026-11-16): its first drawn
 // row is exact in every frame; the row callback is called once more each frame, first, for row 0 alone; a wheel step
@@ -93,6 +100,7 @@ function createSim(heights: number[], startH = 600, zoom = 1) {
         },
         isAtNewest: () => place.isAtNewest,
         isFollowing: () => place.follow,
+        isPaused: () => place.isPaused,
         /** one look, the list perhaps still moving */
         look: () => place.rested(now),
         /** a row got its real height */
@@ -109,6 +117,13 @@ function createSim(heights: number[], startH = 600, zoom = 1) {
             clamp();
             frame();
         },
+        /** his press on the ↓, or a thread read anew, then the frame that follows */
+        newest(how: 'newest' | 'reset') {
+            place[how]();
+            frame();
+        },
+        /** his press or fresh words in a bubble, as the view tells the keeper */
+        pause: () => place.pause(rows, sizes),
         /** an older page lands above: the list keeps its px, his place read first and held, as main.js `loadEarlier` does */
         prepend(...more: number[]) {
             place.read(rows, sizes);
@@ -165,6 +180,12 @@ function createSim(heights: number[], startH = 600, zoom = 1) {
             place.restyle(rows, sizes, rows);
             sizes = sizes.map(height);
             frame();
+        },
+        /** a hold let go by its reason, then the frame that follows */
+        resume() {
+            const isResumed = place.resume();
+            frame();
+            return isResumed;
         },
         /** what the save timer would write now */
         saved() {
@@ -372,6 +393,69 @@ describe('nothing moves the view without him', () => {
         // 3,048 px of rows and 2 px of end marks in a 600 px view: the last screen starts 2,450 px down; row 7's top
         // is at 2,328
         expect(sim.truth()).toEqual({ id: 'r7', offset: 122 });
+    });
+
+    // FRM-723: run C, 30 Nov: a growing thread moved the words he pressed from under his pointer
+    test('a press while following holds the words still as new rows land below the ↓', () => {
+        const sim = createSim(thread());
+        expect(sim.pause()).toBe(true);
+        const pressed = sim.truth();
+        sim.append(120, 120);
+        sim.rest();
+        expect(sim.truth()).toEqual(pressed);
+        expect(sim.isAtNewest()).toBe(false);
+    });
+
+    test('a hold let go follows the newest again', () => {
+        const sim = createSim(thread());
+        sim.pause();
+        sim.append(120);
+        expect(sim.resume()).toBe(true);
+        expect(sim.isFollowing()).toBe(true);
+        expect(sim.truth()).toEqual({ id: 'r7', offset: 122 });
+    });
+
+    test.each(['newest', 'reset'] as const)(
+        'a hold ends with %s: no later letting go moves him',
+        (how) => {
+            const sim = createSim(thread());
+            sim.pause();
+            sim.newest(how);
+            expect(sim.isPaused()).toBe(false);
+            expect(sim.resume()).toBe(false);
+        },
+    );
+
+    test('a press while he reads mid-thread takes no hold', () => {
+        const sim = createSim(thread());
+        sim.wheel(50);
+        expect(sim.pause()).toBe(false);
+        expect(sim.resume()).toBe(false);
+        expect(sim.isFollowing()).toBe(false);
+    });
+
+    test('his steps back down to the end during a hold follow again and end it', () => {
+        const sim = createSim([300, 300, 1500]);
+        sim.pause();
+        sim.wheel(400);
+        for (let moved = 0; moved < 400; moved += 100) sim.wheel(-100);
+        expect(sim.isFollowing()).toBe(true);
+        expect(sim.isPaused()).toBe(false);
+    });
+
+    test('a place handed back during a hold stays his when the hold would let go', () => {
+        const sim = createSim(thread());
+        sim.pause();
+        sim.restore({ id: `r${REPLY}`, offset: 40 });
+        expect(sim.resume()).toBe(false);
+        expect(sim.truth()).toEqual({ id: `r${REPLY}`, offset: 40 });
+    });
+
+    test('a hold at the very end with nothing below shows no ↓', () => {
+        const sim = createSim(thread());
+        sim.pause();
+        sim.rest();
+        expect(sim.isAtNewest()).toBe(true);
     });
 
     test('a newest reply taller than the view: steps down to its last line follow again', () => {
@@ -653,5 +737,34 @@ describe('an older page landing above his place (FRM-638 slice 6b)', () => {
         sim.prepend(300, 300, 300, 300);
         sim.wheel(50);
         expect(sim.truth()).toEqual({ id: 'r1', offset: 70 });
+    });
+});
+
+// FRM-723: the hold over his press never outlives its reason, one row per lift
+describe('a hold lets go', () => {
+    const held = { hasWords: true, isPressDown: false, sinceMs: 0 };
+
+    // dima, 30 Nov 14:44: the hold stays as long as words are selected
+    test.each([
+        ['let go', false],
+        ['still pressed', true],
+    ])('never while his words stand, 30 s on, %s', (_how, isPressDown) => {
+        expect(isHoldOver({ ...held, isPressDown, sinceMs: 30_000 })).toBe(
+            false,
+        );
+    });
+
+    test('a beat after a press that selected nothing, past a double click’s next press', () => {
+        const empty = { ...held, hasWords: false };
+        expect(isHoldOver({ ...empty, sinceMs: HOLD_EMPTY_MS - 1 })).toBe(
+            false,
+        );
+        expect(isHoldOver({ ...empty, sinceMs: HOLD_EMPTY_MS })).toBe(true);
+    });
+
+    test('a press that selected nothing and never told its release, after 5 s', () => {
+        const down = { ...held, hasWords: false, isPressDown: true };
+        expect(isHoldOver({ ...down, sinceMs: HOLD_PRESS_MS - 1 })).toBe(false);
+        expect(isHoldOver({ ...down, sinceMs: HOLD_PRESS_MS })).toBe(true);
     });
 });

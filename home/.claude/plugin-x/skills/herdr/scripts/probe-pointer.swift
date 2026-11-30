@@ -1,0 +1,78 @@
+// the system pointer and windows for probe-window.ts: macOS drops clicks posted to an app that is not in front
+// (30 Nov: none reached the probe), so a click goes through the real pointer
+//   where | move <x> <y> | click <x> <y> <left|right> <count> | scroll <x> <y> <lines> | front | raise <pid> | bounds <pid>
+import AppKit
+import CoreGraphics
+import Foundation
+
+let args = Array(CommandLine.arguments.dropFirst())
+let source = CGEventSource(stateID: .hidSystemState)
+
+func post(_ type: CGEventType, _ at: CGPoint, _ button: CGMouseButton, _ clickState: Int64 = 1) {
+    let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: at, mouseButton: button)
+    event?.setIntegerValueField(.mouseEventClickState, value: clickState)
+    event?.post(tap: .cghidEventTap)
+}
+
+func number(_ i: Int) -> Double {
+    guard args.count > i, let n = Double(args[i]) else {
+        FileHandle.standardError.write("probe-pointer: argument \(i) is not a number\n".data(using: .utf8)!)
+        exit(2)
+    }
+    return n
+}
+
+switch args.first {
+case "where":
+    let p = CGEvent(source: nil)?.location ?? .zero
+    print("\(p.x) \(p.y)")
+case "move":
+    post(.mouseMoved, CGPoint(x: number(1), y: number(2)), .left)
+case "click":
+    let at = CGPoint(x: number(1), y: number(2))
+    let isRight = args.count > 3 && args[3] == "right"
+    let count = max(1, Int(number(4)))
+    post(.mouseMoved, at, .left)
+    usleep(60_000)
+    for n in 1...count {
+        post(isRight ? .rightMouseDown : .leftMouseDown, at, isRight ? .right : .left, Int64(n))
+        usleep(15_000)
+        post(isRight ? .rightMouseUp : .leftMouseUp, at, isRight ? .right : .left, Int64(n))
+        if n < count { usleep(90_000) }
+    }
+case "scroll":
+    // lines up (positive) or down (negative), at a point
+    let at = CGPoint(x: number(1), y: number(2))
+    post(.mouseMoved, at, .left)
+    usleep(60_000)
+    let wheel = CGEvent(scrollWheelEvent2Source: source, units: .line, wheelCount: 1, wheel1: Int32(number(3)), wheel2: 0, wheel3: 0)
+    wheel?.location = at
+    wheel?.post(tap: .cghidEventTap)
+case "front":
+    print(NSWorkspace.shared.frontmostApplication?.processIdentifier ?? 0)
+case "raise":
+    // `NSRunningApplication.activate` from a background process is refused without a word (30 Nov: the probe stayed
+    // behind and ate the clicks), so the front goes through System Events
+    let source = "tell application \"System Events\" to set frontmost of (first process whose unix id is \(Int(number(1)))) to true"
+    var error: NSDictionary?
+    NSAppleScript(source: source)?.executeAndReturnError(&error)
+    usleep(200_000)
+    let isFront = NSWorkspace.shared.frontmostApplication?.processIdentifier == pid_t(number(1))
+    print(isFront ? "raised" : "not raised")
+    if !isFront { exit(1) }
+case "bounds":
+    let pid = Int(number(1))
+    let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+    let main = list.first {
+        ($0[kCGWindowOwnerPID as String] as? Int) == pid && ($0[kCGWindowLayer as String] as? Int) == 0
+            && ((($0[kCGWindowBounds as String] as? [String: Any])?["Height"] as? Double) ?? 0) > 100
+    }
+    guard let w = main, let b = w[kCGWindowBounds as String] as? [String: Any] else {
+        print("none")
+        exit(1)
+    }
+    print("\(w[kCGWindowNumber as String] ?? 0) \(b["X"] ?? 0) \(b["Y"] ?? 0) \(b["Width"] ?? 0) \(b["Height"] ?? 0)")
+default:
+    print("usage: where | move <x> <y> | click <x> <y> <left|right> <count> | front | raise <pid> | bounds <pid>")
+    exit(2)
+}

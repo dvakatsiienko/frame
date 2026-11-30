@@ -18,20 +18,26 @@ export function createMessageMenu() {
     let menu = null;
     /** @type {(Pressed & { at: Point }) | null} */
     let hit = null;
+    // the open menu still waits for its item's half: a press on it once whole is a new right click, whose half waits
+    let isAwaitingItem = false;
     return {
         close() {
             menu = null;
             hit = null;
+            isAwaitingItem = false;
         },
         /** the item's half @param {Point} at @param {Pressed} pressed */
         hit(at, pressed) {
-            if (menu && isSame(menu.at, at)) menu = { ...menu, ...pressed };
-            else hit = { at, ...pressed };
+            if (menu && isAwaitingItem && isSame(menu.at, at)) {
+                menu = { ...menu, ...pressed };
+                isAwaitingItem = false;
+            } else hit = { at, ...pressed };
         },
         /** the list's half: where the press was @param {Point} at @param {Point} local */
         open(at, local) {
             const pressed = hit && isSame(hit.at, at) ? hit : null;
             hit = null;
+            isAwaitingItem = !pressed;
             menu = {
                 at,
                 copied: pressed?.copied ?? null,

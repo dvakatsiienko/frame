@@ -34,6 +34,25 @@ describe('one right-click reported twice', () => {
         expect(menu.state?.copied).toBe(hello);
     });
 
+    // FRM-723, the probe of 30 Nov: a second right press lands on the menu the first opened at that spot
+    // only the item-first order went empty before the fix; the list-first row guards that the fix kept it whole
+    test.each([
+        ['item first', true],
+        ['list first', false],
+    ])(
+        'a second right press on the open menu holds its own words: %s',
+        (_what, isItemFirst) => {
+            const menu = createMessageMenu();
+            const again = { isSelection: true, text: 'hello again' };
+            for (const copied of [hello, again]) {
+                if (isItemFirst) menu.hit(press, { copied, selected });
+                menu.open(press, local);
+                if (!isItemFirst) menu.hit(press, { copied, selected });
+            }
+            expect(menu.state).toMatchObject({ copied: again, selected });
+        },
+    );
+
     test('an item half from another press gives the menu nothing to copy', () => {
         const menu = createMessageMenu();
         menu.hit({ x: 1, y: 2 }, { copied: hello, selected });
