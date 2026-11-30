@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Stop hook: reads the reply that just ended and logs every shape the output-format rules ban.
 # it never blocks: a re-prompt reprints a reply dima already read (dima, 2026-10-14, o94). every miss is logged and returns
-# as one reminder line on the next prompt (`--prompt`, a UserPromptSubmit hook). `pnpm reply-check:report` reads the log.
+# as one reminder line on the next prompt (`--prompt`, a UserPromptSubmit hook). `bun reply-check:report` reads the log.
 # the one exception: a round left out of the closing message refuses the turn end once (dima, 2026-11-09, o95; FRM-495).
 import json
 import os

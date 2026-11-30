@@ -1,7 +1,7 @@
 #!/bin/bash
 # UserPromptSubmit: jev ranks the x + clio skills for this prompt and the last reply; a load prints into context with its score.
 # fail-soft: no key, no network, no node → silent, the built-in router still runs.
-[ -f "$HOME/.claude/shelf/jev/router.off" ] && exit 0   # pnpm jev:router off — the kill switch, nothing runs
+[ -f "$HOME/.claude/shelf/jev/router.off" ] && exit 0   # bun jev:router off — the kill switch, nothing runs
 input=$(cat)
 prompt=$(printf '%s' "$input" | jq -r '.prompt // empty' 2>/dev/null)
 export JEV_SESSION=$(printf '%s' "$input" | jq -r '(.session_id // "-")[0:8]' 2>/dev/null)
