@@ -27,7 +27,7 @@ describe('ungroomedStamps', () => {
         ]);
     });
 
-    test('helga’s W<n> · text (stamp) shape reads like the stamp-first one', () => {
+    test('the drift W<n> · text (stamp) shape reads like the stamp-first one', () => {
         const drift = 'W7 · fold this one (2026-10-26 09:12, dima)';
         expect(ungroomedStamps(drift, day, () => false)).toEqual(['09:12']);
         expect(newUnstamped(`${drift}\n`, '')).toEqual([]);
