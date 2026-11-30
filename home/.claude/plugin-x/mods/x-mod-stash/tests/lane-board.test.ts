@@ -450,7 +450,7 @@ test("unfolded, a subcard draws the member's asks as a view: line and pick, no t
         /o3 🧩 mods: cut the second probe\?.*➡️ cut it.*🐦‍⬛ crow/su,
     );
     expect([
-        /tick|replay|🔊|steer/u.test(text),
+        /tick|replay|🔊|steer|it rang twice/u.test(text),
         await ui.find({ key: 'lane:l1:codie:accepted:o3' }),
     ]).toEqual([false, undefined]);
 });

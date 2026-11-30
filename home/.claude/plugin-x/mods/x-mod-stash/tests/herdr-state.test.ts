@@ -1,206 +1,23 @@
 import type { On } from 'claude-code';
 
 import { activityOf } from '../hooks/session-record.ts';
-import { type Engine, expect, mock, test } from './shared-boot.ts';
+import {
+    A,
+    B,
+    BACK,
+    DIR,
+    JOINS,
+    TOOL,
+    endTurn,
+    row,
+    said,
+    say,
+    session,
+    step,
+} from './herdr-world.ts';
+import { type Engine, expect, test } from './shared-boot.ts';
 
 // FRM-568: what herdr draws for each session, written to the shelf, since herdr reads no private store
-const TOOL = 'mcp__x-mod-stash__orbit';
-const DIR = '/home/.claude/shelf/herdr-state';
-const A = 'a1a1a1a1-0000';
-const B = 'b2b2b2b2-0000';
-const START = 'Sun Oct  4 21:00:00 2026';
-
-// one session, pid 100, with a disk the test reads back: `write` lands in two halves, as a big write can, and a reader
-// looks at A's file between them, so it meets half a file unless the writer renames a whole one into place
-async function session($: Engine, on: On) {
-    const clock = mock.clock(on);
-    const store = new Map<string, unknown>();
-    const files = new Map<string, string>();
-    const mtimes = new Map<string, number>();
-    const alive = new Set([100]);
-    const midway: string[] = [];
-    const dirs = new Set<string>();
-    // destinations a rename fails on, as a full or read-only shelf would
-    const failMv = new Set<string>();
-    // each prompt's model-only context, and each tool result's
-    const contexts: string[][] = [];
-    const state = new Map<string, unknown>();
-    on('prompt.submit', (_$, e) => {
-        contexts.push([...(e.context ?? [])]);
-        return { text: e.text };
-    });
-    on('tool.call', () => ({ result: {}, text: 'done' }));
-    on('turn.complete', () => ({ text: '' }));
-    on('turn.start', (_$, e) => ({ turnId: e.turnId }));
-    on('classic.Stop', () => ({}));
-    on('skill.prompt', (_$, e) => ({ text: e.text }));
-    on('state.get', (_$, e) => ({
-        value: { value: state.get(e.key), version: state.has(e.key) ? 1 : 0 },
-    }));
-    on('state.set', (_$, e) => {
-        state.set(e.key, e.value);
-        return { value: { isSet: true, version: 2 } };
-    });
-    // each key the mod read, in order
-    const reads: string[] = [];
-    on('store.get', (_$, e) => {
-        reads.push(e.key);
-        return { value: store.get(e.key) };
-    });
-    on('store.set', (_$, e) => {
-        store.set(e.key, e.value);
-        return { value: undefined };
-    });
-    on('store.keys', () => ({ value: [...store.keys()] }));
-    // a full or read-only store refuses a delete
-    const refused = { isDelete: false };
-    on('store.delete', (_$, e) => {
-        if (refused.isDelete) return { deny: 'the store is read-only' };
-        store.delete(e.key);
-        return { value: undefined };
-    });
-    on('env.get', () => ({ value: '/home' }));
-    on('fs.write', async (_$, e) => {
-        files.set(e.path, e.text.slice(0, e.text.length >> 1));
-        const seen = files.get(`${DIR}/${A}.json`);
-        if (seen !== undefined) midway.push(seen);
-        files.set(e.path, e.text);
-        mtimes.set(e.path, clock.now());
-        return { value: undefined };
-    });
-    // a folder exists while a file or a dir sits under it
-    on('fs.exists', (_$, e) => ({
-        value:
-            files.has(e.path) ||
-            dirs.has(e.path) ||
-            [...files.keys(), ...dirs].some((p) => p.startsWith(`${e.path}/`)),
-    }));
-    on('fs.stat', (_$, e) =>
-        dirs.has(e.path)
-            ? {
-                  value: {
-                      isLink: false,
-                      kind: 'dir' as const,
-                      mtimeMs: mtimes.get(e.path) ?? clock.now(),
-                      size: 1,
-                  },
-              }
-            : files.has(e.path)
-              ? {
-                    value: {
-                        isLink: false,
-                        kind: 'file' as const,
-                        mtimeMs: mtimes.get(e.path) ?? 0,
-                        size: 1,
-                    },
-                }
-              : { deny: 'ENOENT' },
-    );
-    on('fs.read', (_$, e) =>
-        files.has(e.path)
-            ? { value: files.get(e.path) ?? '' }
-            : { deny: 'no such file' },
-    );
-    on('fs.list', (_$, e) => ({
-        value: [...files.keys()]
-            .filter((f) => f.startsWith(`${e.path}/`))
-            .map((f) => ({
-                isLink: false,
-                kind: 'file' as const,
-                mtimeMs: 0,
-                name: f.slice(e.path.length + 1),
-                size: 1,
-            })),
-    }));
-    // a test's tap before each command, to land a peer's move between two of this session's
-    const taps: { run?: (argv: readonly string[]) => void } = {};
-    on('process.run', (_$, e) => {
-        taps.run?.(e.argv);
-        const [cmd, ...args] = e.argv;
-        const out = (stdout: string, exitCode = 0) => ({
-            value: {
-                exitCode,
-                isStderrTruncated: false,
-                isStdoutTruncated: false,
-                stderr: '',
-                stdout,
-            },
-        });
-        if (cmd === 'sh') return out(`100\n${START}\n`);
-        if (cmd === 'id')
-            return out('dima:*:501:20::0:0:Dima:/home:/bin/zsh\n');
-        if (cmd === 'mv' && dirs.has(String(args[0]))) {
-            dirs.delete(String(args[0]));
-            dirs.add(String(args.at(-1)));
-            return out('');
-        }
-        if (cmd === 'mv') {
-            const [from, to] = args.slice(1);
-            const text = files.get(String(from));
-            if (text === undefined || !to || failMv.has(to)) return out('', 1);
-            files.delete(String(from));
-            files.set(to, text);
-            return out('');
-        }
-        if (cmd === 'rm') {
-            files.delete(String(args.at(-1)));
-            return out('');
-        }
-        // a lock dir: a plain mkdir fails on one that exists, as herdr's held lock would
-        if (cmd === 'mkdir') {
-            const dir = String(args.at(-1));
-            if (args[0] !== '-p' && dirs.has(dir)) return out('', 1);
-            dirs.add(dir);
-            mtimes.set(dir, clock.now());
-            return out('');
-        }
-        if (cmd === 'rmdir') {
-            dirs.delete(String(args.at(-1)));
-            return out('');
-        }
-        if (cmd === 'ps')
-            return out('', alive.has(Number(args.at(-1))) ? 0 : 1);
-        return out('', 1);
-    });
-    let sid = A;
-    on('session.id', () => ({ value: sid }));
-    on('session.repo', () => ({ value: null }));
-    on('session.start', (_$, e) => ({ cwd: e.cwd }));
-    on('tool.register', (_$, e) => ({
-        value: { tool: `mcp__x-mod-stash__${e.name}` },
-    }));
-    on('ui.render', ($, e) => $.ui.resolve(e).Box({}));
-    on('ui.log', () => ({ value: undefined }));
-    on('session.end', (_$, e) => e);
-    await $.session.start({
-        cwd: '/tmp',
-        isInteractive: true,
-        surface: 'terminal',
-    });
-    return {
-        alive,
-        clock,
-        contexts,
-        dirs,
-        failMv,
-        files,
-        midway,
-        mtimes,
-        read: (id: string) => {
-            const text = files.get(`${DIR}/${id}.json`);
-            return text === undefined ? undefined : JSON.parse(text);
-        },
-        reads,
-        refused,
-        setSid: (next: string) => {
-            sid = next;
-        },
-        state,
-        store,
-        taps,
-    };
-}
-
 const orbit = ($: Engine, input: Record<string, unknown>) =>
     $.tool.call({ tool: TOOL, ...input } as never);
 
@@ -610,28 +427,6 @@ test('an override press dated ahead of now is never taken', async ($, on) => {
     expect(s.files.get(OVERRIDE)).toBeUndefined();
 });
 
-// FRM-584: herdr's chatter appends the messages dima joins to a thread, one row a line; the thread hands them into its
-// next turn and herdr reads `joined` only once that turn completed
-const JOINS = `/home/.claude/shelf/herdr-joins/${A}.jsonl`;
-const BACK = `/home/.claude/shelf/herdr-joins/back/${A}.jsonl`;
-const row = (id: string, text: string) => `${JSON.stringify({ id, text })}\n`;
-const say = ($: Engine, text = 'go') =>
-    $.prompt.submit({ origin: { kind: 'composer' }, text, wait: false });
-const step = async ($: Engine) =>
-    ((await $.tool.call({ command: 'ls', tool: 'Bash' })).context ?? []).join(
-        '\n',
-    );
-const endTurn = ($: Engine, isAborted = false) =>
-    $.turn.complete({
-        answer: '',
-        durationMs: 1,
-        isAborted,
-        reason: isAborted ? 'aborted' : 'answer',
-        turnId: 't',
-    });
-const said = (s: { contexts: string[][] }) =>
-    s.contexts.flat().filter((l) => /^(?:💨 dima wrote|🎚️)/u.test(l));
-
 test('exit 1: two joins written before a turn land in it in order, once, and read joined only after it completes', async ($, on) => {
     const s = await session($, on);
     s.files.set(JOINS, row('j1', 'first') + row('j2', 'second'));
@@ -713,9 +508,12 @@ test('a grade written mid-turn joins at the next tool step as its own entry, wit
     await say($);
     await step($);
     s.files.set(JOINS, gradeRow('g1'));
-    expect(
-        (await step($)).split('\n').filter((l) => l.startsWith('🎚️')),
-    ).toEqual([GRADE.split('\n')[0], NUDGE_ONE]);
+    const entries =
+        (await $.tool.call({ command: 'ls', tool: 'Bash' })).context ?? [];
+    expect(entries.filter((l) => l.startsWith('🎚️'))).toEqual([
+        GRADE,
+        NUDGE_ONE,
+    ]);
 });
 
 test('two grades get one nudge that counts them, and words alone get none', async ($, on) => {

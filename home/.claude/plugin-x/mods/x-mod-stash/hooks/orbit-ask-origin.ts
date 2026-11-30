@@ -90,7 +90,7 @@ function fromOf(
 ): AskFrom | { deny: string } {
     if (typeof v !== 'object' || !v || Array.isArray(v))
         return {
-            deny: `from is an object, { who, lane and ticket, or topic }; who is ${STARTER_WORDS}`,
+            deny: `from is an object, { who, lane and ticket, or topic }; who is ${STARTER_WORDS} (${CARD_WORDS})`,
         };
     const raw = v as Record<string, unknown>;
     const who = oneLine(raw.who).toLowerCase().replaceAll('’', "'");
