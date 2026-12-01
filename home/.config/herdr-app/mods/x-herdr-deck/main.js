@@ -1,6 +1,6 @@
 // x-herdr-deck: the live sessions from Claude Code's registry with what each waits on and its phases, the open
-// orbit asks x-mod-stash keeps on disk, ticked here into each session's ticks file; a `view: 'glide'` copy draws each
-// lane's glide card under antenna (glide-view.js). MODULES.md names the module that owns each part.
+// orbit asks x-mod-stash keeps on disk, ticked here into each session's ticks file; glide is its own mod,
+// x-herdr-glide. MODULES.md names the module that owns each part.
 
 import { unlink } from 'fs/promises';
 import { InputState, v_flex } from 'gpui-base';
@@ -40,7 +40,6 @@ import {
     tickAsker,
 } from './deck-commands.js';
 import { deckParts, orbitHeader } from './deck-parts.js';
-import { createGlide } from './glide-view.js';
 import { keep, kept } from './kept-store.js';
 import { createCmdEnter, createKeyPress } from './keypress.js';
 import { SANS, SIZE, clockOf } from './look.js';
@@ -126,8 +125,6 @@ const rankOf = (status) => RANK[STATE[status] ?? ''] ?? 2;
 export default class Deck extends View {
     /** the asker under the pointer, which ⌘⇧K ticks first @type {{ at: number, sid: string } | null} */
     hover = null;
-    /** the copy drawing glide under antenna, `view: 'glide'` @type {ReturnType<typeof createGlide> | null} */
-    glide = null;
     // the ticks files, one write at a time
     turns = createTurns();
     // his presses, one record per ask by `sid:id` (press.js); an in-flight press owns the timer that gives it up
@@ -225,14 +222,10 @@ export default class Deck extends View {
         ]);
         // the thread strip is gone (dima, 20:12: «it eats UI»), its block hidden; a `view: seat` copy herdr still keeps
         // alive draws nothing and reads nothing, so it never runs a second deck. «seat» is the layout's own value in
-        // layouts/itrout.json: renaming it means a layout edit, never done while a thread holds focus
-        this.isThread = props()?.view === 'seat';
+        // layouts/itrout.json: renaming it means a layout edit, never done while a thread holds focus. a `view: glide`
+        // copy, left by a layout not yet moved to x-herdr-glide, draws nothing the same way, never a second deck
+        this.isThread = props()?.view === 'seat' || props()?.view === 'glide';
         if (this.isThread) return;
-        if (props()?.view === 'glide') {
-            this.glide = createGlide(props().block);
-            this.glide.init(cx);
-            return;
-        }
         /** @type {Row[]} */
         this.rows = [];
         /** @type {Set<string>} */
@@ -846,7 +839,6 @@ export default class Deck extends View {
 
     /** @param {Context} cx */
     render(cx) {
-        if (this.glide) return this.glide.render();
         const t = /** @type {Theme} */ (theme());
         if (this.isThread) return div();
         const hotAsk = freshHotAsk(shared(HOT_ASK), this.hotAskSeen);

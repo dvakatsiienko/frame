@@ -326,5 +326,11 @@ export function createGlide(block, store = localStorage) {
                         ),
                 );
         },
+
+        /** his order read again from the store, after one was carried into it */
+        reorder() {
+            order = loadOrder(store);
+            lanes = inHisOrder(lanes, order);
+        },
     };
 }

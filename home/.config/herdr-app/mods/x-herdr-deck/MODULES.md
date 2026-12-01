@@ -10,20 +10,18 @@ read this before a change: find the one module that owns the state you touch, an
 
 - `orbit-view.js` — orbit as drawn: an ask's card in its three parts, its id pill, its link line, the pinned cards, a section per thread; owns the drawn widths, the id copied last and the sizes of the two looks
 - `phases-view.js` — the phases pinned at the deck's bottom, their header with «tick», the press that ticks a plan; owns the lines' widths and the presses being written
-- `glide-view.js` — glide, a `view: 'glide'` copy of the deck: each running lane's card, its block sized to them
 - `card-files.js` — an orbit card's pictures and file rows
 
 ## rules — pure steps, each with its test
 
 - `orbit.js` — the deck's own: the cards' paint, the pin setting, the serial reads, ⌘⇧K's tick-all, the steer box's keys, 🔥, the rounds kept
 - `ask-card.js` — an ask's title, its body as small markdown, the ➡️ line, the room beside the id pill
-- `lanes.js`, `glide-size.js`, `glide-order.js` — the lanes shown, glide's block height, his order of the cards
 - `deck-parts.js` — what the deck draws
 - `pictures.js` — the files an ask names
 
 ## shared — in `../_shared/`, landed beside the mod by `mod.json`'s `shared`
 
-what orbit, phases and glide each read, ahead of the split into three mods (FRM-709):
+what orbit, phases and x-herdr-glide each read, ahead of the split into three mods (FRM-709):
 
 - `session-state.js` — a session's asks and their origin, its state file by pid, the running threads
 - `thread-facts.js` — the facts each thread publishes (`THREADS_KEY`), its activity, its waiting-on line
