@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-01T13:04:56Z'
+updated_date: '2026-12-01T13:25:54Z'
 labels:
   - s
   - clio-wing-1
@@ -469,4 +469,20 @@ PK-475:W266 (2026-12-01 14:59, dima): can you also add file links to the full pd
 PK-475:W267 (2026-12-01 15:04, dima): i think TT Commons reads better. another a/b: the current C, plus another take with no mono font at all.
 PK-475:W268 (2026-12-01 15:04, dima): also: the first (with the mono font) keeps the links' dotted underline as it is; the TT Commons one uses only purple, solid-underlined links.
 PK-475:W269 (2026-12-01 15:04, dima, o2 steer): i like TT Commons more, i think.
+
+PK-475:W270 (2026-12-01 15:22, dima): D: TT Commons only. let's refine: whatever is off from your point of view, let's groom it. too much of a single colour.
+PK-475:W271 (2026-12-01 15:22, dima): can you colour the stack labels by group? a language like TypeScript, Go, Python goes one colour, frameworks like Vue or Next.js another, UI libraries like React another: something like this, to split the labels by colour, by area. but not too many groups: Tailwind, for example, i do not know which group to assign to. ❓
+PK-475:W272 (2026-12-01 15:22, dima): the role, like product engineer, has a purple dot, shared with all the other purple parts: links, my role, the section heading number. i do not know if it can stay like this; try to tweak it.
+PK-475:W273 (2026-12-01 15:22, dima): company logos are still a little off: too small. the entire left column with the descriptors (location, email, summary) takes a lot of space, and there is wasted space to its left as well. how can we use that space in a smarter way, or is it fine? ❓ you laid the full cv out into two pages? i think that is fine, two pages is good; then do not try too hard on optimising the left column.
+PK-475:W274 (2026-12-01 15:22, dima): the logos are definitely a little off: they can be slightly larger, and they are misaligned: they belong neither to the date nor to the block about each company. at the very end, the images on the right are inconsistent too: some are too small while Lectrum is too large. adjust their look as well.
+PK-475:W275 (2026-12-01 15:22, dima): i spotted that you cut the descriptions of the earlier roles. it is fully fine for Ubisoft, and maybe for Web-pal too.
+PK-475:W276 (2026-12-01 15:22, dima): [private, kept in lookout `knowledge/career-path-gaps.md`, not in the pocket] a cv answer of his, on Web-pal and Lectrum.
+PK-475:W277 (2026-12-01 15:22, dima): Buki, DAN.IT and QA Startup can all stay folded: they were part-time activities. separate them by links: they are folded into a single link now; each name is an independent link, and a comma is never a link. only the company name is a link.
+PK-475:W278 (2026-12-01 15:22, dima): a question: in look-spec-d.pdf, are the stack labels TT Commons? like TYPESCRIPT, REACT, REAL-TIME CHARTS for Corva? ❓
+PK-475:W279 (2026-12-01 15:22, dima): the whole idea of the logos is to make the cv more interesting and alive: their role is to improve its beauty. laid out as a trace and looking clunky, they defeat the purpose of being in the cv. that is why i tell you to groom them, so they look good and beautiful.
+PK-475:W280 (2026-12-01 15:22, dima): stack order. Anadea: TypeScript, React, Next.js, Vite, Tailwind, Storybook, TanStack Query, zod. Turbo Stars: TypeScript, React, Vite, Next.js, Tailwind, zustand, GitLab. independent, agentic tooling: TypeScript, Go, Python, React, Next.js, Vite, Tailwind, Claude Code; try whether it folds into one line.
+PK-475:W281 (2026-12-01 15:22, dima): core skills slightly duplicate the stacks. is this ok? core skills tell overall what i am skilled in, while the labels are project-specific: what i did there. core skills stay text, no labels? ❓
+PK-475:W282 (2026-12-01 15:22, dima): with this addition, how will my cv be read by hr agents (llm agents) and ATS? ❓
+PK-475:W283 (2026-12-01 15:22, dima): the style of https://spec-01.vercel.app/ actually looks decent in red. maybe try red as the main accent, and keep the links purple? (too much purple.)
+PK-475:W284 (2026-12-01 15:25, dima): the vault note «career path, to fill»: processed? all clear? if yes, delete it. ❓
 <!-- SECTION:NOTES:END -->
