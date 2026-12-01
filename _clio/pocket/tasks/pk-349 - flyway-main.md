@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-01T10:58:50Z'
+updated_date: '2026-12-01T11:11:38Z'
 labels:
   - s
   - clio-main
@@ -30,7 +30,7 @@ ordinal: 1000
 - [ ] #12 f193 ⏳ herdr: the triple-click workaround lands in his calm minute; herdr-app#1640 watched — waits for: FRM-723
 - [ ] #13 f172 📅 FRM-368 tilde: the retro over 26 Nov + Mon–Tue–Wed, then the cut grill — on: 2026-12-02
 - [ ] #14 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
-- [ ] #15 f195 📅 the Console $200 (expires 8 Dec): read the balance, propose one batch with its cost; the spend planned with dima — on: 2026-12-03
+- [ ] #15 f195 📅 the Console $200 (expires 8 Dec): read the balance, one costed batch, the spend with dima — on: 2026-12-03
 - [ ] #16 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
 - [ ] #17 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
 - [ ] #18 f110 📅 usage trial, all-fable, a fable reset only at fable 100 %: the 3-week verdict — on: 2026-12-11
@@ -88,4 +88,6 @@ PK-349:W2566 (2026-12-01 12:47, dima): the short talk before the mess hunt: do i
 PK-349:W2567 (2026-12-01 12:47, dima): my tails while lanes run: do all of these, whichever you can do without me and whatever does not block you. let's solve all your tails.
 
 PK-349:W2568 (2026-12-01 12:47, dima): once you are tail free, I ask you to summon the wing and we move to the cv.
+
+PK-349:W2569 (2026-12-01 13:16, dima, o18 steer): failed, still «copy message».
 <!-- SECTION:NOTES:END -->
