@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-01T17:36:00Z'
+updated_date: '2026-12-01T17:39:25Z'
 labels:
   - s
   - clio-main
@@ -151,4 +151,6 @@ PK-349:W2584 (2026-12-01 18:41, dima): so nothing special to borrow directly fro
 19:35 the wind-down's stop word:
 * PK-349:W2598 (2026-12-01 19:35, dima): I go to cook; you wait until the herdr lane fully finishes its ⌘W and stop it. you can stop everyone else as well if they are parked in good shape, committed, and have their handoffs. when herdr is merged and stopped, do your halt and wire. I'll be afk meanwhile and come right back to you for the flush and the confirm, then the full halt. you can stop wing 1 meanwhile as well.
 * PK-349:W2599 (2026-12-01 19:34, dima): tell me when everything is ready for the halt.
+
+19:39 * PK-349:W2600 (2026-12-01 16:28, dima): btw, does the speak codie use https://developer.chrome.com/docs/modern-web-guidance for the frontend side of the admin? and why four glides, bun and cli, when only three lanes are active? ❓ — both answered 16:30
 <!-- SECTION:NOTES:END -->
