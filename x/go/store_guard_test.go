@@ -42,8 +42,13 @@ func TestStoreRootRefusesTheAccountsStoreUnderATest(t *testing.T) {
 		{"a dir under the store not made yet", t.TempDir(), filepath.Join(planted, "later"), false},
 		{"a temp root", home, filepath.Join(t.TempDir(), "store"), false},
 		{"a temp home", t.TempDir(), "", false},
+		{"an unknown account home", t.TempDir(), filepath.Join(t.TempDir(), "store"), true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
+			if c.name == "an unknown account home" {
+				passwdHome = func() string { return "" }
+				t.Cleanup(func() { passwdHome = func() string { return home } })
+			}
 			// a case-sensitive disk (the vm's) holds two dirs there; the mac's folds them into one
 			if c.root == strings.ToUpper(planted) && runtime.GOOS != "darwin" {
 				t.Skip("only a case-folding disk opens the store in another case")

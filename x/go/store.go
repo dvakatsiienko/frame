@@ -54,7 +54,8 @@ func storeRoot() string {
 		root = filepath.Join(home, ".claude", "shelf", "handoffs")
 	}
 	// a test whose temp root never reached x trashed the real store on 1 Dec (FRM-148): under a test the real one is refused
-	if os.Getenv("X_TEST") != "" && sameDir(root, filepath.Join(passwdHome(), ".claude", "shelf", "handoffs")) {
+	// an unknown account home fails closed: the guard cannot tell the real store from a temp one
+	if home := passwdHome(); os.Getenv("X_TEST") != "" && (home == "" || sameDir(root, filepath.Join(home, ".claude", "shelf", "handoffs"))) {
 		panic("the real handoff store under X_TEST: set HANDOFF_STORE_ROOT or HOME to a temp dir")
 	}
 	return root
