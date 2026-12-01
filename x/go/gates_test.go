@@ -92,6 +92,16 @@ func TestAReadIsCoveredByItsPathOrADirEntryAboveIt(t *testing.T) {
 
 const skillsDir = "home/.claude/plugin-x/skills"
 
+// a skill a test file names only as data, a transcript path or a stubbed lint, so the built x never reads its SKILL.md there;
+// keyed by file, so another file naming it still needs the list
+type skillInFile struct{ file, skill string }
+
+var skillsNamedAsData = map[skillInFile]bool{
+	{"fleet_test.go", "crew-dna"}: true, // audit-codie reads transcript paths, never the skill
+	{"verbs_test.go", "crew-dna"}: true, // lint runs on a stub skill reader
+	{"gates_test.go", "crew-dna"}: true, // this map
+}
+
 func TestXGoReadsNamesWhatTheBuiltXReadsFromTheFrameTree(t *testing.T) {
 	t.Parallel()
 	listed := xGoReads(t)
@@ -154,6 +164,9 @@ func TestXGoReadsNamesWhatTheBuiltXReadsFromTheFrameTree(t *testing.T) {
 			}
 			seen = append(seen, name)
 			skill := skillsDir + "/" + name + "/SKILL.md"
+			if skillsNamedAsData[skillInFile{file, name}] {
+				continue
+			}
 			if _, err := os.Stat(filepath.Join("..", "..", skill)); err == nil && !slices.Contains(listed, skill) {
 				t.Errorf("%s names the skill %s, whose %s the built x reads; missing from %s", file, name, skill, xGoReadsFile)
 			}
