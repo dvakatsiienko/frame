@@ -3,6 +3,8 @@ import { describe, expect, test, vi } from 'vitest';
 // the deck's kept rows, their plan halves moved here with the phases block (FRM-709 slice C); the harness is the deck's:
 // herdr's one JavaScript runtime keeps `localStorage` per copy, and what `init` left queued runs inside another mod's call
 const at = vi.hoisted(() => ({
+    /** how long the deck's data folder takes to list */
+    deckMs: 0,
     files: new Map<string, string>(),
     inFlight: 0,
     isDeckDown: false,
@@ -10,7 +12,7 @@ const at = vi.hoisted(() => ({
     scope: 'phases',
     stores: { other: {}, phases: {} } as Record<string, Record<string, string>>,
 }));
-const native = <T>(answer: () => T) => {
+const native = <T>(answer: () => T, ms = 0) => {
     const made = at.scope;
     at.inFlight += 1;
     return new Promise<T>((done, fail) =>
@@ -22,7 +24,7 @@ const native = <T>(answer: () => T) => {
             } catch (err) {
                 fail(err);
             }
-        }, 0),
+        }, ms),
     );
 };
 type Handler = (e: unknown, cx: unknown) => void;
@@ -52,14 +54,17 @@ vi.mock('herdr', () => ({
 }));
 vi.mock('fs/promises', () => ({
     readdir: (dir: string) =>
-        native(() => {
-            const names = [...at.files.keys()]
-                .filter((path) => path.startsWith(`${dir}/`))
-                .map((path) => path.slice(dir.length + 1));
-            if (dir === DECK_DATA ? at.isDeckDown : at.isFolderDown)
-                throw new Error('EMFILE');
-            return names;
-        }),
+        native(
+            () => {
+                const names = [...at.files.keys()]
+                    .filter((path) => path.startsWith(`${dir}/`))
+                    .map((path) => path.slice(dir.length + 1));
+                if (dir === DECK_DATA ? at.isDeckDown : at.isFolderDown)
+                    throw new Error('EMFILE');
+                return names;
+            },
+            dir === DECK_DATA ? at.deckMs : 0,
+        ),
 }));
 vi.mock('gpui-kit', () => ({ View: class {}, div: vi.fn() }));
 vi.mock('gpui-base', () => ({
@@ -250,7 +255,7 @@ describe('the plan drafts the deck kept', () => {
         await settled();
         expect(phases.steers.get('a:plan')?.value()).toBe('my phases words');
         expect(at.stores.phases).toEqual({
-            'legacy:plan-drafts-carried': '1',
+            'legacy:plan-drafts-carried': '["steer:a:plan"]',
             'steer:a:plan': 'my phases words',
         });
         expect(at.stores.other).toEqual({});
@@ -277,6 +282,30 @@ describe('the plan drafts the deck kept', () => {
         again.init({}, cx);
         await settled();
         expect(again.steers.get('a:plan')?.value()).toBe('my phases words');
+    });
+
+    // the sixth sense, round 1: a deck store file that never parses must not make every load carry a sent draft back
+    test('a draft sent and cleared stays cleared, beside a deck store file that never parses', async () => {
+        landed(['step one'], { deck: { 'steer:a:plan': 'my phases words' } });
+        at.files.set(`${DECK_DATA}/store-0a.json`, '{"steer:b:pl');
+        await settled();
+        delete at.stores.phases?.['steer:a:plan'];
+        const again = new Phases() as unknown as Landed;
+        again.init({}, cx);
+        await settled();
+        expect(again.steers.get('a:plan')?.value()).toBe('');
+    });
+
+    // a read before the carry ends made the box empty, the carried draft shown only at the next load
+    test('a shelf write while the drafts are carried draws the carried draft', async () => {
+        at.deckMs = 30;
+        const phases = landed(['step one'], {
+            deck: { 'steer:a:plan': 'my phases words' },
+        });
+        phases.reload(cx);
+        await settled();
+        at.deckMs = 0;
+        expect(phases.steers.get('a:plan')?.value()).toBe('my phases words');
     });
 
     test('a draft phases already keeps is his newer word and stays', async () => {

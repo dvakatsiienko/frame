@@ -46,7 +46,7 @@ import { createTurns } from './ticks-file.js';
 // the plan's steer boxes' key context, this mod's alone: no other mod binds keys in it
 const STEER_CONTEXT = 'XPhasesSteer';
 
-// set once the deck's plan drafts were carried into this mod's store
+// the deck's plan drafts already carried into this mod's store, each one once ever
 const DRAFTS_CARRIED = 'legacy:plan-drafts-carried';
 
 /** a plan's steer box: one per thread with phases, by `<sid>:plan` @param {string} key */
@@ -128,15 +128,12 @@ export default class Phases extends View {
         // store keeps them for good, so a draft sent and cleared here would come back at every load
         cx.timer.after(0, (cx) => {
             cx.spawn(async (cx) => {
-                if (kept(localStorage, DRAFTS_CARRIED) === null) {
-                    const read = await carryDeckValues(
-                        (key) => key.startsWith('steer:') && isPlanKey(key),
-                        localStorage,
-                        { appHome, readTextFile, readdir },
-                    ).catch(() => null);
-                    // a read cut short (a folder that would not list, a store caught mid-write) tries again next load
-                    if (read?.isWhole) keep(localStorage, DRAFTS_CARRIED, '1');
-                }
+                await carryDeckValues(
+                    (key) => key.startsWith('steer:') && isPlanKey(key),
+                    localStorage,
+                    { appHome, readTextFile, readdir },
+                    DRAFTS_CARRIED,
+                ).catch(() => []);
                 this.isCarried = true;
                 this.reload(cx);
             });
