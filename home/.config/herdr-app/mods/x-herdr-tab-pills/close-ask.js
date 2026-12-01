@@ -72,22 +72,11 @@ export function askDialog(t, ask, handle, act, focus) {
         .bg(t.popover)
         .text_size(13)
         .child(
-            h_flex()
-                .items_center()
-                .child(
-                    div()
-                        .flex_1()
-                        .text_size(15)
-                        .font_semibold()
-                        .text_color(t.foreground)
-                        .child(ask.title),
-                )
-                .child(
-                    div()
-                        .text_size(11)
-                        .text_color(t.dim)
-                        .child('Tab moves, Enter presses, Esc keeps'),
-                ),
+            div()
+                .text_size(15)
+                .font_semibold()
+                .text_color(t.foreground)
+                .child(ask.title),
         )
         .child(
             div()
