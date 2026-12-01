@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-01T12:06:32Z'
+updated_date: '2026-12-01T12:13:02Z'
 labels:
   - s
   - clio-main
@@ -105,4 +105,10 @@ PK-349:W2575 (2026-12-01 14:05, dima): note: if you missed some steps, do not sw
 
 PK-349:W2576 (2026-12-01 14:05, dima, o1 steer): summon wing 1 now, i am done with processing my side chores. on the summon, tell the wing to peek into '/Users/dima/Library/Mobile Documents/iCloud~md~obsidian/Documents/Obsidian Dima's Vault/job/career path, to fill.md': i answered the questions there; ask the wing to read it and tell me if there are still mismatches or anything not clear yet.
 → done 14:05: wing 1 open in herdr, its first prompt carries his words
+
+PK-349:W2577 (2026-12-01 14:12, dima): wisp: you summoned the wing as opus; you should have summoned it as fable 5.2, as i asked. i switched it to fable 5.2, and it cost me a redundant opus 5.5 summon (its context cache).
+→ fixed 14:13: clio-start.sh and clio-revive.sh default to claude-fable-5-2; the fable reminder names both lines for the third reset
+
+PK-349:W2578 (2026-12-01 14:10, dima): on the gate wait, 24.8 s → 9.6 s at the median: it is a very good improvement!
+→ noted 14:10; a re-read after a full week of commits (docs/test-drive/bun.md)
 <!-- SECTION:NOTES:END -->
