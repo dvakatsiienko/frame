@@ -268,6 +268,17 @@ export function quietSenderLine(
     );
     return `${VERDICTS[verdict]} send only ${list}, the tag first${doors.join('')}`;
 }
+// how long a held line waits before it is pushed: a tag's line rides, an untagged one or a switched-off kind's never
+// pushes (FRM-727)
+export function rideWaitMs(
+    tag: string | undefined,
+    quietWaitMs: number,
+    kindsOff: readonly string[],
+) {
+    const row = ROWS.find((r) => r.isTag && r.kind === tag);
+    if (!row || kindsOff.includes(row.kind)) return undefined;
+    return row.waitMin === undefined ? quietWaitMs : row.waitMin * 60_000;
+}
 // advising the tag that just held would send them round again
 export const quietKindHeld = (kind: string) =>
     `${VERDICTS.slipstreamed} [${kind}] is switched off, so resending changes nothing`;
@@ -456,6 +467,8 @@ export type MessageRow = {
     lands: 'logged' | 'pushes' | 'waits';
     nudge?: string | Counted;
     reads: string;
+    // a tag's held line rides: past this many minutes, the quiet wait when unset, it is pushed once
+    waitMin?: number;
     who: 'any member' | 'dima' | 'x-mod-stash';
 };
 

@@ -284,6 +284,8 @@ export type QuietPing = {
     // read-both: a ping held before FRM-501 has none
     tag?: string;
     deliveryTest?: string;
+    // a riding line its wait already pushed once: a refused push leaves it to the hidden append
+    isPushed?: true;
 };
 // the pings held for clio's next turn; the on/off switch is a settings knob in the store
 export type StashQuiet = { held: QuietPing[] };
@@ -297,8 +299,8 @@ export type QuietLogLine = {
     startedTurn: boolean;
     arm: 'on' | 'off';
     deliveryTest?: string;
-    // why a passed line pushed
-    why?: 'tag' | 'for-dima' | 'decision' | 'answer';
+    // why a passed line pushed; on a flushed line, `late`: a riding line its wait pushed
+    why?: 'tag' | 'for-dima' | 'decision' | 'answer' | 'late';
     // the sender's session id when the registry names it, so a rename mid-day never loses its lines
     sid?: string;
 };

@@ -165,17 +165,23 @@ export function quietLog($: EngineInterface, line: QuietLogLine) {
     return quietLogAll($, [line]);
 }
 
-// each held ping that reached clio's thread gets a `flushed` line, so a deliveryTest sees held → delivered
-export async function quietFlushed($: EngineInterface, held: QuietPing[]) {
+// each held ping that reached clio's thread gets a `flushed` line, so a deliveryTest sees held → delivered; a late push's
+// lines started her turn
+export async function quietFlushed(
+    $: EngineInterface,
+    held: QuietPing[],
+    why?: 'late',
+) {
     const at = await $.clock.now();
     for (const p of held)
         await quietLog($, {
             arm: 'on',
             at,
             from: p.from,
-            startedTurn: false,
+            startedTurn: why === 'late',
             tag: p.tag ?? 'none',
             verdict: 'flushed',
+            ...(why ? { why } : {}),
             ...(p.deliveryTest ? { deliveryTest: p.deliveryTest } : {}),
         });
 }

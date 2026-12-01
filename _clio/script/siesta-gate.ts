@@ -33,6 +33,8 @@ const NOT_DIMA = [
     '[SYSTEM NOTIFICATION',
     'x-mod-stash waker:',
 ];
+// the ran-ahead hint's own words: a turn that already carries them was told once
+const OPENED_ITEM = "opened one of dima's items";
 const REMINDER = /<system-reminder>[\s\S]*?<\/system-reminder>/g;
 const PEER_PREFIX = /^Another Claude session sent a message:\s*/;
 // a lane's done: `[done]`, or a line naming «final» beside a sha (`final main:<base> <head>`, `<pr> <sha> final`)
@@ -115,7 +117,7 @@ export function stop(home: string, input: StopInput) {
         ranAheadOfDima(input.transcript_path)
     )
         checks.push(
-            "🙋 this turn began on a member's or a job's event and opened one of dima's items (an orbit ask, a grill round): his items wait for his prompt or his tick on the orbit «next:» ask (habit-dima-comms)",
+            `🙋 this turn began on a member's or a job's event and ${OPENED_ITEM} (an orbit ask, a grill round): his items wait for his prompt or his tick on the orbit «next:» ask (habit-dima-comms)`,
         );
     const isCstOwed = stoppedSidecarsWithoutCst(input.transcript_path);
     if (isCstOwed)
@@ -297,7 +299,16 @@ function clioFiles(home: string, since: Date, thread: Thread) {
     return [...files];
 }
 
-// this turn: the rows after the last prompt that is neither a tool result nor a skill's own text
+function rowText(r?: TranscriptRow) {
+    const content = r?.message?.content;
+    return typeof content === 'string'
+        ? content
+        : Array.isArray(content)
+          ? content.map((c) => c.text ?? '').join('\n')
+          : '';
+}
+
+// this turn: the rows after the last prompt that is no tool result, no skill's own text, no stop-hook feedback; cc writes a peer's message as isMeta too, and it opens a turn
 function thisTurn(transcriptPath?: string) {
     const rows = readLines(transcriptPath).flatMap(
         (l) => parsed<TranscriptRow>(l) ?? [],
@@ -305,7 +316,8 @@ function thisTurn(transcriptPath?: string) {
     const start = rows.findLastIndex(
         (r) =>
             r.type === 'user' &&
-            !r.isMeta &&
+            (!r.isMeta || r.origin?.kind === 'peer') &&
+            !/^Stop hook (feedback|additional context)/.test(rowText(r)) &&
             !(
                 Array.isArray(r.message?.content) &&
                 r.message.content.some((c) => c.type === 'tool_result')
@@ -349,14 +361,16 @@ function unreadResumes(transcriptPath?: string) {
 // a hint, never a block (FRM-630, his o21 «a balanced fix»): an event that is not his prompt opened an item that needs him
 function ranAheadOfDima(transcriptPath?: string) {
     const turn = thisTurn(transcriptPath);
-    const opener = turn[0]?.message?.content;
-    const text =
-        typeof opener === 'string'
-            ? opener
-            : Array.isArray(opener)
-              ? opener.map((c) => c.text ?? '').join('\n')
-              : '';
-    if (!/<task-notification>|<cross-session-message/.test(text)) return false;
+    if (!/<task-notification>|<cross-session-message/.test(rowText(turn[0])))
+        return false;
+    const isHinted = turn
+        .slice(1)
+        .some(
+            (r) =>
+                r.type !== 'assistant' &&
+                JSON.stringify(r).includes(OPENED_ITEM),
+        );
+    if (isHinted) return false;
     return toolUses(turn).some(
         (c) =>
             (c.name === 'mcp__x-mod-stash__orbit' &&
@@ -702,6 +716,7 @@ type Siesta = {
 
 type TranscriptRow = {
     isMeta?: boolean;
+    origin?: { kind?: string };
     message?: {
         content?:
             | string

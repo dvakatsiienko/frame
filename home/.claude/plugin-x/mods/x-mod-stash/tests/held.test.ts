@@ -1,4 +1,5 @@
 import {
+    MIN,
     held,
     logOf,
     ping,
@@ -82,4 +83,67 @@ test('a list that will not empty waits, and reaches the prompt after once', asyn
         true,
         [],
     ]);
+});
+
+/* the late push (FRM-727): a riding line waits like an untagged one, and past its wait it is pushed once instead of appended hidden */
+const NOTE_HEAD = 'held member ping';
+
+// a [done] held while its kind is off, then switched back on: a held line of a riding kind
+async function heldDone(
+    w: ReturnType<typeof world>,
+    $: Parameters<typeof start>[0],
+) {
+    w.store.set('quiet-done', false);
+    await start($);
+    await ping($, '[done] FRM-1 landed');
+    await ping($, 'step 2 landed');
+    w.store.set('quiet-done', true);
+}
+
+test('a riding line past its wait while clio is idle pushes once: a turn, no hidden row', async ($, on) => {
+    const w = world(on);
+    await heldDone(w, $);
+    await w.clock.advance(11 * MIN);
+    const late = logOf(w).filter((l) => l.why === 'late');
+    expect([
+        w.submitted.filter((s) => s.includes(NOTE_HEAD)),
+        w.appended,
+        stored(w),
+        late.map((l) => [l.verdict, l.startedTurn]),
+    ]).toEqual([
+        [expect.stringMatching(/\[done\] FRM-1 landed[\s\S]*step 2 landed/)],
+        [],
+        [],
+        [
+            ['flushed', true],
+            ['flushed', true],
+        ],
+    ]);
+});
+
+test('before its wait a riding line goes nowhere', async ($, on) => {
+    const w = world(on);
+    await heldDone(w, $);
+    await w.clock.advance(9 * MIN);
+    expect([w.submitted, w.appended, stored(w).length]).toEqual([[], [], 2]);
+});
+
+test("a switched-off kind's line never pushes: it lands in the hidden row", async ($, on) => {
+    const w = world(on);
+    w.store.set('quiet-done', false);
+    await start($);
+    await ping($, '[done] FRM-1 landed');
+    await w.clock.advance(11 * MIN);
+    expect([w.submitted, w.appended.length]).toEqual([[], 1]);
+});
+
+test('a refused late push is not tried again: the hidden row takes it', async ($, on) => {
+    const w = world(on, { dropSubmit: (text) => text.includes(NOTE_HEAD) });
+    await heldDone(w, $);
+    await w.clock.advance(13 * MIN);
+    expect([
+        w.submitted.filter((s) => s.includes(NOTE_HEAD)).length,
+        w.appended.filter((a) => a.includes(NOTE_HEAD)).length,
+        stored(w),
+    ]).toEqual([1, 1, []]);
 });
