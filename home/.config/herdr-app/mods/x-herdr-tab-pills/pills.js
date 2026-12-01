@@ -89,6 +89,20 @@ export function askEnd() {
     isAsking = false;
 }
 
+/**
+ * the dialog's two choices: Close ends the tab captured at the press, never the one focused now (focus may have moved
+ * while the dialog was open: the wing killed on 1 Dec was a close that read the focus); Keep only shuts the dialog
+ * @param {{ tab: string }} ask @param {unknown} overlay
+ * @param {{ closeOverlay: (overlay: any) => unknown, run: (command: string, args: any) => unknown }} herdr
+ */
+export const dialogActs = (ask, overlay, { closeOverlay, run }) => ({
+    close: () => {
+        closeOverlay(overlay);
+        run('tab.close', { id: ask.tab });
+    },
+    keep: () => closeOverlay(overlay),
+});
+
 /** what a key does in the dialog: Enter and Esc keep the tab, any other key is not the dialog's @param {string} key */
 export const askKey = (key) =>
     key === 'enter' || key === 'escape' ? 'keep' : null;

@@ -9,6 +9,7 @@ import {
     askKey,
     closeAsks,
     closeWords,
+    dialogActs,
     leadPane,
     pillLabel,
     pillName,
@@ -188,6 +189,34 @@ describe('one close ask at a time', () => {
         askBegin();
         askEnd();
         expect(askBegin()).toBe(true);
+    });
+});
+
+// FRM-711 exit 7: focus moves to another tab while the dialog is open; Close still ends the tab the press asked about
+describe("the close dialog's choices", () => {
+    const made = () => {
+        const calls: unknown[][] = [];
+        const acts = dialogActs({ tab: 'tbA' }, 'ov1', {
+            closeOverlay: (o: unknown) => calls.push(['closeOverlay', o]),
+            run: (command: string, args: unknown) =>
+                calls.push([command, args]),
+        });
+        return { acts, calls };
+    };
+
+    test('Close ends the tab captured at the press, whatever is focused now', () => {
+        const { acts, calls } = made();
+        acts.close();
+        expect(calls).toEqual([
+            ['closeOverlay', 'ov1'],
+            ['tab.close', { id: 'tbA' }],
+        ]);
+    });
+
+    test('Keep only shuts the dialog', () => {
+        const { acts, calls } = made();
+        acts.keep();
+        expect(calls).toEqual([['closeOverlay', 'ov1']]);
     });
 });
 

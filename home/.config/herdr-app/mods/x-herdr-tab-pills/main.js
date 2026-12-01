@@ -32,6 +32,7 @@ import {
     askEnd,
     closeAsks,
     closeWords,
+    dialogActs,
     leadPane,
     pillName,
     swallow,
@@ -294,17 +295,13 @@ export default class TabPills extends View {
     render() {
         // herdr's theme colours are hex strings; gpui-kit's style setters want its Color
         const t = /** @type {Theme} */ (theme());
-        if (this.ask) {
-            const { tab } = this.ask;
-            const overlay = props().overlay;
-            return askDialog(t, this.ask, this.handle, {
-                close: () => {
-                    closeOverlay(overlay);
-                    run('tab.close', { id: tab });
-                },
-                keep: () => closeOverlay(overlay),
-            });
-        }
+        if (this.ask)
+            return askDialog(
+                t,
+                this.ask,
+                this.handle,
+                dialogActs(this.ask, props().overlay, { closeOverlay, run }),
+            );
         // hidden leaves more room for the names
         const isStatusShown = this.tabStatus === 'visible';
         const knobs = /** @type {Record<string, unknown> | null} */ (
