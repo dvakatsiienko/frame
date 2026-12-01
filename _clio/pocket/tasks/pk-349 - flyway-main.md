@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-01T17:25:51Z'
+updated_date: '2026-12-01T17:33:49Z'
 labels:
   - s
   - clio-main
@@ -141,4 +141,10 @@ PK-349:W2584 (2026-12-01 18:41, dima): so nothing special to borrow directly fro
 19:25 FRM-590 closed on his word:
 * PK-349:W2592 (2026-12-01 19:25, dima, on «the open question was yours, from 23 Nov, on the board mod's size: 44k loc? … about 47k lines of code plus 35k of tests»): I think it's fine.
 * PK-349:W2593 (2026-12-01 19:26, dima, on «with that answered, the alarm's ticket can close»): close.
+
+19:33 his 19:29 and 19:33 lines; the last two are tomorrow's boot first-acts (the halt CST carries them):
+* PK-349:W2594 (2026-12-01 19:29, dima): herdr: move FRM-726 to be the next item after the current one finishes. if it sits at the end, my UX improvement lands at the end of the whole herdr work; I want it at the start instead, so all the other chunks are done in the non-focus-stealing way.
+* PK-349:W2595 (2026-12-01 19:29, dima): FRM-582 (M): move it after orbit v2.
+* PK-349:W2596 (2026-12-01 19:33, dima, on «whether n8n comes back by itself after your next real login; I check it the first boot after you restart the Mac»): so if I reboot the Mac today after the halt, tomorrow you can probe. if yes, let's agree: I reboot the Mac today, and tomorrow after the boot you check your side.
+* PK-349:W2597 (2026-12-01 19:33, dima): fable and shared usage are almost a tie: fable is at 91 and runs 1 % behind the shared weekly. tomorrow when you boot, do not summon everyone immediately; let's do some planning and tail hunting with you instead. we use up the fable usage with you first, then I switch you to Opus and press the fable reset button, and only then you summon everyone.
 <!-- SECTION:NOTES:END -->
