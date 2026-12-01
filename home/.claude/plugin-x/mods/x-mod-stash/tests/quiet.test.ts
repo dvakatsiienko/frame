@@ -6,6 +6,8 @@ import {
     quietLogged,
     quietPush,
     quietSenderLine,
+    quietTag,
+    rideWaitMs,
 } from '../hooks/quiet.ts';
 import { MEMBER_KINDS } from './fixtures/member-kinds.ts';
 import { MESSAGE_ROWS, PUSHED_BEFORE } from './message-rows.ts';
@@ -178,11 +180,31 @@ for (const body of [
         expect(quietLogged(body)).toBe('sw-done');
     });
 
-test('[progress] is no kind of the table', () => {
+// FRM-727: an answer and a status ride, each named by its kind, each with its own wait
+test('[answer] and [progress] are kinds that ride: 2 min and the quiet wait', () => {
+    expect(
+        ['[answer] per chunk', '[progress] step 2 landed'].map((body) => [
+            messageKind(body),
+            quietPush(body),
+            rideWaitMs(quietTag(body), 10 * 60_000, []),
+        ]),
+    ).toEqual([
+        ['answer', undefined, 2 * 60_000],
+        ['progress', undefined, 10 * 60_000],
+    ]);
+});
+
+test("the sender's line names both riding tags, and never sends an answer round as [ask]", () => {
+    const line = quietSenderLine('slipstreamed');
     expect([
-        MESSAGE_KINDS.some((k) => String(k.kind) === 'progress'),
-        messageKind('[progress] step 2 landed'),
-    ]).toEqual([false, 'untagged']);
+        line.includes('[answer] (an answer to her question)'),
+        line.includes('[progress] (a status line: where the work stands)'),
+        /answer[^;]*resend[^;]*\[ask\]/.test(line),
+    ]).toEqual([true, true, false]);
+});
+
+test('a [progress] sw done is a pickup line, logged', () => {
+    expect(quietLogged('[progress] sw done: handoff ingested')).toBe('sw-done');
 });
 
 /* the safety net (brief 6) */

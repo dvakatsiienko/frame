@@ -320,8 +320,8 @@ export const MESSAGE_ROWS = [
         'held',
         'exit 5 taken as passed on his word. the head moved, refuted on two tiny P2s: the old names still sit in 3 places',
     ],
-    // two that pushed on the day, as a control
-    ['tag', 'tag', '[done] slice D is clean on main'],
+    // two that pushed on the day, as a control; since FRM-727 a bare [done] rides, so the control names «final»
+    ['tag', 'tag', '[done] slice D is clean on main, final'],
     ['for dima', 'for-dima', 'the take is up, waiting on dima'],
 ] as const;
 // what the words of these messages pushed before FRM-686, read at 84bc837f

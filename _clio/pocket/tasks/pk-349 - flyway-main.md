@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-01T10:14:03Z'
+updated_date: '2026-12-01T12:25:47Z'
 labels:
   - s
   - clio-main
@@ -19,20 +19,23 @@ ordinal: 1000
 - [ ] #1 f142 your one listening session on speak: cut-off sound, double read, pauses (FRM-288:W22) — with: dima
 - [ ] #2 f150 mini boot: how herdr marks a message as a proposal, FRM-582 herdr half — with: dima
 - [ ] #3 f166 blueprints: diagram-design taste rules on excalidraw boards (grid, ≤9 boxes, right angles) — parked: 2026-12-01
-- [ ] #4 f189 UA trial: one rerun now that a mods change landed, its cost against the first (stress list) — parked: 2026-12-01
-- [ ] #5 f191 propose alone: one shared writer for the shelf files (5–9 fixes), parked at the ledger cleanup — with: dima
-- [ ] #6 f194 tilde reference days: log 1 Dec and 2 Dec in FRM-368, one dated line each at the halt — parked: 2026-12-01
-- [ ] #7 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
-- [ ] #8 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
-- [ ] #9 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
-- [ ] #10 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
-- [ ] #11 f183 ⏳ evergreen skill's last pnpm lines to bun; boot and halt drop helga's lines — waits for: FRM-148
-- [ ] #12 f193 ⏳ herdr: the triple-click workaround lands in his calm minute; herdr-app#1640 watched — waits for: FRM-723
-- [ ] #13 f172 📅 FRM-368 tilde: the retro over 26 Nov + Mon–Tue–Wed, then the cut grill — on: 2026-12-02
-- [ ] #14 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
-- [ ] #15 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
-- [ ] #16 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
-- [ ] #17 f110 📅 usage trial, all-fable, a fable reset only at fable 100 %: the 3-week verdict — on: 2026-12-11
+- [ ] #4 f191 propose alone: one shared writer for the shelf files (5–9 fixes), parked at the ledger cleanup — with: dima
+- [ ] #5 f194 tilde reference days: log 1 Dec and 2 Dec in FRM-368, one dated line each at the halt — parked: 2026-12-01
+- [ ] #6 f196 the three bun slice trees: decamp on his word, asked with the bun close's look card — waits for: FRM-148 — parked: 2026-12-01
+- [ ] #7 f197 speak DESIGN.md pill section (impeccable document, he confirms; it still draws the ✕ and 354) — waits for: FRM-290 — parked: 2026-12-01
+- [ ] #8 f198 FRM-582 herdr half: W104 the picker, W105 the sharpen pass, both ride f150's mini grill — with: dima
+- [ ] #9 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
+- [ ] #10 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
+- [ ] #11 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
+- [ ] #12 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
+- [ ] #13 f183 ⏳ evergreen skill's last pnpm lines to bun; boot and halt drop helga's lines — waits for: FRM-148
+- [ ] #14 f193 ⏳ herdr: the triple-click workaround lands in his calm minute; herdr-app#1640 watched — waits for: FRM-723
+- [ ] #15 f172 📅 FRM-368 tilde: the retro over 26 Nov + Mon–Tue–Wed, then the cut grill — on: 2026-12-02
+- [ ] #16 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
+- [ ] #17 f195 📅 the Console $200 (expires 8 Dec): read the balance, one costed batch, the spend with dima — on: 2026-12-03
+- [ ] #18 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
+- [ ] #19 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
+- [ ] #20 f110 📅 usage trial, all-fable, a fable reset only at fable 100 %: the 3-week verdict — on: 2026-12-11
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -45,4 +48,70 @@ PK-349:W2545 (2026-12-01 12:07, dima) No wing yet. I am away for about 10 minute
 PK-349:W2546 (2026-12-01 12:07, dima) ❓ Why is your handoff file name so ugly, «pm-revamp-halt-1130»? We did the pm revamp long ago; why do you keep naming your handoff like this?
 
 PK-349:W2547 (2026-12-01 12:07, dima) ❓ Is there a way to improve the handoff spec so handoff filenames are prettier and reflect what they are about?
+
+PK-349:W2548 (2026-12-01 12:33, dima): ❓ On the «tilde would take lane traffic» take: I see, but still, how do we «name» your role under the hood? You are just the same clio but do much less coordination, or none at all; tilde is the coordinator. And you? I know about pm and cto, but those are two words. Which one word describes you fully?
+
+PK-349:W2549 (2026-12-01 12:33, dima): On the cv.pdf round due today (BYT-120) and the ask to open wing 1: that is me and the wing.
+
+PK-349:W2550 (2026-12-01 12:33, dima): On the stale-spare bug that boots a codie without its AGENTS.md, still open upstream (claude-code#95589): I feel like this is open forever.
+
+PK-349:W2551 (2026-12-01 12:33, dima): ❓ On the Console's gifted $200 expiring 8 Dec: how to use it?
+
+PK-349:W2552 (2026-12-01 12:33, dima): On starry's week-1 numbers «due 30 Nov, not read yet»: I am almost sure we read them yesterday with wing 1, and the numbers were fine.
+
+PK-349:W2553 (2026-12-01 12:34, dima): For stuff that was already done, print nothing. I do not want you to restate already-done stuff.
+
+PK-349:W2554 (2026-12-01 12:34, dima): You print a lot of info even without restates (comms habit fix).
+
+PK-349:W2555 (2026-12-01 12:38, dima): ❓ o4: can you remind me what a set switch is? I cannot recall.
+
+PK-349:W2556 (2026-12-01 12:41, dima): On «one word for clio's role: lead; tilde coordinates the lanes»: I see, but the skill that describes the actual coordination is named Crew Lead, and that skill is intended to be used by tilde later.
+
+PK-349:W2557 (2026-12-01 12:43, dima): On the $200 and how to use it: do it, and propose.
+
+PK-349:W2558 (2026-12-01 12:43, dima): ❓ The end date is 8 Dec?
+
+PK-349:W2559 (2026-12-01 12:43, dima): Let's then plan a spend somewhere on Thursday; we recently read changedetector pages.
+
+PK-349:W2560 (2026-12-01 12:45, dima): Reminders wisp: you keep doing your reminders and forget to note that you did some steps of them; after that you keep doing double work by doing the reminders again. Fix the habit. It is not good that you do double work because you forget that you already did some of the reminders.
+
+PK-349:W2561 (2026-12-01 12:27, dima, o3 steer): That was before we promoted starry over helga; remove it.
+
+PK-349:W2562 (2026-12-01 12:39, dima, o4 steer): Overall, at some point we were doing a test and I just wanted you to tell me what the test is about before you started, because you often start a probe test without telling me what to expect. That is why I clarified, but I am not sure.
+
+PK-349:W2563 (2026-12-01 12:39, dima, o4 steer): ❓ I cannot recall what a set A switch is about.
+
+PK-349:W2564 (2026-12-01 12:40, dima, o5 steer): Agreed, let's try; I want to see it in a real pill once it is ready.
+
+PK-349:W2565 (2026-12-01 12:46, dima, o17 steer): Drop it after I tell you that the last fable reset is used (maybe today).
+
+PK-349:W2566 (2026-12-01 12:47, dima): the short talk before the mess hunt: do it now.
+
+PK-349:W2567 (2026-12-01 12:47, dima): my tails while lanes run: do all of these, whichever you can do without me and whatever does not block you. let's solve all your tails.
+
+PK-349:W2568 (2026-12-01 12:47, dima): once you are tail free, I ask you to summon the wing and we move to the cv.
+
+PK-349:W2569 (2026-12-01 13:16, dima, o18 steer): failed, still «copy message».
+
+PK-349:W2570 (2026-12-01 13:35, dima): the herdr codie runs a very large number of probes and tests, sometimes about 20 at a time; each time a herdr window appears on my main screen and covers everything, which blocks my screen. my setup: the MacBook Pro sits to the side of the main screen, the main screen is on HDMI.
+PK-349:W2571 (2026-12-01 13:35, dima): ❓ can the herdr codie start its probing window on the side screen (the MacBook Pro's) instead of my main screen?
+PK-349:W2572 (2026-12-01 13:37, dima): the herdr codie blocks me with its tests like this.
+→ answered and steered 13:38: yes, the probe script takes a place; the herdr codie was told to open every probe on the MacBook's screen, prove it landed there, make that the script's default and reuse one window per run
+
+PK-349:W2573 (2026-12-01 14:05, dima): ❓ is the bun lane fully done with the bun migration? what are the perf measures i asked for yesterday, bun vs node: how much faster is bun, what did we gain, faster or cheaper tests, is the cpu roasting less severe now?
+PK-349:W2574 (2026-12-01 14:05, dima): ❓ the bun codie was planned to do some test-related perf optimization: did it do that?
+PK-349:W2575 (2026-12-01 14:05, dima): note: if you missed some steps, do not switch the bun codie immediately; let it proceed and we just adjust the plan. i was just curious about what we planned yesterday.
+→ answered 14:06 in the reply: the migration is done, the before and after is docs/test-drive/bun.md § before and after; the test cpu chunk (FRM-710) comes after the comms fixes, no switch now
+
+PK-349:W2576 (2026-12-01 14:05, dima, o1 steer): summon wing 1 now, i am done with processing my side chores. on the summon, tell the wing to peek into '/Users/dima/Library/Mobile Documents/iCloud~md~obsidian/Documents/Obsidian Dima's Vault/job/career path, to fill.md': i answered the questions there; ask the wing to read it and tell me if there are still mismatches or anything not clear yet.
+→ done 14:05: wing 1 open in herdr, its first prompt carries his words
+
+PK-349:W2577 (2026-12-01 14:12, dima): wisp: you summoned the wing as opus; you should have summoned it as fable 5.2, as i asked. i switched it to fable 5.2, and it cost me a redundant opus 5.5 summon (its context cache).
+→ fixed 14:13: clio-start.sh and clio-revive.sh default to claude-fable-5-2; the fable reminder names both lines for the third reset
+
+PK-349:W2578 (2026-12-01 14:10, dima): on the gate wait, 24.8 s → 9.6 s at the median: it is a very good improvement!
+→ noted 14:10; a re-read after a full week of commits (docs/test-drive/bun.md)
+
+PK-349:W2579 (2026-12-01 14:25, dima): o6: the test steps assume opening a WAV file somewhere in the file system, but i have only one button, and it opens the text file, which asks me to find a random WAV on my file system. without a button to open that file right away i have to look it up by hand, and that is long for me. simplify the listening probe.
+→ fixed 14:26: the ask replaced by one whose button opens the wav itself, the judging line in its body
 <!-- SECTION:NOTES:END -->

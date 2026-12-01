@@ -15,7 +15,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - decision: the order is never trimmed on a read; past 200 addresses the oldest gone ones leave (dima, 19:59: «do not break or change under any circumstances»)
   - not checked: the drag itself, by his hand; a herdr restart with the new code
 - ✅ a sidecar thread starts in its own named tab
-  - given helga or crow starts in herdr
+  - given crow starts in herdr
   - then it shows in the agents list in a tab named after it, never a number
 
 - ✅ a layout switch closes no tab

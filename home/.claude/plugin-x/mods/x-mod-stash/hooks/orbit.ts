@@ -2,7 +2,6 @@
 // register.tsx owns every $ call: it reads the orbit from $.state, applies a step here, and saves the result.
 import type {
     OrbitAsk,
-    OrbitAssumption,
     RemoteMark,
     StashOrbit,
     StashPlan,
@@ -17,8 +16,6 @@ export const ORBIT_TOOL = 'mcp__x-mod-stash__orbit';
 export const PLAN_MAX = 7;
 // a followed-up ask's mark, before its id so the text keeps the full width — a try, dima may swap the glyph (o6)
 export const CHANGED_MARK = '🆕';
-// at most this many assumptions a turn, and on the board at once (FRM-382 exit 2: under one a turn on average)
-export const ASSUMED_MAX = 3;
 // an ask's one link: an https url, an obsidian://open url, or an absolute or home path to a file, spaces allowed in the
 // path (an iCloud vault lives under «Mobile Documents»; FRM-426 rider); only open, since new/overwrite writes his vault in one click
 export const ASK_LINK =
@@ -36,7 +33,6 @@ export function linkLabel(target: string) {
     }
     return target.split('/').filter(Boolean).pop() ?? target;
 }
-export const ASSUMED_TURNS = 3;
 
 const idsOf = (v: unknown) =>
     Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
@@ -247,14 +243,14 @@ export function steered<T extends { steer?: string }>(x: T): T {
     ) as T;
 }
 
-// an orbit kept before the 🐠 catch shelf left (dima, 2026-10-28) drops its pieces at the load
+// an orbit kept before the 🐠 catch shelf left (dima, 2026-10-28) or the assumed list (FRM-708) drops its pieces at the load
 export const steeredOrbit = (kept: StashOrbit): StashOrbit => {
-    const { caught: _, ...o } = kept as StashOrbit & { caught?: unknown };
-    return {
-        ...o,
-        asks: o.asks.map(steered),
-        ...(o.assumed ? { assumed: o.assumed.map(steered) } : {}),
-    };
+    const {
+        assumed: _a,
+        caught: _c,
+        ...o
+    } = kept as StashOrbit & { assumed?: unknown; caught?: unknown };
+    return { ...o, asks: o.asks.map(steered) };
 };
 
 // a steer the turn carried has gone out: its field clears for the next one, so a second tick never resends it
@@ -308,8 +304,7 @@ export function marksGivenBack(o: StashOrbit, asks: OrbitAsk[]): StashOrbit {
 }
 
 // the turn's answers leave, one with a closing word drawn dim one turn more; a marked ask it never resolved unlocks
-// with its mark spent, so the tick reached the model once and a re-tick arrives fresh (PK-262); an unmarked assumption leaves at its third turn end, the turn it was made in counted;
-// one sent back waits for his prompt. a turn that failed or was stopped (`isLanded` false) unlocks its marks unspent, so
+// with its mark spent, so the tick reached the model once and a re-tick arrives fresh (PK-262). a turn that failed or was stopped (`isLanded` false) unlocks its marks unspent, so
 // the next turn hears them once, as herdr's joins are handed in again (FRM-712)
 export function turnEnded(o: StashOrbit, isLanded = true): StashOrbit {
     return {
@@ -329,23 +324,12 @@ export function turnEnded(o: StashOrbit, isLanded = true): StashOrbit {
                         }
                       : { ...a, isLocked: undefined },
             ),
-        assumed: (o.assumed ?? []).filter(
-            (x) => x.isWrong || o.turns + 2 - x.at < ASSUMED_TURNS,
-        ),
         turns: o.turns + 1,
     };
 }
 
 const markWord = (mark: OrbitAsk['mark']) =>
     mark === 'accepted' ? '🛎️ accepted' : '↩️ rejected';
-
-// a line for each assumption dima sent back: the assumption and his steer; its head is the kinds table's
-export const wrongLines = (wrong: OrbitAssumption[]) =>
-    wrong.map(
-        (x) =>
-            `- ${x.id} wrong assumption: ${x.text}` +
-            (x.steer ? ` · his steer: «${x.steer.trim()}»` : ''),
-    );
 
 // a line for each marked ask: the mark, the ask, its pick, both steers; its head is the kinds table's. crow finds his
 // ticks by that head's fixed prefix «orbit: dima marked N asks.», so only the sentence after it is his to reword (herdr's
@@ -442,36 +426,6 @@ export function orbitOp(
             return {
                 orbit: { ...o, asks: [...o.asks, ...added], next },
                 result: `added ${added.map((a) => a.id).join(', ')} to dima's orbit; never repeat them in the reply${isRetired ? RETIRED_TEXT : ''}`,
-            };
-        }
-        case 'assume': {
-            const texts = (Array.isArray(input.texts) ? input.texts : [])
-                .map(oneLine)
-                .filter(Boolean);
-            if (!texts.length)
-                return { deny: 'orbit assume: texts needs one or more' };
-            const tooLong = overCap('assume', texts);
-            if (tooLong) return tooLong;
-            const born = isTurn ? o.turns + 1 : o.turns;
-            const kept = o.assumed ?? [];
-            const already = kept.filter((x) => x.at === born).length;
-            if (already + texts.length > ASSUMED_MAX)
-                return {
-                    deny: `orbit assume: at most ${ASSUMED_MAX} a turn, ${already} already; keep the ones that would cost a redo`,
-                };
-            let next = o.next;
-            const added: OrbitAssumption[] = texts.map((text) => ({
-                at: born,
-                id: `a${next++}`,
-                text,
-            }));
-            return {
-                orbit: {
-                    ...o,
-                    assumed: [...kept, ...added].slice(-ASSUMED_MAX),
-                    next,
-                },
-                result: `assumed ${added.map((x) => x.id).join(', ')}; dima sees them under orbit`,
             };
         }
         case 'resolve': {
@@ -596,7 +550,7 @@ export function orbitOp(
         }
         default:
             return {
-                deny: `orbit: op is add, assume, resolve, follow, plan or glide, got «${String(input.op)}»`,
+                deny: `orbit: op is add, resolve, follow, plan or glide, got «${String(input.op)}»; a guess goes into an ask's body`,
             };
     }
 }

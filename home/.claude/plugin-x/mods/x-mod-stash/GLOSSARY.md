@@ -29,7 +29,7 @@ The word a resolve gives an ask («landed», «dropped: superseded by o58»): th
 _Avoid_: reason, status
 
 **Steer**:
-The one line dima types on the board — on an ask, an assumption or a glide step; it goes out with its tick (or ↩️) and its field clears once it has.
+The one line dima types on the board — on an ask or a glide step; it goes out with its tick (or ↩️) and its field clears once it has.
 _Avoid_: note (that is a session's hidden note), comment, reply
 
 **Orbit** 🪐:
@@ -101,10 +101,6 @@ _Avoid_: overage, overspend
 The context % at which cc compacts: the project's `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`, else cc's default.
 _Avoid_: threshold, limit, autocompact %
 
-**Assumption**:
-A choice the session made without asking that would cost a redo if wrong, shown under «assumed» in orbit; at most 3 a turn, 🛎️ clears it, ↩️ sends it back with a steer, an unmarked one fades after 3 turns.
-_Avoid_: guess, assumed ask
-
 **Pace watch**:
 a session's own stash telling it, through one line, when the 5h window changes its rung on the ladder, on while `pace:<session id>` sits in the store without `{ off: true }`, the coordinator's thread on by default; no model between the lines.
 
@@ -119,8 +115,12 @@ the one store a session keeps every message that waits for it in, whatever holds
 _Avoid_: steer-held list, quiet-held list, the two stores
 
 **Message kind**:
-what a slipstream message is, from the one list in `hooks/quiet.ts` (`MESSAGE_KINDS`): ask, done, escalate, for-dima, decision, sw-done, untagged, the mod's own held and joined lines, and dima's own channels: an orbit tick, a steer (an assumption he sent back), a grade, an annotation, a typed line, a slash command (FRM-712), a reaction (FRM-582); each row says who sends it, how it reads, what it is for, an example and where it lands (pushes, waits or logged), a dima channel also its label, its must-answer nudge and how herdr marks it joined, and the sender's line is rendered from them; every held message goes in named by its kind after its sender (FRM-583).
+what a slipstream message is, from the one list in `hooks/quiet.ts` (`MESSAGE_KINDS`): ask, done, escalate, answer and progress (the two riding tags, FRM-727), for-dima, decision, sw-done, untagged, the mod's own held and joined lines, and dima's own channels: an orbit tick, a grade, an annotation, a typed line, a slash command (FRM-712), a reaction (FRM-582); each row says who sends it, how it reads, what it is for, an example and where it lands (pushes, waits or logged), a dima channel also its label, its must-answer nudge and how herdr marks it joined, and the sender's line is rendered from them; every held message goes in named by its kind after its sender (FRM-583).
 _Avoid_: tag (the quiet log's stored word), message type, category
+
+**Riding line**:
+a held line of a tagged kind that waits instead of pushing ([answer], [progress], a bare [done], the round counter's escalate on a round that named no count); past its own wait (its row's `waitMin`, else the quiet wait) while clio is idle it starts her turn once, the **late push**, logged `why: late`; an untagged line or a switched-off kind's never does (FRM-727).
+_Avoid_: soft push, delayed push
 
 **Herdr join**:
 a message dima writes in herdr's chatter for a thread, a row `{id, text, kind?}` in `~/.claude/shelf/herdr-joins/<sid>.jsonl`, a `typed`, `annotation`, `grade`, `slash` or `reaction` row in `MESSAGE_KINDS`, a kind no row names joining as «unknown kind» with an error logged: it joins through the one door, `slipstreamNotes` (FRM-712), and joins the thread's next turn or tool step, never starts one, reads `joined` in the thread's state file only once that turn completed, and goes back to herdr (`herdr-joins/back/<sid>.jsonl`) when the thread ends first (FRM-584), a reaction row aside: it is dropped (FRM-582).

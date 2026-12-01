@@ -605,11 +605,11 @@ test("18 Nov's herdr round lines count per chunk: no round 6, only slice 5's unk
             'mods-lane-5 | FRM-648 slice 12b': 4,
         },
         [
-            'round 4 in this chunk not known clean (3 with a P0 or P1, 1 unknown: no «P0/P1: n» in the line), past the cap of 3: the coordinator has the count and says go on or stop; nothing is refused, keep working',
+            "round 4 in this chunk not known clean (3 with a P0 or P1, 1 unknown: no «P0/P1: n» in the line), past the cap of 3: this round named no «P0/P1: n», so the coordinator's line waits for her next turn: name the count on your next round line; nothing is refused, keep working",
             'round 3 in this chunk not known clean (2 with a P0 or P1, 1 unknown: no «P0/P1: n» in the line): a next one is past the cap of 3',
         ],
         [
-            `[escalate] round 4 of mods-lane-5 | FRM-638 slice 5, past the cap of 3, from ${ROUND_CODIE} (1 unknown: their lines named no «P0/P1: n», ask for the count): ask dima «go on, or stop the lane»`,
+            `[escalate] round 4 of mods-lane-5 | FRM-638 slice 5, past the cap of 3, from ${ROUND_CODIE}: this round named no «P0/P1: n», its sender is asked for the count (1 unknown in the chunk)`,
         ],
     ]);
 });
@@ -702,7 +702,7 @@ test('four rounds with one P1 among them reach no cap and tell no one', async ($
     expect([r.flatMap(roundLines), w.told]).toEqual([[], []]);
 });
 
-test('four rounds each with a P1, the last one naming none, escalate at the fourth, and a clean fifth tells no one', async ($, on) => {
+test('four rounds each with a P1, the last one naming none, a riding escalate at the fourth, and a clean fifth tells no one', async ($, on) => {
     const w = roundWorld(on);
     await start($);
     const r = await fourRounds($, [
@@ -724,7 +724,7 @@ test('four rounds each with a P1, the last one naming none, escalate at the four
     ]).toEqual([
         [0, 0, 1, 1, 0],
         [
-            `[escalate] round 4 of mods-lane-5 | FRM-9 slice 5, past the cap of 3, from ${ROUND_CODIE} (1 unknown: their lines named no «P0/P1: n», ask for the count): ask dima «go on, or stop the lane»`,
+            `[escalate] round 4 of mods-lane-5 | FRM-9 slice 5, past the cap of 3, from ${ROUND_CODIE}: this round named no «P0/P1: n», its sender is asked for the count (1 unknown in the chunk)`,
         ],
     ]);
 });
@@ -771,9 +771,9 @@ test('a count follows the number sent, a lane opening past round 1', async ($, o
         [4, 'ccccccc'],
     ] as const)
         lines.push(
-            roundLines(await send($, ROUND_SENSE, `round ${n} on ${sha}`)).join(
-                '',
-            ),
+            roundLines(
+                await send($, ROUND_SENSE, `round ${n} on ${sha} (P0/P1: 1)`),
+            ).join(''),
         );
     expect(lines[0]).toBe('');
     expect(lines[1]).toContain('past the cap');
@@ -1050,7 +1050,7 @@ test('the past-the-cap line still fires across a compact and a reload, read from
         trigger: 'auto',
     } as never);
     w.store.clear();
-    const r = await send($, ROUND_SENSE, 'round 4 on ddddddd');
+    const r = await send($, ROUND_SENSE, 'round 4 on ddddddd (P0/P1: 1)');
     expect([roundLines(r).join(''), w.told.length]).toEqual([
         expect.stringContaining('the coordinator has the count'),
         1,

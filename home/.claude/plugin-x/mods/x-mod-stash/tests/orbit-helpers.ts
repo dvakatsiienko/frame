@@ -42,9 +42,6 @@ export const mobile = ($: Engine, args = '') =>
 export const lastContext = (contexts: string[][]) =>
     (contexts.at(-1) ?? []).join('\n');
 
-export const assume = ($: Engine, ...texts: string[]) =>
-    orbit($, { op: 'assume', texts });
-
 // this session as cc's registry lists a `claude --bg` one; it draws no board
 export function bgWorld(on: On) {
     on('process.run', () => ({

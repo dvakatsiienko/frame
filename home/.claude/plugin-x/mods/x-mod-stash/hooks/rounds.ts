@@ -216,10 +216,12 @@ export async function laneRoundLine(
     if (!taken || severe === 0) return undefined;
     const { lane, open, unknown } = taken;
     if (open <= ROUND_CAP) return roundLine(open, unknown);
+    const isUncounted = severe === undefined;
     return roundLine(
         open,
         unknown,
-        await capTold($, self.sessionId, lane, open, unknown),
+        await capTold($, self.sessionId, lane, open, unknown, isUncounted),
+        isUncounted,
     );
 }
 // past the cap, each new round: one line to the lane's coordinator, the live wing whose glide card links this codie,
@@ -230,6 +232,7 @@ async function capTold(
     lane: string,
     count: number,
     unknown: number,
+    isUncounted: boolean,
 ) {
     const threads = (await threadRecords($)).filter(
         (t) => t.pid !== undefined && t.sessionId !== sid,
@@ -254,7 +257,7 @@ async function capTold(
     if (!lead?.sessionId) return 'no live coordinator';
     const sent = await $.session
         .send({
-            text: capLine(lane, count, name ?? sid, unknown),
+            text: capLine(lane, count, name ?? sid, unknown, isUncounted),
             to: { sessionId: lead.sessionId },
         })
         .catch((err) => ({

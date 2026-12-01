@@ -6,23 +6,8 @@ import { stop } from './siesta-gate.ts';
 import { SID, fixtureHome, said } from './siesta-gate-world.ts';
 
 describe('his items wait for his prompt', () => {
-    const turnFrom = (home: string, opener: string) => {
+    const stopOn = (home: string, rows: object[]) => {
         const file = join(home, 'pace.jsonl');
-        const rows = [
-            { message: { content: opener }, type: 'user' },
-            {
-                message: {
-                    content: [
-                        {
-                            input: { asks: [], op: 'add' },
-                            name: 'mcp__x-mod-stash__orbit',
-                            type: 'tool_use',
-                        },
-                    ],
-                },
-                type: 'assistant',
-            },
-        ];
         writeFileSync(file, rows.map((r) => JSON.stringify(r)).join('\n'));
         return {
             session_id: SID,
@@ -30,6 +15,37 @@ describe('his items wait for his prompt', () => {
             transcript_path: file,
         };
     };
+    const orbitAdd = {
+        message: {
+            content: [
+                {
+                    input: { asks: [], op: 'add' },
+                    name: 'mcp__x-mod-stash__orbit',
+                    type: 'tool_use',
+                },
+            ],
+        },
+        type: 'assistant',
+    };
+    const reply = {
+        message: { content: [{ text: 'on it', type: 'text' }] },
+        type: 'assistant',
+    };
+    // cc writes a peer's message as an isMeta user row with origin.kind peer
+    const peerRow = {
+        isMeta: true,
+        message: {
+            content:
+                'Another Claude session sent a message:\n<cross-session-message from="codie">[ask] x</cross-session-message>',
+        },
+        origin: { kind: 'peer' },
+        type: 'user',
+    };
+    const turnFrom = (home: string, opener: string) =>
+        stopOn(home, [
+            { message: { content: opener }, type: 'user' },
+            orbitAdd,
+        ]);
 
     test('a job-woken turn that asks him is hinted, never blocked', () => {
         const home = fixtureHome();
@@ -50,6 +66,42 @@ describe('his items wait for his prompt', () => {
     test('his own prompt opening an ask is fine', () => {
         const home = fixtureHome();
         const out = stop(home, turnFrom(home, 'go 1 + 2'));
+        expect(said(out) ?? '').not.toContain('his items wait');
+    });
+
+    test('a peer-woken turn that asks him is hinted', () => {
+        const home = fixtureHome();
+        const out = stop(home, stopOn(home, [peerRow, orbitAdd]));
+        expect(said(out)).toContain('his items wait');
+    });
+
+    test('a peer-woken turn without an add is not hinted for an earlier turn', () => {
+        const home = fixtureHome();
+        const earlier = {
+            message: { content: '<task-notification> done' },
+            type: 'user',
+        };
+        const out = stop(
+            home,
+            stopOn(home, [earlier, orbitAdd, reply, peerRow, reply]),
+        );
+        expect(said(out) ?? '').not.toContain('his items wait');
+    });
+
+    test('the hint is given once a turn', () => {
+        const home = fixtureHome();
+        const feedback = {
+            isMeta: true,
+            message: {
+                content:
+                    "Stop hook feedback:\n🙋 this turn began on a member's or a job's event and opened one of dima's items",
+            },
+            type: 'user',
+        };
+        const out = stop(
+            home,
+            stopOn(home, [peerRow, orbitAdd, feedback, reply]),
+        );
         expect(said(out) ?? '').not.toContain('his items wait');
     });
 });

@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-11-30T16:09:59Z'
+updated_date: '2026-12-01T12:29:09Z'
 labels:
   - s
   - clio-wing-1
@@ -424,4 +424,21 @@ PK-475:W232 (2026-11-30 18:06, dima, o17 steer): yes, the portfolio as a separat
 
 PK-475:W233 (2026-11-30 18:09, dima): so we solved all the possible open cv questions, and only the ones you listed are left? if yes, good: then you're done. ❓
 PK-475:W234 (2026-11-30 18:09, dima): a final ask: go see what other tails you have outside the cv. can we solve anything now? propose; i'll look and pick something, or you just stay parked.
+
+PK-475:W235 (2026-12-01 14:23, dima): [private, kept in lookout `knowledge/career-path-gaps.md`, not in the pocket] why i left Boosta, and how leave reasons are handled in the cv.
+PK-475:W236 (2026-12-01 14:23, dima): propose how to describe a leave better; maybe it is better not to describe it at all? why describe something that does not need describing? if someone asks, i will figure out how to say it. maybe just do not describe the leave reason? ❓
+PK-475:W237 (2026-12-01 14:23, dima): Corva's 20 %: yes, the profiler and the fps meter. not an estimate.
+PK-475:W238 (2026-12-01 14:23, dima): «500+ students» is not the same as hundreds? i think hundreds (an estimate): i suppose fewer than 1k students. ❓
+PK-475:W239 (2026-12-01 14:23, dima): Corva prints «2021», yes: it was a short-term project, three months, and i do not want the cv to say three months. print a single number so the date is blurred; it is not a lie, but not the full truth either.
+PK-475:W240 (2026-12-01 14:23, dima): propose where else we could apply this trick, to blur the visibility of my large amount of short-term projects. maybe we could also hide some of my career breaks with such blurred numbers? ❓
+PK-475:W241 (2026-12-01 14:23, dima): and stop rushing: i was just answering your questions and you already built two looks in typst.
+PK-475:W242 (2026-12-01 14:23, dima): i watched your o3 probe with typst and now it looks much better. i attach the screenshot with the parts i like highlighted (/Users/dima/Desktop/screenshots/CleanShot 2026-12-01 at 14.19.24.jpg: look B's opener, look A's objective and skills block, look B's first experience entry).
+PK-475:W243 (2026-12-01 14:23, dima): the right part's opener i like more: the role, my name and the main tools on top look fine. but overall look B is slightly cramped: compact, but too compact, while look A is slightly more roomy. i like look A more because it has more breathing room.
+PK-475:W244 (2026-12-01 14:23, dima): for the experience i like your version on the right more, although it has flaws. in my main pages cv the bullet points are natural and look better because they fit the shape: i shaped the left column with descriptor fields, and the vertical flow is straight and consistent. in your version the bullet points are a little off: they fight with plain paragraphs; paragraphs are not nested while bullet points create a nesting effect, and the two do not look good in combination.
+PK-475:W245 (2026-12-01 14:23, dima): in look B the logos are very small, and look B wastes a lot of free space on the left side.
+PK-475:W246 (2026-12-01 14:23, dima): i propose to close all questions first and then move to the cv. tell me when nothing is left before we can actually start proper cv refining.
+
+PK-475:W247 (2026-12-01 14:28, dima): i have a few ideas and asks about how to actually style my cv. close all tails and tell me when you have nothing left except refining the cv. i will describe ideas for how i would like the cv to look, and you will tell me if typst can do it.
+PK-475:W248 (2026-12-01 14:24, dima, on «the year trick, wider»): let's try.
+PK-475:W249 (2026-12-01 14:24, dima, on «years-only has one cost: forms and LinkedIn ask for months, and there you give the true ones»): accepted.
 <!-- SECTION:NOTES:END -->

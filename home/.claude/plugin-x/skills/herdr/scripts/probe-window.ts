@@ -24,6 +24,8 @@ const HELP = `probe-window — a second herdr on a scratch home, clicked by a sc
 
 its three parts:
   1. the launch: launch --layout <file.json> [--mods a,b] [--grow] [--at x,y,w,h] [--shared <file.json>]
+     with a second screen the window opens there and never on his main one: --at is a place on it, from its own
+     corner, and a window that lands elsewhere is closed with an error
      --shared plants its keys in the probe's shared store (a chat look: {"chat.look": {...}}), the launch's own
      keys on top
      lands each named chat-side mod from frame's source into ${PROBE_HOME}, --grow adds probe-grow (one paragraph
@@ -127,11 +129,53 @@ function pointer(...args: string[]) {
     return run(POINTER, args);
 }
 
+/**
+ * the side screen's place for a probe, so it never covers his main screen: the MacBook's own screen when it is not the
+ * main one, else the first other screen; null with one screen
+ * @param screens `probe-pointer screens` lines, `main|side x y w h uuid builtin|external`
+ */
+export function sideScreen(screens: string) {
+    const sides = screens
+        .split('\n')
+        .map((line) => line.trim().split(/\s+/))
+        .filter(([kind, ...rest]) => kind === 'side' && rest.length === 6);
+    const side = sides.find((s) => s[6] === 'builtin') ?? sides[0];
+    if (!side) return null;
+    const [x, y, w, h] = side.slice(1, 5).map(Number) as [
+        number,
+        number,
+        number,
+        number,
+    ];
+    return {
+        display: side[5] ?? '',
+        // herdr's window.json reads a place on its display, from that display's corner
+        place: [28, 60, Math.min(1500, w - 56), Math.min(950, h - 120)],
+        screen: [x, y, w, h],
+    };
+}
+
+/** whether bounds `x y w h` lie wholly inside a screen's `x y w h`; a window not found has no bounds, so is not */
+export function isInside(bounds: number[], screen: number[]) {
+    if (bounds.length !== 4 || bounds.some(Number.isNaN)) return false;
+    const [bx = 0, by = 0, bw = 0, bh = 0] = bounds;
+    const [sx = 0, sy = 0, sw = 0, sh = 0] = screen;
+    return bx >= sx && by >= sy && bx + bw <= sx + sw && by + bh <= sy + sh;
+}
+
 function launch(
     opts: Extract<ReturnType<typeof parseProbeArgs>, { verb: 'launch' }>,
 ) {
     if (probePid())
         throw new Error(`a probe runs as ${probePid()}: close it first`);
+    // dima, 1 Dec 13:35: probe windows on his main screen covered his work; with a side screen, every probe opens there
+    const side = sideScreen(pointer('screens').out);
+    const [, , sideW = 0, sideH = 0] = side?.screen ?? [];
+    if (side && opts.at && !isInside(opts.at, [0, 0, sideW, sideH]))
+        throw new Error(
+            `--at ${opts.at.join(',')} does not fit the side screen (${sideW} × ${sideH}, from its own corner): a probe never opens on his main screen`,
+        );
+    const at = opts.at ?? side?.place ?? null;
     mkdirSync(join(PROBE_HOME, 'layouts'), { recursive: true });
     mkdirSync(join(PROBE_HOME, 'data'), { recursive: true });
     copyFileSync(
@@ -152,11 +196,15 @@ function launch(
             layout: 'probe',
         }),
     );
-    if (opts.at) {
-        const [x, y, w, h] = opts.at;
+    if (at) {
+        const [x, y, w, h] = at;
         writeFileSync(
             join(PROBE_HOME, 'window.json'),
-            JSON.stringify({ bounds: [x, y, w, h], state: 'windowed' }),
+            JSON.stringify({
+                bounds: [x, y, w, h],
+                ...(side ? { display: side.display } : {}),
+                state: 'windowed',
+            }),
         );
     }
     for (const mod of opts.mods) {
@@ -184,7 +232,19 @@ function launch(
     writeFileSync(join(PROBE_HOME, 'probe.pid'), String(app.pid));
     Bun.sleepSync(3000);
     const after = { pid: hisPid(), status: hisStatus() };
+    const bounds = pointer('bounds', String(app.pid))
+        .out.split(' ')
+        .slice(1)
+        .map(Number);
+    if (side && !isInside(bounds, side.screen)) {
+        process.kill(app.pid);
+        writeFileSync(join(PROBE_HOME, 'probe.pid'), '');
+        throw new Error(
+            `the probe opened at ${bounds.join(' ') || 'no bounds'}, off the side screen (${side.screen.join(' ')}): closed it, probe nothing`,
+        );
+    }
     return {
+        bounds,
         his: {
             after,
             before,

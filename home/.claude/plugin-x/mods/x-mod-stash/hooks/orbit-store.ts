@@ -2,7 +2,6 @@ import type { EngineInterface } from 'claude-code';
 
 import type {
     OrbitAsk,
-    OrbitAssumption,
     StashEntry,
     StashOrbit,
     StashTick,
@@ -208,7 +207,7 @@ type Kept = {
 };
 // a part at its empty value keeps nothing, so a /clear leaves no copy of the conversation it left
 const isKeptBlank = (k: Kept) =>
-    !(k.orbit?.asks.length || k.orbit?.assumed?.length || k.orbit?.plan) &&
+    !(k.orbit?.asks.length || k.orbit?.plan) &&
     !Object.keys(k.folds ?? {}).length &&
     !k.mobile;
 let keptJson = '';
@@ -344,29 +343,6 @@ export async function absorbMarks(
 // dima marks or steers asks; a locked ask is the running turn's and stays as it is. a mark made while a turn runs
 // rides that turn's next tool result (the tool.call hook); one the turn never reaches rides his next prompt — a
 // hidden message appended instead started a turn of its own when it landed after the last read (dima, 20:31)
-// 🛎️ clears an assumption, ↩️ and its steer mark it wrong; a 🛎️ or ↩️ press means dima is at the mac (dima, 11:16)
-export async function changeAssumed(
-    $: EngineInterface,
-    onSaved: () => Promise<void>,
-    change: (x: OrbitAssumption) => OrbitAssumption | undefined,
-    isMark = false,
-) {
-    if (isMark) await $.state.set(MOBILE, false).catch(() => undefined);
-    await inMarking(async () => {
-        const o = await currentOrbit($);
-        await saveOrbit(
-            $,
-            {
-                ...o,
-                assumed: (o.assumed ?? []).flatMap((x) => {
-                    const changed = change(x);
-                    return changed ? [changed] : [];
-                }),
-            },
-            onSaved,
-        );
-    });
-}
 export async function markAsks(
     $: EngineInterface,
     onSaved: () => Promise<void>,

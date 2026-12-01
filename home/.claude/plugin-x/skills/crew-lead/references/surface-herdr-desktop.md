@@ -1,6 +1,6 @@
 # surface: herdr desktop — the default
 
-herdr is where every thread runs today: clio main and its wings, codie, sixth sense, crow, helga (dima, 2026-11-11: «we currently run in Herdr by default. It's our main place where we run everything»). the base `claude` line is `crew-lead` § the doors; this file holds only how herdr wraps, tabs, finds and stops it. herdr's own mechanics and traps are `x:herdr`, loaded before any `hc` or `herdr-app` call.
+herdr is where every thread runs today: clio main and its wings, codie, sixth sense, crow (dima, 2026-11-11: «we currently run in Herdr by default. It's our main place where we run everything»). the base `claude` line is `crew-lead` § the doors; this file holds only how herdr wraps, tabs, finds and stops it. herdr's own mechanics and traps are `x:herdr`, loaded before any `hc` or `herdr-app` call.
 
 ## start
 

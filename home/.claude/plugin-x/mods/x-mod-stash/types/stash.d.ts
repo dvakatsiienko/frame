@@ -275,16 +275,6 @@ export type StashField = {
     left?: string;
 };
 
-// one choice the session made without asking, that costs a redo if wrong: born at a turn count; dima's send-back
-// button marks it wrong, with his steer
-export type OrbitAssumption = {
-    id: string;
-    text: string;
-    at: number;
-    isWrong?: boolean;
-    steer?: string;
-};
-
 // quiet comms (PK-93): a member's ping, held off clio's thread until her next turn
 // `deliveryTest`: the nonce of a `/quiet-delivery-test` test ping, so its run finds its own log lines
 export type QuietPing = {
@@ -294,6 +284,8 @@ export type QuietPing = {
     // read-both: a ping held before FRM-501 has none
     tag?: string;
     deliveryTest?: string;
+    // a riding line its wait already pushed once: a refused push leaves it to the hidden append
+    isPushed?: true;
 };
 // the pings held for clio's next turn; the on/off switch is a settings knob in the store
 export type StashQuiet = { held: QuietPing[] };
@@ -307,8 +299,8 @@ export type QuietLogLine = {
     startedTurn: boolean;
     arm: 'on' | 'off';
     deliveryTest?: string;
-    // why a passed line pushed
-    why?: 'tag' | 'for-dima' | 'decision' | 'answer';
+    // why a passed line pushed; on a flushed line, `late`: a riding line its wait pushed
+    why?: 'tag' | 'for-dima' | 'decision' | 'answer' | 'late';
     // the sender's session id when the registry names it, so a rename mid-day never loses its lines
     sid?: string;
 };
@@ -328,7 +320,6 @@ export type StashTick = {
 // the turn count it was set at
 export type StashOrbit = {
     asks: OrbitAsk[];
-    assumed?: OrbitAssumption[];
     next: number;
     turns: number;
     plan?: StashPlan;

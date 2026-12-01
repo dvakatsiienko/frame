@@ -1,7 +1,6 @@
 import type { On } from 'claude-code';
 
 import {
-    assume,
     boxValue,
     glide,
     herdrPress,
@@ -62,17 +61,6 @@ async function askBoxOnBoard($: Engine, on: On) {
 
 const SWITCH_KINDS = {
     ask: askBoxOnBoard,
-    assumption: async ($: Engine, on: On) => {
-        const w = world(on);
-        const state = keptState(on, { orbit: orbitSeed() });
-        await start($);
-        const ui = await board($);
-        await assume($, 'kept the port');
-        await ui.redraw();
-        const id = (state.orbit as { assumed: { id: string }[] }).assumed[0]
-            ?.id;
-        return { key: `orbit:asteer:${id}`, ui, w };
-    },
     glide: async ($: Engine, on: On) => {
         const lane = `l${++switchRow}`;
         const w = world(on, glide({}, lane));

@@ -335,7 +335,7 @@ export const CLIO = {
 export const MEMBER = '⚡ 🔧 codie: mods';
 
 const ONLY =
-    'send only [ask] (a question for the receiver), [done] (a finished chunk or job) or [escalate] (a block that climbs a rung), the tag first';
+    'send only [ask] (a question for the receiver), [done] (a finished chunk or job), [escalate] (a block that climbs a rung), [answer] (an answer to her question) or [progress] (a status line: where the work stands), the tag first';
 
 export const SLIPSTREAMED = `slipstreamed: joins clio's next turn. ${ONLY}; if the coordinator must decide, resend it opening [ask]`;
 

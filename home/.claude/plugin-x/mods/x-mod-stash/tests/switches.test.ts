@@ -187,15 +187,6 @@ const SCENARIOS: Record<string, Scenario> = {
         },
         trace: /afk/,
     },
-    'stash.assumed': {
-        arm: async ($, _w, ui) => {
-            await orbit($, { op: 'assume', texts: ['kept the old port'] });
-            await ui.board.press({ key: 'orbit:wrong:a1' });
-        },
-        fire: ($) => say($, 'go'),
-        op: { op: 'assume', texts: ['one more'] },
-        trace: /wrong assumption/,
-    },
     'stash.boot': {
         arm: ($) => $.skill.prompt({ skill: 'clio:boot', text: '# boot' }),
         // start_session returns inside the open boot: its result carries the line

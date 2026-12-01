@@ -40,7 +40,7 @@ function revive(which: string[]) {
         'x',
         `print -r -- "x $* hc=\${HC_TERMINAL_ID:-none}" >> "$HOME/calls"\n[[ "$1 $2" == "thread list" ]] && print -r -- '{"data":{"threads":[]}}'\nexit 0`,
     );
-    fake('node', 'exit 0');
+    fake('bun', 'exit 0');
     const run = spawnSync(
         'zsh',
         [join(import.meta.dirname, 'clio-revive.sh'), ...which],

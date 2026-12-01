@@ -49,7 +49,6 @@ a wake line arrives as a peer message:
    - operator overload: name ONE remedy for the signal (long gaps, many rounds on one item, open
      asks piling) — batch, collapse the asks, split, defer, hold member traffic — and the count it moves
    - a member blocked with no answer: a question or a stop clio never answered
-   - a helga receipt in the delta: its claims against `git -C ~/frame show --stat` of its commit, and the receipt log in `docs/test-drive/helga.md` against its kill rules; the finding goes to clio, never to helga (dima, 2026-10-14)
    - drift from the vector: work that serves no line of the strategy leaf
    - in `systematic` mode (planning, memory sweeps, something big) also the shape of the plan:
      what it skips, what it builds before it is shaped

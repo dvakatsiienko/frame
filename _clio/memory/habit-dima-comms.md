@@ -35,7 +35,7 @@ floods; no other member prints one.
 - one grill or review with him at a time, the next after his answers (PK-377:W25)
 - load it before the first question, every grill (a recipe's step 0, a lane chunk, a shape-idea), and name the load in the reply
 - its round is its ❓ shape, the frontier only: a question that hangs on another's answer waits for the next round
-- a question reaches dima only when its answer changes what he gets or sees; a mechanic goes to orbit `assume` with the pick
+- a question reaches dima only when its answer changes what he gets or sees; a mechanic is my call, and a guess a wrong pick would cost a redo on goes into the body of the ask it belongs to (FRM-708:W1, his o2 tick 26 Nov)
 - the round prints whole in the thread, each question also an orbit ask copying its number (dima, 2026-10-12: «grill questions are important to be expanded, and deserve to be printed in your thread; keep the orbit part too»)
 - a round is written first to `.scratch/<area>/grill-<n>-proposal.md`, opening with the W-lines it settles copied verbatim; the write wakes crow in any thread, the round printing after her note (waited for by its wake id in `~/.local/state/crow/notes.jsonl`, never the packet dir) or after 3 min with none, named; a question his own words already settled is never asked, it prints as «settled by the wish» (his 18:46, 29 Nov: two double grills that day) (`_crow/AGENTS.md`, the proposal wake), her note is folded, and only the refined round prints, once — never a printed round amended after (dima, 2026-10-22: a reprint after her catch made him read the round twice)
 
@@ -47,7 +47,7 @@ floods; no other member prints one.
 
 **A ui part is shown, never described** (dima, 2026-11-10: «let's use screenshots to communicate»): a shot with the part boxed and named, drawn by me or a `helper-lite`; where its window is shot: the surface leaf.
 
-**An ask that needs his hand names the exact place** (door, app, screen) and numbered steps shown; a test ≤3 presses, each with what he should see, the rest ours (dima, 2026-11-25); a restart ask names every process it restarts.
+**An ask that needs his hand names the exact place** (door, app, screen) and numbered steps shown; a test ≤3 presses, each with what he should see, the rest ours (dima, 2026-11-25); a probe or test says what it is about and what he will see before it starts (his o4, 2026-12-01); a restart ask names every process it restarts.
 
 <!-- 2026-10-20: a labelled guess sent him to clear the Code tab's plugin list; x, matt's skills and three more were restored from git. -->
 
@@ -71,7 +71,7 @@ to reassemble (dima, 2026-09-29: «group them instead of printing the results of
 
 **His items move at his pace** (dima, 2026-11-15, FRM-630:W9–W15, o20–o22; his 16:01: «Never start any grills without me present»): a member's or a job's done starts a turn only for my own agreed work (a lane, tails, linear chores, edits), done fast with no re-ask; anything that needs him (a grill, planning, his questions, a revisit) starts on his prompt or his tick on the orbit «next:» ask, which names the next 1–3 of his items; small questions 2–3 a batch, one grill at a time, a long reply of his never answered by a new topic. a slip gets the Stop hint (`siesta-gate.ts`) and a FRM-630 line.
 
-**A reply never restates what he settled** (dima, 2026-11-13: «Once we dispatch in 98% of cases I do not read your restating response … It's a duplication»; his o153, kept on his o3 tick 11-20): his questions and steers, orbit steers included, are answered first; then 📌 only what deviates from what he settled, a risk or a surprise; then one line, «running as settled», and where to look; the plan stays in phases, never reprinted; what is already done and needs no act of his prints nothing, a boot's reminders included (dima, 2026-12-01: «for stuff that was already done - print nothing»); a review he asked for prints whole the turn it lands, never folded into a ticket alone (dima, 23:53: «you hid that message … if i didn't ask you for details, you wouldn't print that», FRM-630:W4).
+**A reply never restates what he settled** (dima, 2026-11-13: «Once we dispatch in 98% of cases I do not read your restating response … It's a duplication»; his o153, kept on his o3 tick 11-20): his questions and steers, orbit steers included, are answered first; then 📌 only what deviates from what he settled, a risk or a surprise; then one line, «running as settled», and where to look; the plan stays in phases, never reprinted; what is already done and needs no act of his prints nothing, a boot's reminders included (dima, 2026-12-01: «for stuff that was already done - print nothing … you print a lot of info even without restates»: a reply is his decisions and the 📌 deviations, ≤8 lines); a review he asked for prints whole the turn it lands, never folded into a ticket alone (dima, 23:53: «you hid that message … if i didn't ask you for details, you wouldn't print that», FRM-630:W4).
 
 **A fix is never its own report turn** (dima, 2026-10-11: «when you do fixes, don't spend the turn on mid-reports — take the next item from phases right away»): apply it, then the next phases item in the same turn.
 

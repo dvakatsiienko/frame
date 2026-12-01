@@ -20,7 +20,7 @@ dima, 2026-10-21: «the text is small, and line breaks cause the most harm to re
 - 🙋‍♂️ dima decides or acts
 - 🦉 clio does it
 - ⚙️ a script, a hook or a check runs it
-- 🔧 codie · 🔎 sixth sense · 🎨 designer · 🐝 researcher · 🐜 helper · 🪶 helper-lite · 🦅 scout · 🐬 wishkeeper · 🐦‍⬛ crow · 🎀 helga · 🐠 fresh-eyes
+- 🔧 codie · 🔎 sixth sense · 🎨 designer · 🐝 researcher · 🐜 helper · 🪶 helper-lite · 🦅 scout · 🐬 wishkeeper · 🐦‍⬛ crow · 🐠 fresh-eyes
 
 ## the set: what a tile is
 - ❓ a decision (a diamond)

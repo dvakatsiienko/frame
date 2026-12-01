@@ -7,14 +7,13 @@ import {
     tickLines,
 } from '../hooks/orbit.ts';
 import { strandedLine } from '../hooks/orbit-ask-kind.ts';
-import type { OrbitAsk } from '../types/stash.d.ts';
+import type { OrbitAsk, StashOrbit } from '../types/stash.d.ts';
 import {
     AREAS,
     TITLED,
     TITLED_TEXT,
     addLinked,
     addOf,
-    assume,
     bgWorld,
     partOff,
     press,
@@ -102,12 +101,7 @@ test('a follow-up keeps its id and place with new text, led by 🆕', async ($, 
 test("a tool call before a mid-turn reload's start still stamps the running turn", async ($, on) => {
     world(on);
     const state: Record<string, unknown> = {
-        orbit: {
-            asks: [],
-            assumed: ['a1', 'a2', 'a3'].map((id) => ({ at: 2, id, text: id })),
-            next: 1,
-            turns: 2,
-        },
+        orbit: { asks: [], next: 1, turns: 2 },
         turn: { isBusy: true, isPinged: false, isUserTurn: true },
     };
     on('state.get', (_$, e) => ({
@@ -117,8 +111,22 @@ test("a tool call before a mid-turn reload's start still stamps the running turn
         state[e.key] = e.value;
         return { value: { isSet: true, version: 2 } };
     });
-    const r = await orbit($, { op: 'assume', texts: ['one more'] });
-    expect((r as { deny?: string }).deny).toBeUndefined();
+    await orbit($, { lines: ['ship the cut'], op: 'plan' });
+    expect((state.orbit as StashOrbit).plan?.at).toBe(3);
+});
+
+test('op assume through the tool gets the deny with the ops left', async ($, on) => {
+    world(on);
+    await start($);
+    const r = (await orbit($, {
+        op: 'assume',
+        texts: ['kept the old port'],
+    })) as {
+        deny?: string;
+    };
+    expect(r.deny).toBe(
+        "orbit: op is add, resolve, follow, plan or glide, got «assume»; a guess goes into an ask's body",
+    );
 });
 
 test("an agent's own orbit ops never write a tick", async ($, on) => {
@@ -399,17 +407,6 @@ test('a titled ask draws on one line where one line is read, and an emoji-led me
     ]);
 });
 
-test('a fourth assumption in one turn is refused', async ($, on) => {
-    world(on);
-    await start($);
-    await say($, 'go');
-    await assume($, 'one', 'two', 'three');
-    const r = await assume($, 'four');
-    expect((r as { deny?: string }).deny).toMatch(
-        /at most 3 a turn, 3 already/,
-    );
-});
-
 test('a plan of fewer than 7 lines is set with a nudge to fill it', async ($, on) => {
     world(on);
     await start($);
@@ -462,11 +459,7 @@ test("orbit's description fits the 4096 chars cc shows the model, every op named
         // the retired name is in no line of its own; the glide line's items keep theirs
         /\btext\b/u.test(registered.described.split('\nop glide')[0] ?? ''),
         ops,
-    ]).toEqual([
-        true,
-        false,
-        ['add', 'resolve', 'follow', 'assume', 'plan', 'glide'],
-    ]);
+    ]).toEqual([true, false, ['add', 'resolve', 'follow', 'plan', 'glide']]);
 });
 
 test("orbit's text names the required area and why, and from with every starter", async ($, on) => {
@@ -627,7 +620,6 @@ test("orbit's schema names every argument its ops read", async ($, on) => {
             'role',
             'session',
             'text',
-            'texts',
             'title',
             'why',
             'words',
@@ -799,19 +791,6 @@ test('a call whose every op is refused is refused', async ($, on) => {
         ops: [{ op: 'nope' }, { id: 'o9', op: 'follow' }],
     });
     expect(r.deny).toMatch(/1 nope: refused.*\n2 follow: refused/s);
-});
-
-test('with assumed switched off, op assume is refused in one line naming the switch', async ($, on) => {
-    const w = world(on);
-    await start($);
-    partOff(w, 'stash.assumed');
-    const r = (await assume($, 'kept the old port')) as { deny?: string };
-    expect([r.deny?.includes('\n'), r.deny]).toEqual([
-        false,
-        expect.stringContaining(
-            'assumed section is switched off in 🎛️ settings',
-        ),
-    ]);
 });
 
 test('with 🌔 phases switched off, op plan is refused in one line naming the switch', async ($, on) => {

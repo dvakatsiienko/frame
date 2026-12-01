@@ -6,6 +6,7 @@ import (
 	"math"
 	"os"
 	"os/exec"
+	"os/user"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -47,11 +48,52 @@ type stored struct {
 }
 
 func storeRoot() string {
-	if root := os.Getenv("HANDOFF_STORE_ROOT"); root != "" {
-		return root
+	root := os.Getenv("HANDOFF_STORE_ROOT")
+	if root == "" {
+		home, _ := os.UserHomeDir()
+		root = filepath.Join(home, ".claude", "shelf", "handoffs")
 	}
-	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".claude", "shelf", "handoffs")
+	// a test whose temp root never reached x trashed the real store on 1 Dec (FRM-148): under a test the real one is refused
+	// an unknown account home fails closed: the guard cannot tell the real store from a temp one
+	// a root above the store holds it too: a delete --all there takes the account's files for good
+	if home := passwdHome(); os.Getenv("X_TEST") != "" && (home == "" || dirHolds(root, filepath.Join(home, ".claude", "shelf", "handoffs"))) {
+		panic("the real handoff store under X_TEST: set HANDOFF_STORE_ROOT or HOME to a temp dir")
+	}
+	return root
+}
+
+// the home the account owns, read from the user database, so a test's HOME cannot stand in for it
+var passwdHome = func() string {
+	if u, err := user.Current(); err == nil {
+		return u.HomeDir
+	}
+	return ""
+}
+
+// a relative path, a symlink, a store not made yet and a case the disk folds all name the same dir: the deepest part that
+// exists is resolved, the rest joined back on, and the two compared case-blind as the mac's disk does. outer holds inner
+// when it is inner or a dir above it, read as written or resolved: a home holds the store through its shelf symlink
+func dirHolds(outer, inner string) bool {
+	resolve := func(path string) string {
+		path, _ = filepath.Abs(path)
+		rest := ""
+		for dir := path; ; dir = filepath.Dir(dir) {
+			if real, err := filepath.EvalSymlinks(dir); err == nil {
+				return filepath.Join(real, rest)
+			}
+			if dir == filepath.Dir(dir) {
+				return path
+			}
+			rest = filepath.Join(filepath.Base(dir), rest)
+		}
+	}
+	under := func(o, i string) bool {
+		o, i = strings.ToLower(o), strings.ToLower(i)
+		return i == o || strings.HasPrefix(i, strings.TrimSuffix(o, string(filepath.Separator))+string(filepath.Separator))
+	}
+	absOuter, _ := filepath.Abs(outer)
+	absInner, _ := filepath.Abs(inner)
+	return under(absOuter, absInner) || under(resolve(outer), resolve(inner))
 }
 
 // `<for>--<lane>--<topic>--by-<author>--<utc-ts>[-shared].md`, plus the two legacy shapes still in the
