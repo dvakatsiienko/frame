@@ -475,7 +475,7 @@ test('two chunks a round line names count apart, the record trailing both, and t
         w.told,
     ]).toEqual([
         ['mods-lane-5 | FRM-625 slice 4', 'mods-lane-5 | FRM-638 slice 5'],
-        { count: 3, shas: ['c3c3c3c', 'd4d4d4d', 'e5e5e5e'] },
+        { count: 3, severe: 3, shas: ['c3c3c3c', 'd4d4d4d', 'e5e5e5e'] },
         [
             'round 3 with a P0 or P1 in this chunk: a next one is past the cap of 3',
         ],
@@ -605,11 +605,11 @@ test("18 Nov's herdr round lines count per chunk: no round 6, only slice 5's unk
             'mods-lane-5 | FRM-648 slice 12b': 4,
         },
         [
-            'round 4 in this chunk not known clean (3 with a P0 or P1, 1 unknown: no «P0/P1: n» in the line), past the cap of 3: the coordinator has the count and says go on or stop; nothing is refused, keep working',
+            "round 4 in this chunk not known clean (3 with a P0 or P1, 1 unknown: no «P0/P1: n» in the line), past the cap of 3: this round named no «P0/P1: n», so the coordinator's line waits for her next turn: name the count on your next round line; nothing is refused, keep working",
             'round 3 in this chunk not known clean (2 with a P0 or P1, 1 unknown: no «P0/P1: n» in the line): a next one is past the cap of 3',
         ],
         [
-            `[escalate] round 4 of mods-lane-5 | FRM-638 slice 5, past the cap of 3, from ${ROUND_CODIE} (1 unknown: their lines named no «P0/P1: n», ask for the count): ask dima «go on, or stop the lane»`,
+            `[escalate] round 4 of mods-lane-5 | FRM-638 slice 5, past the cap of 3, from ${ROUND_CODIE}: this round named no «P0/P1: n», its sender is asked for the count (1 unknown in the chunk)`,
         ],
     ]);
 });
@@ -757,6 +757,19 @@ test('four rounds naming no P0/P1: a riding escalate, and the sender asked for t
         [
             `[escalate] round 4 of mods-lane-5 | FRM-9 slice 5, past the cap of 3, from ${ROUND_CODIE}: this round named no «P0/P1: n», its sender is asked for the count (4 unknown in the chunk)`,
         ],
+    ]);
+});
+
+// sixth sense round 1 on 62d4f191: rounds 1, 2 and 5 naming no count leave a count of 5 with 3 unknown; no round named a
+// P0 or P1, so the escalate still rides
+test('rounds numbered with a gap and naming no P0/P1 still ride past the cap', async ($, on) => {
+    const w = roundWorld(on);
+    await start($);
+    await send($, ROUND_SENSE, 'round 1 on abcdef1');
+    await send($, ROUND_SENSE, 'round 2 on abcdef2');
+    await send($, ROUND_SENSE, 'round 5 on abcdef5');
+    expect(w.told.map((t) => t.text)).toEqual([
+        `[escalate] round 5 of ${LANE}, past the cap of 3, from ${ROUND_CODIE}: this round named no «P0/P1: n», its sender is asked for the count (3 unknown in the chunk)`,
     ]);
 });
 

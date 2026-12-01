@@ -645,10 +645,13 @@ async function quietPushLate(
     if (!r || r.drop !== undefined) {
         await idleTurn($);
         await armHot($, view);
+        // only the lines whose wait passed used their push; a riding line not due yet keeps its own
         await quietLocked(() =>
             quietPutBack(
                 $,
-                held.map((p) => ({ ...p, isPushed: true as const })),
+                held.map((p) =>
+                    late.includes(p) ? { ...p, isPushed: true as const } : p,
+                ),
             ),
         );
         return;

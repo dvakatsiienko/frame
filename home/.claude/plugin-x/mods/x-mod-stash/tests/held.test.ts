@@ -1,4 +1,5 @@
 import {
+    HELD,
     LANES,
     MIN,
     held,
@@ -203,6 +204,22 @@ test('an [answer] is pushed past 2 min, a [progress] only past the quiet wait', 
             ),
         ],
         [],
+    ]);
+});
+
+test('a refused late push keeps the push of a riding line not due yet', async ($, on) => {
+    const w = world(on, { dropSubmit: (text) => text.includes(NOTE_HEAD) });
+    await start($);
+    await ping($, '[progress] slice B landed');
+    await w.clock.advance(9 * MIN + 30_000);
+    await ping($, '[answer] the cap is per chunk');
+    await w.clock.advance(31_000);
+    const marks = (
+        w.store.get(HELD) as { messages: { isPushed?: true; text: string }[] }
+    ).messages.map((m) => [m.text.slice(0, 10), m.isPushed ?? false]);
+    expect(marks).toEqual([
+        ['[progress]', true],
+        ['[answer] t', false],
     ]);
 });
 

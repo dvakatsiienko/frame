@@ -28,11 +28,14 @@ import {
 import { bare, errorText, memberKey, text, writeWhole } from './util.ts';
 
 // clean: the rounds whose line named «P0/P1: 0», unknown: those that named no «P0/P1: n», each written only once one
-// did; count − clean is what the cap reads, the unknown ones among it
+// did; count − clean is what the cap reads, the unknown ones among it. severe: the rounds that named a P0 or P1 past 0,
+// counted apart, since a number skipped in the sending («round 5» after 2) leaves count − clean − unknown no round; a
+// key written before the field reads 0, so a chunk mid-flight at the land may ride one escalate its P1s would push
 export type LaneRounds = {
     at?: number;
     clean?: number;
     count: number;
+    severe?: number;
     shas: string[];
     unknown?: number;
 };
@@ -51,6 +54,9 @@ export function roundsOf(kept: unknown): LaneRounds {
             ? { clean: v.clean }
             : {}),
         count: typeof v?.count === 'number' ? v.count : 0,
+        ...(typeof v?.severe === 'number' && v.severe > 0
+            ? { severe: v.severe }
+            : {}),
         shas: Array.isArray(v?.shas) ? v.shas : [],
         ...(typeof v?.unknown === 'number' && v.unknown > 0
             ? { unknown: v.unknown }
@@ -103,18 +109,21 @@ export function roundTaken(
     const count = Math.max(round.n, was.count + 1);
     const clean = (was.clean ?? 0) + (severe === 0 ? 1 : 0);
     const unknown = (was.unknown ?? 0) + (severe === undefined ? 1 : 0);
+    const named = (was.severe ?? 0) + (severe ? 1 : 0);
     return {
         at,
         ...(clean ? { clean } : {}),
         count,
+        ...(named ? { severe: named } : {}),
         shas: [...kept.shas, round.sha],
         ...(unknown ? { unknown } : {}),
     };
 }
 
-// the rounds the cap reads, and the unknown ones among them
+// the rounds the cap reads, the unknown ones among them, and those that named a P0 or P1
 export const roundOpen = (r: LaneRounds) => ({
     open: r.count - (r.clean ?? 0),
+    severe: r.severe ?? 0,
     unknown: r.unknown ?? 0,
 });
 
@@ -217,7 +226,7 @@ export async function laneRoundLine(
     const { lane, open, unknown } = taken;
     if (open <= ROUND_CAP) return roundLine(open, unknown);
     // rides only while no round of the chunk named a P0 or P1: one that did always pushes (FRM-727)
-    const isUncounted = severe === undefined && open === unknown;
+    const isUncounted = severe === undefined && taken.severe === 0;
     return roundLine(
         open,
         unknown,

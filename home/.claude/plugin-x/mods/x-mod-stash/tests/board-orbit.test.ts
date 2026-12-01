@@ -472,6 +472,7 @@ test('an ask draws its area before its text and only who started it under its pi
         [origin('crow'), ': ', '🐦‍⬛ crow'],
         [origin('wishkeeper'), ': ', '🐬 wishkeeper'],
         [origin('wing 2'), ': ', '🪽 wing 2'],
+        [origin('helga'), ': ', 'helga'],
         [origin('main clio'), ': ', '🦉 clio'],
         [
             origin('designer', { topic: 'the key map' }),

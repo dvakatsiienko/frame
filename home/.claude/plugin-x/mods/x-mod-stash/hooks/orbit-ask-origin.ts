@@ -168,10 +168,11 @@ export function askOrigin(
 
 // who started it, as every surface draws it: «🔧 mods | FRM-662», «🔎 the pill», «🪽 wing 2», «🐦‍⬛ crow: the pill»
 export function fromLine({ lane, ticket, topic, who }: AskFrom) {
-    const badge = isStarter(who) ? STARTERS[who] : '🪽';
+    // a wing's badge only on a wing: a retired starter kept in an old ask (helga) draws bare
+    const badge = isStarter(who) ? STARTERS[who] : WING.test(who) ? '🪽' : '';
     if (isMember(who)) return `${badge} ${topic ?? `${lane} | ${ticket}`}`;
     const name = who.replace(/^(?:main|plain) /, '');
-    return `${badge} ${name}${topic ? `: ${topic}` : ''}`;
+    return `${badge ? `${badge} ` : ''}${name}${topic ? `: ${topic}` : ''}`;
 }
 
 // the muted line under the pick names only who started it, never the why; an ask with no `from` draws none (dima's o4, 26 Nov)
