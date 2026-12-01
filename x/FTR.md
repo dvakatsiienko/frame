@@ -464,7 +464,7 @@
   - then that one file, or every file, goes to the macos trash; a bare `delete` is exit 2 and touches nothing
   - decision: no `--apply` — the store is disposable by contract (ADR-0002), and the envelope names what went
 - ✅ under a test, no handoff verb reaches the account's own store
-  - given `X_TEST` set and a store root, from `HANDOFF_STORE_ROOT` or `$HOME`, that is the account's `~/.claude/shelf/handoffs` (its home read from the user database, symlinks resolved), then the verb stops with a panic naming the fix and touches no file; a temp root or a temp `HOME` passes (FRM-148, 1 Dec: a test's root never reached x and the real store went to the trash)
+  - given `X_TEST` set and a store root, from `HANDOFF_STORE_ROOT` or `$HOME`, that is the account's store or a dir above it (the shelf, the home, `/`, any case; its home read from the user database, symlinks resolved), then the verb stops with a panic naming the fix and touches no file; a temp root or a temp `HOME` passes (FRM-148, 1 Dec: a test's root never reached x and the real store went to the trash)
 - ✅ every handoff caller goes through `x handoff`
   - given the two plugin-x handoff skills, `CST-SPEC.md`, the `x-cloud-chat` handoff tools and the x-ray raycast command
   - when they list, peek, ingest, write or delete

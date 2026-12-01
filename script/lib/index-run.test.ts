@@ -154,6 +154,52 @@ test("a gate run in a worktree reads the main checkout's engine types", () => {
     expect(run.stdout, run.stderr).toBe('the live engine\n');
 });
 
+test('a gate started in a subdir copies the whole index and runs', () => {
+    const repo = mkdtempSync(join(tmpdir(), 'index-run-subdir-'));
+    const mod = 'home/.claude/plugin-x/mods/m';
+    mkdirSync(join(repo, 'script'));
+    mkdirSync(join(repo, 'x/go'), { recursive: true });
+    mkdirSync(join(repo, mod, '.claude-plugin/types'), { recursive: true });
+    copyFileSync(
+        join(root, 'script/index-run.sh'),
+        join(repo, 'script/index-run.sh'),
+    );
+    writeFileSync(join(repo, 'bunfig.toml'), '');
+    // a mod only the main checkout holds, its ignored tsconfig listed last: no dir for it in the copy
+    writeFileSync(
+        join(repo, '.gitignore'),
+        '**/.claude-plugin/types/\nhome/.claude/plugin-x/mods/*/tsconfig.json\n',
+    );
+    mkdirSync(join(repo, 'home/.claude/plugin-x/mods/zz'));
+    writeFileSync(
+        join(repo, 'home/.claude/plugin-x/mods/zz/tsconfig.json'),
+        '{}\n',
+    );
+    writeFileSync(join(repo, mod, '.claude-plugin/plugin.json'), '{}\n');
+    writeFileSync(join(repo, 'x/go/main.go'), 'package main\n');
+    const git = (args: string[]) =>
+        execFileSync('git', args, { cwd: repo, env, timeout: 10_000 });
+    git(['init', '-q']);
+    git(['add', '-A']);
+    git(['commit', '-q', '-m', 'seed']);
+    writeFileSync(
+        join(repo, mod, '.claude-plugin/types/claude-code.d.ts'),
+        'types\n',
+    );
+
+    const run = spawnSync(
+        'bash',
+        [
+            join(repo, 'script/index-run.sh'),
+            'cat',
+            `${mod}/.claude-plugin/plugin.json`,
+        ],
+        { cwd: join(repo, 'x/go'), encoding: 'utf8', env, timeout: 10_000 },
+    );
+
+    expect([run.status, run.stdout], run.stderr).toEqual([0, '{}\n']);
+});
+
 // a repo whose shared index holds a peer's staged new file, and a pathspec commit's own index that lacks it
 function peerStaged() {
     const repo = mkdtempSync(join(tmpdir(), 'index-run-peer-'));

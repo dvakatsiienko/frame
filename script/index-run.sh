@@ -8,7 +8,11 @@
 # through commondir, HEAD detached at the current commit, a byte copy of the hook's index), so a peer's staged file
 # never shows to a test's `git ls-files`, and no worktree is registered. a gate only reads through it.
 set -euo pipefail
+# a failed step names itself: under set -e it exited 1 with no word, and x lane commit's go step read «red» with nothing above
+trap 'echo "index-run: line $LINENO failed: $BASH_COMMAND" >&2' ERR
 repo=$(git rev-parse --show-toplevel)
+# checkout-index -a copies only the cwd's subtree, so a gate started in x/go got a copy of x/ alone
+cd "$repo"
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/index-run.XXXXXX")
 # the copy is ~21 MB a gate, three gates a commit: it is deleted, never trashed (dima, 2026-10-10)
 trap 'rm -rf "$tmp"' EXIT
@@ -56,7 +60,7 @@ done
 main=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
 (cd "$main" && git ls-files --others --ignored --exclude-standard --directory -- 'home/.claude/plugin-x/mods/*/tsconfig.json' 'home/.claude/plugin-x/mods/*/.claude-plugin/types/') |
     while read -r path; do
-        [ -e "$copy/$(dirname "$path")" ] && cp -R "$main/${path%/}" "$copy/${path%/}"
+        if [ -e "$copy/$(dirname "$path")" ]; then cp -R "$main/${path%/}" "$copy/${path%/}"; fi
     done
 
 cd "$copy"
