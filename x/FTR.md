@@ -116,6 +116,7 @@
   - when `x lane commit` runs
   - then `go test ./...` in that module, and the repo's `typecheck` and `test` scripts for ts, through the package manager `X_PACKAGE_MANAGER` names (bun by default), run before the hooks; a red job refuses the commit with its output, and HEAD does not move
   - given any other branch, then no job runs
+  - given a repo with `script/index-run.sh` (frame), then each job runs in its copy of HEAD plus the commit's paths, so a peer's unstaged edit in the shared checkout never reds the commit, and the commit's own break still does; a repo without it runs the jobs in the live tree (FRM-572)
   - given the repo's pre-commit hook is installed, executable, calls lefthook, and its `pre-commit:` block runs the `typecheck` or `test` script (frame both; bytes neither, its turbo typecheck sits under `pre-push:`), then that job is left to the hook and runs once; any other hook runs both here; `go test` runs either way
   - given the repo keeps `script/test-cpu-budget.sh`, then the go step runs through it with `--log-only`: a whole run past its line logs its row in `test-cpu-budget.log` and the commit still lands
   - decision: a red on cost lives at `bun run x-go:gate` and `bun run x-go:test` by hand, never at a commit (dima, FRM-528)
