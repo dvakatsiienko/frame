@@ -497,7 +497,6 @@
   - given a brief that names only the mods dir itself, as a fence does, or no mod path, then nothing is flagged
 - ✅ `x brief check` flags an ask the messaging contract rules out
   - given a line outside quotes asking a member for a receipt, an ack, a status, progress or a line per step, commit, push, slice or edit, and no refusing word («never», «no», «only», «unless») in its clause before it, a colon ending a clause, then a finding names the line (FRM-686)
-  - given a helga brief (it opens on her name or says to use `crew-helga`) that asks for `[done]` and never marks itself `blocking` (its first line, a line's start, or backticks), then a finding names the line
 - ✅ `x brief check` refuses a skill that waits on the user's approval
   - given a brief names a skill (`x:<name>`, `mattpocock-skills:<name>`, matt's `<name>`, `/<name>`, «the <name> skill», or any hyphenated word naming one) whose `SKILL.md` asks to «quiz the user» or iterate «until the user approves», and no line skips it («skip … quiz»; an unrelated «no push until dima approves» does not)
   - when it runs
