@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-01T15:21:06Z'
+updated_date: '2026-12-01T15:32:38Z'
 labels:
   - s
   - clio-wing-1
@@ -540,4 +540,11 @@ PK-475:W330 (2026-12-01 17:19, dima): GoIT's logos: make them stack vertically, 
 PK-475:W331 (2026-12-01 17:19, dima): i like the new hairlines, but they work better at the start, where there is more content. at the end, where the entries are one-liners, they are slightly overloaded; it may look better once you fix the alignment of the Ubisoft and Web-pal logos. i am not sure. let's try.
 PK-475:W332 (2026-12-01 17:10, dima, on «company names are black with a red underline»): looks good. in the next version let's try all links like this.
 PK-475:W333 (2026-12-01 17:19, dima, o1 steer): it's fine. i will use the fable reset after the fable meter reaches 100 %, and it buys 50 % of the weekly overall usage. proceed as planned, no one parks. current fable is 85 % against 84 % shared weekly, so ok overall.
+
+PK-475:W334 (2026-12-01 17:30, dima): in «JavaScript → TypeScript (~70% of the code), Webpack → Vite, Preact → React, MobX → zustand»: replace all arrows with «to»: arrows look very cc-printed. so «JavaScript to TypeScript …, Webpack to Vite», etc.
+PK-475:W335 (2026-12-01 17:30, dima): the web-pal and ubisoft logos are still not fully centred: can you centre them for sure? (web-pal is slightly off to the right.)
+PK-475:W336 (2026-12-01 17:30, dima): the logos at the end look off compared to the surrounding logos. can this help: centre ubisoft and web-pal against buki (as the centre one), with the total of GoIT start, frontend, qa centred around that anchor too? and make the GoIT ones slightly larger. (shot: /Users/dima/Library/Application Support/CleanShot/media/media_tMiFzHaWBI/CleanShot 2026-12-01 at 17.23.36.jpg) ❓
+PK-475:W337 (2026-12-01 17:30, dima): «277 merged PRs in six months» does not sound very good: it is not such a large number of PRs over such a wide period. and i was not shipping for the last six months: i was actively coding for the nearest three months, roughly from the start of August. maybe represent this line in a different set of numbers, so it sounds more attractive? ❓
+PK-475:W338 (2026-12-01 17:25, dima, on «every link is black on a red underline»): the links look cleaner now, but slightly less visible and less noticeable as links. fully purple, it was clear they were clickable links, and fully red too. this works on a web page, where a link has a hover effect; in a pdf the only sign is the cursor pointer, so i am afraid the links are slightly less noticeable now. what do you think: do i overthink, or how to solve it? visually i like the lighter version: solid-coloured links are too loud, and with underlines they are less loud and look cleaner overall. maybe too quiet? ❓
+PK-475:W339 (2026-12-01 17:25, dima, on «a hairline sits alone at the very bottom of page 1; I'd drop it when an entry is the last on its page»): let's try.
 <!-- SECTION:NOTES:END -->
