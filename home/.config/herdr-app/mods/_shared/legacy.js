@@ -10,29 +10,36 @@ export const LEGACY_DECK = 'x-herdr-deck';
  * @param {{ appHome: () => string, readdir: (dir: string) => Promise<string[]>, readTextFile: (path: string) => Promise<string | null> }} io
  */
 export async function legacyDeckValue(key, io) {
-    for (const saved of await deckStores(io))
+    for (const saved of (await deckStores(io)).stores)
         if (typeof saved[key] === 'string') return saved[key];
     return null;
 }
 
 /**
- * each of the deck's store files, parsed; a store file half-written or not json holds nothing to carry
- * @param {Parameters<typeof legacyDeckValue>[1]} io @returns {Promise<Record<string, unknown>[]>}
+ * each of the deck's store files, parsed; a store file half-written or not json holds nothing to carry, and makes the
+ * read not whole, as does a folder that would not list
+ * @param {Parameters<typeof legacyDeckValue>[1]} io
+ * @returns {Promise<{ stores: Record<string, unknown>[], isWhole: boolean }>}
  */
 async function deckStores(io) {
     const dir = `${io.appHome()}/data/${LEGACY_DECK}`;
-    const names = await io.readdir(dir).catch(() => []);
+    const names = await io.readdir(dir).catch(() => null);
+    if (!names) return { isWhole: false, stores: [] };
     const stores = [];
+    let isWhole = true;
     for (const name of names.filter((n) =>
         /^store(-[0-9a-f]+)?\.json$/.test(n),
     )) {
         const text = await io.readTextFile(`${dir}/${name}`).catch(() => null);
         try {
-            const saved = JSON.parse(text ?? '{}');
+            const saved = JSON.parse(text ?? '');
             if (saved && typeof saved === 'object') stores.push(saved);
-        } catch {}
+            else isWhole = false;
+        } catch {
+            isWhole = false;
+        }
     }
-    return stores;
+    return { isWhole, stores };
 }
 
 /**
@@ -40,11 +47,13 @@ async function deckStores(io) {
  * keeps its own, and so does one saved during the read (his typing is his newer word)
  * @param {(key: string) => boolean} isCarried @param {Parameters<typeof carryDeckValue>[1]} store
  * @param {Parameters<typeof legacyDeckValue>[1]} io
- * @returns {Promise<string[]>} the keys carried
+ * @returns {Promise<{ carried: string[], isWhole: boolean }>} the keys carried, and whether every store file was read:
+ *   a read not whole is tried again at the next load
  */
 export async function carryDeckValues(isCarried, store, io) {
     const carried = [];
-    for (const saved of await deckStores(io))
+    const { isWhole, stores } = await deckStores(io);
+    for (const saved of stores)
         for (const [key, value] of Object.entries(saved))
             if (
                 isCarried(key) &&
@@ -54,7 +63,7 @@ export async function carryDeckValues(isCarried, store, io) {
                 store.setItem(key, value);
                 carried.push(key);
             }
-    return carried;
+    return { carried, isWhole };
 }
 
 /**

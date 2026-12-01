@@ -129,12 +129,13 @@ export default class Phases extends View {
         cx.timer.after(0, (cx) => {
             cx.spawn(async (cx) => {
                 if (kept(localStorage, DRAFTS_CARRIED) === null) {
-                    await carryDeckValues(
+                    const read = await carryDeckValues(
                         (key) => key.startsWith('steer:') && isPlanKey(key),
                         localStorage,
                         { appHome, readTextFile, readdir },
-                    ).catch(() => []);
-                    keep(localStorage, DRAFTS_CARRIED, '1');
+                    ).catch(() => null);
+                    // a read cut short (a folder that would not list, a store caught mid-write) tries again next load
+                    if (read?.isWhole) keep(localStorage, DRAFTS_CARRIED, '1');
                 }
                 this.isCarried = true;
                 this.reload(cx);

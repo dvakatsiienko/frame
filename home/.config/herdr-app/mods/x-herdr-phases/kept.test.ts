@@ -5,6 +5,7 @@ import { describe, expect, test, vi } from 'vitest';
 const at = vi.hoisted(() => ({
     files: new Map<string, string>(),
     inFlight: 0,
+    isDeckDown: false,
     isFolderDown: false,
     scope: 'phases',
     stores: { other: {}, phases: {} } as Record<string, Record<string, string>>,
@@ -55,7 +56,8 @@ vi.mock('fs/promises', () => ({
             const names = [...at.files.keys()]
                 .filter((path) => path.startsWith(`${dir}/`))
                 .map((path) => path.slice(dir.length + 1));
-            if (at.isFolderDown && dir !== DECK_DATA) throw new Error('EMFILE');
+            if (dir === DECK_DATA ? at.isDeckDown : at.isFolderDown)
+                throw new Error('EMFILE');
             return names;
         }),
 }));
@@ -263,6 +265,18 @@ describe('the plan drafts the deck kept', () => {
         again.init({}, cx);
         await settled();
         expect(again.steers.get('a:plan')?.value()).toBe('');
+    });
+
+    // the ci reviewer, slice C: a carry cut short was marked done, and his drafts never came over
+    test('a deck folder that would not list at the first load carries the draft at the next', async () => {
+        at.isDeckDown = true;
+        landed(['step one'], { deck: { 'steer:a:plan': 'my phases words' } });
+        await settled();
+        at.isDeckDown = false;
+        const again = new Phases() as unknown as Landed;
+        again.init({}, cx);
+        await settled();
+        expect(again.steers.get('a:plan')?.value()).toBe('my phases words');
     });
 
     test('a draft phases already keeps is his newer word and stays', async () => {
