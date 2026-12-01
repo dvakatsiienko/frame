@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-01T14:17:59Z'
+updated_date: '2026-12-01T14:42:29Z'
 labels:
   - s
   - clio-wing-1
@@ -516,4 +516,11 @@ PK-475:W309 (2026-12-01 16:16, dima): peripherals: is it a good name for this se
 PK-475:W310 (2026-12-01 16:05, dima, on «at that dose red reads as confident and deliberate»): this is what i think about the red accent. let's have red.
 PK-475:W311 (2026-12-01 16:05, dima, on «the Turbo Stars wordmark»): what is a wordmark? ❓ (on «its image file has built-in padding»): try a new one.
 PK-475:W312 (2026-12-01 16:05, dima, on «the peripheral line about operating an agent fleet is not added»): i approve, add.
+
+PK-475:W313 (2026-12-01 16:39, dima): the summary is ok now. is it worth steering it «frontend lean», like product frontend engineer, or keeping the simple product engineer? ❓
+PK-475:W314 (2026-12-01 16:39, dima): new logos are in /Users/dima/Downloads/logos-new: pull them into lookout, into a single well-known, well-organised folder next to the cv source. fix names and formats for all logos.
+PK-475:W315 (2026-12-01 16:39, dima): knukim: i found one good logo but it has a strange format: is it svg or png? ❓ web-pal: i cannot find a good logo, only one 200x200 jpeg; can you extract one from https://web-pal.com/? pick the best. buki: three variants, pick the best; i think 1 is best, but only the 3rd is png. danit: only a webp with decent quality, plus a png (2). boosta: three different ones, pick the best; the cutout has that rocket (i cannot find a single rocket image): can you cut the rocket out and use it? i think it is the best and prettiest logo. corva: i found only one fresh logo, but i like the current one more: save the current logo on disk so it is persistent; try the new one too, show me.
+PK-475:W316 (2026-12-01 16:39, dima): logos: my previous cv has a slight reflection effect on all logos. it does not look good for all images, but for certain ones it looks nice. can you do something like this in typst? ❓ (shots: /Users/dima/Library/Application Support/CleanShot/media/media_Q11u33hsHI/CleanShot 2026-12-01 at 16.38.42.jpg, /Users/dima/Desktop/screenshots/CleanShot 2026-12-01 at 16.39.09.jpg)
+PK-475:W317 (2026-12-01 16:39, dima): let's start grooming the look. how could you make the cv pdf the prettiest possible, without bells and whistles? ❓
+PK-475:W318 (2026-12-01 16:20, dima, on «peripherals has the agent-fleet line as the third of seven; the cross-functional line is the one I'd cut»): fine for now.
 <!-- SECTION:NOTES:END -->
