@@ -44,6 +44,18 @@ describe('a command the kit does not name', () => {
     });
 });
 
+describe('an argument a named command does not take', () => {
+    // the sixth sense's round 2 on f497b28e: a focus command aimed past its tab by its own argument
+    it.each([
+        ['pane.split', { direction: 'right', pane: 'pHis' }],
+        ['overlay.close', { id: 'ovHis' }],
+        ['x-herdr-tab-pills.close', { id: 'tbWing' }],
+        ['tab.new', { name: 'p', space: 'spHis' }],
+    ])('%s with %o is refused', (command, args) => {
+        expect(send({ args, command })).toMatch(/takes no/);
+    });
+});
+
 describe('a command the kit names', () => {
     it('refuses a tab of his', () => {
         expect(send({ args: { id: 'tbWing' }, expect: 'tbWing' })).toMatch(

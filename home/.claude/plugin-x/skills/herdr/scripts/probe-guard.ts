@@ -27,17 +27,21 @@ export function awayRefusal(o: { hid: number; sinceKit: number | null }) {
 }
 
 /**
- * the commands the kit passes and where each acts: `none` makes a new tab, `id` the tab named by its id argument,
- * `focus` the focused tab. anything unlisted (a rename, settle, move, resize, a layout or app command) is refused
+ * the commands the kit passes, where each acts (`none` makes a new tab, `id` the tab named by its id argument, `focus`
+ * the focused tab) and the arguments it may carry: an argument that names a pane, overlay or space would aim it past
+ * its tab. anything unlisted (a rename, settle, move, resize, a layout or app command) is refused
  */
 const ALLOWED = {
-    'overlay.close': 'focus',
-    'pane.split': 'focus',
-    'tab.close': 'id',
-    'tab.new': 'none',
-    'tab.select': 'id',
-    'x-herdr-tab-pills.close': 'focus',
-} as const;
+    'overlay.close': { acts: 'focus', args: [] },
+    'pane.split': { acts: 'focus', args: ['argv', 'direction'] },
+    'tab.close': { acts: 'id', args: ['id'] },
+    'tab.new': { acts: 'none', args: ['argv', 'focus', 'name'] },
+    'tab.select': { acts: 'id', args: ['id'] },
+    'x-herdr-tab-pills.close': { acts: 'focus', args: [] },
+} as const satisfies Record<
+    string,
+    { acts: 'focus' | 'id' | 'none'; args: readonly string[] }
+>;
 
 const isMade = (run: ProbeRun, tab: string | null | undefined) =>
     Boolean(tab) && run.made.includes(tab as string);
@@ -52,7 +56,12 @@ export function doRefusal(o: {
 }) {
     if (!Object.hasOwn(ALLOWED, o.command))
         return `${o.command} is not one the probe kit passes: its core is his`;
-    const acts = ALLOWED[o.command as keyof typeof ALLOWED];
+    const { acts, args } = ALLOWED[o.command as keyof typeof ALLOWED];
+    const stray = Object.keys(o.args).filter(
+        (name) => !(args as readonly string[]).includes(name),
+    );
+    if (stray.length > 0)
+        return `${o.command} takes no ${stray.join(', ')} in the probe: it could aim past the tab`;
     if (acts === 'none') return null;
     if (!isMade(o.run, o.expect))
         return `${o.command} needs --expect <a tab this run made>; «${o.expect ?? ''}» is not one (an empty lookup stops the run)`;
