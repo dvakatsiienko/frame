@@ -13,25 +13,28 @@ read this before a change: find the one module that owns the state you touch, an
 - `glide-view.js` — glide, a `view: 'glide'` copy of the deck: each running lane's card, its block sized to them
 - `card-files.js` — an orbit card's pictures and file rows
 
-## state, not drawn
-
-- `steer-files.js` — the files each steer box carries
-
-## drawing parts, no state
-
-- `steer-kit.js` — the steer box every card draws; their press button is `_shared/press-button.js`, the quill-mini's too
-- `look.js` — the font, the type scale, a meter bar, a one-line row, selectable prose
-
 ## rules — pure steps, each with its test
 
-- `orbit.js` — a session's asks, phases and facts, the ticks file's lines, the order of sections and Tab stops
+- `orbit.js` — the deck's own: the cards' paint, the pin setting, the serial reads, ⌘⇧K's tick-all, the steer box's keys, 🔥, the rounds kept
 - `ask-card.js` — an ask's title, its body as small markdown, the ➡️ line, the room beside the id pill
-- `press.js` — an ask's press, one record per ask, moved by named events
 - `lanes.js`, `glide-size.js`, `glide-order.js` — the lanes shown, glide's block height, his order of the cards
-- `deck-parts.js`, `deck-commands.js` — what the deck draws, its key commands
+- `deck-parts.js` — what the deck draws
 - `pictures.js` — the files an ask names
 
-## reads
+## shared — in `../_shared/`, landed beside the mod by `mod.json`'s `shared`
 
+what orbit, phases and glide each read, ahead of the split into three mods (FRM-709):
+
+- `session-state.js` — a session's asks and their origin, its state file by pid, the running threads
+- `thread-facts.js` — the facts each thread publishes (`THREADS_KEY`), its activity, its waiting-on line
+- `ticks-file.js` — the ticks file's lines: an ask's and the plan's press, pending, saved, dropped
+- `phase-rules.js` — the phases a state holds, one line as drawn
+- `orbit-order.js` — the pinned cards, the sections in agents-list order, the Tab stops
+- `press.js` — an ask's press, one record per ask, moved by named events; its button's label
+- `ticket-link.js` — an ask's link as drawn, a ticket's linear page
+- `kept-store.js` — the steer drafts kept across a reload
+- `steer-kit.js`, `steer-files.js` — the steer box every card draws and the files it carries
+- `look.js` — the font, the type scale, a meter bar, a one-line row, selectable prose
 - `shelf.js` — the shelf's paths, the json reader, the watch of a shelf file, the live sessions as rows
-- shared with the other mods: each file in `mod.json`'s `shared` (`tab-loop.js`, `thread-keys.js`, …) lives in `../_shared/` and lands beside the mod
+- `deck-commands.js`, `deck-types.js` — the key commands, the shared typedefs
+- and the older ones (`tab-loop.js`, `thread-keys.js`, …): `mod.json`'s `shared` is the whole list

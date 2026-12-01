@@ -2,7 +2,7 @@
 // orbit alone; the pinned block at its bottom holds the plan of the thread focused in antenna, or every thread's plan
 // in his order when the focus is on no known thread, a thread with no phases left out
 
-import { inListOrder } from './orbit.js';
+import { inListOrder } from './orbit-order.js';
 
 /** @typedef {{ name: string, phases: string[], sid: string }} PhaseGroup */
 

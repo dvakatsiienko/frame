@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
-import { asksOf, cardKind, cardText, originOf, tint } from './orbit.js';
+import { cardText, tint } from './orbit.js';
+import { cardKind } from './orbit-order.js';
 
 // FRM-620 slice 3b (W21–W28): a look card reads as a look at a glance, 👀 first, a 🧪 card with 🧪, never «pinned»
 describe('a card opens with its kind', () => {
@@ -47,32 +48,5 @@ describe('a tint of a theme colour', () => {
     test('a colour already carrying alpha, or another form, stays as it is', () => {
         expect(tint('#3b82f680', 0.2)).toBe('#3b82f680');
         expect(tint('#fff', 0.2)).toBe('#fff');
-    });
-});
-
-// FRM-620 step 164 (FRM-670:W5–W8): under an ask, who asks and why
-describe('an ask’s origin line', () => {
-    // dima, 26 Nov 18:22: only a relayed ask says who started it, its area and ticket; never the why
-    test('a relayed ask names its starter, area and ticket; a session’s own ask none, its why never', () => {
-        const origin = (from: unknown) =>
-            asksOf({ asks: [{ from, id: 'o1', text: 'x', why: 'a why' }] })[0]
-                ?.origin;
-        expect([
-            origin({ line: '🐦‍⬛ crow', who: 'crow' }),
-            origin({
-                lane: 'herdr',
-                line: '🔧 herdr | FRM-569',
-                ticket: 'FRM-569',
-                who: 'codie',
-            }),
-            origin(null),
-            origin({ line: '  ' }),
-        ]).toEqual(['🐦‍⬛ crow', '🔧 herdr | FRM-569', null, null]);
-    });
-
-    test('an ask updated in place takes its new starter', () => {
-        expect(
-            ['🐬 wishkeeper', '🐦‍⬛ crow'].map((line) => originOf({ line })),
-        ).toEqual(['🐬 wishkeeper', '🐦‍⬛ crow']);
     });
 });

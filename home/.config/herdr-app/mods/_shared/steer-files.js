@@ -3,12 +3,14 @@
 // stash's steer path carries them with no change of its own
 
 import { withFiles } from './attach-files.js';
-import { keep, kept } from './orbit.js';
+import { keep, kept } from './kept-store.js';
+
+/** @typedef {import('./kept-store.js').KeptStore} KeptStore */
 
 const PREFIX = 'steer-files:';
 
 /**
- * @param {import('./orbit.js').KeptStore & { length?: number, key?: (index: number) => string | null }} store
+ * @param {KeptStore & { length?: number, key?: (index: number) => string | null }} store
  * @param {(paths: string[]) => void} [forget] the files a steer let go before any send, × or cleared: a pasted copy dies with them
  */
 export function createSteerFiles(store, forget = () => {}) {

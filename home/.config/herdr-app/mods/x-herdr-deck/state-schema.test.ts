@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
 import { activityShown } from '../x-herdr-antenna/details.js';
-import { activityIn, threadFacts } from './orbit.js';
+import { activityIn, threadFacts } from './thread-facts.js';
 
 // FRM-618 slice D exit 4: a file written by the schema alone, by no x-mod-stash, draws in antenna as the stash's would;
 // the door for another harness (W27) and one source for every surface (W42)

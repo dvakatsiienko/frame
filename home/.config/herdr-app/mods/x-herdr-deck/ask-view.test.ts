@@ -87,7 +87,7 @@ vi.mock('herdr', () => ({
 
 const { createCardFiles } = await import('./card-files.js');
 const { createOrbitView } = await import('./orbit-view.js');
-const { asksOf } = await import('./orbit.js');
+const { asksOf } = await import('./session-state.js');
 
 const theme = new Proxy({}, { get: (_t, name) => name }) as never;
 // the stash's own rows: one sent in three parts, one the old way
