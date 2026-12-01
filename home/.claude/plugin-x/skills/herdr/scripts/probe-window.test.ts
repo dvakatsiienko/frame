@@ -1,6 +1,35 @@
 import { describe, expect, it } from 'vitest';
 
-import { clickPoint, parseProbeArgs } from './probe-window.ts';
+import {
+    clickPoint,
+    isInside,
+    parseProbeArgs,
+    sideScreen,
+} from './probe-window.ts';
+
+describe('the side screen a probe opens on', () => {
+    it('places the window inside the side screen, left of the main one', () => {
+        expect(
+            sideScreen(
+                'main 0 0 1920 1080 9c2b\nside -1728 0 1728 1117 37d8\n',
+            ),
+        ).toEqual({
+            display: '37d8',
+            place: [28, 60, 1500, 950],
+            screen: [-1728, 0, 1728, 1117],
+        });
+    });
+
+    it('has no place with only the main screen', () => {
+        expect(sideScreen('main 0 0 1920 1080 9c2b\n')).toBeNull();
+    });
+
+    it('reads a window on the main screen as off the side one', () => {
+        expect(isInside([0, 40, 1100, 1100], [-1728, 0, 1728, 1117])).toBe(
+            false,
+        );
+    });
+});
 
 describe('clickPoint', () => {
     it('puts a point of the window on the screen', () => {
