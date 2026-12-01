@@ -17,7 +17,7 @@ export function parseThreadTabArgs(argv: string[]) {
 }
 
 function focusedTab(): string | null {
-    const done = Bun.spawnSync(['herdr-app', 'status']);
+    const done = Bun.spawnSync(['herdr-app', 'status'], { stderr: 'ignore' });
     return done.success
         ? (JSON.parse(done.stdout.toString()).tab ?? null)
         : null;
@@ -25,12 +25,10 @@ function focusedTab(): string | null {
 
 function retry([command, args]: [string, Record<string, string>]) {
     for (let tries = 20; tries > 0; tries--) {
-        const done = Bun.spawnSync([
-            'herdr-app',
-            'do',
-            command,
-            JSON.stringify(args),
-        ]);
+        const done = Bun.spawnSync(
+            ['herdr-app', 'do', command, JSON.stringify(args)],
+            { stderr: 'ignore' },
+        );
         if (done.success) return JSON.parse(done.stdout.toString());
         Bun.sleepSync(200);
     }
