@@ -216,7 +216,8 @@ export async function laneRoundLine(
     if (!taken || severe === 0) return undefined;
     const { lane, open, unknown } = taken;
     if (open <= ROUND_CAP) return roundLine(open, unknown);
-    const isUncounted = severe === undefined;
+    // rides only while no round of the chunk named a P0 or P1: one that did always pushes (FRM-727)
+    const isUncounted = severe === undefined && open === unknown;
     return roundLine(
         open,
         unknown,

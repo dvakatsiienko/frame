@@ -225,11 +225,7 @@ const FOR_DIMA = new RegExp(
 // a refusing word reaches only to its clause's end
 const DECISION =
     /(?<!(?:\b(?:no|not|nothing|never|none|neither|nor|zero|tool)|n['’]t)\b(?:(?!\b(?:but|except|besides|beyond|only)\b)[^.,;:—–(\n]){0,32})\b(?:decisions?|rulings?|call|calls(?![ \t]+for you to\b))(?:[ \t]+(?:for you|is yours|are yours)|,[ \t]+yours)\b/iu;
-// a [progress] tag before it is still a pickup's line: logged, never a riding line its wait pushes
-const SW_DONE = new RegExp(
-    String.raw`${EMOJI_RUN}(?:\[progress\]\s*)?sw done\b(.*)$`,
-    'iu',
-);
+const SW_DONE = new RegExp(String.raw`${EMOJI_RUN}sw done\b(.*)$`, 'iu');
 // a sw done line is logged only when every word past its head is a pickup's, from this short list; any other word may be
 // news, so the line waits (FRM-686, round 1: a list of words that may not stand there leaked a word at a time)
 const SW_DONE_PHRASES =
@@ -273,11 +269,15 @@ const VERDICTS = {
     slipstreamed: "slipstreamed: joins clio's next turn.",
 } as const;
 export const QUIET_HELD_LINE = "held, delivered at clio's next turn";
-// the line a sender reads after its result, every word past its verdict from the table's rows
+// the line a sender reads after its result, every word past its verdict from the table's rows; a riding tag's sender
+// chose to ride, so it reads no door (FRM-727: an [answer] is never told to resend as [ask])
 export function quietSenderLine(
     verdict: keyof typeof VERDICTS,
     rows: readonly MessageRow[] = ROWS,
+    tag?: string,
 ) {
+    const isRiding =
+        rows.find((r) => r.isTag && r.kind === tag)?.lands === 'waits';
     const tags = rows.flatMap((r) =>
         r.isTag ? [`[${r.kind}] (${r.does})`] : [],
     );
@@ -286,7 +286,7 @@ export function quietSenderLine(
         .filter(Boolean)
         .join(' or ');
     const doors = rows.flatMap((r) =>
-        r.door && verdict !== 'pushed'
+        r.door && verdict !== 'pushed' && !isRiding
             ? [`; ${r.door}, resend it opening [${r.kind}]`]
             : [],
     );
@@ -335,11 +335,17 @@ export function quietLogged(body: string) {
 // `isReport`: the app's note of a member's turn end quotes what it told dima, so only its head is a tag
 export function quietTag(body: string, isReport = false) {
     const tag = body.match(TAG_HEAD)?.[1];
-    if (tag) return tag.endsWith('escalate') ? 'escalate' : tag;
+    const head = tag?.endsWith('escalate') ? 'escalate' : tag;
+    // a riding head ([progress], [answer], a bare [done]) with an [ask] on a later line is an ask: she must decide
+    const isRidingHead =
+        ROWS.find((r) => r.isTag && r.kind === head)?.lands === 'waits';
+    if (head)
+        return isRidingHead && !isReport && hasAskLine(body) ? 'ask' : head;
     if (isReport) return 'none';
     if (CROW.test(body)) return CROW_ESCALATE.test(body) ? 'escalate' : 'none';
-    return ASK_LINE.test(body.replace(FENCE, '')) ? 'ask' : 'none';
+    return hasAskLine(body) ? 'ask' : 'none';
 }
+const hasAskLine = (body: string) => ASK_LINE.test(body.replace(FENCE, ''));
 
 // a push tag whose words make it ride: the round counter's escalate on a round that named no count (FRM-727)
 const UNCOUNTED_ESCALATE = new RegExp(
@@ -350,9 +356,11 @@ const isRidingTag = (body: string) => UNCOUNTED_ESCALATE.test(body.trim());
 
 // a chunk's last [done] says «final» (FRM-727): it pushes where a middle one waits; a code span's «final» says nothing.
 // a lane's sixth sense's [done] pushes too, read by the gate from the roster
+// a refusing word just before it, or a path around it, names no final: «not final yet», `docs/final-notes.md`
+const FINAL = /(?<!\b(?:not|no|never)[ \t]+)(?<![\w/.-])final(?![\w/-]|\.\w)/iu;
 const isFinal = (tag: string, body: string) =>
     tag === 'done' &&
-    /\bfinal\b/i.test(body.replace(FENCE, '').replace(CODE_SPAN, ''));
+    FINAL.test(body.replace(FENCE, '').replace(CODE_SPAN, ''));
 
 // why a message starts a turn by its own words; undefined holds it, unless it answers clio. a kind switched off holds like
 // an untagged line, «for dima» still pushes

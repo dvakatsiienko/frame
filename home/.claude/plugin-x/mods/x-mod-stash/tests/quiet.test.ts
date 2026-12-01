@@ -194,17 +194,40 @@ test('[answer] and [progress] are kinds that ride: 2 min and the quiet wait', ()
     ]);
 });
 
-test("the sender's line names both riding tags, and never sends an answer round as [ask]", () => {
+test("the sender's line names both riding tags, and a riding tag's sender reads no door", () => {
     const line = quietSenderLine('slipstreamed');
     expect([
         line.includes('[answer] (an answer to her question)'),
         line.includes('[progress] (a status line: where the work stands)'),
-        /answer[^;]*resend[^;]*\[ask\]/.test(line),
-    ]).toEqual([true, true, false]);
+        line.includes('resend it opening [ask]'),
+        quietSenderLine('slipstreamed', MESSAGE_KINDS, 'answer').includes(
+            'resend it opening [ask]',
+        ),
+    ]).toEqual([true, true, true, false]);
 });
 
-test('a [progress] sw done is a pickup line, logged', () => {
-    expect(quietLogged('[progress] sw done: handoff ingested')).toBe('sw-done');
+test('a riding head with an [ask] on a later line is an ask, and pushes', () => {
+    expect(
+        [
+            '[progress] slice B landed\n[ask] greenlight C?',
+            '[done] chunk 1\n- [ask] land it now?',
+            '[answer] per chunk\n[ask] cap at 4?',
+        ].map((body) => [quietTag(body), quietPush(body)]),
+    ).toEqual([
+        ['ask', 'tag'],
+        ['ask', 'tag'],
+        ['ask', 'tag'],
+    ]);
+});
+
+test('a [done] that says not final, or a path with final in it, rides', () => {
+    expect(
+        [
+            '[done] slice 2 landed, not final yet',
+            '[done] wrote docs/final-notes.md',
+            '[done] slice 4 landed. final.',
+        ].map((body) => quietPush(body)),
+    ).toEqual([undefined, undefined, 'tag']);
 });
 
 /* the safety net (brief 6) */

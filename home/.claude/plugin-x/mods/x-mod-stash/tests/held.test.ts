@@ -106,21 +106,40 @@ test('a riding line past its wait while clio is idle pushes once: a turn, no hid
     const w = world(on);
     await heldDone(w, $);
     await w.clock.advance(11 * MIN);
-    const late = logOf(w).filter((l) => l.why === 'late');
+    const flushed = logOf(w).filter((l) => l.verdict === 'flushed');
     expect([
         w.submitted.filter((s) => s.includes(NOTE_HEAD)),
         w.appended,
         stored(w),
-        late.map((l) => [l.verdict, l.startedTurn]),
+        flushed.map((l) => [l.tag, l.why, l.startedTurn]),
     ]).toEqual([
         [expect.stringMatching(/\[done\] FRM-1 landed[\s\S]*step 2 landed/)],
         [],
         [],
         [
-            ['flushed', true],
-            ['flushed', true],
+            ['done', 'late', true],
+            ['none', undefined, false],
         ],
     ]);
+});
+
+test('the hidden row never takes a riding line short of its own wait; it pushes at its own', async ($, on) => {
+    const w = world(on);
+    await start($);
+    await ping($, 'step 2 landed');
+    await w.clock.advance(9 * MIN);
+    await ping($, '[answer] the cap is per chunk');
+    await w.clock.advance(MIN + 1_000);
+    const atTen = [
+        w.appended.filter((a) => a.includes('step 2 landed')).length,
+        stored(w).map((m) => m.text),
+    ];
+    await w.clock.advance(MIN);
+    expect([
+        atTen,
+        w.submitted.filter((s) => s.includes('[answer] the cap')).length,
+        w.appended.some((a) => a.includes('[answer]')),
+    ]).toEqual([[1, ['[answer] the cap is per chunk']], 1, false]);
 });
 
 test('before its wait a riding line goes nowhere', async ($, on) => {

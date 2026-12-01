@@ -653,12 +653,19 @@ test('a [blocked] opening is told how to push', async ($, on) => {
     expect(r.context).toContain(SLIPSTREAMED);
 });
 
-test('a [progress] line reads as slipstreamed, its door named', async ($, on) => {
-    member(on);
-    await start($);
-    const r = await send($, '🦉 clio', '[progress] step 2 landed');
-    expect(r.context).toContain(SLIPSTREAMED);
-});
+// FRM-727: a riding tag's sender chose to ride, so no door tells it to resend as [ask]
+for (const body of ['[progress] step 2 landed', '[answer] per chunk'])
+    test(`a riding line reads as slipstreamed, no door named: ${body}`, async ($, on) => {
+        member(on);
+        await start($);
+        const r = await send($, '🦉 clio', body);
+        expect(r.context).toContain(
+            SLIPSTREAMED.replace(
+                '; if the coordinator must decide, resend it opening [ask]',
+                '',
+            ),
+        );
+    });
 
 test('with a kind switched off, the line names neither it nor its door', async ($, on) => {
     const w = member(on);

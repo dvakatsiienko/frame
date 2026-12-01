@@ -492,7 +492,7 @@ export async function quietSendEnd(
             ? quietSenderLine('pushed', rows)
             : kindsOff.includes(tag)
               ? quietKindHeld(tag)
-              : quietSenderLine('slipstreamed', rows);
+              : quietSenderLine('slipstreamed', rows, tag);
     return isHeld
         ? { held: { ...answer, message: QUIET_HELD_LINE, success: true }, line }
         : { line };
@@ -590,26 +590,43 @@ async function isIdleNow($: EngineInterface) {
 async function quietDue($: EngineInterface) {
     const q = await quietOf($);
     if (!q.held.length || !(await isIdleNow($))) return [];
-    const waitMs = (await readNumber($, 'quietWait')) * 60_000;
-    if ((await $.clock.now()) - Math.min(...q.held.map((p) => p.at)) < waitMs)
-        return [];
-    return (await saveQuiet($, { ...q, held: [] })) ? q.held : [];
-}
-// a riding line past its own wait takes the whole list with it, once
-async function quietLate($: EngineInterface) {
-    const q = await quietOf($);
-    if (!q.held.some((p) => !p.isPushed) || !(await isIdleNow($))) return [];
     const now = await $.clock.now();
     const waitMs = (await readNumber($, 'quietWait')) * 60_000;
+    const rideMs = await rideMsOf($, waitMs);
+    // a riding line short of its own wait stays for its push: the hidden row never takes it early
+    const isWaiting = (p: QuietPing) => {
+        const ms = rideMs(p);
+        return ms !== undefined && now - p.at < ms;
+    };
+    const due = q.held.filter((p) => !isWaiting(p));
+    if (!due.length || now - Math.min(...due.map((p) => p.at)) < waitMs)
+        return [];
+    const kept = q.held.filter(isWaiting);
+    return (await saveQuiet($, { ...q, held: kept })) ? due : [];
+}
+// how long a held line rides before its push; a line pushed once never again
+async function rideMsOf($: EngineInterface, waitMs: number) {
     const kindsOff = await quietKindsOff($);
-    const isLate = q.held.some((p) => {
-        const rideMs = p.isPushed
-            ? undefined
-            : rideWaitMs(p.tag, waitMs, kindsOff);
-        return rideMs !== undefined && now - p.at >= rideMs;
+    return (p: QuietPing) =>
+        p.isPushed ? undefined : rideWaitMs(p.tag, waitMs, kindsOff);
+}
+// a riding line past its own wait takes the whole list with it, once; the lines due are the late ones
+async function quietLate($: EngineInterface) {
+    const q = await quietOf($);
+    if (!q.held.some((p) => !p.isPushed) || !(await isIdleNow($)))
+        return { held: [], late: [] };
+    const now = await $.clock.now();
+    const rideMs = await rideMsOf(
+        $,
+        (await readNumber($, 'quietWait')) * 60_000,
+    );
+    const late = q.held.filter((p) => {
+        const ms = rideMs(p);
+        return ms !== undefined && now - p.at >= ms;
     });
-    if (!isLate) return [];
-    return (await saveQuiet($, { ...q, held: [] })) ? q.held : [];
+    if (!late.length || !(await saveQuiet($, { ...q, held: [] })))
+        return { held: [], late: [] };
+    return { held: q.held, late };
 }
 async function quietPutBack($: EngineInterface, held: QuietPing[]) {
     const q = await quietOf($);
@@ -619,10 +636,10 @@ async function quietPutBack($: EngineInterface, held: QuietPing[]) {
 // push hands the list back marked, so the hidden append takes it after the quiet wait and nothing pushes twice
 async function quietPushLate(
     $: EngineInterface,
-    late: QuietPing[],
+    { held, late }: { held: QuietPing[]; late: QuietPing[] },
     view: ViewDoors,
 ) {
-    const r = await selfSubmit($, 'quiet', quietNote(late), false, () =>
+    const r = await selfSubmit($, 'quiet', quietNote(held), false, () =>
         prepareTurn(view),
     ).catch(() => undefined);
     if (!r || r.drop !== undefined) {
@@ -631,18 +648,25 @@ async function quietPushLate(
         await quietLocked(() =>
             quietPutBack(
                 $,
-                late.map((p) => ({ ...p, isPushed: true as const })),
+                held.map((p) => ({ ...p, isPushed: true as const })),
             ),
         );
         return;
     }
-    await quietLocked(() => quietFlushed($, late, 'late'));
+    // only the riding lines due started her turn; the rest rode it
+    await quietLocked(async () => {
+        await quietFlushed($, late, 'late');
+        await quietFlushed(
+            $,
+            held.filter((p) => !late.includes(p)),
+        );
+    });
 }
 // held pings past the wait while clio is idle: one hidden row, no turn (probe Q2, 11:46:50); a riding line due first
 // pushes them all instead
 export async function quietIdle($: EngineInterface, view: ViewDoors) {
-    const late = await quietLocked(() => quietLate($));
-    if (late.length) return quietPushLate($, late, view);
+    const taken = await quietLocked(() => quietLate($));
+    if (taken.held.length) return quietPushLate($, taken, view);
     const due = await quietLocked(() => quietDue($));
     if (!due.length) return;
     const appended = await $.session
