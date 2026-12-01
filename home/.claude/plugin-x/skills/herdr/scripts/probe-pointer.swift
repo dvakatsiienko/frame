@@ -74,15 +74,16 @@ case "bounds":
     }
     print("\(w[kCGWindowNumber as String] ?? 0) \(b["X"] ?? 0) \(b["Y"] ?? 0) \(b["Width"] ?? 0) \(b["Height"] ?? 0)")
 case "screens":
-    // each screen as `main|side x y w h uuid`, in the top-left points `bounds` and clicks use; the main one holds the
-    // menu bar; herdr's window.json names its display by that uuid
+    // each screen as `main|side x y w h uuid builtin|external`, in the top-left points `bounds` and clicks use; the main
+    // one holds the menu bar; herdr's window.json names its display by that uuid
     let screens = NSScreen.screens
     let top = screens.first?.frame.height ?? 0
     for (i, s) in screens.enumerated() {
         let f = s.frame
         let id = (s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? 0
         let uuid = CGDisplayCreateUUIDFromDisplayID(id).map { CFUUIDCreateString(nil, $0.takeRetainedValue()) as String } ?? "-"
-        print("\(i == 0 ? "main" : "side") \(Int(f.origin.x)) \(Int(top - f.origin.y - f.height)) \(Int(f.width)) \(Int(f.height)) \(uuid.lowercased())")
+        let kind = CGDisplayIsBuiltin(id) != 0 ? "builtin" : "external"
+        print("\(i == 0 ? "main" : "side") \(Int(f.origin.x)) \(Int(top - f.origin.y - f.height)) \(Int(f.width)) \(Int(f.height)) \(uuid.lowercased()) \(kind)")
     }
 default:
     print("usage: where | move <x> <y> | click <x> <y> <left|right> <count> | front | raise <pid> | bounds <pid> | screens")
