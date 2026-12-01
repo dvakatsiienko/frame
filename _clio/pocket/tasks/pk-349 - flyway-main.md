@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-01T17:25:05Z'
+updated_date: '2026-12-01T17:25:51Z'
 labels:
   - s
   - clio-main
@@ -137,4 +137,8 @@ PK-349:W2584 (2026-12-01 18:41, dima): so nothing special to borrow directly fro
 * PK-349:W2591 (2026-12-01 19:15, dima): I'm done with wing 1 for today and have no plans for the lanes today either, it's too late. let's wind everyone down. first a lane health check: tell me where everyone is; peek lanes first for bun, cli, mods and speak, herdr after that. also tell me how far each lane is from finishing its nearest slice or chunk, so I can estimate whether someone can land a slice or chunk today.
 
 19:25 PK-349:W2592 (2026-12-01 19:24, dima, on «two small leftovers: a few doc lines in three skills still say pnpm, and I have not seen pm2 bring n8n back at a real login yet»): fix too. can starry fix it? if yes, plan for it. ❓ — answered: yes, starry's first chore at tomorrow's boot (f202); the pm2 half is read at his next login
+
+19:25 FRM-590 closed on his word:
+* PK-349:W2592 (2026-12-01 19:25, dima, on «the open question was yours, from 23 Nov, on the board mod's size: 44k loc? … about 47k lines of code plus 35k of tests»): I think it's fine.
+* PK-349:W2593 (2026-12-01 19:26, dima, on «with that answered, the alarm's ticket can close»): close.
 <!-- SECTION:NOTES:END -->
