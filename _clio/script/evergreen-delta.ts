@@ -1,6 +1,6 @@
 // usage: node script/evergreen-delta.ts [--since YYYY-MM-DD] [--day YYYY-MM-DD] [--save-heads] — the evergreen delta: every package that moved since the last run, `name from -> to`, by lane, for the read's researcher cards
 // the repos are compared with the heads the previous run saved in its log dir (heads.json), so a move lands in one report only; --save-heads writes them, run once at the finish line, when both repos are pushed; --since, or a first run with none saved, starts at that date
-// --since defaults to the oldest `markedAt` in evergreen/sources.json (the last run, before this run marks); --day names the run's log dir, ~/.local/state/clio/evergreen/<day>/ (brew-upgrade.log, pnpm-g-outdated.json, uv-outdated.txt)
+// --since defaults to the oldest `markedAt` in evergreen/sources.json (the last run, before this run marks); --day names the run's log dir, ~/.local/state/clio/evergreen/<day>/ (brew-upgrade.log, bun-g.json, uv-outdated.txt)
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -74,17 +74,18 @@ export function uvMoves(text: string): Move[] {
     );
 }
 
-// `pnpm outdated -g --json`: { name: { current, latest } }
-export function pnpmGlobalMoves(json: string): Move[] {
-    const rows = JSON.parse(json) as Record<
-        string,
-        { current: string; latest: string }
-    >;
-    return Object.entries(rows).map(([name, row]) => ({
-        from: row.current,
-        name,
-        to: row.latest,
-    }));
+// bun has no `outdated -g`: its global package.json copied before the upgrade, against the same file after; a global added or
+// removed is no move
+export function bunGlobalMoves(before: string, after: string): Move[] {
+    const deps = (json: string) =>
+        (JSON.parse(json) as { dependencies?: Record<string, string> })
+            .dependencies ?? {};
+    const now = deps(after);
+    return Object.entries(deps(before)).flatMap(([name, from]) =>
+        now[name] && bare(now[name]) !== bare(from)
+            ? [{ from: bare(from), name, to: bare(now[name]) }]
+            : [],
+    );
 }
 
 // the heads of the newest run before `day`
@@ -197,7 +198,18 @@ if (import.meta.main) {
     );
     const lanes = [
         ['brew', 'brew-upgrade.log', brewMoves],
-        ['pnpm -g', 'pnpm-g-outdated.json', pnpmGlobalMoves],
+        [
+            'bun -g',
+            'bun-g.json',
+            (before: string) =>
+                bunGlobalMoves(
+                    before,
+                    readFileSync(
+                        path.join(home, '.bun/install/global/package.json'),
+                        'utf8',
+                    ),
+                ),
+        ],
         ['uv tools', 'uv-outdated.txt', uvMoves],
     ] as const;
     for (const [title, file, parse] of lanes) {

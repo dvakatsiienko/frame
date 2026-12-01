@@ -4,14 +4,14 @@ the brief of the `researcher` cards (Opus 5.5) that read the delta (`clio:evergr
 
 ## 1. gather — the delta comes from what moved
 
-the read runs after the upgrades, never before (the merge round, `brew upgrade`, `pnpm update -g --latest`, `uv tool upgrade` (all but mlx-audio), the go modules): the delta file (`script/evergreen-delta.ts`) is every package that moved since the last evergreen, `<name> <from> -> <to>`, built from the merged prs, `git diff <last-evergreen>.. -- '**/package.json' go.mod`, the brew upgrade log, the pnpm -g and uv output and the apps reader. a missed run widens the range, never the lane list. the commands below find what still waits, for the merge round:
+the read runs after the upgrades, never before (the merge round, `brew upgrade`, `bun update -g --latest`, `uv tool upgrade` (all but mlx-audio), the go modules): the delta file (`script/evergreen-delta.ts`) is every package that moved since the last evergreen, `<name> <from> -> <to>`, built from the merged prs, `git diff <last-evergreen>.. -- '**/package.json' go.mod`, the brew upgrade log, the bun -g and uv output and the apps reader. a missed run widens the range, never the lane list. the commands below find what still waits, for the merge round:
 
 ```
 gh pr list -R dvakatsiienko/<repo> --search 'author:app/x-renovate' --json number,title,headRefName,createdAt,statusCheckRollup,body
 gh issue list -R dvakatsiienko/<repo> --author app/x-renovate --search 'Dependency Dashboard' --json number,updatedAt,body
 bun outdated -r --cwd ~/frame; bun outdated -r --cwd ~/projects/bytes
 brew outdated --json=v2 --greedy; brew list --pinned; brew --version
-pnpm ls -g --json
+bun pm -g ls
 (cd ~/frame/x/go && go list -m -u -json all); (cd ~/frame/home/.claude/sline && go list -m -u -json all)
 uv tool list --outdated
 fnm ls-remote --lts | tail -1; fnm current; bun --version
@@ -22,12 +22,11 @@ the lanes, one line each; a quiet lane prints nothing:
 - **renovate** — `node ~/frame/_clio/script/evergreen-renovate.ts [--json]` prints one row per pr (tier, age, ci, the moves; on a major the peer verdict and the previous major's date), the rules it encodes: tier from the branch (`renovate/<pkg>-<major>.x` = major; grouped titles say `patch` / `minor`), age from `createdAt`, ci from `statusCheckRollup`; the dashboard's vulnerability and abandoned sections are digest lines, and a dashboard untouched for a day is a ⚠️ card first: renovate stopped (the boot digest reds it too)
 - **outdated** — the truth the bot is judged against: after a round every repo package is current (dima, 2026-10-28); exit 1 means rows behind, never a failure
 - **brew** — the same digest; brew itself too: a major is a digest line (auto-update once jumped 4 → 7 unseen)
-- **pnpm -g** — every global's notes over the range, read like renovate's
+- **bun -g** — every global's notes over the range, read like renovate's
 - **go** — direct modules behind, notes read
 - **uv** — each tool's notes read
 - **kokoro**, printed every run (dima, 2026-11-19: «my main door to read-aloud»): `mlx-audio`'s move in the uv snapshot, with its notes; the cached model rev (`~/.cache/huggingface/hub/models--mlx-community--Kokoro-82M-bf16/refs/main`) against the hub api's `sha`; unmoved: «kokoro unchanged»
 - **toolchain** (dima, 2026-10-28) — node's notes read every run, upgraded only on his word; bun always upgraded (brew owns it); after either, `bun --cwd ~/frame toolchain:sync` repins both repos
-- `pnpm update -g --latest` needs `~/Library/pnpm/bin` on PATH in an agent shell, or it refuses (`ERR_PNPM_GLOBAL_BIN_DIR_NOT_IN_PATH`)
 
 **the apps lane** — the self-updating apps neither renovate nor brew reads. `_clio/evergreen/sources.json` is the index and the app list
 (one entry per app: changelog url, read shape, the `marker` = newest entry the last run saw); the
@@ -49,7 +48,7 @@ cut saves tokens, never the news (dima, 2026-10-14: «don't cut everything, or e
 crow: the 96-entry brew read was most of the 350k). the apps lane and renovate keep the full read; a line that
 says «notes unread» is a step skipped (dima 2026-09-28: «how this line is useful for me without
 knowing whats interesting new in a major?»). the read is heavy (31 entries = ~215k tokens,
-~7 min, 2026-09-28; ~350k and 10 min on 10-14), so it runs on `researcher` cards (Opus 5.5), one per area (claude code and the agent tools · the frontend stack in bun · brew and the clis · go, uv, pnpm -g · the apps lane), in parallel, never a fork; a Sonnet `helper` skimmed titles and skipped notes (2026-11-18, turbo 2.11 missed). each returns its section as its reply (capped at the printed items, never a file write), with
+~7 min, 2026-09-28; ~350k and 10 min on 10-14), so it runs on `researcher` cards (Opus 5.5), one per area (claude code and the agent tools · the frontend stack in bun · brew and the clis · go, uv, bun -g · the apps lane), in parallel, never a fork; a Sonnet `helper` skimmed titles and skipped notes (2026-11-18, turbo 2.11 missed). each returns its section as its reply (capped at the printed items, never a file write), with
 `parallel-cli extract --full-content` as the first door. no notes anywhere → name the urls
 tried; for a major, diff the old and new npm tarballs (commands, flags) and label that inference.
 
@@ -74,7 +73,7 @@ between. a release post on the project's blog beats the github release body when
   we run — a deprecated or advised one is a card line, «a yank is not a cve, and a cve needs no yank»
   (borrowed from dependency-doctor, 2026-10-20)
 - **since last major** — on every major card, one clause: `<prev major> shipped <yyyy-mm-dd>, <n> months ago` (dima 2026-09-09, «for curiosity»). npm: `npm view <pkg> time --json`; others: the project's release page
-- **machine** — on a bun / node / biome major, also grep our own repos for the cli flags we pass (`grep -rn 'bun -' home/.claude _clio script` and the bytes scripts): pnpm 12 reads `-s` as `--sequential`. then `packageManager`, `engines.node`, a cli he runs by hand, a brew formula. the
+- **machine** — on a bun / node / biome major, also grep our own repos for the cli flags we pass (`grep -rn 'bun -' home/.claude _clio script` and the bytes scripts). then `packageManager`, `engines.node`, a cli he runs by hand, a brew formula. the
   repo can be green and his shell still broken
 - **🌟 or 🟠** — his taste: a **rewrite** (zig → rust, a new bundler
   core), a **perf claim with numbers**, a **new capability** he could use → 🌟 with a `🔬 deep`

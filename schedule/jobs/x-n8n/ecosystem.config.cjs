@@ -13,7 +13,7 @@ module.exports = {
                 N8N_PERSONALIZATION_ENABLED: 'false',
                 N8N_PORT: '5678',
                 N8N_USER_FOLDER: `${home}/.local/share/x-n8n`,
-                // the pnpm shim runs `node` from PATH: fnm's default alias, never a version dir
+                // bun's global n8n link runs `node` from PATH: fnm's default alias, never a version dir
                 PATH: `${home}/.local/share/fnm/aliases/default/bin:/usr/bin:/bin`,
             },
             error_file: `${home}/.local/share/x-n8n/daemon.err.log`,
@@ -24,7 +24,7 @@ module.exports = {
             min_uptime: '10s',
             name: 'x-n8n',
             out_file: `${home}/.local/share/x-n8n/daemon.log`,
-            script: `${home}/Library/pnpm/bin/n8n`,
+            script: `${home}/.bun/bin/n8n`,
             time: true,
             watch: false,
         },

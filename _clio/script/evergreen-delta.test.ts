@@ -5,9 +5,9 @@ import { describe, expect, it } from 'vitest';
 
 import {
     brewMoves,
+    bunGlobalMoves,
     goModMoves,
     manifestMoves,
-    pnpmGlobalMoves,
     previousHeads,
     uvMoves,
 } from './evergreen-delta.ts';
@@ -67,12 +67,15 @@ describe('the upgrade logs', () => {
         ]);
     });
 
-    it('reads pnpm outdated -g json', () => {
-        const json = JSON.stringify({
-            n8n: { current: '2.46.4', latest: '2.48.4' },
+    it('reads the bun globals that moved between two package.json copies', () => {
+        const before = JSON.stringify({
+            dependencies: { n8n: '2.49.5', pm2: '7.1.2', slkcli: '0.2.0' },
         });
-        expect(pnpmGlobalMoves(json)).toEqual([
-            { from: '2.46.4', name: 'n8n', to: '2.48.4' },
+        const after = JSON.stringify({
+            dependencies: { n8n: '^2.50.0', pm2: '7.1.2', tsx: '4.0.0' },
+        });
+        expect(bunGlobalMoves(before, after)).toEqual([
+            { from: '2.49.5', name: 'n8n', to: '2.50.0' },
         ]);
     });
 });
