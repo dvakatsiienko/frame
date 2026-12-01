@@ -33,8 +33,9 @@ the words `herdr/FTR.md` and our herdr mods use, each defined once (dima settled
 - **space** — herdr's group of threads, one per repo (frame, bytes, studio) plus one for clio's sidecar (crow); antenna groups by it (dima's o13, 2026-11-26)
 - **orbit** — the asks threads put to dima, in the deck; one ask is **ticked** or **replayed**
 - **phases** — each thread's next moves, the lines it keeps with orbit's plan op; one block pinned at the deck's bottom, a group per thread in antenna's order
-- **glide** — one card per running lane, its steps and «we are here»; drawn in the deck today, settled at the sidebar's bottom, stuck there and growing upward
-- **x-herdr-deck** — our deck mod: orbit, glide and phases; it publishes each thread's facts for antenna and the chat
+- **glide** — one card per running lane, its steps and «we are here»; drawn by its own mod, x-herdr-glide, settled at the sidebar's bottom, stuck there and growing upward
+- **x-herdr-deck** — our deck mod: orbit and phases; it publishes each thread's facts for antenna and the chat
+- **x-herdr-glide** — our glide mod: the glide block, out of the deck since FRM-709
 - **draft** — what dima has typed in the quill and not yet sent; kept per thread across a reload
 - **mark** — the quill's words marked to join a thread's turn (🍕), kept with the draft by one owner (`quill.js`) until a turn takes them or he takes the mark off
 - **note** — what dima writes on words he selected in a message (FRM-585), one per passage, kept by `notes.js` until a turn takes it or it goes by itself
