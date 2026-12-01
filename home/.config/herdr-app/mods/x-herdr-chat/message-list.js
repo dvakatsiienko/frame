@@ -274,14 +274,8 @@ export function createMessageList(deps) {
                 // TRIPLE_COPY_UNTIL: herdr's words win when it told them after the triple click, which it fails to in a
                 // window of many panes
                 const triple = tripled.heldFor(key);
-                // words told late that are shorter than the held paragraph are a double click's stray, from this
-                // paragraph or another of the message, never the triple's words
                 const heard = parts && wordsOf(parts);
-                const isHeard =
-                    heard &&
-                    (!triple ||
-                        (selections.reportedAt(key) >= triple.at &&
-                            heard.length >= (triple.text?.length ?? 0)));
+                const isHeard = heard && isHeardOver(key, heard, triple);
                 messageMenu.hit(event.position, {
                     copied: copiedFrom(
                         row,
@@ -522,7 +516,21 @@ export function createMessageList(deps) {
     }
 
     /**
-     * the paragraph a triple click lit, for a note: none once its message was drawn anew, or when it is no one paragraph
+     * herdr's words win over a triple click's held paragraph only when told after it and no shorter: words told late
+     * that are shorter are a double click's stray, never the triple's (TRIPLE_COPY_UNTIL)
+     * @param {string} key @param {string} heard @param {import('./triple-copy.js').Held | null} triple
+     */
+    function isHeardOver(key, heard, triple) {
+        return (
+            !triple ||
+            (selections.reportedAt(key) >= triple.at &&
+                heard.length >= (triple.text?.length ?? 0))
+        );
+    }
+
+    /**
+     * the paragraph a triple click lit, for a note: none once its message was drawn anew, scrolled away or folded past
+     * it, or when it is no one paragraph
      * @param {import('./triple-copy.js').Held} triple
      */
     function tripledAt(triple) {
@@ -532,6 +540,8 @@ export function createMessageList(deps) {
             !items ||
             !row ||
             triple.text === null ||
+            !drawnKeys.includes(triple.key) ||
+            triple.block >= deps.rows.textsCount(row) ||
             deps.rows.stampOf(row, items.preOf(i)) !== triple.stamp
         )
             return null;
@@ -876,7 +886,8 @@ export function createMessageList(deps) {
             const triple = tripled.current();
             if (
                 triple &&
-                (!selected || selections.reportedAt(selected.key) < triple.at)
+                (!selected ||
+                    !isHeardOver(selected.key, wordsOf(selected.parts), triple))
             )
                 return tripledAt(triple);
             const i = selected ? (items?.keys.indexOf(selected.key) ?? -1) : -1;

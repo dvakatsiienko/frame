@@ -509,10 +509,35 @@ describe('the words a note is written on', () => {
             const { first, select, w } = rested();
             w.triple(first);
             w.run(40);
-            select(first, words('two words'));
+            select(first, words('the written source and more'));
             expect(w.selectedAt(Date.now())?.passage.parts[0]?.words).toBe(
-                'two words',
+                'the written source and more',
             );
+        });
+
+        test('wins over a shorter word herdr told late, a double click’s stray', () => {
+            const { first, select, w } = rested();
+            w.triple(first);
+            w.run(40);
+            select(first, words('written'));
+            expect(w.selectedAt(Date.now())?.passage.parts[0]?.words).toBe(
+                'the written source',
+            );
+        });
+
+        test('quotes nothing once scrolled away', () => {
+            const { first, w } = rested();
+            w.triple(first);
+            w.scroll(-900);
+            w.run(40);
+            expect(w.selectedAt(Date.now())).toBeNull();
+        });
+
+        test('quotes nothing once its message’s fold leaves it out', () => {
+            const { first, w } = rested();
+            w.triple(first);
+            w.bodies.texts = 0;
+            expect(w.selectedAt(Date.now())).toBeNull();
         });
 
         test('wins over words herdr reported before the click', () => {
