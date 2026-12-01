@@ -59,6 +59,20 @@ describe("glide's order carried over from the deck", () => {
         expect(store.getItem(ORDER_KEY)).toBe(own);
     });
 
+    test('a drag he makes while the deck’s files are read wins over them', async () => {
+        const store = freshStore();
+        const mine = JSON.stringify([{ id: 'l7', lane: 'cli', plan: null }]);
+        const slow = io(appHomeWithDeck());
+        await carryDeckValue(ORDER_KEY, store, {
+            ...slow,
+            readdir: async (dir: string) => {
+                store.setItem(ORDER_KEY, mine);
+                return slow.readdir(dir);
+            },
+        });
+        expect(store.getItem(ORDER_KEY)).toBe(mine);
+    });
+
     test('a home with no deck data carries nothing', async () => {
         const home = mkdtempSync(
             join(process.env.TMPDIR ?? '/tmp', 'glide-carry-'),

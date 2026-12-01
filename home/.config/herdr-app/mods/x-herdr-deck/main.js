@@ -224,8 +224,8 @@ export default class Deck extends View {
         // alive draws nothing and reads nothing, so it never runs a second deck. «seat» is the layout's own value in
         // layouts/itrout.json: renaming it means a layout edit, never done while a thread holds focus. a `view: glide`
         // copy, left by a layout not yet moved to x-herdr-glide, draws nothing the same way, never a second deck
-        this.isThread = props()?.view === 'seat' || props()?.view === 'glide';
-        if (this.isThread) return;
+        this.isBlank = props()?.view === 'seat' || props()?.view === 'glide';
+        if (this.isBlank) return;
         /** @type {Row[]} */
         this.rows = [];
         /** @type {Set<string>} */
@@ -840,7 +840,7 @@ export default class Deck extends View {
     /** @param {Context} cx */
     render(cx) {
         const t = /** @type {Theme} */ (theme());
-        if (this.isThread) return div();
+        if (this.isBlank) return div();
         const hotAsk = freshHotAsk(shared(HOT_ASK), this.hotAskSeen);
         if (hotAsk) {
             this.hotAskSeen = hotAsk.at;

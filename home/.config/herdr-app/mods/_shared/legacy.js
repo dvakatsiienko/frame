@@ -35,7 +35,8 @@ export async function legacyDeckValue(key, io) {
 export async function carryDeckValue(key, store, io) {
     if (store.getItem(key) !== null) return false;
     const value = await legacyDeckValue(key, io);
-    if (value === null) return false;
+    // a value saved during the read (his drag) is his newer word: it stays
+    if (value === null || store.getItem(key) !== null) return false;
     store.setItem(key, value);
     return true;
 }
