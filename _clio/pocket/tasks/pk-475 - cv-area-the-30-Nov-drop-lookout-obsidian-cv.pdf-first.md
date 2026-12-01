@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-01T13:52:55Z'
+updated_date: '2026-12-01T14:17:59Z'
 labels:
   - s
   - clio-wing-1
@@ -502,4 +502,18 @@ PK-475:W296 (2026-12-01 15:51, dima): to me red looks fresh and better than purp
 PK-475:W297 (2026-12-01 15:51, dima): the logos are still off: they sit straight and are not aligned with the dates. i attached a screenshot of how i want them fixed (/Users/dima/Library/Application Support/CleanShot/media/media_E8dNh5KQAm/CleanShot 2026-12-01 at 15.48.57.jpg): hoist the logos to the top right, so they align with the date vertically and grow to the bottom left; the right-side logos of the earlier roles slightly larger.
 PK-475:W298 (2026-12-01 15:45, dima, on «ten years of frontend craft is complete English»): okay, use plain english. you are the one who knows english better; i put a lot of fluff into my english.
 PK-475:W299 (2026-12-01 15:45, dima, on «LLM prompt/context engineering undersells you»): then refresh it into a fresher mode.
+
+PK-475:W300 (2026-12-01 16:16, dima): the summary «Product engineer with ten years of frontend experience. …»: so «experience» is redundant here? how is it best told in correct english? ❓
+PK-475:W301 (2026-12-01 16:16, dima): the agent line: cut «evals and review loops», remove «·». is «·» your trademark sign? all Claude Codes are well known to like printing these dots; remove it, or it will look like an obvious sign that Claude Code created the cv. ❓
+PK-475:W302 (2026-12-01 16:16, dima): core skills line 3 becomes: bun, pnpm, Node.js, Prisma, trpc, Payload CMS, Sanity CMS, Figma, CI/CD, Vercel, Railway, herdr, Cursor.
+PK-475:W303 (2026-12-01 16:16, dima): logos: better now. the bottom logos, Buki and the rest, can still be slightly bigger; there is a little more room (shot: /Users/dima/Library/Application Support/CleanShot/media/media_JCWV1Ekhj3/CleanShot 2026-12-01 at 16.08.49.jpg).
+PK-475:W304 (2026-12-01 16:16, dima): important: where do you store the logos? extracted from the old pdf? are they in good enough quality, or did quality drop because of the hops? should i look for high-quality source logos, so you store source logos separately? (probably useful for the cv website too.) ❓
+PK-475:W305 (2026-12-01 16:16, dima): the Turbo Stars logo: i found two more versions, in /Users/dima/Downloads/ts: go look and pick the best. maybe the black squared one is best, it fits the other square ones. try.
+PK-475:W306 (2026-12-01 16:16, dima): the badges: swap the colours. TypeScript, Go: green; React, Next and the rest: blue.
+PK-475:W307 (2026-12-01 16:16, dima): logos: now that they are aligned properly, the wasted space on the left is more noticeable. can you grow the logos slightly more, so they are all roughly the same size, yet not oversized against the smallest text section across all roles? ❓
+PK-475:W308 (2026-12-01 16:16, dima): do this update so i re-read the summary, core skills and peripherals one last time, and this part is final.
+PK-475:W309 (2026-12-01 16:16, dima): peripherals: is it a good name for this section, or could peripherals be described by some other, more beautiful word? ❓
+PK-475:W310 (2026-12-01 16:05, dima, on «at that dose red reads as confident and deliberate»): this is what i think about the red accent. let's have red.
+PK-475:W311 (2026-12-01 16:05, dima, on «the Turbo Stars wordmark»): what is a wordmark? ❓ (on «its image file has built-in padding»): try a new one.
+PK-475:W312 (2026-12-01 16:05, dima, on «the peripheral line about operating an agent fleet is not added»): i approve, add.
 <!-- SECTION:NOTES:END -->
