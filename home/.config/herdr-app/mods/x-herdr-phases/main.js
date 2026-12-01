@@ -43,6 +43,9 @@ import { createTurns } from './ticks-file.js';
 /** @typedef {import('./deck-types.js').Theme} Theme */
 /** @typedef {import('./shelf.js').Row} Row */
 
+// the plan's steer boxes' key context, this mod's alone: no other mod binds keys in it
+const STEER_CONTEXT = 'XPhasesSteer';
+
 /** a plan's steer box: one per thread with phases, by `<sid>:plan` @param {string} key */
 const isPlanKey = (key) => key.endsWith(':plan');
 
@@ -95,22 +98,22 @@ export default class Phases extends View {
         cx.bind_keys([
             {
                 action: STEER_ENTER,
-                context: 'XDeckSteer > Input',
+                context: `${STEER_CONTEXT} > Input`,
                 keystroke: 'enter',
             },
             {
                 action: STEER_CMD_ENTER,
-                context: 'XDeckSteer > Input',
+                context: `${STEER_CONTEXT} > Input`,
                 keystroke: 'cmd-enter',
             },
             {
                 action: STEER_TAB,
-                context: 'XDeckSteer > Input',
+                context: `${STEER_CONTEXT} > Input`,
                 keystroke: 'tab',
             },
             {
                 action: STEER_BACK,
-                context: 'XDeckSteer > Input',
+                context: `${STEER_CONTEXT} > Input`,
                 keystroke: 'shift-tab',
             },
         ]);
@@ -223,6 +226,7 @@ export default class Phases extends View {
             id: `steer-${key}`,
             isFocused: this.steerFocus === key,
             isLocked,
+            keyContext: STEER_CONTEXT,
             onCmdUp: () => this.steerKeys.modifiersReleased(),
             // Enter ticks or unticks the plan; it has no replay, so ⌘Enter does nothing
             onEnter: (cx, isCmd) => {

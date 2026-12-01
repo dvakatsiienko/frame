@@ -100,6 +100,9 @@ import {
 /** @typedef {import('./session-state.js').Ask} Ask */
 /** @typedef {import('./shelf.js').Row} Row */
 
+// orbit's steer boxes' key context, this mod's alone: no other mod binds keys in it
+const STEER_CONTEXT = 'XDeckSteer';
+
 // how long a key that did nothing says why under its steer box
 const KEY_NOTE_MS = 3000;
 // a picture pasted into a steer box is saved here, under the app dir, and sent by its path
@@ -175,22 +178,22 @@ export default class Deck extends View {
         cx.bind_keys([
             {
                 action: STEER_ENTER,
-                context: 'XDeckSteer > Input',
+                context: `${STEER_CONTEXT} > Input`,
                 keystroke: 'enter',
             },
             {
                 action: STEER_CMD_ENTER,
-                context: 'XDeckSteer > Input',
+                context: `${STEER_CONTEXT} > Input`,
                 keystroke: 'cmd-enter',
             },
             {
                 action: STEER_TAB,
-                context: 'XDeckSteer > Input',
+                context: `${STEER_CONTEXT} > Input`,
                 keystroke: 'tab',
             },
             {
                 action: STEER_BACK,
-                context: 'XDeckSteer > Input',
+                context: `${STEER_CONTEXT} > Input`,
                 keystroke: 'shift-tab',
             },
         ]);
@@ -599,6 +602,7 @@ export default class Deck extends View {
             id: `steer-${key}`,
             isFocused: this.steerFocus === key,
             isLocked,
+            keyContext: STEER_CONTEXT,
             onCmdUp: () => this.steerKeys.modifiersReleased(),
             onEnter: (cx, isCmd) => this.steerKeyAct(cx, key, isCmd),
             onEnterUp: () => this.steerKeys.released(),
