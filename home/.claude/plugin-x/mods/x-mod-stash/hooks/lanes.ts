@@ -722,6 +722,11 @@ export async function takeLaneMoves($: EngineInterface) {
     if (held.length) await $.store.delete(LANE_MOVES);
     return held;
 }
+// moves a dropped prompt took go back ahead of any held since
+export async function laneMovesGivenBack($: EngineInterface, moves: string[]) {
+    if (!moves.length) return;
+    await $.store.set(LANE_MOVES, [...moves, ...(await heldLaneMoves($))]);
+}
 
 // a card draws at most LANE_MAX rows: the current step with its neighbours, the rest named in the head
 const LANE_WINDOW = LANE_MAX - 2;
@@ -903,7 +908,7 @@ async function lanesChanged(
     return undefined;
 }
 
-type LaneSteer = { steer?: string; isTaken?: boolean };
+export type LaneSteer = { steer?: string; isTaken?: boolean };
 
 export async function laneSteers($: EngineInterface) {
     const steers: Record<string, LaneSteer> = {};

@@ -244,7 +244,12 @@ export async function takeFill($: EngineInterface, fill: number | undefined) {
     }
     if (JSON.stringify(mark) !== JSON.stringify(was))
         await $.store.set(FILL + sid, mark);
-    return line;
+    return line === undefined ? undefined : { line, was };
+}
+// a dropped prompt's notice or proposal is owed again: the mark goes back as the take found it
+export async function fillGivenBack($: EngineInterface, was: FillMark) {
+    const sid = await currentId($);
+    if (sid) await $.store.set(FILL + sid, was);
 }
 // an ask still standing: dima's take-back deletes the key, a running or stopped wind needs no nudge
 const isWindOpen = (w: StashWind | undefined) =>
@@ -261,11 +266,30 @@ async function overrunTold($: EngineInterface, sid: string, fill: number) {
         to: { sessionId: lead.sessionId },
     });
 }
-// at a turn's start: the ask joins once and becomes writing; a cancel joins once and leaves
+// at a turn's start: the ask joins once and becomes writing; a cancel joins once and leaves. `was` is what a dropped
+// prompt puts back (`windGivenBack`)
 export async function takeWind($: EngineInterface, isOwner: boolean) {
     const sid = await currentId($);
     const was = sid ? await windOf($, sid) : undefined;
     if (!sid || !was) return undefined;
+    const line = await windLine($, sid, was, isOwner);
+    return line === undefined ? undefined : { line, was };
+}
+// the key as the take found it, unless a press or the op moved it since
+export async function windGivenBack($: EngineInterface, was: StashWind) {
+    const sid = await currentId($);
+    if (!sid) return;
+    const now = await windOf($, sid);
+    const isUntouched =
+        was.state === 'asked' ? now?.state === 'writing' : now === undefined;
+    if (isUntouched) await $.store.set(WIND + sid, was);
+}
+async function windLine(
+    $: EngineInterface,
+    sid: string,
+    was: StashWind,
+    isOwner: boolean,
+) {
     if (was.state === 'asked') {
         await $.store.set(WIND + sid, {
             at: await $.clock.now(),

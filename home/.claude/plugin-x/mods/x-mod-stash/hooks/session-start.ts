@@ -48,6 +48,7 @@ import { refreshSpeaking } from './speak.ts';
 import { HOT, hotOf } from './store-keys.ts';
 import { bookkeep, markActive, restoreTurn, turn } from './turn.ts';
 import { freshMeter } from './usage.ts';
+import { errorText } from './util.ts';
 import {
     COMPACT_SETTLE_MS,
     seedTurnNo,
@@ -160,53 +161,74 @@ async function startPoll($: EngineInterface, view: ViewDoors) {
     );
     const pollMs = asked >= POLL_MS ? asked : POLL_MS;
     await markActive($).catch(() => undefined);
+    // every step runs whatever the one before it did, and the next tick is armed whatever any step threw: one failed store
+    // read once stopped the poll for good, with no line (FRM-703 H5)
     const tick = () =>
         $.clock.after(pollMs, async () => {
             if (own !== poll) return;
-            const now = await $.clock.now();
-            const isBookkept =
-                turn.isBusy ||
-                now - turn.activeAt < IDLE_AFTER_MS ||
-                now - turn.bookkeptAt >= IDLE_POLL_MS;
-            if (isBookkept) bookkeep(now);
-            await takeHerdrRows($).catch(() => undefined);
-            await syncWindStore($).catch(() => undefined);
-            // an open board's view carries the tick's clock, so its «ago» times move on their own
-            await view.load();
-            await followHot($, view).catch(() => undefined);
-            if (isBookkept) await freshMeter($).catch(() => undefined);
-            await absorbMarks($, () => keepShelf($), isTypedHere).catch(
-                () => undefined,
-            );
-            if (isBookkept) await tellStranded($, view).catch(() => undefined);
-            await takeBandPresses($, view).catch(() => undefined);
-            // pollShelf paces itself every third tick; a gate here would slow it twice over
-            await pollShelf($);
-            await quietIdle($, view).catch(() => undefined);
-            if (isBookkept) await quietBooks($, view).catch(() => undefined);
-            await wakeForParkedLanes($, view).catch(() => undefined);
-            await pacePoll($, view).catch(() => undefined);
-            await hotLate($, view).catch(() => undefined);
-            await relayCrowWake($).catch(() => undefined);
-            if (isBookkept) {
-                await followCodies($).catch(() => undefined);
-                await openDispatchedLanes($, (input) =>
-                    orbitCall($, input, false),
-                ).catch(() => undefined);
-                await showClioAsks($).catch(() => undefined);
+            try {
+                await pollOnce($, view);
+            } finally {
+                tick();
             }
-            // a plan's tick reaches the card while main is idle too (FRM-527:W135): an unmoved file costs its mtime's read
-            await followPlans($).catch(() => undefined);
-            // a fold or mobile mode is kept within one poll of its change
-            await keepState($).catch(() => undefined);
-            // speak's own controls move its play state: a press reads it fresh
-            if (await isOpen($))
-                await refreshSpeaking($).catch(() => undefined);
-            tick();
         });
     tick();
 }
 
+async function pollOnce($: EngineInterface, view: ViewDoors) {
+    const now = await $.clock.now();
+    const isBookkept =
+        turn.isBusy ||
+        now - turn.activeAt < IDLE_AFTER_MS ||
+        now - turn.bookkeptAt >= IDLE_POLL_MS;
+    if (isBookkept) bookkeep(now);
+    // a step that keeps failing logs once, and again only after it passed: one line every 4 s would fill the transcript
+    const step = (name: string, run: () => Promise<unknown>) =>
+        run().then(
+            () => failingSteps.delete(name),
+            (err: unknown) => {
+                if (failingSteps.has(name)) return;
+                failingSteps.add(name);
+                $.ui.log(`x-mod-stash poll: ${name} failed: ${errorText(err)}`);
+            },
+        );
+    await step('herdr rows', () => takeHerdrRows($));
+    await step('wind store', () => syncWindStore($));
+    // an open board's view carries the tick's clock, so its «ago» times move on their own
+    await step('view load', () => view.load());
+    await step('keep-hot follow', () => followHot($, view));
+    if (isBookkept) await step('meter', () => freshMeter($));
+    await step('marks', () => absorbMarks($, () => keepShelf($), isTypedHere));
+    if (isBookkept) await step('stranded', () => tellStranded($, view));
+    await step('band presses', () => takeBandPresses($, view));
+    // pollShelf paces itself every third tick; a gate here would slow it twice over
+    await step('shelf', () => pollShelf($));
+    await step('quiet idle', () => quietIdle($, view));
+    if (isBookkept) await step('quiet books', () => quietBooks($, view));
+    await step('parked wake', () => wakeForParkedLanes($, view));
+    await step('pace', () => pacePoll($, view));
+    await step('keep-hot late', () => hotLate($, view));
+    await step('crow relay', () => relayCrowWake($));
+    if (isBookkept) {
+        await step('codies', () => followCodies($));
+        await step('dispatched lanes', () =>
+            openDispatchedLanes($, (input) => orbitCall($, input, false)),
+        );
+        await step('clio asks', () => showClioAsks($));
+    }
+    // a plan's tick reaches the card while main is idle too (FRM-527:W135): an unmoved file costs its mtime's read
+    await step('plans', () => followPlans($));
+    // a fold or mobile mode is kept within one poll of its change
+    await step('state', () => keepState($));
+    // speak's own controls move its play state: a press reads it fresh
+    await step('speak', async () => {
+        if (await isOpen($)) await refreshSpeaking($);
+    });
+}
+
+const failingSteps = new Set<string>();
+
 export function resetSessionStart() {
     poll = undefined;
+    failingSteps.clear();
 }

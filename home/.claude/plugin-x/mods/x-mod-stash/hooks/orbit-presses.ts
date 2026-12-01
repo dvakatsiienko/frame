@@ -3,7 +3,12 @@
 
 import type { EngineInterface } from 'claude-code';
 
-import type { OrbitAsk, StashOrbit, TurnTick } from '../types/stash.d.ts';
+import type {
+    OrbitAsk,
+    StashOrbit,
+    StashPlan,
+    TurnTick,
+} from '../types/stash.d.ts';
 import { carried } from './fields.ts';
 import { type ViewDoors, armHot, prepareTurn } from './keep-warm.ts';
 import {
@@ -30,7 +35,7 @@ import {
 } from './session-identity.ts';
 import { keepShelf } from './session-record.ts';
 import { partsShown } from './settings-store.ts';
-import { idleTurn, isTurnBusy, selfSubmit } from './turn.ts';
+import { isTurnBusy, selfSubmit } from './turn.ts';
 import { noteTicks } from './turn-log.ts';
 import { onOneLine } from './util.ts';
 
@@ -62,11 +67,10 @@ export async function tellStranded($: EngineInterface, view: ViewDoors) {
         ) ?? live.find((t) => ownerOf(t) === MAIN_OWNER);
     if (ownerOf(self) === MAIN_OWNER) {
         if (await isTurnBusy($)) return;
-        const r = await selfSubmit($, 'stranded', line, false, () =>
+        const outcome = await selfSubmit($, 'stranded', line, false, () =>
             prepareTurn(view),
-        ).catch(() => undefined);
-        if (!r || r.drop !== undefined) {
-            await idleTurn($);
+        );
+        if (outcome !== 'landed') {
             await armHot($, view);
             return;
         }
@@ -131,7 +135,15 @@ export function giveBackMarks($: EngineInterface, asks: OrbitAsk[]) {
         await saveOrbit($, marksGivenBack(o, asks), () => keepShelf($));
     });
 }
-// a turn takes his phases mark the same way: a reorder lands wholly before or after, never put back
+// a dropped prompt's phases mark goes back, unless a newer plan or mark stands since
+export function givePlanMarkBack($: EngineInterface, plan: StashPlan) {
+    return inMarking(async () => {
+        const o = await currentOrbit($);
+        if (JSON.stringify(o.plan) !== JSON.stringify(planTaken(plan))) return;
+        await saveOrbit($, { ...o, plan }, () => keepShelf($));
+    });
+}
+// a turn takes his phases mark the same way: a reorder lands wholly before or after
 export function takePlanMark($: EngineInterface) {
     return inMarking(async () => {
         const o = await currentOrbit($);

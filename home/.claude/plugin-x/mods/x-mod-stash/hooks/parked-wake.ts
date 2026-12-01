@@ -33,7 +33,7 @@ import {
 } from './session-identity.ts';
 import { herdrRow, partsShown, readSwitch } from './settings-store.ts';
 import { REPLY, type Reply } from './store-keys.ts';
-import { idleTurn, isTurnBusy, selfSubmit } from './turn.ts';
+import { isTurnBusy, selfSubmit } from './turn.ts';
 import { bare } from './util.ts';
 import { windOf } from './wind.ts';
 import { peekHandoff } from './wind-run.ts';
@@ -411,15 +411,14 @@ async function sayLine(
     said: Pick<Hold, 'text'>[],
     view: ViewDoors,
 ) {
-    const r = await selfSubmit(
+    const outcome = await selfSubmit(
         $,
         'parked',
         `🅿️ parked lane: ${said.map((h) => h.text).join('; ')}.`,
         false,
         () => prepareTurn(view),
-    ).catch(() => undefined);
-    if (r && !r.drop) return true;
-    await idleTurn($);
+    );
+    if (outcome === 'landed') return true;
     await armHot($, view);
     return false;
 }

@@ -18,7 +18,7 @@ import { MAIN_ROLE, currentId, selfRecord } from './session-identity.ts';
 import { writeFleet } from './session-record.ts';
 import { partsShown, readNumber } from './settings-store.ts';
 import { AFK_KEY, HOT, WAKER_KEY, hotOf } from './store-keys.ts';
-import { idleTurn, isTurnBusy, selfSubmit, turn } from './turn.ts';
+import { isTurnBusy, selfSubmit, turn } from './turn.ts';
 import { paceMeterOf } from './usage.ts';
 import { resetObject } from './util.ts';
 
@@ -241,14 +241,11 @@ async function paceTick($: EngineInterface, view: ViewDoors) {
     if (!due || !(await paceClaim($, sid))) return;
     isPaceSending = true;
     try {
-        const r = await selfSubmit($, 'pace', due.line, false, () =>
+        const outcome = await selfSubmit($, 'pace', due.line, false, () =>
             prepareTurn(view),
-        ).catch(() => undefined);
-        if (r && !r.drop) await paceSent($, sid, due.stored);
-        else {
-            await idleTurn($);
-            await armHot($, view);
-        }
+        );
+        if (outcome === 'landed') await paceSent($, sid, due.stored);
+        else await armHot($, view);
         await $.store.delete(PACE_CLAIM + sid);
     } finally {
         isPaceSending = false;
@@ -404,7 +401,13 @@ export async function armHot($: EngineInterface, view: ViewDoors) {
         if (!(await partsShown($))('stash.hot')) return;
         if (await isWindowSpent($)) return;
         $.ui.log('x-mod-stash keep-hot: pinged the idle session');
-        await selfSubmit($, 'keep-hot', PING, true, () => prepareTurn(view));
+        const outcome = await selfSubmit($, 'keep-hot', PING, true, () =>
+            prepareTurn(view),
+        );
+        // a ping that never went in tries again one interval on, never in a loop at once
+        if (outcome === 'landed' || !state.hot) return;
+        state.hot = { since: await $.clock.now() };
+        await armHot($, view);
     });
 }
 
@@ -420,12 +423,10 @@ export async function hotLate($: EngineInterface, view: ViewDoors) {
     if (lateWindow === m.resetsAt) return;
     lateWindow = m.resetsAt;
     $.ui.log('x-mod-stash keep-hot: the last ping before the reset');
-    const r = await selfSubmit($, 'keep-hot', PING, true, () =>
+    const outcome = await selfSubmit($, 'keep-hot', PING, true, () =>
         prepareTurn(view),
-    ).catch(() => undefined);
-    if (r && !r.drop) return;
-    await idleTurn($);
-    await armHot($, view);
+    );
+    if (outcome !== 'landed') await armHot($, view);
 }
 
 // 🔥 follows its store key idle or not: a 🌌 sessions row's chip writes it from another session, so the poll takes the
@@ -544,25 +545,47 @@ async function capFromTranscript($: EngineInterface) {
 }
 // a capped session's resume, armed for the reset it waits on; a turn start or a new cap takes capRun over, so an old timer
 // never fires
-export async function armWake($: EngineInterface, view: ViewDoors) {
+export async function armWake(
+    $: EngineInterface,
+    view: ViewDoors,
+    retryMs = 0,
+    tries = 0,
+) {
     const mine = {};
     capRun = mine;
     const at = cap?.resetsAt;
     if (at === undefined || cap?.sentFor === at) return;
     const wait = at + WAKE_SLACK_MS - (await $.clock.now());
-    $.clock.after(Math.max(0, wait), async () => {
+    $.clock.after(Math.max(retryMs, wait), async () => {
         if (mine !== capRun || turn.isBusy || !cap) return;
-        // the reset is spent at its fire, switch on or off: ⏰ flipped on later never wakes a reset already past (o102)
-        cap = { ...cap, sentFor: at };
-        await $.state.set(CAP, cap).catch(() => undefined);
         const waker = (await $.store.get(WAKER_KEY)) as
             | { on?: boolean }
             | undefined;
-        if (waker?.on !== true || !(await partsShown($))('stash.waker')) return;
-        $.ui.log('x-mod-stash waker: resumed the session after the 5h reset');
-        await selfSubmit($, 'waker', RESUME, false, () => prepareTurn(view));
+        const isWaking =
+            waker?.on === true && (await partsShown($))('stash.waker');
+        // the reset is spent at its fire with ⏰ off: flipped on later, it never wakes a reset already past (o102); with ⏰
+        // on, only a resume that landed spends it, so a dropped or refused one is tried again, up to WAKE_TRIES
+        if (isWaking) {
+            const outcome = await selfSubmit($, 'waker', RESUME, false, () =>
+                prepareTurn(view),
+            );
+            if (outcome !== 'landed' && tries < WAKE_TRIES) {
+                if (mine === capRun)
+                    await armWake($, view, WAKE_RETRY_MS, tries + 1);
+                return;
+            }
+            if (outcome === 'landed')
+                $.ui.log(
+                    'x-mod-stash waker: resumed the session after the 5h reset',
+                );
+        }
+        if (!cap) return;
+        cap = { ...cap, sentFor: at };
+        await $.state.set(CAP, cap).catch(() => undefined);
     });
 }
+const WAKE_RETRY_MS = 5 * MINUTE_MS;
+const WAKE_TRIES = 6;
 // a reload hands back the cap `$.state` kept
 export function holdCap(kept: StashCap | undefined) {
     cap = kept;

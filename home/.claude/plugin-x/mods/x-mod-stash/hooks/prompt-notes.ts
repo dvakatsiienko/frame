@@ -5,29 +5,47 @@ import type { Args, EngineInterface, Next } from 'claude-code';
 
 import type { StashLane } from '../types/stash.d.ts';
 import { carried, flushFields, isTypedHere } from './fields.ts';
-import { quietLocked, takeSteers } from './held.ts';
-import { joinsLocked, takeJoins } from './joins.ts';
+import {
+    heldGivenBack,
+    heldLanded,
+    quietLocked,
+    steerLines,
+    takeSteers,
+} from './held.ts';
+import { joinsLocked, settleJoins, takeJoins } from './joins.ts';
 import { PING, type ViewDoors, prepareTurn, warm } from './keep-warm.ts';
 import {
     LANE_STEER,
+    type LaneSteer,
+    laneMovesGivenBack,
     laneSteers,
     readLanes,
     showLanes,
     takeLaneMoves,
 } from './lanes.ts';
 import { ORBIT_TOOL, isFresh, planText } from './orbit.ts';
-import { giveBackMarks, takeMarks, takePlanMark } from './orbit-presses.ts';
+import {
+    giveBackMarks,
+    givePlanMarkBack,
+    takeMarks,
+    takePlanMark,
+} from './orbit-presses.ts';
 import { absorbMarks, currentOrbit, orbitNow } from './orbit-store.ts';
 import { LANE_STALE, ticketNote } from './orbit-tool.ts';
 import { isAppPrompt } from './quiet.ts';
-import { takeGapNotes } from './quiet-books.ts';
-import { quietHoldPrompt, quietNote, quietTake } from './quiet-gate.ts';
+import { gapNotes, gapsTold, quietFlushed } from './quiet-books.ts';
+import {
+    quietHoldPrompt,
+    quietNote,
+    quietPutBack,
+    quietTake,
+} from './quiet-gate.ts';
 import { settleTask } from './reply-fix.ts';
 import { currentId, isLaneOwner } from './session-identity.ts';
 import { keepShelf } from './session-record.ts';
 import { turnParts } from './settings-store.ts';
 import { slipstreamNotes } from './slipstream.ts';
-import { markActive, setPrimed, startTurn, turn } from './turn.ts';
+import { idleTurn, markActive, setPrimed, startTurn, turn } from './turn.ts';
 import { notePrompt } from './turn-log.ts';
 import {
     LANE_STALE_TEXT,
@@ -45,7 +63,14 @@ import {
     toldStaleLanes,
 } from './turn-notes.ts';
 import { CONTEXT } from './usage.ts';
-import { nextTurnNo, takeFill, takeWind } from './wind-run.ts';
+import { errorText } from './util.ts';
+import {
+    fillGivenBack,
+    nextTurnNo,
+    takeFill,
+    takeWind,
+    windGivenBack,
+} from './wind-run.ts';
 
 // mobile mode: mods draw nothing on the phone, so the session prints the open asks as the asks fence instead
 const MOBILE = { key: 'mobile', plugin: 'x-mod-stash' } as const;
@@ -63,24 +88,44 @@ export const COST_WORDS =
     /\b(?:tokens?|cach(?:e|ed|ing)|(?:ctx|context) costs?|pricing|mtok)\b/i;
 const COST_HINT =
     "💵 a cost question: read ~/frame/home/.claude/plugin-x/skills/crew-lead/references/model-cards.md before answering (each model's price line, and the «cache reads are where agents spend» bullet), never from recall.";
-// the lane steers dima took with 🛎️, as clio reads them; each leaves the lane once read
+// the lane steers dima took with 🛎️, as clio reads them; each leaves the lane once read, and a dropped prompt puts it
+// back (`laneSteersGivenBack`)
 export async function takeLaneSteers($: EngineInterface, lanes: StashLane[]) {
     const steers = await laneSteers($);
     const taken = lanes.filter((l) => !l.endedAt && steers[l.id]?.isTaken);
-    if (!taken.length) return [];
+    if (!taken.length) return { lines: [], taken: [] };
     carried(
         $,
         taken.map((l) => `lane:${l.id}:steer`),
     );
     for (const l of taken) await $.store.delete(LANE_STEER + l.id);
     await showLanes($, lanes);
-    return taken.map((l) => {
+    const lines = taken.map((l) => {
         const step = `${l.id} «${l.items[l.current]?.text ?? l.title}»`;
         const steer = steers[l.id]?.steer?.trim();
         return steer
             ? `lane steer from dima on ${step}: «${steer}»`
             : `lane tick from dima on ${step}: 🛎️ good to go`;
     });
+    return {
+        lines,
+        taken: taken.flatMap((l) => {
+            const steer = steers[l.id];
+            return steer ? [{ id: l.id, steer }] : [];
+        }),
+    };
+}
+// a steer pressed again since stands; only a still-empty lane gets the taken one back
+async function laneSteersGivenBack(
+    $: EngineInterface,
+    taken: { id: string; steer: LaneSteer }[],
+    lanes: StashLane[],
+) {
+    if (!taken.length) return;
+    const now = await laneSteers($);
+    for (const t of taken)
+        if (!now[t.id]) await $.store.set(LANE_STEER + t.id, t.steer);
+    await showLanes($, lanes);
 }
 // everything a prompt carries: dima's marks and steers, the orbit and lane notes, held pings, joins, the wind
 export async function composePrompt(
@@ -166,7 +211,9 @@ export async function composePrompt(
                 title: l.title,
             }),
         );
-    const laneSteers = turn.isUserTurn ? await takeLaneSteers($, lanes) : [];
+    const laneSteers = turn.isUserTurn
+        ? await takeLaneSteers($, lanes)
+        : { lines: [], taken: [] };
     // dima's own prompt carries his phases mark
     const planMark =
         turn.isUserTurn && isOn('stash.phases')
@@ -180,15 +227,16 @@ export async function composePrompt(
         turn.pinged || isQueued
             ? []
             : await joinsLocked(() => takeJoins($)).catch(() => []);
-    const gapNotes = isOwner ? await takeGapNotes($).catch(() => []) : [];
+    const gaps = isOwner ? await gapNotes($).catch(() => undefined) : undefined;
     // 🐦‍🔥 a board asked this session for a second wind: the note rides this turn, whatever started it
     const costHint =
         isUser && isOwner && isOn('stash.cost') && COST_WORDS.test(e.text)
             ? COST_HINT
             : undefined;
-    const steers = await takeSteers($, isOn).catch(() => []);
+    const taken = await takeSteers($, isOn).catch(() => undefined);
+    const steers = taken?.messages ?? [];
     nextTurnNo();
-    const fillLine = isOn('stash.second-wind')
+    const fill = isOn('stash.second-wind')
         ? await takeFill(
               $,
               (await $.store
@@ -199,6 +247,26 @@ export async function composePrompt(
     const wind = isOn('stash.second-wind')
         ? await takeWind($, isOwner).catch(() => undefined)
         : undefined;
+    // what the take emptied goes back if the prompt never went in: a hook below dropped it, or threw; one failed give-back
+    // never keeps the others from theirs
+    const giveBack = async () => {
+        const backs = await Promise.allSettled([
+            marked.length && giveBackMarks($, marked),
+            laneMovesGivenBack($, laneMoves),
+            laneSteersGivenBack($, laneSteers.taken, lanes),
+            planMark && givePlanMarkBack($, planMark),
+            quiet.held.length && quietLocked(() => quietPutBack($, quiet.held)),
+            joins.length && joinsLocked(() => settleJoins($, false)),
+            taken && heldGivenBack($, taken),
+            wind && windGivenBack($, wind.was),
+            fill && fillGivenBack($, fill.was),
+        ]);
+        for (const b of backs)
+            if (b.status === 'rejected')
+                $.ui.log(
+                    `x-mod-stash: a dropped prompt's take was not given back: ${errorText(b.reason)}`,
+                );
+    };
     const sent = await next({
         ...e,
         context: [
@@ -214,24 +282,37 @@ export async function composePrompt(
             ...(how && how !== toldHow ? [how] : []),
             ...laneStale,
             ...laneMoves,
-            ...laneSteers,
+            ...laneSteers.lines,
             ...(planMark ? [planText(planMark)] : []),
             ...(quiet.held.length ? [quietNote(quiet.held)] : []),
             ...slipstreamNotes({ rows: joins }),
-            ...gapNotes,
+            ...(gaps?.lines ?? []),
             ...(tickets ? [tickets] : []),
-            ...(fillLine ? [fillLine] : []),
-            ...(wind ? [wind] : []),
-            ...steers,
+            ...(fill ? [fill.line] : []),
+            ...(wind ? [wind.line] : []),
+            ...steerLines(steers),
             ...(costHint ? [costHint] : []),
         ],
         text: hold?.text ?? e.text,
+    }).catch(async (err: unknown) => {
+        await giveBack();
+        if (!isQueued) await idleTurn($);
+        throw err;
     });
     // told only once the prompt went on: one another hook dropped leaves the state to tell again
-    if (sent.drop === undefined) {
-        toldOrbitAs(told?.key);
-        toldHowAs(how);
-        if (isOwner && isOn('stash.glide')) toldStaleAs(staleNow.map(staleKey));
-    } else if (marked.length) await giveBackMarks($, marked);
+    if (sent.drop !== undefined) {
+        await giveBack();
+        if (!isQueued) await idleTurn($);
+        return sent;
+    }
+    toldOrbitAs(told?.key);
+    toldHowAs(how);
+    if (isOwner && isOn('stash.glide')) toldStaleAs(staleNow.map(staleKey));
+    await gapsTold($, gaps?.told).catch(() => undefined);
+    if (quiet.held.length)
+        await quietLocked(() => quietFlushed($, quiet.held)).catch(
+            () => undefined,
+        );
+    await heldLanded($, steers);
     return sent;
 }

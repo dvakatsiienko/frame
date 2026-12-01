@@ -277,6 +277,40 @@ test('a release the engine refuses keeps the held message for the next one', asy
     ]);
 });
 
+// H1 of the FRM-703 hunt: the engine answers a drop as a value, so the release took the list, told the sender delivered and
+// left the turn busy, which kept every retry out
+test('a release the engine drops keeps the held message for a retry that lands it', async ($, on) => {
+    const w = sentWorld(on);
+    fake.inCompact = async () => {
+        await fromPeer($, 'round 9 on abc1234', SIXTH);
+    };
+    await start($);
+    fake.submitDrop = 'a Stop stands';
+    await compact($, 'manual');
+    await w.clock.advance(10_000);
+    const kept = (w.store.get(STORE) as Held).messages.length;
+    const told = w.sent.filter((s) => s.text.startsWith('delivered')).length;
+    fake.submitDrop = undefined;
+    await w.clock.advance(30_000);
+    expect([kept, told, compactHeld(w.prompts).length]).toEqual([1, 0, 1]);
+});
+
+// B1-4 of the FRM-703 hunt: a hook below dropped dima's prompt after the stash took the held list for it
+test('a typed prompt a lower hook drops gives the held message back for his next one', async ($, on) => {
+    const w = sentWorld(on);
+    fake.inCompact = async () => {
+        await fromPeer($, 'round 9 on abc1234', SIXTH);
+    };
+    await start($);
+    await compact($, 'manual');
+    fake.typedDrop = 'a settings hook blocked it';
+    await say($, 'his prompt');
+    const told = w.sent.filter((s) => s.text.startsWith('delivered')).length;
+    fake.typedDrop = undefined;
+    await say($, 'his next prompt');
+    expect([told, compactHeld(w.lines).length]).toEqual([0, 1]);
+});
+
 test('a sender told its r5 hold outlived 10 min hears no «after its compact» when no compact ran', async ($, on) => {
     const w = sentWorld(on);
     w.store.set(`context:${SID}`, 62);
