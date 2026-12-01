@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-01T11:44:40Z'
+updated_date: '2026-12-01T12:06:32Z'
 labels:
   - s
   - clio-main
@@ -97,4 +97,12 @@ PK-349:W2570 (2026-12-01 13:35, dima): the herdr codie runs a very large number 
 PK-349:W2571 (2026-12-01 13:35, dima): ❓ can the herdr codie start its probing window on the side screen (the MacBook Pro's) instead of my main screen?
 PK-349:W2572 (2026-12-01 13:37, dima): the herdr codie blocks me with its tests like this.
 → answered and steered 13:38: yes, the probe script takes a place; the herdr codie was told to open every probe on the MacBook's screen, prove it landed there, make that the script's default and reuse one window per run
+
+PK-349:W2573 (2026-12-01 14:05, dima): ❓ is the bun lane fully done with the bun migration? what are the perf measures i asked for yesterday, bun vs node: how much faster is bun, what did we gain, faster or cheaper tests, is the cpu roasting less severe now?
+PK-349:W2574 (2026-12-01 14:05, dima): ❓ the bun codie was planned to do some test-related perf optimization: did it do that?
+PK-349:W2575 (2026-12-01 14:05, dima): note: if you missed some steps, do not switch the bun codie immediately; let it proceed and we just adjust the plan. i was just curious about what we planned yesterday.
+→ answered 14:06 in the reply: the migration is done, the before and after is docs/test-drive/bun.md § before and after; the test cpu chunk (FRM-710) comes after the comms fixes, no switch now
+
+PK-349:W2576 (2026-12-01 14:05, dima, o1 steer): summon wing 1 now, i am done with processing my side chores. on the summon, tell the wing to peek into '/Users/dima/Library/Mobile Documents/iCloud~md~obsidian/Documents/Obsidian Dima's Vault/job/career path, to fill.md': i answered the questions there; ask the wing to read it and tell me if there are still mismatches or anything not clear yet.
+→ done 14:05: wing 1 open in herdr, its first prompt carries his words
 <!-- SECTION:NOTES:END -->
