@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-01T17:02:40Z'
+updated_date: '2026-12-01T17:03:04Z'
 labels:
   - s
   - clio-wing-1
@@ -636,4 +636,6 @@ PK-475:W410 (2026-12-01 18:56, dima, typed in herdr): we can reuse these logos w
 19:02 — wing 1, groomed 19:02:
 PK-475:W411 (2026-12-01 19:02, dima): i pick your version, the more spacious one.
 PK-475:W412 (2026-12-01 19:02, dima, o14 steer) ❓: it actually means «1408» with swapped digits, my random choice; 1408 is an old cool movie about a hotel. what's wrong with 1488?
+
+PK-475:W413 (2026-12-01 19:02, dima, o10 steer, on short visible addresses for GitHub and LinkedIn): let's try an a/b.
 <!-- SECTION:NOTES:END -->
