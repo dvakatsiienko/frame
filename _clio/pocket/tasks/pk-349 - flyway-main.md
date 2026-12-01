@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-01T14:35:48Z'
+updated_date: '2026-12-01T16:26:08Z'
 labels:
   - s
   - clio-main
@@ -116,4 +116,8 @@ PK-349:W2579 (2026-12-01 14:25, dima): o6: the test steps assume opening a WAV f
 → fixed 14:26: the ask replaced by one whose button opens the wav itself, the judging line in its body
 
 done 14:38 f193: the triple-click fix landed in his chat 14:36 (herdr codie), its look ask is on his board; herdr-app#1640 stays homed in FRM-723
+
+18:26 usage rule, his 17:55 herdr line:
+PK-349:W2580 (2026-12-01 17:55, dima): keep an eye on the shared weekly usage instead: it currently goes slightly ahead of Fable (shared 86 %, Fable 85 %), and that is not good; the Fable weekly should go slightly ahead.
+PK-349:W2581 (2026-12-01 17:55, dima): if or when we approach 90 % or 95 %, the fleet parks for a while; I then do some chores with you and your wing, Fable goes slightly ahead, and everyone resumes. we should reach 100 % of the weekly Fable when the shared weekly is at about 97–98 %.
 <!-- SECTION:NOTES:END -->
