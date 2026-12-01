@@ -4,9 +4,10 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-01T17:36:34Z'
+updated_date: '2026-12-01T17:37:53Z'
 labels:
   - s
+  - clio-wing-1
 dependencies: []
 priority: next
 type: task
@@ -655,4 +656,6 @@ PK-475:W424 (2026-12-01 19:13, dima, on the file name before sending): tomorrow 
 PK-475:W425 (2026-12-01 19:13, dima, on «tails on me»): do all of this today, up to the grill part. tomorrow you (the wing) open with evergreen; when it is fully done we proceed with the cv, starting from «left for tomorrow».
 
 19:36 — wing 1 halted: handed back to main, the cv continues on 2 Dec from PK-346 f193 and the handoff wing-1-cv-finish-2-dec
+
+19:37 — the label is back: without it pocket-check looks for this item's grooms in main's folder and reds; it stays wing 1's item for the 2 Dec cv round
 <!-- SECTION:NOTES:END -->
