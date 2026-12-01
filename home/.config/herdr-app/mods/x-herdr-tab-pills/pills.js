@@ -148,8 +148,19 @@ export function dialogActs(ask, overlay, { closeOverlay, run }) {
 
 /** @typedef {'keep' | 'close'} AskButton the dialog's two buttons */
 
-/** the button focused as the dialog opens: Keep, so a bare Enter keeps; a shot may ask for the other @param {{ focus?: AskButton }} ask @returns {AskButton} */
-export const askFocusFirst = (ask) => ask.focus ?? 'keep';
+/**
+ * a dialog button's look: Close in the theme's red, Keep in its ansi green (`working` is amber in his themes), the
+ * accent ring around the focused one and the dialog's own colour around the other
+ * @template {string} C @param {Record<'blocked' | 'ansi2' | 'accent' | 'popover', C>} t @param {AskButton} id
+ * @param {boolean} isFocused @returns {{ tone: C, ring: C }}
+ */
+export const askButtonLook = (t, id, isFocused) => ({
+    ring: isFocused ? t.accent : t.popover,
+    tone: id === 'close' ? t.blocked : t.ansi2,
+});
+
+/** the button focused as the dialog opens: Keep, always, so a bare Enter keeps; nothing opens it on Close @returns {AskButton} */
+export const askFocusFirst = () => 'keep';
 
 // the close dialog's keys, each bound exactly in its own key context: a chord (cmd-enter, shift-enter) binds nothing
 // here and never presses a button, and gpui's own Tab traversal never takes Tab first

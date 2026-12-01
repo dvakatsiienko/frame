@@ -138,7 +138,7 @@ export default class TabPills extends View {
         );
         if (this.ask) {
             /** @type {import('./pills.js').AskButton} */
-            this.askFocus = askFocusFirst(this.ask);
+            this.askFocus = askFocusFirst();
             this.askActs = dialogActs(this.ask, props().overlay, {
                 closeOverlay,
                 run,
@@ -307,16 +307,12 @@ export default class TabPills extends View {
         // herdr's theme colours are hex strings; gpui-kit's style setters want its Color
         const t = /** @type {Theme} */ (theme());
         if (this.ask)
-            return askDialog(
-                t,
-                this.ask,
-                this.handle,
-                this.askActs,
-                this.askFocus,
-                (focus) => {
+            return askDialog(t, this.ask, this.handle, this.askActs, {
+                get: () => this.askFocus,
+                set: (focus) => {
                     this.askFocus = focus;
                 },
-            );
+            });
         // hidden leaves more room for the names
         const isStatusShown = this.tabStatus === 'visible';
         const knobs = /** @type {Record<string, unknown> | null} */ (

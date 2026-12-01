@@ -4,10 +4,15 @@
 import { h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
 
-import { focusBorder } from './focus-ring.js';
-import { ASK_CONTEXT, ASK_KEYS, askAction, askKeyStep } from './pills.js';
+import {
+    ASK_CONTEXT,
+    ASK_KEYS,
+    askAction,
+    askButtonLook,
+    askKeyStep,
+} from './pills.js';
 
-/** @typedef {{ tab: string, title: string, detail: string, focus?: import('./pills.js').AskButton }} CloseAsk the dialog's props; `focus` only for a shot of the other button */
+/** @typedef {{ tab: string, title: string, detail: string }} CloseAsk the dialog's props */
 
 /**
  * the dialog's view
@@ -15,18 +20,19 @@ import { ASK_CONTEXT, ASK_KEYS, askAction, askKeyStep } from './pills.js';
  * @param {CloseAsk} ask
  * @param {import('gpui-kit').FocusHandle} handle
  * @param {{ keep(): void, close(): void }} act
- * @param {import('./pills.js').AskButton} focus the button the keys press
- * @param {(focus: import('./pills.js').AskButton) => void} setFocus
+ * @param {{ get(): import('./pills.js').AskButton, set(focus: import('./pills.js').AskButton): void }} focus the
+ *   button the keys press, read at each key: two Tabs inside one frame each move it
  */
-export function askDialog(t, ask, handle, act, focus, setFocus) {
-    /** @param {import('./pills.js').AskButton} id @param {string} label @param {import('gpui-kit').Color} tone */
+export function askDialog(t, ask, handle, act, focus) {
     // its colour on the button's own border and label; the focus ring sits around it in the accent, so both show
-    const button = (id, label, tone) =>
-        div()
+    /** @param {import('./pills.js').AskButton} id @param {string} label */
+    const button = (id, label) => {
+        const look = askButtonLook(t, id, focus.get() === id);
+        return div()
             .p(2)
             .rounded(11)
             .border_2()
-            .border_color(focusBorder(focus === id, t, t.popover))
+            .border_color(look.ring)
             .child(
                 h_flex()
                     .id(id)
@@ -35,22 +41,23 @@ export function askDialog(t, ask, handle, act, focus, setFocus) {
                     .items_center()
                     .rounded(8)
                     .border_2()
-                    .border_color(tone)
+                    .border_color(look.tone)
                     .bg(t.raised)
-                    .text_color(tone)
+                    .text_color(look.tone)
                     .font_semibold()
                     .cursor_pointer()
                     .hover((s) => s.opacity(0.88))
                     .on_click(act[id])
                     .child(label),
             );
+    };
     /** @param {any} el @param {string} key */
     const onKey = (el, key) =>
         el.on_action(askAction(key), (/** @type {unknown} */ _e, cx) => {
-            const step = askKeyStep(focus, key);
+            const step = askKeyStep(focus.get(), key);
             if (!step) return;
             if (step.press) return act[step.press]();
-            setFocus(step.focus);
+            focus.set(step.focus);
             cx.notify();
         });
     return ASK_KEYS.reduce(
@@ -95,8 +102,7 @@ export function askDialog(t, ask, handle, act, focus, setFocus) {
                 .justify_end()
                 .gap(8)
                 .text_size(12)
-                // the theme's red and its ansi green: `working` is amber in his themes
-                .child(button('close', 'Close tab', t.blocked))
-                .child(button('keep', 'Keep', t.ansi2)),
+                .child(button('close', 'Close tab'))
+                .child(button('keep', 'Keep')),
         );
 }

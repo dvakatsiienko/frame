@@ -331,7 +331,7 @@ describe('the close dialog keys', () => {
     });
 
     test('the dialog opens with Keep focused', () => {
-        expect(askFocusFirst({})).toBe('keep');
+        expect(askFocusFirst()).toBe('keep');
     });
 
     test('another key is not the dialog’s', () => {
