@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-01T15:54:53Z'
+updated_date: '2026-12-01T16:03:29Z'
 labels:
   - s
   - clio-wing-1
@@ -561,4 +561,14 @@ PK-475:W348 (2026-12-01 17:54, dima): the ubisoft logo is off again. try this on
 PK-475:W349 (2026-12-01 17:54, dima): okay, let's bring back the previous layout, with the images on the left, and instead fix the distance between the left column and the right column. the left column's names (Summary, Core skills, Strengths, the dates) are too close to where the bullet points are; this affects the images too. for Profile and Summary it reads fine. for Core skills and Strengths the pale bullet sits right in the middle, which is fine. but where the dates start and the images appear, it looks slightly cramped. (shot: /Users/dima/Library/Application Support/CleanShot/media/media_ksyL5OFwjc/CleanShot 2026-12-01 at 17.51.06.jpg)
 PK-475:W350 (2026-12-01 17:54, dima): let's try to fix it: maybe move the dates and the images slightly to the left, so they are not stuck to the bullet points. then all the left column descriptions move slightly left too. the bullets no longer need to be centred between the left names and the text: they can sit slightly to the right. try your best to lay everything out so no cramped space is left.
 PK-475:W351 (2026-12-01 17:54, dima): «Career break / including six months of volunteering with the Ukrainian armed forces» becomes «Career break / volunteering with the Ukrainian armed forces».
+
+18:03 — wing 1, groomed 18:02:
+PK-475:W352 (2026-12-01 18:02, dima): the ubisoft logo is still off; try this one: /Users/dima/Downloads/ubisoft.svg.
+PK-475:W353 (2026-12-01 18:02, dima): the left column trick didn't work. it looks better for the parts with images and logos, but it creates too large a gap in the parts with no images. bring it back.
+PK-475:W354 (2026-12-01 18:02, dima): another try: slightly more distance between the company name with the role name and the bullet points of what i did there, for each job entry; they are slightly cramped now.
+PK-475:W355 (2026-12-01 18:02, dima): overall it looks better now. i want to sharpen the breathing room a little: look at the output of the current cv pdf and propose how to buy breathing room.
+PK-475:W356 (2026-12-01 18:02, dima): a good distance with good breathing room is the one between a section heading («Profile», «Experience») and the part that follows it. for job entries, the space between the company name and what i did there is a little too small: it should be slightly more, at least half the distance a section heading has before its opening block.
+PK-475:W357 (2026-12-01 18:02, dima): try this round; i have a few more steers.
+PK-475:W358 (2026-12-01 18:02, dima, typed in herdr): when you groom, look at the output yourself and tell yourself what is still off in your opinion. how do we make my cv more beautiful and prettier?
+PK-475:W359 (2026-12-01 18:02, dima, typed in herdr): the cv is much better, but i don't feel it fully lands. it's either too cramped or something is off, and the images' location is still not fully solved for me.
 <!-- SECTION:NOTES:END -->
