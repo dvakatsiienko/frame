@@ -795,6 +795,13 @@ if (import.meta.main) {
                       .slice(1)
                       .map((f) => [f, unwrapIds(readFileSync(f, 'utf8'))]);
         let red = 0;
+        // the halt's door reads its own window: an older fold reds once, at its own halt, never again at every later one
+        const since =
+            args[0] === '--linear'
+                ? new Date(Date.now() - 86_400_000).toLocaleDateString('sv')
+                : '';
+        const isInWindow = (stamp: string) =>
+            (stamp.split(' --date ')[1] ?? day) >= since;
         for (const [name, text] of sources) {
             // a ticket's minute no thread logged has no raw to groom; --check reads files, so it keeps the strict test
             for (const hhmm of ungroomedStamps(
@@ -803,7 +810,7 @@ if (import.meta.main) {
                 args[0] === '--linear'
                     ? groomedOrUnloggedAnywhere
                     : groomedOnDisk,
-            )) {
+            ).filter(isInWindow)) {
                 red++;
                 console.log(
                     `🔴 ${name}: W-lines of the ${hhmm} prompt folded with no groom — ${groomStep(hhmm)}, then refold from the groomed file`,
@@ -811,7 +818,10 @@ if (import.meta.main) {
             }
         }
         if (existsSync(groomDir))
-            for (const file of strayRaws(readdirSync(groomDir), new Date())) {
+            for (const file of strayRaws(
+                readdirSync(groomDir),
+                new Date(),
+            ).filter((f) => f.slice(0, 10) >= since)) {
                 red++;
                 console.log(
                     `🔴 ${file}: a raw prompt with no groomed twin after 10 minutes — finish the groom into ${file.replace('.raw.md', '.groomed.md')}`,

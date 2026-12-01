@@ -63,7 +63,6 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 
 ⏰ FRM-551: the first halt with no go lane reads the vm half, then closes it — dima: «reminder?» — set 2026-11-11
 
-⏰ at the halt: the «verified» habit (PK-363:W955), my proposal to land it — dima: «remind me to revisit» — set 2026-11-12
 
 
 ⏰ re-run the lane size measure, decide the sizing (dima 19:11): `docs/research/lane-size-measure.md` — set 2026-11-12 · due: 2026-12-14

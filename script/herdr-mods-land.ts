@@ -1,6 +1,7 @@
 // Lands our herdr mods from frame into herdr's mods folder as real folders: herdr reloads a real folder on save and
 // never a link, so frame stays the source and one landing write reaches dima's window.
 // Usage: bun run herdr-mods:land <mod> [--dry] · bun run herdr-mods:land --watch [mod…]
+import { spawnSync } from 'node:child_process';
 import {
     copyFileSync,
     existsSync,
@@ -47,7 +48,25 @@ if (args.includes('--help') || (!named.length && !args.includes('--watch'))) {
 }
 
 if (args.includes('--watch')) watchMods(named.length ? named : ourMods());
-else if (!land(named[0] ?? '', args.includes('--dry'))) process.exit(1);
+else {
+    warnWhenMainIsBehind();
+    if (!land(named[0] ?? '', args.includes('--dry'))) process.exit(1);
+}
+
+// a land from main behind origin copies an older build into his window (1 Dec: the ⌘W confirm landed a merge late)
+function warnWhenMainIsBehind() {
+    if (process.env.HERDR_MODS_SOURCE) return;
+    const git = (...argv: string[]) =>
+        spawnSync('git', ['-C', sourceRoot, ...argv], {
+            encoding: 'utf8',
+        }).stdout.trim();
+    if (git('branch', '--show-current') !== 'main') return;
+    const behind = Number(git('rev-list', '--count', 'HEAD..origin/main'));
+    if (behind > 0)
+        console.log(
+            `herdr-mods:land: ⚠️ this checkout is ${behind} commit(s) behind origin/main, so the land copies an older build: run \`x lane merge-main\` first`,
+        );
+}
 
 function ourMods() {
     return readdirSync(sourceRoot, { withFileTypes: true })

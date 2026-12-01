@@ -371,6 +371,13 @@ function ranAheadOfDima(transcriptPath?: string) {
                 JSON.stringify(r).includes(OPENED_ITEM),
         );
     if (isHinted) return false;
+    // his own words joined the turn (a herdr line, an orbit tick): the item it opened answers him
+    const isJoinedByDima = turn.some(
+        (r) =>
+            r.type !== 'assistant' &&
+            /💨 dima wrote|orbit: dima marked/.test(JSON.stringify(r)),
+    );
+    if (isJoinedByDima) return false;
     return toolUses(turn).some(
         (c) =>
             (c.name === 'mcp__x-mod-stash__orbit' &&
