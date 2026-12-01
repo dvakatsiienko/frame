@@ -537,7 +537,7 @@ async function land($: EngineInterface, path: string) {
 async function markBusy($: EngineInterface) {
     const sid = await $.session.id();
     const now = await $.clock.now();
-    await changeHolds($, sid, async (f) => {
+    const back = await changeHolds($, sid, async (f) => {
         if (!f) return { file: f, out: undefined };
         const idleSince = f.holder?.idleSince;
         const isBack = idleSince != null && now - idleSince >= IDLE_MS;
@@ -550,9 +550,13 @@ async function markBusy($: EngineInterface) {
                 holder: { ...withProc(f.holder, proc), idleSince: null },
                 holds,
             },
-            out: undefined,
+            out: isBack ? holds : undefined,
         };
     });
+    // a rival may have claimed a file between the read above and this write: read again, and the rival keeps it
+    for (const h of back ?? [])
+        if (await isHeldElsewhere($, sid, h, now))
+            await dropHold($, sid, h.file.toLowerCase());
 }
 async function isHeldElsewhere(
     $: EngineInterface,
