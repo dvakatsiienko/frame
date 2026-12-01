@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-01T17:33:49Z'
+updated_date: '2026-12-01T17:36:00Z'
 labels:
   - s
   - clio-main
@@ -147,4 +147,8 @@ PK-349:W2584 (2026-12-01 18:41, dima): so nothing special to borrow directly fro
 * PK-349:W2595 (2026-12-01 19:29, dima): FRM-582 (M): move it after orbit v2.
 * PK-349:W2596 (2026-12-01 19:33, dima, on «whether n8n comes back by itself after your next real login; I check it the first boot after you restart the Mac»): so if I reboot the Mac today after the halt, tomorrow you can probe. if yes, let's agree: I reboot the Mac today, and tomorrow after the boot you check your side.
 * PK-349:W2597 (2026-12-01 19:33, dima): fable and shared usage are almost a tie: fable is at 91 and runs 1 % behind the shared weekly. tomorrow when you boot, do not summon everyone immediately; let's do some planning and tail hunting with you instead. we use up the fable usage with you first, then I switch you to Opus and press the fable reset button, and only then you summon everyone.
+
+19:35 the wind-down's stop word:
+* PK-349:W2598 (2026-12-01 19:35, dima): I go to cook; you wait until the herdr lane fully finishes its ⌘W and stop it. you can stop everyone else as well if they are parked in good shape, committed, and have their handoffs. when herdr is merged and stopped, do your halt and wire. I'll be afk meanwhile and come right back to you for the flush and the confirm, then the full halt. you can stop wing 1 meanwhile as well.
+* PK-349:W2599 (2026-12-01 19:34, dima): tell me when everything is ready for the halt.
 <!-- SECTION:NOTES:END -->
