@@ -13,7 +13,15 @@ const VAULT = { key: 'vault', plugin: 'x-mod-redact' } as const;
 
 // the tools whose input runs or lands as written: a placeholder left there breaks a command's auth, or writes itself over
 // the live key in a file (FRM-703 H7)
-const RESTORED = new Set(['Bash', 'Monitor', 'Edit', 'Write']);
+const RESTORED = new Set(['Bash', 'Monitor', 'Edit', 'Write', 'NotebookEdit']);
+
+const isShell = (tool: string) => tool === 'Bash' || tool === 'Monitor';
+// a private key's placeholder stays as written in a file write: its value is the block as a tool printed it (a Read's
+// line numbers included), never the file's own bytes
+const withoutKeys = (vault: Vault): Vault =>
+    Object.fromEntries(
+        Object.entries(vault).filter(([, v]) => !v.startsWith('-----BEGIN')),
+    );
 
 const errorText = (err: unknown) =>
     err instanceof Error ? err.message : String(err);
@@ -139,8 +147,9 @@ export const register: Register = (on) => {
             const { value: vault } = await $.state
                 .get(VAULT)
                 .catch(() => ({ value: undefined }));
-            if (vault)
-                input = mapStrings(e, (text) => restoreText(text, vault));
+            const kept =
+                vault && (isShell(e.tool) ? vault : withoutKeys(vault));
+            if (kept) input = mapStrings(e, (text) => restoreText(text, kept));
         }
         const r = await next(input);
         if (r.deny !== undefined) return r;

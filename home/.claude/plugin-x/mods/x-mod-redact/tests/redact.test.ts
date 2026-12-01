@@ -131,6 +131,13 @@ test('masks a private key cut short before its END line, to the end', () => {
     expect(maskText(`a\n${head}`)).toBe('a\n‹redacted private key›');
 });
 
+test('a lone private key header in a search hides nothing after it', () => {
+    const hit = `src/pem.ts:4: const HEAD = '-----BEGIN RSA ${'PRIVATE'} KEY-----';`;
+    expect(maskText(`${hit}\nsrc/pem.ts:9: parse(text)`)).toBe(
+        "src/pem.ts:4: const HEAD = '‹redacted private key›';\nsrc/pem.ts:9: parse(text)",
+    );
+});
+
 test('masks a pgp private key block whole, with no glob characters', () => {
     const block = `-----BEGIN PGP ${'PRIVATE'} KEY BLOCK-----\nxyz\n-----END PGP ${'PRIVATE'} KEY BLOCK-----`;
     expect(maskText(`a\n${block}\nb`)).toBe('a\n‹redacted private key›\nb');
