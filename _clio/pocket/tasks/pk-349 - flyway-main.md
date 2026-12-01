@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-01T10:43:19Z'
+updated_date: '2026-12-01T10:58:50Z'
 labels:
   - s
   - clio-main
@@ -46,4 +46,46 @@ PK-349:W2545 (2026-12-01 12:07, dima) No wing yet. I am away for about 10 minute
 PK-349:W2546 (2026-12-01 12:07, dima) ❓ Why is your handoff file name so ugly, «pm-revamp-halt-1130»? We did the pm revamp long ago; why do you keep naming your handoff like this?
 
 PK-349:W2547 (2026-12-01 12:07, dima) ❓ Is there a way to improve the handoff spec so handoff filenames are prettier and reflect what they are about?
+
+PK-349:W2548 (2026-12-01 12:33, dima): ❓ On the «tilde would take lane traffic» take: I see, but still, how do we «name» your role under the hood? You are just the same clio but do much less coordination, or none at all; tilde is the coordinator. And you? I know about pm and cto, but those are two words. Which one word describes you fully?
+
+PK-349:W2549 (2026-12-01 12:33, dima): On the cv.pdf round due today (BYT-120) and the ask to open wing 1: that is me and the wing.
+
+PK-349:W2550 (2026-12-01 12:33, dima): On the stale-spare bug that boots a codie without its AGENTS.md, still open upstream (claude-code#95589): I feel like this is open forever.
+
+PK-349:W2551 (2026-12-01 12:33, dima): ❓ On the Console's gifted $200 expiring 8 Dec: how to use it?
+
+PK-349:W2552 (2026-12-01 12:33, dima): On starry's week-1 numbers «due 30 Nov, not read yet»: I am almost sure we read them yesterday with wing 1, and the numbers were fine.
+
+PK-349:W2553 (2026-12-01 12:34, dima): For stuff that was already done, print nothing. I do not want you to restate already-done stuff.
+
+PK-349:W2554 (2026-12-01 12:34, dima): You print a lot of info even without restates (comms habit fix).
+
+PK-349:W2555 (2026-12-01 12:38, dima): ❓ o4: can you remind me what a set switch is? I cannot recall.
+
+PK-349:W2556 (2026-12-01 12:41, dima): On «one word for clio's role: lead; tilde coordinates the lanes»: I see, but the skill that describes the actual coordination is named Crew Lead, and that skill is intended to be used by tilde later.
+
+PK-349:W2557 (2026-12-01 12:43, dima): On the $200 and how to use it: do it, and propose.
+
+PK-349:W2558 (2026-12-01 12:43, dima): ❓ The end date is 8 Dec?
+
+PK-349:W2559 (2026-12-01 12:43, dima): Let's then plan a spend somewhere on Thursday; we recently read changedetector pages.
+
+PK-349:W2560 (2026-12-01 12:45, dima): Reminders wisp: you keep doing your reminders and forget to note that you did some steps of them; after that you keep doing double work by doing the reminders again. Fix the habit. It is not good that you do double work because you forget that you already did some of the reminders.
+
+PK-349:W2561 (2026-12-01 12:27, dima, o3 steer): That was before we promoted starry over helga; remove it.
+
+PK-349:W2562 (2026-12-01 12:39, dima, o4 steer): Overall, at some point we were doing a test and I just wanted you to tell me what the test is about before you started, because you often start a probe test without telling me what to expect. That is why I clarified, but I am not sure.
+
+PK-349:W2563 (2026-12-01 12:39, dima, o4 steer): ❓ I cannot recall what a set A switch is about.
+
+PK-349:W2564 (2026-12-01 12:40, dima, o5 steer): Agreed, let's try; I want to see it in a real pill once it is ready.
+
+PK-349:W2565 (2026-12-01 12:46, dima, o17 steer): Drop it after I tell you that the last fable reset is used (maybe today).
+
+PK-349:W2566 (2026-12-01 12:47, dima): the short talk before the mess hunt: do it now.
+
+PK-349:W2567 (2026-12-01 12:47, dima): my tails while lanes run: do all of these, whichever you can do without me and whatever does not block you. let's solve all your tails.
+
+PK-349:W2568 (2026-12-01 12:47, dima): once you are tail free, I ask you to summon the wing and we move to the cv.
 <!-- SECTION:NOTES:END -->
