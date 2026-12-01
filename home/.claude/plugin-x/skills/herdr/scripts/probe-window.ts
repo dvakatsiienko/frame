@@ -413,6 +413,8 @@ function probeDo(
                 : focusedTab;
     const refused = doRefusal({ ...opts, run, targetTab });
     if (refused) throw new Error(`refused: ${refused}`);
+    // sentAt: when the command left, so a script can time it past the guard's own reads
+    const sentAt = Date.now();
     const done = spawnRun(
         'herdr-app',
         ['do', opts.command, JSON.stringify(opts.args)],
@@ -424,7 +426,7 @@ function probeDo(
     if (/\.close$/.test(opts.command) && opts.command !== 'overlay.close')
         run.dialogFor = opts.expect;
     writeRun(run);
-    return made ? { tab: made } : JSON.parse(done.out || 'null');
+    return { out: JSON.parse(done.out || 'null'), sentAt, tab: made };
 }
 
 const KEYS = {
