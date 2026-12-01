@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-01T13:25:54Z'
+updated_date: '2026-12-01T13:42:13Z'
 labels:
   - s
   - clio-wing-1
@@ -485,4 +485,15 @@ PK-475:W281 (2026-12-01 15:22, dima): core skills slightly duplicate the stacks.
 PK-475:W282 (2026-12-01 15:22, dima): with this addition, how will my cv be read by hr agents (llm agents) and ATS? ❓
 PK-475:W283 (2026-12-01 15:22, dima): the style of https://spec-01.vercel.app/ actually looks decent in red. maybe try red as the main accent, and keep the links purple? (too much purple.)
 PK-475:W284 (2026-12-01 15:25, dima): the vault note «career path, to fill»: processed? all clear? if yes, delete it. ❓
+
+PK-475:W285 (2026-12-01 15:40, dima): labels: Vite gets the same colour as Next. Claude Code and all harnesses (currently only cc) go orange. green is very similar to blue, the difference is hard to spot.
+PK-475:W286 (2026-12-01 15:40, dima): purple and red do not look good together. try: A stays as the current red and purple split; B: all accents in red, links included.
+PK-475:W287 (2026-12-01 15:40, dima): logos: try to lay them out as in the screenshot (/Users/dima/Library/Application Support/CleanShot/media/media_dhvjgi3jAM/CleanShot 2026-12-01 at 15.31.20.jpg). the problem: the logos are somewhat disconnected from both the right side and the date; they sit too far to the left. they should be aligned to the right, so they line up vertically with the date, and grow to the left to fill the free space; there is a lot of free space on the left.
+PK-475:W288 (2026-12-01 15:40, dima): the Web-pal, Ubisoft and university logos are too tiny. can you make them bigger without breaking the layout? does typst allow a kind of «absolutely» positioned image, like in css, so they cause no layout shift? ❓
+PK-475:W289 (2026-12-01 15:40, dima): also align the logos, as i said, to the right and to the top: hoisted to the far top right of the left column, growing to the left and to the bottom. they should all be roughly consistent, with slight exceptions for wide logos like Lectrum and Turbo Stars.
+PK-475:W290 (2026-12-01 15:40, dima): the summary becomes: «Product engineer with ten years of frontend craft experience. I design and build agent-driven developer tools: the workflows the agents run on, the tooling around them, and the interface on top.» («ten years of frontend craft» without «experience» reads as if a word is missing: agree? ❓)
+PK-475:W291 (2026-12-01 15:40, dima): «LLM prompt/context engineering, Claude/Anthropic tools, Cursor, AI SDK Gateway, Vercel»: do you think this line sounds ok? is it ok to describe my agentic work as «llm prompt/context engineering»? ❓
+PK-475:W292 (2026-12-01 15:40, dima): what else is missing from my core skills? do they equal what i do currently? my take is mostly yes, but maybe something is missing, like operating an agentic fleet, or something else? ❓
+PK-475:W293 (2026-12-01 15:40, dima): peripherals: or maybe operating an agentic fleet lands here? and overall, does the section correspond to what i do well? yesterday i asked you to scan my system over the recent months for my activity and my strong and weak sides: is that research still there? go look, and suggest how to properly refresh core skills and peripherals based on my latest activity. ❓
+PK-475:W294 (2026-12-01 15:40, dima): «Strong UI/UX instinct backed by cutting-edge HTML & CSS, not just «making it work»»: make it the second line in peripherals.
 <!-- SECTION:NOTES:END -->
