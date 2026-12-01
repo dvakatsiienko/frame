@@ -13,6 +13,7 @@ import { pathToFileURL } from 'node:url';
 
 import {
     type ProbeRun,
+    awayRefusal,
     clickRefusal,
     doRefusal,
     keyRefusal,
@@ -46,9 +47,10 @@ its three parts:
      opened for such a tab
   3. the commands and keys: do <command> [--expect <tab>] ['<json args>'] | key <cmd-w|escape|enter> --expect <tab>
      📌 the scratch home shares herdr-core with his window: every tab and terminal it lists is his too. so tab.new
-     records the tab it made, and tab.select, any close (tab, pane, overlay, terminal.*, a mod's .close) and any key
-     act only on a tab this run made, named by --expect and matching what herdr reports; a refusal exits 1, so a
-     script under set -e stops there
+     records the tab it made; do passes only tab.new, tab.select, tab.close, pane.split, overlay.close and
+     x-herdr-tab-pills.close, each but tab.new on a tab this run made, named by --expect and matching what herdr
+     reports; every other command is refused. a key or click waits for his hands still 30 s, and a click on a dialog
+     needs the focus still on the tab its close asked about; a refusal exits 1, so a script under set -e stops there
   4. the look: shot <file.png> | status | close (the probe's own pid, never his)
      a selection proof: one throwaway click on empty chat, then the aiming shot, then the presses and a shot before
      the right press; probe-shot-changed.py on that shot says «invalid» when the press drew no selection`;
@@ -326,9 +328,6 @@ function click(
 ) {
     const pid = probePid();
     if (!pid) throw new Error('no probe runs: launch one first');
-    const run = readRun();
-    const refused = clickRefusal({ ...probeNow(run), run });
-    if (refused) throw new Error(`refused: ${refused}`);
     const bounds = pointer('bounds', pid).out.split(' ').slice(1).map(Number);
     if (bounds.length < 4) throw new Error('the probe window is not on screen');
     const at = clickPoint(bounds, opts.x, opts.y);
@@ -341,6 +340,16 @@ function click(
     if (pointer('raise', pid).code !== 0)
         throw new Error('the probe would not come to the front: no click sent');
     Bun.sleepSync(400);
+    // the focus and his hands are read at the press, never before the raise
+    const run = readRun();
+    const refused =
+        awayRefusal(humanIdle(run)) ?? clickRefusal({ ...probeNow(run), run });
+    if (refused) {
+        pointer('raise', front);
+        throw new Error(`refused: ${refused}`);
+    }
+    run.inputAt = Date.now();
+    writeRun(run);
     const sent = pointer(
         'click',
         String(at.x),
@@ -383,35 +392,27 @@ function probeNow(run: ProbeRun) {
     return { focusedTab: (status.tab as string) ?? null, overlayCount };
 }
 
-/** the tab holding a pane or terminal, as the probe's `ls` lists it now */
-function tabHolding(key: 'pane' | 'terminal', id: unknown) {
-    const done = spawnRun('herdr-app', ['ls'], PROBE_ENV);
-    if (done.code !== 0 || typeof id !== 'string') return null;
-    for (const space of JSON.parse(done.out).spaces ?? [])
-        for (const tab of space.tabs ?? [])
-            if (
-                (tab.terminals ?? []).some(
-                    (t: Record<string, unknown>) => t[key] === id,
-                )
-            )
-                return tab.id as string;
-    return null;
+/** seconds since his last input: the HID idle time, unless the last input was the kit's own key or click */
+function humanIdle(run: ProbeRun) {
+    const hid =
+        Number(
+            /"HIDIdleTime" = (\d+)/.exec(
+                spawnRun('ioreg', ['-c', 'IOHIDSystem', '-d', '4']).out,
+            )?.[1] ?? 0,
+        ) / 1e9;
+    const sinceKit = run.inputAt ? (Date.now() - run.inputAt) / 1000 : null;
+    return { hid, sinceKit };
 }
 
 function probeDo(
     opts: Extract<ReturnType<typeof parseProbeArgs>, { verb: 'do' }>,
 ) {
     const run = readRun();
-    const { focusedTab } = probeNow(run);
-    const targetTab =
-        opts.command === 'tab.close' && typeof opts.args.id === 'string'
-            ? opts.args.id
-            : opts.command === 'pane.close' && opts.args.pane
-              ? tabHolding('pane', opts.args.pane)
-              : opts.command.startsWith('terminal.') && opts.args.terminal
-                ? tabHolding('terminal', opts.args.terminal)
-                : focusedTab;
-    const refused = doRefusal({ ...opts, run, targetTab });
+    const refused = doRefusal({
+        ...opts,
+        focusedTab: probeNow(run).focusedTab,
+        run,
+    });
     if (refused) throw new Error(`refused: ${refused}`);
     // sentAt: when the command left, so a script can time it past the guard's own reads
     const sentAt = Date.now();
@@ -445,16 +446,20 @@ function probeKey(
         throw new Error('the probe would not come to the front: no key sent');
     Bun.sleepSync(400);
     const run = readRun();
-    const refused = keyRefusal({
-        expect: opts.expect,
-        focusedTab: probeNow(run).focusedTab,
-        isFront: pointer('front').out === pid,
-        run,
-    });
+    const refused =
+        awayRefusal(humanIdle(run)) ??
+        keyRefusal({
+            expect: opts.expect,
+            focusedTab: probeNow(run).focusedTab,
+            isFront: pointer('front').out === pid,
+            run,
+        });
     if (refused) {
         pointer('raise', front);
         throw new Error(`refused: ${refused}`);
     }
+    run.inputAt = Date.now();
+    writeRun(run);
     const sent = spawnRun('osascript', [
         '-e',
         `tell application "System Events" to ${KEYS[opts.key]}`,
