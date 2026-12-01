@@ -238,7 +238,7 @@ export function createMessageRows(deps) {
                     ),
                 )
                 .child(viewAt(0, drawnBlocks(row)[0] ?? ''));
-        const size = Number(deps.look().size) || 14;
+        const { size } = deps.look();
         return v_flex().children(
             (foldOf(row)?.shown ?? replyBlocks(row)).map((block, i) => {
                 const view = viewAt(i, blockSource(block));

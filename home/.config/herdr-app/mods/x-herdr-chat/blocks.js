@@ -7,8 +7,13 @@
 
 // a list item's marker at the line's start; an indented one is nested and stays with its item
 const ITEM = /^(?:[-*+]|\d+[.)])\s/;
+// what may start a list inside a paragraph (CommonMark): a bullet, or an ordered list from 1; «2026. Then» stays prose
+const BREAKS_PARAGRAPH = /^(?:[-*+]|1[.)])\s/;
+const ORDERED = /^(\d+)([.)])\s/;
 // a heading, a quote, a table or a rule (a setext underline too) keeps its whole paragraph in one text view
 const WHOLE = /^\s*(?:#{1,6}\s|>|\||[=-]{3,}\s*$)/m;
+// a reference link's definition serves every paragraph: prose holding one stays one view
+const REFERENCE = /^ {0,3}\[[^\]]+\]:/m;
 
 /**
  * prose cut into one text view per paragraph and per list item, so a triple click lands in a view that is one paragraph
@@ -17,12 +22,19 @@ const WHOLE = /^\s*(?:#{1,6}\s|>|\||[=-]{3,}\s*$)/m;
  * @returns {{ gap: Gap, text: string }[]}
  */
 export function proseUnits(text) {
+    if (REFERENCE.test(text)) return [{ gap: 'paragraph', text }];
     /** @type {{ gap: Gap, text: string }[]} */
     const units = [];
     for (const chunk of text.split(/\n\s*\n/)) {
         if (!chunk.trim()) continue;
+        const last = units.at(-1);
+        // an indented chunk is the item's own second paragraph, its nested list or indented code: it stays with it
+        if (/^\s/.test(chunk) && last) {
+            last.text = `${last.text}\n\n${chunk.trimEnd()}`;
+            continue;
+        }
         if (WHOLE.test(chunk) || /^\s/.test(chunk)) {
-            units.push({ gap: 'paragraph', text: chunk.trim() });
+            units.push({ gap: 'paragraph', text: chunk.trimEnd() });
             continue;
         }
         /** @type {string[]} */
@@ -30,17 +42,44 @@ export function proseUnits(text) {
         /** @type {Gap} */
         let gap = 'paragraph';
         for (const line of chunk.split('\n')) {
-            if (ITEM.test(line) && lines.length) {
+            const isInList = ITEM.test(lines[0] ?? '');
+            if (
+                lines.length &&
+                (isInList ? ITEM : BREAKS_PARAGRAPH).test(line)
+            ) {
                 units.push({ gap, text: lines.join('\n').trim() });
                 // an item after an item sits close; the list's first item stands a paragraph's room below the prose
-                gap = ITEM.test(lines[0] ?? '') ? 'item' : 'paragraph';
+                gap = isInList ? 'item' : 'paragraph';
                 lines = [];
             }
             lines.push(line);
         }
         units.push({ gap, text: lines.join('\n').trim() });
     }
-    return units;
+    return numbered(units);
+}
+
+/**
+ * an ordered list's items numbered as one view numbered them: a cut-off «1.» after «1.» would draw «1.» again, since a
+ * list numbers on from its first item
+ * @param {{ gap: Gap, text: string }[]} units
+ */
+function numbered(units) {
+    let next = 0;
+    return units.map((unit) => {
+        const at = ORDERED.exec(unit.text);
+        if (!at) {
+            next = 0;
+            return unit;
+        }
+        if (unit.gap !== 'item' || !next) {
+            next = Number(at[1]) + 1;
+            return unit;
+        }
+        const text = unit.text.replace(ORDERED, `${next}${at[2]} `);
+        next += 1;
+        return { ...unit, text };
+    });
 }
 
 const RIBBON = /^📋\s*\*\*copy\s*→\s*.+?\*\*\s*📋\s*$/;

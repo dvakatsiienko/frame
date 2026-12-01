@@ -70,6 +70,36 @@ describe('a reply’s prose cut per paragraph and list item', () => {
         ]);
     });
 
+    test.each([
+        [
+            'an item’s indented second paragraph stays with it',
+            '- a\n\n  more of a',
+            ['- a\n\n  more of a'],
+        ],
+        [
+            'a nested list after a blank line stays with its item',
+            '- a\n\n  - nested',
+            ['- a\n\n  - nested'],
+        ],
+        [
+            'a number that cannot start a list stays in its paragraph',
+            'the total came to\n2026. Then we left',
+            ['the total came to\n2026. Then we left'],
+        ],
+        [
+            'a lazily numbered list numbers on as one view did',
+            '1. a\n1. b\n1. c',
+            ['1. a', '2. b', '3. c'],
+        ],
+        [
+            'prose holding a reference definition stays one view',
+            'see [docs][1]\n\n[1]: https://x.dev',
+            ['see [docs][1]\n\n[1]: https://x.dev'],
+        ],
+    ])('%s', (_what, reply, texts) => {
+        expect(splitBlocks(reply).map((b) => b.text)).toEqual(texts);
+    });
+
     test('a triple on any paragraph or plain list item copies its words', () => {
         expect(splitBlocks(reply).map((b) => paragraphText(b.text))).toEqual([
             'First paragraph, wrapped.',

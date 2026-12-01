@@ -101,7 +101,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and a triple click herdr tells nothing of (a window of ten panes or more, herdr-app#1640) still offers «Copy text» for the paragraph or list item it lit: a reply draws each paragraph and each list item as its own text view, spaced as one view drew them; an item holding a nested list, a quote, a heading, a table or code keep «Copy message», and so does a double click there; herdr's own report wins when it comes after the click (FRM-723:W9, his failed look of 1 Dec 13:16)
   - when he right-clicks that message, then the menu reads «Copy text», and picking it puts those words on the clipboard as he reads them
   - and a right-click on a message with no selection copies it whole, whatever is selected in another
-  - and a selection across two messages copies the part in the one he right-clicked; two blocks of one message join with an empty line
+  - and a selection across two messages copies the part in the one he right-clicked; two blocks of one message join with an empty line, two items of one list with a line break
   - and a selection lives while any line of its message is on screen, and is gone once the whole message left it or the chat was hidden (herdr's own, dima's look 25 Nov)
   - and a reply that grows under his selection loses it, and then copies whole
   - and a second right-click on the open menu opens it again with «Copy text» and «tell …», never an empty «Copy message» (FRM-723:W2)
