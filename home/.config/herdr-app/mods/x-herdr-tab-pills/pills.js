@@ -90,6 +90,39 @@ export function askEnd() {
 }
 
 /**
+ * a held ask's check, after the press: each pane's program read, then the tab closes at once or the dialog opens. a
+ * copy closed mid-read gave the ask back already, so it opens nothing and closes nothing; a dialog that fails to open
+ * gives the ask back, or ⌘W and × would stay silent until a reload
+ * @param {{ panes: { program: Parameters<typeof closeAsks>[0], terminal: string | null | undefined }[],
+ *   read: (terminal: string) => Promise<HcReply>, isGone: () => boolean, ask: () => void, close: () => void }} step
+ * @returns {Promise<'gone' | 'closed' | 'asked'>}
+ */
+export async function closeOrAsk({ panes, read, isGone, ask, close }) {
+    let isAsked = false;
+    for (const p of panes) {
+        if (isAsked) break;
+        const got =
+            p.terminal && !p.program?.agent
+                ? await read(p.terminal).catch(() => null)
+                : null;
+        isAsked = closeAsks(p.program, p.terminal, got);
+    }
+    if (isGone()) return 'gone';
+    if (!isAsked) {
+        askEnd();
+        close();
+        return 'closed';
+    }
+    try {
+        ask();
+    } catch (err) {
+        askEnd();
+        throw err;
+    }
+    return 'asked';
+}
+
+/**
  * the dialog's two choices: Close ends the tab captured at the press, never the one focused now (focus may have moved
  * while the dialog was open: the wing killed on 1 Dec was a close that read the focus); Keep only shuts the dialog
  * @param {{ tab: string }} ask @param {unknown} overlay

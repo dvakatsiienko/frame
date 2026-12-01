@@ -30,7 +30,7 @@ import { focusedLine } from './focused-line.js';
 import {
     askBegin,
     askEnd,
-    closeAsks,
+    closeOrAsk,
     closeWords,
     dialogActs,
     leadPane,
@@ -198,47 +198,40 @@ export default class TabPills extends View {
     /** @param {{ id: string }} tab @param {string} name @param {string} spaceName @param {import('gpui-kit').Context} cx */
     closeTab(tab, name, spaceName, cx) {
         if (!askBegin()) return;
-        // a copy that closes mid-read (a layout switch) never reaches askEnd below: its close() gives the ask back
+        // a copy that closes mid-read (a layout switch) gives the ask back in close(), and its check then opens nothing
         this.isChecking = true;
         const mine = panes().filter((p) => p.tab === tab.id);
         const agentCount = mine.filter((p) => p.program?.agent).length;
         this.hovered = null;
         cx.spawn(async () => {
-            let isAsking = false;
-            for (const p of mine) {
-                if (isAsking) break;
-                const got =
-                    p.terminal && !p.program?.agent
-                        ? await hc(['get', p.terminal, '--json']).catch(
-                              () => /** @type {null} */ (null),
-                          )
-                        : null;
-                isAsking = closeAsks(p.program, p.terminal, got);
-            }
+            await closeOrAsk({
+                ask: () =>
+                    openOverlay({
+                        height: 180,
+                        kind: 'dialog',
+                        mod: 'x-herdr-tab-pills',
+                        props: {
+                            closeAsk: {
+                                tab: tab.id,
+                                ...closeWords(name, spaceName, agentCount),
+                            },
+                        },
+                        width: 440,
+                    }),
+                close: () => run('tab.close', { id: tab.id }),
+                isGone: () => this.isClosed,
+                panes: mine,
+                read: (terminal) => hc(['get', terminal, '--json']),
+            }).catch(() => {});
             this.isChecking = false;
-            if (!isAsking) {
-                askEnd();
-                run('tab.close', { id: tab.id });
-                return;
-            }
-            openOverlay({
-                height: 180,
-                kind: 'dialog',
-                mod: 'x-herdr-tab-pills',
-                props: {
-                    closeAsk: {
-                        tab: tab.id,
-                        ...closeWords(name, spaceName, agentCount),
-                    },
-                },
-                width: 440,
-            });
         });
     }
 
     // the dialog copy: herdr's Esc, a click beside it, Keep and Close all end here, so the ask is given back once;
     // a pills copy closed mid-read gives back the ask it took
     async close() {
+        // a check still reading sees this and opens nothing (closeOrAsk)
+        this.isClosed = true;
         if (this.ask || this.isChecking) askEnd();
     }
 

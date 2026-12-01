@@ -48,7 +48,6 @@ dima's values are standing rules here (PRODUCT.md § the values quotes them). a 
 - key an unlocking button (sign, merge, delete): any shell reaches a key
 - restart or kill a live thread for a proof: a throwaway one, killed after
 - start a second Herdr window on his home as he works (his draft dies); the probe kit's opens on his side screen and shares herdr-core: its tabs are his, so a close goes via the kit's `do`/`key --expect` a tab it made
-
 - close with a bare close: it kills dima's focused thread
 - trim a cc mod's band, board or orbit for a herdr twin: they are his fallback
 

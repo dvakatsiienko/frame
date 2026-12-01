@@ -8,6 +8,7 @@ import {
     askEnd,
     askKey,
     closeAsks,
+    closeOrAsk,
     closeWords,
     dialogActs,
     leadPane,
@@ -188,6 +189,64 @@ describe('one close ask at a time', () => {
     test('a press after the dialog went asks again', () => {
         askBegin();
         askEnd();
+        expect(askBegin()).toBe(true);
+    });
+});
+
+// the ci reviewer on #206: a copy closed mid-read gave the ask back, then its check still opened a dialog; a dialog that
+// failed to open kept the ask, and ⌘W and × stayed silent until a reload
+describe("a held ask's check", () => {
+    afterEach(askEnd);
+    const live = [{ program: { agent: true }, terminal: 't1' }];
+    const plain = [{ program: { agent: false }, terminal: null }];
+    const stepOf = (over: Partial<Parameters<typeof closeOrAsk>[0]>) => {
+        const did: string[] = [];
+        return {
+            did,
+            step: {
+                ask: () => did.push('ask'),
+                close: () => did.push('close'),
+                isGone: () => false,
+                panes: live,
+                read: async () => null,
+                ...over,
+            },
+        };
+    };
+
+    test('a copy closed mid-read opens no dialog and closes no tab', async () => {
+        askBegin();
+        let isGone = false;
+        const { did, step } = stepOf({
+            isGone: () => isGone,
+            panes: [{ program: { agent: false }, terminal: 't1' }],
+            read: async () => {
+                isGone = true;
+                askEnd();
+                return null;
+            },
+        });
+        expect(await closeOrAsk(step)).toBe('gone');
+        expect(did).toEqual([]);
+        expect(askBegin()).toBe(true);
+    });
+
+    test('a dialog that fails to open gives the ask back', async () => {
+        askBegin();
+        const { step } = stepOf({
+            ask: () => {
+                throw new Error('no overlay');
+            },
+        });
+        await expect(closeOrAsk(step)).rejects.toThrow('no overlay');
+        expect(askBegin()).toBe(true);
+    });
+
+    test('a tab with nothing running closes and gives the ask back', async () => {
+        askBegin();
+        const { did, step } = stepOf({ panes: plain });
+        expect(await closeOrAsk(step)).toBe('closed');
+        expect(did).toEqual(['close']);
         expect(askBegin()).toBe(true);
     });
 });
