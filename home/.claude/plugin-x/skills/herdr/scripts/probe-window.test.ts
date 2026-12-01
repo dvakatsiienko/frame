@@ -36,12 +36,15 @@ describe('parseProbeArgs', () => {
                 '--grow',
                 '--at',
                 '100,100,1600,900',
+                '--shared',
+                'look.json',
             ]),
         ).toEqual({
             at: [100, 100, 1600, 900],
             hasGrow: true,
             layout: 'probe.json',
             mods: ['x-herdr-chat'],
+            shared: 'look.json',
             verb: 'launch',
         });
     });

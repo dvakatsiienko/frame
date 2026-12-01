@@ -28,7 +28,7 @@ const MARKUP = [
 ];
 
 /** markdown as he reads it @param {string} text */
-const plainOf = (text) =>
+export const plainOf = (text) =>
     MARKUP.reduce(
         (out, [pattern, to]) =>
             out.replace(

@@ -29,7 +29,7 @@ they ship with each herdr update and are the truth for the installed version: sy
 
 ## recipes
 
-**start a member in a pane** — a wing, the mods codie, a thread that outlives the window (`~/frame/.scratch/herdr-summon-probe/findings.md`)
+**start a member in a pane** — a wing, the mods codie, a thread that outlives the window
 
 ```sh
 hc run --bg --no-parent --no-notify --name <short> --cwd <dir> -- claude -n '<registry name>' --model <model> --effort medium "<its first task>" --remote-control
@@ -60,7 +60,7 @@ hc run --bg --no-parent --no-notify --name <short> --cwd <dir> -- claude -n '<re
 printf '\e]7501;id=%s:state=%s:msg=%s\e\\' build working "$(printf %s 'building' | base64)"
 ```
 
-**click a change before he does** — `bun scripts/probe-window.ts --help`: a second herdr on a scratch home holds the mods you name and `--grow`'s five-step selection probe; `click` drives it with the real pointer, so only in a minute he is away, asked through your coordinator; `close` ends it by its own pid
+**click a change before he does** — `bun scripts/probe-window.ts --help`: a second herdr on a scratch home holds the mods you name and `--grow`'s five-step selection probe; `click` drives the real pointer, so only while he is away, asked through your coordinator; `close` ends it by its pid; a proof uses his layout and chat look, a selection a still thread
 
 **map his window** — `uv run -q --with pillow python -I scripts/window-map.py <out.png>`: shoots it, boxes from its layout (`window-map.json`), a hidden panel listed, never drawn; open nothing for it
 

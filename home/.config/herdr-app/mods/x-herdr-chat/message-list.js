@@ -21,6 +21,7 @@ import { openPath } from './open-path.js';
 import { pathOf } from './path-links.js';
 import { END_GLIDE_MS, createPlace, isHoldOver } from './place.js';
 import { createSelections, passageOf, wordsOf } from './selection.js';
+import { createTripleCopy } from './triple-copy.js';
 import { missingNote } from './viewer.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
@@ -102,6 +103,7 @@ export function createMessageList(deps) {
         ]),
     ];
     const bodies = createMessageBodies();
+    const tripled = createTripleCopy();
     let isSyncing = false;
     /** the list's corner in the window, read off a press in it, for herdr reports a selection in window px @type {{ x: number, y: number } | null} */
     let origin = null;
@@ -269,8 +271,22 @@ export function createMessageList(deps) {
                           deps.rows.textsCount(row),
                       )
                     : null;
+                // TRIPLE_COPY_UNTIL: herdr's words win when it told them after the triple click, which it fails to in a
+                // window of many panes
+                const triple = tripled.heldFor(key);
+                // words told late that are shorter than the held paragraph are a double click's stray, from this
+                // paragraph or another of the message, never the triple's words
+                const heard = parts && wordsOf(parts);
+                const isHeard =
+                    heard &&
+                    (!triple ||
+                        (selections.reportedAt(key) >= triple.at &&
+                            heard.length >= (triple.text?.length ?? 0)));
                 messageMenu.hit(event.position, {
-                    copied: copiedFrom(row, parts && wordsOf(parts)),
+                    copied: copiedFrom(
+                        row,
+                        isHeard ? heard : (triple?.text ?? null),
+                    ),
                     selected: noteOn(row, parts, parts?.at(-1)?.position),
                 });
             })
@@ -290,6 +306,10 @@ export function createMessageList(deps) {
         return (
             div()
                 .id('chat-list')
+                // TRIPLE_COPY_UNTIL: a left press anywhere else lets the triple click's words go
+                .on_mouse_down_out((event) => {
+                    if (event.button === 'left') tripled.clear();
+                })
                 // a press ended: words let go draw their note links, a beat later, after herdr told a drag's new words; a
                 // view holding new words keeps its markdown still
                 .on_window_mouse_up('left', (_event, cx) => {
@@ -308,6 +328,8 @@ export function createMessageList(deps) {
                     relinking?.cancel();
                     relinking = null;
                     isPressDown = true;
+                    // TRIPLE_COPY_UNTIL: a text view's own press heard a triple first and held its words
+                    if ((event.click_count ?? 1) < 3) tripled.clear();
                     holdOn(cx);
                     readOrigin(event);
                     const local = event.local_position;
@@ -557,6 +579,9 @@ export function createMessageList(deps) {
                         // words let go: its note links come back once his press ends
                         if (isHeld && !part) letGo.add(`${row.id}#${block}`);
                     },
+                    triple: (/** @type {string} */ source) =>
+                        // TRIPLE_COPY_UNTIL
+                        tripled.hold(key, source, Date.now()),
                 });
             }
             const made = bodies.sync(near, later);
