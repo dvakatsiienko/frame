@@ -54,14 +54,19 @@ func TestBodyInsertRefusesALineThatIsNotExactlyOnce(t *testing.T) {
 
 func TestBodyInsertSkipsALineInsideAFence(t *testing.T) {
 	t.Parallel()
-	body := "# title\n\n```\n## out\n```\n\n## out\n\nbytes\n"
-	_, got, server := insertRun(t, body, "added\n", "--before", "## out")
-	if got.code != 0 {
-		t.Fatalf("exit %d\n%s%s", got.code, got.stdout, got.stderr)
-	}
-	input, _ := mutations(server)[0].Variables["input"].(map[string]any)
-	if want := "# title\n\n```\n## out\n```\n\nadded\n\n## out\n\nbytes\n"; input["description"] != want {
-		t.Errorf("sent %q\nwant %q", input["description"], want)
+	for _, fence := range []string{"```", "~~~"} {
+		t.Run(fence, func(t *testing.T) {
+			t.Parallel()
+			body := "# title\n\n" + fence + "\n## out\n" + fence + "\n\n## out\n\nbytes\n"
+			_, got, server := insertRun(t, body, "added\n", "--before", "## out")
+			if got.code != 0 {
+				t.Fatalf("exit %d\n%s%s", got.code, got.stdout, got.stderr)
+			}
+			input, _ := mutations(server)[0].Variables["input"].(map[string]any)
+			if want := "# title\n\n" + fence + "\n## out\n" + fence + "\n\nadded\n\n## out\n\nbytes\n"; input["description"] != want {
+				t.Errorf("sent %q\nwant %q", input["description"], want)
+			}
+		})
 	}
 }
 
@@ -84,6 +89,24 @@ func TestBodyInsertKeepsAnUnsetEditOfThePull(t *testing.T) {
 	}
 	if body := read(t, pulled); body != insertBody+"\nmy unsaved line\n" {
 		t.Errorf("the pulled file now holds %q", body)
+	}
+}
+
+func TestBodyInsertTakesAnOldPullThatHoldsNoEdit(t *testing.T) {
+	t.Parallel()
+	server := liveBodyServer(t, insertBody)
+	mine, peer := t.TempDir(), t.TempDir()
+	if _, got := runBody(t, server, mine, "FRM-1"); got.code != 0 {
+		t.Fatalf("the pull: exit %d\n%s%s", got.code, got.stdout, got.stderr)
+	}
+	block := filepath.Join(t.TempDir(), "block.md")
+	write(t, block, "the peer's\n")
+	if _, got := runBody(t, server, peer, "FRM-1", "--insert", block, "--before", "## out"); got.code != 0 {
+		t.Fatalf("the peer's insert: exit %d\n%s%s", got.code, got.stdout, got.stderr)
+	}
+	write(t, block, "mine\n")
+	if _, got := runBody(t, server, mine, "FRM-1", "--insert", block, "--before", "## out"); got.code != 0 {
+		t.Errorf("an old, unedited pull refused: exit %d\n%s%s", got.code, got.stdout, got.stderr)
 	}
 }
 
