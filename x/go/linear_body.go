@@ -2,6 +2,7 @@ package main
 
 import (
 	"cmp"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -17,6 +18,8 @@ type pull struct {
 	File      string `json:"file"`
 	UpdatedAt string `json:"updatedAt"`
 	Size      int    `json:"size"`
+	// a hash of the text x itself last wrote to File, so a later call tells an edit of the file from an old pull
+	Wrote string `json:"wrote,omitempty"`
 }
 
 var (
@@ -118,8 +121,20 @@ func linearBody(r *Run, args []string, flags Flags) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	before, _ := flags["before"].(string)
+	if source, _ := flags["insert"].(string); source != "" {
+		for _, other := range []string{"set", "to", "shrink", "restamp-sign"} {
+			if flags[other] != nil && flags[other] != false && flags[other] != "" {
+				return nil, usageFail("--insert takes no --"+other+": it pulls, inserts and writes in one call", "x linear body "+id+" --insert "+source+" --before '<line>'")
+			}
+		}
+		return insertSection(r, actor, id, source, before)
+	}
 	if source, _ := flags["set"].(string); source != "" {
 		return setBody(r, actor, id, source, flags["shrink"] == true, flags["restamp-sign"] == true)
+	}
+	if before != "" {
+		return nil, usageFail("--before belongs to --insert: it names the line the inserted text goes above", "x linear body "+id+" --insert <file> --before '<line>'")
 	}
 	if flags["restamp-sign"] == true {
 		return nil, usageFail("--restamp-sign belongs to --set: it re-stamps the sign of the body just written", "x linear body "+id+" --set <file> --restamp-sign")
@@ -141,7 +156,7 @@ func linearBody(r *Run, args []string, flags Flags) (any, error) {
 	if err := os.WriteFile(file, []byte(text), 0o644); err != nil {
 		return nil, usageFail("cannot write "+file+": "+err.Error(), "x linear body "+id+" --to <file>")
 	}
-	if err := savePull(id, pull{file, issue.UpdatedAt, len(text)}); err != nil {
+	if err := savePull(id, pull{file, issue.UpdatedAt, len(text), textSum(text)}); err != nil {
 		return nil, err
 	}
 	r.Board(ui.dim.Render("pulled "+id+" → ") + cmd(file) + ui.dim.Render("  edit it, then ") + cmd("x linear body "+id+" --set "+file))
@@ -243,7 +258,7 @@ func setBody(r *Run, actor, id, source string, shrink, restamp bool) (any, error
 			kept2 = cache
 		}
 	}
-	_ = savePull(id, pull{kept2, updatedAt, max(largest, len(kept))})
+	_ = savePull(id, pull{kept2, updatedAt, max(largest, len(kept)), textSum(string(kept))})
 	r.Board(ui.ok.Render("✓ ") + ui.fg.Render("wrote "+id+"'s body as "+actor))
 	out := ordered{{"actor", actor}, {"id", id}, {"updatedAt", updatedAt}, {"sign", saved.state}, {"restamped", saved.restamped}}
 	if saved.why != "" {
@@ -251,6 +266,66 @@ func setBody(r *Run, actor, id, source string, shrink, restamp bool) (any, error
 		r.Board(ui.er.Render("✗ ") + ui.fg.Render(id+"'s sign reads "+saved.state+": "+saved.why))
 	}
 	return out, nil
+}
+
+// a fresh pull with one text put above the one line that reads `before`, then written back through --set and its
+// checks: a hand edit of a whole body hit the wrong block five times on 30 Nov (FRM-572)
+func insertSection(r *Run, actor, id, source, before string) (any, error) {
+	if strings.TrimSpace(before) == "" {
+		return nil, usageFail("--insert needs --before: the line the text goes above", "x linear body "+id+" --insert "+source+" --before '<line>'")
+	}
+	added, err := os.ReadFile(source)
+	if err != nil || strings.TrimSpace(string(added)) == "" {
+		return nil, usageFail(source+" is missing or empty: nothing to insert", "x linear body "+id+" --insert <file> --before '<line>'")
+	}
+	var issue bodyIssue
+	r.Wait("pulling "+id+" as "+actor, func() { issue, err = fetchBody(actor, id) })
+	if err != nil {
+		return nil, err
+	}
+	file := pullFile(id)
+	// the session's own pull may hold an edit not yet set: overwriting it would lose that edit unseen. an old pull is no
+	// edit, so the file is read against what x last wrote there, never against the live body
+	if held, err := os.ReadFile(file); err == nil {
+		if last := readPulls()[pullKey(id)]; last.Wrote != "" && textSum(string(held)) != last.Wrote {
+			return nil, &Fail{Refused: true,
+				Msg:  file + " holds an edit not yet set; nothing was written",
+				Next: "x linear body " + id + " --set " + file}
+		}
+	}
+	lines := strings.Split(deref(issue.Description), "\n")
+	var at []int
+	fenced := false
+	for i, line := range lines {
+		if trimmed := strings.TrimSpace(line); strings.HasPrefix(trimmed, "```") || strings.HasPrefix(trimmed, "~~~") {
+			fenced = !fenced
+		}
+		if !fenced && strings.TrimSpace(line) == strings.TrimSpace(before) {
+			at = append(at, i)
+		}
+	}
+	if len(at) != 1 {
+		return nil, &Fail{Refused: true,
+			Msg:  fmt.Sprintf("%d lines of %s read %q, one must; nothing was written", len(at), id, before),
+			Next: "x linear body " + id}
+	}
+	block := strings.Split(strings.TrimRight(string(added), "\n")+"\n", "\n")
+	text := strings.Join(slices.Concat(lines[:at[0]], block, lines[at[0]:]), "\n")
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		return nil, err
+	}
+	if err := os.WriteFile(file, []byte(text), 0o644); err != nil {
+		return nil, err
+	}
+	if err := savePull(id, pull{file, issue.UpdatedAt, len(deref(issue.Description)), textSum(text)}); err != nil {
+		return nil, err
+	}
+	return setBody(r, actor, id, file, false, false)
+}
+
+func textSum(text string) string {
+	sum := sha256.Sum256([]byte(text))
+	return fmt.Sprintf("%x", sum[:8])
 }
 
 func deref(text *string) string {

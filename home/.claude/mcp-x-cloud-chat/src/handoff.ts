@@ -8,7 +8,6 @@
  */
 
 /* Core */
-import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -374,17 +373,19 @@ function x<Shape extends z.ZodType>(
     args: string[],
     input = '',
 ): XResult<z.output<Shape>> {
-    let stdout: string;
+    let stdout = '';
+    let isSuccess = false;
     try {
-        stdout = execFileSync(X, ['handoff', ...args, '--json'], {
-            encoding: 'utf8',
-            input,
-            maxBuffer: 64 * 1024 * 1024,
+        // bun's spawn reads the env of the process start, never a later write: HANDOFF_STORE_ROOT is one
+        const result = Bun.spawnSync([X, 'handoff', ...args, '--json'], {
+            env: process.env,
+            stdin: Buffer.from(input),
         });
-    } catch (error) {
-        const failed = failureShape.safeParse(
-            jsonOrNull((error as { stdout?: string }).stdout),
-        );
+        stdout = result.stdout.toString();
+        isSuccess = result.success;
+    } catch {}
+    if (!isSuccess) {
+        const failed = failureShape.safeParse(jsonOrNull(stdout));
         return {
             ok: false,
             said: failed.success

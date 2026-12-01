@@ -1,5 +1,4 @@
 /* Core */
-import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -40,15 +39,15 @@ export function sizeLabel(bytes: number) {
  */
 export function run(command: string, args: string[], cwd?: string) {
     try {
-        return execFileSync(command, args, {
+        return Bun.spawnSync([command, ...args], {
             cwd,
-            encoding: 'utf8',
-            maxBuffer: 64 * 1024 * 1024,
-            stdio: ['ignore', 'pipe', 'ignore'],
-        });
-    } catch (error) {
-        const partial = (error as { stdout?: string }).stdout;
-        return typeof partial === 'string' ? partial : '';
+            env: process.env,
+            stderr: 'ignore',
+            stdin: 'ignore',
+            stdout: 'pipe',
+        }).stdout.toString();
+    } catch {
+        return '';
     }
 }
 

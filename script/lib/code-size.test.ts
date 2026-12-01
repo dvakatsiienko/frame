@@ -1,6 +1,6 @@
 /**
  * ? a file past 1,200 lines no longer fits one default Read (25k tokens at ~18 a line), and a compaction brings a file
- * ? back only under 5,000 tokens: the numbers in docs/research/agent-giant-files.md; the rule is x:guide-code § file size
+ * ? back only under 5,000 tokens (measured in FRM-629); the rule is x:guide-code § file size
  */
 
 /* Core */
