@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-01T12:40:55Z'
+updated_date: '2026-12-01T12:50:00Z'
 labels:
   - s
   - clio-wing-1
@@ -455,4 +455,7 @@ PK-475:W257 (2026-12-01 14:37, dima, on «the spec-sheet layer: small monospace 
 14:39 wing 1: W236–W240's text moved to lookout knowledge/career-path-gaps.md (private cv answers; frame is public), pointers left in their place
 
 PK-475:W258 (2026-12-01 14:41, dima): did you read the design spec of this lib properly, or only from the screenshots? read it properly from the source, so you know what this design lib is about. most likely i will ask you to dig into it deeper soon anyway, because i really liked it; i am waiting for an opportunity to pull it into some of my projects. i think we start with the cv pdf and, most likely, apply it to the cv website as well, because my cv website needs a new design. i like this, so why not apply it to my cv if it is pretty? ❓
+
+PK-475:W259 (2026-12-01 14:48, dima, o1 steer): go build, i look.
+PK-475:W260 (2026-12-01 14:48, dima, on «the font is IBM Plex Mono, a free open font; the cv can use the exact same mono as the library»): let's try an a/b.
 <!-- SECTION:NOTES:END -->
