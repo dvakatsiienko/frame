@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { clickPoint, parseProbeArgs } from './probe-window.ts';
+import { clickPoint, parseProbeArgs, shotPoint } from './probe-window.ts';
 
 describe('clickPoint', () => {
     it('puts a point of the window on the screen', () => {
@@ -53,9 +53,40 @@ describe('parseProbeArgs', () => {
         expect(parseProbeArgs(['click', '300', '72', 'right', '2'])).toEqual({
             button: 'right',
             count: 2,
+            shot: null,
             verb: 'click',
             x: 300,
             y: 72,
+        });
+    });
+
+    it('takes a click in a shot’s pixels', () => {
+        expect(
+            parseProbeArgs([
+                'click',
+                '--shot',
+                'a.png',
+                '900',
+                '760',
+                'left',
+                '3',
+            ]),
+        ).toEqual({
+            button: 'left',
+            count: 3,
+            shot: 'a.png',
+            verb: 'click',
+            x: 900,
+            y: 760,
+        });
+    });
+
+    it('takes an aim at a shot’s pixel', () => {
+        expect(parseProbeArgs(['aim', 'a.png', '40', '20'])).toEqual({
+            shot: 'a.png',
+            verb: 'aim',
+            x: 40,
+            y: 20,
         });
     });
 
@@ -71,8 +102,19 @@ describe('parseProbeArgs', () => {
         [['click', '1', '2', 'left', '0']],
         [['launch', '--layout', '--grow']],
         [['shot']],
+        [['aim', 'a.png', '40']],
         [['kill']],
     ])('refuses %j', (argv) => {
         expect(parseProbeArgs(argv)).toBeNull();
+    });
+});
+
+describe('shotPoint', () => {
+    // 1 Dec's miss (FRM-726): a window asked for 1500 wide opened 1350 wide, shot at 2×, and a guessed 1.8 drifted 80 pt
+    it('reads the scale from the shot, not the asked width', () => {
+        expect(shotPoint(2700, [-1539, 85, 1350, 981], 1215, 684)).toEqual({
+            x: 608,
+            y: 342,
+        });
     });
 });
