@@ -6,9 +6,9 @@ import { type Registered, memberOf } from './roster.ts';
 import { memberKey } from './util.ts';
 
 // the one table of slipstream message kinds (FRM-583, FRM-564:W22, FRM-686:W8, FRM-712): every hold names a held message by
-// its kind from here, the push tags and the sender's line are read from it, and a kind not on it is no kind. `who` may send
+// its kind from here, the tags, which of them push, and the sender's line are read from it, and a kind not on it is no kind. `who` may send
 // it, `reads` is how a message is classified as it, `does` what it is for, `lands` what becomes of it in clio's thread;
-// `isTag` a kind its message opens with; `door` when a held message's sender resends it opening this tag. dima's own
+// `isTag` a kind its message opens with, a tag that waits riding past `waitMin` (FRM-727); `door` when a held message's sender resends it opening this tag. dima's own
 // channels add `label`, the head his input joins under, `nudge`, the must-answer line after it (`{n}` the count, one or
 // many), and `joined`, how herdr marks it joined: a fact a test checks, never a value herdr reads
 // his herdr words and his annotations join under this one head: herdr's chat finds a joined line back only under it
@@ -47,6 +47,25 @@ export const MESSAGE_KINDS = [
         who: 'any member',
     },
     {
+        does: 'an answer to her question',
+        example: '[answer] the cap is per chunk, read from the round store',
+        isTag: true,
+        kind: 'answer',
+        lands: 'waits',
+        reads: 'opens with [answer]',
+        waitMin: 2,
+        who: 'any member',
+    },
+    {
+        does: 'a status line: where the work stands',
+        example: '[progress] slice B landed, slice C next',
+        isTag: true,
+        kind: 'progress',
+        lands: 'waits',
+        reads: 'opens with [progress]',
+        who: 'any member',
+    },
+    {
         does: 'needs dima, whatever its tag',
         example: 'the cut is ready, waiting on dima',
         kind: 'for-dima',
@@ -72,7 +91,7 @@ export const MESSAGE_KINDS = [
         who: 'any member',
     },
     {
-        does: 'a receipt, a steer or an answer; an answer to her question pushes',
+        does: 'a receipt or a steer; an answer to her question inside its window pushes',
         example: 'step 2 landed',
         kind: 'untagged',
         lands: 'waits',
@@ -179,7 +198,7 @@ const ROWS: readonly MessageRow[] = MESSAGE_KINDS;
 // flags are regional indicators and a keycap is a digit with its mark: neither is Extended_Pictographic
 const EMOJI = String.raw`[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\u{E0020}-\u{E007F}\uFE0F\u200D]|[0-9#*]\uFE0F?\u20E3`;
 const EMOJI_RUN = String.raw`^(?:\s|${EMOJI})*`;
-const PUSH_TAG = new RegExp(
+const TAG_HEAD = new RegExp(
     String.raw`${EMOJI_RUN}\[(${ROWS.flatMap((r) => (r.isTag ? [r.kind] : [])).join('|')}|🪜 ?escalate)\]`,
     'u',
 );
@@ -206,7 +225,11 @@ const FOR_DIMA = new RegExp(
 // a refusing word reaches only to its clause's end
 const DECISION =
     /(?<!(?:\b(?:no|not|nothing|never|none|neither|nor|zero|tool)|n['’]t)\b(?:(?!\b(?:but|except|besides|beyond|only)\b)[^.,;:—–(\n]){0,32})\b(?:decisions?|rulings?|call|calls(?![ \t]+for you to\b))(?:[ \t]+(?:for you|is yours|are yours)|,[ \t]+yours)\b/iu;
-const SW_DONE = new RegExp(String.raw`${EMOJI_RUN}sw done\b(.*)$`, 'iu');
+// a [progress] tag before it is still a pickup's line: logged, never a riding line its wait pushes
+const SW_DONE = new RegExp(
+    String.raw`${EMOJI_RUN}(?:\[progress\]\s*)?sw done\b(.*)$`,
+    'iu',
+);
 // a sw done line is logged only when every word past its head is a pickup's, from this short list; any other word may be
 // news, so the line waits (FRM-686, round 1: a list of words that may not stand there leaked a word at a time)
 const SW_DONE_PHRASES =
@@ -288,7 +311,8 @@ const REPLY_MS = 30 * 60_000;
 // a held message's kind: its quiet tag when quiet comms read one, else its words
 export function messageKind(body: string, tag?: string): MessageKind {
     const read = tag ?? quietTag(body);
-    if (read === 'ask' || read === 'done' || read === 'escalate') return read;
+    const tagged = ROWS.find((r) => r.isTag && r.kind === read);
+    if (tagged) return tagged.kind as MessageKind;
     const words = quietPush(body);
     return words === 'for-dima' || words === 'decision'
         ? words
@@ -310,7 +334,7 @@ export function quietLogged(body: string) {
 
 // `isReport`: the app's note of a member's turn end quotes what it told dima, so only its head is a tag
 export function quietTag(body: string, isReport = false) {
-    const tag = body.match(PUSH_TAG)?.[1];
+    const tag = body.match(TAG_HEAD)?.[1];
     if (tag) return tag.endsWith('escalate') ? 'escalate' : tag;
     if (isReport) return 'none';
     if (CROW.test(body)) return CROW_ESCALATE.test(body) ? 'escalate' : 'none';
@@ -332,7 +356,8 @@ export function quietPush(
     isReport = false,
 ) {
     const tag = quietTag(body, isReport);
-    if (tag !== 'none' && !kindsOff.includes(tag) && !isRidingTag(body))
+    const lands = ROWS.find((r) => r.isTag && r.kind === tag)?.lands;
+    if (lands === 'pushes' && !kindsOff.includes(tag) && !isRidingTag(body))
         return 'tag';
     const words = body.replace(SW_DONE_LINE, '').replace(CODE_SPAN, '');
     if (FOR_DIMA.test(words)) return 'for-dima';

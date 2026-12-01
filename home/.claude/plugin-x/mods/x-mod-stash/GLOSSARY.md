@@ -115,7 +115,7 @@ the one store a session keeps every message that waits for it in, whatever holds
 _Avoid_: steer-held list, quiet-held list, the two stores
 
 **Message kind**:
-what a slipstream message is, from the one list in `hooks/quiet.ts` (`MESSAGE_KINDS`): ask, done, escalate, for-dima, decision, sw-done, untagged, the mod's own held and joined lines, and dima's own channels: an orbit tick, a grade, an annotation, a typed line, a slash command (FRM-712), a reaction (FRM-582); each row says who sends it, how it reads, what it is for, an example and where it lands (pushes, waits or logged), a dima channel also its label, its must-answer nudge and how herdr marks it joined, and the sender's line is rendered from them; every held message goes in named by its kind after its sender (FRM-583).
+what a slipstream message is, from the one list in `hooks/quiet.ts` (`MESSAGE_KINDS`): ask, done, escalate, answer and progress (the two riding tags, FRM-727), for-dima, decision, sw-done, untagged, the mod's own held and joined lines, and dima's own channels: an orbit tick, a grade, an annotation, a typed line, a slash command (FRM-712), a reaction (FRM-582); each row says who sends it, how it reads, what it is for, an example and where it lands (pushes, waits or logged), a dima channel also its label, its must-answer nudge and how herdr marks it joined, and the sender's line is rendered from them; every held message goes in named by its kind after its sender (FRM-583).
 _Avoid_: tag (the quiet log's stored word), message type, category
 
 **Riding line**:

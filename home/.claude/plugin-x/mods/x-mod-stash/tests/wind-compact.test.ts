@@ -586,7 +586,7 @@ for (const [body, kind] of [
     ['[Ask] a?', 'untagged'],
     ['[done', 'untagged'],
     ['waiting on dima', 'for-dima'],
-    ['[progress]', 'untagged'],
+    ['[progress]', 'progress'],
 ] as const)
     test(`a message reads as its kind from the list: ${JSON.stringify(body)} is ${kind}`, () => {
         expect([messageKind(body), KINDS.includes(kind)]).toEqual([kind, true]);

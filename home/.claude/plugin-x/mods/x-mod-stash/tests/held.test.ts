@@ -147,3 +147,40 @@ test('a refused late push is not tried again: the hidden row takes it', async ($
         stored(w),
     ]).toEqual([1, 1, []]);
 });
+
+test('an [answer] and a [progress] are held, and join her next turn named by their kinds', async ($, on) => {
+    const w = world(on);
+    await start($);
+    await ping($, '[answer] the cap is per chunk');
+    await ping($, '[progress] slice B landed');
+    await say($, 'next');
+    expect([w.queued, held(w).join('\n')]).toEqual([
+        [],
+        expect.stringMatching(
+            /\(answer\): \[answer\][\s\S]*\(progress\): \[progress\]/,
+        ),
+    ]);
+});
+
+test('an [answer] is pushed past 2 min, a [progress] only past the quiet wait', async ($, on) => {
+    const w = world(on);
+    await start($);
+    await ping($, '[progress] slice B landed');
+    await w.clock.advance(3 * MIN);
+    const atThree = w.submitted.length;
+    await ping($, '[answer] the cap is per chunk');
+    await w.clock.advance(3 * MIN);
+    expect([
+        atThree,
+        w.submitted.filter((s) => s.includes(NOTE_HEAD)),
+        w.appended,
+    ]).toEqual([
+        0,
+        [
+            expect.stringMatching(
+                /\[progress\] slice B landed[\s\S]*\[answer\] the cap/,
+            ),
+        ],
+        [],
+    ]);
+});

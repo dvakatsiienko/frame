@@ -1,5 +1,6 @@
 // FRM-712 exit 6: the members' rows of the kinds table as main held them (e2336e3a) before dima's kinds joined it;
-// they only gain columns, never a changed word. filled from main's table, never by hand
+// they only gain columns, never a changed word. filled from main's table, never by hand; FRM-727 added [answer] and [progress] and moved
+// «an answer» out of the untagged row's words
 export const MEMBER_KINDS = [
     {
         does: 'a question for the receiver',
@@ -30,6 +31,25 @@ export const MEMBER_KINDS = [
         who: 'any member',
     },
     {
+        does: 'an answer to her question',
+        example: '[answer] the cap is per chunk, read from the round store',
+        isTag: true,
+        kind: 'answer',
+        lands: 'waits',
+        reads: 'opens with [answer]',
+        waitMin: 2,
+        who: 'any member',
+    },
+    {
+        does: 'a status line: where the work stands',
+        example: '[progress] slice B landed, slice C next',
+        isTag: true,
+        kind: 'progress',
+        lands: 'waits',
+        reads: 'opens with [progress]',
+        who: 'any member',
+    },
+    {
         does: 'needs dima, whatever its tag',
         example: 'the cut is ready, waiting on dima',
         kind: 'for-dima',
@@ -55,7 +75,7 @@ export const MEMBER_KINDS = [
         who: 'any member',
     },
     {
-        does: 'a receipt, a steer or an answer; an answer to her question pushes',
+        does: 'a receipt or a steer; an answer to her question inside its window pushes',
         example: 'step 2 landed',
         kind: 'untagged',
         lands: 'waits',
