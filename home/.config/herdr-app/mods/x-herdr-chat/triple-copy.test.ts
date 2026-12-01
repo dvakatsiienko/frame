@@ -128,7 +128,10 @@ test('herdr’s report after the triple click wins over its words', () => {
 
 test('herdr’s report from before the triple click is ignored', () => {
     const w = thread();
-    (w.bodies.reports.get('r1') as Handler)({ text: 'older words' } as never);
+    // longer than the held paragraph, so only its time rules it out
+    (w.bodies.reports.get('r1') as Handler)({
+        text: 'older words, a drag over more than the written source',
+    } as never);
     vi.setSystemTime(Date.now() + 500);
     w.triple('r1');
     expect(w.rightPress('r1').written).toBe('the written source');
@@ -191,6 +194,9 @@ test.each([
     ],
     ['a two-space line break', 'a  \nb', 'a\nb'],
     ['digits of its own', 'the 160k site', 'the 160k site'],
+    ['entities', 'a &amp; b &lt;c&gt; &quot;d&quot;', 'a & b <c> "d"'],
+    ['an autolink', 'see <https://x.dev/a_b> now', 'see https://x.dev/a_b now'],
+    ['an entity in a code span', 'run `a &amp; b`', 'run a &amp; b'],
 ])('a text view with %s copies as drawn', (_what, source, words) => {
     expect(paragraphText(source)).toBe(words);
 });

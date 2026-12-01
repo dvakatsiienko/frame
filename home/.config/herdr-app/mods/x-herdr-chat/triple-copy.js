@@ -15,6 +15,10 @@ const NOT_ONE_PARAGRAPH =
 // private-use stand-in
 const ESCAPED = /\\([!-/:-@[-`{-~])/g;
 const CODE_SPAN = /`([^`\n]+)`/g;
+// an autolink draws as its address; an entity draws as its character, outside a code span
+const AUTOLINK = /<((?:https?|mailto):[^\s<>]+)>/g;
+const ENTITY = /&(amp|lt|gt|quot|#39);/g;
+const DRAWN = { '#39': "'", amp: '&', gt: '>', lt: '<', quot: '"' };
 const OPEN = String.fromCharCode(0xe000);
 const SHUT = String.fromCharCode(0xe001);
 const KEPT = new RegExp(`${OPEN}(\\d+)${SHUT}`, 'g');
@@ -38,10 +42,16 @@ export function paragraphText(source) {
         .map((line) =>
             line
                 .replace(CODE_SPAN, (_, inside) => keep(inside))
+                .replace(AUTOLINK, (_, address) => keep(address))
                 .replace(ESCAPED, (_, mark) => keep(mark))
                 .split('\n')
                 .map((part) => plainOf(part).trim())
                 .join(' ')
+                .replace(
+                    ENTITY,
+                    (_, name) =>
+                        DRAWN[/** @type {keyof typeof DRAWN} */ (name)],
+                )
                 .replace(KEPT, (_, i) => kept[Number(i)] ?? ''),
         )
         .join('\n');
