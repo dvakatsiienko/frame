@@ -10,20 +10,51 @@ export const LEGACY_DECK = 'x-herdr-deck';
  * @param {{ appHome: () => string, readdir: (dir: string) => Promise<string[]>, readTextFile: (path: string) => Promise<string | null> }} io
  */
 export async function legacyDeckValue(key, io) {
+    for (const saved of await deckStores(io))
+        if (typeof saved[key] === 'string') return saved[key];
+    return null;
+}
+
+/**
+ * each of the deck's store files, parsed; a store file half-written or not json holds nothing to carry
+ * @param {Parameters<typeof legacyDeckValue>[1]} io @returns {Promise<Record<string, unknown>[]>}
+ */
+async function deckStores(io) {
     const dir = `${io.appHome()}/data/${LEGACY_DECK}`;
     const names = await io.readdir(dir).catch(() => []);
+    const stores = [];
     for (const name of names.filter((n) =>
         /^store(-[0-9a-f]+)?\.json$/.test(n),
     )) {
         const text = await io.readTextFile(`${dir}/${name}`).catch(() => null);
         try {
-            const value = JSON.parse(text ?? '{}')?.[key];
-            if (typeof value === 'string') return value;
-        } catch {
-            // a store file half-written or not json holds nothing to carry
-        }
+            const saved = JSON.parse(text ?? '{}');
+            if (saved && typeof saved === 'object') stores.push(saved);
+        } catch {}
     }
-    return null;
+    return stores;
+}
+
+/**
+ * every value the deck saved under a key `isCarried` names, copied into `store` once: a key the store already holds
+ * keeps its own, and so does one saved during the read (his typing is his newer word)
+ * @param {(key: string) => boolean} isCarried @param {Parameters<typeof carryDeckValue>[1]} store
+ * @param {Parameters<typeof legacyDeckValue>[1]} io
+ * @returns {Promise<string[]>} the keys carried
+ */
+export async function carryDeckValues(isCarried, store, io) {
+    const carried = [];
+    for (const saved of await deckStores(io))
+        for (const [key, value] of Object.entries(saved))
+            if (
+                isCarried(key) &&
+                typeof value === 'string' &&
+                store.getItem(key) === null
+            ) {
+                store.setItem(key, value);
+                carried.push(key);
+            }
+    return carried;
 }
 
 /**

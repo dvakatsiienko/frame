@@ -95,6 +95,34 @@ export const byName = (a, b) => {
 export const PIDS_KEY = 'x-herdr-antenna.pids';
 
 /**
+ * the focused thread: its address in herdr's agents, its pid by antenna's map
+ * @param {{ address: string, focused?: boolean }[]} agents herdr's `agents()` @param {unknown} pids `shared(PIDS_KEY)`
+ */
+export function focusedOf(agents, pids) {
+    const map = /** @type {Record<string, number> | null} */ (pids);
+    const address = agents.find((a) => a.focused)?.address ?? null;
+    return {
+        address,
+        pid: address ? (map?.[address] ?? null) : null,
+        pids: map,
+    };
+}
+
+/** cc's status words ranked: blocked threads first, then working, then the rest @type {Record<string, number>} */
+const RANK = { blocked: 0, busy: 1, working: 1 };
+
+/**
+ * the read's own order, kept for a thread the agents list does not show: blocked, working, then by name
+ * @template {{ name: string, status: string }} T @param {T[]} rows @returns {T[]}
+ */
+export const inReadOrder = (rows) =>
+    [...rows].sort(
+        (a, b) =>
+            (RANK[a.status] ?? 2) - (RANK[b.status] ?? 2) ||
+            byName(a.name, b.name),
+    );
+
+/**
  * @template {{ pid: number }} T
  * @param {T[]} rows
  * @param {number[] | null | undefined} pids

@@ -29,6 +29,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - given threads with phases
   - when the deck draws, and when orbit scrolls
   - then one block at the bottom holds a group per thread under its name, in antenna's order, a thread with none left out; it stays pinned while orbit scrolls, and scrolls on its own past 320 px (FRM-618:W1291)
+  - decision: phases is its own mod, x-herdr-phases, a block right under orbit in the deck column of `layouts/itrout.json` (FRM-709); it reads the threads and their plans itself, sizes its own block to the plan through `layout.resize`, and its steer box is the Tab stop after orbit's because the layout places it there
 - ⬜ the deck draws from the state files on the shelf, never the stash's private store
   - given x-mod-stash writes each thread's `~/.claude/shelf/herdr-state/<sid>.json`
   - then every thread's asks, phases, waiting-on line, context, model and keep hot draw from it, a thread after `/clear` included, and `rg x-mod-stash_inline` over x-herdr-deck prints nothing

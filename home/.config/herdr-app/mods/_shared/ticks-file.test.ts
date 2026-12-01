@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import {
+    createTurns,
     pendingPresses,
     planPress,
     savePress,
@@ -177,5 +178,52 @@ describe("the phases' tick", () => {
             text: 'now: a',
             verdict: 'untick',
         });
+    });
+});
+
+describe('the ticks files are written one at a time (FRM-628)', () => {
+    test('a write waits for the one before it', async () => {
+        const turns = createTurns();
+        const log: string[] = [];
+        let release = () => {};
+        const first = turns(
+            () =>
+                new Promise<void>((resolve) => {
+                    release = () => {
+                        log.push('first');
+                        resolve();
+                    };
+                }),
+        );
+        const second = turns(async () => {
+            log.push('second');
+        });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        release();
+        await Promise.all([first, second]);
+        expect(log).toEqual(['first', 'second']);
+    });
+
+    test('a write the stash slipped in front of is tried once more', async () => {
+        const turns = createTurns();
+        let tries = 0;
+        await turns(async () => {
+            tries += 1;
+            if (tries === 1) throw new Error('text changed since read');
+        });
+        expect(tries).toBe(2);
+    });
+
+    test('a write that fails twice says so, and the next still runs', async () => {
+        const turns = createTurns();
+        const failed = turns(async () => {
+            throw new Error('refused');
+        });
+        await expect(failed).rejects.toThrow('refused');
+        let isRun = false;
+        await turns(async () => {
+            isRun = true;
+        });
+        expect(isRun).toBe(true);
     });
 });
