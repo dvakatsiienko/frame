@@ -4,10 +4,32 @@ import {
     clickPoint,
     isInside,
     parseProbeArgs,
+    probePlace,
     sideScreen,
 } from './probe-window.ts';
 
 describe('the side screen a probe opens on', () => {
+    const side = sideScreen(
+        'main 0 0 1920 1080 9c2b external\nside -1728 0 1728 1117 37d8 builtin\n',
+    );
+
+    it('refuses to open with only the main screen', () => {
+        expect(() =>
+            probePlace(sideScreen('main 0 0 1920 1080 9c2b external\n'), null),
+        ).toThrow('side screen only');
+    });
+
+    it('opens at the side screen’s own place, or a place asked that fits it', () => {
+        expect(probePlace(side, null).at).toEqual([28, 60, 1500, 950]);
+        expect(probePlace(side, [0, 0, 800, 600]).at).toEqual([0, 0, 800, 600]);
+    });
+
+    it('refuses a place asked that does not fit the side screen', () => {
+        expect(() => probePlace(side, [0, 0, 1920, 1080])).toThrow(
+            'does not fit',
+        );
+    });
+
     it('places the window inside the side screen, left of the main one', () => {
         expect(
             sideScreen(

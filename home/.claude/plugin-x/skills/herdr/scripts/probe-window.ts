@@ -32,8 +32,8 @@ const HELP = `probe-window — a second herdr on a scratch home, clicked by a sc
 
 its three parts:
   1. the launch: launch --layout <file.json> [--mods a,b] [--grow] [--at x,y,w,h] [--shared <file.json>]
-     with a second screen the window opens there and never on his main one: --at is a place on it, from its own
-     corner, and a window that lands elsewhere is closed with an error
+     the window opens on his side screen only, never on his main one: with one screen the launch refuses; --at is
+     a place on the side screen, from its own corner, and a window that lands elsewhere is closed with an error
      --shared plants its keys in the probe's shared store (a chat look: {"chat.look": {...}}), the launch's own
      keys on top
      lands each named chat-side mod from frame's source into ${PROBE_HOME}, --grow adds probe-grow (one paragraph
@@ -198,19 +198,36 @@ export function isInside(bounds: number[], screen: number[]) {
     return bx >= sx && by >= sy && bx + bw <= sx + sw && by + bh <= sy + sh;
 }
 
+/**
+ * where a probe opens: a place on his side screen, from its own corner; with no side screen it does not open at all
+ * (dima, 1 Dec: probe windows on his main screen covered his work, «side screen only»)
+ * @param side `sideScreen`'s answer @param at an asked place, else the side screen's own
+ */
+export function probePlace(
+    side: ReturnType<typeof sideScreen>,
+    at: number[] | null,
+) {
+    if (!side)
+        throw new Error(
+            'no side screen: a probe opens on his side screen only, never on his main one',
+        );
+    const [, , w = 0, h = 0] = side.screen;
+    if (at && !isInside(at, [0, 0, w, h]))
+        throw new Error(
+            `--at ${at.join(',')} does not fit the side screen (${w} × ${h}, from its own corner)`,
+        );
+    return { at: at ?? side.place, side };
+}
+
 function launch(
     opts: Extract<ReturnType<typeof parseProbeArgs>, { verb: 'launch' }>,
 ) {
     if (probePid())
         throw new Error(`a probe runs as ${probePid()}: close it first`);
-    // dima, 1 Dec 13:35: probe windows on his main screen covered his work; with a side screen, every probe opens there
-    const side = sideScreen(pointer('screens').out);
-    const [, , sideW = 0, sideH = 0] = side?.screen ?? [];
-    if (side && opts.at && !isInside(opts.at, [0, 0, sideW, sideH]))
-        throw new Error(
-            `--at ${opts.at.join(',')} does not fit the side screen (${sideW} × ${sideH}, from its own corner): a probe never opens on his main screen`,
-        );
-    const at = opts.at ?? side?.place ?? null;
+    const { at, side } = probePlace(
+        sideScreen(pointer('screens').out),
+        opts.at,
+    );
     mkdirSync(join(PROBE_HOME, 'layouts'), { recursive: true });
     mkdirSync(join(PROBE_HOME, 'data'), { recursive: true });
     copyFileSync(
@@ -231,17 +248,14 @@ function launch(
             layout: 'probe',
         }),
     );
-    if (at) {
-        const [x, y, w, h] = at;
-        writeFileSync(
-            join(PROBE_HOME, 'window.json'),
-            JSON.stringify({
-                bounds: [x, y, w, h],
-                ...(side ? { display: side.display } : {}),
-                state: 'windowed',
-            }),
-        );
-    }
+    writeFileSync(
+        join(PROBE_HOME, 'window.json'),
+        JSON.stringify({
+            bounds: at,
+            display: side.display,
+            state: 'windowed',
+        }),
+    );
     for (const mod of opts.mods) {
         const landed = spawnRun(
             'bun',
@@ -272,7 +286,7 @@ function launch(
         .out.split(' ')
         .slice(1)
         .map(Number);
-    if (side && !isInside(bounds, side.screen)) {
+    if (!isInside(bounds, side.screen)) {
         process.kill(app.pid);
         writeFileSync(join(PROBE_HOME, 'probe.pid'), '');
         throw new Error(

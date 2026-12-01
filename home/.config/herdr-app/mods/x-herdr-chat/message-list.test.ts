@@ -453,8 +453,10 @@ describe('the words a note is written on', () => {
         text,
         ...over,
     });
-    const rested = () => {
+    /** @param drawn what every row's text view draws, when not the default */
+    const rested = (drawn: object = {}) => {
         const w = createWindow(Array(200).fill(60), (px) => px);
+        Object.assign(w.bodies, drawn);
         w.run(1_000);
         const [first = '', second = ''] = [...w.frame.keys()].slice(2);
         return {
@@ -492,6 +494,101 @@ describe('the words a note is written on', () => {
         w.version(first, 'the written source, grown');
         w.run(40);
         expect(w.selectedAt(Date.now())).toBeNull();
+    });
+
+    // FRM-723:W14 (slice F6): herdr tells no triple click in a window of many panes, so F6 reads the paragraph it lit
+    describe('a triple-clicked paragraph herdr told nothing of', () => {
+        test('is the note’s passage', () => {
+            const { first, w } = rested();
+            w.triple(first);
+            expect(w.selectedAt(Date.now())).toEqual({
+                at: null,
+                passage: passage(first, 'the written source'),
+            });
+        });
+
+        test('is the passage in the text view clicked, a list item without its marker', () => {
+            const { first, w } = rested({
+                block: 1,
+                source: '- the item',
+                texts: 2,
+            });
+            w.triple(first);
+            expect(w.selectedAt(Date.now())?.passage.parts).toEqual([
+                {
+                    block: 1,
+                    range: { end: 10, start: 2 },
+                    source: '- the item',
+                    words: 'the item',
+                },
+            ]);
+        });
+
+        test('opens nothing on a code block, which is no paragraph', () => {
+            const { first, w } = rested({ source: '```\nls -la\n```' });
+            w.triple(first);
+            expect(w.selectedAt(Date.now())).toBeNull();
+        });
+
+        test('gives way to words herdr reported after the click', () => {
+            const { first, select, w } = rested();
+            w.triple(first);
+            w.run(40);
+            select(first, words('the written source and more'));
+            expect(w.selectedAt(Date.now())?.passage.parts[0]?.words).toBe(
+                'the written source and more',
+            );
+        });
+
+        test('wins over a shorter word herdr told late, a double click’s stray', () => {
+            const { first, select, w } = rested();
+            w.triple(first);
+            w.run(40);
+            select(first, words('written'));
+            expect(w.selectedAt(Date.now())?.passage.parts[0]?.words).toBe(
+                'the written source',
+            );
+        });
+
+        test('quotes nothing once scrolled away', () => {
+            const { first, w } = rested();
+            w.triple(first);
+            w.scroll(-900);
+            w.run(40);
+            expect(w.selectedAt(Date.now())).toBeNull();
+        });
+
+        test('quotes nothing once its message’s fold leaves it out', () => {
+            const { first, w } = rested();
+            w.triple(first);
+            w.bodies.texts = 0;
+            expect(w.selectedAt(Date.now())).toBeNull();
+        });
+
+        test('wins over words herdr reported before the click', () => {
+            const { first, select, w } = rested();
+            select(first, words('two words'));
+            w.run(40);
+            w.triple(first);
+            expect(w.selectedAt(Date.now())?.passage.parts[0]?.words).toBe(
+                'the written source',
+            );
+        });
+
+        test('quotes nothing once its message is drawn anew', () => {
+            const { first, w } = rested();
+            w.triple(first);
+            w.version(first, 'the written source, grown');
+            w.run(40);
+            expect(w.selectedAt(Date.now())).toBeNull();
+        });
+
+        test('quotes nothing after his next left press', () => {
+            const { first, w } = rested();
+            w.triple(first);
+            w.leftDown(600, 200);
+            expect(w.selectedAt(Date.now())).toBeNull();
+        });
     });
 
     test('stood selected at a press, with the place they end at in the list', () => {
