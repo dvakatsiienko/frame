@@ -68,14 +68,23 @@ var passwdHome = func() string {
 	return ""
 }
 
+// a relative path, a symlink, a store not made yet and a case the disk folds all name the same dir: the deepest part that
+// exists is resolved, the rest joined back on, and the two compared case-blind as the mac's disk does
 func sameDir(a, b string) bool {
 	resolve := func(path string) string {
-		if real, err := filepath.EvalSymlinks(path); err == nil {
-			return real
+		path, _ = filepath.Abs(path)
+		rest := ""
+		for dir := path; ; dir = filepath.Dir(dir) {
+			if real, err := filepath.EvalSymlinks(dir); err == nil {
+				return filepath.Join(real, rest)
+			}
+			if dir == filepath.Dir(dir) {
+				return path
+			}
+			rest = filepath.Join(filepath.Base(dir), rest)
 		}
-		return filepath.Clean(path)
 	}
-	return resolve(a) == resolve(b)
+	return strings.EqualFold(resolve(a), resolve(b))
 }
 
 // `<for>--<lane>--<topic>--by-<author>--<utc-ts>[-shared].md`, plus the two legacy shapes still in the
