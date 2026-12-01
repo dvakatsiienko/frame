@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-01T12:29:09Z'
+updated_date: '2026-12-01T12:36:56Z'
 labels:
   - s
   - clio-wing-1
@@ -441,4 +441,12 @@ PK-475:W246 (2026-12-01 14:23, dima): i propose to close all questions first and
 PK-475:W247 (2026-12-01 14:28, dima): i have a few ideas and asks about how to actually style my cv. close all tails and tell me when you have nothing left except refining the cv. i will describe ideas for how i would like the cv to look, and you will tell me if typst can do it.
 PK-475:W248 (2026-12-01 14:24, dima, on «the year trick, wider»): let's try.
 PK-475:W249 (2026-12-01 14:24, dima, on «years-only has one cost: forms and LinkedIn ask for months, and there you give the true ones»): accepted.
+
+PK-475:W250 (2026-12-01 14:36, dima): a question about the cv look. i recently found a new component lib styled with an interesting design choice; it looks like skeuomorphism, but i am not sure how to call this style properly. go look, learn, and tell me how to name this visual UI style: https://spec-01.vercel.app/ ❓
+PK-475:W251 (2026-12-01 14:36, dima): it looks really interesting and sleek, and it has an interesting interaction effect: clicked elements move in an interesting way, with sound effects too. i like the look for its uniqueness and minimalism, and along with that it looks pretty and clear.
+PK-475:W252 (2026-12-01 14:36, dima): my idea is to adopt this style to draw my cv with, and maybe also apply it to my future cv website, since this component library is for web frontend. the cv is a pdf with no interaction, so on the cv.pdf side i expect only the visual look borrowed from this spec, and not a lot of elements, just a little, because we agreed the cv pdf is minimalistic.
+PK-475:W253 (2026-12-01 14:36, dima): only certain parts of this UI library are worth borrowing into the cv. i attach screenshots with the parts i think are a good idea to borrow: small ones, like the headers, maybe some smaller elements that need no interaction at the pdf level (marked: the numbered card header «01 BUTTON», the meter, the breadcrumb, the progress bar, the badges, the hover card's dotted link). shots: /Users/dima/Desktop/screenshots/CleanShot 2026-12-01 at 14.31.03.jpg, CleanShot 2026-12-01 at 14.32.25.jpg, CleanShot 2026-12-01 at 14.35.16.jpg.
+PK-475:W254 (2026-12-01 14:36, dima): on the hover card's dotted link: use this style for links? ❓
+PK-475:W255 (2026-12-01 14:36, dima): i very much like these badges. can you apply them to the cv somehow? ❓
+PK-475:W256 (2026-12-01 14:36, dima): also look yourself and propose which good parts of this lib could be applied to my pdf cv to make it prettier and not very boring. do not make it too screaming: we agreed my cv pdf should be minimalistic, clean, easy to read, but also beautiful, similar to how i drew my previous cv in Apple Pages. so: minimalistic but beautiful, with some minimal design twists.
 <!-- SECTION:NOTES:END -->
