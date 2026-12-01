@@ -1,4 +1,4 @@
-// glide under antenna (FRM-618 slice C): a `view: 'glide'` copy of the deck draws each running lane's card at the
+// glide under antenna (FRM-618 slice C): x-herdr-glide draws each running lane's card at the
 // sidebar's bottom, reads lanes.json on its own, and sizes its block to its cards so it grows up as lanes join
 
 import { h_flex, v_flex } from 'gpui-base';
@@ -325,6 +325,12 @@ export function createGlide(block, store = localStorage) {
                                 ),
                         ),
                 );
+        },
+
+        /** his order read again from the store, after one was carried into it */
+        reorder() {
+            order = loadOrder(store);
+            lanes = inHisOrder(lanes, order);
         },
     };
 }
