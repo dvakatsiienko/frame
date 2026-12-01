@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-01T10:12:28Z'
+updated_date: '2026-12-01T10:14:03Z'
 labels:
   - s
   - clio-main
@@ -39,4 +39,10 @@ ordinal: 1000
 
 <!-- SECTION:NOTES:BEGIN -->
 12:12 boot prompt (1 Dec 12:07): PK-349:W2545 no wing yet, afk ~10 min · W2546 ❓ why the handoff name is «pm-revamp-halt-1130» · W2547 ❓ can the handoff spec make filenames prettier and about their topic. answered on the boot board; the rename proposal waits for his pick
+
+PK-349:W2545 (2026-12-01 12:07, dima) No wing yet. I am away for about 10 minutes while you boot.
+
+PK-349:W2546 (2026-12-01 12:07, dima) ❓ Why is your handoff file name so ugly, «pm-revamp-halt-1130»? We did the pm revamp long ago; why do you keep naming your handoff like this?
+
+PK-349:W2547 (2026-12-01 12:07, dima) ❓ Is there a way to improve the handoff spec so handoff filenames are prettier and reflect what they are about?
 <!-- SECTION:NOTES:END -->
