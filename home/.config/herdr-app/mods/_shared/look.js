@@ -4,8 +4,6 @@ import { TextView } from 'gpui-base';
 import { div } from 'gpui-kit';
 import { settings } from 'herdr';
 
-import { literalAngles } from './orbit.js';
-
 /** @typedef {import('gpui-kit').Color} Color */
 /** @typedef {import('./deck-types.js').Theme} Theme */
 
@@ -64,6 +62,16 @@ export const markdownText = (id, markdown, color, size) =>
         .w_full()
         .text_size(size)
         .text_color(color);
+
+/**
+ * markdown reads `<word>` as html and drops it; a backslash keeps it, outside code spans, where a backslash would show
+ * @param {string} text
+ */
+export const literalAngles = (text) =>
+    text
+        .split(/(`[^`]*`)/)
+        .map((part, i) => (i % 2 ? part : part.replaceAll('<', '\\<')))
+        .join('');
 
 /** markdown as a thread writes it: a `<word>` in it is words, never html @param {string} id @param {string} markdown @param {Color} color @param {number} size */
 export const prose = (id, markdown, color, size) =>

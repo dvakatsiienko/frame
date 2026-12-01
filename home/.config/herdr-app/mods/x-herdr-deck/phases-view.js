@@ -6,10 +6,12 @@ import { div } from 'gpui-kit';
 import { exec, readTextFile, writeTextFile } from 'herdr';
 
 import { SIZE, line, prose } from './look.js';
-import { phaseParts, planPress, pressLabel, savePress } from './orbit.js';
+import { phaseParts } from './phase-rules.js';
+import { pressLabel } from './press.js';
 import { pressButton } from './press-button.js';
 import { TICKS } from './shelf.js';
 import { LOCKED_TIP } from './steer-kit.js';
+import { planPress, savePress } from './ticks-file.js';
 
 /** @typedef {import('./deck-types.js').Context} Context */
 /** @typedef {import('./deck-types.js').Theme} Theme */

@@ -1,7 +1,7 @@
 // an ask's card in three parts (FRM-620 slice 7), as pure steps: its title, its body as small markdown, the ➡️ line, and
 // the room the title has before the id pill
 
-import { cardKind, wordsOf } from './orbit.js';
+import { cardKind, wordsOf } from './orbit-order.js';
 
 // the card's own padding, and where the id pill sits over its top right corner
 export const CARD_PAD = 12;

@@ -1,7 +1,7 @@
 // the deck's key commands: a keys.json action `x-herdr-deck.<command>` reaches the deck's `nextCommand()` from any focus,
 // so ⌘⇧K ticks here with no relay through another mod
 
-import { orbitSections } from './orbit.js';
+import { orbitSections } from './orbit-order.js';
 
 /**
  * the asker ⌘⇧K ticks: the one under the pointer, else the thread open on screen (FRM-620:W61, W62); the picked one alone,
@@ -32,7 +32,7 @@ export function openThreadPid({ address, chatAddress, isChatShown, pids }) {
 /**
  * the hovered asker, while its asks still draw as a group and ⌘E toggled no deck since: herdr tells no leave of an element
  * that went, so it would come back hovered with the pointer elsewhere
- * @param {{ asks: import('./orbit.js').Ask[], name: string, pid: number, sid: string }[]} rows
+ * @param {{ asks: import('./session-state.js').Ask[], name: string, pid: number, sid: string }[]} rows
  * @param {{ at: number, sid: string } | null} hover @param {unknown} toggledAt
  */
 export function hoverKept(rows, hover, toggledAt) {

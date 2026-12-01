@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { threadFacts } from '../x-herdr-deck/orbit.js';
+import { threadFacts } from '../_shared/thread-facts.js';
 import {
     activityShown,
     rowDetails,
