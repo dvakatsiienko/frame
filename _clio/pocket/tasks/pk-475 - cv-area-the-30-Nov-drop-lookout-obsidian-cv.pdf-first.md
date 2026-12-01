@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-01T12:24:29Z'
+updated_date: '2026-12-01T12:29:09Z'
 labels:
   - s
   - clio-wing-1
@@ -437,4 +437,8 @@ PK-475:W243 (2026-12-01 14:23, dima): the right part's opener i like more: the r
 PK-475:W244 (2026-12-01 14:23, dima): for the experience i like your version on the right more, although it has flaws. in my main pages cv the bullet points are natural and look better because they fit the shape: i shaped the left column with descriptor fields, and the vertical flow is straight and consistent. in your version the bullet points are a little off: they fight with plain paragraphs; paragraphs are not nested while bullet points create a nesting effect, and the two do not look good in combination.
 PK-475:W245 (2026-12-01 14:23, dima): in look B the logos are very small, and look B wastes a lot of free space on the left side.
 PK-475:W246 (2026-12-01 14:23, dima): i propose to close all questions first and then move to the cv. tell me when nothing is left before we can actually start proper cv refining.
+
+PK-475:W247 (2026-12-01 14:28, dima): i have a few ideas and asks about how to actually style my cv. close all tails and tell me when you have nothing left except refining the cv. i will describe ideas for how i would like the cv to look, and you will tell me if typst can do it.
+PK-475:W248 (2026-12-01 14:24, dima, on «the year trick, wider»): let's try.
+PK-475:W249 (2026-12-01 14:24, dima, on «years-only has one cost: forms and LinkedIn ask for months, and there you give the true ones»): accepted.
 <!-- SECTION:NOTES:END -->
