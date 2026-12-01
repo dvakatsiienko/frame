@@ -10,6 +10,9 @@ export const TRIPLE_COPY_UNTIL =
 // as its whole message instead
 const NOT_ONE_PARAGRAPH =
     /\n\s*\n|^\s*(?:[-*+]\s|\d+[.)]\s|>|#{1,6}\s|\||```|~~~|[=-]{3,}\s*$)/m;
+// a text view that is one list item (blocks.js cuts each into its own) copies its words without the marker; one that
+// holds a nested list is two units in one view, so it keeps «Copy message» rather than copy the wrong one
+const ONE_ITEM = /^(?:[-*+]|\d+[.)])\s+/;
 
 // a mark his own message escapes (typed.js) and a code span's inside draw as written: both wait out plainOf behind a
 // private-use stand-in
@@ -31,7 +34,8 @@ const HARD_BREAK = /(?:\\| {2,})\n/;
  * @param {string} source its markdown
  */
 export function paragraphText(source) {
-    const text = source.trim();
+    const whole = source.trim();
+    const text = ONE_ITEM.test(whole) ? whole.replace(ONE_ITEM, '') : whole;
     if (!text || NOT_ONE_PARAGRAPH.test(text)) return null;
     /** @type {string[]} */
     const kept = [];
