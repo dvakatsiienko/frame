@@ -735,16 +735,21 @@ func writeGuard(dir string) error {
 			}
 			body = "#!/bin/sh\ncase " + word + " in " + runs + ") exec " + quote(real) + " \"$@\" ;; esac\n" + refuse
 		}
-		// a fork while the shim is open for writing hands the child its fd, and an exec of the shim then fails «text file busy»
-		// (go#22315): no fork runs while ForkLock is held
-		syscall.ForkLock.Lock()
-		err = os.WriteFile(filepath.Join(dir, name), []byte(body), 0o755)
-		syscall.ForkLock.Unlock()
-		if err != nil {
+		if err := writeFile(filepath.Join(dir, name), []byte(body), 0o755); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// writeFile is os.WriteFile with no fork in flight: on linux a child forked by another goroutine holds this file's write
+// descriptor until its exec, and running the written script then fails «text file busy» (golang/go#22315; the CI-only reds of
+// 20 Nov, TestShimTurnsTheCollectorOffUnlessTheCallerSetOne and TestShimFiveShellsAtOnceStartOneBuild, and the guard shim's
+// of 1 Dec). A fork takes syscall.ForkLock for reading, so the write holds it for writing; every test write goes through it too
+func writeFile(path string, body []byte, mode os.FileMode) error {
+	syscall.ForkLock.Lock()
+	defer syscall.ForkLock.Unlock()
+	return os.WriteFile(path, body, mode)
 }
 
 func (h *copyHarness) close() { _ = os.RemoveAll(filepath.Dir(h.copy)) }
