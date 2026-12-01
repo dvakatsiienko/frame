@@ -21,9 +21,10 @@ export const LOCKED_TIP = 'joined: the session took it';
 
 /**
  * a steer box: its keys are the card's (Enter ticks, ⌘Enter replays, Tab walks the loop); delivered, its steer stays as
- * words, no longer editable
+ * words, no longer editable. `keyContext` is the mod's own: two mods binding one context would each bind the same keys
  * @param {Theme} t
  * @param {{ id: string, box: import('gpui-base').InputState, isFocused: boolean, isLocked?: boolean, tabIndex: number,
+ *   keyContext: string,
  *   onEnter: (cx: Context, isCmd: boolean) => void, onTab: (isBack: boolean) => void, onEnterUp: () => void,
  *   onCmdUp: () => void }} it
  */
@@ -34,6 +35,7 @@ export const steerBox = (
         id,
         isFocused,
         isLocked = false,
+        keyContext,
         onCmdUp,
         onEnter,
         onEnterUp,
@@ -57,7 +59,7 @@ export const steerBox = (
         .when(isLocked, (el) => el.opacity(0.6))
         .when(!isLocked, (el) => el.cursor_text())
         .on_mouse_down('left', (_e, cx) => cx.stop_propagation())
-        .key_context('XDeckSteer')
+        .key_context(keyContext)
         .on_action(STEER_ENTER, (_e, cx) => onEnter(cx, false))
         .on_action(STEER_CMD_ENTER, (_e, cx) => onEnter(cx, true))
         .on_action(STEER_TAB, () => onTab(false))

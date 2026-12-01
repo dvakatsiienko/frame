@@ -1,5 +1,5 @@
-// the phases as drawn: each thread's plan pinned under orbit, its header with «tick» and a steer box, and the press that
-// ticks a plan. it owns the lines' widths and the presses being written; the rest comes through `deps`
+// the phases as drawn: each thread's plan under orbit, its header with «tick» and a steer box, and the press that ticks
+// a plan. it owns the lines' widths and the presses being written; the rest comes through `deps`
 
 import { h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
@@ -27,7 +27,7 @@ import { planPress, savePress } from './ticks-file.js';
  * @property {(key: string) => string} steerSent
  * @property {() => Map<string, import('gpui-base').InputState>} steers
  * @property {() => Map<string, number>} tabAt
- * @property {ReturnType<typeof import('./orbit.js').createTurns>} turns
+ * @property {ReturnType<typeof import('./ticks-file.js').createTurns>} turns
  */
 
 /** @param {PhasesViewDeps} deps */
@@ -131,9 +131,9 @@ export function createPhasesView(deps) {
     }
 
     /**
-     * every thread's phases, pinned under orbit and glide: a group per thread under its name; past its height it scrolls
-     * on its own, and the scroll part above keeps at least 120 px, so orbit never vanishes
-     * @param {Theme} t @param {import('./deck-parts.js').PhaseGroup[]} groups @param {(text: string) => any} header
+     * the phases shown: a group per thread under its name; past its height it scrolls on its own, so orbit above it
+     * never vanishes
+     * @param {Theme} t @param {import('./phases-shown.js').PhaseGroup[]} groups @param {(text: string) => any} header
      */
     function phasesBlock(t, groups, header) {
         const planKey = groups.length === 1 ? `${groups[0]?.sid}:plan` : null;
@@ -141,7 +141,7 @@ export function createPhasesView(deps) {
         const isOne = groups.length === 1;
         const head = header('🌔 phases');
         return v_flex()
-            .id('x-herdr-deck-phases')
+            .id('x-herdr-phases-list')
             .flex_none()
             .max_h(320)
             .overflow_y_scroll()

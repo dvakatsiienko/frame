@@ -270,18 +270,19 @@ describe('his second press picks the door that still reaches the thread', () => 
     });
 });
 
-test.each(['main.js', 'orbit-view.js', 'phases-view.js'])(
-    'the deck draws a press only through the record, in %s',
-    (file) => {
-        const text = readFileSync(
-            new URL(`../x-herdr-deck/${file}`, import.meta.url),
-            'utf8',
-        );
-        expect(text).not.toMatch(
-            /\btickState\b|\bisPressSettled\b|presses(\(\))?\.of\(/,
-        );
-    },
-);
+test.each([
+    ['main.js', 'x-herdr-deck'],
+    ['orbit-view.js', 'x-herdr-deck'],
+    ['phases-view.js', 'x-herdr-phases'],
+])('the deck draws a press only through the record, in %s', (file, mod) => {
+    const text = readFileSync(
+        new URL(`../${mod}/${file}`, import.meta.url),
+        'utf8',
+    );
+    expect(text).not.toMatch(
+        /\btickState\b|\bisPressSettled\b|presses(\(\))?\.of\(/,
+    );
+});
 
 describe('a replay can be taken back until a turn takes it (PK-386, dima 14:54)', () => {
     test('a replay, sent or read by the stash, takes the second click', () => {

@@ -229,7 +229,6 @@ describe.each([
         at.scope = 'deck';
         const deck = landed(['step one']);
         await settled();
-        expect(deck.steers.get('a:plan')?.value()).toBe('my phases words');
         const whole = at.files.get(STATE) ?? '';
 
         breakIt(true, whole);
@@ -240,7 +239,6 @@ describe.each([
         await readAgain(deck);
 
         expect(deck.steers.get('a:o1')?.value()).toBe('my unsent words');
-        expect(deck.steers.get('a:plan')?.value()).toBe('my phases words');
         expect([...(deck.updated ?? [])]).toEqual(['a:o1']);
         expect(at.stores.deck).toMatchObject({
             'steer-files:a:o1': '["/tmp/shot.png"]',
@@ -259,7 +257,6 @@ describe.each([
         await readAgain(deck);
 
         expect(deck.steers.get('a:o1')?.value()).toBe('my unsent words');
-        expect(deck.steers.get('a:plan')?.value()).toBe('my phases words');
         expect([...(deck.updated ?? [])]).toEqual(['a:o1']);
         expect(at.stores.deck).toHaveProperty('steer-files:a:o1');
     });
@@ -268,14 +265,12 @@ describe.each([
 test('a thread back under a new pid, its state file half-written, loses no box and no press on its way', async () => {
     at.scope = 'deck';
     const deck = landed(['step one']) as ReturnType<typeof landed> & {
-        planSent: Map<string, number>;
         pressMade: (cx: unknown, key: string, act: string, at: number) => void;
         presses: Map<string, unknown>;
         reload: (c: unknown) => void;
     };
     await settled();
     deck.pressMade(cx, 'a:o1', 'tick', Date.now());
-    deck.planSent.set('a', Date.now());
     const shelf = '/Users/me/.claude/shelf';
     at.files.set(`${shelf}/herdr-state/a.json`, '{"asks":[{"id":');
     at.files.set(
@@ -287,9 +282,7 @@ test('a thread back under a new pid, its state file half-written, loses no box a
     deck.reload(cx);
     await settled();
     expect(deck.steers.get('a:o1')?.value()).toBe('my unsent words');
-    expect(deck.steers.get('a:plan')?.value()).toBe('my phases words');
     expect(deck.presses.has('a:o1')).toBe(true);
-    expect(deck.planSent.has('a')).toBe(true);
 });
 
 test('an ask that left for real takes its steer, its files and its 🆕 with it', async () => {
