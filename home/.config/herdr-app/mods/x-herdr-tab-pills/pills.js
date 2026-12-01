@@ -136,9 +136,25 @@ export const dialogActs = (ask, overlay, { closeOverlay, run }) => ({
     keep: () => closeOverlay(overlay),
 });
 
-/** what a key does in the dialog: Enter and Esc keep the tab, any other key is not the dialog's @param {string} key */
-export const askKey = (key) =>
-    key === 'enter' || key === 'escape' ? 'keep' : null;
+/** @typedef {'keep' | 'close'} AskButton the dialog's two buttons */
+
+/** the button focused as the dialog opens: Keep, so a bare Enter keeps; a shot may ask for the other @param {{ focus?: AskButton }} ask @returns {AskButton} */
+export const askFocusFirst = (ask) => ask.focus ?? 'keep';
+
+/**
+ * a key in the close dialog (FRM-711:W5–W7, his thread killed by a wrong button): Tab and Shift-Tab move the focus
+ * between the two buttons, Enter or Space presses the focused one, Esc keeps; Keep holds the focus first, so a bare
+ * Enter still keeps. any other key is not the dialog's
+ * @param {AskButton} focus @param {string} key
+ * @returns {{ focus: AskButton, press: AskButton | null } | null}
+ */
+export function askKeyStep(focus, key) {
+    if (key === 'escape') return { focus, press: 'keep' };
+    if (key === 'enter' || key === 'space') return { focus, press: focus };
+    if (key === 'tab')
+        return { focus: focus === 'keep' ? 'close' : 'keep', press: null };
+    return null;
+}
 
 // a control in the draggable bar keeps its own press, and the bar swallows a wheel: neither reaches the window or
 // herdr's tab switch

@@ -30,6 +30,7 @@ import { focusedLine } from './focused-line.js';
 import {
     askBegin,
     askEnd,
+    askFocusFirst,
     closeOrAsk,
     closeWords,
     dialogActs,
@@ -125,6 +126,8 @@ export default class TabPills extends View {
         /** @type {import('./close-ask.js').CloseAsk | null} */
         this.ask = props()?.closeAsk ?? null;
         if (this.ask) {
+            /** @type {import('./pills.js').AskButton} */
+            this.askFocus = askFocusFirst(this.ask);
             this.handle = cx.focus_handle();
             this.handle.focus();
             return;
@@ -294,6 +297,10 @@ export default class TabPills extends View {
                 this.ask,
                 this.handle,
                 dialogActs(this.ask, props().overlay, { closeOverlay, run }),
+                this.askFocus,
+                (focus) => {
+                    this.askFocus = focus;
+                },
             );
         // hidden leaves more room for the names
         const isStatusShown = this.tabStatus === 'visible';

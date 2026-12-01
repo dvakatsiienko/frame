@@ -1,12 +1,13 @@
-// the keep-first dialog a tab close asks with, for the × and ⌘W alike: Enter and Esc keep the tab, only «Close tab»
-// closes it, and the tab is the one captured at the press
+// the keep-first dialog a tab close asks with, for the × and ⌘W alike: Keep green and focused first, Close red; Tab
+// moves the focus, Enter or Space presses the focused button, Esc keeps; the tab is the one captured at the press
 
 import { h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
 
-import { askKey } from './pills.js';
+import { focusBorder } from './focus-ring.js';
+import { askKeyStep } from './pills.js';
 
-/** @typedef {{ tab: string, title: string, detail: string }} CloseAsk the dialog's props */
+/** @typedef {{ tab: string, title: string, detail: string, focus?: import('./pills.js').AskButton }} CloseAsk the dialog's props; `focus` only for a shot of the other button */
 
 /**
  * the dialog's view
@@ -14,31 +15,47 @@ import { askKey } from './pills.js';
  * @param {CloseAsk} ask
  * @param {import('gpui-kit').FocusHandle} handle
  * @param {{ keep(): void, close(): void }} act
+ * @param {import('./pills.js').AskButton} focus the button the keys press
+ * @param {(focus: import('./pills.js').AskButton) => void} setFocus
  */
-export function askDialog(t, ask, handle, act) {
-    /** @param {string} id @param {string} label @param {boolean} isPrimary @param {() => void} onClick */
-    const button = (id, label, isPrimary, onClick) =>
-        h_flex()
-            .id(id)
-            .h(32)
-            .px(14)
-            .items_center()
-            .rounded(8)
-            .border_1()
-            .border_color(isPrimary ? t.solid : t.input)
-            .bg(isPrimary ? t.solid : t.raised)
-            .text_color(isPrimary ? t.solid_foreground : t.foreground)
-            .cursor_pointer()
-            .hover((s) => s.opacity(0.88))
-            .on_click(onClick)
-            .child(label);
+export function askDialog(t, ask, handle, act, focus, setFocus) {
+    /** @param {import('./pills.js').AskButton} id @param {string} label @param {import('gpui-kit').Color} tone */
+    // its colour on the button's own border and label; the focus ring sits around it in the accent, so both show
+    const button = (id, label, tone) =>
+        div()
+            .p(2)
+            .rounded(11)
+            .border_2()
+            .border_color(focusBorder(focus === id, t, t.popover))
+            .child(
+                h_flex()
+                    .id(id)
+                    .h(32)
+                    .px(14)
+                    .items_center()
+                    .rounded(8)
+                    .border_2()
+                    .border_color(tone)
+                    .bg(t.raised)
+                    .text_color(tone)
+                    .font_semibold()
+                    .cursor_pointer()
+                    .hover((s) => s.opacity(0.88))
+                    .on_click(act[id])
+                    .child(label),
+            );
     return v_flex()
         .id('close-ask')
         .track_focus(handle)
         .on_key_down((e, cx) => {
-            if (askKey(e.key) !== 'keep') return;
-            act.keep();
+            const step = askKeyStep(focus, e.key);
+            if (!step) return;
             cx.stop_propagation();
+            if (step.press) act[step.press]();
+            else {
+                setFocus(step.focus);
+                cx.notify();
+            }
         })
         .size_full()
         .min_h(0)
@@ -59,7 +76,10 @@ export function askDialog(t, ask, handle, act) {
                         .child(ask.title),
                 )
                 .child(
-                    div().text_size(11).text_color(t.dim).child('Enter keeps'),
+                    div()
+                        .text_size(11)
+                        .text_color(t.dim)
+                        .child('Tab moves, Enter presses, Esc keeps'),
                 ),
         )
         .child(
@@ -75,7 +95,8 @@ export function askDialog(t, ask, handle, act) {
                 .justify_end()
                 .gap(8)
                 .text_size(12)
-                .child(button('close', 'Close tab', false, act.close))
-                .child(button('keep', 'Keep', true, act.keep)),
+                // the theme's red and its ansi green: `working` is amber in his themes
+                .child(button('close', 'Close tab', t.blocked))
+                .child(button('keep', 'Keep', t.ansi2)),
         );
 }

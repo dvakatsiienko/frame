@@ -6,7 +6,8 @@ import { afterEach, describe, expect, test } from 'vitest';
 import {
     askBegin,
     askEnd,
-    askKey,
+    askFocusFirst,
+    askKeyStep,
     closeAsks,
     closeOrAsk,
     closeWords,
@@ -279,12 +280,43 @@ describe("the close dialog's choices", () => {
     });
 });
 
+// FRM-711:W5–W7 (his thread killed by a wrong button, 1 Dec): Tab moves the focus between the buttons, Enter or Space
+// presses the focused one, Keep is focused first, Esc keeps
 describe('the close dialog keys', () => {
-    test.each(['enter', 'escape'])('%s keeps the tab', (key) => {
-        expect(askKey(key)).toBe('keep');
+    test.each(['enter', 'space'])(
+        '%s with Keep focused, as it opens, keeps the tab',
+        (key) => {
+            expect(askKeyStep('keep', key)).toEqual({
+                focus: 'keep',
+                press: 'keep',
+            });
+        },
+    );
+
+    test.each(['enter', 'space'])('%s with Close focused closes it', (key) => {
+        expect(askKeyStep('close', key)?.press).toBe('close');
+    });
+
+    test('Tab moves the focus to the other button and presses nothing', () => {
+        expect(askKeyStep('keep', 'tab')).toEqual({
+            focus: 'close',
+            press: null,
+        });
+        expect(askKeyStep('close', 'tab')).toEqual({
+            focus: 'keep',
+            press: null,
+        });
+    });
+
+    test('Esc keeps the tab whichever button is focused', () => {
+        expect(askKeyStep('close', 'escape')?.press).toBe('keep');
+    });
+
+    test('the dialog opens with Keep focused', () => {
+        expect(askFocusFirst({})).toBe('keep');
     });
 
     test('another key is not the dialog’s', () => {
-        expect(askKey('w')).toBeNull();
+        expect(askKeyStep('keep', 'w')).toBeNull();
     });
 });
