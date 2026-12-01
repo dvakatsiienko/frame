@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-01T15:32:38Z'
+updated_date: '2026-12-01T15:44:40Z'
 labels:
   - s
   - clio-wing-1
@@ -547,4 +547,13 @@ PK-475:W336 (2026-12-01 17:30, dima): the logos at the end look off compared to 
 PK-475:W337 (2026-12-01 17:30, dima): «277 merged PRs in six months» does not sound very good: it is not such a large number of PRs over such a wide period. and i was not shipping for the last six months: i was actively coding for the nearest three months, roughly from the start of August. maybe represent this line in a different set of numbers, so it sounds more attractive? ❓
 PK-475:W338 (2026-12-01 17:25, dima, on «every link is black on a red underline»): the links look cleaner now, but slightly less visible and less noticeable as links. fully purple, it was clear they were clickable links, and fully red too. this works on a web page, where a link has a hover effect; in a pdf the only sign is the cursor pointer, so i am afraid the links are slightly less noticeable now. what do you think: do i overthink, or how to solve it? visually i like the lighter version: solid-coloured links are too loud, and with underlines they are less loud and look cleaner overall. maybe too quiet? ❓
 PK-475:W339 (2026-12-01 17:25, dima, on «a hairline sits alone at the very bottom of page 1; I'd drop it when an entry is the last on its page»): let's try.
+
+PK-475:W340 (2026-12-01 17:43, dima): in «Shipped products with it: a macOS read-aloud app and a trophy tracker. 276 merged PRs in three months.»: just remove the «276 merged PRs in three months» part entirely: it will go stale soon, and i do not want to refresh my cv each week.
+PK-475:W341 (2026-12-01 17:43, dima): the ubisoft logo: try this one, /Users/dima/Downloads/logo-ubisoft-new.png.
+PK-475:W342 (2026-12-01 17:43, dima): do all the changes first, then another a/b test. i still think the left column takes a lot of space, and we can win a little more space overall with this trick: 1. take all images from the left and move them to the right, to the same place where they were in my old cv, and align them properly across the entire page, considering their different shapes. 2. at the end, where the layout shifts a little because of the DAN.IT, Buki, QA horizontal set of logos, shrink the left column to the left, so only a little space is left on the left side; do not shrink too much, but enough that a large amount of space is gained for the whole right side of the document. (shot: /Users/dima/Library/Application Support/CleanShot/media/media_Es0XNLNEZ2/CleanShot 2026-12-01 at 17.38.06.jpg)
+PK-475:W343 (2026-12-01 17:43, dima): from what i see, roughly 100 or 120 pixels of space can be saved for the content on the right, and this buys a lot of space for text. the images will eat some of it back, since they take space out of the text; the shrunk left column buys it. i think it is roughly an equal trade for the roles that have logos, but not all sections have images, so overall it buys more space; i am not sure how it will look, so let's try.
+PK-475:W344 (2026-12-01 17:43, dima): also look at how typst can handle text flowing against images: in css an old property lets text flow around an image, float left or float right. it would be good to have it like this in the cv pdf. try.
+PK-475:W345 (2026-12-01 17:43, dima): make two separate pdfs: A is the simple version with all the updates i asked for, except the layout change; B is the same, but with the shrunk left column and the images moved to the right.
+PK-475:W346 (2026-12-01 17:35, dima, on «arrows are words; no arrow is left in the cv»): good. now what do you think about the persistence of these details: omitting middle dots, arrows and other signs of cc authoring from the content, and all the other tweaks i asked for? when we stop this session and i start again, you will forget everything. where to persist these steers about the cv pdf? maybe in the cv folder, in its own dedicated agents.md? i think it is worth saving them: a cv pdf definitely has its own quirks, and some of it deserves its own specific rule set. ❓
+PK-475:W347 (2026-12-01 17:43, dima, o2 steer): let's try.
 <!-- SECTION:NOTES:END -->
