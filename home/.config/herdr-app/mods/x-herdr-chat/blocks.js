@@ -56,7 +56,7 @@ export function proseUnits(text) {
         }
         units.push({ gap, text: lines.join('\n').trim() });
     }
-    return numbered(units);
+    return wideListsWhole(numbered(units));
 }
 
 /**
@@ -80,6 +80,47 @@ function numbered(units) {
         next += 1;
         return { ...unit, text };
     });
+}
+
+/**
+ * an ordered list reaching «10.» stays one view: each view sizes its marker column to its own widest number, so a cut
+ * «9.» would sit a digit left of «10.»
+ * @param {{ gap: Gap, text: string }[]} units
+ */
+function wideListsWhole(units) {
+    /** @type {{ gap: Gap, text: string }[]} */
+    const out = [];
+    let prev = 0;
+    let runStart = -1;
+    const close = () => {
+        if (runStart >= 0 && prev >= 10 && out.length - runStart > 1) {
+            const run = out.splice(runStart);
+            out.push({
+                gap: run[0]?.gap ?? 'paragraph',
+                text: run
+                    .map((u, i) =>
+                        i
+                            ? `${u.gap === 'item' ? '\n' : '\n\n'}${u.text}`
+                            : u.text,
+                    )
+                    .join(''),
+            });
+        }
+        runStart = -1;
+        prev = 0;
+    };
+    for (const unit of units) {
+        const at = ORDERED.exec(unit.text);
+        const n = at ? Number(at[1]) : 0;
+        const isNext =
+            at && runStart >= 0 && (unit.gap === 'item' || n === prev + 1);
+        if (!isNext) close();
+        if (at && runStart < 0) runStart = out.length;
+        out.push(unit);
+        prev = n;
+    }
+    close();
+    return out;
 }
 
 const RIBBON = /^📋\s*\*\*copy\s*→\s*.+?\*\*\s*📋\s*$/;

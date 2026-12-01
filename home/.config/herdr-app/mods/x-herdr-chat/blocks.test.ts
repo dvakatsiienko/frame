@@ -92,6 +92,16 @@ describe('a reply’s prose cut per paragraph and list item', () => {
             ['1. a', '2. b', '3. c'],
         ],
         [
+            'a numbered list reaching 10 stays one view, its marker column shared',
+            `intro\n${[...Array(10).keys()].map((i) => `1. item ${i}`).join('\n')}`,
+            [
+                'intro',
+                [...Array(10).keys()]
+                    .map((i) => `${i + 1}. item ${i}`)
+                    .join('\n'),
+            ],
+        ],
+        [
             'prose holding a reference definition stays one view',
             'see [docs][1]\n\n[1]: https://x.dev',
             ['see [docs][1]\n\n[1]: https://x.dev'],
