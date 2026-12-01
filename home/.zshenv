@@ -74,6 +74,12 @@ case ":$PATH:" in
   *) export PATH="$PNPM_HOME/bin:$PATH" ;;
 esac
 
+# bun's global bin: n8n, pm2, slk
+case ":$PATH:" in
+  *":$HOME/.bun/bin:"*) ;;
+  *) export PATH="$HOME/.bun/bin:$PATH" ;;
+esac
+
 # Claude Code doesn't auto-detect Warp's OSC 8 hyperlink support (only
 # iTerm2/Kitty/WezTerm) — force it so sline's branch link is clickable
 export FORCE_HYPERLINK=1
