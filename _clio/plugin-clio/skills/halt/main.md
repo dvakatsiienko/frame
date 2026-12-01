@@ -136,7 +136,7 @@ right after the post, the pocket prunes: every `done` item the post carried is f
 continuity — an unwritten one loses the run.
 auto-save via the handoff store (`/x:handoff` writes, `/x:handoff-ingest` reads). ask once,
 before writing, whether the work continues here or in a fresh thread — a CST followed by more
-work in the same thread is wasted tokens and a stale file. slug `<runid-topic>-halt`. a previous
+work in the same thread is wasted tokens and a stale file. slug `<thread>-<day>-<2–4 topic words>` (`main-30-nov-bun-landed`), the run id only in META. a previous
 CST marked FROZEN is never superseded — save alongside and say which is which.
 the CST lists dima's chat lines since the last report, each with its answer or «open», read with `node ~/frame/_clio/script/chat-lines.ts --since-stamp` — orbit and the pocket hold only what reached a tool, so a chat-only ask falls through without this.
 the draft gets wishkeeper's checkpoint read before it is saved, the day's backstop (`clio:checkpoint` § 3.5, FRM-491); each finding folds in first.

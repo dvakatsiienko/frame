@@ -41,7 +41,7 @@ the same guarantees as a halt, minus the goodbye. dima's spec: as few steps as p
 
 ## 3. the CST — fuller than a halt's
 
-`/x:handoff` to the store, slug `<runid>-checkpoint-<n>`. on top of the halt CST:
+`/x:handoff` to the store, slug `<thread>-<day>-checkpoint-<n>` (`main-1-dec-checkpoint-2`), the run id only in META. on top of the halt CST:
 
 - **the keep list verbatim**: each inbox item and where it went, each open ask in dima's words
   — the details that matter and his stylistic asks kept, typos and sleepy slips fixed, fluff
