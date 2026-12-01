@@ -472,7 +472,7 @@ async function claim(
             return { file: f, out: false };
         return {
             file: {
-                holder: f?.holder ?? { ...proc, idleSince: null },
+                holder: withProc(f?.holder, proc),
                 holds: [...(f?.holds ?? []), { at: now, file: real, top }],
             },
             out: true,
@@ -532,16 +532,48 @@ async function land($: EngineInterface, path: string) {
     }));
 }
 
+// a new turn: no longer idle. back past the idle window, its holds were released meanwhile, so it takes back only the files
+// no other session holds now: two sessions never lock each other out (FRM-703 H4)
 async function markBusy($: EngineInterface) {
     const sid = await $.session.id();
-    await changeHolds($, sid, async (f) => ({
-        file:
-            f?.holder?.idleSince != null
-                ? { ...f, holder: { ...f.holder, idleSince: null } }
-                : f,
-        out: undefined,
-    }));
+    const now = await $.clock.now();
+    await changeHolds($, sid, async (f) => {
+        if (!f) return { file: f, out: undefined };
+        const idleSince = f.holder?.idleSince;
+        const isBack = idleSince != null && now - idleSince >= IDLE_MS;
+        const holds: Hold[] = [];
+        for (const h of f.holds)
+            if (!isBack || !(await isHeldElsewhere($, sid, h, now)))
+                holds.push(h);
+        return {
+            file: {
+                holder: { ...withProc(f.holder, proc), idleSince: null },
+                holds,
+            },
+            out: undefined,
+        };
+    });
 }
+async function isHeldElsewhere(
+    $: EngineInterface,
+    sid: string,
+    hold: Hold,
+    now: number,
+) {
+    for (const rival of await claimsOn($, hold.file.toLowerCase()))
+        if (
+            rival.sid !== sid &&
+            !(await isReleased($, rival.holder, rival.hold, now))
+        )
+            return true;
+    return false;
+}
+// a holder carries the session's pid once it is known, so a session that dies mid-turn releases by its dead pid
+const withProc = (holder: Holder | null | undefined, p: Proc | undefined) => ({
+    ...holder,
+    ...p,
+    idleSince: holder?.idleSince ?? null,
+});
 
 // drop this session's holds whose files are clean again; answers how many are left
 async function releaseClean($: EngineInterface, sid: string) {
@@ -607,6 +639,8 @@ async function dropFile($: EngineInterface, sid: string) {
 async function guard($: EngineInterface, file: unknown): Promise<Claim> {
     if (typeof file !== 'string') return {};
     try {
+        // a hot reload can run this hook before its session.start
+        proc ??= await procOf($).catch(() => undefined);
         return await claim($, file, proc);
     } catch (err) {
         $.ui.log(
