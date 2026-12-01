@@ -73,6 +73,27 @@ export function closeAsks(program, terminal, got) {
     return !isIdleShell;
 }
 
+// module code is shared by every copy of the mod, so this is the one close ask across the pills and their dialog: a second
+// press while one is checked or shown opens no copy
+/** @type {{ tab: string } | null} */
+let asking = null;
+
+/** takes the one ask for a tab; false while another is checked or shown @param {string} tab */
+export function askBegin(tab) {
+    if (asking) return false;
+    asking = { tab };
+    return true;
+}
+
+/** gives the ask back: the check closed at once, or the dialog went */
+export function askEnd() {
+    asking = null;
+}
+
+/** what a key does in the dialog: Enter and Esc keep the tab, any other key is not the dialog's @param {string} key */
+export const askKey = (key) =>
+    key === 'enter' || key === 'escape' ? 'keep' : null;
+
 // a control in the draggable bar keeps its own press, and the bar swallows a wheel: neither reaches the window or
 // herdr's tab switch
 /** @param {unknown} _e @param {{ stop_propagation(): void }} cx */

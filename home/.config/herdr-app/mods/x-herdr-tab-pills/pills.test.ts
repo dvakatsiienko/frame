@@ -1,9 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test } from 'vitest';
 
 import {
+    askBegin,
+    askEnd,
+    askKey,
     closeAsks,
     closeWords,
     leadPane,
@@ -171,4 +174,29 @@ test('no colour is a literal: every one comes from the theme', () => {
         expect(readFileSync(join(here, name), 'utf8')).not.toMatch(
             /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/,
         );
+});
+
+describe('one close ask at a time', () => {
+    afterEach(askEnd);
+
+    test('a second press while one is open is refused', () => {
+        askBegin('tb1');
+        expect(askBegin('tb1')).toBe(false);
+    });
+
+    test('a press after the dialog went asks again', () => {
+        askBegin('tb1');
+        askEnd();
+        expect(askBegin('tb2')).toBe(true);
+    });
+});
+
+describe('the close dialog keys', () => {
+    test.each(['enter', 'escape'])('%s keeps the tab', (key) => {
+        expect(askKey(key)).toBe('keep');
+    });
+
+    test('another key is not the dialog’s', () => {
+        expect(askKey('w')).toBeNull();
+    });
 });
