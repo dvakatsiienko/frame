@@ -69,6 +69,8 @@ type HeldMessage = {
     isWaitTold?: true;
     tag?: string;
     deliveryTest?: string;
+    // quiet comms' riding line its wait already pushed once
+    isPushed?: true;
 };
 export type HeldStore = { isCompacted?: true; messages: HeldMessage[] };
 // older: the held keys read and cleared at the next save, the name's (the store before) and the id a /clear left
@@ -114,6 +116,7 @@ export const quietPingOf = (m: HeldMessage): QuietPing => ({
     text: m.text,
     ...(m.tag ? { tag: m.tag } : {}),
     ...(m.deliveryTest ? { deliveryTest: m.deliveryTest } : {}),
+    ...(m.isPushed ? { isPushed: true as const } : {}),
 });
 // the one store, read with the two it replaced: a message either of them holds is read once, by its id
 export async function heldStore(

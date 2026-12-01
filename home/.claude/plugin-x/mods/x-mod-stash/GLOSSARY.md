@@ -118,6 +118,10 @@ _Avoid_: steer-held list, quiet-held list, the two stores
 what a slipstream message is, from the one list in `hooks/quiet.ts` (`MESSAGE_KINDS`): ask, done, escalate, for-dima, decision, sw-done, untagged, the mod's own held and joined lines, and dima's own channels: an orbit tick, a grade, an annotation, a typed line, a slash command (FRM-712), a reaction (FRM-582); each row says who sends it, how it reads, what it is for, an example and where it lands (pushes, waits or logged), a dima channel also its label, its must-answer nudge and how herdr marks it joined, and the sender's line is rendered from them; every held message goes in named by its kind after its sender (FRM-583).
 _Avoid_: tag (the quiet log's stored word), message type, category
 
+**Riding line**:
+a held line of a tagged kind that waits instead of pushing; past its own wait (its row's `waitMin`, else the quiet wait) while clio is idle it starts her turn once, the **late push**, logged `why: late`; an untagged line or a switched-off kind's never does (FRM-727).
+_Avoid_: soft push, delayed push
+
 **Herdr join**:
 a message dima writes in herdr's chatter for a thread, a row `{id, text, kind?}` in `~/.claude/shelf/herdr-joins/<sid>.jsonl`, a `typed`, `annotation`, `grade`, `slash` or `reaction` row in `MESSAGE_KINDS`, a kind no row names joining as «unknown kind» with an error logged: it joins through the one door, `slipstreamNotes` (FRM-712), and joins the thread's next turn or tool step, never starts one, reads `joined` in the thread's state file only once that turn completed, and goes back to herdr (`herdr-joins/back/<sid>.jsonl`) when the thread ends first (FRM-584), a reaction row aside: it is dropped (FRM-582).
 _Avoid_: queued message (herdr's word for a draft it types into the prompt), herdr ping

@@ -182,7 +182,7 @@ async function startPoll($: EngineInterface, view: ViewDoors) {
             await takeBandPresses($, view).catch(() => undefined);
             // pollShelf paces itself every third tick; a gate here would slow it twice over
             await pollShelf($);
-            await quietIdle($).catch(() => undefined);
+            await quietIdle($, view).catch(() => undefined);
             if (isBookkept) await quietBooks($, view).catch(() => undefined);
             await wakeForParkedLanes($, view).catch(() => undefined);
             await pacePoll($, view).catch(() => undefined);
