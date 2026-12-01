@@ -124,21 +124,67 @@ export async function closeOrAsk({ panes, read, isGone, ask, close }) {
 
 /**
  * the dialog's two choices: Close ends the tab captured at the press, never the one focused now (focus may have moved
- * while the dialog was open: the wing killed on 1 Dec was a close that read the focus); Keep only shuts the dialog
+ * while the dialog was open: the wing killed on 1 Dec was a close that read the focus); Keep only shuts the dialog.
+ * the dialog answers once: a held Enter's repeats, or a click after a key, do nothing more
  * @param {{ tab: string }} ask @param {unknown} overlay
  * @param {{ closeOverlay: (overlay: any) => unknown, run: (command: string, args: any) => unknown }} herdr
  */
-export const dialogActs = (ask, overlay, { closeOverlay, run }) => ({
-    close: () => {
-        closeOverlay(overlay);
-        run('tab.close', { id: ask.tab });
-    },
-    keep: () => closeOverlay(overlay),
+export function dialogActs(ask, overlay, { closeOverlay, run }) {
+    let isAnswered = false;
+    /** @param {() => void} answer */
+    const once = (answer) => () => {
+        if (isAnswered) return;
+        isAnswered = true;
+        answer();
+    };
+    return {
+        close: once(() => {
+            closeOverlay(overlay);
+            run('tab.close', { id: ask.tab });
+        }),
+        keep: once(() => closeOverlay(overlay)),
+    };
+}
+
+/** @typedef {'keep' | 'close'} AskButton the dialog's two buttons */
+
+/**
+ * a dialog button's look: Close in the theme's red, Keep in its ansi green (`working` is amber in his themes), the
+ * accent ring around the focused one and the dialog's own colour around the other
+ * @template {string} C @param {Record<'blocked' | 'ansi2' | 'accent' | 'popover', C>} t @param {AskButton} id
+ * @param {boolean} isFocused @returns {{ tone: C, ring: C }}
+ */
+export const askButtonLook = (t, id, isFocused) => ({
+    ring: isFocused ? t.accent : t.popover,
+    tone: id === 'close' ? t.blocked : t.ansi2,
 });
 
-/** what a key does in the dialog: Enter and Esc keep the tab, any other key is not the dialog's @param {string} key */
-export const askKey = (key) =>
-    key === 'enter' || key === 'escape' ? 'keep' : null;
+/** the button focused as the dialog opens: Keep, always, so a bare Enter keeps; nothing opens it on Close @returns {AskButton} */
+export const askFocusFirst = () => 'keep';
+
+// the close dialog's keys, each bound exactly in its own key context: a chord (cmd-enter, shift-enter) binds nothing
+// here and never presses a button, and gpui's own Tab traversal never takes Tab first
+export const ASK_KEYS = ['tab', 'shift-tab', 'enter', 'space', 'escape'];
+export const ASK_CONTEXT = 'XCloseAsk';
+
+/** the action a dialog key fires @param {string} key */
+export const askAction = (key) =>
+    `x_herdr_tab_pills_ask_${key.replace('-', '_')}`;
+
+/**
+ * a key in the close dialog (FRM-711:W5–W7, his thread killed by a wrong button): Tab and Shift-Tab move the focus
+ * between the two buttons, Enter or Space presses the focused one, Esc keeps; Keep holds the focus first, so a bare
+ * Enter still keeps. any other key is not the dialog's
+ * @param {AskButton} focus @param {string} key a keystroke, as `ASK_KEYS` spells it
+ * @returns {{ focus: AskButton, press: AskButton | null } | null}
+ */
+export function askKeyStep(focus, key) {
+    if (key === 'escape') return { focus, press: 'keep' };
+    if (key === 'enter' || key === 'space') return { focus, press: focus };
+    if (key === 'tab' || key === 'shift-tab')
+        return { focus: focus === 'keep' ? 'close' : 'keep', press: null };
+    return null;
+}
 
 // a control in the draggable bar keeps its own press, and the bar swallows a wheel: neither reaches the window or
 // herdr's tab switch

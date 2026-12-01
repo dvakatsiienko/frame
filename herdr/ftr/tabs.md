@@ -35,7 +35,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - and the shown pill stands out, a hovered one only hints; the space chip at the left opens herdr's picker
   - and a wheel scroll or a swipe over the bar switches no tab, and a press and drag on a pill never moves the window
   - and the × on a pill asks first when the tab holds anything but an idle shell (an agent, a program started as the tab's own, a shell with a program running in it, or a terminal herdr could not read), and closes an idle shell's tab at once; the × takes a click only while it shows
-  - and the ask is tab-pills' own keep-first dialog: Enter and Esc keep the tab, a click beside it keeps it, only «Close tab» closes it (FRM-711; herdr's `confirm` closed on Enter)
+  - and the ask is tab-pills' own keep-first dialog: «Keep» green and focused as it opens, «Close tab» red; Tab and Shift-Tab move the focus ring between them, Enter or Space presses the focused one, Esc and a click beside it keep the tab (FRM-711:W5–W7, after a wrong button closed clio's tab; herdr's `confirm` closed on Enter)
   - and every colour comes from the theme: the layout's `colors` block sets `chrome`, `selected` and `input` for the tray, the shown pill and its edge
   - and a thread with a record shows its pretty name, `🌗 🔧 cli | FRM-436`, drawn by x from the record in `~/.claude/shelf/threads.json`; a thread with none («unknown») keeps its registry name, which a live session can never change (`x-herdr-antenna/thread-names.js`, dima 01:02 «why i see old names in herdr's agent list?»)
   - decision: the agents list reads each session name once and publishes it (`x-herdr-antenna.names`); the tab bar reads that, never a second naming rule
