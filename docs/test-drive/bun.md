@@ -69,4 +69,13 @@ Ticket: FRM-148
 - 2026-11-30 16:17 · slice B, a small frame script (`script/fleet-hazards-check.ts`, `hyperfine -N -w 3 -r 30`) · wall median node 132.1 ms, bun 16.4 ms; cpu median 135.7 ms against 13.8 ms; peak memory 70.5 MB against 20.0 MB · bun about 8× faster to start, a tenth of the cpu
 - 2026-11-30 17:27 · slice C, frame's whole vitest suite at 98b68a3a, 298 files and 5,544 tests, in the gate queue, `/usr/bin/time -l` · node 65.7 s wall, 358 cpu-s (236 user, 123 sys); bun 37.6 s wall, 185 cpu-s (91 user, 94 sys); peak memory 727 MB against 730 MB · bun about 40 % faster and half the cpu
 
+## before and after, at the close (1 Dec, FRM-148:W74)
+
+each pair measured the same way in a detached tree of each ref, one after another on 1 Dec 12:10–12:26: `pnpm-last-frame` (1f570c8c, the last pnpm commit), `node-last-frame` (f5fb39e3, scripts on node), `bun-runtime-last-frame` (98b68a3a, vitest still on node) and main (6380fb96). one sample per ref unless named; the load average beside a suite run is the gate's own cpu-log row.
+
+- **a cold install** (empty package cache, no `node_modules`, `/usr/bin/time -p`): pnpm 14.5 s at `pnpm-last-frame` (`CI=1 pnpm install --frozen-lockfile --store-dir <empty>`); bun 1.6 s, 1.6 s and 1.5 s at the next three (`CI=1 BUN_INSTALL_CACHE_DIR=<empty> bun install --frozen-lockfile`) · about 9× faster
+- **a small script's start** (`design/contrast.ts design/fixtures/tokens.json` with the runner its `package.json` line names, `hyperfine -N -w 3 -r 30`): node 156 ms wall, 180 ms cpu at `node-last-frame`; bun 27 ms wall, 59 ms cpu at `bun-runtime-last-frame`, 27 ms and 60 ms at main · about 6× faster, a third of the cpu
+- **the whole frame vitest suite** (`script/gate-queue.sh --long bun run test`, each ref's own `test` script): `node-last-frame` 96 s wall, 343 cpu-s (294 files, 5,535 tests, load 3.5); `bun-runtime-last-frame` 72 s, 396 cpu-s (298 files, load 12.6); main 57 s, 208 cpu-s (298 files, 5,542 tests, load 17.6) · vitest on the bun runtime costs about 40 % less cpu than on node and runs about 40 % faster, even under the heaviest load of the three
+- **a commit's gate wall time** (`gate-steps.log`, per frame commit the pre-commit phase plus the commit-msg phase, p50): 24.8 s over 814 commits the week before the move (23–30 Nov, to `pnpm-last-frame`), 9.6 s over 26 commits since slice C landed (30 Nov 19:02 to 1 Dec 12:20); p90 46.5 s against 22.5 s · about 2.5× faster; the after side is under a day of commits, so it reads again in a week
+
 ## verdict

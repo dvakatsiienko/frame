@@ -7,13 +7,9 @@ docs/test-drive/gate-speed/collect.mjs	a dated record under docs/, never run aga
 docs/test-drive/gate-speed/commit-classes.mjs	a dated record under docs/, never run again: the gate-speed test drive's tools as they ran
 docs/test-drive/gate-speed/hook-replay.mjs	a dated record under docs/, never run again: the gate-speed test drive's tools as they ran
 docs/test-drive/gate-speed/slow-collect.mjs	a dated record under docs/, never run again: the gate-speed test drive's tools as they ran
-home/.claude/mcp-x-cloud-chat/src/handoff.ts	a script its caller starts on node: the cloud-chat mcp, from the desktop config
-home/.claude/mcp-x-cloud-chat/src/shared.ts	a script its caller starts on node: the cloud-chat mcp, from the desktop config
-home/.claude/mcp-x-cloud-chat/src/transcripts.ts	a script its caller starts on node: the cloud-chat mcp, from the desktop config
-home/.claude/plugin-x/skills/herdr/scripts/thread-tab.ts	a script its caller starts on node: thread-tab, through dima's alias
-import/raycast/extensions/x-ray/src/gmail-block-sender.tsx	a script its caller starts on node: raycast's x-ray
-import/raycast/extensions/x-ray/src/lib/handoff.ts	a script its caller starts on node: raycast's x-ray
-import/raycast/extensions/x-ray/src/lib/launchd.ts	a script its caller starts on node: raycast's x-ray
+import/raycast/extensions/x-ray/src/gmail-block-sender.tsx	bun has no twin: raycast runs its extensions in its own bundled node, no setting starts them on bun
+import/raycast/extensions/x-ray/src/lib/handoff.ts	bun has no twin: raycast runs its extensions in its own bundled node, no setting starts them on bun
+import/raycast/extensions/x-ray/src/lib/launchd.ts	bun has no twin: raycast runs its extensions in its own bundled node, no setting starts them on bun
 script/lib/gate-queue-kit.ts	a test kit whose node return shape 30 test files read
 script/lib/git-fixture.ts	a test kit whose node return shape 30 test files read
 script/lib/test-vm-go-kit.ts	a test kit whose node return shape 30 test files read
