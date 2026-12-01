@@ -33,8 +33,8 @@ export const MESSAGE_KINDS = [
         example: '[done] FRM-686 is clean on main',
         isTag: true,
         kind: 'done',
-        lands: 'pushes',
-        reads: 'opens with [done]',
+        lands: 'waits',
+        reads: 'opens with [done]; one naming «final», or a lane’s sixth sense’s, pushes',
         who: 'any member',
     },
     {
@@ -348,6 +348,12 @@ const UNCOUNTED_ESCALATE = new RegExp(
 );
 const isRidingTag = (body: string) => UNCOUNTED_ESCALATE.test(body.trim());
 
+// a chunk's last [done] says «final» (FRM-727): it pushes where a middle one waits; a code span's «final» says nothing.
+// a lane's sixth sense's [done] pushes too, read by the gate from the roster
+const isFinal = (tag: string, body: string) =>
+    tag === 'done' &&
+    /\bfinal\b/i.test(body.replace(FENCE, '').replace(CODE_SPAN, ''));
+
 // why a message starts a turn by its own words; undefined holds it, unless it answers clio. a kind switched off holds like
 // an untagged line, «for dima» still pushes
 export function quietPush(
@@ -357,8 +363,9 @@ export function quietPush(
 ) {
     const tag = quietTag(body, isReport);
     const lands = ROWS.find((r) => r.isTag && r.kind === tag)?.lands;
-    if (lands === 'pushes' && !kindsOff.includes(tag) && !isRidingTag(body))
-        return 'tag';
+    const isPushing =
+        lands === 'pushes' ? !isRidingTag(body) : isFinal(tag, body);
+    if (isPushing && !kindsOff.includes(tag)) return 'tag';
     const words = body.replace(SW_DONE_LINE, '').replace(CODE_SPAN, '');
     if (FOR_DIMA.test(words)) return 'for-dima';
     if (isReport || CROW.test(body)) return undefined;

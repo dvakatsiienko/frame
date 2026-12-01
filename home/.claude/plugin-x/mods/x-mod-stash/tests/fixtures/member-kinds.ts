@@ -1,6 +1,6 @@
 // FRM-712 exit 6: the members' rows of the kinds table as main held them (e2336e3a) before dima's kinds joined it;
 // they only gain columns, never a changed word. filled from main's table, never by hand; FRM-727 added [answer] and [progress] and moved
-// «an answer» out of the untagged row's words
+// «an answer» out of the untagged row's words, and let a bare [done] wait
 export const MEMBER_KINDS = [
     {
         does: 'a question for the receiver',
@@ -17,8 +17,8 @@ export const MEMBER_KINDS = [
         example: '[done] FRM-686 is clean on main',
         isTag: true,
         kind: 'done',
-        lands: 'pushes',
-        reads: 'opens with [done]',
+        lands: 'waits',
+        reads: 'opens with [done]; one naming «final», or a lane’s sixth sense’s, pushes',
         who: 'any member',
     },
     {

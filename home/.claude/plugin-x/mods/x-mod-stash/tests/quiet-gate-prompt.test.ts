@@ -10,6 +10,7 @@ import {
     IDLE_MEMBER,
     IDLE_TAIL,
     LANE,
+    LANES,
     LINKED,
     MEMBER,
     MIN,
@@ -26,6 +27,7 @@ import {
     held,
     heldLine,
     idleOf,
+    laneCard,
     linesFor,
     logOf,
     member,
@@ -41,6 +43,22 @@ import {
     world,
 } from './quiet-helpers.ts';
 import { type Engine, expect, test } from './shared-boot.ts';
+
+const SENSE_OF_LANE = {
+    files: {
+        [LANES]: JSON.stringify({
+            lanes: [laneCard({ members: { 'sixth-sense': MEMBER } })],
+        }),
+    },
+    peers: [
+        {
+            hostSessionId: 'local_m',
+            name: MEMBER,
+            pid: 74,
+            sessionId: 'member-sid',
+        },
+    ],
+};
 
 const KIND_HELD = (kind: string) =>
     `slipstreamed: joins clio's next turn. [${kind}] is switched off, so resending changes nothing`;
@@ -69,7 +87,8 @@ for (const [at, body, tag] of [
     ],
 ] as const)
     test(`the missed ${at} send pushes`, async ($, on) => {
-        const w = world(on);
+        // 15:57 was a sixth sense's clean: a bare [done] pushes only from a lane's sixth sense (FRM-727)
+        const w = world(on, at === '15:57' ? SENSE_OF_LANE : {});
         await start($);
         const r = await fromAppText($, gluedPrompt(message(body)));
         expect([r.drop, w.contexts.length, linesFor(w, tag)]).toEqual([
@@ -154,7 +173,7 @@ test('a push and an untagged message at once: the untagged one rides as held', a
 test('a note beside a push logs one line and rides nothing', async ($, on) => {
     const w = world(on);
     await start($);
-    const r = await fromAppText($, gluedPrompt(message('[done] FRM-1 landed')));
+    const r = await fromAppText($, gluedPrompt(message('[done] FRM-1 final')));
     expect([
         r.text?.includes('step 2 landed'),
         held(w).join('\n').includes('step 2 landed'),
@@ -482,7 +501,7 @@ test('one kind off leaves the others pushing', async ($, on) => {
     const w = world(on);
     await start($);
     w.store.set('quiet-ask', false);
-    const r = await ping($, '[done] FRM-1 landed');
+    const r = await ping($, '[done] FRM-1 final');
     expect([r.consumed, w.queued.length]).toEqual([undefined, 1]);
 });
 
@@ -507,7 +526,7 @@ test('a glued kind switched off starts no turn', async ($, on) => {
     const w = world(on);
     await start($);
     w.store.set('quiet-done', false);
-    const r = await fromAppText($, gluedPrompt(message('[done] FRM-1 landed')));
+    const r = await fromAppText($, gluedPrompt(message('[done] FRM-1 final')));
     expect([r.drop === '', linesFor(w, 'done')[0]?.[2]]).toEqual([
         true,
         'held',
@@ -894,7 +913,7 @@ test('a send the gate held reads held, its kind back on by the end', async ($, o
 test('a side-sessions notice beside a pushing message leaves that turn', async ($, on) => {
     const w = world(on);
     await start($);
-    const push = GLUED_LINE.replace('step 1 landed', '[done] step 2');
+    const push = GLUED_LINE.replace('step 1 landed', '[done] step 2, final');
     const r = await fromAppText($, notice(push, EVENT));
     expect([
         r.drop,
@@ -909,7 +928,7 @@ test('a member named the app beside a push is judged as a member', async ($, on)
     const r = await fromAppText(
         $,
         notice(
-            GLUED_LINE.replace('step 1 landed', '[done] step 2'),
+            GLUED_LINE.replace('step 1 landed', '[done] step 2, final'),
             noteOf('the app', 'step 2 landed'),
         ),
     );

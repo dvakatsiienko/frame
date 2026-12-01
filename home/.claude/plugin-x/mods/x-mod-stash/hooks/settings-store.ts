@@ -32,7 +32,7 @@ export const QUIET_KINDS = [
         name: 'quietAsk',
     },
     {
-        cost: "off: a finished chunk waits for clio's next turn, and a held [done] is not counted toward her due siesta",
+        cost: "off: every [done], a final one too, waits for clio's next turn, never pushed past its wait, and a held [done] is not counted toward her due siesta",
         kind: 'done',
         name: 'quietDone',
     },

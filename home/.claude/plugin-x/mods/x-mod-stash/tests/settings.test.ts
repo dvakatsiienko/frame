@@ -318,7 +318,7 @@ for (const [key, label, cost] of [
     [
         'quiet-done',
         "🤫 [done] starts clio's turn",
-        "off: a finished chunk waits for clio's next turn, and a held [done] is not counted toward her due siesta",
+        "off: every [done], a final one too, waits for clio's next turn, never pushed past its wait, and a held [done] is not counted toward her due siesta",
     ],
     [
         'quiet-escalate',

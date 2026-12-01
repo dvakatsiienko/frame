@@ -21,6 +21,7 @@ import {
     saveHeld,
 } from './held.ts';
 import { type ViewDoors, armHot, prepareTurn } from './keep-warm.ts';
+import { readLanes } from './lanes.ts';
 import { LANE_OWNER } from './orbit-tool.ts';
 import {
     MESSAGE_KINDS,
@@ -62,7 +63,7 @@ import {
     quietSilentMembers,
 } from './quiet-books.ts';
 import { settleTask } from './reply-fix.ts';
-import { memberOf, registry } from './roster.ts';
+import { laneMember, memberOf, registry } from './roster.ts';
 import {
     MAIN_ROLE,
     WING_ROLE,
@@ -110,10 +111,39 @@ export async function quietWhy(
         body !== '' &&
         !QUIET_DELIVERY_TEST.test(body) &&
         (await quietAnswered($, from));
+    const kindsOff = await quietKindsOff($);
     const why: QuietLogLine['why'] =
-        quietPush(body, await quietKindsOff($), isReport) ??
+        quietPush(body, kindsOff, isReport) ??
+        ((await isDonePushing($, body, from, kindsOff, isReport))
+            ? 'tag'
+            : undefined) ??
         (isAnswer ? 'answer' : undefined);
     return why;
+}
+// a middle [done] waits; one from a lane's sixth sense pushes, as one naming «final» does by its words (FRM-727)
+async function isDonePushing(
+    $: EngineInterface,
+    body: string,
+    from: string | undefined,
+    kindsOff: readonly string[],
+    isReport = false,
+) {
+    if (quietTag(body, isReport) !== 'done' || kindsOff.includes('done'))
+        return false;
+    return isLaneSixthSense($, from);
+}
+// the sender by the roster's lane member lookup, never by its name's words: the sixth sense a running glide card links
+async function isLaneSixthSense($: EngineInterface, from: string | undefined) {
+    if (!from) return false;
+    const rows = await registry($);
+    const sid = memberOf(rows, from)?.base.sid;
+    if (!sid) return false;
+    for (const card of await readLanes($)) {
+        if (card.endedAt) continue;
+        if ((await laneMember($, rows, card, 'sixth-sense')).sid === sid)
+            return true;
+    }
+    return false;
 }
 // what the next prompt carries, the list emptied; a list that would not empty waits, or it rides every prompt
 export async function quietTake($: EngineInterface): Promise<StashQuiet> {
@@ -441,7 +471,8 @@ export async function quietSendEnd(
     const logged = quietLogged(send.message);
     const isPush =
         (send.isAnswer && !logged) ||
-        quietPush(send.message, kindsOff) !== undefined;
+        quietPush(send.message, kindsOff) !== undefined ||
+        (await isDonePushing($, send.message, await sessionName($), kindsOff));
     const rows = MESSAGE_KINDS.filter((r) => !kindsOff.includes(r.kind));
     if (logged && !send.isAnswer) {
         const line = quietSenderLine('logged', rows);

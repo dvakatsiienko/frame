@@ -1,6 +1,8 @@
 import {
+    LANES,
     MIN,
     held,
+    laneCard,
     logOf,
     ping,
     say,
@@ -184,3 +186,56 @@ test('an [answer] is pushed past 2 min, a [progress] only past the quiet wait', 
         [],
     ]);
 });
+
+/* the middle done (FRM-727): a bare [done] waits; «final», or a lane's sixth sense, pushes */
+
+const SENSE = {
+    hostSessionId: 'local_sense',
+    name: '⚡ 🔎 sixth sense: mods',
+    pid: 72,
+    sessionId: 'sense-sid',
+};
+const senseLane = {
+    [LANES]: JSON.stringify({
+        lanes: [laneCard({ members: { 'sixth-sense': SENSE.name } })],
+    }),
+};
+
+for (const [why, body, from, isPushing] of [
+    [
+        'a bare [done] is held',
+        '[done] slice B landed',
+        '☕️ 🔧 codie: mods',
+        false,
+    ],
+    [
+        'a [done] naming final pushes',
+        '[done] FRM-1 final: clean on main',
+        '☕️ 🔧 codie: mods',
+        true,
+    ],
+    [
+        "a lane's sixth sense's [done] pushes",
+        '[done] FRM-1 is clean',
+        SENSE.name,
+        true,
+    ],
+    [
+        'a «final» in a code span is no final',
+        '[done] slice B, `final` next',
+        '☕️ 🔧 codie: mods',
+        false,
+    ],
+] as const)
+    test(`${why}, and the quiet log keeps its tag`, async ($, on) => {
+        const w = world(on, { files: { ...senseLane }, peers: [SENSE] });
+        await start($);
+        await ping($, body, from);
+        expect([
+            w.queued.length,
+            logOf(w).map((l) => [l.tag, l.verdict]),
+        ]).toEqual([
+            isPushing ? 1 : 0,
+            [['done', isPushing ? 'passed' : 'held']],
+        ]);
+    });
