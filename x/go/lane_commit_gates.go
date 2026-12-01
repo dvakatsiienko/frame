@@ -62,6 +62,21 @@ func runCI(tree string, paths []string) (string, error) {
 	if len(jobs) == 0 {
 		return "no go or ts among the paths", nil
 	}
+	// the jobs read HEAD plus the paths, never the live tree: a peer's half edit in the shared checkout redded
+	// another session's commit on main (starry, 30 Nov, FRM-572); a repo with no index copy runs them in place
+	indexRun := filepath.Join(tree, "script/index-run.sh")
+	var indexEnv []string
+	if exists(indexRun) {
+		env, _, done, err := headIndex(tree)
+		if err != nil {
+			return "", err
+		}
+		defer done()
+		if added, _ := run(tree, env, "", "git", append([]string{"add", "-A", "--"}, paths...)...); !added.ok {
+			return "", &Fail{Msg: "staging the paths into the ci copy's index failed: " + added.log, Next: "git status"}
+		}
+		indexEnv = env
+	}
 	var ran []string
 	for _, job := range jobs {
 		command := strings.Join(job.argv, " ")
@@ -69,7 +84,13 @@ func runCI(tree string, paths []string) (string, error) {
 			command = "(" + home(job.dir) + ") " + command
 		}
 		argv := append(slices.Clone(job.wrap), job.argv...)
-		if done, _ := run(job.dir, job.env, "", argv[0], argv[1:]...); !done.ok {
+		env := job.env
+		if indexEnv != nil {
+			rel, _ := filepath.Rel(tree, job.dir)
+			argv = append([]string{indexRun, "sh", "-c", `cd "$1" && shift && exec "$@"`, "sh", rel}, argv...)
+			env = append(slices.Clone(job.env), indexEnv...)
+		}
+		if done, _ := run(job.dir, env, "", argv[0], argv[1:]...); !done.ok {
 			lines := nonBlank(done.log)
 			return "", &Fail{Refused: true, Msg: command + " is red — its output is above; nothing was committed",
 				Next: command, Log: lines[max(0, len(lines)-40):]}

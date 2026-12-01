@@ -871,6 +871,16 @@
                     "type": "string",
                     "value": "member"
                 },
+                "before": {
+                    "description": "with --insert: the one body line the text goes above, matched whole after trimming; refused when no line or two lines read it",
+                    "type": "string",
+                    "value": "line"
+                },
+                "insert": {
+                    "description": "pull the body fresh, put this file's text above the --before line, and write it back through --set's checks; no pull needed first",
+                    "type": "string",
+                    "value": "file"
+                },
                 "restamp-sign": {
                     "description": "with --set: when linear's save rewrote the text only cosmetically (escapes, list numbers) and the file's newest sign hash matched what was sent, set that hash to the saved text's own, in one more write; data.sign reads match, drifted or none (unread when the saved body did not read) after every set",
                     "type": "boolean"
