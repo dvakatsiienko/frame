@@ -121,6 +121,13 @@ func linearBody(r *Run, args []string, flags Flags) (any, error) {
 	if source, _ := flags["set"].(string); source != "" {
 		return setBody(r, actor, id, source, flags["shrink"] == true, flags["restamp-sign"] == true)
 	}
+	before, _ := flags["before"].(string)
+	if source, _ := flags["insert"].(string); source != "" {
+		return insertSection(r, actor, id, source, before)
+	}
+	if before != "" {
+		return nil, usageFail("--before belongs to --insert: it names the line the inserted text goes above", "x linear body "+id+" --insert <file> --before '<line>'")
+	}
 	if flags["restamp-sign"] == true {
 		return nil, usageFail("--restamp-sign belongs to --set: it re-stamps the sign of the body just written", "x linear body "+id+" --set <file> --restamp-sign")
 	}
@@ -251,6 +258,48 @@ func setBody(r *Run, actor, id, source string, shrink, restamp bool) (any, error
 		r.Board(ui.er.Render("✗ ") + ui.fg.Render(id+"'s sign reads "+saved.state+": "+saved.why))
 	}
 	return out, nil
+}
+
+// a fresh pull with one text put above the one line that reads `before`, then written back through --set and its
+// checks: a hand edit of a whole body hit the wrong block five times on 30 Nov (FRM-572)
+func insertSection(r *Run, actor, id, source, before string) (any, error) {
+	if strings.TrimSpace(before) == "" {
+		return nil, usageFail("--insert needs --before: the line the text goes above", "x linear body "+id+" --insert "+source+" --before '<line>'")
+	}
+	added, err := os.ReadFile(source)
+	if err != nil || strings.TrimSpace(string(added)) == "" {
+		return nil, usageFail(source+" is missing or empty: nothing to insert", "x linear body "+id+" --insert <file> --before '<line>'")
+	}
+	var issue bodyIssue
+	r.Wait("pulling "+id+" as "+actor, func() { issue, err = fetchBody(actor, id) })
+	if err != nil {
+		return nil, err
+	}
+	lines := strings.Split(deref(issue.Description), "\n")
+	var at []int
+	for i, line := range lines {
+		if strings.TrimSpace(line) == strings.TrimSpace(before) {
+			at = append(at, i)
+		}
+	}
+	if len(at) != 1 {
+		return nil, &Fail{Refused: true,
+			Msg:  fmt.Sprintf("%d lines of %s read %q, one must; nothing was written", len(at), id, before),
+			Next: "x linear body " + id}
+	}
+	block := strings.Split(strings.TrimRight(string(added), "\n")+"\n", "\n")
+	text := strings.Join(slices.Concat(lines[:at[0]], block, lines[at[0]:]), "\n")
+	file := pullFile(id)
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		return nil, err
+	}
+	if err := os.WriteFile(file, []byte(text), 0o644); err != nil {
+		return nil, err
+	}
+	if err := savePull(id, pull{file, issue.UpdatedAt, len(deref(issue.Description))}); err != nil {
+		return nil, err
+	}
+	return setBody(r, actor, id, file, false, false)
 }
 
 func deref(text *string) string {

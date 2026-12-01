@@ -658,6 +658,9 @@
   - given a set that wrote, then x reads the saved body back and the envelope's `sign` says match, drifted or none, as `x linear list` reads it, or unread when the saved body did not read (FRM-603)
   - given `--set <file> --restamp-sign` and a saved body that drifted only by linear's cosmetic rewrite (escapes, list numbers) while the file's newest sign hash matched the text sent, then one more write sets that hash to the saved text's own, the local file and the pull take the saved text, and `sign` reads match; one re-stamp per call, a second drift is reported with its reason, never looped
   - given a hash that matched neither text, or a save that dropped a line, then nothing is re-stamped and `sign` reads drifted with the reason (the changed lines for a drop; with no flag too, a hash of neither text says «an edit after the sign»); a ticket that moved between the two writes is never re-stamped; a set with no flag changes no sign line
+- ⬜ `x linear body --insert` adds one section above a named line, the rest of the body untouched
+  - given a ticket whose body holds exactly one line that reads the `--before` text (trimmed), when `x linear body <id> --insert <file> --before '<line>'` runs, then it pulls fresh, puts the file's text above that line and writes through `--set`'s checks, a signed body refused there as any set is (FRM-572)
+  - given no such line, or two, then nothing is written: exit 1, `next` is the pull; `--before` with no `--insert` is a usage error
 - ⬜ `x linear body --set` refuses a file that would damage the body
   - given a ticket pulled at N bytes
   - when `--set` gets a file under N/5, then it refuses naming both sizes and writes nothing; `--shrink` lets it through; N stays the largest size since the pull, so a later set is held against it too
