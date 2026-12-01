@@ -28,13 +28,14 @@ the words `herdr/FTR.md` and our herdr mods use, each defined once (dima settled
 - **x-herdr-terminal-header** — the head row of the tray (the bottom quick terminal), part of x-herdr-terminal
 - **x-herdr-status** — the status bar along the bottom of the middle column, under the tray: branch, folder, the open-in commands (VS Code), the command palette
 - **sidebar** — the window's left column: antenna today; settled to hold glide at its bottom
-- **deck** — the window's right column, drawn by x-herdr-deck: orbit on top, then glide, phases pinned at its bottom; no thread list, antenna holds it
+- **deck** — the window's right column, drawn by x-herdr-deck: orbit on top, phases pinned at its bottom; no thread list, antenna holds it
 - **antenna** — the sidebar's list of every thread, once each, in his order, grouped by space or not, a still dot per row; drawn by `x-herdr-antenna`, its knobs in its ⚙️ popup; it replaced the agents list (FRM-618)
 - **space** — herdr's group of threads, one per repo (frame, bytes, studio) plus one for clio's sidecar (crow); antenna groups by it (dima's o13, 2026-11-26)
 - **orbit** — the asks threads put to dima, in the deck; one ask is **ticked** or **replayed**
 - **phases** — each thread's next moves, the lines it keeps with orbit's plan op; one block pinned at the deck's bottom, a group per thread in antenna's order
-- **glide** — one card per running lane, its steps and «we are here»; drawn in the deck today, settled at the sidebar's bottom, stuck there and growing upward
-- **x-herdr-deck** — our deck mod: orbit, glide and phases; it publishes each thread's facts for antenna and the chat
+- **glide** — one card per running lane, its steps and «we are here»; drawn by its own mod, x-herdr-glide, settled at the sidebar's bottom, stuck there and growing upward
+- **x-herdr-deck** — our deck mod: orbit and phases; it publishes each thread's facts for antenna and the chat
+- **x-herdr-glide** — our glide mod: the glide block, out of the deck since FRM-709
 - **draft** — what dima has typed in the quill and not yet sent; kept per thread across a reload
 - **mark** — the quill's words marked to join a thread's turn (🍕), kept with the draft by one owner (`quill.js`) until a turn takes them or he takes the mark off
 - **note** — what dima writes on words he selected in a message (FRM-585), one per passage, kept by `notes.js` until a turn takes it or it goes by itself

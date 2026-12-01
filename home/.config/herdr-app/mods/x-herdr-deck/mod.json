@@ -7,8 +7,6 @@
         "chat-asks.js",
         "deck-commands.js",
         "deck-types.js",
-        "drag-view.js",
-        "drag.js",
         "file-links.js",
         "focus-ring.js",
         "joined.js",

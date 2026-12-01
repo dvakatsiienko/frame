@@ -156,6 +156,18 @@ test("a card named by hand has its step's ticket as its pill (FRM-527:W137)", as
 });
 
 // FRM-527 step 161, exits 1–4
+test('an order carried into the store after the first read shows at reorder', async () => {
+    const { glide, store } = await started();
+    store.setItem(
+        'glide:order',
+        JSON.stringify(
+            ['l3', 'l1', 'l2'].map((id) => ({ id, lane: 'herdr', plan: null })),
+        ),
+    );
+    glide.reorder();
+    expect(order(glide)).toEqual(['l3', 'l1', 'l2']);
+});
+
 describe('he drags a card to change the order', () => {
     test('past an open card the drag waits for half its height', async () => {
         const { glide } = await started();
