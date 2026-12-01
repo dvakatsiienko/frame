@@ -52,6 +52,54 @@ func TestBodyInsertRefusesALineThatIsNotExactlyOnce(t *testing.T) {
 	}
 }
 
+func TestBodyInsertSkipsALineInsideAFence(t *testing.T) {
+	t.Parallel()
+	body := "# title\n\n```\n## out\n```\n\n## out\n\nbytes\n"
+	_, got, server := insertRun(t, body, "added\n", "--before", "## out")
+	if got.code != 0 {
+		t.Fatalf("exit %d\n%s%s", got.code, got.stdout, got.stderr)
+	}
+	input, _ := mutations(server)[0].Variables["input"].(map[string]any)
+	if want := "# title\n\n```\n## out\n```\n\nadded\n\n## out\n\nbytes\n"; input["description"] != want {
+		t.Errorf("sent %q\nwant %q", input["description"], want)
+	}
+}
+
+func TestBodyInsertKeepsAnUnsetEditOfThePull(t *testing.T) {
+	t.Parallel()
+	server := liveBodyServer(t, insertBody)
+	state := t.TempDir()
+	envelope, got := runBody(t, server, state, "FRM-1")
+	if got.code != 0 {
+		t.Fatalf("the pull: exit %d\n%s%s", got.code, got.stdout, got.stderr)
+	}
+	data, _ := envelope["data"].(map[string]any)
+	pulled, _ := data["file"].(string)
+	write(t, pulled, insertBody+"\nmy unsaved line\n")
+	block := filepath.Join(t.TempDir(), "block.md")
+	write(t, block, "text\n")
+	_, got = runBody(t, server, state, "FRM-1", "--insert", block, "--before", "## out")
+	if got.code != 1 || len(mutations(server)) != 0 {
+		t.Errorf("exit %d with %d mutations, want 1 and none", got.code, len(mutations(server)))
+	}
+	if body := read(t, pulled); body != insertBody+"\nmy unsaved line\n" {
+		t.Errorf("the pulled file now holds %q", body)
+	}
+}
+
+func TestBodyInsertTakesNoOtherWriteFlag(t *testing.T) {
+	t.Parallel()
+	for _, flags := range [][]string{{"--set", "x.md"}, {"--to", "x.md"}, {"--shrink"}, {"--restamp-sign"}} {
+		t.Run(flags[0], func(t *testing.T) {
+			t.Parallel()
+			_, got, server := insertRun(t, insertBody, "text\n", append([]string{"--before", "## out"}, flags...)...)
+			if got.code != 2 || len(mutations(server)) != 0 {
+				t.Errorf("exit %d with %d mutations, want 2 and none", got.code, len(mutations(server)))
+			}
+		})
+	}
+}
+
 func TestBodyBeforeBelongsToInsert(t *testing.T) {
 	t.Parallel()
 	server := liveBodyServer(t, insertBody)

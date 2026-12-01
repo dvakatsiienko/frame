@@ -118,12 +118,17 @@ func linearBody(r *Run, args []string, flags Flags) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if source, _ := flags["set"].(string); source != "" {
-		return setBody(r, actor, id, source, flags["shrink"] == true, flags["restamp-sign"] == true)
-	}
 	before, _ := flags["before"].(string)
 	if source, _ := flags["insert"].(string); source != "" {
+		for _, other := range []string{"set", "to", "shrink", "restamp-sign"} {
+			if flags[other] != nil && flags[other] != false && flags[other] != "" {
+				return nil, usageFail("--insert takes no --"+other+": it pulls, inserts and writes in one call", "x linear body "+id+" --insert "+source+" --before '<line>'")
+			}
+		}
 		return insertSection(r, actor, id, source, before)
+	}
+	if source, _ := flags["set"].(string); source != "" {
+		return setBody(r, actor, id, source, flags["shrink"] == true, flags["restamp-sign"] == true)
 	}
 	if before != "" {
 		return nil, usageFail("--before belongs to --insert: it names the line the inserted text goes above", "x linear body "+id+" --insert <file> --before '<line>'")
@@ -275,10 +280,21 @@ func insertSection(r *Run, actor, id, source, before string) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	file := pullFile(id)
+	// the session's own pull may hold an edit not yet set: overwriting it would lose that edit unseen
+	if held, err := os.ReadFile(file); err == nil && string(held) != deref(issue.Description) {
+		return nil, &Fail{Refused: true,
+			Msg:  file + " differs from " + id + "'s body: an edit not yet set, or an older pull; nothing was written",
+			Next: "x linear body " + id + " --set " + file}
+	}
 	lines := strings.Split(deref(issue.Description), "\n")
 	var at []int
+	fenced := false
 	for i, line := range lines {
-		if strings.TrimSpace(line) == strings.TrimSpace(before) {
+		if strings.HasPrefix(strings.TrimSpace(line), "```") {
+			fenced = !fenced
+		}
+		if !fenced && strings.TrimSpace(line) == strings.TrimSpace(before) {
 			at = append(at, i)
 		}
 	}
@@ -289,7 +305,6 @@ func insertSection(r *Run, actor, id, source, before string) (any, error) {
 	}
 	block := strings.Split(strings.TrimRight(string(added), "\n")+"\n", "\n")
 	text := strings.Join(slices.Concat(lines[:at[0]], block, lines[at[0]:]), "\n")
-	file := pullFile(id)
 	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
 		return nil, err
 	}
