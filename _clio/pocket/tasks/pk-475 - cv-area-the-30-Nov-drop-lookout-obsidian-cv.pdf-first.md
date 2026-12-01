@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-01T17:06:19Z'
+updated_date: '2026-12-01T17:16:27Z'
 labels:
   - s
   - clio-wing-1
@@ -644,4 +644,14 @@ PK-475:W414 (2026-12-01 19:06, dima, on what 1488 means to others): i see. keep 
 PK-475:W415 (2026-12-01 19:06, dima, on shortening the LinkedIn address): okay, let's shorten the LinkedIn address: i don't like my current very long one either. but not today, fold it for tomorrow. let's wrap up for today. i think the cv is done: a few finishing touches are left, and the Telegram nickname fix from my side.
 PK-475:W416 (2026-12-01 19:06, dima) ❓: can you add logos to GitHub, Telegram, LinkedIn and Website, similar to the company logos? for the website, draw a generic logo that means a web or a browser, or just some pretty logo.
 PK-475:W417 (2026-12-01 19:06, dima): let's wrap up today's session. print me a short bullet list of what is in hand on the cv pdf: what's left, what's undone, what we missed. i want to solve this topic fully at the next boot with you. then, in a separate section, a short list of the tails you hold now: what we can solve together.
+
+19:16 — wing 1, groomed 19:13:
+PK-475:W418 (2026-12-01 19:13, dima, on «left for tomorrow»: the link logos, the LinkedIn address, the Telegram rename): we do this first tomorrow.
+PK-475:W419 (2026-12-01 19:13, dima, on «undone»: the frontend variant, the editing walk-through): then this.
+PK-475:W420 (2026-12-01 19:13, dima, on the outside text detector): i'm fine currently, no need.
+PK-475:W421 (2026-12-01 19:13, dima, on Corva's removed bullet): bring it back, and remind me to tweak, extend or change it tomorrow.
+PK-475:W422 (2026-12-01 19:13, dima, on the three new grey lines for Web-pal, Ubisoft and GoIT): remind me tomorrow to validate them, my side.
+PK-475:W423 (2026-12-01 19:13, dima, on the logo links never clicked in a real viewer): i probe tomorrow; remind me tomorrow.
+PK-475:W424 (2026-12-01 19:13, dima, on the file name before sending): tomorrow too, and we also need the frontend version prepped.
+PK-475:W425 (2026-12-01 19:13, dima, on «tails on me»): do all of this today, up to the grill part. tomorrow you (the wing) open with evergreen; when it is fully done we proceed with the cv, starting from «left for tomorrow».
 <!-- SECTION:NOTES:END -->
