@@ -2,6 +2,7 @@ import {
     HELD,
     LANES,
     MIN,
+    codiePeer,
     held,
     laneCard,
     logOf,
@@ -223,7 +224,8 @@ test('a refused late push keeps the push of a riding line not due yet', async ($
     ]);
 });
 
-/* the middle done (FRM-727): a bare [done] waits; «final», or a lane's sixth sense, pushes */
+/* the middle done (FRM-727): a lane codie's bare [done] waits while its chunk has build steps left; «final», or any other
+sender, pushes */
 
 const SENSE = {
     hostSessionId: 'local_sense',
@@ -231,40 +233,97 @@ const SENSE = {
     pid: 72,
     sessionId: 'sense-sid',
 };
-const senseLane = {
-    [LANES]: JSON.stringify({
-        lanes: [laneCard({ members: { 'sixth-sense': SENSE.name } })],
-    }),
+const WING = {
+    hostSessionId: 'local_wing',
+    name: '🦉🪽 clio: wing 2',
+    pid: 73,
+    sessionId: 'wing-sid',
 };
+const DESIGNER = {
+    hostSessionId: 'local_designer',
+    name: '🎨 designer: speak',
+    pid: 74,
+    sessionId: 'designer-sid',
+};
+const CODIE = codiePeer.name;
+// slice A done, slice B on, the close last; the next chunk's ticket after it
+const laneAt = (current: number, isBuilt = false) => ({
+    [LANES]: JSON.stringify({
+        lanes: [
+            laneCard({
+                current,
+                items: [
+                    { isDone: true, text: 'A', ticket: 'FRM-1' },
+                    { isDone: isBuilt, text: 'B', ticket: 'FRM-1' },
+                    {
+                        isDone: false,
+                        text: 'reviewed and closed',
+                        ticket: 'FRM-1',
+                    },
+                    { isDone: false, text: 'A', ticket: 'FRM-2' },
+                ],
+                members: { codie: CODIE, 'sixth-sense': SENSE.name },
+            }),
+        ],
+    }),
+});
 
-for (const [why, body, from, isPushing] of [
+for (const [why, body, from, files, isPushing] of [
     [
-        'a bare [done] is held',
-        '[done] slice B landed',
-        '☕️ 🔧 codie: mods',
+        "a lane codie's bare [done] with a build step left is held",
+        '[done] slice A landed',
+        CODIE,
+        laneAt(1),
         false,
+    ],
+    [
+        "a lane codie's bare [done] with only the close left pushes",
+        '[done] slice B landed',
+        CODIE,
+        laneAt(2, true),
+        true,
     ],
     [
         'a [done] naming final pushes',
         '[done] FRM-1 final: clean on main',
-        '☕️ 🔧 codie: mods',
+        CODIE,
+        laneAt(1),
         true,
     ],
     [
         "a lane's sixth sense's [done] pushes",
         '[done] FRM-1 is clean',
         SENSE.name,
+        laneAt(1),
+        true,
+    ],
+    [
+        "a wing's bare [done] pushes",
+        '[done] the sweep is in',
+        WING.name,
+        laneAt(1),
+        true,
+    ],
+    [
+        "a designer's bare [done] pushes",
+        '[done] three takes on the canvas',
+        DESIGNER.name,
+        laneAt(1),
         true,
     ],
     [
         'a «final» in a code span is no final',
-        '[done] slice B, `final` next',
-        '☕️ 🔧 codie: mods',
+        '[done] slice A, `final` next',
+        CODIE,
+        laneAt(1),
         false,
     ],
 ] as const)
     test(`${why}, and the quiet log keeps its tag`, async ($, on) => {
-        const w = world(on, { files: { ...senseLane }, peers: [SENSE] });
+        const w = world(on, {
+            files,
+            peers: [codiePeer, SENSE, WING, DESIGNER],
+        });
         await start($);
         await ping($, body, from);
         expect([

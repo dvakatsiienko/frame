@@ -3,7 +3,12 @@
 
 import type { Args, EngineInterface, Next } from 'claude-code';
 
-import type { QuietLogLine, QuietPing, StashQuiet } from '../types/stash.d.ts';
+import type {
+    QuietLogLine,
+    QuietPing,
+    StashLane,
+    StashQuiet,
+} from '../types/stash.d.ts';
 import {
     HELD,
     type HeldStore,
@@ -120,7 +125,8 @@ export async function quietWhy(
         (isAnswer ? 'answer' : undefined);
     return why;
 }
-// a middle [done] waits; one from a lane's sixth sense pushes, as one naming «final» does by its words (FRM-727)
+// a middle [done] waits: a lane codie's, while its chunk has build steps left; any other pushes, as one naming «final» does by
+// its words (FRM-727)
 async function isDonePushing(
     $: EngineInterface,
     body: string,
@@ -130,10 +136,11 @@ async function isDonePushing(
 ) {
     if (quietTag(body, isReport) !== 'done' || kindsOff.includes('done'))
         return false;
-    return isLaneSixthSense($, from);
+    return !(await isCodieMidChunk($, from));
 }
-// the sender by the roster's lane member lookup, never by its name's words: the sixth sense a running glide card links
-async function isLaneSixthSense($: EngineInterface, from: string | undefined) {
+// the sender by the roster's lane member lookup, never by its name's words: the codie a running glide card links, its card's
+// sixth sense never (its [done] is the lane's one report)
+async function isCodieMidChunk($: EngineInterface, from: string | undefined) {
     if (!from) return false;
     const rows = await registry($);
     const sid = memberOf(rows, from)?.base.sid;
@@ -141,9 +148,24 @@ async function isLaneSixthSense($: EngineInterface, from: string | undefined) {
     for (const card of await readLanes($)) {
         if (card.endedAt) continue;
         if ((await laneMember($, rows, card, 'sixth-sense')).sid === sid)
-            return true;
+            return false;
+        if ((await laneMember($, rows, card, 'codie')).sid === sid)
+            return hasBuildStepsLeft(card);
     }
     return false;
+}
+// the chunk is the run of steps around the pointer that share its ticket; its last step is the close `x lane landed` ticks,
+// so a codie's chunk is built once every step before it is done
+export function hasBuildStepsLeft(card: Pick<StashLane, 'current' | 'items'>) {
+    const { current, items } = card;
+    if (current >= items.length) return false;
+    const ticket = items[current]?.ticket;
+    let first = current;
+    while (first > 0 && items[first - 1]?.ticket === ticket) first--;
+    let last = current;
+    while (last + 1 < items.length && items[last + 1]?.ticket === ticket)
+        last++;
+    return items.slice(first, last).some((item) => !item.isDone);
 }
 // what the next prompt carries, the list emptied; a list that would not empty waits, or it rides every prompt
 export async function quietTake($: EngineInterface): Promise<StashQuiet> {

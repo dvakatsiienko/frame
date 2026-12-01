@@ -18,7 +18,7 @@ export const MEMBER_KINDS = [
         isTag: true,
         kind: 'done',
         lands: 'waits',
-        reads: 'opens with [done]; one naming «final», or a lane’s sixth sense’s, pushes',
+        reads: 'opens with [done]; a lane codie’s waits while its chunk has build steps left, unless it names «final»; any other pushes',
         who: 'any member',
     },
     {
