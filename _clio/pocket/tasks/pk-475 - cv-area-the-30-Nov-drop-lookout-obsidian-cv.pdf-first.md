@@ -4,10 +4,9 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-01T17:16:27Z'
+updated_date: '2026-12-01T17:36:34Z'
 labels:
   - s
-  - clio-wing-1
 dependencies: []
 priority: next
 type: task
@@ -654,4 +653,6 @@ PK-475:W422 (2026-12-01 19:13, dima, on the three new grey lines for Web-pal, Ub
 PK-475:W423 (2026-12-01 19:13, dima, on the logo links never clicked in a real viewer): i probe tomorrow; remind me tomorrow.
 PK-475:W424 (2026-12-01 19:13, dima, on the file name before sending): tomorrow too, and we also need the frontend version prepped.
 PK-475:W425 (2026-12-01 19:13, dima, on «tails on me»): do all of this today, up to the grill part. tomorrow you (the wing) open with evergreen; when it is fully done we proceed with the cv, starting from «left for tomorrow».
+
+19:36 — wing 1 halted: handed back to main, the cv continues on 2 Dec from PK-346 f193 and the handoff wing-1-cv-finish-2-dec
 <!-- SECTION:NOTES:END -->
