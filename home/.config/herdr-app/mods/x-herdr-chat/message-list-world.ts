@@ -504,6 +504,15 @@ export function createWindow(
         /** herdr tells the list its size: at a change, and once it is back on the screen */
         told: (height: number) =>
             fire(root, 'on_size_change', { height, width: 900 }, cx),
+        /** his triple click in a row's text view, as its own press hears it */
+        triple(id: string) {
+            fire(
+                raw(bodies.wrapped.get(id)),
+                'on_mouse_down_left',
+                { click_count: 3 },
+                cx,
+            );
+        },
         /** a row's next version, its words as given */
         version(id: string, text: string) {
             rows = rows.map((r) =>

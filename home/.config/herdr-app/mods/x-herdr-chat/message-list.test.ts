@@ -494,6 +494,53 @@ describe('the words a note is written on', () => {
         expect(w.selectedAt(Date.now())).toBeNull();
     });
 
+    // FRM-723:W14 (slice F6): herdr tells no triple click in a window of many panes, so F6 reads the paragraph it lit
+    describe('a triple-clicked paragraph herdr told nothing of', () => {
+        test('is the note’s passage', () => {
+            const { first, w } = rested();
+            w.triple(first);
+            expect(w.selectedAt(Date.now())).toEqual({
+                at: null,
+                passage: passage(first, 'the written source'),
+            });
+        });
+
+        test('gives way to words herdr reported after the click', () => {
+            const { first, select, w } = rested();
+            w.triple(first);
+            w.run(40);
+            select(first, words('two words'));
+            expect(w.selectedAt(Date.now())?.passage.parts[0]?.words).toBe(
+                'two words',
+            );
+        });
+
+        test('wins over words herdr reported before the click', () => {
+            const { first, select, w } = rested();
+            select(first, words('two words'));
+            w.run(40);
+            w.triple(first);
+            expect(w.selectedAt(Date.now())?.passage.parts[0]?.words).toBe(
+                'the written source',
+            );
+        });
+
+        test('quotes nothing once its message is drawn anew', () => {
+            const { first, w } = rested();
+            w.triple(first);
+            w.version(first, 'the written source, grown');
+            w.run(40);
+            expect(w.selectedAt(Date.now())).toBeNull();
+        });
+
+        test('quotes nothing after his next left press', () => {
+            const { first, w } = rested();
+            w.triple(first);
+            w.leftDown(600, 200);
+            expect(w.selectedAt(Date.now())).toBeNull();
+        });
+    });
+
     test('stood selected at a press, with the place they end at in the list', () => {
         const { first, select, w } = rested();
         w.leftDown(600, 200);

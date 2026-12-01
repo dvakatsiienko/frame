@@ -47,7 +47,7 @@ dima's values are standing rules here (PRODUCT.md § the values quotes them). a 
 - read a cc mod's private store: draw from its file in `~/.claude/shelf/`
 - key an unlocking button (sign, merge, delete): any shell reaches a key
 - restart or kill a live thread for a proof: a throwaway one, killed after
-- start a second Herdr window on his own home while dima works: his window reloads and loses his draft; on a scratch home it is allowed, 30 Nov's launch left his window untouched
+- start a second Herdr window on his own home while dima works: his window reloads and loses his draft; the probe kit's scratch-home window may open on his side screen only
 - close with a bare close: it kills dima's focused thread
 - trim a cc mod's band, board or orbit for a herdr twin: they are his fallback
 
