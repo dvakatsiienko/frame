@@ -2,7 +2,6 @@
 # a line ending in / names a dir: any staged path under it counts
 lefthook.yaml
 _clio/script/quote-diff.py
-docs/knowledge/
 home/.claude/plugin-x/mods/plugin-test-timeout.sample.txt
 home/.claude/plugin-x/mods/plugin-test.sample.txt
 home/.claude/plugin-x/mods/test.ts

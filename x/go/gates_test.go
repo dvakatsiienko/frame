@@ -51,6 +51,9 @@ var outsideReadShapes = map[outsideReadShape]string{
 	{"gates_test.go", `filepath.Join("../..", path)`}:              "",
 }
 
+// a read the built x makes only outside X_TEST, where a test names its own root; each has a row proving the gate
+var testRootedReads = map[string]string{"knowledge.go": "docs/knowledge"} // TestKnowledgeUnderXTestNamesNoShelfOfItsOwn
+
 var outsideLiteral = regexp.MustCompile(`"\.\./\.\./([^"]+)"`)
 
 // what the built x reads from the frame tree it was built in: a test that runs x with no X_FRAME_ROOT reads the real file
@@ -121,6 +124,9 @@ func TestXGoReadsNamesWhatTheBuiltXReadsFromTheFrameTree(t *testing.T) {
 				// a dir entry would run these tests on every skill edit
 				if read == skillsDir {
 					skillReads = true
+					continue
+				}
+				if testRootedReads[file] == read {
 					continue
 				}
 				if !covered(listed, read) {

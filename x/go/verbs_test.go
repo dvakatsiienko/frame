@@ -472,6 +472,16 @@ func TestProbeBareAsksWithNoSetupFromOutsideAnyRepo(t *testing.T) {
 	}
 }
 
+// the reads list leaves docs/knowledge off on this row: under X_TEST no test reaches the live shelf
+func TestKnowledgeUnderXTestNamesNoShelfOfItsOwn(t *testing.T) {
+	t.Parallel()
+	got := xIn(t, repo(t), nil, "knowledge", "list")
+
+	if got.code == 0 || !strings.Contains(got.stdout, "no knowledge shelf under X_TEST") {
+		t.Fatalf("exit %d, want a refusal naming no shelf:\n%s", got.code, got.stdout)
+	}
+}
+
 func TestKnowledgeReadLogsTheRead(t *testing.T) {
 	t.Parallel()
 	state := t.TempDir()
