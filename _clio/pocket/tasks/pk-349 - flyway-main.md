@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-01T16:59:49Z'
+updated_date: '2026-12-01T17:23:13Z'
 labels:
   - s
   - clio-main
@@ -126,4 +126,13 @@ PK-349:W2581 (2026-12-01 17:55, dima): if or when we approach 90 % or 95 %, the 
 18:59 his 18:41 herdr lines on the core update, both answered 18:42:
 PK-349:W2583 (2026-12-01 18:41, dima, on «Safe to click: herdr's own manual says a core update keeps running terminals»): updated.
 PK-349:W2584 (2026-12-01 18:41, dima): so nothing special to borrow directly from the latest update, just nice-to-haves? ❓ answered: one borrow, FRM-730
+
+19:23 his 19:15 and 19:21 wind-down lines, each answered in the 19:17 and 19:3x replies:
+* PK-349:W2585 (2026-12-01 19:21, dima, on «bun — finished. Its ticket closed today on your tick»): so my system fully migrated from pnpm to bun in all places and the bun ticket is closed, right? if yes, good. ❓
+* PK-349:W2586 (2026-12-01 19:21, dima, on «cli — no member, nothing running»): I asked about cli only because you named the bun lane cli.
+* PK-349:W2587 (2026-12-01 19:21, dima, on FRM-590 «waits only for your read of its one open question»): ask now.
+* PK-349:W2588 (2026-12-01 19:21, dima, on FRM-703 «its other half can't be committed until the mods test suite gets cheaper»): oh really? and how then to get that test suite cheaper? the mods lane needs quiet weather or what, so how to land this? ❓
+* PK-349:W2589 (2026-12-01 19:21, dima, on FRM-729 «the mods bug stash; takes the hunt's 56 small findings as one batch»): so the mods codie does this after FRM-703? ❓
+* PK-349:W2590 (2026-12-01 19:21, dima): looks ok. let herdr finish this ⌘W. now peek lanes herdr.
+* PK-349:W2591 (2026-12-01 19:15, dima): I'm done with wing 1 for today and have no plans for the lanes today either, it's too late. let's wind everyone down. first a lane health check: tell me where everyone is; peek lanes first for bun, cli, mods and speak, herdr after that. also tell me how far each lane is from finishing its nearest slice or chunk, so I can estimate whether someone can land a slice or chunk today.
 <!-- SECTION:NOTES:END -->
