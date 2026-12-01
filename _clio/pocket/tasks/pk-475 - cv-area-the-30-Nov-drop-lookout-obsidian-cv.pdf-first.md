@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-01T13:42:13Z'
+updated_date: '2026-12-01T13:52:55Z'
 labels:
   - s
   - clio-wing-1
@@ -496,4 +496,10 @@ PK-475:W291 (2026-12-01 15:40, dima): «LLM prompt/context engineering, Claude/A
 PK-475:W292 (2026-12-01 15:40, dima): what else is missing from my core skills? do they equal what i do currently? my take is mostly yes, but maybe something is missing, like operating an agentic fleet, or something else? ❓
 PK-475:W293 (2026-12-01 15:40, dima): peripherals: or maybe operating an agentic fleet lands here? and overall, does the section correspond to what i do well? yesterday i asked you to scan my system over the recent months for my activity and my strong and weak sides: is that research still there? go look, and suggest how to properly refresh core skills and peripherals based on my latest activity. ❓
 PK-475:W294 (2026-12-01 15:40, dima): «Strong UI/UX instinct backed by cutting-edge HTML & CSS, not just «making it work»»: make it the second line in peripherals.
+
+PK-475:W295 (2026-12-01 15:51, dima): i like fully red more. what is your take from a designer's perspective: full purple, the purple and red split where only links are purple, or full red? does red look discouraging (red usually means danger or a stop sign)? is red good in a cv, since psychologically red kind of stops? would an hr see my red cv as a stop sign, or am i overthinking it? ❓
+PK-475:W296 (2026-12-01 15:51, dima): to me red looks fresh and better than purple. purple is generic, and a lot of purple does not look good. red pairs better with the tag labels: purple against blue and green is too blurry, while red contrasts well with blue and green.
+PK-475:W297 (2026-12-01 15:51, dima): the logos are still off: they sit straight and are not aligned with the dates. i attached a screenshot of how i want them fixed (/Users/dima/Library/Application Support/CleanShot/media/media_E8dNh5KQAm/CleanShot 2026-12-01 at 15.48.57.jpg): hoist the logos to the top right, so they align with the date vertically and grow to the bottom left; the right-side logos of the earlier roles slightly larger.
+PK-475:W298 (2026-12-01 15:45, dima, on «ten years of frontend craft is complete English»): okay, use plain english. you are the one who knows english better; i put a lot of fluff into my english.
+PK-475:W299 (2026-12-01 15:45, dima, on «LLM prompt/context engineering undersells you»): then refresh it into a fresher mode.
 <!-- SECTION:NOTES:END -->
