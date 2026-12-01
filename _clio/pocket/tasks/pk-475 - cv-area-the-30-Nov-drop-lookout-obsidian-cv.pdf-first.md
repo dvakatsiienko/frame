@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-01T15:44:40Z'
+updated_date: '2026-12-01T15:54:53Z'
 labels:
   - s
   - clio-wing-1
@@ -556,4 +556,9 @@ PK-475:W344 (2026-12-01 17:43, dima): also look at how typst can handle text flo
 PK-475:W345 (2026-12-01 17:43, dima): make two separate pdfs: A is the simple version with all the updates i asked for, except the layout change; B is the same, but with the shrunk left column and the images moved to the right.
 PK-475:W346 (2026-12-01 17:35, dima, on «arrows are words; no arrow is left in the cv»): good. now what do you think about the persistence of these details: omitting middle dots, arrows and other signs of cc authoring from the content, and all the other tweaks i asked for? when we stop this session and i start again, you will forget everything. where to persist these steers about the cv pdf? maybe in the cv folder, in its own dedicated agents.md? i think it is worth saving them: a cv pdf definitely has its own quirks, and some of it deserves its own specific rule set. ❓
 PK-475:W347 (2026-12-01 17:43, dima, o2 steer): let's try.
+
+PK-475:W348 (2026-12-01 17:54, dima): the ubisoft logo is off again. try this one: /Users/dima/Downloads/logos-new/logo-ubisoft-new-1.svg.
+PK-475:W349 (2026-12-01 17:54, dima): okay, let's bring back the previous layout, with the images on the left, and instead fix the distance between the left column and the right column. the left column's names (Summary, Core skills, Strengths, the dates) are too close to where the bullet points are; this affects the images too. for Profile and Summary it reads fine. for Core skills and Strengths the pale bullet sits right in the middle, which is fine. but where the dates start and the images appear, it looks slightly cramped. (shot: /Users/dima/Library/Application Support/CleanShot/media/media_ksyL5OFwjc/CleanShot 2026-12-01 at 17.51.06.jpg)
+PK-475:W350 (2026-12-01 17:54, dima): let's try to fix it: maybe move the dates and the images slightly to the left, so they are not stuck to the bullet points. then all the left column descriptions move slightly left too. the bullets no longer need to be centred between the left names and the text: they can sit slightly to the right. try your best to lay everything out so no cramped space is left.
+PK-475:W351 (2026-12-01 17:54, dima): «Career break / including six months of volunteering with the Ukrainian armed forces» becomes «Career break / volunteering with the Ukrainian armed forces».
 <!-- SECTION:NOTES:END -->
