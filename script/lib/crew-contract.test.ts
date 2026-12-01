@@ -104,6 +104,17 @@ test('crew-dna’s section without a pushing tag is red', () => {
     ]);
 });
 
+test('crew-dna’s section may leave out a riding tag', () => {
+    expect(
+        contractRefusals(
+            CREW_DNA,
+            '# dna\n\n**messages to clio**, the home\n- send `[ask]`, `[done]`, `[escalate]`\n',
+            [...TAGS, 'answer'],
+            TAGS,
+        ),
+    ).toEqual([]);
+});
+
 test('crew-dna’s section naming a tag the table lacks is red', () => {
     expect(dna('`[ask]`, `[done]`, `[escalate]`, [wish]')).toEqual([
         [3, 'the section names [wish], no tag of the contract'],

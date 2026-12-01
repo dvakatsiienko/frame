@@ -12,14 +12,17 @@ import {
 } from './lib/crew-contract.ts';
 
 const { MESSAGE_KINDS } = (await import(resolve(CONTRACT_HOME))) as {
-    MESSAGE_KINDS: readonly { isTag?: true; kind: string }[];
+    MESSAGE_KINDS: readonly { isTag?: true; kind: string; lands: string }[];
 };
 const tags = MESSAGE_KINDS.flatMap((row) => (row.isTag ? [row.kind] : []));
+const pushing = MESSAGE_KINDS.flatMap((row) =>
+    row.isTag && row.lands === 'pushes' ? [row.kind] : [],
+);
 const refusals = (await $`git ls-files -z home/.claude`.text())
     .split('\0')
     .filter(isContractFile)
     .flatMap((path) =>
-        contractRefusals(path, readFileSync(path, 'utf8'), tags),
+        contractRefusals(path, readFileSync(path, 'utf8'), tags, pushing),
     );
 for (const { line, path, reason, text } of refusals)
     console.error(
