@@ -23,6 +23,8 @@ const herdrShared = {
 export default defineConfig({
     plugins: [herdrShared],
     test: {
+        // in every worker's start env, so a bun spawn that drops a later process.env write still carries it to x (FRM-148)
+        env: { X_TEST: '1' },
         exclude: [
             '**/node_modules/**',
             '.claude/worktrees/**',
