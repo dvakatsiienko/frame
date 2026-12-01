@@ -11,6 +11,14 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import {
+    type ProbeRun,
+    awayRefusal,
+    clickRefusal,
+    doRefusal,
+    keyRefusal,
+} from './probe-guard.ts';
+
 // a second herdr on its own scratch home, so a change is clicked by a script before dima's hands: his window kept its
 // process and drew no reload across the first launch (30 Nov, FRM-723). its home is short and under ~: herdr serves its
 // socket only below 104 bytes of path, and a mod reads files only under ~
@@ -19,6 +27,7 @@ const HIS_HOME = join(homedir(), '.config/herdr-app');
 const HERE = import.meta.dirname;
 const FRAME = resolve(HERE, '../../../../../..');
 const POINTER = join(PROBE_HOME, 'probe-pointer');
+const RUN_FILE = join(PROBE_HOME, 'probe-run.json');
 
 const HELP = `probe-window — a second herdr on a scratch home, clicked by a script
 
@@ -34,7 +43,15 @@ its three parts:
   2. the clicks: click <x> <y> <left|right> [count], in the probe window's own points
      the real pointer: only in a minute dima is away. the probe comes to the front, then his pointer and the app
      he had in front go back
-  3. the look: shot <file.png> | status | close (the probe's own pid, never his)
+     a click is refused unless the probe's focused tab is one this run made, or the open dialog is one a guarded close
+     opened for such a tab
+  3. the commands and keys: do <command> [--expect <tab>] ['<json args>'] | key <cmd-w|escape|enter> --expect <tab>
+     📌 the scratch home shares herdr-core with his window: every tab and terminal it lists is his too. so tab.new
+     records the tab it made; do passes only tab.new, tab.select, tab.close, pane.split, overlay.close and
+     x-herdr-tab-pills.close, each but tab.new on a tab this run made, named by --expect and matching what herdr
+     reports; every other command is refused. a key or click waits for his hands still 30 s, and a click on a dialog
+     needs the focus still on the tab its close asked about; a refusal exits 1, so a script under set -e stops there
+  4. the look: shot <file.png> | status | close (the probe's own pid, never his)
      a selection proof: one throwaway click on empty chat, then the aiming shot, then the presses and a shot before
      the right press; probe-shot-changed.py on that shot says «invalid» when the press drew no selection`;
 
@@ -73,13 +90,30 @@ export function parseProbeArgs(argv: string[]) {
             y: Number(y),
         } as const;
     }
+    if (verb === 'do') {
+        const [command, ...more] = rest;
+        if (!command || command.startsWith('--')) return null;
+        const json = more.find((a) => a.startsWith('{'));
+        let args: Record<string, unknown> = {};
+        try {
+            args = json ? JSON.parse(json) : {};
+        } catch {
+            return null;
+        }
+        return { args, command, expect: flag('expect'), verb } as const;
+    }
+    if (verb === 'key') {
+        const [key] = rest;
+        if (key !== 'cmd-w' && key !== 'escape' && key !== 'enter') return null;
+        return { expect: flag('expect'), key, verb } as const;
+    }
     if (verb === 'shot')
         return rest[0] ? ({ file: rest[0], verb } as const) : null;
     if (verb === 'status' || verb === 'close') return { verb } as const;
     return null;
 }
 
-function run(
+function spawnRun(
     command: string,
     args: string[],
     env: Record<string, string> = {},
@@ -99,12 +133,15 @@ function run(
 }
 
 const hisStatus = () => {
-    const done = run('herdr-app', ['status'], { HERDR_APP_HOME: HIS_HOME });
+    const done = spawnRun('herdr-app', ['status'], {
+        HERDR_APP_HOME: HIS_HOME,
+    });
     return done.code === 0 ? JSON.parse(done.out) : null;
 };
 
 const hisPid = () =>
-    run('pgrep', ['-x', 'Herdr']).out.split('\n').filter(Boolean).at(0) ?? null;
+    spawnRun('pgrep', ['-x', 'Herdr']).out.split('\n').filter(Boolean).at(0) ??
+    null;
 
 // the recorded pid while it is still the probe: a probe he quit leaves its pid behind, and macOS may hand it on, so it
 // counts only while its process runs `herdr-app` (his window runs `Herdr`, so never his)
@@ -112,7 +149,7 @@ const probePid = () => {
     const file = join(PROBE_HOME, 'probe.pid');
     const pid = existsSync(file) ? readFileSync(file, 'utf8').trim() : '';
     if (!/^\d+$/.test(pid)) return null;
-    const command = run('ps', ['-o', 'comm=', '-p', pid]).out;
+    const command = spawnRun('ps', ['-o', 'comm=', '-p', pid]).out;
     return command.endsWith('herdr-app') ? pid : null;
 };
 
@@ -122,11 +159,11 @@ function pointer(...args: string[]) {
         !existsSync(POINTER) ||
         statSync(POINTER).mtimeMs < statSync(source).mtimeMs
     ) {
-        const built = run('swiftc', ['-O', source, '-o', POINTER]);
+        const built = spawnRun('swiftc', ['-O', source, '-o', POINTER]);
         if (built.code !== 0)
             throw new Error(`probe-pointer did not build: ${built.out}`);
     }
-    return run(POINTER, args);
+    return spawnRun(POINTER, args);
 }
 
 /**
@@ -222,7 +259,7 @@ function launch(
         }),
     );
     for (const mod of opts.mods) {
-        const landed = run(
+        const landed = spawnRun(
             'bun',
             [join(FRAME, 'script/herdr-mods-land.ts'), mod],
             {
@@ -244,6 +281,7 @@ function launch(
     });
     app.unref();
     writeFileSync(join(PROBE_HOME, 'probe.pid'), String(app.pid));
+    writeRun({ dialogFor: null, made: [] });
     Bun.sleepSync(3000);
     const after = { pid: hisPid(), status: hisStatus() };
     const bounds = pointer('bounds', String(app.pid))
@@ -302,6 +340,16 @@ function click(
     if (pointer('raise', pid).code !== 0)
         throw new Error('the probe would not come to the front: no click sent');
     Bun.sleepSync(400);
+    // the focus and his hands are read at the press, never before the raise
+    const run = readRun();
+    const refused =
+        awayRefusal(humanIdle(run)) ?? clickRefusal({ ...probeNow(run), run });
+    if (refused) {
+        pointer('raise', front);
+        throw new Error(`refused: ${refused}`);
+    }
+    run.inputAt = Date.now();
+    writeRun(run);
     const sent = pointer(
         'click',
         String(at.x),
@@ -315,6 +363,116 @@ function click(
     return { at, back: front };
 }
 
+function readRun(): ProbeRun {
+    try {
+        return JSON.parse(readFileSync(RUN_FILE, 'utf8'));
+    } catch {
+        return { dialogFor: null, made: [] };
+    }
+}
+
+function writeRun(run: ProbeRun) {
+    writeFileSync(RUN_FILE, JSON.stringify(run));
+}
+
+const PROBE_ENV = { HERDR_APP_HOME: PROBE_HOME };
+
+/** the probe's focused tab and open overlays; a dialog that went clears the run's dialogFor */
+function probeNow(run: ProbeRun) {
+    const done = spawnRun('herdr-app', ['status'], PROBE_ENV);
+    if (done.code !== 0) throw new Error(`no probe status: ${done.out}`);
+    const status = JSON.parse(done.out);
+    const overlayCount = Array.isArray(status.overlays)
+        ? status.overlays.length
+        : 0;
+    if (overlayCount === 0 && run.dialogFor) {
+        run.dialogFor = null;
+        writeRun(run);
+    }
+    return { focusedTab: (status.tab as string) ?? null, overlayCount };
+}
+
+/** seconds since his last input: the HID idle time, unless the last input was the kit's own key or click */
+function humanIdle(run: ProbeRun) {
+    const hid =
+        Number(
+            /"HIDIdleTime" = (\d+)/.exec(
+                spawnRun('ioreg', ['-c', 'IOHIDSystem', '-d', '4']).out,
+            )?.[1] ?? 0,
+        ) / 1e9;
+    const sinceKit = run.inputAt ? (Date.now() - run.inputAt) / 1000 : null;
+    return { hid, sinceKit };
+}
+
+function probeDo(
+    opts: Extract<ReturnType<typeof parseProbeArgs>, { verb: 'do' }>,
+) {
+    const run = readRun();
+    const refused = doRefusal({
+        ...opts,
+        focusedTab: probeNow(run).focusedTab,
+        run,
+    });
+    if (refused) throw new Error(`refused: ${refused}`);
+    // sentAt: when the command left, so a script can time it past the guard's own reads
+    const sentAt = Date.now();
+    const done = spawnRun(
+        'herdr-app',
+        ['do', opts.command, JSON.stringify(opts.args)],
+        PROBE_ENV,
+    );
+    if (done.code !== 0) throw new Error(`${opts.command}: ${done.out}`);
+    const made = opts.command === 'tab.new' ? JSON.parse(done.out).tab : null;
+    if (made) run.made.push(made);
+    if (/\.close$/.test(opts.command) && opts.command !== 'overlay.close')
+        run.dialogFor = opts.expect;
+    writeRun(run);
+    return { out: JSON.parse(done.out || 'null'), sentAt, tab: made };
+}
+
+const KEYS = {
+    'cmd-w': 'keystroke "w" using command down',
+    enter: 'key code 36',
+    escape: 'key code 53',
+} as const;
+
+function probeKey(
+    opts: Extract<ReturnType<typeof parseProbeArgs>, { verb: 'key' }>,
+) {
+    const pid = probePid();
+    if (!pid) throw new Error('no probe runs: launch one first');
+    const front = pointer('front').out;
+    if (pointer('raise', pid).code !== 0)
+        throw new Error('the probe would not come to the front: no key sent');
+    Bun.sleepSync(400);
+    const run = readRun();
+    const refused =
+        awayRefusal(humanIdle(run)) ??
+        keyRefusal({
+            expect: opts.expect,
+            focusedTab: probeNow(run).focusedTab,
+            isFront: pointer('front').out === pid,
+            run,
+        });
+    if (refused) {
+        pointer('raise', front);
+        throw new Error(`refused: ${refused}`);
+    }
+    run.inputAt = Date.now();
+    writeRun(run);
+    const sent = spawnRun('osascript', [
+        '-e',
+        `tell application "System Events" to ${KEYS[opts.key]}`,
+    ]);
+    pointer('raise', front);
+    if (opts.key === 'cmd-w') {
+        run.dialogFor = opts.expect;
+        writeRun(run);
+    }
+    if (sent.code !== 0) throw new Error(`the key was refused: ${sent.out}`);
+    return { key: opts.key, tab: opts.expect };
+}
+
 function main(argv: string[]) {
     const opts = parseProbeArgs(argv);
     if (!opts) {
@@ -324,10 +482,12 @@ function main(argv: string[]) {
     const probe = { HERDR_APP_HOME: PROBE_HOME };
     if (opts.verb === 'launch') console.log(JSON.stringify(launch(opts)));
     else if (opts.verb === 'click') console.log(JSON.stringify(click(opts)));
+    else if (opts.verb === 'do') console.log(JSON.stringify(probeDo(opts)));
+    else if (opts.verb === 'key') console.log(JSON.stringify(probeKey(opts)));
     else if (opts.verb === 'shot')
-        console.log(run('herdr-app', ['shot', opts.file], probe).out);
+        console.log(spawnRun('herdr-app', ['shot', opts.file], probe).out);
     else if (opts.verb === 'status')
-        console.log(run('herdr-app', ['status'], probe).out);
+        console.log(spawnRun('herdr-app', ['status'], probe).out);
     else {
         const pid = probePid();
         if (pid) process.kill(Number(pid));

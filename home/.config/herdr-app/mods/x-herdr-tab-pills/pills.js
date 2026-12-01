@@ -73,6 +73,73 @@ export function closeAsks(program, terminal, got) {
     return !isIdleShell;
 }
 
+// module code is shared by every copy of the mod, so this is the one close ask across the pills and their dialog: a second
+// press while one is checked or shown opens no copy
+let isAsking = false;
+
+/** takes the one ask; false while another is checked or shown */
+export function askBegin() {
+    if (isAsking) return false;
+    isAsking = true;
+    return true;
+}
+
+/** gives the ask back: the check closed at once, or the dialog went */
+export function askEnd() {
+    isAsking = false;
+}
+
+/**
+ * a held ask's check, after the press: each pane's program read, then the tab closes at once or the dialog opens. a
+ * copy closed mid-read gave the ask back already, so it opens nothing and closes nothing; a dialog that fails to open
+ * gives the ask back, or ⌘W and × would stay silent until a reload
+ * @param {{ panes: { program: Parameters<typeof closeAsks>[0], terminal: string | null | undefined }[],
+ *   read: (terminal: string) => Promise<HcReply>, isGone: () => boolean, ask: () => void, close: () => void }} step
+ * @returns {Promise<'gone' | 'closed' | 'asked'>}
+ */
+export async function closeOrAsk({ panes, read, isGone, ask, close }) {
+    let isAsked = false;
+    for (const p of panes) {
+        if (isAsked) break;
+        const got =
+            p.terminal && !p.program?.agent
+                ? await read(p.terminal).catch(() => null)
+                : null;
+        isAsked = closeAsks(p.program, p.terminal, got);
+    }
+    if (isGone()) return 'gone';
+    if (!isAsked) {
+        askEnd();
+        close();
+        return 'closed';
+    }
+    try {
+        ask();
+    } catch (err) {
+        askEnd();
+        throw err;
+    }
+    return 'asked';
+}
+
+/**
+ * the dialog's two choices: Close ends the tab captured at the press, never the one focused now (focus may have moved
+ * while the dialog was open: the wing killed on 1 Dec was a close that read the focus); Keep only shuts the dialog
+ * @param {{ tab: string }} ask @param {unknown} overlay
+ * @param {{ closeOverlay: (overlay: any) => unknown, run: (command: string, args: any) => unknown }} herdr
+ */
+export const dialogActs = (ask, overlay, { closeOverlay, run }) => ({
+    close: () => {
+        closeOverlay(overlay);
+        run('tab.close', { id: ask.tab });
+    },
+    keep: () => closeOverlay(overlay),
+});
+
+/** what a key does in the dialog: Enter and Esc keep the tab, any other key is not the dialog's @param {string} key */
+export const askKey = (key) =>
+    key === 'enter' || key === 'escape' ? 'keep' : null;
+
 // a control in the draggable bar keeps its own press, and the bar swallows a wheel: neither reaches the window or
 // herdr's tab switch
 /** @param {unknown} _e @param {{ stop_propagation(): void }} cx */
