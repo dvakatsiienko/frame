@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-01T16:49:57Z'
+updated_date: '2026-12-01T16:57:54Z'
 labels:
   - s
   - clio-wing-1
@@ -621,4 +621,15 @@ PK-475:W398 (2026-12-01 18:48, dima) ❓: scan the output pdf another time: how 
 PK-475:W399 (2026-12-01 18:48, dima): for more breathing room, maybe rethink the font sizes across the whole cv: unify them, or make the sections' font slightly bigger. the difference between font sizes should be the least possible: a zoo of font sizes is not good.
 PK-475:W400 (2026-12-01 18:48, dima): my name is the big font and my role at the very top a bigger one. all other font sizes should be the same; the section names (Profile, Experience and the rest) are allowed a bigger size, maybe slightly bigger, but i'm not sure; maybe keep them as they are for now.
 PK-475:W401 (2026-12-01 18:48, dima): i like how the labels look, the coloured strip on each badge. can you make a similar coloured strip to flavour each section heading? it could add a twist and make them more alive without overloading the cv; i'm not sure, since each section already has a number, which adds a twist. try it yourself: i like those strips in the badges, so make it look good.
+
+18:57 — wing 1, groomed 18:56:
+PK-475:W402 (2026-12-01 18:56, dima, on the red tick on section heads): it looks pretty. i expected another colour for this stripe, but it may be good even like this. yes, it looks nice: keep it.
+PK-475:W403 (2026-12-01 18:56, dima, on the spare space for breathing room): try more breathing room, pretend you are a designer. an a/b test, with and without, after this round.
+PK-475:W404 (2026-12-01 18:56, dima, on years-only dates and parsers): we keep it: it was my deliberate choice, to blur my short-term projects and a number of career breaks. leave it like this for now.
+PK-475:W405 (2026-12-01 18:56, dima, on «one stricter extraction mode shuffled the Languages line with the Profile head») ❓: i do not understand this.
+PK-475:W406 (2026-12-01 18:56, dima, o10 steer): i leave my phone number out deliberately: i don't expect anyone to call me; anyone can write me an email or on Telegram. ❓ as for the links i'm not sure: do you propose to print the full expanded links? i folded them into a word deliberately, because full links look ugly. expanded links will look ugly, but you say folded links read worse for machines, right? how do we solve it?
+PK-475:W407 (2026-12-01 18:56, dima) ❓: other than that, are there other fixable parts you can improve, or do we wrap up the cv tweaking? i think it's nearly ready. i just want to be sure the cv's under-the-hood parts are compatible with recruiter scanning tooling.
+PK-475:W408 (2026-12-01 18:56, dima, typed in herdr) ❓: what about the size: is the output size optimal? i want the smallest possible size for the cv pdf at the highest possible quality.
+PK-475:W409 (2026-12-01 18:56, dima, typed in herdr): we did a lot of juggling with logos. fold all of them into lookout, in two folders: one with the currently active logos, everything there and nothing lost; another as an archive, just in case, because logos are sometimes hard and long to find, so we have a selection in future.
+PK-475:W410 (2026-12-01 18:56, dima, typed in herdr): we can reuse these logos when we build my cv website.
 <!-- SECTION:NOTES:END -->
