@@ -30,7 +30,7 @@ this leaf loaded means this thread runs in herdr (`HC_TERMINAL_ID` set); the Cla
 
 ## traps
 
-- never start a second Herdr window, even on a throwaway home: his window reloads and loses his typed draft (twin: herdr mods `AGENTS.md` § never)
+- a probe's second Herdr window: the side screen only, where his drafts survive (dima, 2026-12-01), never stealing his focus (FRM-726:W4)
 - a herdr restart is his hand alone
 - closing a live thread through `hc` is refused by `x-mod-guard` (`rules/fleet-mods.md`)
 - stopping a space's last thread pops «Close space?»: say so before the stop (his «not a good surprise»)
