@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-01T16:26:37Z'
+updated_date: '2026-12-01T16:36:55Z'
 labels:
   - s
   - clio-wing-1
@@ -597,4 +597,12 @@ PK-475:W378 (2026-12-01 18:25, dima): the line with the image, the company name 
 PK-475:W379 (2026-12-01 18:25, dima): make the GoIT logos at the end slightly larger.
 PK-475:W380 (2026-12-01 18:25, dima): Lectrum's full logo won't work even in the new mode, but maybe you can draw one: a cutout of its existing logo, only the first two letters, LE, shaped as a logo. it is kind of official: we had such a version at the startup.
 PK-475:W381 (2026-12-01 18:25, dima): draw a good, pretty logo for Lectrum from the LE letters, in the same design as the current full logo. you can also try a slightly blue background: we had such a style back then too.
+
+18:36 — wing 1, groomed 18:36:
+PK-475:W382 (2026-12-01 18:36, dima, on the LE mark being a simple cut on a flat blue square): haha, you drew a logo that looks exactly like the one we had: a mini version with the exact same background. you hit the target with this attempt.
+PK-475:W383 (2026-12-01 18:36, dima): «English: fluent»: try «English» bold and «fluent» not bold; the same for Ukrainian.
+PK-475:W384 (2026-12-01 18:36, dima): you cramped the Buki logo: it now looks cut, cramped.
+PK-475:W385 (2026-12-01 18:36, dima): turn «Watch Dogs 2» into a link: https://www.ubisoft.com/en-us/games/watch-dogs-2
+PK-475:W386 (2026-12-01 18:36, dima): it looks much better, and i think i'm satisfied with the result. make a final pass from your side ❓: what else is off, and what can you improve given typst's capabilities?
+PK-475:W387 (2026-12-01 18:36, dima): check my cv pdf's content against the writing-for-humans skill, and measure how much the text sounds like an llm or an agent; there should be a validation test in that skill. the cv should sound technical and concise, because it is a cv, but still natural. ❓ which parts of the text should be tweaked to sound more natural and less agentic-flavoured?
 <!-- SECTION:NOTES:END -->
