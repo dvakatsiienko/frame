@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-01T16:32:34Z'
+updated_date: '2026-12-01T16:59:49Z'
 labels:
   - s
   - clio-main
@@ -122,4 +122,8 @@ PK-349:W2580 (2026-12-01 17:55, dima): keep an eye on the shared weekly usage in
 PK-349:W2581 (2026-12-01 17:55, dima): if or when we approach 90 % or 95 %, the fleet parks for a while; I then do some chores with you and your wing, Fable goes slightly ahead, and everyone resumes. we should reach 100 % of the weekly Fable when the shared weekly is at about 97–98 %.
 
 18:32 PK-349:W2582 (2026-12-01 18:31, dima): herdr-core 0.1.23 is ready, «Open Updates»: what is there, anything interesting? I can click update now. ❓ answered 18:35
+
+18:59 his 18:41 herdr lines on the core update, both answered 18:42:
+PK-349:W2583 (2026-12-01 18:41, dima, on «Safe to click: herdr's own manual says a core update keeps running terminals»): updated.
+PK-349:W2584 (2026-12-01 18:41, dima): so nothing special to borrow directly from the latest update, just nice-to-haves? ❓ answered: one borrow, FRM-730
 <!-- SECTION:NOTES:END -->
