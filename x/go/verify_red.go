@@ -735,7 +735,12 @@ func writeGuard(dir string) error {
 			}
 			body = "#!/bin/sh\ncase " + word + " in " + runs + ") exec " + quote(real) + " \"$@\" ;; esac\n" + refuse
 		}
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o755); err != nil {
+		// a fork while the shim is open for writing hands the child its fd, and an exec of the shim then fails «text file busy»
+		// (go#22315): no fork runs while ForkLock is held
+		syscall.ForkLock.Lock()
+		err = os.WriteFile(filepath.Join(dir, name), []byte(body), 0o755)
+		syscall.ForkLock.Unlock()
+		if err != nil {
 			return err
 		}
 	}
