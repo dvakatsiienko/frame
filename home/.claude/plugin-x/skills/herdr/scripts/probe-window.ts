@@ -23,14 +23,18 @@ const POINTER = join(PROBE_HOME, 'probe-pointer');
 const HELP = `probe-window — a second herdr on a scratch home, clicked by a script
 
 its three parts:
-  1. the launch: launch --layout <file.json> [--mods a,b] [--grow] [--at x,y,w,h]
+  1. the launch: launch --layout <file.json> [--mods a,b] [--grow] [--at x,y,w,h] [--shared <file.json>]
+     --shared plants its keys in the probe's shared store (a chat look: {"chat.look": {...}}), the launch's own
+     keys on top
      lands each named chat-side mod from frame's source into ${PROBE_HOME}, --grow adds probe-grow (one paragraph
      in five structures, logging presses and selection reports to <home>/data/probe-grow-log.jsonl); reads his
      window's status before and after, prints whether it kept its process
   2. the clicks: click <x> <y> <left|right> [count], in the probe window's own points
      the real pointer: only in a minute dima is away. the probe comes to the front, then his pointer and the app
      he had in front go back
-  3. the look: shot <file.png> | status | close (the probe's own pid, never his)`;
+  3. the look: shot <file.png> | status | close (the probe's own pid, never his)
+     a selection proof: one throwaway click on empty chat, then the aiming shot, then the presses and a shot before
+     the right press; probe-shot-changed.py on that shot says «invalid» when the press drew no selection`;
 
 export function parseProbeArgs(argv: string[]) {
     const [verb, ...rest] = argv;
@@ -49,6 +53,7 @@ export function parseProbeArgs(argv: string[]) {
             hasGrow: rest.includes('--grow'),
             layout,
             mods: flag('mods')?.split(',').filter(Boolean) ?? [],
+            shared: flag('shared'),
             verb,
         } as const;
     }
@@ -133,10 +138,19 @@ function launch(
         join(HIS_HOME, 'settings.json'),
         join(PROBE_HOME, 'settings.json'),
     );
+    cpSync(join(HIS_HOME, 'themes'), join(PROBE_HOME, 'themes'), {
+        recursive: true,
+    });
     copyFileSync(opts.layout, join(PROBE_HOME, 'layouts/probe.json'));
     writeFileSync(
         join(PROBE_HOME, 'shared.json'),
-        JSON.stringify({ 'frame.welcomed': 'finished', layout: 'probe' }),
+        JSON.stringify({
+            ...(opts.shared
+                ? JSON.parse(readFileSync(opts.shared, 'utf8'))
+                : {}),
+            'frame.welcomed': 'finished',
+            layout: 'probe',
+        }),
     );
     if (opts.at) {
         const [x, y, w, h] = opts.at;

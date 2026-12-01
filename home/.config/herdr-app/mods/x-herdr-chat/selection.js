@@ -58,7 +58,7 @@ export function passageOf(row, parts) {
 }
 
 export function createSelections() {
-    /** by list item: the drawing it was reported from, and its words by text view @type {Map<string, { stamp: string, parts: Map<number, Reported> }>} */
+    /** by list item: the drawing it was reported from, its words by text view, and when herdr last told them @type {Map<string, { stamp: string, parts: Map<number, Reported>, at?: number }>} */
     const items = new Map();
     /** what stood selected, from when to when, the last one open @type {{ from: number, to: number, selected: Selected | null }[]} */
     let stands = [];
@@ -133,8 +133,10 @@ export function createSelections() {
                 item = { parts: new Map(), stamp };
                 items.set(key, item);
             }
-            if (part) item.parts.set(block, part);
-            else item.parts.delete(block);
+            if (part) {
+                item.parts.set(block, part);
+                item.at = now;
+            } else item.parts.delete(block);
             const last = stands.at(-1)?.selected;
             if (!part && last?.key !== key) return;
             const parts = inOrder(item.parts);
@@ -150,5 +152,7 @@ export function createSelections() {
                 now,
             );
         },
+        /** when herdr last told a list item's words, 0 when never (TRIPLE_COPY_UNTIL) @param {string} key */
+        reportedAt: (key) => items.get(key)?.at ?? 0,
     };
 }
