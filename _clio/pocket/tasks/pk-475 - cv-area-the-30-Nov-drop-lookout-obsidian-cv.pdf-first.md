@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-01T16:03:29Z'
+updated_date: '2026-12-01T16:17:06Z'
 labels:
   - s
   - clio-wing-1
@@ -571,4 +571,17 @@ PK-475:W356 (2026-12-01 18:02, dima): a good distance with good breathing room i
 PK-475:W357 (2026-12-01 18:02, dima): try this round; i have a few more steers.
 PK-475:W358 (2026-12-01 18:02, dima, typed in herdr): when you groom, look at the output yourself and tell yourself what is still off in your opinion. how do we make my cv more beautiful and prettier?
 PK-475:W359 (2026-12-01 18:02, dima, typed in herdr): the cv is much better, but i don't feel it fully lands. it's either too cramped or something is off, and the images' location is still not fully solved for me.
+
+18:17 — wing 1, groomed 18:14:
+PK-475:W360 (2026-12-01 18:14, dima, on «the GoIT block is the loudest thing on page 2»): it's fine: it makes the end of the doc less boring, worth looking at.
+PK-475:W361 (2026-12-01 18:14, dima, on the university's year and pale logo): yes, you are right. the education part has a grey line with my graduation. to make Web-pal, Ubisoft and GoIT slightly more alive, bring at least one line to each of them.
+PK-475:W362 (2026-12-01 18:14, dima): for GoIT, say that i started my frontend career there and did some mentoring. for Ubisoft, say that i was doing dev testing, described from what i already wrote on the «my career path» page. Web-pal was my first engineering role, and i did classic React engineering there, nothing special.
+PK-475:W363 (2026-12-01 18:14, dima, on the nine long dashes) ❓: how do you propose to replace the long dashes, and with what? i want proper typography in my cv.
+PK-475:W364 (2026-12-01 18:14, dima, on buying air on page 1) ❓: what do you propose to cut from my strengths?
+PK-475:W365 (2026-12-01 18:14, dima): the extra space after the company name and the role looks much better now; the breathing room helped, and it reads better.
+PK-475:W366 (2026-12-01 18:14, dima): an idea about the images (a screenshot attached): the company logos now sit as large images to the left of the bullet points. instead, move each into the line with the company name and my role: the date in the left column, then the image right at the start of the line, before the company name, then the company name, then the role.
+PK-475:W367 (2026-12-01 18:14, dima): the image becomes much smaller: the largest size the text line allows. in this case the images should have rounded corners: round all of them and let's see how it works. they will be much smaller but still there, and it removes the problem of the images sitting too close to the bullet points.
+PK-475:W368 (2026-12-01 18:14, dima): not every image fits this trick. delete the Lectrum logo; keep all the other square logos. the Boosta rocket will not work either: remove it for now, or pick another from the logos folder in Downloads: Boosta 2 (the webp one) or Boosta 3 (the gradient one). they are square, so they should fit. i prefer the gradient one, it is prettier. let's try.
+PK-475:W369 (2026-12-01 18:14, dima): overall yes, the logos fight across the pages because there is no consistency: they are all in different places and it doesn't look good. let's try this round as an A/B test.
+PK-475:W370 (2026-12-01 18:14, dima, o8 steer): i read your proposal after i wrote mine. let's make another A/B test with my version and your version.
 <!-- SECTION:NOTES:END -->
