@@ -97,8 +97,8 @@ const skillsDir = "home/.claude/plugin-x/skills"
 type skillInFile struct{ file, skill string }
 
 var skillsNamedAsData = map[skillInFile]bool{
-	{"fleet_test.go", "crew-dna"}: true, // audit-codie reads transcript paths, never the skill
-	{"verbs_test.go", "crew-dna"}: true, // lint runs on a stub skill reader
+	{"fleet_test.go", "crew-dna"}: true, // the TestAuditCodie* rows match transcript paths, never read the skill
+	{"verbs_test.go", "crew-dna"}: true, // TestBriefLintRules runs lint on a stub skill reader
 	{"gates_test.go", "crew-dna"}: true, // this map
 }
 
