@@ -9,7 +9,6 @@
  */
 
 /* Core */
-import { execFileSync } from 'node:child_process';
 import {
     existsSync,
     mkdirSync,
@@ -215,9 +214,7 @@ function pickLang(info: {
 
 async function transcriptRun(url: string, transit: boolean) {
     for (const binary of ['yt-dlp', 'python3']) {
-        try {
-            execFileSync('which', [binary], { stdio: 'ignore' });
-        } catch {
+        if (!Bun.which(binary)) {
             return text(
                 `\`${binary}\` is not on PATH, so no transcript can be produced. Tell the user; do not retry.`,
             );
