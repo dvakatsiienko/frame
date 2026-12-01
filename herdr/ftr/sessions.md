@@ -1,4 +1,4 @@
-# herdr — x-herdr-deck — phases and the deck's reads
+# herdr — x-herdr-phases and x-herdr-deck — phases and the deck's reads
 
 wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
 

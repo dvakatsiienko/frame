@@ -46,6 +46,9 @@ import { createTurns } from './ticks-file.js';
 // the plan's steer boxes' key context, this mod's alone: no other mod binds keys in it
 const STEER_CONTEXT = 'XPhasesSteer';
 
+// set once the deck's plan drafts were carried into this mod's store
+const DRAFTS_CARRIED = 'legacy:plan-drafts-carried';
+
 /** a plan's steer box: one per thread with phases, by `<sid>:plan` @param {string} key */
 const isPlanKey = (key) => key.endsWith(':plan');
 
@@ -72,6 +75,8 @@ export default class Phases extends View {
     tab = createTabMember('x-herdr-phases', { layout, setShared, shared });
     // reads one at a time in effect: a read that answers after a later one changes nothing
     reads = 0;
+    // no read before his drafts are carried over
+    isCarried = false;
     // the block's own height and what it draws, both measured
     blockPx = 0;
     contentPx = 0;
@@ -119,14 +124,19 @@ export default class Phases extends View {
         ]);
         cx.timer.every(THREADS_BEAT_MS, (cx) => this.reload(cx));
         // never in init itself: what init queues runs inside another mod's next call, under its store (the mods'
-        // hazards); his plan drafts the deck kept come over once, before the first read makes a box
+        // hazards); his plan drafts the deck kept come over once ever, before the first read makes a box: the deck's
+        // store keeps them for good, so a draft sent and cleared here would come back at every load
         cx.timer.after(0, (cx) => {
             cx.spawn(async (cx) => {
-                await carryDeckValues(
-                    (key) => key.startsWith('steer:') && isPlanKey(key),
-                    localStorage,
-                    { appHome, readTextFile, readdir },
-                ).catch(() => []);
+                if (kept(localStorage, DRAFTS_CARRIED) === null) {
+                    await carryDeckValues(
+                        (key) => key.startsWith('steer:') && isPlanKey(key),
+                        localStorage,
+                        { appHome, readTextFile, readdir },
+                    ).catch(() => []);
+                    keep(localStorage, DRAFTS_CARRIED, '1');
+                }
+                this.isCarried = true;
                 this.reload(cx);
             });
             for (const folder of [SESSIONS, STATES])
@@ -148,6 +158,8 @@ export default class Phases extends View {
 
     /** @param {Context} cx */
     reload(cx) {
+        // a read before the carry ends would make a box empty, and the carried draft would not show until the next load
+        if (!this.isCarried) return;
         cx.spawn(async (cx) => {
             const mine = ++this.reads;
             await this.read(() => mine === this.reads);

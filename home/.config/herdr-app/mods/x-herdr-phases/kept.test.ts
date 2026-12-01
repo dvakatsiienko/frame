@@ -247,8 +247,22 @@ describe('the plan drafts the deck kept', () => {
         at.scope = 'other';
         await settled();
         expect(phases.steers.get('a:plan')?.value()).toBe('my phases words');
-        expect(at.stores.phases).toEqual({ 'steer:a:plan': 'my phases words' });
+        expect(at.stores.phases).toEqual({
+            'legacy:plan-drafts-carried': '1',
+            'steer:a:plan': 'my phases words',
+        });
         expect(at.stores.other).toEqual({});
+    });
+
+    // wisphunter, slice C: the deck's store keeps its drafts for good, so a carry on every load brought a sent one back
+    test('a draft carried, then sent and cleared, stays cleared at the next load', async () => {
+        landed(['step one'], { deck: { 'steer:a:plan': 'my phases words' } });
+        await settled();
+        delete at.stores.phases?.['steer:a:plan'];
+        const again = new Phases() as unknown as Landed;
+        again.init({}, cx);
+        await settled();
+        expect(again.steers.get('a:plan')?.value()).toBe('');
     });
 
     test('a draft phases already keeps is his newer word and stays', async () => {
