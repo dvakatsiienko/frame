@@ -2,7 +2,7 @@
 date: 2026-12-01
 slug: cmd-w-asks-first
 tickets: [FRM-711, FRM-709, FRM-723, FRM-703, FRM-291, FRM-290, FRM-148, FRM-590, FRM-730, FRM-720, FRM-727, FRM-572]
-posted: { health: no }
+posted: { health: yes }
 ---
 
 # 🗞️ clio's gazette · ⌘W asks first
