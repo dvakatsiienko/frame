@@ -22,9 +22,9 @@ ordinal: 1000
 - [ ] #4 f189 UA trial: one rerun now that a mods change landed, its cost against the first (stress list) — parked: 2026-12-01
 - [ ] #5 f191 propose alone: one shared writer for the shelf files (5–9 fixes), parked at the ledger cleanup — with: dima
 - [ ] #6 f194 tilde reference days: log 1 Dec and 2 Dec in FRM-368, one dated line each at the halt — parked: 2026-12-01
-- [ ] #7 f196 the three bun slice trees (FRM-148-bun, -runtime, -builtins): decamp on his word, asked with the bun close's look card — waits for: FRM-148 — parked: 2026-12-01
+- [ ] #7 f196 the three bun slice trees: decamp on his word, asked with the bun close's look card — waits for: FRM-148 — parked: 2026-12-01
 - [ ] #8 f197 speak DESIGN.md pill section (impeccable document, he confirms; it still draws the ✕ and 354) — waits for: FRM-290 — parked: 2026-12-01
-- [ ] #9 f198 FRM-582 herdr half: W104 the bubble click and picker, W105 the sharpen pass after it, both ride f150's mini grill — with: dima
+- [ ] #9 f198 FRM-582 herdr half: W104 the picker, W105 the sharpen pass, both ride f150's mini grill — with: dima
 - [ ] #10 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
 - [ ] #11 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
 - [ ] #12 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
