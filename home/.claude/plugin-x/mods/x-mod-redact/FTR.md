@@ -8,7 +8,7 @@
 ## every row a session keeps
 
 - ✅ a secret never lands in a transcript
-  - given a tool prints an api key or token (`sk-…`, `sk_live_…` / `rk_live_…`, `ghp_…`, `github_pat_…`, `xoxb-…`, `xapp-…`, `AKIA…` / `ASIA…`, an `aws_secret_access_key` value, `lin_api_…`, `ops_…`, `npm_…`, `AIza…`, an ssh, pem or pgp private key block), glued after `_` too (`KEY_sk-ant-…`)
+  - given a tool prints an api key or token (`sk-…`, `sk_live_…` / `rk_live_…`, `sk_test_…` / `rk_test_…`, `ghp_…`, `github_pat_…`, `xoxb-…`, `xapp-…`, `AKIA…` / `ASIA…`, an `aws_secret_access_key` or json `SecretAccessKey` value, `lin_api_…`, `ops_…`, `npm_…`, `AIza…`, an ssh, pem or pgp private key block, one cut short before its END line too), glued after `_` too (`KEY_sk-ant-…`)
   - when the session keeps that row
   - then the transcript and the model read a placeholder: `‹`, the value's first six characters, `…`, eight hex characters of its hash, `›` — `‹sk-ant…1a2b3c4d›`
   - decision: one `session.append` hook rewrites every row — a tool result, a prompt, a reply — since the engine stores and sends the rewritten form; the screen may flash the raw row first
@@ -27,7 +27,7 @@
   - then the command receives the real value, and the transcript keeps the placeholder — in the command row and in its output
   - proven live 2026-10-05: a headless `claude -p` run got a planted `sk-ant-…` fake in its prompt; the model wrote `printf %s ‹sk-ant…› | tee file`, the file held the real value, the transcript held it only in the `queue-operation` record, 8 rows read the placeholder, `toolUseResult` included
   - decision: `tool.call` swaps placeholders back in a Bash call's input just before it runs; nothing else ever sees the value again (borrowed from ray-amjad/awesome-claude-code-function-hooks `plugins/secret-redactor`)
-  - decision: Bash only — a `Write` or an `Edit` quoting a placeholder (a doc, a test, a config) keeps it as written, so a live key never lands in a file the model wrote, and from there in git (the local review, 2026-10-05)
+  - decision: Bash, Monitor, Edit and Write — a placeholder left in a file write replaced the live key in a file read through the mask (`.env.local` rewritten whole), and one left in a Monitor command failed its auth; the trade: a key the session read can now land in a file the model writes, so a diff review is where it shows (the mess hunt's H7, dima's tick, 2026-12-01; was Bash only, the local review, 2026-10-05)
   - decision: `tool.call` also redacts the tool's own result — the engine keeps it beside the row as `toolUseResult`, which `session.append` never sees; the first probe printed nothing to stdout and missed it
   - decision: the vault (placeholder → value) lives in `$.state`: it survives a hot reload and dies with the session — never on disk, never in `$.store`, which every session shares
   - 📌 after `/clear` or `/resume` the vault is empty: an old placeholder then reaches the tool as written

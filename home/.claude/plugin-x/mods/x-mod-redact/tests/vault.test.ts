@@ -95,21 +95,40 @@ test("a tool's own result keeps the placeholder, not the value", async ($, on) =
     expect(JSON.stringify(r)).not.toContain(FAKE);
 });
 
-test('a Write quoting a placeholder writes the placeholder', async ($, on) => {
+// H7 of the FRM-703 hunt: an Edit quoting a placeholder wrote it over the live key in a file read through the mask
+test('an Edit of a file read through the mask writes the live value', async ($, on) => {
     const written: unknown[] = [];
     on('ui.log', () => ({ value: undefined }));
     on('session.append', (_$, e, next) => next(e));
     on('tool.call', (_$, e) => {
-        written.push('content' in e ? e.content : undefined);
+        if ('new_string' in e) written.push([e.old_string, e.new_string]);
+        return { result: {}, text: 'ok' };
+    });
+    await $.session.append(prompt(`KEY=${FAKE}`)).catch(() => undefined);
+    await $.tool.call({
+        file_path: '/tmp/.env',
+        new_string: `KEY=${placeholderOf(FAKE)}\nFOO=1`,
+        old_string: `KEY=${placeholderOf(FAKE)}`,
+        tool: 'Edit',
+    });
+    expect(written).toEqual([[`KEY=${FAKE}`, `KEY=${FAKE}\nFOO=1`]]);
+});
+
+test('a Monitor command naming the placeholder runs with the real value', async ($, on) => {
+    const ran: unknown[] = [];
+    on('ui.log', () => ({ value: undefined }));
+    on('session.append', (_$, e, next) => next(e));
+    on('tool.call', (_$, e) => {
+        ran.push('command' in e ? e.command : undefined);
         return { result: {}, text: 'ok' };
     });
     await $.session.append(prompt(`use ${FAKE}`)).catch(() => undefined);
     await $.tool.call({
-        content: `key: ${placeholderOf(FAKE)}`,
-        file_path: '/tmp/x',
-        tool: 'Write',
-    });
-    expect(written).toEqual([`key: ${placeholderOf(FAKE)}`]);
+        command: `curl -H "x-api-key: ${placeholderOf(FAKE)}" api`,
+        description: 'watch',
+        tool: 'Monitor',
+    } as never);
+    expect(ran).toEqual([`curl -H "x-api-key: ${FAKE}" api`]);
 });
 
 test('a vault error masks the row one way and logs it', async ($, on) => {

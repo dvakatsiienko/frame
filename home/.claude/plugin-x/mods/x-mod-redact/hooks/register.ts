@@ -11,6 +11,10 @@ import {
 // the vault survives a hot reload and dies with the session; never `$.store`, which every session shares
 const VAULT = { key: 'vault', plugin: 'x-mod-redact' } as const;
 
+// the tools whose input runs or lands as written: a placeholder left there breaks a command's auth, or writes itself over
+// the live key in a file (FRM-703 H7)
+const RESTORED = new Set(['Bash', 'Monitor', 'Edit', 'Write']);
+
 const errorText = (err: unknown) =>
     err instanceof Error ? err.message : String(err);
 
@@ -94,7 +98,7 @@ export async function toolCaught<
 }
 
 // x-mod-redact: every row a session keeps, and every tool result, reads secrets as placeholders before it is stored and sent;
-// a Bash command gets the secrets back. Only Bash: a Write or an Edit quoting a placeholder would put the live key into a file.
+// a shell command and a file write get the secrets back, so an Edit of a file read through the mask keeps its live key
 export const register: Register = (on) => {
     // fail closed: a hook that throws or overruns is run again as its `.catch`, which masks the row one way, never passes it raw
     on('session.append', async ($, e, next) => {
@@ -131,7 +135,7 @@ export const register: Register = (on) => {
 
     on('tool.call', async ($, e, next) => {
         let input = e;
-        if (e.tool === 'Bash') {
+        if (RESTORED.has(e.tool)) {
             const { value: vault } = await $.state
                 .get(VAULT)
                 .catch(() => ({ value: undefined }));

@@ -92,6 +92,9 @@ const F = 'FAKE0fake1FAKE2fake3FAKE4fake5FAKE6fake7FAKE8fake9';
 const MORE: [string, string][] = [
     ['a stripe live key', `sk${'_live_'}${F.slice(0, 24)}`],
     ['a stripe restricted key', `rk${'_live_'}${F.slice(0, 24)}`],
+    // H7 of the FRM-703 hunt: test-mode secrets are real credentials (a clerk dev instance)
+    ['a test-mode secret key', `sk${'_test_'}${F.slice(0, 24)}`],
+    ['a test-mode restricted key', `rk${'_test_'}${F.slice(0, 24)}`],
     ['a slack app token', `xa${'pp-1-'}A0B1C2-1234-${F.slice(0, 20)}`],
     ['an npm token', `np${'m_'}${F.slice(0, 36)}`],
     ['a google api key', `AI${'za'}${F.slice(0, 35)}`],
@@ -114,6 +117,18 @@ test('masks an aws secret by its key name', () => {
     expect(maskText(`aws_secret_access_key = ${secret}`)).toBe(
         `aws_secret_access_key = ${secret.slice(0, 6)}…‹redacted›`,
     );
+});
+
+test('masks an aws secret in the json the aws cli prints', () => {
+    const secret = `${F.slice(0, 20)}/+${F.slice(0, 18)}`;
+    expect(maskText(`"SecretAccessKey": "${secret}",`)).toBe(
+        `"SecretAccessKey": "${secret.slice(0, 6)}…‹redacted›",`,
+    );
+});
+
+test('masks a private key cut short before its END line, to the end', () => {
+    const head = `-----BEGIN OPENSSH ${'PRIVATE'} KEY-----\nb3BlbnNzaC1rZXktdjE\nAAAABG5vbmU`;
+    expect(maskText(`a\n${head}`)).toBe('a\n‹redacted private key›');
 });
 
 test('masks a pgp private key block whole, with no glob characters', () => {
