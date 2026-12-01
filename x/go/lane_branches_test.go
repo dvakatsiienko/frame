@@ -51,6 +51,63 @@ func TestLandedApplyTakesASquashMergedLaneBranchAndItsCleanTree(t *testing.T) {
 	}
 }
 
+// FRM-572 (1 Dec): a squash-merged pr of the lane that is not the one landing, its branch deleted on github, leaves its tree's
+// commits on no remote; the merged pr's head vouches for them, and only an allow-listed ignored file goes with the tree
+func TestLandedApplyTakesATreeAtAMergedPrsHeadWhoseBranchGithubDeleted(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name, extra, stays string
+		isOutside          bool
+	}{
+		{"the hotkey scan's output goes with it", "hotkeys/hotkeys.json", "", false},
+		{"an env file keeps it", ".env.local", "ignored files no build or seed makes: .env.local", false},
+		{"a scratch file keeps it", ".scratch/notes.md", "holds a file in .scratch/", false},
+		{"a commit past the pr's head keeps it", "", "1 commit past the merged pr", false},
+		{"a tree outside .claude/worktrees is never taken", "hotkeys/hotkeys.json", "", true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			w := newMergeWorld(t, "script/foo.ts")
+			w.withPackageManager(t, "exit 0")
+			tip := w.sideBranch(t, "codie/FRM-1-old", "first line", "second line")
+			w.squashOntoMain(t, "codie/FRM-1-old")
+			gitT(t, w.seed, "push", "-q", "origin", "--delete", "codie/FRM-1-old")
+			gitT(t, w.clone, "fetch", "-q", "--prune", "origin")
+			w.hub.pages[repoPath+"/commits/"+tip+"/pulls"] = `[{"number":6,"merged_at":"2026-11-19T12:00:00Z","head":{"ref":"codie/FRM-1-old","sha":"` + tip + `"}}]`
+			tree := filepath.Join(w.clone, ".claude/worktrees/old")
+			if c.isOutside {
+				tree = filepath.Join(filepath.Dir(w.clone), "old")
+			}
+			gitT(t, w.clone, "worktree", "add", "-q", tree, "codie/FRM-1-old")
+			write(t, filepath.Join(w.clone, ".git/info/exclude"), "hotkeys/hotkeys.json\n.env.local\n.scratch/\n")
+			if c.extra != "" {
+				write(t, filepath.Join(tree, c.extra), "{}\n")
+			} else {
+				write(t, filepath.Join(tree, "side.txt"), "past\n")
+				gitT(t, tree, "commit", "-q", "-am", "past the pr")
+			}
+
+			got := w.landedAfterMerge(t, "--apply")
+
+			if c.isOutside {
+				if !exists(tree) || !w.onClone(t, "codie/FRM-1-old") {
+					t.Fatalf("exit %d, tree %v: want the tree and its branch kept\n%s", got.code, exists(tree), got.stdout)
+				}
+				return
+			}
+			if c.stays == "" {
+				if exists(tree) || w.onClone(t, "codie/FRM-1-old") || !strings.Contains(got.stdout, "codie/FRM-1-old gone") {
+					t.Fatalf("exit %d, tree %v, branch %v: want both gone, named\n%s", got.code, exists(tree), w.onClone(t, "codie/FRM-1-old"), got.stdout)
+				}
+				return
+			}
+			if !exists(tree) || !strings.Contains(got.stdout, "worktrees/old stays: "+c.stays) {
+				t.Fatalf("exit %d, tree %v: want it kept and named «%s»\n%s", got.code, exists(tree), c.stays, got.stdout)
+			}
+		})
+	}
+}
+
 // FRM-660: a branch whose change main no longer matches goes when github names its merged pr
 func TestLandedApplyTakesABranchItsMergedPrCarries(t *testing.T) {
 	t.Parallel()
