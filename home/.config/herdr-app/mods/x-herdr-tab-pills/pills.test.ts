@@ -1,11 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test } from 'vitest';
 
 import {
+    askBegin,
+    askEnd,
+    askKey,
     closeAsks,
+    closeOrAsk,
     closeWords,
+    dialogActs,
     leadPane,
     pillLabel,
     pillName,
@@ -171,4 +176,115 @@ test('no colour is a literal: every one comes from the theme', () => {
         expect(readFileSync(join(here, name), 'utf8')).not.toMatch(
             /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/,
         );
+});
+
+describe('one close ask at a time', () => {
+    afterEach(askEnd);
+
+    test('a second press while one is open is refused', () => {
+        askBegin();
+        expect(askBegin()).toBe(false);
+    });
+
+    test('a press after the dialog went asks again', () => {
+        askBegin();
+        askEnd();
+        expect(askBegin()).toBe(true);
+    });
+});
+
+// the ci reviewer on #206: a copy closed mid-read gave the ask back, then its check still opened a dialog; a dialog that
+// failed to open kept the ask, and ⌘W and × stayed silent until a reload
+describe("a held ask's check", () => {
+    afterEach(askEnd);
+    const live = [{ program: { agent: true }, terminal: 't1' }];
+    const plain = [{ program: { agent: false }, terminal: null }];
+    const stepOf = (over: Partial<Parameters<typeof closeOrAsk>[0]>) => {
+        const did: string[] = [];
+        return {
+            did,
+            step: {
+                ask: () => did.push('ask'),
+                close: () => did.push('close'),
+                isGone: () => false,
+                panes: live,
+                read: async () => null,
+                ...over,
+            },
+        };
+    };
+
+    test('a copy closed mid-read opens no dialog and closes no tab', async () => {
+        askBegin();
+        let isGone = false;
+        const { did, step } = stepOf({
+            isGone: () => isGone,
+            panes: [{ program: { agent: false }, terminal: 't1' }],
+            read: async () => {
+                isGone = true;
+                askEnd();
+                return null;
+            },
+        });
+        expect(await closeOrAsk(step)).toBe('gone');
+        expect(did).toEqual([]);
+        expect(askBegin()).toBe(true);
+    });
+
+    test('a dialog that fails to open gives the ask back', async () => {
+        askBegin();
+        const { step } = stepOf({
+            ask: () => {
+                throw new Error('no overlay');
+            },
+        });
+        await expect(closeOrAsk(step)).rejects.toThrow('no overlay');
+        expect(askBegin()).toBe(true);
+    });
+
+    test('a tab with nothing running closes and gives the ask back', async () => {
+        askBegin();
+        const { did, step } = stepOf({ panes: plain });
+        expect(await closeOrAsk(step)).toBe('closed');
+        expect(did).toEqual(['close']);
+        expect(askBegin()).toBe(true);
+    });
+});
+
+// FRM-711 exit 7: focus moves to another tab while the dialog is open; Close still ends the tab the press asked about
+describe("the close dialog's choices", () => {
+    const made = () => {
+        const calls: unknown[][] = [];
+        const acts = dialogActs({ tab: 'tbA' }, 'ov1', {
+            closeOverlay: (o: unknown) => calls.push(['closeOverlay', o]),
+            run: (command: string, args: unknown) =>
+                calls.push([command, args]),
+        });
+        return { acts, calls };
+    };
+
+    test('Close ends the tab captured at the press, whatever is focused now', () => {
+        const { acts, calls } = made();
+        acts.close();
+        expect(calls).toEqual([
+            ['closeOverlay', 'ov1'],
+            ['tab.close', { id: 'tbA' }],
+        ]);
+    });
+
+    test('Keep only shuts the dialog', () => {
+        const { acts, calls } = made();
+        acts.keep();
+        expect(calls).toEqual([['closeOverlay', 'ov1']]);
+    });
+});
+
+describe('the close dialog keys', () => {
+    test.each(['enter', 'escape'])('%s keeps the tab', (key) => {
+        expect(askKey(key)).toBe('keep');
+    });
+
+    test('another key is not the dialog’s', () => {
+        expect(askKey('w')).toBeNull();
+    });
 });

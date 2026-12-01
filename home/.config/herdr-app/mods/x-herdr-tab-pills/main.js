@@ -7,11 +7,14 @@
 import { TextView, h_flex } from 'gpui-base';
 import { View, div, image, svg } from 'gpui-kit';
 import {
+    closeOverlay,
     focused,
     hc,
     home,
+    nextCommand,
     openOverlay,
     panes,
+    props,
     readTextFile,
     run,
     shared,
@@ -21,9 +24,19 @@ import {
     window as win,
 } from 'herdr';
 
+import { askDialog } from './close-ask.js';
 import { createListDrag } from './drag-view.js';
 import { focusedLine } from './focused-line.js';
-import { closeAsks, closeWords, leadPane, pillName, swallow } from './pills.js';
+import {
+    askBegin,
+    askEnd,
+    closeOrAsk,
+    closeWords,
+    dialogActs,
+    leadPane,
+    pillName,
+    swallow,
+} from './pills.js';
 import { tabDrops } from './tab-drops.js';
 import {
     SETTINGS_DIR,
@@ -108,6 +121,20 @@ function own(el) {
 export default class TabPills extends View {
     /** @param {unknown} _props @param {import('gpui-kit').Context} cx */
     init(_props, cx) {
+        // a copy opened as the close dialog draws only the dialog
+        /** @type {import('./close-ask.js').CloseAsk | null} */
+        this.ask = props()?.closeAsk ?? null;
+        if (this.ask) {
+            this.handle = cx.focus_handle();
+            this.handle.focus();
+            return;
+        }
+        // ⌘W's command: the focused tab closes by the ×'s rule
+        cx.spawn(async (cx) => {
+            for (;;) {
+                if ((await nextCommand()) === 'close') this.closeFocused(cx);
+            }
+        });
         // a press lifts a pill, a drag reorders the tabs, a click selects (FRM-664)
         this.tabKeys = cx.focus_handle();
         // his «general › tab status» from x-herdr-settings' file, read again on each change to it (FRM-664:W6)
@@ -143,40 +170,69 @@ export default class TabPills extends View {
         this.hovered = null;
     }
 
-    // The ×: a tab that would end an agent or a running program asks first (herdr's `confirm`); an idle shell's tab
-    // closes at once. A read that fails asks: the safe side.
+    // ⌘W: the focused tab, captured at the press, named as its pill is
+    /** @param {import('gpui-kit').Context} cx */
+    closeFocused(cx) {
+        const at = focused();
+        const space = spaces().find((s) =>
+            s.tabs.some((c) => c.id === at?.tab),
+        );
+        const tab = space?.tabs.find((c) => c.id === at.tab);
+        if (!tab) return;
+        const all = panes();
+        const lead = leadPane(all, tab.id);
+        const others = all
+            .filter((p) => p.tab === tab.id && p !== lead)
+            .map((p) => p.terminal);
+        const name = pillName(
+            tab,
+            [lead?.terminal, ...others],
+            /** @type {Record<string, string> | null} */ (shared(NAMES_KEY)),
+        );
+        this.closeTab(tab, name.label, space.name, cx);
+    }
+
+    // The × and ⌘W: a tab that would end an agent or a running program asks first in the keep-first dialog; an idle
+    // shell's tab closes at once. A read that fails asks: the safe side. One ask at a time: a press while one is
+    // checked or shown does nothing.
     /** @param {{ id: string }} tab @param {string} name @param {string} spaceName @param {import('gpui-kit').Context} cx */
     closeTab(tab, name, spaceName, cx) {
+        if (!askBegin()) return;
+        // a copy that closes mid-read (a layout switch) gives the ask back in close(), and its check then opens nothing
+        this.isChecking = true;
         const mine = panes().filter((p) => p.tab === tab.id);
         const agentCount = mine.filter((p) => p.program?.agent).length;
         this.hovered = null;
         cx.spawn(async () => {
-            let isAsking = false;
-            for (const p of mine) {
-                if (isAsking) break;
-                const got =
-                    p.terminal && !p.program?.agent
-                        ? await hc(['get', p.terminal, '--json']).catch(
-                              () => /** @type {null} */ (null),
-                          )
-                        : null;
-                isAsking = closeAsks(p.program, p.terminal, got);
-            }
-            if (!isAsking) {
-                run('tab.close', { id: tab.id });
-                return;
-            }
-            openOverlay({
-                height: 180,
-                kind: 'dialog',
-                mod: 'confirm',
-                props: {
-                    command: { args: { id: tab.id }, name: 'tab.close' },
-                    ...closeWords(name, spaceName, agentCount),
-                },
-                width: 440,
-            });
+            await closeOrAsk({
+                ask: () =>
+                    openOverlay({
+                        height: 180,
+                        kind: 'dialog',
+                        mod: 'x-herdr-tab-pills',
+                        props: {
+                            closeAsk: {
+                                tab: tab.id,
+                                ...closeWords(name, spaceName, agentCount),
+                            },
+                        },
+                        width: 440,
+                    }),
+                close: () => run('tab.close', { id: tab.id }),
+                isGone: () => this.isClosed,
+                panes: mine,
+                read: (terminal) => hc(['get', terminal, '--json']),
+            }).catch(() => {});
+            this.isChecking = false;
         });
+    }
+
+    // the dialog copy: herdr's Esc, a click beside it, Keep and Close all end here, so the ask is given back once;
+    // a pills copy closed mid-read gives back the ask it took
+    async close() {
+        // a check still reading sees this and opens nothing (closeOrAsk)
+        this.isClosed = true;
+        if (this.ask || this.isChecking) askEnd();
     }
 
     /** the focused thread's name and its wait line, plain text over the bar, so a press on it still moves the window
@@ -232,6 +288,13 @@ export default class TabPills extends View {
     render() {
         // herdr's theme colours are hex strings; gpui-kit's style setters want its Color
         const t = /** @type {Theme} */ (theme());
+        if (this.ask)
+            return askDialog(
+                t,
+                this.ask,
+                this.handle,
+                dialogActs(this.ask, props().overlay, { closeOverlay, run }),
+            );
         // hidden leaves more room for the names
         const isStatusShown = this.tabStatus === 'visible';
         const knobs = /** @type {Record<string, unknown> | null} */ (
