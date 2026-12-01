@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-01T16:26:08Z'
+updated_date: '2026-12-01T16:32:34Z'
 labels:
   - s
   - clio-main
@@ -120,4 +120,6 @@ done 14:38 f193: the triple-click fix landed in his chat 14:36 (herdr codie), it
 18:26 usage rule, his 17:55 herdr line:
 PK-349:W2580 (2026-12-01 17:55, dima): keep an eye on the shared weekly usage instead: it currently goes slightly ahead of Fable (shared 86 %, Fable 85 %), and that is not good; the Fable weekly should go slightly ahead.
 PK-349:W2581 (2026-12-01 17:55, dima): if or when we approach 90 % or 95 %, the fleet parks for a while; I then do some chores with you and your wing, Fable goes slightly ahead, and everyone resumes. we should reach 100 % of the weekly Fable when the shared weekly is at about 97–98 %.
+
+18:32 PK-349:W2582 (2026-12-01 18:31, dima): herdr-core 0.1.23 is ready, «Open Updates»: what is there, anything interesting? I can click update now. ❓ answered 18:35
 <!-- SECTION:NOTES:END -->
