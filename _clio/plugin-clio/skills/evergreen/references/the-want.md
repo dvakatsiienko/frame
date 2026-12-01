@@ -4,7 +4,7 @@ dima's words, folded, the one home of what evergreen is for. read first, every r
 
 ## what a run does (dima, 2026-11-18 19:23)
 
-1. refreshes every lib that can go to its latest, for pnpm, go, python and brew, in frame and bytes, the designer's folder if it needs it, plus `pnpm -g`. the exceptions are the ones already discussed: a major that waits for another major, or another tricky migration
+1. refreshes every lib that can go to its latest, for bun, go, python and brew, in frame and bytes, the designer's folder if it needs it, plus `bun -g`. the exceptions are the ones already discussed: a major that waits for another major, or another tricky migration
 2. resolves and fixes the update issues and regressions it causes
 3. prints a pretty, well formatted, clean, easy to read update digest: what interesting updates we now have, plus borrows and action items, only where they matter and help
 
@@ -29,7 +29,7 @@ interesting features that reach me, for example:
 
 ## the delta
 
-the manual source checks (raycast and the other apps that update themselves, outside brew and pnpm) and every other lane cover the whole delta since the previous evergreen. a missed run means the next one covers both weeks, for everything: brew, pnpm, go, python and the self-updating apps.
+the manual source checks (raycast and the other apps that update themselves, outside brew and bun) and every other lane cover the whole delta since the previous evergreen. a missed run means the next one covers both weeks, for everything: brew, bun, go, python and the self-updating apps.
 
 ## how it reads
 
