@@ -5,7 +5,7 @@ import { h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
 
 import { focusBorder } from './focus-ring.js';
-import { askKeyStep } from './pills.js';
+import { ASK_CONTEXT, ASK_KEYS, askAction, askKeyStep } from './pills.js';
 
 /** @typedef {{ tab: string, title: string, detail: string, focus?: import('./pills.js').AskButton }} CloseAsk the dialog's props; `focus` only for a shot of the other button */
 
@@ -44,19 +44,19 @@ export function askDialog(t, ask, handle, act, focus, setFocus) {
                     .on_click(act[id])
                     .child(label),
             );
-    return v_flex()
-        .id('close-ask')
-        .track_focus(handle)
-        .on_key_down((e, cx) => {
-            const step = askKeyStep(focus, e.key);
+    /** @param {any} el @param {string} key */
+    const onKey = (el, key) =>
+        el.on_action(askAction(key), (/** @type {unknown} */ _e, cx) => {
+            const step = askKeyStep(focus, key);
             if (!step) return;
-            cx.stop_propagation();
-            if (step.press) act[step.press]();
-            else {
-                setFocus(step.focus);
-                cx.notify();
-            }
-        })
+            if (step.press) return act[step.press]();
+            setFocus(step.focus);
+            cx.notify();
+        });
+    return ASK_KEYS.reduce(
+        onKey,
+        v_flex().id('close-ask').key_context(ASK_CONTEXT).track_focus(handle),
+    )
         .size_full()
         .min_h(0)
         .p(18)

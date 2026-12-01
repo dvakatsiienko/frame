@@ -273,6 +273,15 @@ describe("the close dialog's choices", () => {
         ]);
     });
 
+    test('a held Enter’s repeat answers nothing more', () => {
+        const { acts, calls } = made();
+        acts.close();
+        acts.close();
+        acts.keep();
+        expect(calls.filter(([c]) => c === 'tab.close')).toHaveLength(1);
+        expect(calls).toHaveLength(2);
+    });
+
     test('Keep only shuts the dialog', () => {
         const { acts, calls } = made();
         acts.keep();
@@ -306,6 +315,15 @@ describe('the close dialog keys', () => {
             focus: 'keep',
             press: null,
         });
+    });
+
+    test('Shift-Tab moves it back the same way', () => {
+        expect(askKeyStep('close', 'shift-tab')?.focus).toBe('keep');
+    });
+
+    test('a chord on Enter is not the dialog’s, so it presses nothing', () => {
+        expect(askKeyStep('close', 'cmd-enter')).toBeNull();
+        expect(askKeyStep('close', 'shift-enter')).toBeNull();
     });
 
     test('Esc keeps the tab whichever button is focused', () => {

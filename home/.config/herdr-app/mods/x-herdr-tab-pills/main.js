@@ -28,6 +28,9 @@ import { askDialog } from './close-ask.js';
 import { createListDrag } from './drag-view.js';
 import { focusedLine } from './focused-line.js';
 import {
+    ASK_CONTEXT,
+    ASK_KEYS,
+    askAction,
     askBegin,
     askEnd,
     askFocusFirst,
@@ -125,9 +128,21 @@ export default class TabPills extends View {
         // a copy opened as the close dialog draws only the dialog
         /** @type {import('./close-ask.js').CloseAsk | null} */
         this.ask = props()?.closeAsk ?? null;
+        // the dialog's keys, bound in its own context, once for every copy of the mod
+        cx.bind_keys(
+            ASK_KEYS.map((key) => ({
+                action: askAction(key),
+                context: ASK_CONTEXT,
+                keystroke: key,
+            })),
+        );
         if (this.ask) {
             /** @type {import('./pills.js').AskButton} */
             this.askFocus = askFocusFirst(this.ask);
+            this.askActs = dialogActs(this.ask, props().overlay, {
+                closeOverlay,
+                run,
+            });
             this.handle = cx.focus_handle();
             this.handle.focus();
             return;
@@ -296,7 +311,7 @@ export default class TabPills extends View {
                 t,
                 this.ask,
                 this.handle,
-                dialogActs(this.ask, props().overlay, { closeOverlay, run }),
+                this.askActs,
                 this.askFocus,
                 (focus) => {
                     this.askFocus = focus;
