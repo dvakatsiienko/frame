@@ -196,7 +196,9 @@ export default class TabPills extends View {
     // checked or shown does nothing.
     /** @param {{ id: string }} tab @param {string} name @param {string} spaceName @param {import('gpui-kit').Context} cx */
     closeTab(tab, name, spaceName, cx) {
-        if (!askBegin(tab.id)) return;
+        if (!askBegin()) return;
+        // a copy that closes mid-read (a layout switch) never reaches askEnd below: its close() gives the ask back
+        this.isChecking = true;
         const mine = panes().filter((p) => p.tab === tab.id);
         const agentCount = mine.filter((p) => p.program?.agent).length;
         this.hovered = null;
@@ -212,6 +214,7 @@ export default class TabPills extends View {
                         : null;
                 isAsking = closeAsks(p.program, p.terminal, got);
             }
+            this.isChecking = false;
             if (!isAsking) {
                 askEnd();
                 run('tab.close', { id: tab.id });
@@ -232,9 +235,10 @@ export default class TabPills extends View {
         });
     }
 
-    // the dialog copy: herdr's Esc, a click beside it, Keep and Close all end here, so the ask is given back once
+    // the dialog copy: herdr's Esc, a click beside it, Keep and Close all end here, so the ask is given back once;
+    // a pills copy closed mid-read gives back the ask it took
     async close() {
-        if (this.ask) askEnd();
+        if (this.ask || this.isChecking) askEnd();
     }
 
     /** the focused thread's name and its wait line, plain text over the bar, so a press on it still moves the window

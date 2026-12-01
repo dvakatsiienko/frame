@@ -180,14 +180,14 @@ describe('one close ask at a time', () => {
     afterEach(askEnd);
 
     test('a second press while one is open is refused', () => {
-        askBegin('tb1');
-        expect(askBegin('tb1')).toBe(false);
+        askBegin();
+        expect(askBegin()).toBe(false);
     });
 
     test('a press after the dialog went asks again', () => {
-        askBegin('tb1');
+        askBegin();
         askEnd();
-        expect(askBegin('tb2')).toBe(true);
+        expect(askBegin()).toBe(true);
     });
 });
 

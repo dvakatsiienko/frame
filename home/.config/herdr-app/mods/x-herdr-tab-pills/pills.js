@@ -75,19 +75,18 @@ export function closeAsks(program, terminal, got) {
 
 // module code is shared by every copy of the mod, so this is the one close ask across the pills and their dialog: a second
 // press while one is checked or shown opens no copy
-/** @type {{ tab: string } | null} */
-let asking = null;
+let isAsking = false;
 
-/** takes the one ask for a tab; false while another is checked or shown @param {string} tab */
-export function askBegin(tab) {
-    if (asking) return false;
-    asking = { tab };
+/** takes the one ask; false while another is checked or shown */
+export function askBegin() {
+    if (isAsking) return false;
+    isAsking = true;
     return true;
 }
 
 /** gives the ask back: the check closed at once, or the dialog went */
 export function askEnd() {
-    asking = null;
+    isAsking = false;
 }
 
 /** what a key does in the dialog: Enter and Esc keep the tab, any other key is not the dialog's @param {string} key */
