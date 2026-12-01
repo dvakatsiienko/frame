@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-01T12:25:47Z'
+updated_date: '2026-12-01T12:38:27Z'
 labels:
   - s
   - clio-main
@@ -29,13 +29,12 @@ ordinal: 1000
 - [ ] #11 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
 - [ ] #12 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
 - [ ] #13 f183 ⏳ evergreen skill's last pnpm lines to bun; boot and halt drop helga's lines — waits for: FRM-148
-- [ ] #14 f193 ⏳ herdr: the triple-click workaround lands in his calm minute; herdr-app#1640 watched — waits for: FRM-723
-- [ ] #15 f172 📅 FRM-368 tilde: the retro over 26 Nov + Mon–Tue–Wed, then the cut grill — on: 2026-12-02
-- [ ] #16 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
-- [ ] #17 f195 📅 the Console $200 (expires 8 Dec): read the balance, one costed batch, the spend with dima — on: 2026-12-03
-- [ ] #18 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
-- [ ] #19 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
-- [ ] #20 f110 📅 usage trial, all-fable, a fable reset only at fable 100 %: the 3-week verdict — on: 2026-12-11
+- [ ] #14 f172 📅 FRM-368 tilde: the retro over 26 Nov + Mon–Tue–Wed, then the cut grill — on: 2026-12-02
+- [ ] #15 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
+- [ ] #16 f195 📅 the Console $200 (expires 8 Dec): read the balance, one costed batch, the spend with dima — on: 2026-12-03
+- [ ] #17 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
+- [ ] #18 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
+- [ ] #19 f110 📅 usage trial, all-fable, a fable reset only at fable 100 %: the 3-week verdict — on: 2026-12-11
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -114,4 +113,6 @@ PK-349:W2578 (2026-12-01 14:10, dima): on the gate wait, 24.8 s → 9.6 s at the
 
 PK-349:W2579 (2026-12-01 14:25, dima): o6: the test steps assume opening a WAV file somewhere in the file system, but i have only one button, and it opens the text file, which asks me to find a random WAV on my file system. without a button to open that file right away i have to look it up by hand, and that is long for me. simplify the listening probe.
 → fixed 14:26: the ask replaced by one whose button opens the wav itself, the judging line in its body
+
+done 14:38 f193: the triple-click fix landed in his chat 14:36 (herdr codie), its look ask is on his board; herdr-app#1640 stays homed in FRM-723
 <!-- SECTION:NOTES:END -->
