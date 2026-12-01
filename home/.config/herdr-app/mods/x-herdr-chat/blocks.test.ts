@@ -102,6 +102,21 @@ describe('a reply’s prose cut per paragraph and list item', () => {
             ],
         ],
         [
+            'a loose lazy list numbers on across its blank lines',
+            '1. a\n\n1. b\n\n1. c',
+            ['1. a', '2. b', '3. c'],
+        ],
+        [
+            'prose between two lists starts the second from its own number',
+            '1. a\n\nthen\n\n1. b',
+            ['1. a', 'then', '1. b'],
+        ],
+        [
+            'a numbered list of nine stays cut, its markers one digit wide',
+            [...Array(9).keys()].map((i) => `${i + 1}. item`).join('\n'),
+            [...Array(9).keys()].map((i) => `${i + 1}. item`),
+        ],
+        [
             'prose holding a reference definition stays one view',
             'see [docs][1]\n\n[1]: https://x.dev',
             ['see [docs][1]\n\n[1]: https://x.dev'],

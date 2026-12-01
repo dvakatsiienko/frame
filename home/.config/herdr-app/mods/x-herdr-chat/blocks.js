@@ -33,7 +33,7 @@ export function proseUnits(text) {
             last.text = `${last.text}\n\n${chunk.trimEnd()}`;
             continue;
         }
-        if (WHOLE.test(chunk) || /^\s/.test(chunk)) {
+        if (WHOLE.test(chunk)) {
             units.push({ gap: 'paragraph', text: chunk.trimEnd() });
             continue;
         }
@@ -66,14 +66,17 @@ export function proseUnits(text) {
  */
 function numbered(units) {
     let next = 0;
+    let delimiter = '';
     return units.map((unit) => {
         const at = ORDERED.exec(unit.text);
         if (!at) {
             next = 0;
             return unit;
         }
-        if (unit.gap !== 'item' || !next) {
+        // a blank line between items keeps them one list; only prose between, or another delimiter, starts a new one
+        if (!next || at[2] !== delimiter) {
             next = Number(at[1]) + 1;
+            delimiter = at[2] ?? '';
             return unit;
         }
         const text = unit.text.replace(ORDERED, `${next}${at[2]} `);
