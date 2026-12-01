@@ -1,6 +1,3 @@
-import { spawnSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
-
 // a `hc run --no-parent` thread starts paneless, and herdr's agents list skips it until it has a tab. the window learns
 // of a new terminal ~0.2 s after hc run returns, and the tab keep makes stays unknown to a rename for a moment more
 // (probe 2026-11-10: keep ok on its 2nd try, a rename right after it «no tab»), so both steps retry for up to 4 s
@@ -20,27 +17,27 @@ export function parseThreadTabArgs(argv: string[]) {
 }
 
 function focusedTab(): string | null {
-    const done = spawnSync('herdr-app', ['status'], { encoding: 'utf8' });
-    return done.status === 0 ? (JSON.parse(done.stdout).tab ?? null) : null;
+    const done = Bun.spawnSync(['herdr-app', 'status']);
+    return done.success
+        ? (JSON.parse(done.stdout.toString()).tab ?? null)
+        : null;
 }
 
 function retry([command, args]: [string, Record<string, string>]) {
     for (let tries = 20; tries > 0; tries--) {
-        const done = spawnSync(
+        const done = Bun.spawnSync([
             'herdr-app',
-            ['do', command, JSON.stringify(args)],
-            { encoding: 'utf8' },
-        );
-        if (done.status === 0) return JSON.parse(done.stdout);
-        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200);
+            'do',
+            command,
+            JSON.stringify(args),
+        ]);
+        if (done.success) return JSON.parse(done.stdout.toString());
+        Bun.sleepSync(200);
     }
     return null;
 }
 
-if (
-    process.argv[1] &&
-    pathToFileURL(process.argv[1]).href === import.meta.url
-) {
+if (import.meta.main) {
     const args = parseThreadTabArgs(process.argv.slice(2));
     if (!args) {
         console.error("usage: bun thread-tab.ts <terminal> '<name>'");
