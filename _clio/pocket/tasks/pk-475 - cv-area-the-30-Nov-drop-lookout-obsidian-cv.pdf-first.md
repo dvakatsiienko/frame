@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-01T15:08:22Z'
+updated_date: '2026-12-01T15:21:06Z'
 labels:
   - s
   - clio-wing-1
@@ -532,4 +532,12 @@ PK-475:W323 (2026-12-01 17:06, dima): lectrum: add the JavaScript and TypeScript
 PK-475:W324 (2026-12-01 17:06, dima): anadea, keystone: inject a slight steer that Keystone is part of Equinor (where the Keystone link leads), so it is clear.
 PK-475:W325 (2026-12-01 17:00, dima, on «four moves, all on your board»): approve all, let's try all in this round. (on «the Anadea entry kept whole on one page»): maybe slightly trim the vertical and/or bottom paddings, so the Anadea section fits on page 1 whole?
 PK-475:W326 (2026-12-01 17:07, dima): also GoIT start, GoIT qa, GoIT frontend: is it possible to keep these logos in the new cv too? they look nice, and that is the whole purpose: a more alive cv. (shot: /Users/dima/Library/Application Support/CleanShot/media/media_kWIt6nOzAR/CleanShot 2026-12-01 at 17.06.41.jpg) ❓
+
+PK-475:W327 (2026-12-01 17:19, dima): «Buki, DAN.IT, QA Startup» becomes «DAN.IT, Buki, QA Startup»: reorder, and reorder the logos too.
+PK-475:W328 (2026-12-01 17:19, dima): no, i think the reflections look off. remove the reflections; let's just have plain logos without effects.
+PK-475:W329 (2026-12-01 17:19, dima): the web-pal logo is still off.
+PK-475:W330 (2026-12-01 17:19, dima): GoIT's logos: make them stack vertically, like in my old cv. possible? try the logos in /Users/dima/Downloads/logos-new/goit if they are better quality (i cannot find better). ❓
+PK-475:W331 (2026-12-01 17:19, dima): i like the new hairlines, but they work better at the start, where there is more content. at the end, where the entries are one-liners, they are slightly overloaded; it may look better once you fix the alignment of the Ubisoft and Web-pal logos. i am not sure. let's try.
+PK-475:W332 (2026-12-01 17:10, dima, on «company names are black with a red underline»): looks good. in the next version let's try all links like this.
+PK-475:W333 (2026-12-01 17:19, dima, o1 steer): it's fine. i will use the fable reset after the fable meter reaches 100 %, and it buys 50 % of the weekly overall usage. proceed as planned, no one parks. current fable is 85 % against 84 % shared weekly, so ok overall.
 <!-- SECTION:NOTES:END -->
