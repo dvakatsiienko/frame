@@ -148,7 +148,7 @@ function jsonRows(text: string) {
 }
 
 // herdr's chatter appends each message dima joins to a thread as one line of `~/.claude/shelf/herdr-joins/<sid>.jsonl`,
-// `{id, text, kind?}`: the rows in the order written, an id's first row only; a row with no id or no text is skipped.
+// `{id, text, kind?, level?}`: the rows in the order written, an id's first row only; a row with no id or no text is skipped.
 // its kind is the one herdr wrote (`grade` today), kept as written for the door to look up in the kinds table; a row
 // with none is known by its words: an annotation by its `dima on "` head, a slash command by its slash. a reaction
 // (FRM-582) carries no text: `{id, kind: "reaction", op, emoji, messageId, firstWords, at}`, its first words its text
@@ -183,21 +183,24 @@ const reactionOf = (row: Record<string, unknown>): Reaction | undefined =>
               op: row.op,
           }
         : undefined;
-// a kind herdr wrote that is no text still names a kind, kept as written, so it fails loud as unknown
-const joinKindOf = (kind: unknown, text: string) =>
-    typeof kind === 'string' && kind
-        ? kind
-        : kind !== undefined && kind !== null && kind !== ''
-          ? JSON.stringify(kind)
-          : text.startsWith('dima on "')
-            ? 'annotation'
-            : text.startsWith('/')
-              ? 'slash'
-              : 'typed';
+// a kind herdr wrote that is no text still names a kind, kept as written, so it fails loud as unknown; a grade whose
+// `level` is «hot» is its own kind, the one that pushes (FRM-722)
+const joinKindOf = (kind: unknown, text: string, level?: unknown) =>
+    kind === 'grade' && level === 'hot'
+        ? 'grade-hot'
+        : typeof kind === 'string' && kind
+          ? kind
+          : kind !== undefined && kind !== null && kind !== ''
+            ? JSON.stringify(kind)
+            : text.startsWith('dima on "')
+              ? 'annotation'
+              : text.startsWith('/')
+                ? 'slash'
+                : 'typed';
 export function joinRows(text: string) {
     const rows: JoinRow[] = [];
     for (const { line, row } of jsonRows(text)) {
-        const { id, kind, text: said } = row;
+        const { id, kind, level, text: said } = row;
         if (kind === 'reaction') {
             const reaction = reactionOf(row);
             if (
@@ -223,7 +226,12 @@ export function joinRows(text: string) {
             rows.some((r) => r.id === id)
         )
             continue;
-        rows.push({ id, kind: joinKindOf(kind, said), line, text: said });
+        rows.push({
+            id,
+            kind: joinKindOf(kind, said, level),
+            line,
+            text: said,
+        });
     }
     return rows;
 }

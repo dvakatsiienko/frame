@@ -142,7 +142,22 @@ export const MESSAGE_KINDS = [
             many: '🎚️ dima graded {n} replies: name each grade and its reply in this reply, then write its comms case: a 👍 a shape to keep, a 👎 one to cut.',
             one: '🎚️ dima graded a reply: name its grade and the reply in this reply, then write its comms case: a 👍 a shape to keep, a 👎 one to cut.',
         },
-        reads: 'a join row of `kind: "grade"` herdr wrote to `~/.claude/shelf/herdr-joins/<sid>.jsonl`',
+        reads: 'a join row of `kind: "grade"` herdr wrote to `~/.claude/shelf/herdr-joins/<sid>.jsonl`, its `level` none, «halt» or «siesta»',
+        who: 'dima',
+    },
+    {
+        does: 'his grade of a reply marked hot: a case to fix the turn it lands (FRM-722)',
+        example:
+            '🎚️ grade: dima graded 👎🏼 "the cut list" (reply 1a2b3c4d 12:00), hot: it broke again',
+        joined: "as a grade's",
+        kind: 'grade-hot',
+        label: { many: '', one: '' },
+        lands: 'pushes',
+        nudge: {
+            many: '🔥 dima graded {n} replies hot: open this reply on those cases, fix each this turn, then write its comms case.',
+            one: '🔥 dima graded a reply hot: open this reply on its case, fix it this turn, then write its comms case.',
+        },
+        reads: 'a join row of `kind: "grade"` with `level: "hot"` herdr wrote; herdr wakes the thread for it, as for a slash command',
         who: 'dima',
     },
     {

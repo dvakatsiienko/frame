@@ -478,7 +478,6 @@ test('an ask draws its area before its text and only who started it under its pi
             ': ',
             '🎨 designer: the key map',
         ],
-        [origin('helga'), ': ', '🎀 helga'],
         [origin("dima's rule"), ': ', "🙋‍♂️ dima's rule"],
         [origin('plain cc'), ': ', '💻 cc'],
         [origin('retro'), ': ', '🦡 retro'],

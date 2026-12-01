@@ -572,7 +572,7 @@
   - makes: `area`, `areaEmoji`, `why` and `from` on the ask, and on its item under `asks:<sid>` in the store, `from.line` there the starter as drawn («🔧 mods | FRM-662»), so herdr's twin (FRM-620) copies no badge table
   - given `~/.claude/shelf/orbit-areas.txt`, one «word emoji» a line, `#` a comment, when an ask is added, then its `area` is a word of that list as it stands at the call: an edit is live with no reload; none or an unknown one refuses the whole add, the refusal printing the list
   - and an add with no `why`, a blank one or a one-word one is refused whole; every ask's misses come in one refusal, each naming the ask, the field and the fix, so one retry lands
-  - and `from` is `{ who, lane and ticket, or topic }`, `who` one of crow, wishkeeper, codie, sixth sense, wing N, main clio, designer, helga, dima's rule, plain cc, starry, or a card by its name (researcher, retro, scout, wisphunter, messhunter, helper, helper-lite, fresh-eyes); a codie or a sixth sense says which one; a starter off the list is refused with the list
+  - and `from` is `{ who, lane and ticket, or topic }`, `who` one of crow, wishkeeper, codie, sixth sense, wing N, main clio, designer, dima's rule, plain cc, starry, or a card by its name (researcher, retro, scout, wisphunter, messhunter, helper, helper-lite, fresh-eyes); a codie or a sixth sense says which one; a starter off the list is refused with the list
   - and a `from` that names the poster is refused: its role from its thread record, a wing by its number, a codie or a sixth sense by its ticket, on its record or in its thread's name, its lane word when it has none; a topic from one of those two or a plain cc always means another session; a session with no record is never refused on it
   - then the board draws «🎙️ speak: » between the id and the text, and one muted line under the pick naming only who started it: «🔧 mods | FRM-662», «🐦‍⬛ crow», «🎨 designer: <topic>», never the why, and none with no `from` (dima's o4, 26 Nov); the glide subcard draws the same; an ask from before this draws neither
   - and a `follow` keeps each field it leaves out, checks and replaces each it carries, `from: null` clears the starter
@@ -1073,6 +1073,10 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
   - given herdr writes a join row of a kind the table names, then it joins under its row's head and nudge, with no other code change here; herdr marks it joined only under a head its reader knows (the typed words' head, or none: the row's text whole), so a row with a head of its own lands with herdr's reader change
   - given a kind no row names, a kind that is no text or orbit's own tick or steer, then it joins under «❓ unknown kind «<kind>»», never as his typed words, and an error line is logged
   - proof: tests/herdr-state.test.ts::exit 5: a new kind row added to the table joins from its row …; ::exit 5: a join of a kind no row names joins as an unknown kind …
+- ⬜ a hot grade is its own kind, the one that pushes (FRM-722, the stash's half)
+  - given herdr writes a grade's join row with `level: "hot"` (`{id, kind: "grade", level: "hot", text}`), then it joins as `grade-hot`, its text whole under a 🔥 nudge to open the reply on that case and fix it this turn, and its row of the table lands as pushes; a `level` of «siesta», «halt» or none joins as a plain grade that waits
+  - and the wake and the level in the grade's text are herdr's: the stash starts no turn for it, as for a slash command
+  - proof: tests/herdr-state.test.ts::a hot grade joins as its own kind that pushes; siesta, halt or none stays a grade that waits; ::a hot grade joins its text whole, under the hot nudge
 - ✅ held pings reach clio without a turn of their own
   - given pings are held
   - when the next prompt of any origin reaches her, then they ride it as one hidden block, «n held member pings», each with its time, sender and whole text, once

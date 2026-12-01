@@ -30,7 +30,6 @@ const STARTERS = {
     designer: MEMBERS.designer,
     "dima's rule": MEMBERS.dima,
     'fresh-eyes': '🐣',
-    helga: MEMBERS.helga,
     helper: '🐜',
     'helper-lite': MEMBERS['helper-lite'],
     'main clio': MEMBERS.clio,
@@ -48,7 +47,7 @@ type Starter = keyof typeof STARTERS;
 const WING = /^wing (\d+)$/;
 // the order the tool's text and a refusal print them in
 export const STARTER_WORDS =
-    "crow, wishkeeper, codie, sixth sense, wing N, main clio, designer, helga, dima's rule, plain cc, starry, a card";
+    "crow, wishkeeper, codie, sixth sense, wing N, main clio, designer, dima's rule, plain cc, starry, a card";
 // the cards a refusal spells out; the tool's text names them only as «a card», its 4096 chars being full
 const CARD_WORDS =
     'researcher, retro, scout, wisphunter, messhunter, helper, helper-lite, fresh-eyes';
@@ -61,7 +60,6 @@ const ROLES: Readonly<Partial<Record<string, string>>> = {
     codie: 'codie',
     crow: 'adviser',
     designer: 'designer',
-    helga: 'copyist',
     'main clio': 'coordinator',
     'sixth sense': 'sixth-sense',
 };
