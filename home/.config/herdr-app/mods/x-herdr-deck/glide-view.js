@@ -16,8 +16,8 @@ import {
 import { GLIDE_MAX_PX, glideResize } from './glide-size.js';
 import { laneTicket, lanesShown, stepMark } from './lanes.js';
 import { SANS, SIZE, bar, line } from './look.js';
-import { ticketUrl } from './orbit.js';
 import { LANES, json, onShelfWrite } from './shelf.js';
+import { ticketUrl } from './ticket-link.js';
 
 /** @typedef {import('./deck-types.js').Theme} Theme */
 /** @typedef {import('./deck-types.js').Context} Context */

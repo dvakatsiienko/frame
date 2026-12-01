@@ -5,19 +5,18 @@ import { readdir } from 'fs/promises';
 import { exec, home, readTextFile, watchFolder } from 'herdr';
 
 import { rejoin } from './joined.js';
+import { phasesOf } from './phase-rules.js';
 import {
-    activityIn,
     asksOf,
-    phasesOf,
     psStartArgs,
     runningThreads,
     stateOfPid,
-    waitOf,
-} from './orbit.js';
+} from './session-state.js';
+import { activityIn, waitOf } from './thread-facts.js';
 
-/** @typedef {import('./orbit.js').Ask} Ask */
+/** @typedef {import('./session-state.js').Ask} Ask */
 
-/** @typedef {{ activity: import('./orbit.js').Activity | null, asks: Ask[], context: number | null, hot: { since: number } | null, model: string | null, name: string, pending: Map<string, import('./orbit.js').Press['verdict']>, phases: string[], pid: number, sid: string, status: string, taken: number, wait: string | null }} Row */
+/** @typedef {{ activity: import('./thread-facts.js').Activity | null, asks: Ask[], context: number | null, hot: { since: number } | null, model: string | null, name: string, pending: Map<string, import('./ticks-file.js').Press['verdict']>, phases: string[], pid: number, sid: string, status: string, taken: number, wait: string | null }} Row */
 
 const CLAUDE = `${home()}/.claude`;
 export const STATES = `${CLAUDE}/shelf/herdr-state`;

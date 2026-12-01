@@ -99,3 +99,35 @@ export const untickDoor = (record, mark) =>
     (record?.verdict === 'tick' || record?.verdict === 'replay') && !mark
         ? 'drop'
         : 'untick';
+
+/** @typedef {ReturnType<typeof pressState>} PressState */
+
+/**
+ * his second click takes a tick or a replay back until a turn takes it (PK-386: a replay locked at once)
+ * @param {PressState} state
+ */
+export const canTakeBack = (state) =>
+    state === 'ticked' || state === 'replayed';
+
+/**
+ * the two buttons' emojis (dima's W63–W67, 21:03): both stay, the pressed one reading 🍕 queued, then 😋 once a turn
+ * took it, by the stash's mark of what was taken
+ * @param {PressState} state @param {string | null} [mark]
+ */
+export function pressLabel(state, mark) {
+    const taken = mark === 'accepted' ? 'tick' : 'replay';
+    return {
+        replay:
+            state === 'replayed'
+                ? '🍕'
+                : state === 'locked' && taken === 'replay'
+                  ? '😋'
+                  : '🔁',
+        tick:
+            state === 'ticked'
+                ? '🍕'
+                : state === 'locked' && taken === 'tick'
+                  ? '😋'
+                  : '🛎️',
+    };
+}

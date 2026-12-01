@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest';
 
 import { askMarkdown, askPick, askTitle, titleMarkdown } from './ask-card.js';
-import { askRounds, asksOf, pressOf } from './orbit.js';
+import { askRounds } from './orbit.js';
+import { asksOf } from './session-state.js';
+import { pressOf } from './ticks-file.js';
 
 // the stash's own row, 2026-11-25 15:41, its body cut
 const parted = {

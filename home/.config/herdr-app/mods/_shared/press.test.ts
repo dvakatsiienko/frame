@@ -1,7 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 
-import { type PressRecord, next, pressState, untickDoor } from './press.js';
+import {
+    type PressRecord,
+    canTakeBack,
+    next,
+    pressLabel,
+    pressState,
+    untickDoor,
+} from './press.js';
 
 // FRM-648 step 113: an ask's press is one record, moved only by named events; the board draws from it alone
 const read = (
@@ -266,9 +273,41 @@ describe('his second press picks the door that still reaches the thread', () => 
 test.each(['main.js', 'orbit-view.js', 'phases-view.js'])(
     'the deck draws a press only through the record, in %s',
     (file) => {
-        const text = readFileSync(new URL(file, import.meta.url), 'utf8');
+        const text = readFileSync(
+            new URL(`../x-herdr-deck/${file}`, import.meta.url),
+            'utf8',
+        );
         expect(text).not.toMatch(
             /\btickState\b|\bisPressSettled\b|presses(\(\))?\.of\(/,
         );
     },
 );
+
+describe('a replay can be taken back until a turn takes it (PK-386, dima 14:54)', () => {
+    test('a replay, sent or read by the stash, takes the second click', () => {
+        expect(canTakeBack('replayed')).toBe(true);
+    });
+
+    test('a tick still does, an open or a locked ask does not', () => {
+        expect(canTakeBack('ticked')).toBe(true);
+        expect(canTakeBack('open')).toBe(false);
+        expect(canTakeBack('locked')).toBe(false);
+    });
+
+    test('the pressed button reads 🍕, the other keeps its emoji', () => {
+        expect(pressLabel('open')).toEqual({ replay: '🔁', tick: '🛎️' });
+        expect(pressLabel('ticked')).toEqual({ replay: '🔁', tick: '🍕' });
+        expect(pressLabel('replayed')).toEqual({ replay: '🍕', tick: '🛎️' });
+    });
+
+    test('once delivered, the pressed button reads 😋 and both stay (dima, 21:03)', () => {
+        expect(pressLabel('locked', 'accepted')).toEqual({
+            replay: '🔁',
+            tick: '😋',
+        });
+        expect(pressLabel('locked', 'rejected')).toEqual({
+            replay: '😋',
+            tick: '🛎️',
+        });
+    });
+});

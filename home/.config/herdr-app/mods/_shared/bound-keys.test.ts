@@ -20,10 +20,16 @@ function callAt(text: string, at: number) {
 }
 
 function keysOf(mod: string) {
-    const text = readdirSync(join(MODS, mod))
-        .filter((f) => f.endsWith('.js') && !f.endsWith('.test.js'))
-        .map((f) => readFileSync(join(MODS, mod, f), 'utf8'))
-        .join('\n');
+    // a mod's source is its own files and the shared ones its mod.json takes, as herdr loads it
+    const shared: string[] =
+        JSON.parse(readFileSync(join(MODS, mod, 'mod.json'), 'utf8')).shared ??
+        [];
+    const text = [
+        ...readdirSync(join(MODS, mod))
+            .filter((f) => f.endsWith('.js') && !f.endsWith('.test.js'))
+            .map((f) => readFileSync(join(MODS, mod, f), 'utf8')),
+        ...shared.map((f) => readFileSync(join(MODS, '_shared', f), 'utf8')),
+    ].join('\n');
     const consts = new Map(
         [...text.matchAll(/const ([A-Z_]+) = '(x_herdr_[a-z0-9_]+)'/g)].map(
             ([, name, value]) => [name, value],
