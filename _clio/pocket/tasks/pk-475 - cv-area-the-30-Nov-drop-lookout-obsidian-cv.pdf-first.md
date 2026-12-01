@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-01T16:36:55Z'
+updated_date: '2026-12-01T16:49:57Z'
 labels:
   - s
   - clio-wing-1
@@ -605,4 +605,20 @@ PK-475:W384 (2026-12-01 18:36, dima): you cramped the Buki logo: it now looks cu
 PK-475:W385 (2026-12-01 18:36, dima): turn «Watch Dogs 2» into a link: https://www.ubisoft.com/en-us/games/watch-dogs-2
 PK-475:W386 (2026-12-01 18:36, dima): it looks much better, and i think i'm satisfied with the result. make a final pass from your side ❓: what else is off, and what can you improve given typst's capabilities?
 PK-475:W387 (2026-12-01 18:36, dima): check my cv pdf's content against the writing-for-humans skill, and measure how much the text sounds like an llm or an agent; there should be a validation test in that skill. the cv should sound technical and concise, because it is a cv, but still natural. ❓ which parts of the text should be tweaked to sound more natural and less agentic-flavoured?
+
+18:49 — wing 1, groomed 18:48:
+PK-475:W388 (2026-12-01 18:48, dima, on making the section heads real pdf headings): do.
+PK-475:W389 (2026-12-01 18:48, dima, on the pdf title's long dash): fix.
+PK-475:W390 (2026-12-01 18:48, dima, on GoIT's grey line wrapping early): i think it's fine: it is balanced with the right side, where the images are.
+PK-475:W391 (2026-12-01 18:48, dima, on DAN.IT's teal card being too small to read): i'm fine with this.
+PK-475:W392 (2026-12-01 18:48, dima, on page 2 ending with a tenth of the page empty): i think it's fine: the shorter the cv the better, and the breathing room is fine. ❓ instead look at the whole two-page cv and tell me whether more breathing room is possible between sections and overall.
+PK-475:W393 (2026-12-01 18:48, dima, on the two dropped layouts in the source): clear them fully.
+PK-475:W394 (2026-12-01 18:48, dima, o2 steer): apply the rewrites with my steers from Quill.
+PK-475:W395 (2026-12-01 18:48, dima) ❓: the summary: «Product engineer with ten years…» to «Senior product engineer with ten years…», bold or not needed? or just keep it as it is?
+PK-475:W396 (2026-12-01 18:48, dima): in «Frontend architecture: project structure, migration planning, paying down tech debt», «paying down tech debt» becomes «resolving tech debt».
+PK-475:W397 (2026-12-01 18:48, dima): in «Two products shipped this way so far: a macOS read-aloud app and a trophy tracker», make «trophy tracker» a link: https://trophy-sys.vercel.app
+PK-475:W398 (2026-12-01 18:48, dima) ❓: scan the output pdf another time: how will ATS readers parse it, and the other machines hr uses? for humans it looks very decent now, i think even better than my previous one.
+PK-475:W399 (2026-12-01 18:48, dima): for more breathing room, maybe rethink the font sizes across the whole cv: unify them, or make the sections' font slightly bigger. the difference between font sizes should be the least possible: a zoo of font sizes is not good.
+PK-475:W400 (2026-12-01 18:48, dima): my name is the big font and my role at the very top a bigger one. all other font sizes should be the same; the section names (Profile, Experience and the rest) are allowed a bigger size, maybe slightly bigger, but i'm not sure; maybe keep them as they are for now.
+PK-475:W401 (2026-12-01 18:48, dima): i like how the labels look, the coloured strip on each badge. can you make a similar coloured strip to flavour each section heading? it could add a twist and make them more alive without overloading the cv; i'm not sure, since each section already has a number, which adds a twist. try it yourself: i like those strips in the badges, so make it look good.
 <!-- SECTION:NOTES:END -->
