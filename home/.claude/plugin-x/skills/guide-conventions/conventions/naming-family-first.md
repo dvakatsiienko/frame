@@ -28,13 +28,13 @@ a family is measured in the list it sorts in, so `x lane` holds both `merge-main
 
 ## the edge shapes
 
-- nested families read general to specific: `refresh-crew-coordinator-helga`, `x fleet audit-codie`
+- nested families read general to specific: `refresh-crew-coordinator`, `x fleet audit-codie`
 - both words repeat, a grid: the family that will grow leads, usually the area (`speak:test`, not `test:speak`), and `audit-codie` over `codie-audit`, since audit grows and codie has no such family in `x fleet`. a repo-wide loop verb keeps its `:` variants, `test:watch`, `dev:cv`; `package-json.md` holds that shape
 - a set read in time order leads with its date: `2026-11-04-the-takeover-and-the-piles.md`; a fixed order with its number: `01-a-live-proof-runs-on-its-own-store.md`, `0001-sline-server-provided-numbers-only.md`
 - a sidecar or a kind tail stays with its subject: `siesta-gate.test.ts`, `crew-codie/SKILL.md`, `<feature>-codie-retro.md`
 - a machine-read grammar orders its fields by who filters first: `<audience>--<lane>--<slug>--by-<author>--<stamp>.md`
 - the family's separator follows the surface: `-` in files and skills, `:` in scripts, a space in `x` verbs, camelCase and PascalCase in code
-- a character takes a short name and no family: `helga`, `crow` (`x:top-seven`)
+- a character takes a short name and no family: `crow`, `starry` (`x:top-seven`)
 - `_` lifts a home or an infrastructure file above its list: `_clio`, `_MEMORY.md`
 
 ## code

@@ -28,7 +28,7 @@ function gh(args: string[]): unknown {
 // a content line is anything that is not blank, not the template's own text, and not under a ✅ line;
 // a ✅ line covers itself and the indented lines right under it, never an unindented one (a drop typed after the parse);
 // a line equal to a pocket item's whole «raw drop (<day> inbox, dima): <text>» note is handled too;
-// being in helga's prepped copy is not enough, prepped is not landed
+// being in the prepped copy is not enough, prepped is not landed
 export function unhandledLines(
     inbox: string,
     template: string,
@@ -73,11 +73,11 @@ function readPocket(): string {
 }
 
 function inboxParts(apply: boolean) {
-    const helga = join(HQ, 'inbox-helga.md');
+    const prep = join(HQ, 'inbox-groomed.md');
     const inbox = join(HQ, 'inbox.md');
     const template = join(HQ, 'inbox-template.md');
     console.log(
-        `inbox: reset inbox.md from inbox-template.md · trash inbox-helga.md (${existsSync(helga) ? 'exists' : 'absent'})`,
+        `inbox: reset inbox.md from inbox-template.md · trash inbox-groomed.md (${existsSync(prep) ? 'exists' : 'absent'})`,
     );
     const open = unhandledLines(
         readFileSync(inbox, 'utf8'),
@@ -93,7 +93,7 @@ function inboxParts(apply: boolean) {
     }
     if (!apply || open.length > 0) return;
     copyFileSync(template, inbox);
-    if (existsSync(helga)) run('trash', [helga]);
+    if (existsSync(prep)) run('trash', [prep]);
 }
 
 function hasOpenPr(repo: string, branch: string, call: Gh): boolean {

@@ -47,7 +47,7 @@ start)
 	session=$(jq -r '.session_id // ""' <<<"$input" 2>/dev/null)
 	source=$(jq -r '.source // ""' <<<"$input" 2>/dev/null)
 	entry=$(jq -r '[.kind // "", .name // ""] | @tsv' "${FORK_GUARD_SESSIONS:-$HOME/.claude/sessions}/$me.json" 2>/dev/null)
-	# crow and helga are parked sidecars, neither the main nor a wing
+	# crow is a parked sidecar, neither the main nor a wing
 	[[ $entry == bg$'\t'* ]] && exit 0
 	if takes_thread; then
 		printf 'pid=%s\nsession=%s\n' "$me" "$session" >"$main_file"
@@ -58,7 +58,7 @@ start)
 		cat <<'EOF'
 🪽 you are clio, in a wing thread, not the main: main and the wings are one clio, one memory, each part aware of the others, and `clio-lanes-radar` prints them at every start. you take dima's chores, plans, grills, research and fixes:
 - her lanes and watches stay hers: arm none of hers and no boot, a read-only Monitor on a peer's commit excepted, with a deadline; never push past your own landing; never message a member of her lanes, the second-wind notice excepted
-- helga takes your chores, by SendMessage as `x:crew-helga` names them
+- a no-judgment chore goes to starry when it is up, else a `helper` card
 - a lane starts from here only on dima's own words for a chore of yours: `clio:shape-lane-dispatch`, you its coordinator, its merge yours too; its glide card is yours to write; it has no quiet gate here, so its member's notes wake you, and the parked alarm if they stop
 - crow reads this thread on its own clock, as she reads main's, and her note reaches you here; a grill or a call you'd decide alone also goes to her as a consult, by SendMessage under the name ListAgents prints, one question; a plan goes through `bun run crow:plan-critique <file>`, run in the background
 - linear is yours through `clio:pm` for asks born here; the pocket too, every item born with `node script/pocket-add.ts … --wing <N>`, labelled `clio-wing-<N>` until you hand it back
