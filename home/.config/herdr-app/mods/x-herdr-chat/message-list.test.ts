@@ -453,8 +453,10 @@ describe('the words a note is written on', () => {
         text,
         ...over,
     });
-    const rested = () => {
+    /** @param drawn what every row's text view draws, when not the default */
+    const rested = (drawn: object = {}) => {
         const w = createWindow(Array(200).fill(60), (px) => px);
+        Object.assign(w.bodies, drawn);
         w.run(1_000);
         const [first = '', second = ''] = [...w.frame.keys()].slice(2);
         return {
@@ -503,6 +505,29 @@ describe('the words a note is written on', () => {
                 at: null,
                 passage: passage(first, 'the written source'),
             });
+        });
+
+        test('is the passage in the text view clicked, a list item without its marker', () => {
+            const { first, w } = rested({
+                block: 1,
+                source: '- the item',
+                texts: 2,
+            });
+            w.triple(first);
+            expect(w.selectedAt(Date.now())?.passage.parts).toEqual([
+                {
+                    block: 1,
+                    range: { end: 10, start: 2 },
+                    source: '- the item',
+                    words: 'the item',
+                },
+            ]);
+        });
+
+        test('opens nothing on a code block, which is no paragraph', () => {
+            const { first, w } = rested({ source: '```\nls -la\n```' });
+            w.triple(first);
+            expect(w.selectedAt(Date.now())).toBeNull();
         });
 
         test('gives way to words herdr reported after the click', () => {

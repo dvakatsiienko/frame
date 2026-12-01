@@ -57,6 +57,8 @@ export function createWindow(
     const bodies = {
         /** a text view's linked markdown back to the written one */
         back: (range: { start: number; end: number }) => range,
+        /** the place and markdown of the text view every row draws */
+        block: 0,
         isViewerOpen: false,
         /** a drawn body's link click, by row */
         links: new Map<string, Handler>(),
@@ -71,6 +73,7 @@ export function createWindow(
         opened: [] as (string | null)[],
         /** a drawn body's selection handler, by row */
         reports: new Map<string, Handler>(),
+        source: 'the written source',
         /** selections told to the popup */
         /** a drawn square's press, by row */
         squares: new Map<string, Handler>(),
@@ -126,8 +129,8 @@ export function createWindow(
                                     report(s, c ?? QUIET_CX),
                             ),
                     } as never,
-                    0 as never,
-                    'the written source' as never,
+                    bodies.block as never,
+                    bodies.source as never,
                     ((range: { start: number; end: number }) =>
                         bodies.back(range)) as never,
                 );
