@@ -16,7 +16,7 @@ ordinal: 1001
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 f113 vellum lane (FRM-614): after the bun lane, its shape on dima's monday word — parked: 2026-11-30
+- [ ] #1 f113 vellum lane (FRM-614): after the bun lane, its shape on dima's word — with: dima
 - [ ] #2 f185 FRM-696 hang-heal: the shape-idea grill, after his cv (his 12:21 word) — with: dima
 - [ ] #3 f192 cv.pdf round on 1 Dec (BYT-120): the Typst look beside Pages, how he edits it — with: dima
 - [ ] #4 f93 ⏳ bytes#176 github-actions pr: merge it once renovate stability-days goes green — waits for: bytes#176 release age
