@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-01T12:13:02Z'
+updated_date: '2026-12-01T12:25:47Z'
 labels:
   - s
   - clio-main
@@ -111,4 +111,7 @@ PK-349:W2577 (2026-12-01 14:12, dima): wisp: you summoned the wing as opus; you 
 
 PK-349:W2578 (2026-12-01 14:10, dima): on the gate wait, 24.8 s → 9.6 s at the median: it is a very good improvement!
 → noted 14:10; a re-read after a full week of commits (docs/test-drive/bun.md)
+
+PK-349:W2579 (2026-12-01 14:25, dima): o6: the test steps assume opening a WAV file somewhere in the file system, but i have only one button, and it opens the text file, which asks me to find a random WAV on my file system. without a button to open that file right away i have to look it up by hand, and that is long for me. simplify the listening probe.
+→ fixed 14:26: the ask replaced by one whose button opens the wav itself, the judging line in its body
 <!-- SECTION:NOTES:END -->
