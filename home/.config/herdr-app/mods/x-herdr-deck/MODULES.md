@@ -32,7 +32,7 @@ what orbit, phases and glide each read, ahead of the split into three mods (FRM-
 - `orbit-order.js` — the pinned cards, the sections in agents-list order, the Tab stops
 - `press.js` — an ask's press, one record per ask, moved by named events; its button's label
 - `ticket-link.js` — an ask's link as drawn, a ticket's linear page
-- `kept-store.js` — the steer drafts kept across a reload
+- `kept-store.js` — a value kept in herdr's localStorage across a reload, read and written without a throw
 - `steer-kit.js`, `steer-files.js` — the steer box every card draws and the files it carries
 - `look.js` — the font, the type scale, a meter bar, a one-line row, selectable prose
 - `shelf.js` — the shelf's paths, the json reader, the watch of a shelf file, the live sessions as rows
