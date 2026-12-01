@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-01T17:03:04Z'
+updated_date: '2026-12-01T17:06:19Z'
 labels:
   - s
   - clio-wing-1
@@ -638,4 +638,10 @@ PK-475:W411 (2026-12-01 19:02, dima): i pick your version, the more spacious one
 PK-475:W412 (2026-12-01 19:02, dima, o14 steer) ❓: it actually means «1408» with swapped digits, my random choice; 1408 is an old cool movie about a hotel. what's wrong with 1488?
 
 PK-475:W413 (2026-12-01 19:02, dima, o10 steer, on short visible addresses for GitHub and LinkedIn): let's try an a/b.
+
+19:06 — wing 1, groomed 19:06:
+PK-475:W414 (2026-12-01 19:06, dima, on what 1488 means to others): i see. keep it like this; i will change my Telegram nickname a few days later and let you know myself.
+PK-475:W415 (2026-12-01 19:06, dima, on shortening the LinkedIn address): okay, let's shorten the LinkedIn address: i don't like my current very long one either. but not today, fold it for tomorrow. let's wrap up for today. i think the cv is done: a few finishing touches are left, and the Telegram nickname fix from my side.
+PK-475:W416 (2026-12-01 19:06, dima) ❓: can you add logos to GitHub, Telegram, LinkedIn and Website, similar to the company logos? for the website, draw a generic logo that means a web or a browser, or just some pretty logo.
+PK-475:W417 (2026-12-01 19:06, dima): let's wrap up today's session. print me a short bullet list of what is in hand on the cv pdf: what's left, what's undone, what we missed. i want to solve this topic fully at the next boot with you. then, in a separate section, a short list of the tails you hold now: what we can solve together.
 <!-- SECTION:NOTES:END -->
