@@ -73,6 +73,36 @@ describe('a press lands as one line of the ticks file', () => {
         expect(file.text).toBe(`${fresh}{"at":6,"id":"o1","verdict":"tick"}\n`);
     });
 
+    // FRM-709 slice C's probe: orbit and phases become two mods, each writing presses into one ticks file at once
+    test('two mods pressing at once both land: the loser reads again and writes over the winner', async () => {
+        const file: { text: string | null } = { text: null };
+        const tick = () => new Promise((done) => setTimeout(done, 0));
+        // herdr's compare-and-swap write: refused when the file changed since the writer's read
+        const io = {
+            read: async () => {
+                await tick();
+                return file.text;
+            },
+            write: async (
+                _p: string,
+                text: string,
+                expected: string | null,
+            ) => {
+                await tick();
+                if (file.text !== expected) throw new Error('stale snapshot');
+                file.text = text;
+            },
+        };
+        await Promise.all([
+            savePress(io, 'f', { at: 6, id: 'o1', verdict: 'tick' }, 0),
+            savePress(io, 'f', { at: 7, id: 'plan', verdict: 'tick' }, 0),
+        ]);
+        expect(file.text?.trimEnd().split('\n').sort()).toEqual([
+            '{"at":6,"id":"o1","verdict":"tick"}',
+            '{"at":7,"id":"plan","verdict":"tick"}',
+        ]);
+    });
+
     test('a second stale write is thrown, the file left as the peer wrote it', async () => {
         const file: { text: string | null } = { text: null };
         const press = savePress(
