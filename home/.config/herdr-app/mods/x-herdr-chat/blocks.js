@@ -94,7 +94,9 @@ function wideListsWhole(units) {
     /** @type {{ gap: Gap, text: string }[]} */
     const out = [];
     let prev = 0;
+    let delimiter = '';
     let runStart = -1;
+    // numbered() made a run count up, so its last number is its widest
     const close = () => {
         if (runStart >= 0 && prev >= 10 && out.length - runStart > 1) {
             const run = out.splice(runStart);
@@ -116,9 +118,15 @@ function wideListsWhole(units) {
         const at = ORDERED.exec(unit.text);
         const n = at ? Number(at[1]) : 0;
         const isNext =
-            at && runStart >= 0 && (unit.gap === 'item' || n === prev + 1);
+            at &&
+            runStart >= 0 &&
+            at[2] === delimiter &&
+            (unit.gap === 'item' || n === prev + 1);
         if (!isNext) close();
-        if (at && runStart < 0) runStart = out.length;
+        if (at && runStart < 0) {
+            runStart = out.length;
+            delimiter = at[2] ?? '';
+        }
         out.push(unit);
         prev = n;
     }

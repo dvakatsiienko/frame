@@ -11,7 +11,7 @@ describe('the side screen a probe opens on', () => {
     it('places the window inside the side screen, left of the main one', () => {
         expect(
             sideScreen(
-                'main 0 0 1920 1080 9c2b\nside -1728 0 1728 1117 37d8\n',
+                'main 0 0 1920 1080 9c2b external\nside -1728 0 1728 1117 37d8 builtin\n',
             ),
         ).toEqual({
             display: '37d8',
@@ -20,8 +20,24 @@ describe('the side screen a probe opens on', () => {
         });
     });
 
+    it('takes the MacBook screen over another side screen listed before it', () => {
+        expect(
+            sideScreen(
+                'main 0 0 1920 1080 9c2b external\nside 1920 0 2560 1440 aa11 external\nside -1728 0 1728 1117 37d8 builtin\n',
+            )?.display,
+        ).toBe('37d8');
+    });
+
+    it('takes the first other screen when the MacBook screen is the main one', () => {
+        expect(
+            sideScreen(
+                'main 0 0 1728 1117 37d8 builtin\nside 1728 0 1920 1080 9c2b external\n',
+            )?.display,
+        ).toBe('9c2b');
+    });
+
     it('has no place with only the main screen', () => {
-        expect(sideScreen('main 0 0 1920 1080 9c2b\n')).toBeNull();
+        expect(sideScreen('main 0 0 1920 1080 9c2b external\n')).toBeNull();
     });
 
     it('reads a window filling the side screen as inside, a point past its edge as off', () => {
@@ -29,6 +45,10 @@ describe('the side screen a probe opens on', () => {
         expect(isInside(screen, screen)).toBe(true);
         expect(isInside([-1727, 0, 1728, 1117], screen)).toBe(false);
         expect(isInside([-1728, 0, 1728, 1118], screen)).toBe(false);
+    });
+
+    it('reads a window it could not find as off the side screen', () => {
+        expect(isInside([], [-1728, 0, 1728, 1117])).toBe(false);
     });
 
     it('reads a window on the main screen as off the side one', () => {

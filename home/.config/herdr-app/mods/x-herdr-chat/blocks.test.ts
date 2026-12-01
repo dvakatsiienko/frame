@@ -117,6 +117,14 @@ describe('a reply’s prose cut per paragraph and list item', () => {
             ['1. a', '1) b'],
         ],
         [
+            'a list reaching 10 stays one view when another delimiter follows it',
+            `${[...Array(10).keys()].map((i) => `${i + 1}. item`).join('\n')}\n1) next`,
+            [
+                [...Array(10).keys()].map((i) => `${i + 1}. item`).join('\n'),
+                '1) next',
+            ],
+        ],
+        [
             'a numbered list of nine stays cut, its markers one digit wide',
             [...Array(9).keys()].map((i) => `${i + 1}. item`).join('\n'),
             [...Array(9).keys()].map((i) => `${i + 1}. item`),

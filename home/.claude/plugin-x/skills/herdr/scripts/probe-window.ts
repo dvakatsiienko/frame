@@ -130,14 +130,16 @@ function pointer(...args: string[]) {
 }
 
 /**
- * the side screen's place for a probe, so it never covers his main screen; null with one screen
- * @param screens `probe-pointer screens` lines, `main|side x y w h uuid`
+ * the side screen's place for a probe, so it never covers his main screen: the MacBook's own screen when it is not the
+ * main one, else the first other screen; null with one screen
+ * @param screens `probe-pointer screens` lines, `main|side x y w h uuid builtin|external`
  */
 export function sideScreen(screens: string) {
-    const side = screens
+    const sides = screens
         .split('\n')
         .map((line) => line.trim().split(/\s+/))
-        .find(([kind, ...rest]) => kind === 'side' && rest.length === 5);
+        .filter(([kind, ...rest]) => kind === 'side' && rest.length === 6);
+    const side = sides.find((s) => s[6] === 'builtin') ?? sides[0];
     if (!side) return null;
     const [x, y, w, h] = side.slice(1, 5).map(Number) as [
         number,
@@ -153,8 +155,9 @@ export function sideScreen(screens: string) {
     };
 }
 
-/** whether bounds `x y w h` lie wholly inside a screen's `x y w h` */
+/** whether bounds `x y w h` lie wholly inside a screen's `x y w h`; a window not found has no bounds, so is not */
 export function isInside(bounds: number[], screen: number[]) {
+    if (bounds.length !== 4 || bounds.some(Number.isNaN)) return false;
     const [bx = 0, by = 0, bw = 0, bh = 0] = bounds;
     const [sx = 0, sy = 0, sw = 0, sh = 0] = screen;
     return bx >= sx && by >= sy && bx + bw <= sx + sw && by + bh <= sy + sh;
