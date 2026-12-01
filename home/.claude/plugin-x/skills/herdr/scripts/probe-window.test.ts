@@ -24,6 +24,13 @@ describe('the side screen a probe opens on', () => {
         expect(sideScreen('main 0 0 1920 1080 9c2b\n')).toBeNull();
     });
 
+    it('reads a window filling the side screen as inside, a point past its edge as off', () => {
+        const screen = [-1728, 0, 1728, 1117];
+        expect(isInside(screen, screen)).toBe(true);
+        expect(isInside([-1727, 0, 1728, 1117], screen)).toBe(false);
+        expect(isInside([-1728, 0, 1728, 1118], screen)).toBe(false);
+    });
+
     it('reads a window on the main screen as off the side one', () => {
         expect(isInside([0, 40, 1100, 1100], [-1728, 0, 1728, 1117])).toBe(
             false,

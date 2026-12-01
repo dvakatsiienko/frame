@@ -112,6 +112,11 @@ describe('a reply’s prose cut per paragraph and list item', () => {
             ['1. a', 'then', '1. b'],
         ],
         [
+            'another delimiter starts a new list from its own number',
+            '1. a\n1) b',
+            ['1. a', '1) b'],
+        ],
+        [
             'a numbered list of nine stays cut, its markers one digit wide',
             [...Array(9).keys()].map((i) => `${i + 1}. item`).join('\n'),
             [...Array(9).keys()].map((i) => `${i + 1}. item`),
