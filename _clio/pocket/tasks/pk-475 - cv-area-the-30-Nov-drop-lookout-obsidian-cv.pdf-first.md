@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-01T16:17:06Z'
+updated_date: '2026-12-01T16:26:37Z'
 labels:
   - s
   - clio-wing-1
@@ -584,4 +584,17 @@ PK-475:W367 (2026-12-01 18:14, dima): the image becomes much smaller: the larges
 PK-475:W368 (2026-12-01 18:14, dima): not every image fits this trick. delete the Lectrum logo; keep all the other square logos. the Boosta rocket will not work either: remove it for now, or pick another from the logos folder in Downloads: Boosta 2 (the webp one) or Boosta 3 (the gradient one). they are square, so they should fit. i prefer the gradient one, it is prettier. let's try.
 PK-475:W369 (2026-12-01 18:14, dima): overall yes, the logos fight across the pages because there is no consistency: they are all in different places and it doesn't look good. let's try this round as an A/B test.
 PK-475:W370 (2026-12-01 18:14, dima, o8 steer): i read your proposal after i wrote mine. let's make another A/B test with my version and your version.
+
+18:26 — wing 1, groomed 18:25:
+PK-475:W371 (2026-12-01 18:25, dima, on replacing each long dash by what the sentence means): okay, let's try.
+PK-475:W372 (2026-12-01 18:25, dima, on cutting «Development workflow and QA process design»): ok, agree: a bland line.
+PK-475:W373 (2026-12-01 18:25, dima, on merging «Cross-functional fluency» with «Dedicated mentor and tutor»): approve.
+PK-475:W374 (2026-12-01 18:25, dima): the section headings (Profile, Experience and the rest) should have slightly more margin above them, because they start a new section. the space above each will read better, especially after the Experience section, before Earlier roles.
+PK-475:W375 (2026-12-01 18:25, dima): the knukim logo is off; try /Users/dima/Downloads/logos-new/logo-knukim-2.jpg. dan.it: try /Users/dima/Downloads/logos-new/logo-danit-3.png.
+PK-475:W376 (2026-12-01 18:25, dima): i also think my version wins, but not fully.
+PK-475:W377 (2026-12-01 18:25, dima): make the small images clickable links too, with no underline: only the company name is underlined, because it is a link; the images are just clickable.
+PK-475:W378 (2026-12-01 18:25, dima): the line with the image, the company name and my role: centre it vertically, so the text is fully centred against the image. the date at the very left should sit level with the text that follows the logo.
+PK-475:W379 (2026-12-01 18:25, dima): make the GoIT logos at the end slightly larger.
+PK-475:W380 (2026-12-01 18:25, dima): Lectrum's full logo won't work even in the new mode, but maybe you can draw one: a cutout of its existing logo, only the first two letters, LE, shaped as a logo. it is kind of official: we had such a version at the startup.
+PK-475:W381 (2026-12-01 18:25, dima): draw a good, pretty logo for Lectrum from the LE letters, in the same design as the current full logo. you can also try a slightly blue background: we had such a style back then too.
 <!-- SECTION:NOTES:END -->
