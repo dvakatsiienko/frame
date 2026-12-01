@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-01T14:42:29Z'
+updated_date: '2026-12-01T15:08:22Z'
 labels:
   - s
   - clio-wing-1
@@ -523,4 +523,13 @@ PK-475:W315 (2026-12-01 16:39, dima): knukim: i found one good logo but it has a
 PK-475:W316 (2026-12-01 16:39, dima): logos: my previous cv has a slight reflection effect on all logos. it does not look good for all images, but for certain ones it looks nice. can you do something like this in typst? ❓ (shots: /Users/dima/Library/Application Support/CleanShot/media/media_Q11u33hsHI/CleanShot 2026-12-01 at 16.38.42.jpg, /Users/dima/Desktop/screenshots/CleanShot 2026-12-01 at 16.39.09.jpg)
 PK-475:W317 (2026-12-01 16:39, dima): let's start grooming the look. how could you make the cv pdf the prettiest possible, without bells and whistles? ❓
 PK-475:W318 (2026-12-01 16:20, dima, on «peripherals has the agent-fleet line as the third of seven; the cross-functional line is the one I'd cut»): fine for now.
+
+PK-475:W319 (2026-12-01 17:06, dima): corva: let's try the new one. qa startup: let's try the new one (without the dark background).
+PK-475:W320 (2026-12-01 17:06, dima): the new web-pal logo is off: read your own edits before sending them to me and validate the broken layout first; then ask me with a look card.
+PK-475:W321 (2026-12-01 17:06, dima): the section headings seem to have a slightly too small font: in Profile or Experience the section name is equal to or slightly smaller than the descriptors in the left column (Summary, Core skills, Strengths). what do you think? maybe raise the section name font size slightly, by 0.5 or 1 px? try, evaluate the beauty of the cv output yourself, then show me too. ❓
+PK-475:W322 (2026-12-01 17:06, dima): lectrum: can we save a line by trimming the sentence? (one last word, «students», strays.) also: let's try to trim the left column slightly, it seems to have too much free space; with it trimmed the lines get shorter and we may save vertical space, and the Lectrum case can be solved like this too. what do you think? ❓ the boosta section could also win a line or two with the saved left column space.
+PK-475:W323 (2026-12-01 17:06, dima): lectrum: add the JavaScript and TypeScript stack labels; «Built the company's web presence with Next.js» gets «and in-house LMS».
+PK-475:W324 (2026-12-01 17:06, dima): anadea, keystone: inject a slight steer that Keystone is part of Equinor (where the Keystone link leads), so it is clear.
+PK-475:W325 (2026-12-01 17:00, dima, on «four moves, all on your board»): approve all, let's try all in this round. (on «the Anadea entry kept whole on one page»): maybe slightly trim the vertical and/or bottom paddings, so the Anadea section fits on page 1 whole?
+PK-475:W326 (2026-12-01 17:07, dima): also GoIT start, GoIT qa, GoIT frontend: is it possible to keep these logos in the new cv too? they look nice, and that is the whole purpose: a more alive cv. (shot: /Users/dima/Library/Application Support/CleanShot/media/media_kWIt6nOzAR/CleanShot 2026-12-01 at 17.06.41.jpg) ❓
 <!-- SECTION:NOTES:END -->
