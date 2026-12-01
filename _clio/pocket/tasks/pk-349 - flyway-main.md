@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-01T10:11:56Z'
+updated_date: '2026-12-01T10:12:28Z'
 labels:
   - s
   - clio-main
@@ -38,4 +38,5 @@ ordinal: 1000
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
+12:12 boot prompt (1 Dec 12:07): PK-349:W2545 no wing yet, afk ~10 min · W2546 ❓ why the handoff name is «pm-revamp-halt-1130» · W2547 ❓ can the handoff spec make filenames prettier and about their topic. answered on the boot board; the rename proposal waits for his pick
 <!-- SECTION:NOTES:END -->
