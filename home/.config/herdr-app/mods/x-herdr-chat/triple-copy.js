@@ -61,19 +61,30 @@ export function paragraphText(source) {
         .join('\n');
 }
 
-/** the text view his last left press triple clicked, until his next left press anywhere */
+/**
+ * the text view his last left press triple clicked, until his next left press anywhere
+ * @typedef {{ at: number, block: number, key: string, range: { start: number, end: number }, source: string, stamp: string, text: string | null }} Held
+ * `range` the paragraph's words in `source`, past a list item's marker; `stamp` the drawing it was clicked in
+ */
 export function createTripleCopy() {
-    /** @type {{ at: number, key: string, text: string | null } | null} */
+    /** @type {Held | null} */
     let held = null;
     return {
         clear() {
             held = null;
         },
+        /** the triple click standing now, on any item */
+        current: () => held,
         /** the triple click on this item, when it was, and the words it copies, if any @param {string} key */
         heldFor: (key) => (held?.key === key ? held : null),
-        /** @param {string} key the list item @param {string} source the text view's markdown @param {number} now */
-        hold(key, source, now) {
-            held = { at: now, key, text: paragraphText(source) };
+        /** @param {Omit<Held, 'range' | 'text'>} at */
+        hold(at) {
+            const start = ONE_ITEM.exec(at.source)?.[0].length ?? 0;
+            held = {
+                ...at,
+                range: { end: at.source.trimEnd().length, start },
+                text: paragraphText(at.source),
+            };
         },
     };
 }
