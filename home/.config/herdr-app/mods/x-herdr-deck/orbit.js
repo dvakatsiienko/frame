@@ -249,24 +249,6 @@ export function steerKeyAct(rows, key, isCmd, stateOf) {
     return null;
 }
 
-/**
- * the ticks files are written one at a time: two presses in flight would each read the file before the other's write,
- * and herdr refuses the second (it writes only over the text it read), so the press flipped back. one retry covers a
- * write the stash slipped in between; a failed write never stops the next
- */
-export function createTurns() {
-    /** @type {Promise<unknown>} */
-    let writing = Promise.resolve();
-    /** @template T @param {() => Promise<T>} write @returns {Promise<T>} */
-    return (write) => {
-        const run = writing
-            .catch(() => {})
-            .then(() => write().catch(() => write()));
-        writing = run;
-        return run;
-    };
-}
-
 /** @param {number} ms */
 const clock = (ms) => new Date(ms).toTimeString().slice(0, 5);
 

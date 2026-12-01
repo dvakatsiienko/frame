@@ -117,6 +117,51 @@ describe('the Tab loop', () => {
     });
 });
 
+// FRM-709 slice C exit 3, the Tab half: phases is a block of its own, so the layout alone places its stop in the loop
+describe('the phases block moved in the layout json alone', () => {
+    const stops: Record<string, string[]> = {
+        'tab.stops.x-herdr-chat': ['quill'],
+        'tab.stops.x-herdr-deck': ['steer-a:o1'],
+        'tab.stops.x-herdr-phases': ['steer-a:plan'],
+    };
+    const block = (mod: string) => ({ content: { mod }, type: 'block' });
+    const orbit = block('x-herdr-deck');
+    const phases = block('x-herdr-phases');
+    const layoutOf = (deck: unknown[], side: unknown[] = []) => ({
+        root: {
+            children: [
+                { children: side, type: 'column' },
+                { children: [block('x-herdr-chat')], type: 'column' },
+                { children: deck, type: 'column' },
+            ],
+            type: 'row',
+        },
+    });
+
+    test.each([
+        [
+            'right under orbit',
+            layoutOf([orbit, phases]),
+            ['quill', 'steer-a:o1', 'steer-a:plan'],
+        ],
+        [
+            'above orbit',
+            layoutOf([phases, orbit]),
+            ['quill', 'steer-a:plan', 'steer-a:o1'],
+        ],
+        [
+            'in the other column',
+            layoutOf([orbit], [phases]),
+            ['steer-a:plan', 'quill', 'steer-a:o1'],
+        ],
+    ])(
+        '%s: Tab reaches the blocks in the layout order',
+        (_where, tree, loop) => {
+            expect(loopOf((key) => stops[key], tree)).toEqual(loop);
+        },
+    );
+});
+
 describe('a Tab ask', () => {
     test('counts on from the last ask, never by the clock, so a clock set back loses no Tab', () => {
         expect(tabAsk(() => ({ at: 41, to: 'quill' }), 'steer-a:o1')).toEqual({

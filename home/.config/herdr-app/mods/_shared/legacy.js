@@ -10,20 +10,68 @@ export const LEGACY_DECK = 'x-herdr-deck';
  * @param {{ appHome: () => string, readdir: (dir: string) => Promise<string[]>, readTextFile: (path: string) => Promise<string | null> }} io
  */
 export async function legacyDeckValue(key, io) {
+    for (const saved of await deckStores(io))
+        if (typeof saved[key] === 'string') return saved[key];
+    return null;
+}
+
+/**
+ * each of the deck's store files, parsed; a store file half-written or not json holds nothing to carry
+ * @param {Parameters<typeof legacyDeckValue>[1]} io @returns {Promise<Record<string, unknown>[]>}
+ */
+async function deckStores(io) {
     const dir = `${io.appHome()}/data/${LEGACY_DECK}`;
     const names = await io.readdir(dir).catch(() => []);
+    const stores = [];
     for (const name of names.filter((n) =>
         /^store(-[0-9a-f]+)?\.json$/.test(n),
     )) {
         const text = await io.readTextFile(`${dir}/${name}`).catch(() => null);
         try {
-            const value = JSON.parse(text ?? '{}')?.[key];
-            if (typeof value === 'string') return value;
-        } catch {
-            // a store file half-written or not json holds nothing to carry
-        }
+            const saved = JSON.parse(text ?? '{}');
+            if (saved && typeof saved === 'object') stores.push(saved);
+        } catch {}
     }
-    return null;
+    return stores;
+}
+
+/**
+ * every value the deck saved under a key `isCarried` names, each key carried once ever: the keys met are listed under
+ * `doneKey` in `store`, so a draft sent and cleared here never comes back from the deck's store, which keeps it for
+ * good; a key the store already holds keeps its own (his typing is his newer word), and a file the read missed is met at
+ * the next load
+ * @param {(key: string) => boolean} isCarried @param {Parameters<typeof carryDeckValue>[1]} store
+ * @param {Parameters<typeof legacyDeckValue>[1]} io @param {string} doneKey
+ * @returns {Promise<string[]>} the keys carried
+ */
+export async function carryDeckValues(isCarried, store, io, doneKey) {
+    /** @type {Set<string>} */
+    const done = new Set(listIn(store.getItem(doneKey)));
+    const was = done.size;
+    const carried = [];
+    for (const saved of await deckStores(io))
+        for (const [key, value] of Object.entries(saved)) {
+            if (!isCarried(key) || typeof value !== 'string' || done.has(key))
+                continue;
+            done.add(key);
+            if (store.getItem(key) !== null) continue;
+            store.setItem(key, value);
+            carried.push(key);
+        }
+    if (done.size > was) store.setItem(doneKey, JSON.stringify([...done]));
+    return carried;
+}
+
+/** the keys a list in the store names; anything else names none @param {string | null} text @returns {string[]} */
+function listIn(text) {
+    try {
+        const list = JSON.parse(text ?? '[]');
+        return Array.isArray(list)
+            ? list.filter((k) => typeof k === 'string')
+            : [];
+    } catch {
+        return [];
+    }
 }
 
 /**
