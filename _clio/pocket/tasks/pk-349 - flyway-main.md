@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-01T17:39:25Z'
+updated_date: '2026-12-01T18:15:51Z'
 labels:
   - s
   - clio-main
@@ -153,4 +153,8 @@ PK-349:W2584 (2026-12-01 18:41, dima): so nothing special to borrow directly fro
 * PK-349:W2599 (2026-12-01 19:34, dima): tell me when everything is ready for the halt.
 
 19:39 * PK-349:W2600 (2026-12-01 16:28, dima): btw, does the speak codie use https://developer.chrome.com/docs/modern-web-guidance for the frontend side of the admin? and why four glides, bun and cli, when only three lanes are active? ❓ — both answered 16:30
+
+20:15 his halt lines:
+* PK-349:W2600 (2026-12-01 19:51, dima, his notes on the halt flush): wing 1 says it is done and waits for you, so I suppose you can stop it. the nudge: how to solve? the groom check: solve pls. the «verified» reminder: yes, drop; tomorrow at the boot we do some cleanups and planning, remind me to revisit your reminders: I suppose they got cluttered as well, so let's look around and clean them together. the seven unsigned tickets: tomorrow review. the fleet story: not worth it, it is a functional issue and partly my own miss; fleet stories are for major misses, like the guard lockout and the roasted cpu. the pull request times: how to optimize? I suppose a general habit should be steered on how you shape slices, otherwise my shipping will take years. go. halt and tell me when I can stop you.
+* PK-349:W2601 (2026-12-01 20:15, dima, on the slice proposal «at most two slices a pull request»): let's try. but why does it cost more merges? I thought optimization means fewer merges and maybe bigger slices instead, so lanes spend less time on reviews, pr merges, deploys and everything else. what is the optimization in this case then? either way I'd postpone it to tomorrow, not a discussion for today anymore, it's too late. wire+.
 <!-- SECTION:NOTES:END -->
