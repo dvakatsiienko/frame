@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-01T16:57:54Z'
+updated_date: '2026-12-01T17:02:40Z'
 labels:
   - s
   - clio-wing-1
@@ -632,4 +632,8 @@ PK-475:W407 (2026-12-01 18:56, dima) ❓: other than that, are there other fixab
 PK-475:W408 (2026-12-01 18:56, dima, typed in herdr) ❓: what about the size: is the output size optimal? i want the smallest possible size for the cv pdf at the highest possible quality.
 PK-475:W409 (2026-12-01 18:56, dima, typed in herdr): we did a lot of juggling with logos. fold all of them into lookout, in two folders: one with the currently active logos, everything there and nothing lost; another as an archive, just in case, because logos are sometimes hard and long to find, so we have a selection in future.
 PK-475:W410 (2026-12-01 18:56, dima, typed in herdr): we can reuse these logos when we build my cv website.
+
+19:02 — wing 1, groomed 19:02:
+PK-475:W411 (2026-12-01 19:02, dima): i pick your version, the more spacious one.
+PK-475:W412 (2026-12-01 19:02, dima, o14 steer) ❓: it actually means «1408» with swapped digits, my random choice; 1408 is an old cool movie about a hotel. what's wrong with 1488?
 <!-- SECTION:NOTES:END -->
