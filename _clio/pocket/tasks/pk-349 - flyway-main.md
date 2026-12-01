@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-11-30T18:26:22Z'
+updated_date: '2026-12-01T10:11:56Z'
 labels:
   - s
   - clio-main
@@ -18,16 +18,16 @@ ordinal: 1000
 <!-- AC:BEGIN -->
 - [ ] #1 f142 your one listening session on speak: cut-off sound, double read, pauses (FRM-288:W22) — with: dima
 - [ ] #2 f150 mini boot: how herdr marks a message as a proposal, FRM-582 herdr half — with: dima
-- [ ] #3 f166 blueprints: diagram-design taste rules on excalidraw boards (grid, ≤9 boxes, right angles) — parked: 2026-11-30
-- [ ] #4 f189 UA trial: one rerun now that a mods change landed, its cost against the first (stress list) — parked: 2026-11-30
+- [ ] #3 f166 blueprints: diagram-design taste rules on excalidraw boards (grid, ≤9 boxes, right angles) — parked: 2026-12-01
+- [ ] #4 f189 UA trial: one rerun now that a mods change landed, its cost against the first (stress list) — parked: 2026-12-01
 - [ ] #5 f191 propose alone: one shared writer for the shelf files (5–9 fixes), parked at the ledger cleanup — with: dima
-- [ ] #6 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
-- [ ] #7 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
-- [ ] #8 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
-- [ ] #9 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
-- [ ] #10 f183 ⏳ evergreen skill's last pnpm lines to bun; boot and halt drop helga's lines — waits for: FRM-148
-- [ ] #11 f193 ⏳ herdr: the triple-click workaround lands in his calm minute; herdr-app#1640 watched — waits for: FRM-723
-- [ ] #12 f194 📅 tilde reference days: log 1 Dec and 2 Dec in FRM-368, one dated line each at the halt — on: 2026-12-01
+- [ ] #6 f194 tilde reference days: log 1 Dec and 2 Dec in FRM-368, one dated line each at the halt — parked: 2026-12-01
+- [ ] #7 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
+- [ ] #8 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
+- [ ] #9 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
+- [ ] #10 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
+- [ ] #11 f183 ⏳ evergreen skill's last pnpm lines to bun; boot and halt drop helga's lines — waits for: FRM-148
+- [ ] #12 f193 ⏳ herdr: the triple-click workaround lands in his calm minute; herdr-app#1640 watched — waits for: FRM-723
 - [ ] #13 f172 📅 FRM-368 tilde: the retro over 26 Nov + Mon–Tue–Wed, then the cut grill — on: 2026-12-02
 - [ ] #14 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
 - [ ] #15 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
