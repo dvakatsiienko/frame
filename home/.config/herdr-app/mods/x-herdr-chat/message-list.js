@@ -274,14 +274,8 @@ export function createMessageList(deps) {
                 // TRIPLE_COPY_UNTIL: herdr's words win when it told them after the triple click, which it fails to in a
                 // window of many panes
                 const triple = tripled.heldFor(key);
-                // words told late that are shorter than the held paragraph are a double click's stray, from this
-                // paragraph or another of the message, never the triple's words
                 const heard = parts && wordsOf(parts);
-                const isHeard =
-                    heard &&
-                    (!triple ||
-                        (selections.reportedAt(key) >= triple.at &&
-                            heard.length >= (triple.text?.length ?? 0)));
+                const isHeard = heard && isHeardOver(key, heard, triple);
                 messageMenu.hit(event.position, {
                     copied: copiedFrom(
                         row,
@@ -521,6 +515,44 @@ export function createMessageList(deps) {
         };
     }
 
+    /**
+     * herdr's words win over a triple click's held paragraph only when told after it and no shorter: words told late
+     * that are shorter are a double click's stray, never the triple's (TRIPLE_COPY_UNTIL)
+     * @param {string} key @param {string} heard @param {import('./triple-copy.js').Held | null} triple
+     */
+    function isHeardOver(key, heard, triple) {
+        return (
+            !triple ||
+            (selections.reportedAt(key) >= triple.at &&
+                heard.length >= (triple.text?.length ?? 0))
+        );
+    }
+
+    /**
+     * the paragraph a triple click lit, for a note: none once its message was drawn anew, scrolled away or folded past
+     * it, or when it is no one paragraph
+     * @param {import('./triple-copy.js').Held} triple
+     */
+    function tripledAt(triple) {
+        const i = items?.keys.indexOf(triple.key) ?? -1;
+        const row = items?.rowOf(i);
+        if (
+            !items ||
+            !row ||
+            triple.text === null ||
+            !drawnKeys.includes(triple.key) ||
+            triple.block >= deps.rows.textsCount(row) ||
+            deps.rows.stampOf(row, items.preOf(i)) !== triple.stamp
+        )
+            return null;
+        const { block, range, source, text } = triple;
+        return noteOn(
+            row,
+            [{ block, position: null, range, source, words: text }],
+            null,
+        );
+    }
+
     /** he follows the newest: the thread opens there again */
     function forgetPlace() {
         const file = deps.file();
@@ -579,9 +611,18 @@ export function createMessageList(deps) {
                         // words let go: its note links come back once his press ends
                         if (isHeld && !part) letGo.add(`${row.id}#${block}`);
                     },
-                    triple: (/** @type {string} */ source) =>
+                    triple: (
+                        /** @type {number} */ block,
+                        /** @type {string} */ source,
+                    ) =>
                         // TRIPLE_COPY_UNTIL
-                        tripled.hold(key, source, Date.now()),
+                        tripled.hold({
+                            at: Date.now(),
+                            block,
+                            key,
+                            source,
+                            stamp,
+                        }),
                 });
             }
             const made = bodies.sync(near, later);
@@ -840,6 +881,15 @@ export function createMessageList(deps) {
         /** the words that stood selected at a press, for a note @param {number} time */
         selectedAt(time) {
             const selected = selections.current(time);
+            // TRIPLE_COPY_UNTIL: herdr tells no triple click in a window of many panes; its own report wins when it
+            // came after the click
+            const triple = tripled.current();
+            if (
+                triple &&
+                (!selected ||
+                    !isHeardOver(selected.key, wordsOf(selected.parts), triple))
+            )
+                return tripledAt(triple);
             const i = selected ? (items?.keys.indexOf(selected.key) ?? -1) : -1;
             const row = items?.rowOf(i);
             if (

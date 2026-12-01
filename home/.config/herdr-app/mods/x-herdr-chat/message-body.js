@@ -18,7 +18,7 @@ import { View, div } from 'gpui-kit';
  * @property {(url: string, cx: import('gpui-kit').Context) => void} follow a click on a link in its text
  * @property {(picture: string) => void} press a left press on one of its squares, by the picture's id
  * @property {(block: number, part: import('./selection.js').Reported | null, cx: import('gpui-kit').Context) => void} report his selection in one of them
- * @property {(source: string) => void} triple his triple click in one of them, by its markdown (triple-copy.js)
+ * @property {(block: number, source: string) => void} triple his triple click in one of them, by its place and markdown (triple-copy.js)
  */
 
 class MessageBody extends View {
@@ -64,7 +64,7 @@ const drawBody = (at) =>
                 )
                 .on_mouse_down('left', (event) => {
                     // TRIPLE_COPY_UNTIL: the wrapper and this press go with the workaround
-                    if (event.click_count === 3) at.triple(source);
+                    if (event.click_count === 3) at.triple(block, source);
                 }),
     });
 
