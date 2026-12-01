@@ -58,7 +58,7 @@
 
 ## 2026-10-14 20:49 · composer oversight idea, to be shaped by cclio
 - dima: «Instead of cclio keeping an eye on a composer, she can offload that part to you, so you, while being pocketed, could be useful for cclio too. … ask her to properly shape this proposal in an efficient way, so everyone does something useful and the load is balanced properly across everyone. The only concern is the role blur. You were initially designed as an advisor that is calmly parked, occasionally reviewing cclio, so your activity probably should not be overloaded too.»
-- so: relayed to clio for shaping. until a shaped charter lands, crow's role stays as written; helga receipts are read only as part of a wake, never as a new standing duty.
+- so: relayed to clio for shaping. until a shaped charter lands, crow's role stays as written.
 
 ## 2026-10-15 20:26 · background members keep writing to orbit
 - dima: «I discard my previous claim about --bg sessions shouldn't write to orbit. Actually, they should, because Clio shapes a glide mode for each lane, and glide mode has a small place where I see coders' and verifiers' lanes ask there. I still can see them, and I actually liked to see them there, so keep it.»

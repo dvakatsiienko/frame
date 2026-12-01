@@ -176,7 +176,7 @@ export const groomedOrUnloggedAnywhere: Groomed = (day, key, item) => {
 // the step that turns an ungroomed stamp green: a prompt is groomed by the chore, an inbox day by the boot's copy of the prep
 export const groomStep = (hhmm: string) =>
     hhmm.startsWith('inbox')
-        ? "copy that day's checked inbox-groomed.md byte for byte to grooms/<day>-inbox.groomed.md (boot step 3) and fix the pocket note to one quote line per note, never the groomed file, or re-prep with helga"
+        ? "copy that day's checked inbox-groomed.md byte for byte to grooms/<day>-inbox.groomed.md (boot step 3) and fix the pocket note to one quote line per note, never the groomed file, or re-prep it (starry or by hand, boot step 3)"
         : `run \`node script/prompt-groom.ts ${hhmm}\``;
 
 export function ungroomedStamps(

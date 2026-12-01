@@ -36,7 +36,7 @@ and the next ticket from it; never re-query what it already printed.
 
 ## 3. inbox sweep 📬
 - the boot prompt itself, past its slash line, carries his wishes: `node script/prompt-groom.ts <its HH:MM> --by-hand` prints its groom chore, starry's when it is up, mine by hand otherwise (`craft-pm` § wishes), so the board plans from groomed lines
-- non-empty → the prep comes first: the raw inbox groomed into `inbox-groomed.md` beside it, by starry when it is up (the chore by `SendMessage`, steps 4–5 run meanwhile) or by my hand, and `node script/check-inbox-prep.ts` passes; read `inbox-groomed.md`
+- non-empty → the prep comes first: the raw inbox groomed into `inbox-groomed.md` beside it, by starry when it is up (the chore by `SendMessage`, steps 4–5 run meanwhile) or by my hand, in the shape of [inbox-prep](references/inbox-prep.md), and `node script/check-inbox-prep.ts` passes; read `inbox-groomed.md`
   first, then `inbox.md` for the parse. step 8's wishkeeper brief adds the prep: every ask and idea of
   the raw inbox kept in meaning, not only present (the check proves presence alone); wishkeeper is the one meaning check, clio scores nothing
 - the digest says clean or «N content lines». non-empty → read `inbox.md` (`/Users/dima/Library/Mobile Documents/iCloud~md~obsidian/Documents/Obsidian Dima's Vault/_hq/`, beside its sibling `inbox-groomed.md` and the template `inbox-template.md`, his and read-only; `habit-dima-comms` holds the creed): EVERY item —

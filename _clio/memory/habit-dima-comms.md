@@ -35,7 +35,7 @@ floods; no other member prints one.
 - one grill or review with him at a time, the next after his answers (PK-377:W25)
 - load it before the first question, every grill (a recipe's step 0, a lane chunk, a shape-idea), and name the load in the reply
 - its round is its ❓ shape, the frontier only: a question that hangs on another's answer waits for the next round
-- a question reaches dima only when its answer changes what he gets or sees; a mechanic goes to orbit `assume` with the pick
+- a question reaches dima only when its answer changes what he gets or sees; a mechanic is my call, and a guess a wrong pick would cost a redo on goes into the body of the ask it belongs to (FRM-708:W1, his o2 tick 26 Nov)
 - the round prints whole in the thread, each question also an orbit ask copying its number (dima, 2026-10-12: «grill questions are important to be expanded, and deserve to be printed in your thread; keep the orbit part too»)
 - a round is written first to `.scratch/<area>/grill-<n>-proposal.md`, opening with the W-lines it settles copied verbatim; the write wakes crow in any thread, the round printing after her note (waited for by its wake id in `~/.local/state/crow/notes.jsonl`, never the packet dir) or after 3 min with none, named; a question his own words already settled is never asked, it prints as «settled by the wish» (his 18:46, 29 Nov: two double grills that day) (`_crow/AGENTS.md`, the proposal wake), her note is folded, and only the refined round prints, once — never a printed round amended after (dima, 2026-10-22: a reprint after her catch made him read the round twice)
 
