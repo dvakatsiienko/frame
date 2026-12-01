@@ -648,7 +648,7 @@ test('a resend of a round past the cap says nothing and tells clio nothing again
     expect([roundLines(r), w.told.length]).toEqual([[], 1]);
 });
 
-test('an entry missing its shas reads as none', async ($, on) => {
+test('an entry missing its shas reads as none, its rounds before the field counted severe', async ($, on) => {
     const w = roundWorld(on, {
         files: {
             [ROUNDS_FILE]: JSON.stringify({
@@ -659,7 +659,7 @@ test('an entry missing its shas reads as none', async ($, on) => {
     });
     await start($);
     await send($, ROUND_SENSE, 'round 3 on ccccccc');
-    expect(kept(w)).toEqual({ count: 3, shas: ['ccccccc'] });
+    expect(kept(w)).toEqual({ count: 3, severe: 2, shas: ['ccccccc'] });
 });
 
 test('a round that could not be written tells the sender to resend it', async ($, on) => {
@@ -700,6 +700,28 @@ test('four rounds with one P1 among them reach no cap and tell no one', async ($
         'P0/P1: 1',
     ]);
     expect([r.flatMap(roundLines), w.told]).toEqual([[], []]);
+});
+
+// FRM-727 fix round: a key written before the `severe` field counts its rounds as severe at its next round
+test('a key from before the field, past the cap, pushes the escalate its uncounted round would ride', async ($, on) => {
+    const w = roundWorld(on, {
+        files: {
+            [ROUNDS_FILE]: JSON.stringify({
+                rounds: {
+                    [`${LANE} slice 5`]: {
+                        count: 3,
+                        shas: ['abcdef0', 'abcdef1', 'abcdef2'],
+                    },
+                },
+                v: 1,
+            }),
+        },
+    });
+    await start($);
+    await send($, ROUND_SENSE, 'round 4 on abcdef3 (FRM-9 slice 5)');
+    expect(w.told.map((t) => t.text)).toEqual([
+        `[escalate] round 4 of mods-lane-5 | FRM-9 slice 5, past the cap of 3, from ${ROUND_CODIE} (1 unknown: their lines named no «P0/P1: n», ask for the count): ask dima «go on, or stop the lane»`,
+    ]);
 });
 
 test('four rounds each with a P1, the last one naming none, escalate at the fourth, and a clean fifth tells no one', async ($, on) => {
@@ -844,7 +866,7 @@ for (const [shape, old] of [
         await start($);
         await send($, ROUND_SENSE, 'round 3 on ccccccc');
         expect([kept(w), w.store.get(LANE_KEY)]).toEqual([
-            { count: 3, shas: ['aaaaaaa', 'bbbbbbb', 'ccccccc'] },
+            { count: 3, severe: 2, shas: ['aaaaaaa', 'bbbbbbb', 'ccccccc'] },
             old,
         ]);
     });
@@ -861,7 +883,11 @@ test('the shelf file outranks a private key of the same lane', async ($, on) => 
     w.store.set(LANE_KEY, { count: 5, shas: ['x1', 'x2', 'x3', 'x4', 'x5'] });
     await start($);
     await send($, ROUND_SENSE, 'round 2 on bbbbbbb');
-    expect(kept(w)).toEqual({ count: 2, shas: ['aaaaaaa', 'bbbbbbb'] });
+    expect(kept(w)).toEqual({
+        count: 2,
+        severe: 1,
+        shas: ['aaaaaaa', 'bbbbbbb'],
+    });
 });
 
 test("another lane's rounds in the file stay as they were", async ($, on) => {

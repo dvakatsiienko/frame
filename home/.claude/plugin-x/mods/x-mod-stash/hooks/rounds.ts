@@ -30,7 +30,8 @@ import { bare, errorText, memberKey, text, writeWhole } from './util.ts';
 // clean: the rounds whose line named «P0/P1: 0», unknown: those that named no «P0/P1: n», each written only once one
 // did; count − clean is what the cap reads, the unknown ones among it. severe: the rounds that named a P0 or P1 past 0,
 // counted apart, since a number skipped in the sending («round 5» after 2) leaves count − clean − unknown no round; a
-// key written before the field reads 0, so a chunk mid-flight at the land may ride one escalate its P1s would push
+// key with no field, at its next round, takes count − clean − unknown: one written before the field, whose rounds can
+// only have been those, or one past a skipped number, which then pushes an escalate it could have ridden
 export type LaneRounds = {
     at?: number;
     clean?: number;
@@ -109,7 +110,10 @@ export function roundTaken(
     const count = Math.max(round.n, was.count + 1);
     const clean = (was.clean ?? 0) + (severe === 0 ? 1 : 0);
     const unknown = (was.unknown ?? 0) + (severe === undefined ? 1 : 0);
-    const named = (was.severe ?? 0) + (severe ? 1 : 0);
+    const named =
+        (was.severe ??
+            Math.max(0, was.count - (was.clean ?? 0) - (was.unknown ?? 0))) +
+        (severe ? 1 : 0);
     return {
         at,
         ...(clean ? { clean } : {}),
