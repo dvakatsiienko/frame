@@ -10,6 +10,19 @@ const part = (words: string) => ({
     words,
 });
 
+// FRM-723: each list item is its own text view now, so a drag over a list copies a line apart, not a paragraph apart
+test('a drag over list items copies them a line apart, over paragraphs an empty line apart', () => {
+    const at = (source: string, words: string) => ({ ...part(words), source });
+    expect(
+        wordsOf([
+            at('Intro.', 'Intro.'),
+            at('- a', 'a'),
+            at('- b', 'b'),
+            at('Outro.', 'Outro.'),
+        ]),
+    ).toBe('Intro.\n\na\nb\n\nOutro.');
+});
+
 // FRM-699 exit 4
 describe('the words he selected, read at a right press', () => {
     let selections = createSelections();

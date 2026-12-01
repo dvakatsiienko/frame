@@ -34,8 +34,19 @@ const inOrder = (parts) =>
         .sort(([a], [b]) => a - b)
         .map(([block, part]) => ({ ...part, block }));
 
+// a list item's markdown: two items in a row are two text views of one list (blocks.js), copied a line apart
+const ITEM = /^\s*(?:[-*+]|\d+[.)])\s/;
+
 /** the words as Copy gives them @param {readonly Reported[]} parts */
-export const wordsOf = (parts) => parts.map((p) => p.words).join('\n\n');
+export const wordsOf = (parts) =>
+    parts
+        .map((p, i) => {
+            const before = parts[i - 1];
+            if (!before) return p.words;
+            const isList = ITEM.test(before.source) && ITEM.test(p.source);
+            return `${isList ? '\n' : '\n\n'}${p.words}`;
+        })
+        .join('');
 
 /**
  * the passage a note is written on (FRM-585): words of a reply, or of his own message once it is the thread's
