@@ -4,7 +4,7 @@ title: 'flyway: wing 1'
 status: open
 assignee: []
 created_date: '2026-11-07T12:03:00Z'
-updated_date: '2026-11-30T17:03:18Z'
+updated_date: '2026-12-01T12:48:30Z'
 labels:
   - s
   - clio-wing-1
@@ -27,11 +27,11 @@ ordinal: 1001
 - [ ] #9 f33 🦥 FRM-537 perf probes: a menu to run when usage is spare — later: dima, after herdr and speak v2
 - [ ] #10 f35 🦥 FRM-650 measuring, one solution: the shape-idea grill — later: dima 20:47 («later, more important grills first»)
 - [ ] #11 f84 🦥 FRM-696 hang-heal: the full shape-idea grill — later: dima 15:08
-- [ ] #12 f85 🦥 github event streams: is gh event listen worth it for our ci and pr watches — later: dima 15:08
-- [ ] #13 f99 🦥 the guard, an emoji may allow anything (FRM-582:W94): a grill on his time — later: dima 16:55
+- [ ] #12 f99 🦥 the guard, an emoji may allow anything (FRM-582:W94): a grill on his time — later: dima 16:55
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
+14:48 f85 dropped on his o9 tick 1 Dec, watch ba211487
 <!-- SECTION:NOTES:END -->
