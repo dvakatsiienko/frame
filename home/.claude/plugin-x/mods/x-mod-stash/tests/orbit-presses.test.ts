@@ -1,6 +1,5 @@
 import {
     askOf,
-    assume,
     herdrPress,
     lastContext,
     lines,
@@ -264,17 +263,6 @@ test('a 🛎️ press in orbit ends mobile mode', async ($, on) => {
     await ui.press({ key: 'orbit:accepted:o1' });
     await say($, 'hi');
     expect(lastContext(w.contexts)).not.toContain('asks fence');
-});
-
-test('🛎️ clears an assumption', async ($, on) => {
-    world(on);
-    await start($);
-    const ui = await board($);
-    await assume($, 'kept the old port');
-    await ui.press({ key: 'orbit:right:a1' });
-    expect(await ui.find({ key: 'orbit:assumption:a1', type: 'Box' })).toBe(
-        undefined,
-    );
 });
 
 // o88 wisp (dima, 20:39): a tick on an ask the running turn had just followed up was ignored until the turn ended

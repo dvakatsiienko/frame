@@ -1,4 +1,4 @@
-// a prompt's context: dima's marks, steers and assumptions sent back, the orbit and lane notes, held pings, herdr's
+// a prompt's context: dima's marks and steers, the orbit and lane notes, held pings, herdr's
 // joins, the fill and the wind, the clock; each told once and only while its 🎛️ switch is on
 
 import type { Args, EngineInterface, Next } from 'claude-code';
@@ -17,13 +17,7 @@ import {
 } from './lanes.ts';
 import { ORBIT_TOOL, isFresh, planText } from './orbit.ts';
 import { giveBackMarks, takeMarks, takePlanMark } from './orbit-presses.ts';
-import {
-    absorbMarks,
-    currentOrbit,
-    inMarking,
-    orbitNow,
-    saveOrbit,
-} from './orbit-store.ts';
+import { absorbMarks, currentOrbit, orbitNow } from './orbit-store.ts';
 import { LANE_STALE, ticketNote } from './orbit-tool.ts';
 import { isAppPrompt } from './quiet.ts';
 import { takeGapNotes } from './quiet-books.ts';
@@ -137,25 +131,6 @@ export async function composePrompt(
         turn.isUserTurn && isOn('stash.orbit')
             ? await takeMarks($, (o) => o.asks.filter(isFresh))
             : [];
-    // an assumption dima sent back joins his prompt once and leaves orbit
-    const wrong =
-        turn.isUserTurn && isOn('stash.assumed')
-            ? (orbitNow().assumed ?? []).filter((x) => x.isWrong)
-            : [];
-    if (wrong.length)
-        await inMarking(async () => {
-            const o = await currentOrbit($);
-            await saveOrbit(
-                $,
-                {
-                    ...o,
-                    assumed: (o.assumed ?? []).filter(
-                        (x) => !wrong.some((w) => w.id === x.id),
-                    ),
-                },
-                () => keepShelf($),
-            );
-        });
     const tickets = turn.isUserTurn ? await ticketNote($, e.text) : undefined;
     const texts = await orbitTexts($);
     // with no board the whole reply shape rides every prompt; the board's return then prints the state once
@@ -233,7 +208,6 @@ export async function composePrompt(
             ...slipstreamNotes({
                 asks: marked,
                 tickSentence: tickSentence(texts, marked.length),
-                wrong,
             }),
             ...(isFirst && isOn('stash.phases') ? [PHASES_START] : []),
             ...(reminder ? [reminder] : []),

@@ -29,7 +29,7 @@ The word a resolve gives an ask («landed», «dropped: superseded by o58»): th
 _Avoid_: reason, status
 
 **Steer**:
-The one line dima types on the board — on an ask, an assumption or a glide step; it goes out with its tick (or ↩️) and its field clears once it has.
+The one line dima types on the board — on an ask or a glide step; it goes out with its tick (or ↩️) and its field clears once it has.
 _Avoid_: note (that is a session's hidden note), comment, reply
 
 **Orbit** 🪐:
@@ -101,10 +101,6 @@ _Avoid_: overage, overspend
 The context % at which cc compacts: the project's `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`, else cc's default.
 _Avoid_: threshold, limit, autocompact %
 
-**Assumption**:
-A choice the session made without asking that would cost a redo if wrong, shown under «assumed» in orbit; at most 3 a turn, 🛎️ clears it, ↩️ sends it back with a steer, an unmarked one fades after 3 turns.
-_Avoid_: guess, assumed ask
-
 **Pace watch**:
 a session's own stash telling it, through one line, when the 5h window changes its rung on the ladder, on while `pace:<session id>` sits in the store without `{ off: true }`, the coordinator's thread on by default; no model between the lines.
 
@@ -119,7 +115,7 @@ the one store a session keeps every message that waits for it in, whatever holds
 _Avoid_: steer-held list, quiet-held list, the two stores
 
 **Message kind**:
-what a slipstream message is, from the one list in `hooks/quiet.ts` (`MESSAGE_KINDS`): ask, done, escalate, for-dima, decision, sw-done, untagged, the mod's own held and joined lines, and dima's own channels: an orbit tick, a steer (an assumption he sent back), a grade, an annotation, a typed line, a slash command (FRM-712), a reaction (FRM-582); each row says who sends it, how it reads, what it is for, an example and where it lands (pushes, waits or logged), a dima channel also its label, its must-answer nudge and how herdr marks it joined, and the sender's line is rendered from them; every held message goes in named by its kind after its sender (FRM-583).
+what a slipstream message is, from the one list in `hooks/quiet.ts` (`MESSAGE_KINDS`): ask, done, escalate, for-dima, decision, sw-done, untagged, the mod's own held and joined lines, and dima's own channels: an orbit tick, a grade, an annotation, a typed line, a slash command (FRM-712), a reaction (FRM-582); each row says who sends it, how it reads, what it is for, an example and where it lands (pushes, waits or logged), a dima channel also its label, its must-answer nudge and how herdr marks it joined, and the sender's line is rendered from them; every held message goes in named by its kind after its sender (FRM-583).
 _Avoid_: tag (the quiet log's stored word), message type, category
 
 **Herdr join**:

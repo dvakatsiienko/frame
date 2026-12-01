@@ -5,7 +5,6 @@ import {
     AREAS,
     HERDR_FILE,
     addLinked,
-    assume,
     herdrPress,
     lines,
     mobile,
@@ -194,36 +193,6 @@ test("a follow drops the ask's tick record: his word answered the old question (
         text: 'push `backup`',
     });
     expect(writes.at(-1)).toEqual([]);
-});
-
-test('an unmarked assumption leaves after three turns', async ($, on) => {
-    world(on);
-    await start($);
-    const ui = await board($);
-    await say($, 'go');
-    await assume($, 'kept the old port');
-    for (let i = 0; i < 3; i++) {
-        await endTurn($);
-        await say($, 'more');
-    }
-    expect(await ui.find({ key: 'orbit:assumption:a1', type: 'Box' })).toBe(
-        undefined,
-    );
-});
-
-test('an assumption still shows two turns on', async ($, on) => {
-    world(on);
-    await start($);
-    const ui = await board($);
-    await say($, 'go');
-    await assume($, 'kept the old port');
-    for (let i = 0; i < 2; i++) {
-        await endTurn($);
-        await say($, 'more');
-    }
-    expect(await ui.find({ key: 'orbit:assumption:a1', type: 'Box' })).not.toBe(
-        undefined,
-    );
 });
 
 test('the link rides the ask a glide card draws from the store', async ($, on) => {
@@ -575,11 +544,11 @@ test('a folded card comes back folded when the session is resumed in a new proce
     world(on);
     const state = stateOf(on);
     await start($);
-    state.set('folds', { 'orbit:assumed': true });
+    state.set('folds', { 'orbit:gone': true });
     await quit($);
     state.clear();
     await start($);
-    expect(state.get('folds')).toEqual({ 'orbit:assumed': true });
+    expect(state.get('folds')).toEqual({ 'orbit:gone': true });
 });
 
 test('📱 mobile mode comes back on when the session is resumed in a new process', async ($, on) => {
@@ -611,11 +580,11 @@ test('a fold made a poll before a crash comes back, with no clean quit', async (
     const w = world(on);
     const state = stateOf(on);
     await start($);
-    state.set('folds', { 'orbit:assumed': true });
+    state.set('folds', { 'orbit:gone': true });
     await w.clock.advance(4_000);
     state.clear();
     await start($);
-    expect(state.get('folds')).toEqual({ 'orbit:assumed': true });
+    expect(state.get('folds')).toEqual({ 'orbit:gone': true });
 });
 
 test('a poll that finds nothing changed leaves the kept copy as it was', async ($, on) => {

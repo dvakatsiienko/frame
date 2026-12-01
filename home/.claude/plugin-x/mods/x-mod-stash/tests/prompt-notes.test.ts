@@ -1,7 +1,6 @@
 import type { On } from 'claude-code';
 
 import {
-    assume,
     lastContext,
     lines,
     mobile,
@@ -190,23 +189,6 @@ test('with x down a prompt carries no ticket line', async ($, on) => {
     );
 });
 
-test('↩️ with a steer joins the next prompt as a wrong assumption', async ($, on) => {
-    const w = world(on);
-    await start($);
-    const ui = await board($);
-    await assume($, 'kept the old port');
-    await ui.press({ key: 'orbit:wrong:a1' });
-    await ui.input({
-        key: 'orbit:asteer:a1',
-        kind: 'change',
-        text: 'use 7374',
-    });
-    await say($, 'next');
-    expect((w.contexts.at(-1) ?? []).join('\n')).toContain(
-        '- a1 wrong assumption: kept the old port · his steer: «use 7374»',
-    );
-});
-
 test("dima's own prompt carries a fresh tick", async ($, on) => {
     const w = world(on);
     await start($);
@@ -243,17 +225,6 @@ test('a phases steer alone never joins a turn', async ($, on) => {
     await w.clock.advance(5_000);
     await say($, 'go');
     expect((w.contexts.at(-1) ?? []).join('\n')).not.toMatch(/🌔 phases: dima/);
-});
-
-test('with assumed switched off, a sent-back assumption joins no prompt', async ($, on) => {
-    const w = world(on);
-    await start($);
-    const ui = await board($);
-    await assume($, 'kept the old port');
-    await ui.press({ key: 'orbit:wrong:a1' });
-    partOff(w, 'stash.assumed');
-    await say($, 'next');
-    expect(lines(w)).not.toContain('wrong assumption');
 });
 
 test("with 🌔 phases switched off, dima's phases tick joins no prompt", async ($, on) => {

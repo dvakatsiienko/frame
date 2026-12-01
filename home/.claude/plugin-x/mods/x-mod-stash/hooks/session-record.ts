@@ -96,7 +96,6 @@ async function writeState($: EngineInterface) {
         await $.state.set(ACTIVITY, activity).catch(() => undefined);
     const state = {
         asks: entry?.items ?? [],
-        assumed: o.assumed ?? [],
         ctx: typeof ctx === 'number' ? ctx : null,
         // open but hidden while it is fixed: herdr keeps the steer he types on one, which an ask gone from `asks` loses
         hiddenAsks: o.asks

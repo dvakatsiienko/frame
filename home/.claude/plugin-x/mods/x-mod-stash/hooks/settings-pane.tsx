@@ -161,7 +161,6 @@ export async function drawSettingsPane(
                     ),
                     quietWait: await readNumber($, 'quietWait'),
                     ring: await readSwitch($, 'ring'),
-                    speak: await readSwitch($, 'speak'),
                     speed: await readNumber($, 'speed'),
                 };
                 const switchJSX = (
@@ -307,11 +306,6 @@ export async function drawSettingsPane(
                             '🌔 phase lines',
                             knobs.lines,
                             'lines',
-                        )}
-                        {switchJSX(
-                            'speak',
-                            '🔊 read-aloud on assumptions',
-                            knobs.speak,
                         )}
                         {/* the switch reads «shown» while lit, so it flips the stored «silent» the other way */}
                         <Box flexDirection='row' key='knob:guard-silent'>

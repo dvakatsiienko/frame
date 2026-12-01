@@ -244,7 +244,6 @@ for (const [key, before, after] of [
     ['breathe', undefined, false],
     ['breath-preview', undefined, true],
     ['board-colour', undefined, true],
-    ['speak-assumed', undefined, false],
     ['guard-silent', undefined, true],
     ['quiet-ask', undefined, false],
     ['quiet-done', undefined, false],
@@ -533,4 +532,17 @@ test('a first herdr edit after a poll that found no row is taken', async ($, on)
     files[HERDR_SETTINGS] = herdrRows({ 'stash.wind.must': 70 });
     await clock.advance(4000);
     expect(store.get('wind-at')).toBe(70);
+});
+
+test('a stored assumed switch loads and writes back without it', async ($, on) => {
+    const { store } = world(on);
+    store.set('shown', { 'stash.assumed': false });
+    await band($);
+    const view = await pane($);
+    const row = await view.find({ key: 'part:stash.assumed', type: 'Button' });
+    await view.press({ key: 'part:stash.waker' });
+    expect([row, store.get('shown')]).toEqual([
+        undefined,
+        { 'stash.waker': false },
+    ]);
 });

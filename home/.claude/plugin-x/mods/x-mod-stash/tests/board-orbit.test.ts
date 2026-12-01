@@ -1,6 +1,7 @@
 import type { On } from 'claude-code';
 
-import { addLinked, assume, hrefs, typed } from './orbit-helpers.ts';
+import type { StashOrbit } from '../types/stash.d.ts';
+import { addLinked, hrefs, typed } from './orbit-helpers.ts';
 import {
     type Board,
     SID,
@@ -238,32 +239,12 @@ test('a ticket id in an ask opens its linear page', async ($, on) => {
     expect(await hrefs(ui)).toContain('https://linear.app/x-com/issue/FRM-381');
 });
 
-test('an assumption shows under «assumed» below the asks', async ($, on) => {
-    world(on);
-    await start($);
-    const ui = await board($);
-    await assume($, 'kept the old port, 7373');
-    expect([
-        (await ui.find({ text: 'assumed', type: 'Text' }))?.text,
-        (await ui.find({ key: 'orbit:assumption:a1', type: 'Box' }))?.text,
-    ]).toEqual([
-        'assumed',
-        expect.stringContaining('a1: kept the old port, 7373'),
-    ]);
-});
-
 // the 🎛️ board parts (FRM-391 batch 3): each drawn by default, gone when its switch is off
 const BOARD_PARTS: [string, (ui: Board) => Promise<boolean>][] = [
     [
         'stash.orbit',
         async (ui) =>
             (await ui.find({ key: 'orbit', type: 'Box' })) !== undefined,
-    ],
-    [
-        'stash.assumed',
-        async (ui) =>
-            (await ui.find({ key: 'orbit:assumed', type: 'Box' })) !==
-            undefined,
     ],
     [
         'stash.phases',
@@ -284,7 +265,6 @@ for (const [part, drawn] of BOARD_PARTS)
         await start($);
         const ui = await board($);
         await add($, ['push FRM-1', 'yes']);
-        await orbit($, { op: 'assume', texts: ['moons repeat'] });
         await orbit($, { lines: ['now: a'], op: 'plan' });
         expect(await drawn(ui)).toBe(false);
     });
@@ -295,7 +275,6 @@ for (const [part, drawn] of BOARD_PARTS)
         await start($);
         const ui = await board($);
         await add($, ['push FRM-1', 'yes']);
-        await orbit($, { op: 'assume', texts: ['moons repeat'] });
         await orbit($, { lines: ['now: a'], op: 'plan' });
         expect(await drawn(ui)).toBe(true);
     });
@@ -339,15 +318,6 @@ test('the fold button reads 📂 while its card is open and 📁 while folded', 
     const open = await glyph();
     await ui.press({ key: 'fold:orbit' });
     expect([open, await glyph()]).toEqual(['📂', '📁']);
-});
-
-test('with read-aloud on assumptions off, an assumption draws no 🔊', async ($, on) => {
-    const w = world(on);
-    w.store.set('speak-assumed', false);
-    await start($);
-    const ui = await board($);
-    await orbit($, { op: 'assume', texts: ['moons repeat'] });
-    expect(await ui.find({ key: 'orbit:read:a1' })).toBe(undefined);
 });
 
 test("an ask's https link draws as a link to that url", async ($, on) => {
@@ -548,4 +518,31 @@ test('an ask draws its area before its text and only who started it under its pi
         t.text?.startsWith('🐦‍⬛'),
     );
     expect(muted?.props.dimColor).toBe(true);
+});
+
+test('a kept orbit with the cut assumed list loads and writes back without it', async ($, on) => {
+    const w = world(on);
+    const ask = { id: 'o1', pick: 'yes', text: 'push FRM-1' };
+    const plan = { at: 1, lines: ['ship the cut'] };
+    w.store.set(`kept:${SID}`, {
+        at: w.clock.now(),
+        orbit: {
+            asks: [ask],
+            assumed: [{ at: 1, id: 'a2', text: 'kept the old port' }],
+            next: 3,
+            plan,
+            turns: 1,
+        },
+    });
+    await start($);
+    const ui = await board($);
+    const drawn = await ui.find({ key: 'orbit:assumed', type: 'Box' });
+    await add($, ['rename the band', 'later']);
+    const kept = (w.store.get(`kept:${SID}`) as { orbit: StashOrbit }).orbit;
+    expect([drawn, 'assumed' in kept, kept.asks[0], kept.plan]).toEqual([
+        undefined,
+        false,
+        expect.objectContaining(ask),
+        plan,
+    ]);
 });

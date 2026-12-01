@@ -17,9 +17,8 @@ import { CHANGED_MARK, linkLabel } from './orbit.ts';
 import { askLead, askWords, isShown } from './orbit-ask-kind.ts';
 import { areaLine, originLine } from './orbit-ask-origin.ts';
 import { pressMark } from './orbit-presses.ts';
-import { changeAssumed, markAsks, orbitNow } from './orbit-store.ts';
+import { markAsks, orbitNow } from './orbit-store.ts';
 import { keepShelf } from './session-record.ts';
-import { readSwitch } from './settings-store.ts';
 import { isSpeakingNow, playPress, refreshSpeaking, speak } from './speak.ts';
 import { planAge } from './turn-notes.ts';
 import { expandHome, onOneLine } from './util.ts';
@@ -119,12 +118,6 @@ export async function boardKit($: EngineInterface, e: RenderInput<'Pane'>) {
             {`${a.mark === mark ? (a.isLocked ? '🔓' : '✅') : mark === 'accepted' ? '🛎️' : '🔁'} ${mark === 'accepted' ? 'tick' : 'replay'}`}
         </Button>
     );
-    const handleAssumedSteer = (id: string, value: string) =>
-        changeAssumed(
-            $,
-            () => keepShelf($),
-            (y) => (y.id === id ? { ...y, steer: steerOf(value) } : y),
-        );
     // the steer keeps every keystroke, no Enter needed
     const handleSteer = (id: string, value: string) =>
         markAsks(
@@ -139,7 +132,6 @@ export async function boardKit($: EngineInterface, e: RenderInput<'Pane'>) {
     // (claude-code#101090) — a workaround, see mods/workarounds.md
     const boardShown = (await $.state.get(VIEW)).value?.shown ?? {};
     const isPartOn = (key: string) => boardShown[key] !== false;
-    const speakAssumed = await readSwitch($, 'speak');
     const folds = (await $.state.get(FOLDS)).value ?? {};
     // one fold rule for every card: open until folded, but a glide card's member subcard starts folded to its count
     const foldedOf = (kept: Record<string, boolean>, card: string) =>
@@ -372,7 +364,6 @@ export async function boardKit($: EngineInterface, e: RenderInput<'Pane'>) {
         foldJSX,
         foldedOf,
         folds,
-        handleAssumedSteer,
         handleSteer,
         isFolded,
         isPartOn,
@@ -386,7 +377,6 @@ export async function boardKit($: EngineInterface, e: RenderInput<'Pane'>) {
         o,
         open,
         ownDoor,
-        speakAssumed,
         speakJSX,
         ui,
     };

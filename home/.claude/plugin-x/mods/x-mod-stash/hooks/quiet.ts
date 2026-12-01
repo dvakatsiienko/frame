@@ -111,21 +111,6 @@ export const MESSAGE_KINDS = [
         who: 'dima',
     },
     {
-        does: 'an assumption he sent back, with his steer',
-        example:
-            '- a1 wrong assumption: the cut is fine · his steer: «keep it»',
-        joined: 'the assumption leaves orbit once its turn took it',
-        kind: 'steer',
-        label: {
-            many: 'orbit: dima marked {n} assumptions wrong;',
-            one: 'orbit: dima marked an assumption wrong;',
-        },
-        lands: 'waits',
-        nudge: 'take it into account in this reply.',
-        reads: 'an assumption he marked wrong on the board or in herdr',
-        who: 'dima',
-    },
-    {
         does: 'his grade of a reply: a case for the comms log, a 👍 a shape to keep, a 👎 one to cut',
         example:
             '🎚️ grade: dima graded 👍🏼 "the cut list" (reply 1a2b3c4d 12:00): keep this shape',

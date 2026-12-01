@@ -275,16 +275,6 @@ export type StashField = {
     left?: string;
 };
 
-// one choice the session made without asking, that costs a redo if wrong: born at a turn count; dima's send-back
-// button marks it wrong, with his steer
-export type OrbitAssumption = {
-    id: string;
-    text: string;
-    at: number;
-    isWrong?: boolean;
-    steer?: string;
-};
-
 // quiet comms (PK-93): a member's ping, held off clio's thread until her next turn
 // `deliveryTest`: the nonce of a `/quiet-delivery-test` test ping, so its run finds its own log lines
 export type QuietPing = {
@@ -328,7 +318,6 @@ export type StashTick = {
 // the turn count it was set at
 export type StashOrbit = {
     asks: OrbitAsk[];
-    assumed?: OrbitAssumption[];
     next: number;
     turns: number;
     plan?: StashPlan;

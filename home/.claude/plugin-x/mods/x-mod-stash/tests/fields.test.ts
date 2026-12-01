@@ -3,7 +3,6 @@ import { mounted } from '../hooks/orbit.ts';
 import type { FieldDraft } from '../types/stash.d.ts';
 import {
     askOf,
-    assume,
     boxValue,
     glide,
     keptState,
@@ -413,25 +412,6 @@ test('a steer is kept as it is typed, with no Enter', async ($, on) => {
     expect(joined(w.contexts).join('\n')).toContain('his steer: «wait for ci»');
 });
 
-test("an assumption's steer box is empty once ↩️ sent it back", async ($, on) => {
-    world(on);
-    await start($);
-    const ui = await board($);
-    await assume($, 'kept the old port');
-    await ui.press({ key: 'orbit:wrong:a1' });
-    await ui.input({
-        key: 'orbit:asteer:a1',
-        kind: 'change',
-        text: 'use 7374',
-    });
-    await say($, 'next');
-    await endTurn($);
-    expect(
-        (await ui.find({ key: 'orbit:asteer:a1', type: 'Input' }))?.props
-            .value ?? '',
-    ).toBe('');
-});
-
 test('a card folded and opened again draws the saved steer, not the text from before he typed', async ($, on) => {
     const w = world(on);
     await start($);
@@ -511,22 +491,6 @@ test('a glide steer box keeps what it mounted with across a reload', async ($, o
     const before = await boxValue(ui, 'lane:l9:steer');
     await reload($, ui, state, 'lane:l9');
     expect([before, await boxValue(ui, 'lane:l9:steer')]).toEqual(['', '']);
-});
-
-test("an assumption's steer box keeps what it mounted with across a reload", async ($, on) => {
-    const w = world(on);
-    const state = keptState(on);
-    await start($);
-    const ui = await board($);
-    await assume($, 'kept the port r3');
-    await ui.redraw();
-    const id = (state.orbit as { assumed: { id: string }[] }).assumed[0]?.id;
-    const key = `orbit:asteer:${id}`;
-    await ui.input({ key, kind: 'change', text: 'use 7374' });
-    await w.clock.advance(5_000);
-    const before = await boxValue(ui, key);
-    await reload($, ui, state, 'orbit');
-    expect([before, await boxValue(ui, key)]).toEqual(['', '']);
 });
 
 test('a steer typed but not saved yet is kept in $.state until its save lands', async ($, on) => {

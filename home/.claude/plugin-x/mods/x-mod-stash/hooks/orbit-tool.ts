@@ -1,4 +1,4 @@
-// 🪐 the orbit tool (FRM-662): its description and schema, every op it takes — asks, resolve, follow, assume, plan, glide,
+// 🪐 the orbit tool (FRM-662): its description and schema, every op it takes — asks, resolve, follow, plan, glide,
 // second wind — and the fleet's one ask counter, minted under its lock
 
 import type { EngineInterface } from 'claude-code';
@@ -16,7 +16,7 @@ import {
     laneStore,
     readPlanSteps,
 } from './lanes.ts';
-import { ASSUMED_MAX, CHANGED_MARK, PLAN_MAX, orbitOp } from './orbit.ts';
+import { CHANGED_MARK, PLAN_MAX, orbitOp } from './orbit.ts';
 import { isShown, pastOpening } from './orbit-ask-kind.ts';
 import {
     AREAS_FILE,
@@ -80,7 +80,6 @@ export const orbitAbout = (areas: AskArea[]) =>
         'op resolve, ids, words { id: closing word }: the asks answered this turn; they leave at its end, a worded one dim a turn more. ticked: «as ticked», or «changed: <what>» plus a follow or add.',
         'ops [{ op, … }]: several ops in one call, a result line each.',
         `op follow, id, title, body, pick, area, why, from|null: another round on an answered ask, same id and place, marked ${CHANGED_MARK}; on a look or test a why opening «fixing» hides it, your next follow shows it.`,
-        `op assume, texts: ≤${ASSUMED_MAX} a turn, ≤${ORBIT_TEXT_MAX} chars: unasked choices a wrong guess would cost a redo on, never routine; 🛎️ clears, ↩️ sends back with his steer.`,
         `op plan, lines: your next ${PLAN_MAX} moves, each ≤${ORBIT_TEXT_MAX} chars and readable alone; set at each turn end; untouched ${STALE_TURNS} turns reads stale. step: your lane step. a --bg session sets neither.`,
         `op glide (${LANE_OWNER}, or a wing on a card it created): act create, title, items [{ text, ticket, done }] or plan (path to the lane-plan.md: its «- [ ] NN · FRM-N text» lines are the steps, each with its ticket id, any count, a tick there moves the card, a hand step is refused): a lane's scope as 1–${LANE_MAX} plain steps ≤${LANE_TEXT_MAX} chars, no paths, op names or pr numbers; ticket optional; the result names the lane id. act link, id, session, role (codie or sixth-sense): a member's session id; a re-link of a role replaces the old one. act edit, id, title?, items?: the card refreshed in place, a kept step text keeps its done flag. act step, id, current: the step we are on, every step before it done; current = the count finishes it. act end, id: at the siesta or the halt after it finished. a running lane's card stays until every plan line is ticked, a parked lane's through the halt. nothing moved for ${LANE_STALE} of your turns reads stale.`,
     ].join('\n');
@@ -144,15 +143,7 @@ export const ORBIT_PROPS = {
     },
     lines: { items: { type: 'string' }, type: 'array' },
     op: {
-        enum: [
-            'add',
-            'assume',
-            'resolve',
-            'follow',
-            'plan',
-            'glide',
-            'second-wind',
-        ],
+        enum: ['add', 'resolve', 'follow', 'plan', 'glide', 'second-wind'],
         type: 'string',
     },
     pending: { type: 'string' },
@@ -163,7 +154,6 @@ export const ORBIT_PROPS = {
     slug: { type: 'string' },
     step: { type: 'number' },
     text: RETIRED,
-    texts: { items: { type: 'string' }, type: 'array' },
     title: { type: 'string' },
     why: { type: 'string' },
     words: {
@@ -434,7 +424,7 @@ export async function orbitCall(
             return made;
         };
         if (!asked) return apply(current.next);
-        // an add's ids come from the fleet's one counter; the thread's own `next` keeps counting its assumptions
+        // an add's ids come from the fleet's one counter
         return (
             (await mintAsks(
                 $,

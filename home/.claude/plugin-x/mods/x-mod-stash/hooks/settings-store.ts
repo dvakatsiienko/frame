@@ -20,7 +20,6 @@ const BREATH_PREVIEW = 'breath-preview';
 const BREATHE = 'breathe';
 const BREATH_SPEED = 'breath-speed';
 const PHASE_LINES = 'phase-lines';
-const SPEAK_ASSUMED = 'speak-assumed';
 // x-mod-guard reads this key from stash's store file: true drops its rewrite, hint and delegate notes, never a refusal
 const GUARD_SILENT = 'guard-silent';
 // quiet comms on or off, one switch for 🎛️ and `/quiet` alike; on by default, `off` is the revert (dima, 16:53)
@@ -60,7 +59,6 @@ export const SWITCHES = {
     quietEscalate: { key: 'quiet-escalate', of: true },
     ring: { key: CTX_RING_KEY, of: true },
     silent: { key: GUARD_SILENT, of: false },
-    speak: { key: SPEAK_ASSUMED, of: true },
 } as const;
 const settingOf = (key: keyof typeof PACE_SETTINGS) => ({
     key,
@@ -118,7 +116,6 @@ export const PARTS = [
         key: 'stash.rounds',
         label: "a lane's round count and its stop line",
     },
-    { group: 'stash · board', key: 'stash.assumed', label: 'assumed section' },
     { group: 'stash · board', key: 'stash.phases', label: '🌔 phases' },
     { group: 'stash · board', key: 'stash.glide', label: '🛼 glide' },
     {
@@ -226,10 +223,14 @@ export async function herdrRow($: EngineInterface, home: string, key: string) {
 }
 
 // the store's switches, any non-boolean dropped: a broken value never hides a part
+// the assumed section left with its list (FRM-708): a switch still stored for it drops at the next write
+const RETIRED_PART = 'stash.assumed';
 export function shownOf(v: unknown): Record<string, boolean> {
     if (!v || typeof v !== 'object') return {};
     return Object.fromEntries(
-        Object.entries(v).filter(([, on]) => typeof on === 'boolean'),
+        Object.entries(v).filter(
+            ([key, on]) => typeof on === 'boolean' && key !== RETIRED_PART,
+        ),
     );
 }
 
@@ -251,7 +252,6 @@ export async function turnParts($: EngineInterface): Promise<IsPartOn> {
 // the orbit ops a settings switch owns: hidden, the op is refused, so no session writes what nobody sees
 const OP_PART: Readonly<Partial<Record<string, PartKey>>> = {
     add: 'stash.orbit',
-    assume: 'stash.assumed',
     follow: 'stash.orbit',
     glide: 'stash.glide',
     plan: 'stash.phases',
