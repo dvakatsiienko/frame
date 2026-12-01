@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-01T12:59:37Z'
+updated_date: '2026-12-01T13:04:56Z'
 labels:
   - s
   - clio-wing-1
@@ -465,4 +465,8 @@ PK-475:W263 (2026-12-01 14:58, dima): which font do you use in the a/b? is my pr
 PK-475:W264 (2026-12-01 14:58, dima): i think the mono font can be used for section headings and the tech stack, while everything else goes TT Commons. another a/b? A as you propose; B: only section headings and tech stack labels are mono, everything else TT Commons. the role can maybe stay mono too, not sure: let's try an a/b of mono against TT Commons for the per-job role line too.
 PK-475:W265 (2026-12-01 14:58, dima, o13 steer): looks better, let's refine more.
 PK-475:W266 (2026-12-01 14:59, dima): can you also add file links to the full pdfs, into each orbit ask, so i see the full files. and keep the side-by-side screenshot of A, B, C.
+
+PK-475:W267 (2026-12-01 15:04, dima): i think TT Commons reads better. another a/b: the current C, plus another take with no mono font at all.
+PK-475:W268 (2026-12-01 15:04, dima): also: the first (with the mono font) keeps the links' dotted underline as it is; the TT Commons one uses only purple, solid-underlined links.
+PK-475:W269 (2026-12-01 15:04, dima, o2 steer): i like TT Commons more, i think.
 <!-- SECTION:NOTES:END -->
