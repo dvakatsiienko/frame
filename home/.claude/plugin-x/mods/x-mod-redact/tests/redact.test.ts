@@ -127,9 +127,28 @@ test('masks an aws secret in the json the aws cli prints', () => {
 });
 
 test('masks a private key cut short before its END line, to the end', () => {
-    const head = `-----BEGIN OPENSSH ${'PRIVATE'} KEY-----\nb3BlbnNzaC1rZXktdjE\nAAAABG5vbmU`;
+    const head = `-----BEGIN OPENSSH ${'PRIVATE'} KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2g\nQyNTUx`;
     expect(maskText(`a\n${head}`)).toBe('a\n‹redacted private key›');
 });
+
+// the sixth sense's round 1 on FRM-703 slice A: a prefix on the body lines leaked a key cut short
+const BODY =
+    'b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2g';
+const HEAD = `-----BEGIN OPENSSH ${'PRIVATE'} KEY-----`;
+const CUT: [string, string][] = [
+    ["a Read's arrow lines", `     1→${HEAD}\n     2→${BODY}\n     3→${BODY}`],
+    ["a Read's tab lines", `1\t${HEAD}\n2\t${BODY}`],
+    [
+        "grep -A's prefixes",
+        `id_rsa:1:${HEAD}\nid_rsa-2-${BODY}\nid_rsa-3-${BODY}`,
+    ],
+    ['a yaml indent', `key: |\n  ${HEAD}\n  ${BODY}`],
+    ['a json-escaped key', `{"key": "${HEAD}\\n${BODY}\\n${BODY}"}`],
+];
+for (const [shape, text] of CUT)
+    test(`masks a key cut short in ${shape}, to the end`, () => {
+        expect(maskText(text)).not.toContain(BODY.slice(0, 20));
+    });
 
 test('a lone private key header in a search hides nothing after it', () => {
     const hit = `src/pem.ts:4: const HEAD = '-----BEGIN RSA ${'PRIVATE'} KEY-----';`;

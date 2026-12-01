@@ -14,10 +14,12 @@ const SECRETS = [
     /(?<![A-Za-z0-9])npm_[A-Za-z0-9]{36}(?![A-Za-z0-9])/g,
     /(?<![A-Za-z0-9])AIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])/g,
 ];
-// an ssh, pem or pgp private key, armour to armour; one cut short (`head -5 ~/.ssh/id_rsa`, a Read with a limit) through
-// its base64 and header lines, so a lone header in a grep's output hides nothing after it
+// an ssh, pem or pgp private key, armour to armour; one cut short (`head -5 ~/.ssh/id_rsa`, a Read with a limit) masks
+// to the end of the output, whatever prefix its lines carry (a Read's line numbers, grep's, yaml's indent, a json `\n`),
+// once key material (40+ base64 chars) follows within two lines; a lone header (a grep hit, a parser's source) hides
+// nothing after it
 const PRIVATE_KEY =
-    /-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----(?:[\s\S]*?-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|(?:\r?\n(?:[A-Za-z0-9+/=]+|(?:Proc-Type|DEK-Info|Comment|Version|Hash):[^\n]*)?)*)/g;
+    /-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----(?:(?=(?:[^\n]*\n){0,2}[^\n]*?[A-Za-z0-9+/]{40})[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|$)|[\s\S]*?-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----)?/g;
 const PLACEHOLDER = /‹[^‹›\n]{1,6}…[0-9a-f]{8}›/g;
 
 // placeholder → secret, for one session
