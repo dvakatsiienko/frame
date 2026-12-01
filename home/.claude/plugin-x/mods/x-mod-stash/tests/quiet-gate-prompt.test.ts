@@ -969,3 +969,20 @@ test("the coordinator's line passes quiet comms and starts her turn", async ($, 
     );
     expect([r.consumed, w.queued.length]).toEqual([undefined, 1]);
 });
+
+// FRM-727: the round counter's escalate on a round that named no count rides; its kind still names it
+test("the coordinator's line on a round that named no count is held, its kind escalate", async ($, on) => {
+    const w = world(on);
+    await start($);
+    const r = await ping(
+        $,
+        `[escalate] round 4 of ${LANE}, past the cap of 3, from ${ROUND_CODIE}: this round named no «P0/P1: n», its sender is asked for the count (1 unknown in the chunk)`,
+        ROUND_CODIE,
+    );
+    await say($, 'next');
+    expect([r.consumed !== undefined, w.queued, held(w).join('\n')]).toEqual([
+        true,
+        [],
+        expect.stringContaining('(escalate): [escalate] round 4'),
+    ]);
+});

@@ -1,6 +1,7 @@
 // the quiet gate's words, one source for the hold, the sender's line and the 11-03 replay: pure, no `$`
 
 import { ORBIT_TOOL } from './orbit.ts';
+import { UNCOUNTED } from './parse.ts';
 import { type Registered, memberOf } from './roster.ts';
 import { memberKey } from './util.ts';
 
@@ -316,6 +317,13 @@ export function quietTag(body: string, isReport = false) {
     return ASK_LINE.test(body.replace(FENCE, '')) ? 'ask' : 'none';
 }
 
+// a push tag whose words make it ride: the round counter's escalate on a round that named no count (FRM-727)
+const UNCOUNTED_ESCALATE = new RegExp(
+    String.raw`^\[escalate\] round \d+ of [^\n]*, past the cap of \d+, from [^\n]*: ${UNCOUNTED}, `,
+    'u',
+);
+const isRidingTag = (body: string) => UNCOUNTED_ESCALATE.test(body.trim());
+
 // why a message starts a turn by its own words; undefined holds it, unless it answers clio. a kind switched off holds like
 // an untagged line, «for dima» still pushes
 export function quietPush(
@@ -324,7 +332,8 @@ export function quietPush(
     isReport = false,
 ) {
     const tag = quietTag(body, isReport);
-    if (tag !== 'none' && !kindsOff.includes(tag)) return 'tag';
+    if (tag !== 'none' && !kindsOff.includes(tag) && !isRidingTag(body))
+        return 'tag';
     const words = body.replace(SW_DONE_LINE, '').replace(CODE_SPAN, '');
     if (FOR_DIMA.test(words)) return 'for-dima';
     if (isReport || CROW.test(body)) return undefined;
