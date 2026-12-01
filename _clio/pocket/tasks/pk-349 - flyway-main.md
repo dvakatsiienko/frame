@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-01T13:20:26Z'
+updated_date: '2026-12-01T13:37:52Z'
 labels:
   - s
   - clio-main
@@ -23,7 +23,7 @@ ordinal: 1000
 - [ ] #5 f194 tilde reference days: log 1 Dec and 2 Dec in FRM-368, one dated line each at the halt — parked: 2026-12-01
 - [ ] #6 f197 speak DESIGN.md pill section (impeccable document, he confirms; it still draws the ✕ and 354) — waits for: FRM-290 — parked: 2026-12-01
 - [ ] #7 f198 FRM-582 herdr half: W104 the picker, W105 the sharpen pass, both ride f150's mini grill — with: dima
-- [ ] #8 f199 evergreen: the globals snapshot still reads pnpm json (evergreen-delta.ts); three pnpm-only lines to delete on his yes — parked: 2026-12-01
+- [ ] #8 f200 evergreen: its globals snapshot still reads pnpm json; three pnpm-only lines to delete on his yes — parked: 2026-12-01
 - [ ] #9 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
 - [ ] #10 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
 - [ ] #11 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
