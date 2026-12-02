@@ -136,6 +136,21 @@ describe('the composed clock', () => {
     });
 });
 
+describe('a can’t about a signed-in page', () => {
+    it('reminds the fleet Chrome at the next prompt', () => {
+        expect(stop("I can't read the Console without your login.")).toBe('');
+        expect(nextPrompt()).toContain('try the fleet Chrome first');
+    });
+
+    it.each([
+        "the fleet Chrome failed too, so I can't read the billing page",
+        "I can't merge it yet, ci is red",
+    ])('passes «%s»', (reply) => {
+        expect(stop(reply)).toBe('');
+        expect(nextPrompt()).not.toContain('try the fleet Chrome first');
+    });
+});
+
 describe('a step postponed with no blocker named', () => {
     it.each([
         'the two seals run at boot',

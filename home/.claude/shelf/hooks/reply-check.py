@@ -126,6 +126,13 @@ def unproven_cants(prose: str) -> list[str]:
     return [m.group(0) for s in sentences(prose) if not SOURCE.search(s) and not PLAIN_CHECK.search(s) for m in [CANT.search(s)] if m]
 
 
+# a page behind his sign-in has a door: the fleet Chrome he signed into (dima's o1, 2026-12-02: «propose a working tool, never an excuse»)
+SIGNED_PAGE = re.compile(r"\b(?:log ?in|login|sign[- ]?in|signed in|browser|console|dashboard|billing)\b", re.I)
+FLEET_CHROME = re.compile(r"\bfleet chrome\b|\bagent-browser\b|--cdp", re.I)
+def browser_cants(prose: str) -> list[str]:
+    return [m.group(0) for s in sentences(prose) if CANT.search(s) and not FLEET_CHROME.search(s) and not SOURCE.search(s) for m in [SIGNED_PAGE.search(s)] if m]
+
+
 # an absolute dead end stated with no try behind it (FRM-487: «only path», «every form is down, one door left», both wrong)
 DEAD_END = re.compile(
     r"\b(?:(?<!not the )(?<!n't the )only (?:door|path|way)|(?:one|last) (?:door|path|way) left|leaves? (?:just |only )?one (?:door|path|way)|no other (?:door|path|way)"
@@ -693,6 +700,7 @@ def findings(reply: str) -> list[tuple[str, str]]:
     found += [("grill-fence", f.group(0)[3:43]) for f in FENCE.finditer(reply) if GRILL_ANSWER.search(f.group(0))]
     found += [("unglossed-id", token) for token in unglossed(prose)]
     found += [("unproven-cant", word) for word in unproven_cants(prose)]
+    found += [("browser-cant", word) for word in browser_cants(prose)]
     found += [("wide-claim", claim) for claim in wide_claims(prose)]
     found += [("door-claim", claim) for claim in door_claims(prose)]
     found += [("dead-end", claim) for claim in dead_ends(prose)]
@@ -797,6 +805,8 @@ def main() -> None:
         reminds.append(f"a verdict word printed plain («{by_rule('plain-verdict')[0]}») — bold with its badge: **🌼 clean**, **🩹 fix**, **🪜 escalate**")
     if by_rule("postponed-no-blocker"):
         reminds.append(f"a step postponed with no blocker named («{by_rule('postponed-no-blocker')[0]}») — run it now, or name the blocker or his word on that line (craft-pm § the freebie rule)")
+    if by_rule("browser-cant"):
+        reminds.append(f"a can't about a signed-in page («{by_rule('browser-cant')[0]}») — try the fleet Chrome first (`agent-browser --cdp 9333`, x:browser-headless); say can't only after it failed there")
     if by_rule("dead-end"):
         reminds.append(f"«{by_rule('dead-end')[0]}» with no check in its sentence — say in plain words what you tried or ran, or mark it (inference)")
     if by_rule("table"):
