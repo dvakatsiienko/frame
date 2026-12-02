@@ -28,7 +28,7 @@ so · **[community]** a practitioner pattern · **[measured]** we ran it · **[?
 
 ## fable-5.2 — `claude-fable-5-2` · the escalation
 
-- **the roster** (PK-349:W2641, 2026-12-02): «most of lanes opus 5.5, clios - opus 5.5, crow also opus, stray sonet 5.5 high, designer fable 5.2 high or medium (hight default)».
+- **the roster** (PK-349:W2641, 2026-12-02): most lanes Opus 5.5, every clio Opus 5.5, crow Opus 5.5, starry Sonnet 5.5 high, the designer Fable 5.2 high or medium (high by default).
 - 5.1 stays on the API to 2027-09-01; cc maps saved 5.1 picks to `fable` **[vendor]**.
 - **price**: $8 / $40, cache reads $0.20 (0.025×), writes $10 (5m) / $16 (1h); fast mode $16/$80. 1M / 128K. 2× opus per token, 20 % under 5.1 on every line. **[vendor]**
 - **effort**: `medium` is the cc default and our baseline (`high` on the API); `high` for long unattended runs, hard coding and deliverables; `xhigh` only after a measured gain; never `max` — below xhigh on FrontierCode at 3.2× the cost, below high on ARC-AGI-3 **[vendor]**. at medium on agentic work, add the vendor's «finish the whole task» line **[vendor]**. design: `high`, never `xhigh` **[dima, 11-19]**.

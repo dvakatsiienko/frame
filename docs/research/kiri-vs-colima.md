@@ -5,7 +5,7 @@ Ticket: none
 
 # Kiri vs colima for rare use on an Apple-silicon Mac: desk read before the A/B
 
-Read 2026-12-02. Sources: the GitHub API (read-only `gh api`), the repos at tag `v0.3.0` (kiri) and `main@49dfe87` (colima), the kiri Homebrew tap, and formulae.brew.sh. This follows our 15 Nov read ([docs/research/kiri.md](../../../docs/research/kiri.md), kiri at `ae3467e`). I also read a few things on this Mac without changing anything: macOS 27.2.1 on an M4 Pro; colima 0.10.3 installed and stopped (vz, virtiofs, 2 CPU / 2 GiB, `mountInotify: true`); docker 29.10.1, compose 5.8.0 and buildx 0.39.1 from brew; no kiri; `~/.docker/config.json` has no `currentContext`; `/var/run/docker.sock` is absent; Rosetta is installed; lima's `vm-go-test` is running.
+Read 2026-12-02. Sources: the GitHub API (read-only `gh api`), the repos at tag `v0.3.0` (kiri) and `main@49dfe87` (colima), the kiri Homebrew tap, and formulae.brew.sh. This follows our 15 Nov read (kiri at `ae3467e`), now retired. I also read a few things on this Mac without changing anything: macOS 27.2.1 on an M4 Pro; colima 0.10.3 installed and stopped (vz, virtiofs, 2 CPU / 2 GiB, `mountInotify: true`); docker 29.10.1, compose 5.8.0 and buildx 0.39.1 from brew; no kiri; `~/.docker/config.json` has no `currentContext`; `/var/run/docker.sock` is absent; Rosetta is installed; lima's `vm-go-test` is running.
 
 Note on tooling: this session had no web search or fetch tool. Everything below comes from the GitHub API, `curl` against runkiri.com and formulae.brew.sh, and repo files. The kiri docs site (docs.runkiri.com) was not re-read.
 
