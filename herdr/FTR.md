@@ -12,7 +12,7 @@ claims: `home/.config/herdr-app/mods/`
 
 - [the setup — x-herdr](ftr/setup.md) — 2 features
 - [x-herdr-phases and x-herdr-orbit — phases and orbit's reads](ftr/sessions.md) — 7 features
-- [x-herdr-orbit — orbit](ftr/orbit.md) — 20 features
+- [x-herdr-orbit — orbit](ftr/orbit.md) — 22 features
 - [sidebar — antenna](ftr/antenna.md) — 7 features
 - [threads — tabs](ftr/tabs.md) — 10 features
 - [tray — quick terminal](ftr/tray.md) — 1 feature

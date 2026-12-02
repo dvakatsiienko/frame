@@ -22,6 +22,14 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - then its title ends before the pill, which reads `o12` in every thread (dima, 25 Nov 16:44), 🆕 first on a new round, its hover word «copy» (dima, 25 Nov 16:33)
   - when dima clicks the pill
   - then `o12` is on his clipboard, the pill shows ✓ in its place, the same width, for a moment, and the card is not pressed
+- ⬜ an ask's area is one tag before its title (FRM-670:W16)
+  - given an ask in three parts that names an area, «herdr» with 🐑
+  - then a rounded tag «🐑 herdr» draws before the title, and a title opening with 🐑 draws without it, so the emoji shows once (a joiner or a variation selector never makes two emoji differ)
+  - and an ask with no area draws as before
+- ⬜ a command quoted in a pick wraps inside the card (FRM-620:W15)
+  - given a pick that quotes a command in backticks, a program and its arguments
+  - then the ➡️ leads, the pick's words follow, and the command draws under them in his terminal's monospace, grey, wrapped at the card's edge, never one line past it
+  - and a pick with no quoted command, or a backtick span with no space, draws as before
 - ⬜ under a relayed ask, a muted line says who started it (FRM-670:W5–W8)
   - given an ask crow relayed, then the line reads «🐦‍⬛ crow»; one a codie relayed, its area and ticket, «🔧 herdr | FRM-569»
   - and a session's own ask has no line and no room for one; the why never shows

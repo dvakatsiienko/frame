@@ -9,16 +9,61 @@ export const PILL = { gap: 8, padX: 6, right: 10 };
 // how long a copied id's ✓ stays
 export const COPIED_MS = 1500;
 
-/** the title as drawn: its own emoji first, a look's or a test's 👀 or 🧪 before it, once @param {{ text: string, title: string | null }} ask */
-export function askTitle({ text, title }) {
+/** the area's tag, its emoji then its name; none for an ask with no area @param {{ area?: string | null, areaEmoji?: string | null }} ask */
+export const areaTag = ({ area, areaEmoji }) =>
+    [areaEmoji, area].filter(Boolean).join(' ') || null;
+
+// a joiner or a variation selector never makes two emoji differ
+const JOIN = /[‍︎️]/u;
+
+/** a title without the area's emoji in front, so it shows once, in the tag @param {string} title @param {string | null | undefined} emoji */
+function withoutArea(title, emoji) {
+    const want = [...(emoji ?? '')].filter((c) => !JOIN.test(c)).join('');
+    if (!want) return title;
+    let got = '';
+    let at = 0;
+    for (const c of title) {
+        if (got === want) break;
+        at += c.length;
+        if (JOIN.test(c)) continue;
+        got += c;
+        if (!want.startsWith(got)) return title;
+    }
+    if (got !== want) return title;
+    const rest = title.slice(at);
+    // «🐦‍🔥» opens with «🐦», yet is another emoji
+    if (rest.startsWith('‍')) return title;
+    return rest.replace(/^[‍︎️]*\s*/u, '');
+}
+
+/** the title as drawn: its own emoji first, a look's or a test's 👀 or 🧪 before it, once; the area's emoji only in its tag @param {{ text: string, title: string | null, areaEmoji?: string | null }} ask */
+export function askTitle({ text, title, areaEmoji }) {
     const words = (title ?? '').replace(/\s+/g, ' ').trim();
     const kind = cardKind(text);
-    if (!kind) return words;
-    return `${kind === 'look' ? '👀' : '🧪'} ${wordsOf(words)}`.trim();
+    if (!kind) return withoutArea(words, areaEmoji);
+    return `${kind === 'look' ? '👀' : '🧪'} ${withoutArea(wordsOf(words), areaEmoji)}`.trim();
 }
 
 /** the pick as drawn: grey words behind one ➡️ @param {string} pick */
 export const askPick = (pick) => `➡️ ${pick.replace(/^\s*➡️?\s*/u, '')}`;
+
+/**
+ * a pick that quotes a command (a backtick span holding a space: a program and its arguments), split so the command
+ * draws on its own lines, monospace and wrapped; null for any other pick, which draws as one line
+ * @param {string} pick @returns {{ words: string, command: string } | null}
+ */
+export function pickCommand(pick) {
+    const span = /`([^`]*\s[^`]*)`/u.exec(pick);
+    const command = span?.[1]?.trim();
+    if (!span || !command) return null;
+    const words = (
+        pick.slice(0, span.index) + pick.slice(span.index + span[0].length)
+    )
+        .replace(/^\s*➡️?\s*/u, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    return { command, words };
+}
 
 /** the room on a title's right that the pill takes, the card's padding counted @param {number} pillW */
 export const titleInset = (pillW) =>

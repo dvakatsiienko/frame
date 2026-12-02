@@ -3,7 +3,7 @@
 import { pinRank } from './orbit-order.js';
 
 // `title` and `body` are what `text` was built from; an ask sent the old way has neither, its `text` the whole
-/** @typedef {{ id: string | null, text: string, title: string | null, body: string | null, pick: string | null, link: string | null, mark: string | null, isLocked: boolean, origin: string | null }} Ask `origin`: who relayed it, one line */
+/** @typedef {{ id: string | null, text: string, title: string | null, area: string | null, areaEmoji: string | null, body: string | null, pick: string | null, link: string | null, mark: string | null, isLocked: boolean, origin: string | null }} Ask `origin`: who relayed it, one line */
 
 /**
  * the open asks in a session's state file (`~/.claude/shelf/herdr-state/<sid>.json`, which x-mod-stash writes); an
@@ -20,6 +20,9 @@ export function asksOf(state) {
         .map(
             (/** @type {any} */ a) =>
                 /** @type {Ask} */ ({
+                    area: typeof a.area === 'string' ? a.area : null,
+                    areaEmoji:
+                        typeof a.areaEmoji === 'string' ? a.areaEmoji : null,
                     body: typeof a.body === 'string' ? a.body : null,
                     id: a.id,
                     isLocked: a.isLocked === true,

@@ -235,6 +235,41 @@ describe('an ask in three parts', () => {
         expect(find(card, 'title-s1:o12').args[1]).toBe('**👀 🐑 a\\.md**');
     });
 
+    test('its area is one tag before the title, its emoji not again in the title', () => {
+        const areaed = { ...(look as object), area: 'herdr', areaEmoji: '🐑' };
+        const card = drawn(areaed);
+        const head = find(card, 'head-s1:o12');
+        const tag = find(card, 'area-s1:o12');
+        expect(tag.kids).toEqual(['🐑 herdr']);
+        expect(tag.calls.has('rounded_full')).toBe(true);
+        const place = (id: string) =>
+            head.kids.findIndex((k) => ids(k).includes(id));
+        expect(place('area-s1:o12')).toBeLessThan(place('title-s1:o12'));
+        expect(find(card, 'title-s1:o12').args[1]).toBe('**👀 path links**');
+        expect(ids(drawn(look))).not.toContain('area-s1:o12');
+    });
+
+    test('a quoted command in its pick wraps inside the card, monospace and grey, the ➡️ first', () => {
+        const command = `x thread rename 'a' 'b' ${'c'.repeat(120)}`;
+        const card = drawn(
+            { ...(look as object), pick: `run \`${command}\`` },
+            220,
+        );
+        const pick = find(card, 'pick-s1:o12');
+        expect(pick.kids[0]).toMatchObject({ kids: ['➡️'] });
+        const body = pick.kids[1] as Drawn;
+        expect(body.calls.has('min_w')).toBe(true);
+        const shown = find(card, 'pick-command-s1:o12');
+        // whole, its quotes literal: markdown reads none of its signs
+        expect(shown.args[1]).toBe(
+            `x thread rename \\'a\\' \\'b\\' ${'c'.repeat(120)}`,
+        );
+        expect(shown.calls.get('font_family')).toEqual(['JetBrains Mono']);
+        expect(shown.calls.get('text_color')).toEqual(['muted']);
+        expect(shown.calls.has('whitespace_nowrap')).toBe(false);
+        expect(find(card, 'pick-words-s1:o12').args[1]).toBe('run');
+    });
+
     test('its pick is the grey ➡️ line', () => {
         const pick = find(drawn(look), 'pick-s1:o12');
         expect(pick.args[1]).toBe('➡️ both work');

@@ -3,15 +3,17 @@
 
 import { Button, h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
-import { exec, home, shared } from 'herdr';
+import { exec, home, settings, shared } from 'herdr';
 
 import {
     CARD_PAD,
     COPIED_MS,
     PILL,
+    areaTag,
     askMarkdown,
     askPick,
     askTitle,
+    pickCommand,
     pillTop,
     titleInset,
     titleMarkdown,
@@ -41,6 +43,10 @@ const LOOKS = {
     b: { body: SIZE.main, title: SIZE.main + 2 },
 };
 const LOOK = LOOKS.a;
+// the room between an area's tag and the title
+const TAG_GAP = 6;
+// a quoted command's font: his terminal's, as the chat's mono look reads it
+const MONO = () => String(settings().font_family ?? 'JetBrains Mono');
 
 /** @typedef {import('./deck-types.js').AsyncContext} AsyncContext */
 /** @typedef {import('./deck-types.js').Context} Context */
@@ -81,6 +87,8 @@ export function createOrbitView(deps) {
     const cardW = new Map();
     /** each title's width on one line, by its ask @type {Map<string, number>} */
     const titleW = new Map();
+    /** each area tag's drawn width, by its ask @type {Map<string, number>} */
+    const tagW = new Map();
     /** the id copied last, its ✓ shown for a moment; each copy its own record @type {{ key: string } | null} */
     let copied = null;
     /** the title row's height and the id pill's, every card's the same; 0 until drawn */
@@ -281,9 +289,12 @@ export function createOrbitView(deps) {
             title: askText(ask.title ?? '', home()),
         });
         const inset = titleInset(pillWidth(key, pillLabel(s, ask)));
+        const tag = areaTag(ask);
         const isWhole =
             (titleW.get(key) ?? Number.POSITIVE_INFINITY) <=
-            (cardW.get(key) ?? 0) - inset;
+            (cardW.get(key) ?? 0) -
+                inset -
+                (tag ? (tagW.get(key) ?? 0) + TAG_GAP : 0);
         const body = ask.body ? askMarkdown(askText(ask.body, home())) : '';
         return [
             h_flex()
@@ -310,6 +321,22 @@ export function createOrbitView(deps) {
                         .on_size_change(keepWidth(titleW, key))
                         .child(title),
                 )
+                .when(Boolean(tag), (el) =>
+                    el.child(
+                        div()
+                            .id(`area-${key}`)
+                            .flex_none()
+                            .mr(TAG_GAP)
+                            .px(8)
+                            .rounded_full()
+                            .bg(t.surface)
+                            .whitespace_nowrap()
+                            .text_size(SIZE.small)
+                            .text_color(t.foreground)
+                            .on_size_change(keepWidth(tagW, key))
+                            .child(tag ?? ''),
+                    ),
+                )
                 .child(
                     isWhole
                         ? div()
@@ -334,17 +361,55 @@ export function createOrbitView(deps) {
             ...(body
                 ? [markdownText(`body-${key}`, body, t.foreground, LOOK.body)]
                 : []),
-            ...(ask.pick
-                ? [
-                      markdownText(
-                          `pick-${key}`,
-                          askMarkdown(askPick(ask.pick)),
-                          t.muted,
-                          SIZE.secondary,
-                      ),
-                  ]
-                : []),
+            ...(ask.pick ? [pickLine(t, ask.pick, key)] : []),
         ];
+    }
+
+    /**
+     * the grey ➡️ line; a quoted command under its words, monospace, wrapped at the card's edge, never one run past it
+     * (FRM-620:W15) @param {Theme} t @param {string} pick @param {string} key
+     */
+    function pickLine(t, pick, key) {
+        const parts = pickCommand(pick);
+        if (!parts)
+            return markdownText(
+                `pick-${key}`,
+                askMarkdown(askPick(pick)),
+                t.muted,
+                SIZE.secondary,
+            );
+        return h_flex()
+            .id(`pick-${key}`)
+            .w_full()
+            .items_start()
+            .gap(6)
+            .text_size(SIZE.secondary)
+            .text_color(t.muted)
+            .child(div().flex_none().child('➡️'))
+            .child(
+                v_flex()
+                    .flex_1()
+                    .min_w(0)
+                    .gap(2)
+                    .when(Boolean(parts.words), (el) =>
+                        el.child(
+                            markdownText(
+                                `pick-words-${key}`,
+                                askMarkdown(parts.words),
+                                t.muted,
+                                SIZE.secondary,
+                            ),
+                        ),
+                    )
+                    .child(
+                        markdownText(
+                            `pick-command-${key}`,
+                            askMarkdown(parts.command),
+                            t.muted,
+                            SIZE.secondary,
+                        ).font_family(MONO()),
+                    ),
+            );
     }
 
     /** the ask's id over the card's top right corner; a click copies it bare, and is no press on the card @param {Theme} t @param {Row} s @param {Ask} ask */

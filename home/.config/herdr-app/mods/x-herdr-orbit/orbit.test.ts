@@ -51,6 +51,8 @@ function fakeClock() {
 
 const SID = 's1';
 const ask: Ask = {
+    area: null,
+    areaEmoji: null,
     body: null,
     id: 'o1',
     isLocked: false,

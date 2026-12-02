@@ -1,6 +1,13 @@
 import { describe, expect, test } from 'vitest';
 
-import { askMarkdown, askPick, askTitle, titleMarkdown } from './ask-card.js';
+import {
+    areaTag,
+    askMarkdown,
+    askPick,
+    askTitle,
+    pickCommand,
+    titleMarkdown,
+} from './ask-card.js';
 import { askRounds } from './orbit.js';
 import { asksOf } from './session-state.js';
 import { pressOf } from './ticks-file.js';
@@ -156,6 +163,83 @@ describe('a title', () => {
 
     test('is bold, its own signs as typed', () => {
         expect(titleMarkdown('a *b* `c`')).toBe('**a \\*b\\* \\`c\\`**');
+    });
+});
+
+describe('an area (FRM-670:W16)', () => {
+    const [speak, herdr, none] = asksOf({
+        asks: [
+            {
+                area: 'speak',
+                areaEmoji: '🎙️',
+                id: 'o1',
+                text: 'a',
+                title: '🎙️ mic',
+            },
+            {
+                area: 'herdr',
+                areaEmoji: '🐑',
+                id: 'o2',
+                text: 'b',
+                title: 'tabs',
+            },
+            { id: 'o3', text: 'c', title: '🐑 tabs' },
+        ],
+    });
+
+    test('is one tag, its emoji then its name; an ask with none has no tag', () => {
+        expect([speak, herdr, none].map(areaTag)).toEqual([
+            '🎙️ speak',
+            '🐑 herdr',
+            null,
+        ]);
+    });
+
+    test('its emoji shows once: a title opening with it draws without it', () => {
+        expect([speak, herdr, none].map(askTitle)).toEqual([
+            'mic',
+            'tabs',
+            '🐑 tabs',
+        ]);
+    });
+
+    test.each([
+        ['🐦‍🔥', 'a', '🐦‍🔥 x', 'x'],
+        ['❤', 'a', '❤️ x', 'x'],
+        ['🐦‍🔥', 'a', '🐦‍🔥x', 'x'],
+        ['🐑', 'look: 🐑 x', '🐑 x', '👀 x'],
+    ])(
+        'area %s, ask «%s» titled «%s» draws «%s»',
+        (areaEmoji, text, title, want) => {
+            expect(askTitle({ areaEmoji, text, title })).toBe(want);
+        },
+    );
+
+    test('another emoji that opens with the same sign stays', () => {
+        expect(askTitle({ areaEmoji: '🐦', text: 'a', title: '🐦‍🔥 x' })).toBe(
+            '🐦‍🔥 x',
+        );
+    });
+});
+
+describe('a pick that quotes a command (FRM-620:W15)', () => {
+    const long = `x thread rename '🌗 🔧 herdr | FRM-726' '⚡ 🔧 herdr | FRM-620' --role main --json ${'a'.repeat(60)}`;
+    const mid = `hc run --keep --bg --no-parent -- env HERDR_RESUME_FLAGS='-n x' claude --resume ${'b'.repeat(15)}`;
+
+    test.each([
+        [long, `➡️ run \`${long}\``, 'run'],
+        [mid, `\`${mid}\``, ''],
+    ])(
+        'splits the %#th command from its words, whole',
+        (command, pick, words) => {
+            expect(command.length).toBeGreaterThanOrEqual(95);
+            expect(pickCommand(pick)).toEqual({ command, words });
+        },
+    );
+
+    test('any other pick is none: plain words, or a code span with no space', () => {
+        expect(pickCommand('both work')).toBeNull();
+        expect(pickCommand('rename to `ask-card`')).toBeNull();
     });
 });
 
