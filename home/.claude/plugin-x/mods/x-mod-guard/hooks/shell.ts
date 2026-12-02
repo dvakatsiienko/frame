@@ -86,7 +86,21 @@ function ansiEscape(command: string, at: number): [string, number] {
     return [ANSI_LETTERS[esc] ?? esc, esc ? 1 : 0];
 }
 
+// one Bash call reads its line through ~15 rules, each parsing it again (FRM-703 H10): the last lines' parses are kept, by
+// text; a parse is only read, never changed, by every rule
+const PARSES_KEPT = 32;
+const parses = new Map<string, Parsed>();
 export function parse(command: string, isBashQuote = false): Parsed {
+    const key = `${isBashQuote ? 1 : 0}${command}`;
+    const kept = parses.get(key);
+    if (kept) return kept;
+    const fresh = parseFresh(command, isBashQuote);
+    if (parses.size >= PARSES_KEPT)
+        parses.delete(parses.keys().next().value ?? '');
+    parses.set(key, fresh);
+    return fresh;
+}
+function parseFresh(command: string, isBashQuote: boolean): Parsed {
     const segments: Segment[] = [];
     const comments: string[] = [];
     const unbraced: string[] = [];

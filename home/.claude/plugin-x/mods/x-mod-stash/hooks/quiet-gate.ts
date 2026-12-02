@@ -65,6 +65,7 @@ import {
     quietLog,
     quietLogAll,
     quietLogDay,
+    quietSendLogged,
     quietSilentMembers,
 } from './quiet-books.ts';
 import { settleTask } from './reply-fix.ts';
@@ -486,6 +487,7 @@ export async function quietSendEnd(
         isQuietRefusal(answer?.message) && (await isHeldSince($, send.at));
     // a send that went nowhere joins no turn, so the line would lie
     if (answer?.success === false && !isHeld) return {};
+    await quietSendLogged($, send.at);
     // the kinds as they stand now, what a gate that ran during the send judged by; one that judges later, a send queued
     // behind her turn, can still read otherwise after a flip
     const kindsOff = await quietKindsOff($);

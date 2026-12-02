@@ -57,7 +57,7 @@ test('a held message of many lines draws its first line in the row', async ($, o
     ).toBe('🤫 🔎 sixth sense · 3m ago: round 2 clean');
 });
 
-// the quiet ledger (brief 6): a member's transcript sends to clio against her quiet log, on her board only
+// the quiet ledger (brief 6): a member's logged sends to clio against her quiet log, on her board only
 const at = (ms: number) => new Date(ms).toISOString();
 const logged = (from: string, ms: number, verdict = 'held') => ({
     arm: 'on',
@@ -105,27 +105,6 @@ test('a member that sent clio more pings than her log holds is a gap in the ledg
         (store.get('quiet-gap') as { gaps: unknown[] } | undefined)?.gaps,
         await ui.find({ text: /^🚨/, type: 'Text' }),
     ]).toEqual([[{ from: PEER_NAME, logged: 1, sent: 2 }], undefined]);
-});
-
-// FRM-706 exit 2: crow's 14 sends to wing 1 beside 8 to main, her log holding the 8, book no gap
-test('a send to a wing is no send to main clio, so the ledger books no gap for it', async ($, on) => {
-    const to = (n: number, name: string) =>
-        Array.from({ length: n }, (_, i) => ({
-            at: at(NOW - (40 - i) * MIN),
-            to: name,
-        }));
-    const { clock, store } = fleet(
-        on,
-        {},
-        {
-            isOwner: true,
-            log: to(8, '').map((s) => logged(PEER_NAME, Date.parse(s.at))),
-            sends: {
-                [PEER]: [...to(14, '🦉🪽 clio: wing 1'), ...to(8, '🦉 clio')],
-            },
-        },
-    );
-    expect(await gapRow($, clock, store)).toBeUndefined();
 });
 
 const RENAMED = 'FRM-426 code: band and board read true';
@@ -361,4 +340,18 @@ test('a member whose mode emoji changed keeps its logged pings counted: no gap',
         (store.get('quiet-gap') as { gaps: unknown[] } | undefined)?.gaps,
         await ui.find({ text: /^🚨/, type: 'Text' }),
     ]).toEqual([[], undefined]);
+});
+
+// FRM-703 H10, exit 7: an open board's tick asked the registry 2–3 times, each a dir list, a read per session and a `ps`
+test('an open board reads the session registry once a tick', async ($, on) => {
+    const lists: number[] = [];
+    on('fs.list', (_$, e, next) => {
+        if (e.path.endsWith('/.claude/sessions')) lists.push(1);
+        return next(e);
+    });
+    const { clock } = fleet(on, {}, { isOwner: true });
+    await board($);
+    const was = lists.length;
+    await clock.advance(4000);
+    expect(lists.length - was).toBe(1);
 });

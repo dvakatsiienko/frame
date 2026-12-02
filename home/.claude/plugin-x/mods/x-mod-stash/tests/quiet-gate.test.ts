@@ -784,6 +784,31 @@ for (const [what, sent] of [
         expect(r.context ?? []).toEqual([]);
     });
 
+// FRM-703 H10: the ledger counts a member's sends from the line its own hook writes as each send lands
+const SENDS = logFile(DAY).replace(/\.jsonl$/, '.sends.jsonl');
+// FRM-706 exit 2: a wing's name holds «clio» and is no send to main (17 of 17 rebuilt gaps, 25 Nov)
+for (const [what, to, sent, count] of [
+    ['a delivered send to clio', '🦉 clio', undefined, 1],
+    ["a send to clio's session id", 'clio-sid', undefined, 1],
+    ["a send to clio's desktop id", 'local_clio', undefined, 1],
+    ["a send to clio's socket", 'uds:/tmp/cc-socks/70.sock', undefined, 1],
+    [
+        'a send to no session',
+        '🦉 clio',
+        { message: 'no such session', success: false },
+        0,
+    ],
+    ['a send to a wing', '🦉🪽 clio: wing 1', undefined, 0],
+] as const)
+    test(`${what} logs ${count} sends line`, async ($, on) => {
+        const w = member(on, sent);
+        await start($);
+        await send($, to, 'step 2 landed');
+        expect((w.files[SENDS] ?? '').split('\n').filter(Boolean).length).toBe(
+            count,
+        );
+    });
+
 test('a delivered send keeps its own words with a held line in the log', async ($, on) => {
     const w = member(on);
     await start($);

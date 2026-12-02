@@ -7,7 +7,7 @@ import { bootNote } from './boot.ts';
 import { flushFields, isTypedHere } from './fields.ts';
 import { joinsLocked, takeJoins } from './joins.ts';
 import { type ViewDoors, paceStep, warm } from './keep-warm.ts';
-import { readLanes, takeLaneMoves } from './lanes.ts';
+import { takeLaneMoves } from './lanes.ts';
 import { ORBIT_TOOL, isFresh, planText } from './orbit.ts';
 import { takeMarks, takePlanMark } from './orbit-presses.ts';
 import { absorbMarks, currentOrbit, unreadAs } from './orbit-store.ts';
@@ -186,7 +186,7 @@ export async function onToolCall(
     // a lane steer dima took while clio's turn runs joins it here too, as an orbit mark does
     if (!isPing && isOn('stash.glide') && (await isLaneOwner($))) {
         notes.push(...(await takeLaneMoves($)));
-        notes.push(...(await takeLaneSteers($, await readLanes($))).lines);
+        notes.push(...(await takeLaneSteers($)).lines);
     }
     // 🐦‍🔥 a press while this session works slipstreams into its next tool step, as a tick does; an idle one waits
     // for its next turn, never woken (dima, 19:14)

@@ -18,22 +18,21 @@ import {
     prepareTurn,
 } from './keep-warm.ts';
 import { readLanes } from './lanes.ts';
-import { LEDGER_SENDS, QUIET_LOG_APPEND } from './parse.ts';
-import { QUIET_NOTICE, clioAddress } from './quiet.ts';
+import { QUIET_LOG_APPEND } from './parse.ts';
+import { QUIET_NOTICE } from './quiet.ts';
 import { laneMember, registry } from './roster.ts';
 import {
     MAIN_OWNER,
     currentId,
     homeDir,
     ownerOf,
-    procNow,
     selfRecord,
     threadRecords,
 } from './session-identity.ts';
 import { QUIET_KINDS, readNumber } from './settings-store.ts';
 import { REPLY, type Reply } from './store-keys.ts';
 import { isTurnBusy, selfSubmit } from './turn.ts';
-import { memberKey, text } from './util.ts';
+import { memberKey } from './util.ts';
 
 // the log is a file a UTC day, `~/.claude/shelf/quiet-log/<day>.jsonl`, a line a delivery: the store is one file every
 // session parses whole at each read, and the log was nine tenths of it (FRM-658)
@@ -94,7 +93,7 @@ export async function quietLogDay($: EngineInterface, at: number) {
 async function pruneQuietLog($: EngineInterface, dir: string, at: number) {
     const oldest = quietLogName(at - QUIET_LOG_DAYS * 86_400_000);
     const old = (await $.fs.list(dir))
-        .filter((f) => /^\d{4}-\d\d-\d\d\.jsonl$/.test(f.name))
+        .filter((f) => /^\d{4}-\d\d-\d\d(?:\.sends)?\.jsonl$/.test(f.name))
         .filter((f) => f.name < oldest)
         .map((f) => `${dir}/${f.name}`);
     if (old.length) await $.process.run(['trash', ...old]);
@@ -186,9 +185,45 @@ export async function quietFlushed(
             ...(p.deliveryTest ? { deliveryTest: p.deliveryTest } : {}),
         });
 }
-// the ledger: each live member's sends to clio, counted from its own transcript, against her quiet log's lines from
-// it; a member that sent more than the log holds lost a ping between the two. the window opens at the day's first log
-// line (before it quiet comms logged nothing) and at the member's start
+// a member's own sends to clio, one line each in the day's sends file beside the quiet log, written as the send lands
+// (FRM-703 H10: the ledger once read every live member's whole transcript each minute)
+const sendsName = (at: number) =>
+    quietLogName(at).replace(/\.jsonl$/, '.sends.jsonl');
+export async function quietSendLogged($: EngineInterface, at: number) {
+    const sid = await currentId($);
+    if (!sid) return;
+    await $.process
+        .run([
+            'sh',
+            '-c',
+            QUIET_LOG_APPEND,
+            'sh',
+            `${await quietLogDir($)}/${sendsName(at)}`,
+            JSON.stringify({ at, sid }),
+        ])
+        .catch(() => undefined);
+}
+async function quietSendsOf($: EngineInterface, at: number) {
+    const raw = await $.fs
+        .read(`${await quietLogDir($)}/${sendsName(at)}`)
+        .catch(() => '');
+    return raw.split('\n').flatMap((line) => {
+        try {
+            const v = JSON.parse(line) as {
+                at?: unknown;
+                sid?: unknown;
+            } | null;
+            return typeof v?.at === 'number' && typeof v.sid === 'string'
+                ? [{ at: v.at, sid: v.sid }]
+                : [];
+        } catch {
+            return [];
+        }
+    });
+}
+// the ledger: each live member's sends to clio, from the day's sends file, against her quiet log's lines from it; a
+// member that sent more than the log holds lost a ping between the two. the window opens at the day's first log line
+// (before it quiet comms logged nothing) and at the member's start
 export async function quietLedger($: EngineInterface, now: number) {
     const day = new Date(now).toISOString().slice(0, 10);
     const judged = (await quietLogDay($, now)).filter(
@@ -197,19 +232,8 @@ export async function quietLedger($: EngineInterface, now: number) {
     const opened = judged.length
         ? Math.min(...judged.map((l) => l.at))
         : Date.parse(`${day}T00:00:00Z`);
-    const home = await homeDir($);
+    const sends = await quietSendsOf($, now);
     const me = await currentId($);
-    const pid = (await procNow($))?.pid;
-    const mine = (await $.fs
-        .read(`${home}/.claude/sessions/${pid}.json`)
-        .then((raw) => JSON.parse(raw) as Record<string, unknown>)
-        .catch(() => ({}))) as Record<string, unknown>;
-    const to = clioAddress({
-        pid,
-        sids: [me, text(mine.hostSessionId)].filter(
-            (x): x is string => typeof x === 'string',
-        ),
-    });
     const gaps: QuietGap[] = [];
     const members = (await registry($)).filter(
         (r) => r.isAlive && r.base.sid !== me,
@@ -217,15 +241,12 @@ export async function quietLedger($: EngineInterface, now: number) {
     // a log line is the member's by its session id, which a rename mid-day keeps, or, logged with none, by its name
     for (const r of members) {
         const since = Math.max(opened, r.startedAt ?? 0);
-        // the transcript by its session id, never the cwd: the registry's cwd follows a Bash `cd`
-        const out = await $.process
-            .run(['sh', '-c', LEDGER_SENDS, 'sh', home ?? '', r.base.sid, to])
-            .catch(() => undefined);
-        if (!out) continue;
-        const sent = out.stdout
-            .split('\n')
-            .map((t) => Date.parse(t))
-            .filter((t) => t >= since && t <= now - LEDGER_GRACE_MS).length;
+        const sent = sends.filter(
+            (x) =>
+                x.sid === r.base.sid &&
+                x.at >= since &&
+                x.at <= now - LEDGER_GRACE_MS,
+        ).length;
         // the envelope names crow as the registry stores her («🐦 ⬛», the joiner a space), the board as rejoined: bare both
         // a member keeps its identity when its mode emoji changes (☕️ → 🌗 on a rename), so the lines match without it
         const isOurs = (l: QuietLogLine) =>

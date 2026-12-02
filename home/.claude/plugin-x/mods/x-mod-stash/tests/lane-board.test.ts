@@ -3,6 +3,7 @@ import type { On } from 'claude-code';
 import {
     ASK,
     CODIE,
+    FILE,
     SID,
     SIXTH_SENSE,
     TOOL,
@@ -130,6 +131,134 @@ test('a taken steer his dropped prompt carried joins his next one', async ($, on
     expect(w.contexts.at(-1)?.some((c) => c.includes('«cards first»'))).toBe(
         true,
     );
+});
+
+// FRM-703 slice D round 1: a steer taken on step 1 never comes back onto the step a poll moved the lane to meanwhile
+test('a taken steer whose lane moved on while its prompt was dropped stays gone', async ($, on) => {
+    const held: { w?: ReturnType<typeof world> } = {};
+    // a poll in another thread moves the lane to step 2 while the prompt that took the steer is being dropped
+    on('prompt.submit', (_$, e, next) => {
+        if (e.text === 'dropped' && held.w)
+            Object.assign(
+                held.w.files,
+                shelf(...kept(held.w).map((l) => ({ ...l, current: 1 }))),
+            );
+        return next(e);
+    });
+    const w = world(on);
+    held.w = w;
+    await start($);
+    const ui = await board($);
+    await create($);
+    await steer(ui, 'cards first');
+    await take(ui);
+    await say($, 'dropped');
+    await say($, 'go');
+    expect(w.contexts.at(-1)?.some((c) => c.includes('«cards first»'))).toBe(
+        false,
+    );
+});
+
+test('a taken steer whose prompt was dropped while the lanes file would not read comes back', async ($, on) => {
+    const held: { w?: ReturnType<typeof world> } = {};
+    const good: { text?: string } = {};
+    on('prompt.submit', (_$, e, next) => {
+        if (e.text === 'dropped' && held.w) {
+            good.text = held.w.files[FILE];
+            held.w.files[FILE] = '{"lanes":';
+        }
+        return next(e);
+    });
+    const w = world(on);
+    held.w = w;
+    await start($);
+    const ui = await board($);
+    await create($);
+    await steer(ui, 'cards first');
+    await take(ui);
+    await say($, 'dropped');
+    w.files[FILE] = good.text ?? '';
+    await say($, 'go');
+    expect(w.contexts.at(-1)?.some((c) => c.includes('«cards first»'))).toBe(
+        true,
+    );
+});
+
+// wishkeeper on slice D: a throw after the take emptied the store (the lock's rmdir) retried onto nothing
+function rmdirFailsOnce(on: Parameters<typeof world>[0]) {
+    const arm = { isOn: false };
+    on('process.run', (_$, e, next) => {
+        if (!arm.isOn || e.argv[0] !== 'rmdir' || e.argv[1] !== `${FILE}.lock`)
+            return next(e);
+        arm.isOn = false;
+        return { deny: 'rmdir: device busy' };
+    });
+    return arm;
+}
+
+test("a taken steer whose lock would not come off after the take still joins dima's prompt", async ($, on) => {
+    const arm = rmdirFailsOnce(on);
+    const w = world(on);
+    await start($);
+    const ui = await board($);
+    await create($);
+    await steer(ui, 'cards first');
+    await take(ui);
+    arm.isOn = true;
+    await say($, 'go');
+    expect(w.contexts.at(-1)?.some((c) => c.includes('«cards first»'))).toBe(
+        true,
+    );
+});
+
+test("held lane moves whose lock would not come off after the take still join clio's prompt", async ($, on) => {
+    const arm = rmdirFailsOnce(on);
+    const w = world(on);
+    await start($);
+    w.store.set('lane-moves', ['l1 moved to step 2']);
+    arm.isOn = true;
+    await say($, 'go');
+    expect(
+        w.contexts.at(-1)?.some((c) => c.includes('l1 moved to step 2')),
+    ).toBe(true);
+});
+
+// sixth sense on 8e6b2dda: a delete that throws took nothing, so what it would have taken joins the next prompt alone
+function deleteFailsOnce(on: Parameters<typeof world>[0], key: string) {
+    const arm = { isOn: false };
+    on('store.delete', (_$, e, next) => {
+        if (!arm.isOn || e.key !== key) return next(e);
+        arm.isOn = false;
+        return { deny: 'store busy' };
+    });
+    return arm;
+}
+const joinsOf = (w: ReturnType<typeof world>, text: string) =>
+    w.contexts.slice(-2).map((c) => c.some((line) => line.includes(text)));
+
+test('a taken steer whose delete throws joins the next prompt instead, once', async ($, on) => {
+    const arm = deleteFailsOnce(on, 'lane-steer:l1');
+    const w = world(on);
+    await start($);
+    const ui = await board($);
+    await create($);
+    await steer(ui, 'cards first');
+    await take(ui);
+    arm.isOn = true;
+    await say($, 'go');
+    await say($, 'again');
+    expect(joinsOf(w, '«cards first»')).toEqual([false, true]);
+});
+
+test('held lane moves whose delete throws join the next prompt instead, once', async ($, on) => {
+    const arm = deleteFailsOnce(on, 'lane-moves');
+    const w = world(on);
+    await start($);
+    w.store.set('lane-moves', ['l1 moved to step 2']);
+    arm.isOn = true;
+    await say($, 'go');
+    await say($, 'again');
+    expect(joinsOf(w, 'l1 moved to step 2')).toEqual([false, true]);
 });
 
 test('a steer never sent with take stays a draft (dima, 20:51)', async ($, on) => {

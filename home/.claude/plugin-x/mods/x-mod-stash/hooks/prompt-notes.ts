@@ -17,8 +17,11 @@ import { PING, type ViewDoors, prepareTurn, warm } from './keep-warm.ts';
 import {
     LANE_STEER,
     type LaneSteer,
+    type TakenSteer,
     laneMovesGivenBack,
     laneSteers,
+    laneSteersGivenBack,
+    lanesWrite,
     readLanes,
     showLanes,
     takeLaneMoves,
@@ -89,16 +92,39 @@ export const COST_WORDS =
 const COST_HINT =
     "💵 a cost question: read ~/frame/home/.claude/plugin-x/skills/crew-lead/references/model-cards.md before answering (each model's price line, and the «cache reads are where agents spend» bullet), never from recall.";
 // the lane steers dima took with 🛎️, as clio reads them; each leaves the lane once read, and a dropped prompt puts it
-// back (`laneSteersGivenBack`)
-export async function takeLaneSteers($: EngineInterface, lanes: StashLane[]) {
-    const steers = await laneSteers($);
-    const taken = lanes.filter((l) => !l.endedAt && steers[l.id]?.isTaken);
+// back (`laneSteersGivenBack`). read and taken under the lanes lock, so the step a steer names is the one the file holds
+// as it goes; none pressed costs no lock, and a lock held past its wait takes them without it, his words never stuck
+export async function takeLaneSteers($: EngineInterface) {
+    const isPressed = Object.values(await laneSteers($)).some((s) => s.isTaken);
+    if (!isPressed) return { lines: [], taken: [] };
+    // a steer counts as taken once its key is deleted, and the read is kept: a throw after a delete (the lock's rmdir)
+    // retries onto what was taken, never onto a store the take already emptied, and an undeleted steer stays pressed
+    let read:
+        | {
+              lanes: StashLane[];
+              steers: Record<string, LaneSteer>;
+              taken: StashLane[];
+          }
+        | undefined;
+    const take = async () => {
+        if (read) return read;
+        const lanes = await readLanes($);
+        const steers = await laneSteers($);
+        read = { lanes, steers, taken: [] };
+        for (const l of lanes.filter(
+            (l) => !l.endedAt && steers[l.id]?.isTaken,
+        )) {
+            await $.store.delete(LANE_STEER + l.id);
+            read.taken.push(l);
+        }
+        return read;
+    };
+    const { lanes, steers, taken } = await lanesWrite($, take).catch(take);
     if (!taken.length) return { lines: [], taken: [] };
     carried(
         $,
         taken.map((l) => `lane:${l.id}:steer`),
     );
-    for (const l of taken) await $.store.delete(LANE_STEER + l.id);
     await showLanes($, lanes);
     const lines = taken.map((l) => {
         const step = `${l.id} «${l.items[l.current]?.text ?? l.title}»`;
@@ -109,23 +135,13 @@ export async function takeLaneSteers($: EngineInterface, lanes: StashLane[]) {
     });
     return {
         lines,
-        taken: taken.flatMap((l) => {
+        taken: taken.flatMap((l): TakenSteer[] => {
             const steer = steers[l.id];
-            return steer ? [{ id: l.id, steer }] : [];
+            return steer
+                ? [{ id: l.id, steer, step: l.items[l.current]?.text }]
+                : [];
         }),
     };
-}
-// a steer pressed again since stands; only a still-empty lane gets the taken one back
-async function laneSteersGivenBack(
-    $: EngineInterface,
-    taken: { id: string; steer: LaneSteer }[],
-    lanes: StashLane[],
-) {
-    if (!taken.length) return;
-    const now = await laneSteers($);
-    for (const t of taken)
-        if (!now[t.id]) await $.store.set(LANE_STEER + t.id, t.steer);
-    await showLanes($, lanes);
 }
 // everything a prompt carries: dima's marks and steers, the orbit and lane notes, held pings, joins, the wind
 export async function composePrompt(
@@ -211,9 +227,11 @@ export async function composePrompt(
                 title: l.title,
             }),
         );
-    const laneSteers = turn.isUserTurn
-        ? await takeLaneSteers($, lanes)
-        : { lines: [], taken: [] };
+    // only the lane owner takes a steer: a member's prompt never carries one
+    const laneSteers =
+        turn.isUserTurn && isOwner && isOn('stash.glide')
+            ? await takeLaneSteers($)
+            : { lines: [], taken: [] };
     // dima's own prompt carries his phases mark
     const planMark =
         turn.isUserTurn && isOn('stash.phases')
@@ -253,7 +271,7 @@ export async function composePrompt(
         const backs = await Promise.allSettled([
             marked.length && giveBackMarks($, marked),
             laneMovesGivenBack($, laneMoves),
-            laneSteersGivenBack($, laneSteers.taken, lanes),
+            laneSteersGivenBack($, laneSteers.taken),
             planMark && givePlanMarkBack($, planMark),
             quiet.held.length && quietLocked(() => quietPutBack($, quiet.held)),
             joins.length && joinsLocked(() => settleJoins($, false)),

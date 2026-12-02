@@ -3,12 +3,12 @@
 
 import type { EngineInterface } from 'claude-code';
 
+import type { StashLane } from '../types/stash.d.ts';
 import { takeJoinLock } from './joins.ts';
 import {
     LANES_UNREAD,
     LANE_MAX,
     LANE_ROLES,
-    LANE_STEER,
     LANE_STEP,
     LANE_TEXT_MAX,
     changeLanes,
@@ -59,6 +59,7 @@ import {
     oneLine,
 } from './util.ts';
 import { windReady } from './wind-run.ts';
+import { xRead } from './x-cli.ts';
 
 // the running turn, so a mid-turn reload still knows it is busy
 const TURN = { key: 'turn', plugin: 'x-mod-stash' } as const;
@@ -163,39 +164,22 @@ export const ORBIT_PROPS = {
     },
 } as const;
 // what each ticket a prompt names is, read through `x linear`, so the session starts with it instead of looking it up;
-// x down or an unknown id adds nothing (dima's o14, 23:07)
+// x down, slow past xRead's bound or an unknown id adds nothing (dima's o14, 23:07)
+type TicketRow = { id?: string; title?: string; state?: string; url?: string };
 export async function ticketNote($: EngineInterface, text: string) {
     const ids = [...new Set(text.match(TICKET_ID_ALL) ?? [])];
     if (!ids.length) return undefined;
-    const r = await $.process
-        .run([`${await homeDir($)}/.local/bin/x`, 'linear', 'read', ...ids])
-        .catch(() => undefined);
-    if (r?.exitCode !== 0) return undefined;
-    try {
-        const tickets =
-            (
-                JSON.parse(r.stdout) as {
-                    data?: {
-                        tickets?: {
-                            id?: string;
-                            title?: string;
-                            state?: string;
-                            url?: string;
-                        }[];
-                    };
-                }
-            ).data?.tickets ?? [];
-        const lines = tickets.flatMap((x) =>
-            x.id && x.url
-                ? [`${x.id}: ${x.title ?? ''} · ${x.state ?? ''} · ${x.url}`]
-                : [],
-        );
-        return lines.length
-            ? `the tickets this prompt names, read from linear:\n${lines.join('\n')}`
-            : undefined;
-    } catch {
-        return undefined;
-    }
+    const read = await xRead($, ['linear', 'read', ...ids]);
+    const tickets =
+        (read?.data as { tickets?: TicketRow[] } | undefined)?.tickets ?? [];
+    const lines = tickets.flatMap((x) =>
+        x.id && x.url
+            ? [`${x.id}: ${x.title ?? ''} · ${x.state ?? ''} · ${x.url}`]
+            : [],
+    );
+    return lines.length
+        ? `the tickets this prompt names, read from linear:\n${lines.join('\n')}`
+        : undefined;
 }
 // FRM-649 (FRM-616:W10): one ask counter for the fleet, `ask-counter` in $.store, read and bumped under a lock dir beside
 // the shelf (the joins' rule: no compare-and-swap exists); with no live session's `asks:` key no thread holds an open ask,
@@ -284,13 +268,26 @@ export async function orbitCall(
             };
         const before = await laneStore($);
         if (!before) return { deny: `orbit glide: ${LANES_UNREAD}` };
-        if (side && input.act !== 'create') {
-            const card = before.find((l) => l.id === oneLine(input.id));
-            if (card && bare(card.runner ?? '') !== bare(side))
-                return {
-                    deny: `orbit glide: lane ${card.id} is not this wing's; it writes only a card it created, ${LANE_OWNER} the rest`,
-                };
-        }
+        const home = (await homeDir($).catch(() => undefined)) ?? '';
+        // a wing writes only a card it created, and an edit never links a plan: asked of the read above, and again of the
+        // file as the lock holds it, where a card made or moved since would otherwise skip it
+        const refusalOn = (lanes: StashLane[]) => {
+            const card = lanes.find((l) => l.id === oneLine(input.id));
+            if (
+                side &&
+                input.act !== 'create' &&
+                card &&
+                bare(card.runner ?? '') !== bare(side)
+            )
+                return `orbit glide: lane ${card.id} is not this wing's; it writes only a card it created, ${LANE_OWNER} the rest`;
+            if (
+                input.act === 'edit' &&
+                typeof input.plan === 'string' &&
+                expandHome(card?.plan, home) !== expandHome(input.plan, home)
+            )
+                return `orbit glide: edit cannot link a plan; lane ${oneLine(input.id)} takes one at create`;
+            return undefined;
+        };
         // a link keeps the member's registry name, so the card finds its asks after a /clear or by a desktop id, and the
         // session id that name resolved to, so a rename after the link keeps the member (FRM-605)
         const linkTo =
@@ -309,7 +306,6 @@ export async function orbitCall(
                 return {
                     deny: 'orbit glide: plan is an absolute or ~/ path to the lane plan file',
                 };
-            const home = (await homeDir($).catch(() => undefined)) ?? '';
             const read = await readPlanSteps($, expandHome(input.plan, home));
             if ('state' in read)
                 return {
@@ -334,41 +330,35 @@ export async function orbitCall(
                 };
             if (input.act === 'create')
                 given = { ...given, items: steps, planHome: home };
-            else if (
-                expandHome(
-                    before.find((l) => l.id === oneLine(input.id))?.plan,
-                    home,
-                ) !== expandHome(input.plan, home)
-            )
-                return {
-                    deny: `orbit glide: edit cannot link a plan; lane ${oneLine(input.id)} takes one at create`,
-                };
         }
-        const op = glideOp(
-            before,
-            given,
-            (await currentOrbit($)).turns,
-            await $.clock.now(),
-        );
-        if ('deny' in op) return { deny: op.deny };
-        const known = new Set(before.map((l) => l.id));
-        const lanes = side
-            ? op.lanes.map((l) =>
-                  known.has(l.id) ? l : { ...l, runner: side },
-              )
-            : op.lanes;
-        const lost = await changeLanes($, before, lanes);
-        if (lost) return { deny: `orbit glide: ${lost}` };
-        // a steer was about the step it sat on: it drops when the lane's current step is another one — by its text, so
-        // an edit that only moves the step keeps dima's steer
-        const was = new Map(
-            before.map((l) => [l.id, l.items[l.current]?.text]),
-        );
-        for (const l of op.lanes)
-            if (was.has(l.id) && was.get(l.id) !== l.items[l.current]?.text)
-                await $.store.delete(LANE_STEER + l.id);
+        const early = refusalOn(before);
+        if (early) return { deny: early };
+        const turns = (await currentOrbit($)).turns;
+        const now = await $.clock.now();
+        // the op runs on the file as the lock holds it, so a peer's card written since the read above is never lost
+        let refused: string | undefined;
+        const done = await changeLanes($, (fresh) => {
+            refused = refusalOn(fresh);
+            if (refused) return undefined;
+            const op = glideOp(fresh, given, turns, now);
+            if ('deny' in op) {
+                refused = op.deny;
+                return undefined;
+            }
+            const known = new Set(fresh.map((l) => l.id));
+            return {
+                lanes: side
+                    ? op.lanes.map((l) =>
+                          known.has(l.id) ? l : { ...l, runner: side },
+                      )
+                    : op.lanes,
+                out: op.result,
+            };
+        });
+        if (refused) return { deny: refused };
+        if ('why' in done) return { deny: `orbit glide: ${done.why}` };
         markWork();
-        return { result: op.result };
+        return { result: done.out ?? '' };
     }
     // the turn as $.state holds it: a call that lands before a mid-turn reload's start reads a default isBusy
     const isTurn = (await $.state.get(TURN)).value?.isBusy ?? turn.isBusy;

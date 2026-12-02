@@ -385,6 +385,18 @@ export async function readSwitch($: EngineInterface, name: SwitchName) {
     return typeof v === 'boolean' ? v : SWITCHES[name].of;
 }
 
+// x-mod-guard reads the 🎛️ «guard verdicts» knob from this session's $.state, one key, never this mod's whole store file
+// (FRM-703 H10); a press mirrors it at once, the poll within a tick of a change made elsewhere
+const GUARD_SILENT_STATE = {
+    key: 'guard-silent',
+    plugin: 'x-mod-stash',
+} as const;
+export async function mirrorGuardSilent($: EngineInterface) {
+    const isSilent = await readSwitch($, 'silent');
+    if ((await $.state.get(GUARD_SILENT_STATE)).value !== isSilent)
+        await $.state.set(GUARD_SILENT_STATE, isSilent);
+}
+
 export async function readNumber($: EngineInterface, name: NumberName) {
     const { key, of, range } = NUMBERS[name];
     return numberOf(await $.store.get(key).catch(() => undefined), range) ?? of;
@@ -399,6 +411,7 @@ export async function flipKnob(
 ) {
     const isOn = !(await readSwitch($, name));
     await $.store.set(SWITCHES[name].key, isOn);
+    if (name === 'silent') await mirrorGuardSilent($);
     if (name === 'colour' || name === 'ring') await redraw();
     $.ui.invalidate('ui.render');
     return isOn;

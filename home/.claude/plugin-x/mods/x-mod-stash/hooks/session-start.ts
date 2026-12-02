@@ -43,7 +43,7 @@ import { seeSeat } from './seat.ts';
 import { pruneEnded } from './session-end.ts';
 import { identity, refreshThreads, startIdentity } from './session-identity.ts';
 import { keepShelf, pollShelf } from './session-record.ts';
-import { takeHerdrRows } from './settings-store.ts';
+import { mirrorGuardSilent, takeHerdrRows } from './settings-store.ts';
 import { refreshSpeaking } from './speak.ts';
 import { HOT, hotOf } from './store-keys.ts';
 import { tickBegin, tickEnd } from './tick-reads.ts';
@@ -150,6 +150,8 @@ export async function startSession(
                     'x-mod-stash: /quiet-delivery-test was not registered',
                 ),
             );
+    // the guard's first calls read the knob too, not only those after the first tick; a /clear empties $.state
+    await mirrorGuardSilent($).catch(() => undefined);
     await startPoll($, view);
 }
 // one poll per process: a start takes over from the one before
@@ -231,6 +233,7 @@ async function pollOnce($: EngineInterface, view: ViewDoors) {
     await step('plans', () => followPlans($));
     // a fold or mobile mode is kept within one poll of its change
     await step('state', () => keepState($));
+    await step('guard silent', () => mirrorGuardSilent($));
     // speak's own controls move its play state: a press reads it fresh
     await step('speak', async () => {
         if (await isOpen($)) await refreshSpeaking($);

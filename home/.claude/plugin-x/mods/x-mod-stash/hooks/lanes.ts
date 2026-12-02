@@ -10,6 +10,7 @@ import type {
     StashEntry,
     StashLane,
 } from '../types/stash.d.ts';
+import { whileLocked } from './joins.ts';
 import { steered } from './orbit.ts';
 import { PREFIX, currentOrbit } from './orbit-store.ts';
 import { type Registered, laneMember, registry } from './roster.ts';
@@ -280,11 +281,23 @@ type LaneStep = { at: number; step: number };
 export async function followCodies($: EngineInterface) {
     if (!(await isLaneOwner($)) || !(await partsShown($))('stash.glide'))
         return;
-    const lanes = await readLanes($);
     const now = await $.clock.now();
     const turns = (await currentOrbit($)).turns;
+    // clio asks at every step: a read with no move costs no lock
+    if (!(await codieMoves($, await readLanes($), now, turns)).moves?.length)
+        return;
+    await changeLanes($, async (fresh) => {
+        const made = await codieMoves($, fresh, now, turns);
+        return made.moves?.length ? made : undefined;
+    });
+}
+async function codieMoves(
+    $: EngineInterface,
+    lanes: StashLane[],
+    now: number,
+    turns: number,
+): Promise<LaneChange> {
     const moves: string[] = [];
-    const steersDone: string[] = [];
     const next: StashLane[] = [];
     for (const lane of lanes) {
         const codie = lane.members.codie;
@@ -320,16 +333,11 @@ export async function followCodies($: EngineInterface) {
             items: stepped.items,
             movedAt: turns,
         });
-        steersDone.push(lane.id);
         moves.push(
             `lane ${lane.id} «${lane.title}» moved to step ${stepped.current} by ${codie}`,
         );
     }
-    if (!moves.length) return;
-    if (await changeLanes($, lanes, next)) return;
-    for (const id of steersDone)
-        await $.store.delete(LANE_STEER + id).catch(() => undefined);
-    await $.store.set(LANE_MOVES, [...(await heldLaneMoves($)), ...moves]);
+    return { lanes: next, moves };
 }
 
 // one rule, one reader (FRM-570): x parses a lane plan's step lines; x runs only when the file's mtime moved since its
@@ -572,28 +580,39 @@ export async function openDispatchedLanes(
                 steps.steps.length > 0 &&
                 steps.steps.every((x) => x.ticket);
             if (isFollowable && (codie.dispatchedAt ?? 0) > handMovedAt(hand))
-                await changeLanes(
-                    $,
-                    fresh,
-                    fresh.map((l) =>
-                        l.id === hand.id
-                            ? {
-                                  ...l,
-                                  history: [
-                                      ...l.history,
-                                      {
-                                          act: 'take',
-                                          at,
-                                          current: l.current,
-                                          done: l.items.filter((x) => x.isDone)
-                                              .length,
-                                      },
-                                  ],
-                                  plan,
-                              }
-                            : l,
-                    ),
-                );
+                // decided again on the card as the lock holds it: one a peer ended, linked to a plan or moved by hand since
+                // the read above takes nothing
+                await changeLanes($, (now) => {
+                    const card = now.find((l) => l.id === hand.id);
+                    if (
+                        !card ||
+                        card.endedAt ||
+                        card.plan ||
+                        (codie.dispatchedAt ?? 0) <= handMovedAt(card)
+                    )
+                        return undefined;
+                    return {
+                        lanes: now.map((l) =>
+                            l === card
+                                ? {
+                                      ...l,
+                                      history: [
+                                          ...l.history,
+                                          {
+                                              act: 'take',
+                                              at,
+                                              current: l.current,
+                                              done: l.items.filter(
+                                                  (x) => x.isDone,
+                                              ).length,
+                                          },
+                                      ],
+                                      plan,
+                                  }
+                                : l,
+                        ),
+                    };
+                });
             continue;
         }
         const title =
@@ -626,21 +645,37 @@ export async function followPlans($: EngineInterface) {
     const lanes = await readLanes($);
     if (!lanes.some((l) => l.plan && !l.endedAt)) return;
     const home = (await homeDir($).catch(() => undefined)) ?? '';
+    const reads = new Map<string, PlanRead>();
+    for (const lane of lanes)
+        if (lane.plan && !lane.endedAt && !reads.has(lane.plan))
+            reads.set(
+                lane.plan,
+                await readPlanSteps(
+                    $,
+                    expandHome(lane.plan, home),
+                    PLAN_RETRY_MS,
+                ),
+            );
     const now = await $.clock.now();
     const turns = (await currentOrbit($)).turns;
+    if (!plansFollowed(lanes, reads, now, turns)) return;
+    await changeLanes($, (fresh) => plansFollowed(fresh, reads, now, turns));
+}
+// each card linked to a plan read this poll takes its steps; a card the poll did not read stays as it is
+function plansFollowed(
+    lanes: StashLane[],
+    reads: Map<string, PlanRead>,
+    now: number,
+    turns: number,
+): LaneChange | undefined {
     let isChanged = false;
-    const steersDone: string[] = [];
     const next: StashLane[] = [];
     for (const lane of lanes) {
-        if (!lane.plan || lane.endedAt) {
+        const read = lane.plan && !lane.endedAt && reads.get(lane.plan);
+        if (!read) {
             next.push(lane);
             continue;
         }
-        const read = await readPlanSteps(
-            $,
-            expandHome(lane.plan, home),
-            PLAN_RETRY_MS,
-        );
         if ('state' in read) {
             const isMarked =
                 read.state === 'gone' ? lane.isPlanGone : lane.isPlanStale;
@@ -680,12 +715,6 @@ export async function followPlans($: EngineInterface) {
             continue;
         }
         isChanged = true;
-        // a steer was about the step it sat on: it leaves when the plan moves the pointer, as a hand step does
-        if (
-            at !== lane.current ||
-            lane.items[lane.current]?.text !== items[at]?.text
-        )
-            steersDone.push(lane.id);
         const { isPlanGone: _, isPlanStale: __, ...rest } = lane;
         next.push({
             ...rest,
@@ -706,9 +735,7 @@ export async function followPlans($: EngineInterface) {
             movedAt: at === lane.current ? lane.movedAt : turns,
         });
     }
-    if (!isChanged || (await changeLanes($, lanes, next))) return;
-    for (const id of steersDone)
-        await $.store.delete(LANE_STEER + id).catch(() => undefined);
+    return isChanged ? { lanes: next } : undefined;
 }
 
 async function heldLaneMoves($: EngineInterface) {
@@ -717,16 +744,25 @@ async function heldLaneMoves($: EngineInterface) {
 }
 
 // the held moves, once: they leave the store as they join clio's turn
+// clio's every step asks: none held costs no lock, and a held list is read again under it
 export async function takeLaneMoves($: EngineInterface) {
     await followCodies($);
-    const held = await heldLaneMoves($);
-    if (held.length) await $.store.delete(LANE_MOVES);
-    return held;
+    if (!(await heldLaneMoves($)).length) return [];
+    // a throw after the delete (the lock's rmdir) still hands back what it took; one before it leaves them held
+    let taken: string[] = [];
+    return lanesWrite($, async () => {
+        const held = await heldLaneMoves($);
+        if (held.length) await $.store.delete(LANE_MOVES);
+        taken = held;
+        return held;
+    }).catch(() => taken);
 }
-// moves a dropped prompt took go back ahead of any held since
+// moves a dropped prompt took go back ahead of any held since; a lock held past its wait never drops them
 export async function laneMovesGivenBack($: EngineInterface, moves: string[]) {
     if (!moves.length) return;
-    await $.store.set(LANE_MOVES, [...moves, ...(await heldLaneMoves($))]);
+    const giveBack = async () =>
+        $.store.set(LANE_MOVES, [...moves, ...(await heldLaneMoves($))]);
+    await lanesWrite($, giveBack).catch(giveBack);
 }
 
 // a card draws at most LANE_MAX rows: the current step with its neighbours, the rest named in the head
@@ -848,48 +884,62 @@ export async function readLanes($: EngineInterface) {
     return (await laneStore($)) ?? [];
 }
 
-// the file a peer wrote while this write was being worked out: mine wins only on a lane mine changed, and a lane ended
-// there stays ended. it narrows the gap, it holds no lock
-export function mergeLanes(
-    before: StashLane[],
-    mine: StashLane[],
-    fresh: StashLane[],
-) {
-    if (!fresh.length) return mine;
-    const was = new Map(before.map((l) => [l.id, l]));
-    const mineById = new Map(mine.map((l) => [l.id, l]));
-    const held = new Set(fresh.map((l) => l.id));
-    return [
-        ...fresh.map((f) => {
-            const m = mineById.get(f.id);
-            if (!m || m === was.get(f.id)) return f;
-            return f.endedAt && !m.endedAt ? f : m;
-        }),
-        ...mine.filter((m) => !held.has(m.id) && !was.has(m.id)),
-    ];
-}
-
-// a change onto the file as it stands now, or why it was not kept; one at a time in this session, since a poll, a prompt and
-// a glide op share the temp file; each card carries its ticked steps: the deck's count is
-// done of all, never the pointer (FRM-656: l96 read 49/116)
+// a change a writer works out from the lanes file as the lock holds it: the lanes to keep, the moves they make, what the
+// caller hands back; none changes nothing
+export type LaneChange<T = undefined> = {
+    lanes: StashLane[];
+    moves?: string[];
+    out?: T;
+};
+// every write of the lanes file, its steers and its held moves: one at a time in this session, since a poll, a prompt and
+// a glide op share the temp file, and under the file's lock dir across sessions, since every clio thread writes it
 const lanesLocked = serial();
-export function changeLanes(
-    $: EngineInterface,
-    before: StashLane[],
-    mine: StashLane[],
-) {
-    return lanesLocked(() => lanesChanged($, before, mine));
+export function lanesWrite<T>($: EngineInterface, job: () => Promise<T>) {
+    return lanesLocked(async () =>
+        whileLocked(
+            $,
+            `${lanesFile(await homeDir($).catch(() => undefined))}.lock`,
+            job,
+        ),
+    );
 }
-async function lanesChanged(
+// a change worked out from the file read under the lock, never from a read before it, so a peer's write between the two
+// is never lost (FRM-703 H9: two creates once took one id); the board redraws once the lock is let go
+export async function changeLanes<T = undefined>(
     $: EngineInterface,
-    before: StashLane[],
-    mine: StashLane[],
-): Promise<string | undefined> {
+    change: (
+        fresh: StashLane[],
+    ) => Promise<LaneChange<T> | undefined> | LaneChange<T> | undefined,
+): Promise<{ why: string } | { out?: T }> {
+    const done = await lanesWrite($, () => lanesChanged($, change)).catch(
+        (err: unknown) => {
+            const why = `the lanes file was not kept: ${errorText(err)}`;
+            $.ui.log(`x-mod-stash: ${why}`);
+            return { why };
+        },
+    );
+    if ('why' in done) return done;
+    if (done.lanes)
+        await showLanes($, done.lanes).catch((err: unknown) =>
+            $.ui.log(
+                `x-mod-stash: the lanes file was kept, its board redraw broke: ${errorText(err)}`,
+            ),
+        );
+    return { out: done.out };
+}
+// each card carries its ticked steps: the deck's count is done of all, never the pointer (FRM-656: l96 read 49/116)
+async function lanesChanged<T>(
+    $: EngineInterface,
+    change: (
+        fresh: StashLane[],
+    ) => Promise<LaneChange<T> | undefined> | LaneChange<T> | undefined,
+): Promise<{ why: string } | { lanes?: StashLane[]; out?: T }> {
     const fresh = await laneStore($);
-    if (!fresh) return LANES_UNREAD;
-    const lanes = mergeLanes(before, mine, fresh);
+    if (!fresh) return { why: LANES_UNREAD };
+    const made = await change(fresh);
+    if (!made) return {};
     const home = await homeDir($).catch(() => undefined);
-    const counted = lanes.map((l) => ({
+    const counted = made.lanes.map((l) => ({
         ...l,
         done: l.items.filter((x) => x.isDone).length,
     }));
@@ -903,13 +953,60 @@ async function lanesChanged(
     } catch (err) {
         const why = `the lanes file was not kept: ${errorText(err)}`;
         $.ui.log(`x-mod-stash: ${why}`);
-        return why;
+        return { why };
     }
-    await showLanes($, lanes);
-    return undefined;
+    // past the write the change is kept: a throw from here on logs, never answers «not kept»
+    await laneWriteAfter($, fresh, made).catch((err: unknown) =>
+        $.ui.log(
+            `x-mod-stash: the lanes file was kept, its after-steps broke: ${errorText(err)}`,
+        ),
+    );
+    return { lanes: made.lanes, out: made.out };
+}
+async function laneWriteAfter<T>(
+    $: EngineInterface,
+    before: StashLane[],
+    made: LaneChange<T>,
+) {
+    // a steer was about the step it sat on: it leaves when the lane's current step is another one, by its text, so an
+    // edit that only moves the step keeps dima's steer
+    const was = new Map(before.map((l) => [l.id, l.items[l.current]?.text]));
+    for (const l of made.lanes)
+        if (was.has(l.id) && was.get(l.id) !== l.items[l.current]?.text)
+            await $.store.delete(LANE_STEER + l.id).catch(() => undefined);
+    if (made.moves?.length)
+        await $.store.set(LANE_MOVES, [
+            ...(await heldLaneMoves($)),
+            ...made.moves,
+        ]);
 }
 
 export type LaneSteer = { steer?: string; isTaken?: boolean };
+export type TakenSteer = { id: string; steer: LaneSteer; step?: string };
+
+// a dropped prompt's taken steers go back: a steer pressed again since stands, and one whose lane moved to another step
+// meanwhile stays gone, as a move drops it; a lock held past its wait, or a file that will not read, gives them back
+// anyway: his words are never dropped on a read that failed
+export async function laneSteersGivenBack(
+    $: EngineInterface,
+    taken: TakenSteer[],
+) {
+    if (!taken.length) return;
+    const giveBack = async () => {
+        const lanes = await laneStore($);
+        const now = await laneSteers($);
+        for (const t of taken) {
+            const lane = lanes?.find((l) => l.id === t.id);
+            const isOnStep =
+                !lanes || lane?.items[lane.current]?.text === t.step;
+            if (!now[t.id] && isOnStep)
+                await $.store.set(LANE_STEER + t.id, t.steer);
+        }
+        return lanes;
+    };
+    const lanes = await lanesWrite($, giveBack).catch(giveBack);
+    if (lanes) await showLanes($, lanes);
+}
 
 export async function laneSteers($: EngineInterface) {
     const steers: Record<string, LaneSteer> = {};

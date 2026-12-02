@@ -66,13 +66,21 @@ function overrideAfter(
 }
 // twin end
 
+// the user record never moves under a running process: one `id` spawn a process, never one a Bash call (FRM-703 H10); a
+// read that failed is tried again at the next call
+let storePathRead: string | undefined;
+async function storePath($: EngineInterface) {
+    storePathRead ??= await overrideStorePath($);
+    return storePathRead;
+}
+
 // one line per pass, as x writes it; a line that can't land stops nothing
 export async function overrideLogPass(
     $: EngineInterface,
     grant: { at: string; by: string; scope: string },
     what: string,
 ) {
-    const path = await overrideStorePath($);
+    const path = await storePath($);
     if (!path) return;
     const log = path.replace(/\.json$/, '.log');
     const line = JSON.stringify({
@@ -98,7 +106,7 @@ export async function overrideLogPass(
 // he presses off («only i decide when override on and off, no timers», dima, 2026-11-23 15:12), or until the 2 h his band
 // setting asks for
 export async function masterOverride($: EngineInterface) {
-    const path = await overrideStorePath($);
+    const path = await storePath($);
     if (!path) return undefined;
     const all = await overrideGrantAt($, path, 'all');
     if (all) {
@@ -131,7 +139,7 @@ export async function overrideFlip(
     ask: OverrideAsk,
     session: { origin: string; pid?: number; sid: string },
 ) {
-    const path = await overrideStorePath($);
+    const path = await storePath($);
     if (!path)
         return 'operator-override: the system user record did not read, so the switch did not move';
     const raw = await $.fs.read(path).catch(() => '{}');
@@ -179,7 +187,7 @@ export async function overrideFlip(
 // x's --brake-check answers the brake, per repo the line may merge in; a failed read reads as braked
 const BRAKE_UNREAD = 'the brake did not read, so it reads on';
 export async function brakeOf($: EngineInterface) {
-    const store = await overrideStorePath($);
+    const store = await storePath($);
     const home = store?.replace(/\/\.local\/state\/x\/[^/]*$/, '');
     // outside any tree, so the shim runs main's x and a stale worktree can't answer
     const read = await $.process
