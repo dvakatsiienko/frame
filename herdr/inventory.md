@@ -5,7 +5,7 @@ sources: `~/.config/herdr-app/installed.json` (what herdr ships and replaces on 
 ## the layout
 
 - `layouts/itrout.json` (iTrout) is the shown layout (`herdr-app status` → `layout: itrout`); not in `installed.json`, so herdr never replaces it. it was egg-basket, renamed at FRM-638's end step; zoo's `x-herdr-layout` left then
-- it places: `x-herdr-chat`, `x-herdr-chat-header` (above the chat and on each Terminal pane), `x-herdr-status`, `x-herdr-tab-pills`, `x-herdr-terminal-header`, `x-herdr-antenna`, `x-herdr-deck`, plus herdr's own `changes`, `files`
+- it places: `x-herdr-chat`, `x-herdr-chat-header` (above the chat and on each Terminal pane), `x-herdr-status`, `x-herdr-tab-pills`, `x-herdr-terminal-header`, `x-herdr-antenna`, `x-herdr-orbit`, plus herdr's own `changes`, `files`
 - themes on disk: `atom-one-dark.json`, `win98.json`; the layout names no theme of its own
 
 ## mods — ours (in frame, landed by `bun run herdr-mods:land`)
@@ -14,8 +14,8 @@ sources: `~/.config/herdr-app/installed.json` (what herdr ships and replaces on 
 - `x-herdr-chat-header` — a thread's top row, above the chat and on each Terminal pane
 - `x-herdr-chat-settings` — chat settings, the popover the header's gear opens
 - `x-herdr-antenna` — the agents list in the sidebar, a clone of herdr's `agents` 0.1.16
-- `x-herdr-deck` — the deck, the right column: orbit
-- `x-herdr-phases` — the phases block under orbit, in the deck column (FRM-709)
+- `x-herdr-orbit` — orbit, the right column's top
+- `x-herdr-phases` — the phases block under orbit, in the right column (FRM-709)
 - `x-herdr-glide` — the glide block under antenna, in the sidebar (FRM-709)
 - `x-herdr-status` — the status bar, a clone of `workspace-status` 0.1.10; reads `chat.*`
 - `x-herdr-terminal-header` — the tray's quick terminal header, placed twice; its kept terminals carry the label `x-herdr-terminal`

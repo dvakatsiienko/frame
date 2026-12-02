@@ -14,7 +14,7 @@ const mods = [
     'x-herdr-chat',
     'menu',
     'x-herdr-antenna',
-    'x-herdr-deck',
+    'x-herdr-orbit',
     'picker',
 ];
 const help = {
@@ -30,7 +30,7 @@ describe('planKeysChange', () => {
             { kind: 'write', text: plan.text },
             { kind: 'reload', mod: 'x-herdr-antenna' },
             { kind: 'reload', mod: 'x-herdr-chat' },
-            { kind: 'reload', mod: 'x-herdr-deck' },
+            { kind: 'reload', mod: 'x-herdr-orbit' },
         ]);
         expect(JSON.parse(plan.text).global['cmd-alt-y']).toBe('app.help');
     });
@@ -101,7 +101,7 @@ describe('planKeysChange, the edges (wisphunter 17:53)', () => {
         expect(planKeysChange(real, null, mods).steps).toEqual([
             { kind: 'reload', mod: 'x-herdr-antenna' },
             { kind: 'reload', mod: 'x-herdr-chat' },
-            { kind: 'reload', mod: 'x-herdr-deck' },
+            { kind: 'reload', mod: 'x-herdr-orbit' },
         ]);
     });
 });
