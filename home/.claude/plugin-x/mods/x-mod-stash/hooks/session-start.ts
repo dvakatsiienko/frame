@@ -150,6 +150,8 @@ export async function startSession(
                     'x-mod-stash: /quiet-delivery-test was not registered',
                 ),
             );
+    // the guard's first calls read the knob too, not only those after the first tick; a /clear empties $.state
+    await mirrorGuardSilent($).catch(() => undefined);
     await startPoll($, view);
 }
 // one poll per process: a start takes over from the one before

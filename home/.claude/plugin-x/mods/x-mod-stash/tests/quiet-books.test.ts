@@ -188,6 +188,16 @@ test("a day's first log line drops the log's files past 30 days", async ($, on) 
     );
 });
 
+test("a day's sends file past 30 days leaves with the log's", async ($, on) => {
+    const dir = logDir([`${dayOf(1)}.sends.jsonl`, `${dayOf(35)}.sends.jsonl`]);
+    world(on, dir.world);
+    await start($);
+    await ping($, 'step 2 landed');
+    expect(dir.removed).toEqual([
+        `/home/.claude/shelf/quiet-log/${dayOf(35)}.sends.jsonl`,
+    ]);
+});
+
 test("a later log line of the day looks at no file's age", async ($, on) => {
     const dir = logDir([`${dayOf(40)}.jsonl`]);
     const w = world(on, dir.world);

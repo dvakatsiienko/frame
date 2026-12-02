@@ -703,22 +703,22 @@ async function heldLaneMoves($: EngineInterface) {
 }
 
 // the held moves, once: they leave the store as they join clio's turn
+// clio's every step asks: none held costs no lock, and a held list is read again under it
 export async function takeLaneMoves($: EngineInterface) {
     await followCodies($);
+    if (!(await heldLaneMoves($)).length) return [];
     return lanesWrite($, async () => {
         const held = await heldLaneMoves($);
         if (held.length) await $.store.delete(LANE_MOVES);
         return held;
     }).catch(() => []);
 }
-// moves a dropped prompt took go back ahead of any held since
+// moves a dropped prompt took go back ahead of any held since; a lock held past its wait never drops them
 export async function laneMovesGivenBack($: EngineInterface, moves: string[]) {
     if (!moves.length) return;
-    await lanesWrite($, async () =>
-        $.store.set(LANE_MOVES, [...moves, ...(await heldLaneMoves($))]),
-    ).catch((err: unknown) =>
-        $.ui.log(`x-mod-stash: lane moves not given back: ${errorText(err)}`),
-    );
+    const giveBack = async () =>
+        $.store.set(LANE_MOVES, [...moves, ...(await heldLaneMoves($))]);
+    await lanesWrite($, giveBack).catch(giveBack);
 }
 
 // a card draws at most LANE_MAX rows: the current step with its neighbours, the rest named in the head
@@ -903,12 +903,33 @@ async function lanesChanged(
         ...l,
         done: l.items.filter((x) => x.isDone).length,
     }));
-    await writeWhole(
-        $,
-        identity.proc?.pid ?? 0,
-        lanesFile(home),
-        `${JSON.stringify({ lanes: counted }, null, 2)}\n`,
+    try {
+        await writeWhole(
+            $,
+            identity.proc?.pid ?? 0,
+            lanesFile(home),
+            `${JSON.stringify({ lanes: counted }, null, 2)}\n`,
+        );
+    } catch (err) {
+        const why = `the lanes file was not kept: ${errorText(err)}`;
+        $.ui.log(`x-mod-stash: ${why}`);
+        return why;
+    }
+    // past the write the change is kept: a throw from here on logs, never answers «not kept»
+    await laneWriteAfter($, before, mine, moves, lanes).catch((err: unknown) =>
+        $.ui.log(
+            `x-mod-stash: the lanes file was kept, its after-steps broke: ${errorText(err)}`,
+        ),
     );
+    return undefined;
+}
+async function laneWriteAfter(
+    $: EngineInterface,
+    before: StashLane[],
+    mine: StashLane[],
+    moves: string[],
+    lanes: StashLane[],
+) {
     // a steer was about the step it sat on: it leaves when the lane's current step is another one, by its text, so an
     // edit that only moves the step keeps dima's steer
     const was = new Map(before.map((l) => [l.id, l.items[l.current]?.text]));
@@ -918,7 +939,6 @@ async function lanesChanged(
     if (moves.length)
         await $.store.set(LANE_MOVES, [...(await heldLaneMoves($)), ...moves]);
     await showLanes($, lanes);
-    return undefined;
 }
 
 export type LaneSteer = { steer?: string; isTaken?: boolean };

@@ -1128,7 +1128,7 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
   - decision: a `flushed` line is not a delivery, so a held ping counts once
   - decision: a send whose result said `success:false` (no such session, a plugin refused it, a dead socket) never reached her, so it logs no line (brief 9 item 2; proof: tests/quiet-gate.test.ts::a send to no session logs 0 sends line)
   - decision: a send to clio is one whose `to` names main's session by its thread record (her name with or without its ref, her socket); a wing's name («🦉🪽 clio: wing 1») is no send to main, since 17 of 17 rebuilt gaps on 25 Nov were sends to wing 1 (FRM-706; proof: tests/quiet-gate.test.ts::a delivered send to clio logs 1 sends line; ::a send to a wing logs 0 sends line)
-  - decision: the sends file sits beside the day's quiet log and leaves with it at 30 days
+  - decision: the sends file sits beside the day's quiet log and leaves with it at 30 days (proof: tests/quiet-books.test.ts::a day's sends file past 30 days leaves with the log's)
   - proof: tests/quiet.test.ts::a ledger gap rides the lane owner’s next prompt once / a standing gap of the same size is not told again / a gap that grows is told again / a gap that closes and opens again is told again; tests/board-quiet.test.ts::a member that sent clio more pings than her log holds is a gap in the ledger, never a 🚨 row; ::no quiet-comms card draws on clio's board; ::a send inside the 2 min grace is not a gap yet; ::a flushed line does not count as a logged delivery; ::the ledger'…
   - given a member renamed after clio logged some of its pings (a new ticket, a new topic in its name)
   - when the ledger counts that member's sends against the log
