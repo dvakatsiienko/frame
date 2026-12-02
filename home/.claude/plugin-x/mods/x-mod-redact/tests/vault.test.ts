@@ -155,6 +155,10 @@ for (const [shape, printed] of [
 for (const [shape, printed] of [
     ["a diff's added lines", PEM.map((line) => `+${line}`).join('\n')],
     [
+        "a diff's added yaml lines",
+        `+key: |\n${PEM.map((line) => `+    ${line}`).join('\n')}`,
+    ],
+    [
         "grep's run into another file",
         `keys/a.pem:${PEM[0]}\nkeys/a.pem-${PEM[1]}\n--\nkeys/b.txt-hello`,
     ],
