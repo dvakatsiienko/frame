@@ -125,6 +125,12 @@ const READ_PEM = PEM.map((line, i) => `${String(i + 1).padStart(6)}→${line}`);
 for (const [shape, printed] of [
     ["a Read's arrow lines", READ_PEM.join('\n')],
     ['the raw file', PEM.join('\n')],
+    [
+        "grep's file name with no line numbers",
+        PEM.map((line, i) => `keys/deploy.pem${i ? '-' : ':'}${line}`).join(
+            '\n',
+        ),
+    ],
 ] as const)
     test(`an Edit restores a private key read in ${shape} as the file's bytes`, async ($, on) => {
         const written: unknown[] = [];

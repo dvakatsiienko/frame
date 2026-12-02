@@ -75,7 +75,21 @@ export function keyAsWritten(block: string): string {
             return [lines[0], ...rest.map((l) => l.replace(prefix, ''))].join(
                 '\n',
             );
+    // grep's file name with no `-n` (`keys/deploy.pem-`): the one text every line opens with, up to its last `-` or `:`;
+    // key material holds neither, so the cut never reaches it
+    const shared = sharedPrefix(rest).replace(/[^-:]*$/, '');
+    if (rest.length > 1 && shared && !shared.startsWith('-----'))
+        return [lines[0], ...rest.map((l) => l.slice(shared.length))].join(
+            '\n',
+        );
     return block;
+}
+
+function sharedPrefix(lines: string[]) {
+    let prefix = lines[0] ?? '';
+    for (const line of lines)
+        while (!line.startsWith(prefix)) prefix = prefix.slice(0, -1);
+    return prefix;
 }
 
 // A text with every placeholder the vault holds swapped back for its secret; one it does not hold stays as written.
