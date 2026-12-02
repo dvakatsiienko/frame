@@ -633,6 +633,7 @@ def queue_run(session: str) -> bool:
 
 WOKEN_OPENERS = (*MEMBER_OPENERS, "The x-mod-stash plugin sent")
 WOKEN_MIN = 300
+DIMA_VIA_PLUGIN = re.compile(r"^(?:orbit: dima marked|💨 dima wrote)", re.M)
 WOKEN_TURN = "🔕 woken turn: print nothing unless a question, a ⚠️/📌 hazard or an orbit ask; a commit, push, memory edit or plan line goes to phases. if the harness wants a visible reply, one short status line."
 NEEDS_HIM = re.compile(r"[?❓⚠🔴]|\b(?:your (?:board|word|call|tick|hands?)|you can now|for you to|ready for you|needs you)\b", re.I)
 
@@ -900,7 +901,9 @@ def prompt() -> None:
         if line:
             lines.append(f"↩️ reply-check, your last reply: {line}. fix the shape from now on; no reprint needed.")
     # before the fact: a Stop hook cannot unprint a woken reply (FRM-721 P1, P4)
-    if str(event.get("prompt") or "").lstrip().startswith(WOKEN_OPENERS):
+    said = str(event.get("prompt") or "").lstrip()
+    # the plugin also carries dima's own orbit ticks and herdr lines: those are his turn, never a woken one
+    if said.startswith(WOKEN_OPENERS) and not DIMA_VIA_PLUGIN.search(said):
         lines.append(WOKEN_TURN)
     if lines:
         context = "\n".join(lines)

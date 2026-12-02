@@ -932,6 +932,21 @@ describe('the woken-turn line, before the reply (FRM-721)', () => {
         expect(promptOf('<task-notification>\n<task-id>b1</task-id>')).toContain('woken turn: print nothing');
     });
 
+    it('opens a parked-lane or quiet notice from the plugin with it too', () => {
+        expect(
+            promptOf('The x-mod-stash plugin sent a message:\n🅿️ parked lane: «mods — safer, quieter mods» has open steps'),
+        ).toContain('woken turn: print nothing');
+        expect(promptOf('The x-mod-stash plugin sent a message:\n🤫 quiet: one ping held')).toContain(
+            'woken turn: print nothing',
+        );
+    });
+
+    it('stays silent on his orbit tick carried by the plugin', () => {
+        expect(
+            promptOf('The x-mod-stash plugin sent a message:\norbit: dima marked an ask. answer each in this reply'),
+        ).toBe('');
+    });
+
     it('stays silent on a prompt dima typed', () => {
         expect(promptOf('empty your message box first')).toBe('');
     });
