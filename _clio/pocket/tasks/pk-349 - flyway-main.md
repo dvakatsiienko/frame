@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-02T13:01:02Z'
+updated_date: '2026-12-02T13:02:31Z'
 labels:
   - s
   - clio-main
@@ -123,4 +123,23 @@ homes: W2650 flyway (siesta on the credit, wishkeeper-credit.sh); W2651 answered
 14:59 f150, f198 closed on his o10 tick: the proposal mark was settled by FRM-582 grill 2 (29 Nov): herdr marks nothing, the agent reads its own bubble; the herdr half (picker, W104; sharpen pass, W105) rides the herdr lane after FRM-620
 
 15:01 tilde reference day, 2 Dec (dima 15:00: «add a note tho this day, for tilde story that on 2 dec, before ~15:00 you were solving tails, and moved to coord mode after ~15:00»): main solved its own tails until ~15:00 (a deliberate break of the coordinator-plus-operator shape, PK-349:W2648), then moved to coordinator-only mode; wing 1 summoned ~15:01 as the operator. → the halt writes this line into FRM-368.
+
+15:02 his 14:41 order of the afternoon tails (groomed from the 14:42 cut):
+PK-349:W2656 (2026-12-02 14:41, dima) you said this is also to do: you start to deviate from the tail-hunt list you proposed in the boot message.
+PK-349:W2657 (2026-12-02 14:41, dima) item 17, the reminders file walked and cleaned together: with the wing.
+PK-349:W2658 (2026-12-02 14:41, dima) item 18, the seven unsigned tickets, then the seven unsigned side-track chunks: ❓ what's not done yet?
+PK-349:W2659 (2026-12-02 14:41, dima) item 19, a light grill on FRM-717: do it now?
+PK-349:W2660 (2026-12-02 14:41, dima) item 20, slice shaping, at most two slices a pr: ❓ already decided to measure first?
+PK-349:W2661 (2026-12-02 14:41, dima) item 21, the older waits on me (my speak listening session, the mini grill on herdr's proposal mark, the one shared writer for shelf files): after the grill?
+PK-349:W2662 (2026-12-02 14:41, dima) item 22, the parked lines needing my word to close or re-date (blueprint taste rules, speak's DESIGN.md pill section, tilde's retro): then this?
+PK-349:W2663 (2026-12-02 14:41, dima) item 23, the cv finish dated today for wing 1: with the wing.
+homes: W2657, W2663 → PK-346 wing 1 flyway; W2658 answered 14:42 (FRM-729, FRM-721 signed; FRM-718 built; FRM-696, BYT-120 wing 1; FRM-277 chords; FRM-716 parked on his o2; side tracks on his o3); W2659 done 14:51 (FRM-717 signed); W2660 settled by W2601, a trial read 16 Dec (flyway); W2661, W2662 → the next items in this order
+15:02 wish-loss leftovers given homes (siesta-1450, the 2 Dec audit):
+PK-349:W2664 (2026-11-26 15:32, dima) «ok let's try this shape, and when done - probe and you tell if that is ok and better (clearer) for yourself… i want this annotation door very efficiently optimized on all sides» → the annotation door: FRM-723's next touch
+PK-349:W2665 (2026-11-26 18:41, dima) «Evaluate, with additional time, the efficiency of annotations you receive. Are they convenient to read for you? Are they clear enough…» → FRM-723's next touch, beside W2664
+PK-349:W2666 (2026-11-29 18:43, dima) «Sterry → Starry fix wispr pls» → done 2 Dec: bun wispr:add 'Sterry' 'Starry'
+correction PK-349:W2540: his raw «seta switch» is the seat switch, «set a switch» was a groom blur; the want reads «the seat switch: at each probe step, tell what I should expect to see in each orbit test ask card»
+clash PK-349:W2600: two wishes share the id, 16:28 (modern-web-guidance, four glides) and 19:51 (the halt-flush notes); the 19:51 one reads as PK-349:W2600b from here
+clash PK-349:W2592: 19:24 (stray fixes the pnpm doc lines, n8n login) and 19:25 («i think its fine», board mod size) share it; the 19:25 one reads as PK-349:W2592b
+PK-349:W2667 (2026-12-01 19:36, dima) «Also remind if the wind-down skill already assumes that all lanes get gracefully parked, commit, and write their handoffs» → answered to him 2 Dec
 <!-- SECTION:NOTES:END -->
