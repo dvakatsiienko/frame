@@ -578,6 +578,8 @@ export const register: Register = (on) => {
         // the run beneath: started, and its result, so a throw after it hands that back and never runs it twice
         let isRun = false;
         let ran: ToolCallResult | undefined;
+        // the floor rules the verdict found: a throw past the verdict (a tick lookup, a spend) refuses with the first
+        let found: Refusal[] = [];
         try {
             master = await Promise.race([
                 masterOverride($).catch(() => undefined),
@@ -600,6 +602,7 @@ export const register: Register = (on) => {
                     () => next(e),
                 );
             const { command, ctx, cwd, notes, root, stops } = verdict;
+            found = stops;
             // a worktree session whose shell `cd`ed out (`cd ~/frame && …`) reads its own tree's door beside the refusal
             const drift =
                 root.includes('/.claude/worktrees/') &&
@@ -760,6 +763,9 @@ export const register: Register = (on) => {
         } catch (err) {
             // the run beneath threw: its error is the call's, never a second run
             if (isRun && !ran) throw err;
+            // a verdict already reached stands: a floor line whose tick lookup or spend broke is refused, never run unchecked
+            const [first] = found;
+            if (!isRun && first) return { deny: message(first) };
             return unchecked($, typed, `failed: ${err}`, master, ran, () =>
                 next(e),
             );

@@ -33,6 +33,33 @@ test('a ticked command that fails keeps the tick for the retry', async ($, on) =
     expect(ran.length).toBe(2);
 });
 
+// a verdict already reached stands (clio's call on wishkeeper's read): a break past it refuses, never runs unchecked
+test('a floor line whose tick lookup throws is refused with its door', async ($, on) => {
+    const { ran } = world(on);
+    on('state.get', (_$, e, next) =>
+        e.plugin === 'x-mod-guard' && e.key === 'spent'
+            ? { deny: 'no spent' }
+            : next(e),
+    );
+    expect([(await bash($, 'git reset --hard')).deny, ran]).toEqual([
+        expect.stringContaining('git stash push -u -- <your paths>'),
+        [],
+    ]);
+});
+
+test('a ticked floor line whose spend throws is refused, never run', async ($, on) => {
+    const { ran } = world(on, [tickOn('git reset --hard')]);
+    on('state.set', (_$, e, next) =>
+        e.plugin === 'x-mod-guard' && e.key === 'spent'
+            ? { deny: 'no spend' }
+            : next(e),
+    );
+    expect([(await bash($, 'git reset --hard')).deny, ran]).toEqual([
+        expect.stringContaining('git stash push -u -- <your paths>'),
+        [],
+    ]);
+});
+
 test('a tick quoting another command opens nothing', async ($, on) => {
     const { ran } = world(on, [tickOn('git branch -D foo')]);
     expect((await bash($, 'git branch -D bar')).deny).toBeDefined();
