@@ -32,16 +32,17 @@ they ship with each herdr update and are the truth for the installed version, ne
 **start a member in a pane** — a wing, the mods codie, a thread that outlives the window
 
 ```sh
-hc run --bg --no-parent --no-notify --name <short> --cwd <dir> -- claude -n '<registry name>' --model <model> --effort medium "<its first task>" --remote-control
+hc run --bg --no-parent --no-notify --keep --name <short> --cwd <dir> -- env HERDR_RESUME_FLAGS='<its flags>' claude -n '<registry name>' --model <model> --effort medium "<its first task>" --remote-control
 ```
 
-- this is every member's summon door; a wing starts by `~/frame/_clio/script/clio-start.sh wing <N> '<first prompt>'`, the prompt before `--remote-control`; a lane member's line carries its brief, `"$(cat <brief file>)"`, its argv per role and its preflight (`x brief summon '<the line>'`) in `x:crew-lead`
-- 📌 then its tab, the same turn (a `--no-parent` thread has none, so herdr's agents list skips it): `bun scripts/thread-tab.ts <t> '<registry name>'` prints the tab id (it runs `terminal.keep`, then `tab.rename`; exit 1 and one line when no tab came back); done when `herdr-app ls` shows the tab by its registry name
+- every member's summon door; a wing starts by `~/frame/_clio/script/clio-start.sh wing <N> '<first prompt>'`; a lane member's brief, argv and preflight (`x brief summon`) are `x:crew-lead`'s
+- 📌 then its tab, the same turn (a `--no-parent` thread has none: herdr's agents list skips it): `bun scripts/thread-tab.ts <t> '<registry name>'` prints the tab id (it runs `terminal.keep`, then `tab.rename`; exit 1 when no tab); done when `herdr-app ls` shows the tab by its registry name
 - 📌 the cc `-n` is its name for `ListAgents` and `threadOf` (`🦉🪽 clio: wing <N>` makes a wing; `SendMessage` by it); herdr's `--name` and `--label` only tag the pane; `hc ls --json` lists the live threads
 - a plain `hc run` probe stays out of `x thread list`, known by its `-n` alone
 - its session id: `~/.claude/sessions/<pid>.json`, the pid from `hc get <t> --json`; its idle notice lands when your own turn ends
 - stop it with `hc kill <t>`; a `claude --bg` member runs unchanged from a herdr thread, `claude attach <id>` opens it in a pane, `claude stop <id>` ends it
-- `--no-parent` keeps it alive past its parent's program; `--no-notify` keeps hc's notes out of the parent's prompt; `--keep` only puts a shell where a lost program was
+- `--no-parent`: outlives its parent; `--no-notify`: no hc notes in the parent's prompt
+- 📌 `--keep` + `HERDR_RESUME_FLAGS` (its flags but `-n`, the task): a lost core or mac resumes it (`shelf/hooks/herdr-resume-announce.sh`), a new id after `/clear`; `hc kill`, `/exit` stay stopped
 
 **a dead clio thread** — `~/frame/_clio/script/clio-revive.sh main|wing <N>` (dima's alias `clio-revive`) resumes it in its own tab, cache hot; never a hand `claude --resume` line
 
@@ -62,7 +63,7 @@ printf '\e]7501;id=%s:state=%s:msg=%s\e\\' build working "$(printf %s 'building'
 
 **click a change before he does** — `bun scripts/probe-window.ts --help`: a second herdr on a scratch home holds the mods you name; 📌 it shares herdr-core, so its tabs are his: a tab command or key goes via `do`/`key --expect` a tab the run made; `click` drives the real pointer, so only while he is away, asked through your coordinator; a proof uses his layout and chat look, a selection a still thread
 
-**map his window** — `uv run -q --with pillow python -I scripts/window-map.py <out.png>`: shoots it, boxes from its layout (`window-map.json`), a hidden panel listed, never drawn; open nothing for it
+**map his window** — `uv run -q --with pillow python -I scripts/window-map.py <out.png>`: shoots it, boxes from its layout (`window-map.json`), a hidden panel listed, never drawn
 
 **move a part between the sidebar and the deck** — `bun scripts/layout-part-move.ts antenna deck --before orbit --size px:279`, then `glide deck --before orbit`; back: `antenna sidebar --size weight:1`, then `glide sidebar`. one part a call, the shown layout unless `--layout <name>`
 
@@ -71,7 +72,7 @@ printf '\e]7501;id=%s:state=%s:msg=%s\e\\' build working "$(printf %s 'building'
 ## traps
 
 - 📌 a bare `overlay.close`, `tab.close` or `pane.close` kills dima's focused thread; a probe closes itself, `closeOverlay(props().overlay)`; a second `mod.open` of a dialog opens a copy
-- a layout switch is safe since the 11-10 fix and stays dima's hand (`herdr/PRODUCT.md`)
+- a layout switch is safe and stays dima's hand (`herdr/PRODUCT.md`)
 - 📌 `hc send` always presses Enter; `hc keys` is the only prefill, with the limits above
 - 📌 `hc send --force` types into a blocked program and may answer its permission dialog: never into a thread waiting on dima
 - `hc get` changes nothing and shows no screen; the screen is `hc read`
@@ -98,4 +99,4 @@ the rest: `~/.config/herdr-app/keys.json`.
 
 ## what herdr costs a session
 
-- nothing resident: our loader hook names `~/.config/herdr-app/AGENTS.md` (62 KB, ~15k tokens) only when a session touches `~/.config/herdr-app`, never inlined
+- nothing resident: `~/.config/herdr-app/AGENTS.md` (~15k tokens) loads only when a session touches `~/.config/herdr-app`

@@ -35,13 +35,13 @@ func TestBriefSummonAddsTheSessionIDAfterTheClaudeItRuns(t *testing.T) {
 	t.Parallel()
 	w := newSummonWorld(t)
 	brief := w.brief(t, goodBrief, true)
-	command := "hc run --bg --no-parent --no-notify --name 'the claude codie' --cwd " + w.repo + " -- claude -n '🌗 🔧 cli | FRM-1' --model opus --effort medium \"$(cat " + brief + ")\" --remote-control"
+	command := "hc run --bg --no-parent --no-notify --keep --name 'the claude codie' --cwd " + w.repo + " -- env HERDR_RESUME_FLAGS='--model opus --effort medium --remote-control' claude -n '🌗 🔧 cli | FRM-1' --model opus --effort medium \"$(cat " + brief + ")\" --remote-control"
 
 	got := w.summon(t, command, "HC_TERMINAL_ID=t9")
 
 	sid, _ := got.data["sessionId"].(string)
 	display, _ := got.data["display"].(string)
-	want := strings.Replace(strings.Replace(command, "-n '🌗 🔧 cli | FRM-1'", "-n '"+display+"'", 1), "-- claude ", "-- claude --session-id "+sid+" --settings '{\"promptSuggestionEnabled\":false}' ", 1)
+	want := strings.Replace(strings.Replace(resumeMerged(command), "-n '🌗 🔧 cli | FRM-1'", "-n '"+display+"'", 1), " claude -n ", " claude --session-id "+sid+" --settings '{\"promptSuggestionEnabled\":false}' -n ", 1)
 	if got.code != 0 || got.data["argv"] != want {
 		t.Fatalf("exit %d argv %v, want %q:\n%s", got.code, got.data["argv"], want, got.stdout)
 	}
@@ -186,5 +186,57 @@ func TestBriefSummonSkipsAnIDASessionOrTranscriptHolds(t *testing.T) {
 
 	if first == "" || second == first || third == first || third == second {
 		t.Errorf("ids %q %q %q, want three different: one past a session file, one past a transcript", first, second, third)
+	}
+}
+
+// a settings file's json is inlined into the argv the resumed thread runs, so a space inside it is refused too
+func TestBriefSummonRefusesASettingsFileWhoseJSONHoldsASpace(t *testing.T) {
+	t.Parallel()
+	w := newSummonWorld(t)
+	file := filepath.Join(t.TempDir(), "settings.json")
+	write(t, file, `{"statusLine":{"command":"sline run"}}`)
+	command := strings.Replace(strings.Replace(herdrArgv(w.repo, w.brief(t, goodBrief, true)),
+		"--effort medium --remote-control'", "--effort medium --settings "+file+" --remote-control'", 1),
+		"--effort medium \"$(cat", "--effort medium --settings "+file+" \"$(cat", 1)
+
+	got := w.summon(t, command, "HC_TERMINAL_ID=t9")
+
+	if got.code == 0 || !strings.Contains(got.stdout, "holds a space") {
+		t.Fatalf("exit %d, want a refusal naming the spaced value:\n%s", got.code, got.stdout)
+	}
+}
+
+// exit 2 of FRM-730: an hc run line comes back by itself only with --keep and an env naming its own resume flags
+func TestBriefSummonRefusesAnHcRunLineThatCannotResume(t *testing.T) {
+	t.Parallel()
+	const env = "env HERDR_RESUME_FLAGS='--model opus --effort medium --remote-control' "
+	cases := []struct {
+		name, cut, put, why string
+	}{
+		{"the recipe's line", "", "", ""},
+		{"no --keep", " --keep", "", "no --keep"},
+		{"no env", env, "", "no env HERDR_RESUME_FLAGS='--model opus --effort medium --remote-control' before claude"},
+		{"a typed session id, kept out of the env", " claude -n ", " claude --session-id 4453dea7-e13c-4b2c-9820-4cd22a06a89a -n ", ""},
+		{"a flag value holding a space", "--effort medium \"$(cat", "--effort medium --append-system-prompt 'be brief' \"$(cat", "holds a space"},
+		{"another thread's flags", "='--model opus --effort", "='--model haiku --effort", "is not the thread's own flags"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			w := newSummonWorld(t)
+			command := herdrArgv(w.repo, w.brief(t, goodBrief, true))
+			if c.cut != "" {
+				command = strings.Replace(command, c.cut, c.put, 1)
+			}
+
+			got := w.summon(t, command, "HC_TERMINAL_ID=t9")
+
+			switch {
+			case c.why == "" && got.code != 0:
+				t.Errorf("exit %d, want the recipe's line to pass:\n%s", got.code, got.stdout)
+			case c.why != "" && (got.code == 0 || !strings.Contains(got.stdout, "step herdr:") || !strings.Contains(got.stdout, c.why)):
+				t.Errorf("exit %d, want a refusal at step herdr naming %q:\n%s", got.code, c.why, got.stdout)
+			}
+		})
 	}
 }

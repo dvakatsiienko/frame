@@ -129,7 +129,7 @@ func TestBriefSummonFromAHerdrThreadWantsTheHcRunLine(t *testing.T) {
 			switch {
 			case c.isOk && (got.code != 0 || got.data["argv"] != withSessionID(command, got)):
 				t.Errorf("exit %d, want 0 printing the argv with only its session id added:\n%s", got.code, got.stdout)
-			case !c.isOk && (got.code == 0 || !strings.Contains(got.stdout, "step herdr:") || !strings.Contains(got.next, "hc run --bg --no-parent --no-notify --name <short> --cwd "+w.repo+" -- claude -n ") || strings.Contains(got.next, "claude --bg")):
+			case !c.isOk && (got.code == 0 || !strings.Contains(got.stdout, "step herdr:") || !strings.Contains(got.next, "hc run --bg --no-parent --no-notify --keep --name <short> --cwd "+w.repo+" -- env HERDR_RESUME_FLAGS=") || !strings.Contains(got.next, "--model opus --effort medium --remote-control") || strings.Contains(got.next, "claude --bg")):
 				t.Errorf("exit %d next %q, want a refusal naming step herdr and the hc run line:\n%s", got.code, got.next, got.stdout)
 			}
 		})

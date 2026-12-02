@@ -75,7 +75,7 @@ func sixthArgv(w summonWorld, tail string) string {
 
 // herdrArgv is the herdr-native summon line x:crew-lead § preflight names
 func herdrArgv(repo, brief string) string {
-	return "hc run --bg --no-parent --no-notify --name codie --cwd " + repo + " -- claude -n '🌗 🔧 cli | FRM-1' --model opus --effort medium \"$(cat " + brief + ")\" --remote-control"
+	return "hc run --bg --no-parent --no-notify --keep --name codie --cwd " + repo + " -- env HERDR_RESUME_FLAGS='--model opus --effort medium --remote-control' claude -n '🌗 🔧 cli | FRM-1' --model opus --effort medium \"$(cat " + brief + ")\" --remote-control"
 }
 
 // the argv a passing summon prints: the command with its session id and the prompt-suggestion setting right after claude
@@ -84,7 +84,13 @@ func withSessionID(command string, got ran) string {
 	sid, _ := got.data["sessionId"].(string)
 	display, _ := got.data["display"].(string)
 	named := regexp.MustCompile(`-n '[^']*'`).ReplaceAllLiteralString(command, "-n '"+display+"'")
-	return strings.Replace(named, "claude ", "claude --session-id "+sid+" --settings '{\"promptSuggestionEnabled\":false}' ", 1)
+	return strings.Replace(resumeMerged(named), " claude ", " claude --session-id "+sid+" --settings '{\"promptSuggestionEnabled\":false}' ", 1)
+}
+
+// a herdr line's env as x prints it: the flags of the claude call after x merged its --settings in, so a resumed
+// thread keeps them
+func resumeMerged(command string) string {
+	return strings.Replace(command, "HERDR_RESUME_FLAGS='--model", `HERDR_RESUME_FLAGS='--settings {"promptSuggestionEnabled":false} --model`, 1)
 }
 
 // FRM-579 exit 1: a standing role starts through summon, its record drawing the pretty name from roles.json

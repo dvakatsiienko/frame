@@ -209,6 +209,15 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh ~/.claude/shelf/hooks/herdr-resume-announce.sh",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "PostToolUse": [

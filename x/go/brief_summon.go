@@ -105,7 +105,7 @@ func briefSummonPlan(r *Run, args []string, flags Flags) (any, error) {
 		}
 	}
 	if claude < 0 {
-		return nil, usageFail("no claude call in the summon command", `x brief summon "hc run --bg --no-parent --no-notify --name <short> --cwd <home> -- claude -n '<name>' … \"$(cat <brief>)\" --remote-control"`)
+		return nil, usageFail("no claude call in the summon command", `x brief summon "hc run --bg --no-parent --no-notify --keep --name <short> --cwd <home> -- env HERDR_RESUME_FLAGS='<its flags>' claude -n '<name>' … \"$(cat <brief>)\" --remote-control"`)
 	}
 	if home == "" {
 		home, _ = os.Getwd()
@@ -117,7 +117,7 @@ func briefSummonPlan(r *Run, args []string, flags Flags) (any, error) {
 		return summonStandingPlan(r, command, words[claude:], home, standing)
 	}
 	argv := words[claude:]
-	prompt := slices.IndexFunc(argv, func(w string) bool { return briefOfCat.MatchString(w) || roleSkill.MatchString(w) })
+	prompt := slices.IndexFunc(argv, isSummonPrompt)
 
 	var failed []summonCheck
 	mendHome := ""
@@ -136,15 +136,11 @@ func briefSummonPlan(r *Run, args []string, flags Flags) (any, error) {
 		})
 	}
 
-	// a herdr thread summons into a herdr terminal, dima's native way (FRM-574 decided 5); `hc run` before the claude call
-	if os.Getenv("HC_TERMINAL_ID") != "" {
-		step("herdr", "from a herdr thread the summon runs through hc run", func() {
-			if !slices.Contains(words[:claude], "hc") || !slices.Contains(words[:claude], "run") {
-				fail("herdr", "this thread runs in herdr, so its summon starts in a herdr terminal: hc run … -- claude …",
-					"x brief summon "+quote("hc run --bg --no-parent --no-notify --name <short> --cwd "+home+" -- "+herdrClaude(command)))
-			}
-		})
-	}
+	step("herdr", "a herdr summon runs through hc run --keep and names the flags its thread resumes with", func() {
+		for _, why := range herdrFindings(words[:claude], argv, prompt, os.Getenv("HC_TERMINAL_ID") != "") {
+			fail("herdr", why, "x brief summon "+quote(herdrLine(home, argv, prompt, command)))
+		}
+	})
 	step("argv", "-n before the prompt, the prompt before --remote-control", func() {
 		name, rc := slices.Index(argv, "-n"), slices.Index(argv, "--remote-control")
 		switch {
@@ -294,6 +290,9 @@ func briefSummonPlan(r *Run, args []string, flags Flags) (any, error) {
 	}
 	// a lane member works from its brief: cc's grey prompt suggestion in its box would only block a rename (x thread rename)
 	command, err = withoutPromptSuggestions(command)
+	if err == nil {
+		command, err = withResumeFlags(command)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -581,6 +580,108 @@ func herdrClaude(command string) string {
 		return "claude -n '<name>' … \"$(cat <brief>)\" --remote-control"
 	}
 	return strings.TrimSpace(bgFlag.ReplaceAllString(command[at[0]:], " "))
+}
+
+const resumeFlagsKey = "HERDR_RESUME_FLAGS="
+
+// the flags a resumed thread starts with: its own, past claude, minus the prompt (a resume never re-sends its first
+// task), its --session-id (a resume names its own) and -n with its name: a resumed session keeps its name (the probe's
+// revived pid read it back in ~/.claude/sessions/<pid>.json's name), and a -n here would undo a later /rename
+func resumeFlagList(argv []string, prompt int) []string {
+	var flags []string
+	for i := 1; i < len(argv); i++ {
+		switch {
+		case i == prompt, argv[i] == "--bg":
+		case argv[i] == "-n", argv[i] == "--session-id":
+			i++
+		default:
+			flags = append(flags, argv[i])
+		}
+	}
+	return flags
+}
+
+func resumeFlags(argv []string, prompt int) string {
+	return strings.Join(resumeFlagList(argv, prompt), " ")
+}
+
+func resumeEnv(argv []string, prompt int) string {
+	return resumeFlagsKey + quote(resumeFlags(argv, prompt))
+}
+
+// the hook splits the env on spaces, so a flag value holding one cannot ride it; "" when none does
+func spacedFlag(flags []string) string {
+	if at := slices.IndexFunc(flags, func(f string) bool { return strings.ContainsAny(f, " \t\n") }); at >= 0 {
+		return "the flag value " + quote(flags[at]) + " holds a space, which " + resumeFlagsKey + " cannot carry: write it without one"
+	}
+	return ""
+}
+
+func isSummonPrompt(word string) bool {
+	return briefOfCat.MatchString(word) || roleSkill.MatchString(word)
+}
+
+// the env word set to the flags of the claude call as x will print it, so a resumed thread keeps what x merged in
+// (its --settings, a settings file's json inlined); a command with no env word is returned as it is
+func withResumeFlags(command string) (string, error) {
+	call, at := claudeCallAt(command), strings.Index(command, resumeFlagsKey)
+	if call == nil || at < 0 || at > call[0] {
+		return command, nil
+	}
+	start, end := at+len(resumeFlagsKey), len(command)
+	if start < len(command) && (command[start] == '\'' || command[start] == '"') {
+		close := strings.IndexByte(command[start+1:], command[start])
+		if close < 0 {
+			return command, nil
+		}
+		end = start + close + 2
+	} else if space := strings.IndexAny(command[start:], " \t\n"); space >= 0 {
+		end = start + space
+	}
+	argv := shellWords(command[call[0]:])
+	flags := resumeFlagList(argv, slices.IndexFunc(argv, isSummonPrompt))
+	if why := spacedFlag(flags); why != "" {
+		return "", usageFail(why, "x brief summon … --settings '{…}'")
+	}
+	return command[:start] + quote(strings.Join(flags, " ")) + command[end:], nil
+}
+
+// the summon line a herdr thread runs, its terminal kept and its resume flags named for the SessionStart hook
+func herdrLine(home string, argv []string, prompt int, command string) string {
+	return "hc run --bg --no-parent --no-notify --keep --name <short> --cwd " + home + " -- env " + resumeEnv(argv, prompt) + " " + herdrClaude(command)
+}
+
+// what a summon's head lacks: hc run from a herdr thread (FRM-574 decided 5), and on an hc run line the keep and the
+// env naming the thread's own flags, so herdr-core resumes it from what the SessionStart hook announces (FRM-730)
+func herdrFindings(head, argv []string, prompt int, inHerdr bool) []string {
+	if !slices.Contains(head, "hc") || !slices.Contains(head, "run") {
+		if inHerdr {
+			return []string{"this thread runs in herdr, so its summon starts in a herdr terminal: hc run … -- claude …"}
+		}
+		return nil
+	}
+	var findings []string
+	if !slices.Contains(head, "--keep") {
+		findings = append(findings, "no --keep: a lost terminal comes back as a shell, never the thread")
+	}
+	value, ok := "", false
+	if slices.Contains(head, "env") {
+		for _, word := range head {
+			if value, ok = strings.CutPrefix(word, resumeFlagsKey); ok {
+				break
+			}
+		}
+	}
+	if why := spacedFlag(resumeFlagList(argv, prompt)); why != "" {
+		return append(findings, why)
+	}
+	switch want := resumeFlags(argv, prompt); {
+	case !ok:
+		findings = append(findings, "no env "+resumeEnv(argv, prompt)+" before claude: the thread announces no resume command")
+	case strings.Join(strings.Fields(value), " ") != want:
+		findings = append(findings, resumeFlagsKey+quote(value)+" is not the thread's own flags: "+resumeEnv(argv, prompt))
+	}
+	return findings
 }
 
 // the claude the command runs: the first claude word outside quotes and $( ), so a quoted name holding the word
