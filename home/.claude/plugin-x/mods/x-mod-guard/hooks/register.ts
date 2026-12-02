@@ -278,11 +278,21 @@ async function isCleanTree($: EngineInterface, tree: string) {
     return !!orphans && orphans.exitCode === 0 && orphans.stdout.trim() === '';
 }
 
-// paths with no uncommitted change, untracked files counted: `git status` exits 0, whole, and prints nothing. A lookup that
+// paths with no uncommitted change, untracked and ignored files counted (a checkout writes over a local `.env` git
+// ignores): `git status` exits 0, whole, and prints nothing. A lookup that
 // fails or is cut short counts as dirty, so the checkout asks
 async function isCleanPaths($: EngineInterface, dir: string, paths: string[]) {
     const status = await $.process
-        .run(['git', '-C', dir, 'status', '--porcelain', '--', ...paths])
+        .run([
+            'git',
+            '-C',
+            dir,
+            'status',
+            '--porcelain',
+            '--ignored',
+            '--',
+            ...paths,
+        ])
         .catch(() => null);
     return (
         !!status &&
@@ -464,10 +474,10 @@ function unjudgedStop(typed: string): Refusal | undefined {
 const JUDGE_MS = 2000;
 type Master = NonNullable<Awaited<ReturnType<typeof masterOverride>>>;
 
-// one choice for every way the guard's own check breaks, a throw before or after its verdict: the command runs with a
-// loud line, since the guard catches mistakes and a crash that refuses locks every session out (FRM-703 H2); a crash is
-// never read as a refusal, so no row passes on one. under the off switch, which the check also ends on past JUDGE_MS,
-// plain rm, a raw merge and a brake release stay refused by their words, as the switch never lifts them
+// one choice for every way the guard's own check breaks, a throw before or after its verdict, or past JUDGE_MS under the
+// off switch: the command runs with a loud line, since the guard catches mistakes and a crash that refuses locks every
+// session out (FRM-703 H2); a delete, a raw merge and a brake release stay refused by their words alone, switch on or off
+// (dima's o4, 2 Dec 16:41), and nothing else is
 async function unchecked(
     $: EngineInterface,
     typed: string,
@@ -476,9 +486,9 @@ async function unchecked(
     ran: ToolCallResult | undefined,
     run: () => Promise<ToolCallResult>,
 ) {
-    const stop = master && !ran ? unjudgedStop(typed) : undefined;
+    const stop = ran ? undefined : unjudgedStop(typed);
     const line = stop
-        ? `x-mod-guard: its own check ${why}, and ${stop.rule === 'rm' ? 'plain rm' : 'a merge, which the brake may hold,'} stays refused under operator-override`
+        ? `x-mod-guard: its own check ${why}, and ${stop.rule === 'rm' ? 'a delete' : 'a merge, which the brake may hold,'} stays refused when the guard crashes`
         : `x-mod-guard: its own check ${why}, so this ran unchecked; tell clio`;
     try {
         $.ui.log(line);
@@ -566,7 +576,7 @@ export const register: Register = (on) => {
         // the switch, read first and bounded, so a rule that breaks, or its own read hanging, never locks him out
         let master: Master | undefined;
         // the run beneath: started, and its result, so a throw after it hands that back and never runs it twice
-        const isRun = false;
+        let isRun = false;
         let ran: ToolCallResult | undefined;
         try {
             master = await Promise.race([
@@ -703,6 +713,7 @@ export const register: Register = (on) => {
                     );
             }
             await spend($, spends);
+            isRun = true;
             const result = await next(
                 run !== typed ? { ...e, command: run } : e,
             );

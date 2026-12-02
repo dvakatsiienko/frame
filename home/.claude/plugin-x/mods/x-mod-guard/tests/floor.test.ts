@@ -6,8 +6,9 @@ import { liveStore } from './store.ts';
 
 const SID = 'a1a1a1a1-0000';
 
-// broken: the one engine read planted to throw — the cwd, before any verdict, or the session id, read by the record after one
-function world(on: On, broken?: 'cwd' | 'id') {
+// broken: the one call planted to throw — the cwd, before any verdict, the session id, read by the record after one, or
+// the run beneath, once the guard has let the command go
+function world(on: On, broken?: 'cwd' | 'id' | 'run') {
     mock.clock(on, { now: 1_000_000 });
     const logs: string[] = [];
     const ran: string[] = [];
@@ -27,6 +28,7 @@ function world(on: On, broken?: 'cwd' | 'id') {
     });
     on('tool.call', (_$, e) => {
         ran.push('command' in e ? String(e.command) : '');
+        if (broken === 'run') throw new Error('the run beneath broke');
         return { result: {}, text: 'ran' };
     });
     return { logs, ran };
@@ -195,6 +197,8 @@ const NEAR = [
         "for p in $(awk '{print $NF}' $S/pids); do kill $p 2>/dev/null; done",
     ],
     ['a branch switch', 'git checkout main'],
+    // a conflict's side picked for its paths is the merge's own step (clio's o4 relay)
+    ['a conflict side picked for two paths', 'git checkout --ours a.ts b.ts'],
     ['a new branch from a ref', 'git checkout -b fix main'],
     ['a search for a flag', "rg -n -- '--no-verify' docs"],
     ['a host and a path', 'scp f $HOST:/tmp'],
@@ -305,6 +309,7 @@ test('git checkout <ref> <file> over clean paths runs', async ($, on) => {
                 '/repo',
                 'status',
                 '--porcelain',
+                '--ignored',
                 '--',
                 'HEAD',
                 'src/a.ts',
@@ -360,6 +365,22 @@ test('a checkout of two paths and no ref looks up both', async ($, on) => {
 
 // one written choice (FRM-703 H2): the guard's own crash runs the command with a loud line, never refuses it, so no row
 // can pass on a crash
+// dima's o4 (2 Dec 16:41): a delete, a raw merge and a brake release stay refused by their words on every crash
+for (const command of [
+    'rm -rf build',
+    'gh pr merge 5 --squash',
+    'x lane merge-auto 5 --release-brake --dima-ok 5',
+])
+    test(`a guard that crashes still refuses by its words: ${command}`, async ($, on) => {
+        mock.store(on);
+        const w = world(on, 'cwd');
+        const r = await bash($, command);
+        expect([r.deny?.includes('when the guard crashes'), w.ran]).toEqual([
+            true,
+            [],
+        ]);
+    });
+
 test('a guard that crashes runs the command with a loud line', async ($, on) => {
     mock.store(on);
     const w = world(on, 'cwd');
@@ -369,6 +390,12 @@ test('a guard that crashes runs the command with a loud line', async ($, on) => 
         w.ran,
         w.logs.some((l) => l.includes('ran unchecked')),
     ]).toEqual([undefined, ['git reset --hard'], true]);
+});
+
+test('a command whose run beneath throws runs once', async ($, on) => {
+    const w = world(on, 'run');
+    await bash($, 'ls').catch(() => undefined);
+    expect(w.ran).toEqual(['ls']);
 });
 
 test('a refusal whose record throws still refuses', async ($, on) => {

@@ -62,6 +62,8 @@ export function loopKill(
 // `git checkout <ref> <path…>`: two operands or more, every one of them a path git may write over, the first too when it
 // is no ref; a branch switch or a new branch names no path, and `--` and `-f` keep their own refusal above
 const BRANCH_MAKERS = ['--orphan', '--detach', '--track'];
+// a conflict's side picked for its paths: the merge's own step, never work thrown away (sixth sense's call, clio's o4 relay)
+const CONFLICT_SIDES = ['--ours', '--theirs', '--merge'];
 export function checkoutPaths(c: Command) {
     if (c.name !== 'git') return undefined;
     const { sub, subArgs } = gitParts(c.args);
@@ -69,7 +71,11 @@ export function checkoutPaths(c: Command) {
     if (
         sub !== 'checkout' ||
         subArgs.some((w) => w.text === '--') ||
-        hasFlag(subArgs, ['--force', ...BRANCH_MAKERS], 'bBtf') ||
+        hasFlag(
+            subArgs,
+            ['--force', ...BRANCH_MAKERS, ...CONFLICT_SIDES],
+            'bBtfm',
+        ) ||
         ops.length < 2
     )
         return undefined;
