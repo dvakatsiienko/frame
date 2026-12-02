@@ -254,8 +254,8 @@ const MANUAL_DEFAULTS = [
 // ? `.ts` is deliberately absent: macOS maps it to public.mpeg-2-transport-stream,
 // ? so claiming it would send video files to an editor.
 const MACVIM = { id: 'org.vim.MacVim', name: 'MacVim' };
-const CURSOR = { id: 'com.todesktop.230313mzl4w4u92', name: 'Cursor' };
-// ? Prose and shell open in MacVim; everything that is code opens in Cursor,
+const GROK_BUILD = { id: 'com.todesktop.230313mzl4w4u92', name: 'Grok Build' };
+// ? Prose and shell open in MacVim; everything that is code opens in Grok Build (Cursor until Dec 2026),
 // ? which is the editor this repo points at everywhere else — duti, and the
 // ? cursor:// links sline and the reply rules emit. Neovide was installed to be
 // ? tried, never opened, and is gone from here.
@@ -264,14 +264,14 @@ const DEFAULT_APPS = [
     { app: MACVIM, ext: 'md', uti: 'net.ia.markdown' },
     { app: MACVIM, ext: 'txt', uti: 'public.plain-text' },
     { app: MACVIM, ext: 'sh', uti: 'public.shell-script' },
-    { app: CURSOR, ext: 'zsh', uti: 'public.zsh-script' },
-    { app: CURSOR, ext: 'go', uti: 'org.golang.go-script' },
-    { app: CURSOR, ext: 'tsx', uti: 'org.vim.typescript-source' },
-    { app: CURSOR, ext: 'js', uti: 'com.netscape.javascript-source' },
-    { app: CURSOR, ext: 'json', uti: 'public.json' },
-    { app: CURSOR, ext: 'toml', uti: 'org.vim.toml-file' },
-    { app: CURSOR, ext: 'yml', uti: 'public.yaml' },
-    { app: CURSOR, ext: 'css', uti: 'public.css' },
+    { app: GROK_BUILD, ext: 'zsh', uti: 'public.zsh-script' },
+    { app: GROK_BUILD, ext: 'go', uti: 'org.golang.go-script' },
+    { app: GROK_BUILD, ext: 'tsx', uti: 'org.vim.typescript-source' },
+    { app: GROK_BUILD, ext: 'js', uti: 'com.netscape.javascript-source' },
+    { app: GROK_BUILD, ext: 'json', uti: 'public.json' },
+    { app: GROK_BUILD, ext: 'toml', uti: 'org.vim.toml-file' },
+    { app: GROK_BUILD, ext: 'yml', uti: 'public.yaml' },
+    { app: GROK_BUILD, ext: 'css', uti: 'public.css' },
 ];
 
 const VIM_PLUG = `${zx.os.homedir()}/.vim/autoload/plug.vim`;
@@ -470,7 +470,7 @@ async function defaultApps() {
         // ? A type nobody has claimed and a type currently claimed by a
         // ? DIFFERENT app are not the same news. The second means apply would
         // ? take the type away from whatever holds it, which is how a stale row
-        // ? here silently reverted .go and .tsx off Cursor — reported for months
+        // ? here silently reverted .go and .tsx off the editor — reported for months
         // ? as an ordinary "would open in Neovide" line.
         const heldByOther = current.id !== '' && current.name !== '';
 

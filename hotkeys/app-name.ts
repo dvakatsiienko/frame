@@ -1,4 +1,4 @@
-// Bundle ids are unreadable — com.todesktop.230313mzl4w4u92 is Cursor. LaunchServices knows
+// Bundle ids are unreadable — com.todesktop.230313mzl4w4u92 is Grok Build. LaunchServices knows
 // the display name, and mdfind reads its index without launching the app or asking for any
 // permission (~25 ms per id, resolved once per process). osascript's inverse lookup would
 // launch apps, so it is not used. An id Spotlight cannot place is returned as it is.

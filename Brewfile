@@ -129,7 +129,7 @@ cask "betterdisplay"             # display control + `betterdisplaycli`
 cask "vorssaint"                 # menu bar toolkit (gpl, local-first) — features are installed per-feature in its hub; on trial 2026-09-24
 cask "claude"                    # claude desktop
 cask "conductor"                 # parallel coder workspaces
-cask "cursor"                    # the editor
+cask "grok-build-app"            # the editor, Cursor until its Dec 2026 rename
 cask "discord"
 cask "figma"
 cask "firefox"

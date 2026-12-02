@@ -37,7 +37,7 @@
             "name": "handoff",
             "title": "handoff",
             "subtitle": "x-ray",
-            "description": "Read the handoff shelf, paste an ingest command, or open a transcript in Cursor.",
+            "description": "Read the handoff shelf, paste an ingest command, or open a transcript in Grok Build.",
             "keywords": [
                 "handoff",
                 "cst",

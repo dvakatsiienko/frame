@@ -158,11 +158,11 @@ const HandoffShelfActions = (props: HandoffShelfActionsProps) => {
             </ActionPanel.Section>
             <ActionPanel.Section>
                 <Action.Open
-                    application='Cursor'
+                    application='com.todesktop.230313mzl4w4u92'
                     icon={Icon.Code}
                     shortcut={{ key: 'return', modifiers: ['opt'] }}
                     target={props.handoff.path}
-                    title='open in cursor'
+                    title='open in grok build'
                 />
             </ActionPanel.Section>
             <ActionPanel.Section>

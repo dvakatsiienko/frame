@@ -7,7 +7,7 @@ export const manualHotkeys = [
             ['k', 'Calendar'],
             ['a', 'Claude'],
             ['b', 'Bartender toggle'],
-            ['2', 'Cursor'],
+            ['2', 'Grok Build'],
             ['3', 'Figma'],
             ['f', 'Finder'],
             ['1', 'Google Chrome'],

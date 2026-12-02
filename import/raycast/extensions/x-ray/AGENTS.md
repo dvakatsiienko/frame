@@ -7,7 +7,7 @@ shelf, the schedulers, monobank rates, the gmail block list. source lives here; 
 
 - `linear-query-tickets` — full-text search over linear issues: titles, descriptions, comments
 - `linear-query-projects` — every project with its progress, team, priority and lead
-- `handoff` — the CST shelf: read one, paste an ingest command, open a transcript in cursor
+- `handoff` — the CST shelf: read one, paste its ingest, open a transcript in grok build
 - `schedule` — what our scheduled jobs do, when they fire next, how the last run ended
 - `currency` — monobank buy/sell for the hryvnia, with an amount argument to convert
 - `nms-wiki` — the no man's sky wiki: a hotkey over selected text opens the page at once, else a

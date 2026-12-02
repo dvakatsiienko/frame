@@ -135,7 +135,7 @@ const spanOf = (
     return { asked: asked ?? null, days, from, to };
 };
 
-// The log stores bundle ids, and nobody reads com.todesktop.230313mzl4w4u92 as Cursor. The id
+// The log stores bundle ids, and nobody reads com.todesktop.230313mzl4w4u92 as Grok Build. The id
 // travels beside the name because it is the stable key and the lookup is the thing that can fail.
 const toAppRow = ({
     name,

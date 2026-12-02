@@ -36,7 +36,7 @@ const Schedule = () => {
                         )}
                         {agent.stdoutPath && (
                             <Action.Open
-                                application='Cursor'
+                                application='com.todesktop.230313mzl4w4u92'
                                 icon={Icon.Document}
                                 shortcut={
                                     agent.openTarget
@@ -48,7 +48,7 @@ const Schedule = () => {
                             />
                         )}
                         <Action.Open
-                            application='Cursor'
+                            application='com.todesktop.230313mzl4w4u92'
                             icon={Icon.Cog}
                             shortcut={{
                                 key: 'return',
