@@ -15,7 +15,6 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 
 
 
-⏰ 🦉👁️ pr auto-fix default — the desktop Code tab's «Auto-fix pull requests» setting does not persist (checkboxes reset per pr), [claude-code#90751](https://github.com/anthropics/claude-code/issues/90751). raise when the gh watch (boot digest) fires: re-test the default on a cloud pr, then decide it for pr-lane codies — today it stays off there, because auto-fix answering review comments would fight the sixth sense loop. dima 2026-09-28: «monitor it» — set 2026-09-28
 
 ⏰ 🦉👁️ tart on brew 7 — `brew install cirruslabs/cli/tart` dies on brew 7 (`depends_on :macos` outside `on_macos`, tart.rb:22), [cirruslabs/homebrew-cli#21](https://github.com/cirruslabs/homebrew-cli/issues/21). until then the seed docs carry the checksum-checked 2.32.1 release binary, run from a job tmp. raise when the gh watch (boot digest) fires: `brew install cirruslabs/cli/tart`, and the release-binary line leaves the seed docs — set 2026-09-28
 
@@ -28,7 +27,6 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
   - find a better home for takes — `~/Movies/motion-broll` «is far away and hard for me to open»
   - the want: «product demos for our apps, sometimes a readme clip, or just a random fun clip i could send to someone via telegram or slack, for example describing what i achieved during the week» · face cam now, a speak voice-over later (the weekly recap needs no footage) · look from each app's `DESIGN.md` · a finished video, no editor — «the editor turned out useless for me, so it'd probably just be a maintenance burden» · rarely, the recipe runs on use — set 2026-10-02
 
-⏰ 🦉👁️ mods over remote control — [claude-code#99217](https://github.com/anthropics/claude-code/issues/99217) (our 2.1.289 repro is a comment there): mods draw only on the host surface, never in the desktop/iOS view of a `--remote-control` session; also the desktop refuses a mod `Client` module (10 s, CSP). raise when the gh watch fires: re-test breather + stash in a terminal-born session viewed from the Code tab. — set 2026-10-04
 
 
 
@@ -48,7 +46,6 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 ⏰ 🦉 when the fresh-eyes test drive closes adopted (docs/test-drive/fresh-eyes.md verdict): rethink the code-review card's name — 🐆 wisphunter (pairs with wishkeeper) vs sharp-eyes (pairs with fresh-eyes); dima 2026-10-29 18:03 likes both — set 2026-10-29
   (dima, 2026-11-04, o85: «keep opus for now»; ask again before a real start)
 ⏰ 🦉 optional, on his word, back on the $100 plan: pace watch on: `bun --cwd ~/frame mods:set part stash.pace-watch on`, lift the ⏸️ lines in `habit-ctx-load-balancing` and `clio:shift` — set 2026-11-05 · due: 2026-12-05
-⏰ 🦉 read the Console balance, the gifted $200 expires 12-08: spend it on useful mechanical batch work, never on crow, helga or jev's measure (PK-304); 12-01: the spend is planned with him for Thu 12-03, the balance read and one costed proposal before it — set 2026-11-07 · due: 2026-12-03
 ⏰ 🦉 when [FRM-501](https://linear.app/x-com/issue/FRM-501) and [FRM-505](https://linear.app/x-com/issue/FRM-505) land: sync the habits with the fresh mods, the shift skill with quiet, clio's coordination with self-running second wind, so nothing planned stays unwired (W250, W179–W181, dima 2026-11-04) — set 2026-11-05
 
 ⏰ 🦉🔬 rename asks recount: did «a name says what the thing does» (landed 2026-11-05) cut dima's renames? baseline 2026-09-07 → 11-05, 60 days: about 45 asks, 13 of them an unclear name, 12 naming something new, 13 other, 6 family order, 1 collision, 11 ambiguous lines left out; a keyword floor, so unclear runs at least 0.22 a day. 📌 sorted from an older 124-hit scan; the script now prints 321 there, so the card re-sorts that window too. how: `/usr/bin/python3 ~/frame/_clio/script/count-rename-asks.py 2026-11-06 <out>`, also grep the pocket's dated W-lines for the same words, then a `helper` card sorts real asks into those five causes. one line to dima: unclear per day against 0.22, and all asks per day against 0.75. a name old enough to predate the rule counts apart. then ask him whether the script stays or goes to `trash` — set 2026-11-05 · due: 2026-12-07
