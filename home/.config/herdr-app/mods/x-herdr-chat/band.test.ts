@@ -19,6 +19,7 @@ import {
     stateParts,
     statesShown,
     turnClock,
+    windNoticeOf,
 } from './band.js';
 import { PENDING_MS } from './band-press.js';
 
@@ -578,5 +579,46 @@ describe('the turn clock reads in whole minutes', () => {
         [65 * 60_000, '1 h 05 min'],
     ])('%i ms reads «%s»', (ms, line) => {
         expect(turnClock(ms)).toBe(line);
+    });
+});
+
+describe('the 🐦‍🔥 glows near its second wind (FRM-620:W47)', () => {
+    const store = (notice: number) =>
+        JSON.stringify({ applied: { 'wind-at': 65, 'wind-notice': notice } });
+    const isNear = (
+        context: number,
+        notice: number,
+        more: Partial<Parameters<typeof bandButtons>[0]> = {},
+        wind: string | null = null,
+    ) =>
+        bandButtons({
+            autoWind: true,
+            isDeckShown: true,
+            override: { isOn: false },
+            thread: { context, hot: null, wind },
+            windNotice: windNoticeOf(store(notice)),
+            ...more,
+        })[0]?.isNear;
+
+    test('from the heads-up line the store holds, never below it', () => {
+        expect(isNear(54, 55)).toBe(false);
+        expect(isNear(56, 55)).toBe(true);
+        expect(isNear(56, 70)).toBe(false);
+    });
+
+    test('never with its 🍃 off, or auto off for the fleet', () => {
+        expect(isNear(56, 55, { autoWind: false })).toBe(false);
+        expect(isNear(56, 55, { hasAutoWind: false })).toBe(false);
+    });
+
+    test('never while a wind runs: its own emoji shows that', () => {
+        for (const wind of ['asked', 'writing', 'refreshing'])
+            expect(isNear(56, 55, {}, wind)).toBe(false);
+    });
+
+    test('a store with no number has no line, so no glow', () => {
+        expect(windNoticeOf('{"applied":{}}')).toBeNull();
+        expect(windNoticeOf('not json')).toBeNull();
+        expect(windNoticeOf(null)).toBeNull();
     });
 });

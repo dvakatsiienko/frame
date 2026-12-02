@@ -24,6 +24,7 @@ import {
 import {
     AUTO_WIND_DOOR,
     OVERRIDE_STORE,
+    WIND_STORE,
     autoWind,
     autoWindAfterRead,
     autoWindFlipped,
@@ -38,6 +39,7 @@ import {
     stateLine,
     stateParts,
     turnClock,
+    windNoticeOf,
 } from './band.js';
 import {
     PRESS_DIR,
@@ -110,6 +112,8 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
     const autoWindReading = new Set();
     /** auto second wind on for the fleet: his settings row; off, 🍃 leaves the band */
     let hasAutoWind = true;
+    /** the auto wind's heads-up line, in % context, as the stash applied it; none until read @type {number | null} */
+    let windNotice = null;
 
     /** the band and the bottom bar as they draw now @param {number} now */
     function drawnNow(now) {
@@ -183,6 +187,7 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
                 autoWind: autoWinds.get(bandThread?.sid ?? '')?.on ?? null,
                 hasAutoWind: hasAutoWind,
                 pending,
+                windNotice,
             }),
             meters: bandOf(shared(THREADS_KEY), pid(), now),
         };
@@ -217,6 +222,9 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
                 store = JSON.parse(text ?? 'null');
             } catch {}
             override = overrideOf(store, Date.now());
+            windNotice = windNoticeOf(
+                await readTextFile(`${home()}/${WIND_STORE}`).catch(() => null),
+            );
             if (JSON.stringify(drawnNow(Date.now())) !== bandKey) cx.notify();
         });
     }
@@ -380,7 +388,14 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
      */
     function bandChip(btn, t) {
         const isOverride = btn.key === 'override';
-        const edge = btn.isOn ? (isOverride ? t.blocked : t.accent) : t.border;
+        // near its second wind, a still amber ring and a soft lift: drawn once, never animated (FRM-620:W47)
+        const edge = btn.isNear
+            ? t.working
+            : btn.isOn
+              ? isOverride
+                  ? t.blocked
+                  : t.accent
+              : t.border;
         return div()
             .id(`chat-band-${btn.key}`)
             .size(CHIP_SIZE)
@@ -392,8 +407,9 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
             .border(1)
             .border_color(edge)
             .bg(btn.isOn ? (isOverride ? t.blocked : t.selected) : t.background)
+            .when(Boolean(btn.isNear), (el) => el.border(2).shadow_md())
             .text_size(13)
-            .tooltip(btn.tip)
+            .tooltip(btn.isNear ? `${btn.tip}: near, it runs soon` : btn.tip)
             .when(!btn.isLive, (el) => el.opacity(0.4).cursor_not_allowed())
             .when(btn.isLive, (el) =>
                 el

@@ -104,7 +104,7 @@ export const meterTip = (name, pct) =>
 export const OVERRIDE_STORE = '.local/state/x/operator-override.json';
 
 /** @typedef {{ isOn: boolean, since?: string }} Override */
-/** @typedef {{ key: string, emoji: string, word: string, isOn: boolean, isLive: boolean, isPending: boolean, tip: string }} BandButton */
+/** @typedef {{ key: string, emoji: string, word: string, isOn: boolean, isLive: boolean, isPending: boolean, tip: string, isNear?: boolean }} BandButton `isNear`: the 🐦‍🔥's glow, its thread past the wind's heads-up */
 
 /**
  * the prs grant as `x` reads it: on when someone stands behind it and its until, if any, is still ahead
@@ -125,7 +125,7 @@ export function overrideOf(store, now) {
 export const STATE_DIR = '.claude/shelf/herdr-state';
 
 /** @typedef {import('./band-press.js').PressKey} PressKey */
-/** @typedef {{ hot: { since: number } | null, wind: string | null }} ThreadState */
+/** @typedef {{ hot: { since: number } | null, wind: string | null, context?: number | null }} ThreadState `context`: how full, in %, as the stash last wrote it */
 /** @typedef {Partial<Record<PressKey, { at: number, on: boolean }>>} Pending */
 /** @typedef {{ afk: { at: number | null, on: boolean }, waker: { at: number | null, on: boolean } }} FleetState */
 
@@ -162,6 +162,22 @@ const WIND_SAY = {
  */
 export const statesShown = (states, isShown) =>
     isShown ? states : { ...states, presses: {}, thread: null };
+
+// the auto second wind's heads-up line as x-mod-stash applies it (`applied.wind-notice`, his «stash.wind.notice» row)
+export const WIND_STORE = '.claude/shelf/second-wind.json';
+
+/** the heads-up line, in % context, from the store's text; none when it holds no number @param {string | null} text */
+export function windNoticeOf(text) {
+    try {
+        const at = JSON.parse(text ?? '')?.applied?.['wind-notice'];
+        return typeof at === 'number' ? at : null;
+    } catch {
+        return null;
+    }
+}
+
+// a wind on its way: its own emoji shows it, so no glow
+const WIND_RUNNING = new Set(['asked', 'writing', 'refreshing']);
 
 // x-mod-stash's door for a session's 🍃 key, run in frame: `bun --silent mods:set second-wind-auto <sid> [on|off]`
 export const AUTO_WIND_DOOR = ['--silent', 'mods:set', 'second-wind-auto'];
@@ -238,7 +254,8 @@ export const autoWindFlipped = (all, sid, on, at) =>
  * is live; each draws as its emoji alone, its tooltip its name and no press explanation (dima, 23:08). wind, hot, waker
  * and AFK read on from what the stash wrote; a press it has not answered yet shows the state it asked for
  * 🍃 reads its key through the stash's own door (`autoWind`), so it stays greyed until that door answered
- * @param {{ isDeckShown: boolean, override: Override, thread?: ThreadState | null, fleet?: FleetState | null, pending?: Pending, autoWind?: boolean | null, hasAutoWind?: boolean }} state
+ * the 🐦‍🔥 glows once its thread is past the auto wind's heads-up with its 🍃 on, until a wind runs (FRM-620:W47)
+ * @param {{ isDeckShown: boolean, override: Override, thread?: ThreadState | null, fleet?: FleetState | null, pending?: Pending, autoWind?: boolean | null, hasAutoWind?: boolean, windNotice?: number | null }} state
  * @returns {BandButton[]}
  */
 export function bandButtons({
@@ -249,9 +266,18 @@ export function bandButtons({
     pending = {},
     autoWind = null,
     hasAutoWind = true,
+    windNotice = null,
 }) {
     const asked = pending.wind;
     const wind = asked ? (asked.on ? 'asked' : null) : (thread?.wind ?? null);
+    const context = thread?.context;
+    const isNear =
+        hasAutoWind &&
+        autoWind === true &&
+        typeof context === 'number' &&
+        typeof windNotice === 'number' &&
+        context >= windNotice &&
+        !WIND_RUNNING.has(wind ?? '');
     const hotSince = clock(thread?.hot?.since);
     /** @type {Record<PressKey, { isLive: boolean, isOn: boolean, tip: string }>} */
     const four = {
@@ -304,7 +330,14 @@ export function bandButtons({
     };
     return (
         [
-            pressable('wind', (wind && WIND_EMOJI[wind]) ?? '🐦‍🔥', 'wind'),
+            {
+                ...pressable(
+                    'wind',
+                    (wind && WIND_EMOJI[wind]) ?? '🐦‍🔥',
+                    'wind',
+                ),
+                isNear,
+            },
             {
                 emoji: '🍃',
                 isLive: Boolean(thread) && autoWind !== null,

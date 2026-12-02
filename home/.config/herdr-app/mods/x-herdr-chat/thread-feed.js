@@ -387,7 +387,13 @@ export function createThreadFeed(deps) {
             const band = {
                 fleet: fleet ?? null,
                 thread: state
-                    ? { hot: state.hot ?? null, sid, wind: state.wind ?? null }
+                    ? {
+                          context:
+                              typeof state.ctx === 'number' ? state.ctx : null,
+                          hot: state.hot ?? null,
+                          sid,
+                          wind: state.wind ?? null,
+                      }
                     : null,
             };
             // every thread's state shares the folder: only a change of this band's facts draws again
