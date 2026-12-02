@@ -104,7 +104,7 @@ describe('clickPoint', () => {
 });
 
 describe('parseProbeArgs', () => {
-    it('takes a launch with its layout, mods, the growth mod and a place', () => {
+    it('takes a launch with its layout, mods, kit probes and a place', () => {
         expect(
             parseProbeArgs([
                 'launch',
@@ -112,7 +112,8 @@ describe('parseProbeArgs', () => {
                 'probe.json',
                 '--mods',
                 'x-herdr-chat',
-                '--grow',
+                '--kit',
+                'probe-grow,probe-aim',
                 '--at',
                 '100,100,1600,900',
                 '--shared',
@@ -120,7 +121,7 @@ describe('parseProbeArgs', () => {
             ]),
         ).toEqual({
             at: [100, 100, 1600, 900],
-            hasGrow: true,
+            kit: ['probe-grow', 'probe-aim'],
             layout: 'probe.json',
             mods: ['x-herdr-chat'],
             shared: 'look.json',
@@ -179,7 +180,7 @@ describe('parseProbeArgs', () => {
         [['click', '1', '2', 'middle']],
         [['click', '1', '2', 'right', 'abc']],
         [['click', '1', '2', 'left', '0']],
-        [['launch', '--layout', '--grow']],
+        [['launch', '--layout', '--kit']],
         [['shot']],
         [['aim', 'a.png', '40']],
         [['kill']],

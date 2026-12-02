@@ -32,14 +32,15 @@ const RUN_FILE = join(PROBE_HOME, 'probe-run.json');
 const HELP = `probe-window — a second herdr on a scratch home, clicked by a script
 
 its three parts:
-  1. the launch: launch --layout <file.json> [--mods a,b] [--grow] [--at x,y,w,h] [--shared <file.json>]
+  1. the launch: launch --layout <file.json> [--mods a,b] [--kit a,b] [--at x,y,w,h] [--shared <file.json>]
      the window opens on his side screen only, never on his main one: with one screen the launch refuses; --at is
      a place on the side screen, from its own corner, and a window that lands elsewhere is closed with an error
      --shared plants its keys in the probe's shared store (a chat look: {"chat.look": {...}}), the launch's own
      keys on top
-     lands each named chat-side mod from frame's source into ${PROBE_HOME}, --grow adds probe-grow (one paragraph
-     in five structures, logging presses and selection reports to <home>/data/probe-grow-log.jsonl); reads his
-     window's status before and after, prints whether it kept its process
+     lands each named chat-side mod from frame's source into ${PROBE_HOME}; --kit adds this kit's own probe mods
+     (probe-grow, probe-note-box, probe-aim, probe-triple), each logging under <home>/data/; reads his window's
+     status before and after, prints whether it kept its process; the new window takes the front by itself, so the
+     app he had there gets it back at once, and «focus» says how often and for how long it was taken
   2. the clicks: click <x> <y> <left|right> [count] [--shot <file.png>], in the probe window's own points, or in that
      shot's pixels with --shot (the window's scale is read from the shot, never guessed)
      aim <file.png> <x> <y>: one left click on the probe-aim block at that shot pixel, then its log must name the same
@@ -72,7 +73,7 @@ export function parseProbeArgs(argv: string[]) {
         if (at && (at.length !== 4 || at.some(Number.isNaN))) return null;
         return {
             at,
-            hasGrow: rest.includes('--grow'),
+            kit: flag('kit')?.split(',').filter(Boolean) ?? [],
             layout,
             mods: flag('mods')?.split(',').filter(Boolean) ?? [],
             shared: flag('shared'),
@@ -282,11 +283,18 @@ function launch(
         if (landed.code !== 0)
             throw new Error(`${mod} did not land: ${landed.out}`);
     }
-    if (opts.hasGrow)
-        cpSync(join(HERE, 'probe-grow'), join(PROBE_HOME, 'mods/probe-grow'), {
+    for (const probeMod of opts.kit) {
+        if (
+            !/^probe-[a-z-]+$/.test(probeMod) ||
+            !existsSync(join(HERE, probeMod, 'mod.json'))
+        )
+            throw new Error(`--kit ${probeMod}: not a probe mod of this kit`);
+        cpSync(join(HERE, probeMod), join(PROBE_HOME, 'mods', probeMod), {
             recursive: true,
         });
+    }
     const before = { pid: hisPid(), status: hisStatus() };
+    const front = pointer('front').out.trim();
     const app = Bun.spawn(['herdr-app'], {
         detached: true,
         env: { ...process.env, HERDR_APP_HOME: PROBE_HOME },
@@ -295,7 +303,15 @@ function launch(
     app.unref();
     writeFileSync(join(PROBE_HOME, 'probe.pid'), String(app.pid));
     writeRun({ dialogFor: null, made: [] });
-    Bun.sleepSync(3000);
+    // the new window takes the front by itself; the app he had there gets it back at once (FRM-726:W4)
+    const [taken = 0, longestMs = 0] = pointer(
+        'hold-front',
+        front,
+        String(app.pid),
+        '3000',
+    )
+        .out.split(' ')
+        .map(Number);
     const after = { pid: hisPid(), status: hisStatus() };
     const bounds = pointer('bounds', String(app.pid))
         .out.split(' ')
@@ -310,6 +326,7 @@ function launch(
     }
     return {
         bounds,
+        focus: { longestMs, taken },
         his: {
             after,
             before,
