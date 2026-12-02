@@ -186,7 +186,7 @@ export async function onToolCall(
     // a lane steer dima took while clio's turn runs joins it here too, as an orbit mark does
     if (!isPing && isOn('stash.glide') && (await isLaneOwner($))) {
         notes.push(...(await takeLaneMoves($)));
-        notes.push(...(await takeLaneSteers($, await readLanes($))));
+        notes.push(...(await takeLaneSteers($, await readLanes($))).lines);
     }
     // 🐦‍🔥 a press while this session works slipstreams into its next tool step, as a tick does; an idle one waits
     // for its next turn, never woken (dima, 19:14)
@@ -197,11 +197,11 @@ export async function onToolCall(
             .then((u) => u.context.percent)
             .catch(() => undefined);
         const fillLine = await takeFill($, fill).catch(() => undefined);
-        if (fillLine) notes.push(fillLine);
+        if (fillLine) notes.push(fillLine.line);
         const wind = await takeWind($, await isLaneOwner($)).catch(
             () => undefined,
         );
-        if (wind) notes.push(wind);
+        if (wind) notes.push(wind.line);
     }
     // dima's phases mark joins the running turn at its next tool call
     const p =

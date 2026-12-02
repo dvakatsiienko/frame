@@ -7,7 +7,7 @@ import type {
     TurnTick,
     TurnWindBy,
 } from '../types/stash.d.ts';
-import { currentId, procNow } from './session-identity.ts';
+import { currentId, homeDir, procNow } from './session-identity.ts';
 
 // 📊 the turn log (FRM-639): one row per main-loop turn, written whole once at its end, the only code that counts a
 // turn; `x fleet stats` folds the rows. turn.ts keeps owning the running turn: its marks reset when a prompt queues
@@ -109,7 +109,7 @@ export function dropSelfSubmit(reason: TurnModReason) {
 async function eventsRoot($: EngineInterface) {
     if ((await $.env.get('X_MODS_TEST_CHILD')) === '1')
         return `${await $.env.get('CLAUDE_CODE_PLUGIN_CACHE_DIR')}/events`;
-    return `${await $.env.get('HOME')}/${SHELF_EVENTS}`;
+    return `${await homeDir($)}/${SHELF_EVENTS}`;
 }
 const dayOf = (at: number) => new Date(at).toISOString().slice(0, 10);
 

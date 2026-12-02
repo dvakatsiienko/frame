@@ -16,6 +16,8 @@ const MIN = 60 * 1000;
 const NOW = 1_000_000;
 const SID = 'w4k3w4k3-aaaa';
 const CAPPED = "You've hit your session limit · resets 11:40pm (Europe/Kiev)";
+// how many of the next resumes the engine answers as dropped; session() sets it back to none
+let dropResumes = 0;
 
 // a session whose stash store already holds `store`, its 5h reset 30 min out
 async function session(
@@ -27,6 +29,7 @@ async function session(
     tail = '',
     percentUsed = 100,
 ) {
+    dropResumes = 0;
     const clock = mock.clock(on, { now });
     // a slow poll over the hours of mock time: the waker answers at the reset, never on a tick, and 600 ticks a row timed
     // out at load (FRM-649)
@@ -67,8 +70,13 @@ async function session(
     on('ui.render', ($, e) => $.ui.resolve(e).Box({}));
     on('turn.complete', () => ({ text: '' }));
     on('prompt.submit', (_$, e) => {
-        if (e.origin?.kind === 'plugin' && e.text.includes('waker'))
+        if (e.origin?.kind === 'plugin' && e.text.includes('waker')) {
             resumes.push(e.text);
+            if (dropResumes > 0) {
+                dropResumes -= 1;
+                return { drop: 'a Stop stands' };
+            }
+        }
         return { text: e.text };
     });
     await $.session.start({
@@ -109,7 +117,7 @@ function endTurn($: Engine, answer: string, reason: 'answer' | 'error') {
 // the kit refuses node:os, so no bound here can read the load: this one timed out at 5 s at load 24 (FRM-470)
 test(
     'with the waker off, a 5h reset sends nothing',
-    { timeoutMs: 30_000 },
+    { timeoutMs: 10_000 },
     async ($, on) => {
         const s = await session($, on);
         await endTurn($, CAPPED, 'error');
@@ -119,12 +127,65 @@ test(
 );
 
 test('with the waker on, a session stopped on the cap gets one resume at the reset', async ($, on) => {
-    on('env.get', () => ({ value: '/home' }));
+    on('env.get', (_$, e) => ({
+        value: e.name === 'X_STASH_POLL_MS' ? String(5 * MIN) : '/home',
+    }));
     const row = turnRows(on);
     const s = await session($, on, { waker: { on: true } });
     await endTurn($, CAPPED, 'error');
     await s.clock.advance(40 * MIN);
     expect([s.resumes.length, await row($)]).toEqual([1, 'waker']);
+});
+
+// H6 of the FRM-703 hunt: the reset was spent before the send, so a dropped resume was never tried again
+test('a resume the engine drops at the reset is tried again', async ($, on) => {
+    const s = await session($, on, { waker: { on: true } });
+    dropResumes = 1;
+    await endTurn($, CAPPED, 'error');
+    await s.clock.advance(40 * MIN);
+    expect(s.resumes.length).toBe(2);
+});
+
+// H5 of the FRM-703 hunt: the poll re-armed only on its last line, so one failed read stopped it for good, silently
+test('a poll step that throws is logged by name, and the next tick still runs', async ($, on) => {
+    const logs: string[] = [];
+    on('ui.log', (_$, e) => {
+        logs.push(e.text);
+        return { value: undefined };
+    });
+    let isBroken = false;
+    let afk: unknown;
+    const store: Record<string, unknown> = {};
+    Object.defineProperty(store, 'afk', {
+        configurable: true,
+        enumerable: true,
+        get() {
+            if (isBroken) throw new Error('store locked');
+            return afk;
+        },
+        set(v: unknown) {
+            afk = v;
+        },
+    });
+    const s = await session($, on, store);
+    isBroken = true;
+    await s.clock.advance(5 * MIN);
+    isBroken = false;
+    afk = { at: 0, on: true };
+    await s.clock.advance(5 * MIN);
+    expect([
+        logs.filter((l) => l.includes('poll: view load failed')).length,
+        (await s.ui.find({ key: 'afk' }))?.props.variant,
+    ]).toEqual([1, 'secondary']);
+});
+
+test('a resume the engine keeps dropping is tried six times more, then the reset is spent', async ($, on) => {
+    const s = await session($, on, { waker: { on: true } });
+    dropResumes = 100;
+    await endTurn($, CAPPED, 'error');
+    // the reset at 30 min, six tries 5 min apart, then one interval more that sends nothing
+    await s.clock.advance(70 * MIN);
+    expect(s.resumes.length).toBe(7);
 });
 
 test('a newer cap takes the wake over: the reset the old one waited on sends nothing', async ($, on) => {
@@ -158,7 +219,7 @@ test('with the waker on, a session that stopped for another reason gets nothing'
 
 test(
     'one reset sends at most one resume, a reload included',
-    { timeoutMs: 30_000 },
+    { timeoutMs: 10_000 },
     async ($, on) => {
         const s = await session($, on, { waker: { on: true } });
         await endTurn($, CAPPED, 'error');
@@ -184,7 +245,7 @@ test('⏰ switched on before the reset still wakes the capped session', async ($
 
 test(
     '⏰ switched on after the reset never wakes the session that reset left capped',
-    { timeoutMs: 30_000 },
+    { timeoutMs: 10_000 },
     async ($, on) => {
         const s = await session($, on);
         await endTurn($, CAPPED, 'error');

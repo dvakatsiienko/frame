@@ -86,7 +86,7 @@ import {
     readNumber,
     readSwitch,
 } from './settings-store.ts';
-import { idleTurn, isTurnBusy, markActive, selfSubmit } from './turn.ts';
+import { isTurnBusy, markActive, selfSubmit } from './turn.ts';
 import { bare, errorText, memberKey, text } from './util.ts';
 
 // mobile mode: mods draw nothing on the phone, so the session prints the open asks as the asks fence instead
@@ -167,12 +167,12 @@ export function hasBuildStepsLeft(card: Pick<StashLane, 'current' | 'items'>) {
         last++;
     return items.slice(first, last).some((item) => !item.isDone);
 }
-// what the next prompt carries, the list emptied; a list that would not empty waits, or it rides every prompt
+// what the next prompt carries, the list emptied; a list that would not empty waits, or it rides every prompt. the caller
+// logs it flushed once the prompt went on, or puts it back (`quietPutBack`)
 export async function quietTake($: EngineInterface): Promise<StashQuiet> {
     const quiet = await quietOf($);
     if (!quiet.held.length) return quiet;
     if (!(await saveQuiet($, { ...quiet, held: [] }))) return { held: [] };
-    await quietFlushed($, quiet.held).catch(() => undefined);
     return quiet;
 }
 // quiet comms' share of the one held store (FRM-583); the store is the list's truth, never a `$.state` read, since every
@@ -650,7 +650,7 @@ async function quietLate($: EngineInterface) {
         return { held: [], late: [] };
     return { held: q.held, late };
 }
-async function quietPutBack($: EngineInterface, held: QuietPing[]) {
+export async function quietPutBack($: EngineInterface, held: QuietPing[]) {
     const q = await quietOf($);
     await saveQuiet($, { ...q, held: [...held, ...q.held] });
 }
@@ -661,11 +661,10 @@ async function quietPushLate(
     { held, late }: { held: QuietPing[]; late: QuietPing[] },
     view: ViewDoors,
 ) {
-    const r = await selfSubmit($, 'quiet', quietNote(held), false, () =>
+    const outcome = await selfSubmit($, 'quiet', quietNote(held), false, () =>
         prepareTurn(view),
-    ).catch(() => undefined);
-    if (!r || r.drop !== undefined) {
-        await idleTurn($);
+    );
+    if (outcome !== 'landed') {
         await armHot($, view);
         // only the lines whose wait passed used their push; a riding line not due yet keeps its own
         await quietLocked(() =>

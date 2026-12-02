@@ -27,8 +27,12 @@ export const fake = {
     isHeldRefused: false,
     // the id the session answers; a /clear row moves it
     sidNow: SID,
+    // the engine answers the mod's own prompt as dropped, a value and no throw
+    submitDrop: undefined as string | undefined,
     // the engine refuses the mod's own prompt
     submitRefusal: undefined as string | undefined,
+    // a hook below the stash drops dima's typed prompt
+    typedDrop: undefined as string | undefined,
 };
 
 // the live peers a test's messages come from, as cc's registry names them and x's records give their roles
@@ -66,6 +70,8 @@ export function world(
     fake.compactRefusal = undefined;
     fake.ingestRefusal = undefined;
     fake.submitRefusal = undefined;
+    fake.submitDrop = undefined;
+    fake.typedDrop = undefined;
     fake.isHeldRefused = false;
     fake.sidNow = SID;
     fake.fillNow = undefined;
@@ -175,6 +181,10 @@ export function world(
     on('prompt.submit', (_$, e) => {
         if (e.origin?.kind === 'plugin' && fake.submitRefusal)
             throw new Error(fake.submitRefusal);
+        if (e.origin?.kind === 'plugin' && fake.submitDrop)
+            return { drop: fake.submitDrop };
+        if (e.origin?.kind === 'composer' && fake.typedDrop)
+            return { drop: fake.typedDrop };
         lines.push(...(e.context ?? []));
         if (e.origin?.kind === 'plugin') prompts.push(e.text);
         return { text: e.text };

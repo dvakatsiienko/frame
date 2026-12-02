@@ -22,12 +22,13 @@ dima's board, band and orbit in one cc mod: `hooks/register.tsx` is the hook wir
 - a `$`-using helper past an import is a `function` declaration: `claude plugin validate` refuses an arrow (`const f = ($) => …`)
 - a module-level `let` changes only inside its own module; another module calls its setter (`reshowLanes`, `retakeFields`, `toldOrbitAs`, `nextTurnNo`, `patchBand`)
 - a module variable is given back at a quit, in its module's `reset…`, which `session-reset.ts` calls: a `let` by its own init, an empty Map or Set by `.clear()`, a lock by `.reset()`, an object as `const state = loaded()` by `resetObject(state, loaded())`; any other top-level value is `as const` or Readonly (`~/frame/script/lib/stash-resets.test.ts`)
-- a sibling module reruns with the entry on a hot reload, so its lets reset as register.tsx's did (`../engine.md` § engine facts by area, probed 19 Nov)
+- a sibling module reruns with the entry on a hot reload, so its lets reset as register.tsx's did (`../engine.md`, probed 19 Nov)
 - `store-keys.ts` holds the keys more than one layer writes; a key there names why it stays
 
 ## who owns what
 
 - `session-identity.ts` — who this session is, its thread record, `succ:` after a /clear (`successorOf`)
+- `tick-reads.ts` — one read a tick, a write forgets it
 - `session-record.ts` — `herdr-state/<sid>.json` and `fleet.json`, the model label a step named
 - `turn.ts` — the running turn, `startTurn`, `selfSubmit`, `isTurnBusy`
 - `settings-store.ts` — every 🎛️ switch and number, `partsShown`, `readSwitch`
@@ -57,4 +58,4 @@ dima's board, band and orbit in one cc mod: `hooks/register.tsx` is the hook wir
 
 ## checking a change
 
-- every hooks file stays under 1,200 lines (`~/frame/script/lib/code-size.test.ts`); one past it carries a `size:` line in its head
+- a hooks file stays under 1,200 lines or carries a `size:` line (`script/lib/code-size.test.ts`)

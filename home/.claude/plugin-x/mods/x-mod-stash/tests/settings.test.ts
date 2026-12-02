@@ -444,6 +444,21 @@ test('the second wind switches herdr turned off are off in 🎛️ after one pol
     });
 });
 
+// the tick reads the parts once (FRM-703 H8): herdr's write inside it must reach the same tick's view, not the next one's
+test('a part herdr turned off draws dim in 🎛️ after that one poll', async ($, on) => {
+    const { clock, files, store } = world(on);
+    store.set('herdr-seen', {});
+    await band($);
+    const view = await pane($);
+    files[HERDR_SETTINGS] = herdrRows({ 'stash.second-wind': false });
+    await clock.advance(4000);
+    const b = await view.find({
+        key: 'part:stash.second-wind',
+        type: 'Button',
+    });
+    expect(b?.props.dimColor).toBe(true);
+});
+
 test('a herdr notice line at or above the wind line is never taken', async ($, on) => {
     const { clock, files, store } = world(on);
     store.set('herdr-seen', {});

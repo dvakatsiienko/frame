@@ -136,6 +136,15 @@
   - when a keep-hot ping fires and its one-character reply ends
   - then the board still shows that 🔭 wait
   - decision: the mod's own prompts (the ping, the waker's resume) skip its own `prompt.submit` hook, so each starts its turn where the mod submits it (FRM-400)
+- ✅ a prompt that never went in loses nothing
+  - given the mod's own prompt (a held release, a quiet push, the waker's resume) or dima's typed one carried held messages, member pings, his marks or steers
+  - when the engine drops or refuses it, or a hook below drops his
+  - then every item it took is back in its store for the next turn, the session reads idle, and no sender is told «delivered»; a dropped resume is tried again 5 min later
+  - proof: tests/wind-compact.test.ts::a release the engine drops keeps the held message for a retry that lands it; a typed prompt a lower hook drops gives the held message back for his next one; tests/held.test.ts::a held ping his dropped prompt took joins his next one; tests/waker.test.ts::a resume the engine drops at the reset is tried again
+- ✅ the 4 s poll outlives a failed step
+  - given one step of the poll throws (a store read past its lock)
+  - then that step logs one line naming it, the other steps run, and the next tick comes
+  - proof: tests/waker.test.ts::a poll step that throws is logged by name, and the next tick still runs
 - ✅ 🔥 switched on while idle counts from the last turn end
   - given the session's last turn ended 17 minutes ago
   - when dima switches 🔥 on

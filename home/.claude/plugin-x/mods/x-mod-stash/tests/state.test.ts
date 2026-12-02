@@ -97,7 +97,7 @@ async function reloaded(
 // the kit refuses node:os, so no bound here can read the load: this one holds at load 26, where 5 s timed out (FRM-470)
 test(
     'a reload in a running turn never pings it with keep-hot',
-    { timeoutMs: 30_000 },
+    { timeoutMs: 10_000 },
     async ($, on) => {
         const s = await reloaded(
             $,

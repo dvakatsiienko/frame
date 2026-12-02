@@ -392,6 +392,29 @@ export function cpuOf(times: string) {
     );
 }
 
+// one `claude plugin test` of a mod dir, with the cpu-seconds of everything it started
+function timedPluginTest(dir: string) {
+    const times = join(mkdtempSync(join(tmpdir(), 'mods-times-')), 'times');
+    const r = spawnSync(
+        'sh',
+        [
+            '-c',
+            '"$@"; code=$?; times >"$0"; exit $code',
+            times,
+            'claude',
+            'plugin',
+            'test',
+            dir,
+        ],
+        { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+    );
+    const cpu = existsSync(times)
+        ? cpuOf(readFileSync(times, 'utf8'))
+        : Number.NaN;
+    rmSync(dirname(times), { force: true, recursive: true });
+    return { cpu, output: `${r.stdout}${r.stderr}`, status: r.status };
+}
+
 // a mod's cpu-seconds cap for one whole run; the boots table is the first net, this one catches what it cannot count
 export function cpuCap(table: string, mod: string) {
     const row = table.split('\n').find((line) => line.split('\t')[0] === mod);
@@ -521,34 +544,16 @@ if (import.meta.main) {
             dir = copyKeepingTests(realpathSync(join(root, mod)), mod, [
                 relative(realpathSync(join(root, mod)), only),
             ]);
-        const times = join(mkdtempSync(join(tmpdir(), 'mods-times-')), 'times');
-        const r = spawnSync(
-            'sh',
-            [
-                '-c',
-                '"$@"; code=$?; times >"$0"; exit $code',
-                times,
-                'claude',
-                'plugin',
-                'test',
-                dir,
-            ],
-            { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
-        );
-        const cpu = existsSync(times)
-            ? cpuOf(readFileSync(times, 'utf8'))
-            : Number.NaN;
-        let output = `${r.stdout}${r.stderr}`;
-        let { status } = r;
+        let { cpu, output, status } = timedPluginTest(dir);
         const late = timedOutFiles(output);
         if (late) {
             reran = true;
             const copy = copyKeepingTests(dir, mod, late);
-            const again = spawnSync('claude', ['plugin', 'test', copy], {
-                encoding: 'utf8',
-            });
-            output = withRerun(output, `${again.stdout}${again.stderr}`);
+            // the rerun's cpu counts against the cap too, or a timeout would buy a file a free second run (FRM-703 H8)
+            const again = timedPluginTest(copy);
+            output = withRerun(output, again.output);
             status = again.status;
+            cpu += again.cpu;
             rmSync(dirname(copy), { force: true, recursive: true });
             process.stdout.write(
                 `${mod}: only timeouts, ran again: ${late.join(', ')}\n`,

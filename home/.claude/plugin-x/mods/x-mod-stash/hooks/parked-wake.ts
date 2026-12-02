@@ -26,6 +26,7 @@ import {
     type ThreadRecord,
     WING_ROLE,
     currentId,
+    homeDir,
     isLaneOwner,
     ownerOf,
     runnerOf,
@@ -33,7 +34,7 @@ import {
 } from './session-identity.ts';
 import { herdrRow, partsShown, readSwitch } from './settings-store.ts';
 import { REPLY, type Reply } from './store-keys.ts';
-import { idleTurn, isTurnBusy, selfSubmit } from './turn.ts';
+import { isTurnBusy, selfSubmit } from './turn.ts';
 import { bare } from './util.ts';
 import { windOf } from './wind.ts';
 import { peekHandoff } from './wind-run.ts';
@@ -47,7 +48,7 @@ const FINISHED = 'finished';
 // next poll
 export async function relayCrowWake($: EngineInterface) {
     if (!(await isLaneOwner($))) return;
-    const path = `${await $.env.get('HOME')}/.local/state/crow/relay.json`;
+    const path = `${await homeDir($)}/.local/state/crow/relay.json`;
     const raw = await $.fs.read(path).catch(() => undefined);
     if (!raw) return;
     let parked: Record<string, unknown> | null;
@@ -411,15 +412,14 @@ async function sayLine(
     said: Pick<Hold, 'text'>[],
     view: ViewDoors,
 ) {
-    const r = await selfSubmit(
+    const outcome = await selfSubmit(
         $,
         'parked',
         `🅿️ parked lane: ${said.map((h) => h.text).join('; ')}.`,
         false,
         () => prepareTurn(view),
-    ).catch(() => undefined);
-    if (r && !r.drop) return true;
-    await idleTurn($);
+    );
+    if (outcome === 'landed') return true;
     await armHot($, view);
     return false;
 }
@@ -688,7 +688,7 @@ export async function wakeForParkedLanes($: EngineInterface, view: ViewDoors) {
     if (!self || (!isMain && self.role !== WING_ROLE)) return;
     const shown = await partsShown($);
     if (!shown('stash.glide') || (await isWindowSpent($))) return;
-    const home = (await $.env.get('HOME')) ?? '';
+    const home = (await homeDir($)) ?? '';
     const rows = (await registry($).catch(() => [])).filter((r) => r.isAlive);
     // this session is one of them, so a read that finds none failed
     if (!rows.length) {

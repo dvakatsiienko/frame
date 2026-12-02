@@ -13,7 +13,7 @@ import {
 import { PRESS_DIR, bandPressLines } from './orbit.ts';
 import { takeOverridePress } from './override.ts';
 import { registry } from './roster.ts';
-import { currentId } from './session-identity.ts';
+import { currentId, homeDir } from './session-identity.ts';
 import { AFK_KEY, WAKER_KEY } from './store-keys.ts';
 import { markActive } from './turn.ts';
 import { setWind } from './wind.ts';
@@ -27,7 +27,7 @@ const BAND_REFUSED_MS = 24 * 60 * 60 * 1000;
 // newer than the state they set, so the latest press wins whichever band it came from (FRM-568 slice 5)
 export async function takeBandPresses($: EngineInterface, view: ViewDoors) {
     const sid = await currentId($);
-    const home = await $.env.get('HOME').catch(() => undefined);
+    const home = await homeDir($).catch(() => undefined);
     if (!sid || !home) return;
     const now = await $.clock.now();
     const read = await $.store.get(BAND_READ + sid).catch(() => undefined);

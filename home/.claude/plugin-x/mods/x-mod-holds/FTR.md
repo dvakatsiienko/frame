@@ -86,6 +86,11 @@ two sessions, A and B, in one checkout.
   - then the edit goes through
   - decision: 30 min — prior art ranged 5–120, and 5 min dropped long turns
   - proof: tests/holds.test.ts::a holder idle for 30 min releases; tests/holds.test.ts::a holder idle under 30 min keeps the hold
+- ✅ a holder back from its idle release takes back only free files
+  - given A's holds released at 30 idle minutes, and B took one of A's files since
+  - when A's next prompt comes
+  - then A keeps only the files no live session holds, so neither is refused its own edit; a hold carries A's pid even when taken before A's session start (a hot reload)
+  - proof: tests/holds.test.ts::a holder back from its idle release keeps only the files no session took since
 - ✅ one winner in a race
   - given A and B edit the same new file in the same second
   - then never both of them hold it
