@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-02T12:52:46Z'
+updated_date: '2026-12-02T12:52:52Z'
 labels:
   - s
   - clio-main
@@ -121,4 +121,6 @@ PK-349:W2653 (2026-12-02 14:35, dima) ❓ can wing 1 use the api credit for ever
 PK-349:W2654 (2026-12-02 14:35, dima) let's solve and finish all tails on your side, so you can go on just coordinating; then I ask for the wing 1 summon.
 PK-349:W2655 (2026-12-02 14:39, dima) trophy-sys is out of the tail list's scope.
 homes: W2650 flyway (siesta on the credit, wishkeeper-credit.sh); W2651 answered 14:34 (yes, FRM-630's thumbs; first grade is the live test); W2652, W2653 → PK-346 wing 1 flyway and notes; W2654 → this afternoon's tail run; W2655 → lowtide scope, BYT-88 stays with its app
+
+14:52 correction: W2652–W2654 are stamped 14:38
 <!-- SECTION:NOTES:END -->
