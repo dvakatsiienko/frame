@@ -39,6 +39,8 @@ easy to read, never a wall of text, 1–2 lines per item (i'll say if i want mor
 
 proposed only when they matter, are relevant and actually help, never a useless move: what to borrow, adopt or change.
 
+(dima, 2026-12-02 15:31) the stars alone are not enough: for each item that could be useful for us, propose the action: how to borrow it, who will do the borrowing or the fixing, and when. each goes to orbit as one ask he ticks.
+
 ## the finish line (dima, 2026-11-18 18:45, 19:09, 19:14)
 
 - after evergreen, `bun outdated -r` prints nothing in frame and bytes, if every merge succeeds and no upgrade is blocked by something tricky, like a complex or cross-major migration
