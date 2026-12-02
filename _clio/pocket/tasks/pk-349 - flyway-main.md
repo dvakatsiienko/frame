@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-02T11:49:39Z'
+updated_date: '2026-12-02T11:54:56Z'
 labels:
   - s
   - clio-main
@@ -32,9 +32,9 @@ ordinal: 1000
 - [ ] #14 f206 ⏳ his last fable reset: start scripts to Opus 5.5, the fable reminder to designer-only — waits for: his reset
 - [ ] #15 f207 ⏳ at the summon: the mods codie re-tests the stale-spare preflight on cc 2.1.334 — waits for: the summon
 - [ ] #16 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
-- [ ] #17 f195 📅 the Console $200 (expires 8 Dec): read the balance, one costed batch, the spend with dima — on: 2026-12-03
-- [ ] #18 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
-- [ ] #19 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
+- [ ] #17 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
+- [ ] #18 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
+- [ ] #19 f195 📅 api credit (dies 8 Dec): each run prints «cost: $X, left: $Y» to dima; smart batch reads — on: 2026-12-08
 - [ ] #20 f204 📅 cli wisps exit 5: cold x-go runs a week under 190 (from 227), read from the budget log — on: 2026-12-08
 - [ ] #21 f110 📅 usage trial, all-fable, a fable reset only at fable 100 %: the 3-week verdict — on: 2026-12-11
 <!-- AC:END -->
@@ -84,4 +84,8 @@ PK-349:W2631 (2026-12-02 13:46, dima) ❓ build with Docker?
 PK-349:W2632 (2026-12-02 13:47, dima) I set up the kiri desktop app. Proceed.
 PK-349:W2633 (2026-12-02 13:48, dima) $190 of api credits are left: let's continue spending them in a smart way like this. ❓ When do they expire?
 PK-349:W2634 (2026-12-02 13:49, dima) and tweak a temp habit about the api credits: as we spend, print how much each run took in $, and how much is left overall after each run, like «cost: $10, left: $180».
+
+PK-349:W2635 (2026-12-02 13:54, dima) on the kiri read (keep colima as fallback, trial two weeks): ok.
+PK-349:W2636 (2026-12-02 13:54, dima) on the credit's expiry: refresh it with a current Console read. I want to know the expiry day, so we spend fast or slow.
+PK-349:W2637 (2026-12-02 13:54, dima) ❓ so do the second wind? ❓ And what is next after that? Propose before the second wind, so I can prep while you take it.
 <!-- SECTION:NOTES:END -->
