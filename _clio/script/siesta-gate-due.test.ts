@@ -2,7 +2,7 @@ import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
-import { stop } from './siesta-gate.ts';
+import { prompt, stop } from './siesta-gate.ts';
 import {
     HOUR,
     commit,
@@ -134,6 +134,51 @@ describe('the siesta comes due', () => {
         writeFileSync(join(repo, '_clio/memory/craft-pm.md'), 'x');
         commit(home, 0, 'codie');
         expect(stop(home, stopInput(home))).toBeUndefined();
+    });
+
+    const stampedAgo = (home: string, minutes: number) =>
+        writeFileSync(
+            join(home, '.local/state/clio/siesta-last'),
+            `${stamp(new Date(Date.now() - minutes * 60_000))}\n`,
+        );
+    const memoryTexts = [
+        '_clio/memory/craft-pm.md',
+        'home/.claude/rules/code.md',
+        '_clio/plugin-clio/skills/boot/SKILL.md',
+    ];
+
+    test('three memory text files 20 min after the stamp make none due', () => {
+        const home = fixtureHome();
+        stampedAgo(home, 20);
+        plant(home, memoryTexts);
+        expect(stop(home, stopInput(home))).toBeUndefined();
+    });
+
+    test('three memory text files 61 min after the stamp make it due', () => {
+        const home = fixtureHome();
+        stampedAgo(home, 61);
+        plant(home, memoryTexts);
+        expect(said(stop(home, stopInput(home)))).toContain(
+            '3 memory, rule or skill text files',
+        );
+    });
+
+    test('15 files 20 min after the stamp make none due', () => {
+        const home = fixtureHome();
+        stampedAgo(home, 20);
+        commit(home, 15, 'clio');
+        expect(stop(home, stopInput(home))).toBeUndefined();
+    });
+
+    test('a member’s done 20 min after the stamp still makes it due', () => {
+        const home = fixtureHome();
+        stampedAgo(home, 20);
+        prompt(home, {
+            prompt: '<cross-session-message from="uds:/tmp/cc-socks/1.sock" from-name="⚡ 🔧 codie: clio-lean | FRM-1">\n[done] FRM-1 shipped\n</cross-session-message>',
+        });
+        expect(said(stop(home, stopInput(home)))).toContain(
+            '1 member done ping(s)',
+        );
     });
 
     test('14 files, another agent’s, or the pocket’s auto commits make none due', () => {

@@ -48,6 +48,8 @@ const LIVE_PINGS_WAIT_MS = 60 * 60_000;
 // memory, rule and skill text weighs by count; a skill's code file is code, and counts only toward the 15 (FRM-491 re-sign, 11-11)
 const MEMORY_TEXT = /(^|\/)(memory|rules|skills)\/.*\.md$/;
 const MEMORY_TEXT_DUE = 3;
+// a file-count siesta inside the hour re-fired 45 of 73 times, comms run 3, 2026-12-02
+const FILES_QUIET_MS = 60 * 60_000;
 // a ticket closed or signed by clio is a batch of its own, read off her transcript; a lone close or sign inside 30 min of
 // the last siesta rides the next one, a landed lane never waits (dima's o28)
 const LONE_TICKET_WAIT_MS = 30 * 60_000;
@@ -255,9 +257,12 @@ function dueReasons(
             (at) => Date.now() - new Date(at).getTime() >= LIVE_PINGS_WAIT_MS,
         );
     const pings = [...state.pings.filter(after), ...(isLiveDue ? live : [])];
+    const isFilesQuiet = Date.now() - since.getTime() < FILES_QUIET_MS;
     return [
-        files.length >= FILES_DUE ? `${files.length} files of clio's` : '',
-        memoryText >= MEMORY_TEXT_DUE
+        files.length >= FILES_DUE && !isFilesQuiet
+            ? `${files.length} files of clio's`
+            : '',
+        memoryText >= MEMORY_TEXT_DUE && !isFilesQuiet
             ? `${memoryText} memory, rule or skill text files of clio's`
             : '',
         ticketMoves ? `${ticketMoves} ticket close(s) or sign(s)` : '',
