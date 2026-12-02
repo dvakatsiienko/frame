@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-02T12:36:59Z'
+updated_date: '2026-12-02T12:52:46Z'
 labels:
   - s
   - clio-main
@@ -35,9 +35,10 @@ ordinal: 1000
 - [ ] #17 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
 - [ ] #18 f204 📅 cli wisps exit 5: cold x-go runs a week under 190 (from 227), read from the budget log — on: 2026-12-08
 - [ ] #19 f213 📅 api credit: re-read how the free credit renews and its new amount (Console, fleet Chrome) — on: 2026-12-08
-- [ ] #20 f208 🦥 the week's retro, a calmer day (Thu or Fri) — later: dima 14:02 («i tell when»)
-- [ ] #21 f210 🦥 wing 1: evergreen, then the cv, from its handoff wing-1-cv-finish-2-dec — later: dima 14:04 («i tell when»)
-- [ ] #22 f214 🦥 FRM-368 tilde: the retro over 26 Nov to 2 Dec, then the cut grill — later: dima 14:20 («in a few days»)
+- [ ] #20 f217 📅 slice trial: at most two slices a pr (W2601), read its effect on merges at the halt — on: 2026-12-16
+- [ ] #21 f208 🦥 the week's retro, a calmer day (Thu or Fri) — later: dima 14:02 («i tell when»)
+- [ ] #22 f210 🦥 wing 1: evergreen, then the cv, from its handoff wing-1-cv-finish-2-dec — later: dima 14:04 («i tell when»)
+- [ ] #23 f214 🦥 FRM-368 tilde: the retro over 26 Nov to 2 Dec, then the cut grill — later: dima 14:20 («in a few days»)
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -112,4 +113,12 @@ homes: W2638 done (Console read 14:03); W2639 → habit-capability-tips + reply-
 14:36 PK-349:W2648 (2026-12-02 14:22, dima) tilde: collect a little more evidence on how we run: count today as main running in coordinator mode and the wing doing the operational work (note: we break that today on purpose, because you piled up too many tails).
 PK-349:W2649 (2026-12-02 14:23, dima) idea: run the siesta's wishkeeper on the free api credit, and tell me what one wishkeeper run costs through the api.
 homes: W2648 → flyway f194 (logged in FRM-368 at the halt); W2649 → flyway f216 (siesta on credit), its cost printed at the next siesta
+
+14:52 PK-349:W2650 (2026-12-02 14:29, dima) switch the siesta to the api credit until the credit is used up, then switch back.
+PK-349:W2651 (2026-12-02 14:34, dima) ❓ reminder: is the reply grading feature working, so I can grade your replies fully? if yes, I start doing it.
+PK-349:W2652 (2026-12-02 14:35, dima) the reminders cleanup moves to wing 1; I do it with the wing.
+PK-349:W2653 (2026-12-02 14:35, dima) ❓ can wing 1 use the api credit for evergreen? if yes, add a short note to it at its summon.
+PK-349:W2654 (2026-12-02 14:35, dima) let's solve and finish all tails on your side, so you can go on just coordinating; then I ask for the wing 1 summon.
+PK-349:W2655 (2026-12-02 14:39, dima) trophy-sys is out of the tail list's scope.
+homes: W2650 flyway (siesta on the credit, wishkeeper-credit.sh); W2651 answered 14:34 (yes, FRM-630's thumbs; first grade is the live test); W2652, W2653 → PK-346 wing 1 flyway and notes; W2654 → this afternoon's tail run; W2655 → lowtide scope, BYT-88 stays with its app
 <!-- SECTION:NOTES:END -->
