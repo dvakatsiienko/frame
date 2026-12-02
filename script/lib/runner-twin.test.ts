@@ -199,7 +199,9 @@ describe('runner-twin', () => {
     test('a main push with code runs the whole suite', () => {
         const { context, sha } = pushOf('script/a.ts');
         twin(context, `r ${sha} refs/heads/main ${context.head}\n`);
-        expect(argsOf(context.dir).trim()).toBe('run --reporter=dot');
+        expect(argsOf(context.dir).trim()).toMatch(
+            /^run --reporter=dot --fsModuleCachePath \S+\/vitest-cache$/,
+        );
     });
 
     test('a main push with a zero remote sha, nothing to compare, runs the twin', () => {
