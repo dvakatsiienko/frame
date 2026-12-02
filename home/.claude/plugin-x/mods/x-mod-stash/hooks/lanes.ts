@@ -752,8 +752,8 @@ export async function takeLaneMoves($: EngineInterface) {
     let taken: string[] = [];
     return lanesWrite($, async () => {
         const held = await heldLaneMoves($);
-        taken = held;
         if (held.length) await $.store.delete(LANE_MOVES);
+        taken = held;
         return held;
     }).catch(() => taken);
 }

@@ -3,6 +3,7 @@
 
 import type { Args, EngineInterface, Next } from 'claude-code';
 
+import type { StashLane } from '../types/stash.d.ts';
 import { carried, flushFields, isTypedHere } from './fields.ts';
 import {
     heldGivenBack,
@@ -15,6 +16,7 @@ import { joinsLocked, settleJoins, takeJoins } from './joins.ts';
 import { PING, type ViewDoors, prepareTurn, warm } from './keep-warm.ts';
 import {
     LANE_STEER,
+    type LaneSteer,
     type TakenSteer,
     laneMovesGivenBack,
     laneSteers,
@@ -95,19 +97,26 @@ const COST_HINT =
 export async function takeLaneSteers($: EngineInterface) {
     const isPressed = Object.values(await laneSteers($)).some((s) => s.isTaken);
     if (!isPressed) return { lines: [], taken: [] };
-    // what the take read is kept before its first delete: a throw after it (the lock's rmdir) retries onto that read,
-    // never onto a store the take already emptied
-    const readTake = async () => {
-        const lanes = await readLanes($);
-        const steers = await laneSteers($);
-        const taken = lanes.filter((l) => !l.endedAt && steers[l.id]?.isTaken);
-        return { lanes, steers, taken };
-    };
-    let read: Awaited<ReturnType<typeof readTake>> | undefined;
+    // a steer counts as taken once its key is deleted, and the read is kept: a throw after a delete (the lock's rmdir)
+    // retries onto what was taken, never onto a store the take already emptied, and an undeleted steer stays pressed
+    let read:
+        | {
+              lanes: StashLane[];
+              steers: Record<string, LaneSteer>;
+              taken: StashLane[];
+          }
+        | undefined;
     const take = async () => {
         if (read) return read;
-        read = await readTake();
-        for (const l of read.taken) await $.store.delete(LANE_STEER + l.id);
+        const lanes = await readLanes($);
+        const steers = await laneSteers($);
+        read = { lanes, steers, taken: [] };
+        for (const l of lanes.filter(
+            (l) => !l.endedAt && steers[l.id]?.isTaken,
+        )) {
+            await $.store.delete(LANE_STEER + l.id);
+            read.taken.push(l);
+        }
         return read;
     };
     const { lanes, steers, taken } = await lanesWrite($, take).catch(take);

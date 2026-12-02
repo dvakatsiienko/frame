@@ -223,6 +223,44 @@ test("held lane moves whose lock would not come off after the take still join cl
     ).toBe(true);
 });
 
+// sixth sense on 8e6b2dda: a delete that throws took nothing, so what it would have taken joins the next prompt alone
+function deleteFailsOnce(on: Parameters<typeof world>[0], key: string) {
+    const arm = { isOn: false };
+    on('store.delete', (_$, e, next) => {
+        if (!arm.isOn || e.key !== key) return next(e);
+        arm.isOn = false;
+        return { deny: 'store busy' };
+    });
+    return arm;
+}
+const joinsOf = (w: ReturnType<typeof world>, text: string) =>
+    w.contexts.slice(-2).map((c) => c.some((line) => line.includes(text)));
+
+test('a taken steer whose delete throws joins the next prompt instead, once', async ($, on) => {
+    const arm = deleteFailsOnce(on, 'lane-steer:l1');
+    const w = world(on);
+    await start($);
+    const ui = await board($);
+    await create($);
+    await steer(ui, 'cards first');
+    await take(ui);
+    arm.isOn = true;
+    await say($, 'go');
+    await say($, 'again');
+    expect(joinsOf(w, '«cards first»')).toEqual([false, true]);
+});
+
+test('held lane moves whose delete throws join the next prompt instead, once', async ($, on) => {
+    const arm = deleteFailsOnce(on, 'lane-moves');
+    const w = world(on);
+    await start($);
+    w.store.set('lane-moves', ['l1 moved to step 2']);
+    arm.isOn = true;
+    await say($, 'go');
+    await say($, 'again');
+    expect(joinsOf(w, 'l1 moved to step 2')).toEqual([false, true]);
+});
+
 test('a steer never sent with take stays a draft (dima, 20:51)', async ($, on) => {
     const w = world(on);
     await start($);
