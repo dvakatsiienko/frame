@@ -1,6 +1,7 @@
 // a text field in a box that stops presses, over a selectable paragraph, three ways: bare, the paragraph in a nested
 // view, that view in a virtual list row (the chat's note box over a reply, FRM-726). a triple in the field should select
-// only there: it logs each box press and each paragraph's selection report to <probe home>/data/probe-note-box.jsonl
+// only there; a fourth, held, draws its paragraph unselectable, the chat's fix while its note box stands. it logs
+// each box press and each paragraph's selection report to <probe home>/data/probe-note-box.jsonl
 import { writeFile } from 'fs/promises';
 import {
     TextView,
@@ -15,7 +16,7 @@ import { appHome } from 'herdr';
 const LOG = `${appHome()}/data/probe-note-box.jsonl`;
 const TEXT =
     'A paragraph behind the box, long enough to run under it from the left edge of this view all the way across to the right edge, so the box sits on top of its words.';
-const STEPS = ['bare', 'nested', 'list-row'];
+const STEPS = ['bare', 'nested', 'list-row', 'held'];
 
 /** @type {string[]} */
 const lines = [];
@@ -31,7 +32,7 @@ function log(step, what, fields = {}) {
 /** @param {string} step */
 const paragraph = (step) =>
     TextView.markdown(`behind-${step}`, TEXT)
-        .selectable(true)
+        .selectable(step !== 'held')
         .on_selection_change((s) =>
             log(step, 'behind report', { words: s?.text ?? null }),
         );
@@ -60,7 +61,7 @@ export default class ProbeNoteBox extends View {
         this.bodies = {};
         // herdr allows a child view only after init's own turn
         cx.timer.after(0, (later) => {
-            for (const step of STEPS.slice(1))
+            for (const step of ['nested', 'list-row'])
                 this.bodies[step] = later.new(Body, { step });
             later.notify();
         });
@@ -68,7 +69,7 @@ export default class ProbeNoteBox extends View {
 
     /** @param {string} step */
     behind(step) {
-        if (step === 'bare') return paragraph(step);
+        if (step === 'bare' || step === 'held') return paragraph(step);
         const body = this.bodies[step] ?? div();
         if (step === 'nested') return body;
         return v_virtual_list(

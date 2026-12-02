@@ -269,6 +269,7 @@ export default class Chat extends View {
         column: () => this.list.column(),
         find: () => this.findBar.find,
         heldIn: (id) => this.list.heldIn(id),
+        isNoteOpen: () => this.quillMini.isOpen(),
         isShowMore: () => this.isShowMore,
         look: () => this.look,
         noteOf: (row) => {
