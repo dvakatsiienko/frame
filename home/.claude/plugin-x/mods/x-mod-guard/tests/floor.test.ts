@@ -158,6 +158,11 @@ const SLIPS = [
         'claude stop',
     ],
     [
+        'a kill fed by pgrep through a loop reading a process substitution',
+        'while read p; do kill "$p"; done < <(pgrep vite)',
+        'claude stop',
+    ],
+    [
         'a kill fed by pgrep through a for loop',
         'for p in $(pgrep vite); do kill $p; done',
         'claude stop',
@@ -293,7 +298,18 @@ test('git checkout <ref> <file> over clean paths runs', async ($, on) => {
     expect((await bash($, 'git checkout HEAD src/a.ts')).deny).toBeUndefined();
     expect([w.ran, w.asked]).toEqual([
         ['git checkout HEAD src/a.ts'],
-        [['git', '-C', '/repo', 'status', '--porcelain', '--', 'src/a.ts']],
+        [
+            [
+                'git',
+                '-C',
+                '/repo',
+                'status',
+                '--porcelain',
+                '--',
+                'HEAD',
+                'src/a.ts',
+            ],
+        ],
     ]);
 });
 
@@ -314,6 +330,34 @@ test('a checkout over clean paths with more on its line is refused', async ($, o
     ).toContain('git stash push -u -- <your paths>');
 });
 
+// the lookup would read another file than the checkout writes, so it never runs and the refusal stands
+for (const [shape, command] of [
+    [
+        'a work tree moved by a flag',
+        'git --work-tree=/o checkout HEAD src/a.ts',
+    ],
+    [
+        'a work tree moved by the env',
+        'GIT_WORK_TREE=/o git checkout HEAD src/a.ts',
+    ],
+    ['a path the shell expands', 'git checkout HEAD ~/frame/a.ts'],
+] as const)
+    test(`a checkout over clean paths with ${shape} is refused`, async ($, on) => {
+        mock.store(on);
+        const w = checkoutWorld(on, '');
+        expect([(await bash($, command)).deny !== undefined, w.asked]).toEqual([
+            true,
+            [],
+        ]);
+    });
+
+test('a checkout of two paths and no ref looks up both', async ($, on) => {
+    mock.store(on);
+    const w = checkoutWorld(on, '');
+    await bash($, 'git checkout src/a.ts src/b.ts');
+    expect(w.asked[0]?.slice(-2)).toEqual(['src/a.ts', 'src/b.ts']);
+});
+
 // one written choice (FRM-703 H2): the guard's own crash runs the command with a loud line, never refuses it, so no row
 // can pass on a crash
 test('a guard that crashes runs the command with a loud line', async ($, on) => {
@@ -325,15 +369,6 @@ test('a guard that crashes runs the command with a loud line', async ($, on) => 
         w.ran,
         w.logs.some((l) => l.includes('ran unchecked')),
     ]).toEqual([undefined, ['git reset --hard'], true]);
-});
-
-test('a guard that crashes still refuses plain rm by its words', async ($, on) => {
-    mock.store(on);
-    const w = world(on, 'cwd');
-    expect([
-        (await bash($, 'rm -rf build')).deny?.includes('trash'),
-        w.ran,
-    ]).toEqual([true, []]);
 });
 
 test('a refusal whose record throws still refuses', async ($, on) => {

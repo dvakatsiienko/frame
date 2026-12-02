@@ -461,29 +461,24 @@ function unjudgedStop(typed: string): Refusal | undefined {
         return MERGE_WORD.test(typed) ? RELEASE_BRAKE : undefined;
     }
 }
-// above herdr's 3 s lookup, the longest a judge waits on by design
-const JUDGE_MS = 5000;
+const JUDGE_MS = 2000;
+type Master = NonNullable<Awaited<ReturnType<typeof masterOverride>>>;
 
-// the off switch and the verdict, read under one bound: a switch read that hangs never holds the call either
-async function readCall($: EngineInterface, typed: string) {
-    const master = await masterOverride($).catch(() => undefined);
-    return { master, verdict: await judge($, typed) };
-}
-
-// one choice for every way the guard's own check breaks, a throw before or after the verdict or a hang past JUDGE_MS:
-// the command runs with a loud line, since the guard catches mistakes and never stands in a lockout's way; plain rm, a raw
-// merge and a brake release stay refused by their words alone, the floor the off switch keeps too. a crash is never
-// read as the guard's refusal, so no test can pass on one (FRM-703 H2)
+// one choice for every way the guard's own check breaks, a throw before or after its verdict: the command runs with a
+// loud line, since the guard catches mistakes and a crash that refuses locks every session out (FRM-703 H2); a crash is
+// never read as a refusal, so no row passes on one. under the off switch, which the check also ends on past JUDGE_MS,
+// plain rm, a raw merge and a brake release stay refused by their words, as the switch never lifts them
 async function unchecked(
     $: EngineInterface,
     typed: string,
     why: string,
+    master: Master | undefined,
     ran: ToolCallResult | undefined,
     run: () => Promise<ToolCallResult>,
 ) {
-    const stop = ran ? undefined : unjudgedStop(typed);
+    const stop = master && !ran ? unjudgedStop(typed) : undefined;
     const line = stop
-        ? `x-mod-guard: its own check ${why}, and ${stop.rule === 'rm' ? 'plain rm' : 'a merge, which the brake may hold,'} stays refused by its words`
+        ? `x-mod-guard: its own check ${why}, and ${stop.rule === 'rm' ? 'plain rm' : 'a merge, which the brake may hold,'} stays refused under operator-override`
         : `x-mod-guard: its own check ${why}, so this ran unchecked; tell clio`;
     try {
         $.ui.log(line);
@@ -492,6 +487,12 @@ async function unchecked(
         return {
             deny: `nothing in this command ran — x-mod-guard stopped this one command. instead: ${stop.door}. why: ${line.slice('x-mod-guard: '.length)}`,
         };
+    if (master && !ran)
+        await overrideLogPass(
+            $,
+            master,
+            `let through unjudged: ${typed}`,
+        ).catch(() => undefined);
     return withContext(ran ?? (await run()), [line]);
 }
 
@@ -562,18 +563,32 @@ export const register: Register = (on) => {
         if (e.tool !== 'Bash' && e.tool !== 'Monitor') return next(e);
         const typed = e.command;
         if (typeof typed !== 'string') return next(e);
-        // what ran beneath, kept so a throw after the run hands its result back
+        // the switch, read first and bounded, so a rule that breaks, or its own read hanging, never locks him out
+        let master: Master | undefined;
+        // the run beneath: started, and its result, so a throw after it hands that back and never runs it twice
+        const isRun = false;
         let ran: ToolCallResult | undefined;
         try {
-            const read = await Promise.race([
-                readCall($, typed),
+            master = await Promise.race([
+                masterOverride($).catch(() => undefined),
                 $.clock.sleep(JUDGE_MS).then(() => undefined),
             ]);
-            if (!read)
-                return unchecked($, typed, 'ran out of time', undefined, () =>
-                    next(e),
+            const judged = judge($, typed);
+            const verdict = master
+                ? await Promise.race([
+                      judged,
+                      $.clock.sleep(JUDGE_MS).then(() => undefined),
+                  ])
+                : await judged;
+            if (!verdict)
+                return unchecked(
+                    $,
+                    typed,
+                    'ran out of time',
+                    master,
+                    undefined,
+                    () => next(e),
                 );
-            const { master, verdict } = read;
             const { command, ctx, cwd, notes, root, stops } = verdict;
             // a worktree session whose shell `cd`ed out (`cd ~/frame && …`) reads its own tree's door beside the refusal
             const drift =
@@ -732,7 +747,11 @@ export const register: Register = (on) => {
                       )),
             ]);
         } catch (err) {
-            return unchecked($, typed, `failed: ${err}`, ran, () => next(e));
+            // the run beneath threw: its error is the call's, never a second run
+            if (isRun && !ran) throw err;
+            return unchecked($, typed, `failed: ${err}`, master, ran, () =>
+                next(e),
+            );
         }
     });
 

@@ -24,16 +24,26 @@ const patternKill = (targets: string[], name: string): Refusal => ({
 });
 // what reads the process table itself: a loop fed by awk alone reads a pid file (the week's replay, FRM-703)
 const PROCESS_READERS = new Set(['pgrep', 'ps', 'pidof', 'lsof']);
-// the loop variables a process read fills, each with its pattern: `pgrep x | while read p`, `for p in $(pgrep x)`
-export function finderVars(c: Command): [string, string[]][] {
-    if (!c.feeders.some((f) => PROCESS_READERS.has(f.name))) return [];
-    const names =
-        c.name === 'read'
-            ? operands(c.args)
-            : c.name === 'for'
-              ? c.args.slice(0, 1).map((w) => w.text)
-              : [];
-    return names.map((n) => [n, pgrepOps(c)]);
+const isProcessFed = (c: Command) =>
+    c.feeders.some((f) => PROCESS_READERS.has(f.name));
+// the loop variables a process read fills on a line, each with its pattern: `pgrep x | while read p`, `for p in
+// $(pgrep x)`, and a `while read p` whose `done < <(pgrep x)` the walker hands the feed to; held for the whole line, so a
+// later reuse of the name stays refused, the cautious side
+export function finderVars(list: Command[]) {
+    const vars = new Map<string, string[]>();
+    const done = list.find((c) => c.name === 'done' && isProcessFed(c));
+    for (const c of list) {
+        const fed = isProcessFed(c) ? c : c.name === 'read' ? done : undefined;
+        if (!fed) continue;
+        const names =
+            c.name === 'read'
+                ? operands(c.args)
+                : c.name === 'for'
+                  ? c.args.slice(0, 1).map((w) => w.text)
+                  : [];
+        for (const n of names) vars.set(n, pgrepOps(fed));
+    }
+    return vars;
 }
 // a kill of a pid a finder's loop variable holds is a kill by pattern too (FRM-703 H11, dima's o23)
 export function loopKill(
@@ -49,7 +59,8 @@ export function loopKill(
     return undefined;
 }
 
-// `git checkout <ref> <path…>`: a ref, then paths it writes over; a branch switch or a new branch names no path
+// `git checkout <ref> <path…>`: two operands or more, every one of them a path git may write over, the first too when it
+// is no ref; a branch switch or a new branch names no path, and `--` and `-f` keep their own refusal above
 const BRANCH_MAKERS = ['--orphan', '--detach', '--track'];
 export function checkoutPaths(c: Command) {
     if (c.name !== 'git') return undefined;
@@ -58,11 +69,11 @@ export function checkoutPaths(c: Command) {
     if (
         sub !== 'checkout' ||
         subArgs.some((w) => w.text === '--') ||
-        hasFlag(subArgs, BRANCH_MAKERS, 'bBt') ||
+        hasFlag(subArgs, ['--force', ...BRANCH_MAKERS], 'bBtf') ||
         ops.length < 2
     )
         return undefined;
-    return ops.slice(1);
+    return ops;
 }
 export function floor(c: Command): Refusal | undefined {
     const ops = operands(c.args);
@@ -159,7 +170,7 @@ export function floor(c: Command): Refusal | undefined {
     )
         return discard(or(subOps, '.'), 'git checkout over files');
     const paths = checkoutPaths(c);
-    if (paths) return discard(paths, 'git checkout <ref> <paths>');
+    if (paths) return discard(paths.slice(1), 'git checkout <ref> <paths>');
     if (
         sub === 'restore' &&
         !(

@@ -344,10 +344,23 @@ export const checkoutKey = (dir: string, paths: string[]) =>
     [dir, ...paths].join('\0');
 // the `git checkout <ref> <paths>` a line is, for the caller to ask git whether those paths hold uncommitted work; only
 // a line that is that one command, so nothing on it writes those paths between the lookup and the checkout
+// a work tree moved by a flag or the env, or a path the shell expands, is never looked up: the lookup would read
+// another file than the one the checkout writes
+const MOVED_TREE = /^(?:--work-tree|--git-dir|GIT_WORK_TREE=|GIT_DIR=)/;
+const SHELL_BUILT = /^~|[$`*?[]/;
 export function pathCheckout(command: string, cwd: string, ctx: Context = {}) {
     const [c, ...more] = commandsDeep(command, cwd);
     const paths = c && !more.length ? checkoutPaths(c) : undefined;
-    return c && paths ? { dir: gitDir(c, ctx), paths } : undefined;
+    if (
+        !c ||
+        !paths ||
+        [...c.args.map((w) => w.text), ...c.assigns, ...c.envArgs].some((w) =>
+            MOVED_TREE.test(w),
+        ) ||
+        paths.some((p) => SHELL_BUILT.test(p))
+    )
+        return undefined;
+    return { dir: gitDir(c, ctx), paths };
 }
 // a checkout over paths git found clean loses nothing; a lookup that failed, or never ran, keeps the refusal
 function isCleanCheckout(c: Command, ctx: Context) {
@@ -380,10 +393,9 @@ export function refusals(
     const out: Refusal[] = [];
     // the git aliases the line has persisted so far, by name
     const aliases = new Map<string, string>();
-    // the loop variables a finder has filled so far, each with its pattern
-    const pids = new Map<string, string[]>();
+    // the loop variables a process read fills on this line, each with its pattern
+    const pids = finderVars(list);
     for (const c of list) {
-        for (const [name, targets] of finderVars(c)) pids.set(name, targets);
         const { sub, subArgs } = gitParts(c.args);
         const alias =
             c.name === 'git' ? aliases.get(sub.toLowerCase()) : undefined;
