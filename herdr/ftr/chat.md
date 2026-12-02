@@ -289,7 +289,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and 🐦‍🔥 or 🔥 is taken by that thread alone; ⏰ and 💨 set every thread; the button draws the state the stash wrote back, never its last press
   - and 🍃 flips the thread's `second-wind-auto` through x-mod-stash's own door, and is gone with «auto second wind» off
   - and 🚦 shows and hides the right column by herdr's `layout.toggle`
-- ⬜ the 🐦‍🔥 glows before its second wind (FRM-620:W47)
+- ✅ the 🐦‍🔥 glows before its second wind (FRM-620:W47)
   - given the shown thread at or past the auto second wind's heads-up line (`applied.wind-notice` in `~/.claude/shelf/second-wind.json`, 55 % today) with its 🍃 on
   - then the 🐦‍🔥 carries a still amber ring and a soft lift, its tooltip «second wind: near, it runs soon»; nothing on it moves
   - and below the line, with its 🍃 or auto second wind off, or with a wind asked, writing or compacting, it draws as before
