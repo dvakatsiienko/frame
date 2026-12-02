@@ -365,6 +365,7 @@ describe('fork-guard fork-edit', () => {
     test.each([
         ['git -C', () => `git -C ${repo} commit -m x -- a`],
         ['git add -C', () => `git -C ${repo} add a`],
+        ['a pull that may merge', () => `git -C ${repo} pull`],
         ['git --git-dir', () => `git --git-dir=${repo}/.git commit -m x`],
         ['a cd before a redirect', () => `cd ${repo} && echo x > y`],
         ['a quoted redirect', () => `echo x > "${repo}/y"`],
@@ -400,6 +401,7 @@ describe('fork-guard fork-edit', () => {
         ['a variable it cannot read', '> $UNKNOWN/file'],
         ['git reads', 'git status; git log -1; git rev-parse HEAD'],
         ['a tree added from main', 'git worktree add /tmp/t main'],
+        ['a fast-forward pull', 'git pull --ff-only'],
     ])('a read in a main checkout passes: %s', (_, command) => {
         expect(bashIn(repo, command)).toBe('');
     });

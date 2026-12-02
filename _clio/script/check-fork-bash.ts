@@ -68,6 +68,8 @@ export function isMainCheckout(path: string) {
 function gitTargets(c: Command, ctx: { home: string }) {
     const { sub } = gitParts(c.args);
     if (!GIT_WRITERS.has(sub)) return [];
+    // a fast-forward pull discards nothing: git refuses it over any local change
+    if (sub === 'pull' && c.args.some((w) => w.text === '--ff-only')) return [];
     const dir = resolve(c.dir, '/', ctx);
     const flagged = c.args.flatMap((w, i) => {
         const m = w.text.match(GIT_TREE_FLAG);
