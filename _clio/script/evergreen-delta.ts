@@ -165,7 +165,7 @@ if (import.meta.main) {
     const home = homedir();
     const sources = JSON.parse(
         readFileSync(
-            path.join(home, 'frame/_clio/evergreen/sources.json'),
+            path.join(import.meta.dirname, '../evergreen/sources.json'),
             'utf8',
         ),
     ) as { markedAt: string }[];

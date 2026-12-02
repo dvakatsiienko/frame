@@ -8,12 +8,12 @@
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { join } from 'node:path';
 /* Core */
 import { $ } from 'bun';
 
-const SOURCES = join(homedir(), 'frame/_clio/evergreen/sources.json');
+// the checkout this script runs from, so a wing's --mark writes its own tree
+const SOURCES = join(import.meta.dir, '../_clio/evergreen/sources.json');
 const BODY_CAP = 1_500;
 const PAGE = 30;
 

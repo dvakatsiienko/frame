@@ -14,11 +14,11 @@ prefix (renovate writes it), 🧬 her voice here. cadence: **wednesday, plus any
 
 ## the day — four turns
 
-the boot digest seeds «🧬 evergreen turn» first under the flyways (`boot-prefetch.sh`).
+the boot digest seeds «🧬 evergreen turn» first under the flyways.
 
 1. **upgrade, no ask** — first the before-snapshots in `~/.local/state/clio/evergreen/<today>/`: `cp ~/.bun/install/global/package.json bun-g.json`, `uv tool list --outdated > uv-outdated.txt`; then in the background: `timeout 2400 brew upgrade --formula > brew-upgrade.log 2>&1` (pinned never), then only the outdated casks whose `brew info --json=v2 --cask` says `auto_updates` is not true, by `brew upgrade --cask <names> >> brew-upgrade.log 2>&1`: a self-updating app keeps its own updater; then `open -g -a 1Password` and `ssh-add -l` on its socket; `bun update -g --latest`, every uv tool but `mlx-audio` (`uv tool list | awk '/^[a-z]/{print $1}' | grep -vx mlx-audio | xargs -n1 uv tool upgrade`; an outdated `mlx-audio`: `bun --cwd ~/projects/bytes speak:kokoro-backup --candidate --silent`, the pairs in the report, `--check` for his ear, `--switch` and both restarts (kokoro, x-speak) on his tick); the merge round, [references/merge-round.md](references/merge-round.md): every green renovate pr, then one starry batch for the reds, the sweep and the no-break majors, both repos and the go modules; done = its finish line
 2. **read the delta** — `node script/evergreen-delta.ts > <today's dir>/delta.md` writes the delta file (read.md § 1), before `--mark`; then `researcher` cards (Opus 5.5), one per area, each briefed with [references/read.md](references/read.md) and [references/the-want.md](references/the-want.md); `wishkeeper` reads the joined report for its picks
-3. **the report** — whole in the chat, read.md § 4's shape, the standing page republished, an action item only where it helps; then `bun skill:evergreen-apps --mark`; the 🧬 pocket item is done once both repos are pushed and `node script/evergreen-delta.ts --save-heads` ran
+3. **the report** — whole in the chat, read.md § 4's shape, the standing page republished, an action item only where it helps; then `bun skill:evergreen-apps --mark` in its checkout; the 🧬 pocket item is done once both repos are pushed and `node script/evergreen-delta.ts --save-heads` ran
 4. **his feedback** — he steers line by line; each action he picks is done in place, a ticket or a lane rider, the page's chip at its landing
 
 ## the report — what clio does with the cards' replies
