@@ -4,7 +4,7 @@ title: 'flyway: wing 1'
 status: open
 assignee: []
 created_date: '2026-11-07T12:03:00Z'
-updated_date: '2026-12-02T12:59:28Z'
+updated_date: '2026-12-02T14:17:32Z'
 labels:
   - s
   - clio-wing-1
@@ -19,19 +19,15 @@ ordinal: 1001
 - [ ] #1 f113 vellum lane (FRM-614): after the bun lane, its shape on dima's word — with: dima
 - [ ] #2 f185 FRM-696 hang-heal: the shape-idea grill, after his cv (his 12:21 word) — with: dima
 - [ ] #3 f193 cv.pdf finish on 2 Dec: link logos, LinkedIn address, frontend variant, his own edits (PK-475:W415) — with: dima
-- [ ] #4 f194 evergreen runs first when wing 1 opens, then the cv; he summons the wing (his 2 Dec 12:46 word) — with: dima
-- [ ] #5 f195 Deel «HQ Hiring – Join talent pool» email: read it via himalaya, is Deel good for a job hunt — with: dima
-- [ ] #6 f196 reminders cleanup with dima, plus the habit fix for redone reminder steps (PK-349:W2560) — with: dima
-- [ ] #7 f93 ⏳ bytes#176 github-actions pr: merge it once renovate stability-days goes green — waits for: bytes#176 release age
-- [ ] #8 f52 ⏳ FRM-465 exit 5: did renovate open the minors prs in the wednesday window — waits for: today's halt read
-- [ ] #9 f190 📅 FRM-706 lost-ping alarm: 7 days after its land, a true gap since? none → the cut to dima — on: 2026-12-07
-- [ ] #10 f31 🦥 redraw the refresh-crew-coordinator board — later: dima 19:21
-- [ ] #11 f32 🦥 FRM-525 cpu overload: the sudo read first, then the stopped-sessions A/B — later: dima, after herdr and speak v2
-- [ ] #12 f33 🦥 FRM-537 perf probes: a menu to run when usage is spare — later: dima, after herdr and speak v2
-- [ ] #13 f35 🦥 FRM-650 measuring, one solution: the shape-idea grill — later: dima 20:47 («later, more important grills first»)
-- [ ] #14 f84 🦥 FRM-696 hang-heal: the full shape-idea grill — later: dima 15:08
-- [ ] #15 f99 🦥 the guard, an emoji may allow anything (FRM-582:W94): a grill on his time — later: dima 16:55
-- [ ] #16 f197 🦥 shape-idea: one shared writer for the shelf files (5–9 fixes) — later: dima o11, after the mods lane
+- [ ] #4 f195 Deel «HQ Hiring – Join talent pool» email: read it via himalaya, is Deel good for a job hunt — with: dima
+- [ ] #5 f190 📅 FRM-706 lost-ping alarm: 7 days after its land, a true gap since? none → the cut to dima — on: 2026-12-07
+- [ ] #6 f31 🦥 redraw the refresh-crew-coordinator board — later: dima 19:21
+- [ ] #7 f32 🦥 FRM-525 cpu overload: the sudo read first, then the stopped-sessions A/B — later: dima, after herdr and speak v2
+- [ ] #8 f33 🦥 FRM-537 perf probes: a menu to run when usage is spare — later: dima, after herdr and speak v2
+- [ ] #9 f35 🦥 FRM-650 measuring, one solution: the shape-idea grill — later: dima 20:47 («later, more important grills first»)
+- [ ] #10 f84 🦥 FRM-696 hang-heal: the full shape-idea grill — later: dima 15:08
+- [ ] #11 f99 🦥 the guard, an emoji may allow anything (FRM-582:W94): a grill on his time — later: dima 16:55
+- [ ] #12 f197 🦥 shape-idea: one shared writer for the shelf files (5–9 fixes) — later: dima o11, after the mods lane
 <!-- AC:END -->
 
 ## Implementation Notes
