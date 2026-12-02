@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-02T10:49:09Z'
+updated_date: '2026-12-02T10:49:46Z'
 labels:
   - s
   - clio-main
@@ -20,15 +20,15 @@ ordinal: 1000
 - [ ] #2 f150 mini boot: how herdr marks a message as a proposal, FRM-582 herdr half — with: dima
 - [ ] #3 f166 blueprints: diagram-design taste rules on excalidraw boards (grid, ≤9 boxes, right angles) — parked: 2026-12-01
 - [ ] #4 f191 propose alone: one shared writer for the shelf files (5–9 fixes), parked at the ledger cleanup — with: dima
-- [ ] #5 f194 ⏳ tilde reference day: 1 Dec is logged; log 2 Dec in FRM-368 — waits for: today's halt
-- [ ] #6 f197 ⏳ speak DESIGN.md pill section (impeccable document, he confirms; it still draws the ✕) — waits for: FRM-290
-- [ ] #7 f198 FRM-582 herdr half: W104 the picker, W105 the sharpen pass, both ride f150's mini grill — with: dima
-- [ ] #8 f203 ⏳ names: read the herdr codie message name and the cli pane names inside herdr at their next start — waits for: the summon
-- [ ] #9 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
-- [ ] #10 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
-- [ ] #11 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
-- [ ] #12 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
-- [ ] #13 f172 FRM-368 tilde: the retro over 26 Nov + Mon–Tue–Wed, then the cut grill — with: dima
+- [ ] #5 f198 FRM-582 herdr half: W104 the picker, W105 the sharpen pass, both ride f150's mini grill — with: dima
+- [ ] #6 f172 FRM-368 tilde: the retro over 26 Nov + Mon–Tue–Wed, then the cut grill — with: dima
+- [ ] #7 f194 ⏳ tilde reference day: 1 Dec is logged; log 2 Dec in FRM-368 — waits for: today's halt
+- [ ] #8 f197 ⏳ speak DESIGN.md pill section (impeccable document, he confirms; it still draws the ✕) — waits for: FRM-290
+- [ ] #9 f203 ⏳ names: read the herdr codie message name and the cli pane names at their next start — waits for: the summon
+- [ ] #10 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
+- [ ] #11 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
+- [ ] #12 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
+- [ ] #13 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
 - [ ] #14 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
 - [ ] #15 f195 📅 the Console $200 (expires 8 Dec): read the balance, one costed batch, the spend with dima — on: 2026-12-03
 - [ ] #16 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
