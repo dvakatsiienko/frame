@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-02T11:54:56Z'
+updated_date: '2026-12-02T12:22:49Z'
 labels:
   - s
   - clio-main
@@ -20,7 +20,7 @@ ordinal: 1000
 - [ ] #2 f150 mini boot: how herdr marks a message as a proposal, FRM-582 herdr half — with: dima
 - [ ] #3 f191 propose alone: one shared writer for the shelf files (5–9 fixes), parked at the ledger cleanup — with: dima
 - [ ] #4 f198 FRM-582 herdr half: W104 the picker, W105 the sharpen pass, both ride f150's mini grill — with: dima
-- [ ] #5 f172 FRM-368 tilde: the retro over 26 Nov + Mon–Tue–Wed, then the cut grill — with: dima
+- [ ] #5 f211 api credit till 8 Dec: propose a spend each free moment, print «cost: \$X, left: \$Y» per run (his 14:11) — parked: 2026-12-02
 - [ ] #6 f194 ⏳ tilde reference day: 1 Dec is logged; log 2 Dec in FRM-368 — waits for: today's halt
 - [ ] #7 f197 ⏳ speak DESIGN.md pill section (impeccable document, he confirms; it still draws the ✕) — waits for: FRM-290
 - [ ] #8 f203 ⏳ names: read the herdr codie message name and the cli pane names at their next start — waits for: the summon
@@ -29,14 +29,14 @@ ordinal: 1000
 - [ ] #11 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
 - [ ] #12 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
 - [ ] #13 f205 ⏳ remind dima to reboot the Mac, then check n8n came back by itself (his W2607) — waits for: today's halt
-- [ ] #14 f206 ⏳ his last fable reset: start scripts to Opus 5.5, the fable reminder to designer-only — waits for: his reset
-- [ ] #15 f207 ⏳ at the summon: the mods codie re-tests the stale-spare preflight on cc 2.1.334 — waits for: the summon
-- [ ] #16 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
-- [ ] #17 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
-- [ ] #18 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
-- [ ] #19 f195 📅 api credit (dies 8 Dec): each run prints «cost: $X, left: $Y» to dima; smart batch reads — on: 2026-12-08
-- [ ] #20 f204 📅 cli wisps exit 5: cold x-go runs a week under 190 (from 227), read from the budget log — on: 2026-12-08
-- [ ] #21 f110 📅 usage trial, all-fable, a fable reset only at fable 100 %: the 3-week verdict — on: 2026-12-11
+- [ ] #14 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
+- [ ] #15 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
+- [ ] #16 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
+- [ ] #17 f204 📅 cli wisps exit 5: cold x-go runs a week under 190 (from 227), read from the budget log — on: 2026-12-08
+- [ ] #18 f213 📅 api credit: re-read how the free credit renews and its new amount (Console, fleet Chrome) — on: 2026-12-08
+- [ ] #19 f208 🦥 the week's retro, a calmer day (Thu or Fri) — later: dima 14:02 («i tell when»)
+- [ ] #20 f210 🦥 wing 1: evergreen, then the cv, from its handoff wing-1-cv-finish-2-dec — later: dima 14:04 («i tell when»)
+- [ ] #21 f214 🦥 FRM-368 tilde: the retro over 26 Nov to 2 Dec, then the cut grill — later: dima 14:20 («in a few days»)
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -88,4 +88,6 @@ PK-349:W2634 (2026-12-02 13:49, dima) and tweak a temp habit about the api credi
 PK-349:W2635 (2026-12-02 13:54, dima) on the kiri read (keep colima as fallback, trial two weeks): ok.
 PK-349:W2636 (2026-12-02 13:54, dima) on the credit's expiry: refresh it with a current Console read. I want to know the expiry day, so we spend fast or slow.
 PK-349:W2637 (2026-12-02 13:54, dima) ❓ so do the second wind? ❓ And what is next after that? Propose before the second wind, so I can prep while you take it.
+
+14:22 f194 tilde reference day 2 Dec, dima 14:22: «let's collect slightly more evidence data on how we do the runs - count today as you running in coord mode and wing solves operation (note: we are currently violating this approach, deliberate because you collected too many tails)» → the 2 Dec line in FRM-368 logs main as coordinator, wing as operator, and today's deliberate deviation: main ran its own tails because they piled up
 <!-- SECTION:NOTES:END -->
