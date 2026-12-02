@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-02T11:45:50Z'
+updated_date: '2026-12-02T11:49:39Z'
 labels:
   - s
   - clio-main
@@ -79,4 +79,9 @@ PK-349:W2627 (2026-12-02 13:35, dima) I am afk another 5 min, I go grab some che
 PK-349:W2628 (2026-12-02 13:38, dima, o2 steer) go: I am still interested in whether kiri will be better for me than colima. Tell me when we can try out kiri.
 PK-349:W2629 (2026-12-02 13:44, dima) ❓ does kiri have a desktop app like Docker Desktop? ❓ If yes, can you install it, via brew for example?
 PK-349:W2630 (2026-12-02 13:45, dima) I see kiri now (installed). FYI, I pick this: «.kiri.local, by name, no ports, needs an administrator password once» (his shot, CleanShot 2026-12-02 at 13.45.24.jpg).
+
+PK-349:W2631 (2026-12-02 13:46, dima) ❓ build with Docker?
+PK-349:W2632 (2026-12-02 13:47, dima) I set up the kiri desktop app. Proceed.
+PK-349:W2633 (2026-12-02 13:48, dima) $190 of api credits are left: let's continue spending them in a smart way like this. ❓ When do they expire?
+PK-349:W2634 (2026-12-02 13:49, dima) and tweak a temp habit about the api credits: as we spend, print how much each run took in $, and how much is left overall after each run, like «cost: $10, left: $180».
 <!-- SECTION:NOTES:END -->
