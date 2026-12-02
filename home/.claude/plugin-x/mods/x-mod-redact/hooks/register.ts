@@ -2,6 +2,7 @@ import type { Caught, EngineInterface, Register } from 'claude-code';
 
 import {
     type Vault,
+    keyAsWritten,
     mapStrings,
     maskText,
     redactText,
@@ -16,11 +17,15 @@ const VAULT = { key: 'vault', plugin: 'x-mod-redact' } as const;
 const RESTORED = new Set(['Bash', 'Monitor', 'Edit', 'Write', 'NotebookEdit']);
 
 const isShell = (tool: string) => tool === 'Bash' || tool === 'Monitor';
-// a private key's placeholder stays as written in a file write: its value is the block as a tool printed it (a Read's
-// line numbers included), never the file's own bytes
-const withoutKeys = (vault: Vault): Vault =>
+// a private key goes back into a file write as the file's own bytes: its value is the block as a tool printed it, so the
+// line prefix every body line shares (a Read's number, grep's `file-12-`) comes off; a prefix the lines do not share (a
+// yaml indent, a json `\n`) is the file's and stays
+const asFileBytes = (vault: Vault): Vault =>
     Object.fromEntries(
-        Object.entries(vault).filter(([, v]) => !v.startsWith('-----BEGIN')),
+        Object.entries(vault).map(([tag, v]) => [
+            tag,
+            v.startsWith('-----BEGIN') ? keyAsWritten(v) : v,
+        ]),
     );
 
 const errorText = (err: unknown) =>
@@ -148,7 +153,7 @@ export const register: Register = (on) => {
                 .get(VAULT)
                 .catch(() => ({ value: undefined }));
             const kept =
-                vault && (isShell(e.tool) ? vault : withoutKeys(vault));
+                vault && (isShell(e.tool) ? vault : asFileBytes(vault));
             if (kept) input = mapStrings(e, (text) => restoreText(text, kept));
         }
         const r = await next(input);

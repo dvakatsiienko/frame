@@ -114,6 +114,37 @@ test('an Edit of a file read through the mask writes the live value', async ($, 
     expect(written).toEqual([[`KEY=${FAKE}`, `KEY=${FAKE}\nFOO=1`]]);
 });
 
+// clio's land read of FRM-703 (H7): a private key's placeholder stayed in an Edit, though the FTR line restores every Edit
+const PEM = [
+    `-----BEGIN OPENSSH ${'PRIVATE'} KEY-----`,
+    'b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2g',
+    'QyNTUxOQAAACBFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE',
+    `-----END OPENSSH ${'PRIVATE'} KEY-----`,
+];
+const READ_PEM = PEM.map((line, i) => `${String(i + 1).padStart(6)}→${line}`);
+for (const [shape, printed] of [
+    ["a Read's arrow lines", READ_PEM.join('\n')],
+    ['the raw file', PEM.join('\n')],
+] as const)
+    test(`an Edit restores a private key read in ${shape} as the file's bytes`, async ($, on) => {
+        const written: unknown[] = [];
+        on('ui.log', () => ({ value: undefined }));
+        on('session.append', (_$, e, next) => next(e));
+        on('tool.call', (_$, e) => {
+            if ('new_string' in e) written.push(e.old_string);
+            return { result: {}, text: 'ok' };
+        });
+        await $.session.append(prompt(printed)).catch(() => undefined);
+        const block = printed.slice(printed.indexOf('-----BEGIN'));
+        await $.tool.call({
+            file_path: '/tmp/id_test',
+            new_string: 'x',
+            old_string: placeholderOf(block),
+            tool: 'Edit',
+        });
+        expect(written).toEqual([PEM.join('\n')]);
+    });
+
 test('a Monitor command naming the placeholder runs with the real value', async ($, on) => {
     const ran: unknown[] = [];
     on('ui.log', () => ({ value: undefined }));

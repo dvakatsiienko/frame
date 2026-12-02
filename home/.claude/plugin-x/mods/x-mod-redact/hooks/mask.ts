@@ -61,6 +61,23 @@ export function redactText(text: string, vault: Vault): string {
     return out;
 }
 
+// a tool's line prefix: a Read's number with its arrow or tab, grep's `-n` with or without a file name
+const TOOL_PREFIXES = [/^\s*\d+(?:→|\t)/, /^(?:[^\n:]*[-:])?\d+[-:]/];
+
+// A key block as a tool printed it, back to the file's bytes: the one tool prefix its every line carries comes off, a
+// first line's too; a block whose lines share none is returned whole.
+export function keyAsWritten(block: string): string {
+    const lines = block.split('\n');
+    // the vault's value starts at the armour, so its first line lost the prefix the rest carry
+    const rest = lines.slice(1);
+    for (const prefix of TOOL_PREFIXES)
+        if (rest.length && rest.every((line) => prefix.test(line)))
+            return [lines[0], ...rest.map((l) => l.replace(prefix, ''))].join(
+                '\n',
+            );
+    return block;
+}
+
 // A text with every placeholder the vault holds swapped back for its secret; one it does not hold stays as written.
 export const restoreText = (text: string, vault: Vault) =>
     text.replace(PLACEHOLDER, (tag) => vault[tag] ?? tag);
