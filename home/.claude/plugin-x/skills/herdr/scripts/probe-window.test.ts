@@ -5,6 +5,7 @@ import {
     isInside,
     parseProbeArgs,
     probePlace,
+    shotPoint,
     sideScreen,
 } from './probe-window.ts';
 
@@ -103,7 +104,7 @@ describe('clickPoint', () => {
 });
 
 describe('parseProbeArgs', () => {
-    it('takes a launch with its layout, mods, the growth mod and a place', () => {
+    it('takes a launch with its layout, mods, kit probes and a place', () => {
         expect(
             parseProbeArgs([
                 'launch',
@@ -111,7 +112,8 @@ describe('parseProbeArgs', () => {
                 'probe.json',
                 '--mods',
                 'x-herdr-chat',
-                '--grow',
+                '--kit',
+                'probe-grow,probe-aim',
                 '--at',
                 '100,100,1600,900',
                 '--shared',
@@ -119,7 +121,7 @@ describe('parseProbeArgs', () => {
             ]),
         ).toEqual({
             at: [100, 100, 1600, 900],
-            hasGrow: true,
+            kit: ['probe-grow', 'probe-aim'],
             layout: 'probe.json',
             mods: ['x-herdr-chat'],
             shared: 'look.json',
@@ -131,9 +133,40 @@ describe('parseProbeArgs', () => {
         expect(parseProbeArgs(['click', '300', '72', 'right', '2'])).toEqual({
             button: 'right',
             count: 2,
+            shot: null,
             verb: 'click',
             x: 300,
             y: 72,
+        });
+    });
+
+    it('takes a click in a shot’s pixels', () => {
+        expect(
+            parseProbeArgs([
+                'click',
+                '--shot',
+                'a.png',
+                '900',
+                '760',
+                'left',
+                '3',
+            ]),
+        ).toEqual({
+            button: 'left',
+            count: 3,
+            shot: 'a.png',
+            verb: 'click',
+            x: 900,
+            y: 760,
+        });
+    });
+
+    it('takes an aim at a shot’s pixel', () => {
+        expect(parseProbeArgs(['aim', 'a.png', '40', '20'])).toEqual({
+            shot: 'a.png',
+            verb: 'aim',
+            x: 40,
+            y: 20,
         });
     });
 
@@ -147,10 +180,22 @@ describe('parseProbeArgs', () => {
         [['click', '1', '2', 'middle']],
         [['click', '1', '2', 'right', 'abc']],
         [['click', '1', '2', 'left', '0']],
-        [['launch', '--layout', '--grow']],
+        [['click', '900', '760', 'left', '3', '--shot']],
+        [['launch', '--layout', '--kit']],
         [['shot']],
+        [['aim', 'a.png', '40']],
         [['kill']],
     ])('refuses %j', (argv) => {
         expect(parseProbeArgs(argv)).toBeNull();
+    });
+});
+
+describe('shotPoint', () => {
+    // 1 Dec's miss (FRM-726): a window asked for 1500 wide opened 1350 wide, shot at 2×, and a guessed 1.8 drifted 80 pt
+    it('reads the scale from the shot, not the asked width', () => {
+        expect(shotPoint(2700, [-1539, 85, 1350, 981], 1215, 684)).toEqual({
+            x: 608,
+            y: 342,
+        });
     });
 });

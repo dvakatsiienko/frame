@@ -1,7 +1,7 @@
 // the system pointer and windows for probe-window.ts: macOS drops clicks posted to an app that is not in front
 // (30 Nov: none reached the probe), so a click goes through the real pointer
 //   where | move <x> <y> | click <x> <y> <left|right> <count> | scroll <x> <y> <lines> | front | raise <pid> | bounds <pid>
-//   | screens
+//   | screens | hold-front <front pid> <probe pid> <ms>
 import AppKit
 import CoreGraphics
 import Foundation
@@ -61,6 +61,31 @@ case "raise":
     let isFront = NSWorkspace.shared.frontmostApplication?.processIdentifier == pid_t(number(1))
     print(isFront ? "raised" : "not raised")
     if !isFront { exit(1) }
+case "hold-front":
+    // a launched app takes the front by itself, so for <ms> the app he had in front is raised back the moment the probe
+    // holds it: the last one before the probe, so an app he moved to meanwhile is the one he gets; prints how often it
+    // took it and the longest it held it, in ms
+    var front = pid_t(number(1))
+    let probe = pid_t(number(2))
+    let end = Date().addingTimeInterval(number(3) / 1000)
+    var taken = 0, longest = 0.0
+    // frontmostApplication updates only while the run loop turns, so the waits spin it
+    func spin(_ s: Double) { RunLoop.current.run(until: Date().addingTimeInterval(s)) }
+    while Date() < end {
+        let now = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? 0
+        if now != probe && now != 0 { front = now }
+        if now == probe {
+            let since = Date()
+            taken += 1
+            let back = "tell application \"System Events\" to set frontmost of (first process whose unix id is \(front)) to true"
+            var error: NSDictionary?
+            NSAppleScript(source: back)?.executeAndReturnError(&error)
+            while NSWorkspace.shared.frontmostApplication?.processIdentifier == probe && Date() < end { spin(0.005) }
+            longest = max(longest, Date().timeIntervalSince(since) * 1000)
+        }
+        spin(0.01)
+    }
+    print("\(taken) \(Int(longest))")
 case "bounds":
     let pid = Int(number(1))
     let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
@@ -86,6 +111,6 @@ case "screens":
         print("\(i == 0 ? "main" : "side") \(Int(f.origin.x)) \(Int(top - f.origin.y - f.height)) \(Int(f.width)) \(Int(f.height)) \(uuid.lowercased()) \(kind)")
     }
 default:
-    print("usage: where | move <x> <y> | click <x> <y> <left|right> <count> | front | raise <pid> | bounds <pid> | screens")
+    print("usage: where | move <x> <y> | click <x> <y> <left|right> <count> | front | raise <pid> | bounds <pid> | screens | hold-front <front> <probe> <ms>")
     exit(2)
 }
