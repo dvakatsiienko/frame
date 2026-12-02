@@ -2,6 +2,8 @@
 
 import type { EngineInterface } from 'claude-code';
 
+import { homeDir } from './session-identity.ts';
+
 // a run that exited 0 gives its envelope's `data` (undefined when it printed no json); a failed run gives undefined
 export async function xRead(
     $: EngineInterface,
@@ -10,7 +12,7 @@ export async function xRead(
 ): Promise<{ data?: unknown } | undefined> {
     const run = await $.process
         .run(['x', ...args, '--json'], {
-            cwd: await $.env.get('HOME'),
+            cwd: await homeDir($),
             timeoutMs,
         })
         .catch(() => undefined);

@@ -385,14 +385,15 @@ async function holdForWind(
     return { text: open ? `${open}\n${note}\n</cross-session-message>` : note };
 }
 // the held messages join a turn once no wind is ahead of the session: its compact ran, dima took it back, or the switch
-// went off; read before the turn takes its own wind line, which drops a refused row
+// went off; read before the turn takes its own wind line, which drops a refused row. the caller settles them once the
+// prompt went on (`heldLanded`), or gives them back (`heldGivenBack`)
 export async function takeSteers($: EngineInterface, isOn: IsPartOn) {
     const keys = await heldKeys($);
     const sid = await currentId($);
-    if (!keys || !sid) return [];
+    if (!keys || !sid) return noneTaken();
     const was = await windNow($, sid);
     // quiet comms' own went first, to this prompt's quiet note
-    const steers = await takeHeld(
+    return takeHeld(
         $,
         keys,
         (kept) =>
@@ -402,12 +403,38 @@ export async function takeSteers($: EngineInterface, isOn: IsPartOn) {
                 !kept.isCompacted
             ),
     );
+}
+export const steerLines = (steers: HeldMessage[]) => [
+    ...(steers.some((m) => m.isQuiet) ? [QUIET_RIDE] : []),
+    ...steers.map(steerLine),
+];
+// taken messages that went in: each compact sender hears delivered, and quiet comms' are logged flushed
+export async function heldLanded($: EngineInterface, steers: HeldMessage[]) {
     await tellDelivered($, steers);
     const quiet = steers.filter((m) => m.isQuiet).map(quietPingOf);
     if (quiet.length)
         await quietLocked(() => quietFlushed($, quiet)).catch(() => undefined);
-    return [...(quiet.length ? [QUIET_RIDE] : []), ...steers.map(steerLine)];
 }
+// taken messages that never went in go back ahead of what landed since, with the flag their store had, so a compact's
+// release or the next prompt takes them as it would have; a release's own give-back is always flagged, so its retry
+// takes the list
+export async function heldGivenBack(
+    $: EngineInterface,
+    { isCompacted: was, messages }: Taken,
+) {
+    const keys = await heldKeys($);
+    if (!keys || !messages.length) return;
+    await quietLocked(async () => {
+        const now = await heldStore($, keys);
+        const isCompacted = was || now.isCompacted;
+        await saveHeld($, keys, {
+            ...(isCompacted ? { isCompacted: true as const } : {}),
+            messages: [...messages, ...now.messages],
+        });
+    });
+}
+type Taken = { isCompacted: boolean; messages: HeldMessage[] };
+const noneTaken = (): Taken => ({ isCompacted: false, messages: [] });
 // a compact's and a wind's messages, read and taken under the one lock, so a prompt and a release racing each other take
 // them once; quiet comms' never start a turn alone, but ride one a compact's or a wind's message starts, in the order sent
 function takeHeld(
@@ -417,18 +444,19 @@ function takeHeld(
 ) {
     return quietLocked(async () => {
         const kept = await heldStore($, keys);
-        if (!kept.messages.some((m) => !m.isQuiet) || !isDue(kept)) return [];
+        if (!kept.messages.some((m) => !m.isQuiet) || !isDue(kept))
+            return noneTaken();
         const isSaved = await saveHeld($, keys, { messages: [] });
-        return isSaved ? kept.messages : [];
+        if (!isSaved) return noneTaken();
+        return {
+            isCompacted: kept.isCompacted === true,
+            messages: kept.messages,
+        };
     });
 }
 const QUIET_RIDE =
     '🤫 quiet comms: the member pings below rode this turn; read them, act only if one changes the plan, never relay them to dima.';
-const heldText = (held: HeldMessage[]) =>
-    [
-        ...(held.some((m) => m.isQuiet) ? [QUIET_RIDE] : []),
-        ...held.map(steerLine),
-    ].join('\n');
+const heldText = (held: HeldMessage[]) => steerLines(held).join('\n');
 // a sender that heard «held» hears its message went in, so a hold never ends in silence (FRM-597)
 async function tellDelivered($: EngineInterface, steers: HeldMessage[]) {
     const told = new Set(
@@ -559,26 +587,17 @@ export async function releaseHeldSteers(
 ) {
     const keys = await heldKeys($);
     if (!keys) return;
-    const steers = await takeHeld($, keys, isDue);
+    const { messages: steers } = await takeHeld($, keys, isDue);
     if (!steers.length) return;
     // through selfSubmit, so the released turn reads busy: a keep-hot ping or a wake never lands inside it
-    await selfSubmit($, 'steer', heldText(steers), false, () =>
+    const outcome = await selfSubmit($, 'steer', heldText(steers), false, () =>
         prepareTurn(view),
-    ).catch(async (err: unknown) => {
-        // a refused submit hands the list back ahead of what landed since, flagged, so the next release takes it
-        await quietLocked(async () => {
-            const now = await heldStore($, keys);
-            await saveHeld($, keys, {
-                isCompacted: true,
-                messages: [...steers, ...now.messages],
-            });
-        });
-        throw err;
-    });
-    await tellDelivered($, steers);
-    const quiet = steers.filter((m) => m.isQuiet).map(quietPingOf);
-    if (quiet.length)
-        await quietLocked(() => quietFlushed($, quiet)).catch(() => undefined);
+    );
+    if (outcome !== 'landed') {
+        await heldGivenBack($, { isCompacted: true, messages: steers });
+        throw new Error(`the release was ${outcome}`);
+    }
+    await heldLanded($, steers);
 }
 // what a compact held goes in once the session is idle, as a prompt of its own: a session idle after its compact has no
 // next prompt to carry it (FRM-597: helga's auto-compact mid-turn, then 22 min idle); a busy one hands it over at its turn's

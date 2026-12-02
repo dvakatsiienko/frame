@@ -117,6 +117,21 @@ test("one steer box and one take, on the current step only; a taken steer joins 
     ]).toEqual([1, true, false]);
 });
 
+// A3-4 of the FRM-703 hunt: a dropped prompt gave back his ticks but lost his lane steer
+test('a taken steer his dropped prompt carried joins his next one', async ($, on) => {
+    const w = world(on);
+    await start($);
+    const ui = await board($);
+    await create($);
+    await steer(ui, 'cards first');
+    await take(ui);
+    await say($, 'dropped');
+    await say($, 'go');
+    expect(w.contexts.at(-1)?.some((c) => c.includes('«cards first»'))).toBe(
+        true,
+    );
+});
+
 test('a steer never sent with take stays a draft (dima, 20:51)', async ($, on) => {
     const w = world(on);
     await start($);

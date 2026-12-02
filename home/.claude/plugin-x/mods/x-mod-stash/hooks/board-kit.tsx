@@ -18,6 +18,7 @@ import { askLead, askWords, isShown } from './orbit-ask-kind.ts';
 import { areaLine, originLine } from './orbit-ask-origin.ts';
 import { pressMark } from './orbit-presses.ts';
 import { markAsks, orbitNow } from './orbit-store.ts';
+import { homeDir } from './session-identity.ts';
 import { keepShelf } from './session-record.ts';
 import { isSpeakingNow, playPress, refreshSpeaking, speak } from './speak.ts';
 import { planAge } from './turn-notes.ts';
@@ -48,7 +49,7 @@ export const closedMark = (word: string) =>
           : '✅';
 // a file an ask links to opens in its app; `~/` is the home dir, the path an argv item, never a shell word
 async function openPath($: EngineInterface, path: string) {
-    const home = (await $.env.get('HOME')) ?? '';
+    const home = (await homeDir($)) ?? '';
     await $.process
         .run(['open', expandHome(path, home)])
         .catch(() => undefined);

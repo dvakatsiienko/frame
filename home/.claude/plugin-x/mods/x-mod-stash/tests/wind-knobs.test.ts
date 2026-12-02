@@ -4,6 +4,7 @@ import { type Engine, expect, test } from './shared-boot.ts';
 import {
     DIMAS_WORDS,
     NOW,
+    OLD_HELD,
     SID,
     SLUG,
     band,
@@ -359,6 +360,31 @@ test('a session with no ingest command ingests its handoff through a plain promp
             .length,
         w.store.has(`wind:${SID}`),
     ]).toEqual([['/compact'], 1, false]);
+});
+
+// the sixth sense's round 1 on FRM-703 slice A: a dropped plain-prompt ingest read as landed, its wind key gone
+test('a plain-prompt ingest the engine drops keeps the wind, and stops it', async ($, on) => {
+    const w = world(on);
+    fake.hasIngestCommand = false;
+    await start($);
+    await ready($, SLUG);
+    w.store.set(OLD_HELD, {
+        isCompacted: true,
+        steers: [
+            { at: NOW, from: 'a member', isCompact: true, text: 'round 9' },
+        ],
+    });
+    fake.submitDrop = 'a Stop stands';
+    await endTurn($);
+    await w.clock.advance(2_000);
+    const held = [...w.store.entries()]
+        .filter(([key]) => key.includes('held:'))
+        .map(([, value]) => JSON.stringify(value))
+        .join();
+    expect([
+        (w.store.get(`wind:${SID}`) as { state?: string })?.state,
+        held.includes('round 9'),
+    ]).toEqual(['stopped', true]);
 });
 
 // the ingest refused: the toast reaches no one in a pane nobody watches

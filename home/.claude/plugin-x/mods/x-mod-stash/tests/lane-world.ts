@@ -181,7 +181,8 @@ export function world(
     on('prompt.submit', (_$, e) => {
         contexts.push([...(e.context ?? [])]);
         texts.push(e.text);
-        return { text: e.text };
+        // a prompt typed as «dropped» is dropped by a hook below the stash
+        return e.text === 'dropped' ? { drop: 'blocked' } : { text: e.text };
     });
     on('turn.complete', () => ({ text: '' }));
     on('classic.Stop', () => ({}));

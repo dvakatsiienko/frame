@@ -24,6 +24,7 @@ import { laneMember, registry } from './roster.ts';
 import {
     MAIN_OWNER,
     currentId,
+    homeDir,
     ownerOf,
     procNow,
     selfRecord,
@@ -31,7 +32,7 @@ import {
 } from './session-identity.ts';
 import { QUIET_KINDS, readNumber } from './settings-store.ts';
 import { REPLY, type Reply } from './store-keys.ts';
-import { idleTurn, isTurnBusy, selfSubmit } from './turn.ts';
+import { isTurnBusy, selfSubmit } from './turn.ts';
 import { memberKey, text } from './util.ts';
 
 // the log is a file a UTC day, `~/.claude/shelf/quiet-log/<day>.jsonl`, a line a delivery: the store is one file every
@@ -74,7 +75,7 @@ const quietLogName = (at: number) =>
 async function quietLogDir($: EngineInterface) {
     if ((await $.env.get('X_MODS_TEST_CHILD')) === '1')
         return `${await $.env.get('CLAUDE_CODE_PLUGIN_CACHE_DIR')}/quiet-log`;
-    return `${await $.env.get('HOME')}/${QUIET_LOG_DIR}`;
+    return `${await homeDir($)}/${QUIET_LOG_DIR}`;
 }
 // the lines of the UTC day `at` falls in; one that does not read whole is skipped
 export async function quietLogDay($: EngineInterface, at: number) {
@@ -196,7 +197,7 @@ export async function quietLedger($: EngineInterface, now: number) {
     const opened = judged.length
         ? Math.min(...judged.map((l) => l.at))
         : Date.parse(`${day}T00:00:00Z`);
-    const home = await $.env.get('HOME');
+    const home = await homeDir($);
     const me = await currentId($);
     const pid = (await procNow($))?.pid;
     const mine = (await $.fs
@@ -274,8 +275,9 @@ export async function quietAlarm(
 // a skipped hold reaches her turn; a gap that changes (more sends, more lines) is told again
 const QUIET_GAP_TOLD = 'quiet-gap-told';
 // told per member by the size of its gap (sent - logged): a standing gap that only moves with new sends is not told
-// again, a bigger one is, and a gap that closes is forgotten so its next opening is told
-export async function takeGapNotes($: EngineInterface) {
+// again, a bigger one is, and a gap that closes is forgotten so its next opening is told; `told` is kept by the caller once
+// the prompt went on (`gapsTold`)
+export async function gapNotes($: EngineInterface) {
     const gaps =
         (
             (await $.store.get(QUIET_GAP).catch(() => undefined)) as
@@ -291,12 +293,19 @@ export async function takeGapNotes($: EngineInterface) {
     const next = Object.fromEntries(
         gaps.map((g) => [g.from, Math.max(size(g), told[g.from] ?? 0)]),
     );
-    if (JSON.stringify(next) !== JSON.stringify(told))
-        await $.store.set(QUIET_GAP_TOLD, next);
-    return fresh.map(
-        (g) =>
-            `🤫 quiet-comms ledger: ${g.from} sent you ${g.sent} pings and your quiet log holds ${g.logged}: ${size(g)} skipped the hold, check its log line.`,
-    );
+    return {
+        lines: fresh.map(
+            (g) =>
+                `🤫 quiet-comms ledger: ${g.from} sent you ${g.sent} pings and your quiet log holds ${g.logged}: ${size(g)} skipped the hold, check its log line.`,
+        ),
+        told: JSON.stringify(next) === JSON.stringify(told) ? undefined : next,
+    };
+}
+export async function gapsTold(
+    $: EngineInterface,
+    told: Record<string, number> | undefined,
+) {
+    if (told) await $.store.set(QUIET_GAP_TOLD, told);
 }
 async function transcriptTime(
     $: EngineInterface,
@@ -435,7 +444,7 @@ export async function quietSilentMembers(
 ) {
     const waitMs =
         (await readNumber($, 'quietWait')) * 60_000 * QUIET_SILENT_WAITS;
-    const home = (await $.env.get('HOME')) ?? '';
+    const home = (await homeDir($)) ?? '';
     const rows = await registry($);
     const me = await currentId($);
     const pace = me
@@ -480,15 +489,14 @@ export async function quietSilentMembers(
                 ((await $.store.get(QUIET_ALARMED)) as string[] | undefined) ??
                 [];
             if (raised.includes(`wake:${key}`)) continue;
-            const r = await selfSubmit(
+            const outcome = await selfSubmit(
                 $,
                 'quiet',
                 `🚨 quiet comms: ${words}; check it, and break the hang if it is one.`,
                 false,
                 () => prepareTurn(view),
-            ).catch(() => undefined);
-            if (!r || r.drop) {
-                await idleTurn($);
+            );
+            if (outcome !== 'landed') {
                 await armHot($, view);
                 continue;
             }

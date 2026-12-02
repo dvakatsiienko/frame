@@ -92,6 +92,9 @@ const F = 'FAKE0fake1FAKE2fake3FAKE4fake5FAKE6fake7FAKE8fake9';
 const MORE: [string, string][] = [
     ['a stripe live key', `sk${'_live_'}${F.slice(0, 24)}`],
     ['a stripe restricted key', `rk${'_live_'}${F.slice(0, 24)}`],
+    // H7 of the FRM-703 hunt: test-mode secrets are real credentials (a clerk dev instance)
+    ['a test-mode secret key', `sk${'_test_'}${F.slice(0, 24)}`],
+    ['a test-mode restricted key', `rk${'_test_'}${F.slice(0, 24)}`],
     ['a slack app token', `xa${'pp-1-'}A0B1C2-1234-${F.slice(0, 20)}`],
     ['an npm token', `np${'m_'}${F.slice(0, 36)}`],
     ['a google api key', `AI${'za'}${F.slice(0, 35)}`],
@@ -113,6 +116,44 @@ test('masks an aws secret by its key name', () => {
     const secret = `${F.slice(0, 20)}/+${F.slice(0, 18)}`;
     expect(maskText(`aws_secret_access_key = ${secret}`)).toBe(
         `aws_secret_access_key = ${secret.slice(0, 6)}…‹redacted›`,
+    );
+});
+
+test('masks an aws secret in the json the aws cli prints', () => {
+    const secret = `${F.slice(0, 20)}/+${F.slice(0, 18)}`;
+    expect(maskText(`"SecretAccessKey": "${secret}",`)).toBe(
+        `"SecretAccessKey": "${secret.slice(0, 6)}…‹redacted›",`,
+    );
+});
+
+test('masks a private key cut short before its END line, to the end', () => {
+    const head = `-----BEGIN OPENSSH ${'PRIVATE'} KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2g\nQyNTUx`;
+    expect(maskText(`a\n${head}`)).toBe('a\n‹redacted private key›');
+});
+
+// the sixth sense's round 1 on FRM-703 slice A: a prefix on the body lines leaked a key cut short
+const BODY =
+    'b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2g';
+const HEAD = `-----BEGIN OPENSSH ${'PRIVATE'} KEY-----`;
+const CUT: [string, string][] = [
+    ["a Read's arrow lines", `     1→${HEAD}\n     2→${BODY}\n     3→${BODY}`],
+    ["a Read's tab lines", `1\t${HEAD}\n2\t${BODY}`],
+    [
+        "grep -A's prefixes",
+        `id_rsa:1:${HEAD}\nid_rsa-2-${BODY}\nid_rsa-3-${BODY}`,
+    ],
+    ['a yaml indent', `key: |\n  ${HEAD}\n  ${BODY}`],
+    ['a json-escaped key', `{"key": "${HEAD}\\n${BODY}\\n${BODY}"}`],
+];
+for (const [shape, text] of CUT)
+    test(`masks a key cut short in ${shape}, to the end`, () => {
+        expect(maskText(text)).not.toContain(BODY.slice(0, 20));
+    });
+
+test('a lone private key header in a search hides nothing after it', () => {
+    const hit = `src/pem.ts:4: const HEAD = '-----BEGIN RSA ${'PRIVATE'} KEY-----';`;
+    expect(maskText(`${hit}\nsrc/pem.ts:9: parse(text)`)).toBe(
+        "src/pem.ts:4: const HEAD = '‹redacted private key›';\nsrc/pem.ts:9: parse(text)",
     );
 });
 

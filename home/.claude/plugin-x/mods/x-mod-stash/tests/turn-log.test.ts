@@ -73,7 +73,11 @@ function world(
             startedAt: NOW,
         },
     }));
-    on('env.get', () => ({ value: '/home' }));
+    // a slow poll over the mock hours: a row that sits 50 min crossed 750 ticks of the 4 s poll and timed out under load
+    // (FRM-703 H8)
+    on('env.get', (_$, e) => ({
+        value: e.name === 'X_STASH_POLL_MS' ? String(5 * 60_000) : '/home',
+    }));
     on('process.run', (_$, e) => {
         if (e.argv[0] === 'trash') trashed.push(e.argv.slice(1));
         return {

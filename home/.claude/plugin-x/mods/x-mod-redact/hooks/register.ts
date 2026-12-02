@@ -2,6 +2,7 @@ import type { Caught, EngineInterface, Register } from 'claude-code';
 
 import {
     type Vault,
+    keyAsWritten,
     mapStrings,
     maskText,
     redactText,
@@ -10,6 +11,22 @@ import {
 
 // the vault survives a hot reload and dies with the session; never `$.store`, which every session shares
 const VAULT = { key: 'vault', plugin: 'x-mod-redact' } as const;
+
+// the tools whose input runs or lands as written: a placeholder left there breaks a command's auth, or writes itself over
+// the live key in a file (FRM-703 H7)
+const RESTORED = new Set(['Bash', 'Monitor', 'Edit', 'Write', 'NotebookEdit']);
+
+const isShell = (tool: string) => tool === 'Bash' || tool === 'Monitor';
+// a private key goes back into a file write as the file's own bytes: its value is the block as a tool printed it, so the
+// line prefix every body line shares (a Read's number, grep's `file-12-`) comes off; a block that is then no whole key
+// keeps its placeholder
+const asFileBytes = (vault: Vault): Vault =>
+    Object.fromEntries(
+        Object.entries(vault).flatMap(([tag, v]) => {
+            const bytes = v.startsWith('-----BEGIN') ? keyAsWritten(v) : v;
+            return bytes === undefined ? [] : [[tag, bytes]];
+        }),
+    );
 
 const errorText = (err: unknown) =>
     err instanceof Error ? err.message : String(err);
@@ -94,7 +111,7 @@ export async function toolCaught<
 }
 
 // x-mod-redact: every row a session keeps, and every tool result, reads secrets as placeholders before it is stored and sent;
-// a Bash command gets the secrets back. Only Bash: a Write or an Edit quoting a placeholder would put the live key into a file.
+// a shell command and a file write get the secrets back, so an Edit of a file read through the mask keeps its live key
 export const register: Register = (on) => {
     // fail closed: a hook that throws or overruns is run again as its `.catch`, which masks the row one way, never passes it raw
     on('session.append', async ($, e, next) => {
@@ -131,12 +148,13 @@ export const register: Register = (on) => {
 
     on('tool.call', async ($, e, next) => {
         let input = e;
-        if (e.tool === 'Bash') {
+        if (RESTORED.has(e.tool)) {
             const { value: vault } = await $.state
                 .get(VAULT)
                 .catch(() => ({ value: undefined }));
-            if (vault)
-                input = mapStrings(e, (text) => restoreText(text, vault));
+            const kept =
+                vault && (isShell(e.tool) ? vault : asFileBytes(vault));
+            if (kept) input = mapStrings(e, (text) => restoreText(text, kept));
         }
         const r = await next(input);
         if (r.deny !== undefined) return r;

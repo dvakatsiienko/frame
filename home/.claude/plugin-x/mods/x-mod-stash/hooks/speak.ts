@@ -1,5 +1,7 @@
 import type { EngineInterface } from 'claude-code';
 
+import { homeDir } from './session-identity.ts';
+
 // x-speak from the board: the play state its 🔊 ⏯️ ⏹️ buttons draw, kept in `$.state` speaking, and the one door to its
 // control socket
 
@@ -24,7 +26,7 @@ export async function speak(
     $: EngineInterface,
     request: Record<string, string>,
 ) {
-    const socket = `${await $.env.get('HOME')}/.local/share/x-speak/control.sock`;
+    const socket = `${await homeDir($)}/.local/share/x-speak/control.sock`;
     const r = await $.process
         .run([
             'sh',

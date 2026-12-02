@@ -7,7 +7,12 @@ import { PREFIX, currentOrbit } from './orbit-store.ts';
 import { backgroundWaits } from './parse.ts';
 import { clearLooksOf } from './reaction-record.ts';
 import { modelLabel } from './roster.ts';
-import { currentId, identity, sessionName } from './session-identity.ts';
+import {
+    currentId,
+    homeDir,
+    identity,
+    sessionName,
+} from './session-identity.ts';
 import { partsShown } from './settings-store.ts';
 import {
     AFK_KEY,
@@ -67,7 +72,7 @@ let stateWritten: string | undefined;
 let fleetWritten: string | undefined;
 async function writeState($: EngineInterface) {
     const sid = await currentId($);
-    const home = await $.env.get('HOME').catch(() => undefined);
+    const home = await homeDir($).catch(() => undefined);
     if (!sid || !home) return;
     const get = (key: string) => $.store.get(key).catch(() => undefined);
     const joins = (await partsShown($))('stash.joins')
@@ -150,14 +155,14 @@ async function writeState($: EngineInterface) {
     stateWritten = text;
 }
 export async function dropState($: EngineInterface, sid: string) {
-    const home = await $.env.get('HOME').catch(() => undefined);
+    const home = await homeDir($).catch(() => undefined);
     if (!home) return;
     await $.process.run(['rm', '-f', `${stateDir(home)}/${sid}.json`]);
     stateWritten = undefined;
 }
 // ⏰ and 💨, fleet-wide, beside the session files; each carries its `at`, so herdr draws «on since»
 export async function writeFleet($: EngineInterface) {
-    const home = await $.env.get('HOME').catch(() => undefined);
+    const home = await homeDir($).catch(() => undefined);
     if (!home) return;
     const stamped = (v: unknown) => {
         const { at, on } = (v ?? {}) as { at?: unknown; on?: unknown };
@@ -183,7 +188,7 @@ const STATE_PRUNE_POLLS = 5;
 let statePolls = 0;
 async function pruneStates($: EngineInterface) {
     if (statePolls++ % STATE_PRUNE_POLLS) return;
-    const home = await $.env.get('HOME').catch(() => undefined);
+    const home = await homeDir($).catch(() => undefined);
     if (!home) return;
     const dir = stateDir(home);
     for (const f of await $.fs.list(dir).catch(() => [])) {

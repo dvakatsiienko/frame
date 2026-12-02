@@ -222,7 +222,7 @@ test('the part switched off mid-shift restores the waker', async ($, on) => {
 
 test(
     'a refused line leaves keep-hot armed',
-    { timeoutMs: 60_000 },
+    { timeoutMs: 10_000 },
     async ($, on) => {
         const w = world(on, { ...WATCH, [`hot:${SID}`]: { since: NOW } });
         w.meter(46, LEFT);

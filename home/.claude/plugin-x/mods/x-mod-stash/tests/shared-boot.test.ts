@@ -1,6 +1,6 @@
 import type { On } from 'claude-code';
 
-import { type Engine, expect, mock, test } from './shared-boot.ts';
+import { type Engine, expect, fileMsOf, mock, test } from './shared-boot.ts';
 
 // the rows of one file share one boot (FRM-678): each pair leaves something behind, and the second meets none of it
 const TOOL = 'mcp__x-mod-stash__orbit';
@@ -111,4 +111,10 @@ test('a match on anything but a plain value is refused', (_$, on) => {
     expect(() =>
         on('command.run', { command: /x/ } as never, () => ({ text: '' })),
     ).toThrow('on a plain value alone');
+});
+
+// FRM-703 H8: a fixed 280 s sat below the sum of its rows' own bounds in quiet-gate's 89 rows, so a slow file died before a row
+test("a file's bound grows past the sum of its rows' own", () => {
+    const rows = Array.from({ length: 89 }, () => 5_000);
+    expect(fileMsOf(rows)).toBeGreaterThan(89 * 5_000);
 });

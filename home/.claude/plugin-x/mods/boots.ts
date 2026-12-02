@@ -16,7 +16,7 @@ const SHARED = 'tests/shared-boot.ts';
 // a mod's whole, beside its files
 const WHOLE = '*';
 // what a file may take of the kit or the helper; `test` only a test file may, since it starts the host
-const HARMLESS = ['Engine', 'expect', 'mock'];
+const HARMLESS = ['Engine', 'expect', 'fileMsOf', 'mock'];
 // the mod of the pin's row: the hash of the helper's imports, exports and `test`, the one place a host starts for a whole file.
 // a change to them is a change of cost, so the pin moves as a row rises, on dima's tick
 const EVERY = '*';

@@ -12,7 +12,11 @@ const PLUGIN = 'x-mod-redact';
 // twin shared-boot — every mod's tests/ holds a copy, the mod's name above it alone its own
 // the kit's own bound on a row, which a shared row keeps
 const ROW_MS = 5_000;
-const FILE_MS = 280_000;
+// a quit and the settles around it, between two rows
+const QUIT_MS = 1_000;
+// the host copies a test's options as it registers, before the rows after it exist (probed 2 Dec), so the shared test
+// runs unbounded there and the file is bounded here, by every row it holds
+const UNBOUNDED = Number.POSITIVE_INFINITY;
 // every event a row may hook: a host hook cannot be added once the mod runs, so each is hooked at the boot
 const DOORS = [
     'agent.spawn',
@@ -107,11 +111,15 @@ export function test(name: string, ...rest: [Body] | [Options, Body]) {
         if (row.failure) throw row.failure.error;
     };
     if (rows.length > 1) return hostTest(name, verdict);
-    hostTest(name, { timeoutMs: FILE_MS }, async ($, on) => {
-        await runRows($, on);
+    hostTest(name, { timeoutMs: UNBOUNDED }, async ($, on) => {
+        await bounded(runRows($, on), fileMsOf(rows.map((r) => r.ms)));
         verdict();
     });
 }
+
+// a file's bound: each of its rows' own, and a quit after each
+export const fileMsOf = (rowMs: readonly number[]) =>
+    rowMs.reduce((sum, ms) => sum + ms + QUIT_MS, 0);
 
 async function runRows($: Engine, on: On) {
     const world = hookDoors(on);

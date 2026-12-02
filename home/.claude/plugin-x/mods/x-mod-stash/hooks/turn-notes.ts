@@ -6,6 +6,7 @@ import type { EngineInterface } from 'claude-code';
 import type { KindEmoji, StashOrbit } from '../types/stash.d.ts';
 import { ORBIT_TOOL } from './orbit.ts';
 import { KIND_EMOJI, isShown } from './orbit-ask-kind.ts';
+import { homeDir } from './session-identity.ts';
 import { type IsPartOn, herdrRows } from './settings-store.ts';
 
 export const STALE_TURNS = 3;
@@ -25,7 +26,7 @@ const ORBIT_TEXT_ROWS = {
 } as const;
 type OrbitTexts = Partial<Record<keyof typeof ORBIT_TEXT_ROWS, string>>;
 export async function orbitTexts($: EngineInterface): Promise<OrbitTexts> {
-    const home = (await $.env.get('HOME').catch(() => undefined)) ?? '';
+    const home = (await homeDir($).catch(() => undefined)) ?? '';
     const rows = await herdrRows($, home).catch(
         (): Record<string, unknown> => ({}),
     );

@@ -368,6 +368,33 @@ test('a holder idle for 30 min releases', async ($, on) => {
     expect((await edit($, w, '/repo/x.ts')).deny).toBeUndefined();
 });
 
+// H4 of the FRM-703 hunt: a holder back from its idle release took every hold back, so it and the session that took a
+// file meanwhile each refused the other's edit
+test('a holder back from its idle release keeps only the files no session took since', async ($, on) => {
+    mock.store(on);
+    const w = world(on);
+    await w.as($, B);
+    await w.as($, A);
+    await edit($, w, '/repo/x.ts');
+    await edit($, w, '/repo/y.ts');
+    await endTurn($);
+    await w.clock.advance(31 * MIN);
+    w.be(B);
+    await edit($, w, '/repo/x.ts');
+    w.be(A);
+    await $.prompt.submit({
+        origin: { kind: 'composer' },
+        text: 'back',
+        wait: false,
+    });
+    const kept = w.shelf(A)?.holds.map((h) => h.file);
+    w.be(B);
+    expect([kept, (await edit($, w, '/repo/x.ts')).deny]).toEqual([
+        ['/repo/y.ts'],
+        undefined,
+    ]);
+});
+
 test('a holder idle under 30 min keeps the hold', async ($, on) => {
     mock.store(on);
     const w = world(on);

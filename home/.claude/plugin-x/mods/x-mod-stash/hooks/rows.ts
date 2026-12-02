@@ -25,6 +25,7 @@ import {
     MAIN_ROLE,
     WING_ROLE,
     currentId,
+    homeDir,
     threadRecords,
 } from './session-identity.ts';
 import { partsShown } from './settings-store.ts';
@@ -45,7 +46,7 @@ const isLive = (v: Entry | undefined, now: number): v is Entry =>
 export async function members($: EngineInterface): Promise<Member[]> {
     const out: Member[] = [];
     const now = await $.clock.now();
-    const home = await $.env.get('HOME');
+    const home = await homeDir($);
     const shown: Registered[] = [];
     for (const r of await registry($)) {
         if (!r.isAlive || HEADLESS.test(r.base.name)) continue;

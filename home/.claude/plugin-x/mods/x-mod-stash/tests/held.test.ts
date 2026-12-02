@@ -39,6 +39,22 @@ test("the held pings reach the store for clio's sessions row", async ($, on) => 
     ]);
 });
 
+// B1-4 of the FRM-703 hunt: the pings his prompt took were lost, and logged flushed, when a lower hook dropped it
+test('a held ping his dropped prompt took joins his next one', async ($, on) => {
+    let isDropped = true;
+    const w = world(on, { dropSubmit: (t) => isDropped && t === 'next' });
+    await start($);
+    await ping($, 'step 2 landed');
+    await say($, 'next');
+    const kept = stored(w).length;
+    isDropped = false;
+    await say($, 'again');
+    expect([kept, held(w).join('\n')]).toEqual([
+        1,
+        expect.stringContaining('step 2 landed'),
+    ]);
+});
+
 /* the envelope */
 
 test('a held list that does not save passes the ping, failed-open, nothing held', async ($, on) => {

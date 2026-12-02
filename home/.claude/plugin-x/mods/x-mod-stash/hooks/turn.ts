@@ -2,7 +2,7 @@ import type { EngineInterface } from 'claude-code';
 
 import type { TurnModReason } from '../types/stash.d.ts';
 import { dropSelfSubmit, noteSelfSubmit } from './turn-log.ts';
-import { resetObject } from './util.ts';
+import { errorText, resetObject } from './util.ts';
 
 // the turn as this session runs it: busy or not, whose turn, what it did, when it ended; one owner, read through
 // `turn`, changed through the functions below; `$.state` turn mirrors the band's part so a reload keeps it
@@ -180,26 +180,39 @@ export async function startTurn(
 }
 
 // the mod's own prompt (the keep-hot ping, the waker's resume) skips this plugin's prompt.submit hook
-// (mods AGENTS, probe (d)), so its turn starts here; a submit the engine refuses leaves the session idle again
+// (mods AGENTS, probe (d)), so its turn starts here. the engine answers a drop as a value and a refusal as a throw; both
+// never became a turn, so either leaves the session idle and its slot goes, or the next turn would be named for it
 export async function selfSubmit(
     $: EngineInterface,
     reason: TurnModReason,
     text: string,
     isPing: boolean,
     prepare: () => Promise<boolean>,
-) {
-    await startTurn($, false, isPing, prepare);
+): Promise<SubmitOutcome> {
+    // a throw in the turn's start (a store read past its lock) is a refusal too: the turn it marked busy goes idle
+    try {
+        await startTurn($, false, isPing, prepare);
+    } catch (err) {
+        $.ui.log(
+            `x-mod-stash ${reason}: the turn did not start: ${errorText(err)}`,
+        );
+        await idleTurn($);
+        return 'refused';
+    }
     noteSelfSubmit(reason);
-    // a drop or a refusal never became a turn: its slot goes, or the next turn would be named for it
-    return $.prompt
-        .submit({ text })
-        .then((r) => {
-            if (r.drop !== undefined) dropSelfSubmit(reason);
-            return r;
-        })
-        .catch(async (err: unknown) => {
-            dropSelfSubmit(reason);
-            await idleTurn($);
-            throw err;
-        });
+    const outcome = await $.prompt.submit({ text }).then(
+        (r): SubmitOutcome => (r.drop === undefined ? 'landed' : 'dropped'),
+        (err: unknown): SubmitOutcome => {
+            $.ui.log(
+                `x-mod-stash ${reason}: the submit was refused: ${errorText(err)}`,
+            );
+            return 'refused';
+        },
+    );
+    if (outcome === 'landed') return outcome;
+    dropSelfSubmit(reason);
+    await idleTurn($);
+    return outcome;
 }
+
+export type SubmitOutcome = 'landed' | 'dropped' | 'refused';

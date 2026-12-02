@@ -2,7 +2,7 @@ import type { EngineInterface, EventOf } from 'claude-code';
 
 import type { StashMeter } from '../types/stash.d.ts';
 import { thresholdOf } from './look.ts';
-import { currentId, identity, procNow } from './session-identity.ts';
+import { currentId, homeDir, identity, procNow } from './session-identity.ts';
 import { errorText } from './util.ts';
 
 // the 5h usage mirror every fleet reader takes, this session's context fill, and the band's meter: the one writer of
@@ -37,7 +37,7 @@ export async function drawFillAfterCompact($: EngineInterface) {
 // the usage file every session shares, undefined until a turn wrote one
 export async function usageFile($: EngineInterface) {
     const raw = await $.fs
-        .read(`${await $.env.get('HOME')}/.claude/shelf/cc-usage-window.json`)
+        .read(`${await homeDir($)}/.claude/shelf/cc-usage-window.json`)
         .catch(() => undefined);
     return raw ? (JSON.parse(raw) as UsageFile) : undefined;
 }
@@ -151,7 +151,7 @@ export async function saveUsage(
     // an older reading writes nothing, so it never puts back what a peer replaced meanwhile
     if (next === JSON.stringify(file)) return five_hour;
     await $.fs.write(
-        `${await $.env.get('HOME')}/.claude/shelf/cc-usage-window.json`,
+        `${await homeDir($)}/.claude/shelf/cc-usage-window.json`,
         next,
     );
     return five_hour;
@@ -240,9 +240,7 @@ export async function setCompactAt(
     const launchPid = (await procNow($))?.pid;
     const launched = launchPid
         ? await $.fs
-              .read(
-                  `${await $.env.get('HOME')}/.claude/sessions/${launchPid}.json`,
-              )
+              .read(`${await homeDir($)}/.claude/sessions/${launchPid}.json`)
               .then((raw) => {
                   const { cwd } = JSON.parse(raw) as { cwd?: unknown };
                   return typeof cwd === 'string' && cwd ? cwd : undefined;

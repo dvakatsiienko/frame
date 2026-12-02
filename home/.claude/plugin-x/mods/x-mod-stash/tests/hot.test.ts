@@ -59,7 +59,7 @@ test('a hot session is pinged 50 minutes after its last turn ended', async ($, o
 
 test(
     '🔥 switched on while idle counts its 50 minutes from the last turn end',
-    { timeoutMs: 30_000 },
+    { timeoutMs: 10_000 },
     async ($, on) => {
         const s = await started($, on);
         await endTurn($);
@@ -168,7 +168,7 @@ function measure($: Engine, percentUsed: number, resetsInMs: number) {
 
 test(
     '🔥 stays ticked after two pings',
-    { timeoutMs: 30_000 },
+    { timeoutMs: 10_000 },
     async ($, on) => {
         const s = await started($, on);
         await s.ui.press({ key: 'hot' });

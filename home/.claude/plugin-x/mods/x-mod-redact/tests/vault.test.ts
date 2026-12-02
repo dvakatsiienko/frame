@@ -95,21 +95,110 @@ test("a tool's own result keeps the placeholder, not the value", async ($, on) =
     expect(JSON.stringify(r)).not.toContain(FAKE);
 });
 
-test('a Write quoting a placeholder writes the placeholder', async ($, on) => {
+// H7 of the FRM-703 hunt: an Edit quoting a placeholder wrote it over the live key in a file read through the mask
+test('an Edit of a file read through the mask writes the live value', async ($, on) => {
     const written: unknown[] = [];
     on('ui.log', () => ({ value: undefined }));
     on('session.append', (_$, e, next) => next(e));
     on('tool.call', (_$, e) => {
-        written.push('content' in e ? e.content : undefined);
+        if ('new_string' in e) written.push([e.old_string, e.new_string]);
+        return { result: {}, text: 'ok' };
+    });
+    await $.session.append(prompt(`KEY=${FAKE}`)).catch(() => undefined);
+    await $.tool.call({
+        file_path: '/tmp/.env',
+        new_string: `KEY=${placeholderOf(FAKE)}\nFOO=1`,
+        old_string: `KEY=${placeholderOf(FAKE)}`,
+        tool: 'Edit',
+    });
+    expect(written).toEqual([[`KEY=${FAKE}`, `KEY=${FAKE}\nFOO=1`]]);
+});
+
+// clio's land read of FRM-703 (H7): a private key's placeholder stayed in an Edit, though the FTR line restores every Edit
+const PEM = [
+    `-----BEGIN OPENSSH ${'PRIVATE'} KEY-----`,
+    'b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2g',
+    'QyNTUxOQAAACBFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE',
+    `-----END OPENSSH ${'PRIVATE'} KEY-----`,
+];
+const READ_PEM = PEM.map((line, i) => `${String(i + 1).padStart(6)}→${line}`);
+for (const [shape, printed] of [
+    ["a Read's arrow lines", READ_PEM.join('\n')],
+    ['the raw file', PEM.join('\n')],
+    [
+        "grep's file name with no line numbers",
+        PEM.map((line, i) => `keys/deploy.pem${i ? '-' : ':'}${line}`).join(
+            '\n',
+        ),
+    ],
+] as const)
+    test(`an Edit restores a private key read in ${shape} as the file's bytes`, async ($, on) => {
+        const written: unknown[] = [];
+        on('ui.log', () => ({ value: undefined }));
+        on('session.append', (_$, e, next) => next(e));
+        on('tool.call', (_$, e) => {
+            if ('new_string' in e) written.push(e.old_string);
+            return { result: {}, text: 'ok' };
+        });
+        await $.session.append(prompt(printed)).catch(() => undefined);
+        const block = printed.slice(printed.indexOf('-----BEGIN'));
+        await $.tool.call({
+            file_path: '/tmp/id_test',
+            new_string: 'x',
+            old_string: placeholderOf(block),
+            tool: 'Edit',
+        });
+        expect(written).toEqual([PEM.join('\n')]);
+    });
+
+// the sixth sense's round 6: a display the restore does not know wrote a corrupt key that read as written
+for (const [shape, printed] of [
+    ["a diff's added lines", PEM.map((line) => `+${line}`).join('\n')],
+    [
+        "a diff's added yaml lines",
+        `+key: |\n${PEM.map((line) => `+    ${line}`).join('\n')}`,
+    ],
+    [
+        "grep's run into another file",
+        `keys/a.pem:${PEM[0]}\nkeys/a.pem-${PEM[1]}\n--\nkeys/b.txt-hello`,
+    ],
+] as const)
+    test(`an Edit keeps the placeholder of a private key read in ${shape}`, async ($, on) => {
+        const written: unknown[] = [];
+        on('ui.log', () => ({ value: undefined }));
+        on('session.append', (_$, e, next) => next(e));
+        on('tool.call', (_$, e) => {
+            if ('new_string' in e) written.push(e.old_string);
+            return { result: {}, text: 'ok' };
+        });
+        await $.session.append(prompt(printed)).catch(() => undefined);
+        const block = printed
+            .slice(printed.indexOf('-----BEGIN'))
+            .match(/-----BEGIN[\s\S]*?(?:-----END [A-Z ]*KEY-----|$)/)?.[0];
+        await $.tool.call({
+            file_path: '/tmp/id_test',
+            new_string: 'x',
+            old_string: placeholderOf(block ?? ''),
+            tool: 'Edit',
+        });
+        expect(written).toEqual([placeholderOf(block ?? '')]);
+    });
+
+test('a Monitor command naming the placeholder runs with the real value', async ($, on) => {
+    const ran: unknown[] = [];
+    on('ui.log', () => ({ value: undefined }));
+    on('session.append', (_$, e, next) => next(e));
+    on('tool.call', (_$, e) => {
+        ran.push('command' in e ? e.command : undefined);
         return { result: {}, text: 'ok' };
     });
     await $.session.append(prompt(`use ${FAKE}`)).catch(() => undefined);
     await $.tool.call({
-        content: `key: ${placeholderOf(FAKE)}`,
-        file_path: '/tmp/x',
-        tool: 'Write',
-    });
-    expect(written).toEqual([`key: ${placeholderOf(FAKE)}`]);
+        command: `curl -H "x-api-key: ${placeholderOf(FAKE)}" api`,
+        description: 'watch',
+        tool: 'Monitor',
+    } as never);
+    expect(ran).toEqual([`curl -H "x-api-key: ${FAKE}" api`]);
 });
 
 test('a vault error masks the row one way and logs it', async ($, on) => {
