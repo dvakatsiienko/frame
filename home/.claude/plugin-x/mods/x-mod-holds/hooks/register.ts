@@ -109,7 +109,6 @@ async function isClean($: EngineInterface, file: string) {
     return true;
 }
 
-// twin holder-gone — a copy lives in x-mod-guard; the twins lint keeps them equal
 // a holder that ended, went idle or died holds nothing
 async function isGone(
     $: EngineInterface,
@@ -132,7 +131,6 @@ async function isGone(
     }
     return false;
 }
-// twin end
 
 // twin write-whole — a copy lives in x-mod-stash; the twins lint keeps them equal
 // whole or not at all: a reader never meets a half-written file
