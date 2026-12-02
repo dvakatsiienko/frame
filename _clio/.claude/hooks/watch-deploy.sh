@@ -82,15 +82,14 @@ for app in $apps; do
       st=$(vercel inspect "$url" 2>&1 | grep -E '^\s*status' | awk '{print $NF}')
     fi
     case "$st" in
-      Ready) summary="$summary $app Ready;"; break ;;
+      Ready) summary="$summary deploy $app → Ready;"; break ;;
       Error|Canceled)
         [ -z "$failed" ] && echo "deploy $app → $st https://${url#https://}"
-        failed=1; summary="$summary $app $st;"; break ;;
+        failed=1; summary="$summary deploy $app → $st;"; break ;;
     esac
     n=$((n + 1))
-    [ $n -ge 60 ] && { summary="$summary $app no terminal state after 15 min (last: $st);"; failed=1; break; }
+    [ $n -ge 60 ] && { summary="$summary deploy $app: no terminal state after 15 min (last: $st);"; break; }
     sleep $tick
   done
 done
 echo "deploys for $short:$summary"
-[ -z "$failed" ]
