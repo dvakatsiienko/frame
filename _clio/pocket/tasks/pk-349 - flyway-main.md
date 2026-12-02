@@ -21,7 +21,7 @@ ordinal: 1000
 - [ ] #3 f166 blueprints: diagram-design taste rules on excalidraw boards (grid, ≤9 boxes, right angles) — parked: 2026-12-01
 - [ ] #4 f191 propose alone: one shared writer for the shelf files (5–9 fixes), parked at the ledger cleanup — with: dima
 - [ ] #5 f194 ⏳ tilde reference day: 1 Dec is logged; log 2 Dec in FRM-368 — waits for: today's halt
-- [ ] #6 f197 ⏳ speak DESIGN.md pill section (impeccable document, he confirms; it still draws the ✕ and 354) — waits for: FRM-290
+- [ ] #6 f197 ⏳ speak DESIGN.md pill section (impeccable document, he confirms; it still draws the ✕) — waits for: FRM-290
 - [ ] #7 f198 FRM-582 herdr half: W104 the picker, W105 the sharpen pass, both ride f150's mini grill — with: dima
 - [ ] #8 f203 ⏳ names: read the herdr codie message name and the cli pane names inside herdr at their next start — waits for: the summon
 - [ ] #9 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
