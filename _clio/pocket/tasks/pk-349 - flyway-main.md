@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-02T12:24:32Z'
+updated_date: '2026-12-02T12:30:22Z'
 labels:
   - s
   - clio-main
@@ -21,22 +21,23 @@ ordinal: 1000
 - [ ] #3 f191 propose alone: one shared writer for the shelf files (5–9 fixes), parked at the ledger cleanup — with: dima
 - [ ] #4 f198 FRM-582 herdr half: W104 the picker, W105 the sharpen pass, both ride f150's mini grill — with: dima
 - [ ] #5 f211 api credit till 8 Dec: propose a spend each free moment, print «cost: \$X, left: \$Y» per run (his 14:11) — parked: 2026-12-02
-- [ ] #6 f194 ⏳ tilde reference day: 1 Dec is logged; log 2 Dec in FRM-368 — waits for: today's halt
-- [ ] #7 f197 ⏳ speak DESIGN.md pill section (impeccable document, he confirms; it still draws the ✕) — waits for: FRM-290
-- [ ] #8 f203 ⏳ names: read the herdr codie message name and the cli pane names at their next start — waits for: the summon
-- [ ] #9 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
-- [ ] #10 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
-- [ ] #11 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
-- [ ] #12 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
-- [ ] #13 f205 ⏳ remind dima to reboot the Mac, then check n8n came back by itself (his W2607) — waits for: today's halt
-- [ ] #14 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
-- [ ] #15 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
-- [ ] #16 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
-- [ ] #17 f204 📅 cli wisps exit 5: cold x-go runs a week under 190 (from 227), read from the budget log — on: 2026-12-08
-- [ ] #18 f213 📅 api credit: re-read how the free credit renews and its new amount (Console, fleet Chrome) — on: 2026-12-08
-- [ ] #19 f208 🦥 the week's retro, a calmer day (Thu or Fri) — later: dima 14:02 («i tell when»)
-- [ ] #20 f210 🦥 wing 1: evergreen, then the cv, from its handoff wing-1-cv-finish-2-dec — later: dima 14:04 («i tell when»)
-- [ ] #21 f214 🦥 FRM-368 tilde: the retro over 26 Nov to 2 Dec, then the cut grill — later: dima 14:20 («in a few days»)
+- [ ] #6 f216 siesta wishkeeper runs on the Console credit until it is spent, then back (his 14:29) — parked: 2026-12-02
+- [ ] #7 f194 ⏳ tilde reference day: 1 Dec is logged; log 2 Dec in FRM-368 — waits for: today's halt
+- [ ] #8 f197 ⏳ speak DESIGN.md pill section (impeccable document, he confirms; it still draws the ✕) — waits for: FRM-290
+- [ ] #9 f203 ⏳ names: read the herdr codie message name and the cli pane names at their next start — waits for: the summon
+- [ ] #10 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
+- [ ] #11 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
+- [ ] #12 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
+- [ ] #13 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
+- [ ] #14 f205 ⏳ remind dima to reboot the Mac, then check n8n came back by itself (his W2607) — waits for: today's halt
+- [ ] #15 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
+- [ ] #16 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
+- [ ] #17 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
+- [ ] #18 f204 📅 cli wisps exit 5: cold x-go runs a week under 190 (from 227), read from the budget log — on: 2026-12-08
+- [ ] #19 f213 📅 api credit: re-read how the free credit renews and its new amount (Console, fleet Chrome) — on: 2026-12-08
+- [ ] #20 f208 🦥 the week's retro, a calmer day (Thu or Fri) — later: dima 14:02 («i tell when»)
+- [ ] #21 f210 🦥 wing 1: evergreen, then the cv, from its handoff wing-1-cv-finish-2-dec — later: dima 14:04 («i tell when»)
+- [ ] #22 f214 🦥 FRM-368 tilde: the retro over 26 Nov to 2 Dec, then the cut grill — later: dima 14:20 («in a few days»)
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -105,4 +106,6 @@ PK-349:W2647 (2026-12-02 14:11, dima) ❓ the bg-spare re-test: so we don't do i
 homes: W2638 done (Console read 14:03); W2639 → habit-capability-tips + reply-check.py; W2640 → reminders cleared; W2641 → crew-lead model-cards roster line; W2642 → flyway f208; W2643 → lanes summoned 14:05, flyway f210; W2644 → FRM-291 speak codie; W2645 f211; W2646 f213; W2647 answered 14:13, his o9 tick: skipped
 
 14:24 correction: W2645–W2647 are stamped 14:13 (his prompt's clock), not 14:11
+
+14:30 siesta on credit: _clio/.scratch/credit-reads/wishkeeper-credit.sh <name> <brief file>, the wishkeeper card's body as the system prompt, Opus 5.5, $10 cap
 <!-- SECTION:NOTES:END -->
