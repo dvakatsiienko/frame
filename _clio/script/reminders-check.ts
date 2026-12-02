@@ -12,8 +12,16 @@ const GITHUB = /github\.com\/([\w.-]+)\/([\w.-]+)\/(?:issues|pull)\/(\d+)/g;
 const DUE = /\bdue: *(\d{4}-\d\d-\d\d)/;
 const CHECK = /\bcheck: *`([^`]+)`/;
 const TRIGGER_DIMA = /\btrigger: *dima\b/;
+const SET = /\bset (\d{4}-\d\d-\d\d)/;
+// a reminder waiting on no ticket, issue, date or check this long is a long-shelf todo (dima, 2 Dec: «not a reminder any more»)
+const LONG_SHELF_DAYS = 14;
+const DAY_MS = 24 * 60 * 60 * 1000;
 const CLOSED_TYPES = ['completed', 'canceled'];
 const HEAD_CHARS = 90;
+
+function daysBetween(from: string, to: string) {
+    return (Date.parse(to) - Date.parse(from)) / DAY_MS;
+}
 
 export function fired(text: string, reads: Reads, today: string) {
     const lines = text
@@ -51,7 +59,16 @@ export function fired(text: string, reads: Reads, today: string) {
             reasons.push(`${closed.join(', ')} closed`);
         const head = `line ${number}: ${line.slice(0, HEAD_CHARS)}`;
         const hasTrigger = tickets.length || issues.length || due || check;
+        const set = line.match(SET)?.[1];
         if (reasons.length) reds.push(`🔴 ${head} — ${reasons.join('; ')}`);
+        else if (
+            !hasTrigger &&
+            set &&
+            daysBetween(set, today) > LONG_SHELF_DAYS
+        )
+            yellows.push(
+                `🟡 ${head} — long-shelf, set ${set}: a todo now, move it to a ticket`,
+            );
         else if (!hasTrigger && !byDima)
             yellows.push(`🟡 ${head} — no trigger`);
     }

@@ -105,6 +105,15 @@ describe('reminders-check', () => {
         expect(reds).toEqual([]);
     });
 
+    test('a line with no trigger set over 14 days ago is long-shelf', () => {
+        const { yellows } = fired(
+            '⏰ b-roll, next video · trigger: dima — set 2026-10-02\n⏰ fresh thing · trigger: dima — set 2026-11-25',
+            reads(),
+            TODAY,
+        );
+        expect(yellows).toEqual([expect.stringContaining('long-shelf')]);
+    });
+
     test('legend lines are not reminders', () => {
         expect(fired('- ⏰ — ordinary', reads(), TODAY).count).toBe(0);
     });
