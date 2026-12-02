@@ -17,7 +17,13 @@ import {
     peel,
     resolve,
 } from './rules/command.ts';
-import { floor, hooksBypass } from './rules/floor.ts';
+import {
+    checkoutPaths,
+    finderVars,
+    floor,
+    hooksBypass,
+    loopKill,
+} from './rules/floor.ts';
 import { hazard } from './rules/hazard.ts';
 import { herdrClose } from './rules/herdr-close.ts';
 import {
@@ -333,6 +339,36 @@ function isCleanup(c: Command, r: Refusal, ctx: Context) {
         trees.every((t) => SCRATCH_TREE.test(t) && ctx.cleanTrees?.has(t))
     );
 }
+// the key a looked-up checkout sits under in `ctx.cleanCheckouts`: its git dir and its paths
+export const checkoutKey = (dir: string, paths: string[]) =>
+    [dir, ...paths].join('\0');
+// the `git checkout <ref> <paths>` a line is, for the caller to ask git whether those paths hold uncommitted work; only
+// a line that is that one command, so nothing on it writes those paths between the lookup and the checkout
+// a work tree moved by a flag or the env, or a path the shell expands, is never looked up: the lookup would read
+// another file than the one the checkout writes
+const MOVED_TREE = /^(?:--work-tree|--git-dir|GIT_WORK_TREE=|GIT_DIR=)/;
+const SHELL_BUILT = /^~|[$`*?[]/;
+export function pathCheckout(command: string, cwd: string, ctx: Context = {}) {
+    const [c, ...more] = commandsDeep(command, cwd);
+    const paths = c && !more.length ? checkoutPaths(c) : undefined;
+    if (
+        !c ||
+        !paths ||
+        [...c.args.map((w) => w.text), ...c.assigns, ...c.envArgs].some((w) =>
+            MOVED_TREE.test(w),
+        ) ||
+        paths.some((p) => SHELL_BUILT.test(p))
+    )
+        return undefined;
+    return { dir: gitDir(c, ctx), paths };
+}
+// a checkout over paths git found clean loses nothing; a lookup that failed, or never ran, keeps the refusal
+function isCleanCheckout(c: Command, ctx: Context) {
+    const paths = checkoutPaths(c);
+    return (
+        !!paths && !!ctx.cleanCheckouts?.has(checkoutKey(gitDir(c, ctx), paths))
+    );
+}
 // the job-tmp dirs a throwaway lift would rest on, for the caller to look up on disk: a symlink or a worktree already
 // there reaches out of the tmp; a nested shell's script and an eval count too
 export function tmpDirs(
@@ -357,6 +393,8 @@ export function refusals(
     const out: Refusal[] = [];
     // the git aliases the line has persisted so far, by name
     const aliases = new Map<string, string>();
+    // the loop variables a process read fills on this line, each with its pattern
+    const pids = finderVars(list);
     for (const c of list) {
         const { sub, subArgs } = gitParts(c.args);
         const alias =
@@ -369,6 +407,7 @@ export function refusals(
         if (persisted) aliases.set(...persisted);
         const judge = (cmd: Command) =>
             floor(cmd) ??
+            loopKill(cmd, pids) ??
             herdrClose(cmd, ctx) ??
             hazard(cmd, ctx) ??
             clipboard(cmd, ctx);
@@ -385,6 +424,7 @@ export function refusals(
             found &&
             !isScratchGit(c, found, ctx) &&
             !isCleanup(c, found, ctx) &&
+            !(found.rule === 'git-discard' && isCleanCheckout(c, ctx)) &&
             !isMergedDelete(command, cwd, c, found, ctx)
         )
             out.push(found);

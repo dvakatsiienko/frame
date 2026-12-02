@@ -1,7 +1,6 @@
 import type { EngineInterface, Register, ToolCallResult } from 'claude-code';
 
 import { herdrSafeOf, keepTabsMade } from './herdr-close.ts';
-import { stashOver } from './holds.ts';
 import {
     brakeOf,
     masterOverride,
@@ -29,7 +28,9 @@ import { rewrite } from './rules/rewrite.ts';
 import {
     branchDeletePlan,
     branchKey,
+    checkoutKey,
     message,
+    pathCheckout,
     refusals,
     removedTrees,
     tmpDirs,
@@ -44,7 +45,7 @@ import {
 } from './ticks.ts';
 
 // x-mod-guard: every Bash call is read before it runs. only the floor refuses — rm, a discard, a rewrite, a skipped gate,
-// a kill by pattern, a seat's close, a raw merge, a stash over a held file, a remote delete, a machine change — and his one
+// a kill by pattern, a seat's close, a raw merge, a remote delete, a machine change — and his one
 // tick on an ask quoting the whole command opens it once; plain rm never opens, trash is its door. each refusal and each
 // pass is kept in $.store as one `event:` key, with per-day counts x-mod-stash's band reads
 
@@ -67,8 +68,6 @@ type Tally = { refused: number; escaped: number; warned?: number };
 // rules: the same tally split by the rule that fired
 export type DayCount = Tally & { rules?: Record<string, Tally> };
 
-const FAILED =
-    'x-mod-guard: the check failed or ran out of time, so this call is refused (fail closed). retry it once; if it repeats, tell clio, or ask dima for operator-override all';
 const isUnder = (path: string, dir: string) =>
     path === dir || path.startsWith(`${dir}/`);
 const withContext = (result: ToolCallResult, lines: string[]) =>
@@ -154,19 +153,19 @@ async function record(
     $: EngineInterface,
     event: Omit<GuardEvent, 'at' | 'sid' | 'name'>,
 ) {
-    const sid = await $.session.id();
-    const at = await $.clock.now();
-    // one line on the band, whatever the command's shape
-    const line = event.command.replace(/\s+/g, ' ').trim();
-    const value: GuardEvent = {
-        ...event,
-        at,
-        command: cut(line, SHOWN),
-        name: await sessionName($, sid),
-        sid,
-    };
-    // the band's record only: a store failure never turns a verdict into a refusal
+    // the band's record only: a failure here never changes the verdict, either way
     try {
+        const sid = await $.session.id();
+        const at = await $.clock.now();
+        // one line on the band, whatever the command's shape
+        const line = event.command.replace(/\s+/g, ' ').trim();
+        const value: GuardEvent = {
+            ...event,
+            at,
+            command: cut(line, SHOWN),
+            name: await sessionName($, sid),
+            sid,
+        };
         await $.store.set(`${EVENT}${at}:${sid}`, value);
         const keys = await $.store.keys();
         const events = keys.filter((k) => k.startsWith(EVENT));
@@ -279,6 +278,30 @@ async function isCleanTree($: EngineInterface, tree: string) {
     return !!orphans && orphans.exitCode === 0 && orphans.stdout.trim() === '';
 }
 
+// paths with no uncommitted change, untracked and ignored files counted (a checkout writes over a local `.env` git
+// ignores): `git status` exits 0, whole, and prints nothing. A lookup that
+// fails or is cut short counts as dirty, so the checkout asks
+async function isCleanPaths($: EngineInterface, dir: string, paths: string[]) {
+    const status = await $.process
+        .run([
+            'git',
+            '-C',
+            dir,
+            'status',
+            '--porcelain',
+            '--ignored',
+            '--',
+            ...paths,
+        ])
+        .catch(() => null);
+    return (
+        !!status &&
+        status.exitCode === 0 &&
+        !status.isStdoutTruncated &&
+        status.stdout.trim() === ''
+    );
+}
+
 // a local branch whose exact ref exists and whose every commit is on main by content: `git cherry` over the full ref names (a
 // tag or `heads/x` can shadow a short one) exits 0, is not cut short and prints no `+` line. A lookup that fails, times out, or
 // prints more than the read holds counts as not merged, so the delete asks
@@ -359,6 +382,10 @@ async function lookUp(
         for (const branch of plan.branches)
             if (await isMergedBranch($, plan.dir, branch))
                 mergedBranches.add(branchKey(plan.dir, branch));
+    const cleanCheckouts = new Set<string>();
+    const checkout = pathCheckout(command, cwd, ctx);
+    if (checkout && (await isCleanPaths($, checkout.dir, checkout.paths)))
+        cleanCheckouts.add(checkoutKey(checkout.dir, checkout.paths));
     const helpless = new Set<string>();
     for (const path of helpScripts(command, cwd, ctx)) {
         const source = await $.fs.read(path).catch(() => undefined);
@@ -373,6 +400,7 @@ async function lookUp(
         .get(HELPED)
         .catch(() => ({ value: [] }));
     return {
+        cleanCheckouts,
         cleanTrees,
         helped: new Set(helped),
         helpless,
@@ -409,11 +437,9 @@ async function judge($: EngineInterface, typed: string) {
         isMember,
         ...(await lookUp($, command, cwd, base)),
     };
-    const sweep = await stashOver($, command, cwd, ctx);
     const merged = rawMergeRefused(rawMerges(typed, cwd));
     const stops = [
         ...refusals(command, cwd, ctx),
-        ...(sweep ? [sweep] : []),
         ...(merged ? [merged] : []),
         ...(releasesBrake(typed, cwd) ? [RELEASE_BRAKE] : []),
     ];
@@ -446,6 +472,39 @@ function unjudgedStop(typed: string): Refusal | undefined {
     }
 }
 const JUDGE_MS = 2000;
+type Master = NonNullable<Awaited<ReturnType<typeof masterOverride>>>;
+
+// one choice for every way the guard's own check breaks, a throw before or after its verdict, or past JUDGE_MS under the
+// off switch: the command runs with a loud line, since the guard catches mistakes and a crash that refuses locks every
+// session out (FRM-703 H2); a delete, a raw merge and a brake release stay refused by their words alone, switch on or off
+// (dima's o4, 2 Dec 16:41), and nothing else is
+async function unchecked(
+    $: EngineInterface,
+    typed: string,
+    why: string,
+    master: Master | undefined,
+    ran: ToolCallResult | undefined,
+    run: () => Promise<ToolCallResult>,
+) {
+    const stop = ran ? undefined : unjudgedStop(typed);
+    const line = stop
+        ? `x-mod-guard: its own check ${why}, and ${stop.rule === 'rm' ? 'a delete' : 'a merge, which the brake may hold,'} stays refused when the guard crashes`
+        : `x-mod-guard: its own check ${why}, so this ran unchecked; tell clio`;
+    try {
+        $.ui.log(line);
+    } catch {}
+    if (stop)
+        return {
+            deny: `nothing in this command ran — x-mod-guard stopped this one command. instead: ${stop.door}. why: ${line.slice('x-mod-guard: '.length)}`,
+        };
+    if (master && !ran)
+        await overrideLogPass(
+            $,
+            master,
+            `let through unjudged: ${typed}`,
+        ).catch(() => undefined);
+    return withContext(ran ?? (await run()), [line]);
+}
 
 export const register: Register = (on) => {
     // a member's call of computer use's pasteboard writer: the clipboard rule by the tool's name, his tick on an ask
@@ -514,185 +573,203 @@ export const register: Register = (on) => {
         if (e.tool !== 'Bash' && e.tool !== 'Monitor') return next(e);
         const typed = e.command;
         if (typeof typed !== 'string') return next(e);
-        // the off switch is read before any rule, so a rule that breaks can never lock him out
-        const master = await masterOverride($).catch(() => undefined);
-        const judged = judge($, typed).catch(() => undefined);
-        // fail open under the switch: a judge that throws or hangs past JUDGE_MS lets the line run with a warn
-        const verdict = master
-            ? await Promise.race([
-                  judged,
-                  $.clock.sleep(JUDGE_MS).then(() => undefined),
-              ])
-            : await judged;
-        if (!verdict) {
-            if (!master) return { deny: FAILED };
-            const stop = unjudgedStop(typed);
-            if (stop)
-                return {
-                    deny: `nothing in this command ran — x-mod-guard stopped this one command. instead: ${stop.door}. why: the guard's check failed, and ${stop.rule === 'rm' ? 'plain rm' : 'a merge, which the brake may hold,'} stays refused under operator-override`,
-                };
-            await overrideLogPass(
-                $,
-                master,
-                `let through unjudged: ${typed}`,
-            ).catch(() => undefined);
-            return withContext(await next(e), [
-                'x-mod-guard: its check failed or ran out of time, and operator-override is on, so this ran unchecked',
+        // the switch, read first and bounded, so a rule that breaks, or its own read hanging, never locks him out
+        let master: Master | undefined;
+        // the run beneath: started, and its result, so a throw after it hands that back and never runs it twice
+        let isRun = false;
+        let ran: ToolCallResult | undefined;
+        // the floor rules the verdict found: a throw past the verdict (a tick lookup, a spend) refuses with the first
+        let found: Refusal[] = [];
+        try {
+            master = await Promise.race([
+                masterOverride($).catch(() => undefined),
+                $.clock.sleep(JUDGE_MS).then(() => undefined),
             ]);
-        }
-        const { command, ctx, cwd, notes, root, stops } = verdict;
-        // a worktree session whose shell `cd`ed out (`cd ~/frame && …`) reads its own tree's door beside the refusal
-        const drift =
-            root.includes('/.claude/worktrees/') &&
-            cwd !== root &&
-            !cwd.startsWith(`${root}/`)
-                ? `this worktree session's shell left its tree for ${cwd}: cd ${root}, or EnterWorktree(path: "${root}")`
-                : undefined;
-        const refuse = async (r: Refusal, text = message(r)) => {
-            await record($, {
-                command,
-                door: r.door,
-                kind: 'refused',
-                rule: r.rule,
-                target: r.targets[0] ?? '',
-                why: r.why,
-            });
-            return { deny: drift ? `${text} — ${drift}` : text };
-        };
-        const spends: string[] = [];
-        const warns: string[] = [];
-        let run = command;
-        if (stops.length) {
-            const rm = stops.find(isRm);
-            if (rm) return refuse(rm);
-            const whole = master
-                ? undefined
-                : await tickFor(
-                      $,
-                      guardedOf(command),
-                      quotesCommand(command),
-                      spends,
-                  );
-            // his tick on one command of a longer line passes that one when the rest of the line meets no floor rule; a
-            // pipe it feeds runs with pipefail, so a failed run reads as failed and keeps his tick (FRM-574 decided 2 and 7)
-            const spanOf = (t: Tick) =>
-                t.targets.find((q) => tickedRest(command, q.trim()));
-            // a stash sweep or a brake release on the line is judged whole, never past a tick on another part of it
-            const inLine =
-                master ||
-                whole ||
-                stops.some((r) => r.rule === 'stash-sweep' || isBrake(r))
+            const judged = judge($, typed);
+            const verdict = master
+                ? await Promise.race([
+                      judged,
+                      $.clock.sleep(JUDGE_MS).then(() => undefined),
+                  ])
+                : await judged;
+            if (!verdict)
+                return unchecked(
+                    $,
+                    typed,
+                    'ran out of time',
+                    master,
+                    undefined,
+                    () => next(e),
+                );
+            const { command, ctx, cwd, notes, root, stops } = verdict;
+            found = stops;
+            // a worktree session whose shell `cd`ed out (`cd ~/frame && …`) reads its own tree's door beside the refusal
+            const drift =
+                root.includes('/.claude/worktrees/') &&
+                cwd !== root &&
+                !cwd.startsWith(`${root}/`)
+                    ? `this worktree session's shell left its tree for ${cwd}: cd ${root}, or EnterWorktree(path: "${root}")`
+                    : undefined;
+            // a verdict reached stands: its record failing never turns it into a run
+            const refuse = async (r: Refusal, text = message(r)) => {
+                await record($, {
+                    command,
+                    door: r.door,
+                    kind: 'refused',
+                    rule: r.rule,
+                    target: r.targets[0] ?? '',
+                    why: r.why,
+                });
+                return { deny: drift ? `${text} — ${drift}` : text };
+            };
+            const spends: string[] = [];
+            const warns: string[] = [];
+            let run = command;
+            if (stops.length) {
+                const rm = stops.find(isRm);
+                if (rm) return refuse(rm);
+                const whole = master
                     ? undefined
                     : await tickFor(
                           $,
-                          (t) => guardedOf(spanOf(t) ?? ''),
-                          (t) => {
-                              const q = spanOf(t);
-                              const swap = q && tickedRest(command, q.trim());
-                              return (
-                                  !!swap &&
-                                  !refusals(swap.rest, cwd, ctx).length &&
-                                  !rawMerges(swap.rest, cwd).length
-                              );
-                          },
+                          guardedOf(command),
+                          quotesCommand(command),
                           spends,
                       );
-            const tick = whole ?? inLine;
-            if (
-                inLine &&
-                tickedRest(command, spanOf(inLine)?.trim() ?? '')?.isPiped
-            ) {
-                run = `set -o pipefail; ${command}`;
-                notes.push(
-                    "set -o pipefail first, so the ticked command's own exit is the one read and a failed run keeps dima's tick",
-                );
-            }
-            if (master && stops.some(isBrake))
-                return refuse(
-                    stops.find(isBrake) ?? RELEASE_BRAKE,
-                    `nothing in this command ran — x-mod-guard stopped this one command. instead: ${RELEASE_BRAKE.door}. why: ${RELEASE_BRAKE.why}, and operator-override never takes it off`,
-                );
-            if (!master && !tick) {
-                const [first] = stops;
-                if (first) return refuse(first);
-            }
-            // his tick or the switch opens a raw merge, never past a brake that reads on
-            if (stops.some((r) => r.rule === 'raw-merge' && !isBrake(r))) {
-                const brake = await brakeOf($);
-                if (brake)
+                // his tick on one command of a longer line passes that one when the rest of the line meets no floor rule; a
+                // pipe it feeds runs with pipefail, so a failed run reads as failed and keeps his tick (FRM-574 decided 2 and 7)
+                const spanOf = (t: Tick) =>
+                    t.targets.find((q) => tickedRest(command, q.trim()));
+                // a brake release on the line is judged whole, never past a tick on another part of it
+                const inLine =
+                    master || whole || stops.some(isBrake)
+                        ? undefined
+                        : await tickFor(
+                              $,
+                              (t) => guardedOf(spanOf(t) ?? ''),
+                              (t) => {
+                                  const q = spanOf(t);
+                                  const swap =
+                                      q && tickedRest(command, q.trim());
+                                  return (
+                                      !!swap &&
+                                      !refusals(swap.rest, cwd, ctx).length &&
+                                      !rawMerges(swap.rest, cwd).length
+                                  );
+                              },
+                              spends,
+                          );
+                const tick = whole ?? inLine;
+                if (
+                    inLine &&
+                    tickedRest(command, spanOf(inLine)?.trim() ?? '')?.isPiped
+                ) {
+                    run = `set -o pipefail; ${command}`;
+                    notes.push(
+                        "set -o pipefail first, so the ticked command's own exit is the one read and a failed run keeps dima's tick",
+                    );
+                }
+                if (master && stops.some(isBrake))
                     return refuse(
-                        RELEASE_BRAKE,
-                        `nothing in this command ran — x-mod-guard stopped this one command. instead: ${RELEASE_BRAKE.door}. why: ${brake}`,
+                        stops.find(isBrake) ?? RELEASE_BRAKE,
+                        `nothing in this command ran — x-mod-guard stopped this one command. instead: ${RELEASE_BRAKE.door}. why: ${RELEASE_BRAKE.why}, and operator-override never takes it off`,
+                    );
+                if (!master && !tick) {
+                    const [first] = stops;
+                    if (first) return refuse(first);
+                }
+                // his tick or the switch opens a raw merge, never past a brake that reads on
+                if (stops.some((r) => r.rule === 'raw-merge' && !isBrake(r))) {
+                    const brake = await brakeOf($);
+                    if (brake)
+                        return refuse(
+                            RELEASE_BRAKE,
+                            `nothing in this command ran — x-mod-guard stopped this one command. instead: ${RELEASE_BRAKE.door}. why: ${brake}`,
+                        );
+                }
+                const rules = [...new Set(stops.map((r) => r.rule))].join(', ');
+                const targets = stops.flatMap((r) => r.targets).join(', ');
+                await record($, {
+                    command,
+                    door: master
+                        ? `operator-override ${master.scope}, by ${master.by} at ${master.at}`
+                        : `dima's tick on ${tick?.id}`,
+                    kind: master ? 'warned' : 'escaped',
+                    rule: rules,
+                    target: targets,
+                    why: master
+                        ? stops.map((r) => r.why).join('; ')
+                        : (tick?.text ?? ''),
+                });
+                if (master) {
+                    await overrideLogPass(
+                        $,
+                        master,
+                        `let through: ${command}`,
+                    ).catch(() => undefined);
+                    warns.push(
+                        `x-mod-guard: operator-override is on, so this ran past the floor (rule ${rules}): ${stops.map((r) => r.why).join('; ')}`,
+                    );
+                } else
+                    $.ui.log(
+                        `x-mod-guard: ran on dima's tick ${tick?.id}: ${targets}`,
                     );
             }
-            const rules = [...new Set(stops.map((r) => r.rule))].join(', ');
-            const targets = stops.flatMap((r) => r.targets).join(', ');
-            await record($, {
-                command,
-                door: master
-                    ? `operator-override ${master.scope}, by ${master.by} at ${master.at}`
-                    : `dima's tick on ${tick?.id}`,
-                kind: master ? 'warned' : 'escaped',
-                rule: rules,
-                target: targets,
-                why: master
-                    ? stops.map((r) => r.why).join('; ')
-                    : (tick?.text ?? ''),
-            });
-            if (master) {
-                await overrideLogPass(
-                    $,
-                    master,
-                    `let through: ${command}`,
-                ).catch(() => undefined);
-                warns.push(
-                    `x-mod-guard: operator-override is on, so this ran past the floor (rule ${rules}): ${stops.map((r) => r.why).join('; ')}`,
-                );
-            } else
-                $.ui.log(
-                    `x-mod-guard: ran on dima's tick ${tick?.id}: ${targets}`,
-                );
-        }
-        await spend($, spends);
-        const result = await next(run !== typed ? { ...e, command: run } : e);
-        if (result.deny !== undefined || result.isError) {
-            await unspend($, spends);
-        }
-        if (result.deny !== undefined)
-            return {
-                deny: ISOLATED.test(result.deny)
-                    ? `${result.deny} — ${ISOLATED_DOOR}`
-                    : result.deny,
-            };
-        if (!result.isError)
-            await keepTabsMade($, typed, cwd, result.text).catch(
-                () => undefined,
+            await spend($, spends);
+            isRun = true;
+            const result = await next(
+                run !== typed ? { ...e, command: run } : e,
             );
-        const isQuiet = await isSilent($, ctx.home);
-        // a quiet session spends no verb hint it never showed
-        await rememberHelps($, [
-            ...bareHelps(command, cwd),
-            ...(isQuiet ? [] : verbHelps(command, cwd, ctx)),
-        ]);
-        return withContext(result, [
-            ...(notes.length && !isQuiet
-                ? [
-                      `x-mod-guard rewrote this call before it ran: ${notes.join('; ')}. it ran: ${run}`,
-                  ]
-                : []),
-            ...warns,
-            ...(drift && result.isError ? [drift] : []),
-            ...(isQuiet
-                ? []
-                : await oncePrHint(
-                      $,
-                      hints(command, cwd, {
-                          ...ctx,
-                          isForeground:
-                              e.tool === 'Bash' && e.run_in_background !== true,
-                      }),
-                  )),
-        ]);
+            ran = result;
+            if (result.deny !== undefined || result.isError) {
+                await unspend($, spends);
+            }
+            if (result.deny !== undefined)
+                return {
+                    deny: ISOLATED.test(result.deny)
+                        ? `${result.deny} — ${ISOLATED_DOOR}`
+                        : result.deny,
+                };
+            if (!result.isError)
+                await keepTabsMade($, typed, cwd, result.text).catch(
+                    () => undefined,
+                );
+            const isQuiet = await isSilent($, ctx.home);
+            // a quiet session spends no verb hint it never showed
+            await rememberHelps($, [
+                ...bareHelps(command, cwd),
+                ...(isQuiet ? [] : verbHelps(command, cwd, ctx)),
+            ]);
+            return withContext(result, [
+                ...(notes.length && !isQuiet
+                    ? [
+                          `x-mod-guard rewrote this call before it ran: ${notes.join('; ')}. it ran: ${run}`,
+                      ]
+                    : []),
+                ...warns,
+                ...(drift && result.isError ? [drift] : []),
+                ...(isQuiet
+                    ? []
+                    : await oncePrHint(
+                          $,
+                          hints(command, cwd, {
+                              ...ctx,
+                              isForeground:
+                                  e.tool === 'Bash' &&
+                                  e.run_in_background !== true,
+                          }),
+                      )),
+            ]);
+        } catch (err) {
+            // the run beneath threw: its error is the call's, never a second run
+            if (isRun && !ran) throw err;
+            // a verdict already reached stands: a floor line whose tick lookup or spend broke is refused, never run unchecked
+            const [first] = found;
+            if (!isRun && first) return { deny: message(first) };
+            return unchecked($, typed, `failed: ${err}`, master, ran, () =>
+                next(e),
+            );
+        }
     });
 
     on('prompt.submit', async ($, e, next) => {

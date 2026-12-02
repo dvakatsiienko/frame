@@ -273,11 +273,13 @@ test('on, a check that hangs past 2 s lets ls run', async ($, on) => {
     await clock.advance(3000);
 });
 
-test('off, a check that throws refuses: fail closed', async ($, on) => {
+test('off, a check that throws lets ls run with a loud line', async ($, on) => {
     const { ran } = world(on, { cwd: 'throws' });
-    expect([(await bash($, 'ls')).deny?.includes('fail closed'), ran]).toEqual([
-        true,
-        [],
+    const r = await bash($, 'ls');
+    expect([r.deny, ran, JSON.stringify(r.context ?? [])]).toEqual([
+        undefined,
+        ['ls'],
+        expect.stringContaining('ran unchecked'),
     ]);
 });
 

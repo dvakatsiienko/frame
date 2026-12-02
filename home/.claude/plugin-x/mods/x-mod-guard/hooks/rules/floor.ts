@@ -1,78 +1,86 @@
 import {
     ASK,
     type Command,
-    type Context,
     NEVER,
     type Refusal,
     STASH,
     TRASH,
-    gitDir,
     gitParts,
     hasFlag,
     operands,
     or,
     peel,
 } from './command.ts';
-import { commandsDeep } from './nested.ts';
-
-// a whole-tree stash sets aside every uncommitted file in the tree, a peer session's too (the FRM-427 sixth sense, the
-// 10-25 flawlog); the git dirs where one runs, for the caller to check against x-mod-holds
-const STASH_READS = new Set([
-    'list',
-    'show',
-    'pop',
-    'apply',
-    'drop',
-    'clear',
-    'branch',
-    'create',
-    'store',
-]);
-const STASH_VALUE = new Set(['-m', '--message', '--pathspec-from-file']);
-const WHOLE_TREE = /^(?:\.\/?|\*|:\/?\*?|:\(top\)\*?)$/;
-export function stashSweeps(command: string, cwd: string, ctx: Context) {
-    const dirs: string[] = [];
-    for (const c of commandsDeep(command, cwd)) {
-        if (c.name !== 'git') continue;
-        const { sub, subArgs } = gitParts(c.args);
-        if (sub !== 'stash') continue;
-        const words = subArgs.map((w) => w.text);
-        const verb = words.find((w) => !w.startsWith('-'));
-        if (verb && STASH_READS.has(verb)) continue;
-        if (words.some((w) => w.startsWith('--pathspec-from-file'))) continue;
-        // a push names pathspecs after its flags or a `--`; a bare stash and `save <message>` take none
-        const rest = words.indexOf('--');
-        const paths =
-            rest >= 0
-                ? words.slice(rest + 1)
-                : verb === 'push'
-                  ? words
-                        .slice(words.indexOf('push') + 1)
-                        .filter(
-                            (w, i, all) =>
-                                !w.startsWith('-') &&
-                                !STASH_VALUE.has(all[i - 1] ?? ''),
-                        )
-                  : [];
-        // `.`, `*` or a top pathspec names the whole tree under it
-        if (!paths.length || paths.some((p) => WHOLE_TREE.test(p)))
-            dirs.push(gitDir(c, ctx));
-    }
-    return dirs;
-}
-export const stashSweep = (
-    dir: string,
-    file: string,
-    holder: string,
-): Refusal => ({
-    door: STASH,
-    rule: 'stash-sweep',
-    targets: [dir],
-    why: `a whole-tree git stash also sets aside ${file}, which session ${holder.slice(0, 8)} holds`,
-});
 
 // what reads process ids by name
 const FINDERS = new Set(['pgrep', 'ps', 'pidof', 'lsof', 'grep', 'rg', 'awk']);
+const pgrepOps = (c: Command) =>
+    operands(c.feeders.find((f) => f.name === 'pgrep')?.args ?? []);
+const patternKill = (targets: string[], name: string): Refusal => ({
+    door: 'claude stop <id>, or kill the pid you captured at spawn',
+    rule: 'kill',
+    targets: or(targets, name),
+    why: 'a kill by pattern hits your own process too',
+});
+// what reads the process table itself: a loop fed by awk alone reads a pid file (the week's replay, FRM-703)
+const PROCESS_READERS = new Set(['pgrep', 'ps', 'pidof', 'lsof']);
+const isProcessFed = (c: Command) =>
+    c.feeders.some((f) => PROCESS_READERS.has(f.name));
+// the loop variables a process read fills on a line, each with its pattern: `pgrep x | while read p`, `for p in
+// $(pgrep x)`, and a `while read p` whose `done < <(pgrep x)` the walker hands the feed to; held for the whole line, so a
+// later reuse of the name stays refused, the cautious side
+export function finderVars(list: Command[]) {
+    const vars = new Map<string, string[]>();
+    const done = list.find((c) => c.name === 'done' && isProcessFed(c));
+    for (const c of list) {
+        const fed = isProcessFed(c) ? c : c.name === 'read' ? done : undefined;
+        if (!fed) continue;
+        const names =
+            c.name === 'read'
+                ? operands(c.args)
+                : c.name === 'for'
+                  ? c.args.slice(0, 1).map((w) => w.text)
+                  : [];
+        for (const n of names) vars.set(n, pgrepOps(fed));
+    }
+    return vars;
+}
+// a kill of a pid a finder's loop variable holds is a kill by pattern too (FRM-703 H11, dima's o23)
+export function loopKill(
+    c: Command,
+    vars: Map<string, string[]>,
+): Refusal | undefined {
+    if (c.name !== 'kill') return undefined;
+    for (const w of c.args)
+        for (const [, name = ''] of w.text.matchAll(/\$\{?(\w+)/g)) {
+            const targets = vars.get(name);
+            if (targets) return patternKill(targets, 'kill');
+        }
+    return undefined;
+}
+
+// `git checkout <ref> <path…>`: two operands or more, every one of them a path git may write over, the first too when it
+// is no ref; a branch switch or a new branch names no path, and `--` and `-f` keep their own refusal above
+const BRANCH_MAKERS = ['--orphan', '--detach', '--track'];
+// a conflict's side picked for its paths: the merge's own step, never work thrown away (sixth sense's call, clio's o4 relay)
+const CONFLICT_SIDES = ['--ours', '--theirs', '--merge'];
+export function checkoutPaths(c: Command) {
+    if (c.name !== 'git') return undefined;
+    const { sub, subArgs } = gitParts(c.args);
+    const ops = operands(subArgs);
+    if (
+        sub !== 'checkout' ||
+        subArgs.some((w) => w.text === '--') ||
+        hasFlag(
+            subArgs,
+            ['--force', ...BRANCH_MAKERS, ...CONFLICT_SIDES],
+            'bBtfm',
+        ) ||
+        ops.length < 2
+    )
+        return undefined;
+    return ops;
+}
 export function floor(c: Command): Refusal | undefined {
     const ops = operands(c.args);
     if (c.name === 'rm' || c.name === 'unlink')
@@ -100,21 +108,12 @@ export function floor(c: Command): Refusal | undefined {
             };
         }
     }
-    const pgrep = c.feeders.find((f) => f.name === 'pgrep');
     if (
         c.name === 'pkill' ||
         c.name === 'killall' ||
         (c.name === 'kill' && c.feeders.some((f) => FINDERS.has(f.name)))
     )
-        return {
-            door: 'claude stop <id>, or kill the pid you captured at spawn',
-            rule: 'kill',
-            targets: or(
-                c.name === 'kill' ? operands(pgrep?.args ?? []) : ops,
-                c.name,
-            ),
-            why: 'a kill by pattern hits your own process too',
-        };
+        return patternKill(c.name === 'kill' ? pgrepOps(c) : ops, c.name);
     const bypass = c.args.find(
         (w) => w.text === '--no-verify' || w.text === '--no-gpg-sign',
     );
@@ -176,6 +175,8 @@ export function floor(c: Command): Refusal | undefined {
             hasFlag(subArgs, ['--force'], 'f'))
     )
         return discard(or(subOps, '.'), 'git checkout over files');
+    const paths = checkoutPaths(c);
+    if (paths) return discard(paths.slice(1), 'git checkout <ref> <paths>');
     if (
         sub === 'restore' &&
         !(
