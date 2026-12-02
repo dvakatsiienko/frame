@@ -117,7 +117,7 @@ function endTurn($: Engine, answer: string, reason: 'answer' | 'error') {
 // the kit refuses node:os, so no bound here can read the load: this one timed out at 5 s at load 24 (FRM-470)
 test(
     'with the waker off, a 5h reset sends nothing',
-    { timeoutMs: 30_000 },
+    { timeoutMs: 10_000 },
     async ($, on) => {
         const s = await session($, on);
         await endTurn($, CAPPED, 'error');
@@ -219,7 +219,7 @@ test('with the waker on, a session that stopped for another reason gets nothing'
 
 test(
     'one reset sends at most one resume, a reload included',
-    { timeoutMs: 30_000 },
+    { timeoutMs: 10_000 },
     async ($, on) => {
         const s = await session($, on, { waker: { on: true } });
         await endTurn($, CAPPED, 'error');
@@ -245,7 +245,7 @@ test('⏰ switched on before the reset still wakes the capped session', async ($
 
 test(
     '⏰ switched on after the reset never wakes the session that reset left capped',
-    { timeoutMs: 30_000 },
+    { timeoutMs: 10_000 },
     async ($, on) => {
         const s = await session($, on);
         await endTurn($, CAPPED, 'error');

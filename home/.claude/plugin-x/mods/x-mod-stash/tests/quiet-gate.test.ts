@@ -948,7 +948,7 @@ test('a line held after a flush gets its own, no sooner than the wait', async ($
 
 test(
     '8 idle hours with one held line every 30 min: 16 appends, 0 turns',
-    { timeoutMs: 120_000 },
+    { timeoutMs: 10_000 },
     async ($, on) => {
         const w = world(on, { poll: 5 * MIN });
         w.store.set(`hot:${SID}`, { off: true });
@@ -964,7 +964,7 @@ test(
 // a shift: nobody prompts, so only a tagged line can move an idle coordinator
 test(
     'a shift with nobody prompting: 2 h of untagged lines take no turn, the final [done] takes one',
-    { timeoutMs: 120_000 },
+    { timeoutMs: 10_000 },
     async ($, on) => {
         const w = world(on, { poll: 5 * MIN });
         w.store.set(`hot:${SID}`, { off: true });

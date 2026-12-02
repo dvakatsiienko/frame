@@ -46,6 +46,7 @@ import { keepShelf, pollShelf } from './session-record.ts';
 import { takeHerdrRows } from './settings-store.ts';
 import { refreshSpeaking } from './speak.ts';
 import { HOT, hotOf } from './store-keys.ts';
+import { tickBegin, tickEnd } from './tick-reads.ts';
 import { bookkeep, markActive, restoreTurn, turn } from './turn.ts';
 import { freshMeter } from './usage.ts';
 import { errorText } from './util.ts';
@@ -167,8 +168,15 @@ async function startPoll($: EngineInterface, view: ViewDoors) {
         $.clock.after(pollMs, async () => {
             if (own !== poll) return;
             try {
+                tickBegin();
                 await pollOnce($, view);
+            } catch (err) {
+                // the clock or the bookkeeping, outside any named step
+                $.ui.log(
+                    `x-mod-stash poll: the tick failed: ${errorText(err)}`,
+                );
             } finally {
+                tickEnd();
                 tick();
             }
         });

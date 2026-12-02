@@ -17,6 +17,7 @@ import {
     MAIN_ROLE,
     type ThreadRecord,
     WING_ROLE,
+    homeDir,
     identity,
     isLaneOwner,
     runnerOf,
@@ -471,7 +472,7 @@ export async function openDispatchedLanes(
             t.dispatchedBy === label,
     );
     if (!dispatched.length) return;
-    const home = (await $.env.get('HOME').catch(() => undefined)) ?? '';
+    const home = (await homeDir($).catch(() => undefined)) ?? '';
     const live = (await registry($)).filter((r) => r.isAlive);
     const newest = new Map<
         string,
@@ -624,7 +625,7 @@ export async function followPlans($: EngineInterface) {
         return;
     const lanes = await readLanes($);
     if (!lanes.some((l) => l.plan && !l.endedAt)) return;
-    const home = (await $.env.get('HOME').catch(() => undefined)) ?? '';
+    const home = (await homeDir($).catch(() => undefined)) ?? '';
     const now = await $.clock.now();
     const turns = (await currentOrbit($)).turns;
     let isChanged = false;
@@ -829,7 +830,7 @@ function laneRolesNow(lane: StashLane): StashLane {
 export async function laneStore(
     $: EngineInterface,
 ): Promise<StashLane[] | undefined> {
-    const file = lanesFile(await $.env.get('HOME').catch(() => undefined));
+    const file = lanesFile(await homeDir($).catch(() => undefined));
     const text = await $.fs.read(file).catch(() => undefined);
     if (text === undefined)
         return (await $.fs.exists(file).catch(() => true)) ? undefined : [];
@@ -887,7 +888,7 @@ async function lanesChanged(
     const fresh = await laneStore($);
     if (!fresh) return LANES_UNREAD;
     const lanes = mergeLanes(before, mine, fresh);
-    const home = await $.env.get('HOME').catch(() => undefined);
+    const home = await homeDir($).catch(() => undefined);
     const counted = lanes.map((l) => ({
         ...l,
         done: l.items.filter((x) => x.isDone).length,

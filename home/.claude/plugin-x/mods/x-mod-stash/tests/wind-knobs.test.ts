@@ -361,6 +361,20 @@ test('a session with no ingest command ingests its handoff through a plain promp
     ]).toEqual([['/compact'], 1, false]);
 });
 
+// the sixth sense's round 1 on FRM-703 slice A: a dropped plain-prompt ingest read as landed, its wind key gone
+test('a plain-prompt ingest the engine drops keeps the wind, and stops it', async ($, on) => {
+    const w = world(on);
+    fake.hasIngestCommand = false;
+    await start($);
+    await ready($, SLUG);
+    fake.submitDrop = 'a Stop stands';
+    await endTurn($);
+    await w.clock.advance(2_000);
+    expect((w.store.get(`wind:${SID}`) as { state?: string })?.state).toBe(
+        'stopped',
+    );
+});
+
 // the ingest refused: the toast reaches no one in a pane nobody watches
 function refusedWind(on: On) {
     fake.ingestRefusal = 'no ingest here';

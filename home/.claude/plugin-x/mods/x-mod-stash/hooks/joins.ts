@@ -7,7 +7,7 @@ import {
     settleReactions,
     tookInto,
 } from './reactions.ts';
-import { currentId, identity } from './session-identity.ts';
+import { currentId, homeDir, identity } from './session-identity.ts';
 import { partsShown } from './settings-store.ts';
 import { unknownKinds } from './slipstream.ts';
 import { noteHerdrJoins } from './turn-log.ts';
@@ -47,7 +47,7 @@ export const joinsLocked = serial();
 // be kept hands nothing in, so a row is never joined unstamped
 export async function takeJoins($: EngineInterface) {
     const sid = await currentId($);
-    const home = await $.env.get('HOME').catch(() => undefined);
+    const home = await homeDir($).catch(() => undefined);
     if (!sid || !home || !(await partsShown($))('stash.joins')) return [];
     const { done, rows, taken } = await joinsOf($, home, sid);
     const fresh = rows.filter(
@@ -204,7 +204,7 @@ function isReaction(line: string) {
 
 // a conversation that leaves hands its taken rows back; a hand-back that fails is owed, so a later start retries it
 export async function leaveJoins($: EngineInterface, sid: string) {
-    const home = await $.env.get('HOME').catch(() => undefined);
+    const home = await homeDir($).catch(() => undefined);
     const isHandedBack = home
         ? await handBackJoins($, home, sid).catch(() => false)
         : true;

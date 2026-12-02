@@ -26,7 +26,7 @@ import { turnRows } from './turn-rows.ts';
 
 test(
     'a +5 crossing sends one line until the rung changes',
-    { timeoutMs: 30_000 },
+    { timeoutMs: 10_000 },
     async ($, on) => {
         const w = world(on, WATCH);
         w.meter(46, LEFT);
@@ -138,7 +138,7 @@ test('92 % used, 50 min left, +8 over pace sends exactly one line, the burn', as
 
 test(
     'a park at 70–80 % used reads resume under pace',
-    { timeoutMs: 60_000 },
+    { timeoutMs: 10_000 },
     async ($, on) => {
         const w = world(on, WATCH, NOW, MIN);
         w.meter(72, 2 * HOUR);
@@ -189,7 +189,7 @@ test('a pre-reset meter against the fresh clock clears the rung with no line', a
 
 test(
     'a meter 40 min old still fires the resume once the clock carries pace back',
-    { timeoutMs: 60_000 },
+    { timeoutMs: 10_000 },
     async ($, on) => {
         const w = world(on, WATCH, NOW, MIN);
         w.meter(46, LEFT);
@@ -402,7 +402,7 @@ test('a frozen 97 % past its reset sends one new window, no burn, no repeat stop
 
 test(
     'a stored park past the reset sends the new window, a hand park named',
-    { timeoutMs: 60_000 },
+    { timeoutMs: 10_000 },
     async ($, on) => {
         const w = world(
             on,
@@ -427,7 +427,7 @@ test(
 
 test(
     'a shift expiring puts back the off it found',
-    { timeoutMs: 60_000 },
+    { timeoutMs: 10_000 },
     async ($, on) => {
         const w = world(
             on,
@@ -461,7 +461,7 @@ test('a stop a whole window old clears with no new window', async ($, on) => {
 
 test(
     'a window never parked or stopped sends no new window',
-    { timeoutMs: 60_000 },
+    { timeoutMs: 10_000 },
     async ($, on) => {
         const w = world(on, WATCH, NOW, MIN);
         w.meter(20, 30 * MIN);
@@ -539,7 +539,7 @@ test('a 🔥 click off is written and stays off across a restart', async ($, on)
 
 test(
     'a cache dying before the reset gets one ping at 45 min left',
-    { timeoutMs: 60_000 },
+    { timeoutMs: 10_000 },
     async ($, on) => {
         const w = world(on, { [`pace:${SID}`]: { off: true } }, NOW, MIN);
         w.meter(50, 70 * MIN);
@@ -559,7 +559,7 @@ test(
 
 test(
     'a refused late ping goes out once and leaves keep-hot armed',
-    { timeoutMs: 60_000 },
+    { timeoutMs: 10_000 },
     async ($, on) => {
         const w = world(on, { [`pace:${SID}`]: { off: true } }, NOW, MIN);
         w.meter(50, 70 * MIN);
@@ -601,7 +601,7 @@ test('a cache that outlives the reset gets no late ping', async ($, on) => {
     expect(w.turns).toEqual([]);
 });
 
-test('at 100 % no ping is sent', { timeoutMs: 60_000 }, async ($, on) => {
+test('at 100 % no ping is sent', { timeoutMs: 10_000 }, async ($, on) => {
     const w = world(on, { [`pace:${SID}`]: { off: true } }, NOW, MIN);
     w.meter(100, 65 * MIN);
     await start($);
@@ -750,6 +750,29 @@ test('a poll that is no number keeps the live 4 s', async ($, on) => {
     expect([early, rungs(w)]).toEqual([[], ['park']]);
 });
 
+// every step asked them again, ~6 store or file calls a tick each, the stash suite's costliest habit (FRM-703 H8)
+test('one poll tick reads the 🎛️ parts and the thread records once each', async ($, on) => {
+    const reads = { shown: 0, threads: 0 };
+    on('store.get', { key: 'shown' }, (_$, e, next) => {
+        reads.shown += 1;
+        return next(e);
+    });
+    on('fs.read', { path: THREADS_FILE }, (_$, e, next) => {
+        reads.threads += 1;
+        return next(e);
+    });
+    const w = world(on, WATCH, NOW, 4_000);
+    w.meter(46, LEFT);
+    await start($);
+    await w.clock.advance(4_000);
+    const before = { ...reads };
+    await w.clock.advance(4_000);
+    expect([
+        reads.shown - before.shown,
+        reads.threads - before.threads,
+    ]).toEqual([1, 1]);
+});
+
 /* beside the quiet gate */
 
 test('a pace line starts a turn with the quiet gate on: the mod sends it, never a held message', async ($, on) => {
@@ -784,7 +807,7 @@ const usedAt = (m: number) => {
 
 test(
     'the 11-03 shift replayed: its readings open at +13, no crossing to name, one park at the first reading, 184 min ahead of the 18:03 cap, no turn after it',
-    { timeoutMs: 60_000 },
+    { timeoutMs: 10_000 },
     async ($, on) => {
         const w = world(on, WATCH, SHIFT, MIN);
         await start($);

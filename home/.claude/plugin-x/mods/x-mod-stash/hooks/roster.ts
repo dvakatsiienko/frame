@@ -1,7 +1,12 @@
 import type { EngineInterface } from 'claude-code';
 
 import type { LaneRole, StashLane, StashMember } from '../types/stash.d.ts';
-import { ADVISER_ROLE, MAIN_ROLE, successorOf } from './session-identity.ts';
+import {
+    ADVISER_ROLE,
+    MAIN_ROLE,
+    homeDir,
+    successorOf,
+} from './session-identity.ts';
 import { STALE_MS, bare, short, text } from './util.ts';
 
 // the fleet board: cc's registry gives each session's state; each session's stash adds its 🔭 wait and context fill
@@ -99,7 +104,7 @@ const CROW = '\u{1F426}\u{200D}\u{2B1B}';
 
 // every session in cc's registry and whether its process still runs; a registry file mid-write is skipped
 export async function registry($: EngineInterface): Promise<Registered[]> {
-    const dir = `${await $.env.get('HOME')}/.claude/sessions`;
+    const dir = `${await homeDir($)}/.claude/sessions`;
     const rows: Omit<Registered, 'isAlive'>[] = [];
     for (const f of await $.fs.list(dir)) {
         if (!f.name.endsWith('.json')) continue;
@@ -213,7 +218,7 @@ export async function crowTip(
 // a probe mod left in `~/.claude/dev-mods/<session id>/` past its probe: a day old, or its session gone — a loaded
 // probe keeps acting on live traffic (pk-93's qc-view swallowed clio's brief after its proof)
 export async function staleProbes($: EngineInterface, now: number) {
-    const dir = `${await $.env.get('HOME')}/.claude/dev-mods`;
+    const dir = `${await homeDir($)}/.claude/dev-mods`;
     const held: { sid: string; mods: string[]; at: number }[] = [];
     for (const f of await $.fs.list(dir).catch(() => [])) {
         if (f.kind !== 'dir') continue;

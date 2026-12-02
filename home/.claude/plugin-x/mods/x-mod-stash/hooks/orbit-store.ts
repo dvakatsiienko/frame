@@ -18,7 +18,12 @@ import {
 } from './orbit.ts';
 import { isShown } from './orbit-ask-kind.ts';
 import { fromLine } from './orbit-ask-origin.ts';
-import { currentId, identity, sessionName } from './session-identity.ts';
+import {
+    currentId,
+    homeDir,
+    identity,
+    sessionName,
+} from './session-identity.ts';
 import { HERDR_READ } from './store-keys.ts';
 import { markActive } from './turn.ts';
 import { KEPT_MS, errorText, serial } from './util.ts';
@@ -266,7 +271,7 @@ export async function startOrbit(
 // herdr's presses for this session past what it read last; the file is herdr's board's alone, so this side only reads
 // and keeps its own watermark. x-mod-guard reads the same file as his tick (FRM-544); no rule keeps an agent's write out of it
 async function herdrMarksOf($: EngineInterface, sid: string) {
-    const home = await $.env.get('HOME').catch(() => undefined);
+    const home = await homeDir($).catch(() => undefined);
     const text = await $.fs
         .read(`${home}/.claude/shelf/orbit-ticks/${sid}.jsonl`)
         .catch(() => '');

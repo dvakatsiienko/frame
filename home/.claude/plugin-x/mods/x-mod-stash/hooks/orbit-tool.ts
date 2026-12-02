@@ -39,6 +39,7 @@ import {
     MAIN_ROLE,
     WING_ROLE,
     currentId,
+    homeDir,
     runnerOf,
     selfRecord,
     sessionName,
@@ -167,12 +168,7 @@ export async function ticketNote($: EngineInterface, text: string) {
     const ids = [...new Set(text.match(TICKET_ID_ALL) ?? [])];
     if (!ids.length) return undefined;
     const r = await $.process
-        .run([
-            `${await $.env.get('HOME')}/.local/bin/x`,
-            'linear',
-            'read',
-            ...ids,
-        ])
+        .run([`${await homeDir($)}/.local/bin/x`, 'linear', 'read', ...ids])
         .catch(() => undefined);
     if (r?.exitCode !== 0) return undefined;
     try {
@@ -213,7 +209,7 @@ async function mintAsks<T>(
     drawn: string[],
     publish: (first: number) => Promise<T>,
 ) {
-    const home = (await $.env.get('HOME').catch(() => undefined)) ?? '';
+    const home = (await homeDir($).catch(() => undefined)) ?? '';
     const lock = `${home}/.claude/shelf/ask-counter.lock`;
     let isLocked = true;
     for (let tries = 0; ; tries++) {
@@ -313,7 +309,7 @@ export async function orbitCall(
                 return {
                     deny: 'orbit glide: plan is an absolute or ~/ path to the lane plan file',
                 };
-            const home = (await $.env.get('HOME').catch(() => undefined)) ?? '';
+            const home = (await homeDir($).catch(() => undefined)) ?? '';
             const read = await readPlanSteps($, expandHome(input.plan, home));
             if ('state' in read)
                 return {
@@ -465,7 +461,7 @@ export async function orbitCall(
 
 // the areas as the list names them now; a list that is gone, unreadable or empty holds none, and any word then lands
 async function readAreas($: EngineInterface) {
-    const home = (await $.env.get('HOME').catch(() => undefined)) ?? '';
+    const home = (await homeDir($).catch(() => undefined)) ?? '';
     return areasOf(
         await $.fs.read(expandHome(AREAS_FILE, home)).catch(() => ''),
     );

@@ -19,6 +19,7 @@ import {
     MAIN_ROLE,
     type ThreadRecord,
     WING_ROLE,
+    homeDir,
     identity,
     runnerOf,
     selfRecord,
@@ -190,7 +191,7 @@ export async function laneRoundLine(
     const self = await selfRecord($);
     if (self?.role !== 'codie' || !self.lane) return undefined;
     if (await isToCoordinator($, to)) return undefined;
-    const home = (await $.env.get('HOME')) ?? '';
+    const home = (await homeDir($)) ?? '';
     // the lane record's ticket, as the card reads it: each chunk opens with clio's dispatch, which moves it (FRM-617 exit
     // 4), where a plan's first open step could be an old chunk's leftover (a false «round 9» on FRM-605, FRM-649)
     const chunk = roundChunkOf(text(e.message) ?? '');

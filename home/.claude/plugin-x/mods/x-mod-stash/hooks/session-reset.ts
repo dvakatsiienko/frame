@@ -17,6 +17,7 @@ import { resetIdentity } from './session-identity.ts';
 import { resetSessionRecord } from './session-record.ts';
 import { resetSessionStart } from './session-start.ts';
 import { resetSettings } from './settings-store.ts';
+import { resetTickReads } from './tick-reads.ts';
 import { resetTurn } from './turn.ts';
 import { resetTurnLog } from './turn-log.ts';
 import { resetTurnNotes } from './turn-notes.ts';
@@ -40,6 +41,7 @@ export function resetModules() {
     resetSessionRecord();
     resetSessionStart();
     resetSettings();
+    resetTickReads();
     resetTurnNotes();
     resetTurn();
     resetTurnLog();

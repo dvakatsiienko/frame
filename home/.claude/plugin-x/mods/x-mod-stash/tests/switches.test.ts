@@ -477,7 +477,7 @@ async function run($: Engine, on: On, key: string, isOn: boolean) {
 for (const key of Object.keys(SCENARIOS)) {
     test(
         `${key} on: it reaches the model and its op works`,
-        { timeoutMs: 60_000 },
+        { timeoutMs: 10_000 },
         async ($, on) => {
             const r = await run($, on, key, true);
             expect([r.traces.length > 0, r.refused]).toEqual([true, undefined]);
@@ -485,7 +485,7 @@ for (const key of Object.keys(SCENARIOS)) {
     );
     test(
         `${key} off: nothing reaches the model, no turn, its op refused in one line`,
-        { timeoutMs: 60_000 },
+        { timeoutMs: 10_000 },
         async ($, on) => {
             const r = await run($, on, key, false);
             expect([

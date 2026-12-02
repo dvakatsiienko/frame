@@ -26,6 +26,7 @@ import {
     type ThreadRecord,
     WING_ROLE,
     currentId,
+    homeDir,
     isLaneOwner,
     ownerOf,
     runnerOf,
@@ -47,7 +48,7 @@ const FINISHED = 'finished';
 // next poll
 export async function relayCrowWake($: EngineInterface) {
     if (!(await isLaneOwner($))) return;
-    const path = `${await $.env.get('HOME')}/.local/state/crow/relay.json`;
+    const path = `${await homeDir($)}/.local/state/crow/relay.json`;
     const raw = await $.fs.read(path).catch(() => undefined);
     if (!raw) return;
     let parked: Record<string, unknown> | null;
@@ -687,7 +688,7 @@ export async function wakeForParkedLanes($: EngineInterface, view: ViewDoors) {
     if (!self || (!isMain && self.role !== WING_ROLE)) return;
     const shown = await partsShown($);
     if (!shown('stash.glide') || (await isWindowSpent($))) return;
-    const home = (await $.env.get('HOME')) ?? '';
+    const home = (await homeDir($)) ?? '';
     const rows = (await registry($).catch(() => [])).filter((r) => r.isAlive);
     // this session is one of them, so a read that finds none failed
     if (!rows.length) {

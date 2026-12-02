@@ -10,7 +10,7 @@ import {
     reactionsOn,
     withoutLooks,
 } from './reactions.ts';
-import { currentId, identity } from './session-identity.ts';
+import { currentId, homeDir, identity } from './session-identity.ts';
 import { herdrRows, partsShown } from './settings-store.ts';
 import { serial, writeWhole } from './util.ts';
 
@@ -52,7 +52,7 @@ export async function reactToolCall(
             deny: `${isOff ? 'unreact' : 'react'} is switched off in 🎛️ settings (🫟 reactions)`,
         };
     const sid = await currentId($);
-    const home = await $.env.get('HOME').catch(() => undefined);
+    const home = await homeDir($).catch(() => undefined);
     if (!sid || !home) return { deny: 'react: this session has no id yet' };
     const path = (
         await $.process.run(['sh', '-c', TRANSCRIPT_PATH, 'sh', home, sid])
@@ -87,7 +87,7 @@ async function reactWrite(
 // 👀 is «started on it»: a turn's end takes it off, whatever the end
 export async function clearLooks($: EngineInterface) {
     const sid = await currentId($);
-    const home = await $.env.get('HOME').catch(() => undefined);
+    const home = await homeDir($).catch(() => undefined);
     if (sid && home) await recordLocked(() => clearLooksOf($, home, sid));
 }
 // a killed or crashed session runs no turn end: the sweep takes its 👀 off once its pid is gone
@@ -128,7 +128,7 @@ const reactAbout = (isOff: boolean, legend: string) =>
 
 // the legend is rebuilt from his settings rows at each register: his words are his, the kind stays the mod's
 export async function registerReactTools($: EngineInterface) {
-    const home = await $.env.get('HOME').catch(() => undefined);
+    const home = await homeDir($).catch(() => undefined);
     const legend = reactionLegend(home ? await herdrRows($, home) : {});
     for (const isOff of [false, true])
         await $.tool

@@ -14,7 +14,12 @@ import {
 } from './pace.ts';
 import { TRANSCRIPT_TAIL, capOf } from './parse.ts';
 import { isSeated, registry } from './roster.ts';
-import { MAIN_ROLE, currentId, selfRecord } from './session-identity.ts';
+import {
+    MAIN_ROLE,
+    currentId,
+    homeDir,
+    selfRecord,
+} from './session-identity.ts';
 import { writeFleet } from './session-record.ts';
 import { partsShown, readNumber } from './settings-store.ts';
 import { AFK_KEY, HOT, WAKER_KEY, hotOf } from './store-keys.ts';
@@ -536,7 +541,7 @@ const resetOf = (named: number | undefined, now: number) =>
     named !== undefined && named > now ? named : fiveHourResetsAt;
 async function capFromTranscript($: EngineInterface) {
     const sid = await currentId($);
-    const home = await $.env.get('HOME').catch(() => undefined);
+    const home = await homeDir($).catch(() => undefined);
     if (!sid || !home) return undefined;
     const out = await $.process
         .run(['sh', '-c', TRANSCRIPT_TAIL, 'sh', home, sid])

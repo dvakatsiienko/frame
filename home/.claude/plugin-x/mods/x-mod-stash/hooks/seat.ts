@@ -4,6 +4,7 @@ import {
     MAIN_ROLE,
     WING_ROLE,
     currentId,
+    homeDir,
     selfRecord,
     sessionName,
 } from './session-identity.ts';
@@ -30,7 +31,7 @@ const nameKey = (name: string) => name.replace(/\s|\u200d|\ufe0f/gu, '');
 // before that tells it at the next
 export async function seatNoteStep($: EngineInterface) {
     const sid = await currentId($);
-    const home = await $.env.get('HOME').catch(() => undefined);
+    const home = await homeDir($).catch(() => undefined);
     if (!sid || !home || !(await partsShown($))('stash.seat')) return undefined;
     const file = seatNoteFile(home, sid);
     const line = (await $.fs.read(file).catch(() => '')).trim();

@@ -366,7 +366,7 @@ test('a refused wind holds nothing: nothing compacts', async ($, on) => {
 
 test(
     'a message held 10 min for a codie that has not wound tells its sender once, and the hold stays',
-    { timeoutMs: 30_000 },
+    { timeoutMs: 10_000 },
     async ($, on) => {
         const w = sentWorld(on);
         w.store.set(`context:${SID}`, 62);
@@ -494,7 +494,7 @@ const quietSeen = (w: ReturnType<typeof receiveWorld>) =>
         .length - 1;
 test(
     'a ping quiet held before the compact is never appended mid-compact, and goes in once after it',
-    { timeoutMs: 30_000 },
+    { timeoutMs: 10_000 },
     async ($, on) => {
         const w = receiveWorld(on, CLIO, 'coordinator');
         // a wait shorter than a compact's longest run, so it passes inside the compact

@@ -21,6 +21,7 @@ import { ORBIT_TOOL } from './orbit.ts';
 import {
     MAIN_ROLE,
     currentId,
+    homeDir,
     identity,
     selfRecord,
     sessionName,
@@ -110,7 +111,7 @@ const WIND_DEFAULTS: Readonly<Record<WindRow, string>> = {
 const windStorePath = (home: string) =>
     `${home}/.claude/shelf/${WIND_STORE_FILE}`;
 async function readWindFile($: EngineInterface) {
-    const home = (await $.env.get('HOME').catch(() => undefined)) ?? '';
+    const home = (await homeDir($).catch(() => undefined)) ?? '';
     return windFileOf(
         await $.fs.read(windStorePath(home)).catch(() => undefined),
     );
@@ -476,7 +477,7 @@ export async function peekHandoff(
     slug: string,
     timeoutMs?: number,
 ) {
-    const home = await $.env.get('HOME');
+    const home = await homeDir($);
     const peek = await $.process
         .run(
             [`${home}/.local/bin/x`, 'handoff', 'peek', slug],
@@ -488,12 +489,18 @@ export async function peekHandoff(
     return HANDOFF_GONE.test(peek.stdout + peek.stderr) ? 'gone' : 'unread';
 }
 // the ingest as a prompt: the engine fires no prompt.submit for the mod's own, so the turn log hears it here
+// a drop resolves as a value: it never went in, so it stops the wind as a refusal does
 async function submitIngest($: EngineInterface, slug: string) {
     noteSelfSubmit('wind');
-    return $.prompt.submit({ text: windIngest(slug) }).catch((err: unknown) => {
-        dropSelfSubmit('wind');
-        throw err;
-    });
+    const r = await $.prompt
+        .submit({ text: windIngest(slug) })
+        .catch((err: unknown) => {
+            dropSelfSubmit('wind');
+            throw err;
+        });
+    if (r.drop === undefined) return r;
+    dropSelfSubmit('wind');
+    throw new Error(`the ingest was dropped: ${r.drop}`);
 }
 async function runWind(
     $: EngineInterface,
@@ -611,7 +618,7 @@ let windPolls = 0;
 // differs: the defaults of this code, the edits the door and herdr left in `wind-text-edits`, the applied switches and
 // lines, this session's 🍃 with its pid (FRM-634, FRM-625:W15); every row and field it does not know stays as found
 export async function syncWindStore($: EngineInterface) {
-    const home = await $.env.get('HOME').catch(() => undefined);
+    const home = await homeDir($).catch(() => undefined);
     if (!home) return;
     const path = windStorePath(home);
     const raw = await $.fs.read(path).catch(() => undefined);

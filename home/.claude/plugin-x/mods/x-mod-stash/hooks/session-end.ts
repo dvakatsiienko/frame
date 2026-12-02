@@ -13,6 +13,7 @@ import { registry } from './roster.ts';
 import { forgetSeat } from './seat.ts';
 import {
     endIdentity,
+    homeDir,
     pruneSuccessors,
     refreshThreads,
 } from './session-identity.ts';
@@ -60,7 +61,7 @@ async function pruneGone($: EngineInterface, now: number) {
     if (typeof last === 'number' && now - last < 86_400_000) return;
     // the keys first, the registry last: a session that starts or resumes meanwhile is live by then
     const keys = await $.store.keys();
-    const home = await $.env.get('HOME');
+    const home = await homeDir($);
     const found = await $.process.run([
         'find',
         `${home}/.claude/projects`,

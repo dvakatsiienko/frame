@@ -2,7 +2,8 @@ import type { EngineInterface } from 'claude-code';
 
 import { PLAN_MAX } from './orbit.ts';
 import { PACE_SETTINGS, windPairRefusal } from './pace.ts';
-import { isBgSelf } from './session-identity.ts';
+import { homeDir, isBgSelf } from './session-identity.ts';
+import { tickForget, tickRead } from './tick-reads.ts';
 import { markActive } from './turn.ts';
 import { resetObject } from './util.ts';
 import { WIND_ROWS, WIND_TEXT_EDITS } from './wind-store.ts';
@@ -196,7 +197,12 @@ const state = loaded();
 export const settings: Readonly<typeof state> = state;
 
 export async function refreshShown($: EngineInterface) {
-    state.shown = shownOf(await $.store.get(SHOWN).catch(() => undefined));
+    state.shown = shownOf(await shownRead($));
+}
+
+// every reader of the parts goes through here, so a poll tick asks the store once
+function shownRead($: EngineInterface) {
+    return tickRead(SHOWN, () => $.store.get(SHOWN).catch(() => undefined));
 }
 
 export function setSettingsOpen(isOpen: boolean) {
@@ -237,7 +243,7 @@ export function shownOf(v: unknown): Record<string, boolean> {
 // a part hidden in 🎛️ settings is off for the model too (dima, 10-12); read fresh, since another session may have
 // flipped it since this one's poll
 export async function partsShown($: EngineInterface): Promise<IsPartOn> {
-    const now = shownOf(await $.store.get(SHOWN).catch(() => undefined));
+    const now = shownOf(await shownRead($));
     return (key) => now[key] !== false;
 }
 
@@ -286,7 +292,7 @@ const HERDR_NUMBER_ROWS = [
     ['stash.wind.notice', 'wind-notice'],
 ] as const;
 export async function takeHerdrRows($: EngineInterface) {
-    const home = (await $.env.get('HOME').catch(() => undefined)) ?? '';
+    const home = (await homeDir($).catch(() => undefined)) ?? '';
     const rows = await herdrRows($, home);
     const was = (await $.store.get(HERDR_SEEN).catch(() => undefined)) as
         | Record<string, unknown>
@@ -299,6 +305,7 @@ export async function takeHerdrRows($: EngineInterface) {
         if (!was) continue;
         const now = shownOf(await $.store.get(SHOWN).catch(() => undefined));
         await $.store.set(SHOWN, { ...now, [part]: isOn });
+        tickForget(SHOWN);
     }
     const lines = {
         'wind-at': await readNumber($, 'wind-at'),
@@ -351,6 +358,7 @@ export async function flipPart(
     const now = shownOf(await $.store.get(SHOWN).catch(() => undefined));
     state.shown = { ...now, [key]: now[key] === false };
     await $.store.set(SHOWN, state.shown);
+    tickForget(SHOWN);
     await redraw();
 }
 

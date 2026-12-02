@@ -24,6 +24,7 @@ import { laneMember, registry } from './roster.ts';
 import {
     MAIN_OWNER,
     currentId,
+    homeDir,
     ownerOf,
     procNow,
     selfRecord,
@@ -74,7 +75,7 @@ const quietLogName = (at: number) =>
 async function quietLogDir($: EngineInterface) {
     if ((await $.env.get('X_MODS_TEST_CHILD')) === '1')
         return `${await $.env.get('CLAUDE_CODE_PLUGIN_CACHE_DIR')}/quiet-log`;
-    return `${await $.env.get('HOME')}/${QUIET_LOG_DIR}`;
+    return `${await homeDir($)}/${QUIET_LOG_DIR}`;
 }
 // the lines of the UTC day `at` falls in; one that does not read whole is skipped
 export async function quietLogDay($: EngineInterface, at: number) {
@@ -196,7 +197,7 @@ export async function quietLedger($: EngineInterface, now: number) {
     const opened = judged.length
         ? Math.min(...judged.map((l) => l.at))
         : Date.parse(`${day}T00:00:00Z`);
-    const home = await $.env.get('HOME');
+    const home = await homeDir($);
     const me = await currentId($);
     const pid = (await procNow($))?.pid;
     const mine = (await $.fs
@@ -443,7 +444,7 @@ export async function quietSilentMembers(
 ) {
     const waitMs =
         (await readNumber($, 'quietWait')) * 60_000 * QUIET_SILENT_WAITS;
-    const home = (await $.env.get('HOME')) ?? '';
+    const home = (await homeDir($)) ?? '';
     const rows = await registry($);
     const me = await currentId($);
     const pace = me

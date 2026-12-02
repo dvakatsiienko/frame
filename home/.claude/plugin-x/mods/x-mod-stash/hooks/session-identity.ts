@@ -1,5 +1,6 @@
 import type { EngineInterface } from 'claude-code';
 
+import { tickRead } from './tick-reads.ts';
 import { KEPT_MS, basename, resetObject } from './util.ts';
 
 // who this session is: its id across a /clear, its project and label, its claude process, and its thread record as x
@@ -88,7 +89,7 @@ export async function selfEntry(
 ): Promise<{ kind?: unknown; name?: unknown } | undefined> {
     const pid = (await procNow($))?.pid;
     if (!pid) return undefined;
-    const home = await $.env.get('HOME');
+    const home = await homeDir($);
     const raw = await $.fs
         .read(`${home}/.claude/sessions/${pid}.json`)
         .catch(() => undefined);
@@ -155,12 +156,19 @@ export async function selfRecord($: EngineInterface) {
         ? (await threadRecords($)).find((t) => t.sessionId === sid)
         : undefined;
 }
+// HOME never moves in a process: read once a load, since the 4 s poll asked it ~18 times a tick (FRM-703 H8)
+let home: string | undefined;
+export async function homeDir($: EngineInterface) {
+    home ??= await $.env.get('HOME');
+    return home;
+}
 const THREADS_KEPT = 'threads-kept';
-export async function threadRecords(
-    $: EngineInterface,
-): Promise<ThreadRecord[]> {
+export function threadRecords($: EngineInterface): Promise<ThreadRecord[]> {
+    return tickRead(THREADS_KEPT, () => readThreadRecords($));
+}
+async function readThreadRecords($: EngineInterface): Promise<ThreadRecord[]> {
     const raw = await $.fs
-        .read(`${await $.env.get('HOME')}/.claude/shelf/threads.json`)
+        .read(`${await homeDir($)}/.claude/shelf/threads.json`)
         .catch(() => undefined);
     if (raw === undefined) return [];
     try {
@@ -183,7 +191,7 @@ export async function threadRecords(
 export async function refreshThreads($: EngineInterface) {
     await $.process
         .run(['x', 'thread', 'list', '--json'], {
-            cwd: await $.env.get('HOME'),
+            cwd: await homeDir($),
             timeoutMs: 4000,
         })
         .catch(() => undefined);
@@ -232,5 +240,6 @@ export async function pruneSuccessors($: EngineInterface, now: number) {
 }
 
 export function resetIdentity() {
+    home = undefined;
     resetObject(state, loaded());
 }
