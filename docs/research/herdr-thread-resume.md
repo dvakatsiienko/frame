@@ -56,7 +56,7 @@ herdr never starts one: it resumes only when the announcing process is gone (§ 
 
 scratch thread 3, revived by the holder loss, its first turn a minute later: 63,859 tokens read from cache, 16,319 written. the hooks that ran at the revive: `SessionStart` with source `resume` (the probe's announce, in its log); `UserPromptSubmit` added its context on the turn, as on any turn.
 
-after a reboot the cache has expired, so each thread's first turn writes its whole context again. inference, not measured: the 9 Claude Code threads live on his core at 16:23 held about **2.8M tokens** of context together (largest: wing 1, 572k; clio, 342k), all written fresh on their first turns after one reboot.
+the prompt cache lives on Anthropic's side and expires by time (about an hour idle for our threads), not by a reboot: a quick reboot of threads used within that window should read warm, as scratch thread 3 did above. a downtime past the window writes each thread's whole context again. inference, not measured: the 9 Claude Code threads live on his core at 16:23 held about **2.8M tokens** of context together (largest: wing 1, 572k; clio, 342k), all written fresh on their first turns after a reboot past the cache window.
 
 ## 8. the fleet's size
 
