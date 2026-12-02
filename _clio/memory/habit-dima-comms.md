@@ -29,15 +29,7 @@ floods; no other member prints one.
 
 <!-- 2026-10-12: a 🔭 above the stamp drew «not waiting» -->
 
-**A grill is `mattpocock-skills:grilling`, loaded and run as written — no shape of our own beyond his four-line opener** (dima, 2026-10-20: «why should we have another template for replies if the skill covers that already? just use the skill, but don't forget it»):
-- every grill opens with four lines (dima, 2026-11-13: «I want those questions covered each time we grill. You should print: what it is, why we have it, what we want out of it, what it buys. Also we should always pick a name for a thing we create, especially if it is a new mod or even a feature name»); each of the four a `-` bullet, its label bold (herdr's chat joins plain lines); never a wall (his shots, 16:34, 11-15 19:00, 11-20 17:45)
-- **a grill runs through shape-idea, never a pick** (dima, 2026-11-13: «for next stuff we grill with you or wing 1 - we use shape-idea»; o58): a new app, a new feature, a change to how a product part works, or any wish we grill → `clio:shape-idea`; plain, mechanical work → a full ticket folded straight away, never a thin one; the path after it is `craft-fleet-flow` § lane init
-- one grill or review with him at a time, the next after his answers (PK-377:W25)
-- load it before the first question, every grill (a recipe's step 0, a lane chunk, a shape-idea), and name the load in the reply
-- its round is its ❓ shape, the frontier only: a question that hangs on another's answer waits for the next round
-- a question reaches dima only when its answer changes what he gets or sees; a mechanic is my call, and a guess a wrong pick would cost a redo on goes into the body of the ask it belongs to (FRM-708:W1, his o2 tick 26 Nov)
-- the round prints whole in the thread, each question also an orbit ask copying its number (dima, 2026-10-12: «grill questions are important to be expanded, and deserve to be printed in your thread; keep the orbit part too»)
-- a round is written first to `.scratch/<area>/grill-<n>-proposal.md`, opening with the W-lines it settles copied verbatim; the write wakes crow in any thread, the round printing after her note (waited for by its wake id in `~/.local/state/crow/notes.jsonl`, never the packet dir) or after 3 min with none, named; a question his own words already settled is never asked, it prints as «settled by the wish» (his 18:46, 29 Nov: two double grills that day) (`_crow/AGENTS.md`, the proposal wake), her note is folded, and only the refined round prints, once — never a printed round amended after (dima, 2026-10-22: a reprint after her catch made him read the round twice)
+**A grill's shape lives in one home, `clio:shape-idea`'s `references/grill.md`**, read before every round; a grill is the one place the lean-reply lines below do not cut (dima, 2026-12-02, o2: «grill is not affected by comms-quieting habits»).
 
 <!-- 2026-10-20: clio's own 🔥 template (2026-10-13) beat the skill three times: 4 questions at once, mechanics asked, grill-me named and skipped. -->
 
