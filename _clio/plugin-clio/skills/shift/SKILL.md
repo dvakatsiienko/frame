@@ -48,6 +48,7 @@ re-reads a plan whose header says `status: running` after a compaction, and `bun
   - the mod runs them now (`rules/fleet-mods.md` § x-mod-stash, FRM-505): every session gets its notice at 55 % and must wind by 65 %, at a step's end; mine still goes through `clio:checkpoint`, a shift or his «afk» without one (o73)
   - my part is the watch: after every step i read each member's % on the band, and a wind that did not land by 65 % is an x-mod-stash bug, ticketed, never a hand wind in its place
   - everyone means everyone live: codie, sixth sense, crow, and a parked wing
+- **quiet comms runs the wakes** (FRM-501): an untagged line joins my next step, `[ask]`, `[done]`, `[escalate]` wake me; a silent member's alarm wakes me once: `x:crew-lead` watching.md
 
 ## hot caches — no member goes cold
 
