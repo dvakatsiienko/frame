@@ -5,7 +5,7 @@ import { OUR_KEYS, type OurKey, keysWithOurs, rebind } from './hotkeys.js';
 const ours: [OurKey, OurKey] = [
     { action: 'x-herdr-chat.focus', key: 'cmd-k', title: 'Focus the quill' },
     {
-        action: 'x-herdr-deck.toggle',
+        action: 'x-herdr-orbit.toggle',
         key: 'cmd-e',
         title: 'Show or hide the deck',
     },
@@ -25,7 +25,7 @@ describe('keysWithOurs', () => {
         );
         expect(keys).toEqual({
             global: {
-                'cmd-e': 'x-herdr-deck.toggle',
+                'cmd-e': 'x-herdr-orbit.toggle',
                 'cmd-k': 'x-herdr-chat.focus',
                 'cmd-t': 'tab.new',
             },
@@ -39,7 +39,7 @@ describe('keysWithOurs', () => {
             { global: { 'cmd-d': 'pane.split:right' } },
             [
                 {
-                    action: 'x-herdr-deck.toggle',
+                    action: 'x-herdr-orbit.toggle',
                     key: 'cmd-d',
                     title: 'Show or hide the deck',
                 },
@@ -48,7 +48,7 @@ describe('keysWithOurs', () => {
         expect(keys.global['cmd-d']).toBe('pane.split:right');
         expect(refused).toEqual([
             {
-                action: 'x-herdr-deck.toggle',
+                action: 'x-herdr-orbit.toggle',
                 key: 'cmd-d',
                 takenBy: 'pane.split:right',
                 title: 'Show or hide the deck',
@@ -68,7 +68,7 @@ describe('keysWithOurs', () => {
             ours,
         );
         expect(keys.global).toEqual({
-            'cmd-e': 'x-herdr-deck.toggle',
+            'cmd-e': 'x-herdr-orbit.toggle',
             'cmd-j': 'x-herdr-chat.focus',
             'cmd-t': 'tab.new',
         });
@@ -86,7 +86,7 @@ describe('keysWithOurs', () => {
         const { keys, refused } = keysWithOurs({ global: {} }, [
             ours[0],
             {
-                action: 'x-herdr-deck.toggle',
+                action: 'x-herdr-orbit.toggle',
                 key: 'cmd-k',
                 title: 'Show or hide the deck',
             },
@@ -130,11 +130,11 @@ describe('a key the quill reads itself (cmd-enter): listed, never written into h
 describe('a rebind kept in his keys.json', () => {
     test('an action of ours already on another key stays there, its default unused', () => {
         const { keys } = keysWithOurs(
-            { global: { 'cmd-j': 'x-herdr-deck.toggle' } },
+            { global: { 'cmd-j': 'x-herdr-orbit.toggle' } },
             ours,
         );
         expect(keys.global).toEqual({
-            'cmd-j': 'x-herdr-deck.toggle',
+            'cmd-j': 'x-herdr-orbit.toggle',
             'cmd-k': 'x-herdr-chat.focus',
         });
     });
@@ -201,7 +201,7 @@ describe('the x-herdr keys', () => {
             'cmd-e': 'x-herdr-status.deck',
             'cmd-k': 'x-herdr-status.quill',
             'cmd-shift-e': 'x-herdr-status.effort',
-            'cmd-shift-k': 'x-herdr-deck.tickall',
+            'cmd-shift-k': 'x-herdr-orbit.tickall',
         });
     });
 

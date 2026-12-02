@@ -3,6 +3,8 @@
 
 /** the mod the blocks left */
 export const LEGACY_DECK = 'x-herdr-deck';
+/** where the deck saved a picture pasted into a steer box, under the app dir: a carried draft still names its files there */
+export const LEGACY_PASTED_DIR = `data/${LEGACY_DECK}/pasted`;
 
 /**
  * a value the deck saved under `key`, read from its store files (one per copy's props), or null when none holds it
@@ -15,16 +17,21 @@ export async function legacyDeckValue(key, io) {
     return null;
 }
 
+/** the store of the deck's own block, the copy with no props: orbit's; each other copy's file is named by its props' hash */
+export const LEGACY_DECK_OWN_STORE = 'store.json';
+
 /**
- * each of the deck's store files, parsed; a store file half-written or not json holds nothing to carry
- * @param {Parameters<typeof legacyDeckValue>[1]} io @returns {Promise<Record<string, unknown>[]>}
+ * each of the deck's store files, parsed, or only the one named; a store file half-written or not json holds nothing
+ * to carry
+ * @param {Parameters<typeof legacyDeckValue>[1]} io @param {string} [only]
+ * @returns {Promise<Record<string, unknown>[]>}
  */
-async function deckStores(io) {
+async function deckStores(io, only) {
     const dir = `${io.appHome()}/data/${LEGACY_DECK}`;
     const names = await io.readdir(dir).catch(() => []);
     const stores = [];
-    for (const name of names.filter((n) =>
-        /^store(-[0-9a-f]+)?\.json$/.test(n),
+    for (const name of names.filter(
+        (n) => /^store(-[0-9a-f]+)?\.json$/.test(n) && (!only || n === only),
     )) {
         const text = await io.readTextFile(`${dir}/${name}`).catch(() => null);
         try {
@@ -39,17 +46,17 @@ async function deckStores(io) {
  * every value the deck saved under a key `isCarried` names, each key carried once ever: the keys met are listed under
  * `doneKey` in `store`, so a draft sent and cleared here never comes back from the deck's store, which keeps it for
  * good; a key the store already holds keeps its own (his typing is his newer word), and a file the read missed is met at
- * the next load
+ * the next load; `only` names the one store file read, so a stale copy's keys never win over the block's own
  * @param {(key: string) => boolean} isCarried @param {Parameters<typeof carryDeckValue>[1]} store
- * @param {Parameters<typeof legacyDeckValue>[1]} io @param {string} doneKey
+ * @param {Parameters<typeof legacyDeckValue>[1]} io @param {string} doneKey @param {string} [only]
  * @returns {Promise<string[]>} the keys carried
  */
-export async function carryDeckValues(isCarried, store, io, doneKey) {
+export async function carryDeckValues(isCarried, store, io, doneKey, only) {
     /** @type {Set<string>} */
     const done = new Set(listIn(store.getItem(doneKey)));
     const was = done.size;
     const carried = [];
-    for (const saved of await deckStores(io))
+    for (const saved of await deckStores(io, only))
         for (const [key, value] of Object.entries(saved)) {
             if (!isCarried(key) || typeof value !== 'string' || done.has(key))
                 continue;

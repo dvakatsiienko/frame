@@ -56,7 +56,7 @@ vi.mock('herdr', () => ({
                     id: 'views',
                     type: 'stack',
                 },
-                { content: { mod: 'x-herdr-deck' }, id: 'orbit' },
+                { content: { mod: 'x-herdr-orbit' }, id: 'orbit' },
             ],
             id: 'root',
             type: 'row',

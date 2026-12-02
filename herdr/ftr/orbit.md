@@ -1,4 +1,4 @@
-# herdr — x-herdr-deck — orbit
+# herdr — x-herdr-orbit — orbit
 
 wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
 
@@ -35,13 +35,13 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - decision: one shared rule, `_shared/open-path.js`, no copy (the sixth sense's find, 25 Nov)
 - ✅ an ask sent the old way leads with its id, so dima can name it
   - given a thread has an open ask with an id and no title
-  - then the deck reads «🪐 **o36**: <text>», under a head «🪐 orbit: N asks» (dima, 2026-11-16 18:26: «quiter»), each asker's name bold at the name size (shot 1929)
+  - then orbit reads «🪐 **o36**: <text>», under a head «🪐 orbit: N asks» (dima, 2026-11-16 18:26: «quiter»), each asker's name bold at the name size (shot 1929)
   - and the asker's suggestion sits under the ask in its own words, with no «pick:» before it (dima, 2026-11-16 20:17: «remove the pick: part everywhere. just print what you suggest: yes: …»)
-- ⬜ a plain ask ticks from the deck
+- ⬜ a plain ask ticks from orbit
   - makes: one press line in `~/.claude/shelf/orbit-ticks/<session id>.jsonl`, carrying the ask's text and, when it has one, its pick (FRM-661)
   - given a thread has an open ask
   - when dima clicks 🛎️ tick
-  - then the thread's next turn reads it as ticked from herdr, and the ask leaves the deck
+  - then the thread's next turn reads it as ticked from herdr, and the ask leaves orbit
   - decision: ⬜, not 🔎: nobody has his own word yet that a plain tick held
 - ⬜ replay with a steer
   - makes: one press line with the steer in the thread's ticks file
@@ -51,10 +51,10 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - and the button reads 🍕, and his second click takes it back until a turn takes it, the ask open again with its steer box, the same door as a tick's; once a turn took it, 😋 (PK-386, dima 14:54: «it locks and i cannot undo»)
 - ⬜ a delivered ask keeps its buttons and its steer
   - given a turn took dima's 🛎️ or 🔁 press
-  - then both buttons stay, still and faded, the taken one reading 😋, and the steer box stays with his words, no longer editable, until the ask leaves the deck
+  - then both buttons stay, still and faded, the taken one reading 😋, and the steer box stays with his words, no longer editable, until the ask leaves orbit
   - decision: dima, 21:03
 - ✅ an ask its thread updates under the same id shows 🆕 and starts clean (FRM-620 slice 1)
-  - given an ask on the deck, with or without his steer typed or his tick on it
+  - given an ask in orbit, with or without his steer typed or his tick on it
   - when its thread follows it up: a new text or pick under the same id
   - then 🆕 leads its label, its steer box is empty, and it reads open, his old tick gone; 🆕 stays until he presses it or the ask leaves (W1, W2, W13)
 - ✅ look and 🧪 test cards from every thread draw first, as one pinned group (FRM-620 slices 2, 3)
@@ -66,22 +66,22 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - decision: the pinned group holds look and 🧪 cards only; a ⚠️ ask leads its own thread's section (clio, 13:14)
   - and a look card opens with 👀 and wears a soft purple tint with a thin purple border, a 🧪 card opens with 🧪 in teal; no word in orbit says «pinned» (FRM-620 slice 3b, W21–W28)
   - decision: tint plus border, picked over a tint alone and a border alone (shots `~/.local/state/looks/FRM-620/1344-a|b|c.png`); look purple (his 13:44 swap), 🧪 teal (his 13:47 pick, beside the flask's green); no gradient: a card's background takes one colour (`gpui-kit.d.ts` `bg(value: Color)`)
-  - decision: the draw sorts, the store's order stays untouched; a pinned ask leaves the group when it leaves the deck, as any ask
+  - decision: the draw sorts, the store's order stays untouched; a pinned ask leaves the group when it leaves orbit, as any ask
 - ✅ ask text keeps a literal `<word>`
   - given an ask, a pick or a waiting-on line holds `<target>` outside a code span
-  - then the deck draws it as written, never dropped as html
+  - then orbit draws it as written, never dropped as html
 - ⬜ «🛎️ tick all» on a thread's asks, and ⌘⇧K
   - makes: one tick line per ask it takes in that thread's ticks file, the same as a plain tick
-  - given a thread with open asks on the deck
+  - given a thread with open asks in orbit
   - when dima clicks «🛎️ tick all ⌘⇧K» on its head, or presses ⌘⇧K with the pointer over that asker's asks; with the pointer elsewhere, ⌘⇧K takes the thread open on screen, in Chat and Terminal view alike: the focused one, or the one the chat on screen shows while no thread is focused; a shell in Terminal view names none
   - decision: hover first, then the thread open on screen; a click picks nothing (dima, 25 Nov 13:37, over his 21:42 pick by click); a hovered asker with nothing left to take ticks nobody else's, and a hover ends with ⌘E
-  - decision: ⌘⇧K is the deck's own key command (`x-herdr-deck.tickall`), from any focus, with no relay through the status bar; with the deck hidden it does nothing (FRM-618 slice C)
+  - decision: ⌘⇧K is orbit's own key command (`x-herdr-orbit.tickall`), from any focus, with no relay through the status bar; with the right column hidden it does nothing (FRM-618 slice C)
   - then every open plain ask of that thread reads 🍕 with its pick, each taken back by its own second click; another thread's asks stay open
   - and a thread with nothing to take draws no button
   - decision: no ask is guarded any more: the stash dropped its gated mark, so every ask ticks alike, by click, key or «tick all» (26 Nov)
-- 🧭 a standing override button on the deck, behind slice 2 of FRM-544
+- 🧭 a standing override button on orbit, behind slice 2 of FRM-544
   - given the operator override is off
-  - when dima clicks its button on x-herdr-deck
+  - when dima clicks its button on x-herdr-orbit
   - then the override turns on with `by: press`, and a second click turns it off
   - decision: click-only, never a keyed command: any shell can reach a keyed command (FRM-524:W53)
 
@@ -119,4 +119,4 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - when he clicks a preview
   - then the chat comes into view and its picture viewer opens on it, ← → through the ask's other pictures; with ⌘ held his desktop app opens it, CleanShot annotate when that setting is on
   - decision: his «looks ugly» (20:54) and «ugly text» (20:59): a strip of whole pictures over stacked previews, a path in the text shrunk to its name, its button under the text (herdr's text view takes no button inside a sentence)
-  - decision: the deck asks the chat's own viewer through the shared value `chat.view`, one viewer for both, nothing moved to `_shared/` but the path finder (clio's spec, 20 Nov)
+  - decision: orbit asks the chat's own viewer through the shared value `chat.view`, one viewer for both, nothing moved to `_shared/` but the path finder (clio's spec, 20 Nov)

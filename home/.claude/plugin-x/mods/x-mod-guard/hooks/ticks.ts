@@ -20,7 +20,7 @@ export const guardedOf = (command: string) =>
 export const quotesCommand = (command: string) => (t: Tick) =>
     t.targets.some((q) => spaced(q) === guardedOf(command));
 // markAt: the time x-mod-stash marked the press's ask, so spending the press spends the mark that stands for it once
-// x-herdr-deck prunes the press (12b's live click: his one press ran the brake twice)
+// x-herdr-orbit prunes the press (12b's live click: his one press ran the brake twice)
 export type Tick = {
     id: string;
     text: string;
@@ -28,7 +28,7 @@ export type Tick = {
     at: number;
     markAt?: number;
 };
-// his presses on x-herdr-deck for this session (FRM-544 slice 1, reversing FRM-552's decision 4 on his word); no rule
+// his presses on x-herdr-orbit for this session (FRM-544 slice 1, reversing FRM-552's decision 4 on his word); no rule
 // keeps an agent's write out of that folder since FRM-581, the check below is what stands; a file that cannot be read is no tick
 async function herdrTicks($: EngineInterface): Promise<Tick[]> {
     const sid = await $.session.id().catch(() => undefined);
@@ -58,7 +58,7 @@ async function herdrTicks($: EngineInterface): Promise<Tick[]> {
             ? [{ ...t, markAt: a.markedAt }]
             : [t];
     });
-    // x-herdr-deck prunes a press from the file once x-mod-stash has taken it, so his next press there drops it: the
+    // x-herdr-orbit prunes a press from the file once x-mod-stash has taken it, so his next press there drops it: the
     // accepted mark x-mod-stash kept from it stands for the press, at the time it was marked (wing 1's o13, 19:08)
     const marked = (orbit?.asks ?? []).flatMap((a) =>
         a.mark === 'accepted' &&

@@ -93,7 +93,7 @@ function drawn(working: string[], knobs = {}, pins: string[] = []) {
     for (let i = 1; i <= 10; i++)
         NAMES.set(`t${i}`, { at: 0, isRead: true, name: `n${i}`, pid: i });
     at.shared.set('antenna.settings', knobs);
-    at.shared.set('x-herdr-deck.threads', {
+    at.shared.set('x-herdr-orbit.threads', {
         threads: Object.fromEntries(
             Array.from({ length: 10 }, (_, i) => [
                 String(i + 1),

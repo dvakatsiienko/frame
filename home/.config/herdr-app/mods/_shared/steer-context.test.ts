@@ -17,7 +17,7 @@ const drawers = readdirSync(MODS, { withFileTypes: true })
 
 test('orbit and phases each draw steer boxes', () => {
     expect(drawers.map((d) => d.mod)).toEqual(
-        expect.arrayContaining(['x-herdr-deck', 'x-herdr-phases']),
+        expect.arrayContaining(['x-herdr-orbit', 'x-herdr-phases']),
     );
 });
 

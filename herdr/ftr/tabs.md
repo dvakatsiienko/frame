@@ -24,7 +24,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - decision: our tab mod's own close() took herdr's cleanup call for a tab close and ended the focused tab (herdr-app#861); renamed closeTab
 - ✅ crow's 🐦‍⬛ draws whole
   - given a session name holds an emoji with a zero-width joiner, which cc's registry stores as a space
-  - then the agents list and the deck draw 🐦‍⬛, 🐦‍🔥 and 🙋‍♂️ as one glyph (shot 1416)
+  - then the agents list and orbit draw 🐦‍⬛, 🐦‍🔥 and 🙋‍♂️ as one glyph (shot 1416)
 - ⬜ a pane's header prints its folder once (x-herdr-chat-header, FRM-635)
   - given a pane whose title already holds its folder, as a shell's does
   - then the folder is not printed a second time after the title; an agent's pane still shows its folder

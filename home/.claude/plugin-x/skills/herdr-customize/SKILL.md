@@ -1,6 +1,6 @@
 ---
 name: herdr-customize
-description: Load BEFORE changing herdr itself — a herdr mod, a herdr layout, its `keys.json`, `settings.json` or `programs.json`, anything under `~/.config/herdr-app` — «herdr mod», «a panel in herdr», «fleet-board», «x-herdr-deck», «zoo mod», «herdr layout», «tweak herdr».
+description: Load BEFORE changing herdr itself — a herdr mod, a herdr layout, its `keys.json`, `settings.json` or `programs.json`, anything under `~/.config/herdr-app` — «herdr mod», «a panel in herdr», «fleet-board», «x-herdr-orbit», «zoo mod», «herdr layout», «tweak herdr».
 ---
 
 # herdr-customize — building inside dima's herdr
@@ -35,7 +35,7 @@ herdr-app shot /tmp/<name>.png                     # then read the png
 - herdr loads only `.js` mods; its guide names no TypeScript and its repo shows no plan for it (0.1.14). dima, PK-363:W69: «ok lets do for now. would be good to have native ts support» — JS with a JSDoc check now, native TS the day herdr ships it
 - each mod's `jsconfig.json` is written once and is ours after: `checkJs` and `strict` on, `strictNullChecks` off by design
 - the check: `bun --cwd ~/frame x tsc -p ~/.config/herdr-app/mods/<name>/jsconfig.json` (pass the file; `-p <dir>` looks for a `tsconfig.json`). types come from JSDoc: `/** @param {string} path */`
-- `x-herdr-deck` fails it today with 46 implicit-any errors (run 2026-11-09): a mod we own reaches 0 before its chunk closes
+- `bun run herdr-mods:typecheck` checks every mod: one we own reaches 0 errors before its chunk closes
 
 ## where our mods live
 
