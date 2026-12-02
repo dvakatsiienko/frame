@@ -4,7 +4,7 @@ read this before a change: find the one module that owns the state you touch, an
 
 ## main.js — the view herdr loads
 
-- `main.js` — the class herdr loads: reads and watches the shelf (`init`, `reload`, `read`), holds what two views share (the rows, the steer boxes and their keys, the Tab stops, the presses and their writes, 🔥 and ⌘⇧K among them), publishes the threads, builds orbit's view with its deps and draws it in `render`
+- `main.js` — the class herdr loads: reads and watches the shelf (`init`, `reload`, `read`), holds orbit's state (the rows, the steer boxes and their keys, the Tab stops, the presses and their writes, 🔥 and ⌘⇧K among them), publishes the threads, builds orbit's view with its deps and draws it in `render`
 
 ## views — each owns its state
 

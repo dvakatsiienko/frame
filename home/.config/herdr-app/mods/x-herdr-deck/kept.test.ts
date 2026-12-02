@@ -159,7 +159,6 @@ function landed(plan: string[] = []) {
         seen: JSON.stringify({ 'a:o1': 'look: the card\nyes' }),
         'steer-files:a:o1': '["/tmp/shot.png"]',
         'steer:a:o1': 'my unsent words',
-        'steer:a:plan': 'my phases words',
         updated: JSON.stringify(['a:o1']),
     };
     const deck = new Deck() as unknown as {
@@ -243,7 +242,6 @@ describe.each([
         expect(at.stores.deck).toMatchObject({
             'steer-files:a:o1': '["/tmp/shot.png"]',
             'steer:a:o1': 'my unsent words',
-            'steer:a:plan': 'my phases words',
         });
     });
 
