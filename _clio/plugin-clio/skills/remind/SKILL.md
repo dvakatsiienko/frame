@@ -10,7 +10,7 @@ a reminder lives in `_clio/memory/_reminders.md` (git-backed), one line each, ne
 
 ## the line
 
-`⏰ <the thing, his words folded (craft-pm § wishes)> — set <YYYY-MM-DD>`, plus ` · due: <YYYY-MM-DD>` when it has a date, ` · check: \`<command>\`` when one proves it met. the legend at the file's head: `⏰📌` stuck, `🦉` set by clio for herself (then 👁️ a watch, 📜 a doc kept alive, 🔬 a probe). a trial's date lives in its test-drive file, never here.
+`⏰ <the thing, his words folded (craft-pm § wishes)> — set <YYYY-MM-DD>`, plus ` · due: <YYYY-MM-DD>` when it has a date, ` · check: \`<command>\`` when one proves it met, ` · trigger: dima` when only his word fires it; else a linked ticket or issue (siesta checks). the legend at the file's head: `⏰📌` stuck, `🦉` set by clio for herself (then 👁️ a watch, 📜 a doc kept alive, 🔬 a probe). a trial's date lives in its test-drive file, never here.
 
 ## verbs — confirm each in one line
 

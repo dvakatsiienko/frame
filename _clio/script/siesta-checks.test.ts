@@ -23,6 +23,7 @@ const CHECKS = [
     'close-net',
     'check-tails',
     'blueprint-drift',
+    'reminders-check',
     'count-helpers',
     'comms-log-render',
 ];
@@ -154,6 +155,7 @@ describe('siesta-checks', () => {
             '## nested tickets',
             '## close net',
             '## tails',
+            '## reminders fired',
             '## blueprint drift',
             '## helper count',
             '## audit-codie',

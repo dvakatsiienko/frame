@@ -39,6 +39,7 @@ function main(home: string, since: string) {
         nestedTickets(home),
         script(scripts, 'close net', 'close-net', []),
         script(scripts, 'tails', 'check-tails', []),
+        script(scripts, 'reminders fired', 'reminders-check', []),
         script(scripts, 'blueprint drift', 'blueprint-drift', [
             '--since',
             since,
