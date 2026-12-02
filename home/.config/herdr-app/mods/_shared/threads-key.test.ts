@@ -17,8 +17,13 @@ describe.each([
         );
     });
 
+    test('reads the threads through that key', () => {
+        expect(source(path)).toMatch(/\bshared\(\s*THREADS_KEY\b/);
+    });
+
+    // any quote, a template's tail included («${mod}.threads»)
     test('spells no threads key of its own', () => {
-        expect(source(path)).not.toMatch(/['`][\w-]+\.threads['`]/);
+        expect(source(path)).not.toMatch(/\.threads['"`]/);
     });
 });
 

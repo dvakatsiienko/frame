@@ -1,6 +1,7 @@
-// x-herdr's keys (FRM-577): a key reaches a mod only through herdr's keys.json, so our list is the source and its
-// entries are written into his `global` section. an action that opens with `x-herdr-` is ours: rewritten every load,
-// never his. a key herdr already binds to anything else stays herdr's, and ours is refused by name
+// x-herdr's keys (FRM-577): a key reaches a mod only through herdr's keys.json, so our list is the source the Keys page
+// reads and a rebind there writes into his `global` section; no load writes it, so a renamed action moves through the
+// herdr skill's keys-change.ts. an action that opens with `x-herdr-` is ours, never his. a key herdr already binds to
+// anything else stays herdr's, and ours is refused by name
 
 // `isLocal`: a key the quill reads on its own key-down and key-up (a hold has no binding), listed and checked for a
 // clash, never written into his keys.json
