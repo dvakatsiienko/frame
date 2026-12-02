@@ -95,6 +95,7 @@ dima, 2026-09-03, after an alias prune ran on one word and its review drowned in
 *«you should repeat things you want to do and ask me infinitely until i approve/disapprove/
 steer.»* orbit carries the ask (`rules/fleet-mods.md`); on top of it:
 
+- **a list inside any orbit ask goes one item per `-` line, always** (dima, 2026-12-02 18:32: «orbit asks shape fix (default habit): all lists go one line per list item, always»): options, steps or targets, never a run-on line
 - **an ask about outside state is re-read before it is added or followed in orbit** — a pr, ci, a session, a worktree: one `gh pr view`, list or `git log` call the same turn, and never «possibly yours» before that read.
 - **the sweep class is propose-only** — the fleet word is **`granular`** (`fleet-vibe.md`,
   linear label `granular`): anything touching his tools (aliases, gitconfig, nvim, the vault) or

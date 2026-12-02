@@ -24,7 +24,7 @@ a card is an h2 heading and two plain lines: no fence (a fence means «copy me»
 
 ## 2 · the grill
 
-the round's shape is `clio:shape-idea`'s [references/grill.md](../shape-idea/references/grill.md), read first: every open question, 2–4 options each, whole in the reply, one orbit ask per question (dima, 2026-10-10: «grills print as usual in a response, orbit only sends my reply»). orbit is the only answer door: no pre-filled answer fence in the reply (reply-check blocks one).
+the round's shape is `clio:shape-idea`'s [references/grill.md](../shape-idea/references/grill.md), read first: every open question, 2–4 options each, whole in the reply, one orbit ask per question (dima, 2026-12-02 18:28). orbit is the only answer door: no pre-filled answer fence in the reply (reply-check blocks one).
 
 - **single mode is the default**: one chunk per grill, the chunks one after another, ten tickets are ten grills in a row (dima, 2026-10-23: «if we prep chunks like this, 5 at once, each chunk loses precision»)
 - **fast mode, on his word «fast»**: many chunks prepped at once, speed traded for precision but still leaning to precision. first a triage prints, one line per chunk with its reason, and he may move any: a chunk fits fast only when it needs no decision of his beyond the § 3 fields; the rest go to single mode after. a fast chunk is still fully groomed: i run the grilling skill on it myself, ask its questions and answer them, and its body is complete before the sign
