@@ -1,5 +1,7 @@
 // one poll tick reads a shared value once: its steps asked the 🎛️ parts and the thread records ~6 times each a tick, and
-// each read cost a store or file call through the engine (FRM-703 H8); outside a tick every read goes through
+// each read cost a store or file call through the engine (FRM-703 H8); outside a tick every read goes through. a hook
+// that runs while a tick awaits reads the tick's value too: the module cannot tell callers apart, since the validator
+// refuses a kept `$` (probed 2 Dec), so the window is the tick's length and a local write ends it with `tickForget`
 
 let reads: Map<string, Promise<unknown>> | undefined;
 

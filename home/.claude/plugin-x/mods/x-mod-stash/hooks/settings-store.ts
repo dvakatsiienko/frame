@@ -241,7 +241,7 @@ export function shownOf(v: unknown): Record<string, boolean> {
 }
 
 // a part hidden in 🎛️ settings is off for the model too (dima, 10-12); read fresh, since another session may have
-// flipped it since this one's poll
+// flipped it since this one's poll: fresh as of the running tick's first read, when a tick runs
 export async function partsShown($: EngineInterface): Promise<IsPartOn> {
     const now = shownOf(await shownRead($));
     return (key) => now[key] !== false;

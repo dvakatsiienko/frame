@@ -1,6 +1,6 @@
 import type { EngineInterface } from 'claude-code';
 
-import { tickRead } from './tick-reads.ts';
+import { tickForget, tickRead } from './tick-reads.ts';
 import { KEPT_MS, basename, resetObject } from './util.ts';
 
 // who this session is: its id across a /clear, its project and label, its claude process, and its thread record as x
@@ -195,6 +195,7 @@ export async function refreshThreads($: EngineInterface) {
             timeoutMs: 4000,
         })
         .catch(() => undefined);
+    tickForget(THREADS_KEPT);
 }
 
 // twin proc-of — a copy lives in x-mod-holds; the twins lint keeps them equal
