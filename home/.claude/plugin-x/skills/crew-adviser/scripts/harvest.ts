@@ -11,7 +11,6 @@ import {
     armList,
     claudeArgs,
     isMode,
-    noneReceipt,
     oneShotModel,
     readCharter,
     readState,
@@ -106,17 +105,6 @@ async function harvestSession(wake: Wake, arm: Arm) {
     });
     appendNoteOnce(NOTES_PATH, noteOf(wake, arm, 'session', turn.run));
     log(`session: note logged (${turn.run.seconds} s)`);
-    const isSent = await noneReceipt({
-        note: turn.run.note,
-        proposal,
-        thread,
-    }).catch((error: unknown) => {
-        log(
-            `none receipt failed: ${error instanceof Error ? error.message : String(error)}`,
-        );
-        return false;
-    });
-    if (isSent) log(`session: none sent to ${thread}`);
 }
 
 async function harvestOneShot(wake: Wake, arm: Arm) {
