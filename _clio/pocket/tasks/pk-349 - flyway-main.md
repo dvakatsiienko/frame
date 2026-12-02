@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-02T12:22:49Z'
+updated_date: '2026-12-02T12:24:32Z'
 labels:
   - s
   - clio-main
@@ -90,4 +90,19 @@ PK-349:W2636 (2026-12-02 13:54, dima) on the credit's expiry: refresh it with a 
 PK-349:W2637 (2026-12-02 13:54, dima) ❓ so do the second wind? ❓ And what is next after that? Propose before the second wind, so I can prep while you take it.
 
 14:22 f194 tilde reference day 2 Dec, dima 14:22: «let's collect slightly more evidence data on how we do the runs - count today as you running in coord mode and wing solves operation (note: we are currently violating this approach, deliberate because you collected too many tails)» → the 2 Dec line in FRM-368 logs main as coordinator, wing as operator, and today's deliberate deviation: main ran its own tails because they piled up
+
+14:24 wish lines, 2 Dec afternoon:
+PK-349:W2638 (2026-12-02 14:02, dima, o5 steer) go and read the Console's credit expiry in the fleet Chrome through agent-browser; I am signed in to the Console there.
+PK-349:W2639 (2026-12-02 14:02, dima, o5 steer) ❓ how do we fix your habit so that, instead of telling me you cannot do something in a browser, you always know you have a Chrome with agent-browser and propose to look it up there yourself — a working tool proposed, never an excuse?
+PK-349:W2640 (2026-12-02 14:03, dima) the fable weekly hit 100 % and I pressed my last fable reset, so the reminders and plans about members running partly on Fable 5.2 can go.
+PK-349:W2641 (2026-12-02 14:03, dima) from now on everyone runs on their agreed model: most lanes Opus 5.5, every clio Opus 5.5, crow Opus 5.5, starry Sonnet 5.5 high, the designer Fable 5.2 high or medium (high by default).
+PK-349:W2642 (2026-12-02 14:03, dima) the retro of the week: on a calmer day, maybe Thursday or Friday; I tell when.
+PK-349:W2643 (2026-12-02 14:07, dima) you can start summoning lanes when you have a free moment: everyone except wing 1; the wing comes after a few turns, I tell when.
+PK-349:W2644 (2026-12-02 14:13, dima, o6 steer) keep the Siri voice heartless for now: its heart greyed out with a short «not supported yet» tooltip on hover, and a short comment in the source noting the decision, which may change if I want Siri heart support later.
+PK-349:W2645 (2026-12-02 14:11, dima) then let's spend the free api credit more proactively: until 8 Dec, propose credit spends more often, unprompted.
+PK-349:W2646 (2026-12-02 14:11, dima) on 8 Dec, re-read how the free api credit renews and what the new amount will be.
+PK-349:W2647 (2026-12-02 14:11, dima) ❓ the bg-spare re-test: so we don't do it? if a warm spare is still needed, tell me how to make one.
+homes: W2638 done (Console read 14:03); W2639 → habit-capability-tips + reply-check.py; W2640 → reminders cleared; W2641 → crew-lead model-cards roster line; W2642 → flyway f208; W2643 → lanes summoned 14:05, flyway f210; W2644 → FRM-291 speak codie; W2645 f211; W2646 f213; W2647 answered 14:13, his o9 tick: skipped
+
+14:24 correction: W2645–W2647 are stamped 14:13 (his prompt's clock), not 14:11
 <!-- SECTION:NOTES:END -->
