@@ -32,7 +32,7 @@ function withoutArea(title, emoji) {
     if (got !== want) return title;
     const rest = title.slice(at);
     // «🐦‍🔥» opens with «🐦», yet is another emoji
-    if (rest.startsWith('‍')) return title;
+    if (/^[︎️]*‍/u.test(rest)) return title;
     return rest.replace(/^[‍︎️]*\s*/u, '');
 }
 
@@ -53,9 +53,12 @@ export const askPick = (pick) => `➡️ ${pick.replace(/^\s*➡️?\s*/u, '')}`
  * @param {string} pick @returns {{ words: string, command: string } | null}
  */
 export function pickCommand(pick) {
-    const span = /`([^`]*\s[^`]*)`/u.exec(pick);
+    // spans in pairs, so the words between two spans are never taken for one
+    const span = [...pick.matchAll(/`([^`]*)`/gu)].find((s) =>
+        /\S\s+\S/u.test(s[1] ?? ''),
+    );
     const command = span?.[1]?.trim();
-    if (!span || !command) return null;
+    if (!span || span.index === undefined || !command) return null;
     const words = (
         pick.slice(0, span.index) + pick.slice(span.index + span[0].length)
     )

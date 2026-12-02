@@ -215,6 +215,12 @@ describe('an area (FRM-670:W16)', () => {
         },
     );
 
+    test('a longer emoji joined after a variation selector stays whole', () => {
+        expect(askTitle({ areaEmoji: '❤️', text: 'a', title: '❤️‍🔥 x' })).toBe(
+            '❤️‍🔥 x',
+        );
+    });
+
     test('another emoji that opens with the same sign stays', () => {
         expect(askTitle({ areaEmoji: '🐦', text: 'a', title: '🐦‍🔥 x' })).toBe(
             '🐦‍🔥 x',
@@ -240,6 +246,13 @@ describe('a pick that quotes a command (FRM-620:W15)', () => {
     test('any other pick is none: plain words, or a code span with no space', () => {
         expect(pickCommand('both work')).toBeNull();
         expect(pickCommand('rename to `ask-card`')).toBeNull();
+    });
+
+    test('the command is a span itself, never the words between two spans', () => {
+        expect(pickCommand('rename `ask-card` with `x lane commit`')).toEqual({
+            command: 'x lane commit',
+            words: 'rename `ask-card` with',
+        });
     });
 });
 
