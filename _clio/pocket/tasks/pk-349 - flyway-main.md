@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-02T13:18:04Z'
+updated_date: '2026-12-02T13:31:17Z'
 labels:
   - s
   - clio-main
@@ -26,14 +26,15 @@ ordinal: 1000
 - [ ] #8 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
 - [ ] #9 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
 - [ ] #10 f205 ⏳ remind dima to reboot the Mac, then check n8n came back by itself (his W2607) — waits for: today's halt
-- [ ] #11 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
-- [ ] #12 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
-- [ ] #13 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
-- [ ] #14 f204 📅 cli wisps exit 5: cold x-go runs a week under 190 (from 227), read from the budget log — on: 2026-12-08
-- [ ] #15 f213 📅 api credit: re-read how the free credit renews and its new amount (Console, fleet Chrome) — on: 2026-12-08
-- [ ] #16 f217 📅 slice trial: at most two slices a pr (W2601), read its effect on merges at the halt — on: 2026-12-16
-- [ ] #17 f208 🦥 the week's retro, a calmer day (Thu or Fri) — later: dima 14:02 («i tell when»)
-- [ ] #18 f214 🦥 FRM-368 tilde: the retro over 26 Nov to 2 Dec, then the cut grill — later: dima 14:20 («in a few days»)
+- [ ] #11 f218 ⏳ annotation door: W2664–W2665 join FRM-723's wish block at its next touch — waits for: FRM-723
+- [ ] #12 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
+- [ ] #13 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
+- [ ] #14 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
+- [ ] #15 f204 📅 cli wisps exit 5: cold x-go runs a week under 190 (from 227), read from the budget log — on: 2026-12-08
+- [ ] #16 f213 📅 api credit: re-read how the free credit renews and its new amount (Console, fleet Chrome) — on: 2026-12-08
+- [ ] #17 f217 📅 slice trial: at most two slices a pr (W2601), read its effect on merges at the halt — on: 2026-12-16
+- [ ] #18 f208 🦥 the week's retro, a calmer day (Thu or Fri) — later: dima 14:02 («i tell when»)
+- [ ] #19 f214 🦥 FRM-368 tilde: the retro over 26 Nov to 2 Dec, then the cut grill — later: dima 14:20 («in a few days»)
 <!-- AC:END -->
 
 ## Implementation Notes
