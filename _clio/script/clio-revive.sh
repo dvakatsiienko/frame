@@ -15,6 +15,7 @@ esac
 live=$(x thread list --json | jq -r --arg r "${role%%:*}" --argjson w "$wing" '.data.threads[] | select(.role == $r and (.wing // 0) == $w and .pid != null) | .pid')
 [[ -z "$live" ]] || { echo "clio-revive: «$name» is alive (pid $live), nothing to revive" >&2; exit 1; }
 
+
 needle="\"customTitle\":$(jq -n --arg n "$name" '$n')"
 transcript=''
 for f in $(ls -t ~/.claude/projects/-Users-dima-frame--clio/*.jsonl); do
@@ -26,8 +27,14 @@ sid=${transcript:t:r}
 params=$(jq -c 'select(.type == "api-request") | .params | {model, effort: (.output_config.effort // .effort)}' "$transcript" | tail -n 1)
 model=$(jq -r '.model // empty' <<<"$params"); model=${model:-claude-opus-5-5}
 effort=$(jq -r '.effort // empty' <<<"$params"); effort=${effort:-medium}
+# a thread herdr revived after its restart runs with no role record: its session id in a live session's file is the tell
+for f in ~/.claude/sessions/*.json(N); do
+  pid=$(jq -r --arg s "$sid" 'select(.sessionId == $s) | .pid // empty' "$f" 2>/dev/null)
+  [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null && { echo "clio-revive: «$name» is alive on its session (pid $pid), nothing to revive" >&2; exit 1; }
+done
 
-J=$(hc run --bg --no-parent --no-notify --json --name "$short" --label "thread=$short" --cwd ~/frame/_clio -- \
+J=$(hc run --bg --no-parent --no-notify --keep --json --name "$short" --label "thread=$short" --cwd ~/frame/_clio -- \
+  env HERDR_RESUME_FLAGS="--model $model --effort $effort --remote-control" \
   claude --resume "$sid" -n "$name" --model "$model" --effort "$effort" --remote-control) || exit 1
 T=$(printf '%s' "$J" | jq -er .address) || { echo "clio-revive: no address in: $J" >&2; exit 1; }
 # a resume keeps the session id, but a dead thread's record left the store: x brief summon records the live one again

@@ -13,7 +13,7 @@ import { expect, test } from 'vitest';
 
 // FRM-579 exit 2: a revive resumes the same session id, then records it again through x brief summon, since a dead
 // thread's record left the store; hc, x and node are fakes that log their argv
-function revive(which: string[]) {
+function revive(which: string[], livePid?: number) {
     const home = mkdtempSync(join(tmpdir(), 'clio-revive-'));
     const bin = join(home, 'bin');
     const sid = 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa';
@@ -41,6 +41,12 @@ function revive(which: string[]) {
         `print -r -- "x $* hc=\${HC_TERMINAL_ID:-none}" >> "$HOME/calls"\n[[ "$1 $2" == "thread list" ]] && print -r -- '{"data":{"threads":[]}}'\nexit 0`,
     );
     fake('bun', 'exit 0');
+    // a thread herdr already brought back: its session file names the id, with no role record behind it
+    if (livePid)
+        writeFileSync(
+            join(home, '.claude/sessions/9.json'),
+            JSON.stringify({ pid: livePid, sessionId: sid }),
+        );
     const run = spawnSync(
         'zsh',
         [join(import.meta.dirname, 'clio-revive.sh'), ...which],
@@ -55,7 +61,10 @@ function revive(which: string[]) {
             timeout: 10_000,
         },
     );
-    const calls = readFileSync(join(home, 'calls'), 'utf8');
+    let calls = '';
+    try {
+        calls = readFileSync(join(home, 'calls'), 'utf8');
+    } catch {}
     rmSync(home, { recursive: true });
     return { calls, run, sid };
 }
@@ -73,4 +82,16 @@ for (const [which, role] of [
             ),
         ]);
         expect(calls).toContain(`claude --resume ${sid}`);
+        expect(calls).toMatch(
+            /hc run .*--keep .*env HERDR_RESUME_FLAGS=--model \S+ --effort \S+ --remote-control claude/,
+        );
     });
+
+test('a revive refuses a thread herdr already brought back with no role record', () => {
+    const { calls, run } = revive(['wing', '2'], process.pid);
+    expect([run.status, run.stderr, calls]).toEqual([
+        1,
+        expect.stringContaining('is alive on its session'),
+        expect.not.stringContaining('hc run'),
+    ]);
+});

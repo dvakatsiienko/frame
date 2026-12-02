@@ -14,14 +14,17 @@ case "${1:-main}" in
     [[ -n "${3:-}" ]] && first=("$3") ;;
   *) echo "$usage" >&2; exit 2 ;;
 esac
-line="hc run --bg --no-parent --cwd $HOME/frame/_clio -- claude -n ${(qq)name}"
+line="hc run --bg --no-parent --keep --cwd $HOME/frame/_clio -- env HERDR_RESUME_FLAGS='' claude -n ${(qq)name}"
 (( $#first )) && line+=" ${(qq)first[1]}"
 line+=' --remote-control'
 S=$(x brief summon --apply --role "$role" --json "$line") \
   || { echo "clio-start: x brief summon refused: $S" >&2; exit 1; }
 sid=$(jq -er .data.sessionId <<<"$S") && name=$(jq -er .data.display <<<"$S") || { echo "clio-start: no session in: $S" >&2; exit 1; }
-J=$(hc run --bg --no-parent --no-notify --json --name "$short" --label "$label" --cwd ~/frame/_clio -- \
-  claude --session-id "$sid" -n "$name" --model "${CLIO_MODEL:-claude-opus-5-5}" --effort "${CLIO_EFFORT:-medium}" "${first[@]}" --remote-control) || exit 1
+model=${CLIO_MODEL:-claude-opus-5-5} effort=${CLIO_EFFORT:-medium}
+# --keep and the flags a resume needs, so herdr brings the thread back after its own restart (FRM-730)
+J=$(hc run --bg --no-parent --no-notify --keep --json --name "$short" --label "$label" --cwd ~/frame/_clio -- \
+  env HERDR_RESUME_FLAGS="--model $model --effort $effort --remote-control" \
+  claude --session-id "$sid" -n "$name" --model "$model" --effort "$effort" "${first[@]}" --remote-control) || exit 1
 T=$(printf '%s' "$J" | jq -er .address) || { echo "clio-start: no address in: $J" >&2; exit 1; }
 bun -e "import('$HOME/frame/home/.claude/plugin-x/skills/herdr/scripts/thread-tab.ts').then(m => process.exit(m.keepThreadInTab('$T', '$name') ? 0 : 1))" \
   || { echo "clio-start: $T runs in hc but got no herdr tab, retry: herdr-app do terminal.keep '{\"terminal\":\"$T\",\"place\":\"tab\"}'" >&2; exit 1; }
