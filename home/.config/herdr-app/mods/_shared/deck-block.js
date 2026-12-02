@@ -23,7 +23,7 @@ export function deckNode(tree) {
     const root = tree?.root ?? tree;
     const found = findBlock(
         root,
-        (c) => c?.mod === 'x-herdr-deck' && !c.props?.view,
+        (c) => c?.mod === 'x-herdr-orbit' && !c.props?.view,
     );
     if (!found) return null;
     return found.parent?.type === 'column' && found.parent.id !== root.id

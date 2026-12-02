@@ -24,7 +24,6 @@ import {
 import {
     AUTO_WIND_DOOR,
     OVERRIDE_STORE,
-    THREADS_KEY,
     autoWind,
     autoWindAfterRead,
     autoWindFlipped,
@@ -48,6 +47,7 @@ import {
 } from './band-press.js';
 import { settingsOverlay } from './chat-asks.js';
 import { deckNode, toggleDeck } from './deck-block.js';
+import { THREADS_KEY } from './thread-facts.js';
 
 /** @typedef {import('./chat-types.js').Color} Color */
 /** @typedef {import('./chat-types.js').Context} Context */

@@ -48,12 +48,12 @@ import {
     nextChange,
     tabStatusIn,
 } from './tab-status.js';
+import { THREADS_KEY } from './thread-facts.js';
 import { NAMES_KEY } from './thread-keys.js';
 
 // antenna's knobs as it saves them; «show tabs» off draws the focused thread in place of the pills
 const ANTENNA_SETTINGS = 'antenna.settings';
 const PIDS_KEY = 'x-herdr-antenna.pids';
-const THREADS_KEY = 'x-herdr-deck.threads';
 
 /** @typedef {import('gpui-kit').Color} Color */
 /** @typedef {Record<string, Color>} Theme */

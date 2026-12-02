@@ -41,7 +41,7 @@ export const OUR_KEYS = [
         title: 'Open the settings',
     },
     {
-        action: 'x-herdr-deck.tickall',
+        action: 'x-herdr-orbit.tickall',
         key: 'cmd-shift-k',
         title: "Tick all of the shown thread's asks",
     },

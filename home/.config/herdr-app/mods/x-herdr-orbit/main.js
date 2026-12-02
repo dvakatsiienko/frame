@@ -1,8 +1,8 @@
-// x-herdr-deck: the live sessions from Claude Code's registry with what each waits on, the open orbit asks
+// x-herdr-orbit: the live sessions from Claude Code's registry with what each waits on, the open orbit asks
 // x-mod-stash keeps on disk, ticked here into each session's ticks file; glide and phases are mods of their own,
 // x-herdr-glide and x-herdr-phases. MODULES.md names the module that owns each part.
 
-import { unlink } from 'fs/promises';
+import { readdir, unlink } from 'fs/promises';
 import { InputState, v_flex } from 'gpui-base';
 import { View, div } from 'gpui-kit';
 import {
@@ -42,12 +42,13 @@ import {
 import { orbitHeader } from './deck-parts.js';
 import { keep, kept } from './kept-store.js';
 import { createCmdEnter, createKeyPress } from './keypress.js';
+import { LEGACY_PASTED_DIR, carryDeckValues } from './legacy.js';
 import { SANS, SIZE, clockOf, sectionHeader } from './look.js';
 import { audioAppOf } from './open-path.js';
 import {
-    HOT_ASK,
     createSerial,
     freshHotAsk,
+    isOrbitKey,
     orbitPinIn,
     roundsKept,
     settingRowsIn,
@@ -81,6 +82,7 @@ import {
 } from './steer-kit.js';
 import { createTabMember } from './tab-loop.js';
 import {
+    HOT_ASK,
     THREADS_BEAT_MS,
     THREADS_KEY,
     nextThreads,
@@ -106,13 +108,19 @@ const STEER_CONTEXT = 'XDeckSteer';
 // how long a key that did nothing says why under its steer box
 const KEY_NOTE_MS = 3000;
 // a picture pasted into a steer box is saved here, under the app dir, and sent by its path
-const PASTED_DIR = 'data/x-herdr-deck/pasted';
+const PASTED_DIR = 'data/x-herdr-orbit/pasted';
 
-/** a picture he pasted is our copy: it goes when its steer lets it go; a file from elsewhere is his @param {string[]} paths */
+// the deck's drafts already carried into this mod's store, each one once ever
+const DRAFTS_CARRIED = 'legacy:orbit-drafts-carried';
+
+/** a picture he pasted is our copy, here or in the deck's old folder: it goes when its steer lets it go; a file from elsewhere is his @param {string[]} paths */
 function forgetPasted(paths) {
-    const ours = `${appHome()}/${PASTED_DIR}/`;
+    const ours = [PASTED_DIR, LEGACY_PASTED_DIR].map(
+        (dir) => `${appHome()}/${dir}/`,
+    );
     for (const path of paths)
-        if (path.startsWith(ours)) unlink(path).catch(() => {});
+        if (ours.some((dir) => path.startsWith(dir)))
+            unlink(path).catch(() => {});
 }
 // how long a press given up by time says so: long enough to be seen when he looks back at the board
 const GIVEN_UP_NOTE_MS = 30 * 1000;
@@ -129,6 +137,8 @@ export default class Deck extends View {
     pressTimers = new Map();
     // reloads one at a time, the newest last: an older read never puts a gone ask back
     reloads = createSerial(Date.now);
+    // no read before the deck's drafts are carried: a box made empty would hide its draft until the next load
+    isCarried = false;
     // Enter in every steer box, one press at a time: a held key's repeats act once
     steerKeys = createKeyPress();
     steerCmdKeys = createCmdEnter();
@@ -144,7 +154,7 @@ export default class Deck extends View {
     // the files each steer box carries, sent as their paths with its steer (FRM-676 slice B)
     steerFiles = createSteerFiles(localStorage, forgetPasted);
     /** the deck's seat in the Tab loop: its drawn steer boxes */
-    tab = createTabMember('x-herdr-deck', { layout, setShared, shared });
+    tab = createTabMember('x-herdr-orbit', { layout, setShared, shared });
     orbitView = createOrbitView({
         addSteerFiles: (cx, key, paths) => this.addSteerFiles(cx, key, paths),
         chipsOf: (t, key, isLocked) => this.chipsOf(t, key, isLocked),
@@ -234,7 +244,18 @@ export default class Deck extends View {
         // never in init itself: herdr runs what init queued inside the next call, another mod's, whose store and owner the
         // first read would then take for its steer boxes (kept.test.ts); a timer's call is this copy's own
         cx.timer.after(0, (cx) => {
-            this.reload(cx);
+            // his drafts and rounds the deck kept come over once ever: the deck's store keeps them for good, so a draft
+            // sent and cleared here would come back at every load
+            cx.spawn(async (cx) => {
+                await carryDeckValues(
+                    isOrbitKey,
+                    localStorage,
+                    { appHome, readTextFile, readdir },
+                    DRAFTS_CARRIED,
+                ).catch(() => []);
+                this.isCarried = true;
+                this.reload(cx);
+            });
             onShelfWrite(cx, USAGE, (cx) => this.reload(cx));
             // the press folder too: a 🔥 pressed on the band above a chat draws on its row at once
             for (const folder of [
@@ -262,6 +283,7 @@ export default class Deck extends View {
 
     /** @param {Context} cx */
     reload(cx) {
+        if (!this.isCarried) return;
         cx.spawn(async (cx) => {
             await this.reloads(
                 (isCurrent) => this.read(isCurrent),
@@ -801,7 +823,7 @@ export default class Deck extends View {
         const box = to && this.steers.get(to.slice('steer-'.length));
         if (box) cx.timer.after(0, () => box.focus());
         const scrolling = v_flex()
-            .id('x-herdr-deck-scroll')
+            .id('x-herdr-orbit-scroll')
             .flex_1()
             .min_h(120)
             .overflow_y_scroll()
@@ -847,7 +869,7 @@ export default class Deck extends View {
                 ),
             );
         return v_flex()
-            .id('x-herdr-deck')
+            .id('x-herdr-orbit')
             .font_family(SANS)
             .size_full()
             .bg(t.canvas)

@@ -1,4 +1,4 @@
-# x-herdr-deck — which module owns what
+# x-herdr-orbit — which module owns what
 
 read this before a change: find the one module that owns the state you touch, and change it there. a view module is a factory that owns its state; `orbit-view.js` takes the rest as getters and named setters in one `deps` object, each read at use; no module imports `main.js`, types included, and the shared typedefs live in `deck-types.js`.
 

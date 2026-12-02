@@ -3,6 +3,8 @@
 
 /** the mod the blocks left */
 export const LEGACY_DECK = 'x-herdr-deck';
+/** where the deck saved a picture pasted into a steer box, under the app dir: a carried draft still names its files there */
+export const LEGACY_PASTED_DIR = `data/${LEGACY_DECK}/pasted`;
 
 /**
  * a value the deck saved under `key`, read from its store files (one per copy's props), or null when none holds it

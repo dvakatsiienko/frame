@@ -84,7 +84,7 @@ const binders = readdirSync(MODS, { withFileTypes: true })
 describe('the hotkeys our mods bind', () => {
     test('the chat and the deck bind keys', () => {
         expect(binders).toEqual(
-            expect.arrayContaining(['x-herdr-chat', 'x-herdr-deck']),
+            expect.arrayContaining(['x-herdr-chat', 'x-herdr-orbit']),
         );
     });
 

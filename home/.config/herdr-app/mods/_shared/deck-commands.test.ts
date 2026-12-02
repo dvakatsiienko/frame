@@ -141,11 +141,11 @@ describe("the deck's key commands", () => {
                 children: [
                     {
                         content: {
-                            mod: 'x-herdr-deck',
+                            mod: 'x-herdr-orbit',
                             props: { view: 'glide' },
                         },
                     },
-                    { content: { mod: 'x-herdr-deck' }, hidden },
+                    { content: { mod: 'x-herdr-orbit' }, hidden },
                 ],
             },
         });

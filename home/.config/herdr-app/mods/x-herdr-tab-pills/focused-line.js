@@ -5,7 +5,7 @@
  * @param {string | null | undefined} address the focused agent's terminal
  * @param {Record<string, string> | null | undefined} names address → thread name
  * @param {Record<string, number> | null | undefined} pids address → pid
- * @param {unknown} deck what the deck publishes under `x-herdr-deck.threads`
+ * @param {unknown} deck what orbit publishes under `THREADS_KEY`
  * @returns {{ name: string, wait: string | null } | null}
  */
 export function focusedLine(address, names, pids, deck) {
