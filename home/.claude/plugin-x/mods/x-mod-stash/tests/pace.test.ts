@@ -1,3 +1,4 @@
+import { tickBegin, tickEnd, tickRead } from '../hooks/tick-reads.ts';
 import {
     HOUR,
     LEFT,
@@ -771,6 +772,19 @@ test('one poll tick reads the 🎛️ parts and the thread records once each', a
         reads.shown - before.shown,
         reads.threads - before.threads,
     ]).toEqual([1, 1]);
+});
+
+test('a read that failed inside a tick is tried again by the next reader of that tick', async () => {
+    let calls = 0;
+    const read = () =>
+        calls++ === 0
+            ? Promise.reject(new Error('busy store'))
+            : Promise.resolve('read');
+    tickBegin();
+    const first = await tickRead('k', read).catch(() => 'failed');
+    const second = await tickRead('k', read);
+    tickEnd();
+    expect([first, second, calls]).toEqual(['failed', 'read', 2]);
 });
 
 // a tick that throws outside its named steps logs once until a tick passes, as a named step does (FRM-703 round 2)
