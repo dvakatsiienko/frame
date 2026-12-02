@@ -89,6 +89,8 @@ export function parseProbeArgs(argv: string[]) {
     if (verb === 'click') {
         const shot = flag('shot');
         const at = rest.indexOf('--shot');
+        // a --shot with no file would click its pixels as points
+        if (at >= 0 && !shot) return null;
         const [x, y, button = 'left', count = '1'] =
             at < 0 ? rest : rest.toSpliced(at, 2);
         if (Number.isNaN(Number(x)) || Number.isNaN(Number(y))) return null;

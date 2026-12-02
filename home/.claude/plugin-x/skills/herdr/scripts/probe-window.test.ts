@@ -180,6 +180,7 @@ describe('parseProbeArgs', () => {
         [['click', '1', '2', 'middle']],
         [['click', '1', '2', 'right', 'abc']],
         [['click', '1', '2', 'left', '0']],
+        [['click', '900', '760', 'left', '3', '--shot']],
         [['launch', '--layout', '--kit']],
         [['shot']],
         [['aim', 'a.png', '40']],
