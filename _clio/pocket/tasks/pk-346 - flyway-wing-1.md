@@ -20,7 +20,7 @@ ordinal: 1001
 - [ ] #2 f185 FRM-696 hang-heal: the shape-idea grill, after his cv (his 12:21 word) — with: dima
 - [ ] #3 f193 cv.pdf finish on 2 Dec: link logos, LinkedIn address, frontend variant, his own edits (PK-475:W415) — with: dima
 - [ ] #4 f194 evergreen runs first when wing 1 opens, then the cv; he summons the wing (his 2 Dec 12:46 word) — with: dima
-- [ ] #5 f195 Deel «HQ Hiring – Join talent pool» email (he accepted): read it via himalaya, is Deel a good place to job hunt — with: dima
+- [ ] #5 f195 Deel «HQ Hiring – Join talent pool» email: read it via himalaya, is Deel good for a job hunt — with: dima
 - [ ] #6 f93 ⏳ bytes#176 github-actions pr: merge it once renovate stability-days goes green — waits for: bytes#176 release age
 - [ ] #7 f52 ⏳ FRM-465 exit 5: did renovate open the minors prs in the wednesday window — waits for: today's halt read
 - [ ] #8 f190 📅 FRM-706 lost-ping alarm: 7 days after its land, a true gap since? none → the cut to dima — on: 2026-12-07
