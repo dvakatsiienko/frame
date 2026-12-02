@@ -37,7 +37,7 @@ sibling to `skill.md`: that one is how to write a skill, this one is where anyth
 - **a skill** — a procedure, or anything needed occasionally; on demand, never resident. test: would someone invoke it by name?
 - **a hook, `settings.json`, `permissions.deny`** — anything that must happen. «always» or «before every» is enforcement, and memory is context, not enforcement **[read]**
 
-📌 pnpm feels codie-specific, but any session may run it, so it lives in `rules/fleet-tooling.md`; a trap that bit 2+ repos goes to `rules/fleet-hazards.md`.
+📌 bun feels codie-specific, but any session may run it, so it lives in `rules/fleet-tooling.md`; a trap that bit 2+ repos goes to `rules/fleet-hazards.md`.
 
 📌 **anything only one surface needs is a peek-on-demand doc, never a rule** — every other surface pays for it resident.
 <!-- failure: fleet-identity.md grew fat with per-surface capabilities; every codie paid for surfaces it will never be; `dispatch.md` cost every bytes codie ~2.1k tokens. -->

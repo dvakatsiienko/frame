@@ -34,5 +34,6 @@ wish: PK-457:W43, PK-457:W44 (dima's o24)
 
 ## rounds
 - 2026-11-19 · day 0 · weekly usage 65 % at 19:15, reset 2026-11-23 06:00 · baseline
+- 2026-12-02 · kill read · the shared weekly stood at 93–94 % on 1 Dec evening with ~4.7 days to its reset, so the week is past the rule's 90 % line; the cause is not shown to be the raised cards: three lanes ran at once to his fable line (his 1 Dec 17:29 word) and helga, one of the four raised seats, retired 29 Nov. the cards' own tokens per spawn are not measured yet (round 1's 26 Nov read was never logged here), so no card drops back today; the measure is owed with round 2 on 3 Dec
 
 ## verdict
