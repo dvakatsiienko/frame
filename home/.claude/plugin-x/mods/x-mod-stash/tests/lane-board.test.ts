@@ -3,6 +3,7 @@ import type { On } from 'claude-code';
 import {
     ASK,
     CODIE,
+    FILE,
     SID,
     SIXTH_SENSE,
     TOOL,
@@ -155,6 +156,31 @@ test('a taken steer whose lane moved on while its prompt was dropped stays gone'
     await say($, 'go');
     expect(w.contexts.at(-1)?.some((c) => c.includes('«cards first»'))).toBe(
         false,
+    );
+});
+
+test('a taken steer whose prompt was dropped while the lanes file would not read comes back', async ($, on) => {
+    const held: { w?: ReturnType<typeof world> } = {};
+    const good: { text?: string } = {};
+    on('prompt.submit', (_$, e, next) => {
+        if (e.text === 'dropped' && held.w) {
+            good.text = held.w.files[FILE];
+            held.w.files[FILE] = '{"lanes":';
+        }
+        return next(e);
+    });
+    const w = world(on);
+    held.w = w;
+    await start($);
+    const ui = await board($);
+    await create($);
+    await steer(ui, 'cards first');
+    await take(ui);
+    await say($, 'dropped');
+    w.files[FILE] = good.text ?? '';
+    await say($, 'go');
+    expect(w.contexts.at(-1)?.some((c) => c.includes('«cards first»'))).toBe(
+        true,
     );
 });
 

@@ -580,26 +580,32 @@ export async function openDispatchedLanes(
                 steps.steps.length > 0 &&
                 steps.steps.every((x) => x.ticket);
             if (isFollowable && (codie.dispatchedAt ?? 0) > handMovedAt(hand))
-                await changeLanes($, (now) => ({
-                    lanes: now.map((l) =>
-                        l.id === hand.id
-                            ? {
-                                  ...l,
-                                  history: [
-                                      ...l.history,
-                                      {
-                                          act: 'take',
-                                          at,
-                                          current: l.current,
-                                          done: l.items.filter((x) => x.isDone)
-                                              .length,
-                                      },
-                                  ],
-                                  plan,
-                              }
-                            : l,
-                    ),
-                }));
+                // a card a peer ended since the read above stays ended, no take written onto it
+                await changeLanes(
+                    $,
+                    (now) =>
+                        now.find((l) => l.id === hand.id && !l.endedAt) && {
+                            lanes: now.map((l) =>
+                                l.id === hand.id
+                                    ? {
+                                          ...l,
+                                          history: [
+                                              ...l.history,
+                                              {
+                                                  act: 'take',
+                                                  at,
+                                                  current: l.current,
+                                                  done: l.items.filter(
+                                                      (x) => x.isDone,
+                                                  ).length,
+                                              },
+                                          ],
+                                          plan,
+                                      }
+                                    : l,
+                            ),
+                        },
+                );
             continue;
         }
         const title =
@@ -969,23 +975,27 @@ export type LaneSteer = { steer?: string; isTaken?: boolean };
 export type TakenSteer = { id: string; steer: LaneSteer; step?: string };
 
 // a dropped prompt's taken steers go back: a steer pressed again since stands, and one whose lane moved to another step
-// meanwhile stays gone, as a move drops it; a lock held past its wait gives them back anyway, his words never dropped
+// meanwhile stays gone, as a move drops it; a lock held past its wait, or a file that will not read, gives them back
+// anyway: his words are never dropped on a read that failed
 export async function laneSteersGivenBack(
     $: EngineInterface,
     taken: TakenSteer[],
 ) {
     if (!taken.length) return;
     const giveBack = async () => {
-        const lanes = await readLanes($);
+        const lanes = await laneStore($);
         const now = await laneSteers($);
         for (const t of taken) {
-            const lane = lanes.find((l) => l.id === t.id);
-            if (!now[t.id] && lane?.items[lane.current]?.text === t.step)
+            const lane = lanes?.find((l) => l.id === t.id);
+            const isOnStep =
+                !lanes || lane?.items[lane.current]?.text === t.step;
+            if (!now[t.id] && isOnStep)
                 await $.store.set(LANE_STEER + t.id, t.steer);
         }
         return lanes;
     };
-    await showLanes($, await lanesWrite($, giveBack).catch(giveBack));
+    const lanes = await lanesWrite($, giveBack).catch(giveBack);
+    if (lanes) await showLanes($, lanes);
 }
 
 export async function laneSteers($: EngineInterface) {
