@@ -1,5 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 
+import { LEGACY_DECK } from '../_shared/legacy.js';
+
 // the deck's kept rows, their plan halves moved here with the phases block (FRM-709 slice C); the harness is the deck's:
 // herdr's one JavaScript runtime keeps `localStorage` per copy, and what `init` left queued runs inside another mod's call
 const at = vi.hoisted(() => ({
@@ -29,7 +31,7 @@ const native = <T>(answer: () => T, ms = 0) => {
 };
 type Handler = (e: unknown, cx: unknown) => void;
 
-const DECK_DATA = '/app/data/x-herdr-deck';
+const DECK_DATA = `/app/data/${LEGACY_DECK}`;
 
 vi.mock('herdr', () => ({
     agents: () => [],

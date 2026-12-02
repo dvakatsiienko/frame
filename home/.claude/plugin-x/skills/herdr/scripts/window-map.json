@@ -95,8 +95,8 @@
             "n": 9,
             "name": "box 9 deck",
             "node": "deck",
-            "today": "x-herdr-deck",
-            "what": "right column: threads, orbit, glide"
+            "today": "x-herdr-orbit",
+            "what": "right column: orbit, phases under it"
         }
     ],
     "title": "herdr window map: each part, its name"

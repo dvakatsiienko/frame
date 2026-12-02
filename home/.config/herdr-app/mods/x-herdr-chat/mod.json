@@ -18,6 +18,7 @@
         "open-path.js",
         "press-button.js",
         "tab-loop.js",
+        "thread-facts.js",
         "thread-keys.js"
     ],
     "title": "Chat"

@@ -281,14 +281,14 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given a thread idle, then the bar reads «○ Idle» (shots 2026-11-18, the quill crops)
   - decision: whole minutes, never seconds: each redraw drops a text selection in progress
 - ⬜ the meters sit right above the quill (FRM-565)
-  - then 🧠 context and 🫙 week bars sit over the quill, from the deck's shared `x-herdr-deck.threads`; facts older than 2 min 15 s draw dimmed
+  - then 🧠 context and 🫙 week bars sit over the quill, from orbit's shared `x-herdr-orbit.threads`; facts older than 2 min 15 s draw dimmed
   - and each bar turns amber at his level, set in x-herdr-settings (60 % and 80 % by default)
 - ⬜ the band's buttons (FRM-565, FRM-568, FRM-625)
   - makes: one line `{at, button, on, sid?}` per press in `~/.claude/shelf/band-presses/band.jsonl`
   - then 🐦‍🔥 🍃 🔥 ⏰ 💨 🔓 🎛️ 🚦 sit on the lower card, emoji only, each word leading its tooltip; filled when on, 🔓 red when on
   - and 🐦‍🔥 or 🔥 is taken by that thread alone; ⏰ and 💨 set every thread; the button draws the state the stash wrote back, never its last press
   - and 🍃 flips the thread's `second-wind-auto` through x-mod-stash's own door, and is gone with «auto second wind» off
-  - and 🚦 shows and hides the deck by herdr's `layout.toggle`
+  - and 🚦 shows and hides the right column by herdr's `layout.toggle`
 
 ## the header row
 
@@ -361,18 +361,18 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - 🔎 and any way he goes to a thread (⌘1–9, a tab, antenna, a jump) leaves the cursor in its quill, its draft and caret as he left them; keys pressed while it opens reach nothing (FRM-620:W84 W85)
   - and a box he clicked meanwhile, a steer box while the thread stays, or through a reload of the chat, keeps the cursor; Terminal view is as before
   - and a program that brings its own tab forward counts as his switch: herdr tells a mod nothing of who switched (clio, 25 Nov 17:39)
-  - given herdr focused, when he presses ⌘E, then the deck shows or hides
-  - and with antenna and glide moved into the deck (`itrout-deck`), they show and hide with it, its whole column (FRM-618 slice F)
+  - given herdr focused, when he presses ⌘E, then the right column shows or hides
+  - and with antenna and glide moved into the right column (`itrout-deck`), they show and hide with it, its whole column (FRM-618 slice F)
   - given a key of ours that herdr already binds, then the keys page marks ours refused and herdr's key keeps working
   - and x-herdr-settings' keys page lists ours, then herdr's own, each rebindable: a click on a key's cap takes the next chord, Esc gives up; cmd-enter is listed, never written into his keys.json
   - and a rebind reloads every x-herdr mod through `keys-change.ts reload`, so no mod's keys go dead, and the window stays on the keys page (FRM-569; dima, 19 Nov 18:53: «after rebind tab switches to dock tab»)
   - decision: our keys go to x-herdr-status, always placed: herdr calls a command of a mod it does not draw «unknown»
 
-## the deck's steers (x-herdr-deck)
+## orbit's steers (x-herdr-orbit)
 
-- ⬜ a steer being typed survives a deck reload
+- ⬜ a steer being typed survives an orbit reload
   - given dima has typed into an ask's steer field
-  - when x-herdr-deck reloads
+  - when x-herdr-orbit reloads
   - then the field shows his text again
 - ⬜ a sent steer stays in sight until the thread takes it
   - given dima typed a steer on an ask

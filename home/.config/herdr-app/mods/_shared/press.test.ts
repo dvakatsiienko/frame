@@ -271,8 +271,8 @@ describe('his second press picks the door that still reaches the thread', () => 
 });
 
 test.each([
-    ['main.js', 'x-herdr-deck'],
-    ['orbit-view.js', 'x-herdr-deck'],
+    ['main.js', 'x-herdr-orbit'],
+    ['orbit-view.js', 'x-herdr-orbit'],
     ['phases-view.js', 'x-herdr-phases'],
 ])('the deck draws a press only through the record, in %s', (file, mod) => {
     const text = readFileSync(

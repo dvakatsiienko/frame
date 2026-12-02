@@ -1,10 +1,9 @@
-// the thread's band in the quill, as pure steps: the facts the deck's mod publishes to herdr's shared state, one thread's
+// the thread's band in the quill, as pure steps: the facts orbit publishes to herdr's shared state, one thread's
 // share of them, and whether they are too old to show as live
 
 import { PENDING_MS } from './band-press.js';
 
-export const THREADS_KEY = 'x-herdr-deck.threads';
-// the deck publishes every 60 s at least: two beats missed, plus slack for a slow read, is a deck that stopped
+// orbit publishes every 60 s at least: two beats missed, plus slack for a slow read, is an orbit that stopped
 export const STALE_MS = 2 * 60 * 1000 + 15 * 1000;
 
 /** @typedef {{ context: number | null, wait: string | null, week: number | null, isStale: boolean }} Band */

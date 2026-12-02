@@ -1,6 +1,6 @@
-// the shelf file `~/.claude/shelf/lanes.json` as x-mod-stash writes it and x-herdr-deck reads it: one fixture both sides
-// test (FRM-659). the writer's test (lanes-shelf.test.ts) reds when it writes a field missing here; the deck's
-// (x-herdr-deck/lanes.test.ts) reds when a field it reads goes missing here. shapes copied from a real row, 2026-11-19
+// the shelf file `~/.claude/shelf/lanes.json` as x-mod-stash writes it and x-herdr-glide reads it: one fixture both sides
+// test (FRM-659). the writer's test (lanes-shelf.test.ts) reds when it writes a field missing here; glide's
+// (x-herdr-glide/lanes.test.ts) reds when a field it reads goes missing here. shapes copied from a real row, 2026-11-19
 export const LANES_SHELF = {
     lanes: [
         {

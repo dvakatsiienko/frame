@@ -26,7 +26,7 @@ const ask = (over: Partial<Ask> = {}): Ask => ({
     text: 'x-herdr-deck-rename cleanup: remove its worktree and its branch',
     ...over,
 });
-// a press as x-herdr-deck writes it, the ask's text and pick as they stood when he pressed
+// a press as x-herdr-orbit writes it, the ask's text and pick as they stood when he pressed
 const press = (a: Ask, over: Record<string, unknown> = {}) =>
     JSON.stringify({
         at: NOW,
@@ -37,7 +37,7 @@ const press = (a: Ask, over: Record<string, unknown> = {}) =>
         ...over,
     });
 
-// his press on x-herdr-deck for this session, read beside x-mod-stash's orbit for it; `ticks` the seat board's records
+// his press on x-herdr-orbit for this session, read beside x-mod-stash's orbit for it; `ticks` the seat board's records
 function world(
     on: On,
     {

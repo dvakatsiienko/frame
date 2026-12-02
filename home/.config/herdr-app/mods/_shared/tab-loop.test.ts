@@ -33,7 +33,7 @@ describe('the Tab loop', () => {
             {
                 children: [
                     { content: { mod: 'x-herdr-chat' } },
-                    { content: { mod: 'x-herdr-deck' } },
+                    { content: { mod: 'x-herdr-orbit' } },
                 ],
             },
         ],
@@ -42,7 +42,7 @@ describe('the Tab loop', () => {
     test('the loop takes each mod’s stops in layout order, a mod with none adding nothing', () => {
         const stops: Record<string, unknown> = {
             'tab.stops.x-herdr-chat': ['quill'],
-            'tab.stops.x-herdr-deck': ['steer-a:o1'],
+            'tab.stops.x-herdr-orbit': ['steer-a:o1'],
         };
         expect(loopOf((key) => stops[key], layout)).toEqual([
             'quill',
@@ -54,14 +54,14 @@ describe('the Tab loop', () => {
     test('a mod that registers a stop joins the loop where the layout places it, with no shared list edited', () => {
         const store = new Map<string, unknown>([
             ['tab.stops.x-herdr-chat', ['quill']],
-            ['tab.stops.x-herdr-deck', ['steer-a:o1']],
+            ['tab.stops.x-herdr-orbit', ['steer-a:o1']],
         ]);
         const herdr = {
             layout: () => ({
                 children: [
                     { content: { mod: 'x-herdr-chat' } },
                     { content: { mod: 'x-test-gear' } },
-                    { content: { mod: 'x-herdr-deck' } },
+                    { content: { mod: 'x-herdr-orbit' } },
                 ],
             }),
             setShared: (key: string, value: unknown) => store.set(key, value),
@@ -81,7 +81,7 @@ describe('the Tab loop', () => {
         const stops: Record<string, unknown> = {
             'tab.stops.x-herdr-antenna': ['thread-t1', 'thread-t2'],
             'tab.stops.x-herdr-chat': ['quill'],
-            'tab.stops.x-herdr-deck': ['steer-a:o1'],
+            'tab.stops.x-herdr-orbit': ['steer-a:o1'],
         };
         const withGlide = {
             children: [
@@ -90,14 +90,14 @@ describe('the Tab loop', () => {
                         { content: { mod: 'x-herdr-antenna' } },
                         {
                             content: {
-                                mod: 'x-herdr-deck',
+                                mod: 'x-herdr-orbit',
                                 props: { block: 'glide', view: 'glide' },
                             },
                         },
                     ],
                 },
                 { content: { mod: 'x-herdr-chat' } },
-                { content: { mod: 'x-herdr-deck' } },
+                { content: { mod: 'x-herdr-orbit' } },
             ],
         };
         const loop = loopOf((key) => stops[key], withGlide);
@@ -110,7 +110,7 @@ describe('the Tab loop', () => {
     test('a mod gone from the layout leaves the loop, its old stops skipped', () => {
         const stops: Record<string, unknown> = {
             'tab.stops.x-herdr-chat': ['quill'],
-            'tab.stops.x-herdr-deck-old': ['steer-a:o1'],
+            'tab.stops.x-herdr-orbit-old': ['steer-a:o1'],
         };
         expect(loopOf((key) => stops[key], layout)).toEqual(['quill']);
         expect(loopOf((key) => stops[key], null)).toEqual([]);
@@ -121,11 +121,11 @@ describe('the Tab loop', () => {
 describe('the phases block moved in the layout json alone', () => {
     const stops: Record<string, string[]> = {
         'tab.stops.x-herdr-chat': ['quill'],
-        'tab.stops.x-herdr-deck': ['steer-a:o1'],
+        'tab.stops.x-herdr-orbit': ['steer-a:o1'],
         'tab.stops.x-herdr-phases': ['steer-a:plan'],
     };
     const block = (mod: string) => ({ content: { mod }, type: 'block' });
-    const orbit = block('x-herdr-deck');
+    const orbit = block('x-herdr-orbit');
     const phases = block('x-herdr-phases');
     const layoutOf = (deck: unknown[], side: unknown[] = []) => ({
         root: {

@@ -18,8 +18,11 @@ export function activityIn(state) {
 /** @typedef {{ context: number | null, effort: string | null, isHot: boolean, model: string | null, sid: string, since: number | null, state: 'working' | 'waiting' | 'idle' | null, wait: string | null, week: number | null }} ThreadFacts */
 /** @typedef {{ at: number, threads: Record<string, ThreadFacts> }} DeckThreads */
 
-// herdr's shared state, the one door the chat reads a thread's facts through (a mod imports nothing outside its folder)
-export const THREADS_KEY = 'x-herdr-deck.threads';
+// herdr's shared state, the one door the chat, antenna and tab-pills read a thread's facts through (a mod imports
+// nothing outside its folder)
+export const THREADS_KEY = 'x-herdr-orbit.threads';
+// antenna's 🔥 asks orbit to press keep hot, so orbit stays the press file's one writer (FRM-618 slice B)
+export const HOT_ASK = 'x-herdr-orbit.hot';
 // unchanged facts are published again this often, so a reader can tell a live deck from a stopped one
 export const THREADS_BEAT_MS = 60 * 1000;
 

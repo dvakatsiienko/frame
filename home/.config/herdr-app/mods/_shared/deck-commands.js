@@ -1,4 +1,4 @@
-// the deck's key commands: a keys.json action `x-herdr-deck.<command>` reaches the deck's `nextCommand()` from any focus,
+// the deck's key commands: a keys.json action `x-herdr-orbit.<command>` reaches orbit's `nextCommand()` from any focus,
 // so ⌘⇧K ticks here with no relay through another mod
 
 import { orbitSections } from './orbit-order.js';
@@ -63,7 +63,7 @@ function isBlockShown(root, isMine) {
 
 /** the deck's own block (the copy with no `view`); ⌘E hides it @param {any} root herdr's `layout()` */
 export const isDeckShown = (root) =>
-    isBlockShown(root, (c) => c.mod === 'x-herdr-deck' && !c.props?.view);
+    isBlockShown(root, (c) => c.mod === 'x-herdr-orbit' && !c.props?.view);
 
 /** the chat, whose stack's other child is Terminal view @param {any} root herdr's `layout()` */
 export const isChatShown = (root) =>

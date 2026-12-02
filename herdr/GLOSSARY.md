@@ -28,23 +28,23 @@ the words `herdr/FTR.md` and our herdr mods use, each defined once (dima settled
 - **x-herdr-terminal-header** — the head row of the tray (the bottom quick terminal), part of x-herdr-terminal
 - **x-herdr-status** — the status bar along the bottom of the middle column, under the tray: branch, folder, the open-in commands (VS Code), the command palette
 - **sidebar** — the window's left column: antenna today; settled to hold glide at its bottom
-- **deck** — the window's right column: orbit on top, drawn by x-herdr-deck, phases at its bottom, drawn by x-herdr-phases; no thread list, antenna holds it
+- **right column** — the window's right column: orbit on top, drawn by x-herdr-orbit, phases under it, drawn by x-herdr-phases; ⌘E and the band's 🚦 show and hide it; no thread list, antenna holds it
 - **antenna** — the sidebar's list of every thread, once each, in his order, grouped by space or not, a still dot per row; drawn by `x-herdr-antenna`, its knobs in its ⚙️ popup; it replaced the agents list (FRM-618)
 - **space** — herdr's group of threads, one per repo (frame, bytes, studio) plus one for clio's sidecar (crow); antenna groups by it (dima's o13, 2026-11-26)
-- **orbit** — the asks threads put to dima, in the deck; one ask is **ticked** or **replayed**
-- **phases** — each thread's next moves, the lines it keeps with orbit's plan op; one block pinned at the deck's bottom, a group per thread in antenna's order
+- **orbit** — the asks threads put to dima, in the right column; one ask is **ticked** or **replayed**
+- **phases** — each thread's next moves, the lines it keeps with orbit's plan op; one block pinned under orbit, a group per thread in antenna's order
 - **glide** — one card per running lane, its steps and «we are here»; drawn by its own mod, x-herdr-glide, settled at the sidebar's bottom, stuck there and growing upward
-- **x-herdr-deck** — our deck mod: orbit; it publishes each thread's facts for antenna and the chat
-- **x-herdr-phases** — our phases mod: the phases block under orbit, out of the deck since FRM-709
-- **x-herdr-glide** — our glide mod: the glide block, out of the deck since FRM-709
+- **x-herdr-orbit** — our orbit mod: the orbit block; it publishes each thread's facts for antenna, tab-pills and the chat
+- **x-herdr-phases** — our phases mod: the phases block under orbit, its own mod since FRM-709
+- **x-herdr-glide** — our glide mod: the glide block, its own mod since FRM-709
 - **draft** — what dima has typed in the quill and not yet sent; kept per thread across a reload
 - **mark** — the quill's words marked to join a thread's turn (🍕), kept with the draft by one owner (`quill.js`) until a turn takes them or he takes the mark off
 - **note** — what dima writes on words he selected in a message (FRM-585), one per passage, kept by `notes.js` until a turn takes it or it goes by itself
   - **parked**, **ready**, **joined** — where a note stands, its words and its row in one hue: parked (red) he typed it and left it, ready (amber) he pressed «Ready to send», joined (green) the thread has it or is getting it (FRM-725)
 - **quill-mini** — the small box over the chat's list a note is written in, opened by F6 or «tell <thread>» in a message's right-click menu
 - **reply-grade** — a note with dima's 👍🏼 or 👎🏼 lit (FRM-630): its words are the why, and clio folds it into the comms log as a case
-- **press** — dima's tick, replay or untick on an ask, one record each in the deck (`createPresses`) until the thread's shelf shows it
-- **ask** — an orbit ask a thread put on his deck (and on cc's own board); a **tick** (🛎️) accepts it, a **replay** (🔁) sends it back with his steer
+- **press** — dima's tick, replay or untick on an ask, one record each in orbit (`createPresses`) until the thread's shelf shows it
+- **ask** — an ask a thread put in orbit (and on cc's own board); a **tick** (🛎️) accepts it, a **replay** (🔁) sends it back with his steer
 - **look card** — an ask opening «look:» (a 👀 before it allowed), a thread's request that dima looks at a finished change
 - **test card** — 🧪, an ask opening «test:» (a 🧪 before it allowed); «try …» alone is a plain ask; a thread's request that dima tries what it cannot test itself
 - **pinned group** — orbit's look and test cards from every thread, drawn together at the top or the bottom by his settings row

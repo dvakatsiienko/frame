@@ -109,13 +109,13 @@ describe('verdict', () => {
             verdict({
                 checked: 9,
                 mods: 1,
-                ownTypes: ['x-herdr-deck/gpui-kit.d.ts'],
+                ownTypes: ['x-herdr-orbit/gpui-kit.d.ts'],
                 red: [],
                 skipped: [],
             }),
         ).toEqual({
             isRed: true,
-            line: "herdr-mods:typecheck: red, a mod keeps its own copy of herdr's types: x-herdr-deck/gpui-kit.d.ts — trash it, the check reads herdr's own",
+            line: "herdr-mods:typecheck: red, a mod keeps its own copy of herdr's types: x-herdr-orbit/gpui-kit.d.ts — trash it, the check reads herdr's own",
         });
     });
 
