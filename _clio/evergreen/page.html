@@ -76,83 +76,82 @@ footer{padding-top:16px;font-size:13px;color:var(--muted);border-top:1px solid v
 
 <div class="wrap">
 <header>
-  <span class="eyebrow">🧬 evergreen · wed 25 nov 2026 · the week since 18 nov</span>
+  <span class="eyebrow">🧬 evergreen · wed 2 dec 2026 · the week since 25 nov</span>
   <h1>What updated, and what it does for you</h1>
-  <p class="lede">Your machine and frame were upgraded first, then three readers on Opus 5.5 went through the releases and a fourth checked their report against your want list. Bytes follows once speak is swapped.</p>
+  <p class="lede">The first evergreen with bun as the package manager everywhere. Your machine was upgraded, four bytes pull requests merged, and five readers on Opus 5.5 went through the releases on the Console credit, for $3.21.</p>
   <div class="counts">
-    <span class="count"><b>87</b> packages moved</span>
-    <span class="count"><b>1</b> minor waits in frame</span>
-    <span class="count"><b>14</b> rows wait in bytes</span>
+    <span class="count"><b>79</b> packages moved</span>
+    <span class="count"><b>0</b> rows wait in frame</span>
+    <span class="count"><b>1</b> lockfile fix in bytes</span>
     <span class="count"><b>4</b> held</span>
   </div>
 </header>
 
 <section>
-  <div class="sec-head"><h2>🤖 Claude Code and the agent tools</h2><p>2.1.327 → 2.1.332</p></div>
+  <div class="sec-head"><h2>🤖 Claude Code and the agent tools</h2><p>2.1.332 → 2.1.334</p></div>
   <div class="rows">
-    <div class="row"><div class="name">🌟 easel</div><div><p>A built-in mod that draws a chart when you ask, or under a connector's numbers. The automatic ones turn off in <code>/config</code>. <a href="https://github.com/anthropics/claude-code/releases/tag/v2.1.330">notes</a></p></div></div>
-    <div class="row"><div class="name">Also in Claude Code</div><div><p><code>/loop</code> lives 30 days instead of 7 while its session runs, <code>/tasks</code> lists its wakeups, a held message from another thread gets “Always deliver”, and Code Mode lost its pause after most scripts.</p></div></div>
-    <div class="row"><div class="name">🌟 herdr 0.1.18</div><div><p>Shift+click extends a selection, panes get names and keyboard resize, the Files and Changes panels use far less CPU on big repos. Mods can take over ⌘-clicks in terminals and read or highlight selected text. <a href="https://github.com/herdrdev/herdr-app/blob/v0.1.18/CHANGELOG.md">changelog</a></p></div></div>
-    <div class="row"><div class="name">agent-browser 0.44</div><div><p>A background tab can be kept at full speed, and a click at the window's edge no longer misses while reporting success. <a href="https://github.com/vercel-labs/agent-browser/releases/tag/v0.44.0">notes</a></p></div></div>
-    <div class="row"><div class="name">coderabbit 0.9.7</div><div><p><code>coderabbit verify</code> runs your app in a sandbox before there is a PR, free in beta. <a href="https://docs.coderabbit.ai/changelog">notes</a></p></div></div>
-    <div class="row"><div class="name">worktrunk 0.83</div><div><p>Removing a worktree refuses when another sits inside it; it used to delete it. <a href="https://github.com/max-sixty/worktrunk/releases/tag/v0.83.0">notes</a></p></div></div>
-    <div class="row"><div class="name">t3-code 0.1.12</div><div><p>Projects over several repos, workflows in beta, local Apple dictation. <a href="https://github.com/pingdotgg/t3code/releases/tag/v0.1.12">notes</a></p></div></div>
+    <div class="row"><div class="name">🌟 Claude Code</div><div><p><code>/code-review</code> now follows REVIEW.md by itself, the root one and any in a folder above a change. On 1M models, auto-compact moves to about 400K by default, with a new row in <code>/config</code> to change it. <a href="https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md">notes</a></p></div></div>
+    <div class="row"><div class="name">Also in Claude Code</div><div><p>One agent of a workflow can be stopped while the rest run, <code>/model</code> has a search box, and <code>/plugin</code> lists the built-in plugins. Mods can keep state through a compact.</p></div></div>
+    <div class="row"><div class="name">linear cli 4.0</div><div><p>A major that reshuffles the issue commands. Our code only calls <code>linear api</code>, which is unchanged. <a href="https://github.com/schpet/linear-cli/releases/tag/v4.0.0">notes</a></p></div></div>
+    <div class="row"><div class="name">🌟 Grok Build</div><div><p>Cursor is now Grok Build. Its agents window is about 3x more responsive, and it can import Claude Code settings and resume a Claude Code session. <a href="https://forum.cursor.com/t/cursor-is-now-grok-build/179623">notes</a></p></div></div>
+    <div class="row"><div class="name">agent-browser 0.45</div><div><p>Can drive Firefox too, including one that is already open. <a href="https://github.com/vercel-labs/agent-browser/releases/tag/v0.45.0">notes</a></p></div></div>
+    <div class="row"><div class="name">ctx7 0.13</div><div><p>Asks for the docs of the exact version a project uses. <a href="https://github.com/upstash/context7/releases/tag/ctx7%400.13.0">notes</a></p></div></div>
   </div>
 </section>
 
 <section>
   <div class="sec-head"><h2>⚡ The frontend stack</h2><p>frame and bytes</p></div>
   <div class="rows">
-    <div class="row"><div class="name">🌟 turbo 2.11.13</div><div><p>An experimental <code>turbo trace affected</code> lists only the test files a change can reach, Go included. Off until a flag is set. <a href="https://github.com/vercel/turborepo/blob/main/apps/docs/content/docs/reference/trace.mdx">docs</a></p></div></div>
-    <div class="row"><div class="name">recharts 3.11</div><div><p>One theme for every chart, following light and dark by itself. <a href="https://recharts.github.io/en-US/guide/theming/">guide</a></p></div></div>
+    <div class="row"><div class="name">biome 2.6.9</div><div><p>New opt-in rules that fit bytes: a React Query key that misses a variable, and Tailwind classes that fight each other. <a href="https://github.com/biomejs/biome/releases/tag/%40biomejs%2Fbiome%402.6.9">notes</a></p></div></div>
+    <div class="row"><div class="name">react-resizable-panels 4.27</div><div><p>Panels snap to set sizes, and resizing can animate. <a href="https://github.com/bvaughn/react-resizable-panels/releases">notes</a></p></div></div>
+    <div class="row"><div class="name">ai sdk 7.0.183</div><div><p>An agent's result says why its tool loop stopped. <a href="https://github.com/vercel/ai/blob/main/packages/ai/CHANGELOG.md">notes</a></p></div></div>
+    <div class="row"><div class="name">vite 8.4</div><div><p>Errors name the plugin that threw. It arrives next week, after the 3-day wait. <a href="https://github.com/vitejs/vite/releases/tag/v8.4.0">notes</a></p></div></div>
   </div>
 </section>
 
 <section>
-  <div class="sec-head"><h2>🧰 Brew and the CLIs</h2><p>55 brew rows</p></div>
+  <div class="sec-head"><h2>🧰 Brew and the CLIs</h2><p>42 brew rows</p></div>
   <div class="rows">
-    <div class="row"><div class="name">🌟 git-delta 0.22</div><div><p><code>delta --tui</code> is a git client drawn in delta: fold, stage, reorder and fixup commits. <a href="https://github.com/dandavison/delta/releases/tag/0.21.1">notes</a></p></div></div>
-    <div class="row"><div class="name">pnpm 12.23</div><div><p><code>pnpm edit</code>, <code>pnpm catalog migrate</code>, a glob in <code>pnpm remove</code>. <a href="https://github.com/pnpm/pnpm/releases/tag/v12.23.0">notes</a></p></div></div>
-    <div class="row"><div class="name">ripgrep 16</div><div><p>A major, 13 months after the last: <code>-G '*.toml'</code> excludes without the <code>!</code>, <code>--in</code> reads a file list. <a href="https://github.com/BurntSushi/ripgrep/blob/master/CHANGELOG.md">changelog</a></p></div></div>
-    <div class="row"><div class="name">ffmpeg 9.1</div><div><p>A much better AAC encoder (unmeasured), images inline in iTerm2. <a href="https://github.com/FFmpeg/FFmpeg/blob/release/9.1/Changelog">changelog</a></p></div></div>
-    <div class="row"><div class="name">backlog 1.57</div><div><p>Exports a read-only site, decisions from the CLI. <a href="https://github.com/MrLesk/Backlog.md/releases/tag/v1.57.0">notes</a></p></div></div>
-    <div class="row"><div class="name">kokoro unchanged</div><div><p>The voice model is the same. Its engine 0.6.8 waits for an ear test: 13–17 % <a href="https://github.com/Neywa-Labs/mlx-audio/pull/1210">faster</a>, timing closer to the reference, 92 → 97 of 100 <a href="https://github.com/Neywa-Labs/mlx-audio/pull/1229">sentences</a> (both its authors' numbers). <span class="chip wait">dima's word</span></p></div></div>
+    <div class="row"><div class="name">🌟 himalaya 3.0</div><div><p>Your mail cli, rewritten to be json-first for scripts and agents, with an MCP server that only reads by default. Your config still loads, but searching moved to <code>envelope search</code>. <a href="https://github.com/pimalaya/himalaya/releases/tag/v3.0.0">notes</a> <span class="chip next">queued</span></p></div></div>
+    <div class="row"><div class="name">🌟 glow 3.1</div><div><p>Markdown in the terminal shows images inline in Ghostty. <a href="https://github.com/charmbracelet/glow/releases/tag/v3.1.0">notes</a></p></div></div>
+    <div class="row"><div class="name">bat 0.27</div><div><p>Word wrap, live streams, and a safe mode for untrusted text. <a href="https://github.com/sharkdp/bat/releases/tag/v0.27.0">notes</a></p></div></div>
+    <div class="row"><div class="name">bun 1.4.5</div><div><p>A security-only release, nothing to adopt. Next.js still has no news about running on bun. <a href="https://bun.com/blog/bun-v1.4.5">notes</a></p></div></div>
+    <div class="row"><div class="name">n8n 2.50</div><div><p>Its assistant grew up. 📌 The npm line is now deprecated: n8n 3 ships only as a Docker image. <a href="https://github.com/n8n-io/n8n/releases/tag/n8n@2.50.0">notes</a></p></div></div>
+    <div class="row"><div class="name">changedetection 0.71</div><div><p>Groups can run their watches, and failed notifications are retried. <a href="https://github.com/dgtlmoon/changedetection.io/releases/tag/0.71.1">notes</a></p></div></div>
   </div>
 </section>
 
 <section>
   <div class="sec-head"><h2>📲 The apps</h2></div>
   <div class="rows">
-    <div class="row"><div class="name">🌟 Wispr Flow</div><div><p>The new Canto-2 model gets 69 % of the hardest names right (was 41 %), errors 9.9 → 6.3 %. Their tests, Americas first. <a href="https://wisprflow.ai/whats-new">notes</a></p></div></div>
-    <div class="row"><div class="name">🌟 Claude desktop</div><div><p>An artifact installs as a Mac app (beta), and the monthly recap can draw on Claude Code sessions. <a href="https://support.claude.com/en/articles/12138966-release-notes">notes</a></p></div></div>
-    <div class="row"><div class="name">vorssaint 3.4.5</div><div><p>Unit maths in the Command Bar, a faster window switcher. <a href="https://github.com/vorssaint/vorssaint-utils/releases/tag/v3.4.5">notes</a></p></div></div>
-    <div class="row"><div class="name">BetterDisplay 5.3.3</div><div><p>Brightness keys follow the focused screen. <a href="https://github.com/waydabber/BetterDisplay/releases/tag/v5.3.3">notes</a></p></div></div>
-    <div class="row"><div class="name">Superwhisper 3.4</div><div><p>Double-tap shortcuts, less memory. <a href="https://superwhisper.com/changelog">notes</a></p></div></div>
-    <div class="row"><div class="name">CleanShot 5.0.4</div><div><p>Space works after a shot again, arrow keys in Capture Area. <a href="https://cleanshot.com/changelog">notes</a></p></div></div>
+    <div class="row"><div class="name">🌟 Raycast 2.15</div><div><p>Raycast AI drives your browser in a background tab: it opens pages, fills forms and reads your tabs. It also gets a Blocked Websites list. <a href="https://www.raycast.com/changelog/macos/2-14">notes</a></p></div></div>
+    <div class="row"><div class="name">superwhisper 3.5</div><div><p>A new Agent action sends what you dictate to command-line agents, and dictation starts faster. <a href="https://superwhisper.com/changelog">notes</a></p></div></div>
+    <div class="row"><div class="name">Claude</div><div><p>Voice chat from an Apple Watch. <a href="https://support.claude.com/en/articles/12138966-release-notes">notes</a></p></div></div>
+    <div class="row"><div class="name">Notion</div><div><p>A built-in meeting notetaker. <a href="https://www.notion.com/releases">notes</a></p></div></div>
   </div>
 </section>
 
 <section>
-  <div class="sec-head"><h2>🔒 Security</h2><p>applied, except where bytes waits</p></div>
+  <div class="sec-head"><h2>🔒 Security</h2><p>applied</p></div>
   <div class="rows">
-    <div class="row"><div class="name">iTerm2 3.7.9</div><div><p>A <code>cat</code> of a crafted file could run commands. <a href="https://iterm2.com/downloads/stable/iTerm2-3_7_9.changelog">notes</a></p></div></div>
-    <div class="row"><div class="name">Chrome 158</div><div><p>One critical; your running build has the fix. <a href="https://chromereleases.googleblog.com/2026/11/stable-channel-update-for-desktop_01734282054.html">notes</a></p></div></div>
-    <div class="row"><div class="name">agent-browser 0.44</div><div><p>Another local page could watch and steer the agent's browser; closed. <a href="https://github.com/vercel-labs/agent-browser/releases/tag/v0.44.0">notes</a></p></div></div>
-    <div class="row"><div class="name">bubbletea 2.1.3</div><div><p>Crafted text could crash the <code>x</code> screens; idle screens also stop redrawing. <a href="https://github.com/charmbracelet/bubbletea/releases/tag/v2.1.3">notes</a></p></div></div>
-    <div class="row"><div class="name">pnpm 12.23</div><div><p>Registry and one-time-code leaks closed; bytes follows with the speak swap. <a href="https://github.com/pnpm/pnpm/releases/tag/v12.23.0">notes</a></p></div></div>
-    <div class="row"><div class="name">bun, zstd, gnutls, uv, Firefox, docker, better-auth</div><div><p>Patched. Whether docker's brew CLI was affected is unread.</p></div></div>
+    <div class="row"><div class="name">Chrome 158</div><div><p>229 fixes, 21 of them critical. Restart Chrome to apply it.</p></div></div>
+    <div class="row"><div class="name">gh 2.106</div><div><p>7 advisories, including a skill update that could install a skill from another repo.</p></div></div>
+    <div class="row"><div class="name">better-auth, shadcn</div><div><p>Revoked sessions could stay valid, and a minimatch advisory. Both are fixed in bytes.</p></div></div>
+    <div class="row"><div class="name">openssl, changedetection</div><div><p>11 low-rated CVEs and 10 advisories.</p></div></div>
   </div>
 </section>
 
 <section>
   <div class="sec-head"><h2>💡 Worth doing</h2></div>
   <div class="rows">
-    <div class="row"><div class="name">herdr chat</div><div><p>A click on a file path opens it, your open wish: herdr has a link hook for chat text now worth a try on the herdr lane. <span class="chip next">queued</span></p></div></div>
-    <div class="row"><div class="name">kokoro's engine</div><div><p>mlx-audio 0.6.8, timed with the speak lane; you hear the difference after. <span class="chip wait">speak lane</span></p></div></div>
-    <div class="row"><div class="name">oxc in bytes</div><div><p>The React Compiler plugin sits at 0.158, one step past its allowed range; CI is green. <span class="chip done">kept, 25 nov</span></p></div></div>
-    <div class="row"><div class="name">Global installs</div><div><p>A 3-day wait before a fresh release goes in, as the repos have; n8n went in younger than that. <span class="chip done">shipped, 25 nov</span></p></div></div>
+    <div class="row"><div class="name">kokoro's engine</div><div><p>mlx-audio 0.6.9 passed the check against 0.6.8. Long sentences with no punctuation are now split instead of cut off. <span class="chip wait">your ear</span></p></div></div>
+    <div class="row"><div class="name">himalaya 3 in our docs</div><div><p>Agents still write the old search syntax, which v3 refuses. <span class="chip next">queued</span></p></div></div>
+    <div class="row"><div class="name">auto-compact</div><div><p>Keep the new ~400K point or set it back near 1M. <span class="chip wait">your word</span></p></div></div>
+    <div class="row"><div class="name">n8n</div><div><p>Move to the Docker image, or stay on the frozen 2.x line. <span class="chip wait">your word</span></p></div></div>
+    <div class="row"><div class="name">Raycast browser</div><div><p>Fill in Blocked Websites before you turn browser control on. <span class="chip wait">your word</span></p></div></div>
   </div>
 </section>
 
-<footer>Read 25-11-2026 by three researcher cards on Opus 5.5 and checked by wishkeeper. Held: mlx-audio (your ear), graphql 17 (Apollo wants 16), prisma 8 (release candidate), and one Raycast minor in frame until tonight's renovate window is read.</footer>
+<footer>Read 02-12-2026 by five researcher runs on Opus 5.5, paid from the Console credit. Held: mlx-audio (your ear), graphql 17 (Apollo wants 16), prisma 8 (release candidate), and the github-actions pull request (renovate's stability days).</footer>
+
 </div>
