@@ -75,7 +75,7 @@ func sixthArgv(w summonWorld, tail string) string {
 
 // herdrArgv is the herdr-native summon line x:crew-lead § preflight names
 func herdrArgv(repo, brief string) string {
-	return "hc run --bg --no-parent --no-notify --name codie --cwd " + repo + " -- claude -n '🌗 🔧 cli | FRM-1' --model opus --effort medium \"$(cat " + brief + ")\" --remote-control"
+	return "hc run --bg --no-parent --no-notify --keep --name codie --cwd " + repo + " -- env HERDR_RESUME_FLAGS='--model opus --effort medium --remote-control' claude -n '🌗 🔧 cli | FRM-1' --model opus --effort medium \"$(cat " + brief + ")\" --remote-control"
 }
 
 // the argv a passing summon prints: the command with its session id and the prompt-suggestion setting right after claude

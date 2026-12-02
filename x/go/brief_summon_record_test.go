@@ -35,13 +35,13 @@ func TestBriefSummonAddsTheSessionIDAfterTheClaudeItRuns(t *testing.T) {
 	t.Parallel()
 	w := newSummonWorld(t)
 	brief := w.brief(t, goodBrief, true)
-	command := "hc run --bg --no-parent --no-notify --name 'the claude codie' --cwd " + w.repo + " -- claude -n '🌗 🔧 cli | FRM-1' --model opus --effort medium \"$(cat " + brief + ")\" --remote-control"
+	command := "hc run --bg --no-parent --no-notify --keep --name 'the claude codie' --cwd " + w.repo + " -- env HERDR_RESUME_FLAGS='--model opus --effort medium --remote-control' claude -n '🌗 🔧 cli | FRM-1' --model opus --effort medium \"$(cat " + brief + ")\" --remote-control"
 
 	got := w.summon(t, command, "HC_TERMINAL_ID=t9")
 
 	sid, _ := got.data["sessionId"].(string)
 	display, _ := got.data["display"].(string)
-	want := strings.Replace(strings.Replace(command, "-n '🌗 🔧 cli | FRM-1'", "-n '"+display+"'", 1), "-- claude ", "-- claude --session-id "+sid+" --settings '{\"promptSuggestionEnabled\":false}' ", 1)
+	want := strings.Replace(strings.Replace(command, "-n '🌗 🔧 cli | FRM-1'", "-n '"+display+"'", 1), " claude -n ", " claude --session-id "+sid+" --settings '{\"promptSuggestionEnabled\":false}' -n ", 1)
 	if got.code != 0 || got.data["argv"] != want {
 		t.Fatalf("exit %d argv %v, want %q:\n%s", got.code, got.data["argv"], want, got.stdout)
 	}
@@ -186,5 +186,38 @@ func TestBriefSummonSkipsAnIDASessionOrTranscriptHolds(t *testing.T) {
 
 	if first == "" || second == first || third == first || third == second {
 		t.Errorf("ids %q %q %q, want three different: one past a session file, one past a transcript", first, second, third)
+	}
+}
+
+// exit 2 of FRM-730: an hc run line comes back by itself only with --keep and an env naming its own resume flags
+func TestBriefSummonRefusesAnHcRunLineThatCannotResume(t *testing.T) {
+	t.Parallel()
+	const env = "env HERDR_RESUME_FLAGS='--model opus --effort medium --remote-control' "
+	cases := []struct {
+		name, cut, put, why string
+	}{
+		{"the recipe's line", "", "", ""},
+		{"no --keep", " --keep", "", "no --keep"},
+		{"no env", env, "", `no env HERDR_RESUME_FLAGS=\"--model opus --effort medium --remote-control\" before claude`},
+		{"another thread's flags", "='--model opus --effort", "='--model haiku --effort", "is not the thread's own flags"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			w := newSummonWorld(t)
+			command := herdrArgv(w.repo, w.brief(t, goodBrief, true))
+			if c.cut != "" {
+				command = strings.Replace(command, c.cut, c.put, 1)
+			}
+
+			got := w.summon(t, command, "HC_TERMINAL_ID=t9")
+
+			switch {
+			case c.why == "" && got.code != 0:
+				t.Errorf("exit %d, want the recipe's line to pass:\n%s", got.code, got.stdout)
+			case c.why != "" && (got.code == 0 || !strings.Contains(got.stdout, "step herdr:") || !strings.Contains(got.stdout, c.why)):
+				t.Errorf("exit %d, want a refusal at step herdr naming %q:\n%s", got.code, c.why, got.stdout)
+			}
+		})
 	}
 }
