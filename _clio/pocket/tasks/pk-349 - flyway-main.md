@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-02T10:49:46Z'
+updated_date: '2026-12-02T10:56:58Z'
 labels:
   - s
   - clio-main
@@ -51,4 +51,9 @@ PK-349:W2608 (2026-12-02 12:46, dima) 6 % of the fable weekly usage is left to s
 PK-349:W2609 (2026-12-02 12:46, dima) the kiri vs colima A/B: we can do it beside the other tails, chores and grills.
 PK-349:W2610 (2026-12-02 12:46, dima) the 58 changed upstream pages: ❓ can you use my $200 free api credits and read them via the bare cc? If yes, propose how to do that. I want a measure: how much api credit that read will take.
 PK-349:W2611 (2026-12-02 12:46, dima) the cv: I also do it with the wing.
+
+PK-349:W2612 (2026-12-02 12:56, dima, o3 steer) ❓ why did you first propose a researcher on Opus and now Haiku? Maybe use a stronger model: it should judge and find connections across the changedetector watched items. What would a plain Haiku 5.5 read give you? You may know better: if you are sure a Haiku read is enough, go.
+PK-349:W2613 (2026-12-02 12:56, dima, o4 steer) for now yes: blueprints in Excalidraw are paused until we try the Vellum build and see whether Vellum is better than Excalidraw. Then we move to Vellum fully.
+PK-349:W2614 (2026-12-02 12:56, dima) the reboot: ❓ maybe I reboot and then revive you? I am fine with a reboot at the halt too, if it is not urgent.
+PK-349:W2615 (2026-12-02 12:56, dima) go.
 <!-- SECTION:NOTES:END -->
