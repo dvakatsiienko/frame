@@ -58,6 +58,15 @@ scratch thread 3, revived by the holder loss, its first turn a minute later: 63,
 
 the prompt cache lives on Anthropic's side and expires by time (about an hour idle for our threads), not by a reboot: a quick reboot of threads used within that window should read warm, as scratch thread 3 did above. a downtime past the window writes each thread's whole context again. inference, not measured: the 9 Claude Code threads live on his core at 16:23 held about **2.8M tokens** of context together (largest: wing 1, 572k; clio, 342k), all written fresh on their first turns after a reboot past the cache window.
 
+### a real reboot, measured 2 Dec 19:41–19:43
+
+his Mac rebooted at about 19:41; two marked threads came back by themselves, no hand restart:
+
+- main clio (`t1cs`, Opus 5.5, its resume announced by hand since its tab predates the mark): first turn 19:43:24, **261,555 tokens read from cache, 13,978 written**, about 95 % warm
+- a haiku probe (`t1db`, door-marked by `env HERDR_RESUME_FLAGS`): first turn 19:43:33, **84,860 read, 512 written**, fully warm
+- so a reboot inside the cache window costs only the new turn's tokens, as § 7 inferred
+- 📌 the probe came back without its herdr name and its thread labels (`name: null`, labels only `lead`), so herdr's sidebar no longer lists it, though the Claude desktop app shows it; main's tab kept its name. its process runs under a login zsh (`argv: zsh -l`, `foreground: claude --resume …`)
+
 ## 8. the fleet's size
 
 - his core at 16:23: 17 live terminals, all kept (`keep: true`); 9 run Claude Code, 6 a shell, 1 python. none announces a resume command today, so a loss returns all 9 as shells
