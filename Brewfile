@@ -134,6 +134,7 @@ cask "discord"
 cask "figma"
 cask "firefox"
 cask "google-chrome"             # the browser
+cask "google-gemini"             # gemini desktop
 cask "granola"                   # meeting notes
 cask "linear"                    # the tracker's desktop app
 cask "loom"
