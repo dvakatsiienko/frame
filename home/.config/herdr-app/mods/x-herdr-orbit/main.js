@@ -42,7 +42,11 @@ import {
 import { orbitHeader } from './deck-parts.js';
 import { keep, kept } from './kept-store.js';
 import { createCmdEnter, createKeyPress } from './keypress.js';
-import { LEGACY_PASTED_DIR, carryDeckValues } from './legacy.js';
+import {
+    LEGACY_DECK_OWN_STORE,
+    LEGACY_PASTED_DIR,
+    carryDeckValues,
+} from './legacy.js';
 import { SANS, SIZE, clockOf, sectionHeader } from './look.js';
 import { audioAppOf } from './open-path.js';
 import {
@@ -245,13 +249,15 @@ export default class Deck extends View {
         // first read would then take for its steer boxes (kept.test.ts); a timer's call is this copy's own
         cx.timer.after(0, (cx) => {
             // his drafts and rounds the deck kept come over once ever: the deck's store keeps them for good, so a draft
-            // sent and cleared here would come back at every load
+            // sent and cleared here would come back at every load; only from the deck's own block's store, never from
+            // a copy's stale one (the glide copy's, last written 30 Nov, holds old drafts)
             cx.spawn(async (cx) => {
                 await carryDeckValues(
                     isOrbitKey,
                     localStorage,
                     { appHome, readTextFile, readdir },
                     DRAFTS_CARRIED,
+                    LEGACY_DECK_OWN_STORE,
                 ).catch(() => []);
                 this.isCarried = true;
                 this.reload(cx);

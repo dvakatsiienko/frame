@@ -327,9 +327,18 @@ test('a card’s audio opens in the app his settings name', async () => {
 describe('what the deck kept for orbit comes over', () => {
     const deckData = `/app/data/${LEGACY_DECK}`;
     const shot = `${deckData}/pasted/shot-1.png`;
-    const planted = `${deckData}/store-c2ffde1dde6fe160.json`;
-    /** the deck's store file planted for one landing, gone after it */
+    // the deck's own block's store, and the glide copy's beside it, last written 30 Nov in his data dir
+    const planted = `${deckData}/store.json`;
+    const stale = `${deckData}/store-c2ffde1dde6fe160.json`;
+    /** the deck's store files planted for one landing, gone after it */
     const landedOverDeck = async (kept: Record<string, string> = {}) => {
+        at.files.set(
+            stale,
+            JSON.stringify({
+                'steer:a:o1': 'an old draft he sent long ago',
+                updated: JSON.stringify([]),
+            }),
+        );
         at.files.set(
             planted,
             JSON.stringify({
@@ -342,6 +351,7 @@ describe('what the deck kept for orbit comes over', () => {
         const deck = landed([], kept);
         await settled();
         at.files.delete(planted);
+        at.files.delete(stale);
         return deck;
     };
 
