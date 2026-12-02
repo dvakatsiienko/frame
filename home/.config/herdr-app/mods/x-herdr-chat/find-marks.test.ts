@@ -9,8 +9,6 @@ const gpui = vi.hoisted(() => {
     const words: string[] = [];
     /** the plain words handed to an element, with the text colour it held then */
     const colored: { color: string | null; text: string }[] = [];
-    /** whether each text view could be selected, as last drawn */
-    const selectable = new Map<string, boolean>();
     const make = (id = ''): unknown => {
         let color: string | null = null;
         const self: unknown = new Proxy(
@@ -26,8 +24,6 @@ const gpui = vi.hoisted(() => {
                                 range: args.slice(0, 2) as number[],
                             });
                         if (name === 'text_color') color = String(args[0]);
-                        if (name === 'selectable')
-                            selectable.set(id, Boolean(args[0]));
                         if (name === 'child' && typeof args[0] === 'string') {
                             words.push(args[0]);
                             colored.push({ color, text: args[0] });
@@ -40,7 +36,7 @@ const gpui = vi.hoisted(() => {
         );
         return self;
     };
-    return { colored, make, painted, selectable, sources, words };
+    return { colored, make, painted, sources, words };
 });
 vi.mock('herdr', () => ({ home: () => '/Users/me' }));
 vi.mock('gpui-kit', () => ({
@@ -89,7 +85,6 @@ function createRows() {
     /** the notes he made, by the words their message shows */
     /** the text views of a message that hold words he selected */
     const held = new Map<string, number[]>();
-    const quill = { isOpen: false };
     const noted = new Map<
         string,
         { isJoined?: boolean; quote: string; text: string }
@@ -100,12 +95,10 @@ function createRows() {
         made,
         noted,
         notes,
-        quill,
         view: createMessageRows({
             column: () => 700,
             find: () => find,
             heldIn: (id: string) => held.get(id) ?? [],
-            isNoteOpen: () => quill.isOpen,
             isShowMore: () => true,
             look: () => ({ space: 'normal' }),
             noteOf: (row: { text: string }) => noted.get(row.text) ?? null,
@@ -192,30 +185,6 @@ test('a message’s look changes with what its text views draw, and only then', 
         LONG as never,
     ]);
     expect(look(1)).not.toBe(before[1]);
-});
-
-// FRM-726: in a window of many panes herdr lit the reply under the note box on a triple click in it
-test('no reply can be selected while the note box stands, so a press in it lights nothing behind', () => {
-    const { quill, view } = createRows();
-    view.markTurn([]);
-    const draw = () => {
-        gpui.selectable.clear();
-        view.texts(
-            rows[0] as never,
-            t,
-            'p',
-            true,
-            ((drawn: unknown) => drawn) as never,
-        );
-        return [...gpui.selectable.values()];
-    };
-    const shut = view.bodyLook(rows[0] as never, t, 'p');
-    expect(draw()).toEqual([true]);
-    quill.isOpen = true;
-    expect(draw()).toEqual([false]);
-    expect(view.bodyLook(rows[0] as never, t, 'p')).not.toBe(shut);
-    quill.isOpen = false;
-    expect(draw()).toEqual([true]);
 });
 
 // FRM-585 A4

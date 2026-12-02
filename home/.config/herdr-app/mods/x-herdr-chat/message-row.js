@@ -63,7 +63,6 @@ const STEPPED_ALPHA = 'b3';
  * @property {() => import('./look.js').Look} look
  * @property {() => boolean} isShowMore his «Show more» switch (FRM-607)
  * @property {(id: string) => readonly number[]} heldIn the text views of a message that hold words he selected
- * @property {() => boolean} isNoteOpen whether the quill-mini stands over the list
  * @property {ReturnType<typeof import('./sent-pictures.js').createSentPictures>} sent
  */
 
@@ -301,7 +300,6 @@ export function createMessageRows(deps) {
             isHit ? find.state.q : '',
             JSON.stringify(marksOf(row)),
             deps.heldIn(row.id).join(','),
-            deps.isNoteOpen() ? 'note' : '',
             find.current() === row.id ? find.currentHit()?.n : '',
             ...row.pictures.map((p) => deps.sent.relOf(p) ?? ''),
             t.accent,
@@ -370,11 +368,7 @@ export function createMessageRows(deps) {
         // the measured copy draws no link: a link's markup takes no room
         if (!isShown) return TextView.markdown(id, source).selectable(false);
         const linked = linkedOf(row, block, source);
-        // in a window of many panes herdr lights the paragraph under the quill-mini on a double or triple click in its
-        // box, though the box stops the press (FRM-726, herdr-app#1640): none is selectable while it stands
-        const plain = TextView.markdown(id, linked.source).selectable(
-            !deps.isNoteOpen(),
-        );
+        const plain = TextView.markdown(id, linked.source).selectable(true);
         const view = marksIn(row, block, source).reduce(
             (el, { end, start, tone }) =>
                 el.highlight_range(

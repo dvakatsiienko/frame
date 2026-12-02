@@ -115,6 +115,8 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and the menu shows «tell <thread>», the thread as antenna names it, only on the message that holds the words
   - and the line the thread gets holds the sentence his words sit in as he reads it, no markdown, his words marked ⟦ ⟧ in it (cut to about 160 characters around them; words longer than their sentence go alone, up to 160), which message and when, and his note; a message 20 or more replies back is named by its first words too (FRM-585:W72)
   - and a click anywhere inside the box keeps the keyboard in its field, every time (W74)
+  - 🐞 and a double or triple click on the words he typed selects only those: in a window of ten panes or more, the reply's paragraph under the box lights as well, herdr's bug, herdr-app#1640 (FRM-726)
+    - decision: no workaround, we wait for herdr's fix — dima, 2 Dec, o1
   - and Enter joins the note, again takes it back; ⌘Enter sends it now and the box goes; Shift+Enter breaks the line; Tab walks the loop, where the box has a stop while open; an empty note does neither
   - and the box reads «joined» once the thread has the note, with what the thread got, read-only; words he typed past that are a new note on the same words, and a box he types in moves onto it, the cursor where it was, saying so; on a note a turn took, his next word starts one too
   - and a note waits while its thread is idle, for its next turn; one its thread's state no longer lists a minute after it joined is his draft again, saying so; a × on a sent one still in the queue makes it his draft too, whichever message's × pulled it (FRM-585:W2, W14, W42)
