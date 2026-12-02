@@ -4,6 +4,7 @@ import { type Engine, expect, test } from './shared-boot.ts';
 import {
     DIMAS_WORDS,
     NOW,
+    OLD_HELD,
     SID,
     SLUG,
     band,
@@ -367,12 +368,23 @@ test('a plain-prompt ingest the engine drops keeps the wind, and stops it', asyn
     fake.hasIngestCommand = false;
     await start($);
     await ready($, SLUG);
+    w.store.set(OLD_HELD, {
+        isCompacted: true,
+        steers: [
+            { at: NOW, from: 'a member', isCompact: true, text: 'round 9' },
+        ],
+    });
     fake.submitDrop = 'a Stop stands';
     await endTurn($);
     await w.clock.advance(2_000);
-    expect((w.store.get(`wind:${SID}`) as { state?: string })?.state).toBe(
-        'stopped',
-    );
+    const held = [...w.store.entries()]
+        .filter(([key]) => key.includes('held:'))
+        .map(([, value]) => JSON.stringify(value))
+        .join();
+    expect([
+        (w.store.get(`wind:${SID}`) as { state?: string })?.state,
+        held.includes('round 9'),
+    ]).toEqual(['stopped', true]);
 });
 
 // the ingest refused: the toast reaches no one in a pane nobody watches

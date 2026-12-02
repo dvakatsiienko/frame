@@ -773,6 +773,25 @@ test('one poll tick reads the 🎛️ parts and the thread records once each', a
     ]).toEqual([1, 1]);
 });
 
+// a tick that throws outside its named steps logs once until a tick passes, as a named step does (FRM-703 round 2)
+test('a tick that keeps failing logs one line, not one every 4 s', async ($, on) => {
+    let isBroken = false;
+    const logs: string[] = [];
+    on('clock.now', (_$, e, next) =>
+        isBroken ? Promise.reject(new Error('no clock')) : next(e),
+    );
+    on('ui.log', (_$, e) => {
+        logs.push(String((e as { text?: unknown }).text ?? ''));
+        return { value: undefined };
+    });
+    const w = world(on, WATCH, NOW, 4_000);
+    w.meter(46, LEFT);
+    await start($);
+    isBroken = true;
+    await w.clock.advance(3 * 4_000);
+    expect(logs.filter((l) => l.includes('the tick failed')).length).toBe(1);
+});
+
 /* beside the quiet gate */
 
 test('a pace line starts a turn with the quiet gate on: the mod sends it, never a held message', async ($, on) => {

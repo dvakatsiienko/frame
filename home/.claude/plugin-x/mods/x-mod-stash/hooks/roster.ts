@@ -7,6 +7,7 @@ import {
     homeDir,
     successorOf,
 } from './session-identity.ts';
+import { tickRead } from './tick-reads.ts';
 import { STALE_MS, bare, short, text } from './util.ts';
 
 // the fleet board: cc's registry gives each session's state; each session's stash adds its 🔭 wait and context fill
@@ -102,8 +103,13 @@ export async function laneMember(
 const SPLIT_CROW = '\u{1F426} \u{2B1B}';
 const CROW = '\u{1F426}\u{200D}\u{2B1B}';
 
-// every session in cc's registry and whether its process still runs; a registry file mid-write is skipped
-export async function registry($: EngineInterface): Promise<Registered[]> {
+// every session in cc's registry and whether its process still runs; a registry file mid-write is skipped. a poll tick
+// reads it once: its steps asked ~3 times a tick, each a dir list, a read per session and a `ps`
+export function registry($: EngineInterface): Promise<Registered[]> {
+    return tickRead(REGISTRY_READ, () => readRegistry($));
+}
+const REGISTRY_READ = 'registry';
+async function readRegistry($: EngineInterface): Promise<Registered[]> {
     const dir = `${await homeDir($)}/.claude/sessions`;
     const rows: Omit<Registered, 'isAlive'>[] = [];
     for (const f of await $.fs.list(dir)) {

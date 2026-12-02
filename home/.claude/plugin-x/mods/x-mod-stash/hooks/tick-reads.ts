@@ -19,6 +19,10 @@ export function tickRead<T>(key: string, read: () => Promise<T>): Promise<T> {
     if (kept) return kept;
     const fresh = read();
     reads.set(key, fresh);
+    // a failed read is never kept: the next reader in the tick tries again
+    fresh.catch(() => {
+        if (reads?.get(key) === fresh) reads.delete(key);
+    });
     return fresh;
 }
 

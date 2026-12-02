@@ -303,7 +303,7 @@ export async function takeHerdrRows($: EngineInterface) {
         if (typeof isOn !== 'boolean' || isOn === seen[part]) continue;
         seen[part] = isOn;
         if (!was) continue;
-        const now = shownOf(await $.store.get(SHOWN).catch(() => undefined));
+        const now = shownOf(await shownRead($));
         await $.store.set(SHOWN, { ...now, [part]: isOn });
         tickForget(SHOWN);
     }

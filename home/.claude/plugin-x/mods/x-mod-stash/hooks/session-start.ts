@@ -170,11 +170,14 @@ async function startPoll($: EngineInterface, view: ViewDoors) {
             try {
                 tickBegin();
                 await pollOnce($, view);
+                failingSteps.delete(TICK_STEP);
             } catch (err) {
-                // the clock or the bookkeeping, outside any named step
-                $.ui.log(
-                    `x-mod-stash poll: the tick failed: ${errorText(err)}`,
-                );
+                // the clock or the bookkeeping, outside any named step: once, like a named step, until a tick passes
+                if (!failingSteps.has(TICK_STEP))
+                    $.ui.log(
+                        `x-mod-stash poll: the tick failed: ${errorText(err)}`,
+                    );
+                failingSteps.add(TICK_STEP);
             } finally {
                 tickEnd();
                 tick();
@@ -235,6 +238,8 @@ async function pollOnce($: EngineInterface, view: ViewDoors) {
 }
 
 const failingSteps = new Set<string>();
+// the whole tick's own entry in it, apart from every named step's
+const TICK_STEP = 'the tick';
 
 export function resetSessionStart() {
     poll = undefined;
