@@ -919,6 +919,45 @@ describe('a wake that only reports a commit or push (dima o154)', () => {
     });
 });
 
+describe('the comms batch hints (FRM-721)', () => {
+    const chatter = `the lane moved on. ${'the member read its spec and started the next slice. '.repeat(8)}`;
+
+    it('logs a long woken-turn reply with nothing for him (P1)', () => {
+        expect(loggedAfter(chatter, turnOpenedBy(peerWake))).toContain('woken-noise');
+        expect(nextPrompt()).toContain('a turn dima did not start');
+    });
+
+    it('passes the same reply with a question for him, and in a turn he started (P1)', () => {
+        expect(loggedAfter(`${chatter} go on?`, turnOpenedBy(peerWake))).not.toContain('woken-noise');
+        expect(loggedAfter(chatter, turnOpenedBy('how is the lane?'))).not.toContain('woken-noise');
+    });
+
+    it('logs a done list of own steps, and passes one status line or a line for him (P2)', () => {
+        expect(loggedAfter('- committed the fix\n- pushed main', turnOpenedBy('go'))).toContain('chore-news');
+        expect(loggedAfter('pushed main.', turnOpenedBy('go'))).not.toContain('chore-news');
+        expect(loggedAfter('- committed the fix\n- pushed, so you can try it', turnOpenedBy('go'))).not.toContain('chore-news');
+    });
+
+    // dima's prompt, then two woken turns in a row
+    const pile = () => {
+        const path = join(mkdtempSync(join(tmpdir(), 'rc-')), 't.jsonl');
+        const lines = [
+            { message: { content: 'how are the lanes?', role: 'user' }, type: 'user' },
+            { message: { content: [{ text: 'all three run.', type: 'text' }], id: 'a1' }, type: 'assistant' },
+            { message: { content: taskWake, role: 'user' }, type: 'user' },
+            { message: { content: [{ text: 'the deploy is ready.', type: 'text' }], id: 'a2' }, type: 'assistant' },
+            { message: { content: peerWake, role: 'user' }, type: 'user' },
+        ];
+        writeFileSync(path, `${lines.map((l) => JSON.stringify(l)).join('\n')}\n`);
+        return path;
+    };
+
+    it('logs a second woken-turn reply before his answer, and passes the first (P4)', () => {
+        expect(loggedAfter('the round is clean.', pile())).toContain('woken-pile');
+        expect(loggedAfter('the round is clean.', turnOpenedBy(peerWake))).not.toContain('woken-pile');
+    });
+});
+
 describe('a queue-run reply with no next item (dima, 2026-11-20)', () => {
     const done = '✅ **done:** FRM-1 fixed and closed.';
     // a queue-run dir with the flag set for this session, its mtime `ageS` seconds old

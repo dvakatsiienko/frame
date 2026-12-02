@@ -631,6 +631,52 @@ def queue_run(session: str) -> bool:
         return False
 
 
+WOKEN_OPENERS = (*MEMBER_OPENERS, "The x-mod-stash plugin sent")
+WOKEN_MIN = 300
+NEEDS_HIM = re.compile(r"[?❓⚠🔴]|\b(?:your (?:board|word|call|tick|hands?)|you can now|for you to|ready for you|needs you)\b", re.I)
+
+
+def woken_noise(path: str, reply: str) -> bool:
+    # a reply in a turn he did not start, with no question, hazard or thing he can use: 830 of 997 such were ignored (FRM-721 P1, c3 c8 c9, his o1)
+    opener, _ = turn_opener(path)
+    final = FENCE.sub("", reply).strip()
+    return opener.startswith(WOKEN_OPENERS) and len(final) > WOKEN_MIN and not NEEDS_HIM.search(final)
+
+
+CHORE_LINE = re.compile(r"\b(?:committed|pushed|on origin|filed|written to|trimmed)\b", re.I)
+FOR_HIM = re.compile(r"\b(?:you|your)\b", re.I)
+
+
+def chores_as_news(prose: str) -> list[str]:
+    # own-step lines told as news: 934 lines, 5 quoted (FRM-721 P2, c6 c8 c9, his o2)
+    lines = [l for l in prose.split("\n") if not l.lstrip().startswith(("📄", "🔭", ">"))]
+    chores = [l.strip()[:40] for l in lines if CHORE_LINE.search(INLINE_CODE.sub("", l)) and not FOR_HIM.search(l)]
+    # one such line is a status; two or more is a done list
+    return chores if len(chores) >= 2 else []
+
+
+def woken_pile(path: str, reply: str) -> bool:
+    # a second woken-turn reply before he answered: 4.7 replies between two of his prompts (FRM-721 P4, c1 c3, his o4)
+    with open(path) as transcript:
+        lines = transcript.readlines()
+    woken = 0
+    for raw in reversed(lines):
+        try:
+            entry = json.loads(raw)
+        except json.JSONDecodeError:
+            continue
+        if entry.get("type") != "user" or entry.get("isMeta"):
+            continue
+        content = (entry.get("message") or {}).get("content")
+        if isinstance(content, list) and any(isinstance(b, dict) and b.get("type") == "tool_result" for b in content):
+            continue
+        text = (content if isinstance(content, str) else " ".join(str(b.get("text", "")) for b in content or [] if isinstance(b, dict))).strip()
+        if not text.startswith(WOKEN_OPENERS):
+            break
+        woken += 1
+    return woken >= 2 and bool(FENCE.sub("", reply).strip())
+
+
 def no_next_item(path: str, reply: str, session: str) -> bool:
     # in a queue run, a reply to dima ends with the next item and my take (dima, 2026-11-20 15:41: asked ~10 times)
     opener, _ = turn_opener(path)
@@ -701,6 +747,7 @@ def findings(reply: str) -> list[tuple[str, str]]:
     found += [("unglossed-id", token) for token in unglossed(prose)]
     found += [("unproven-cant", word) for word in unproven_cants(prose)]
     found += [("browser-cant", word) for word in browser_cants(prose)]
+    found += [("chore-news", line) for line in chores_as_news(prose)][:1]
     found += [("wide-claim", claim) for claim in wide_claims(prose)]
     found += [("door-claim", claim) for claim in door_claims(prose)]
     found += [("dead-end", claim) for claim in dead_ends(prose)]
@@ -757,6 +804,10 @@ def main() -> None:
             hits.append(("quiet-wake", reply.strip()[:40]))
         if no_next_item(path, reply, str(event.get("session_id", ""))):
             hits.append(("no-next-item", "queue run"))
+        if woken_noise(path, reply):
+            hits.append(("woken-noise", reply.strip()[:40]))
+        if woken_pile(path, reply):
+            hits.append(("woken-pile", reply.strip()[:40]))
         # refused once: on the re-stop the hook lets the turn end whatever the reply holds
         if lost and not event.get("stop_hook_active"):
             reason = f"a round never reached your closing message ({'; '.join(lost)}): text between tool calls and the board may never reach dima. print the whole round in the closing message, then end the turn"
@@ -805,6 +856,12 @@ def main() -> None:
         reminds.append(f"a verdict word printed plain («{by_rule('plain-verdict')[0]}») — bold with its badge: **🌼 clean**, **🩹 fix**, **🪜 escalate**")
     if by_rule("postponed-no-blocker"):
         reminds.append(f"a step postponed with no blocker named («{by_rule('postponed-no-blocker')[0]}») — run it now, or name the blocker or his word on that line (craft-pm § the freebie rule)")
+    if by_rule("woken-noise"):
+        reminds.append("a reply in a turn dima did not start, with no question, hazard or thing he can use — hold it for his next prompt (FRM-721 P1)")
+    if by_rule("woken-pile"):
+        reminds.append("a second woken-turn reply before he answered the last one — hold it for his next prompt (FRM-721 P4)")
+    if by_rule("chore-news"):
+        reminds.append(f"a chore told as news («{by_rule('chore-news')[0]}») — say what it changes for him, or cut it (FRM-721 P2)")
     if by_rule("browser-cant"):
         reminds.append(f"a can't about a signed-in page («{by_rule('browser-cant')[0]}») — try the fleet Chrome first (`agent-browser --cdp 9333`, x:browser-headless); say can't only after it failed there")
     if by_rule("dead-end"):
