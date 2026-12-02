@@ -208,6 +208,8 @@ export function createQuillMini(deps) {
         drop();
         const note = deps.notes.of(thread).find((n) => n.id === id);
         if (note) openOn(note, thread, at, cx);
+        // the box it dropped let the replies under it be selectable again: they draw so
+        else cx.notify();
     }
 
     /** F6: the box on what stood selected, or shut @param {() => SelectedAt | null} selected @param {number} at when it was pressed @param {Context} cx */

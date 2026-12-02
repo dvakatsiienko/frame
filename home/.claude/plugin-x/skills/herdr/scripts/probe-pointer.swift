@@ -63,14 +63,18 @@ case "raise":
     if !isFront { exit(1) }
 case "hold-front":
     // a launched app takes the front by itself, so for <ms> the app he had in front is raised back the moment the probe
-    // holds it; prints how often it took it and the longest it held it, in ms
-    let front = pid_t(number(1)), probe = pid_t(number(2))
+    // holds it: the last one before the probe, so an app he moved to meanwhile is the one he gets; prints how often it
+    // took it and the longest it held it, in ms
+    var front = pid_t(number(1))
+    let probe = pid_t(number(2))
     let end = Date().addingTimeInterval(number(3) / 1000)
     var taken = 0, longest = 0.0
     // frontmostApplication updates only while the run loop turns, so the waits spin it
     func spin(_ s: Double) { RunLoop.current.run(until: Date().addingTimeInterval(s)) }
     while Date() < end {
-        if NSWorkspace.shared.frontmostApplication?.processIdentifier == probe {
+        let now = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? 0
+        if now != probe && now != 0 { front = now }
+        if now == probe {
             let since = Date()
             taken += 1
             let back = "tell application \"System Events\" to set frontmost of (first process whose unix id is \(front)) to true"
