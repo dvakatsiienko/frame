@@ -3,7 +3,6 @@
 
 import type { Args, EngineInterface, Next } from 'claude-code';
 
-import type { StashLane } from '../types/stash.d.ts';
 import { carried, flushFields, isTypedHere } from './fields.ts';
 import {
     heldGivenBack,
@@ -20,6 +19,7 @@ import {
     laneMovesGivenBack,
     laneSteers,
     laneSteersGivenBack,
+    lanesWrite,
     readLanes,
     showLanes,
     takeLaneMoves,
@@ -90,16 +90,24 @@ export const COST_WORDS =
 const COST_HINT =
     "💵 a cost question: read ~/frame/home/.claude/plugin-x/skills/crew-lead/references/model-cards.md before answering (each model's price line, and the «cache reads are where agents spend» bullet), never from recall.";
 // the lane steers dima took with 🛎️, as clio reads them; each leaves the lane once read, and a dropped prompt puts it
-// back (`laneSteersGivenBack`)
-export async function takeLaneSteers($: EngineInterface, lanes: StashLane[]) {
-    const steers = await laneSteers($);
-    const taken = lanes.filter((l) => !l.endedAt && steers[l.id]?.isTaken);
+// back (`laneSteersGivenBack`). read and taken under the lanes lock, so the step a steer names is the one the file holds
+// as it goes; none pressed costs no lock, and a lock held past its wait takes them without it, his words never stuck
+export async function takeLaneSteers($: EngineInterface) {
+    const isPressed = Object.values(await laneSteers($)).some((s) => s.isTaken);
+    if (!isPressed) return { lines: [], taken: [] };
+    const take = async () => {
+        const lanes = await readLanes($);
+        const steers = await laneSteers($);
+        const taken = lanes.filter((l) => !l.endedAt && steers[l.id]?.isTaken);
+        for (const l of taken) await $.store.delete(LANE_STEER + l.id);
+        return { lanes, steers, taken };
+    };
+    const { lanes, steers, taken } = await lanesWrite($, take).catch(take);
     if (!taken.length) return { lines: [], taken: [] };
     carried(
         $,
         taken.map((l) => `lane:${l.id}:steer`),
     );
-    for (const l of taken) await $.store.delete(LANE_STEER + l.id);
     await showLanes($, lanes);
     const lines = taken.map((l) => {
         const step = `${l.id} «${l.items[l.current]?.text ?? l.title}»`;
@@ -202,9 +210,11 @@ export async function composePrompt(
                 title: l.title,
             }),
         );
-    const laneSteers = turn.isUserTurn
-        ? await takeLaneSteers($, lanes)
-        : { lines: [], taken: [] };
+    // only the lane owner takes a steer: a member's prompt never carries one
+    const laneSteers =
+        turn.isUserTurn && isOwner && isOn('stash.glide')
+            ? await takeLaneSteers($)
+            : { lines: [], taken: [] };
     // dima's own prompt carries his phases mark
     const planMark =
         turn.isUserTurn && isOn('stash.phases')

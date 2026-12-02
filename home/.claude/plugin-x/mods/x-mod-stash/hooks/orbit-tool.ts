@@ -3,6 +3,7 @@
 
 import type { EngineInterface } from 'claude-code';
 
+import type { StashLane } from '../types/stash.d.ts';
 import { takeJoinLock } from './joins.ts';
 import {
     LANES_UNREAD,
@@ -267,13 +268,26 @@ export async function orbitCall(
             };
         const before = await laneStore($);
         if (!before) return { deny: `orbit glide: ${LANES_UNREAD}` };
-        if (side && input.act !== 'create') {
-            const card = before.find((l) => l.id === oneLine(input.id));
-            if (card && bare(card.runner ?? '') !== bare(side))
-                return {
-                    deny: `orbit glide: lane ${card.id} is not this wing's; it writes only a card it created, ${LANE_OWNER} the rest`,
-                };
-        }
+        const home = (await homeDir($).catch(() => undefined)) ?? '';
+        // a wing writes only a card it created, and an edit never links a plan: asked of the read above, and again of the
+        // file as the lock holds it, where a card made or moved since would otherwise skip it
+        const refusalOn = (lanes: StashLane[]) => {
+            const card = lanes.find((l) => l.id === oneLine(input.id));
+            if (
+                side &&
+                input.act !== 'create' &&
+                card &&
+                bare(card.runner ?? '') !== bare(side)
+            )
+                return `orbit glide: lane ${card.id} is not this wing's; it writes only a card it created, ${LANE_OWNER} the rest`;
+            if (
+                input.act === 'edit' &&
+                typeof input.plan === 'string' &&
+                expandHome(card?.plan, home) !== expandHome(input.plan, home)
+            )
+                return `orbit glide: edit cannot link a plan; lane ${oneLine(input.id)} takes one at create`;
+            return undefined;
+        };
         // a link keeps the member's registry name, so the card finds its asks after a /clear or by a desktop id, and the
         // session id that name resolved to, so a rename after the link keeps the member (FRM-605)
         const linkTo =
@@ -292,7 +306,6 @@ export async function orbitCall(
                 return {
                     deny: 'orbit glide: plan is an absolute or ~/ path to the lane plan file',
                 };
-            const home = (await homeDir($).catch(() => undefined)) ?? '';
             const read = await readPlanSteps($, expandHome(input.plan, home));
             if ('state' in read)
                 return {
@@ -317,21 +330,16 @@ export async function orbitCall(
                 };
             if (input.act === 'create')
                 given = { ...given, items: steps, planHome: home };
-            else if (
-                expandHome(
-                    before.find((l) => l.id === oneLine(input.id))?.plan,
-                    home,
-                ) !== expandHome(input.plan, home)
-            )
-                return {
-                    deny: `orbit glide: edit cannot link a plan; lane ${oneLine(input.id)} takes one at create`,
-                };
         }
+        const early = refusalOn(before);
+        if (early) return { deny: early };
         const turns = (await currentOrbit($)).turns;
         const now = await $.clock.now();
         // the op runs on the file as the lock holds it, so a peer's card written since the read above is never lost
         let refused: string | undefined;
         const done = await changeLanes($, (fresh) => {
+            refused = refusalOn(fresh);
+            if (refused) return undefined;
             const op = glideOp(fresh, given, turns, now);
             if ('deny' in op) {
                 refused = op.deny;

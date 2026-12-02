@@ -562,6 +562,37 @@ test('her move landing while x reads the plan keeps her card a hand card', async
     ]);
 });
 
+// FRM-703 slice D round 2: the take is decided again on the card as the lanes lock holds it
+test('her move landing as the take waits on the lanes lock keeps her card a hand card', async ($, on) => {
+    const held: { w?: ReturnType<typeof twoCodies> } = {};
+    on('process.run', (_$, e, next) => {
+        const w = held.w;
+        if (
+            w &&
+            e.argv[0] === 'mkdir' &&
+            String(e.argv.at(-1)).endsWith('lanes.json.lock')
+        ) {
+            const store = JSON.parse(w.files[FILE] ?? '{}');
+            store.lanes[0].history.push({
+                act: 'edit',
+                at: 300,
+                current: 0,
+                done: 0,
+            });
+            w.files[FILE] = JSON.stringify(store);
+            held.w = undefined;
+        }
+        return next(e);
+    });
+    const w = twoCodies(on, handCard('l1', CODIE, 100));
+    held.w = w;
+    await start($);
+    await poll(w);
+    expect(kept(w).map((l) => [l.plan, l.history.map((h) => h.act)])).toEqual([
+        [undefined, ['create', 'edit']],
+    ]);
+});
+
 test('a card that took the plan keeps its title on a fresh read of the record', async ($, on) => {
     const plan = '~/.local/state/x/lanes/mods-lane-9/lane-plan.md';
     const d = dispatched([

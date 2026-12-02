@@ -580,32 +580,39 @@ export async function openDispatchedLanes(
                 steps.steps.length > 0 &&
                 steps.steps.every((x) => x.ticket);
             if (isFollowable && (codie.dispatchedAt ?? 0) > handMovedAt(hand))
-                // a card a peer ended since the read above stays ended, no take written onto it
-                await changeLanes(
-                    $,
-                    (now) =>
-                        now.find((l) => l.id === hand.id && !l.endedAt) && {
-                            lanes: now.map((l) =>
-                                l.id === hand.id
-                                    ? {
-                                          ...l,
-                                          history: [
-                                              ...l.history,
-                                              {
-                                                  act: 'take',
-                                                  at,
-                                                  current: l.current,
-                                                  done: l.items.filter(
-                                                      (x) => x.isDone,
-                                                  ).length,
-                                              },
-                                          ],
-                                          plan,
-                                      }
-                                    : l,
-                            ),
-                        },
-                );
+                // decided again on the card as the lock holds it: one a peer ended, linked to a plan or moved by hand since
+                // the read above takes nothing
+                await changeLanes($, (now) => {
+                    const card = now.find((l) => l.id === hand.id);
+                    if (
+                        !card ||
+                        card.endedAt ||
+                        card.plan ||
+                        (codie.dispatchedAt ?? 0) <= handMovedAt(card)
+                    )
+                        return undefined;
+                    return {
+                        lanes: now.map((l) =>
+                            l === card
+                                ? {
+                                      ...l,
+                                      history: [
+                                          ...l.history,
+                                          {
+                                              act: 'take',
+                                              at,
+                                              current: l.current,
+                                              done: l.items.filter(
+                                                  (x) => x.isDone,
+                                              ).length,
+                                          },
+                                      ],
+                                      plan,
+                                  }
+                                : l,
+                        ),
+                    };
+                });
             continue;
         }
         const title =
@@ -884,7 +891,7 @@ export type LaneChange<T = undefined> = {
 // every write of the lanes file, its steers and its held moves: one at a time in this session, since a poll, a prompt and
 // a glide op share the temp file, and under the file's lock dir across sessions, since every clio thread writes it
 const lanesLocked = serial();
-function lanesWrite<T>($: EngineInterface, job: () => Promise<T>) {
+export function lanesWrite<T>($: EngineInterface, job: () => Promise<T>) {
     return lanesLocked(async () =>
         whileLocked(
             $,
