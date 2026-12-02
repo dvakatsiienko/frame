@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-02T16:15:11Z'
+updated_date: '2026-12-02T17:28:44Z'
 labels:
   - s
   - clio-main
@@ -143,4 +143,6 @@ clash PK-349:W2592: 19:24 (stray fixes the pnpm doc lines, n8n login) and 19:25 
 PK-349:W2667 (2026-12-01 19:36, dima) «Also remind if the wind-down skill already assumes that all lanes get gracefully parked, commit, and write their handoffs» → answered to him 2 Dec
 
 15:02 correction: W2656–W2663 are stamped 14:42
+
+19:28 PK-349:W2668 (2026-12-02 13:51, dima): a temporary habit for the api credit: as we spend it, print what each run cost in $ and how much is left overall after each run, like «cost: $10, left: $180». home: f211
 <!-- SECTION:NOTES:END -->
