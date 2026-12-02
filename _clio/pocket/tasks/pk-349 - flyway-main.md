@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-02T13:02:31Z'
+updated_date: '2026-12-02T13:18:04Z'
 labels:
   - s
   - clio-main
@@ -33,8 +33,7 @@ ordinal: 1000
 - [ ] #15 f213 📅 api credit: re-read how the free credit renews and its new amount (Console, fleet Chrome) — on: 2026-12-08
 - [ ] #16 f217 📅 slice trial: at most two slices a pr (W2601), read its effect on merges at the halt — on: 2026-12-16
 - [ ] #17 f208 🦥 the week's retro, a calmer day (Thu or Fri) — later: dima 14:02 («i tell when»)
-- [ ] #18 f210 🦥 wing 1: evergreen, then the cv, from its handoff wing-1-cv-finish-2-dec — later: dima 14:04 («i tell when»)
-- [ ] #19 f214 🦥 FRM-368 tilde: the retro over 26 Nov to 2 Dec, then the cut grill — later: dima 14:20 («in a few days»)
+- [ ] #18 f214 🦥 FRM-368 tilde: the retro over 26 Nov to 2 Dec, then the cut grill — later: dima 14:20 («in a few days»)
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -142,4 +141,6 @@ correction PK-349:W2540: his raw «seta switch» is the seat switch, «set a swi
 clash PK-349:W2600: two wishes share the id, 16:28 (modern-web-guidance, four glides) and 19:51 (the halt-flush notes); the 19:51 one reads as PK-349:W2600b from here
 clash PK-349:W2592: 19:24 (stray fixes the pnpm doc lines, n8n login) and 19:25 («i think its fine», board mod size) share it; the 19:25 one reads as PK-349:W2592b
 PK-349:W2667 (2026-12-01 19:36, dima) «Also remind if the wind-down skill already assumes that all lanes get gracefully parked, commit, and write their handoffs» → answered to him 2 Dec
+
+15:02 correction: W2656–W2663 are stamped 14:42
 <!-- SECTION:NOTES:END -->
