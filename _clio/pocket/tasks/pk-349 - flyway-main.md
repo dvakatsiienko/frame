@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-02T11:33:39Z'
+updated_date: '2026-12-02T11:45:50Z'
 labels:
   - s
   - clio-main
@@ -75,4 +75,8 @@ PK-349:W2624 (2026-12-02 13:18, dima) go to the next batch and propose the next 
 PK-349:W2625 (2026-12-02 13:30, dima) on the slow gate: ❓ what does it mean? So the gate gets slower as my system gets more load, with more parallel active lanes?
 PK-349:W2626 (2026-12-02 13:33, dima) kiri: ❓ already researched? Check first; research it if not researched already.
 PK-349:W2627 (2026-12-02 13:35, dima) I am afk another 5 min, I go grab some cheese.
+
+PK-349:W2628 (2026-12-02 13:38, dima, o2 steer) go: I am still interested in whether kiri will be better for me than colima. Tell me when we can try out kiri.
+PK-349:W2629 (2026-12-02 13:44, dima) ❓ does kiri have a desktop app like Docker Desktop? ❓ If yes, can you install it, via brew for example?
+PK-349:W2630 (2026-12-02 13:45, dima) I see kiri now (installed). FYI, I pick this: «.kiri.local, by name, no ports, needs an administrator password once» (his shot, CleanShot 2026-12-02 at 13.45.24.jpg).
 <!-- SECTION:NOTES:END -->
