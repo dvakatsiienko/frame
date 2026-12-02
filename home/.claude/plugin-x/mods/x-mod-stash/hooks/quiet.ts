@@ -1,13 +1,14 @@
 // the quiet gate's words, one source for the hold, the sender's line and the 11-03 replay: pure, no `$`
 
 import { ORBIT_TOOL } from './orbit.ts';
+import { UNCOUNTED } from './parse.ts';
 import { type Registered, memberOf } from './roster.ts';
 import { memberKey } from './util.ts';
 
 // the one table of slipstream message kinds (FRM-583, FRM-564:W22, FRM-686:W8, FRM-712): every hold names a held message by
-// its kind from here, the push tags and the sender's line are read from it, and a kind not on it is no kind. `who` may send
+// its kind from here, the tags, which of them push, and the sender's line are read from it, and a kind not on it is no kind. `who` may send
 // it, `reads` is how a message is classified as it, `does` what it is for, `lands` what becomes of it in clio's thread;
-// `isTag` a kind its message opens with; `door` when a held message's sender resends it opening this tag. dima's own
+// `isTag` a kind its message opens with, a tag that waits riding past `waitMin` (FRM-727); `door` when a held message's sender resends it opening this tag. dima's own
 // channels add `label`, the head his input joins under, `nudge`, the must-answer line after it (`{n}` the count, one or
 // many), and `joined`, how herdr marks it joined: a fact a test checks, never a value herdr reads
 // his herdr words and his annotations join under this one head: herdr's chat finds a joined line back only under it
@@ -32,8 +33,8 @@ export const MESSAGE_KINDS = [
         example: '[done] FRM-686 is clean on main',
         isTag: true,
         kind: 'done',
-        lands: 'pushes',
-        reads: 'opens with [done]',
+        lands: 'waits',
+        reads: 'opens with [done]; a lane codie’s waits while its chunk has build steps left, unless it names «final»; any other pushes',
         who: 'any member',
     },
     {
@@ -43,6 +44,25 @@ export const MESSAGE_KINDS = [
         kind: 'escalate',
         lands: 'pushes',
         reads: 'opens with [escalate] or [🪜 escalate], crow’s name before it allowed',
+        who: 'any member',
+    },
+    {
+        does: 'an answer to her question',
+        example: '[answer] the cap is per chunk, read from the round store',
+        isTag: true,
+        kind: 'answer',
+        lands: 'waits',
+        reads: 'opens with [answer]',
+        waitMin: 2,
+        who: 'any member',
+    },
+    {
+        does: 'a status line: where the work stands',
+        example: '[progress] slice B landed, slice C next',
+        isTag: true,
+        kind: 'progress',
+        lands: 'waits',
+        reads: 'opens with [progress]',
         who: 'any member',
     },
     {
@@ -71,7 +91,7 @@ export const MESSAGE_KINDS = [
         who: 'any member',
     },
     {
-        does: 'a receipt, a steer or an answer; an answer to her question pushes',
+        does: 'a receipt or a steer; an answer to her question inside its window pushes',
         example: 'step 2 landed',
         kind: 'untagged',
         lands: 'waits',
@@ -111,21 +131,6 @@ export const MESSAGE_KINDS = [
         who: 'dima',
     },
     {
-        does: 'an assumption he sent back, with his steer',
-        example:
-            '- a1 wrong assumption: the cut is fine · his steer: «keep it»',
-        joined: 'the assumption leaves orbit once its turn took it',
-        kind: 'steer',
-        label: {
-            many: 'orbit: dima marked {n} assumptions wrong;',
-            one: 'orbit: dima marked an assumption wrong;',
-        },
-        lands: 'waits',
-        nudge: 'take it into account in this reply.',
-        reads: 'an assumption he marked wrong on the board or in herdr',
-        who: 'dima',
-    },
-    {
         does: 'his grade of a reply: a case for the comms log, a 👍 a shape to keep, a 👎 one to cut',
         example:
             '🎚️ grade: dima graded 👍🏼 "the cut list" (reply 1a2b3c4d 12:00): keep this shape',
@@ -137,7 +142,22 @@ export const MESSAGE_KINDS = [
             many: '🎚️ dima graded {n} replies: name each grade and its reply in this reply, then write its comms case: a 👍 a shape to keep, a 👎 one to cut.',
             one: '🎚️ dima graded a reply: name its grade and the reply in this reply, then write its comms case: a 👍 a shape to keep, a 👎 one to cut.',
         },
-        reads: 'a join row of `kind: "grade"` herdr wrote to `~/.claude/shelf/herdr-joins/<sid>.jsonl`',
+        reads: 'a join row of `kind: "grade"` herdr wrote to `~/.claude/shelf/herdr-joins/<sid>.jsonl`, its `level` none, «halt» or «siesta»',
+        who: 'dima',
+    },
+    {
+        does: 'his grade of a reply marked hot: a case to fix the turn it lands (FRM-722)',
+        example:
+            '🎚️ grade: dima graded 👎🏼 "the cut list" (reply 1a2b3c4d 12:00), hot: it broke again',
+        joined: "as a grade's",
+        kind: 'grade-hot',
+        label: { many: '', one: '' },
+        lands: 'pushes',
+        nudge: {
+            many: '🔥 dima graded {n} replies hot: open this reply on those cases, fix each this turn, then write its comms case.',
+            one: '🔥 dima graded a reply hot: open this reply on its case, fix it this turn, then write its comms case.',
+        },
+        reads: 'a join row of `kind: "grade"` with `level: "hot"` herdr wrote; herdr wakes the thread for it, as for a slash command',
         who: 'dima',
     },
     {
@@ -193,7 +213,7 @@ const ROWS: readonly MessageRow[] = MESSAGE_KINDS;
 // flags are regional indicators and a keycap is a digit with its mark: neither is Extended_Pictographic
 const EMOJI = String.raw`[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\u{E0020}-\u{E007F}\uFE0F\u200D]|[0-9#*]\uFE0F?\u20E3`;
 const EMOJI_RUN = String.raw`^(?:\s|${EMOJI})*`;
-const PUSH_TAG = new RegExp(
+const TAG_HEAD = new RegExp(
     String.raw`${EMOJI_RUN}\[(${ROWS.flatMap((r) => (r.isTag ? [r.kind] : [])).join('|')}|🪜 ?escalate)\]`,
     'u',
 );
@@ -264,11 +284,15 @@ const VERDICTS = {
     slipstreamed: "slipstreamed: joins clio's next turn.",
 } as const;
 export const QUIET_HELD_LINE = "held, delivered at clio's next turn";
-// the line a sender reads after its result, every word past its verdict from the table's rows
+// the line a sender reads after its result, every word past its verdict from the table's rows; a riding tag's sender
+// chose to ride, so it reads no door (FRM-727: an [answer] is never told to resend as [ask])
 export function quietSenderLine(
     verdict: keyof typeof VERDICTS,
     rows: readonly MessageRow[] = ROWS,
+    tag?: string,
 ) {
+    const isRiding =
+        rows.find((r) => r.isTag && r.kind === tag)?.lands === 'waits';
     const tags = rows.flatMap((r) =>
         r.isTag ? [`[${r.kind}] (${r.does})`] : [],
     );
@@ -277,11 +301,22 @@ export function quietSenderLine(
         .filter(Boolean)
         .join(' or ');
     const doors = rows.flatMap((r) =>
-        r.door && verdict !== 'pushed'
+        r.door && verdict !== 'pushed' && !isRiding
             ? [`; ${r.door}, resend it opening [${r.kind}]`]
             : [],
     );
     return `${VERDICTS[verdict]} send only ${list}, the tag first${doors.join('')}`;
+}
+// how long a held line waits before it is pushed: a tag's line rides, an untagged one or a switched-off kind's never
+// pushes (FRM-727)
+export function rideWaitMs(
+    tag: string | undefined,
+    quietWaitMs: number,
+    kindsOff: readonly string[],
+) {
+    const row = ROWS.find((r) => r.isTag && r.kind === tag);
+    if (!row || kindsOff.includes(row.kind)) return undefined;
+    return row.waitMin === undefined ? quietWaitMs : row.waitMin * 60_000;
 }
 // advising the tag that just held would send them round again
 export const quietKindHeld = (kind: string) =>
@@ -291,7 +326,8 @@ const REPLY_MS = 30 * 60_000;
 // a held message's kind: its quiet tag when quiet comms read one, else its words
 export function messageKind(body: string, tag?: string): MessageKind {
     const read = tag ?? quietTag(body);
-    if (read === 'ask' || read === 'done' || read === 'escalate') return read;
+    const tagged = ROWS.find((r) => r.isTag && r.kind === read);
+    if (tagged) return tagged.kind as MessageKind;
     const words = quietPush(body);
     return words === 'for-dima' || words === 'decision'
         ? words
@@ -313,12 +349,33 @@ export function quietLogged(body: string) {
 
 // `isReport`: the app's note of a member's turn end quotes what it told dima, so only its head is a tag
 export function quietTag(body: string, isReport = false) {
-    const tag = body.match(PUSH_TAG)?.[1];
-    if (tag) return tag.endsWith('escalate') ? 'escalate' : tag;
+    const tag = body.match(TAG_HEAD)?.[1];
+    const head = tag?.endsWith('escalate') ? 'escalate' : tag;
+    // a riding head ([progress], [answer], a bare [done]) with an [ask] on a later line is an ask: she must decide
+    const isRidingHead =
+        ROWS.find((r) => r.isTag && r.kind === head)?.lands === 'waits';
+    if (head)
+        return isRidingHead && !isReport && hasAskLine(body) ? 'ask' : head;
     if (isReport) return 'none';
     if (CROW.test(body)) return CROW_ESCALATE.test(body) ? 'escalate' : 'none';
-    return ASK_LINE.test(body.replace(FENCE, '')) ? 'ask' : 'none';
+    return hasAskLine(body) ? 'ask' : 'none';
 }
+const hasAskLine = (body: string) => ASK_LINE.test(body.replace(FENCE, ''));
+
+// a push tag whose words make it ride: the round counter's escalate on a round that named no count (FRM-727)
+const UNCOUNTED_ESCALATE = new RegExp(
+    String.raw`^\[escalate\] round \d+ of [^\n]*, past the cap of \d+, from [^\n]*: ${UNCOUNTED}, `,
+    'u',
+);
+const isRidingTag = (body: string) => UNCOUNTED_ESCALATE.test(body.trim());
+
+// a chunk's last [done] says «final» (FRM-727): it pushes where a middle one waits; a code span's «final» says nothing.
+// a lane's sixth sense's [done] pushes too, read by the gate from the roster
+// a refusing word just before it, or a path around it, names no final: «not final yet», `docs/final-notes.md`
+const FINAL = /(?<!\b(?:not|no|never)[ \t]+)(?<![\w/.-])final(?![\w/-]|\.\w)/iu;
+const isFinal = (tag: string, body: string) =>
+    tag === 'done' &&
+    FINAL.test(body.replace(FENCE, '').replace(CODE_SPAN, ''));
 
 // why a message starts a turn by its own words; undefined holds it, unless it answers clio. a kind switched off holds like
 // an untagged line, «for dima» still pushes
@@ -328,7 +385,10 @@ export function quietPush(
     isReport = false,
 ) {
     const tag = quietTag(body, isReport);
-    if (tag !== 'none' && !kindsOff.includes(tag)) return 'tag';
+    const lands = ROWS.find((r) => r.isTag && r.kind === tag)?.lands;
+    const isPushing =
+        lands === 'pushes' ? !isRidingTag(body) : isFinal(tag, body);
+    if (isPushing && !kindsOff.includes(tag)) return 'tag';
     const words = body.replace(SW_DONE_LINE, '').replace(CODE_SPAN, '');
     if (FOR_DIMA.test(words)) return 'for-dima';
     if (isReport || CROW.test(body)) return undefined;
@@ -471,6 +531,8 @@ export type MessageRow = {
     lands: 'logged' | 'pushes' | 'waits';
     nudge?: string | Counted;
     reads: string;
+    // a tag's held line rides: past this many minutes, the quiet wait when unset, it is pushed once
+    waitMin?: number;
     who: 'any member' | 'dima' | 'x-mod-stash';
 };
 

@@ -372,7 +372,13 @@ export const ROUND_CAP = 3;
 // the count only signals and refuses nothing (FRM-504:W49: a block stops everyone); past the cap the coordinator decides,
 // `untold` the reason her line did not go
 // `unknown`: the chunk's rounds whose line named no «P0/P1: n», never called ones with a P0 or P1 (FRM-656)
-export function roundLine(count: number, unknown = 0, untold?: string) {
+// `isUncounted`: this round's own line named no count, so its coordinator's line rides and the sender is asked (FRM-727)
+export function roundLine(
+    count: number,
+    unknown = 0,
+    untold?: string,
+    isUncounted = false,
+) {
     if (count < ROUND_CAP) return undefined;
     const known = count - unknown;
     const head = unknown
@@ -381,19 +387,26 @@ export function roundLine(count: number, unknown = 0, untold?: string) {
     if (count === ROUND_CAP)
         return `${head}: a next one is past the cap of ${ROUND_CAP}`;
     const heard =
-        untold === undefined
-            ? 'the coordinator has the count and says go on or stop'
-            : `the line to the coordinator did not go (${untold}): send her this count yourself`;
+        untold !== undefined
+            ? `the line to the coordinator did not go (${untold}): send her this count yourself`
+            : isUncounted
+              ? `${UNCOUNTED}, so the coordinator's line waits for her next turn: name the count on your next round line`
+              : 'the coordinator has the count and says go on or stop';
     return `${head}, past the cap of ${ROUND_CAP}: ${heard}; nothing is refused, keep working`;
 }
-// the coordinator's line past the cap: [escalate] passes quiet comms and starts her turn
+export const UNCOUNTED = 'this round named no «P0/P1: n»';
+// the coordinator's line past the cap: [escalate] passes quiet comms and starts her turn, unless this round named no
+// count: then it rides, the sender asked for the count (quiet.ts reads that shape)
 export const capLine = (
     lane: string,
     count: number,
     from: string,
     unknown = 0,
+    isUncounted = false,
 ) =>
-    `[escalate] round ${count} of ${lane}, past the cap of ${ROUND_CAP}, from ${from}${unknown ? ` (${unknown} unknown: their lines named no «P0/P1: n», ask for the count)` : ''}: ask dima «go on, or stop the lane»`;
+    isUncounted
+        ? `[escalate] round ${count} of ${lane}, past the cap of ${ROUND_CAP}, from ${from}: ${UNCOUNTED}, its sender is asked for the count (${unknown} unknown in the chunk)`
+        : `[escalate] round ${count} of ${lane}, past the cap of ${ROUND_CAP}, from ${from}${unknown ? ` (${unknown} unknown: their lines named no «P0/P1: n», ask for the count)` : ''}: ask dima «go on, or stop the lane»`;
 
 // the quiet ledger's count of one member's sends to clio: `sh -c LEDGER_SENDS <home> <session id> <address regex>`
 // prints the timestamp of each SendMessage call whose `to` names her; a call its result answered `success:false`

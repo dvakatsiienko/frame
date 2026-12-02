@@ -475,7 +475,7 @@ test('two chunks a round line names count apart, the record trailing both, and t
         w.told,
     ]).toEqual([
         ['mods-lane-5 | FRM-625 slice 4', 'mods-lane-5 | FRM-638 slice 5'],
-        { count: 3, shas: ['c3c3c3c', 'd4d4d4d', 'e5e5e5e'] },
+        { count: 3, severe: 3, shas: ['c3c3c3c', 'd4d4d4d', 'e5e5e5e'] },
         [
             'round 3 with a P0 or P1 in this chunk: a next one is past the cap of 3',
         ],
@@ -605,11 +605,11 @@ test("18 Nov's herdr round lines count per chunk: no round 6, only slice 5's unk
             'mods-lane-5 | FRM-648 slice 12b': 4,
         },
         [
-            'round 4 in this chunk not known clean (3 with a P0 or P1, 1 unknown: no «P0/P1: n» in the line), past the cap of 3: the coordinator has the count and says go on or stop; nothing is refused, keep working',
+            "round 4 in this chunk not known clean (3 with a P0 or P1, 1 unknown: no «P0/P1: n» in the line), past the cap of 3: this round named no «P0/P1: n», so the coordinator's line waits for her next turn: name the count on your next round line; nothing is refused, keep working",
             'round 3 in this chunk not known clean (2 with a P0 or P1, 1 unknown: no «P0/P1: n» in the line): a next one is past the cap of 3',
         ],
         [
-            `[escalate] round 4 of mods-lane-5 | FRM-638 slice 5, past the cap of 3, from ${ROUND_CODIE} (1 unknown: their lines named no «P0/P1: n», ask for the count): ask dima «go on, or stop the lane»`,
+            `[escalate] round 4 of mods-lane-5 | FRM-638 slice 5, past the cap of 3, from ${ROUND_CODIE}: this round named no «P0/P1: n», its sender is asked for the count (1 unknown in the chunk)`,
         ],
     ]);
 });
@@ -648,7 +648,7 @@ test('a resend of a round past the cap says nothing and tells clio nothing again
     expect([roundLines(r), w.told.length]).toEqual([[], 1]);
 });
 
-test('an entry missing its shas reads as none', async ($, on) => {
+test('an entry missing its shas reads as none, its rounds before the field counted severe', async ($, on) => {
     const w = roundWorld(on, {
         files: {
             [ROUNDS_FILE]: JSON.stringify({
@@ -659,7 +659,7 @@ test('an entry missing its shas reads as none', async ($, on) => {
     });
     await start($);
     await send($, ROUND_SENSE, 'round 3 on ccccccc');
-    expect(kept(w)).toEqual({ count: 3, shas: ['ccccccc'] });
+    expect(kept(w)).toEqual({ count: 3, severe: 2, shas: ['ccccccc'] });
 });
 
 test('a round that could not be written tells the sender to resend it', async ($, on) => {
@@ -700,6 +700,28 @@ test('four rounds with one P1 among them reach no cap and tell no one', async ($
         'P0/P1: 1',
     ]);
     expect([r.flatMap(roundLines), w.told]).toEqual([[], []]);
+});
+
+// FRM-727 fix round: a key written before the `severe` field counts its rounds as severe at its next round
+test('a key from before the field, past the cap, pushes the escalate its uncounted round would ride', async ($, on) => {
+    const w = roundWorld(on, {
+        files: {
+            [ROUNDS_FILE]: JSON.stringify({
+                rounds: {
+                    [`${LANE} slice 5`]: {
+                        count: 3,
+                        shas: ['abcdef0', 'abcdef1', 'abcdef2'],
+                    },
+                },
+                v: 1,
+            }),
+        },
+    });
+    await start($);
+    await send($, ROUND_SENSE, 'round 4 on abcdef3 (FRM-9 slice 5)');
+    expect(w.told.map((t) => t.text)).toEqual([
+        `[escalate] round 4 of mods-lane-5 | FRM-9 slice 5, past the cap of 3, from ${ROUND_CODIE} (1 unknown: their lines named no «P0/P1: n», ask for the count): ask dima «go on, or stop the lane»`,
+    ]);
 });
 
 test('four rounds each with a P1, the last one naming none, escalate at the fourth, and a clean fifth tells no one', async ($, on) => {
@@ -745,6 +767,34 @@ test('a round line naming no P0/P1 reaches the cap called unknown, never one wit
     ]).toEqual([true, false, 3]);
 });
 
+// FRM-727 exit 2: past the cap with no round naming a count, the coordinator's line rides and the codie is asked for it
+test('four rounds naming no P0/P1: a riding escalate, and the sender asked for the count', async ($, on) => {
+    const w = roundWorld(on);
+    await start($);
+    const r = await fourRounds($, ['a', 'b', 'c', 'd']);
+    expect([roundLines(r[3] ?? {}), w.told.map((t) => t.text)]).toEqual([
+        [
+            "round 4 in this chunk not known clean (4 unknown: no «P0/P1: n» in the line), past the cap of 3: this round named no «P0/P1: n», so the coordinator's line waits for her next turn: name the count on your next round line; nothing is refused, keep working",
+        ],
+        [
+            `[escalate] round 4 of mods-lane-5 | FRM-9 slice 5, past the cap of 3, from ${ROUND_CODIE}: this round named no «P0/P1: n», its sender is asked for the count (4 unknown in the chunk)`,
+        ],
+    ]);
+});
+
+// sixth sense round 1 on 62d4f191: rounds 1, 2 and 5 naming no count leave a count of 5 with 3 unknown; no round named a
+// P0 or P1, so the escalate still rides
+test('rounds numbered with a gap and naming no P0/P1 still ride past the cap', async ($, on) => {
+    const w = roundWorld(on);
+    await start($);
+    await send($, ROUND_SENSE, 'round 1 on abcdef1');
+    await send($, ROUND_SENSE, 'round 2 on abcdef2');
+    await send($, ROUND_SENSE, 'round 5 on abcdef5');
+    expect(w.told.map((t) => t.text)).toEqual([
+        `[escalate] round 5 of ${LANE}, past the cap of 3, from ${ROUND_CODIE}: this round named no «P0/P1: n», its sender is asked for the count (3 unknown in the chunk)`,
+    ]);
+});
+
 // FRM-570 exit 15: the count reads x's record, so a rename keeps it and a name alone starts none
 for (const name of ['⚡ 🔧 mods 6 | FRM-574', 'mods six'])
     test(`a codie named «${name}» counts its rounds by its record`, async ($, on) => {
@@ -771,9 +821,9 @@ test('a count follows the number sent, a lane opening past round 1', async ($, o
         [4, 'ccccccc'],
     ] as const)
         lines.push(
-            roundLines(await send($, ROUND_SENSE, `round ${n} on ${sha}`)).join(
-                '',
-            ),
+            roundLines(
+                await send($, ROUND_SENSE, `round ${n} on ${sha} (P0/P1: 1)`),
+            ).join(''),
         );
     expect(lines[0]).toBe('');
     expect(lines[1]).toContain('past the cap');
@@ -816,7 +866,7 @@ for (const [shape, old] of [
         await start($);
         await send($, ROUND_SENSE, 'round 3 on ccccccc');
         expect([kept(w), w.store.get(LANE_KEY)]).toEqual([
-            { count: 3, shas: ['aaaaaaa', 'bbbbbbb', 'ccccccc'] },
+            { count: 3, severe: 2, shas: ['aaaaaaa', 'bbbbbbb', 'ccccccc'] },
             old,
         ]);
     });
@@ -833,7 +883,11 @@ test('the shelf file outranks a private key of the same lane', async ($, on) => 
     w.store.set(LANE_KEY, { count: 5, shas: ['x1', 'x2', 'x3', 'x4', 'x5'] });
     await start($);
     await send($, ROUND_SENSE, 'round 2 on bbbbbbb');
-    expect(kept(w)).toEqual({ count: 2, shas: ['aaaaaaa', 'bbbbbbb'] });
+    expect(kept(w)).toEqual({
+        count: 2,
+        severe: 1,
+        shas: ['aaaaaaa', 'bbbbbbb'],
+    });
 });
 
 test("another lane's rounds in the file stay as they were", async ($, on) => {
@@ -1050,7 +1104,7 @@ test('the past-the-cap line still fires across a compact and a reload, read from
         trigger: 'auto',
     } as never);
     w.store.clear();
-    const r = await send($, ROUND_SENSE, 'round 4 on ddddddd');
+    const r = await send($, ROUND_SENSE, 'round 4 on ddddddd (P0/P1: 1)');
     expect([roundLines(r).join(''), w.told.length]).toEqual([
         expect.stringContaining('the coordinator has the count'),
         1,

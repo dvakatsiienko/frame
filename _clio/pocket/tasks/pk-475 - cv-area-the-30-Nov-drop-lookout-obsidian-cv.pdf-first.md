@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-11-30T16:09:59Z'
+updated_date: '2026-12-01T17:37:53Z'
 labels:
   - s
   - clio-wing-1
@@ -424,4 +424,238 @@ PK-475:W232 (2026-11-30 18:06, dima, o17 steer): yes, the portfolio as a separat
 
 PK-475:W233 (2026-11-30 18:09, dima): so we solved all the possible open cv questions, and only the ones you listed are left? if yes, good: then you're done. ❓
 PK-475:W234 (2026-11-30 18:09, dima): a final ask: go see what other tails you have outside the cv. can we solve anything now? propose; i'll look and pick something, or you just stay parked.
+
+PK-475:W235 (2026-12-01 14:23, dima): [private, kept in lookout `knowledge/career-path-gaps.md`, not in the pocket] why i left Boosta, and how leave reasons are handled in the cv.
+PK-475:W236 (2026-12-01 14:23, dima): [private, kept in lookout `knowledge/career-path-gaps.md`, not in the pocket] a cv answer of his.
+PK-475:W237 (2026-12-01 14:23, dima): [private, kept in lookout `knowledge/career-path-gaps.md`, not in the pocket] a cv answer of his.
+PK-475:W238 (2026-12-01 14:23, dima): [private, kept in lookout `knowledge/career-path-gaps.md`, not in the pocket] a cv answer of his.
+PK-475:W239 (2026-12-01 14:23, dima): [private, kept in lookout `knowledge/career-path-gaps.md`, not in the pocket] a cv answer of his.
+PK-475:W240 (2026-12-01 14:23, dima): [private, kept in lookout `knowledge/career-path-gaps.md`, not in the pocket] a cv answer of his.
+PK-475:W241 (2026-12-01 14:23, dima): and stop rushing: i was just answering your questions and you already built two looks in typst.
+PK-475:W242 (2026-12-01 14:23, dima): i watched your o3 probe with typst and now it looks much better. i attach the screenshot with the parts i like highlighted (/Users/dima/Desktop/screenshots/CleanShot 2026-12-01 at 14.19.24.jpg: look B's opener, look A's objective and skills block, look B's first experience entry).
+PK-475:W243 (2026-12-01 14:23, dima): the right part's opener i like more: the role, my name and the main tools on top look fine. but overall look B is slightly cramped: compact, but too compact, while look A is slightly more roomy. i like look A more because it has more breathing room.
+PK-475:W244 (2026-12-01 14:23, dima): for the experience i like your version on the right more, although it has flaws. in my main pages cv the bullet points are natural and look better because they fit the shape: i shaped the left column with descriptor fields, and the vertical flow is straight and consistent. in your version the bullet points are a little off: they fight with plain paragraphs; paragraphs are not nested while bullet points create a nesting effect, and the two do not look good in combination.
+PK-475:W245 (2026-12-01 14:23, dima): in look B the logos are very small, and look B wastes a lot of free space on the left side.
+PK-475:W246 (2026-12-01 14:23, dima): i propose to close all questions first and then move to the cv. tell me when nothing is left before we can actually start proper cv refining.
+
+PK-475:W247 (2026-12-01 14:28, dima): i have a few ideas and asks about how to actually style my cv. close all tails and tell me when you have nothing left except refining the cv. i will describe ideas for how i would like the cv to look, and you will tell me if typst can do it.
+PK-475:W248 (2026-12-01 14:24, dima, on «the year trick, wider»): let's try.
+PK-475:W249 (2026-12-01 14:24, dima, on «years-only has one cost: forms and LinkedIn ask for months, and there you give the true ones»): accepted.
+
+PK-475:W250 (2026-12-01 14:36, dima): a question about the cv look. i recently found a new component lib styled with an interesting design choice; it looks like skeuomorphism, but i am not sure how to call this style properly. go look, learn, and tell me how to name this visual UI style: https://spec-01.vercel.app/ ❓
+PK-475:W251 (2026-12-01 14:36, dima): it looks really interesting and sleek, and it has an interesting interaction effect: clicked elements move in an interesting way, with sound effects too. i like the look for its uniqueness and minimalism, and along with that it looks pretty and clear.
+PK-475:W252 (2026-12-01 14:36, dima): my idea is to adopt this style to draw my cv with, and maybe also apply it to my future cv website, since this component library is for web frontend. the cv is a pdf with no interaction, so on the cv.pdf side i expect only the visual look borrowed from this spec, and not a lot of elements, just a little, because we agreed the cv pdf is minimalistic.
+PK-475:W253 (2026-12-01 14:36, dima): only certain parts of this UI library are worth borrowing into the cv. i attach screenshots with the parts i think are a good idea to borrow: small ones, like the headers, maybe some smaller elements that need no interaction at the pdf level (marked: the numbered card header «01 BUTTON», the meter, the breadcrumb, the progress bar, the badges, the hover card's dotted link). shots: /Users/dima/Desktop/screenshots/CleanShot 2026-12-01 at 14.31.03.jpg, CleanShot 2026-12-01 at 14.32.25.jpg, CleanShot 2026-12-01 at 14.35.16.jpg.
+PK-475:W254 (2026-12-01 14:36, dima): on the hover card's dotted link: use this style for links? ❓
+PK-475:W255 (2026-12-01 14:36, dima): i very much like these badges. can you apply them to the cv somehow? ❓
+PK-475:W256 (2026-12-01 14:36, dima): also look yourself and propose which good parts of this lib could be applied to my pdf cv to make it prettier and not very boring. do not make it too screaming: we agreed my cv pdf should be minimalistic, clean, easy to read, but also beautiful, similar to how i drew my previous cv in Apple Pages. so: minimalistic but beautiful, with some minimal design twists.
+
+PK-475:W257 (2026-12-01 14:37, dima, on «the spec-sheet layer: small monospace capitals with wide spacing, numbered sections, hairlines, dotted underlines, one signal colour on near-white»): yes, i like it.
+
+14:39 wing 1: W236–W240's text moved to lookout knowledge/career-path-gaps.md (private cv answers; frame is public), pointers left in their place
+
+PK-475:W258 (2026-12-01 14:41, dima): did you read the design spec of this lib properly, or only from the screenshots? read it properly from the source, so you know what this design lib is about. most likely i will ask you to dig into it deeper soon anyway, because i really liked it; i am waiting for an opportunity to pull it into some of my projects. i think we start with the cv pdf and, most likely, apply it to the cv website as well, because my cv website needs a new design. i like this, so why not apply it to my cv if it is pretty? ❓
+
+PK-475:W259 (2026-12-01 14:48, dima, o1 steer): go build, i look.
+PK-475:W260 (2026-12-01 14:48, dima, on «the font is IBM Plex Mono, a free open font; the cv can use the exact same mono as the library»): let's try an a/b.
+
+PK-475:W261 (2026-12-01 14:58, dima): cv tweaks: town becomes location, «Ukraine, Kyiv», and goes first; then email, then links.
+PK-475:W262 (2026-12-01 14:58, dima): i cannot see the point of take B (labels in the body font): where are the labels in the body font? ❓
+PK-475:W263 (2026-12-01 14:58, dima): which font do you use in the a/b? is my previous font (TT Commons) used? ❓
+PK-475:W264 (2026-12-01 14:58, dima): i think the mono font can be used for section headings and the tech stack, while everything else goes TT Commons. another a/b? A as you propose; B: only section headings and tech stack labels are mono, everything else TT Commons. the role can maybe stay mono too, not sure: let's try an a/b of mono against TT Commons for the per-job role line too.
+PK-475:W265 (2026-12-01 14:58, dima, o13 steer): looks better, let's refine more.
+PK-475:W266 (2026-12-01 14:59, dima): can you also add file links to the full pdfs, into each orbit ask, so i see the full files. and keep the side-by-side screenshot of A, B, C.
+
+PK-475:W267 (2026-12-01 15:04, dima): i think TT Commons reads better. another a/b: the current C, plus another take with no mono font at all.
+PK-475:W268 (2026-12-01 15:04, dima): also: the first (with the mono font) keeps the links' dotted underline as it is; the TT Commons one uses only purple, solid-underlined links.
+PK-475:W269 (2026-12-01 15:04, dima, o2 steer): i like TT Commons more, i think.
+
+PK-475:W270 (2026-12-01 15:22, dima): D: TT Commons only. let's refine: whatever is off from your point of view, let's groom it. too much of a single colour.
+PK-475:W271 (2026-12-01 15:22, dima): can you colour the stack labels by group? a language like TypeScript, Go, Python goes one colour, frameworks like Vue or Next.js another, UI libraries like React another: something like this, to split the labels by colour, by area. but not too many groups: Tailwind, for example, i do not know which group to assign to. ❓
+PK-475:W272 (2026-12-01 15:22, dima): the role, like product engineer, has a purple dot, shared with all the other purple parts: links, my role, the section heading number. i do not know if it can stay like this; try to tweak it.
+PK-475:W273 (2026-12-01 15:22, dima): company logos are still a little off: too small. the entire left column with the descriptors (location, email, summary) takes a lot of space, and there is wasted space to its left as well. how can we use that space in a smarter way, or is it fine? ❓ you laid the full cv out into two pages? i think that is fine, two pages is good; then do not try too hard on optimising the left column.
+PK-475:W274 (2026-12-01 15:22, dima): the logos are definitely a little off: they can be slightly larger, and they are misaligned: they belong neither to the date nor to the block about each company. at the very end, the images on the right are inconsistent too: some are too small while Lectrum is too large. adjust their look as well.
+PK-475:W275 (2026-12-01 15:22, dima): i spotted that you cut the descriptions of the earlier roles. it is fully fine for Ubisoft, and maybe for Web-pal too.
+PK-475:W276 (2026-12-01 15:22, dima): [private, kept in lookout `knowledge/career-path-gaps.md`, not in the pocket] a cv answer of his, on Web-pal and Lectrum.
+PK-475:W277 (2026-12-01 15:22, dima): Buki, DAN.IT and QA Startup can all stay folded: they were part-time activities. separate them by links: they are folded into a single link now; each name is an independent link, and a comma is never a link. only the company name is a link.
+PK-475:W278 (2026-12-01 15:22, dima): a question: in look-spec-d.pdf, are the stack labels TT Commons? like TYPESCRIPT, REACT, REAL-TIME CHARTS for Corva? ❓
+PK-475:W279 (2026-12-01 15:22, dima): the whole idea of the logos is to make the cv more interesting and alive: their role is to improve its beauty. laid out as a trace and looking clunky, they defeat the purpose of being in the cv. that is why i tell you to groom them, so they look good and beautiful.
+PK-475:W280 (2026-12-01 15:22, dima): stack order. Anadea: TypeScript, React, Next.js, Vite, Tailwind, Storybook, TanStack Query, zod. Turbo Stars: TypeScript, React, Vite, Next.js, Tailwind, zustand, GitLab. independent, agentic tooling: TypeScript, Go, Python, React, Next.js, Vite, Tailwind, Claude Code; try whether it folds into one line.
+PK-475:W281 (2026-12-01 15:22, dima): core skills slightly duplicate the stacks. is this ok? core skills tell overall what i am skilled in, while the labels are project-specific: what i did there. core skills stay text, no labels? ❓
+PK-475:W282 (2026-12-01 15:22, dima): with this addition, how will my cv be read by hr agents (llm agents) and ATS? ❓
+PK-475:W283 (2026-12-01 15:22, dima): the style of https://spec-01.vercel.app/ actually looks decent in red. maybe try red as the main accent, and keep the links purple? (too much purple.)
+PK-475:W284 (2026-12-01 15:25, dima): the vault note «career path, to fill»: processed? all clear? if yes, delete it. ❓
+
+PK-475:W285 (2026-12-01 15:40, dima): labels: Vite gets the same colour as Next. Claude Code and all harnesses (currently only cc) go orange. green is very similar to blue, the difference is hard to spot.
+PK-475:W286 (2026-12-01 15:40, dima): purple and red do not look good together. try: A stays as the current red and purple split; B: all accents in red, links included.
+PK-475:W287 (2026-12-01 15:40, dima): logos: try to lay them out as in the screenshot (/Users/dima/Library/Application Support/CleanShot/media/media_dhvjgi3jAM/CleanShot 2026-12-01 at 15.31.20.jpg). the problem: the logos are somewhat disconnected from both the right side and the date; they sit too far to the left. they should be aligned to the right, so they line up vertically with the date, and grow to the left to fill the free space; there is a lot of free space on the left.
+PK-475:W288 (2026-12-01 15:40, dima): the Web-pal, Ubisoft and university logos are too tiny. can you make them bigger without breaking the layout? does typst allow a kind of «absolutely» positioned image, like in css, so they cause no layout shift? ❓
+PK-475:W289 (2026-12-01 15:40, dima): also align the logos, as i said, to the right and to the top: hoisted to the far top right of the left column, growing to the left and to the bottom. they should all be roughly consistent, with slight exceptions for wide logos like Lectrum and Turbo Stars.
+PK-475:W290 (2026-12-01 15:40, dima): the summary becomes: «Product engineer with ten years of frontend craft experience. I design and build agent-driven developer tools: the workflows the agents run on, the tooling around them, and the interface on top.» («ten years of frontend craft» without «experience» reads as if a word is missing: agree? ❓)
+PK-475:W291 (2026-12-01 15:40, dima): «LLM prompt/context engineering, Claude/Anthropic tools, Cursor, AI SDK Gateway, Vercel»: do you think this line sounds ok? is it ok to describe my agentic work as «llm prompt/context engineering»? ❓
+PK-475:W292 (2026-12-01 15:40, dima): what else is missing from my core skills? do they equal what i do currently? my take is mostly yes, but maybe something is missing, like operating an agentic fleet, or something else? ❓
+PK-475:W293 (2026-12-01 15:40, dima): peripherals: or maybe operating an agentic fleet lands here? and overall, does the section correspond to what i do well? yesterday i asked you to scan my system over the recent months for my activity and my strong and weak sides: is that research still there? go look, and suggest how to properly refresh core skills and peripherals based on my latest activity. ❓
+PK-475:W294 (2026-12-01 15:40, dima): «Strong UI/UX instinct backed by cutting-edge HTML & CSS, not just «making it work»»: make it the second line in peripherals.
+
+PK-475:W295 (2026-12-01 15:51, dima): i like fully red more. what is your take from a designer's perspective: full purple, the purple and red split where only links are purple, or full red? does red look discouraging (red usually means danger or a stop sign)? is red good in a cv, since psychologically red kind of stops? would an hr see my red cv as a stop sign, or am i overthinking it? ❓
+PK-475:W296 (2026-12-01 15:51, dima): to me red looks fresh and better than purple. purple is generic, and a lot of purple does not look good. red pairs better with the tag labels: purple against blue and green is too blurry, while red contrasts well with blue and green.
+PK-475:W297 (2026-12-01 15:51, dima): the logos are still off: they sit straight and are not aligned with the dates. i attached a screenshot of how i want them fixed (/Users/dima/Library/Application Support/CleanShot/media/media_E8dNh5KQAm/CleanShot 2026-12-01 at 15.48.57.jpg): hoist the logos to the top right, so they align with the date vertically and grow to the bottom left; the right-side logos of the earlier roles slightly larger.
+PK-475:W298 (2026-12-01 15:45, dima, on «ten years of frontend craft is complete English»): okay, use plain english. you are the one who knows english better; i put a lot of fluff into my english.
+PK-475:W299 (2026-12-01 15:45, dima, on «LLM prompt/context engineering undersells you»): then refresh it into a fresher mode.
+
+PK-475:W300 (2026-12-01 16:16, dima): the summary «Product engineer with ten years of frontend experience. …»: so «experience» is redundant here? how is it best told in correct english? ❓
+PK-475:W301 (2026-12-01 16:16, dima): the agent line: cut «evals and review loops», remove «·». is «·» your trademark sign? all Claude Codes are well known to like printing these dots; remove it, or it will look like an obvious sign that Claude Code created the cv. ❓
+PK-475:W302 (2026-12-01 16:16, dima): core skills line 3 becomes: bun, pnpm, Node.js, Prisma, trpc, Payload CMS, Sanity CMS, Figma, CI/CD, Vercel, Railway, herdr, Cursor.
+PK-475:W303 (2026-12-01 16:16, dima): logos: better now. the bottom logos, Buki and the rest, can still be slightly bigger; there is a little more room (shot: /Users/dima/Library/Application Support/CleanShot/media/media_JCWV1Ekhj3/CleanShot 2026-12-01 at 16.08.49.jpg).
+PK-475:W304 (2026-12-01 16:16, dima): important: where do you store the logos? extracted from the old pdf? are they in good enough quality, or did quality drop because of the hops? should i look for high-quality source logos, so you store source logos separately? (probably useful for the cv website too.) ❓
+PK-475:W305 (2026-12-01 16:16, dima): the Turbo Stars logo: i found two more versions, in /Users/dima/Downloads/ts: go look and pick the best. maybe the black squared one is best, it fits the other square ones. try.
+PK-475:W306 (2026-12-01 16:16, dima): the badges: swap the colours. TypeScript, Go: green; React, Next and the rest: blue.
+PK-475:W307 (2026-12-01 16:16, dima): logos: now that they are aligned properly, the wasted space on the left is more noticeable. can you grow the logos slightly more, so they are all roughly the same size, yet not oversized against the smallest text section across all roles? ❓
+PK-475:W308 (2026-12-01 16:16, dima): do this update so i re-read the summary, core skills and peripherals one last time, and this part is final.
+PK-475:W309 (2026-12-01 16:16, dima): peripherals: is it a good name for this section, or could peripherals be described by some other, more beautiful word? ❓
+PK-475:W310 (2026-12-01 16:05, dima, on «at that dose red reads as confident and deliberate»): this is what i think about the red accent. let's have red.
+PK-475:W311 (2026-12-01 16:05, dima, on «the Turbo Stars wordmark»): what is a wordmark? ❓ (on «its image file has built-in padding»): try a new one.
+PK-475:W312 (2026-12-01 16:05, dima, on «the peripheral line about operating an agent fleet is not added»): i approve, add.
+
+PK-475:W313 (2026-12-01 16:39, dima): the summary is ok now. is it worth steering it «frontend lean», like product frontend engineer, or keeping the simple product engineer? ❓
+PK-475:W314 (2026-12-01 16:39, dima): new logos are in /Users/dima/Downloads/logos-new: pull them into lookout, into a single well-known, well-organised folder next to the cv source. fix names and formats for all logos.
+PK-475:W315 (2026-12-01 16:39, dima): knukim: i found one good logo but it has a strange format: is it svg or png? ❓ web-pal: i cannot find a good logo, only one 200x200 jpeg; can you extract one from https://web-pal.com/? pick the best. buki: three variants, pick the best; i think 1 is best, but only the 3rd is png. danit: only a webp with decent quality, plus a png (2). boosta: three different ones, pick the best; the cutout has that rocket (i cannot find a single rocket image): can you cut the rocket out and use it? i think it is the best and prettiest logo. corva: i found only one fresh logo, but i like the current one more: save the current logo on disk so it is persistent; try the new one too, show me.
+PK-475:W316 (2026-12-01 16:39, dima): logos: my previous cv has a slight reflection effect on all logos. it does not look good for all images, but for certain ones it looks nice. can you do something like this in typst? ❓ (shots: /Users/dima/Library/Application Support/CleanShot/media/media_Q11u33hsHI/CleanShot 2026-12-01 at 16.38.42.jpg, /Users/dima/Desktop/screenshots/CleanShot 2026-12-01 at 16.39.09.jpg)
+PK-475:W317 (2026-12-01 16:39, dima): let's start grooming the look. how could you make the cv pdf the prettiest possible, without bells and whistles? ❓
+PK-475:W318 (2026-12-01 16:20, dima, on «peripherals has the agent-fleet line as the third of seven; the cross-functional line is the one I'd cut»): fine for now.
+
+PK-475:W319 (2026-12-01 17:06, dima): corva: let's try the new one. qa startup: let's try the new one (without the dark background).
+PK-475:W320 (2026-12-01 17:06, dima): the new web-pal logo is off: read your own edits before sending them to me and validate the broken layout first; then ask me with a look card.
+PK-475:W321 (2026-12-01 17:06, dima): the section headings seem to have a slightly too small font: in Profile or Experience the section name is equal to or slightly smaller than the descriptors in the left column (Summary, Core skills, Strengths). what do you think? maybe raise the section name font size slightly, by 0.5 or 1 px? try, evaluate the beauty of the cv output yourself, then show me too. ❓
+PK-475:W322 (2026-12-01 17:06, dima): lectrum: can we save a line by trimming the sentence? (one last word, «students», strays.) also: let's try to trim the left column slightly, it seems to have too much free space; with it trimmed the lines get shorter and we may save vertical space, and the Lectrum case can be solved like this too. what do you think? ❓ the boosta section could also win a line or two with the saved left column space.
+PK-475:W323 (2026-12-01 17:06, dima): lectrum: add the JavaScript and TypeScript stack labels; «Built the company's web presence with Next.js» gets «and in-house LMS».
+PK-475:W324 (2026-12-01 17:06, dima): anadea, keystone: inject a slight steer that Keystone is part of Equinor (where the Keystone link leads), so it is clear.
+PK-475:W325 (2026-12-01 17:00, dima, on «four moves, all on your board»): approve all, let's try all in this round. (on «the Anadea entry kept whole on one page»): maybe slightly trim the vertical and/or bottom paddings, so the Anadea section fits on page 1 whole?
+PK-475:W326 (2026-12-01 17:07, dima): also GoIT start, GoIT qa, GoIT frontend: is it possible to keep these logos in the new cv too? they look nice, and that is the whole purpose: a more alive cv. (shot: /Users/dima/Library/Application Support/CleanShot/media/media_kWIt6nOzAR/CleanShot 2026-12-01 at 17.06.41.jpg) ❓
+
+PK-475:W327 (2026-12-01 17:19, dima): «Buki, DAN.IT, QA Startup» becomes «DAN.IT, Buki, QA Startup»: reorder, and reorder the logos too.
+PK-475:W328 (2026-12-01 17:19, dima): no, i think the reflections look off. remove the reflections; let's just have plain logos without effects.
+PK-475:W329 (2026-12-01 17:19, dima): the web-pal logo is still off.
+PK-475:W330 (2026-12-01 17:19, dima): GoIT's logos: make them stack vertically, like in my old cv. possible? try the logos in /Users/dima/Downloads/logos-new/goit if they are better quality (i cannot find better). ❓
+PK-475:W331 (2026-12-01 17:19, dima): i like the new hairlines, but they work better at the start, where there is more content. at the end, where the entries are one-liners, they are slightly overloaded; it may look better once you fix the alignment of the Ubisoft and Web-pal logos. i am not sure. let's try.
+PK-475:W332 (2026-12-01 17:10, dima, on «company names are black with a red underline»): looks good. in the next version let's try all links like this.
+PK-475:W333 (2026-12-01 17:19, dima, o1 steer): it's fine. i will use the fable reset after the fable meter reaches 100 %, and it buys 50 % of the weekly overall usage. proceed as planned, no one parks. current fable is 85 % against 84 % shared weekly, so ok overall.
+
+PK-475:W334 (2026-12-01 17:30, dima): in «JavaScript → TypeScript (~70% of the code), Webpack → Vite, Preact → React, MobX → zustand»: replace all arrows with «to»: arrows look very cc-printed. so «JavaScript to TypeScript …, Webpack to Vite», etc.
+PK-475:W335 (2026-12-01 17:30, dima): the web-pal and ubisoft logos are still not fully centred: can you centre them for sure? (web-pal is slightly off to the right.)
+PK-475:W336 (2026-12-01 17:30, dima): the logos at the end look off compared to the surrounding logos. can this help: centre ubisoft and web-pal against buki (as the centre one), with the total of GoIT start, frontend, qa centred around that anchor too? and make the GoIT ones slightly larger. (shot: /Users/dima/Library/Application Support/CleanShot/media/media_tMiFzHaWBI/CleanShot 2026-12-01 at 17.23.36.jpg) ❓
+PK-475:W337 (2026-12-01 17:30, dima): «277 merged PRs in six months» does not sound very good: it is not such a large number of PRs over such a wide period. and i was not shipping for the last six months: i was actively coding for the nearest three months, roughly from the start of August. maybe represent this line in a different set of numbers, so it sounds more attractive? ❓
+PK-475:W338 (2026-12-01 17:25, dima, on «every link is black on a red underline»): the links look cleaner now, but slightly less visible and less noticeable as links. fully purple, it was clear they were clickable links, and fully red too. this works on a web page, where a link has a hover effect; in a pdf the only sign is the cursor pointer, so i am afraid the links are slightly less noticeable now. what do you think: do i overthink, or how to solve it? visually i like the lighter version: solid-coloured links are too loud, and with underlines they are less loud and look cleaner overall. maybe too quiet? ❓
+PK-475:W339 (2026-12-01 17:25, dima, on «a hairline sits alone at the very bottom of page 1; I'd drop it when an entry is the last on its page»): let's try.
+
+PK-475:W340 (2026-12-01 17:43, dima): in «Shipped products with it: a macOS read-aloud app and a trophy tracker. 276 merged PRs in three months.»: just remove the «276 merged PRs in three months» part entirely: it will go stale soon, and i do not want to refresh my cv each week.
+PK-475:W341 (2026-12-01 17:43, dima): the ubisoft logo: try this one, /Users/dima/Downloads/logo-ubisoft-new.png.
+PK-475:W342 (2026-12-01 17:43, dima): do all the changes first, then another a/b test. i still think the left column takes a lot of space, and we can win a little more space overall with this trick: 1. take all images from the left and move them to the right, to the same place where they were in my old cv, and align them properly across the entire page, considering their different shapes. 2. at the end, where the layout shifts a little because of the DAN.IT, Buki, QA horizontal set of logos, shrink the left column to the left, so only a little space is left on the left side; do not shrink too much, but enough that a large amount of space is gained for the whole right side of the document. (shot: /Users/dima/Library/Application Support/CleanShot/media/media_Es0XNLNEZ2/CleanShot 2026-12-01 at 17.38.06.jpg)
+PK-475:W343 (2026-12-01 17:43, dima): from what i see, roughly 100 or 120 pixels of space can be saved for the content on the right, and this buys a lot of space for text. the images will eat some of it back, since they take space out of the text; the shrunk left column buys it. i think it is roughly an equal trade for the roles that have logos, but not all sections have images, so overall it buys more space; i am not sure how it will look, so let's try.
+PK-475:W344 (2026-12-01 17:43, dima): also look at how typst can handle text flowing against images: in css an old property lets text flow around an image, float left or float right. it would be good to have it like this in the cv pdf. try.
+PK-475:W345 (2026-12-01 17:43, dima): make two separate pdfs: A is the simple version with all the updates i asked for, except the layout change; B is the same, but with the shrunk left column and the images moved to the right.
+PK-475:W346 (2026-12-01 17:35, dima, on «arrows are words; no arrow is left in the cv»): good. now what do you think about the persistence of these details: omitting middle dots, arrows and other signs of cc authoring from the content, and all the other tweaks i asked for? when we stop this session and i start again, you will forget everything. where to persist these steers about the cv pdf? maybe in the cv folder, in its own dedicated agents.md? i think it is worth saving them: a cv pdf definitely has its own quirks, and some of it deserves its own specific rule set. ❓
+PK-475:W347 (2026-12-01 17:43, dima, o2 steer): let's try.
+
+PK-475:W348 (2026-12-01 17:54, dima): the ubisoft logo is off again. try this one: /Users/dima/Downloads/logos-new/logo-ubisoft-new-1.svg.
+PK-475:W349 (2026-12-01 17:54, dima): okay, let's bring back the previous layout, with the images on the left, and instead fix the distance between the left column and the right column. the left column's names (Summary, Core skills, Strengths, the dates) are too close to where the bullet points are; this affects the images too. for Profile and Summary it reads fine. for Core skills and Strengths the pale bullet sits right in the middle, which is fine. but where the dates start and the images appear, it looks slightly cramped. (shot: /Users/dima/Library/Application Support/CleanShot/media/media_ksyL5OFwjc/CleanShot 2026-12-01 at 17.51.06.jpg)
+PK-475:W350 (2026-12-01 17:54, dima): let's try to fix it: maybe move the dates and the images slightly to the left, so they are not stuck to the bullet points. then all the left column descriptions move slightly left too. the bullets no longer need to be centred between the left names and the text: they can sit slightly to the right. try your best to lay everything out so no cramped space is left.
+PK-475:W351 (2026-12-01 17:54, dima): «Career break / including six months of volunteering with the Ukrainian armed forces» becomes «Career break / volunteering with the Ukrainian armed forces».
+
+18:03 — wing 1, groomed 18:02:
+PK-475:W352 (2026-12-01 18:02, dima): the ubisoft logo is still off; try this one: /Users/dima/Downloads/ubisoft.svg.
+PK-475:W353 (2026-12-01 18:02, dima): the left column trick didn't work. it looks better for the parts with images and logos, but it creates too large a gap in the parts with no images. bring it back.
+PK-475:W354 (2026-12-01 18:02, dima): another try: slightly more distance between the company name with the role name and the bullet points of what i did there, for each job entry; they are slightly cramped now.
+PK-475:W355 (2026-12-01 18:02, dima): overall it looks better now. i want to sharpen the breathing room a little: look at the output of the current cv pdf and propose how to buy breathing room.
+PK-475:W356 (2026-12-01 18:02, dima): a good distance with good breathing room is the one between a section heading («Profile», «Experience») and the part that follows it. for job entries, the space between the company name and what i did there is a little too small: it should be slightly more, at least half the distance a section heading has before its opening block.
+PK-475:W357 (2026-12-01 18:02, dima): try this round; i have a few more steers.
+PK-475:W358 (2026-12-01 18:02, dima, typed in herdr): when you groom, look at the output yourself and tell yourself what is still off in your opinion. how do we make my cv more beautiful and prettier?
+PK-475:W359 (2026-12-01 18:02, dima, typed in herdr): the cv is much better, but i don't feel it fully lands. it's either too cramped or something is off, and the images' location is still not fully solved for me.
+
+18:17 — wing 1, groomed 18:14:
+PK-475:W360 (2026-12-01 18:14, dima, on «the GoIT block is the loudest thing on page 2»): it's fine: it makes the end of the doc less boring, worth looking at.
+PK-475:W361 (2026-12-01 18:14, dima, on the university's year and pale logo): yes, you are right. the education part has a grey line with my graduation. to make Web-pal, Ubisoft and GoIT slightly more alive, bring at least one line to each of them.
+PK-475:W362 (2026-12-01 18:14, dima): for GoIT, say that i started my frontend career there and did some mentoring. for Ubisoft, say that i was doing dev testing, described from what i already wrote on the «my career path» page. Web-pal was my first engineering role, and i did classic React engineering there, nothing special.
+PK-475:W363 (2026-12-01 18:14, dima, on the nine long dashes) ❓: how do you propose to replace the long dashes, and with what? i want proper typography in my cv.
+PK-475:W364 (2026-12-01 18:14, dima, on buying air on page 1) ❓: what do you propose to cut from my strengths?
+PK-475:W365 (2026-12-01 18:14, dima): the extra space after the company name and the role looks much better now; the breathing room helped, and it reads better.
+PK-475:W366 (2026-12-01 18:14, dima): an idea about the images (a screenshot attached): the company logos now sit as large images to the left of the bullet points. instead, move each into the line with the company name and my role: the date in the left column, then the image right at the start of the line, before the company name, then the company name, then the role.
+PK-475:W367 (2026-12-01 18:14, dima): the image becomes much smaller: the largest size the text line allows. in this case the images should have rounded corners: round all of them and let's see how it works. they will be much smaller but still there, and it removes the problem of the images sitting too close to the bullet points.
+PK-475:W368 (2026-12-01 18:14, dima): not every image fits this trick. delete the Lectrum logo; keep all the other square logos. the Boosta rocket will not work either: remove it for now, or pick another from the logos folder in Downloads: Boosta 2 (the webp one) or Boosta 3 (the gradient one). they are square, so they should fit. i prefer the gradient one, it is prettier. let's try.
+PK-475:W369 (2026-12-01 18:14, dima): overall yes, the logos fight across the pages because there is no consistency: they are all in different places and it doesn't look good. let's try this round as an A/B test.
+PK-475:W370 (2026-12-01 18:14, dima, o8 steer): i read your proposal after i wrote mine. let's make another A/B test with my version and your version.
+
+18:26 — wing 1, groomed 18:25:
+PK-475:W371 (2026-12-01 18:25, dima, on replacing each long dash by what the sentence means): okay, let's try.
+PK-475:W372 (2026-12-01 18:25, dima, on cutting «Development workflow and QA process design»): ok, agree: a bland line.
+PK-475:W373 (2026-12-01 18:25, dima, on merging «Cross-functional fluency» with «Dedicated mentor and tutor»): approve.
+PK-475:W374 (2026-12-01 18:25, dima): the section headings (Profile, Experience and the rest) should have slightly more margin above them, because they start a new section. the space above each will read better, especially after the Experience section, before Earlier roles.
+PK-475:W375 (2026-12-01 18:25, dima): the knukim logo is off; try /Users/dima/Downloads/logos-new/logo-knukim-2.jpg. dan.it: try /Users/dima/Downloads/logos-new/logo-danit-3.png.
+PK-475:W376 (2026-12-01 18:25, dima): i also think my version wins, but not fully.
+PK-475:W377 (2026-12-01 18:25, dima): make the small images clickable links too, with no underline: only the company name is underlined, because it is a link; the images are just clickable.
+PK-475:W378 (2026-12-01 18:25, dima): the line with the image, the company name and my role: centre it vertically, so the text is fully centred against the image. the date at the very left should sit level with the text that follows the logo.
+PK-475:W379 (2026-12-01 18:25, dima): make the GoIT logos at the end slightly larger.
+PK-475:W380 (2026-12-01 18:25, dima): Lectrum's full logo won't work even in the new mode, but maybe you can draw one: a cutout of its existing logo, only the first two letters, LE, shaped as a logo. it is kind of official: we had such a version at the startup.
+PK-475:W381 (2026-12-01 18:25, dima): draw a good, pretty logo for Lectrum from the LE letters, in the same design as the current full logo. you can also try a slightly blue background: we had such a style back then too.
+
+18:36 — wing 1, groomed 18:36:
+PK-475:W382 (2026-12-01 18:36, dima, on the LE mark being a simple cut on a flat blue square): haha, you drew a logo that looks exactly like the one we had: a mini version with the exact same background. you hit the target with this attempt.
+PK-475:W383 (2026-12-01 18:36, dima): «English: fluent»: try «English» bold and «fluent» not bold; the same for Ukrainian.
+PK-475:W384 (2026-12-01 18:36, dima): you cramped the Buki logo: it now looks cut, cramped.
+PK-475:W385 (2026-12-01 18:36, dima): turn «Watch Dogs 2» into a link: https://www.ubisoft.com/en-us/games/watch-dogs-2
+PK-475:W386 (2026-12-01 18:36, dima): it looks much better, and i think i'm satisfied with the result. make a final pass from your side ❓: what else is off, and what can you improve given typst's capabilities?
+PK-475:W387 (2026-12-01 18:36, dima): check my cv pdf's content against the writing-for-humans skill, and measure how much the text sounds like an llm or an agent; there should be a validation test in that skill. the cv should sound technical and concise, because it is a cv, but still natural. ❓ which parts of the text should be tweaked to sound more natural and less agentic-flavoured?
+
+18:49 — wing 1, groomed 18:48:
+PK-475:W388 (2026-12-01 18:48, dima, on making the section heads real pdf headings): do.
+PK-475:W389 (2026-12-01 18:48, dima, on the pdf title's long dash): fix.
+PK-475:W390 (2026-12-01 18:48, dima, on GoIT's grey line wrapping early): i think it's fine: it is balanced with the right side, where the images are.
+PK-475:W391 (2026-12-01 18:48, dima, on DAN.IT's teal card being too small to read): i'm fine with this.
+PK-475:W392 (2026-12-01 18:48, dima, on page 2 ending with a tenth of the page empty): i think it's fine: the shorter the cv the better, and the breathing room is fine. ❓ instead look at the whole two-page cv and tell me whether more breathing room is possible between sections and overall.
+PK-475:W393 (2026-12-01 18:48, dima, on the two dropped layouts in the source): clear them fully.
+PK-475:W394 (2026-12-01 18:48, dima, o2 steer): apply the rewrites with my steers from Quill.
+PK-475:W395 (2026-12-01 18:48, dima) ❓: the summary: «Product engineer with ten years…» to «Senior product engineer with ten years…», bold or not needed? or just keep it as it is?
+PK-475:W396 (2026-12-01 18:48, dima): in «Frontend architecture: project structure, migration planning, paying down tech debt», «paying down tech debt» becomes «resolving tech debt».
+PK-475:W397 (2026-12-01 18:48, dima): in «Two products shipped this way so far: a macOS read-aloud app and a trophy tracker», make «trophy tracker» a link: https://trophy-sys.vercel.app
+PK-475:W398 (2026-12-01 18:48, dima) ❓: scan the output pdf another time: how will ATS readers parse it, and the other machines hr uses? for humans it looks very decent now, i think even better than my previous one.
+PK-475:W399 (2026-12-01 18:48, dima): for more breathing room, maybe rethink the font sizes across the whole cv: unify them, or make the sections' font slightly bigger. the difference between font sizes should be the least possible: a zoo of font sizes is not good.
+PK-475:W400 (2026-12-01 18:48, dima): my name is the big font and my role at the very top a bigger one. all other font sizes should be the same; the section names (Profile, Experience and the rest) are allowed a bigger size, maybe slightly bigger, but i'm not sure; maybe keep them as they are for now.
+PK-475:W401 (2026-12-01 18:48, dima): i like how the labels look, the coloured strip on each badge. can you make a similar coloured strip to flavour each section heading? it could add a twist and make them more alive without overloading the cv; i'm not sure, since each section already has a number, which adds a twist. try it yourself: i like those strips in the badges, so make it look good.
+
+18:57 — wing 1, groomed 18:56:
+PK-475:W402 (2026-12-01 18:56, dima, on the red tick on section heads): it looks pretty. i expected another colour for this stripe, but it may be good even like this. yes, it looks nice: keep it.
+PK-475:W403 (2026-12-01 18:56, dima, on the spare space for breathing room): try more breathing room, pretend you are a designer. an a/b test, with and without, after this round.
+PK-475:W404 (2026-12-01 18:56, dima, on years-only dates and parsers): we keep it: it was my deliberate choice, to blur my short-term projects and a number of career breaks. leave it like this for now.
+PK-475:W405 (2026-12-01 18:56, dima, on «one stricter extraction mode shuffled the Languages line with the Profile head») ❓: i do not understand this.
+PK-475:W406 (2026-12-01 18:56, dima, o10 steer): i leave my phone number out deliberately: i don't expect anyone to call me; anyone can write me an email or on Telegram. ❓ as for the links i'm not sure: do you propose to print the full expanded links? i folded them into a word deliberately, because full links look ugly. expanded links will look ugly, but you say folded links read worse for machines, right? how do we solve it?
+PK-475:W407 (2026-12-01 18:56, dima) ❓: other than that, are there other fixable parts you can improve, or do we wrap up the cv tweaking? i think it's nearly ready. i just want to be sure the cv's under-the-hood parts are compatible with recruiter scanning tooling.
+PK-475:W408 (2026-12-01 18:56, dima, typed in herdr) ❓: what about the size: is the output size optimal? i want the smallest possible size for the cv pdf at the highest possible quality.
+PK-475:W409 (2026-12-01 18:56, dima, typed in herdr): we did a lot of juggling with logos. fold all of them into lookout, in two folders: one with the currently active logos, everything there and nothing lost; another as an archive, just in case, because logos are sometimes hard and long to find, so we have a selection in future.
+PK-475:W410 (2026-12-01 18:56, dima, typed in herdr): we can reuse these logos when we build my cv website.
+
+19:02 — wing 1, groomed 19:02:
+PK-475:W411 (2026-12-01 19:02, dima): i pick your version, the more spacious one.
+PK-475:W412 (2026-12-01 19:02, dima, o14 steer) ❓: it actually means «1408» with swapped digits, my random choice; 1408 is an old cool movie about a hotel. what's wrong with 1488?
+
+PK-475:W413 (2026-12-01 19:02, dima, o10 steer, on short visible addresses for GitHub and LinkedIn): let's try an a/b.
+
+19:06 — wing 1, groomed 19:06:
+PK-475:W414 (2026-12-01 19:06, dima, on what 1488 means to others): i see. keep it like this; i will change my Telegram nickname a few days later and let you know myself.
+PK-475:W415 (2026-12-01 19:06, dima, on shortening the LinkedIn address): okay, let's shorten the LinkedIn address: i don't like my current very long one either. but not today, fold it for tomorrow. let's wrap up for today. i think the cv is done: a few finishing touches are left, and the Telegram nickname fix from my side.
+PK-475:W416 (2026-12-01 19:06, dima) ❓: can you add logos to GitHub, Telegram, LinkedIn and Website, similar to the company logos? for the website, draw a generic logo that means a web or a browser, or just some pretty logo.
+PK-475:W417 (2026-12-01 19:06, dima): let's wrap up today's session. print me a short bullet list of what is in hand on the cv pdf: what's left, what's undone, what we missed. i want to solve this topic fully at the next boot with you. then, in a separate section, a short list of the tails you hold now: what we can solve together.
+
+19:16 — wing 1, groomed 19:13:
+PK-475:W418 (2026-12-01 19:13, dima, on «left for tomorrow»: the link logos, the LinkedIn address, the Telegram rename): we do this first tomorrow.
+PK-475:W419 (2026-12-01 19:13, dima, on «undone»: the frontend variant, the editing walk-through): then this.
+PK-475:W420 (2026-12-01 19:13, dima, on the outside text detector): i'm fine currently, no need.
+PK-475:W421 (2026-12-01 19:13, dima, on Corva's removed bullet): bring it back, and remind me to tweak, extend or change it tomorrow.
+PK-475:W422 (2026-12-01 19:13, dima, on the three new grey lines for Web-pal, Ubisoft and GoIT): remind me tomorrow to validate them, my side.
+PK-475:W423 (2026-12-01 19:13, dima, on the logo links never clicked in a real viewer): i probe tomorrow; remind me tomorrow.
+PK-475:W424 (2026-12-01 19:13, dima, on the file name before sending): tomorrow too, and we also need the frontend version prepped.
+PK-475:W425 (2026-12-01 19:13, dima, on «tails on me»): do all of this today, up to the grill part. tomorrow you (the wing) open with evergreen; when it is fully done we proceed with the cv, starting from «left for tomorrow».
+
+19:36 — wing 1 halted: handed back to main, the cv continues on 2 Dec from PK-346 f193 and the handoff wing-1-cv-finish-2-dec
+
+19:37 — the label is back: without it pocket-check looks for this item's grooms in main's folder and reds; it stays wing 1's item for the 2 Dec cv round
 <!-- SECTION:NOTES:END -->

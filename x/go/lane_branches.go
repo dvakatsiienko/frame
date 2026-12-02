@@ -76,6 +76,7 @@ type prOfSha struct {
 	MergedAt *string `json:"merged_at"`
 	Head     struct {
 		Ref string `json:"ref"`
+		Sha string `json:"sha"`
 	} `json:"head"`
 }
 

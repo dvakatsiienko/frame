@@ -50,8 +50,9 @@ func TestVerifyRedWritesNothingInTheRealTree(t *testing.T) {
 	}{
 		{"go test", goRedFixture, nil},
 		{"a mod's test", modRedFixture, nil},
-		{"vitest", vitestRedFixture, []string{".vite", ".vite-temp", ".vitest-cache"}},
-		{"vitest on a linked node_modules", vitestLinkedFixture, []string{".vite", ".vite-temp", ".vitest-cache"}},
+		// not .vitest-cache: every session's vitest on this mac shares it, so a peer's run rewrote it mid-test and red the commit
+		{"vitest", vitestRedFixture, []string{".vite", ".vite-temp"}},
+		{"vitest on a linked node_modules", vitestLinkedFixture, []string{".vite", ".vite-temp"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()

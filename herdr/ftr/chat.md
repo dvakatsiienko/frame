@@ -98,10 +98,10 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - when he picks it, then the message as written is on the clipboard, with no note (dima, 25 Nov 15:15: «remove it»)
 - ⬜ a right-click copies only the words he selected, the whole message when none (FRM-699:W1, dima, 20:35)
   - given he selected words in a message: a drag, a double or a triple click
-  - and a triple click herdr tells nothing of (a window of ten panes or more, herdr-app#1640) still offers «Copy text» for the paragraph it lit, when its text view is one plain paragraph; several paragraphs, a list or code keep «Copy message», and so does a double click there; herdr's own report wins when it comes after the click (FRM-723:W9)
+  - and a triple click herdr tells nothing of (a window of ten panes or more, herdr-app#1640) still offers «Copy text» for the paragraph or list item it lit: a reply draws each paragraph and each list item as its own text view, spaced as one view drew them; an item holding a nested list, a quote, a heading, a table or code keep «Copy message», and so does a numbered list reaching «10.», drawn as one view so its markers line up, and so does a double click there; herdr's own report wins when it comes after the click (FRM-723:W9, his failed look of 1 Dec 13:16)
   - when he right-clicks that message, then the menu reads «Copy text», and picking it puts those words on the clipboard as he reads them
   - and a right-click on a message with no selection copies it whole, whatever is selected in another
-  - and a selection across two messages copies the part in the one he right-clicked; two blocks of one message join with an empty line
+  - and a selection across two messages copies the part in the one he right-clicked; two blocks of one message join with an empty line, two items of one list with a line break
   - and a selection lives while any line of its message is on screen, and is gone once the whole message left it or the chat was hidden (herdr's own, dima's look 25 Nov)
   - and a reply that grows under his selection loses it, and then copies whole
   - and a second right-click on the open menu opens it again with «Copy text» and «tell …», never an empty «Copy message» (FRM-723:W2)
@@ -110,6 +110,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - when he presses F6 from anywhere in the window, then the box opens under the words' end with the cursor in it, the words over it cut as the thread will get them, the thread's name beside; F6 again, Esc or a press outside closes it and keeps the note as his draft, and the same words bring the draft back (W5, W6)
   - and words he selected stay selected while the box opens and shuts: a message keeps its text as drawn while words stand selected in it, its note links coming at his next press; meanwhile a click on a note's words in that message opens nothing (W77)
   - and any selection opens it, a whole paragraph with bold in it too, by F6 or the menu; one the note cannot link across still opens it, with no link (W79, W80)
+  - and a triple click herdr tells nothing of (a window of ten panes or more, herdr-app#1640) still opens it by F6 on the paragraph or list item it lit, until his next left press or the message is drawn anew; herdr's own report wins when it comes after the click (FRM-723:W14)
   - and the words are those that stood selected at the press; with none, in a message still waiting, in one scrolled away, or with the picture viewer open, F6 does nothing, and no view moves (W4)
   - and the menu shows «tell <thread>», the thread as antenna names it, only on the message that holds the words
   - and the line the thread gets holds the sentence his words sit in as he reads it, no markdown, his words marked ⟦ ⟧ in it (cut to about 160 characters around them; words longer than their sentence go alone, up to 160), which message and when, and his note; a message 20 or more replies back is named by its first words too (FRM-585:W72)

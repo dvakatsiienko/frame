@@ -1,4 +1,4 @@
-# herdr — x-herdr-deck — phases and the deck's reads
+# herdr — x-herdr-phases and x-herdr-deck — phases and the deck's reads
 
 wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
 
@@ -23,12 +23,13 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - given his window with lanes running
   - when it draws
   - then glide's cards sit at the sidebar's bottom under antenna, the block as tall as its cards up to 480 px, past that they scroll; with no lane the block takes no room and antenna fills the sidebar (FRM-618:W10)
-  - decision: glide is the deck drawn with `view: 'glide'` in the sidebar column of `layouts/itrout.json`; herdr sizes a block by px or weight only, so glide measures its cards and asks `layout.resize` for its own block
+  - decision: glide is its own mod, x-herdr-glide, in the sidebar column of `layouts/itrout.json` (FRM-709); herdr sizes a block by px or weight only, so glide measures its cards and asks `layout.resize` for its own block
   - decision: the deck publishes each thread's facts by pid (context, wait line, model, keep hot, sid) under shared `x-herdr-deck.threads`; antenna draws them, and its 🔥 asks the deck through `x-herdr-deck.hot`, so the deck stays the press file's one writer
 - ⬜ every thread's phases pinned at the deck's bottom
   - given threads with phases
   - when the deck draws, and when orbit scrolls
   - then one block at the bottom holds a group per thread under its name, in antenna's order, a thread with none left out; it stays pinned while orbit scrolls, and scrolls on its own past 320 px (FRM-618:W1291)
+  - decision: phases is its own mod, x-herdr-phases, a block right under orbit in the deck column of `layouts/itrout.json` (FRM-709); it reads the threads and their plans itself, sizes its own block to the plan through `layout.resize`, and its steer box is the Tab stop after orbit's because the layout places it there
 - ⬜ the deck draws from the state files on the shelf, never the stash's private store
   - given x-mod-stash writes each thread's `~/.claude/shelf/herdr-state/<sid>.json`
   - then every thread's asks, phases, waiting-on line, context, model and keep hot draw from it, a thread after `/clear` included, and `rg x-mod-stash_inline` over x-herdr-deck prints nothing

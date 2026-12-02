@@ -1,5 +1,10 @@
 import {
+    HELD,
+    LANES,
+    MIN,
+    codiePeer,
     held,
+    laneCard,
     logOf,
     ping,
     say,
@@ -83,3 +88,249 @@ test('a list that will not empty waits, and reaches the prompt after once', asyn
         [],
     ]);
 });
+
+/* the late push (FRM-727): a riding line waits like an untagged one, and past its wait it is pushed once instead of appended hidden */
+const NOTE_HEAD = 'held member ping';
+
+// a [done] held while its kind is off, then switched back on: a held line of a riding kind
+async function heldDone(
+    w: ReturnType<typeof world>,
+    $: Parameters<typeof start>[0],
+) {
+    w.store.set('quiet-done', false);
+    await start($);
+    await ping($, '[done] FRM-1 landed');
+    await ping($, 'step 2 landed');
+    w.store.set('quiet-done', true);
+}
+
+test('a riding line past its wait while clio is idle pushes once: a turn, no hidden row', async ($, on) => {
+    const w = world(on);
+    await heldDone(w, $);
+    await w.clock.advance(11 * MIN);
+    const flushed = logOf(w).filter((l) => l.verdict === 'flushed');
+    expect([
+        w.submitted.filter((s) => s.includes(NOTE_HEAD)),
+        w.appended,
+        stored(w),
+        flushed.map((l) => [l.tag, l.why, l.startedTurn]),
+    ]).toEqual([
+        [expect.stringMatching(/\[done\] FRM-1 landed[\s\S]*step 2 landed/)],
+        [],
+        [],
+        [
+            ['done', 'late', true],
+            ['none', undefined, false],
+        ],
+    ]);
+});
+
+test('the hidden row never takes a riding line short of its own wait; it pushes at its own', async ($, on) => {
+    const w = world(on);
+    await start($);
+    await ping($, 'step 2 landed');
+    await w.clock.advance(9 * MIN);
+    await ping($, '[answer] the cap is per chunk');
+    await w.clock.advance(MIN + 1_000);
+    const atTen = [
+        w.appended.filter((a) => a.includes('step 2 landed')).length,
+        stored(w).map((m) => m.text),
+    ];
+    await w.clock.advance(MIN);
+    expect([
+        atTen,
+        w.submitted.filter((s) => s.includes('[answer] the cap')).length,
+        w.appended.some((a) => a.includes('[answer]')),
+    ]).toEqual([[1, ['[answer] the cap is per chunk']], 1, false]);
+});
+
+test('before its wait a riding line goes nowhere', async ($, on) => {
+    const w = world(on);
+    await heldDone(w, $);
+    await w.clock.advance(9 * MIN);
+    expect([w.submitted, w.appended, stored(w).length]).toEqual([[], [], 2]);
+});
+
+test("a switched-off kind's line never pushes: it lands in the hidden row", async ($, on) => {
+    const w = world(on);
+    w.store.set('quiet-done', false);
+    await start($);
+    await ping($, '[done] FRM-1 landed');
+    await w.clock.advance(11 * MIN);
+    expect([w.submitted, w.appended.length]).toEqual([[], 1]);
+});
+
+test('a refused late push is not tried again: the hidden row takes it', async ($, on) => {
+    const w = world(on, { dropSubmit: (text) => text.includes(NOTE_HEAD) });
+    await heldDone(w, $);
+    await w.clock.advance(13 * MIN);
+    expect([
+        w.submitted.filter((s) => s.includes(NOTE_HEAD)).length,
+        w.appended.filter((a) => a.includes(NOTE_HEAD)).length,
+        stored(w),
+    ]).toEqual([1, 1, []]);
+});
+
+test('an [answer] and a [progress] are held, and join her next turn named by their kinds', async ($, on) => {
+    const w = world(on);
+    await start($);
+    await ping($, '[answer] the cap is per chunk');
+    await ping($, '[progress] slice B landed');
+    await say($, 'next');
+    expect([w.queued, held(w).join('\n')]).toEqual([
+        [],
+        expect.stringMatching(
+            /\(answer\): \[answer\][\s\S]*\(progress\): \[progress\]/,
+        ),
+    ]);
+});
+
+test('an [answer] is pushed past 2 min, a [progress] only past the quiet wait', async ($, on) => {
+    const w = world(on);
+    await start($);
+    await ping($, '[progress] slice B landed');
+    await w.clock.advance(3 * MIN);
+    const atThree = w.submitted.length;
+    await ping($, '[answer] the cap is per chunk');
+    await w.clock.advance(3 * MIN);
+    expect([
+        atThree,
+        w.submitted.filter((s) => s.includes(NOTE_HEAD)),
+        w.appended,
+    ]).toEqual([
+        0,
+        [
+            expect.stringMatching(
+                /\[progress\] slice B landed[\s\S]*\[answer\] the cap/,
+            ),
+        ],
+        [],
+    ]);
+});
+
+test('a refused late push keeps the push of a riding line not due yet', async ($, on) => {
+    const w = world(on, { dropSubmit: (text) => text.includes(NOTE_HEAD) });
+    await start($);
+    await ping($, '[progress] slice B landed');
+    await w.clock.advance(9 * MIN + 30_000);
+    await ping($, '[answer] the cap is per chunk');
+    await w.clock.advance(31_000);
+    const marks = (
+        w.store.get(HELD) as { messages: { isPushed?: true; text: string }[] }
+    ).messages.map((m) => [m.text.slice(0, 10), m.isPushed ?? false]);
+    expect(marks).toEqual([
+        ['[progress]', true],
+        ['[answer] t', false],
+    ]);
+});
+
+/* the middle done (FRM-727): a lane codie's bare [done] waits while its chunk has build steps left; «final», or any other
+sender, pushes */
+
+const SENSE = {
+    hostSessionId: 'local_sense',
+    name: '⚡ 🔎 sixth sense: mods',
+    pid: 72,
+    sessionId: 'sense-sid',
+};
+const WING = {
+    hostSessionId: 'local_wing',
+    name: '🦉🪽 clio: wing 2',
+    pid: 73,
+    sessionId: 'wing-sid',
+};
+const DESIGNER = {
+    hostSessionId: 'local_designer',
+    name: '🎨 designer: speak',
+    pid: 74,
+    sessionId: 'designer-sid',
+};
+const CODIE = codiePeer.name;
+// slice A done, slice B on, the close last; the next chunk's ticket after it
+const laneAt = (current: number, isBuilt = false) => ({
+    [LANES]: JSON.stringify({
+        lanes: [
+            laneCard({
+                current,
+                items: [
+                    { isDone: true, text: 'A', ticket: 'FRM-1' },
+                    { isDone: isBuilt, text: 'B', ticket: 'FRM-1' },
+                    {
+                        isDone: false,
+                        text: 'reviewed and closed',
+                        ticket: 'FRM-1',
+                    },
+                    { isDone: false, text: 'A', ticket: 'FRM-2' },
+                ],
+                members: { codie: CODIE, 'sixth-sense': SENSE.name },
+            }),
+        ],
+    }),
+});
+
+for (const [why, body, from, files, isPushing] of [
+    [
+        "a lane codie's bare [done] with a build step left is held",
+        '[done] slice A landed',
+        CODIE,
+        laneAt(1),
+        false,
+    ],
+    [
+        "a lane codie's bare [done] with only the close left pushes",
+        '[done] slice B landed',
+        CODIE,
+        laneAt(2, true),
+        true,
+    ],
+    [
+        'a [done] naming final pushes',
+        '[done] FRM-1 final: clean on main',
+        CODIE,
+        laneAt(1),
+        true,
+    ],
+    [
+        "a lane's sixth sense's [done] pushes",
+        '[done] FRM-1 is clean',
+        SENSE.name,
+        laneAt(1),
+        true,
+    ],
+    [
+        "a wing's bare [done] pushes",
+        '[done] the sweep is in',
+        WING.name,
+        laneAt(1),
+        true,
+    ],
+    [
+        "a designer's bare [done] pushes",
+        '[done] three takes on the canvas',
+        DESIGNER.name,
+        laneAt(1),
+        true,
+    ],
+    [
+        'a «final» in a code span is no final',
+        '[done] slice A, `final` next',
+        CODIE,
+        laneAt(1),
+        false,
+    ],
+] as const)
+    test(`${why}, and the quiet log keeps its tag`, async ($, on) => {
+        const w = world(on, {
+            files,
+            peers: [codiePeer, SENSE, WING, DESIGNER],
+        });
+        await start($);
+        await ping($, body, from);
+        expect([
+            w.queued.length,
+            logOf(w).map((l) => [l.tag, l.verdict]),
+        ]).toEqual([
+            isPushing ? 1 : 0,
+            [['done', isPushing ? 'passed' : 'held']],
+        ]);
+    });

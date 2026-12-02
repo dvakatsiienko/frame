@@ -3,7 +3,12 @@
 
 import type { Args, EngineInterface, Next } from 'claude-code';
 
-import type { QuietLogLine, QuietPing, StashQuiet } from '../types/stash.d.ts';
+import type {
+    QuietLogLine,
+    QuietPing,
+    StashLane,
+    StashQuiet,
+} from '../types/stash.d.ts';
 import {
     HELD,
     type HeldStore,
@@ -20,7 +25,8 @@ import {
     quietPingOf,
     saveHeld,
 } from './held.ts';
-import type { ViewDoors } from './keep-warm.ts';
+import { type ViewDoors, armHot, prepareTurn } from './keep-warm.ts';
+import { readLanes } from './lanes.ts';
 import { LANE_OWNER } from './orbit-tool.ts';
 import {
     MESSAGE_KINDS,
@@ -42,6 +48,7 @@ import {
     quietPush,
     quietSenderLine,
     quietTag,
+    rideWaitMs,
     rowOfTo,
 } from './quiet.ts';
 import {
@@ -61,7 +68,7 @@ import {
     quietSilentMembers,
 } from './quiet-books.ts';
 import { settleTask } from './reply-fix.ts';
-import { memberOf, registry } from './roster.ts';
+import { laneMember, memberOf, registry } from './roster.ts';
 import {
     MAIN_ROLE,
     WING_ROLE,
@@ -79,7 +86,7 @@ import {
     readNumber,
     readSwitch,
 } from './settings-store.ts';
-import { isTurnBusy, markActive } from './turn.ts';
+import { idleTurn, isTurnBusy, markActive, selfSubmit } from './turn.ts';
 import { bare, errorText, memberKey, text } from './util.ts';
 
 // mobile mode: mods draw nothing on the phone, so the session prints the open asks as the asks fence instead
@@ -109,10 +116,56 @@ export async function quietWhy(
         body !== '' &&
         !QUIET_DELIVERY_TEST.test(body) &&
         (await quietAnswered($, from));
+    const kindsOff = await quietKindsOff($);
     const why: QuietLogLine['why'] =
-        quietPush(body, await quietKindsOff($), isReport) ??
+        quietPush(body, kindsOff, isReport) ??
+        ((await isDonePushing($, body, from, kindsOff, isReport))
+            ? 'tag'
+            : undefined) ??
         (isAnswer ? 'answer' : undefined);
     return why;
+}
+// a middle [done] waits: a lane codie's, while its chunk has build steps left; any other pushes, as one naming «final» does by
+// its words (FRM-727)
+async function isDonePushing(
+    $: EngineInterface,
+    body: string,
+    from: string | undefined,
+    kindsOff: readonly string[],
+    isReport = false,
+) {
+    if (quietTag(body, isReport) !== 'done' || kindsOff.includes('done'))
+        return false;
+    return !(await isCodieMidChunk($, from));
+}
+// the sender by the roster's lane member lookup, never by its name's words: the codie a running glide card links, its card's
+// sixth sense never (its [done] is the lane's one report)
+async function isCodieMidChunk($: EngineInterface, from: string | undefined) {
+    if (!from) return false;
+    const rows = await registry($);
+    const sid = memberOf(rows, from)?.base.sid;
+    if (!sid) return false;
+    for (const card of await readLanes($)) {
+        if (card.endedAt) continue;
+        if ((await laneMember($, rows, card, 'sixth-sense')).sid === sid)
+            return false;
+        if ((await laneMember($, rows, card, 'codie')).sid === sid)
+            return hasBuildStepsLeft(card);
+    }
+    return false;
+}
+// the chunk is the run of steps around the pointer that share its ticket; its last step is the close `x lane landed` ticks,
+// so a codie's chunk is built once every step before it is done
+export function hasBuildStepsLeft(card: Pick<StashLane, 'current' | 'items'>) {
+    const { current, items } = card;
+    if (current >= items.length) return false;
+    const ticket = items[current]?.ticket;
+    let first = current;
+    while (first > 0 && items[first - 1]?.ticket === ticket) first--;
+    let last = current;
+    while (last + 1 < items.length && items[last + 1]?.ticket === ticket)
+        last++;
+    return items.slice(first, last).some((item) => !item.isDone);
 }
 // what the next prompt carries, the list emptied; a list that would not empty waits, or it rides every prompt
 export async function quietTake($: EngineInterface): Promise<StashQuiet> {
@@ -440,7 +493,8 @@ export async function quietSendEnd(
     const logged = quietLogged(send.message);
     const isPush =
         (send.isAnswer && !logged) ||
-        quietPush(send.message, kindsOff) !== undefined;
+        quietPush(send.message, kindsOff) !== undefined ||
+        (await isDonePushing($, send.message, await sessionName($), kindsOff));
     const rows = MESSAGE_KINDS.filter((r) => !kindsOff.includes(r.kind));
     if (logged && !send.isAnswer) {
         const line = quietSenderLine('logged', rows);
@@ -460,7 +514,7 @@ export async function quietSendEnd(
             ? quietSenderLine('pushed', rows)
             : kindsOff.includes(tag)
               ? quietKindHeld(tag)
-              : quietSenderLine('slipstreamed', rows);
+              : quietSenderLine('slipstreamed', rows, tag);
     return isHeld
         ? { held: { ...answer, message: QUIET_HELD_LINE, success: true }, line }
         : { line };
@@ -545,28 +599,99 @@ async function isHeldSince($: EngineInterface, since: number) {
     }
     return false;
 }
+// nothing goes in while a turn runs, nor while the engine compacts: a row appended then lands in the messages it is replacing
+async function isIdleNow($: EngineInterface) {
+    if ((await $.state.get(TURN).catch(() => undefined))?.value?.isBusy)
+        return false;
+    const sid = await currentId($);
+    const isWindOn = (await partsShown($))('stash.second-wind');
+    return !sid || !(await isCompactingNow($, sid, isWindOn));
+}
 // past the wait, the list is taken under the lock and written outside it: an append never holds up a message, and a
 // refused one puts its lines back
 async function quietDue($: EngineInterface) {
     const q = await quietOf($);
-    if (!q.held.length) return [];
-    if ((await $.state.get(TURN).catch(() => undefined))?.value?.isBusy)
-        return [];
-    // a row appended while the engine compacts lands in the messages it is replacing
-    const sid = await currentId($);
-    const isWindOn = (await partsShown($))('stash.second-wind');
-    if (sid && (await isCompactingNow($, sid, isWindOn))) return [];
+    if (!q.held.length || !(await isIdleNow($))) return [];
+    const now = await $.clock.now();
     const waitMs = (await readNumber($, 'quietWait')) * 60_000;
-    if ((await $.clock.now()) - Math.min(...q.held.map((p) => p.at)) < waitMs)
+    const rideMs = await rideMsOf($, waitMs);
+    // a riding line short of its own wait stays for its push: the hidden row never takes it early
+    const isWaiting = (p: QuietPing) => {
+        const ms = rideMs(p);
+        return ms !== undefined && now - p.at < ms;
+    };
+    const due = q.held.filter((p) => !isWaiting(p));
+    if (!due.length || now - Math.min(...due.map((p) => p.at)) < waitMs)
         return [];
-    return (await saveQuiet($, { ...q, held: [] })) ? q.held : [];
+    const kept = q.held.filter(isWaiting);
+    return (await saveQuiet($, { ...q, held: kept })) ? due : [];
+}
+// how long a held line rides before its push; a line pushed once never again
+async function rideMsOf($: EngineInterface, waitMs: number) {
+    const kindsOff = await quietKindsOff($);
+    return (p: QuietPing) =>
+        p.isPushed ? undefined : rideWaitMs(p.tag, waitMs, kindsOff);
+}
+// a riding line past its own wait takes the whole list with it, once; the lines due are the late ones
+async function quietLate($: EngineInterface) {
+    const q = await quietOf($);
+    if (!q.held.some((p) => !p.isPushed) || !(await isIdleNow($)))
+        return { held: [], late: [] };
+    const now = await $.clock.now();
+    const rideMs = await rideMsOf(
+        $,
+        (await readNumber($, 'quietWait')) * 60_000,
+    );
+    const late = q.held.filter((p) => {
+        const ms = rideMs(p);
+        return ms !== undefined && now - p.at >= ms;
+    });
+    if (!late.length || !(await saveQuiet($, { ...q, held: [] })))
+        return { held: [], late: [] };
+    return { held: q.held, late };
 }
 async function quietPutBack($: EngineInterface, held: QuietPing[]) {
     const q = await quietOf($);
     await saveQuiet($, { ...q, held: [...held, ...q.held] });
 }
-// held pings past the wait while clio is idle: one hidden row, no turn (probe Q2, 11:46:50)
-export async function quietIdle($: EngineInterface) {
+// a riding line due while clio is idle starts her turn through the mod's one push door (FRM-727); a refused or dropped
+// push hands the list back marked, so the hidden append takes it after the quiet wait and nothing pushes twice
+async function quietPushLate(
+    $: EngineInterface,
+    { held, late }: { held: QuietPing[]; late: QuietPing[] },
+    view: ViewDoors,
+) {
+    const r = await selfSubmit($, 'quiet', quietNote(held), false, () =>
+        prepareTurn(view),
+    ).catch(() => undefined);
+    if (!r || r.drop !== undefined) {
+        await idleTurn($);
+        await armHot($, view);
+        // only the lines whose wait passed used their push; a riding line not due yet keeps its own
+        await quietLocked(() =>
+            quietPutBack(
+                $,
+                held.map((p) =>
+                    late.includes(p) ? { ...p, isPushed: true as const } : p,
+                ),
+            ),
+        );
+        return;
+    }
+    // only the riding lines due started her turn; the rest rode it
+    await quietLocked(async () => {
+        await quietFlushed($, late, 'late');
+        await quietFlushed(
+            $,
+            held.filter((p) => !late.includes(p)),
+        );
+    });
+}
+// held pings past the wait while clio is idle: one hidden row, no turn (probe Q2, 11:46:50); a riding line due first
+// pushes them all instead
+export async function quietIdle($: EngineInterface, view: ViewDoors) {
+    const taken = await quietLocked(() => quietLate($));
+    if (taken.held.length) return quietPushLate($, taken, view);
     const due = await quietLocked(() => quietDue($));
     if (!due.length) return;
     const appended = await $.session

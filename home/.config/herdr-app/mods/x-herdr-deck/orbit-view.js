@@ -25,20 +25,14 @@ import {
     prose,
 } from './look.js';
 import { openWebLink } from './open-path.js';
-import {
-    cardKind,
-    cardPaint,
-    cardText,
-    linkOf,
-    orbitSections,
-    orbitTabOrder,
-    pressLabel,
-    tickAllTakes,
-} from './orbit.js';
+import { cardPaint, cardText, tickAllTakes } from './orbit.js';
+import { cardKind, orbitSections, orbitTabOrder } from './orbit-order.js';
 import { askText } from './pictures.js';
+import { pressLabel } from './press.js';
 import { pressButton } from './press-button.js';
 import { LOCKED_TIP } from './steer-kit.js';
 import { ORDER_KEY } from './thread-keys.js';
+import { linkOf } from './ticket-link.js';
 
 // an ask's title and body sizes, two looks for his pick: A the title at today's size, the body a step under it; B the
 // title a step larger, the body at today's size
@@ -51,7 +45,7 @@ const LOOK = LOOKS.a;
 /** @typedef {import('./deck-types.js').AsyncContext} AsyncContext */
 /** @typedef {import('./deck-types.js').Context} Context */
 /** @typedef {import('./deck-types.js').Theme} Theme */
-/** @typedef {import('./orbit.js').Ask} Ask */
+/** @typedef {import('./session-state.js').Ask} Ask */
 /** @typedef {import('./shelf.js').Row} Row */
 
 /**
@@ -61,7 +55,7 @@ const LOOK = LOOKS.a;
  * @property {() => ReturnType<typeof import('./card-files.js').createCardFiles>} files
  * @property {() => string | null} hoverSid
  * @property {() => Map<string, { text: string, until: number }>} keyNotes
- * @property {() => import('./orbit.js').OrbitPin} pin
+ * @property {() => import('./orbit-order.js').OrbitPin} pin
  * @property {(cx: AsyncContext, s: Row, ask: Ask, verdict: 'tick' | 'replay') => Promise<void>} press
  * @property {(cx: AsyncContext, s: Row) => Promise<void>} pressAll
  * @property {(s: Row, id: string | null) => ReturnType<typeof import('./press.js').pressState>} pressStateOf

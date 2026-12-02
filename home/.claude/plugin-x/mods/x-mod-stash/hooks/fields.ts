@@ -8,7 +8,6 @@ import type { ViewDoors } from './keep-warm.ts';
 import { changeLaneSteer, laneSteers } from './lanes.ts';
 import {
     absorbMarks,
-    changeAssumed,
     currentOrbit,
     inMarking,
     markAsks,
@@ -250,13 +249,9 @@ export async function dropKept(
 }
 // the steer the store holds for a box, read the way its save writes it; undefined for none or a box that is gone
 async function storedSteer($: EngineInterface, key: string) {
-    const own = /^orbit:(steer|asteer):(.+)$/.exec(key);
-    if (own) {
-        const o = await currentOrbit($);
-        return own[1] === 'steer'
-            ? o.asks.find((a) => a.id === own[2])?.steer
-            : o.assumed?.find((y) => y.id === own[2])?.steer;
-    }
+    const own = /^orbit:steer:(.+)$/.exec(key);
+    if (own)
+        return (await currentOrbit($)).asks.find((a) => a.id === own[1])?.steer;
     if (key === 'plan:steer') return (await currentOrbit($)).plan?.steer;
     const step = /^lane:([^:]+):steer$/.exec(key);
     return step?.[1] ? (await laneSteers($))[step[1]]?.steer : undefined;
@@ -362,27 +357,18 @@ async function saveTyped(
     };
     if (key !== 'plan:steer' && !isBase(await storedSteer($, key)))
         return yielded();
-    const own = /^orbit:(steer|asteer):(.+)$/.exec(key);
+    const own = /^orbit:steer:(.+)$/.exec(key);
     if (own) {
         const o = await currentOrbit($);
-        if (own[1] === 'steer') {
-            // a locked or resolved ask takes no steer: markAsks skips it without a word
-            const ask = o.asks.find((a) => a.id === own[2]);
-            if (!ask || ask.isLocked || ask.isResolved) return false;
-            await markAsks(
-                $,
-                () => keepShelf($),
-                (x) => (x.id === own[2] ? { ...x, steer } : x),
-                false,
-                isTyped ? own[2] : undefined,
-            );
-            return true;
-        }
-        if (!o.assumed?.some((y) => y.id === own[2])) return false;
-        await changeAssumed(
+        // a locked or resolved ask takes no steer: markAsks skips it without a word
+        const ask = o.asks.find((a) => a.id === own[1]);
+        if (!ask || ask.isLocked || ask.isResolved) return false;
+        await markAsks(
             $,
             () => keepShelf($),
-            (y) => (y.id === own[2] ? { ...y, steer } : y),
+            (x) => (x.id === own[1] ? { ...x, steer } : x),
+            false,
+            isTyped ? own[1] : undefined,
         );
         return true;
     }

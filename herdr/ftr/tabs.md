@@ -15,7 +15,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - decision: the order is never trimmed on a read; past 200 addresses the oldest gone ones leave (dima, 19:59: «do not break or change under any circumstances»)
   - not checked: the drag itself, by his hand; a herdr restart with the new code
 - ✅ a sidecar thread starts in its own named tab
-  - given helga or crow starts in herdr
+  - given crow starts in herdr
   - then it shows in the agents list in a tab named after it, never a number
 
 - ✅ a layout switch closes no tab
@@ -35,10 +35,19 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - and the shown pill stands out, a hovered one only hints; the space chip at the left opens herdr's picker
   - and a wheel scroll or a swipe over the bar switches no tab, and a press and drag on a pill never moves the window
   - and the × on a pill asks first when the tab holds anything but an idle shell (an agent, a program started as the tab's own, a shell with a program running in it, or a terminal herdr could not read), and closes an idle shell's tab at once; the × takes a click only while it shows
+  - and the ask is tab-pills' own keep-first dialog: «Keep» green and focused as it opens, «Close tab» red; Tab and Shift-Tab move the focus ring between them, Enter or Space presses the focused one, Esc and a click beside it keep the tab (FRM-711:W5–W7, after a wrong button closed clio's tab; herdr's `confirm` closed on Enter)
   - and every colour comes from the theme: the layout's `colors` block sets `chrome`, `selected` and `input` for the tray, the shown pill and its edge
   - and a thread with a record shows its pretty name, `🌗 🔧 cli | FRM-436`, drawn by x from the record in `~/.claude/shelf/threads.json`; a thread with none («unknown») keeps its registry name, which a live session can never change (`x-herdr-antenna/thread-names.js`, dima 01:02 «why i see old names in herdr's agent list?»)
   - decision: the agents list reads each session name once and publishes it (`x-herdr-antenna.names`); the tab bar reads that, never a second naming rule
   - decision: a clone of herdr's shipped `terminals-bar`, his pick after an A/B (dima, 2026-11-16: «tabs look better in the Terminals layout»); at his swap word it takes the old tab bar's name; that bar's folder went on his tick, 2026-11-25
+- ⬜ ⌘W asks before closing a tab that runs a live thread (FRM-711)
+  - given ⌘W is bound to `x-herdr-tab-pills.close` in `~/.config/herdr-app/keys.json`, through the `x:herdr` skill's `keys-change.ts`
+  - when he presses ⌘W, then the focused tab, captured at the press, goes through the ×'s rule: an agent anywhere in it, a split's unfocused pane too, or a shell running a program asks in the keep-first dialog; an idle shell's tab and a tab with no terminal close at once
+  - and a second ⌘W while the dialog is open, or while the tab is still being read, opens no second dialog
+  - and «Close tab» closes the tab captured at the press, even when focus moved to another tab meanwhile
+  - decision: the tab's close button is our own × in x-herdr-tab-pills, so it follows the same rule; herdr's native tab bar is not drawn in his layouts
+  - decision: a layout without x-herdr-tab-pills has no copy listening, so ⌘W there does nothing: a dead key, never an unasked close
+  - not checked: the real ⌘W, Esc and Enter by his hand in his window
 - ⬜ the top tabs reorder by drag (FRM-664)
   - given more than one pill in the tray
   - when he presses a pill, it lifts at once; past 4 px a copy of the pill (tile, dot, name) follows the pointer and the pills between slide one slot

@@ -53,15 +53,15 @@ test("an untagged ping in clio's thread is taken: not queued, no turn", async ($
 // FRM-501: a push tag opens the message, an emoji before it counts; a tag is exact, and nothing else pushes by its look
 for (const body of [
     '[ask] a or b?',
-    '[done] FRM-1 landed',
+    '[done] FRM-1 landed, final',
     '[escalate] the gate refuses',
     '[🪜 escalate] the gate refuses',
     '🪜 [escalate] the gate refuses',
     '🚨 [ask] a or b?',
-    '🐦‍🔥 [done] landed',
+    '🐦‍🔥 [done] final, landed',
     '🇺🇦 [ask] a or b?',
-    '1️⃣ [done] landed',
-    '👍🏽 [done] landed',
+    '1️⃣ [done] final, landed',
+    '👍🏽 [done] final, landed',
     '🏴󠁧󠁢󠁥󠁮󠁧󠁿 [ask] a or b?',
     'a cut for dima to pick',
     'do not merge this for dima to pick',
@@ -464,7 +464,7 @@ test('a note lands in no idle append and no turn', async ($, on) => {
     expect([w.appended.length, w.contexts]).toEqual([0, []]);
 });
 
-for (const report of ['[done] FRM-1 landed', '[ask] a or b?', 'a cut for dima'])
+for (const report of ['[done] FRM-1 final', '[ask] a or b?', 'a cut for dima'])
     test(`a report opening «${report}» starts a turn`, async ($, on) => {
         const w = world(on);
         await start($);
@@ -653,12 +653,19 @@ test('a [blocked] opening is told how to push', async ($, on) => {
     expect(r.context).toContain(SLIPSTREAMED);
 });
 
-test('a [progress] line reads as slipstreamed, its door named', async ($, on) => {
-    member(on);
-    await start($);
-    const r = await send($, '🦉 clio', '[progress] step 2 landed');
-    expect(r.context).toContain(SLIPSTREAMED);
-});
+// FRM-727: a riding tag's sender chose to ride, so no door tells it to resend as [ask]
+for (const body of ['[progress] step 2 landed', '[answer] per chunk'])
+    test(`a riding line reads as slipstreamed, no door named: ${body}`, async ($, on) => {
+        member(on);
+        await start($);
+        const r = await send($, '🦉 clio', body);
+        expect(r.context).toContain(
+            SLIPSTREAMED.replace(
+                '; if the coordinator must decide, resend it opening [ask]',
+                '',
+            ),
+        );
+    });
 
 test('with a kind switched off, the line names neither it nor its door', async ($, on) => {
     const w = member(on);
@@ -956,7 +963,7 @@ test(
 
 // a shift: nobody prompts, so only a tagged line can move an idle coordinator
 test(
-    'a shift with nobody prompting: 2 h of untagged lines take no turn, the [done] takes one',
+    'a shift with nobody prompting: 2 h of untagged lines take no turn, the final [done] takes one',
     { timeoutMs: 120_000 },
     async ($, on) => {
         const w = world(on, { poll: 5 * MIN });
@@ -967,7 +974,7 @@ test(
             await w.clock.advance(30 * MIN);
         }
         const before = [w.appended.length, w.queued.length];
-        await ping($, '[done] lane landed');
+        await ping($, '[done] lane landed, final');
         expect([before, w.queued.length]).toEqual([[4, 0], 1]);
     },
 );
@@ -1072,7 +1079,7 @@ test('an event beside a pushing note leaves that turn', async ($, on) => {
     await start($);
     const r = (await fromAppText(
         $,
-        notice(noteOf('A', '[done] FRM-1 landed'), EVENT),
+        notice(noteOf('A', '[done] FRM-1 final'), EVENT),
     )) as { text?: string };
     expect(r.text?.includes('None of the sessions')).toBe(false);
 });

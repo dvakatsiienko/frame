@@ -71,8 +71,8 @@ runs on anthropic machines and nobody in the fleet can start one.
   cannot see unpushed commits.** governed by `worktree.baseRef`: default `fresh` = origin, `head`
   = local HEAD.
 - **auto-removed when the agent changes nothing** [verified] — `git worktree list` clean afterwards
-- ⚠️ in `frame` a worktree **cannot push** and must **never run `pnpm`** — it rewrites the
-  shared `.git/hooks` to the worktree path (`rules/fleet-hazards.md`). brief both bans explicitly.
+- ⚠️ in `frame` a worktree **pushes only by `x lane push`** and runs **only `CI=1 bun install`** — else it moves the
+  shared `.git/hooks` into the tree (`frame/AGENTS.md`). brief both.
 
 ## 4. workflow — the `Workflow` tool
 
@@ -392,7 +392,7 @@ cd ~/frame/docs && claude --bg -n probe-cwd --model haiku '…list your CLAUDE.m
 # effort inheritance — use an OPUS child; a haiku child proves nothing
 env | grep -i CLAUDE_EFFORT                           # inside the subagent
 
-# worktree isolation — brief it read-only, no pnpm, no writing git
+# worktree isolation — brief it read-only, no install, no writing git
 #   pwd → <repo>/.claude/worktrees/agent-<agentId>, branch worktree-agent-<agentId>
 git rev-parse --short main; git rev-parse --short origin/main   # base ref is ORIGIN, not local HEAD; discriminates only when the two differ
 git worktree list                                     # empty after an unchanged agent = auto-clean

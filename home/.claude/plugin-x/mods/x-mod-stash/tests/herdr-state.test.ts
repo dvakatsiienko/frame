@@ -1147,3 +1147,34 @@ test('exit 5: a join file row whose kind is no text joins as an unknown kind, ne
         '❓ unknown kind «7»: a row from herdr no row of the kinds table names, joined as herdr wrote it; say so in this reply:\n«x»',
     ]);
 });
+
+// FRM-722: a grade's `level` rides its join row; a hot one is its own kind, which pushes, and herdr wakes the thread for it
+test('a hot grade joins as its own kind that pushes; siesta, halt or none stays a grade that waits', () => {
+    const row = (level?: string) =>
+        `${JSON.stringify({ id: `g-${level}`, kind: 'grade', level, text: GRADE })}\n`;
+    const kinds = joinRows(
+        ['hot', 'siesta', 'halt', undefined].map(row).join(''),
+    ).map((r) => r.kind);
+    const lands = (kind: string) =>
+        MESSAGE_KINDS.find((r) => r.kind === kind)?.lands;
+    expect([kinds, lands('grade-hot'), lands('grade')]).toEqual([
+        ['grade-hot', 'grade', 'grade', 'grade'],
+        'pushes',
+        'waits',
+    ]);
+});
+
+test('a hot grade joins its text whole, under the hot nudge', () => {
+    expect(
+        slipstreamNotes({
+            rows: joinRows(
+                `${JSON.stringify({ id: 'g1', kind: 'grade', level: 'hot', text: GRADE })}\n`,
+            ),
+        }),
+    ).toEqual([
+        GRADE,
+        expect.stringMatching(
+            /^🔥 dima graded a reply hot: open this reply on its case/u,
+        ),
+    ]);
+});

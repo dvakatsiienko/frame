@@ -1,0 +1,21 @@
+{
+    "place": "none",
+    "shared": [
+        "deck-types.js",
+        "drag-view.js",
+        "drag.js",
+        "file-links.js",
+        "joined.js",
+        "legacy.js",
+        "look.js",
+        "open-path.js",
+        "orbit-order.js",
+        "phase-rules.js",
+        "session-state.js",
+        "shelf.js",
+        "thread-facts.js",
+        "ticket-link.js",
+        "ticks-file.js"
+    ],
+    "title": "x-herdr glide"
+}

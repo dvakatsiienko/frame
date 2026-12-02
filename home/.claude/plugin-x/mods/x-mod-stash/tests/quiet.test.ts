@@ -6,6 +6,8 @@ import {
     quietLogged,
     quietPush,
     quietSenderLine,
+    quietTag,
+    rideWaitMs,
 } from '../hooks/quiet.ts';
 import { MEMBER_KINDS } from './fixtures/member-kinds.ts';
 import { MESSAGE_ROWS, PUSHED_BEFORE } from './message-rows.ts';
@@ -178,11 +180,54 @@ for (const body of [
         expect(quietLogged(body)).toBe('sw-done');
     });
 
-test('[progress] is no kind of the table', () => {
+// FRM-727: an answer and a status ride, each named by its kind, each with its own wait
+test('[answer] and [progress] are kinds that ride: 2 min and the quiet wait', () => {
+    expect(
+        ['[answer] per chunk', '[progress] step 2 landed'].map((body) => [
+            messageKind(body),
+            quietPush(body),
+            rideWaitMs(quietTag(body), 10 * 60_000, []),
+        ]),
+    ).toEqual([
+        ['answer', undefined, 2 * 60_000],
+        ['progress', undefined, 10 * 60_000],
+    ]);
+});
+
+test("the sender's line names both riding tags, and a riding tag's sender reads no door", () => {
+    const line = quietSenderLine('slipstreamed');
     expect([
-        MESSAGE_KINDS.some((k) => String(k.kind) === 'progress'),
-        messageKind('[progress] step 2 landed'),
-    ]).toEqual([false, 'untagged']);
+        line.includes('[answer] (an answer to her question)'),
+        line.includes('[progress] (a status line: where the work stands)'),
+        line.includes('resend it opening [ask]'),
+        quietSenderLine('slipstreamed', MESSAGE_KINDS, 'answer').includes(
+            'resend it opening [ask]',
+        ),
+    ]).toEqual([true, true, true, false]);
+});
+
+test('a riding head with an [ask] on a later line is an ask, and pushes', () => {
+    expect(
+        [
+            '[progress] slice B landed\n[ask] greenlight C?',
+            '[done] chunk 1\n- [ask] land it now?',
+            '[answer] per chunk\n[ask] cap at 4?',
+        ].map((body) => [quietTag(body), quietPush(body)]),
+    ).toEqual([
+        ['ask', 'tag'],
+        ['ask', 'tag'],
+        ['ask', 'tag'],
+    ]);
+});
+
+test('a [done] that says not final, or a path with final in it, rides', () => {
+    expect(
+        [
+            '[done] slice 2 landed, not final yet',
+            '[done] wrote docs/final-notes.md',
+            '[done] slice 4 landed. final.',
+        ].map((body) => quietPush(body)),
+    ).toEqual([undefined, undefined, 'tag']);
 });
 
 /* the safety net (brief 6) */

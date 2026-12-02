@@ -10,6 +10,9 @@ export const TRIPLE_COPY_UNTIL =
 // as its whole message instead
 const NOT_ONE_PARAGRAPH =
     /\n\s*\n|^\s*(?:[-*+]\s|\d+[.)]\s|>|#{1,6}\s|\||```|~~~|[=-]{3,}\s*$)/m;
+// a text view that is one list item (blocks.js cuts each into its own) copies its words without the marker; one that
+// holds a nested list is two units in one view, so it keeps «Copy message» rather than copy the wrong one
+const ONE_ITEM = /^(?:[-*+]|\d+[.)])\s+/;
 
 // a mark his own message escapes (typed.js) and a code span's inside draw as written: both wait out plainOf behind a
 // private-use stand-in
@@ -31,7 +34,8 @@ const HARD_BREAK = /(?:\\| {2,})\n/;
  * @param {string} source its markdown
  */
 export function paragraphText(source) {
-    const text = source.trim();
+    const whole = source.trim();
+    const text = ONE_ITEM.test(whole) ? whole.replace(ONE_ITEM, '') : whole;
     if (!text || NOT_ONE_PARAGRAPH.test(text)) return null;
     /** @type {string[]} */
     const kept = [];
@@ -57,19 +61,30 @@ export function paragraphText(source) {
         .join('\n');
 }
 
-/** the text view his last left press triple clicked, until his next left press anywhere */
+/**
+ * the text view his last left press triple clicked, until his next left press anywhere
+ * @typedef {{ at: number, block: number, key: string, range: { start: number, end: number }, source: string, stamp: string, text: string | null }} Held
+ * `range` the paragraph's words in `source`, past a list item's marker; `stamp` the drawing it was clicked in
+ */
 export function createTripleCopy() {
-    /** @type {{ at: number, key: string, text: string | null } | null} */
+    /** @type {Held | null} */
     let held = null;
     return {
         clear() {
             held = null;
         },
+        /** the triple click standing now, on any item */
+        current: () => held,
         /** the triple click on this item, when it was, and the words it copies, if any @param {string} key */
         heldFor: (key) => (held?.key === key ? held : null),
-        /** @param {string} key the list item @param {string} source the text view's markdown @param {number} now */
-        hold(key, source, now) {
-            held = { at: now, key, text: paragraphText(source) };
+        /** @param {Omit<Held, 'range' | 'text'>} at */
+        hold(at) {
+            const start = ONE_ITEM.exec(at.source)?.[0].length ?? 0;
+            held = {
+                ...at,
+                range: { end: at.source.trimEnd().length, start },
+                text: paragraphText(at.source),
+            };
         },
     };
 }

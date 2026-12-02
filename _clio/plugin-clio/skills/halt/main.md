@@ -17,7 +17,7 @@ one short message, then straight into phase 1:
 - **the stop list holds the `--bg` members and the lane codies' desktop threads**; a 👤 session is dima's and stays, and so does a member he said to keep (its lane's vm too), named kept in the CST with his quote.
 - **the codie roster, two questions per codie: retro filed in `~/.local/state/x/lanes/<feature>/`? stopped?** (`claude stop <id>`; on the desktop its thread is also archived by the leaf's door once its lane ends)
   `claude agents --json` is the check, never memory. **a codie the CST
-  calls «warm» is verified alive** (`kill -0` on its registry pid) and written as dead when dead. **🎀 helga is on the roster too**: `claude stop <its id>` beside crow's (a pane helga: `hc kill <its terminal>`), the boot starts it fresh. **crow is on the roster too** — its stop is phase 5's last line, named in this
+  calls «warm» is verified alive** (`kill -0` on its registry pid) and written as dead when dead. **crow is on the roster too** — its stop is phase 5's last line, named in this
   plan so it is not lost
 - sort each into **can land now** (small, finishable here) · **must park** (needs a resume
   note) · **already done**
@@ -31,7 +31,7 @@ execute the «can land now» list, under this skill's small-work rule.
 
 ## phase 1.5 — the inbox, cleared unasked 📬
 every halt, both lanes, no confirmation: re-read `inbox.md`, confirm each item has a home
-(a pocket item, a ticket, an answer given, a fold), then the reset is `halt-sweep.ts`'s inbox part (his template copied over `inbox.md`, never a hand clear; helga's prepped `inbox-helga.md` trashed, rebuilt at the next boot): read its dry run now (`node ~/frame/_clio/script/halt-sweep.ts`), and right after the home check run `node ~/frame/_clio/script/halt-sweep.ts --apply --only inbox` (it refuses and exits 1, printing the lines, when `inbox.md` holds a line without a ✅: a drop that came in after the read). the template
+(a pocket item, a ticket, an answer given, a fold), then the reset is `halt-sweep.ts`'s inbox part (his template copied over `inbox.md`, never a hand clear; the prepped `inbox-groomed.md` trashed, rebuilt at the next boot): read its dry run now (`node ~/frame/_clio/script/halt-sweep.ts`), and right after the home check run `node ~/frame/_clio/script/halt-sweep.ts --apply --only inbox` (it refuses and exits 1, printing the lines, when `inbox.md` holds a line without a ✅: a drop that came in after the read). the template
 is his: read-only. an item without a home is not deleted: it gets its pocket item first, then
 goes. dima, 2026-09-07: «cleaning inbox is your default habit each halt without re-confirming».
 **each flyway is cleaned here, never closed** (`habit-shared-files` § the flyway): finished lines moved into the done note (`node script/flyway-done.ts <PK> <fN>`), the rest groomed and sorted (`--sort`) to the live picture and left for the next boot; a wing does its own, main a parked wing's.
@@ -136,14 +136,14 @@ right after the post, the pocket prunes: every `done` item the post carried is f
 continuity — an unwritten one loses the run.
 auto-save via the handoff store (`/x:handoff` writes, `/x:handoff-ingest` reads). ask once,
 before writing, whether the work continues here or in a fresh thread — a CST followed by more
-work in the same thread is wasted tokens and a stale file. slug `<runid-topic>-halt`. a previous
+work in the same thread is wasted tokens and a stale file. slug `<thread>-<day>-<2–4 topic words>` (`main-30-nov-bun-landed`), the run id only in META. a previous
 CST marked FROZEN is never superseded — save alongside and say which is which.
 the CST lists dima's chat lines since the last report, each with its answer or «open», read with `node ~/frame/_clio/script/chat-lines.ts --since-stamp` — orbit and the pocket hold only what reached a tool, so a chat-only ask falls through without this.
 the draft gets wishkeeper's checkpoint read before it is saved, the day's backstop (`clio:checkpoint` § 3.5, FRM-491); each finding folds in first.
 🐦‍⬛ crow lives one clio session; its notes and verdicts stay on disk for the trial board (phase 3b reads `~/.local/state/crow/notes.jsonl` + `verdicts.jsonl` into `docs/test-drive/crow.md`).
 - **the next boot's lanes dispatch clean**: after the day's last ticket write, `node ~/frame/_clio/script/sealed-ahead.ts --lanes <tomorrow's lanes>` exits 0, every lane 🟢: its next two chunks signed, undrifted, sealed and unblocked, its member live, parked with a handoff, or named «summon at boot»; a read that failed (exit 2) is not ready; each red is walked by `clio:lowtide-peek-lanes ready` before the CST says the lanes are ready, and a red that waits for dima carries his word (dima, 2026-11-23: «prep their plans 1 day ahead so tomorrow at boot you start immediately»; 11-13: 6 chunks drifted on wish lines folded after the last check)
 - **her own background first**: every background shell and agent stopped, and each live `Monitor` stopped by its id with `TaskStop`, a live watch makes a clio wait instead of halt; a lane watch still needed goes into the CST as a first-act, what it waited for
-- **stop order: after the continue-here ask and wishkeeper's checkpoint read, right before the CST is written, `bun --cwd ~/frame crow:stop` (a tab: 🔥 off, the tab stays) and helga's stop (`claude stop <id>`; a pane helga: `hc kill <its terminal>`), then `limactl stop vm-go-test` once no lane runs go tests (FRM-551: its ram back each night); the CST roster copies their output, never a guess**
+- **stop order: after the continue-here ask and wishkeeper's checkpoint read, right before the CST is written, `bun --cwd ~/frame crow:stop` (a tab: 🔥 off, the tab stays), then `limactl stop vm-go-test` once no lane runs go tests (FRM-551: its ram back each night); the CST roster copies their output, never a guess**
 - **then archive her desktop card** (by the surface leaf's door, desktop only; the stop ends the process but leaves the card in the sidebar, dima 2026-10-07: «archive yourself each time»)
 - note-vet: before the stop, every note id with no verdict is printed and vetted (`bun --cwd ~/frame --silent crow:note-vet ok|miss <id> "<why>" --changed file|reply|ask|ticket|none --ref <path|id>`) — an unvetted note is a lost data point for the trial
 - crow-receipts trial, until 2026-11-17: each `#dima-caught` line of today's flawlog is checked against `notes.jsonl` for a crow note on it that came first; the count goes as a round in `docs/test-drive/crow-receipts.md`

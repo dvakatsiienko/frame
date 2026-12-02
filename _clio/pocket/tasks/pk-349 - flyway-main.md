@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-11-30T18:26:22Z'
+updated_date: '2026-12-02T11:54:56Z'
 labels:
   - s
   - clio-main
@@ -18,53 +18,74 @@ ordinal: 1000
 <!-- AC:BEGIN -->
 - [ ] #1 f142 your one listening session on speak: cut-off sound, double read, pauses (FRM-288:W22) — with: dima
 - [ ] #2 f150 mini boot: how herdr marks a message as a proposal, FRM-582 herdr half — with: dima
-- [ ] #3 f166 blueprints: diagram-design taste rules on excalidraw boards (grid, ≤9 boxes, right angles) — parked: 2026-11-30
-- [ ] #4 f189 UA trial: one rerun now that a mods change landed, its cost against the first (stress list) — parked: 2026-11-30
-- [ ] #5 f191 propose alone: one shared writer for the shelf files (5–9 fixes), parked at the ledger cleanup — with: dima
-- [ ] #6 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
-- [ ] #7 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
-- [ ] #8 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
-- [ ] #9 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
-- [ ] #10 f183 ⏳ evergreen skill's last pnpm lines to bun; boot and halt drop helga's lines — waits for: FRM-148
-- [ ] #11 f193 ⏳ herdr: the triple-click workaround lands in his calm minute; herdr-app#1640 watched — waits for: FRM-723
-- [ ] #12 f194 📅 tilde reference days: log 1 Dec and 2 Dec in FRM-368, one dated line each at the halt — on: 2026-12-01
-- [ ] #13 f172 📅 FRM-368 tilde: the retro over 26 Nov + Mon–Tue–Wed, then the cut grill — on: 2026-12-02
-- [ ] #14 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
-- [ ] #15 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
-- [ ] #16 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
-- [ ] #17 f110 📅 usage trial, all-fable, a fable reset only at fable 100 %: the 3-week verdict — on: 2026-12-11
+- [ ] #3 f191 propose alone: one shared writer for the shelf files (5–9 fixes), parked at the ledger cleanup — with: dima
+- [ ] #4 f198 FRM-582 herdr half: W104 the picker, W105 the sharpen pass, both ride f150's mini grill — with: dima
+- [ ] #5 f172 FRM-368 tilde: the retro over 26 Nov + Mon–Tue–Wed, then the cut grill — with: dima
+- [ ] #6 f194 ⏳ tilde reference day: 1 Dec is logged; log 2 Dec in FRM-368 — waits for: today's halt
+- [ ] #7 f197 ⏳ speak DESIGN.md pill section (impeccable document, he confirms; it still draws the ✕) — waits for: FRM-290
+- [ ] #8 f203 ⏳ names: read the herdr codie message name and the cli pane names at their next start — waits for: the summon
+- [ ] #9 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
+- [ ] #10 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
+- [ ] #11 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
+- [ ] #12 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
+- [ ] #13 f205 ⏳ remind dima to reboot the Mac, then check n8n came back by itself (his W2607) — waits for: today's halt
+- [ ] #14 f206 ⏳ his last fable reset: start scripts to Opus 5.5, the fable reminder to designer-only — waits for: his reset
+- [ ] #15 f207 ⏳ at the summon: the mods codie re-tests the stale-spare preflight on cc 2.1.334 — waits for: the summon
+- [ ] #16 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
+- [ ] #17 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
+- [ ] #18 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
+- [ ] #19 f195 📅 api credit (dies 8 Dec): each run prints «cost: $X, left: $Y» to dima; smart batch reads — on: 2026-12-08
+- [ ] #20 f204 📅 cli wisps exit 5: cold x-go runs a week under 190 (from 227), read from the budget log — on: 2026-12-08
+- [ ] #21 f110 📅 usage trial, all-fable, a fable reset only at fable 100 %: the 3-week verdict — on: 2026-12-11
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-11:12 f156 done: the read ran 30 Nov, 200 reads 26 Nov 17:44–19:37, kokoro hot 176 reads median 233 ms p95 331 ms, cold 3 reads median 269 ms; its verdict against FRM-289 exit 6 rides the speak round. f179 done: the colocate shape was his pick 29 Nov, landed in cd369ae9. f165 now waits for the next mods chunk (FRM-706). f166 stays today's tail.
+PK-349:W2602 (2026-12-02 12:22, dima) boot only: do not summon the lanes or the wing. I solve your tails with you, then you summon the lanes when I tell you.
+PK-349:W2603 (2026-12-02 12:22, dima) on boot, propose what is on your side to solve.
+PK-349:W2604 (2026-12-02 12:22, dima) let's solve all tails, so you can summon the lanes after and maintain them in a tail-free state.
 
-11:29 30 Nov: f151 done: speak and herdr resumed 11:21, members summoned from their handoffs. f155 done: his 11:18 «you.», main runs the bun lane, spec at bytes .scratch/bun/spec.md. f168 done: the herdr lane is up, FRM-713's seal is the lane's next step. f171, f177, f178 moved to wing 1's flyway (PK-346), wing 1 told in its first prompt 11:21 (his 11:18 «me with wing 1», «via wing 1?»).
+PK-349:W2605 (2026-12-02 12:46, dima) go with the steers; group A: go.
+PK-349:W2606 (2026-12-02 12:46, dima) evergreen: no. I do it with the wing, after I ask you to summon it; not now, not with you.
+PK-349:W2607 (2026-12-02 12:46, dima) the reboot: I forgot. ❓ Should I reboot now, or will it bust your cache? If yes, remind me at today's halt, and I reboot this evening instead.
+PK-349:W2608 (2026-12-02 12:46, dima) 6 % of the fable weekly usage is left to spend now with you. Then I press my last fable reset and switch you to Opus 5.5. After that, no more fable except for the designer.
+PK-349:W2609 (2026-12-02 12:46, dima) the kiri vs colima A/B: we can do it beside the other tails, chores and grills.
+PK-349:W2610 (2026-12-02 12:46, dima) the 58 changed upstream pages: ❓ can you use my $200 free api credits and read them via the bare cc? If yes, propose how to do that. I want a measure: how much api credit that read will take.
+PK-349:W2611 (2026-12-02 12:46, dima) the cv: I also do it with the wing.
 
-11:47 f152 done: the kokoro wire shape pick is an orbit ask to dima (11:46), the speak codie's pick a).
+PK-349:W2612 (2026-12-02 12:56, dima, o3 steer) ❓ why did you first propose a researcher on Opus and now Haiku? Maybe use a stronger model: it should judge and find connections across the changedetector watched items. What would a plain Haiku 5.5 read give you? You may know better: if you are sure a Haiku read is enough, go.
+PK-349:W2613 (2026-12-02 12:56, dima, o4 steer) for now yes: blueprints in Excalidraw are paused until we try the Vellum build and see whether Vellum is better than Excalidraw. Then we move to Vellum fully.
+PK-349:W2614 (2026-12-02 12:56, dima) the reboot: ❓ maybe I reboot and then revive you? I am fine with a reboot at the halt too, if it is not urgent.
+PK-349:W2615 (2026-12-02 12:56, dima) go.
 
-11:47 f176 done-moved: the weekly meter probe is FRM-720's own first step, a mods lane chunk in its milestone queue; a lane's step never sits in a flyway.
+13:05 W2613 lives in FRM-614 as FRM-614:W324 (folded there on his o4 tick)
 
-12:20 FRM-713 after three probe builds and one bare probe (30 Nov): the double and triple click miss is ours, not herdr's (a bare TextView reports 7–17 ms after the press; log ~/.local/state/x/lanes/herdr-lane-3/frm-713-bare-probe-log.jsonl). slice A (the click) and slice B (the scroll) each become their own chunk; FRM-713 is re-signed without them at its pr's final; FRM-655's #1526 section is rewritten then. owed by clio: two tickets, the re-sign.
+PK-349:W2616 (2026-12-02 13:10, dima) on «Explore and Plan subagents can run shell commands»: ❓ what does it mean for us, nothing? We do not use the built-in Explore; Plan, I think, also no?
+PK-349:W2617 (2026-12-02 13:10, dima) on «cc 2.1.334 is worth the upgrade»: you are running on 334.
+PK-349:W2618 (2026-12-02 13:10, dima) on «herdr also shipped a scroll read we can use»: ❓ when? ❓ where can we use it, in herdr's chat optimization? Propose then: I want my herdr setup as fluent as possible.
+PK-349:W2619 (2026-12-02 13:10, dima) go.
 
-17:21 reopened as open lines: f145 → f145b and f165 → f165b, their waits (FRM-707, FRM-706) closed 30 Nov; f160 → f160b, its FRM-572 half left.
+PK-349:W2620 (2026-12-02 13:18, dima, o8 steer) the three stale speak trees: ❓ who takes care of it? The speak lane, when you summon it?
+PK-349:W2621 (2026-12-02 13:18, dima) on «plus native selection and the file picker»: I think the file picker is done?
+PK-349:W2622 (2026-12-02 13:18, dima) on the startup-hook re-test: ❓ who retests and when? You, on the nearest lane summon? If yes: do it, and do not forget to do this.
+PK-349:W2623 (2026-12-02 13:18, dima) on the pill close handler line: I can't recall what it is about, probably under-the-hood stuff? Go check. From me: I recently asked to remove the «cross» button from the pill (removed), and to tweak the pin and play buttons' behaviours.
+PK-349:W2624 (2026-12-02 13:18, dima) go to the next batch and propose the next stuff to clean up or solve. I go afk for 5–10 min.
 
-17:38 f183's whole scope, after his 17:32 word (FRM-148:W71–W72). a) the cloud chat copies of four synced lines I changed 30 Nov: fleet-tooling.md's package-manager line, and root CLAUDE.md's invariant 5 («a bun verb»), coding preferences (bun) and naming («a package script family»). b) the pnpm lines left in: plugin-clio evergreen (SKILL.md, references/the-want.md, merge-round.md, read.md), author-blueprint/SKILL.md, lowtide-cuts/references/deletion-hunt.md, _clio/memory/_reminders.md; plugin-x firelink/SKILL.md, guide-conventions/conventions/package-json.md, crew-cloud/SKILL.md, author-memory/references/memory.md, crew-lead/references/spawn-mechanics.md, crew-adviser/scripts (packet.ts and three tests: test data, likely stays); shape-lane and shape-lane-dispatch's «pnpm crow:plan-critique» lines; two recipe pointers at main-only .scratch paths (nurture-memory, refresh-crew-coordinator-helga).
+PK-349:W2625 (2026-12-02 13:30, dima) on the slow gate: ❓ what does it mean? So the gate gets slower as my system gets more load, with more parallel active lanes?
+PK-349:W2626 (2026-12-02 13:33, dima) kiri: ❓ already researched? Check first; research it if not researched already.
+PK-349:W2627 (2026-12-02 13:35, dima) I am afk another 5 min, I go grab some cheese.
 
-18:11 homes for tails with no flyway line (cap 5): a) the lost-ping fix's live check (a crow ping to wing 1, then no ledger note at my next prompt), asked of crow 18:13. b) herdr wisp: the chat sticks on «Reading…» when drawn wide (960–1500 pt), notes ~/.local/state/x/lanes/herdr-lane-3/herdr-wisps-notes.md, to fold into the herdr wisps stash. c) evergreen on bun: six update and outdated commands, forms to check with the bun codie; merge-round.md:14 already swapped, uncommitted. d) f188 closed: dima ticked «keep it as is» on the ftr stamp 17:26.
+PK-349:W2628 (2026-12-02 13:38, dima, o2 steer) go: I am still interested in whether kiri will be better for me than colima. Tell me when we can try out kiri.
+PK-349:W2629 (2026-12-02 13:44, dima) ❓ does kiri have a desktop app like Docker Desktop? ❓ If yes, can you install it, via brew for example?
+PK-349:W2630 (2026-12-02 13:45, dima) I see kiri now (installed). FYI, I pick this: «.kiri.local, by name, no ports, needs an administrator password once» (his shot, CleanShot 2026-12-02 at 13.45.24.jpg).
 
-19:02 30 Nov, tomorrow's plan as folded from dima + wing 1 (PK-346:W135–W152, file .claude/worktrees/clio-wing-1/.scratch/lanes-health-check-2026-11-30.md): main runs every lane, wing 1 + dima on cv.pdf. ONE codie instead of a mods lane: the bun codie finishes bun's tails (wishkeeper's two mediums on #197, the skip reword, the close's cleanup), then the cpu re-measure, then FRM-652 the go split only if go is still the larger burner (else numbers to dima), FRM-710 waits for those numbers, then the mods leftovers from handoff mods-lane-9-708: FRM-708 first, then the mess hunt FRM-703, which opens with a short session with dima for its vector (FRM-703:W7). a context reset before its area switch. herdr: all text selection at once (FRM-723 land, FRM-726), then 713, 709, 620, 654, 630, 580, 711, 705, 582. speak: the warm probe, the cross A/B sheet, the admin slice A; FRM-292 next.
+PK-349:W2631 (2026-12-02 13:46, dima) ❓ build with Docker?
+PK-349:W2632 (2026-12-02 13:47, dima) I set up the kiri desktop app. Proceed.
+PK-349:W2633 (2026-12-02 13:48, dima) $190 of api credits are left: let's continue spending them in a smart way like this. ❓ When do they expire?
+PK-349:W2634 (2026-12-02 13:49, dima) and tweak a temp habit about the api credits: as we spend, print how much each run took in $, and how much is left overall after each run, like «cost: $10, left: $180».
 
-19:05 dima's ticks on tomorrow's plan: ✓ on the one-codie line; on «herdr and speak can start right at boot»: «correct - summon everyone immediately, as part of boot».
-
-19:09 PK-349:W2540 (2026-11-30 12:56, dima): set a switch: at each probe step, tell me what I should expect to see, in each orbit test ask card. ❓ read: every test ask of a probe names, per step, what he should see; «a switch» may mean a setting: asked at the next boot
-
-20:15 PK-349:W2541 (2026-11-30 20:15, dima): before you halt: read this guide and do a quick web lookup about it (the talk https://youtu.be/uzf5HXtZUEc, https://developer.chrome.com/docs/modern-web-guidance, https://developer.chrome.com/docs/modern-web-guidance/modernization-workflow, https://github.com/GoogleChrome/modern-web-guidance-src). how do you think it will help? from what I saw it does what I want, and it partly overlaps with what I have in the guide-ux skill. will it help us build frontend? worth a test drive? ❓
-PK-349:W2542 (2026-11-30 20:15, dima): I think we could test drive it right now and measure for a week and then another week (2 measures).
-PK-349:W2543 (2026-11-30 20:15, dima): and let tomorrow's speak lane build frontend with this skill and do the initial testing of it.
-
-PK-349:W2541 (2026-11-30 20:15, dima): before you halt: read this guide and do a quick web lookup about it (the talk https://youtu.be/uzf5HXtZUEc, https://developer.chrome.com/docs/modern-web-guidance, https://developer.chrome.com/docs/modern-web-guidance/modernization-workflow, https://github.com/GoogleChrome/modern-web-guidance-src). how do you think it will help? from what I saw it does what I want, and it partly overlaps with what I have in the guide-ux skill. will it help us build frontend? worth a test drive? ❓
-
-PK-349:W2544 (2026-11-30 20:26, dima): ok, let's not install yet, but adjust a reminder: any frontend work should use it during the trial, because after speak is done we likely do another frontend, vellum. I want that skill applied to vellum too at least, or to any other frontend I decide we do.
+PK-349:W2635 (2026-12-02 13:54, dima) on the kiri read (keep colima as fallback, trial two weeks): ok.
+PK-349:W2636 (2026-12-02 13:54, dima) on the credit's expiry: refresh it with a current Console read. I want to know the expiry day, so we spend fast or slow.
+PK-349:W2637 (2026-12-02 13:54, dima) ❓ so do the second wind? ❓ And what is next after that? Propose before the second wind, so I can prep while you take it.
 <!-- SECTION:NOTES:END -->

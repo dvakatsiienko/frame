@@ -154,6 +154,11 @@ describe('--linear, with a stubbed x', () => {
         try {
             const grooms = join(root, 'grooms');
             mkdirSync(grooms);
+            // the door reads yesterday and today: an older stray reds at its own halt, never again
+            const yesterday = new Date(
+                Date.now() - 86_400_000,
+            ).toLocaleDateString('sv', { timeZone: 'Pacific/Kiritimati' });
+            writeFileSync(join(grooms, `${yesterday}-0000.raw.md`), 'raw');
             writeFileSync(join(grooms, '2026-10-25-1450.raw.md'), 'raw');
             mkdirSync(join(root, 'bin'));
             writeFileSync(
@@ -171,14 +176,15 @@ describe('--linear, with a stubbed x', () => {
                         CLIO_THREAD: '',
                         PATH: `${join(root, 'bin')}:${process.env.PATH}`,
                         PROMPT_GROOM_DIR: grooms,
-                        // UTC+14 keeps the fixture's 2026-10-25 14:50 in the past on any CI clock
+                        // one zone for the fixture's day and the script's own «yesterday»
                         TZ: 'Pacific/Kiritimati',
                     },
                     timeout: 10_000,
                 },
             );
             expect(result.status).toBe(1);
-            expect(result.stdout).toContain('2026-10-25-1450.raw.md');
+            expect(result.stdout).toContain(`${yesterday}-0000.raw.md`);
+            expect(result.stdout).not.toContain('2026-10-25-1450.raw.md');
         } finally {
             rmSync(root, { force: true, recursive: true });
         }

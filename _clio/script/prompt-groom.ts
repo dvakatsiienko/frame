@@ -62,7 +62,7 @@ export const groomFile = (day: string, hhmm: string, kind: 'raw' | 'groomed') =>
     path.join(groomDir, `${day}-${hhmm.replace(':', '')}.${kind}.md`);
 
 // a line without its quote marker, its list marker, the fold's ❓ and linear's markdown escapes (`\~`, `\[`, `\_`):
-// the shape of helga's prep, which quotes the original drop
+// the shape of the inbox prep, which quotes the original drop
 const bare = (line: string) =>
     line
         .trim()
@@ -94,7 +94,7 @@ export function tracedTo(prepLines: string[], text: string) {
 }
 
 // a groom file holds at least one W-line stamped with this very minute; a placeholder file fails
-// an inbox day's groomed file is helga's checked prep, copied in at boot: it must exist and carry every
+// an inbox day's groomed file is the checked prep, copied in at boot: it must exist and carry every
 // `raw drop (<day> inbox, dima): …` note of the item, or an inbox stamp would pass a raw fold
 export const groomedOnDisk: Groomed = (day, hhmm, item) =>
     groomDirs().some((dir) => groomedIn(dir, day, hhmm, item));
@@ -173,10 +173,10 @@ export const groomedOrUnloggedAnywhere: Groomed = (day, key, item) => {
     });
 };
 
-// the step that turns an ungroomed stamp green: a prompt is groomed by the chore, an inbox day by the boot's copy of helga's prep
+// the step that turns an ungroomed stamp green: a prompt is groomed by the chore, an inbox day by the boot's copy of the prep
 export const groomStep = (hhmm: string) =>
     hhmm.startsWith('inbox')
-        ? "copy that day's checked inbox-helga.md byte for byte to grooms/<day>-inbox.groomed.md (boot step 3) and fix the pocket note to one quote line per note, never the groomed file, or re-prep with helga"
+        ? "copy that day's checked inbox-groomed.md byte for byte to grooms/<day>-inbox.groomed.md (boot step 3) and fix the pocket note to one quote line per note, never the groomed file, or re-prep it (starry or by hand, boot step 3)"
         : `run \`node script/prompt-groom.ts ${hhmm}\``;
 
 export function ungroomedStamps(
@@ -370,7 +370,7 @@ export function homelessWishes(
                 readFileSync(path.join(groomDir, name), 'utf8').match(W_LINE) ??
                 []
             )
-                // an unstamped line is helga's prep note or section id («- W1 has no bold title»), never his W-line
+                // an unstamped line is a prep note or section id («- W1 has no bold title»), never his W-line
                 .filter((line) => new RegExp(STAMP.source, 'm').test(line))
                 .filter((line) => !isHomed(line))
                 .map(
@@ -795,6 +795,13 @@ if (import.meta.main) {
                       .slice(1)
                       .map((f) => [f, unwrapIds(readFileSync(f, 'utf8'))]);
         let red = 0;
+        // the halt's door reads its own window: an older fold reds once, at its own halt, never again at every later one
+        const since =
+            args[0] === '--linear'
+                ? new Date(Date.now() - 86_400_000).toLocaleDateString('sv')
+                : '';
+        const isInWindow = (stamp: string) =>
+            (stamp.split(' --date ')[1] ?? day) >= since;
         for (const [name, text] of sources) {
             // a ticket's minute no thread logged has no raw to groom; --check reads files, so it keeps the strict test
             for (const hhmm of ungroomedStamps(
@@ -803,7 +810,7 @@ if (import.meta.main) {
                 args[0] === '--linear'
                     ? groomedOrUnloggedAnywhere
                     : groomedOnDisk,
-            )) {
+            ).filter(isInWindow)) {
                 red++;
                 console.log(
                     `🔴 ${name}: W-lines of the ${hhmm} prompt folded with no groom — ${groomStep(hhmm)}, then refold from the groomed file`,
@@ -811,7 +818,10 @@ if (import.meta.main) {
             }
         }
         if (existsSync(groomDir))
-            for (const file of strayRaws(readdirSync(groomDir), new Date())) {
+            for (const file of strayRaws(
+                readdirSync(groomDir),
+                new Date(),
+            ).filter((f) => f.slice(0, 10) >= since)) {
                 red++;
                 console.log(
                     `🔴 ${file}: a raw prompt with no groomed twin after 10 minutes — finish the groom into ${file.replace('.raw.md', '.groomed.md')}`,

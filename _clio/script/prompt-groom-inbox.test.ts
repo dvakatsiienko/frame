@@ -103,7 +103,7 @@ describe('--check on an inbox stamp', () => {
     test('with no prep copy the red names the copy step, not a command that cannot work', () => {
         const out = check(undefined);
         expect(out.status).toBe(1);
-        expect(out.stdout).toContain('inbox-helga.md');
+        expect(out.stdout).toContain('inbox-groomed.md');
         expect(out.stdout).not.toContain('node script/prompt-groom.ts inbox');
     });
 
@@ -163,6 +163,6 @@ describe('prompt-groom inbox', () => {
             { encoding: 'utf8', timeout: 10_000 },
         );
         expect(out.status).toBe(1);
-        expect(out.stderr).toContain('inbox-helga.md');
+        expect(out.stderr).toContain('inbox-groomed.md');
     });
 });

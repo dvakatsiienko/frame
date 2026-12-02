@@ -28,11 +28,15 @@ import {
 import { bare, errorText, memberKey, text, writeWhole } from './util.ts';
 
 // clean: the rounds whose line named «P0/P1: 0», unknown: those that named no «P0/P1: n», each written only once one
-// did; count − clean is what the cap reads, the unknown ones among it
+// did; count − clean is what the cap reads, the unknown ones among it. severe: the rounds that named a P0 or P1 past 0,
+// counted apart, since a number skipped in the sending («round 5» after 2) leaves count − clean − unknown no round; a
+// key with no field, at its next round, takes count − clean − unknown: one written before the field, whose rounds can
+// only have been those, or one past a skipped number, which then pushes an escalate it could have ridden
 export type LaneRounds = {
     at?: number;
     clean?: number;
     count: number;
+    severe?: number;
     shas: string[];
     unknown?: number;
 };
@@ -51,6 +55,9 @@ export function roundsOf(kept: unknown): LaneRounds {
             ? { clean: v.clean }
             : {}),
         count: typeof v?.count === 'number' ? v.count : 0,
+        ...(typeof v?.severe === 'number' && v.severe > 0
+            ? { severe: v.severe }
+            : {}),
         shas: Array.isArray(v?.shas) ? v.shas : [],
         ...(typeof v?.unknown === 'number' && v.unknown > 0
             ? { unknown: v.unknown }
@@ -103,18 +110,24 @@ export function roundTaken(
     const count = Math.max(round.n, was.count + 1);
     const clean = (was.clean ?? 0) + (severe === 0 ? 1 : 0);
     const unknown = (was.unknown ?? 0) + (severe === undefined ? 1 : 0);
+    const named =
+        (was.severe ??
+            Math.max(0, was.count - (was.clean ?? 0) - (was.unknown ?? 0))) +
+        (severe ? 1 : 0);
     return {
         at,
         ...(clean ? { clean } : {}),
         count,
+        ...(named ? { severe: named } : {}),
         shas: [...kept.shas, round.sha],
         ...(unknown ? { unknown } : {}),
     };
 }
 
-// the rounds the cap reads, and the unknown ones among them
+// the rounds the cap reads, the unknown ones among them, and those that named a P0 or P1
 export const roundOpen = (r: LaneRounds) => ({
     open: r.count - (r.clean ?? 0),
+    severe: r.severe ?? 0,
     unknown: r.unknown ?? 0,
 });
 
@@ -216,10 +229,13 @@ export async function laneRoundLine(
     if (!taken || severe === 0) return undefined;
     const { lane, open, unknown } = taken;
     if (open <= ROUND_CAP) return roundLine(open, unknown);
+    // rides only while no round of the chunk named a P0 or P1: one that did always pushes (FRM-727)
+    const isUncounted = severe === undefined && taken.severe === 0;
     return roundLine(
         open,
         unknown,
-        await capTold($, self.sessionId, lane, open, unknown),
+        await capTold($, self.sessionId, lane, open, unknown, isUncounted),
+        isUncounted,
     );
 }
 // past the cap, each new round: one line to the lane's coordinator, the live wing whose glide card links this codie,
@@ -230,6 +246,7 @@ async function capTold(
     lane: string,
     count: number,
     unknown: number,
+    isUncounted: boolean,
 ) {
     const threads = (await threadRecords($)).filter(
         (t) => t.pid !== undefined && t.sessionId !== sid,
@@ -254,7 +271,7 @@ async function capTold(
     if (!lead?.sessionId) return 'no live coordinator';
     const sent = await $.session
         .send({
-            text: capLine(lane, count, name ?? sid, unknown),
+            text: capLine(lane, count, name ?? sid, unknown, isUncounted),
             to: { sessionId: lead.sessionId },
         })
         .catch((err) => ({

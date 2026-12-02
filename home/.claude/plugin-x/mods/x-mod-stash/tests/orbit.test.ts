@@ -5,7 +5,6 @@ import {
     AREAS,
     HERDR_FILE,
     addLinked,
-    assume,
     herdrPress,
     lines,
     mobile,
@@ -194,36 +193,6 @@ test("a follow drops the ask's tick record: his word answered the old question (
         text: 'push `backup`',
     });
     expect(writes.at(-1)).toEqual([]);
-});
-
-test('an unmarked assumption leaves after three turns', async ($, on) => {
-    world(on);
-    await start($);
-    const ui = await board($);
-    await say($, 'go');
-    await assume($, 'kept the old port');
-    for (let i = 0; i < 3; i++) {
-        await endTurn($);
-        await say($, 'more');
-    }
-    expect(await ui.find({ key: 'orbit:assumption:a1', type: 'Box' })).toBe(
-        undefined,
-    );
-});
-
-test('an assumption still shows two turns on', async ($, on) => {
-    world(on);
-    await start($);
-    const ui = await board($);
-    await say($, 'go');
-    await assume($, 'kept the old port');
-    for (let i = 0; i < 2; i++) {
-        await endTurn($);
-        await say($, 'more');
-    }
-    expect(await ui.find({ key: 'orbit:assumption:a1', type: 'Box' })).not.toBe(
-        undefined,
-    );
 });
 
 test('the link rides the ask a glide card draws from the store', async ($, on) => {
@@ -575,11 +544,11 @@ test('a folded card comes back folded when the session is resumed in a new proce
     world(on);
     const state = stateOf(on);
     await start($);
-    state.set('folds', { 'orbit:assumed': true });
+    state.set('folds', { 'orbit:gone': true });
     await quit($);
     state.clear();
     await start($);
-    expect(state.get('folds')).toEqual({ 'orbit:assumed': true });
+    expect(state.get('folds')).toEqual({ 'orbit:gone': true });
 });
 
 test('📱 mobile mode comes back on when the session is resumed in a new process', async ($, on) => {
@@ -611,11 +580,11 @@ test('a fold made a poll before a crash comes back, with no clean quit', async (
     const w = world(on);
     const state = stateOf(on);
     await start($);
-    state.set('folds', { 'orbit:assumed': true });
+    state.set('folds', { 'orbit:gone': true });
     await w.clock.advance(4_000);
     state.clear();
     await start($);
-    expect(state.get('folds')).toEqual({ 'orbit:assumed': true });
+    expect(state.get('folds')).toEqual({ 'orbit:gone': true });
 });
 
 test('a poll that finds nothing changed leaves the kept copy as it was', async ($, on) => {
@@ -983,7 +952,6 @@ test('a starter that is the poster is refused, another session of its role is st
         ],
         [{ who: 'wing 2' }, { role: 'wing', wing: 2 }],
         [{ topic: 'x', who: 'crow' }, { role: 'adviser' }],
-        [{ who: 'helga' }, { role: 'copyist' }],
         [{ who: 'designer' }, { role: 'designer' }],
         [{ who: 'main clio' }, { role: 'coordinator' }],
     ];
@@ -1046,7 +1014,7 @@ test("an ask's origin rides its store item, and a follow keeps each field it lea
     await follow({ why: 'ci is green' });
     await follow({ why: 'green' });
     await follow({ why: 'so '.repeat(31) });
-    await follow({ area: 'speak', from: { who: 'helga' } });
+    await follow({ area: 'speak', from: { who: 'designer' } });
     await follow({ area: 'nope' });
     await follow({ from: null });
     await follow({ from: 'null' });
@@ -1064,7 +1032,7 @@ test("an ask's origin rides its store item, and a follow keeps each field it lea
         ['mods', 'crow', 'ci is green'],
         expect.stringMatching(/o1: why «green» is one word/),
         expect.stringMatching(/o1: its why is 92 chars/),
-        ['speak', 'helga', 'ci is green'],
+        ['speak', 'designer', 'ci is green'],
         expect.stringMatching(/area «nope» is off the list/),
         ['speak', undefined, 'ci is green'],
         ['speak', undefined, 'ci is green'],

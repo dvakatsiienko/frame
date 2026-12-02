@@ -117,16 +117,22 @@ func TestCommitRunsXGoTestsForAPathTheListGains(t *testing.T) {
 	}
 }
 
+// docs/knowledge: the shelf's tests read a fixture shelf, so a shelf edit runs no go suite and logs no cold row
 func TestCommitRunsNoXGoTestsForAPathOffTheList(t *testing.T) {
 	t.Parallel()
-	dir, env, goCalls := xGoReadsWorld(t, "1")
-	write(t, filepath.Join(dir, "docs/other.md"), "a\n")
+	for _, path := range []string{"docs/other.md", "docs/knowledge/a.md"} {
+		t.Run(path, func(t *testing.T) {
+			t.Parallel()
+			dir, env, goCalls := xGoReadsWorld(t, "1")
+			write(t, filepath.Join(dir, path), "a\n")
 
-	if code := commitThrough(t, "lane commit", dir, env, "docs/other.md"); code != 0 {
-		t.Fatalf("exit %d, want the commit to land with no go run", code)
-	}
-	if got := goCalls(); got != "" {
-		t.Errorf("go ran %q, want none", got)
+			if code := commitThrough(t, "lane commit", dir, env, path); code != 0 {
+				t.Fatalf("exit %d, want the commit to land with no go run", code)
+			}
+			if got := goCalls(); got != "" {
+				t.Errorf("go ran %q, want none", got)
+			}
+		})
 	}
 }
 

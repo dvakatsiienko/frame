@@ -5,7 +5,7 @@ description: Load BEFORE any `hc` or `herdr-app` command, and whenever a thread 
 
 # herdr — the fleet's doors into dima's herdr
 
-herdr is two programs: `herdr-app`, the window dima looks at, and `hc` (herdr-core), the daemon that runs every terminal and keeps it alive when the window closes. a thread in a herdr pane is a plain Claude Code cli: herdr injects no tool, MCP, hook or memory, so our hooks, mods, `x` and every MCP work as anywhere. changing herdr itself (a mod, a layout, keys) is `x:herdr-customize`.
+herdr is two programs: `herdr-app`, the window dima looks at, and `hc` (herdr-core), the daemon that runs every terminal and keeps it alive when the window closes. a thread in a herdr pane is a plain Claude Code cli: herdr injects nothing, so our hooks, mods, `x` and MCPs work as anywhere. changing herdr itself (a mod, a layout, keys) is `x:herdr-customize`.
 
 ## 0 · read herdr's own manuals first
 
@@ -14,7 +14,7 @@ hc --skill          # terminals and agents: run, read, send, wait, labels, recov
 herdr-app --skill   # the window: ls, status, do, commands, shot, and its safety rules
 ```
 
-they ship with each herdr update and are the truth for the installed version: syntax, safety and the window's rules live there and are never repeated here. this skill holds what they lack: the fleet's recipes, the traps we paid for, and where herdr meets rex. a flag here that disagrees with `--help` loses.
+they ship with each herdr update and are the truth for the installed version, never repeated here. this skill holds what they lack: the fleet's recipes, the traps we paid for, and where herdr meets rex. a flag here that disagrees with `--help` loses.
 
 📌 `<t>` below is a terminal address from `hc ls --json`, never one copied from here: an address like `t7` may be dima's own live thread.
 
@@ -60,7 +60,7 @@ hc run --bg --no-parent --no-notify --name <short> --cwd <dir> -- claude -n '<re
 printf '\e]7501;id=%s:state=%s:msg=%s\e\\' build working "$(printf %s 'building' | base64)"
 ```
 
-**click a change before he does** — `bun scripts/probe-window.ts --help`: a second herdr on a scratch home holds the mods you name and `--grow`'s five-step selection probe; `click` drives the real pointer, so only while he is away, asked through your coordinator; `close` ends it by its pid; a proof uses his layout and chat look, a selection a still thread
+**click a change before he does** — `bun scripts/probe-window.ts --help`: a second herdr on a scratch home holds the mods you name; 📌 it shares herdr-core, so its tabs are his: a tab command or key goes via `do`/`key --expect` a tab the run made; `click` drives the real pointer, so only while he is away, asked through your coordinator; a proof uses his layout and chat look, a selection a still thread
 
 **map his window** — `uv run -q --with pillow python -I scripts/window-map.py <out.png>`: shoots it, boxes from its layout (`window-map.json`), a hidden panel listed, never drawn; open nothing for it
 

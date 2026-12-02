@@ -1,4 +1,5 @@
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
 import { gate, prompt, stop } from './siesta-gate.ts';
@@ -10,6 +11,7 @@ import {
     run,
     said,
     siesta,
+    stamp,
     stopInput,
     writeSiesta,
 } from './siesta-gate-world.ts';
@@ -31,6 +33,11 @@ describe('the siesta comes due', () => {
         run(home, ['open']);
         stop(home, stopInput(home));
         writeSiesta(home, { ...siesta(home), open: false });
+        // a file-count siesta waits out the quiet hour after the last one
+        writeFileSync(
+            join(home, '.local/state/clio/siesta-last'),
+            `${stamp(new Date(Date.now() - HOUR - 60_000))}\n`,
+        );
         commit(
             home,
             15,

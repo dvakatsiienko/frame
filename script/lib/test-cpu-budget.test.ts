@@ -280,6 +280,36 @@ describe('a whole run keys the code it ran on', () => {
         expect(staged?.[0]).not.toBe(first?.[0]);
         expect(staged?.[1]).toBe('clean');
     });
+
+    test('a file the suite reads from outside its dir moves the key, a file it does not read keeps it', () => {
+        const { dir, rows, run } = fixture({
+            budget: '60\t2026-11-07\troomy',
+        });
+        mkdirSync(join(dir, 'lib'));
+        writeFileSync(join(dir, 'lib/x-go-reads.txt'), '# reads\nshared/\n');
+        const code = join(dir, 'code');
+        mkdirSync(join(code, 'x/go'), { recursive: true });
+        mkdirSync(join(code, 'shared'));
+        git(code, 'init', '-q');
+        writeFileSync(join(code, 'x/go/a.go'), 'package a\n');
+        writeFileSync(join(code, 'shared/read.md'), 'a\n');
+        writeFileSync(join(code, 'other.md'), 'a\n');
+        git(code, 'add', '.');
+        const keyed = () => run(whole, {}, realGit, join(code, 'x/go'));
+
+        keyed();
+        writeFileSync(join(code, 'other.md'), 'b\n');
+        git(code, 'add', '.');
+        keyed();
+        writeFileSync(join(code, 'shared/read.md'), 'b\n');
+        git(code, 'add', '.');
+        keyed();
+
+        const [first, unread, read] = rows().map((row) => row[7]);
+        expect(first).toMatch(/^[0-9a-f]{12}$/);
+        expect(unread).toBe(first);
+        expect(read).not.toBe(first);
+    });
 });
 
 describe('a whole run reads its git', () => {

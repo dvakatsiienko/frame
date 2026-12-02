@@ -202,6 +202,35 @@ describe('gate-queue --long', () => {
         expect(await afterReap()).toEqual([]);
     });
 
+    test('a line group that outlives 2 s of kills is named, and the queue goes on', () => {
+        const { state } = fixture();
+        const bin = join(state, 'bin');
+        mkdirSync(bin);
+        // the line's sleep ignores TERM, so its group lives on until the sleep ends by itself, at the 3 s line; the batch
+        // ends only once that sleep runs, or the kill lands before it and nothing outlives it
+        const started = join(state, 'line-started');
+        writeFileSync(
+            join(bin, 'sleep'),
+            `#!/bin/bash\ntrap "" TERM\n: >${started}\nexec /bin/sleep "$@"\n`,
+            { mode: 0o755 },
+        );
+        writeFileSync(
+            join(bin, 'mut.py'),
+            `#!/bin/sh\nfor _ in $(seq 50); do [ -e ${started} ] && exit 0; /bin/sleep 0.1; done\nexit 1\n`,
+            { mode: 0o755 },
+        );
+        const r = queue(state, ['--long', 'mut.py'], '20', {
+            GATE_QUEUE_BATCH_MAX: '3',
+            PATH: `${bin}:${process.env.PATH}`,
+        });
+        expect([
+            r.status,
+            /the batch line's group \d+ still lives after 2 s of kills; going on/.test(
+                r.stderr,
+            ),
+        ]).toEqual([0, true]);
+    });
+
     test('a signal while the batch and its line start leaves neither behind', async () => {
         const { state } = fixture();
         const { afterReap, path } = sleeps(state);

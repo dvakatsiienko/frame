@@ -1,6 +1,6 @@
 # wishkeeper remeasure — the new card, one week on (researcher, 2026-11-18)
 
-wish: FRM-491. the plan: `../wishkeeper-cadence.md` § the remeasure (lines 24–30). the change: `proposal.md` § final. the card: `_clio/.claude/agents/wishkeeper.md`, last changed in 29db59e4 (2026-11-11 22:49:53 +02:00, per `git log`). the same card is at HEAD today. the window: 2026-11-11T20:51:38Z to the last siesta run at 2026-11-18T13:31Z. the grades: `grades-2.md`. the baseline: `census.jsonl`, `census-summary.md`, `grades.md`.
+wish: FRM-491. the plan: `../wishkeeper-cadence.md` § the remeasure (lines 24–30; the file retired 1 Dec 2026, in git). the change: `proposal.md` § final. the card: `_clio/.claude/agents/wishkeeper.md`, last changed in 29db59e4 (2026-11-11 22:49:53 +02:00, per `git log`). the same card is at HEAD today. the window: 2026-11-11T20:51:38Z to the last siesta run at 2026-11-18T13:31Z. the grades: `grades-2.md`. the baseline: `census.jsonl`, `census-summary.md`, `grades.md`.
 
 ## the call: kept
 

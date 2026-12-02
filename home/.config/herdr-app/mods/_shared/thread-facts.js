@@ -1,0 +1,77 @@
+// the facts each live thread shows, published through herdr's shared state for the chat and antenna to read
+
+/** @typedef {{ state: 'working' | 'waiting' | 'idle', since: number }} Activity */
+
+/**
+ * a thread's activity as its state file says it, by herdr/contracts/herdr-state.schema.json; a file from before the
+ * field, or one that breaks the schema, has none
+ * @param {any} state the parsed file
+ * @returns {Activity | null}
+ */
+export function activityIn(state) {
+    return ['working', 'waiting', 'idle'].includes(state?.state) &&
+        typeof state?.since === 'number'
+        ? { since: state.since, state: state.state }
+        : null;
+}
+
+/** @typedef {{ context: number | null, effort: string | null, isHot: boolean, model: string | null, sid: string, since: number | null, state: 'working' | 'waiting' | 'idle' | null, wait: string | null, week: number | null }} ThreadFacts */
+/** @typedef {{ at: number, threads: Record<string, ThreadFacts> }} DeckThreads */
+
+// herdr's shared state, the one door the chat reads a thread's facts through (a mod imports nothing outside its folder)
+export const THREADS_KEY = 'x-herdr-deck.threads';
+// unchanged facts are published again this often, so a reader can tell a live deck from a stopped one
+export const THREADS_BEAT_MS = 60 * 1000;
+
+/**
+ * the facts each live thread shows where dima types and in antenna, keyed by pid; the waiting-on line, already `waitOf`'s, is
+ * drawn plain, so markdown's ** go
+ * @param {{ activity?: Activity | null, pid: number, sid: string, status: string, context: number | null, hot: unknown, model: string | null, wait: string | null }[]} rows
+ * @param {number | null} week
+ * @returns {Record<string, ThreadFacts>}
+ */
+export function threadFacts(rows, week) {
+    /** @type {Record<string, ThreadFacts>} */
+    const facts = {};
+    for (const row of [...rows].sort((a, b) => a.pid - b.pid)) {
+        // the state file's label, «opus 5.5 · medium»: a session that named no effort carries the model alone
+        const [model, effort] = row.model?.split(' · ') ?? [];
+        facts[String(row.pid)] = {
+            context: typeof row.context === 'number' ? row.context : null,
+            effort: effort ?? null,
+            isHot: Boolean(row.hot),
+            model: model ?? null,
+            sid: row.sid,
+            since: row.activity?.since ?? null,
+            state: row.activity?.state ?? null,
+            wait: row.wait ?? null,
+            week,
+        };
+    }
+    return facts;
+}
+
+/**
+ * the waiting-on line a thread shows, in the chat's band and in antenna alike: only a thread its state file reads waiting
+ * waits on anything; a working or idle one carries its last reply's line, which is old (FRM-618 slice D)
+ * @param {'working' | 'waiting' | 'idle' | null | undefined} state
+ * @param {string | null | undefined} wait
+ */
+export const waitOf = (state, wait) =>
+    state === 'waiting' ? (wait ?? null) : null;
+
+/**
+ * the value to publish, or null when the facts are the ones already out and the last beat is recent: setShared
+ * re-renders every mod, so an unchanged write is skipped
+ * @param {DeckThreads | null | undefined} prev
+ * @param {Record<string, ThreadFacts>} threads
+ * @param {number} now
+ * @returns {DeckThreads | null}
+ */
+export function nextThreads(prev, threads, now) {
+    const same =
+        prev != null &&
+        JSON.stringify(prev.threads) === JSON.stringify(threads);
+    if (same && now - prev.at < THREADS_BEAT_MS) return null;
+    return { at: now, threads };
+}

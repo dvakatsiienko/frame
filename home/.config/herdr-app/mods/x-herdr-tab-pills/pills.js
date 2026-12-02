@@ -73,6 +73,119 @@ export function closeAsks(program, terminal, got) {
     return !isIdleShell;
 }
 
+// module code is shared by every copy of the mod, so this is the one close ask across the pills and their dialog: a second
+// press while one is checked or shown opens no copy
+let isAsking = false;
+
+/** takes the one ask; false while another is checked or shown */
+export function askBegin() {
+    if (isAsking) return false;
+    isAsking = true;
+    return true;
+}
+
+/** gives the ask back: the check closed at once, or the dialog went */
+export function askEnd() {
+    isAsking = false;
+}
+
+/**
+ * a held ask's check, after the press: each pane's program read, then the tab closes at once or the dialog opens. a
+ * copy closed mid-read gave the ask back already, so it opens nothing and closes nothing; a dialog that fails to open
+ * gives the ask back, or ⌘W and × would stay silent until a reload
+ * @param {{ panes: { program: Parameters<typeof closeAsks>[0], terminal: string | null | undefined }[],
+ *   read: (terminal: string) => Promise<HcReply>, isGone: () => boolean, ask: () => void, close: () => void }} step
+ * @returns {Promise<'gone' | 'closed' | 'asked'>}
+ */
+export async function closeOrAsk({ panes, read, isGone, ask, close }) {
+    let isAsked = false;
+    for (const p of panes) {
+        if (isAsked) break;
+        const got =
+            p.terminal && !p.program?.agent
+                ? await read(p.terminal).catch(() => null)
+                : null;
+        isAsked = closeAsks(p.program, p.terminal, got);
+    }
+    if (isGone()) return 'gone';
+    if (!isAsked) {
+        askEnd();
+        close();
+        return 'closed';
+    }
+    try {
+        ask();
+    } catch (err) {
+        askEnd();
+        throw err;
+    }
+    return 'asked';
+}
+
+/**
+ * the dialog's two choices: Close ends the tab captured at the press, never the one focused now (focus may have moved
+ * while the dialog was open: the wing killed on 1 Dec was a close that read the focus); Keep only shuts the dialog.
+ * the dialog answers once: a held Enter's repeats, or a click after a key, do nothing more
+ * @param {{ tab: string }} ask @param {unknown} overlay
+ * @param {{ closeOverlay: (overlay: any) => unknown, run: (command: string, args: any) => unknown }} herdr
+ */
+export function dialogActs(ask, overlay, { closeOverlay, run }) {
+    let isAnswered = false;
+    /** @param {() => void} answer */
+    const once = (answer) => () => {
+        if (isAnswered) return;
+        isAnswered = true;
+        answer();
+    };
+    return {
+        close: once(() => {
+            closeOverlay(overlay);
+            run('tab.close', { id: ask.tab });
+        }),
+        keep: once(() => closeOverlay(overlay)),
+    };
+}
+
+/** @typedef {'keep' | 'close'} AskButton the dialog's two buttons */
+
+/**
+ * a dialog button's look: Close in the theme's red, Keep in its ansi green (`working` is amber in his themes), the
+ * accent ring around the focused one and the dialog's own colour around the other
+ * @template {string} C @param {Record<'blocked' | 'ansi2' | 'accent' | 'popover', C>} t @param {AskButton} id
+ * @param {boolean} isFocused @returns {{ tone: C, ring: C }}
+ */
+export const askButtonLook = (t, id, isFocused) => ({
+    ring: isFocused ? t.accent : t.popover,
+    tone: id === 'close' ? t.blocked : t.ansi2,
+});
+
+/** the button focused as the dialog opens: Keep, always, so a bare Enter keeps; nothing opens it on Close @returns {AskButton} */
+export const askFocusFirst = () => 'keep';
+
+// the close dialog's keys, each bound exactly in its own key context: a chord (cmd-enter, shift-enter) binds nothing
+// here and never presses a button, and gpui's own Tab traversal never takes Tab first
+export const ASK_KEYS = ['tab', 'shift-tab', 'enter', 'space', 'escape'];
+export const ASK_CONTEXT = 'XCloseAsk';
+
+/** the action a dialog key fires @param {string} key */
+export const askAction = (key) =>
+    `x_herdr_tab_pills_ask_${key.replace('-', '_')}`;
+
+/**
+ * a key in the close dialog (FRM-711:W5–W7, his thread killed by a wrong button): Tab and Shift-Tab move the focus
+ * between the two buttons, Enter or Space presses the focused one, Esc keeps; Keep holds the focus first, so a bare
+ * Enter still keeps. any other key is not the dialog's
+ * @param {AskButton} focus @param {string} key a keystroke, as `ASK_KEYS` spells it
+ * @returns {{ focus: AskButton, press: AskButton | null } | null}
+ */
+export function askKeyStep(focus, key) {
+    if (key === 'escape') return { focus, press: 'keep' };
+    if (key === 'enter' || key === 'space') return { focus, press: focus };
+    if (key === 'tab' || key === 'shift-tab')
+        return { focus: focus === 'keep' ? 'close' : 'keep', press: null };
+    return null;
+}
+
 // a control in the draggable bar keeps its own press, and the bar swallows a wheel: neither reaches the window or
 // herdr's tab switch
 /** @param {unknown} _e @param {{ stop_propagation(): void }} cx */

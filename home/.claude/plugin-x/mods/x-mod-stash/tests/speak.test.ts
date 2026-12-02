@@ -1,38 +1,8 @@
 import type { On } from 'claude-code';
 
-import { assume, lastContext, mobile } from './orbit-helpers.ts';
-import {
-    type Board,
-    add,
-    board,
-    orbit,
-    say,
-    start,
-    world,
-} from './orbit-world.ts';
+import { lastContext, mobile } from './orbit-helpers.ts';
+import { type Board, add, board, say, start, world } from './orbit-world.ts';
 import { expect, test } from './shared-boot.ts';
-
-test('⏸️ on an assumption pauses speak', async ($, on) => {
-    const w = world(on);
-    const sent = speakStub(on, { paused: false, speaking: true });
-    await start($);
-    const ui = await board($);
-    await assume($, 'kept the old port');
-    await w.clock.advance(5_000);
-    await ui.press({ key: 'orbit:pause:a1' });
-    expect(sent.filter((r) => r.op !== 'status')).toEqual([{ op: 'pause' }]);
-});
-
-test('⏹️ on an assumption stops speak', async ($, on) => {
-    const w = world(on);
-    const sent = speakStub(on, { paused: false, speaking: true });
-    await start($);
-    const ui = await board($);
-    await assume($, 'kept the old port');
-    await w.clock.advance(5_000);
-    await ui.press({ key: 'orbit:stop:a1' });
-    expect(sent.filter((r) => r.op !== 'status')).toEqual([{ op: 'stop' }]);
-});
 
 test("🔊 sends the ask's text to speak's control socket", async ($, on) => {
     world(on);
@@ -123,34 +93,6 @@ test('▶️ with speak paused resumes it, never reads anew', async ($, on) => {
     await add($, ['name a bird', 'pelican']);
     await ui.press({ key: 'orbit:pause:o1' });
     expect(sent.filter((r) => r.op !== 'status')).toEqual([{ op: 'pause' }]);
-});
-
-test('🔊 on an assumption reads its text aloud', async ($, on) => {
-    world(on);
-    const runs: string[][] = [];
-    on('process.run', (_$, e) => {
-        runs.push([...e.argv]);
-        return {
-            value: {
-                exitCode: 0,
-                isStderrTruncated: false,
-                isStdoutTruncated: false,
-                stderr: '',
-                stdout: '{"ok":true}',
-            },
-        };
-    });
-    await start($);
-    const ui = await board($);
-    await orbit($, { op: 'assume', texts: ['moons repeat past five'] });
-    await ui.press({ key: 'orbit:read:a1' });
-    const sent = runs.find((argv) =>
-        argv.includes('/home/.local/share/x-speak/control.sock'),
-    );
-    expect(JSON.parse(sent?.[4] ?? '{}')).toEqual({
-        op: 'read',
-        text: 'moons repeat past five',
-    });
 });
 
 test('a speak press keeps mobile mode on', async ($, on) => {

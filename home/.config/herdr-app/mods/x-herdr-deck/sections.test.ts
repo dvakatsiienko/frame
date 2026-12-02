@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
-import { orbitPinIn, orbitSections, tickAllTakes } from './orbit.js';
+import { orbitPinIn, tickAllTakes } from './orbit.js';
+import { orbitSections } from './orbit-order.js';
 
 // FRM-620 slice 3 (W16, W17): look and 🧪 cards from every thread in one pinned group, at the top or the bottom by his
 // setting; then each thread's other asks in the agents list's order, so an arriving ask moves no other row

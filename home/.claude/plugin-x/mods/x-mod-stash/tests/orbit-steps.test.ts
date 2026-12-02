@@ -90,26 +90,21 @@ test('a turn end drops the answered asks and unlocks the rest', () => {
     expect(ended.turns).toBe(5);
 });
 
-test('an unmarked assumption leaves at its third turn end, one sent back stays', () => {
-    const at = (turns: number) =>
-        turnEnded(
-            orbitOf({
-                assumed: [
-                    { at: 1, id: 'a1', text: 'x' },
-                    { at: 1, id: 'a2', isWrong: true, text: 'y' },
-                ],
-                turns,
-            }),
-        ).assumed?.map((x) => x.id);
-    // made mid-turn at turns 0, so born at 1: the end of its own turn and the next keep it, the third drops it
-    expect(at(0)).toEqual(['a1', 'a2']);
-    expect(at(1)).toEqual(['a1', 'a2']);
-    expect(at(2)).toEqual(['a2']);
-});
-
 test('an unknown op is told every op the tool takes', () => {
     expect(orbitOp(orbitOf(), { op: 'nope' }, false)).toEqual({
-        deny: 'orbit: op is add, assume, resolve, follow, plan or glide, got «nope»',
+        deny: "orbit: op is add, resolve, follow, plan or glide, got «nope»; a guess goes into an ask's body",
+    });
+});
+
+test('an op the tool no longer has is denied with the ops left', () => {
+    expect(
+        orbitOp(
+            orbitOf(),
+            { op: 'assume', texts: ['kept the old port'] },
+            false,
+        ),
+    ).toEqual({
+        deny: "orbit: op is add, resolve, follow, plan or glide, got «assume»; a guess goes into an ask's body",
     });
 });
 
@@ -145,13 +140,9 @@ test('an orbit kept before the rename keeps every held text as its steer', () =>
     const legacy = {
         ...orbitOf({ asks: [ask('o1')] }),
         asks: [{ ...ask('o1'), note: 'ask text' }],
-        assumed: [{ at: 0, id: 'a1', note: 'assumed text', text: 't' }],
     } as unknown as StashOrbit;
     const o = steeredOrbit(legacy);
-    expect([o.asks[0]?.steer, o.assumed?.[0]?.steer]).toEqual([
-        'ask text',
-        'assumed text',
-    ]);
+    expect(o.asks[0]?.steer).toBe('ask text');
 });
 
 /* FRM-695: a title and a body through an add and a follow */

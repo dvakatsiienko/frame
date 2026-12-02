@@ -44,6 +44,7 @@ export function contractRefusals(
     path: string,
     body: string,
     tags: readonly string[],
+    pushing: readonly string[] = tags,
 ): ContractRefusal[] {
     const found: ContractRefusal[] = [];
     for (const [i, text] of body.split('\n').entries()) {
@@ -82,15 +83,17 @@ export function contractRefusals(
             break;
         }
     }
-    if (path === CREW_DNA) found.push(...sectionRefusals(path, body, tags));
+    if (path === CREW_DNA)
+        found.push(...sectionRefusals(path, body, tags, pushing));
     return found;
 }
 
-// crew-dna § messages to clio names every pushing tag, and no other
+// crew-dna § messages to clio names every pushing tag, and no tag outside the table; a riding tag may stand there or not
 function sectionRefusals(
     path: string,
     body: string,
     tags: readonly string[],
+    pushing: readonly string[],
 ): ContractRefusal[] {
     const lines = body.split('\n');
     const first = lines.findIndex((l) => l.startsWith('**messages to clio**'));
@@ -114,7 +117,7 @@ function sectionRefusals(
     ].map((m) => m[1] ?? '');
     const at = { line: first + 1, path, text: lines[first] ?? '' };
     return [
-        ...tags
+        ...pushing
             .filter((tag) => !named.includes(tag))
             .map((tag) => ({
                 ...at,

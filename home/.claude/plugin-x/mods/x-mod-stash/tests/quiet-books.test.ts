@@ -114,7 +114,7 @@ test('each delivery logs its sender, tag, verdict and whether it started a turn'
     const w = world(on);
     await start($);
     await ping($, 'step 2 landed');
-    await ping($, '[done] landed', '🔎 sixth sense');
+    await ping($, '[done] landed, final', '🔎 sixth sense');
     const day = new Date(EVEN).toISOString().slice(0, 10);
     expect(
         w

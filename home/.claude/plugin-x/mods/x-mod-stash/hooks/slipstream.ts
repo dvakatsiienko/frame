@@ -2,8 +2,8 @@
 // from orbit's own store, each entry headed and nudged from its row of the kinds table (`MESSAGE_KINDS`, quiet.ts); the
 // stores stay their owners', and a dima kind's own lines stay byte for byte, since herdr finds a joined line back by its
 // exact text
-import type { OrbitAsk, OrbitAssumption } from '../types/stash.d.ts';
-import { type JoinRow, tickLines, wrongLines } from './orbit.ts';
+import type { OrbitAsk } from '../types/stash.d.ts';
+import { type JoinRow, tickLines } from './orbit.ts';
 import { MESSAGE_KINDS, type MessageRow } from './quiet.ts';
 
 type Words = MessageRow['label'] | MessageRow['nudge'];
@@ -20,8 +20,8 @@ const entry = (head: string, nudge: string, lines: string[]) =>
 const unknownHead = (kind: string, n: number) =>
     `❓ unknown kind «${kind}»: ${n === 1 ? 'a row' : `${n} rows`} from herdr no row of the kinds table names, joined as herdr wrote ${n === 1 ? 'it' : 'them'}; say so in this reply:`;
 
-// the dima rows herdr's join file may carry: orbit's own tick and steer never come from it
-const ORBIT_KINDS = ['steer', 'tick'] as const;
+// the dima rows herdr's join file may carry: orbit's own tick never comes from it
+const ORBIT_KINDS = ['tick'] as const;
 const herdrRows = (kinds: readonly MessageRow[]) =>
     kinds.filter(
         (r) =>
@@ -40,7 +40,7 @@ export const unknownKinds = (
     ),
 ];
 
-// the entries one turn carries: his ticks and sent-back assumptions first, then his herdr rows in the table's order,
+// the entries one turn carries: his ticks first, then his herdr rows in the table's order,
 // the kinds that share a head under one entry, in the order written, each kind's nudge its own line after (herdr reads
 // every line under a head as his words), a kind with no head its text whole; `tickSentence` is his own reword of the
 // tick's nudge (herdr's settings), the table's when he set none; `kinds` is the table, a test's extended one included
@@ -49,13 +49,11 @@ export function slipstreamNotes({
     kinds = MESSAGE_KINDS,
     rows = [],
     tickSentence,
-    wrong = [],
 }: {
     asks?: OrbitAsk[];
     kinds?: readonly MessageRow[];
     rows?: JoinRow[];
     tickSentence?: string;
-    wrong?: OrbitAssumption[];
 }) {
     const dima = kinds.filter((r) => r.who === 'dima');
     const rowOf = (kind: string) => dima.find((r) => r.kind === kind);
@@ -90,15 +88,6 @@ export function slipstreamNotes({
                       headOf('tick', asks.length),
                       tickSentence ?? nudgeOf('tick', asks.length),
                       tickLines(asks),
-                  ),
-              ]
-            : []),
-        ...(wrong.length
-            ? [
-                  entry(
-                      headOf('steer', wrong.length),
-                      nudgeOf('steer', wrong.length),
-                      wrongLines(wrong),
                   ),
               ]
             : []),

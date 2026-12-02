@@ -30,6 +30,18 @@ const BUBBLE_SHARE = 0.8;
 const ROW_PAD = { normal: 6, roomy: 10, tight: 3 };
 // a picture his message sent or a reply names, a square under the words
 const SENT_THUMB = 96;
+// herdr's markdown puts 9.6 px between paragraphs at any size and 0.24 of the font size between list items: at 13, 14
+// and 15 the cut-off parts start every line on the very pixel one text view drew (probe shots of 1 Dec, FRM-723); a
+// code block keeps its 8
+const PARAGRAPH_GAP = 9.6;
+const ITEM_EM = 0.24;
+const BLOCK_GAP = 8;
+
+/** the room above a block @param {import('./blocks.js').Block} block @param {number} size the chat's font size */
+const gapOf = (block, size) => {
+    if (block.kind !== 'text' || !block.gap) return BLOCK_GAP;
+    return block.gap === 'item' ? size * ITEM_EM : PARAGRAPH_GAP;
+};
 // about how wide a character of a reply is, in px: the fold counts a bubble's lines from its width
 const CHAR_PX = 7.5;
 // how strong find paints a match, and the one it stepped to
@@ -213,9 +225,9 @@ export function createMessageRows(deps) {
                 source,
                 isShown ? linkedOf(row, block, source).back : (range) => range,
             );
-        const column = v_flex().gap(8);
         if (row.kind === 'mine')
-            return column
+            return v_flex()
+                .gap(8)
                 .when(Boolean(row.quote), (el) =>
                     el.child(
                         div()
@@ -226,12 +238,16 @@ export function createMessageRows(deps) {
                     ),
                 )
                 .child(viewAt(0, drawnBlocks(row)[0] ?? ''));
-        return column.children(
+        const { size } = deps.look();
+        return v_flex().children(
             (foldOf(row)?.shown ?? replyBlocks(row)).map((block, i) => {
                 const view = viewAt(i, blockSource(block));
+                // a paragraph or list item cut off its prose keeps the room herdr's markdown gave it inside one view
+                const gap = i === 0 ? 0 : gapOf(block, size);
                 return block.kind === 'text'
-                    ? view
+                    ? div().mt(gap).child(view)
                     : div()
+                          .mt(gap)
                           .px(10)
                           .py(8)
                           .rounded(8)

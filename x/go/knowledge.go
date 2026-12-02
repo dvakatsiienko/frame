@@ -1,7 +1,6 @@
 package main
 
 import (
-	"cmp"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -12,9 +11,13 @@ import (
 )
 
 // the shelf is docs/knowledge of the frame tree this binary was built from; a read is logged, so a
-// file nobody opens shows up when the shelf is groomed
+// file nobody opens shows up when the shelf is groomed. under X_TEST a test names its own shelf, or there is none:
+// a test never reads the live one, so a shelf edit never reruns the go suite
 func knowledgeRoot() string {
-	return cmp.Or(os.Getenv("X_KNOWLEDGE_ROOT"), filepath.Join(sourceDir(), "../../docs/knowledge"))
+	if root := os.Getenv("X_KNOWLEDGE_ROOT"); root != "" || os.Getenv("X_TEST") != "" {
+		return root
+	}
+	return filepath.Join(sourceDir(), "../../docs/knowledge")
 }
 
 func stateDir() string {
@@ -76,7 +79,11 @@ func readShelfFile(path string) (shelfFile, error) {
 }
 
 func shelf() ([]shelfFile, error) {
-	paths, err := filepath.Glob(filepath.Join(knowledgeRoot(), "*.md"))
+	root := knowledgeRoot()
+	if root == "" {
+		return nil, &Fail{Refused: true, Msg: "no knowledge shelf under X_TEST", Next: "set X_KNOWLEDGE_ROOT to a fixture shelf"}
+	}
+	paths, err := filepath.Glob(filepath.Join(root, "*.md"))
 	if err != nil || len(paths) == 0 {
 		return nil, &Fail{Refused: true, Msg: "no knowledge shelf at " + knowledgeRoot(), Next: "x knowledge list --help"}
 	}

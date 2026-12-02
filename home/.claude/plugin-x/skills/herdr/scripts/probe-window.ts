@@ -11,6 +11,14 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import {
+    type ProbeRun,
+    awayRefusal,
+    clickRefusal,
+    doRefusal,
+    keyRefusal,
+} from './probe-guard.ts';
+
 // a second herdr on its own scratch home, so a change is clicked by a script before dima's hands: his window kept its
 // process and drew no reload across the first launch (30 Nov, FRM-723). its home is short and under ~: herdr serves its
 // socket only below 104 bytes of path, and a mod reads files only under ~
@@ -19,11 +27,14 @@ const HIS_HOME = join(homedir(), '.config/herdr-app');
 const HERE = import.meta.dirname;
 const FRAME = resolve(HERE, '../../../../../..');
 const POINTER = join(PROBE_HOME, 'probe-pointer');
+const RUN_FILE = join(PROBE_HOME, 'probe-run.json');
 
 const HELP = `probe-window — a second herdr on a scratch home, clicked by a script
 
 its three parts:
   1. the launch: launch --layout <file.json> [--mods a,b] [--grow] [--at x,y,w,h] [--shared <file.json>]
+     the window opens on his side screen only, never on his main one: with one screen the launch refuses; --at is
+     a place on the side screen, from its own corner, and a window that lands elsewhere is closed with an error
      --shared plants its keys in the probe's shared store (a chat look: {"chat.look": {...}}), the launch's own
      keys on top
      lands each named chat-side mod from frame's source into ${PROBE_HOME}, --grow adds probe-grow (one paragraph
@@ -35,7 +46,15 @@ its three parts:
      point within 2: exit 1 means every later click would miss, so a run stops there
      the real pointer: only in a minute dima is away. the probe comes to the front, then his pointer and the app
      he had in front go back
-  3. the look: shot <file.png> | status | close (the probe's own pid, never his)
+     a click is refused unless the probe's focused tab is one this run made, or the open dialog is one a guarded close
+     opened for such a tab
+  3. the commands and keys: do <command> [--expect <tab>] ['<json args>'] | key <cmd-w|escape|enter> --expect <tab>
+     📌 the scratch home shares herdr-core with his window: every tab and terminal it lists is his too. so tab.new
+     records the tab it made; do passes only tab.new, tab.select, tab.close, pane.split, overlay.close and
+     x-herdr-tab-pills.close, each but tab.new on a tab this run made, named by --expect and matching what herdr
+     reports; every other command is refused. a key or click waits for his hands still 30 s, and a click on a dialog
+     needs the focus still on the tab its close asked about; a refusal exits 1, so a script under set -e stops there
+  4. the look: shot <file.png> | status | close (the probe's own pid, never his)
      a selection proof: one throwaway click on empty chat, then the aiming shot, then the presses and a shot before
      the right press; probe-shot-changed.py on that shot says «invalid» when the press drew no selection`;
 
@@ -84,13 +103,30 @@ export function parseProbeArgs(argv: string[]) {
             y: Number(y),
         } as const;
     }
+    if (verb === 'do') {
+        const [command, ...more] = rest;
+        if (!command || command.startsWith('--')) return null;
+        const json = more.find((a) => a.startsWith('{'));
+        let args: Record<string, unknown> = {};
+        try {
+            args = json ? JSON.parse(json) : {};
+        } catch {
+            return null;
+        }
+        return { args, command, expect: flag('expect'), verb } as const;
+    }
+    if (verb === 'key') {
+        const [key] = rest;
+        if (key !== 'cmd-w' && key !== 'escape' && key !== 'enter') return null;
+        return { expect: flag('expect'), key, verb } as const;
+    }
     if (verb === 'shot')
         return rest[0] ? ({ file: rest[0], verb } as const) : null;
     if (verb === 'status' || verb === 'close') return { verb } as const;
     return null;
 }
 
-function run(
+function spawnRun(
     command: string,
     args: string[],
     env: Record<string, string> = {},
@@ -110,12 +146,15 @@ function run(
 }
 
 const hisStatus = () => {
-    const done = run('herdr-app', ['status'], { HERDR_APP_HOME: HIS_HOME });
+    const done = spawnRun('herdr-app', ['status'], {
+        HERDR_APP_HOME: HIS_HOME,
+    });
     return done.code === 0 ? JSON.parse(done.out) : null;
 };
 
 const hisPid = () =>
-    run('pgrep', ['-x', 'Herdr']).out.split('\n').filter(Boolean).at(0) ?? null;
+    spawnRun('pgrep', ['-x', 'Herdr']).out.split('\n').filter(Boolean).at(0) ??
+    null;
 
 // the recorded pid while it is still the probe: a probe he quit leaves its pid behind, and macOS may hand it on, so it
 // counts only while its process runs `herdr-app` (his window runs `Herdr`, so never his)
@@ -123,7 +162,7 @@ const probePid = () => {
     const file = join(PROBE_HOME, 'probe.pid');
     const pid = existsSync(file) ? readFileSync(file, 'utf8').trim() : '';
     if (!/^\d+$/.test(pid)) return null;
-    const command = run('ps', ['-o', 'comm=', '-p', pid]).out;
+    const command = spawnRun('ps', ['-o', 'comm=', '-p', pid]).out;
     return command.endsWith('herdr-app') ? pid : null;
 };
 
@@ -133,11 +172,66 @@ function pointer(...args: string[]) {
         !existsSync(POINTER) ||
         statSync(POINTER).mtimeMs < statSync(source).mtimeMs
     ) {
-        const built = run('swiftc', ['-O', source, '-o', POINTER]);
+        const built = spawnRun('swiftc', ['-O', source, '-o', POINTER]);
         if (built.code !== 0)
             throw new Error(`probe-pointer did not build: ${built.out}`);
     }
-    return run(POINTER, args);
+    return spawnRun(POINTER, args);
+}
+
+/**
+ * the side screen's place for a probe, so it never covers his main screen: the MacBook's own screen when it is not the
+ * main one, else the first other screen; null with one screen
+ * @param screens `probe-pointer screens` lines, `main|side x y w h uuid builtin|external`
+ */
+export function sideScreen(screens: string) {
+    const sides = screens
+        .split('\n')
+        .map((line) => line.trim().split(/\s+/))
+        .filter(([kind, ...rest]) => kind === 'side' && rest.length === 6);
+    const side = sides.find((s) => s[6] === 'builtin') ?? sides[0];
+    if (!side) return null;
+    const [x, y, w, h] = side.slice(1, 5).map(Number) as [
+        number,
+        number,
+        number,
+        number,
+    ];
+    return {
+        display: side[5] ?? '',
+        // herdr's window.json reads a place on its display, from that display's corner
+        place: [28, 60, Math.min(1500, w - 56), Math.min(950, h - 120)],
+        screen: [x, y, w, h],
+    };
+}
+
+/** whether bounds `x y w h` lie wholly inside a screen's `x y w h`; a window not found has no bounds, so is not */
+export function isInside(bounds: number[], screen: number[]) {
+    if (bounds.length !== 4 || bounds.some(Number.isNaN)) return false;
+    const [bx = 0, by = 0, bw = 0, bh = 0] = bounds;
+    const [sx = 0, sy = 0, sw = 0, sh = 0] = screen;
+    return bx >= sx && by >= sy && bx + bw <= sx + sw && by + bh <= sy + sh;
+}
+
+/**
+ * where a probe opens: a place on his side screen, from its own corner; with no side screen it does not open at all
+ * (dima, 1 Dec: probe windows on his main screen covered his work, «side screen only»)
+ * @param side `sideScreen`'s answer @param at an asked place, else the side screen's own
+ */
+export function probePlace(
+    side: ReturnType<typeof sideScreen>,
+    at: number[] | null,
+) {
+    if (!side)
+        throw new Error(
+            'no side screen: a probe opens on his side screen only, never on his main one',
+        );
+    const [, , w = 0, h = 0] = side.screen;
+    if (at && !isInside(at, [0, 0, w, h]))
+        throw new Error(
+            `--at ${at.join(',')} does not fit the side screen (${w} × ${h}, from its own corner)`,
+        );
+    return { at: at ?? side.place, side };
 }
 
 function launch(
@@ -145,6 +239,10 @@ function launch(
 ) {
     if (probePid())
         throw new Error(`a probe runs as ${probePid()}: close it first`);
+    const { at, side } = probePlace(
+        sideScreen(pointer('screens').out),
+        opts.at,
+    );
     mkdirSync(join(PROBE_HOME, 'layouts'), { recursive: true });
     mkdirSync(join(PROBE_HOME, 'data'), { recursive: true });
     copyFileSync(
@@ -165,15 +263,16 @@ function launch(
             layout: 'probe',
         }),
     );
-    if (opts.at) {
-        const [x, y, w, h] = opts.at;
-        writeFileSync(
-            join(PROBE_HOME, 'window.json'),
-            JSON.stringify({ bounds: [x, y, w, h], state: 'windowed' }),
-        );
-    }
+    writeFileSync(
+        join(PROBE_HOME, 'window.json'),
+        JSON.stringify({
+            bounds: at,
+            display: side.display,
+            state: 'windowed',
+        }),
+    );
     for (const mod of opts.mods) {
-        const landed = run(
+        const landed = spawnRun(
             'bun',
             [join(FRAME, 'script/herdr-mods-land.ts'), mod],
             {
@@ -195,9 +294,22 @@ function launch(
     });
     app.unref();
     writeFileSync(join(PROBE_HOME, 'probe.pid'), String(app.pid));
+    writeRun({ dialogFor: null, made: [] });
     Bun.sleepSync(3000);
     const after = { pid: hisPid(), status: hisStatus() };
+    const bounds = pointer('bounds', String(app.pid))
+        .out.split(' ')
+        .slice(1)
+        .map(Number);
+    if (!isInside(bounds, side.screen)) {
+        process.kill(app.pid);
+        writeFileSync(join(PROBE_HOME, 'probe.pid'), '');
+        throw new Error(
+            `the probe opened at ${bounds.join(' ') || 'no bounds'}, off the side screen (${side.screen.join(' ')}): closed it, probe nothing`,
+        );
+    }
     return {
+        bounds,
         his: {
             after,
             before,
@@ -268,6 +380,16 @@ function click(opts: Click) {
     if (pointer('raise', pid).code !== 0)
         throw new Error('the probe would not come to the front: no click sent');
     Bun.sleepSync(400);
+    // the focus and his hands are read at the press, never before the raise
+    const run = readRun();
+    const refused =
+        awayRefusal(humanIdle(run)) ?? clickRefusal({ ...probeNow(run), run });
+    if (refused) {
+        pointer('raise', front);
+        throw new Error(`refused: ${refused}`);
+    }
+    run.inputAt = Date.now();
+    writeRun(run);
     const sent = pointer(
         'click',
         String(at.x),
@@ -307,6 +429,116 @@ function aim(opts: { shot: string; x: number; y: number }) {
     };
 }
 
+function readRun(): ProbeRun {
+    try {
+        return JSON.parse(readFileSync(RUN_FILE, 'utf8'));
+    } catch {
+        return { dialogFor: null, made: [] };
+    }
+}
+
+function writeRun(run: ProbeRun) {
+    writeFileSync(RUN_FILE, JSON.stringify(run));
+}
+
+const PROBE_ENV = { HERDR_APP_HOME: PROBE_HOME };
+
+/** the probe's focused tab and open overlays; a dialog that went clears the run's dialogFor */
+function probeNow(run: ProbeRun) {
+    const done = spawnRun('herdr-app', ['status'], PROBE_ENV);
+    if (done.code !== 0) throw new Error(`no probe status: ${done.out}`);
+    const status = JSON.parse(done.out);
+    const overlayCount = Array.isArray(status.overlays)
+        ? status.overlays.length
+        : 0;
+    if (overlayCount === 0 && run.dialogFor) {
+        run.dialogFor = null;
+        writeRun(run);
+    }
+    return { focusedTab: (status.tab as string) ?? null, overlayCount };
+}
+
+/** seconds since his last input: the HID idle time, unless the last input was the kit's own key or click */
+function humanIdle(run: ProbeRun) {
+    const hid =
+        Number(
+            /"HIDIdleTime" = (\d+)/.exec(
+                spawnRun('ioreg', ['-c', 'IOHIDSystem', '-d', '4']).out,
+            )?.[1] ?? 0,
+        ) / 1e9;
+    const sinceKit = run.inputAt ? (Date.now() - run.inputAt) / 1000 : null;
+    return { hid, sinceKit };
+}
+
+function probeDo(
+    opts: Extract<ReturnType<typeof parseProbeArgs>, { verb: 'do' }>,
+) {
+    const run = readRun();
+    const refused = doRefusal({
+        ...opts,
+        focusedTab: probeNow(run).focusedTab,
+        run,
+    });
+    if (refused) throw new Error(`refused: ${refused}`);
+    // sentAt: when the command left, so a script can time it past the guard's own reads
+    const sentAt = Date.now();
+    const done = spawnRun(
+        'herdr-app',
+        ['do', opts.command, JSON.stringify(opts.args)],
+        PROBE_ENV,
+    );
+    if (done.code !== 0) throw new Error(`${opts.command}: ${done.out}`);
+    const made = opts.command === 'tab.new' ? JSON.parse(done.out).tab : null;
+    if (made) run.made.push(made);
+    if (/\.close$/.test(opts.command) && opts.command !== 'overlay.close')
+        run.dialogFor = opts.expect;
+    writeRun(run);
+    return { out: JSON.parse(done.out || 'null'), sentAt, tab: made };
+}
+
+const KEYS = {
+    'cmd-w': 'keystroke "w" using command down',
+    enter: 'key code 36',
+    escape: 'key code 53',
+} as const;
+
+function probeKey(
+    opts: Extract<ReturnType<typeof parseProbeArgs>, { verb: 'key' }>,
+) {
+    const pid = probePid();
+    if (!pid) throw new Error('no probe runs: launch one first');
+    const front = pointer('front').out;
+    if (pointer('raise', pid).code !== 0)
+        throw new Error('the probe would not come to the front: no key sent');
+    Bun.sleepSync(400);
+    const run = readRun();
+    const refused =
+        awayRefusal(humanIdle(run)) ??
+        keyRefusal({
+            expect: opts.expect,
+            focusedTab: probeNow(run).focusedTab,
+            isFront: pointer('front').out === pid,
+            run,
+        });
+    if (refused) {
+        pointer('raise', front);
+        throw new Error(`refused: ${refused}`);
+    }
+    run.inputAt = Date.now();
+    writeRun(run);
+    const sent = spawnRun('osascript', [
+        '-e',
+        `tell application "System Events" to ${KEYS[opts.key]}`,
+    ]);
+    pointer('raise', front);
+    if (opts.key === 'cmd-w') {
+        run.dialogFor = opts.expect;
+        writeRun(run);
+    }
+    if (sent.code !== 0) throw new Error(`the key was refused: ${sent.out}`);
+    return { key: opts.key, tab: opts.expect };
+}
+
 function main(argv: string[]) {
     const opts = parseProbeArgs(argv);
     if (!opts) {
@@ -320,10 +552,12 @@ function main(argv: string[]) {
         const read = aim(opts);
         console.log(JSON.stringify(read));
         if (!read.isAimed) return 1;
-    } else if (opts.verb === 'shot')
-        console.log(run('herdr-app', ['shot', opts.file], probe).out);
+    } else if (opts.verb === 'do') console.log(JSON.stringify(probeDo(opts)));
+    else if (opts.verb === 'key') console.log(JSON.stringify(probeKey(opts)));
+    else if (opts.verb === 'shot')
+        console.log(spawnRun('herdr-app', ['shot', opts.file], probe).out);
     else if (opts.verb === 'status')
-        console.log(run('herdr-app', ['status'], probe).out);
+        console.log(spawnRun('herdr-app', ['status'], probe).out);
     else {
         const pid = probePid();
         if (pid) process.kill(Number(pid));

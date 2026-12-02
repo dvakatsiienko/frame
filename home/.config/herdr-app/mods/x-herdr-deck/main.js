@@ -1,6 +1,6 @@
-// x-herdr-deck: the live sessions from Claude Code's registry with what each waits on and its phases, the open
-// orbit asks x-mod-stash keeps on disk, ticked here into each session's ticks file; a `view: 'glide'` copy draws each
-// lane's glide card under antenna (glide-view.js). MODULES.md names the module that owns each part.
+// x-herdr-deck: the live sessions from Claude Code's registry with what each waits on, the open orbit asks
+// x-mod-stash keeps on disk, ticked here into each session's ticks file; glide and phases are mods of their own,
+// x-herdr-glide and x-herdr-phases. MODULES.md names the module that owns each part.
 
 import { unlink } from 'fs/promises';
 import { InputState, v_flex } from 'gpui-base';
@@ -39,37 +39,24 @@ import {
     takeCommands,
     tickAsker,
 } from './deck-commands.js';
-import { deckParts, orbitHeader } from './deck-parts.js';
-import { createGlide } from './glide-view.js';
+import { orbitHeader } from './deck-parts.js';
+import { keep, kept } from './kept-store.js';
 import { createCmdEnter, createKeyPress } from './keypress.js';
-import { SANS, SIZE, clockOf } from './look.js';
+import { SANS, SIZE, clockOf, sectionHeader } from './look.js';
 import { audioAppOf } from './open-path.js';
 import {
     HOT_ASK,
-    PIDS_KEY,
-    THREADS_BEAT_MS,
-    THREADS_KEY,
-    byName,
     createSerial,
-    createTurns,
-    dropPress,
     freshHotAsk,
-    keep,
-    kept,
-    nextThreads,
     orbitPinIn,
-    pressOf,
     roundsKept,
-    savePress,
     settingRowsIn,
     steerKeyAct,
-    threadFacts,
     tickAll,
     tickAllTakes,
-    withPending,
 } from './orbit.js';
+import { PIDS_KEY, focusedOf, inReadOrder } from './orbit-order.js';
 import { createOrbitView } from './orbit-view.js';
-import { createPhasesView } from './phases-view.js';
 import { isPictureName } from './pictures.js';
 import { SENT_MS, next, pressState, untickDoor } from './press.js';
 import {
@@ -93,13 +80,28 @@ import {
     steerBox,
 } from './steer-kit.js';
 import { createTabMember } from './tab-loop.js';
-import { ORDER_KEY } from './thread-keys.js';
+import {
+    THREADS_BEAT_MS,
+    THREADS_KEY,
+    nextThreads,
+    threadFacts,
+} from './thread-facts.js';
+import {
+    createTurns,
+    dropPress,
+    pressOf,
+    savePress,
+    withPending,
+} from './ticks-file.js';
 
 /** @typedef {import('./deck-types.js').Context} Context */
 /** @typedef {import('./deck-types.js').AsyncContext} AsyncContext */
 /** @typedef {import('./deck-types.js').Theme} Theme */
-/** @typedef {import('./orbit.js').Ask} Ask */
+/** @typedef {import('./session-state.js').Ask} Ask */
 /** @typedef {import('./shelf.js').Row} Row */
+
+// orbit's steer boxes' key context, this mod's alone: no other mod binds keys in it
+const STEER_CONTEXT = 'XDeckSteer';
 
 // how long a key that did nothing says why under its steer box
 const KEY_NOTE_MS = 3000;
@@ -115,22 +117,9 @@ function forgetPasted(paths) {
 // how long a press given up by time says so: long enough to be seen when he looks back at the board
 const GIVEN_UP_NOTE_MS = 30 * 1000;
 
-/** @type {Record<string, string>} */
-const STATE = {
-    blocked: 'blocked',
-    busy: 'working',
-    idle: 'idle',
-    working: 'working',
-};
-/** @type {Record<string, number>} */
-const RANK = { blocked: 0, working: 1 };
-/** blocked threads first, then working, then the rest @param {string} status */
-const rankOf = (status) => RANK[STATE[status] ?? ''] ?? 2;
 export default class Deck extends View {
     /** the asker under the pointer, which ⌘⇧K ticks first @type {{ at: number, sid: string } | null} */
     hover = null;
-    /** the copy drawing glide under antenna, `view: 'glide'` @type {ReturnType<typeof createGlide> | null} */
-    glide = null;
     // the ticks files, one write at a time
     turns = createTurns();
     // his presses, one record per ask by `sid:id` (press.js); an in-flight press owns the timer that gives it up
@@ -145,12 +134,8 @@ export default class Deck extends View {
     steerCmdKeys = createCmdEnter();
     /** each steer box's Tab place, and the one holding the keyboard @type {Map<string, number>} */
     tabAt = new Map();
-    /** orbit's steer stops this draw, published by the render with the phases' box after them @type {string[]} */
+    /** orbit's steer stops this draw, published by the render @type {string[]} */
     orbitStops = [];
-    /** each thread's plan ticked here, by sid, the plan's text as ticked, until slice E wires the stash's read @type {Map<string, string>} */
-    planTicked = new Map();
-    /** each thread's plan tick written and not read yet, by sid, the press's time @type {Map<string, number>} */
-    planSent = new Map();
     steerFocus = /** @type {string | null} */ (null);
     /** the app a card's audio file opens in @type {string | null} */
     audioApp = audioAppOf(null);
@@ -188,54 +173,36 @@ export default class Deck extends View {
         unpress: (cx, s, ask) => this.unpress(cx, s, ask),
         updated: () => this.updated,
     });
-    phasesView = createPhasesView({
-        planSent: () => this.planSent,
-        planTicked: () => this.planTicked,
-        rows: () => this.rows,
-        setPressError: (error) => {
-            this.pressError = error;
-        },
-        steerOf: (t, key, tabIndex, isLocked) =>
-            this.steerOf(t, key, tabIndex, isLocked),
-        steerSent: (key) => this.steerSent(key),
-        steers: () => this.steers,
-        tabAt: () => this.tabAt,
-        turns: (write) => this.turns(write),
-    });
     /** @param {unknown} _props @param {Context} cx */
     init(_props, cx) {
         cx.bind_keys([
             {
                 action: STEER_ENTER,
-                context: 'XDeckSteer > Input',
+                context: `${STEER_CONTEXT} > Input`,
                 keystroke: 'enter',
             },
             {
                 action: STEER_CMD_ENTER,
-                context: 'XDeckSteer > Input',
+                context: `${STEER_CONTEXT} > Input`,
                 keystroke: 'cmd-enter',
             },
             {
                 action: STEER_TAB,
-                context: 'XDeckSteer > Input',
+                context: `${STEER_CONTEXT} > Input`,
                 keystroke: 'tab',
             },
             {
                 action: STEER_BACK,
-                context: 'XDeckSteer > Input',
+                context: `${STEER_CONTEXT} > Input`,
                 keystroke: 'shift-tab',
             },
         ]);
         // the thread strip is gone (dima, 20:12: «it eats UI»), its block hidden; a `view: seat` copy herdr still keeps
         // alive draws nothing and reads nothing, so it never runs a second deck. «seat» is the layout's own value in
-        // layouts/itrout.json: renaming it means a layout edit, never done while a thread holds focus
-        this.isThread = props()?.view === 'seat';
-        if (this.isThread) return;
-        if (props()?.view === 'glide') {
-            this.glide = createGlide(props().block);
-            this.glide.init(cx);
-            return;
-        }
+        // layouts/itrout.json: renaming it means a layout edit, never done while a thread holds focus. a `view: glide`
+        // copy, left by a layout not yet moved to x-herdr-glide, draws nothing the same way, never a second deck
+        this.isBlank = props()?.view === 'seat' || props()?.view === 'glide';
+        if (this.isBlank) return;
         /** @type {Row[]} */
         this.rows = [];
         /** @type {Set<string>} */
@@ -261,7 +228,7 @@ export default class Deck extends View {
         this.pressNote = null;
         /** @type {number | null} */
         this.week = null;
-        /** @type {import('./orbit.js').OrbitPin} */
+        /** @type {import('./orbit-order.js').OrbitPin} */
         this.pin = 'top';
         cx.timer.every(THREADS_BEAT_MS, (cx) => this.reload(cx));
         // never in init itself: herdr runs what init queued inside the next call, another mod's, whose store and owner the
@@ -420,13 +387,7 @@ export default class Deck extends View {
         this.audioApp = audioAppOf(settingRowsIn(settings));
         this.week = week;
         this.isStale = listed === null;
-        this.rows = !listed
-            ? rows
-            : rows.sort(
-                  (a, b) =>
-                      rankOf(a.status) - rankOf(b.status) ||
-                      byName(a.name, b.name),
-              );
+        this.rows = listed ? inReadOrder(rows) : rows;
         const next = nextThreads(
             /** @type {any} */ (shared(THREADS_KEY)),
             threadFacts(this.rows, this.week),
@@ -471,12 +432,8 @@ export default class Deck extends View {
         for (const key of this.steers.keys()) {
             if (isUnread(key)) continue;
             const s = this.rows.find((r) => r.sid === key.split(':')[0]);
-            // the phases' box (`<sid>:plan`) lives while its thread has phases
-            const isKept = key.endsWith(':plan')
-                ? Boolean(s?.phases.length)
-                : Boolean(askOf(key));
             // his steer stays, stored and shown, until the ask leaves (dima, 21:03)
-            if (!s || !isKept) {
+            if (!s || !askOf(key)) {
                 this.steers.delete(key);
                 this.steerFiles.clear(key);
                 keep(localStorage, `steer:${key}`, '');
@@ -493,18 +450,7 @@ export default class Deck extends View {
             this.steers.get(key)?.set_value('');
             this.steerFiles.clear(key);
         }
-        // a plan press the thread has read reached it: the box empties and «tick» comes back, as an ask's does (19:19)
-        for (const [sid, at] of this.planSent) {
-            const s = this.rows.find((r) => r.sid === sid);
-            if (s && s.taken < at) continue;
-            this.planSent.delete(sid);
-            this.planTicked.delete(sid);
-            this.steers.get(`${sid}:plan`)?.set_value('');
-            keep(localStorage, `steer:${sid}:plan`, '');
-        }
         for (const s of this.rows) {
-            if (s.phases.length && !this.steers.has(`${s.sid}:plan`))
-                this.makeSteerBox(`${s.sid}:plan`);
             for (const ask of s.asks) {
                 const key = `${s.sid}:${ask.id}`;
                 if (ask.id && !this.steers.has(key))
@@ -656,6 +602,7 @@ export default class Deck extends View {
             id: `steer-${key}`,
             isFocused: this.steerFocus === key,
             isLocked,
+            keyContext: STEER_CONTEXT,
             onCmdUp: () => this.steerKeys.modifiersReleased(),
             onEnter: (cx, isCmd) => this.steerKeyAct(cx, key, isCmd),
             onEnterUp: () => this.steerKeys.released(),
@@ -666,15 +613,7 @@ export default class Deck extends View {
 
     /** the focused thread, its pid by antenna's address → pid map */
     focusedThread() {
-        const address = agents().find((a) => a.focused)?.address ?? null;
-        const pids = /** @type {Record<string, number> | null} */ (
-            shared(PIDS_KEY)
-        );
-        return {
-            address,
-            pid: address ? (pids?.[address] ?? null) : null,
-            pids,
-        };
+        return focusedOf(agents(), shared(PIDS_KEY));
     }
 
     /** the hover ⌘⇧K may still act on */
@@ -758,16 +697,12 @@ export default class Deck extends View {
     makeSteerBox(key) {
         try {
             const box = InputState.new({
-                placeholder: key.endsWith(':plan')
-                    ? 'steer…'
-                    : 'steer, or drop a file…',
+                placeholder: 'steer, or drop a file…',
                 value: kept(localStorage, `steer:${key}`) ?? '',
             });
             const save = () => keep(localStorage, `steer:${key}`, box.value());
             box.on('change', save);
-            // files ride an ask's steer, never the phases' (dima, 19:17: FRM-676:W2 and W4 name orbit asks)
-            if (!key.endsWith(':plan'))
-                box.on('paste_other', (_e, cx) => this.pasteSteer(cx, key));
+            box.on('paste_other', (_e, cx) => this.pasteSteer(cx, key));
             // Enter and ⌘Enter are the box's own actions (STEER_ENTER), never its submit; focus leaving ends a press
             box.on('blur', (_e, cx) => {
                 this.steerKeys.blurred();
@@ -794,11 +729,6 @@ export default class Deck extends View {
             ? this.steerCmdKeys.pressed(Date.now())
             : this.steerKeys.pressed();
         if (said === 'repeat') return;
-        // the phases' box: Enter ticks or unticks the plan, and it has no replay
-        if (key.endsWith(':plan')) {
-            if (!isCmd) cx.spawn((cx) => this.phasesView.pressPlan(cx, key));
-            return;
-        }
         const step = steerKeyAct(this.rows, key, isCmd, (s, id) =>
             this.pressStateOf(s, id),
         );
@@ -849,9 +779,8 @@ export default class Deck extends View {
 
     /** @param {Context} cx */
     render(cx) {
-        if (this.glide) return this.glide.render();
         const t = /** @type {Theme} */ (theme());
-        if (this.isThread) return div();
+        if (this.isBlank) return div();
         const hotAsk = freshHotAsk(shared(HOT_ASK), this.hotAskSeen);
         if (hotAsk) {
             this.hotAskSeen = hotAsk.at;
@@ -865,37 +794,10 @@ export default class Deck extends View {
         this.tabAt = new Map();
         this.hover = this.hoverNow();
         const orbitRows = asks > 0 ? this.orbitView.orbit(t) : [];
-        // one head for every section: a hairline above, its emoji, its name and its count in words
-        /** @param {string} text */
-        const header = (text) =>
-            div()
-                .mx(12)
-                .mt(12)
-                .mb(4)
-                .pt(8)
-                .border_t_1()
-                .border_color(t.border)
-                .text_size(SIZE.secondary)
-                .font_semibold()
-                .text_color(t.foreground)
-                .child(text);
-        // antenna lists the threads; the deck scrolls orbit and pins the focused thread's phases to its bottom
-        const parts = deckParts(this.rows, {
-            focusedPid: this.focusedThread().pid,
-            order: /** @type {number[] | null} */ (shared(ORDER_KEY)),
-        });
-        // the phases' steer box is the Tab stop right after orbit's (rider 4d); it shows for one thread's plan only
-        const planKey =
-            parts.pinned.length === 1 ? `${parts.pinned[0]?.sid}:plan` : null;
-        const stops = [
-            ...this.orbitStops,
-            ...(planKey && this.steers.has(planKey)
-                ? [`steer-${planKey}`]
-                : []),
-        ];
-        if (stops.length > this.orbitStops.length)
-            this.tabAt.set(stops.at(-1) ?? '', stops.length);
-        const to = this.tab.draw(stops, (run) => cx.timer.after(0, run));
+        // antenna lists the threads, x-herdr-phases draws the plan under orbit, the deck scrolls orbit alone
+        const to = this.tab.draw(this.orbitStops, (run) =>
+            cx.timer.after(0, run),
+        );
         const box = to && this.steers.get(to.slice('steer-'.length));
         if (box) cx.timer.after(0, () => box.focus());
         const scrolling = v_flex()
@@ -914,7 +816,7 @@ export default class Deck extends View {
                         .child(`⚠️ ${this.pressError}`),
                 ),
             )
-            .child(header(orbitHeader(asks)))
+            .child(sectionHeader(t, orbitHeader(asks)))
             .when(asks === 0, (el) =>
                 el.child(
                     div()
@@ -949,9 +851,6 @@ export default class Deck extends View {
             .font_family(SANS)
             .size_full()
             .bg(t.canvas)
-            .child(scrolling)
-            .when(parts.pinned.length > 0, (el) =>
-                el.child(this.phasesView.phasesBlock(t, parts.pinned, header)),
-            );
+            .child(scrolling);
     }
 }

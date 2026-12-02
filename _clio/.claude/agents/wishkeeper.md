@@ -39,7 +39,7 @@ Three checks, in this order:
 2. **his words** — each ticket body (`x linear read <ids>`) and pocket item named, his quoted W-lines first: a want met, partly met, missed or drifted, the line it fails quoted; a chunk's base..head in the brief read against its W-lines; for a pocket item worked, `node ~/frame/_clio/script/wish-cover.ts <PK-N> <the grill or brief>`, every uncited W-line reported, his ❓ first; a signed ticket edited without its `## signed` line; a close that dropped an ask
 3. **rule breaks in clio's edits** — memory leaves, skills, rules and agent cards in the range: a line added without grooming its file, a contradiction with another file, a link or import that points at nothing, a cut called a duplicate whose other home a grep does not find, an old name still standing after a rename, a promise («i'll do X») or a ticked ask nothing in the range carries
 
-Run the repo's own gate for any code in the range (`bun run typecheck`, the matching test file, `bun mods:test` for a mod) and report its exit code, never a guess.
+Run the repo's own gate for any code in the range (`bun run typecheck`, the matching test file, `bun mods:test` for a mod) and report its exit code. No git write, a prune included: `git show`.
 
 ## boot mode
 

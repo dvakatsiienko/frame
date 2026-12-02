@@ -329,7 +329,7 @@ release() {
     times >"$sample.times-after"
     rm -rf "$turn"
     # a signal ended this shell with the batch still running: its line and its group go with it
-    [ -n "$line" ] && kill -- "-$line" 2>/dev/null
+    [ -n "$line" ] && end_line "$line"
     [ -n "$batch" ] && end_group "$batch"
     [ -e "$sample.capped" ] && code=124 && batch_capped=1
     rm -f "$sample.capped"
@@ -351,6 +351,17 @@ end_group() {
     kill -TERM -- "-$1" 2>/dev/null || return 0
     sleep "${GATE_QUEUE_KILL_GRACE:-2}"
     kill -KILL -- "-$1" 2>/dev/null
+    return 0
+}
+# one kill of a group misses a member it lands on mid-fork (macOS), which then outlives it: the line's sleep stayed 3 min
+# behind 1 run in 20. so the kill repeats until the group is gone, about 2 s at most, and one that outlives that is named
+end_line() {
+    local tries=0
+    while kill -- "-$1" 2>/dev/null; do
+        tries=$((tries + 1))
+        [ "$tries" -ge 40 ] && say "the batch line's group $1 still lives after 2 s of kills; going on" && return 0
+        sleep 0.05
+    done
     return 0
 }
 trap release EXIT
@@ -390,7 +401,7 @@ trap 'exit 143' TERM
 [ -z "$deferred" ] || exit "$deferred"
 wait "$batch"
 code=$?
-kill -- "-$line" 2>/dev/null
+end_line "$line"
 line=
 [ -e "$sample.capped" ] && end_group "$batch"
 batch=

@@ -51,6 +51,9 @@ var outsideReadShapes = map[outsideReadShape]string{
 	{"gates_test.go", `filepath.Join("../..", path)`}:              "",
 }
 
+// a read the built x makes only outside X_TEST, where a test names its own root; each has a row proving the gate
+var testRootedReads = map[string]string{"knowledge.go": "docs/knowledge"} // TestKnowledgeUnderXTestNamesNoShelfOfItsOwn
+
 var outsideLiteral = regexp.MustCompile(`"\.\./\.\./([^"]+)"`)
 
 // what the built x reads from the frame tree it was built in: a test that runs x with no X_FRAME_ROOT reads the real file
@@ -89,6 +92,16 @@ func TestAReadIsCoveredByItsPathOrADirEntryAboveIt(t *testing.T) {
 
 const skillsDir = "home/.claude/plugin-x/skills"
 
+// a skill a test file names only as data, a transcript path or a stubbed lint, so the built x never reads its SKILL.md there;
+// keyed by file, so another file naming it still needs the list
+type skillInFile struct{ file, skill string }
+
+var skillsNamedAsData = map[skillInFile]bool{
+	{"fleet_test.go", "crew-dna"}: true, // the TestAuditCodie* rows match transcript paths, never read the skill
+	{"verbs_test.go", "crew-dna"}: true, // TestBriefLintRules runs lint on a stub skill reader
+	{"gates_test.go", "crew-dna"}: true, // this map
+}
+
 func TestXGoReadsNamesWhatTheBuiltXReadsFromTheFrameTree(t *testing.T) {
 	t.Parallel()
 	listed := xGoReads(t)
@@ -123,6 +136,9 @@ func TestXGoReadsNamesWhatTheBuiltXReadsFromTheFrameTree(t *testing.T) {
 					skillReads = true
 					continue
 				}
+				if testRootedReads[file] == read {
+					continue
+				}
 				if !covered(listed, read) {
 					t.Errorf("%s:%d: the built x reads %s from the frame tree, missing from %s", file, n+1, read, xGoReadsFile)
 				}
@@ -148,6 +164,9 @@ func TestXGoReadsNamesWhatTheBuiltXReadsFromTheFrameTree(t *testing.T) {
 			}
 			seen = append(seen, name)
 			skill := skillsDir + "/" + name + "/SKILL.md"
+			if skillsNamedAsData[skillInFile{file, name}] {
+				continue
+			}
 			if _, err := os.Stat(filepath.Join("..", "..", skill)); err == nil && !slices.Contains(listed, skill) {
 				t.Errorf("%s names the skill %s, whose %s the built x reads; missing from %s", file, name, skill, xGoReadsFile)
 			}

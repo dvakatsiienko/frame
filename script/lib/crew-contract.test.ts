@@ -23,7 +23,7 @@ describe('a planted line is red, naming its line', () => {
         ['one line per step, sent as a message to clio', STEP],
         ['at every commit send the sha to clio', STEP],
         ['after each step, you send clio a line', STEP],
-        ['a helga brief asks: reply with a receipt', RECEIPT],
+        ['a chore brief asks: reply with a receipt', RECEIPT],
         ['open it with `[progress]`', '[progress] is no tag of the contract'],
         ['a landed step is [progress]', '[progress] is no tag of the contract'],
         ['send `[blocked]` when stuck', '[blocked] is no tag of the contract'],
@@ -104,6 +104,17 @@ test('crew-dna’s section without a pushing tag is red', () => {
     ]);
 });
 
+test('crew-dna’s section may leave out a riding tag', () => {
+    expect(
+        contractRefusals(
+            CREW_DNA,
+            '# dna\n\n**messages to clio**, the home\n- send `[ask]`, `[done]`, `[escalate]`\n',
+            [...TAGS, 'answer'],
+            TAGS,
+        ),
+    ).toEqual([]);
+});
+
 test('crew-dna’s section naming a tag the table lacks is red', () => {
     expect(dna('`[ask]`, `[done]`, `[escalate]`, [wish]')).toEqual([
         [3, 'the section names [wish], no tag of the contract'],
@@ -121,7 +132,6 @@ test.each([
     ['home/.claude/plugin-x/skills/crew-cloud/references/brief.md', true],
     ['home/.claude/rules/fleet-flow.md', true],
     ['home/.claude/rules-lazy/linear-flow.md', true],
-    ['home/.claude/plugin-x/skills/crew-helga/scripts/a.ts', false],
     ['home/.claude/plugin-x/skills/crew-adviser/scripts/fixtures/a.md', false],
     ['home/.claude/plugin-x/skills/cmt/SKILL.md', false],
 ])('%s is read: %s', (path, is) => {
