@@ -24,7 +24,7 @@ done
 
 sid=${transcript:t:r}
 params=$(jq -c 'select(.type == "api-request") | .params | {model, effort: (.output_config.effort // .effort)}' "$transcript" | tail -n 1)
-model=$(jq -r '.model // empty' <<<"$params"); model=${model:-claude-fable-5-2}
+model=$(jq -r '.model // empty' <<<"$params"); model=${model:-claude-opus-5-5}
 effort=$(jq -r '.effort // empty' <<<"$params"); effort=${effort:-medium}
 
 J=$(hc run --bg --no-parent --no-notify --json --name "$short" --label "thread=$short" --cwd ~/frame/_clio -- \

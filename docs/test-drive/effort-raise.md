@@ -1,7 +1,7 @@
 ---
 status: live
 until: 2026-12-07
-kill-read: 2026-12-02
+kill-read: 2026-12-02 past 90 % weekly, cause not the raised cards (three lanes at once); no drop
 dies-when: the verdict line below is written
 ---
 
