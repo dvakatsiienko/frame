@@ -584,9 +584,9 @@ func herdrClaude(command string) string {
 
 const resumeFlagsKey = "HERDR_RESUME_FLAGS="
 
-// the flags a resumed thread starts with: its own, past claude, minus -n and its name (the session keeps its name)
-// and the prompt (a resume never re-sends its first task)
-// and its --session-id (a resume names its own), never a flag the start alone takes
+// the flags a resumed thread starts with: its own, past claude, minus the prompt (a resume never re-sends its first
+// task), its --session-id (a resume names its own) and -n with its name: a resumed session keeps its name (the probe's
+// revived pid read it back in ~/.claude/sessions/<pid>.json's name), and a -n here would undo a later /rename
 func resumeFlagList(argv []string, prompt int) []string {
 	var flags []string
 	for i := 1; i < len(argv); i++ {
