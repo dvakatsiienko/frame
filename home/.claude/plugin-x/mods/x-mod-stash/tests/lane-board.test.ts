@@ -184,6 +184,45 @@ test('a taken steer whose prompt was dropped while the lanes file would not read
     );
 });
 
+// wishkeeper on slice D: a throw after the take emptied the store (the lock's rmdir) retried onto nothing
+function rmdirFailsOnce(on: Parameters<typeof world>[0]) {
+    const arm = { isOn: false };
+    on('process.run', (_$, e, next) => {
+        if (!arm.isOn || e.argv[0] !== 'rmdir' || e.argv[1] !== `${FILE}.lock`)
+            return next(e);
+        arm.isOn = false;
+        return { deny: 'rmdir: device busy' };
+    });
+    return arm;
+}
+
+test("a taken steer whose lock would not come off after the take still joins dima's prompt", async ($, on) => {
+    const arm = rmdirFailsOnce(on);
+    const w = world(on);
+    await start($);
+    const ui = await board($);
+    await create($);
+    await steer(ui, 'cards first');
+    await take(ui);
+    arm.isOn = true;
+    await say($, 'go');
+    expect(w.contexts.at(-1)?.some((c) => c.includes('«cards first»'))).toBe(
+        true,
+    );
+});
+
+test("held lane moves whose lock would not come off after the take still join clio's prompt", async ($, on) => {
+    const arm = rmdirFailsOnce(on);
+    const w = world(on);
+    await start($);
+    w.store.set('lane-moves', ['l1 moved to step 2']);
+    arm.isOn = true;
+    await say($, 'go');
+    expect(
+        w.contexts.at(-1)?.some((c) => c.includes('l1 moved to step 2')),
+    ).toBe(true);
+});
+
 test('a steer never sent with take stays a draft (dima, 20:51)', async ($, on) => {
     const w = world(on);
     await start($);

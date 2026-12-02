@@ -748,11 +748,14 @@ async function heldLaneMoves($: EngineInterface) {
 export async function takeLaneMoves($: EngineInterface) {
     await followCodies($);
     if (!(await heldLaneMoves($)).length) return [];
+    // a throw after the delete (the lock's rmdir) still hands back what it took; one before it leaves them held
+    let taken: string[] = [];
     return lanesWrite($, async () => {
         const held = await heldLaneMoves($);
+        taken = held;
         if (held.length) await $.store.delete(LANE_MOVES);
         return held;
-    }).catch(() => []);
+    }).catch(() => taken);
 }
 // moves a dropped prompt took go back ahead of any held since; a lock held past its wait never drops them
 export async function laneMovesGivenBack($: EngineInterface, moves: string[]) {
