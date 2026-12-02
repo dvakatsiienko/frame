@@ -32,15 +32,19 @@ const RUN_FILE = join(PROBE_HOME, 'probe-run.json');
 const HELP = `probe-window — a second herdr on a scratch home, clicked by a script
 
 its three parts:
-  1. the launch: launch --layout <file.json> [--mods a,b] [--grow] [--at x,y,w,h] [--shared <file.json>]
+  1. the launch: launch --layout <file.json> [--mods a,b] [--kit a,b] [--at x,y,w,h] [--shared <file.json>]
      the window opens on his side screen only, never on his main one: with one screen the launch refuses; --at is
      a place on the side screen, from its own corner, and a window that lands elsewhere is closed with an error
      --shared plants its keys in the probe's shared store (a chat look: {"chat.look": {...}}), the launch's own
      keys on top
-     lands each named chat-side mod from frame's source into ${PROBE_HOME}, --grow adds probe-grow (one paragraph
-     in five structures, logging presses and selection reports to <home>/data/probe-grow-log.jsonl); reads his
-     window's status before and after, prints whether it kept its process
-  2. the clicks: click <x> <y> <left|right> [count], in the probe window's own points
+     lands each named chat-side mod from frame's source into ${PROBE_HOME}; --kit adds this kit's own probe mods
+     (probe-grow, probe-note-box, probe-aim, probe-triple), each logging under <home>/data/; reads his window's
+     status before and after, prints whether it kept its process; the new window takes the front by itself, so the
+     app he had there gets it back at once, and «focus» says how often and for how long it was taken
+  2. the clicks: click <x> <y> <left|right> [count] [--shot <file.png>], in the probe window's own points, or in that
+     shot's pixels with --shot (the window's scale is read from the shot, never guessed)
+     aim <file.png> <x> <y>: one left click on the probe-aim block at that shot pixel, then its log must name the same
+     point within 2: exit 1 means every later click would miss, so a run stops there
      the real pointer: only in a minute dima is away. the probe comes to the front, then his pointer and the app
      he had in front go back
      a click is refused unless the probe's focused tab is one this run made, or the open dialog is one a guarded close
@@ -69,15 +73,26 @@ export function parseProbeArgs(argv: string[]) {
         if (at && (at.length !== 4 || at.some(Number.isNaN))) return null;
         return {
             at,
-            hasGrow: rest.includes('--grow'),
+            kit: flag('kit')?.split(',').filter(Boolean) ?? [],
             layout,
             mods: flag('mods')?.split(',').filter(Boolean) ?? [],
             shared: flag('shared'),
             verb,
         } as const;
     }
+    if (verb === 'aim') {
+        const [shot, x, y] = rest;
+        if (!shot || Number.isNaN(Number(x)) || Number.isNaN(Number(y)))
+            return null;
+        return { shot, verb, x: Number(x), y: Number(y) } as const;
+    }
     if (verb === 'click') {
-        const [x, y, button = 'left', count = '1'] = rest.map(String);
+        const shot = flag('shot');
+        const at = rest.indexOf('--shot');
+        // a --shot with no file would click its pixels as points
+        if (at >= 0 && !shot) return null;
+        const [x, y, button = 'left', count = '1'] =
+            at < 0 ? rest : rest.toSpliced(at, 2);
         if (Number.isNaN(Number(x)) || Number.isNaN(Number(y))) return null;
         if (button !== 'left' && button !== 'right') return null;
         if (!(Number.isInteger(Number(count)) && Number(count) >= 1))
@@ -85,6 +100,7 @@ export function parseProbeArgs(argv: string[]) {
         return {
             button,
             count: Number(count),
+            shot,
             verb,
             x: Number(x),
             y: Number(y),
@@ -269,11 +285,18 @@ function launch(
         if (landed.code !== 0)
             throw new Error(`${mod} did not land: ${landed.out}`);
     }
-    if (opts.hasGrow)
-        cpSync(join(HERE, 'probe-grow'), join(PROBE_HOME, 'mods/probe-grow'), {
+    for (const probeMod of opts.kit) {
+        if (
+            !/^probe-[a-z-]+$/.test(probeMod) ||
+            !existsSync(join(HERE, probeMod, 'mod.json'))
+        )
+            throw new Error(`--kit ${probeMod}: not a probe mod of this kit`);
+        cpSync(join(HERE, probeMod), join(PROBE_HOME, 'mods', probeMod), {
             recursive: true,
         });
+    }
     const before = { pid: hisPid(), status: hisStatus() };
+    const front = pointer('front').out.trim();
     const app = Bun.spawn(['herdr-app'], {
         detached: true,
         env: { ...process.env, HERDR_APP_HOME: PROBE_HOME },
@@ -282,7 +305,15 @@ function launch(
     app.unref();
     writeFileSync(join(PROBE_HOME, 'probe.pid'), String(app.pid));
     writeRun({ dialogFor: null, made: [] });
-    Bun.sleepSync(3000);
+    // the new window takes the front by itself; the app he had there gets it back at once (FRM-726:W4)
+    const [taken = 0, longestMs = 0] = pointer(
+        'hold-front',
+        front,
+        String(app.pid),
+        '3000',
+    )
+        .out.split(' ')
+        .map(Number);
     const after = { pid: hisPid(), status: hisStatus() };
     const bounds = pointer('bounds', String(app.pid))
         .out.split(' ')
@@ -297,6 +328,7 @@ function launch(
     }
     return {
         bounds,
+        focus: { longestMs, taken },
         his: {
             after,
             before,
@@ -323,14 +355,41 @@ export function clickPoint(bounds: number[], x: number, y: number) {
     return { x: Number(wx) + x, y: Number(wy) + y };
 }
 
-function click(
-    opts: Extract<ReturnType<typeof parseProbeArgs>, { verb: 'click' }>,
+/**
+ * a shot's pixel as the window's points: herdr shoots the whole window at the display's scale, and a window asked for
+ * 1500 wide may open narrower, so the scale is the shot's width over the window's
+ * @param shotWidth the png's width in pixels @param bounds the window's `x y w h`, as `probe-pointer bounds` prints them
+ */
+export function shotPoint(
+    shotWidth: number,
+    bounds: number[],
+    x: number,
+    y: number,
 ) {
+    const scale = shotWidth / Number(bounds[2]);
+    return { x: Math.round(x / scale), y: Math.round(y / scale) };
+}
+
+// a png's width sits in its IHDR chunk, bytes 16 to 19
+const pngWidth = (file: string) => readFileSync(file).readUInt32BE(16);
+
+type Click = {
+    button: 'left' | 'right';
+    count: number;
+    shot: string | null;
+    x: number;
+    y: number;
+};
+
+function click(opts: Click) {
     const pid = probePid();
     if (!pid) throw new Error('no probe runs: launch one first');
     const bounds = pointer('bounds', pid).out.split(' ').slice(1).map(Number);
     if (bounds.length < 4) throw new Error('the probe window is not on screen');
-    const at = clickPoint(bounds, opts.x, opts.y);
+    const local = opts.shot
+        ? shotPoint(pngWidth(opts.shot), bounds, opts.x, opts.y)
+        : { x: opts.x, y: opts.y };
+    const at = clickPoint(bounds, local.x, local.y);
     if (!at)
         throw new Error(
             `(${opts.x}, ${opts.y}) is outside the probe window (${bounds.join(' ')}): no click sent`,
@@ -360,7 +419,33 @@ function click(
     pointer('raise', front);
     pointer('move', was[0] ?? '0', was[1] ?? '0');
     if (sent.code !== 0) throw new Error(`the click was refused: ${sent.out}`);
-    return { at, back: front };
+    return { at, back: front, local };
+}
+
+const AIM_LOG = join(PROBE_HOME, 'data/probe-aim.jsonl');
+
+// the click lands where the probe-aim block logs it, or the run stops before a real press
+function aim(opts: { shot: string; x: number; y: number }) {
+    writeFileSync(AIM_LOG, '');
+    const sent = click({ ...opts, button: 'left', count: 1, shot: opts.shot });
+    Bun.sleepSync(500);
+    const press = readFileSync(AIM_LOG, 'utf8')
+        .split('\n')
+        .filter(Boolean)
+        .map((l) => JSON.parse(l) as { x: number; y: number })
+        .at(-1);
+    const drift = press
+        ? Math.max(
+              Math.abs(press.x - sent.local.x),
+              Math.abs(press.y - sent.local.y),
+          )
+        : null;
+    return {
+        aimed: sent.local,
+        drift,
+        isAimed: drift !== null && drift <= 2,
+        logged: press ?? null,
+    };
 }
 
 function readRun(): ProbeRun {
@@ -482,7 +567,11 @@ function main(argv: string[]) {
     const probe = { HERDR_APP_HOME: PROBE_HOME };
     if (opts.verb === 'launch') console.log(JSON.stringify(launch(opts)));
     else if (opts.verb === 'click') console.log(JSON.stringify(click(opts)));
-    else if (opts.verb === 'do') console.log(JSON.stringify(probeDo(opts)));
+    else if (opts.verb === 'aim') {
+        const read = aim(opts);
+        console.log(JSON.stringify(read));
+        if (!read.isAimed) return 1;
+    } else if (opts.verb === 'do') console.log(JSON.stringify(probeDo(opts)));
     else if (opts.verb === 'key') console.log(JSON.stringify(probeKey(opts)));
     else if (opts.verb === 'shot')
         console.log(spawnRun('herdr-app', ['shot', opts.file], probe).out);
