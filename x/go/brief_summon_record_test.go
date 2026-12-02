@@ -189,6 +189,23 @@ func TestBriefSummonSkipsAnIDASessionOrTranscriptHolds(t *testing.T) {
 	}
 }
 
+// a settings file's json is inlined into the argv the resumed thread runs, so a space inside it is refused too
+func TestBriefSummonRefusesASettingsFileWhoseJSONHoldsASpace(t *testing.T) {
+	t.Parallel()
+	w := newSummonWorld(t)
+	file := filepath.Join(t.TempDir(), "settings.json")
+	write(t, file, `{"statusLine":{"command":"sline run"}}`)
+	command := strings.Replace(strings.Replace(herdrArgv(w.repo, w.brief(t, goodBrief, true)),
+		"--effort medium --remote-control'", "--effort medium --settings "+file+" --remote-control'", 1),
+		"--effort medium \"$(cat", "--effort medium --settings "+file+" \"$(cat", 1)
+
+	got := w.summon(t, command, "HC_TERMINAL_ID=t9")
+
+	if got.code == 0 || !strings.Contains(got.stdout, "holds a space") {
+		t.Fatalf("exit %d, want a refusal naming the spaced value:\n%s", got.code, got.stdout)
+	}
+}
+
 // exit 2 of FRM-730: an hc run line comes back by itself only with --keep and an env naming its own resume flags
 func TestBriefSummonRefusesAnHcRunLineThatCannotResume(t *testing.T) {
 	t.Parallel()

@@ -1,5 +1,5 @@
 ---
-dies-when: FRM-730 slice B lands its door and the x:herdr recipe says how resume works — then delete
+dies-when: clio has told dima how resume works and what a reboot costs (FRM-730's after-merge step) — then delete
 ---
 
 Ticket: FRM-730
@@ -66,7 +66,7 @@ after a reboot the cache has expired, so each thread's first turn writes its who
 
 ## for slice B
 
-- the door marks its thread with `hc run --env` (caller env survives recovery), and the hook announces only for a marked thread: a plain terminal announces nothing
+- the door marks its thread by running `env HERDR_RESUME_FLAGS='<its flags>' claude …` inside `hc run --keep` (`hc run` has no env flag, and hands its child no caller env), and the hook announces only for a marked thread: a plain terminal announces nothing
 - the resumed argv carries the door's own flags (`-n`, `--model`, `--effort`, `--remote-control`) plus `--resume <id>`, never the first task
 - exit line 3's «its captured pid is killed» cannot revive (§ 5): the loss a test can cause is a holder loss on a scratch core
 

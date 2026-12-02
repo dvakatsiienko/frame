@@ -290,10 +290,13 @@ func briefSummonPlan(r *Run, args []string, flags Flags) (any, error) {
 	}
 	// a lane member works from its brief: cc's grey prompt suggestion in its box would only block a rename (x thread rename)
 	command, err = withoutPromptSuggestions(command)
+	if err == nil {
+		command, err = withResumeFlags(command)
+	}
 	if err != nil {
 		return nil, err
 	}
-	out, record, err := summonArgv(withResumeFlags(command), record)
+	out, record, err := summonArgv(command, record)
 	if err != nil {
 		return nil, err
 	}
@@ -606,29 +609,41 @@ func resumeEnv(argv []string, prompt int) string {
 	return resumeFlagsKey + quote(resumeFlags(argv, prompt))
 }
 
+// the hook splits the env on spaces, so a flag value holding one cannot ride it; "" when none does
+func spacedFlag(flags []string) string {
+	if at := slices.IndexFunc(flags, func(f string) bool { return strings.ContainsAny(f, " \t\n") }); at >= 0 {
+		return "the flag value " + quote(flags[at]) + " holds a space, which " + resumeFlagsKey + " cannot carry: write it without one"
+	}
+	return ""
+}
+
 func isSummonPrompt(word string) bool {
 	return briefOfCat.MatchString(word) || roleSkill.MatchString(word)
 }
 
 // the env word set to the flags of the claude call as x will print it, so a resumed thread keeps what x merged in
-// (its --settings); a command with no env word is returned as it is
-func withResumeFlags(command string) string {
+// (its --settings, a settings file's json inlined); a command with no env word is returned as it is
+func withResumeFlags(command string) (string, error) {
 	call, at := claudeCallAt(command), strings.Index(command, resumeFlagsKey)
 	if call == nil || at < 0 || at > call[0] {
-		return command
+		return command, nil
 	}
 	start, end := at+len(resumeFlagsKey), len(command)
 	if start < len(command) && (command[start] == '\'' || command[start] == '"') {
 		close := strings.IndexByte(command[start+1:], command[start])
 		if close < 0 {
-			return command
+			return command, nil
 		}
 		end = start + close + 2
 	} else if space := strings.IndexAny(command[start:], " \t\n"); space >= 0 {
 		end = start + space
 	}
 	argv := shellWords(command[call[0]:])
-	return command[:start] + quote(resumeFlags(argv, slices.IndexFunc(argv, isSummonPrompt))) + command[end:]
+	flags := resumeFlagList(argv, slices.IndexFunc(argv, isSummonPrompt))
+	if why := spacedFlag(flags); why != "" {
+		return "", usageFail(why, "x brief summon … --settings '{…}'")
+	}
+	return command[:start] + quote(strings.Join(flags, " ")) + command[end:], nil
 }
 
 // the summon line a herdr thread runs, its terminal kept and its resume flags named for the SessionStart hook
@@ -657,9 +672,8 @@ func herdrFindings(head, argv []string, prompt int, inHerdr bool) []string {
 			}
 		}
 	}
-	// the hook splits the env on spaces, so a flag value holding one cannot ride it
-	if spaced := slices.IndexFunc(resumeFlagList(argv, prompt), func(f string) bool { return strings.ContainsAny(f, " \t\n") }); spaced >= 0 {
-		return append(findings, "the flag value "+quote(resumeFlagList(argv, prompt)[spaced])+" holds a space, which "+resumeFlagsKey+" cannot carry: write it without one")
+	if why := spacedFlag(resumeFlagList(argv, prompt)); why != "" {
+		return append(findings, why)
 	}
 	switch want := resumeFlags(argv, prompt); {
 	case !ok:

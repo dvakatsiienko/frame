@@ -19,15 +19,15 @@ function runHook(env: Record<string, string>) {
         input,
         JSON.stringify({ cwd: '/work/tree', session_id: SID, source: 'clear' }),
     );
+    const run = `echo "PID=$$"; sh ${HOOK} < ${input}`;
+    // the mac's BSD script takes the command after the file; ci's util-linux script takes it by -c, through a shell
+    const args =
+        process.platform === 'darwin'
+            ? ['-q', '/dev/null', 'claude', '-c', run]
+            : ['-q', '-c', `exec claude -c '${run}'`, '/dev/null'];
     const out = execFileSync(
         'script',
-        [
-            '-q',
-            '/dev/null',
-            'claude',
-            '-c',
-            `echo "PID=$$"; sh ${HOOK} < ${input}`,
-        ],
+        args,
         {
             encoding: 'utf8',
             env: { PATH: `${dir}:/usr/bin:/bin:/opt/homebrew/bin`, ...env },
