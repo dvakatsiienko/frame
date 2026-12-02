@@ -18,14 +18,14 @@ const RESTORED = new Set(['Bash', 'Monitor', 'Edit', 'Write', 'NotebookEdit']);
 
 const isShell = (tool: string) => tool === 'Bash' || tool === 'Monitor';
 // a private key goes back into a file write as the file's own bytes: its value is the block as a tool printed it, so the
-// line prefix every body line shares (a Read's number, grep's `file-12-`) comes off; a prefix the lines do not share (a
-// yaml indent, a json `\n`) is the file's and stays
+// line prefix every body line shares (a Read's number, grep's `file-12-`) comes off; a block that is then no whole key
+// keeps its placeholder
 const asFileBytes = (vault: Vault): Vault =>
     Object.fromEntries(
-        Object.entries(vault).map(([tag, v]) => [
-            tag,
-            v.startsWith('-----BEGIN') ? keyAsWritten(v) : v,
-        ]),
+        Object.entries(vault).flatMap(([tag, v]) => {
+            const bytes = v.startsWith('-----BEGIN') ? keyAsWritten(v) : v;
+            return bytes === undefined ? [] : [[tag, bytes]];
+        }),
     );
 
 const errorText = (err: unknown) =>

@@ -151,6 +151,35 @@ for (const [shape, printed] of [
         expect(written).toEqual([PEM.join('\n')]);
     });
 
+// the sixth sense's round 6: a display the restore does not know wrote a corrupt key that read as written
+for (const [shape, printed] of [
+    ["a diff's added lines", PEM.map((line) => `+${line}`).join('\n')],
+    [
+        "grep's run into another file",
+        `keys/a.pem:${PEM[0]}\nkeys/a.pem-${PEM[1]}\n--\nkeys/b.txt-hello`,
+    ],
+] as const)
+    test(`an Edit keeps the placeholder of a private key read in ${shape}`, async ($, on) => {
+        const written: unknown[] = [];
+        on('ui.log', () => ({ value: undefined }));
+        on('session.append', (_$, e, next) => next(e));
+        on('tool.call', (_$, e) => {
+            if ('new_string' in e) written.push(e.old_string);
+            return { result: {}, text: 'ok' };
+        });
+        await $.session.append(prompt(printed)).catch(() => undefined);
+        const block = printed
+            .slice(printed.indexOf('-----BEGIN'))
+            .match(/-----BEGIN[\s\S]*?(?:-----END [A-Z ]*KEY-----|$)/)?.[0];
+        await $.tool.call({
+            file_path: '/tmp/id_test',
+            new_string: 'x',
+            old_string: placeholderOf(block ?? ''),
+            tool: 'Edit',
+        });
+        expect(written).toEqual([placeholderOf(block ?? '')]);
+    });
+
 test('a Monitor command naming the placeholder runs with the real value', async ($, on) => {
     const ran: unknown[] = [];
     on('ui.log', () => ({ value: undefined }));

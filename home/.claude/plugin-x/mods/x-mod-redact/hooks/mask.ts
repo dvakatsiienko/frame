@@ -64,9 +64,32 @@ export function redactText(text: string, vault: Vault): string {
 // a tool's line prefix: a Read's number with its arrow or tab, grep's `-n` with or without a file name
 const TOOL_PREFIXES = [/^\s*\d+(?:→|\t)/, /^(?:[^\n:]*[-:])?\d+[-:]/];
 
-// A key block as a tool printed it, back to the file's bytes: the one tool prefix its every line carries comes off, a
-// first line's too; a block whose lines share none is returned whole.
-export function keyAsWritten(block: string): string {
+// A key block as a tool printed it, back to the file's bytes, or undefined when the result is no whole key: a display
+// the restore does not know (a diff's `+`, grep's `--` between files, a key cut short) keeps its placeholder, which shows,
+// over a corrupt key that reads as written (the sixth sense's rounds 5 and 6 on FRM-703).
+export function keyAsWritten(block: string): string | undefined {
+    const bytes = withoutToolPrefix(block);
+    return isWholeKey(bytes) ? bytes : undefined;
+}
+
+// the armour, then base64 lines (a yaml indent, a json `\n` and an encrypted key's `Proc-Type:` headers allowed), then
+// the closing armour
+const KEY_LINE = /^\s*(?:[A-Za-z0-9+/=]*|[A-Za-z-]+: [A-Za-z0-9 ,-]+)\s*$/;
+function isWholeKey(block: string) {
+    const lines = block.split(/\r?\n|\\n/);
+    const last = lines.at(-1) ?? '';
+    return (
+        lines.length > 2 &&
+        /^-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----\s*$/.test(
+            lines[0] ?? '',
+        ) &&
+        /^\s*-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----\s*$/.test(last) &&
+        lines.slice(1, -1).every((line) => KEY_LINE.test(line))
+    );
+}
+
+// the one tool prefix a key's every line carries, off; a first line's too
+function withoutToolPrefix(block: string): string {
     const lines = block.split('\n');
     // the vault's value starts at the armour, so its first line lost the prefix the rest carry
     const rest = lines.slice(1);
