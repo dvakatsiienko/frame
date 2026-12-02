@@ -78,7 +78,14 @@ const KEY_LINE = /^\s*(?:[A-Za-z0-9+/=]*|[A-Za-z-]+: [A-Za-z0-9 ,-]+)\s*$/;
 function isWholeKey(block: string) {
     const lines = block.split(/\r?\n|\\n/);
     const last = lines.at(-1) ?? '';
+    const body = lines.slice(1, -1).filter((line) => line.trim());
+    // every body line opening with `+` is a diff's added lines between unchanged armour, not key text (dima's o6, 2 Dec):
+    // `+` is base64, so only the whole run tells
+    const isDiff =
+        body.length > 1 &&
+        body.every((line) => line.trimStart().startsWith('+'));
     return (
+        !isDiff &&
         lines.length > 2 &&
         /^-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----\s*$/.test(
             lines[0] ?? '',

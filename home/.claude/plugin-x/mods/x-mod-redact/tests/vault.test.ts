@@ -158,6 +158,15 @@ for (const [shape, printed] of [
         "a diff's added yaml lines",
         `+key: |\n${PEM.map((line) => `+    ${line}`).join('\n')}`,
     ],
+    // dima's o6: the body added, both armour lines unchanged context
+    [
+        'a diff that adds only the body',
+        [
+            PEM[0],
+            ...PEM.slice(1, -1).map((line) => `+${line}`),
+            PEM.at(-1),
+        ].join('\n'),
+    ],
     [
         "grep's run into another file",
         `keys/a.pem:${PEM[0]}\nkeys/a.pem-${PEM[1]}\n--\nkeys/b.txt-hello`,
