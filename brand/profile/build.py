@@ -37,7 +37,7 @@ def panels(out, data):
 STACK = ('typescript swift react nextdotjs vite reactquery zustand graphql prisma drizzle convex clerk betterauth vitest prettier '
          'biome jotai nodedotjs bun pnpm turborepo homebrew tailwindcss shadcnui motion anthropic claude cursor neovim raycast linear '
          'vercel railway docker').split()
-LABEL = dict(claude='claude code')
+LABEL = dict(claude='claude code', cursor='grok build')
 WIDE = {'jotai'}
 HOME = dict(typescript='https://www.typescriptlang.org', react='https://react.dev', nextdotjs='https://nextjs.org', vite='https://vite.dev',
  reactquery='https://tanstack.com/query', graphql='https://graphql.org', prisma='https://www.prisma.io', drizzle='https://orm.drizzle.team',
