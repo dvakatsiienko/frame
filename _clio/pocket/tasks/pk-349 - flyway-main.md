@@ -29,7 +29,7 @@ ordinal: 1000
 - [ ] #11 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
 - [ ] #12 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
 - [ ] #13 f205 ⏳ remind dima to reboot the Mac, then check n8n came back by itself (his W2607) — waits for: today's halt
-- [ ] #14 f206 ⏳ at his last fable reset: start scripts to Opus 5.5, the fable reminder rewritten to designer-only (W2608) — waits for: his reset
+- [ ] #14 f206 ⏳ his last fable reset: start scripts to Opus 5.5, the fable reminder to designer-only — waits for: his reset
 - [ ] #15 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
 - [ ] #16 f195 📅 the Console $200 (expires 8 Dec): read the balance, one costed batch, the spend with dima — on: 2026-12-03
 - [ ] #17 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
