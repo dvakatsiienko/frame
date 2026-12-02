@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-02T12:30:22Z'
+updated_date: '2026-12-02T12:36:59Z'
 labels:
   - s
   - clio-main
@@ -108,4 +108,8 @@ homes: W2638 done (Console read 14:03); W2639 → habit-capability-tips + reply-
 14:24 correction: W2645–W2647 are stamped 14:13 (his prompt's clock), not 14:11
 
 14:30 siesta on credit: _clio/.scratch/credit-reads/wishkeeper-credit.sh <name> <brief file>, the wishkeeper card's body as the system prompt, Opus 5.5, $10 cap
+
+14:36 PK-349:W2648 (2026-12-02 14:22, dima) tilde: collect a little more evidence on how we run: count today as main running in coordinator mode and the wing doing the operational work (note: we break that today on purpose, because you piled up too many tails).
+PK-349:W2649 (2026-12-02 14:23, dima) idea: run the siesta's wishkeeper on the free api credit, and tell me what one wishkeeper run costs through the api.
+homes: W2648 → flyway f194 (logged in FRM-368 at the halt); W2649 → flyway f216 (siesta on credit), its cost printed at the next siesta
 <!-- SECTION:NOTES:END -->
