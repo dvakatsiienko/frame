@@ -84,7 +84,13 @@ func withSessionID(command string, got ran) string {
 	sid, _ := got.data["sessionId"].(string)
 	display, _ := got.data["display"].(string)
 	named := regexp.MustCompile(`-n '[^']*'`).ReplaceAllLiteralString(command, "-n '"+display+"'")
-	return strings.Replace(named, "claude ", "claude --session-id "+sid+" --settings '{\"promptSuggestionEnabled\":false}' ", 1)
+	return strings.Replace(resumeMerged(named), " claude ", " claude --session-id "+sid+" --settings '{\"promptSuggestionEnabled\":false}' ", 1)
+}
+
+// a herdr line's env as x prints it: the flags of the claude call after x merged its --settings in, so a resumed
+// thread keeps them
+func resumeMerged(command string) string {
+	return strings.Replace(command, "HERDR_RESUME_FLAGS='--model", `HERDR_RESUME_FLAGS='--settings {"promptSuggestionEnabled":false} --model`, 1)
 }
 
 // FRM-579 exit 1: a standing role starts through summon, its record drawing the pretty name from roles.json

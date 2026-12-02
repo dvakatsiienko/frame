@@ -4,6 +4,8 @@
 # `hc run --keep … -- env HERDR_RESUME_FLAGS='<its own flags>' claude …`: a plain terminal announces nothing.
 # the format: herdr-core's resume/protocol.rs; `hc kill` and a clean `/exit` stay stopped by herdr's own rule
 [ -n "$HERDR_RESUME_FLAGS" ] && [ -n "$OSC7577_TOKEN" ] || exit 0
+# the flags split on spaces below, never globbed
+set -f
 input=$(cat)
 sid=$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null)
 cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)

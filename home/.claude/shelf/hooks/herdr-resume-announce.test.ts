@@ -57,17 +57,19 @@ function decoded(body: string | undefined, key: string) {
 
 it('announces claude --resume with the session id and the door flags, under the same env', () => {
     const { body, pid } = runHook({
-        HERDR_RESUME_FLAGS: '--model claude-opus-5-5 --remote-control',
+        HERDR_RESUME_FLAGS: '--settings {"promptSuggestionEnabled":false} --model claude-opus-5-5 --remote-control',
         OSC7577_TOKEN: TOKEN,
     });
 
     expect(field(body, 'pid')).toBe(pid);
     expect(decoded(body, 'argv')).toEqual([
         'env',
-        'HERDR_RESUME_FLAGS=--model claude-opus-5-5 --remote-control',
+        'HERDR_RESUME_FLAGS=--settings {"promptSuggestionEnabled":false} --model claude-opus-5-5 --remote-control',
         'claude',
         '--resume',
         SID,
+        '--settings',
+        '{"promptSuggestionEnabled":false}',
         '--model',
         'claude-opus-5-5',
         '--remote-control',

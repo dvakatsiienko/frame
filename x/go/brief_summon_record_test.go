@@ -41,7 +41,7 @@ func TestBriefSummonAddsTheSessionIDAfterTheClaudeItRuns(t *testing.T) {
 
 	sid, _ := got.data["sessionId"].(string)
 	display, _ := got.data["display"].(string)
-	want := strings.Replace(strings.Replace(command, "-n '🌗 🔧 cli | FRM-1'", "-n '"+display+"'", 1), " claude -n ", " claude --session-id "+sid+" --settings '{\"promptSuggestionEnabled\":false}' -n ", 1)
+	want := strings.Replace(strings.Replace(resumeMerged(command), "-n '🌗 🔧 cli | FRM-1'", "-n '"+display+"'", 1), " claude -n ", " claude --session-id "+sid+" --settings '{\"promptSuggestionEnabled\":false}' -n ", 1)
 	if got.code != 0 || got.data["argv"] != want {
 		t.Fatalf("exit %d argv %v, want %q:\n%s", got.code, got.data["argv"], want, got.stdout)
 	}
@@ -198,7 +198,9 @@ func TestBriefSummonRefusesAnHcRunLineThatCannotResume(t *testing.T) {
 	}{
 		{"the recipe's line", "", "", ""},
 		{"no --keep", " --keep", "", "no --keep"},
-		{"no env", env, "", `no env HERDR_RESUME_FLAGS=\"--model opus --effort medium --remote-control\" before claude`},
+		{"no env", env, "", "no env HERDR_RESUME_FLAGS='--model opus --effort medium --remote-control' before claude"},
+		{"a typed session id, kept out of the env", " claude -n ", " claude --session-id 4453dea7-e13c-4b2c-9820-4cd22a06a89a -n ", ""},
+		{"a flag value holding a space", "--effort medium \"$(cat", "--effort medium --append-system-prompt 'be brief' \"$(cat", "holds a space"},
 		{"another thread's flags", "='--model opus --effort", "='--model haiku --effort", "is not the thread's own flags"},
 	}
 	for _, c := range cases {
