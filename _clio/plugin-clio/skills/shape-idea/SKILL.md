@@ -42,7 +42,8 @@ word. skipping a step happens only on his word, named out loud.
    (the portfolio, speak, sys) gets the designer's polish phase — the last 10 % is where the
    look comes from, and a reviewer who sees a generic look clicks away.
 6. **the done test** — how dima will know it works, as given/when/then lines: his 🎯, never sixth sense's exit lines, which dispatch writes into the spec from it.
-7. **the ticket** — one shaped ticket, written through `clio:pm` (its `references/body.md` owns the sections): the wish, why, stories, decided, the cut as `out` and the polish tier, the 🎯 done test, prior art and libs under `refs`; a pocket item behind it dies that turn, `ticket: FRM-N` and a `close:` line. no files: `PRODUCT.md` is born at dispatch, the FTR lines and glossary words in the build (`craft-fleet-flow` § lane init). an app wish then goes to the designer before its sign (`x:crew-designer-interview` reads the ticket; a trial, tested on speak v2).
+7. **the ticket** — one shaped ticket, written through `clio:pm` (its `references/body.md` owns the sections): the wish, why, stories, decided, the cut as `out` and the polish tier, the 🎯 done test, prior art and libs under `refs`; a pocket item behind it dies that turn, `ticket: FRM-N` and a `close:` line. an app wish also leaves the app's `PRODUCT.md` written or refreshed, before any design job; the FTR lines and glossary words come in the build (`craft-fleet-flow` § lane init).
+8. **the designer's point** — an app wish gets one grill question, my proposed point for the designer, his pick into `decided`: first when we are sure what we build; after, when it is a probe or an MVP still proving itself (vellum); none when no screen changes
 
 **completion criterion:** the ticket exists with every section step 7 names, and dima said «shaped»; it
 goes to `clio:shape-lane` for its groom and sign, and nothing is designed or built from the original ask.

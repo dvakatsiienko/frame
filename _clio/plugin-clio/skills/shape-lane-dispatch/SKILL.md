@@ -20,7 +20,7 @@ read matt's `to-spec` and follow it whole; the spec is wholly mine (dima, 2026-1
 - the spec sits in `.scratch/<feature>/spec.md`, one section per chunk, each section opening with its own `wish: <ticket>` line; every lane with a member gets one, a quick lane too
 - a chunk's whole signed scope is sliced at dispatch: every scope line lands in a named slice (A of N, B of N…), never a first slice with the rest left for later (dima, 2026-11-20 16:30: «I expected that since antenna started, you brought us the full spec for the entire antenna»); a pr holds at most two slices, reviewed from the first ready (PK-349:W2601, a trial to 16 Dec)
 - a `wisphunter` card reads the spec's paths, premises, «already exists» claims and each chunk's `decided` against live code, its brief naming the spec file and opening «no diff exists», each finding folded before the seal (FRM-503); a signed `decided` the code has broken is asked as a question when the choice is his, else signed again (`clio:shape-lane`); in a shift an asked one parks with its reason in the spec and the next chunk runs
-- `PRODUCT.md` is written here when the chunk makes or changes an app, a skill or a fleet tool — it opens with his words, so it stays mine
+- `PRODUCT.md` is born at shape-idea; a chunk that changes what an app, a skill or a fleet tool does gets a «`PRODUCT.md` refreshed» exit line, its new lines opening with his words
 - every rider rides in the spec, named at dispatch or added as a steer; a rider found only in a commit is a sixth sense finding
 - a decided line that names a door by reference («the door `sign-untick` uses», «the same clears») lists that door's cases or says «only these»
 

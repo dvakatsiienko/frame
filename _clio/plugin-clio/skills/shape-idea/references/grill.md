@@ -13,7 +13,7 @@ read before every grill round: `clio:shape-idea` step 1–2, `clio:shape-lane` �
 - **every open decision is asked**, a mechanic included when a wrong pick would cost a redo; only a fact i can look up is mine, and a card finds it
 - **each question carries 2–4 options**, each one line with its consequence in his words, `a)` `b)` `c)`, my pick marked `⬅️ my pick` with its reason in a clause; a question with one honest answer says so and why, never a lone «yes?»; «yes» still accepts my pick
 - it opens with his four lines (dima, 2026-11-13: «I want those questions covered each time we grill. You should print: what it is, why we have it, what we want out of it, what it buys. Also we should always pick a name for a thing we create, especially if it is a new mod or even a feature name»): each a `-` bullet, its label bold (herdr's chat joins plain lines); never a wall (his shots, 16:34, 11-15 19:00, 11-20 17:45)
-- the round prints whole in the thread, numbered `Q1` … (dima, 2026-10-12: «grill questions are important to be expanded, and deserve to be printed in your thread; keep the orbit part too»); orbit holds **one ask per round**, its pick «all my picks», its link the round's proposal file; he answers in the thread or steers on the ask by number
+- the round prints whole in the thread, numbered `Q1` … (dima, 2026-10-12: «grill questions are important to be expanded, and deserve to be printed in your thread; keep the orbit part too»); orbit holds **one ask per question**, trimmed to fit: the title its `Q<n>` and subject, the body its options in short, the pick my pick, the link the round's proposal file; he steers each in its own steer box or answers in the thread
 - a question his own words already settled is never asked: it prints as «settled by the wish» (his 18:46, 29 Nov: two double grills that day)
 
 ## around the round
@@ -26,3 +26,4 @@ read before every grill round: `clio:shape-idea` step 1–2, `clio:shape-lane` �
 ## his steers
 
 - 2026-12-02 (o2): the exception above; «after this change grills will not be much bigger i expect. so i want to have an option to steer how we grill further»: each later steer is a dated line here
+- 2026-12-02 18:28: «can you still somehow put grill questions in orbit (maybe in a trimmed shape so they fit) so I can steer each question via the orbit steer box? It would be better than annotating them»: one orbit ask per question, above

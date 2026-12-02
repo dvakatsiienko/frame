@@ -10,7 +10,7 @@ each stage names its gate, its owner, its door and its wait budget.
 
 1. **drop** — gate: every item gets a pocket item with a status and a place in its order; owner: clio; door: `clio:boot`; wait: the session it lands
 2. **shape** — gate: a shaped ticket; owner: dima and clio; door: `clio:shape-idea` when dima picks it, else the wish folded straight into a full ticket (`clio:pm`); wait: one session
-3. **design** — gate: dima's pick on the boards, joined to the ticket; owner: the designer; door: `x:crew-designer-interview`, `x:crew-designer`; wait: dima's word on when (2026-10-21: he watches the 5h window himself). its place after shape-idea and before the sign is a trial, tested on speak v2
+3. **design** — gate: dima's pick on the boards, joined to the ticket; owner: the designer; door: `x:crew-designer-interview`, `x:crew-designer`; wait: dima's word on when (2026-10-21: he watches the 5h window himself). its point is per app, proposed at shape-idea and picked by him: before the build when we are sure what we build, after an MVP proves a probe (dima, 2026-12-02 18:27: «a designer is preferable and you propose it always in early stages, but always evaluate if it fits well»; the speak v2 trial closed)
 4. **sign** — gate: clio's ✍️ on a groomed chunk, no ask; owner: clio; door: `clio:shape-lane`
 5. **dispatch** — gate: dima's pick of signed chunks, the summon word; the rest, from the spec to the 🟢 greenlight, is `clio:shape-lane-dispatch`; owner: clio; wait: the turn he picks
 6. **build** — gate: the exit lines pass, each test proven by making it fail; owner: codie; door: `x lane commit`, `mods:live`, `run-<app>`; wait: the ticket's estimate, then a ping
@@ -34,7 +34,7 @@ the lane is the ticket's first body line, `lane: <kind>` (the four kinds: `fleet
 
 - **freebie** — done in place by me, no ticket, no spec: drop, build, land, look; a bigger one is a **☘️ almost-freebie** (`fleet-vibe`): a helper card i brief and prove (a small UI ask: `DESIGN.md` + a shot, a `docs/test-drive/design-drift.md` line)
 - **quick lane** — on main, no pr, signed like every chunk (dispatch refuses an unsigned one), a spec, a sixth sense on dima's yes/no in his pick (`main:<base sha>`): drop, sign, dispatch, build, land, look, fold
-- **side lane** and **shift** — worktree, pr and sixth sense: every stage; an app or redesign opens with shape and design
+- **side lane** and **shift** — worktree, pr and sixth sense: every stage; an app or redesign opens with shape, and design at its picked point
 
 ## lane init — the contract (dima, 2026-10-23, PK-263)
 
@@ -53,6 +53,6 @@ the lane is the ticket's first body line, `lane: <kind>` (the four kinds: `fleet
 - **the main lane may be signed too** (a trial, dima o110, W140–W141): our own steps as one chunk, `lane: main`, no codie and no spec; its 🛼 glide card is its progress
 - **size**: a chunk is S by default, M adopted (dima, 2 Dec: 13 M matched 26 S); no split rule
 - **dispatch is shift-safe**: anything that needs dima — a decision the code broke, a merge the override does not cover, a roadblock — parks that chunk with its reason in its spec, and the next signed chunk runs; clio drives the side lane fully and tells him as info, a round-3 stop included (dima, 2026-10-27, o60)
-- **the docs**: `PRODUCT.md` is written at dispatch when the chunk makes or changes an app, a skill or a fleet tool; codie writes the FTR lines and glossary words in the build, held by `x lane gate`
+- **the docs**: `PRODUCT.md` is written or refreshed at shape-idea's end, before any design job, and kept fresh as the app grows: a chunk that changes what an app does carries a «PRODUCT.md refreshed» exit line (dima, 2026-12-02: «any product.md should also be maintained and refreshed as any of the apps grows»); codie writes the FTR lines and glossary words in the build, held by `x lane gate`
 
 the done test, read at every halt with `x fleet flow --days 14`: the `#dima-caught` lines, the `#brief` lines and the pr open → merge median per repo all go down.

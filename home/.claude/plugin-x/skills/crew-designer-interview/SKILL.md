@@ -27,7 +27,7 @@ The output is `~/projects/studio/jobs/<app>/brief.md`.
   look») → write `jobs/<app>/map.md`: the features, the purpose and the states of the views in
   scope, copied from `FTR.md` and `PRODUCT.md` with every look word removed (colours, fonts,
   themes, named styles, «like the current …»). the designer reads this map and never the repo.
-- pre-fill every answer the files give; the questions below confirm them in one line.
+- the brief opens from the shaped ticket and these files: pre-fill every answer they give, confirmed in one line, and ask only what they leave open (dima, 2026-12-02).
 
 ## 3. the links — print them every time
 
