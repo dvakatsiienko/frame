@@ -4,7 +4,7 @@ title: 'flyway: wing 1'
 status: open
 assignee: []
 created_date: '2026-11-07T12:03:00Z'
-updated_date: '2026-12-02T12:37:29Z'
+updated_date: '2026-12-02T12:59:28Z'
 labels:
   - s
   - clio-wing-1
@@ -31,6 +31,7 @@ ordinal: 1001
 - [ ] #13 f35 🦥 FRM-650 measuring, one solution: the shape-idea grill — later: dima 20:47 («later, more important grills first»)
 - [ ] #14 f84 🦥 FRM-696 hang-heal: the full shape-idea grill — later: dima 15:08
 - [ ] #15 f99 🦥 the guard, an emoji may allow anything (FRM-582:W94): a grill on his time — later: dima 16:55
+- [ ] #16 f197 🦥 shape-idea: one shared writer for the shelf files (5–9 fixes) — later: dima o11, after the mods lane
 <!-- AC:END -->
 
 ## Implementation Notes
