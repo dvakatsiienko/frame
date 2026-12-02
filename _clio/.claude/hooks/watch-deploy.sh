@@ -66,9 +66,12 @@ case "$decision" in
 esac
 
 pushed=$(gh run view "$deploy_run" --json createdAt --jq '.createdAt | fromdateiso8601')
+# one wake per watch: the first failure prints at once, the rest only as one summary line at the end (comms run 3, 2 Dec:
+# a line per app link, per Ready and per heartbeat was 56 dead-weight wakes in a week)
+summary=
+failed=
 for app in $apps; do
   n=0
-  seen=
   while :; do
     url=$(vercel ls "$app" --prod 2>/dev/null | head -1)
     # the newest prod deploy can be the one before this push: it reads Ready while this push's has not started
@@ -76,16 +79,18 @@ for app in $apps; do
     if [ "$((created / 1000))" -lt "$pushed" ]; then
       st="waiting for a deploy newer than $short"
     else
-      [ -z "$seen" ] && [ -n "$url" ] && { echo "🚀 [$app deploy](https://${url#https://})"; seen=1; }
       st=$(vercel inspect "$url" 2>&1 | grep -E '^\s*status' | awk '{print $NF}')
     fi
     case "$st" in
-      Ready) echo "deploy $app → Ready $url"; break ;;
-      Error|Canceled) echo "deploy $app → $st $url"; break ;;
+      Ready) summary="$summary $app Ready;"; break ;;
+      Error|Canceled)
+        [ -z "$failed" ] && echo "deploy $app → $st https://${url#https://}"
+        failed=1; summary="$summary $app $st;"; break ;;
     esac
     n=$((n + 1))
-    [ $((n % beat)) -eq 0 ] && echo "… $app deploy $st ($((n * tick)) s)"
-    [ $n -ge 60 ] && { echo "deploy $app: no terminal state after 15 min (last: $st)"; break; }
+    [ $n -ge 60 ] && { summary="$summary $app no terminal state after 15 min (last: $st);"; failed=1; break; }
     sleep $tick
   done
 done
+echo "deploys for $short:$summary"
+[ -z "$failed" ]
