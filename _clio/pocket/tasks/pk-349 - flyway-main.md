@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-02T10:24:09Z'
+updated_date: '2026-12-02T10:47:00Z'
 labels:
   - s
   - clio-main
@@ -44,4 +44,12 @@ ordinal: 1000
 PK-349:W2602 (2026-12-02 12:22, dima) boot only: do not summon the lanes or the wing. I solve your tails with you, then you summon the lanes when I tell you.
 PK-349:W2603 (2026-12-02 12:22, dima) on boot, propose what is on your side to solve.
 PK-349:W2604 (2026-12-02 12:22, dima) let's solve all tails, so you can summon the lanes after and maintain them in a tail-free state.
+
+PK-349:W2605 (2026-12-02 12:46, dima) go with the steers; group A: go.
+PK-349:W2606 (2026-12-02 12:46, dima) evergreen: no. I do it with the wing, after I ask you to summon it; not now, not with you.
+PK-349:W2607 (2026-12-02 12:46, dima) the reboot: I forgot. ❓ Should I reboot now, or will it bust your cache? If yes, remind me at today's halt, and I reboot this evening instead.
+PK-349:W2608 (2026-12-02 12:46, dima) 6 % of the fable weekly usage is left to spend now with you. Then I press my last fable reset and switch you to Opus 5.5. After that, no more fable except for the designer.
+PK-349:W2609 (2026-12-02 12:46, dima) the kiri vs colima A/B: we can do it beside the other tails, chores and grills.
+PK-349:W2610 (2026-12-02 12:46, dima) the 58 changed upstream pages: ❓ can you use my $200 free api credits and read them via the bare cc? If yes, propose how to do that. I want a measure: how much api credit that read will take.
+PK-349:W2611 (2026-12-02 12:46, dima) the cv: I also do it with the wing.
 <!-- SECTION:NOTES:END -->
