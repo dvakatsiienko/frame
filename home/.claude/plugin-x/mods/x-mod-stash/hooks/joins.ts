@@ -136,6 +136,23 @@ async function isJoinLockStale($: EngineInterface, lock: string) {
     const at = (await $.fs.stat(lock).catch(() => undefined))?.mtimeMs;
     return at !== undefined && (await $.clock.now()) - at >= JOIN_LOCK_STALE_MS;
 }
+// one job under a lock dir several sessions take: a live holder waited out for 2 s, then a throw
+export async function whileLocked<T>(
+    $: EngineInterface,
+    lock: string,
+    job: () => Promise<T>,
+) {
+    for (let tries = 0; !(await takeJoinLock($, lock)); tries++) {
+        if (tries === 20) throw new Error('another session holds its lock');
+        // a process sleep spends none of the hook's 10 s budget, where $.clock.sleep would (engine.md)
+        await $.process.run(['sleep', '0.1']);
+    }
+    try {
+        return await job();
+    } finally {
+        await $.process.run(['rmdir', lock]);
+    }
+}
 export async function handBackJoins(
     $: EngineInterface,
     home: string,

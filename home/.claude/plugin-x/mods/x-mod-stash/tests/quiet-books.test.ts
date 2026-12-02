@@ -395,7 +395,7 @@ test("a delivery test ping's held and flushed lines carry its nonce", async ($, 
     ]);
 });
 
-// the send timestamps the ledger's transcript grep returns, local time like EVEN
+// the times of the peer's logged sends, local time like EVEN
 const sendAt = (min: number) =>
     `2026-10-12T15:${String(min).padStart(2, '0')}:00.000`;
 

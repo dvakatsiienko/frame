@@ -22,7 +22,7 @@ dima's board, band and orbit in one cc mod: `hooks/register.tsx` is the hook wir
 - a `$`-using helper past an import is a `function` declaration: `claude plugin validate` refuses an arrow (`const f = ($) => …`)
 - a module-level `let` changes only inside its own module; another module calls its setter (`reshowLanes`, `retakeFields`, `toldOrbitAs`, `nextTurnNo`, `patchBand`)
 - a module variable is given back at a quit, in its module's `reset…`, which `session-reset.ts` calls: a `let` by its own init, an empty Map or Set by `.clear()`, a lock by `.reset()`, an object as `const state = loaded()` by `resetObject(state, loaded())`; any other top-level value is `as const` or Readonly (`~/frame/script/lib/stash-resets.test.ts`)
-- a sibling module reruns with the entry on a hot reload, so its lets reset as register.tsx's did (`../engine.md`, probed 19 Nov)
+- a sibling module reruns with the entry on a hot reload, so its lets reset as register.tsx's did (`../engine.md`)
 - `store-keys.ts` holds the keys more than one layer writes; a key there names why it stays
 
 ## who owns what
@@ -49,7 +49,7 @@ dima's board, band and orbit in one cc mod: `hooks/register.tsx` is the hook wir
 - `parked-wake.ts` — a parked lane's wake, crow's relay (`relay.json`)
 - `rounds.ts` — the round count and `lane-rounds.json`
 - `wind.ts` · `wind-store.ts` · `wind-run.ts` — second wind's `wind:` key, `second-wind.json`, and the state machine above held, with what a compact sets off
-- `joins.ts` — dima's herdr rows joined into a turn
+- `joins.ts` — dima's herdr rows joined into a turn; shelf locks
 - `reaction-record.ts` — `reactions/<sid>.jsonl`, the `react` and `unreact` tools
 - `override.ts` — the operator override file
 - `speak.ts` — x-speak's play state

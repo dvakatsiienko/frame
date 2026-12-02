@@ -383,6 +383,8 @@ export type StashLane = {
 declare module 'claude-code' {
     interface PluginState {
         'x-mod-stash': {
+            // the «guard verdicts» knob, mirrored for x-mod-guard to read: true drops its notes, never a refusal
+            'guard-silent': boolean;
             // speak is reading aloud and not paused: the board's play button reads pause (dima, 15:51)
             speaking: boolean;
             view: StashView;

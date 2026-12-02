@@ -3,7 +3,7 @@
 
 import type { EngineInterface } from 'claude-code';
 
-import { takeJoinLock } from './joins.ts';
+import { whileLocked } from './joins.ts';
 import { readLanes } from './lanes.ts';
 import {
     ROUND_CAP,
@@ -162,23 +162,6 @@ async function readRounds($: EngineInterface, home: string) {
     ]);
     return {};
 }
-// several codies write the one file: the joins' lock dir rule, a live writer's waited out for 2 s, a crash's broken
-async function roundsLocked<T>(
-    $: EngineInterface,
-    home: string,
-    job: () => Promise<T>,
-) {
-    const lock = `${roundsPath(home)}.lock`;
-    for (let tries = 0; !(await takeJoinLock($, lock)); tries++) {
-        if (tries === 20) throw new Error('the round store is locked');
-        await $.clock.sleep(100);
-    }
-    try {
-        return await job();
-    } finally {
-        await $.process.run(['rmdir', lock]);
-    }
-}
 export async function laneRoundLine(
     $: EngineInterface,
     e: Record<string, unknown>,
@@ -201,7 +184,8 @@ export async function laneRoundLine(
     const severe = severeOf(text(e.message) ?? '');
     const now = await $.clock.now();
     // a count that could not be taken says so: a silent miss is a cap nobody hears
-    const taken = await roundsLocked($, home, async () => {
+    // several codies write the one file
+    const taken = await whileLocked($, `${roundsPath(home)}.lock`, async () => {
         const rounds = await readRounds($, home);
         const lane = roundKeyOf(rounds, self.lane ?? '', ticket, chunk);
         const kept =

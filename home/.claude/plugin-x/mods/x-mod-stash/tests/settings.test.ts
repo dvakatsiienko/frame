@@ -258,6 +258,20 @@ for (const [key, before, after] of [
         expect([was, store.get(key)]).toEqual([before, after]);
     });
 
+// FRM-703 H10: x-mod-guard reads the knob from this one state key, never this mod's whole store file
+test('the guard-silent press reaches the state key the guard reads', async ($, on) => {
+    world(on);
+    const mirrored: unknown[] = [];
+    on('state.set', (_$, e, next) => {
+        if (e.key === 'guard-silent') mirrored.push(e.value);
+        return next(e);
+    });
+    await band($);
+    const view = await pane($);
+    await view.press({ key: 'knob:guard-silent' });
+    expect(mirrored.at(-1)).toBe(true);
+});
+
 test('a number knob saves each valid keystroke and never applies an invalid one', async ($, on) => {
     const { store } = world(on);
     await band($);

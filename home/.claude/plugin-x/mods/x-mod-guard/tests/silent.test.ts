@@ -3,7 +3,6 @@ import type { On } from 'claude-code';
 import { type Engine, expect, mock, test } from './shared-boot.ts';
 
 // stash's 🎛️ «guard verdicts» knob (FRM-391 slice 06, dima's o11): silent drops guard's notes, never a refusal
-const STASH = '/home/.claude/plugins/store/x-mod-stash_inline-0000.json';
 
 function world(on: On, isSilent: boolean) {
     mock.clock(on, { now: 1_000_000 });
@@ -13,23 +12,10 @@ function world(on: On, isSilent: boolean) {
     on('session.cwd', () => ({ value: '/repo' }));
     on('env.get', () => ({ value: '/home' }));
     on('fs.exists', () => ({ value: true }));
-    on('fs.list', (_$, e) => ({
-        value: e.path.endsWith('/plugins/store')
-            ? [
-                  {
-                      isLink: false,
-                      kind: 'file' as const,
-                      mtimeMs: 0,
-                      name: 'x-mod-stash_inline-0000.json',
-                      size: 1,
-                  },
-              ]
-            : [],
-    }));
-    on('fs.read', (_$, e) =>
-        e.path === STASH
-            ? { value: JSON.stringify({ 'guard-silent': isSilent }) }
-            : { deny: 'no such file' },
+    on('state.get', (_$, e, next) =>
+        e.plugin === 'x-mod-stash' && e.key === 'guard-silent'
+            ? { value: { value: isSilent, version: 1 } }
+            : next(e),
     );
     on('tool.call', (_$, e) => {
         ran.push('command' in e ? String(e.command) : '');

@@ -408,9 +408,6 @@ export const capLine = (
         ? `[escalate] round ${count} of ${lane}, past the cap of ${ROUND_CAP}, from ${from}: ${UNCOUNTED}, its sender is asked for the count (${unknown} unknown in the chunk)`
         : `[escalate] round ${count} of ${lane}, past the cap of ${ROUND_CAP}, from ${from}${unknown ? ` (${unknown} unknown: their lines named no «P0/P1: n», ask for the count)` : ''}: ask dima «go on, or stop the lane»`;
 
-// the quiet ledger's count of one member's sends to clio: `sh -c LEDGER_SENDS <home> <session id> <address regex>`
-// prints the timestamp of each SendMessage call whose `to` names her; a call its result answered `success:false`
-// (unreachable, refused by a plugin, a dead socket) never reached her, so it is left out
 // the last lines of a session's transcript, found by its session id: the 5h cap ends a turn as an API error with an empty
 // answer, and its text lives only in the transcript's last assistant entry (FRM-488, measured at two caps 2026-11-02)
 // the newest file of that id, when two project dirs hold one
@@ -516,8 +513,3 @@ export function capReset(text: string, at: number): number | undefined {
 // write of 1.5 KB did: 3 of 60 lost); a newline opens and ends each, so a torn line is the only one lost
 export const QUIET_LOG_APPEND =
     'f=$1; shift; mkdir -p "${f%/*}" || exit 1; for l; do printf "\\n%s\\n" "$l" >> "$f" || exit 1; done';
-export const LEDGER_SENDS = [
-    't=$(cat "$1"/.claude/projects/*/"$2".jsonl 2>/dev/null)',
-    `bad=$(printf '%s\\n' "$t" | grep -F '\\"success\\":false' | sed -n 's/.*"tool_use_id":"\\([^"]*\\)".*/\\1/p')`,
-    `printf '%s\\n' "$t" | grep -F '"name":"SendMessage"' | grep -E "$3" | { if [ -n "$bad" ]; then grep -v -F "$bad"; else cat; fi; } | sed -n 's/.*"timestamp":"\\([^"]*\\)".*/\\1/p'`,
-].join('\n');

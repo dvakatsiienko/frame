@@ -43,7 +43,9 @@ function world(on: On, opts: World = {}) {
     on('env.get', (_$, e) =>
         e.name === 'HOME' ? { value: '/planted-home' } : { value: undefined },
     );
+    const spawned: string[] = [];
     on('process.run', (_$, e) => {
+        spawned.push(e.argv[0] ?? '');
         const answer = (exitCode: number, stdout = '') => ({
             value: {
                 exitCode,
@@ -107,7 +109,7 @@ function world(on: On, opts: World = {}) {
         ran.push('command' in e ? String(e.command) : e.tool);
         return { result: {}, text: 'ran' };
     });
-    return { clock, files, logged, opts, ran };
+    return { clock, files, logged, opts, ran, spawned };
 }
 
 // a session's first typed prompt is read like any other here: the switch works from the first
@@ -281,6 +283,13 @@ test('off, a check that throws lets ls run with a loud line', async ($, on) => {
         ['ls'],
         expect.stringContaining('ran unchecked'),
     ]);
+});
+
+// FRM-703 H10: the switch's store path is read once a process, never an `id` spawn a call
+test('three calls cost at most one user record read', async ($, on) => {
+    const { spawned } = world(on);
+    for (const command of ['ls', 'pwd', 'ls -a']) await bash($, command);
+    expect(spawned.filter((s) => s === 'id').length).toBeLessThan(2);
 });
 
 test('a bare all grant ends with its session: a pid that no longer runs reads off', async ($, on) => {

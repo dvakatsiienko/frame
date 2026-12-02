@@ -14,6 +14,8 @@ declare module 'claude-code' {
         };
         // read-only here: x-mod-stash's tick record, written by dima's press alone (its contract owns the shape)
         'x-mod-stash': {
+            // the «guard verdicts» knob: true drops the guard's notes, never a refusal
+            'guard-silent': boolean;
             ticks: {
                 id: string;
                 text: string;

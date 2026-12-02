@@ -184,10 +184,10 @@
   - proof: tests/drift.test.ts::a worktree session refused outside its tree is pointed back with EnterWorktree; a worktree session whose call fails outside its tree gets the hint; a call that runs outside the tree gets no hint; a refusal inside the tree gets no hint
 
 - ✅ stash's 🎛️ «🛡️ guard notes to the model» switch silences guard's notes (FRM-391 slice 06, dima's o11)
-  - given the switch off — `guard-silent: true` in x-mod-stash's store file, read with `$.fs`, read-only
+  - given the switch off — `guard-silent: true` in x-mod-stash's `$.state`, which stash mirrors from its store at the press and each poll; one key, never stash's whole store file (FRM-703 H10)
   - when a call is rewritten, hinted or reaches the 8th clio edit
   - then the rewrite still runs and no note joins the model's context; a refusal still speaks, the floor untouched
-  - decision: guard reads stash's file rather than keeping its own knob — one 🎛️ view, the store is one file per plugin (`mods/engine.md`)
+  - decision: guard reads stash's knob rather than keeping its own — one 🎛️ view; any plugin reads another's `$.state`, only its owner writes it
   - proof: tests/silent.test.ts
 
 - ✅ the off switch turns the floor to warn-only, plain rm and the brake aside (FRM-581)
@@ -198,7 +198,7 @@
   - given the switch on, when any seat runs a floor command, then it runs with a warn line naming the rule, and one «let through» line lands in `~/.local/state/x/operator-override.log`; plain rm stays refused with the trash door, the brake still stops a raw merge, and a release of the brake stays refused
   - and the switch is read before any rule, so a rule that throws or hangs never locks him out
   - given `operator-override prs` typed, then x lands every pr through merge-auto; the floor still refuses
-  - decision: the store's path comes from `id -P`, the system's user record, never `HOME`
+  - decision: the store's path comes from `id -P`, the system's user record, never `HOME`, read once a process, never a spawn per call (FRM-703 H10; proof: tests/override.test.ts::three calls cost at most one user record read)
   - 📌 every seat runs as one macos user, so a seat's own write to the store would turn it on: the log is what shows it
   - proof: tests/override.test.ts
 

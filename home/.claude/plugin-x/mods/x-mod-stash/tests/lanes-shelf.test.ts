@@ -10,8 +10,19 @@ import { THREADS_FILE, recordOf, threadsFile } from './threads.ts';
 const SID = 's1s1s1s1-shelf';
 const PID = 4343;
 const FILE = '/home/.claude/shelf/lanes.json';
+const LOCK = `${FILE}.lock`;
 
-function world(on: On) {
+// another clio thread writing the same file: it waits on the lock dir, or slips its write in just before ours lands when
+// nothing holds the lock; `isHeld` is a lock that thread never gives back
+type Peer = { isHeld?: boolean; lane?: object };
+function world(on: On, peer: Peer = {}) {
+    const dirs = new Set<string>(peer.isHeld ? [LOCK] : []);
+    const peerWrites = () => {
+        if (!peer.lane) return;
+        const body = JSON.parse(files[FILE] ?? '{"lanes":[]}');
+        files[FILE] = JSON.stringify({ lanes: [...body.lanes, peer.lane] });
+        peer.lane = undefined;
+    };
     const files: Record<string, string> = {
         [`/home/.claude/sessions/${PID}.json`]: JSON.stringify({
             name: '🦉 clio',
@@ -42,10 +53,22 @@ function world(on: On) {
         value: { internal: false, name: null, remote: null, root: '/tmp' },
     }));
     on('process.run', (_$, e) => {
+        const [cmd, , , to] = e.argv;
+        const dir = String(e.argv.at(-1));
+        let exitCode = 0;
+        if (cmd === 'mv' && to === FILE && !dirs.has(LOCK)) peerWrites();
         movedFile(files, e.argv);
+        if (cmd === 'mkdir' && e.argv[1] !== '-p') {
+            exitCode = dirs.has(dir) ? 1 : 0;
+            dirs.add(dir);
+        }
+        if (cmd === 'rmdir' && dir === LOCK) {
+            dirs.delete(dir);
+            peerWrites();
+        }
         return {
             value: {
-                exitCode: 0,
+                exitCode,
                 isStderrTruncated: false,
                 isStdoutTruncated: false,
                 stderr: '',
@@ -132,4 +155,33 @@ test('every field the stash writes to lanes.json is in the shared fixture', asyn
         sorted(keysOf(shelf)),
         sorted(keysOf(shelf.flatMap((l) => l.items))),
     ]);
+});
+
+const startClio = ($: Engine) =>
+    $.session.start({ cwd: '/tmp', isInteractive: true, surface: 'desktop' });
+const PEER_LANE = { ...LANES_SHELF.lanes[1], id: 'l9', title: 'the peer lane' };
+const laneIds = (files: Record<string, string>) =>
+    (JSON.parse(files[FILE] ?? '{"lanes":[]}') as typeof LANES_SHELF).lanes
+        .map((l) => l.id)
+        .sort();
+
+test('a lane another session writes during this write stays in the file', async ($, on) => {
+    const files = world(on, { lane: PEER_LANE });
+    await startClio($);
+    await glide($, { act: 'create', items: [{ text: 'one' }], title: 'mine' });
+    expect(laneIds(files)).toEqual(['l1', 'l9']);
+});
+
+test('a lanes lock another session never gives back refuses the write, the file untouched', async ($, on) => {
+    const files = world(on, { isHeld: true });
+    await startClio($);
+    const made = await glide($, {
+        act: 'create',
+        items: [{ text: 'one' }],
+        title: 'mine',
+    });
+    expect([
+        JSON.stringify(made).includes('another session holds its lock'),
+        FILE in files,
+    ]).toEqual([true, false]);
 });

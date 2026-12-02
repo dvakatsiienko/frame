@@ -225,19 +225,13 @@ async function count(
         if (old.startsWith(DAY) && old < oldest) await $.store.delete(old);
 }
 
-// stash's 🎛️ «guard verdicts» knob lives in stash's own store file; silent drops the rewrite, hint and delegate notes, never a
-// refusal or a would-refuse (FRM-391 slice 06, dima's o11) — read-only, the store is one file per plugin
-const STASH_FILE = /^x-mod-stash_.*\.json$/;
-async function isSilent($: EngineInterface, home: string | undefined) {
-    const dir = `${home}/.claude/plugins/store`;
-    for (const f of await $.fs.list(dir).catch(() => [])) {
-        if (!STASH_FILE.test(f.name)) continue;
-        try {
-            const v = JSON.parse(await $.fs.read(`${dir}/${f.name}`));
-            if (v?.['guard-silent'] === true) return true;
-        } catch {}
-    }
-    return false;
+// stash's 🎛️ «guard verdicts» knob, as stash mirrors it into its $.state: silent drops the rewrite, hint and delegate notes,
+// never a refusal or a would-refuse (FRM-391 slice 06, dima's o11); one key, never stash's whole store file (FRM-703 H10)
+const GUARD_SILENT = { key: 'guard-silent', plugin: 'x-mod-stash' } as const;
+async function isSilent($: EngineInterface) {
+    return (
+        (await $.state.get(GUARD_SILENT).catch(() => undefined))?.value === true
+    );
 }
 const HELPED = { key: 'helped', plugin: 'x-mod-guard' } as const;
 const IMAGES = { key: 'images', plugin: 'x-mod-guard' } as const;
@@ -734,7 +728,7 @@ export const register: Register = (on) => {
                 await keepTabsMade($, typed, cwd, result.text).catch(
                     () => undefined,
                 );
-            const isQuiet = await isSilent($, ctx.home);
+            const isQuiet = await isSilent($);
             // a quiet session spends no verb hint it never showed
             await rememberHelps($, [
                 ...bareHelps(command, cwd),
@@ -826,8 +820,7 @@ export const register: Register = (on) => {
                 if (!isUnder(root, `${home}/frame/_clio`)) return result;
                 const n = ((await $.state.get(EDITS)).value ?? 0) + 1;
                 await $.state.set(EDITS, n);
-                if (n !== EDIT_LIMIT || (await isSilent($, home)))
-                    return result;
+                if (n !== EDIT_LIMIT || (await isSilent($))) return result;
                 return {
                     ...result,
                     context: [...(result.context ?? []), DELEGATE_NOTE],
@@ -854,7 +847,7 @@ export const register: Register = (on) => {
             if (!isUnder(root, `${home}/frame/_clio`)) return result;
             const n = ((await $.state.get(IMAGES)).value ?? 0) + 1;
             await $.state.set(IMAGES, n);
-            if (n !== IMAGE_LIMIT || (await isSilent($, home))) return result;
+            if (n !== IMAGE_LIMIT || (await isSilent($))) return result;
             return {
                 ...result,
                 context: [...(result.context ?? []), IMAGE_NOTE],

@@ -132,11 +132,11 @@ for (const typed of ['Mobile mode off', 'ok, MOBILE MODE OFF now'])
         );
     });
 
-// x answers ticket reads for FRM-381; down, it fails
+// x answers ticket reads for FRM-381; down, it fails; each run ends with the bound it ran under
 const linear = (on: On, isDown = false) => {
     const runs: string[][] = [];
     on('process.run', (_$, e) => {
-        runs.push([...e.argv]);
+        runs.push([...e.argv, `bound ${e.init?.timeoutMs}`]);
         return {
             value: {
                 exitCode: isDown ? 1 : 0,
@@ -169,6 +169,16 @@ test('a prompt naming a ticket hands the session its title, state and link', asy
     expect((w.contexts.at(-1) ?? []).join('\n')).toContain(
         'FRM-381: stash: orbit · Done · https://linear.app/x-com/issue/FRM-381/stash-orbit',
     );
+});
+
+test('a ticket read runs under a time bound', async ($, on) => {
+    world(on);
+    const runs = linear(on);
+    await start($);
+    await say($, 'look at FRM-381 again');
+    expect(
+        runs.filter((r) => r.includes('linear')).map((r) => r.at(-1)),
+    ).toEqual(['bound 4000']);
 });
 
 test('a peer prompt naming a ticket looks nothing up', async ($, on) => {

@@ -13,6 +13,7 @@ export const NOW = 10_000_000;
 export const MIN = 60 * 1000;
 export const DAY = new Date(NOW).toISOString().slice(0, 10);
 const LOG_FILE = logFile(DAY);
+const SENDS_FILE = LOG_FILE.replace(/\.jsonl$/, '.sends.jsonl');
 export const HERE = 'h1h1h1h1-here';
 export const PEER = 'p2p2p2p2-peer';
 export const GONE = 'g3g3g3g3-gone';
@@ -53,8 +54,8 @@ export function fleet(
         threads = [] as ThreadRow[],
         dirs = {} as Record<string, FsEntry[]>,
         isOwner = false,
-        // a send's timestamp, or with its `to` so the ledger's own pattern picks it as grep does
-        sends = {} as Record<string, (string | { at: string; to: string })[]>,
+        // each member's sends to clio, by session id, as its own hook logs them in the day's sends file
+        sends = {} as Record<string, string[]>,
         // a transcript's birth, epoch seconds by path, as `stat -f %B` prints it
         born = {} as Record<string, number>,
         // the day's quiet log
@@ -114,7 +115,17 @@ export function fleet(
             return { value: threadsFile([...rows, ...threads]) };
         }
         const extra =
-            e.path === LOG_FILE && log.length ? logText(log) : reads[e.path];
+            e.path === LOG_FILE && log.length
+                ? logText(log)
+                : e.path === SENDS_FILE
+                  ? Object.entries(sends)
+                        .flatMap(([sid, ats]) =>
+                            ats.map((s) =>
+                                JSON.stringify({ at: Date.parse(s), sid }),
+                            ),
+                        )
+                        .join('\n')
+                  : reads[e.path];
         if (extra !== undefined) return { value: extra };
         const entry = REGISTRY[e.path];
         if (!entry) return { deny: 'no such file' };
@@ -141,27 +152,11 @@ export function fleet(
                         ? `${born[e.argv.at(-1) ?? ''] ?? ''}\n`
                         : e.argv[0] === 'ps'
                           ? alive.map((p) => `    ${p}\n`).join('')
-                          : e.argv[0] !== 'sh'
-                            ? ''
-                            : e.argv[2]?.includes('PPID')
-                              ? isOwner
-                                  ? '1\nMon Oct 12 15:00:00 2026\n'
-                                  : ''
-                              : (sends[e.argv[5] ?? ''] ?? [])
-                                    .filter(
-                                        (s) =>
-                                            typeof s === 'string' ||
-                                            new RegExp(
-                                                e.argv[6] ?? '',
-                                                'u',
-                                            ).test(
-                                                `{"name":"SendMessage","input":{"to":"${s.to}"}}`,
-                                            ),
-                                    )
-                                    .map((s) =>
-                                        typeof s === 'string' ? s : s.at,
-                                    )
-                                    .join('\n'),
+                          : e.argv[0] === 'sh' && e.argv[2]?.includes('PPID')
+                            ? isOwner
+                                ? '1\nMon Oct 12 15:00:00 2026\n'
+                                : ''
+                            : '',
             },
         };
     });

@@ -8,7 +8,6 @@ import {
     LANES_UNREAD,
     LANE_MAX,
     LANE_ROLES,
-    LANE_STEER,
     LANE_STEP,
     LANE_TEXT_MAX,
     changeLanes,
@@ -59,6 +58,7 @@ import {
     oneLine,
 } from './util.ts';
 import { windReady } from './wind-run.ts';
+import { xRead } from './x-cli.ts';
 
 // the running turn, so a mid-turn reload still knows it is busy
 const TURN = { key: 'turn', plugin: 'x-mod-stash' } as const;
@@ -163,39 +163,22 @@ export const ORBIT_PROPS = {
     },
 } as const;
 // what each ticket a prompt names is, read through `x linear`, so the session starts with it instead of looking it up;
-// x down or an unknown id adds nothing (dima's o14, 23:07)
+// x down, slow past xRead's bound or an unknown id adds nothing (dima's o14, 23:07)
+type TicketRow = { id?: string; title?: string; state?: string; url?: string };
 export async function ticketNote($: EngineInterface, text: string) {
     const ids = [...new Set(text.match(TICKET_ID_ALL) ?? [])];
     if (!ids.length) return undefined;
-    const r = await $.process
-        .run([`${await homeDir($)}/.local/bin/x`, 'linear', 'read', ...ids])
-        .catch(() => undefined);
-    if (r?.exitCode !== 0) return undefined;
-    try {
-        const tickets =
-            (
-                JSON.parse(r.stdout) as {
-                    data?: {
-                        tickets?: {
-                            id?: string;
-                            title?: string;
-                            state?: string;
-                            url?: string;
-                        }[];
-                    };
-                }
-            ).data?.tickets ?? [];
-        const lines = tickets.flatMap((x) =>
-            x.id && x.url
-                ? [`${x.id}: ${x.title ?? ''} · ${x.state ?? ''} · ${x.url}`]
-                : [],
-        );
-        return lines.length
-            ? `the tickets this prompt names, read from linear:\n${lines.join('\n')}`
-            : undefined;
-    } catch {
-        return undefined;
-    }
+    const read = await xRead($, ['linear', 'read', ...ids]);
+    const tickets =
+        (read?.data as { tickets?: TicketRow[] } | undefined)?.tickets ?? [];
+    const lines = tickets.flatMap((x) =>
+        x.id && x.url
+            ? [`${x.id}: ${x.title ?? ''} · ${x.state ?? ''} · ${x.url}`]
+            : [],
+    );
+    return lines.length
+        ? `the tickets this prompt names, read from linear:\n${lines.join('\n')}`
+        : undefined;
 }
 // FRM-649 (FRM-616:W10): one ask counter for the fleet, `ask-counter` in $.store, read and bumped under a lock dir beside
 // the shelf (the joins' rule: no compare-and-swap exists); with no live session's `asks:` key no thread holds an open ask,
@@ -359,14 +342,6 @@ export async function orbitCall(
             : op.lanes;
         const lost = await changeLanes($, before, lanes);
         if (lost) return { deny: `orbit glide: ${lost}` };
-        // a steer was about the step it sat on: it drops when the lane's current step is another one — by its text, so
-        // an edit that only moves the step keeps dima's steer
-        const was = new Map(
-            before.map((l) => [l.id, l.items[l.current]?.text]),
-        );
-        for (const l of op.lanes)
-            if (was.has(l.id) && was.get(l.id) !== l.items[l.current]?.text)
-                await $.store.delete(LANE_STEER + l.id);
         markWork();
         return { result: op.result };
     }

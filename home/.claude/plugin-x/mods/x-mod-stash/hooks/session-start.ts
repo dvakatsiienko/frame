@@ -43,7 +43,7 @@ import { seeSeat } from './seat.ts';
 import { pruneEnded } from './session-end.ts';
 import { identity, refreshThreads, startIdentity } from './session-identity.ts';
 import { keepShelf, pollShelf } from './session-record.ts';
-import { takeHerdrRows } from './settings-store.ts';
+import { mirrorGuardSilent, takeHerdrRows } from './settings-store.ts';
 import { refreshSpeaking } from './speak.ts';
 import { HOT, hotOf } from './store-keys.ts';
 import { tickBegin, tickEnd } from './tick-reads.ts';
@@ -231,6 +231,7 @@ async function pollOnce($: EngineInterface, view: ViewDoors) {
     await step('plans', () => followPlans($));
     // a fold or mobile mode is kept within one poll of its change
     await step('state', () => keepState($));
+    await step('guard silent', () => mirrorGuardSilent($));
     // speak's own controls move its play state: a press reads it fresh
     await step('speak', async () => {
         if (await isOpen($)) await refreshSpeaking($);
