@@ -789,6 +789,9 @@ const SENDS = logFile(DAY).replace(/\.jsonl$/, '.sends.jsonl');
 // FRM-706 exit 2: a wing's name holds «clio» and is no send to main (17 of 17 rebuilt gaps, 25 Nov)
 for (const [what, to, sent, count] of [
     ['a delivered send to clio', '🦉 clio', undefined, 1],
+    ["a send to clio's session id", 'clio-sid', undefined, 1],
+    ["a send to clio's desktop id", 'local_clio', undefined, 1],
+    ["a send to clio's socket", 'uds:/tmp/cc-socks/70.sock', undefined, 1],
     [
         'a send to no session',
         '🦉 clio',

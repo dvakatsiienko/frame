@@ -327,23 +327,30 @@ export async function orbitCall(
                     deny: `orbit glide: edit cannot link a plan; lane ${oneLine(input.id)} takes one at create`,
                 };
         }
-        const op = glideOp(
-            before,
-            given,
-            (await currentOrbit($)).turns,
-            await $.clock.now(),
-        );
-        if ('deny' in op) return { deny: op.deny };
-        const known = new Set(before.map((l) => l.id));
-        const lanes = side
-            ? op.lanes.map((l) =>
-                  known.has(l.id) ? l : { ...l, runner: side },
-              )
-            : op.lanes;
-        const lost = await changeLanes($, before, lanes);
-        if (lost) return { deny: `orbit glide: ${lost}` };
+        const turns = (await currentOrbit($)).turns;
+        const now = await $.clock.now();
+        // the op runs on the file as the lock holds it, so a peer's card written since the read above is never lost
+        let refused: string | undefined;
+        const done = await changeLanes($, (fresh) => {
+            const op = glideOp(fresh, given, turns, now);
+            if ('deny' in op) {
+                refused = op.deny;
+                return undefined;
+            }
+            const known = new Set(fresh.map((l) => l.id));
+            return {
+                lanes: side
+                    ? op.lanes.map((l) =>
+                          known.has(l.id) ? l : { ...l, runner: side },
+                      )
+                    : op.lanes,
+                out: op.result,
+            };
+        });
+        if (refused) return { deny: refused };
+        if ('why' in done) return { deny: `orbit glide: ${done.why}` };
         markWork();
-        return { result: op.result };
+        return { result: done.out ?? '' };
     }
     // the turn as $.state holds it: a call that lands before a mid-turn reload's start reads a default isBusy
     const isTurn = (await $.state.get(TURN)).value?.isBusy ?? turn.isBusy;

@@ -16,9 +16,10 @@ import { joinsLocked, settleJoins, takeJoins } from './joins.ts';
 import { PING, type ViewDoors, prepareTurn, warm } from './keep-warm.ts';
 import {
     LANE_STEER,
-    type LaneSteer,
+    type TakenSteer,
     laneMovesGivenBack,
     laneSteers,
+    laneSteersGivenBack,
     readLanes,
     showLanes,
     takeLaneMoves,
@@ -109,23 +110,13 @@ export async function takeLaneSteers($: EngineInterface, lanes: StashLane[]) {
     });
     return {
         lines,
-        taken: taken.flatMap((l) => {
+        taken: taken.flatMap((l): TakenSteer[] => {
             const steer = steers[l.id];
-            return steer ? [{ id: l.id, steer }] : [];
+            return steer
+                ? [{ id: l.id, steer, step: l.items[l.current]?.text }]
+                : [];
         }),
     };
-}
-// a steer pressed again since stands; only a still-empty lane gets the taken one back
-async function laneSteersGivenBack(
-    $: EngineInterface,
-    taken: { id: string; steer: LaneSteer }[],
-    lanes: StashLane[],
-) {
-    if (!taken.length) return;
-    const now = await laneSteers($);
-    for (const t of taken)
-        if (!now[t.id]) await $.store.set(LANE_STEER + t.id, t.steer);
-    await showLanes($, lanes);
 }
 // everything a prompt carries: dima's marks and steers, the orbit and lane notes, held pings, joins, the wind
 export async function composePrompt(
@@ -253,7 +244,7 @@ export async function composePrompt(
         const backs = await Promise.allSettled([
             marked.length && giveBackMarks($, marked),
             laneMovesGivenBack($, laneMoves),
-            laneSteersGivenBack($, laneSteers.taken, lanes),
+            laneSteersGivenBack($, laneSteers.taken),
             planMark && givePlanMarkBack($, planMark),
             quiet.held.length && quietLocked(() => quietPutBack($, quiet.held)),
             joins.length && joinsLocked(() => settleJoins($, false)),

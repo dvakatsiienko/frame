@@ -341,6 +341,40 @@ test('a card a wing creates while a plan poll reads survives the poll', async ($
     ]);
 });
 
+// FRM-703 slice D round 1: the poll's move is applied to the card as the file holds it under the lock, never to its read
+test('a title written on the same card while a plan poll reads survives the poll', async ($, on) => {
+    const w = world(on);
+    await start($);
+    plant(w, [
+        [' ', 'FRM-7', 'a'],
+        [' ', 'FRM-7', 'b'],
+    ]);
+    await create($, { items: undefined, plan: PLAN });
+    plant(w, [
+        ['x', 'FRM-7', 'a'],
+        [' ', 'FRM-7', 'b'],
+    ]);
+    const text = w.steps[PLAN];
+    Object.defineProperty(w.steps, PLAN, {
+        configurable: true,
+        enumerable: true,
+        get() {
+            const lanes = JSON.parse(w.files[FILE] ?? '{"lanes":[]}').lanes;
+            w.files[FILE] = JSON.stringify({
+                lanes: lanes.map((l: { title: string }) => ({
+                    ...l,
+                    title: 'retitled meanwhile',
+                })),
+            });
+            return text;
+        },
+    });
+    await poll(w);
+    expect(kept(w).map((l) => [l.title, l.current])).toEqual([
+        ['retitled meanwhile', 1],
+    ]);
+});
+
 test('a card ended while a plan poll reads stays ended', async ($, on) => {
     const w = world(on);
     await start($);

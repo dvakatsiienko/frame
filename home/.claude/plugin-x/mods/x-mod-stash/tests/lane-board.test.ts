@@ -132,6 +132,32 @@ test('a taken steer his dropped prompt carried joins his next one', async ($, on
     );
 });
 
+// FRM-703 slice D round 1: a steer taken on step 1 never comes back onto the step a poll moved the lane to meanwhile
+test('a taken steer whose lane moved on while its prompt was dropped stays gone', async ($, on) => {
+    const held: { w?: ReturnType<typeof world> } = {};
+    // a poll in another thread moves the lane to step 2 while the prompt that took the steer is being dropped
+    on('prompt.submit', (_$, e, next) => {
+        if (e.text === 'dropped' && held.w)
+            Object.assign(
+                held.w.files,
+                shelf(...kept(held.w).map((l) => ({ ...l, current: 1 }))),
+            );
+        return next(e);
+    });
+    const w = world(on);
+    held.w = w;
+    await start($);
+    const ui = await board($);
+    await create($);
+    await steer(ui, 'cards first');
+    await take(ui);
+    await say($, 'dropped');
+    await say($, 'go');
+    expect(w.contexts.at(-1)?.some((c) => c.includes('«cards first»'))).toBe(
+        false,
+    );
+});
+
 test('a steer never sent with take stays a draft (dima, 20:51)', async ($, on) => {
     const w = world(on);
     await start($);

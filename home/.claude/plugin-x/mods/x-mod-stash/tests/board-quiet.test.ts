@@ -341,3 +341,17 @@ test('a member whose mode emoji changed keeps its logged pings counted: no gap',
         await ui.find({ text: /^🚨/, type: 'Text' }),
     ]).toEqual([[], undefined]);
 });
+
+// FRM-703 H10, exit 7: an open board's tick asked the registry 2–3 times, each a dir list, a read per session and a `ps`
+test('an open board reads the session registry once a tick', async ($, on) => {
+    const lists: number[] = [];
+    on('fs.list', (_$, e, next) => {
+        if (e.path.endsWith('/.claude/sessions')) lists.push(1);
+        return next(e);
+    });
+    const { clock } = fleet(on, {}, { isOwner: true });
+    await board($);
+    const was = lists.length;
+    await clock.advance(4000);
+    expect(lists.length - was).toBe(1);
+});
