@@ -11,11 +11,10 @@ read by `clio:evergreen` on the evergreen turn: **every ➡️ merge in the repo
 - **the round is done when `bun outdated -r` is empty in both repos**, or every row it prints is a major whose migration dima has in orbit, or a named hold: prisma on 7 (its latest is an 8.0 rc), graphql (a peer range, bytes `renovate.json`).
 - **before a merge that moves a shared dependency's major in one app only**, check the repo's one-version
   rule (bytes: the `package-json-shape` hook) — renovate commits skip our hooks. a bump in a deployed app
-  is proven by that app's local `bun run --filter <app> build`, never its typecheck — jotai-devtools broke
-  x-com-chat's prod build behind a green typecheck (2026-09-26).
-- **merge** → `x lane merge-auto <n> --apply`, from that repo's checkout, only on a completed green check run of the pr's head, never on `"checks":null`; a fix pushed by starry proves the repo's full CI set first, knip included. one back-to-back round per day: each bytes merge costs 6 prod deploys.
+  is proven by that app's local `bun run --filter <app> build`, never its typecheck.
+- **merge** → `x lane merge-auto <n> --apply`, from that repo's checkout, only on a completed green check run of the pr's head, never on `"checks":null`; a fix pushed by starry proves the repo's full CI set first, knip included. one round a day, each bytes merge costs 6 prod deploys; a lane building on that repo's main: one pr at a time, CI green on main before the next, or its merge gap.
 - a PR that answers «merge conflicts» after a sibling merged (lockfile) and carries no human commit → tick renovate's
-  `<!-- rebase-check -->` box via `gh pr edit --body-file`; renovate rebases within its next scan (~hourly).
+  `<!-- rebase-check -->` box via `gh pr edit --body-file`; renovate rebases at its next scan.
 - **a red PR gets its fix in the same round**, never parked to the next wednesday: a lint, a cycle or a small migration goes to starry lane on its branch; a bigger migration gets codie through
   `x:crew-codie` («make this bump green; migrate what the release notes say changed»).
 - **hold** → a peer-range hold gets `gh pr close --comment` with the range named; renovate
