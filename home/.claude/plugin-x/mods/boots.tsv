@@ -20,7 +20,6 @@ x-mod-guard	tests/pipes.test.ts	1
 x-mod-guard	tests/reader.test.ts	1	
 x-mod-guard	tests/rewrite.test.ts	1	
 x-mod-guard	tests/silent.test.ts	1	
-x-mod-guard	tests/stash.test.ts	1	
 x-mod-guard	tests/throwaway.test.ts	1	
 x-mod-guard	tests/ticks.test.ts	1	
 x-mod-guard	tests/words.test.ts	1	

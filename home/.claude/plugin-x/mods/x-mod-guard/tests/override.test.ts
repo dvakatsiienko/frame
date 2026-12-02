@@ -18,7 +18,7 @@ type World = {
     files?: Record<string, string>;
     // the pid ps answers for: running, or gone
     isPidGone?: boolean;
-    // the judge's first read, planted to throw or to answer 5 s late
+    // the judge's first read, planted to throw or to answer 10 s late
     cwd?: 'throws' | 'slow';
     // the session's id now: a `/clear` mints a new one for the same process
     sid?: string;
@@ -37,7 +37,7 @@ function world(on: On, opts: World = {}) {
     on('session.id', () => ({ value: opts.sid ?? SID }));
     on('session.cwd', async () => {
         if (opts.cwd === 'throws') return { deny: 'planted throw' };
-        if (opts.cwd === 'slow') await clock.sleep(5000);
+        if (opts.cwd === 'slow') await clock.sleep(10_000);
         return { value: '/repo' };
     });
     on('env.get', (_$, e) =>
@@ -262,23 +262,33 @@ test('on, a check that throws still refuses plain rm', async ($, on) => {
     ]);
 });
 
-test('on, a check that hangs past 2 s lets ls run', async ($, on) => {
+test('on, a check that hangs past 5 s lets ls run', async ($, on) => {
     const { clock, ran } = world(on, {
         cwd: 'slow',
         files: { [REAL]: ALL_ON },
     });
     const call = bash($, 'ls');
-    await clock.advance(2000);
+    await clock.advance(5000);
     expect([(await call).deny, ran]).toEqual([undefined, ['ls']]);
-    await clock.advance(3000);
+    await clock.advance(5000);
 });
 
-test('off, a check that throws refuses: fail closed', async ($, on) => {
+test('off, a check that throws lets ls run with a loud line', async ($, on) => {
     const { ran } = world(on, { cwd: 'throws' });
-    expect([(await bash($, 'ls')).deny?.includes('fail closed'), ran]).toEqual([
-        true,
-        [],
+    const r = await bash($, 'ls');
+    expect([r.deny, ran, JSON.stringify(r.context ?? [])]).toEqual([
+        undefined,
+        ['ls'],
+        expect.stringContaining('ran unchecked'),
     ]);
+});
+
+test('off, a check that hangs past 5 s lets ls run', async ($, on) => {
+    const { clock, ran } = world(on, { cwd: 'slow' });
+    const call = bash($, 'ls');
+    await clock.advance(5000);
+    expect([(await call).deny, ran]).toEqual([undefined, ['ls']]);
+    await clock.advance(5000);
 });
 
 test('a bare all grant ends with its session: a pid that no longer runs reads off', async ($, on) => {
@@ -322,9 +332,9 @@ for (const command of [
             files: { [REAL]: ALL_ON },
         });
         const call = bash($, command);
-        await clock.advance(2000);
+        await clock.advance(5000);
         expect([(await call).deny !== undefined, ran]).toEqual([true, []]);
-        await clock.advance(3000);
+        await clock.advance(5000);
     });
 
 test('an all grant past its until reads off', async ($, on) => {

@@ -21,7 +21,7 @@ The safe way to do what the refused command meant — `trash`, `git stash push -
 _Avoid_: fix, alternative, suggestion
 
 **Floor command**:
-A command the fleet floor (invariant 8) never runs unasked, and the only kind x-mod-guard refuses: `rm`, a kill by pattern, a git discard or rewrite, a gate or hooks bypass, a herdr close of a live seat, a raw merge, a whole-tree stash over a held file, a machine change, a remote delete, a pasteboard write from a lane member's session.
+A command the fleet floor (invariant 8) never runs unasked, and the only kind x-mod-guard refuses: `rm`, a kill by pattern, a git discard or rewrite, a gate or hooks bypass, a herdr close of a live seat, a raw merge, a machine change, a remote delete, a pasteboard write from a lane member's session.
 _Avoid_: dangerous command, destructive op
 
 **Target**:
@@ -57,4 +57,4 @@ A terminal's `lead=<terminal id>` label, set at its spawn: the thread in that he
 Dima's 🛎️ on an orbit ask quoting a whole floor command: it runs that command once within 2 h, plain rm never.
 _Avoid_: approval, yes
 
-**Hold**, **Holder**, **Release**: x-mod-holds' words, defined in its `GLOSSARY.md`; guard refuses a whole-tree stash over a held file.
+**Hold**, **Holder**, **Release**: x-mod-holds' words, defined in its `GLOSSARY.md`; guard reads no hold since FRM-703.

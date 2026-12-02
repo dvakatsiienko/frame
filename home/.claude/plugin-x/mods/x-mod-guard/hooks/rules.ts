@@ -17,7 +17,13 @@ import {
     peel,
     resolve,
 } from './rules/command.ts';
-import { floor, hooksBypass } from './rules/floor.ts';
+import {
+    checkoutPaths,
+    finderVars,
+    floor,
+    hooksBypass,
+    loopKill,
+} from './rules/floor.ts';
 import { hazard } from './rules/hazard.ts';
 import { herdrClose } from './rules/herdr-close.ts';
 import {
@@ -333,6 +339,23 @@ function isCleanup(c: Command, r: Refusal, ctx: Context) {
         trees.every((t) => SCRATCH_TREE.test(t) && ctx.cleanTrees?.has(t))
     );
 }
+// the key a looked-up checkout sits under in `ctx.cleanCheckouts`: its git dir and its paths
+export const checkoutKey = (dir: string, paths: string[]) =>
+    [dir, ...paths].join('\0');
+// the `git checkout <ref> <paths>` a line is, for the caller to ask git whether those paths hold uncommitted work; only
+// a line that is that one command, so nothing on it writes those paths between the lookup and the checkout
+export function pathCheckout(command: string, cwd: string, ctx: Context = {}) {
+    const [c, ...more] = commandsDeep(command, cwd);
+    const paths = c && !more.length ? checkoutPaths(c) : undefined;
+    return c && paths ? { dir: gitDir(c, ctx), paths } : undefined;
+}
+// a checkout over paths git found clean loses nothing; a lookup that failed, or never ran, keeps the refusal
+function isCleanCheckout(c: Command, ctx: Context) {
+    const paths = checkoutPaths(c);
+    return (
+        !!paths && !!ctx.cleanCheckouts?.has(checkoutKey(gitDir(c, ctx), paths))
+    );
+}
 // the job-tmp dirs a throwaway lift would rest on, for the caller to look up on disk: a symlink or a worktree already
 // there reaches out of the tmp; a nested shell's script and an eval count too
 export function tmpDirs(
@@ -357,7 +380,10 @@ export function refusals(
     const out: Refusal[] = [];
     // the git aliases the line has persisted so far, by name
     const aliases = new Map<string, string>();
+    // the loop variables a finder has filled so far, each with its pattern
+    const pids = new Map<string, string[]>();
     for (const c of list) {
+        for (const [name, targets] of finderVars(c)) pids.set(name, targets);
         const { sub, subArgs } = gitParts(c.args);
         const alias =
             c.name === 'git' ? aliases.get(sub.toLowerCase()) : undefined;
@@ -369,6 +395,7 @@ export function refusals(
         if (persisted) aliases.set(...persisted);
         const judge = (cmd: Command) =>
             floor(cmd) ??
+            loopKill(cmd, pids) ??
             herdrClose(cmd, ctx) ??
             hazard(cmd, ctx) ??
             clipboard(cmd, ctx);
@@ -385,6 +412,7 @@ export function refusals(
             found &&
             !isScratchGit(c, found, ctx) &&
             !isCleanup(c, found, ctx) &&
+            !(found.rule === 'git-discard' && isCleanCheckout(c, ctx)) &&
             !isMergedDelete(command, cwd, c, found, ctx)
         )
             out.push(found);

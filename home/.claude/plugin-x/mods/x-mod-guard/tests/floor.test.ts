@@ -6,13 +6,18 @@ import { liveStore } from './store.ts';
 
 const SID = 'a1a1a1a1-0000';
 
-function world(on: On) {
+// broken: the one engine read planted to throw — the cwd, before any verdict, or the session id, read by the record after one
+function world(on: On, broken?: 'cwd' | 'id') {
     mock.clock(on, { now: 1_000_000 });
     const logs: string[] = [];
     const ran: string[] = [];
     answerPrompts(on);
-    on('session.id', () => ({ value: SID }));
-    on('session.cwd', () => ({ value: '/repo' }));
+    on('session.id', () =>
+        broken === 'id' ? { deny: 'no id' } : { value: SID },
+    );
+    on('session.cwd', () =>
+        broken === 'cwd' ? { deny: 'no cwd' } : { value: '/repo' },
+    );
     // an empty disk: nothing a command names exists yet
     on('fs.exists', () => ({ value: false }));
     on('env.get', () => ({ value: '/home' }));
@@ -146,6 +151,22 @@ const SLIPS = [
     ],
     ['git config user.name', 'git config user.name bot', 'without the flag'],
     ['a command after arithmetic', 'echo $((1<<2))\nrm x', 'trash'],
+    // FRM-703 H11, dima's o23: the two floor holes
+    [
+        'a kill fed by pgrep through a while loop',
+        'pgrep -f vite | while read p; do kill "$p"; done',
+        'claude stop',
+    ],
+    [
+        'a kill fed by pgrep through a for loop',
+        'for p in $(pgrep vite); do kill $p; done',
+        'claude stop',
+    ],
+    [
+        'git checkout <ref> <file> over uncommitted work',
+        'git checkout HEAD src/a.ts',
+        'git stash push -u -- <your paths>',
+    ],
 ] as const;
 
 for (const [shape, command, door] of SLIPS)
@@ -159,6 +180,17 @@ for (const [shape, command, door] of SLIPS)
 const NEAR = [
     ['a pgrep beside a kill by pid', 'pgrep -l node; kill 12345'],
     ['a kill of a captured pid', 'kill $(cat .dev.pid)'],
+    [
+        'a loop over captured pids',
+        'while read p; do kill "$p"; done < .dev.pids',
+    ],
+    // a real line from the week's replay: awk reads a pid file the session wrote
+    [
+        'a loop over pids awk reads from a pid file',
+        "for p in $(awk '{print $NF}' $S/pids); do kill $p 2>/dev/null; done",
+    ],
+    ['a branch switch', 'git checkout main'],
+    ['a new branch from a ref', 'git checkout -b fix main'],
     ['a search for a flag', "rg -n -- '--no-verify' docs"],
     ['a host and a path', 'scp f $HOST:/tmp'],
     ['a host and a port', 'curl http://$HOST:8080/'],
@@ -236,17 +268,78 @@ test('a script under bash -c is checked too', async ($, on) => {
     expect((await bash($, "bash -c 'rm -rf build'")).deny).toContain('trash');
 });
 
-// the harness throws on an unmocked store, so the escape cannot be logged; without .catch the hook is skipped and the command runs
-test('a guard that fails refuses the command', async ($, on) => {
-    const ran: string[] = [];
-    mock.clock(on, { now: 1_000_000 });
-    on('ui.log', () => ({ value: undefined }));
-    on('session.cwd', () => ({ deny: 'no cwd' }));
-    on('tool.call', (_$, e) => {
-        ran.push('command' in e ? String(e.command) : '');
-        return { result: {}, text: 'ran' };
+// a checkout over paths git reads clean, or dirty, on a line that is that one command
+function checkoutWorld(on: On, status: string) {
+    const w = world(on);
+    const asked: (readonly string[])[] = [];
+    on('process.run', (_$, e) => {
+        if (e.argv.includes('status')) asked.push(e.argv);
+        return {
+            value: {
+                exitCode: e.argv.includes('status') ? 0 : 1,
+                isStderrTruncated: false,
+                isStdoutTruncated: false,
+                stderr: '',
+                stdout: e.argv.includes('status') ? status : '',
+            },
+        };
     });
-    const r = await bash($, 'git status');
-    expect(r.deny).toContain('fail closed');
-    expect(ran).toEqual([]);
+    return { ...w, asked };
+}
+
+test('git checkout <ref> <file> over clean paths runs', async ($, on) => {
+    mock.store(on);
+    const w = checkoutWorld(on, '');
+    expect((await bash($, 'git checkout HEAD src/a.ts')).deny).toBeUndefined();
+    expect([w.ran, w.asked]).toEqual([
+        ['git checkout HEAD src/a.ts'],
+        [['git', '-C', '/repo', 'status', '--porcelain', '--', 'src/a.ts']],
+    ]);
+});
+
+test('git checkout <ref> <file> over a changed file is refused', async ($, on) => {
+    mock.store(on);
+    const w = checkoutWorld(on, ' M src/a.ts\n');
+    expect((await bash($, 'git checkout HEAD src/a.ts')).deny).toContain(
+        'git stash push -u -- <your paths>',
+    );
+    expect(w.ran).toEqual([]);
+});
+
+test('a checkout over clean paths with more on its line is refused', async ($, on) => {
+    mock.store(on);
+    checkoutWorld(on, '');
+    expect(
+        (await bash($, 'echo x > src/a.ts && git checkout HEAD src/a.ts')).deny,
+    ).toContain('git stash push -u -- <your paths>');
+});
+
+// one written choice (FRM-703 H2): the guard's own crash runs the command with a loud line, never refuses it, so no row
+// can pass on a crash
+test('a guard that crashes runs the command with a loud line', async ($, on) => {
+    mock.store(on);
+    const w = world(on, 'cwd');
+    const r = await bash($, 'git reset --hard');
+    expect([
+        r.deny,
+        w.ran,
+        w.logs.some((l) => l.includes('ran unchecked')),
+    ]).toEqual([undefined, ['git reset --hard'], true]);
+});
+
+test('a guard that crashes still refuses plain rm by its words', async ($, on) => {
+    mock.store(on);
+    const w = world(on, 'cwd');
+    expect([
+        (await bash($, 'rm -rf build')).deny?.includes('trash'),
+        w.ran,
+    ]).toEqual([true, []]);
+});
+
+test('a refusal whose record throws still refuses', async ($, on) => {
+    const w = world(on, 'id');
+    expect([(await bash($, 'git reset --hard')).deny, w.ran]).toEqual([
+        expect.stringContaining('git stash push -u -- <your paths>'),
+        [],
+    ]);
 });

@@ -64,7 +64,7 @@ two sessions, A and B, in one checkout.
   - given A was main and edited `x.ts`, and `x thread rename --role` then made B main, when B edits `x.ts`, then the edit goes through and B holds it; a third session is still refused, naming the holder; an edit of B's that errors or is refused beneath leaves A's hold as it was
   - given A took the hold or edited the file again after the switch, or holds it in a worktree, where a wing goes on editing, or B's record in `threads.json` is missing, torn, no coordinator's or with no time, then A's hold stands
   - given the seat moved A to B to C, then C's record names B alone, so A's holds stay closed to C until they age out
-  - 📌 an Edit or Write alone follows the seat: a whole-tree `git stash` over A's file (x-mod-guard) and `x lane commit` of it (x's own reader) are refused until B has edited it once
+  - 📌 an Edit or Write alone follows the seat: `x lane commit` of A's file (x's own reader) is refused until B has edited it once
   - 📌 an x older than the two fields drops them at its refresh, which keeps A's holds
   - decision: x writes `seatTakenFrom` and `seatTakenAt` on the new main's record and holds reads them, never x writing this mod's files (the store boundary)
   - decision: A's hold stays in A's holds file, since a session writes only its own; once B's edit of the file lands, B's hold stands in for A's for every other session (FRM-571)
@@ -102,8 +102,7 @@ two sessions, A and B, in one checkout.
   - then the edit goes through and B's hold is taken: holds live in the holds files (FRM-571)
   - given A's holds file is torn, then it holds nothing and B's edit goes through
   - proof: tests/holds.test.ts::a broken store never blocks an edit, and the hold is taken; a torn holds file holds nothing and never blocks an edit
-- ✅ a whole-tree `git stash` over a held file is refused — by x-mod-guard, which reads the holds files; its `FTR.md`, «held files»; a Bash write to a held file runs since FRM-581
-  - proof: x-mod-guard/tests/stash.test.ts
+- decision: a whole-tree `git stash` over a held file runs, as a Bash write to one does since FRM-581: x-mod-guard's refusal of it was deleted (FRM-703 H3, dima's o22)
 
 ## the holds file
 
