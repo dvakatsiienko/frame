@@ -65,7 +65,7 @@ his Mac rebooted at about 19:41; two marked threads came back by themselves, no 
 - main clio (`t1cs`, Opus 5.5, its resume announced by hand since its tab predates the mark): first turn 19:43:24, **261,555 tokens read from cache, 13,978 written**, about 95 % warm
 - a haiku probe (`t1db`, door-marked by `env HERDR_RESUME_FLAGS`): first turn 19:43:33, **84,860 read, 512 written**, fully warm
 - so a reboot inside the cache window costs only the new turn's tokens, as § 7 inferred
-- 📌 the probe came back without its herdr name and its thread labels (`name: null`, labels only `lead`), so herdr's sidebar no longer lists it, though the Claude desktop app shows it; main's tab kept its name. its process runs under a login zsh (`argv: zsh -l`, `foreground: claude --resume …`)
+- the probe had no herdr name or tab before the reboot either: it was started by a bare `hc run --bg`, skipping the summon door's tab placement, so herdr's sidebar never listed it; the resume itself kept everything it had. its process runs under a login zsh (`argv: zsh -l`, `foreground: claude --resume …`)
 
 ## 8. the fleet's size
 
