@@ -7,8 +7,9 @@ import { expect, test } from 'vitest';
 import { gitEnv, trackedFiles } from './git-fixture.ts';
 
 const root = path.resolve(import.meta.dirname, '../..');
-// what ubuntu-latest ships before any step runs
-const runnerBinaries = ['bash', 'git', 'ps', 'python3', 'sh'];
+// what ubuntu-latest ships before any step runs; `script` is util-linux's (bsdutils), run green there by
+// herdr-resume-announce.test.ts on ci run 46910903347
+const runnerBinaries = ['bash', 'git', 'ps', 'python3', 'script', 'sh'];
 // sees a binary a test names as a literal; one the code under test execs, or one passed in a
 // variable, stays the test author's to install
 const execCall: Record<string, RegExp> = {
