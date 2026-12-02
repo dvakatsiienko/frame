@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-02T11:05:33Z'
+updated_date: '2026-12-02T11:10:59Z'
 labels:
   - s
   - clio-main
@@ -59,4 +59,9 @@ PK-349:W2614 (2026-12-02 12:56, dima) the reboot: ❓ maybe I reboot and then re
 PK-349:W2615 (2026-12-02 12:56, dima) go.
 
 13:05 W2613 lives in FRM-614 as FRM-614:W324 (folded there on his o4 tick)
+
+PK-349:W2616 (2026-12-02 13:10, dima) on «Explore and Plan subagents can run shell commands»: ❓ what does it mean for us, nothing? We do not use the built-in Explore; Plan, I think, also no?
+PK-349:W2617 (2026-12-02 13:10, dima) on «cc 2.1.334 is worth the upgrade»: you are running on 334.
+PK-349:W2618 (2026-12-02 13:10, dima) on «herdr also shipped a scroll read we can use»: ❓ when? ❓ where can we use it, in herdr's chat optimization? Propose then: I want my herdr setup as fluent as possible.
+PK-349:W2619 (2026-12-02 13:10, dima) go.
 <!-- SECTION:NOTES:END -->
