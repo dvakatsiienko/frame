@@ -68,6 +68,27 @@ export function pickCommand(pick) {
     return { command, words };
 }
 
+/**
+ * what in an ask he copies with one press (FRM-654:W1, W4): each fenced block's lines and each inline code span's text,
+ * in order, exact, with no backticks; a plain word never
+ * @param {string} text @returns {{ kind: 'block' | 'span', text: string }[]}
+ */
+export function copyTexts(text) {
+    /** @type {{ kind: 'block' | 'span', text: string }[]} */
+    const found = [];
+    const parts = text.split(/^[ \t]*```[^\n]*\n([\s\S]*?)^[ \t]*```[ \t]*$/mu);
+    parts.forEach((part, i) => {
+        if (i % 2) {
+            const block = part.replace(/\n$/u, '');
+            if (block.trim()) found.push({ kind: 'block', text: block });
+            return;
+        }
+        for (const [, span] of part.matchAll(/`([^`\n]+)`/gu))
+            if (span?.trim()) found.push({ kind: 'span', text: span });
+    });
+    return found;
+}
+
 /** the room on a title's right that the pill takes, the card's padding counted @param {number} pillW */
 export const titleInset = (pillW) =>
     Math.max(0, pillW + PILL.right - CARD_PAD + PILL.gap);

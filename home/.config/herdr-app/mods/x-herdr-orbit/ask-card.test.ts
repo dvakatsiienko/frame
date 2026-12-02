@@ -5,6 +5,7 @@ import {
     askMarkdown,
     askPick,
     askTitle,
+    copyTexts,
     pickCommand,
     titleMarkdown,
 } from './ask-card.js';
@@ -253,6 +254,37 @@ describe('a pick that quotes a command (FRM-620:W15)', () => {
             command: 'x lane commit',
             words: 'rename `ask-card` with',
         });
+    });
+});
+
+describe('what a copy press copies (FRM-654 slice A)', () => {
+    test('each code span and fenced block, exact, in order, no backticks', () => {
+        const body = [
+            'run `x lane push --apply` then:',
+            '```sh',
+            'herdr-app status',
+            'herdr-app shot /tmp/a.png',
+            '```',
+            'and read /tmp/a.png, or `hc ls`',
+        ].join('\n');
+        expect(copyTexts(body)).toEqual([
+            { kind: 'span', text: 'x lane push --apply' },
+            {
+                kind: 'block',
+                text: 'herdr-app status\nherdr-app shot /tmp/a.png',
+            },
+            { kind: 'span', text: 'hc ls' },
+        ]);
+    });
+
+    test('plain words, a path and an empty span copy nothing', () => {
+        expect(copyTexts('read /tmp/a.png and ` ` and a `` pair')).toEqual([]);
+    });
+
+    test('a span inside a block is the block’s, never its own', () => {
+        expect(copyTexts('```\necho `date`\n```')).toEqual([
+            { kind: 'block', text: 'echo `date`' },
+        ]);
     });
 });
 
