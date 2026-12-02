@@ -68,7 +68,6 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 
 
 
-⏰ Monday's plan, to spend the last fable reset (dima 2026-11-24 15:58): clio and the wings on Fable 5.2, everyone else stays as they are; «main clio - i set fable 5.2 medium myself. you - summon your wing via fable 5.2 medium.» the press (his o45): «on next monday i run clio's on fable → reach 100% fable weekly usage → reset → then we use shared weekly leftover»; in force since 11-30, dropped when he says the last fable reset is used (his o17, 12-01) — set 2026-11-24
 
 ⏰ 🐬 wishkeeper, later (FRM-491:W1787, his o63, 2026-11-18: «we still have to keep an eye on it, sharpen it, and rethink the cadence with time, but not now. I'm currently overloaded»): when he is less loaded, offer one round: the sharpen and the cadence rethink, regression case 2 replayed (clio-revive not reading a thread's effort, docs/research/wishkeeper-cadence/remeasure.md), and the 4 of 10 skips with no reason — set 2026-11-18
 ⏰ 🦉 fish.audio free tier: `s2.1-pro-free` may end 2026-11-30 (fish's blog also says 08-31); one `POST api.fish.audio/v1/tts` with that `model` header and `FISH_API_KEY` via `script/op-run.sh` answers 200 while it lives (200 on 2026-11-19 18:12 and on 2026-11-30 15:00, 10.8 KB of audio, on dima's ask); a 402/429 logs `⚠️ FISH REFUSED` once the daemon is rebuilt — due: 2026-12-07

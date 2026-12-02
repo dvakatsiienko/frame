@@ -126,7 +126,7 @@ def unproven_cants(prose: str) -> list[str]:
     return [m.group(0) for s in sentences(prose) if not SOURCE.search(s) and not PLAIN_CHECK.search(s) for m in [CANT.search(s)] if m]
 
 
-# a page behind his sign-in has a door: the fleet Chrome he signed into (dima's o1, 2026-12-02: «propose a working tool, never an excuse»)
+# a page behind his sign-in has a door: the fleet Chrome he signed into (PK-349:W2639, dima 2026-12-02: «instead of making me excuses … propose to do something with an existing working tool»)
 SIGNED_PAGE = re.compile(r"\b(?:log ?in|login|sign[- ]?in|signed in|browser|console|dashboard|billing)\b", re.I)
 FLEET_CHROME = re.compile(r"\bfleet chrome\b|\bagent-browser\b|--cdp", re.I)
 def browser_cants(prose: str) -> list[str]:
