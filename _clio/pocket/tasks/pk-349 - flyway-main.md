@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-02T11:18:24Z'
+updated_date: '2026-12-02T11:33:39Z'
 labels:
   - s
   - clio-main
@@ -30,12 +30,13 @@ ordinal: 1000
 - [ ] #12 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
 - [ ] #13 f205 ⏳ remind dima to reboot the Mac, then check n8n came back by itself (his W2607) — waits for: today's halt
 - [ ] #14 f206 ⏳ his last fable reset: start scripts to Opus 5.5, the fable reminder to designer-only — waits for: his reset
-- [ ] #15 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
-- [ ] #16 f195 📅 the Console $200 (expires 8 Dec): read the balance, one costed batch, the spend with dima — on: 2026-12-03
-- [ ] #17 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
-- [ ] #18 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
-- [ ] #19 f204 📅 cli wisps exit 5: cold x-go runs a week under 190 (from 227), read from the budget log — on: 2026-12-08
-- [ ] #20 f110 📅 usage trial, all-fable, a fable reset only at fable 100 %: the 3-week verdict — on: 2026-12-11
+- [ ] #15 f207 ⏳ at the summon: the mods codie re-tests the stale-spare preflight on cc 2.1.334 — waits for: the summon
+- [ ] #16 f146 📅 FRM-677 exit 6: 7 days of asks, none hiding what dima must read — on: 2026-12-03
+- [ ] #17 f195 📅 the Console $200 (expires 8 Dec): read the balance, one costed batch, the spend with dima — on: 2026-12-03
+- [ ] #18 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
+- [ ] #19 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
+- [ ] #20 f204 📅 cli wisps exit 5: cold x-go runs a week under 190 (from 227), read from the budget log — on: 2026-12-08
+- [ ] #21 f110 📅 usage trial, all-fable, a fable reset only at fable 100 %: the 3-week verdict — on: 2026-12-11
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -70,4 +71,8 @@ PK-349:W2621 (2026-12-02 13:18, dima) on «plus native selection and the file pi
 PK-349:W2622 (2026-12-02 13:18, dima) on the startup-hook re-test: ❓ who retests and when? You, on the nearest lane summon? If yes: do it, and do not forget to do this.
 PK-349:W2623 (2026-12-02 13:18, dima) on the pill close handler line: I can't recall what it is about, probably under-the-hood stuff? Go check. From me: I recently asked to remove the «cross» button from the pill (removed), and to tweak the pin and play buttons' behaviours.
 PK-349:W2624 (2026-12-02 13:18, dima) go to the next batch and propose the next stuff to clean up or solve. I go afk for 5–10 min.
+
+PK-349:W2625 (2026-12-02 13:30, dima) on the slow gate: ❓ what does it mean? So the gate gets slower as my system gets more load, with more parallel active lanes?
+PK-349:W2626 (2026-12-02 13:33, dima) kiri: ❓ already researched? Check first; research it if not researched already.
+PK-349:W2627 (2026-12-02 13:35, dima) I am afk another 5 min, I go grab some cheese.
 <!-- SECTION:NOTES:END -->
