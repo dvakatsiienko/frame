@@ -40,6 +40,7 @@ import { antennaRows, stopOf, tabStops } from './rows.js';
 import { antennaSettings, antennaSettingsText } from './settings.js';
 import { POPUP_HEIGHT, POPUP_WIDTH, settingsPopup } from './settings-view.js';
 import { createTabMember } from './tab-loop.js';
+import { HOT_ASK, THREADS_KEY } from './thread-facts.js';
 import {
     NAMES,
     publishNames,
@@ -103,11 +104,9 @@ async function saveSetting(key, value) {
     }
 }
 
-// the deck reads each thread's state file and publishes its facts by pid; antenna reads them here
-const THREADS_KEY = 'x-herdr-deck.threads';
-// a 🔥 press is the deck's to write: antenna asks it here, {at, on, sid} (x-herdr-deck orbit.js HOT_ASK)
-const HOT_ASK = 'x-herdr-deck.hot';
-// a press shows at once and holds as long as the deck waits on the thread (its PENDING_MS, 20 s) and one redraw more
+// orbit reads each thread's state file and publishes its facts by pid (THREADS_KEY); a 🔥 press is orbit's to write:
+// antenna asks it under HOT_ASK, {at, on, sid}
+// a press shows at once and holds as long as orbit waits on the thread (its PENDING_MS, 20 s) and one redraw more
 const HOT_PENDING_MS = 21_000;
 
 /** @param {number | null | undefined} pid */

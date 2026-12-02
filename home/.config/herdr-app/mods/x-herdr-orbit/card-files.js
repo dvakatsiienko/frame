@@ -18,7 +18,7 @@ import {
     previewSize,
 } from './pictures.js';
 
-const PREVIEW_DIR = 'data/x-herdr-deck/previews';
+const PREVIEW_DIR = 'data/x-herdr-orbit/previews';
 // a preview is drawn at most 104 points tall: three pixels a point keep it sharp on a retina screen
 const COPY_PX = 480;
 // the card's inner width before it is measured

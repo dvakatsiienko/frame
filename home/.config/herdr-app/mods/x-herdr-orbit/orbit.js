@@ -305,6 +305,17 @@ export function hotPresses(text) {
 }
 
 /**
+ * a key orbit kept in the deck's store: an ask's draft, its files and the files it sent, by `<sid>:<id>`, and the
+ * rounds; a plan's (`<sid>:plan`) are x-herdr-phases' own
+ * @param {string} key
+ */
+export function isOrbitKey(key) {
+    if (key === 'seen' || key === 'updated') return true;
+    const ask = /^steer(-files|-sent)?:(.+)$/.exec(key)?.[2];
+    return !!ask && !ask.endsWith(':plan');
+}
+
+/**
  * askRounds against what the copy kept: the updated set carried and stored, the keys whose steer clears now (their
  * kept steer cleared here). null: the copy just started, so the stored set comes back
  * @param {KeptStore} store
@@ -324,9 +335,6 @@ export function roundsKept(store, updated, rows, isUnread = () => false) {
     keep(store, 'updated', JSON.stringify([...now]));
     return { cleared, updated: now };
 }
-
-// antenna's 🔥 asks the deck to press keep hot, so the deck stays the press file's one writer (FRM-618 slice B)
-export const HOT_ASK = 'x-herdr-deck.hot';
 
 /**
  * a keep-hot ask made after `seen`, or null: an ask from before the deck started never fires

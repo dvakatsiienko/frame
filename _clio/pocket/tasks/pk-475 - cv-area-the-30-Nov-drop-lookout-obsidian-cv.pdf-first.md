@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-01T17:37:53Z'
+updated_date: '2026-12-02T14:08:44Z'
 labels:
   - s
   - clio-wing-1
@@ -658,4 +658,6 @@ PK-475:W425 (2026-12-01 19:13, dima, on «tails on me»): do all of this today, 
 19:36 — wing 1 halted: handed back to main, the cv continues on 2 Dec from PK-346 f193 and the handoff wing-1-cv-finish-2-dec
 
 19:37 — the label is back: without it pocket-check looks for this item's grooms in main's folder and reds; it stays wing 1's item for the 2 Dec cv round
+
+16:08 PK-475:W426 (2026-12-02 16:08, dima): https://github.com/dvakatsiienko ← add to the cv.pdf scope: refresh my GitHub profile lines (the main role)? and the LinkedIn role? my LinkedIn now reads «Software Engineer, Agentic Tooling at Self Employed». and Djinni too: I have some stale lines there (when we get there). you can use the agents browser to read, and maybe even edit; I signed into both in your agents browser profile.
 <!-- SECTION:NOTES:END -->

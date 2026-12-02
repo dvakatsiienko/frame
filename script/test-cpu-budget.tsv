@@ -1,6 +1,6 @@
 # suite	cpu-s	date	reason	the `at` of the dima tick a raise stands on (home/.claude/plugin-x/mods/boots.ts)
 x-go	283	2026-11-07	5 workers on git-slim, lone median 226 + 25 %, 3 at once read 263, FRM-525
-x-mod-stash	215	2026-11-30	FRM-582's reactions rows: the whole run 200.8 and 206.4 on the loaded mac, dima's o1 tick	1796046368519
+x-mod-stash	245	2026-12-02	the suite outgrew 215 before FRM-709 slice D: whole runs 220.2 (dc58f922), 218.2, 230.7, 235.5 on a loaded mac, dima's o15 tick	1796218900995
 x-mod-guard	15	2026-11-23	its whole run at 261f3e0a, 13.1 + 10 %, FRM-688 (14.0 before the split)
 x-mod-holds	2	2026-11-23	its whole run the same hour, 0.9; under 2 a loaded mac is the noise, FRM-678
 x-mod-redact	2	2026-11-23	its whole run the same hour, 0.5; under 2 a loaded mac is the noise, FRM-678

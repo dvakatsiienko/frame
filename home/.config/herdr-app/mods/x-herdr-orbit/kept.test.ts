@@ -1,5 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 
+import { LEGACY_DECK } from '../_shared/legacy.js';
+
 // herdr's one JavaScript runtime, by its source (0.1.18 vendor/gpui-kit/crates/shell engine/quickjs scheduler.rs, scope.rs):
 // `localStorage` is the store of the copy whose call is on the stack; a native call keeps the copy it was made under and
 // its answer runs there; but what `init` left queued runs inside the next call, whichever mod's
@@ -11,6 +13,7 @@ const at = vi.hoisted(() => ({
     psCodes: [] as number[],
     scope: 'deck',
     stores: { deck: {}, other: {} } as Record<string, Record<string, string>>,
+    unlinked: [] as string[],
 }));
 const native = <T>(answer: () => T) => {
     const made = at.scope;
@@ -53,12 +56,18 @@ vi.mock('herdr', () => ({
     writeTextFile: vi.fn(),
 }));
 vi.mock('fs/promises', () => ({
-    readdir: () =>
+    // a folder with planted files lists them; any other lists the one state file
+    readdir: (dir: string) =>
         native(() => {
             if (at.isFolderDown) throw new Error('EMFILE');
-            return ['a.json'];
+            const planted = [...at.files.keys()]
+                .filter((path) => path.startsWith(`${dir}/`))
+                .map((path) => path.slice(dir.length + 1));
+            return planted.length ? planted : ['a.json'];
         }),
-    unlink: async () => {},
+    unlink: async (path: string) => {
+        at.unlinked.push(path);
+    },
 }));
 vi.mock('gpui-kit', () => ({ View: class {}, div: vi.fn() }));
 vi.mock('gpui-base', () => ({
@@ -135,8 +144,15 @@ async function settled() {
         await new Promise((done) => setTimeout(done, 0));
 }
 
+const KEPT = {
+    seen: JSON.stringify({ 'a:o1': 'look: the card\nyes' }),
+    'steer-files:a:o1': '["/tmp/shot.png"]',
+    'steer:a:o1': 'my unsent words',
+    updated: JSON.stringify(['a:o1']),
+};
+
 /** a deck landed over what the last one kept */
-function landed(plan: string[] = []) {
+function landed(plan: string[] = [], kept: Record<string, string> = KEPT) {
     const shelf = '/Users/me/.claude/shelf';
     at.files.set(
         `${shelf}/threads.json`,
@@ -154,19 +170,14 @@ function landed(plan: string[] = []) {
             sid: 'a',
         }),
     );
-    at.stores = { deck: {}, other: {} };
-    at.stores.deck = {
-        seen: JSON.stringify({ 'a:o1': 'look: the card\nyes' }),
-        'steer-files:a:o1': '["/tmp/shot.png"]',
-        'steer:a:o1': 'my unsent words',
-        'steer:a:plan': 'my phases words',
-        updated: JSON.stringify(['a:o1']),
-    };
+    at.stores = { deck: { ...kept }, other: {} };
     const deck = new Deck() as unknown as {
         audioApp: string | null;
         init: (props: unknown, cx: unknown) => void;
         rows: { asks: unknown[]; phases: string[] }[];
+        steerSent: (key: string) => string;
         steers: Map<string, { value: () => string }>;
+        steerFiles: { remove: (key: string, path: string) => void };
         updated: Set<string> | null;
     };
     deck.init({}, cx);
@@ -243,7 +254,6 @@ describe.each([
         expect(at.stores.deck).toMatchObject({
             'steer-files:a:o1': '["/tmp/shot.png"]',
             'steer:a:o1': 'my unsent words',
-            'steer:a:plan': 'my phases words',
         });
     });
 
@@ -310,4 +320,64 @@ test('a card’s audio opens in the app his settings name', async () => {
     await settled();
     expect(deck.audioApp).toBe('VLC');
     at.files.delete(settings);
+});
+
+// FRM-709 slice D: the deck's block is now x-herdr-orbit, and herdr keeps each mod's store apart, so what the deck kept
+// for orbit comes over once from its store files
+describe('what the deck kept for orbit comes over', () => {
+    const deckData = `/app/data/${LEGACY_DECK}`;
+    const shot = `${deckData}/pasted/shot-1.png`;
+    // the deck's own block's store, and the glide copy's beside it, last written 30 Nov in his data dir
+    const planted = `${deckData}/store.json`;
+    const stale = `${deckData}/store-c2ffde1dde6fe160.json`;
+    /** the deck's store files planted for one landing, gone after it */
+    const landedOverDeck = async (kept: Record<string, string> = {}) => {
+        at.files.set(
+            stale,
+            JSON.stringify({
+                'steer:a:o1': 'an old draft he sent long ago',
+                updated: JSON.stringify([]),
+            }),
+        );
+        at.files.set(
+            planted,
+            JSON.stringify({
+                ...KEPT,
+                'steer-files:a:o1': JSON.stringify([shot]),
+                'steer:a:plan': 'my phases words',
+            }),
+        );
+        at.scope = 'deck';
+        const deck = landed([], kept);
+        await settled();
+        at.files.delete(planted);
+        at.files.delete(stale);
+        return deck;
+    };
+
+    test("his draft, its pasted file and the 🆕 show as the deck kept them; the plan draft stays phases'", async () => {
+        const deck = await landedOverDeck();
+
+        expect(deck.steers.get('a:o1')?.value()).toBe('my unsent words');
+        expect([...(deck.updated ?? [])]).toEqual(['a:o1']);
+        expect(deck.steerSent('a:o1')).toBe(`my unsent words\n${shot}`);
+        expect(at.stores.deck).not.toHaveProperty('steer:a:plan');
+    });
+
+    test('a draft sent and cleared here never comes back from the deck', async () => {
+        await landedOverDeck();
+        // a cleared steer leaves the store (kept-store's keep)
+        const { 'steer:a:o1': _sent, ...kept } = at.stores.deck;
+        await landedOverDeck(kept);
+
+        expect(at.stores.deck).not.toHaveProperty('steer:a:o1');
+    });
+
+    test("a pasted file in the deck's folder goes when its steer lets it go", async () => {
+        const deck = await landedOverDeck();
+        at.unlinked = [];
+
+        deck.steerFiles.remove('a:o1', shot);
+        expect(at.unlinked).toEqual([shot]);
+    });
 });

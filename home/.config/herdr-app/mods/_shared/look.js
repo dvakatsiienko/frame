@@ -1,4 +1,4 @@
-// x-herdr-deck's drawing primitives: the font, the type scale, a meter bar, a one-line row, selectable prose
+// orbit's, phases' and glide's drawing primitives: the font, the type scale, a meter bar, a one-line row, selectable prose
 
 import { TextView } from 'gpui-base';
 import { div } from 'gpui-kit';

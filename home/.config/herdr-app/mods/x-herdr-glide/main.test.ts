@@ -2,6 +2,8 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
 
+import { LEGACY_DECK } from '../_shared/legacy.js';
+
 type El = { id: string | null; kids: unknown[] };
 const { make } = vi.hoisted(() => ({
     make: (): unknown => {
@@ -48,7 +50,7 @@ vi.mock('herdr', () => ({
 
 function plantDeck() {
     at.home = mkdtempSync(join(process.env.TMPDIR ?? '/tmp', 'glide-main-'));
-    const deck = join(at.home, 'data', 'x-herdr-deck');
+    const deck = join(at.home, 'data', LEGACY_DECK);
     mkdirSync(deck, { recursive: true });
     const order = ORDER.map((id) => ({ id, lane: id, plan: null }));
     writeFileSync(

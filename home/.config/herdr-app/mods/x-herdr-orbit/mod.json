@@ -12,6 +12,7 @@
         "joined.js",
         "kept-store.js",
         "keypress.js",
+        "legacy.js",
         "look.js",
         "open-path.js",
         "orbit-order.js",
@@ -28,5 +29,5 @@
         "ticket-link.js",
         "ticks-file.js"
     ],
-    "title": "x-herdr deck"
+    "title": "x-herdr orbit"
 }

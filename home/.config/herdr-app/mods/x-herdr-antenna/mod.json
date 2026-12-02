@@ -13,6 +13,7 @@
         "drag.js",
         "joined.js",
         "tab-loop.js",
+        "thread-facts.js",
         "thread-keys.js"
     ],
     "title": "Antenna"

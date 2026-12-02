@@ -477,7 +477,7 @@ export function createOrbitView(deps) {
                 deps.steers().has(`${s.sid}:${ask.id}`) &&
                 deps.pressStateOf(s, ask.id) !== 'locked',
         );
-        // the render publishes these with the phases' box after them, one Tab loop
+        // the render publishes these as orbit's Tab stops
         deps.setOrbitStops(stops);
         // built before the cards draw, which read their box's place from it
         deps.setTabAt(new Map(stops.map((id, i) => [id, i + 1])));

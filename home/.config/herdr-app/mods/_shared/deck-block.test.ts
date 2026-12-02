@@ -19,9 +19,9 @@ const deck = (children: object[]) => ({
     id: 'root',
     type: 'column',
 });
-const orbit = { content: { mod: 'x-herdr-deck' }, id: 'orbit', type: 'block' };
+const orbit = { content: { mod: 'x-herdr-orbit' }, id: 'orbit', type: 'block' };
 const glide = {
-    content: { mod: 'x-herdr-deck', props: { view: 'glide' } },
+    content: { mod: 'x-herdr-orbit', props: { view: 'glide' } },
     id: 'glide',
     type: 'block',
 };

@@ -272,7 +272,7 @@ test('a herdr replay after a desktop tick takes it back, its tick record with it
     ]).toEqual([false, 0]);
 });
 
-// clio's o49 at 19:30: x-herdr-deck prunes a press once read and the turn that takes the ask clears its mark, so a herdr
+// clio's o49 at 19:30: x-herdr-orbit prunes a press once read and the turn that takes the ask clears its mark, so a herdr
 // 🛎 writes the tick record a seat-board 🛎 writes, which x-mod-guard honours for 2 h
 test('a herdr tick writes the tick record a seat-board tick writes', async ($, on) => {
     const files: Record<string, string> = {};
@@ -707,7 +707,7 @@ test('a herdr ↩️ after a herdr tick a turn took drops its tick record', asyn
     expect(last.map((t) => t.id)).toEqual([]);
 });
 
-// FRM-574 rider, PK-363:W934: his untick on x-herdr-deck takes back a tick the stash already read, and a tick after it
+// FRM-574 rider, PK-363:W934: his untick on x-herdr-orbit takes back a tick the stash already read, and a tick after it
 // marks the ask again
 test('exit 12: a herdr untick after a read tick leaves the next turn no mark, and a tick after it marks again', async ($, on) => {
     const files: Record<string, string> = {};

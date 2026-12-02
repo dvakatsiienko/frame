@@ -1,5 +1,5 @@
-// x-herdr-deck's reads of the shelf: the paths it watches, the json reader, and the live sessions from x's thread
-// store with each one's state file (x-mod-stash's), read whole into the deck's rows
+// orbit's and phases' reads of the shelf: the paths they watch, the json reader, and the live sessions from x's thread
+// store with each one's state file (x-mod-stash's), read whole into their rows
 
 import { readdir } from 'fs/promises';
 import { exec, home, readTextFile, watchFolder } from 'herdr';

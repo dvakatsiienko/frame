@@ -63,9 +63,8 @@
                 "px": 1
               },
               "content": {
-                "mod": "x-herdr-deck",
+                "mod": "x-herdr-glide",
                 "props": {
-                  "view": "glide",
                   "block": "glide"
                 }
               }
@@ -255,7 +254,7 @@
                 "weight": 1
               },
               "content": {
-                "mod": "x-herdr-deck"
+                "mod": "x-herdr-orbit"
               }
             }
           ]

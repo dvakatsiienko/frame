@@ -111,12 +111,12 @@ describe('files leave with their steer, a pasted copy with them (the sixth sense
         const forget = vi.fn();
         const files = createSteerFiles(storeOf(), forget);
         files.add(KEY, [
-            '/app/data/x-herdr-deck/pasted/shot-1.png',
+            '/app/data/x-herdr-orbit/pasted/shot-1.png',
             '/d/a.pdf',
         ]);
-        files.remove(KEY, '/app/data/x-herdr-deck/pasted/shot-1.png');
+        files.remove(KEY, '/app/data/x-herdr-orbit/pasted/shot-1.png');
         expect(forget).toHaveBeenCalledWith([
-            '/app/data/x-herdr-deck/pasted/shot-1.png',
+            '/app/data/x-herdr-orbit/pasted/shot-1.png',
         ]);
     });
 
@@ -148,7 +148,7 @@ describe('files leave with their steer, a pasted copy with them (the sixth sense
     test('a steer that was sent keeps its pasted copy when it clears: the thread may read it later', () => {
         const forget = vi.fn();
         const files = createSteerFiles(storeOf(), forget);
-        files.add(KEY, ['/app/data/x-herdr-deck/pasted/shot-1.png']);
+        files.add(KEY, ['/app/data/x-herdr-orbit/pasted/shot-1.png']);
         files.joined(KEY, 'look');
         files.clear(KEY);
         expect(forget).not.toHaveBeenCalled();

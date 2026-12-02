@@ -20,7 +20,7 @@ declare module 'claude-code' {
                 targets: string[];
                 at: number;
             }[];
-            // the session's own asks; a x-herdr-deck press counts only on one he accepted here
+            // the session's own asks; a x-herdr-orbit press counts only on one he accepted here
             orbit: {
                 asks: {
                     id: string;
@@ -28,7 +28,7 @@ declare module 'claude-code' {
                     // the command a tick runs, any length (FRM-661)
                     pick?: string;
                     mark?: string;
-                    // a mark read off his x-herdr-deck press, and when it was made
+                    // a mark read off his x-herdr-orbit press, and when it was made
                     isHerdrMark?: boolean;
                     markedAt?: number;
                     // answered or closed, as x-mod-stash keeps them

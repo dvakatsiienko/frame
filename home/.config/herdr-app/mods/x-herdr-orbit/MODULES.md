@@ -1,10 +1,10 @@
-# x-herdr-deck — which module owns what
+# x-herdr-orbit — which module owns what
 
 read this before a change: find the one module that owns the state you touch, and change it there. a view module is a factory that owns its state; `orbit-view.js` takes the rest as getters and named setters in one `deps` object, each read at use; no module imports `main.js`, types included, and the shared typedefs live in `deck-types.js`.
 
 ## main.js — the view herdr loads
 
-- `main.js` — the class herdr loads: reads and watches the shelf (`init`, `reload`, `read`), holds what two views share (the rows, the steer boxes and their keys, the Tab stops, the presses and their writes, 🔥 and ⌘⇧K among them), publishes the threads, builds orbit's view with its deps and draws it in `render`
+- `main.js` — the class herdr loads: reads and watches the shelf (`init`, `reload`, `read`), holds orbit's state (the rows, the steer boxes and their keys, the Tab stops, the presses and their writes, 🔥 and ⌘⇧K among them), publishes the threads, builds orbit's view with its deps and draws it in `render`; carries his drafts and the rounds over once from the deck's saved store (`_shared/legacy.js`) before its first read
 
 ## views — each owns its state
 
@@ -13,17 +13,18 @@ read this before a change: find the one module that owns the state you touch, an
 
 ## rules — pure steps, each with its test
 
-- `orbit.js` — the deck's own: the cards' paint, the pin setting, the serial reads, ⌘⇧K's tick-all, the steer box's keys, 🔥, the rounds kept
+- `orbit.js` — orbit's own: the keys it carries over, the cards' paint, the pin setting, the serial reads, ⌘⇧K's tick-all, the steer box's keys, 🔥, the rounds kept
 - `ask-card.js` — an ask's title, its body as small markdown, the ➡️ line, the room beside the id pill
 - `deck-parts.js` — orbit's header
 - `pictures.js` — the files an ask names
 
 ## shared — in `../_shared/`, landed beside the mod by `mod.json`'s `shared`
 
-what orbit, x-herdr-phases and x-herdr-glide each read, ahead of the split into three mods (FRM-709):
+what orbit, x-herdr-phases and x-herdr-glide each read since the split into three mods (FRM-709):
 
 - `session-state.js` — a session's asks and their origin, its state file by pid, the running threads
-- `thread-facts.js` — the facts each thread publishes (`THREADS_KEY`), its activity, its waiting-on line
+- `thread-facts.js` — the facts each thread publishes and the one key antenna, tab-pills and the chat read them by (`THREADS_KEY`), the 🔥 ask key (`HOT_ASK`), its activity, its waiting-on line
+- `legacy.js` — the one file that spells the deck's old name: its saved store and its pasted folder
 - `ticks-file.js` — the ticks file's lines: an ask's and the plan's press, pending, saved, dropped, written one at a time
 - `phase-rules.js` — the phases a state holds, one line as drawn
 - `orbit-order.js` — the pinned cards, the sections in agents-list order, the Tab stops, the focused thread, the read's own order

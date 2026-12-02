@@ -569,7 +569,7 @@ describe('a thread he switches to', () => {
             isViewerOpen: Boolean(over.hasViewer),
         };
         at.shared.set('tab.held', over.held ?? null);
-        at.shared.set('tab.stops.x-herdr-deck', over.stops ?? []);
+        at.shared.set('tab.stops.x-herdr-orbit', over.stops ?? []);
         const view = chat({
             chatKeys: {
                 focus: () => focused.push('chat'),
@@ -635,7 +635,7 @@ describe('a thread he switches to', () => {
             timers,
         };
     };
-    const layout = { root: { mod: 'x-herdr-deck' } };
+    const layout = { root: { mod: 'x-herdr-orbit' } };
     beforeEach(() => {
         at.agents.push({ address: 't1', app: 'claude-code', tab: 'tab' });
         at.layout = layout;
