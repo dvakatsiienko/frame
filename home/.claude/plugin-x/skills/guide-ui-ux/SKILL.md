@@ -5,9 +5,8 @@ description: Load EVERY time you render anything a human looks at — html, reac
 
 # UI/UX floor
 
-Binding on every rendered element, whatever the stack; a review flags each miss. Distilled
-from WCAG 2.2, MDN and Material 3 — the rules a senior reviewer flags on sight. Stack-specific
-guides (`guide-react`) sit on top of this one.
+Binding on every rendered element, whatever the stack; a review flags each miss. From WCAG 2.2,
+MDN and Material 3; `guide-react` sits on top.
 
 - **ui work in an app with impeccable wired (a `.impeccable/` dir or a `DESIGN.md`) runs through
   impeccable, unasked**; an app without it gets one offer to set it up (`x:app-setup-essentials` step 5)
@@ -48,6 +47,9 @@ guides (`guide-react`) sit on top of this one.
   surface, border or underline shifts under the pointer; an image that opens a zoom is a
   clickable too. A `div` with onClick is a keyboard hole. Hit target ≥24×24 (44 touch); a dense
   chart gets a transparent padded hit rect per cell, empty cells included
+- **a small affordance gets a hit area ≥44 px, bigger than its glyph** — a drag handle, a reorder
+  arrow, a resize grip, a close ✕, an expand chevron; a drag handle leads its row; a plain button is
+  big enough already
 - **the app's logo or name, top-left, is always a link to the app's root (`/`)** with
   `cursor: pointer` — the one way home from any screen
 - **state never by colour alone** — pair with weight, underline, border. `:focus-visible` ring
