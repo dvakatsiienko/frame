@@ -919,6 +919,24 @@ describe('a wake that only reports a commit or push (dima o154)', () => {
     });
 });
 
+describe('the woken-turn line, before the reply (FRM-721)', () => {
+    const promptOf = (prompt: string) =>
+        execFileSync('python3', [HOOK, '--prompt'], {
+            timeout: 10_000,
+            encoding: 'utf8',
+            env: { ...process.env, REPLY_CHECK_REMIND: mkdtempSync(join(tmpdir(), 'rc-wake-')) },
+            input: JSON.stringify({ prompt, session_id: 'rc-wake' }),
+        });
+
+    it('opens a woken turn with the print-nothing line', () => {
+        expect(promptOf('<task-notification>\n<task-id>b1</task-id>')).toContain('woken turn: print nothing');
+    });
+
+    it('stays silent on a prompt dima typed', () => {
+        expect(promptOf('empty your message box first')).toBe('');
+    });
+});
+
 describe('the comms batch hints (FRM-721)', () => {
     const chatter = `the lane moved on. ${'the member read its spec and started the next slice. '.repeat(8)}`;
 

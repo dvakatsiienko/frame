@@ -36,7 +36,7 @@ the split is **disposable vs watchable**, never research vs code.
   - **claude desktop, the backup**: [references/surface-claude-desktop.md](references/surface-claude-desktop.md), the desktop thread; say why to dima
   - a new harness: its own `surface-<name>.md` and a line here, which also names the default
 - **everyone is summoned in herdr, the mods codie and clio's wings too** (dima, 2026-11-11: «Everyone gets summoned in Herdr. The desktop app fallback was when I was running everyone in the Claude desktop app but now we're in Herdr so everyone is in Herdr»)
-  - a mods lane is a quick lane, on main in dima's checkout, never a worktree or a pr, so he sees each mod change live, unless he asks for a stack (it needs prs); its sixth sense is optional, his call per lane (dima, 2026-10-27)
+  - a mods lane, cc or herdr, is a quick lane, on main in dima's checkout, never a worktree or a pr, so he sees each mod change live, unless he asks for a stack (it needs prs); its sixth sense is optional, his call per lane (dima, 2026-10-27)
 - **cloud** (`claude --cloud`) — codie on an anthropic vm: survives the mac sleeping, the cloud credit pays first, carries nothing of ours, cannot message back. the procedure is `x:crew-cloud`.
 - **`/fork [prompt]`** (dima's door) copies this conversation into a new background session; reach for it when a brief would be longer than the context it replaces.
 ### pick-ups and refreshes

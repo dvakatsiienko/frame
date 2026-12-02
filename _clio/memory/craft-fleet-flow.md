@@ -51,7 +51,7 @@ the lane is the ticket's first body line, `lane: <kind>` (the four kinds: `fleet
 - **main is the operator, a wing unloads her** (dima, 2026-11-06; PK-351:W45): lanes, merges, then chores when free are main's; a chore, a plan or a grill not on a running lane's ticket goes to an open wing, handed that turn with one line to dima, and a wing may own a narrow chunk with its own lanes; a lane's coordinator merges it, and a running lane's ticket stays with that coordinator
 - **📐 a spec on every lane with a member** — side, shift, quick, a designer or research lane
 - **the main lane may be signed too** (a trial, dima o110, W140–W141): our own steps as one chunk, `lane: main`, no codie and no spec; its 🛼 glide card is its progress
-- **size**: a chunk is S by default, M allowed and watched as a trial (`memory/_reminders.md`); no split rule
+- **size**: a chunk is S by default, M adopted (dima, 2 Dec: 13 M matched 26 S); no split rule
 - **dispatch is shift-safe**: anything that needs dima — a decision the code broke, a merge the override does not cover, a roadblock — parks that chunk with its reason in its spec, and the next signed chunk runs; clio drives the side lane fully and tells him as info, a round-3 stop included (dima, 2026-10-27, o60)
 - **the docs**: `PRODUCT.md` is written at dispatch when the chunk makes or changes an app, a skill or a fleet tool; codie writes the FTR lines and glossary words in the build, held by `x lane gate`
 

@@ -633,6 +633,7 @@ def queue_run(session: str) -> bool:
 
 WOKEN_OPENERS = (*MEMBER_OPENERS, "The x-mod-stash plugin sent")
 WOKEN_MIN = 300
+WOKEN_TURN = "🔕 woken turn: print nothing unless a question, a ⚠️/📌 hazard or an orbit ask; a commit, push, memory edit or plan line goes to phases. if the harness wants a visible reply, one short status line."
 NEEDS_HIM = re.compile(r"[?❓⚠🔴]|\b(?:your (?:board|word|call|tick|hands?)|you can now|for you to|ready for you|needs you)\b", re.I)
 
 
@@ -890,14 +891,19 @@ def main() -> None:
 def prompt() -> None:
     # UserPromptSubmit: the last reply's style misses join this prompt once, then the file is gone
     event = json.load(sys.stdin)
+    lines: list[str] = []
     path = os.path.join(REMIND_DIR, f"{event.get('session_id') or 'none'}.txt")
-    if not os.path.exists(path):
-        return
-    with open(path) as f:
-        line = f.read().strip()
-    os.remove(path)
-    if line:
-        context = f"↩️ reply-check, your last reply: {line}. fix the shape from now on; no reprint needed."
+    if os.path.exists(path):
+        with open(path) as f:
+            line = f.read().strip()
+        os.remove(path)
+        if line:
+            lines.append(f"↩️ reply-check, your last reply: {line}. fix the shape from now on; no reprint needed.")
+    # before the fact: a Stop hook cannot unprint a woken reply (FRM-721 P1, P4)
+    if str(event.get("prompt") or "").lstrip().startswith(WOKEN_OPENERS):
+        lines.append(WOKEN_TURN)
+    if lines:
+        context = "\n".join(lines)
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": context}}, ensure_ascii=False))
 
 if __name__ == "__main__":
