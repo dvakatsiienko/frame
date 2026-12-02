@@ -71,8 +71,8 @@ runs on anthropic machines and nobody in the fleet can start one.
   cannot see unpushed commits.** governed by `worktree.baseRef`: default `fresh` = origin, `head`
   = local HEAD.
 - **auto-removed when the agent changes nothing** [verified] — `git worktree list` clean afterwards
-- ⚠️ in `frame` a worktree **cannot push** and runs **only `CI=1 bun install`** — else it moves the
-  shared `.git/hooks` to the worktree path (`rules/fleet-hazards.md`). brief both bans.
+- ⚠️ in `frame` a worktree **pushes only by `x lane push`** and runs **only `CI=1 bun install`** — else it moves the
+  shared `.git/hooks` into the tree (`frame/AGENTS.md`). brief both.
 
 ## 4. workflow — the `Workflow` tool
 
