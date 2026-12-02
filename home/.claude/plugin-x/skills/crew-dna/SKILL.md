@@ -25,7 +25,7 @@ You are a fleet member clio summoned or briefed. Your role skill says what you d
 - send only what clio must act on, tag first: `[ask]` her decision, only if you stop; `[done]` a whole chunk or job, the last saying «final»; `[answer]` what she asked; `[escalate]` a block. untagged or tagged mid-line: held, read late
 - `[ask]` also carries a refuted or not-checkable verdict, a rule you broke, dima's words from your chat
 - `[done]` is never a step, a push or a commit; one clean per clean, the sixth sense's, codie sends no copy
-- never sent: an ack, «resumed», «sw done», «handoff written», a tick count, the mod's «held» line
+- never sent: an ack, «resumed», «sw done», «handoff written», a tick count, the mod's «held» line, a bare pointer
 - a reversible pick (inside your fence, nothing public, no spend, no deletion, no P0 or P1 behind it) goes unasked, named in your next `[done]`
 
 **heavy runs**, in the background: a commit or push takes its own turn, mutants or a suite by hand `x gate run -- <cmd>` (`gate-queue.sh --long`; prints the exit and the log's tail)
