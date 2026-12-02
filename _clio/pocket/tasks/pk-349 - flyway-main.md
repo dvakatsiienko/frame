@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-02T11:10:59Z'
+updated_date: '2026-12-02T11:18:24Z'
 labels:
   - s
   - clio-main
@@ -64,4 +64,10 @@ PK-349:W2616 (2026-12-02 13:10, dima) on «Explore and Plan subagents can run sh
 PK-349:W2617 (2026-12-02 13:10, dima) on «cc 2.1.334 is worth the upgrade»: you are running on 334.
 PK-349:W2618 (2026-12-02 13:10, dima) on «herdr also shipped a scroll read we can use»: ❓ when? ❓ where can we use it, in herdr's chat optimization? Propose then: I want my herdr setup as fluent as possible.
 PK-349:W2619 (2026-12-02 13:10, dima) go.
+
+PK-349:W2620 (2026-12-02 13:18, dima, o8 steer) the three stale speak trees: ❓ who takes care of it? The speak lane, when you summon it?
+PK-349:W2621 (2026-12-02 13:18, dima) on «plus native selection and the file picker»: I think the file picker is done?
+PK-349:W2622 (2026-12-02 13:18, dima) on the startup-hook re-test: ❓ who retests and when? You, on the nearest lane summon? If yes: do it, and do not forget to do this.
+PK-349:W2623 (2026-12-02 13:18, dima) on the pill close handler line: I can't recall what it is about, probably under-the-hood stuff? Go check. From me: I recently asked to remove the «cross» button from the pill (removed), and to tweak the pin and play buttons' behaviours.
+PK-349:W2624 (2026-12-02 13:18, dima) go to the next batch and propose the next stuff to clean up or solve. I go afk for 5–10 min.
 <!-- SECTION:NOTES:END -->
