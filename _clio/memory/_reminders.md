@@ -57,7 +57,6 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 
 ⏰ 🦉 flip the raw `gh pr merge` refusal from warn-only to enforcing, a mods lane slice before FRM-505 and before BYT-94's required-check flip (his o48, moving his o10); its count reads through `bun mods:replay`, since the hint records no warned event — set 2026-11-06
 
-⏰ 🔬 the fable reset test — dima 2026-11-10 16:18 (PK-363): he runs main clio as Fable 5.2 medium until the fable part of the weekly usage reaches 100, then clicks one of his 3 resets (expire 2027-03-08, wing 1) and we see what it resets. three outcomes he named: the whole week resets (wanted); only the share fable took out of the weekly bar is given back, the other models' share stays (wing 1's reading, «kind of fine»); only the fable meter resets and the weekly bar is untouched (the worst case, unwanted). before his click: copy `~/.claude/shelf/cc-usage-window.json` and note both meters; after: read them again and write the outcome to `docs/test-drive/` or the model cards. baseline at 16:18: weekly 47 % (41 % at the 14:52 boot), fable 9 % by his read — set 2026-11-10
 
 
 ⏰ FRM-551: the first halt with no go lane reads the vm half, then closes it — dima: «reminder?» — set 2026-11-11
