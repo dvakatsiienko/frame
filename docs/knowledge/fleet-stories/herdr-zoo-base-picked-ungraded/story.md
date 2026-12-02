@@ -13,7 +13,7 @@ times are local (+02:00); transcript times were UTC and are converted. pk-363 = 
 ## the story, short
 
 - clio's 11-09 research asked whether anyone had built a rendered chat in herdr. herdr-zoo was the answer: proof that it could be done. clio turned that proof into the base without grading it: «fork Zoo's chat into our own panel» (grill round 1, Q2, 11-09 18:03, `~/.local/state/crow/packets/202611091826/packet.md:230`)
-- zoo at the time: one author, first commit 11-02, 0 stars, no tests, no CI, grade C (graded only on 11-16, `docs/research/herdr-collie-ovis.md:159-160`)
+- zoo at the time: one author, first commit 11-02, 0 stars, no tests, no CI, grade C (graded only on 11-16)
 - dima doubted it three times (11-10 21:52, 11-11 00:13, 11-11 20:42). each time the zoo-derived chat was kept
 - 11-16: «zoo was the wrong foundation» (PK-444:W6). a code read found 6 of our 7 herdr mods are zoo code under our names. the plan changed to a new chat built in egg-basket, herdr's Terminals tabs cloned, parts borrowed from shepherdr, and zoo's leftovers cut
 

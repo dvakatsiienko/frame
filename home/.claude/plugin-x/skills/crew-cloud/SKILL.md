@@ -10,7 +10,7 @@ GitHub repo, runs while the mac sleeps, and dies when idle. It carries **nothing
 user `CLAUDE.md`, no rules, no plugin `x`, no memory, no 1password, no launchd. It does load the
 repo's own `AGENTS.md` / `CLAUDE.md`. So the brief carries the rest, and the PR carries the report.
 
-Sources: `docs/research/cc-cloud.md`, `docs/test-drive/cc-cloud.md`, code.claude.com
+Sources: `docs/test-drive/cc-cloud.md`, code.claude.com
 `claude-code-on-the-web` and `cloud-environments`.
 
 ## when the cloud, when `--bg`

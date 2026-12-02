@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import { createDrag, placeAt, shiftOf } from './drag.js';
 
-// FRM-664: one drag for the top tabs and the agents list, the research's recipe (docs/research/herdr-drag-and-drop.md)
+// FRM-664: one drag for the top tabs and the agents list
 function drag() {
     const moves: [string, number, number][] = [];
     const clicks: string[] = [];

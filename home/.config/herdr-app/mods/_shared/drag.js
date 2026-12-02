@@ -1,4 +1,4 @@
-// one drag for any herdr list or strip (FRM-664, the recipe in docs/research/herdr-drag-and-drop.md): a press lifts the
+// one drag for any herdr list or strip (FRM-664): a press lifts the
 // item, past 4 px it drags, the row under the pointer is the target, a release runs the move once and settles; Escape or
 // leaving the list springs it home. herdr sends no pointer outside an element, so the list's container is the zone.
 

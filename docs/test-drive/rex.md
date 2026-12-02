@@ -9,7 +9,7 @@ fits: clio codie
 
 Ticket: none
 
-the findings behind this file: [rex-terminal](../research/rex-terminal.md). wish: PK-335.
+wish: PK-335.
 
 **test card:** we believe Rex is prettier, leaner and easier for agents to drive than warp · we test it by running dima's daily terminal work and real Claude Code sessions in it · we measure what he still opens warp for, whether status dots match real Claude Code state, what an agent could set up without his hands, and session survival across an app quit and an update · we're right if a full week passes with warp unopened and no session lost
 **kill rule:** a lost session with real work in it, twice; or a daily habit from warp with no acceptable replacement

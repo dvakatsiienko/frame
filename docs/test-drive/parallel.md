@@ -70,7 +70,7 @@ lanes: ws = built-in WebSearch · fast = `--mode fast` · agentic = `--mode agen
 
 ## day-0 re-read — 2026-09-28 (`habit-test-drive`: the untried features before the verdict)
 
-source: `docs/research/parallel.md`. tried so far: search fast/advanced, research core, extract, monitor (pull). untried, one real ask each before 10-01:
+tried so far: search fast/advanced, research core, extract, monitor (pull). untried, one real ask each before 10-01:
 - search `basic` (longer excerpts) and `turbo` (~200 ms) — the beta `agentic` we used maps to `advanced`
 - the **Responses API** — the synchronous door for a question someone waits on (effort low/medium/high, $0.01–0.25)
 - research `lite` / `base` on a simple lookup — core is 2.5–5× the price
@@ -83,7 +83,7 @@ source: `docs/research/parallel.md`. tried so far: search fast/advanced, researc
 
 ## the exa rival lane — dima's yes, 2026-09-28
 
-source: `docs/research/exa.md`. key `op://dev/exa-golden/credential` → `EXA_API_KEY` in `op.env` (empty at 09-28 02:35 UTC — dima pastes it; a reminder holds it). free tier: $10 a month + a one-time $10 onboarding bonus; search $0.007, deep $0.012, answer $0.005.
+key `op://dev/exa-golden/credential` → `EXA_API_KEY` in `op.env` (empty at 09-28 02:35 UTC — dima pastes it; a reminder holds it). free tier: $10 a month + a one-time $10 onboarding bonus; search $0.007, deep $0.012, answer $0.005.
 - 🚫 no official exa cli; exa's claude route is a plugin over its mcp server — cli over mcp, so the door is the REST api through `op-run`:
   `script/op-run.sh sh -c 'curl -s https://api.exa.ai/search -H "x-api-key: $EXA_API_KEY" -H "Content-Type: application/json" -d "{\"query\":\"<q>\",\"type\":\"auto\",\"contents\":{\"highlights\":true}}"'`
 - the round: the same 5 real lookups through exa (`auto` + highlights, then `deep` on a miss), parallel (`advanced` search / `extract`) and context7, before 10-01. log per lookup: hit (the page needed in the top 3) · seconds · chars in ctx · ¢

@@ -39,4 +39,4 @@ when:
 
 ## sources
 
-- the 2026-10-20 run: `recipes/refresh-pr-flow/last/` (exa, parallel, an opus source lane); the day's research docs `docs/research/graphite-and-stacked-prs.md`, `docs/research/code-review-human-gate.md` — this file corrects two of their lines: `gh stack` is not shipping weekly (last release 10-09), and renovate moves main every 2–3 days, not nightly
+- the 2026-10-20 run: `recipes/refresh-pr-flow/last/` (exa, parallel, an opus source lane); the day's research docs are retired, and this file corrects two of their lines: `gh stack` is not shipping weekly (last release 10-09), and renovate moves main every 2–3 days, not nightly
