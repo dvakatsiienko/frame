@@ -26,12 +26,14 @@ function run(
     pid: string,
     state: string,
     input = '{"session_id":"s-1","source":"startup"}',
+    ourRoots = tmpdir(),
 ) {
     return spawnSync('bash', [GUARD, ...args], {
         encoding: 'utf8',
         env: {
             ...process.env,
             FORK_GUARD_CC_PID: pid,
+            FORK_GUARD_OUR_ROOTS: ourRoots,
             FORK_GUARD_STATE: state,
         },
         input,
@@ -381,6 +383,23 @@ describe('fork-guard fork-edit', () => {
         ['a nested shell', () => `bash -c 'touch ${repo}/y'`],
     ])('a real write into a main checkout is refused: %s', (_, command) => {
         expect(bashIn(tree, command())).toContain('edits only inside');
+    });
+
+    test("a main checkout outside our repos takes a wing's write: homebrew's cask tree", () => {
+        const input = JSON.stringify({
+            cwd: tree,
+            session_id: 'd1bbf86b-x',
+            tool_input: { command: `trash ${repo}/Caskroom/drawio` },
+        });
+        const outside = join(tmpdir(), 'fg-not-ours');
+        mkdirSync(outside, { recursive: true });
+        expect(
+            run(['fork-bash'], String(process.ppid), state, input, outside)
+                .stdout,
+        ).toBe('');
+        expect(
+            run(['fork-bash'], String(process.ppid), state, input).stdout,
+        ).toContain('edits only inside');
     });
 
     test('a plain verb standing in a main checkout is refused', () => {

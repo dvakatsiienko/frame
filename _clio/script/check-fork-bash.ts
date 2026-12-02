@@ -50,16 +50,29 @@ const GIT_WRITERS = new Set([
 ]);
 const GIT_TREE_FLAG = /^--(?:git-dir|work-tree)(?:=(.+))?$/;
 
+// only our repos' main checkouts are guarded: /opt/homebrew is a git main checkout too, and a wing's cask trash there is no write of ours
+// (2026-12-02); FORK_GUARD_OUR_ROOTS is a test's override, colon-split
+export const ourRoots = (home: string) =>
+    (process.env.FORK_GUARD_OUR_ROOTS ?? `${home}/frame:${home}/projects`)
+        .split(':')
+        .filter((r) => r && existsSync(r))
+        .map((r) => realpathSync(r));
+
 // a linked worktree's `.git` is a file, a main checkout's a directory; no git spawn on a call every wing Bash pays
 export function isMainCheckout(path: string) {
     let dir = path;
     while (!existsSync(dir)) dir = dirname(dir);
     dir = realpathSync(dir);
+    const roots = ourRoots(homedir());
     for (;;) {
         const dot = join(dir, '.git');
         // `~/.git` here is an empty leftover, no repo: only a HEAD makes one
         if (existsSync(dot))
-            return statSync(dot).isDirectory() && existsSync(join(dot, 'HEAD'));
+            return (
+                statSync(dot).isDirectory() &&
+                existsSync(join(dot, 'HEAD')) &&
+                roots.some((r) => dir === r || dir.startsWith(`${r}/`))
+            );
         if (dir === dirname(dir)) return false;
         dir = dirname(dir);
     }
