@@ -385,6 +385,22 @@ describe('fork-guard fork-edit', () => {
         expect(bashIn(tree, command())).toContain('edits only inside');
     });
 
+    test("a main checkout outside our repos takes a wing's Edit: homebrew's cask tree", () => {
+        const input = JSON.stringify({
+            session_id: 'd1bbf86b-x',
+            tool_input: { file_path: join(repo, 'Caskroom/a.md') },
+        });
+        const outside = join(tmpdir(), 'fg-not-ours');
+        mkdirSync(outside, { recursive: true });
+        expect(
+            run(['fork-edit'], String(process.ppid), state, input, outside)
+                .stdout,
+        ).toBe('');
+        expect(
+            run(['fork-edit'], String(process.ppid), state, input).stdout,
+        ).toContain('edits only inside');
+    });
+
     test("a main checkout outside our repos takes a wing's write: homebrew's cask tree", () => {
         const input = JSON.stringify({
             cwd: tree,
@@ -483,6 +499,7 @@ describe('fork-guard fork-edit', () => {
                 env: {
                     ...process.env,
                     FORK_GUARD_CC_PID: String(process.ppid),
+                    FORK_GUARD_OUR_ROOTS: tmpdir(),
                     FORK_GUARD_SESSIONS: sessions,
                     FORK_GUARD_STATE: state,
                 },

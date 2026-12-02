@@ -109,7 +109,17 @@ fork-edit | fork-bash)
 		while [ -n "$dir" ] && [ ! -d "$dir" ]; do dir=$(dirname "$dir"); done
 		gitdir=$(git -C "$dir" rev-parse --absolute-git-dir 2>/dev/null) || return 1
 		common=$(cd "$dir" && cd "$(git rev-parse --git-common-dir)" && pwd -P)
-		[ "$gitdir" = "$common" ]
+		[ "$gitdir" = "$common" ] || return 1
+		# only our repos: /opt/homebrew is a main checkout too; the same list as check-fork-bash.ts's ourRoots
+		local top r root
+		top=$(cd "$dir" && cd "$(git rev-parse --show-toplevel)" && pwd -P)
+		IFS=: read -ra roots <<<"${FORK_GUARD_OUR_ROOTS-$HOME/frame:$HOME/projects}"
+		for r in "${roots[@]}"; do
+			[ -d "$r" ] || continue
+			root=$(cd "$r" && pwd -P)
+			case "$top/" in "$root"/*) return 0 ;; esac
+		done
+		return 1
 	}
 	if [ "$1" = fork-edit ]; then
 		file=$(jq -r '.tool_input.file_path // .tool_input.notebook_path // ""' <<<"$input")
