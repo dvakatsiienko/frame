@@ -184,18 +184,12 @@ export function transcriptDelta(lines: string[], fromLine: number) {
         // dima's orbit ticks and notes reach clio only as hook context, never as a user entry
         if (
             entry?.type === 'attachment' &&
-            entry.attachment?.type === 'hook_additional_context'
-        ) {
-            const content = entry.attachment.content;
-            for (const line of typeof content === 'string'
-                ? [content]
-                : (content ?? [])) {
-                if (line.startsWith('orbit: dima marked'))
-                    parts.push(
-                        `${headOf('dima', entry.timestamp)}\n${line.trim()}`,
-                    );
-            }
-        }
+            entry.attachment?.type === 'hook_additional_context' &&
+            isDimaEntry(entry)
+        )
+            parts.push(
+                `${headOf('dima', entry.timestamp)}\n${dimaTextOf(entry)}`,
+            );
         if (entry?.type === 'user') {
             const text = textOf(entry.message?.content).trim();
             if (!text) continue;
@@ -226,7 +220,7 @@ function dimaTextOf(entry: TranscriptEntry) {
         if (entry.attachment?.type !== 'hook_additional_context') return '';
         const content = entry.attachment.content;
         return (typeof content === 'string' ? [content] : (content ?? []))
-            .filter((line) => line.startsWith('orbit: dima marked'))
+            .filter(isDimaContext)
             .join('\n')
             .trim();
     }
@@ -235,6 +229,14 @@ function dimaTextOf(entry: TranscriptEntry) {
     const kind = entry.origin?.kind;
     if (kind && kind !== 'human') return '';
     return withoutHarness(textOf(entry.message?.content));
+}
+
+// his orbit ticks, and the lines he typed in herdr mid-turn, which the stash slipstreams as hook context (a 💨 line)
+function isDimaContext(line: string) {
+    return (
+        line.startsWith('orbit: dima marked') ||
+        line.startsWith('💨 dima wrote this in herdr')
+    );
 }
 
 // the harness writes its reminders and notices as user entries, and dima's own words may sit beside them

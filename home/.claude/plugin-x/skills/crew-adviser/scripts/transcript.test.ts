@@ -69,6 +69,13 @@ describe('transcriptDelta', () => {
         );
     });
 
+    test('keeps a line dima typed in herdr mid-turn, slipstreamed as hook context', () => {
+        const row = readLines(
+            join(import.meta.dirname, 'fixtures/herdr-typed-line.jsonl'),
+        );
+        expect(transcriptDelta(row, 0).dimaText).toContain('do yourself now');
+    });
+
     test('leaves out a peer message queued mid-turn', () => {
         const queued = [
             JSON.stringify({
