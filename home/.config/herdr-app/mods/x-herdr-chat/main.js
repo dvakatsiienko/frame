@@ -49,6 +49,7 @@ import { createPickers } from './pickers.js';
 import { createPictureViewer } from './picture-viewer.js';
 import { MINI_STOP, createQuillMini } from './quill-mini.js';
 import { createQuill } from './quill-view.js';
+import { emojisOn } from './reactions.js';
 import { createRowModel } from './row-model.js';
 import { createSendPath } from './send-path.js';
 import { SENT_DIR, createSentPictures } from './sent-pictures.js';
@@ -276,6 +277,12 @@ export default class Chat extends View {
             return file ? this.notes.noteOf(file, row.text) : null;
         },
         notesOn: (row) => this.notesOn(row),
+        // a reaction names any transcript line of the message: the bubble whose lines hold it shows it
+        reactionsOn: (row) =>
+            emojisOn(
+                this.feed.reactions(),
+                (id) => this.model.rows[this.model.indexOf(id)]?.id === row.id,
+            ),
         room: () => this.list.room(),
         sent: this.sent,
     });

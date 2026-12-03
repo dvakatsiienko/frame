@@ -8,6 +8,8 @@ const at = vi.hoisted(() => ({
     /** folders not made yet: herdr's watch of one rejects */
     missing: new Set<string>(),
     place: null as { id: string; offset: number } | null,
+    /** the stash's reactions record of the open thread, null with none */
+    reactions: null as string | null,
     /** the text of the row he reads before an older page joins it, and after */
     readText: '',
     state: null as object | string | null,
@@ -34,6 +36,7 @@ vi.mock('herdr', () => ({
         const pid = /sessions\/(\d+)\.json$/.exec(path)?.[1];
         if (pid) return JSON.stringify({ cwd: '/w', sessionId: `s-${pid}` });
         if (path.endsWith('fleet.json')) return null;
+        if (path.includes('/shelf/reactions/')) return at.reactions;
         if (at.state instanceof Error) throw at.state;
         return typeof at.state === 'string'
             ? at.state
@@ -167,6 +170,41 @@ beforeEach(() => {
     at.state = { joins: { joined: [], taken: ['j1'] } };
     at.touch.clear();
     at.missing.clear();
+    at.reactions = null;
+});
+
+// FRM-582 A: what the stash's own writer puts in the record is what the chat draws, a change redrawing by itself
+const { myReactionsText } = await import(
+    '../../../../.claude/plugin-x/mods/x-mod-stash/hooks/reactions.ts'
+);
+const REACTIONS = '/h/.claude/shelf/reactions';
+
+test.each([
+    [
+        'an agent’s ✅ on his message shows',
+        [{ at: 2, emoji: '✅', messageId: 'm1' }],
+        [{ at: 2, emoji: '✅', messageId: 'm1' }],
+    ],
+    [
+        'a 👀 swapped for ✅ shows only ✅',
+        [{ at: 3, emoji: '✅', messageId: 'm1' }],
+        [{ at: 3, emoji: '✅', messageId: 'm1' }],
+    ],
+    ['an unreact, its line gone, shows nothing', [], []],
+])('%s, with no new message to cause it', async (_case, mine, shown) => {
+    at.reactions = myReactionsText([{ at: 1, emoji: '👀', messageId: 'm1' }]);
+    const w = world();
+    await open(w, 't1');
+    expect(w.feed.reactions()).toEqual([
+        { at: 1, emoji: '👀', messageId: 'm1' },
+    ]);
+    const changed = w.said.changed;
+    at.reactions = myReactionsText(mine);
+    at.touch.get(REACTIONS)?.();
+    await tick();
+    expect(w.feed.reactions()).toEqual(shown);
+    // no transcript line landed: the notes saw nothing
+    expect(w.said.changed).toBe(changed);
 });
 
 // a thread opened in the second before cc made its transcript folder, his wisp of 3 Dec
@@ -270,7 +308,9 @@ test('an answer that comes after he left the thread says nothing in the next one
 test('his messages as they land, words that joined marked, never one still in the queue', async () => {
     const w = world();
     await open(w, 't1');
-    const dir = [...at.touch.keys()].find((d) => d !== STATE_DIR) ?? '';
+    const dir =
+        [...at.touch.keys()].find((d) => d !== STATE_DIR && d !== REACTIONS) ??
+        '';
     const changed = w.said.changed;
     at.lines = [
         { id: 'a', isJoin: true, text: 'a line' },

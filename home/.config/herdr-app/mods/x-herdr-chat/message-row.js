@@ -57,6 +57,7 @@ const STEPPED_ALPHA = 'b3';
  * @property {() => number} column the readable column's width
  * @property {() => number} room the width a row may take: the list's, at most the column
  * @property {(row: Row) => readonly import('./note-states.js').Note[]} notesOn his notes on a row
+ * @property {(row: Row) => readonly string[]} reactionsOn the agent's reactions on a message of his, oldest first
  * @property {(row: Row) => { quote: string, text: string, isJoined: boolean } | null} noteOf the note a message of his is, by
  *   its records
  * @property {() => ReturnType<typeof import('./find.js').createFind>} find the chat's search, which marks the rows and the words it matched
@@ -499,23 +500,35 @@ export function createMessageRows(deps) {
         const details = messageDetails(row, Date.now());
         // ✓✓ draws as one double check, its second tick tucked under the first, read in the accent
         const mark = details?.mark;
-        return h_flex()
-            .px(4)
-            .gap(4)
-            .items_center()
-            .text_size(12)
-            .text_color(t.muted)
-            .when(details !== null, (el) => el.child(details?.when ?? ''))
-            .when(Boolean(mark), (el) =>
-                el.child(
-                    h_flex()
-                        .text_color(mark === '✓✓' ? t.accent : t.muted)
-                        .child('✓')
-                        .when(mark === '✓✓', (m) =>
-                            m.child(div().ml(-6).child('✓')),
-                        ),
-                ),
-            );
+        const reactions = deps.reactionsOn(row);
+        return (
+            h_flex()
+                .px(4)
+                .gap(4)
+                .items_center()
+                .text_size(12)
+                .text_color(t.muted)
+                .when(details !== null, (el) => el.child(details?.when ?? ''))
+                .when(Boolean(mark), (el) =>
+                    el.child(
+                        h_flex()
+                            .text_color(mark === '✓✓' ? t.accent : t.muted)
+                            .child('✓')
+                            .when(mark === '✓✓', (m) =>
+                                m.child(div().ml(-6).child('✓')),
+                            ),
+                    ),
+                )
+                // the agent's reactions on this message (FRM-582 A), after its time and mark
+                .when(reactions.length > 0, (el) =>
+                    el.child(
+                        // the line's own size: a reaction landing never moves the rows below
+                        div()
+                            .id(`reaction-${row.id}`)
+                            .child(reactions.join(' ')),
+                    ),
+                )
+        );
     }
 
     /** a note of his under its message: the list's item click opens it @param {Row} row @param {Theme} t */

@@ -103,6 +103,7 @@ function createRows() {
             look: () => ({ space: 'normal' }),
             noteOf: (row: { text: string }) => noted.get(row.text) ?? null,
             notesOn: (row: { id: string }) => notes.get(row.id) ?? [],
+            reactionsOn: () => [],
             room: () => 700,
             sent: {
                 pathOf: (p: { path: string | null }) => p.path,

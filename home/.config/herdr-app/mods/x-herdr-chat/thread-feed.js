@@ -10,6 +10,7 @@ import { replyIdOf } from './files.js';
 import { placeOf } from './follow.js';
 import { placeKey } from './message-list.js';
 import { createPages } from './pages.js';
+import { REACTIONS_DIR, reactionsOf } from './reactions.js';
 import { createReader } from './reader.js';
 import { addressIn } from './send.js';
 import { pidFor } from './shown.js';
@@ -167,6 +168,11 @@ export function createThreadFeed(deps) {
         pid: /** @type {number | null} */ (null),
         /** the terminal that pid was found for */
         pidAddress: /** @type {string | null} */ (null),
+        /** the agent's reactions on his messages in the open thread, as the stash's record holds them */
+        reactions: /** @type {import('./reactions.js').Reaction[]} */ ([]),
+        reactionsWatch: /** @type {import('herdr').FolderWatch | null} */ (
+            null
+        ),
         reader: /** @type {ReturnType<typeof createReader> | null} */ (null),
         /** the terminal of the focused tab, whose thread is shown */
         shownAddress: /** @type {string | null} */ (null),
@@ -242,6 +248,9 @@ export function createThreadFeed(deps) {
         feed.address = null;
         feed.stateWatch?.cancel();
         feed.stateWatch = null;
+        feed.reactionsWatch?.cancel();
+        feed.reactionsWatch = null;
+        feed.reactions = [];
         feed.stateTurn += 1;
         feed.error = null;
         feed.isRead = false;
@@ -290,6 +299,7 @@ export function createThreadFeed(deps) {
             feed.address = addressIn(claude?.stdout ?? '');
             const turn = feed.stateTurn;
             cx.spawn((cx) => watchState(file, turn, cx));
+            cx.spawn((cx) => watchReactions(file, turn, cx));
             const reader = createReader(doorTo(file));
             feed.reader = reader;
             feed.pages = createPages(reader);
@@ -442,6 +452,32 @@ export function createThreadFeed(deps) {
             }
             deps.sendPath.settle(cx);
             settleNotes(cx);
+            await watch;
+        }
+    }
+
+    /**
+     * the agent's reactions on his messages, read at each change of their folder: the stash rewrites a thread's record
+     * whole, an unreact is its line gone, so a change redraws with no new message to cause it (FRM-582 A)
+     * @param {string} file the thread's transcript
+     * @param {number} turn the opening this watch belongs to
+     * @param {Context} cx
+     */
+    async function watchReactions(file, turn, cx) {
+        const dir = `${home()}/${REACTIONS_DIR}`;
+        const path = `${dir}/${sidOf(file)}.jsonl`;
+        let seen = '';
+        while (feed.stateTurn === turn) {
+            // armed before the read, so a change during it is never missed
+            const watch = watchMade(dir);
+            feed.reactionsWatch = watch;
+            const text = await readTextFile(path).catch(() => null);
+            if (feed.stateTurn !== turn) return;
+            if ((text ?? '') !== seen) {
+                seen = text ?? '';
+                feed.reactions = reactionsOf(text);
+                cx.notify();
+            }
             await watch;
         }
     }
@@ -600,6 +636,8 @@ export function createThreadFeed(deps) {
                 : undefined,
         loadEarlier,
         pid: () => feed.pid,
+        /** the agent's reactions on the open thread's messages */
+        reactions: () => feed.reactions,
         reader: () => feed.reader,
         settleNotes,
         shownAddress: () => feed.shownAddress,

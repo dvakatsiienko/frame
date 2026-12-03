@@ -89,6 +89,11 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - then a small dim line under it holds one state and its own time, on his clock: his own message reads «14:45 ✓» while Claude Code holds it, «14:46 ✓✓» once it took it off its queue, the double check in the accent (FRM-563:W13); a reply reads its time alone
   - decision: one state, one time (his 17:16 shot: «only one state — sent or read. sent turns to read once reached an agent»)
   - decision: always shown, not on hover: a row's renderer takes no handlers ([herdr-app#598](https://github.com/herdrdev/herdr-app/issues/598))
+- ✅ an agent's reaction shows on his message (FRM-582 A)
+  - given an agent reacts on a message of his (cc's `react` tool, kept by x-mod-stash in `~/.claude/shelf/reactions/<sid>.jsonl`)
+  - then its emoji sits at the end of that bubble's dim line, after the time and the mark, within 3 s on a still thread, at the line's own size so nothing below moves
+  - and a swap shows only the newest, an unreact takes it away, a reaction on any part of a joined bubble shows on that bubble
+  - decision: the chat only draws the stash's record, never writes it
 - ⬜ a code block copies its command
   - makes: the fence's exact text on the clipboard, no trailing newline
   - given a reply holds a closed fence
