@@ -583,9 +583,11 @@ export function createThreadFeed(deps) {
             cx.notify();
             return;
         }
-        const next = shown.includes(row)
+        // by id: a relay is shown as a copy of its model row
+        const isShown = new Set(shown.map((r) => r.id));
+        const next = isShown.has(row.id)
             ? row
-            : deps.model.rows.slice(at + 1).find((r) => shown.includes(r));
+            : deps.model.rows.slice(at + 1).find((r) => isShown.has(r.id));
         if (!next) return;
         deps.list.land(
             next.id,

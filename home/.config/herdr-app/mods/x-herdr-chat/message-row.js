@@ -342,8 +342,12 @@ export function createMessageRows(deps) {
             deps.heldIn(row.id).join(','),
             find.current() === row.id ? find.currentHit()?.n : '',
             ...row.pictures.map((p) => deps.sent.relOf(p) ?? ''),
+            // an open relay's head names this thread in its direction's hue
+            row.kind === 'relay' ? deps.threadName() : '',
             t.accent,
             t.ansi2,
+            t.ansi4,
+            t.ansi5,
             t.background,
             t.blocked,
             t.border,

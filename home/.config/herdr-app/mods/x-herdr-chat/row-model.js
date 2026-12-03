@@ -313,10 +313,13 @@ function rowsOf(line, settled) {
     const { content } = message;
     const blocks = (Array.isArray(content) ? content : []).filter(isRecord);
     if (entry.type === 'user') {
-        // a send's result answers with `success`, or is an error; a Read's or a Bash's is never a send's
+        // a send's result answers `success` and its `message`, or is an error; a Read's, a Bash's or a Skill's is never
+        // a send's, so the results kept for a call on a page not read yet stay few
         const record = entry.toolUseResult;
         const isSendLike =
-            (isRecord(record) && 'success' in record) ||
+            (isRecord(record) &&
+                typeof record.success === 'boolean' &&
+                typeof record.message === 'string') ||
             blocks.some((b) => b.is_error === true);
         for (const block of isSendLike ? blocks : [])
             if (block.type === 'tool_result' && textOf(block.tool_use_id))

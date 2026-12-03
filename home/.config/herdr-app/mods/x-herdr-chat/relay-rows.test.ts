@@ -182,7 +182,7 @@ describe('what is not a relay stays as it was', () => {
     });
 });
 
-function chatWith(lines: string[]) {
+function chatWith(lines: string[], again = lines) {
     let model = createRowModel();
     model.add(lines);
     const find = createFind();
@@ -205,7 +205,7 @@ function chatWith(lines: string[]) {
         view.shown(model.rows, { space: 'normal', tools: 'show' } as never);
     const reload = () => {
         model = createRowModel();
-        model.add(lines);
+        model.add(again);
     };
     return { reload, shown, view };
 }
@@ -264,6 +264,18 @@ describe('a press opens a relay, its head folds it, and an open one stays open',
         const { reload, shown, view } = chatWith([OUT_CALL, OUT_RESULT]);
         view.press(shown(), shown()[0]?.id ?? '');
         reload();
+        expect(shown()[0]?.look).toBeUndefined();
+    });
+
+    test('it stays open by its message, when the page read again draws it from another line', () => {
+        const twin = IN_QUEUED.replace(
+            'd43b2ed4-a770-4465-ba84-f1334e3b973a',
+            'c2f05dd2-7b3a-4196-966e-dbcfb8941324',
+        );
+        const { reload, shown, view } = chatWith([IN_AT_START], [twin]);
+        view.press(shown(), shown()[0]?.id ?? '');
+        reload();
+        expect(shown()[0]?.id).not.toBe('7df5605b-2e4d-4a87-8a22-578a52493b3a');
         expect(shown()[0]?.look).toBeUndefined();
     });
 });
