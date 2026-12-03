@@ -346,11 +346,16 @@ export async function windReady(
         };
     if (!sid) return { deny: 'orbit second-wind: this session has no id yet' };
     // who asked rides to the compact, where the turn log reads it: the mod's ask, dima's press (no `by`), or none at all;
-    // a wind taken on the mod's fill notice is the mod's, though the session named it before the ask came; a compact
-    // drops the mark, so one notice counts one wind
+    // a wind taken on the mod's fill notice is the mod's, though the session named it before the ask came; one the
+    // coordinator proposed with 🍃 off is taken on dima's yes, so it is his (no `by`); a compact drops the mark, so one
+    // notice or proposal counts one wind
     const mark = (await $.store.get(FILL + sid)) as FillMark | undefined;
     await applyWind($, sid, {
-        by: mark?.noticed === undefined ? 'self' : 'mod',
+        ...(mark?.noticed !== undefined
+            ? { by: 'mod' as const }
+            : mark?.proposed !== undefined
+              ? {}
+              : { by: 'self' as const }),
         slug: name,
         type: 'named',
     });

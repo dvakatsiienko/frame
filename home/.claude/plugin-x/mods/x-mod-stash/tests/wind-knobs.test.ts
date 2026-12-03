@@ -51,6 +51,15 @@ test("the coordinator's thread with 🍃 off hears one line at 65 %, proposing t
     ]);
 });
 
+test("a wind the coordinator proposed with 🍃 off is taken on dima's yes: it counts as his", async ($, on) => {
+    const w = coordinator(on);
+    w.store.set(AUTO, PRESSED_OFF);
+    await start($);
+    await turnAt($, w, 70);
+    await ready($, SLUG);
+    expect(w.store.get(`wind:${SID}`)).not.toHaveProperty('by');
+});
+
 test("💨 afk on turns the coordinator's 🍃 on at read time, and afk off shows the stored value again", async ($, on) => {
     const w = coordinator(on);
     w.store.set(AUTO, PRESSED_OFF);
