@@ -783,6 +783,8 @@
   - given a write that fails midway, then every file already written is put back from the backup push took first
   - given `test --against HEAD`, then only the edited tests run on HEAD's mod, each named «failed» or, when its file cannot load, «errored»; nothing is written
   - decision: `scratch-edit` (plugin bin) retired into these verbs; a three-word verb sits under a group per middle word
+- ✅ `x mods edit test` with nothing edited refuses instead of reporting ok (FRM-572)
+  - given a clean scratch, when `x mods edit test` or `x mods edit test --whole` runs, then it exits 1 with «nothing edited … no test ran» and `Next` `x mods edit status`; `--only`, `--against` and `--range` read their own targets and are untouched
 - ⬜ `x mods edit test --only <test file>` runs one test file on the overlay (FRM-433)
   - given a path read from the repo root, then that file runs and its sibling does not; a path that is no test file, a missing file, a copy deleted in scratch or a run of no test is refused naming it
   - given a green `--only`, then no `.tested` stamp and no gate green is written, so a push still runs the whole test; a full green's stamp stays
