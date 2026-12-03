@@ -8,12 +8,14 @@ dima's live heading for today and the coming week. it outranks the roadmap's ord
 
 ## next
 
-- speak v2, once the landscape is calm; the designer gets sharpened on it (PK-416:W8, W13)
+- finish the mods scope, and finish speak fully (his o3 steer, 3 Dec 18:26: «We finish up with mod scope and finish Speak fully and then think about what we build next»)
+- beside it: finish herdr, and at some point its redesign (o3: «in parallel, we finish up Herdr and at some point do the redesign for Herdr»)
 
 ## then
 
-- trophy-sys v2 or the cv: decided in a few days, by where we stand (his o16: «let's see where we will be after few days and see sys vs cv»)
+- the cv website or vellum, or both in parallel; decided once mods and speak are done (o3: «I think it will be either my CV or Velum or both in parallel»)
+- trophy-sys after that (o3: «Trophies are sometime after this»)
 
 ## parked
 
-- chords v2 (his o15 tick on «probably have to sacrifice chords», PK-416:W8)
+- chords v2, snoozed (his o15 tick, PK-416:W8; off the roadmap and queues 3 Dec 17:09: «there is better stuff to do currently»)

@@ -40,5 +40,6 @@ const cardSource = (row) =>
 export function drawnBlocks(row) {
     if (row.kind === 'mine') return [typedMarkdown(row.text)];
     if (row.kind === 'reply') return replyBlocks(row).map(blockSource);
+    if (row.kind === 'side') return row.look === 'fold' ? [] : [row.text];
     return row.kind === 'tool' && isCardRow(row.id) ? [cardSource(row)] : [];
 }

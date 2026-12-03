@@ -110,6 +110,7 @@ function createRows() {
                 pathOf: (p: { path: string | null }) => p.path,
                 relOf: (p: { id: string }) => made.get(p.id) ?? null,
             },
+            sideNotes: () => [],
         } as never),
     };
 }

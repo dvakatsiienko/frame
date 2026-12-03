@@ -171,6 +171,9 @@ func modsEditTest(r *Run, _ []string, flags Flags) (any, error) {
 		r.skip("gates")
 		return againstRef(r, repo, scratch, changed, against)
 	}
+	if len(changed) == 0 {
+		return nil, &Fail{Refused: true, Msg: "nothing edited in " + scratch + ": no test ran", Next: "x mods edit status"}
+	}
 	// read before the run: a save while the tests run must not stamp bytes they never read
 	stamp := overlayStamp(repo, scratch, changed)
 	copies, err := newFormattedCopies(repo, scratch)

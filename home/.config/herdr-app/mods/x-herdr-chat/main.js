@@ -296,6 +296,7 @@ export default class Chat extends View {
             ),
         room: () => this.list.room(),
         sent: this.sent,
+        sideNotes: () => this.feed.sideNotes(),
     });
     /** the list on screen and his reading place in it */
     list = createMessageList({

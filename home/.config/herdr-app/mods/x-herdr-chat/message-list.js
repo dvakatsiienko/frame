@@ -17,7 +17,7 @@ import { ICONS } from './icons.js';
 import { copiedFrom, createMessageMenu, menuPlace } from './menu.js';
 import { createMessageBodies } from './message-body.js';
 import { noteOfUrl } from './note-links.js';
-import { notesBefore } from './note-rows.js';
+import { isNoteRow, notesBefore } from './note-rows.js';
 import { openPath } from './open-path.js';
 import { pathOf } from './path-links.js';
 import { END_GLIDE_MS, createPlace, isHoldOver } from './place.js';
@@ -840,7 +840,7 @@ export function createMessageList(deps) {
     /** a note row that comes or goes above his place moves nothing he reads @param {readonly Row[]} rows */
     function keepOverNotes(rows) {
         const key = rows
-            .flatMap((row) => (row.kind === 'note' ? [row.id] : []))
+            .flatMap((row) => (isNoteRow(row) ? [row.id] : []))
             .join();
         const isChanged = key !== noteKey;
         noteKey = key;

@@ -53,12 +53,13 @@ export const noteRows = (row, notes, isMarked = () => true) =>
             version: 1,
         }));
 
+/** a row that comes under a message as its note arrives: his note, or a «You should know» (FRM-717) @param {Row} row */
+export const isNoteRow = (row) => row.kind === 'note' || row.kind === 'side';
+
 /** how many note rows stand before a row, -1 when it is not there @param {readonly Row[]} rows @param {string} id */
 export function notesBefore(rows, id) {
     const at = rows.findIndex((row) => row.id === id);
-    return at < 0
-        ? -1
-        : rows.slice(0, at).filter((row) => row.kind === 'note').length;
+    return at < 0 ? -1 : rows.slice(0, at).filter(isNoteRow).length;
 }
 
 /**

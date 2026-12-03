@@ -23,7 +23,7 @@ sid=$(jq -er .data.sessionId <<<"$S") && name=$(jq -er .data.display <<<"$S") ||
 model=${CLIO_MODEL:-claude-opus-5-5} effort=${CLIO_EFFORT:-medium}
 # --keep and the flags a resume needs, so herdr brings the thread back after its own restart (FRM-730)
 J=$(hc run --bg --no-parent --no-notify --keep --json --name "$short" --label "$label" --cwd ~/frame/_clio -- \
-  env HERDR_RESUME_FLAGS="--model $model --effort $effort --remote-control" \
+  env -u CLAUDECODE -u CLAUDE_CODE_CHILD_SESSION -u CLAUDE_CODE_SKIP_PROMPT_HISTORY -u CLAUDE_JOB_DIR -u SESSION_KIND HERDR_RESUME_FLAGS="--model $model --effort $effort --remote-control" \
   claude --session-id "$sid" -n "$name" --model "$model" --effort "$effort" "${first[@]}" --remote-control) || exit 1
 T=$(printf '%s' "$J" | jq -er .address) || { echo "clio-start: no address in: $J" >&2; exit 1; }
 bun -e "import('$HOME/frame/home/.claude/plugin-x/skills/herdr/scripts/thread-tab.ts').then(m => process.exit(m.keepThreadInTab('$T', '$name') ? 0 : 1))" \

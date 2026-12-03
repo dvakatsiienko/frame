@@ -12,6 +12,10 @@ const at = vi.hoisted(() => ({
     reactions: null as string | null,
     /** the text of the row he reads before an older page joins it, and after */
     readText: '',
+    /** the paths a folder's watch names at its change, by folder; the folder itself when none is set */
+    reported: new Map<string, string[]>(),
+    /** the stash's «You should know» record of the open thread, null with none */
+    sideNotes: null as string | null,
     state: null as object | string | null,
     /** resolves the pending wait for a change of each folder */
     touch: new Map<string, () => void>(),
@@ -37,6 +41,7 @@ vi.mock('herdr', () => ({
         if (pid) return JSON.stringify({ cwd: '/w', sessionId: `s-${pid}` });
         if (path.endsWith('fleet.json')) return null;
         if (path.includes('/shelf/reactions/')) return at.reactions;
+        if (path.includes('/shelf/you-should-know/')) return at.sideNotes;
         if (at.state instanceof Error) throw at.state;
         return typeof at.state === 'string'
             ? at.state
@@ -46,7 +51,11 @@ vi.mock('herdr', () => ({
         Object.assign(
             at.missing.has(dir)
                 ? Promise.reject(new Error(`herdr.watchFolder: ${dir}`))
-                : new Promise((done) => at.touch.set(dir, () => done([dir]))),
+                : new Promise((done) =>
+                      at.touch.set(dir, () =>
+                          done(at.reported.get(dir) ?? [dir]),
+                      ),
+                  ),
             { cancel: () => {} },
         ),
 }));
@@ -170,7 +179,9 @@ beforeEach(() => {
     at.state = { joins: { joined: [], taken: ['j1'] } };
     at.touch.clear();
     at.missing.clear();
+    at.reported.clear();
     at.reactions = null;
+    at.sideNotes = null;
 });
 
 // FRM-582 A: what the stash's own writer puts in the record is what the chat draws, a change redrawing by itself
@@ -179,6 +190,7 @@ const { myReactionsText } = await import(
 );
 const REACTIONS = '/h/.claude/shelf/reactions';
 const JOINS = '/h/.claude/shelf/herdr-joins';
+const SIDE_NOTES = '/h/.claude/shelf/you-should-know';
 
 test.each([
     [
@@ -222,6 +234,28 @@ test('a thread whose transcript folder is not made yet reads it once it is', asy
     expect(w.said.arrived).toEqual([
         [w.feed.file(), [expect.objectContaining({ text: 'a line' })]],
     ]);
+});
+
+// FRM-717: the shelf is a link into frame, so a watch on it names a folder made under it by its real path
+test('a record folder made after the thread opened is read, its watch naming it by its real path', async () => {
+    at.missing.add(SIDE_NOTES);
+    const w = world();
+    await open(w, 't1');
+    at.missing.delete(SIDE_NOTES);
+    at.sideNotes = JSON.stringify({
+        explanation: '',
+        line: 'a note',
+        shownAt: 1,
+        tag: 'Heads up',
+    });
+    at.reported.set('/h/.claude/shelf', [
+        '/real/frame/home/.claude/shelf/you-should-know/s-11.jsonl',
+    ]);
+    at.touch.get('/h/.claude/shelf')?.();
+    await tick();
+    at.touch.get(SIDE_NOTES)?.();
+    await tick();
+    expect(w.feed.sideNotes().map((n) => n.line)).toEqual(['a note']);
 });
 
 test("the thread's notes settle by its state, at its opening and at each change of it", async () => {
@@ -311,7 +345,11 @@ test('his messages as they land, words that joined marked, never one still in th
     await open(w, 't1');
     const dir =
         [...at.touch.keys()].find(
-            (d) => d !== STATE_DIR && d !== REACTIONS && d !== JOINS,
+            (d) =>
+                d !== STATE_DIR &&
+                d !== REACTIONS &&
+                d !== JOINS &&
+                d !== SIDE_NOTES,
         ) ?? '';
     const changed = w.said.changed;
     at.lines = [
