@@ -53,6 +53,12 @@ export function bandStatus(value, pid, herdrStatus, now) {
     return state === 'waiting' || state === 'idle' ? 'idle' : herdrStatus;
 }
 
+/**
+ * no turn runs: the deck's idle, or herdr's own «done» or «idle» where no fresh deck names the thread, so a hot grade
+ * wakes it rather than waiting in a row no turn takes (FRM-722) @param {string} status what `bandStatus` read
+ */
+export const isIdleStatus = (status) => status === 'idle' || status === 'done';
+
 // the state card's line over the quill (PK-384): what the turn does, or, idle, the wait row it replaced
 /** @param {{ isWorking: boolean, isBlocked?: boolean, isStuck?: boolean, msg?: string | null, wait?: string | null }} at @returns {string} */
 export function stateLine({ isWorking, isBlocked, isStuck, msg, wait }) {

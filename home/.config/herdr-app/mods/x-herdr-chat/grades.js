@@ -26,9 +26,8 @@ export const gradeOf = (note, thread, at) =>
               at,
               grade: note.grade,
               id: note.id,
-              ...(note.level && note.level !== 'halt'
-                  ? { level: note.level }
-                  : {}),
+              // a note holds no level at halt (note-states.js withLevel)
+              ...(note.level ? { level: note.level } : {}),
               messageId: note.passage.row.id,
               passage: note.passage.parts.map((p) => p.words).join(' … '),
               sid: sidOf(thread),
