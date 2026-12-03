@@ -118,7 +118,7 @@ export async function quietLogAll($: EngineInterface, lines: QuietLogLine[]) {
         .catch(() => undefined);
     return r?.exitCode === 0;
 }
-type Ping = { at: number; tag: string };
+type Ping = { at: number; handedOver?: true; tag: string };
 // a member's newest tagged line, its last [done] under a later one, and its newest [ask] or [done] under an [escalate]
 type Line = Ping & { doneAt?: number; ping?: Ping };
 const isPingTag = (tag: string) => tag === 'ask' || tag === 'done';
@@ -130,7 +130,7 @@ const lineDoneAt = (line: Line | undefined) =>
 // a member's newest tagged line, per sid: a parked member's [done] outlives the day's log
 export async function quietKeepTagged(
     $: EngineInterface,
-    lines: Pick<QuietLogLine, 'at' | 'sid' | 'tag'>[],
+    lines: Pick<QuietLogLine, 'at' | 'handedOver' | 'sid' | 'tag'>[],
     owner = MAIN_OWNER,
 ) {
     const key = bookKey(QUIET_TAGGED, owner);
@@ -143,17 +143,24 @@ export async function quietKeepTagged(
     const kept = Object.fromEntries(
         Object.entries(was).filter(([, l]) => now - l.at < QUIET_PARK_MS),
     );
-    for (const { at, sid, tag } of tagged) {
+    for (const { at, handedOver, sid, tag } of tagged) {
         if (!sid) continue;
         const doneAt = tag === 'done' ? at : lineDoneAt(kept[sid]);
         const under = pingOf(kept[sid]);
         const ping =
             under && !isPingTag(tag)
-                ? { at: under.at, tag: under.tag }
+                ? {
+                      at: under.at,
+                      ...(under.handedOver
+                          ? { handedOver: under.handedOver }
+                          : {}),
+                      tag: under.tag,
+                  }
                 : undefined;
         kept[sid] = {
             at,
             ...(doneAt ? { doneAt } : {}),
+            ...(handedOver ? { handedOver } : {}),
             ...(ping ? { ping } : {}),
             tag,
         };

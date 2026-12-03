@@ -12,6 +12,7 @@ import { readLanes } from './lanes-store.ts';
 import {
     QUIET_DELIVERY_TEST,
     QUIET_NOTICE,
+    isHandedOver,
     isQuietAnswer,
     peerPing,
     quietGlued,
@@ -309,15 +310,26 @@ export async function quietHoldPrompt(
         return undefined;
     }
 }
+const handedOverMark = (tag: string, body: string) =>
+    isHandedOver(tag, body) ? { handedOver: true as const } : {};
 // a wing holds nothing, yet its members' pings are booked as main's are, so one left open wakes it
-async function bookWingPing($: EngineInterface, from: string, tag: string) {
+async function bookWingPing(
+    $: EngineInterface,
+    from: string,
+    tag: string,
+    body: string,
+) {
     const self = await selfRecord($);
     if (self?.role !== WING_ROLE || !(await readSwitch($, 'quiet'))) return;
     const sid = memberOf(await registry($), from)?.base.sid;
     if (!sid) return;
     const at = await $.clock.now();
     await quietLocked(() =>
-        quietKeepTagged($, [{ at, sid, tag }], ownerOf(self)),
+        quietKeepTagged(
+            $,
+            [{ at, sid, tag, ...handedOverMark(tag, body) }],
+            ownerOf(self),
+        ),
     );
 }
 // a message from outside the turn: a task's notice settles its wait, a steer is held, and in clio's thread quiet
@@ -344,7 +356,7 @@ export async function receiveMessage(
     if (steer) return next({ ...e, text: steer.text });
     const { body, deliveryTest, from, tag } = peerPing(e.text);
     if (!(await isQuietHome($).catch(() => false))) {
-        await bookWingPing($, from, tag).catch(() => undefined);
+        await bookWingPing($, from, tag, body).catch(() => undefined);
         return next(e);
     }
     const marks = deliveryTest ? { deliveryTest } : {};
@@ -364,6 +376,7 @@ export async function receiveMessage(
                 from,
                 tag,
                 ...(sid ? { sid } : {}),
+                ...handedOverMark(tag, body),
                 ...marks,
             } as const;
             // read before the answer slot, which a logged line leaves open

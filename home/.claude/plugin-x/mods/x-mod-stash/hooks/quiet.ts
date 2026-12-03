@@ -375,6 +375,10 @@ const FINAL = /(?<!\b(?:not|no|never)[ \t]+)(?<![\w/.-])final(?![\w/-]|\.\w)/iu;
 const isFinal = (tag: string, body: string) =>
     tag === 'done' &&
     FINAL.test(body.replace(FENCE, '').replace(CODE_SPAN, ''));
+const PR_LINK = /github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/u;
+// a [done] that hands its chunk over, to a review or a merge: it names «final» or links its pr (dima's o2, 2 Dec)
+export const isHandedOver = (tag: string, body: string) =>
+    isFinal(tag, body) || (tag === 'done' && PR_LINK.test(body));
 
 // why a message starts a turn by its own words; undefined holds it, unless it answers clio. a kind switched off holds like
 // an untagged line, «for dima» still pushes

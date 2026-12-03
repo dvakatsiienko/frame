@@ -126,6 +126,20 @@ test('each delivery logs its sender, tag, verdict and whether it started a turn'
     ]);
 });
 
+test('a [done] naming final or linking its pr logs as handed over, a middle one does not', async ($, on) => {
+    const w = world(on);
+    await start($);
+    await ping($, '[done] step 2 landed');
+    await ping($, '[done] landed, final');
+    await ping($, '[done] https://github.com/o/r/pull/7 at abc1234');
+    const day = new Date(EVEN).toISOString().slice(0, 10);
+    expect(w.logLines(day).map((l) => l.handedOver === true)).toEqual([
+        false,
+        true,
+        true,
+    ]);
+});
+
 // FRM-658: every read of the store parses the whole of it, so the log lives in a file a day
 test('a logged delivery adds nothing to the store under the log', async ($, on) => {
     const w = world(on);

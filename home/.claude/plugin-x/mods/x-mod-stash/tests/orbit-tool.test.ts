@@ -511,9 +511,14 @@ for (const [what, line, words] of [
         'kind: look (ready, only his check is left) or test (he probes something), both pinned;',
     ],
     [
-        'an ask for his hands links its steps',
+        'an ask for his hands opens its place, its steps in the body',
         'add',
-        'an ask for his hands links a file of plain numbered steps;',
+        'an ask for his hands: its link opens the place itself, ≤3 steps in the body',
+    ],
+    [
+        'a code span holds only what he pastes or opens',
+        'add',
+        'a code span only for what he pastes (a command, a value) or a path he opens',
     ],
     [
         "a running lane's card stays until its plan is ticked",
