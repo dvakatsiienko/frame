@@ -11,14 +11,8 @@ const FIRST_WORDS = 72;
  * @returns {{ kind: 'relay', dir: 'in', from: string, text: string, at: string | null, msgId: string | null } | null}
  */
 export function relayIn(entry) {
-    const origin =
-        entry?.type === 'attachment' &&
-        entry.attachment?.type === 'queued_command'
-            ? entry.attachment.origin
-            : entry?.type === 'user'
-              ? entry.origin
-              : null;
-    if (origin?.kind !== 'peer' || typeof origin.body !== 'string') return null;
+    const origin = peerOf(entry);
+    if (!origin) return null;
     return {
         at: entry.timestamp ?? null,
         dir: 'in',
@@ -30,18 +24,95 @@ export function relayIn(entry) {
 }
 
 /**
+ * the peer origin of a message another thread sent, null for any other entry
+ * @param {any} entry
+ * @returns {{ body: string, name?: string, from?: string, msg_id?: string } | null}
+ */
+function peerOf(entry) {
+    const origin =
+        entry?.type === 'attachment' &&
+        entry.attachment?.type === 'queued_command'
+            ? entry.attachment.origin
+            : entry?.type === 'user'
+              ? entry.origin
+              : null;
+    return origin?.kind === 'peer' && typeof origin.body === 'string'
+        ? origin
+        : null;
+}
+
+/**
+ * the address a peer's message came from, which a reply to it names as its receiver: `uds:/tmp/cc-socks/<pid>.sock`
+ * @param {any} entry
+ */
+export const peerAddress = (entry) => {
+    const from = peerOf(entry)?.from;
+    return typeof from === 'string' && from ? from : null;
+};
+
+/** a receiver named by its address, read as a name: an address no message here came from is «another thread»
+ * @param {string} to @param {ReadonlyMap<string, string>} names */
+export const receiverName = (to, names) =>
+    names.get(to) ?? (to.startsWith('uds:') ? 'another thread' : to);
+
+/**
+ * a message this thread sent another, from its `SendMessage` call; a call with no message only asks to hear when a
+ * thread goes idle, and is none
+ * @param {any} block the assistant entry's tool_use block
+ * @returns {{ to: string, text: string, callId: string } | null}
+ */
+export function relayOut(block) {
+    const input = block?.input;
+    if (
+        block?.type !== 'tool_use' ||
+        block.name !== 'SendMessage' ||
+        typeof block.id !== 'string' ||
+        typeof input?.message !== 'string' ||
+        !input.message.trim()
+    )
+        return null;
+    return {
+        callId: block.id,
+        text: input.message.trim(),
+        to: rejoin(typeof input.to === 'string' && input.to ? input.to : '?'),
+    };
+}
+
+/**
+ * whether a send arrived, by its tool result: Claude Code answers `success: false` when no thread took it, and an
+ * error result when the call itself failed
+ * @param {any} result the user entry's tool_result block
+ * @param {any} record the entry's `toolUseResult`
+ * @returns {'sent' | 'failed'}
+ */
+export function relaySent(result, record) {
+    if (result?.is_error === true || record?.success === false) return 'failed';
+    const said = Array.isArray(result?.content)
+        ? result.content.map((/** @type {any} */ b) => b?.text ?? '').join('')
+        : String(result?.content ?? '');
+    return /"success"\s*:\s*false/.test(said) ? 'failed' : 'sent';
+}
+
+/**
+ * the first words of a message's first line, cut at a word
+ * @param {string} text
+ */
+export function firstWords(text) {
+    const first = (text.split('\n').find((l) => l.trim()) ?? '').trim();
+    return first.length > FIRST_WORDS
+        ? `${first.slice(0, FIRST_WORDS).replace(/\s+\S*$/, '')}…`
+        : first;
+}
+
+/**
  * the folded line: who to whom, the first words of its first line, the time
  * @param {{ from: string, to: string, text: string, at: string | null }} relay
  * @returns {string}
  */
 export function relayLine({ at, from, text, to }) {
-    const first = (text.split('\n').find((l) => l.trim()) ?? '').trim();
-    const words =
-        first.length > FIRST_WORDS
-            ? `${first.slice(0, FIRST_WORDS).replace(/\s+\S*$/, '')}…`
-            : first;
-    const time = clockOf(at);
-    return [`${from} → ${to}`, words, time].filter(Boolean).join(' · ');
+    return [`${from} → ${to}`, firstWords(text), clockOf(at)]
+        .filter(Boolean)
+        .join(' · ');
 }
 
 /**

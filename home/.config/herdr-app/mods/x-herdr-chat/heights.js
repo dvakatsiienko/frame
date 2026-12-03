@@ -32,7 +32,7 @@ export function guessHeight(row, width) {
     if (
         row.kind === 'tool' ||
         row.kind === 'note' ||
-        (row.kind === 'side' && row.look === 'fold')
+        ((row.kind === 'side' || row.kind === 'relay') && row.look === 'fold')
     )
         return TOOL_ROW_PX;
     const perLine = Math.max(20, Math.floor((width * 0.8) / CHAR_PX));

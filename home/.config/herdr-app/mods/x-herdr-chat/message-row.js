@@ -14,6 +14,7 @@ import { ICONS } from './icons.js';
 import { linkNotes } from './note-links.js';
 import { noteMarks, toneColor } from './note-marks.js';
 import { noteIdOf, noteRows } from './note-rows.js';
+import { clockOf, firstWords } from './relay.js';
 import { sideNoteAt, sideNoteRow, sideNotesByRow } from './side-notes.js';
 import { tint } from './tint.js';
 import {
@@ -71,7 +72,11 @@ const STEPPED_ALPHA = 'b3';
  * @property {(id: string) => readonly number[]} heldIn the text views of a message that hold words he selected
  * @property {ReturnType<typeof import('./sent-pictures.js').createSentPictures>} sent
  * @property {() => readonly import('./side-notes.js').SideNote[]} sideNotes cc's «You should know» notes in the thread
+ * @property {() => string} threadName the shown thread as antenna names it: the other end of its relays
  */
+
+// a press on an open relay's head, the one place that folds it: a press in its words selects them
+export const RELAY_FOLD = 'relay-fold';
 
 /** @param {MessageRowsDeps} deps */
 export function createMessageRows(deps) {
@@ -86,6 +91,9 @@ export function createMessageRows(deps) {
     const openReplies = new Set();
     /** the «You should know» notes he opened, by row id @type {Set<string>} */
     const openSides = new Set();
+    /** the relays he opened, by their key: a peer's `msg_id` or the call's id, so one stays open as pages load again
+     * @type {Set<string>} */
+    const openRelays = new Set();
     /** each text view's markdown as last drawn, `<row id>#<block>`, kept while words stand selected in it @type {Map<string, { source: string, linked: ReturnType<typeof linkNotes> }>} */
     const drawnLinks = new Map();
     /** the rows of the turn he reads now, which never fold @type {Set<string>} */
@@ -144,6 +152,8 @@ export function createMessageRows(deps) {
         if (row.kind === 'note') return column(noteRow(row, t));
         if (row.kind === 'side')
             return column(sideRow(row, t, pre, isShown, body));
+        if (row.kind === 'relay')
+            return column(relayRow(row, t, pre, isShown, body));
         if (row.kind === 'tool') return column(toolRow(row, t, pre, isShown));
         const most = Math.max(240, Math.floor(deps.room() * BUBBLE_SHARE));
         const fold = foldOf(row);
@@ -237,7 +247,8 @@ export function createMessageRows(deps) {
                 source,
                 isShown ? linkedOf(row, block, source).back : (range) => range,
             );
-        if (row.kind === 'side') return viewAt(0, row.text);
+        if (row.kind === 'side' || row.kind === 'relay')
+            return viewAt(0, row.text);
         if (row.kind === 'mine')
             return v_flex()
                 .gap(8)
@@ -293,13 +304,29 @@ export function createMessageRows(deps) {
     }
 
     /**
+     * a relay as he left it: folded, or open with its own version so it is measured and drawn apart
+     * @param {Row} row @returns {Row}
+     */
+    const asRelay = (row) => {
+        if (!row.relay) return row;
+        const isOpen = openRelays.has(row.relay.key);
+        return {
+            ...row,
+            look: isOpen ? undefined : 'fold',
+            version: row.version * 2 + (isOpen ? 1 : 0),
+        };
+    };
+
+    /**
      * what a row's body draws (message-body.js)
      * @param {Row} row @param {Theme} t @param {string} pre @param {import('./message-body.js').Handlers} handlers
      */
     const drawBody = (row, t, pre, { pressing, reporting }) =>
         row.kind === 'file'
             ? sentFiles(row, t, pressing)
-            : texts(row, t, pre, true, reporting);
+            : row.kind === 'relay'
+              ? relayOpen(row, t, pre, true, pressing, reporting)
+              : texts(row, t, pre, true, reporting);
 
     /** what a row's body draws from: while it stays the same, so does what it draws @param {Row} row @param {Theme} t @param {string} pre */
     function bodyLook(row, t, pre) {
@@ -633,6 +660,117 @@ export function createMessageRows(deps) {
             .child(div().min_w(0).truncate().child(`· ${row.text}`));
     }
 
+    /**
+     * a message between threads (FRM-580): the special bubbles' frame, in its direction's hue, told apart by mark too;
+     * folded, one line; open, a head that folds it and the whole message
+     * @param {Row} row @param {Theme} t @param {string} pre @param {boolean} isShown
+     * @param {import('gpui-kit').Entity | null} body
+     */
+    function relayRow(row, t, pre, isShown, body) {
+        const { hue, mark, state, who } = relayLook(row, t);
+        const most = Math.max(240, Math.floor(deps.room() * BUBBLE_SHARE));
+        if (row.look !== 'fold')
+            return v_flex()
+                .max_w(most)
+                .min_w(0)
+                .px(12)
+                .py(8)
+                .rounded(8)
+                .bg(tint(hue, '14'))
+                .border_l_3()
+                .border_color(tint(hue, 'b3'))
+                .child(
+                    body ??
+                        relayOpen(row, t, pre, isShown, (el) => el, undefined),
+                );
+        return (
+            h_flex()
+                .max_w(most)
+                .min_w(0)
+                .gap(6)
+                .items_center()
+                .px(10)
+                .py(3)
+                .rounded(8)
+                .bg(tint(hue, '14'))
+                .border_l_3()
+                .border_color(tint(hue, 'b3'))
+                .cursor_pointer()
+                .hover((st) => st.bg(tint(hue, '24')))
+                .text_size(12)
+                .text_color(t.muted)
+                .child(mark)
+                .child(div().flex_none().text_color(hue).child(who))
+                .child(
+                    div()
+                        .min_w(0)
+                        .truncate()
+                        .child(`· ${firstWords(row.text)}`),
+                )
+                // the time and the state stay whole: long words give way
+                .child(
+                    div()
+                        .flex_none()
+                        .child(`· ${clockOf(row.at)}`),
+                )
+                .children(state ? [state] : [])
+        );
+    }
+
+    /**
+     * an open relay's head, which folds it, over its whole message
+     * @param {Row} row @param {Theme} t @param {string} pre @param {boolean} isShown
+     * @param {import('./message-body.js').Pressing} pressing
+     * @param {import('./message-body.js').Reporting | undefined} reporting
+     */
+    function relayOpen(row, t, pre, isShown, pressing, reporting) {
+        const { hue, mark, state, who } = relayLook(row, t);
+        const head = h_flex()
+            .gap(6)
+            .items_center()
+            .cursor_pointer()
+            .text_size(12)
+            .text_color(t.muted)
+            .child(mark)
+            .child(div().flex_none().text_color(hue).child(who))
+            .child(clockOf(row.at))
+            .children(state ? [state] : [])
+            .child(div().text_color(t.dim).child('▴'));
+        return v_flex()
+            .gap(6)
+            .child(pressing(head, RELAY_FOLD))
+            .child(texts(row, t, pre, isShown, reporting));
+    }
+
+    /**
+     * what tells a relay apart: in, another thread's to this one; out, this one's to another; a send not yet answered
+     * or refused says so
+     * @param {Row} row @param {Theme} t
+     */
+    function relayLook(row, t) {
+        const me = deps.threadName() || 'this thread';
+        const relay = row.relay;
+        const isOut = relay?.dir === 'out';
+        const state =
+            relay?.dir !== 'out' || relay.state === 'sent'
+                ? null
+                : relay.state === 'failed'
+                  ? div()
+                        .flex_none()
+                        .text_color(t.blocked)
+                        .child('· not delivered')
+                  : div().flex_none().text_color(t.dim).child('· sending');
+        return {
+            hue: isOut ? t.ansi5 : t.ansi4,
+            mark: isOut ? '📤' : '📨',
+            state,
+            who:
+                relay?.dir === 'out'
+                    ? `${me} → ${relay.to}`
+                    : `${relay?.from ?? 'another thread'} → ${me}`,
+        };
+    }
+
     /** a note of his under its message: the list's item click opens it @param {Row} row @param {Theme} t */
     const noteRow = (row, t) =>
         h_flex()
@@ -762,6 +900,7 @@ export function createMessageRows(deps) {
     const hasBody = (row) =>
         row.kind === 'reply' ||
         (row.kind === 'side' && openSides.has(row.id)) ||
+        (row.kind === 'relay' && row.look !== 'fold') ||
         (row.kind === 'mine' && Boolean(row.text)) ||
         (row.kind === 'file' && row.pictures.length > 0);
     /** the drawing a message's text views stand in: a new one is new text views @param {Row} row @param {string} pre */
@@ -823,6 +962,14 @@ export function createMessageRows(deps) {
             // a click in a tool call's card moves no fold and asks no redraw, so his selection there stays
             if (pressed?.kind === 'tool')
                 return toolFolds.toggle(id) ? { kind: 'redraw' } : null;
+            // a folded relay opens on any press, an open one folds only from its head
+            if (pressed?.relay) {
+                const { key } = pressed.relay;
+                if (pressed.look === 'fold') openRelays.add(key);
+                else if (picture === RELAY_FOLD) openRelays.delete(key);
+                else return null;
+                return { kind: 'redraw' };
+            }
             if (pressed && sideNoteAt(id) !== null && !openSides.has(id)) {
                 openSides.add(id);
                 return { kind: 'redraw' };
@@ -850,7 +997,8 @@ export function createMessageRows(deps) {
                                 !takenBack.has(row.id) &&
                                 (look.tools !== 'hide' || row.kind !== 'tool'),
                         )
-                        .flatMap(asNote),
+                        .flatMap(asNote)
+                        .map(asRelay),
                     home(),
                     fileRows,
                     (row) => {

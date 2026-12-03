@@ -13,12 +13,19 @@ import {
     isHisQueued,
     unwrapPastes,
 } from './queued.js';
+import {
+    peerAddress,
+    receiverName,
+    relayIn,
+    relayOut,
+    relaySent,
+} from './relay.js';
 
 /**
  * @typedef {object} Row
  * @property {string} id the uuid of the row's first transcript line
- * @property {'mine' | 'reply' | 'tool' | 'file' | 'note' | 'side' | 'start'} kind `file`: a file a reply names, drawn under it (files.js); `note`: a note of his on it (note-rows.js);
- *   `side`: a note cc's «You should know» showed after the reply (side-notes.js);
+ * @property {'mine' | 'reply' | 'tool' | 'file' | 'note' | 'side' | 'relay' | 'start'} kind `file`: a file a reply names, drawn under it (files.js); `note`: a note of his on it (note-rows.js);
+ *   `side`: a note cc's «You should know» showed after the reply (side-notes.js); `relay`: a message between threads (relay.js);
  *   `start`: the quiet row over a thread read back to its first line
  * @property {string} [path] a file row's file
  * @property {{ isMine: boolean, mark: string, tone: import('./note-states.js').NoteTone, word: string }} [note] a note row's: whether it is on a message of his, its 📝 or a
@@ -41,6 +48,15 @@ import {
  * @property {string} [quote] a note's: the words it is on, drawn as a dim line over his own (note-rows.js)
  * @property {Call[]} [calls] a tool row's calls, in order (PK-432)
  * @property {{ tag: string }} [side] a side note's tag: «Heads up» or «You should know»
+ * @property {Relay} [relay] a relay row's: its text is the whole message
+ */
+
+/**
+ * a message between threads: in, another thread's to this one; out, this thread's `SendMessage`. one row a message, by
+ * its `key`: the peer's `msg_id`, or the call's id. an out one is «sending» until its tool result says
+ * @typedef {{ dir: 'in', from: string, key: string, address: string | null } | { dir: 'out', to: string, key: string, state: 'sending' | 'sent' | 'failed', address: string }} Relay
+ *   `address`: where an in one came from, and what an out one named as its receiver: a reply names the address it
+ *   answers, read back as the sender's name
  */
 
 /**
@@ -197,9 +213,10 @@ const saidIn = (content) =>
 /**
  * the rows one transcript line draws: none for a line that is not drawn yet
  * @param {string} line
+ * @param {(callId: string, state: 'sent' | 'failed') => void} settled told each send's tool result the line holds
  * @returns {Row[]}
  */
-function rowsOf(line) {
+function rowsOf(line, settled) {
     if (!line.startsWith(CONVERSATION)) return [];
     /** @type {unknown} */
     let entry;
@@ -208,12 +225,36 @@ function rowsOf(line) {
     } catch {
         return [];
     }
-    if (!isRecord(entry)) return [];
-    if (entry.isSidechain || entry.isMeta || entry.isCompactSummary) return [];
+    if (!isRecord(entry) || entry.isSidechain) return [];
     const id = textOf(entry.uuid);
-    if (!id) return [];
-    const message = isRecord(entry.message) ? entry.message : {};
     const at = textOf(entry.timestamp) || null;
+    // another thread's message: Claude Code writes it as a meta line at a turn's start, so it is read before those go
+    const inbound = relayIn(entry);
+    if (inbound && id)
+        return [
+            {
+                at,
+                delivery: null,
+                files: [],
+                id,
+                isTurnStart: false,
+                isWaiting: false,
+                kind: 'relay',
+                pictures: [],
+                relay: {
+                    address: peerAddress(entry),
+                    dir: 'in',
+                    from: inbound.from,
+                    key: inbound.msgId ?? id,
+                },
+                replyId: null,
+                text: inbound.text,
+                tools: [],
+                version: 1,
+            },
+        ];
+    if (entry.isMeta || entry.isCompactSummary || !id) return [];
+    const message = isRecord(entry.message) ? entry.message : {};
     /** @param {Row['kind']} kind @param {string} text @param {string} [rowId] @returns {Row} */
     const row = (kind, text, rowId = id) => ({
         at,
@@ -272,6 +313,17 @@ function rowsOf(line) {
     const { content } = message;
     const blocks = (Array.isArray(content) ? content : []).filter(isRecord);
     if (entry.type === 'user') {
+        // a send's result answers with `success`, or is an error; a Read's or a Bash's is never a send's
+        const record = entry.toolUseResult;
+        const isSendLike =
+            (isRecord(record) && 'success' in record) ||
+            blocks.some((b) => b.is_error === true);
+        for (const block of isSendLike ? blocks : [])
+            if (block.type === 'tool_result' && textOf(block.tool_use_id))
+                settled(
+                    textOf(block.tool_use_id),
+                    relaySent(block, entry.toolUseResult),
+                );
         // a prompt a plugin submitted in his place, or a command it ran for him: Claude Code names who sent it
         if (isRecord(entry.origin) && entry.origin.kind !== 'human') return [];
         // a paste's tags go after the check: a paste that opens with a tag of its own is still his
@@ -296,6 +348,28 @@ function rowsOf(line) {
     const [block] = blocks;
     if (block?.type === 'text' && textOf(block.text).trim())
         return [row('reply', textOf(block.text))];
+    const outbound = relayOut(block);
+    if (outbound)
+        return [
+            {
+                ...row('relay', outbound.text),
+                relay: {
+                    address: outbound.to,
+                    dir: 'out',
+                    key: outbound.callId,
+                    state: 'sending',
+                    to: outbound.to,
+                },
+            },
+        ];
+    // a send that only asks to hear when a thread goes idle is no message
+    if (
+        block?.name === 'SendMessage' &&
+        isRecord(block.input) &&
+        block.input.notify_when_idle &&
+        !textOf(block.input.message).trim()
+    )
+        return [];
     if (block?.type === 'tool_use' && textOf(block.name))
         return [
             {
@@ -357,6 +431,12 @@ export function createRowModel() {
     const takenAt = new Map();
     /** the row of each queued command loaded @type {Map<string, Row>} */
     const rowOfCommand = new Map();
+    /** each relay row by its key @type {Map<string, Row>} */
+    const rowOfRelay = new Map();
+    /** a tool result read before its call: a page from above holds the call @type {Map<string, 'sent' | 'failed'>} */
+    const sends = new Map();
+    /** each sender's name by its address @type {Map<string, string>} */
+    const names = new Map();
     /** the slash commands this chat typed in: Claude Code queues one with no text @type {{ text: string, at: number }[]} */
     let pushes = [];
 
@@ -404,8 +484,51 @@ export function createRowModel() {
     function fold(lines, into) {
         /** @type {Set<string>} */
         const changed = new Set();
-        for (const next of lines.flatMap(rowsOf)) {
+        /** @param {string} callId @param {'sent' | 'failed'} state */
+        const settled = (callId, state) => {
+            const relay = rowOfRelay.get(callId);
+            if (relay?.relay?.dir !== 'out') {
+                sends.set(callId, state);
+                return;
+            }
+            if (relay.relay.state === state) return;
+            relay.relay = { ...relay.relay, state };
+            relay.version += 1;
+            changed.add(relay.id);
+        };
+        for (const next of lines.flatMap((line) => rowsOf(line, settled))) {
             if (rowOfLine.has(next.id)) continue;
+            // a peer's message Claude Code wrote twice, queued and at a turn's start, is one bubble
+            const twin = next.relay && rowOfRelay.get(next.relay.key);
+            if (twin) {
+                rowOfLine.set(next.id, twin);
+                continue;
+            }
+            if (next.relay?.dir === 'out') {
+                const state = sends.get(next.relay.key);
+                sends.delete(next.relay.key);
+                next.relay = {
+                    ...next.relay,
+                    state: state ?? next.relay.state,
+                    to: receiverName(next.relay.address, names),
+                };
+            }
+            if (next.relay) rowOfRelay.set(next.relay.key, next);
+            // a sender's address, learned: the replies to it read its name, a page from above included
+            if (next.relay?.dir === 'in' && next.relay.address) {
+                const { address, from } = next.relay;
+                names.set(address, from);
+                for (const sent of rowOfRelay.values())
+                    if (
+                        sent.relay?.dir === 'out' &&
+                        sent.relay.address === address &&
+                        sent.relay.to !== from
+                    ) {
+                        sent.relay = { ...sent.relay, to: from };
+                        sent.version += 1;
+                        changed.add(sent.id);
+                    }
+            }
             const last = into.at(-1);
             if (last && join(last, next)) {
                 rowOfLine.set(next.id, last);
@@ -546,6 +669,9 @@ export function createRowModel() {
             waiting = new Map();
             takenAt.clear();
             rowOfCommand.clear();
+            rowOfRelay.clear();
+            sends.clear();
+            names.clear();
             pushes = [];
         },
         /** where the row holding the transcript line `id` sits, -1 when it is not loaded @param {string} id */
