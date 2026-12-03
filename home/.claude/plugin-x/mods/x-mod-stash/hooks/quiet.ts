@@ -1,5 +1,6 @@
 // the quiet gate's words, one source for the hold, the sender's line and the 11-03 replay: pure, no `$`
 
+import type { QuietPing } from '../types/stash.d.ts';
 import { ORBIT_TOOL } from './orbit.ts';
 import { UNCOUNTED } from './parse.ts';
 import { type Registered, memberOf } from './roster.ts';
@@ -573,3 +574,14 @@ export function rowOfTo(rows: Registered[], to: string) {
         memberOf(rows, bareTo(to))
     );
 }
+// the held pings a session published, for its row; anything else reads as none
+export const heldOf = (v: unknown): QuietPing[] | undefined =>
+    Array.isArray(v) && v.length
+        ? v.filter(
+              (p): p is QuietPing =>
+                  p?.tag !== QUIET_NOTICE &&
+                  typeof p?.at === 'number' &&
+                  typeof p?.from === 'string' &&
+                  typeof p?.text === 'string',
+          )
+        : undefined;

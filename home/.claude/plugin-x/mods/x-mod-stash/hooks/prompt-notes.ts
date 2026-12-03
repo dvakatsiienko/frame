@@ -14,6 +14,7 @@ import {
 } from './held.ts';
 import { joinsLocked, settleJoins, takeJoins } from './joins.ts';
 import { PING, type ViewDoors, prepareTurn, warm } from './keep-warm.ts';
+import { takeLaneMoves } from './lanes-follow.ts';
 import {
     LANE_STEER,
     type LaneSteer,
@@ -24,8 +25,7 @@ import {
     lanesWrite,
     readLanes,
     showLanes,
-    takeLaneMoves,
-} from './lanes.ts';
+} from './lanes-store.ts';
 import { ORBIT_TOOL, isFresh, planText } from './orbit.ts';
 import {
     giveBackMarks,
@@ -37,12 +37,8 @@ import { absorbMarks, currentOrbit, orbitNow } from './orbit-store.ts';
 import { LANE_STALE, ticketNote } from './orbit-tool.ts';
 import { isAppPrompt } from './quiet.ts';
 import { gapNotes, gapsTold, quietFlushed } from './quiet-books.ts';
-import {
-    quietHoldPrompt,
-    quietNote,
-    quietPutBack,
-    quietTake,
-} from './quiet-gate.ts';
+import { quietHoldPrompt } from './quiet-receive.ts';
+import { quietNote, quietPutBack, quietTake } from './quiet-release.ts';
 import { settleTask } from './reply-fix.ts';
 import { currentId, isLaneOwner } from './session-identity.ts';
 import { keepShelf } from './session-record.ts';

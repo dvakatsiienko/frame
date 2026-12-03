@@ -15,6 +15,7 @@ export const STALE_MS = 24 * 60 * 60 * 1000;
 // a kept state and a successor link live a week past their last write
 export const KEPT_MS = 7 * 24 * 60 * 60 * 1000;
 export const short = (sid: string) => sid.slice(0, 8);
+export const minutesOf = (ms: number) => Math.round(ms / 60_000);
 
 // an ask, its why, a follow-up or a phase reads at a glance in the narrow board (dima's o60, 22:13)
 export const ORBIT_TEXT_MAX = 90;

@@ -24,7 +24,7 @@ import {
     pressEnd,
     warm,
 } from './keep-warm.ts';
-import { readLanes, showLanes } from './lanes.ts';
+import { readLanes, showLanes } from './lanes-store.ts';
 import { span } from './look.ts';
 import { isOverrideOn, readOverrideOn } from './override.ts';
 import { isOpen, staleProbes } from './roster.ts';

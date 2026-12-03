@@ -2,14 +2,12 @@ import type { EngineInterface } from 'claude-code';
 
 import { PLAN_MAX } from './orbit.ts';
 import { PACE_SETTINGS, windPairRefusal } from './pace.ts';
-import { homeDir, isBgSelf } from './session-identity.ts';
+import { isBgSelf } from './session-identity.ts';
 import { tickForget, tickRead } from './tick-reads.ts';
-import { markActive } from './turn.ts';
 import { resetObject } from './util.ts';
-import { WIND_ROWS, WIND_TEXT_EDITS } from './wind-store.ts';
 
 // the 🎛️ settings: every switch, knob and part in one table each, their store keys, and the one reader and writer of each;
-// herdr's settings rows join here as a second editor of the same store
+// a leaf: it imports no feature, so any module reads a switch; herdr's rows reach it through herdr-settings.ts
 
 // the board's colour MVP: one fleet-wide 🎛️ switch, off by default (FRM-329)
 const COLOUR = 'board-colour';
@@ -255,100 +253,6 @@ export async function turnParts($: EngineInterface): Promise<IsPartOn> {
     return (key) => !(isPhasesOff && key === 'stash.phases') && isOn(key);
 }
 
-// the orbit ops a settings switch owns: hidden, the op is refused, so no session writes what nobody sees
-const OP_PART: Readonly<Partial<Record<string, PartKey>>> = {
-    add: 'stash.orbit',
-    follow: 'stash.orbit',
-    glide: 'stash.glide',
-    plan: 'stash.phases',
-    resolve: 'stash.orbit',
-    'second-wind': 'stash.second-wind',
-};
-// 🪐 orbit switched off still leaves dima's asks somewhere: the reply (o152)
-const ASKS_IN_REPLY =
-    '🪐 orbit is switched off in 🎛️ settings: an ask for dima goes into the reply as one ➡️ line.';
-
-export async function partRefusal($: EngineInterface, op: unknown) {
-    const key = typeof op === 'string' ? OP_PART[op] : undefined;
-    if (!key || (await partsShown($))(key)) return undefined;
-    const label = PARTS.find((p) => p.key === key)?.label ?? key;
-    return key === 'stash.orbit'
-        ? `orbit ${op}: ${ASKS_IN_REPLY}`
-        : `orbit ${op}: ${label} is switched off in 🎛️ settings; nothing to write`;
-}
-
-// herdr is a second editor of the 🎛️ store, never a second store (FRM-634 exit 3, FRM-625:W10): a row herdr changed since
-// the last poll is written into the store, so the last edit wins on either side and a deleted herdr changes nothing. with
-// no `herdr-seen` yet (a first poll, a reset store) the rows are only noted: nothing says they are newer than the 🎛️
-// values. the two lines are judged as the pair herdr shows, and a refused pair is seen too, so it never lands later
-// over a 🎛️ edit
-const HERDR_SEEN = 'herdr-seen';
-const HERDR_SWITCH_ROWS = [
-    'stash.second-wind',
-    'stash.second-wind-auto',
-] as const;
-const HERDR_NUMBER_ROWS = [
-    ['stash.wind.must', 'wind-at'],
-    ['stash.wind.notice', 'wind-notice'],
-] as const;
-export async function takeHerdrRows($: EngineInterface) {
-    const home = (await homeDir($).catch(() => undefined)) ?? '';
-    const rows = await herdrRows($, home);
-    const was = (await $.store.get(HERDR_SEEN).catch(() => undefined)) as
-        | Record<string, unknown>
-        | undefined;
-    const seen = { ...was };
-    for (const part of HERDR_SWITCH_ROWS) {
-        const isOn = rows[part];
-        if (typeof isOn !== 'boolean' || isOn === seen[part]) continue;
-        seen[part] = isOn;
-        if (!was) continue;
-        const now = shownOf(await shownRead($));
-        await $.store.set(SHOWN, { ...now, [part]: isOn });
-        tickForget(SHOWN);
-    }
-    const lines = {
-        'wind-at': await readNumber($, 'wind-at'),
-        'wind-notice': await readNumber($, 'wind-notice'),
-    };
-    const fresh = HERDR_NUMBER_ROWS.flatMap(([row, name]) => {
-        const n = numberOf(rows[row], NUMBERS[name].range);
-        return n === undefined || n === seen[row] ? [] : [{ n, name, row }];
-    });
-    for (const { n, name, row } of fresh) {
-        seen[row] = n;
-        lines[name] = n;
-    }
-    if (was && !windPairRefusal(lines, 'wind-at', lines['wind-at']))
-        for (const { n, name } of fresh)
-            await $.store.set(NUMBERS[name].key, n);
-    // a wind text typed in herdr is an edit of the second-wind store, as the door's is; one typed before the store
-    // existed is taken once, a blank first read is only noted
-    const texts: Record<string, string> = {};
-    for (const row of WIND_ROWS) {
-        const text = rows[row];
-        if (typeof text !== 'string' || text === seen[row]) continue;
-        if (seen[row] !== undefined || text.trim()) texts[row] = text;
-        seen[row] = text;
-    }
-    if (Object.keys(texts).length)
-        await $.store.set(WIND_TEXT_EDITS, {
-            ...windEditsOf(await $.store.get(WIND_TEXT_EDITS)),
-            ...texts,
-        });
-    // a row he typed in herdr is an event: the bookkeeping jobs tick at 4 s again
-    if (was && JSON.stringify(seen) !== JSON.stringify(was))
-        await markActive($);
-    // an empty first read is a baseline too: the first row herdr writes after it is an edit
-    if (!was || JSON.stringify(seen) !== JSON.stringify(was))
-        await $.store.set(HERDR_SEEN, seen);
-}
-
-export const windEditsOf = (v: unknown): Record<string, unknown> =>
-    typeof v === 'object' && v !== null && !Array.isArray(v)
-        ? (v as Record<string, unknown>)
-        : {};
-
 // re-read before the write: another session may have flipped a part since this one's poll
 export async function flipPart(
     $: EngineInterface,
@@ -443,7 +347,35 @@ export async function setKnobNumber(
     $.ui.invalidate('ui.render');
 }
 
+// a part switch herdr's row changed, written as a 🎛️ flip would
+export async function setPartShown(
+    $: EngineInterface,
+    part: string,
+    isOn: boolean,
+) {
+    const now = shownOf(await shownRead($));
+    await $.store.set(SHOWN, { ...now, [part]: isOn });
+    tickForget(SHOWN);
+}
+// a number knob's value read from outside 🎛️, inside its range or undefined
+export function knobNumberOf(name: NumberName, v: unknown) {
+    return numberOf(v, NUMBERS[name].range);
+}
+export async function saveKnobNumber(
+    $: EngineInterface,
+    name: NumberName,
+    n: number,
+) {
+    await $.store.set(NUMBERS[name].key, n);
+}
+
 export function resetSettings() {
     resetObject(state, loaded());
     knobRefusals.clear();
+}
+export async function quietKindsOff($: EngineInterface) {
+    const off: string[] = [];
+    for (const { kind, name } of QUIET_KINDS)
+        if (!(await readSwitch($, name))) off.push(kind);
+    return off;
 }
