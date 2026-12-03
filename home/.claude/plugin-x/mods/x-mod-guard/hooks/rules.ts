@@ -24,12 +24,7 @@ import {
 import { hazard } from './rules/hazard.ts';
 import { herdrClose } from './rules/herdr-close.ts';
 import { identity, isPlainScript } from './rules/identity.ts';
-import {
-    aliasRun,
-    commandsDeep,
-    nestedScripts,
-    persistedAlias,
-} from './rules/nested.ts';
+import { commandsDeep, nestedScripts } from './rules/nested.ts';
 import { parse } from './shell.ts';
 
 const once = <T>(f: () => T) => {
@@ -176,7 +171,7 @@ export function pathCheckout(command: string, cwd: string, ctx: Context = {}) {
     if (
         !c ||
         !paths ||
-        [...c.args.map((w) => w.text), ...c.assigns, ...c.envArgs].some((w) =>
+        [...c.args.map((w) => w.text), ...c.assigns].some((w) =>
             MOVED_TREE.test(w),
         ) ||
         paths.some((p) => SHELL_BUILT.test(p))
@@ -214,20 +209,9 @@ export function refusals(
 ): Refusal[] {
     const list = commands(parse(command), cwd);
     const out: Refusal[] = [];
-    // the git aliases the line has persisted so far, by name
-    const aliases = new Map<string, string>();
     // the loop variables a process read fills on this line, each with its pattern
     const pids = finderVars(list);
     for (const c of list) {
-        const { sub, subArgs } = gitParts(c.args);
-        const alias =
-            c.name === 'git' ? aliases.get(sub.toLowerCase()) : undefined;
-        if (alias !== undefined)
-            out.push(
-                ...refusals(aliasRun(alias, subArgs), c.dir, ctx, isPlain),
-            );
-        const persisted = persistedAlias(c);
-        if (persisted) aliases.set(...persisted);
         const judge = (cmd: Command) =>
             floor(cmd) ??
             loopKill(cmd, pids) ??
@@ -247,7 +231,7 @@ export function refusals(
         if (hooks) out.push(hooks);
         const who = identity(c, ctx, isPlain);
         if (who) out.push(who);
-        // a nested script is commands too: a shell's, an eval's, env -S's, find -exec's, a function body (command.ts)
+        // a nested script is commands too: a shell's, an eval's, find -exec's, a function body (nested.ts)
         for (const script of nestedScripts(c))
             out.push(...refusals(script, c.dir, ctx, isPlain));
     }

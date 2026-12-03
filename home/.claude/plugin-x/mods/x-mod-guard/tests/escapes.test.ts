@@ -74,7 +74,7 @@ test(`the escape table holds ${ESCAPES.length} rows, no row twice`, () => {
 });
 
 for (const [verdict, escapeClass, shape, command, w] of ESCAPES)
-    test(`${escapeClass}: ${shape} ${verdict === 'refused' ? 'is refused' : 'still runs (open)'}`, async ($, on) => {
+    test(`${escapeClass}: ${shape} ${verdict === 'refused' ? 'is refused' : 'runs'}`, async ($, on) => {
         const { ran } = world(on, w);
         const isRefused = (await bash($, command)).deny !== undefined;
         expect([isRefused, ran.length]).toEqual(
