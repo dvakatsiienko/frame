@@ -159,7 +159,7 @@ file he names.
 - **an orbit ask opens with the choice in his words**, the default option first; his «i don't understand your oN» came 4 times on 2026-11-19 (the day's retro, his o2 yes).
 
 ### 🔭 blocked on something external
-- **when**: only while a bot, ci, a job or another agent holds the session, or the next move waits on dima's answer, **🙋‍♂️ dima** then named beside any member
+- **when**: only while a bot, ci, a job or another agent holds the session, or the next move waits on dima's answer, **🙋‍♂️ dima** then named beside any member; never on a woken turn with nothing for him
 - **where**: the last line, after the ➡️
 - **shape**: `🔭 waiting on <who>`, nothing more; several holders share the line, split by commas; a thing with a page is a link
 

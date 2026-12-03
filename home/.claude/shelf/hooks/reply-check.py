@@ -634,7 +634,7 @@ def queue_run(session: str) -> bool:
 WOKEN_OPENERS = (*MEMBER_OPENERS, "The x-mod-stash plugin sent")
 WOKEN_MIN = 300
 DIMA_VIA_PLUGIN = re.compile(r"^(?:orbit: dima marked|💨 dima wrote)", re.M)
-WOKEN_TURN = "🔕 woken turn: print nothing unless a question, a ⚠️/📌 hazard or an orbit ask; a commit, push, memory edit or plan line goes to phases. if the harness wants a visible reply, one short status line."
+WOKEN_TURN = "🔕 woken turn: print nothing unless a question, a ⚠️/📌 hazard or an orbit ask; a commit, push, memory edit or plan line goes to phases; otherwise end the turn with no text, 🔭 included."
 NEEDS_HIM = re.compile(r"[?❓⚠🔴]|\b(?:your (?:board|word|call|tick|hands?)|you can now|for you to|ready for you|needs you)\b", re.I)
 
 

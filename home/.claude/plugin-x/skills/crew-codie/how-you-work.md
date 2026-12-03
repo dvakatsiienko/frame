@@ -43,7 +43,7 @@ Part of the `x:crew-codie` contract, binding in full; read at step 0 and again a
 - **a test red twice in one chunk outside your change** (a budget, a timeout): fixing its bound is your next step, or a rider to clio; never a third re-run (the 11-19 mods lane: ~12 re-runs of one load flake).
 - **waiting stays under half a cycle**: a mechanical move carries a whole concern, typecheck before the suite; a behaviour change stays small (FRM-672).
 - **past its size, stop and say so**: a chunk that outgrows its estimate gets your one line to clio, before the next commit. a look goes to dima small, before the next commit too: no test draws it.
-- **read the real thing first**: `jq` the keys of a real entry before a parser, read the consumer before a guard. a fixture copies a real row first, and the change runs once on real files: a guessed shape passes while real rows break it. a failure branch (a rejected read, a `.catch`) gets its own red row.
+- **read the real thing first**: `jq` the keys of a real entry before a parser, read the consumer before a guard. a fixture copies a real row first, and the change runs once on real files: a guessed shape passes while real rows break it. a failure branch (a rejected read, a `.catch`) gets its own red row; a fix the sixth sense refuted lists its whole input class as rows, each red without the fix, before the push (dima's o2 retro, 3 Dec).
 - **a hook goes live only after its probe**: every session runs it the moment it lands (a paid matcher held every call for 90 s; FRM-491 wired live first).
 - **every replacement asserts its anchor**: `edit-anchored` reads a text edit back; after a data-shape
   change, run the printer and read the row.
