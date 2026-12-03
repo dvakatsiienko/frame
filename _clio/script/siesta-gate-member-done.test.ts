@@ -22,6 +22,9 @@ describe('the siesta comes due', () => {
     test.each([
         '⚡ 🔎 sixth sense: clio-lean | main',
         '🌗 🎨 designer: speak | BYT-1',
+        '⚡ 🔧 mods | FRM-703',
+        '🌗 🔎 speak',
+        '⚡ 🔎 herdr | FRM-582',
     ])('a done ping from «%s» makes it due', (name) => {
         const home = fixtureHome();
         prompt(home, {
@@ -80,7 +83,7 @@ describe('the siesta comes due', () => {
         expect(said(stop(home, stopInput(home)))).toContain('siesta due');
     });
 
-    test.each(['🦉 clio (side)', '🐦 ⬛ crow'])(
+    test.each(['🦉 clio (side)', '🐦 ⬛ crow', '🌗 ⭐ starry | chores'])(
         'a done ping from «%s» makes none due',
         (name) => {
             const home = fixtureHome();

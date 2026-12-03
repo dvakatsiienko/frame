@@ -40,8 +40,9 @@ const REMINDER = /<system-reminder>[\s\S]*?<\/system-reminder>/g;
 const PEER_PREFIX = /^Another Claude session sent a message:\s*/;
 // a lane's done: `[done]`, or a line naming «final» beside a sha (`final main:<base> <head>`, `<pr> <sha> final`)
 const MEMBER_DONE = /(^|\n)\s*\[done\]|^(?=.*\bfinal\b).*\b[0-9a-f]{7,40}\b/m;
-// only a lane member's done ends a chunk; a sidecar's chore report (clio side, crow) never does
-const LANE_MEMBER = /from-name="[^"]*\b(codie|sixth sense|designer)\b/;
+// only a lane member's done ends a chunk, named by its word (codie, sixth sense, designer) or its role emoji (🔧 🔎 🎨); a sidecar's chore report (clio side, crow, ⭐ starry) never does
+const LANE_MEMBER =
+    /from-name="[^"]*(\b(codie|sixth sense|designer)\b|[🔧🔎🎨])/u;
 // a lane dima steers live batches its bare `[done]`s; clio lists such a lane by a piece of its name, one per line, in `live-lanes`
 const FINAL_SHA = /^(?=.*\bfinal\b).*\b[0-9a-f]{7,40}\b/m;
 const LIVE_PINGS_DUE = 3;

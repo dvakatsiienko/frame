@@ -50,31 +50,17 @@ describe('groomBlock', () => {
     const day = '2026-10-30';
     const prompts = (times: string[]) =>
         times.map((t) => `## ${t}\n\nwish ${t}\n\n`).join('');
-    test('five items past 30 minutes block the turn end', () => {
-        expect(
-            groomBlock(prompts(['18:00', '18:05', '18:10']), day, '19:00', '', [
-                'o1',
-                'o2',
-            ]),
-        ).toContain('5 prompt(s) or steer(s) wait past 30 min');
+    test('one item past 10 minutes blocks the turn end', () => {
+        expect(groomBlock(prompts(['18:00']), day, '19:00', '')).toContain(
+            '1 prompt(s) or steer(s) wait past 10 min',
+        );
     });
-    test('four do not', () => {
-        expect(
-            groomBlock(prompts(['18:00', '18:05']), day, '19:00', '', [
-                'o1',
-                'o2',
-            ]),
-        ).toBeUndefined();
+    test('none waiting does not', () => {
+        expect(groomBlock('', day, '19:00', '')).toBeUndefined();
     });
-    test('a prompt younger than 30 minutes is not counted yet', () => {
+    test('a prompt younger than 10 minutes is not counted yet', () => {
         expect(
-            groomBlock(
-                prompts(['18:00', '18:05', '18:10', '18:45']),
-                day,
-                '19:00',
-                '',
-                ['o1'],
-            ),
+            groomBlock(prompts(['18:55']), day, '19:00', ''),
         ).toBeUndefined();
     });
 });

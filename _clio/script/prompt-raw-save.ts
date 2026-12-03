@@ -261,8 +261,8 @@ function saveHerdrJoins(
     }
 }
 
-// a thread's turn cannot end while 5 or more prompts or steers wait past 30 minutes for a groom (dima's o76, 2026-11-09)
-export const GROOM_BLOCK_AT = 5;
+// a thread's turn cannot end while a prompt or steer of his waits past 10 minutes for a groom (dima's o76, 2026-11-09; FRM-680, 3 Dec)
+export const GROOM_BLOCK_AT = 1;
 export function groomBlock(
     dayText: string,
     day: string,
@@ -271,7 +271,7 @@ export function groomBlock(
     steerIds: string[] = [],
 ) {
     const [hh = 0, mm = 0] = now.split(':').map(Number);
-    const minutes = Math.max(0, hh * 60 + mm - 20);
+    const minutes = Math.max(0, hh * 60 + mm - 10);
     const cutoff = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
     const late = [
         ...ungroomedPrompts(dayText, day, cutoff, noWishText).map(
@@ -280,7 +280,7 @@ export function groomBlock(
         ...steerIds,
     ];
     return late.length >= GROOM_BLOCK_AT
-        ? `🔴 ${late.length} prompt(s) or steer(s) wait past 30 min for a groom: ${late.join(' ')}. groom them before the turn ends: node script/prompt-groom.ts <HH:MM|oN>, or prompt-groom.ts --no-wish <HH:MM|oN> '<why>'`
+        ? `🔴 ${late.length} prompt(s) or steer(s) wait past 10 min for a groom: ${late.join(' ')}. groom them before the turn ends: node script/prompt-groom.ts <HH:MM|oN>, or prompt-groom.ts --no-wish <HH:MM|oN> '<why>'`
         : undefined;
 }
 
