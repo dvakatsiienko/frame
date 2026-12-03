@@ -26,8 +26,8 @@ import {
     saveHeld,
 } from './held.ts';
 import { type ViewDoors, armHot, prepareTurn } from './keep-warm.ts';
-import { readLanes } from './lanes.ts';
-import { LANE_OWNER } from './orbit-tool.ts';
+import { LANE_OWNER } from './lanes-rules.ts';
+import { readLanes } from './lanes-store.ts';
 import {
     MESSAGE_KINDS,
     QUIET_DELIVERY_TEST,

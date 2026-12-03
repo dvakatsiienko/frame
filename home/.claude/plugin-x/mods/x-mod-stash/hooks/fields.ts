@@ -5,7 +5,7 @@ import type { EngineInterface } from 'claude-code';
 
 import type { FieldDraft, OrbitAsk, StashField } from '../types/stash.d.ts';
 import type { ViewDoors } from './keep-warm.ts';
-import { changeLaneSteer, laneSteers } from './lanes.ts';
+import { changeLaneSteer, laneSteers } from './lanes-store.ts';
 import {
     absorbMarks,
     currentOrbit,

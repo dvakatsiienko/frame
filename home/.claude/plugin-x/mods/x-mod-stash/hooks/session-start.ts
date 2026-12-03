@@ -22,8 +22,8 @@ import {
     followCodies,
     followPlans,
     openDispatchedLanes,
-    reshowLanes,
-} from './lanes.ts';
+} from './lanes-follow.ts';
+import { reshowLanes } from './lanes-store.ts';
 import { tellStranded } from './orbit-presses.ts';
 import {
     EMPTY_ORBIT,
@@ -33,7 +33,7 @@ import {
     saveOrbit,
     startOrbit,
 } from './orbit-store.ts';
-import { orbitCall, registerOrbitTool } from './orbit-tool.ts';
+import { registerOrbitTool } from './orbit-tool.ts';
 import { relayCrowWake, wakeForParkedLanes } from './parked-wake.ts';
 import { quietBooks, quietIdle } from './quiet-gate.ts';
 import { registerReactTools } from './reaction-record.ts';
@@ -224,9 +224,7 @@ async function pollOnce($: EngineInterface, view: ViewDoors) {
     await step('crow relay', () => relayCrowWake($));
     if (isBookkept) {
         await step('codies', () => followCodies($));
-        await step('dispatched lanes', () =>
-            openDispatchedLanes($, (input) => orbitCall($, input, false)),
-        );
+        await step('dispatched lanes', () => openDispatchedLanes($));
         await step('clio asks', () => showClioAsks($));
     }
     // a plan's tick reaches the card while main is idle too (FRM-527:W135): an unmoved file costs its mtime's read

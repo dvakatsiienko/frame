@@ -1,16 +1,16 @@
 # x-mod-stash — the module map
 
-dima's board, band and orbit in one cc mod; `FTR.md` lists what each feature does. To change one, find its file in the map below and read that file; `register.tsx` only shows when a hook calls it.
+dima's board, band and orbit in one cc mod; `FTR.md` lists what each feature does. To change one, find its file below and read it.
 
 ## the rules a move or a change keeps
 
 - an owner reaches the view only through the `view: ViewDoors` its caller passes; the draws alone may import `view.ts`
 - a module imports only modules below it; `hooks-cycles.test.ts` reds a cycle
 - a shelf file is named in code by its owner alone; `stash-owners.test.ts` holds the map
-- a `$.state` key is a literal or a const of the file that calls `$.state`, so a key read in two files has a const in each, the same string
-- a `$`-using helper past an import is a `function` declaration: `claude plugin validate` refuses an arrow (`const f = ($) => …`)
-- a module-level `let` changes only inside its own module; another module calls its setter (`reshowLanes`, `retakeFields`, `toldOrbitAs`, `nextTurnNo`, `patchBand`)
-- a module variable is given back at a quit, in its module's `reset…`, which `session-reset.ts` calls: a `let` by its own init, an empty Map or Set by `.clear()`, a lock by `.reset()`, an object as `const state = loaded()` by `resetObject(state, loaded())`; any other top-level value is `as const` or Readonly (`~/frame/script/lib/stash-resets.test.ts`)
+- a `$.state` key is a literal or a const of the file calling `$.state`: one per file, the same string
+- a `$`-using helper past an import is a `function` declaration: validate refuses an arrow
+- a module-level `let` changes only inside its own module; another module calls its setter (`reshowLanes`, `patchBand`)
+- a module variable is given back at a quit, in its module's `reset…`, which `session-reset.ts` calls; any other top-level value is `as const` or Readonly (`~/frame/script/lib/stash-resets.test.ts` names each shape)
 - a sibling module reruns with the entry on a hot reload, so its lets reset as register.tsx's did (`../engine.md`)
 
 ## each file's one concern, by layer, top down
@@ -41,6 +41,8 @@ a file per line, under its layer; an owner holds one store or shelf file and the
 
 ### the features over the owners
 - `band-presses.ts` — a press from another surface's band
+- `lanes.ts` — 🛼 the glide op: who may write a card, the op on the locked file
+- `lanes-follow.ts` — 🛼 a codie's step, a plan file or a dispatch moving a card
 - `fields.ts` — the steer boxes: drafts, saves, flushes, a thread switch's leave and return
 - `orbit-presses.ts` — a 🛎️/↩️/steer press, its marks, a stranded line
 - `orbit-tool.ts` — the orbit tool's schema and ops, the fleet's ask counter
@@ -58,7 +60,7 @@ a file per line, under its layer; an owner holds one store or shelf file and the
 - `held.ts` — `held:<sid>`, every message held for a later turn
 - `joins.ts` — dima's herdr rows joined into a turn; shelf locks
 - `keep-warm.ts` — 💨 afk, ⏰ waker, 🔥 keep-hot, 🍃 auto wind's read, the pace poll
-- `lanes.ts` — 🛼 glide: `lanes.json`, the lane steers, a codie's or plan file's step moving a card
+- `lanes-store.ts` — 🛼 `lanes.json` and its lock, the lane steers, the held moves
 - `orbit-store.ts` — `$.state` orbit and ticks, dima's herdr marks
 - `override.ts` — the operator override file
 - `quiet-books.ts` — `quiet-log/<day>.jsonl`, the ledger, the alarms, a silent member
@@ -79,6 +81,7 @@ a file per line, under its layer; an owner holds one store or shelf file and the
 
 ### the pure rules — no `$`
 - `his-messages.ts` — dima's messages a reaction may land on
+- `lanes-rules.ts` — 🛼 the lane ops, a plan's steps on a card, a card's window
 - `look.ts` — the board's one palette
 - `orbit-ask-fields.ts` — an ask's title, body and text
 - `orbit-ask-kind.ts` — an ask's kind, a look or a test
@@ -92,6 +95,7 @@ a file per line, under its layer; an owner holds one store or shelf file and the
 - `util.ts` — small shared helpers, `serial()`
 
 ### the x door
+- `lanes-reads.ts` — a lane plan's steps and a lane's record, cached
 - `x-cli.ts` — `xRead`, every `x … --json` read
 
 ## checking a change

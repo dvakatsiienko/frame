@@ -14,6 +14,7 @@ import {
 } from './held.ts';
 import { joinsLocked, settleJoins, takeJoins } from './joins.ts';
 import { PING, type ViewDoors, prepareTurn, warm } from './keep-warm.ts';
+import { takeLaneMoves } from './lanes-follow.ts';
 import {
     LANE_STEER,
     type LaneSteer,
@@ -24,8 +25,7 @@ import {
     lanesWrite,
     readLanes,
     showLanes,
-    takeLaneMoves,
-} from './lanes.ts';
+} from './lanes-store.ts';
 import { ORBIT_TOOL, isFresh, planText } from './orbit.ts';
 import {
     giveBackMarks,

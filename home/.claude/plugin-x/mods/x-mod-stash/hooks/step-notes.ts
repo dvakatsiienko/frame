@@ -7,7 +7,7 @@ import { bootNote } from './boot.ts';
 import { flushFields, isTypedHere } from './fields.ts';
 import { joinsLocked, takeJoins } from './joins.ts';
 import { type ViewDoors, paceStep, warm } from './keep-warm.ts';
-import { takeLaneMoves } from './lanes.ts';
+import { takeLaneMoves } from './lanes-follow.ts';
 import { ORBIT_TOOL, isFresh, planText } from './orbit.ts';
 import { takeMarks, takePlanMark } from './orbit-presses.ts';
 import { absorbMarks, currentOrbit, unreadAs } from './orbit-store.ts';

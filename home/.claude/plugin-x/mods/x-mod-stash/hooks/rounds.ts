@@ -4,7 +4,7 @@
 import type { EngineInterface } from 'claude-code';
 
 import { whileLocked } from './joins.ts';
-import { readLanes } from './lanes.ts';
+import { readLanes } from './lanes-store.ts';
 import {
     ROUND_CAP,
     capLine,

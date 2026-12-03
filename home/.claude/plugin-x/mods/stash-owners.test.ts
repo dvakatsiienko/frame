@@ -12,7 +12,7 @@ const OWNERS = {
     'herdr-joins': 'joins.ts',
     'herdr-state': 'session-record.ts',
     'lane-rounds.json': 'rounds.ts',
-    'lanes.json': 'lanes.ts',
+    'lanes.json': 'lanes-store.ts',
     'operator-override.json': 'override.ts',
     'quiet-log': 'quiet-books.ts',
     'relay.json': 'parked-wake.ts',

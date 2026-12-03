@@ -10,7 +10,7 @@ import {
     isWindowSpent,
     prepareTurn,
 } from './keep-warm.ts';
-import { readLanes } from './lanes.ts';
+import { readLanes } from './lanes-store.ts';
 import { unbold } from './parse.ts';
 import {
     LEDGER_EVERY_MS,
