@@ -2,7 +2,17 @@
 // entry's `uuid`, the id herdr stamps on his bubble (x-herdr-chat row-model.js), read since the last compact boundary
 // so a match never hangs on the thread's length
 
+import { HERDR_WORDS_HEAD } from './quiet.ts';
+
 export type HisMessage = { id: string; text: string };
+
+// his herdr words that joined a turn, read as herdr reads them back (x-herdr-chat joins.js `joinedTexts`): each quoted
+// line under the head is a message of his, `<uuid>#<n>` past the first; a grade's line is counted but never his words
+const GRADE_LEAD = '🎚️ grade: ';
+const literal = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const JOINED_HEAD = new RegExp(
+    `^(?:${literal(HERDR_WORDS_HEAD.one)}|${literal(HERDR_WORDS_HEAD.many).replace('\\{n\\}', '\\d+')})\\n`,
+);
 
 // a hook's text, a cross-session message, a command's caveat or an interrupt: never words he typed (row-model.js's
 // NOT_HIS_WORDS); a slash command is read back as he typed it first
@@ -30,19 +40,55 @@ const saidIn = (content: unknown) => {
     return typeof text === 'string' ? text : '';
 };
 
-function hisOf(entry: Record<string, unknown>): HisMessage | undefined {
-    if (entry.type !== 'user' || typeof entry.uuid !== 'string') return;
-    if (entry.isSidechain || entry.isMeta || entry.isCompactSummary) return;
+function hisOf(entry: Record<string, unknown>): HisMessage[] {
+    if (typeof entry.uuid !== 'string') return [];
+    if (entry.isSidechain || entry.isMeta || entry.isCompactSummary) return [];
+    if (entry.type === 'attachment')
+        return attached(entry.uuid, entry.attachment);
+    if (entry.type !== 'user') return [];
     // a tool's answer, even one carrying a text block beside it
-    if (entry.toolUseResult !== undefined) return;
+    if (entry.toolUseResult !== undefined) return [];
     // a prompt a plugin, a peer or a task notice sent: Claude Code names who sent it, and only his is human
     const origin = entry.origin as { kind?: unknown } | undefined;
-    if (origin && origin.kind !== 'human') return;
+    if (origin && origin.kind !== 'human') return [];
     const said = typed(
         saidIn((entry.message as { content?: unknown } | undefined)?.content),
     );
-    if (!said.trim() || NOT_HIS.test(said)) return;
-    return { id: entry.uuid, text: said };
+    if (!said.trim() || NOT_HIS.test(said)) return [];
+    return [{ id: entry.uuid, text: said }];
+}
+
+function attached(id: string, attachment: unknown): HisMessage[] {
+    if (typeof attachment !== 'object' || attachment === null) return [];
+    const a = attachment as {
+        content?: unknown;
+        origin?: { kind?: unknown };
+        prompt?: unknown;
+        type?: unknown;
+    };
+    // a prompt he sent while a turn ran: Claude Code writes it as a queued command, never a user line; a peer's
+    // message or a task notice queued the same way is not his
+    if (a.type === 'queued_command') {
+        const said = saidIn(a.prompt);
+        return a.origin?.kind === 'human' && said.trim()
+            ? [{ id, text: said }]
+            : [];
+    }
+    if (a.type !== 'hook_additional_context' || !Array.isArray(a.content))
+        return [];
+    const joined = a.content.flatMap((line: unknown) => {
+        if (typeof line !== 'string') return [];
+        if (line.startsWith(GRADE_LEAD)) return [undefined];
+        if (!JOINED_HEAD.test(line)) return [];
+        return line
+            .replace(JOINED_HEAD, '')
+            .replace(/^«/, '')
+            .replace(/»$/, '')
+            .split('»\n«');
+    });
+    return joined.flatMap((text, n) =>
+        text === undefined ? [] : [{ id: n ? `${id}#${n}` : id, text }],
+    );
 }
 
 // his messages in order, from the transcript's text; an entry of any other kind is read past
@@ -61,8 +107,7 @@ export function hisMessages(transcript: string) {
             his.length = 0;
             continue;
         }
-        const m = hisOf(e);
-        if (m) his.push(m);
+        his.push(...hisOf(e));
     }
     return his;
 }

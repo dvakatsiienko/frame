@@ -12,7 +12,7 @@ import { UNCOUNTED } from './parse.ts';
 // many), and `joined`, how herdr marks it joined: a fact a test checks, never a value herdr reads
 // his herdr words and his annotations join under this one head: herdr's chat finds a joined line back only under it
 // (`JOINED_HEAD`, x-herdr-chat joins.js)
-const HERDR_WORDS_HEAD = {
+export const HERDR_WORDS_HEAD = {
     many: '💨 dima wrote these {n}, in order, in herdr while you worked; it joins this turn as his own words:',
     one: '💨 dima wrote this in herdr while you worked; it joins this turn as his own words:',
 } as const;

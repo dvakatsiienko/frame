@@ -911,9 +911,10 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - given a thread calls `react` with one of the pinned seven (🚄 👍 👎 ✅ 👀 🤔 🎉), then its reaction lands on his latest message, or on the one a `messageId` or its first words name, in `~/.claude/shelf/reactions/<sid>.jsonl`, which herdr draws; the answer holds that message's reactions now, his and the thread's
   - and one reaction a message: a second swaps it (👀 then ✅ leaves ✅); `unreact` takes off only the thread's own
   - and «his message» is words he typed, read from the transcript since its last compact boundary: never a tool result, a peer's message, a plugin's prompt, a command's output or a hook's text
+  - and his herdr words that joined a turn are his messages, keyed as herdr keys their bubbles: the entry's id for its first line, `<id>#<n>` after it, a grade's line counted but never his; a prompt he queued while a turn ran is his too (the fixture: `tests/fixtures/his-transcript.ts` `JOINED_TRANSCRIPT`)
   - and an emoji outside the seven is refused naming them; a reply of the agent's is refused «react takes his messages only»; first words two of his messages open with are refused, naming both
   - and the 👀 leaves the record at every turn's end, whatever the end; a session whose pid is gone loses its 👀 at the sweep
-  - and `react`'s description names each emoji with his words from herdr's settings row `react.<emoji>.label` (the fixture: `tests/fixtures/reaction-settings-row.ts`), «👍 thanks · yes»: his words never move a kind
+  - and `react`'s description names each emoji with his words from herdr's settings row `react.<emoji>.label` (the fixture: `tests/fixtures/reaction-settings-row.ts`), «👍 thanks · yes», herdr's draft word while his row is empty («🚄 go · yes»): his words never move a kind
   - and with 🎛️ `🫟 reactions` off, both tools are refused in one line naming the switch, the record untouched
   - and a subagent's `react` is refused «react: a subagent reacts on nothing; the main session does», the record untouched
   - makes: `~/.claude/shelf/reactions/<sid>.jsonl`, one `{messageId, emoji, at}` a line

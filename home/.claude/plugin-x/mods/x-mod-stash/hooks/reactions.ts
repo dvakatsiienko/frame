@@ -4,16 +4,21 @@ import type { HisMessage } from './his-messages.ts';
 import type { JoinRow, Reaction } from './orbit.ts';
 
 // the pinned seven, in the picker's order, each kind fixed here: a word he gives an emoji in herdr's settings never
-// changes what it allows (FRM-582, 25 Nov); any other emoji is mood with no meaning
+// changes what it allows (FRM-582, 25 Nov); any other emoji is mood with no meaning. `word` is herdr's draft for the
+// emoji, his until he saves his own (x-herdr-chat settings-model.js `REACT_WORDS`)
 export const reactionKinds = [
-    { emoji: '🚄', kind: 'yes' },
-    { emoji: '👍', kind: 'yes' },
-    { emoji: '👎', kind: 'replay' },
-    { emoji: '✅', kind: 'yes' },
-    { emoji: '👀', kind: 'mood' },
-    { emoji: '🤔', kind: 'mood' },
-    { emoji: '🎉', kind: 'mood' },
-] as const satisfies readonly { emoji: string; kind: ReactionKind }[];
+    { emoji: '🚄', kind: 'yes', word: 'go' },
+    { emoji: '👍', kind: 'yes', word: 'good, go on' },
+    { emoji: '👎', kind: 'replay', word: 'no, ask me why' },
+    { emoji: '✅', kind: 'yes', word: 'agreed, nothing to answer' },
+    { emoji: '👀', kind: 'mood', word: 'seen and moving' },
+    { emoji: '🤔', kind: 'mood', word: 'unsure' },
+    { emoji: '🎉', kind: 'mood', word: 'good news' },
+] as const satisfies readonly {
+    emoji: string;
+    kind: ReactionKind;
+    word: string;
+}[];
 
 // strongest first: a line names a message's yes before its replay before its mood
 const KIND_ORDER = ['yes', 'replay', 'mood'] as const;
@@ -101,13 +106,13 @@ function itemsOf(emoji: string[]) {
 }
 
 // the pinned seven as the `react` tool names them: each emoji, his words from herdr's settings row
-// (`react.<emoji>.label`) when he set some, and its kind, which no word of his changes
+// (`react.<emoji>.label`), herdr's draft while the row is empty, and its kind, which no word of his changes
 export const reactionLegend = (rows: Record<string, unknown>) =>
     reactionKinds
         .map((r) => {
             const words = rows[`react.${r.emoji}.label`];
             const said = typeof words === 'string' ? flat(words, 24) : '';
-            return `${r.emoji}${said ? ` ${said}` : ''} · ${r.kind}`;
+            return `${r.emoji} ${said || r.word} · ${r.kind}`;
         })
         .join(', ');
 

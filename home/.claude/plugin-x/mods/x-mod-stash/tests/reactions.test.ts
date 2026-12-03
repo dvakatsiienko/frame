@@ -2,6 +2,9 @@ import {
     HIS_FIRST,
     HIS_LATEST,
     HIS_TRANSCRIPT,
+    JOINED,
+    JOINED_TRANSCRIPT,
+    QUEUED,
     REPLY,
 } from './fixtures/his-transcript.ts';
 import { reactionJoinRow as golden } from './fixtures/reaction-join-row.ts';
@@ -295,6 +298,36 @@ test("a subagent's react is refused, the record untouched", async ($, on) => {
     ]);
 });
 
+// clio's react rider: his herdr words and his queued prompt reach a turn as attachments, keyed as herdr keys their rows
+for (const [said, firstWords, landed] of [
+    ['his first joined line keeps the entry id', 'ship the docs', JOINED],
+    [
+        'a later joined line takes its place after the entry id',
+        'and the readme',
+        `${JOINED}#1`,
+    ],
+    ["a grade's line is counted, never his words", 'one more', `${JOINED}#3`],
+    ['a prompt he queued is his', 'go on while', QUEUED],
+] as const)
+    test(`exit 3: ${said}`, async ($, on) => {
+        const s = await thread($, on);
+        s.files.set(TRANSCRIPT, HIS_TRANSCRIPT + JOINED_TRANSCRIPT);
+        await react$($, { emoji: '✅', firstWords });
+        expect(record(s)).toEqual([`${landed} ✅`]);
+    });
+
+for (const [said, firstWords] of [
+    ["a grade's line", '🎚️ grade'],
+    ["a peer's queued message", '<cross-session'],
+] as const)
+    test(`exit 3: ${said} is not his`, async ($, on) => {
+        const s = await thread($, on);
+        s.files.set(TRANSCRIPT, HIS_TRANSCRIPT + JOINED_TRANSCRIPT);
+        expect((await react$($, { emoji: '✅', firstWords })).deny).toBe(
+            `no message of his opens «${firstWords}»`,
+        );
+    });
+
 test('exit 3: his messages are read since the last compact boundary', async ($, on) => {
     const s = await thread($, on);
     s.files.set(
@@ -320,7 +353,9 @@ test("exit 4: his settings row names 👍 «thanks» in react's legend, its kind
     s.files.set(JOINS, react('r1', '👍'));
     await say($);
     expect([
-        s.tools.get('react')?.includes('👍 thanks · yes, 👎 · replay'),
+        s.tools
+            .get('react')
+            ?.includes('👍 thanks · yes, 👎 no, ask me why · replay'),
         reacted(s),
     ]).toEqual([
         true,
@@ -403,6 +438,23 @@ test("his words for an emoji go into react's legend on one line, capped", async 
         surface: 'terminal',
     });
     expect(s.tools.get('react')).toContain('👍 thanks the operator pre- · yes');
+});
+
+// clio's rider (FRM-582 exit 6): an agent reads his word for each of the seven before he saves any
+test("with no react rows in herdr's settings, react's legend carries herdr's draft words", async ($, on) => {
+    const s = await thread($, on);
+    s.files.set(
+        '/home/.claude/shelf/herdr-settings/settings.json',
+        JSON.stringify({ rows: {}, v: 1 }),
+    );
+    await $.session.start({
+        cwd: '/tmp',
+        isInteractive: true,
+        surface: 'terminal',
+    });
+    expect(s.tools.get('react')).toContain(
+        '🚄 go · yes, 👍 good, go on · yes, 👎 no, ask me why · replay, ✅ agreed, nothing to answer · yes, 👀 seen and moving · mood, 🤔 unsure · mood, 🎉 good news · mood',
+    );
 });
 
 test('an add this turn already joined joins no second time at its tool step', async ($, on) => {
