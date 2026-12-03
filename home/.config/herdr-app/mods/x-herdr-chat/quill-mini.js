@@ -17,6 +17,7 @@ import { pressButton } from './press-button.js';
 import {
     PARTS,
     gradeParts,
+    isHot,
     isLevelShown,
     levelOf,
     levelRow,
@@ -102,6 +103,7 @@ export function noteWord(note, isRefused) {
  * @param {(id: string, back: number, cx: Context) => Promise<string | null>} deps.sendNote why it did not go
  * @param {(note: string, cx: Context) => void} deps.say the chat's line under the quill
  * @param {(cx: Context) => void} deps.settle the shown thread's notes stand by its state
+ * @param {() => boolean} deps.isIdle the shown thread runs no turn: a hot grade wakes it
  * @param {() => { width: number, height: number }} deps.room the list's size
  * @param {ReturnType<typeof import('./tab-loop.js').createTabMember>} deps.tab
  * @param {(cx: Context) => void} deps.pressEscape what is on top of the chat closes
@@ -278,6 +280,8 @@ export function createQuillMini(deps) {
         const isWaiting = note.state === 'waiting';
         if (sending.has(note.id)) return;
         if (!isWaiting && (isLocked(note) || isEmpty(note))) return;
+        // a hot 👎🏼 wakes an idle thread, going as a slash command does; a busy one's turn takes it from its row (FRM-722)
+        if (!isWaiting && isHot(note) && deps.isIdle()) return sendNow(cx);
         const answer = isWaiting
             ? deps.notes.takeBack(at.thread, at.id)
             : deps.notes.join(at.thread, at.id, deps.back(note.passage.row.id));

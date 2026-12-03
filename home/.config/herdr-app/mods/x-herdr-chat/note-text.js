@@ -163,11 +163,12 @@ export const GRADE_LEAD = '🎚️ grade: ';
  * @param {object} note
  * @param {keyof typeof THUMBS} note.grade
  * @param {boolean} note.isWhole
+ * @param {Level | null} [note.level] named past halt, as the stash's grade-hot row reads it
  * @param {readonly string[]} note.parts
  * @param {Pick<Row, 'id' | 'kind' | 'at'> & { head?: string }} note.row
  * @param {string} note.text his why
  */
-export function gradeLine({ grade, isWhole, parts, row, text }) {
+export function gradeLine({ grade, isWhole, level, parts, row, text }) {
     const which = [
         `${row.kind === 'mine' ? 'message' : 'reply'} ${shortId(row.id)}`,
         clockOf(row.at),
@@ -178,5 +179,6 @@ export function gradeLine({ grade, isWhole, parts, row, text }) {
         ? (row.head ?? quoteOf(parts, LINE_QUOTE_CUT))
         : quoteOf(parts, LINE_QUOTE_CUT);
     const whole = isWhole ? ', the whole message' : '';
-    return `${GRADE_LEAD}dima graded ${THUMBS[grade]} "${quote}" (${which}${whole}): ${text.trim() || NO_WHY} (a case for the comms log, not a request)`;
+    const past = level && level !== 'halt' ? `, ${level}` : '';
+    return `${GRADE_LEAD}dima graded ${THUMBS[grade]} "${quote}" (${which}${whole})${past}: ${text.trim() || NO_WHY} (a case for the comms log, not a request)`;
 }

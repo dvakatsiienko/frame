@@ -142,6 +142,9 @@ const LEVEL_TIPS = /** @type {const} */ ({
 export const isLevelShown = (note) =>
     note.grade === 'bad' && note.state === 'draft';
 
+/** a 👎🏼 he wants fixed the turn it lands @param {{ grade?: Grade | null, level?: Level | null }} note */
+export const isHot = (note) => note.grade === 'bad' && note.level === 'hot';
+
 /** a 👎🏼's level, halt when none was picked @param {{ level?: Level | null }} note @returns {Level} */
 export const levelOf = (note) => note.level ?? 'halt';
 

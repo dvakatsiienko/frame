@@ -121,19 +121,23 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
         return { band, bar: barNow(now, band.meters.wait) };
     }
 
-    /**
-     * the bottom bar as it draws now: a spinner or an idle ring, what the turn does, its clock, and Stop
-     * @param {number} now
-     * @param {string | null} wait what the idle thread waits on, as the deck read it
-     */
-    function barNow(now, wait) {
-        const status = bandStatus(
+    /** the shown thread's status, as the bar draws it @param {number} now */
+    const statusNow = (now) =>
+        bandStatus(
             shared(THREADS_KEY),
             pid(),
             agents().find((agent) => agent.address === shownAddress())
                 ?.status ?? 'idle',
             now,
         );
+
+    /**
+     * the bottom bar as it draws now: a spinner or an idle ring, what the turn does, its clock, and Stop
+     * @param {number} now
+     * @param {string | null} wait what the idle thread waits on, as the deck read it
+     */
+    function barNow(now, wait) {
+        const status = statusNow(now);
         const isWorking = status === 'working';
         const turnAt = turnStart();
         const parts = stateParts({
@@ -620,6 +624,8 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
             bandKey = JSON.stringify(drawn);
             return drawn;
         },
+        /** the shown thread sits with no turn running, as the bar shows it */
+        isIdle: () => statusNow(Date.now()) === 'idle',
         readAutoWind,
         /**
          * the stash's facts for the shown thread and the fleet; a change asks its 🍃 now, not at the next tick

@@ -5,6 +5,7 @@
 import { gradeOf } from './grades.js';
 import {
     appendJoin,
+    joinKindOf,
     joinStatus,
     joinedTexts,
     retextJoin,
@@ -354,7 +355,7 @@ export function createNotes({
                         fileOf(thread),
                         joinId,
                         line,
-                        note.grade ? 'grade' : null,
+                        joinKindOf(note),
                     )
                 )
                     return null;
@@ -563,7 +564,7 @@ export function createNotes({
                     fileOf(thread),
                     note.joinId,
                     lineOf(note),
-                    note.grade ? 'grade' : null,
+                    joinKindOf(note),
                 ));
             if (isWritten) tell(thread, id, { ...content, type: 'rewritten' });
             else refused.add(id);

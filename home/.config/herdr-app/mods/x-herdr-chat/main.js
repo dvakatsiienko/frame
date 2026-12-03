@@ -201,6 +201,7 @@ export default class Chat extends View {
     quillMini = createQuillMini({
         back: (id) => this.repliesUnder(id),
         focusQuill: (isSending) => this.quill.focus(isSending),
+        isIdle: () => this.band.isIdle(),
         notes: this.notes,
         pressEscape: (cx) => this.closeTop(cx),
         room: () => this.list.size(),

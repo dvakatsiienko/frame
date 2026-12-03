@@ -268,3 +268,44 @@ describe('the level under 👎🏼', () => {
         ]);
     });
 });
+
+// FRM-722 exit 4
+describe('a hot 👎🏼 joined', () => {
+    const joinHot = async (isIdle: boolean, level = 'hot') => {
+        const w = world();
+        w.now.isIdle = isIdle;
+        w.f6();
+        w.button('chat-mini-bad');
+        w.button(`chat-mini-level-${level}`);
+        w.type('it broke again');
+        w.press(ENTER);
+        await settle();
+        return w;
+    };
+
+    test('wakes an idle thread once: it goes as a send, its line naming hot, no row left to join', async () => {
+        const w = await joinHot(true);
+        expect([w.said.sent.length, w.said.lines.length, w.rows()]).toEqual([
+            1,
+            1,
+            '',
+        ]);
+        expect(w.said.lines[0]).toContain('), hot: it broke again');
+    });
+
+    test('on a busy thread joins its running turn from the row, no send', async () => {
+        const w = await joinHot(false);
+        expect([w.said.sent, JSON.parse(w.rows().trim()).level]).toEqual([
+            [],
+            'hot',
+        ]);
+    });
+
+    test('a siesta 👎🏼 on an idle thread joins as a grade does', async () => {
+        const w = await joinHot(true, 'siesta');
+        expect([w.said.sent, JSON.parse(w.rows().trim()).level]).toEqual([
+            [],
+            'siesta',
+        ]);
+    });
+});

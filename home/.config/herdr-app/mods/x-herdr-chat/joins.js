@@ -56,9 +56,21 @@ export async function editLocked(io, path, edit) {
     }
 }
 
-/** @typedef {'grade' | null} JoinKind a grade's row the stash hands apart from his words (FRM-630) */
+/**
+ * a grade's row the stash hands apart from his words (FRM-630), its level past halt beside it (FRM-722): the stash reads
+ * a hot one as its own kind, which pushes
+ * @typedef {{ kind: 'grade', level?: 'siesta' | 'hot' } | null} JoinKind
+ */
 /** @param {string} id @param {string} text @param {JoinKind} kind */
-const rowOf = (id, text, kind) => (kind ? { id, kind, text } : { id, text });
+const rowOf = (id, text, kind) => (kind ? { id, ...kind, text } : { id, text });
+
+/** the join kind a note's row carries @param {{ grade?: unknown, level?: string | null }} note @returns {JoinKind} */
+export const joinKindOf = (note) =>
+    note.grade
+        ? note.level === 'siesta' || note.level === 'hot'
+            ? { kind: 'grade', level: note.level }
+            : { kind: 'grade' }
+        : null;
 
 /** any row appended whole, a reaction's included (FRM-582) @param {JoinIo} io @param {string} path @param {object} row */
 export const appendRow = async (io, path, row) =>

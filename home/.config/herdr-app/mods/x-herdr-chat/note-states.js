@@ -43,8 +43,8 @@ import { withoutPathLinks } from './path-links.js';
  */
 /** @typedef {'good' | 'bad'} Grade */
 /** @typedef {import('./note-text.js').Level} Level */
-/** @typedef {{ line: string, text: string, grade?: Grade | null, isWhole?: boolean }} Said a line written, and the note it held */
-/** @typedef {Pick<Said, 'text' | 'grade' | 'isWhole'>} Content what a line holds of the note */
+/** @typedef {{ line: string, text: string, grade?: Grade | null, isWhole?: boolean, level?: Level | null }} Said a line written, and the note it held */
+/** @typedef {Pick<Said, 'text' | 'grade' | 'isWhole' | 'level'>} Content what a line holds of the note */
 
 /**
  * @typedef {(
@@ -120,6 +120,7 @@ export const lineOf = (note) =>
         ? gradeLine({
               grade: note.grade,
               isWhole: Boolean(note.isWhole),
+              level: note.level ?? null,
               parts: note.passage.parts.map((part) => part.words),
               row: note.passage.row,
               text: note.text,
@@ -171,6 +172,7 @@ export function pastText(got, text) {
 export const contentOf = (note) => ({
     grade: note.grade ?? null,
     isWhole: Boolean(note.isWhole),
+    level: note.level ?? null,
     text: note.text,
 });
 
@@ -178,12 +180,16 @@ export const contentOf = (note) => ({
 const heldBy = (said) => ({
     grade: said.grade ?? null,
     isWhole: Boolean(said.isWhole),
+    level: said.level ?? null,
     text: said.text,
 });
 
 /** @param {Content} a @param {Content} b */
 const isSameContent = (a, b) =>
-    a.text === b.text && a.grade === b.grade && a.isWhole === b.isWhole;
+    a.text === b.text &&
+    a.grade === b.grade &&
+    a.isWhole === b.isWhole &&
+    (a.level ?? null) === (b.level ?? null);
 
 /** the note as its newest line held it @param {Note} note */
 const lastHeld = (note) => {
