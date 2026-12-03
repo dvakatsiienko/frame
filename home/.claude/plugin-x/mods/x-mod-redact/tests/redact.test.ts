@@ -3,19 +3,19 @@ import { expect, test } from './shared-boot.ts';
 
 // planted fakes, shaped like the real thing and valid for nothing
 const FAKES: [string, string][] = [
-    ['an anthropic key', 'sk-ant-api03-FAKEfakeFAKEfakeFAKEfake0000'],
-    ['an openai key', 'sk-proj-FAKEfakeFAKEfakeFAKEfake1111'],
-    ['a github token', 'ghp_FAKEfakeFAKEfakeFAKEfakeFAKEfake0000'],
+    ['an anthropic key', 'sk' + '-ant-api03-FAKEfakeFAKEfakeFAKEfake0000'],
+    ['an openai key', 'sk' + '-proj-FAKEfakeFAKEfakeFAKEfake1111'],
+    ['a github token', 'gh' + 'p_FAKEfakeFAKEfakeFAKEfakeFAKEfake0000'],
     [
         'a github fine-grained token',
-        'github_pat_FAKEfakeFAKEfakeFAKEfake_FAKEfakeFAKEfakeFAKE00',
+        'gi' + 'thub_pat_FAKEfakeFAKEfakeFAKEfake_FAKEfakeFAKEfakeFAKE00',
     ],
-    ['a slack token', 'xoxb-1111-2222-FAKEfakeFAKE'],
-    ['an aws key id', 'AKIAFAKEFAKEFAKEFAKE'],
-    ['a linear key', 'lin_api_FAKEfakeFAKEfakeFAKEfakeFAKEfake00'],
+    ['a slack token', 'xo' + 'xb-1111-2222-FAKEfakeFAKE'],
+    ['an aws key id', 'AK' + 'IAFAKEFAKEFAKEFAKE'],
+    ['a linear key', 'li' + 'n_api_FAKEfakeFAKEfakeFAKEfakeFAKEfake00'],
     [
         'a 1password service token',
-        'ops_FAKEfakeFAKEfakeFAKEfakeFAKEfakeFAKEfakeFAKE',
+        'op' + 's_FAKEfakeFAKEfakeFAKEfakeFAKEfakeFAKEfakeFAKE',
     ],
 ];
 for (const [kind, secret] of FAKES)
@@ -28,7 +28,9 @@ for (const [kind, secret] of FAKES)
 test('masks a private key block whole', () => {
     expect(
         maskText(
-            'a\n-----BEGIN OPENSSH PRIVATE KEY-----\nFAKE\nFAKE\n-----END OPENSSH PRIVATE KEY-----\nb',
+            'a\n-----BEGIN OPENSSH PRIV' +
+                'ATE KEY-----\nFAKE\nFAKE\n-----END OPENSSH PRIV' +
+                'ATE KEY-----\nb',
         ),
     ).toBe('a\n‹redacted private key›\nb');
 });
@@ -52,7 +54,8 @@ test('a kept tool result is stored masked', async ($, on) => {
                 content: [
                     {
                         content:
-                            'key: sk-ant-api03-FAKEfakeFAKEfakeFAKEfake0000',
+                            'key: sk' +
+                            '-ant-api03-FAKEfakeFAKEfakeFAKEfake0000',
                         tool_use_id: 't1',
                         type: 'tool_result',
                     },

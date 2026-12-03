@@ -62,7 +62,7 @@ export const tickSentence = (texts: OrbitTexts, n: number) =>
 // the prompt's orbit note, told again only when they change (FRM-645)
 const LOOK_HOW = 'say where he looks and the one thing to judge';
 const TEST_HOW =
-    'say what he presses and what he should see, its plain numbered steps in the linked file';
+    'say what he presses and what he should see, its link opening the place, ≤3 steps in the body, his answer typed in its box';
 export const howNote = (texts: OrbitTexts) =>
     `a look ask: ${texts.lookHow ?? LOOK_HOW}; a test ask: ${texts.testHow ?? TEST_HOW}.`;
 export const kindEmojiOf = (texts: OrbitTexts): KindEmoji => ({

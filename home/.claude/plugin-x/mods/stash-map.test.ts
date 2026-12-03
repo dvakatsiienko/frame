@@ -11,10 +11,20 @@ function mapLines(agents: string) {
     const start = agents.indexOf(HEADING);
     if (start < 0) return [];
     const section = agents.slice(start + HEADING.length).split(/^## /m)[0];
-    return [...(section ?? '').matchAll(/^- `([^`]+)` — (.+)$/gm)].map(
-        ([, file, concern]) => ({ concern: concern ?? '', file: file ?? '' }),
-    );
+    let layer = -1;
+    return (section ?? '').split('\n').flatMap((line) => {
+        if (line.startsWith('### ')) layer++;
+        const [, file, concern] = line.match(/^- `([^`]+)` — (.+)$/) ?? [];
+        return file ? [{ concern: concern ?? '', file, layer }] : [];
+    });
 }
+// the files a hooks file imports to run: a type-only import loads nothing
+const importsOf = (file: string) =>
+    [
+        ...readFileSync(join(STASH, 'hooks', file), 'utf8').matchAll(
+            /^import (?!type )[^;]*?from '\.\/([^']+)';/gms,
+        ),
+    ].map((m) => m[1] ?? '');
 
 const lines = mapLines(readFileSync(join(STASH, 'AGENTS.md'), 'utf8'));
 const files = readdirSync(join(STASH, 'hooks')).filter((f) =>
@@ -27,13 +37,25 @@ describe('x-mod-stash: the module map names each hooks file once', () => {
             mapLines(
                 `${HEADING}\n\n### a layer\n- \`a.ts\` — one thing\n\n## next\n- \`b.ts\` — out`,
             ),
-        ).toEqual([{ concern: 'one thing', file: 'a.ts' }]);
+        ).toEqual([{ concern: 'one thing', file: 'a.ts', layer: 0 }]);
     });
 
     it('every hooks file has its one line', () => {
         const named = lines.map((l) => l.file);
         expect(files.filter((f) => !named.includes(f))).toEqual([]);
         expect(named.filter((f, i) => named.indexOf(f) !== i)).toEqual([]);
+    });
+
+    // the hunt's A1-12 and A2-12: an upward import passed while only a cycle read red
+    it('no file imports a file of a layer above it', () => {
+        const layerOf = new Map(lines.map((l) => [l.file, l.layer]));
+        expect(
+            lines.flatMap((l) =>
+                importsOf(l.file)
+                    .filter((i) => (layerOf.get(i) ?? l.layer) < l.layer)
+                    .map((i) => `${l.file} → ${i}`),
+            ),
+        ).toEqual([]);
     });
 
     it('every line names a file that exists', () => {

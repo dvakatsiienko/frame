@@ -3,8 +3,8 @@
 
 import type { EngineInterface } from 'claude-code';
 
-import { PASS, PASSED, SPENT } from './pass.ts';
-import { proc } from './paths.ts';
+import { PASSED } from './pass.ts';
+import { proc, serial } from './paths.ts';
 
 // file is the real path in its own case, for git; landed once the edit went through
 // editedAt: the holder's last edit past its first
@@ -22,8 +22,6 @@ export type Holder = { pid?: number; start?: string; idleSince: number | null };
 const HOLD = 'hold:';
 
 const HOLDER = 'holder:';
-
-export const REFUSED = 'refused:';
 
 export const IDLE_MS = 30 * 60 * 1000;
 
@@ -54,24 +52,7 @@ export async function writeWhole(
 }
 // twin end
 
-// twin serial — a copy lives in x-mod-stash; the twins lint keeps them equal
-// one job at a time over a read-change-write that spans awaits: each waits for the one before, and a throw never stops
-// the queue
-export function serial() {
-    let tail: Promise<unknown> = Promise.resolve();
-    const locked = <T>(job: () => Promise<T>) => {
-        const run = tail.then(job);
-        tail = run.catch(() => undefined);
-        return run;
-    };
-    const reset = () => {
-        tail = Promise.resolve();
-    };
-    return Object.assign(locked, { reset });
-}
-// twin end
-
-// `~/.claude/shelf/holds/<sid>.json`: a session's holder and its holds, their one home; x and x-mod-guard read them there.
+// `~/.claude/shelf/holds/<sid>.json`: a session's holder and its holds, their one home; x reads them there.
 // a session writes only its own file, so «the earliest claim wins» needs no lock between sessions; subagents fire these
 // hooks under the session's id, so every change to its file waits its turn here
 const shelfQueue = serial();
@@ -170,16 +151,17 @@ export async function moveFromStore($: EngineInterface, sid: string) {
     await $.store.delete(HOLDER + sid);
 }
 
+// the pass keys of the build before A5-4, which kept a session's passes in this store; nothing else prunes them
+const LEFTOVER = ['pass:', 'spent:', 'refused:'] as const;
 // a session's keys in this store; its holds file is its own to remove, or a start's prune
 export async function dropAll($: EngineInterface, sid: string) {
     for (const key of await $.store.keys())
         if (
             parseHoldKey(key)?.sid === sid ||
-            key.startsWith(`${PASS}${sid}:`) ||
-            key.startsWith(`${PASSED}${sid}:`)
+            [PASSED, ...LEFTOVER].some(
+                (p) => key === `${p}${sid}` || key.startsWith(`${p}${sid}:`),
+            )
         )
             await $.store.delete(key);
     await $.store.delete(HOLDER + sid);
-    await $.store.delete(REFUSED + sid);
-    await $.store.delete(SPENT + sid);
 }

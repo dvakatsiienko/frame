@@ -57,32 +57,51 @@ function world(
 const bash = ($: Engine, command: string) =>
     $.tool.call({ command, tool: 'Bash' });
 
-// the four commands of the done test, then the neighbours the lift must carry
+// the four commands of the done test, then the neighbours the lift must carry; each sets an identity, so each row
+// proves the lift (the hunt's T2-11)
 const LIFTED = [
     [
         'a -c user identity commit',
         `cd ${TMP} && git -c user.name=t -c user.email=t@t commit -m x`,
     ],
-    ['git add -A', `cd ${TMP} && git add -A`],
-    ['a pathless commit', `cd ${TMP} && git commit -m x`],
-    ['git log piped to tail', `cd ${TMP} && git log | tail -3`],
-    ['a gate piped to tail', `cd ${TMP} && pnpm test | tail -3`],
-    ['a HOME inside the job tmp', `cd ${TMP} && HOME=${JOB}/tmp/h git status`],
+    ['git add -A', `cd ${TMP} && git add -A && git config user.email t@t`],
+    ['a pathless commit', `cd ${TMP} && git -c user.name=t commit -m x`],
+    [
+        'git log piped to tail',
+        `cd ${TMP} && git config user.name t && git log | tail -3`,
+    ],
+    [
+        'a gate piped to tail',
+        `cd ${TMP} && git config user.name t && pnpm test | tail -3`,
+    ],
+    [
+        'a HOME inside the job tmp',
+        `cd ${TMP} && HOME=${JOB}/tmp/h git -c user.name=t status`,
+    ],
     [
         'a repo from mktemp -d under the job tmp, held in a variable',
-        'R=$(mktemp -d "$CLAUDE_JOB_DIR/tmp/r.XXXX") && cd "$R" && git init -q && git add -A && git commit -m x',
+        'R=$(mktemp -d "$CLAUDE_JOB_DIR/tmp/r.XXXX") && cd "$R" && git init -q && git add -A && git -c user.name=t commit -m x',
     ],
-    ['a repo path held in a variable', `R=${TMP}; git -C "$R" add -A`],
+    [
+        'a repo path held in a variable',
+        `R=${TMP}; git -C "$R" -c user.name=t commit -m x`,
+    ],
     [
         'a HOME inside the job tmp for a command run in the tmp that is not git',
-        `cd ${TMP} && HOME=${JOB}/tmp/h pnpm test`,
+        `cd ${TMP} && git config user.name t && HOME=${JOB}/tmp/h pnpm test`,
     ],
-    ['a gate with its stderr merged', `cd ${TMP} && pnpm test 2>&1 | tail -3`],
+    [
+        'a gate with its stderr merged',
+        `cd ${TMP} && git config user.name t && pnpm test 2>&1 | tail -3`,
+    ],
     [
         'a sweep with output to /dev/null',
-        `cd ${TMP} && git add -A >/dev/null 2>&1`,
+        `cd ${TMP} && git config user.name t && git add -A >/dev/null 2>&1`,
     ],
-    ['the lifts inside a nested shell', `bash -c 'cd ${TMP} && git add -A'`],
+    [
+        'the lifts inside a nested shell',
+        `bash -c 'cd ${TMP} && git -c user.name=t commit -m x'`,
+    ],
 ] as const;
 
 for (const [shape, command] of LIFTED)

@@ -796,6 +796,32 @@ test('a [done] to the runner open past the row wakes it whatever the card shows,
     ]);
 });
 
+test('a [done] that handed its chunk over to a review or a merge wakes nothing', async ($, on) => {
+    const w = parkedWorld(on, [codie()], {
+        card: FOUR,
+        store: {
+            ...said(C, 'waiting on 🔎 sixth sense'),
+            'quiet-tagged': {
+                [C]: { at: EVEN - 9 * MIN, handedOver: true, tag: 'done' },
+            },
+        },
+        tickets: { 'FRM-2': DISPATCHED },
+    });
+    expect(await parked($, w, 2, 5)).toEqual([]);
+});
+
+test("a handed-over [done] keeps the lane's own line silent too, its chunk near its end with nothing queued", async ($, on) => {
+    const w = parkedWorld(on, [codie()], {
+        card: steps('FRM-1'),
+        store: {
+            'quiet-tagged': {
+                [C]: { at: EVEN - 9 * MIN, handedOver: true, tag: 'done' },
+            },
+        },
+    });
+    expect(await parked($, w, 2)).toEqual([]);
+});
+
 for (const tag of ['ask', 'done'])
     test(`an [${tag}] the runner answered is open no more`, async ($, on) => {
         const w = parkedWorld(on, [codie()], {

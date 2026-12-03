@@ -306,6 +306,16 @@ export async function readNumber($: EngineInterface, name: NumberName) {
     return numberOf(await $.store.get(key).catch(() => undefined), range) ?? of;
 }
 
+// the only code that writes a switch's key (the hunt's A2-13)
+export async function writeSwitch(
+    $: EngineInterface,
+    name: SwitchName,
+    isOn: boolean,
+) {
+    await $.store.set(SWITCHES[name].key, isOn);
+    if (name === 'silent') await mirrorGuardSilent($);
+}
+
 // the one door for every switch: a 🎛️ press and its slash command alike; the board's colour rides the view, so it
 // republishes at once instead of at the next poll
 export async function flipKnob(
@@ -314,8 +324,7 @@ export async function flipKnob(
     redraw: () => Promise<void>,
 ) {
     const isOn = !(await readSwitch($, name));
-    await $.store.set(SWITCHES[name].key, isOn);
-    if (name === 'silent') await mirrorGuardSilent($);
+    await writeSwitch($, name, isOn);
     if (name === 'colour' || name === 'ring') await redraw();
     $.ui.invalidate('ui.render');
     return isOn;

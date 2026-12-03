@@ -4,10 +4,7 @@ import {
     type Command,
     basename,
     commands,
-    gitParts,
     herestrings,
-    isFlag,
-    operands,
     printed,
 } from './command.ts';
 
@@ -29,35 +26,10 @@ const STDIN_PATHS = new Set([
     '/dev/fd/0',
     '/proc/self/fd/0',
 ]);
-// ssh's options that take the next word as their value
-const SSH_VALUED = new Set([
-    '-B',
-    '-b',
-    '-c',
-    '-D',
-    '-E',
-    '-e',
-    '-F',
-    '-I',
-    '-i',
-    '-J',
-    '-L',
-    '-l',
-    '-m',
-    '-O',
-    '-o',
-    '-p',
-    '-Q',
-    '-R',
-    '-S',
-    '-W',
-    '-w',
-]);
 // a word as the shell would read it back as one argv entry
 const quoted = (w: string) => `'${w.replaceAll("'", "'\\''")}'`;
 // the scripts a command runs that the line does not show as commands: a shell's `-c` script, or what it reads on stdin
-// (a heredoc, a `<<<` string, an echo or a cat heredoc piped in); an eval's words; trap, alias and `!` git alias strings;
-// env -S's string; `find -exec` and `fd -x` commands; a function's body
+// (a heredoc, a `<<<` string, an echo piped in); an eval's words; `find -exec` and `fd -x` commands; a function's body
 export function nestedScripts(c: Command): string[] {
     const texts = c.args.map((w) => w.text);
     const herdr = herdrStarted(c);
@@ -85,82 +57,8 @@ export function nestedScripts(c: Command): string[] {
         const piped = c.feeders.flatMap(printed);
         return [...herestrings(texts), ...c.bodies, ...piped];
     }
-    // su runs its -c string, or else what it reads on stdin, in the user's shell
-    if (c.name === 'su') {
-        const inline = texts.find((t) => t.startsWith('--command='));
-        if (inline) return [inline.slice('--command='.length)];
-        const at = texts.findIndex(
-            (t) => /^-[A-Za-z]*c[A-Za-z]*$/.test(t) || t === '--command',
-        );
-        if (at >= 0) return texts.slice(at + 1, at + 2);
-        return [
-            ...herestrings(texts),
-            ...c.bodies,
-            ...c.feeders.flatMap(printed),
-        ];
-    }
-    // ssh runs its command, or else what it reads on stdin, in the remote shell
-    if (c.name === 'ssh') {
-        let i = 0;
-        while (i < texts.length && isFlag(texts[i] ?? ''))
-            i += SSH_VALUED.has(texts[i] ?? '') ? 2 : 1;
-        // options, then one `--`, may follow the host too
-        let at = i + 1;
-        while (
-            at < texts.length &&
-            isFlag(texts[at] ?? '') &&
-            texts[at] !== '--'
-        )
-            at += SSH_VALUED.has(texts[at] ?? '') ? 2 : 1;
-        if (texts[at] === '--') at++;
-        const remote = texts.slice(at);
-        const stdin = [
-            ...herestrings(texts),
-            ...c.bodies,
-            ...c.feeders.flatMap(printed),
-        ];
-        if (!remote.length) return stdin;
-        // a remote shell with no script of its own reads the stdin ssh hands it
-        const [head] = commands(parse(remote.join(' ')), c.dir);
-        const isShellOnStdin =
-            head !== undefined &&
-            SHELLS.has(head.name) &&
-            !head.args.some((w) => /^-[A-Za-z]*c[A-Za-z]*$/.test(w.text)) &&
-            readsStdin(head.args);
-        return [remote.join(' '), ...(isShellOnStdin ? stdin : [])];
-    }
     if (c.name === 'eval') return [texts.join(' ')];
-    // a script held in a string: trap's action, an alias's body, a git alias that starts with `!`
-    if (c.name === 'trap') return operands(c.args).slice(0, 1);
-    if (c.name === 'alias')
-        return operands(c.args).flatMap(
-            (o) => o.match(/^[^=]+=(.+)$/s)?.[1] ?? [],
-        );
-    // a `-c alias.<name>=<body>` runs for the call that names it, with that call's args; a persisted alias is read as set
-    if (c.name === 'git') {
-        const { configs, sub, subArgs } = gitParts(c.args);
-        const persisted = persistedAlias(c);
-        return [
-            ...configs.flatMap((k) => {
-                const [, name, body] = k.match(/^alias\.([^=]+)=(.+)$/is) ?? [];
-                if (body === undefined) return [];
-                const isNamed = sub.toLowerCase() === name?.toLowerCase();
-                return [aliasRun(body, isNamed ? subArgs : [])];
-            }),
-            ...(persisted ? [aliasRun(persisted[1], [])] : []),
-        ];
-    }
-
     const out: string[] = [];
-    if (c.envSplit !== undefined)
-        out.push(
-            [
-                'env',
-                c.envSplit,
-                ...(c.name ? [quoted(c.name)] : []),
-                ...texts.map(quoted),
-            ].join(' '),
-        );
     const runs = (from: number, end: (t: string) => boolean) => {
         const rest = texts.slice(from + 1);
         const stop = rest.findIndex(end);
@@ -193,23 +91,6 @@ export function commandsDeep(
             ? nestedScripts(c).flatMap((s) => commandsDeep(s, c.dir, depth + 1))
             : []),
     ]);
-}
-// the alias a `git config [--global] [set] alias.<name> <body>` persists, its name lowercased as git reads it
-export function persistedAlias(c: Command): [string, string] | undefined {
-    if (c.name !== 'git') return undefined;
-    const { sub, subArgs } = gitParts(c.args);
-    const ops = operands(subArgs);
-    const [key, body] = ops[0] === 'set' ? ops.slice(1) : ops;
-    const name =
-        sub === 'config' ? key?.match(/^alias\.(.+)$/is)?.[1] : undefined;
-    return name && body ? [name.toLowerCase(), body] : undefined;
-}
-// what a git alias runs: a `!` body's shell text, any other body as a git subcommand, the call's own args handed on
-export function aliasRun(body: string, args: Word[]) {
-    const tail = args.map((w) => ` ${quoted(w.text)}`).join('');
-    return body.startsWith('!')
-        ? `${body.slice(1)}${tail}`
-        : `git ${body}${tail}`;
 }
 // a shell's operands: past its flags and the option names `-o`/`+o`/`-O`/`+O` take
 function shellOperands(args: Word[]) {

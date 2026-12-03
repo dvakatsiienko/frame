@@ -11,10 +11,9 @@ import {
     isQuietPause,
     messageKind,
     peerPing,
-    rowOfTo,
 } from './quiet.ts';
 import { quietFlushed } from './quiet-books.ts';
-import { registry } from './roster.ts';
+import { registry, rowOfTo } from './roster.ts';
 import {
     MAIN_ROLE,
     WING_ROLE,
@@ -559,22 +558,28 @@ async function tellHeldSenders($: EngineInterface) {
     );
     const isDue = (s: HeldMessage) => due.some((d) => d.id === s.id);
     // marked told from a fresh read under the lock, before the sends: a hold written meanwhile is kept, a delivered one
-    // stays gone
-    const isMarked = await quietLocked(async () => {
+    // stays gone; the next to arm comes from that same read, so a message held meanwhile gets its timer (the hunt's B1-8)
+    const marked = await quietLocked(async () => {
         const fresh = await heldStore($, keys);
-        if (!fresh.messages.length || fresh.isCompacted) return false;
-        return saveHeld($, keys, {
+        if (!fresh.messages.length || fresh.isCompacted) return undefined;
+        const isSaved = await saveHeld($, keys, {
             ...fresh,
             messages: fresh.messages.map((s) =>
                 isDue(s) ? { ...s, isTold: true as const } : s,
             ),
         });
+        return isSaved
+            ? {
+                  next: fresh.messages.find(
+                      (s) => !s.isTold && s.reply && !isDue(s),
+                  ),
+              }
+            : undefined;
     });
-    if (!isMarked) return;
+    if (!marked) return;
     for (const reply of new Set(due.map((s) => s.reply as string)))
         await $.session.send({ text: line, to: reply }).catch(() => undefined);
-    const next = kept.messages.find((s) => !s.isTold && s.reply && !isDue(s));
-    if (next) armSteerTell($, next.at, now);
+    if (marked.next) armSteerTell($, marked.next.at, now);
 }
 // the ingest is the mod's own prompt, which its hooks never see: what the wind held follows it as a turn of its own, so an
 // idle session still reads it (crow's wind, 11-12)

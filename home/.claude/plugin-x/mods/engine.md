@@ -38,7 +38,7 @@ the facts a mod round needs only when a probe or a test bites; the doors and rul
 
 ## engine facts by area
 
-- engine facts probed 2026-10-05 at 2.1.289 (FRM-319), still true at 2.1.295 / 2.1.296 (refresh-cc-mods run #4: no release since 2.1.296 of 2026-10-09); the fleet runs both builds, and each rewrites a mod's `.claude-plugin/types/` on load, so its first line names the build; a «types» proof names the type to grep in `.claude-plugin/types/claude-code/index.d.ts`, never a line (they shift every bump), a «harness» proof is a throwaway mod under `claude plugin test`, a «live» one a headless `claude -p --plugin-dir <probe>`:
+- engine facts probed 2026-10-05 at 2.1.289 (FRM-319), still true at 2.1.295 / 2.1.296; the fleet runs both builds, and each rewrites a mod's `.claude-plugin/types/` on load, so its first line names the build; a «types» proof names the type to grep in `.claude-plugin/types/claude-code/index.d.ts`, never a line (they shift every bump), a «harness» proof is a throwaway mod under `claude plugin test`, a «live» one a headless `claude -p --plugin-dir <probe>`:
   - state by lifetime:
     - a module variable resets on every reload — live: keep-hot lost 🔥 on reload until it moved to `$.store` (x-mod-stash, 2026-10-04)
     - a sibling module the hook entry imports runs again on a reload too, so its state resets with the entry's — live, `mods:live` (FRM-662, 19 Nov): a counter in an imported file read 1 after two reloads, never 3

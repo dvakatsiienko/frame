@@ -3,13 +3,7 @@
 
 import type { EngineInterface } from 'claude-code';
 
-import {
-    type Hold,
-    type Holder,
-    IDLE_MS,
-    REFUSED,
-    changeHolds,
-} from './holds-file.ts';
+import { type Hold, type Holder, IDLE_MS, changeHolds } from './holds-file.ts';
 import { dropPasses, passOn } from './pass.ts';
 import {
     type Proc,
@@ -180,7 +174,7 @@ export async function settle($: EngineInterface) {
     await dropPasses($, sid);
     const now = await $.clock.now();
     // one step: a subagent's edit queued between a release and the idle stamp would be lost with the file
-    const left = await changeHolds($, sid, async (f) => {
+    await changeHolds($, sid, async (f) => {
         const holds: Hold[] = [];
         for (const h of f?.holds ?? [])
             if (!(await isClean($, h.file))) holds.push(h);
@@ -195,7 +189,6 @@ export async function settle($: EngineInterface) {
             out: holds.length,
         };
     });
-    if (!left) await $.store.delete(REFUSED + sid);
 }
 
 export async function dropFile($: EngineInterface, sid: string) {

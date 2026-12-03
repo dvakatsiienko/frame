@@ -15,8 +15,8 @@ import { readProc } from './paths.ts';
 import { pruneHolds } from './release.ts';
 
 // x-mod-holds: no two sessions write the same file. a session's first Edit or Write of a file holds it until the file
-// is committed, the session ends or sits idle; another session's edit of it, or a Bash write to it, is refused and
-// names the holder. a session's holds live in its holds file on the shelf, which x and x-mod-guard read.
+// is committed, the session ends or sits idle; another session's edit of it is refused and names the holder, while a
+// Bash write runs (FRM-581). a session's holds live in its holds file on the shelf, which x reads.
 
 // a commit run through the shell, `git commit` (past git's own `-C <dir>`, `-c <k=v>` and `--flags`) or `x lane commit`
 const COMMIT =

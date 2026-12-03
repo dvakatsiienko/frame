@@ -18,7 +18,6 @@ import {
     quietPush,
     quietSenderLine,
     quietTag,
-    rowOfTo,
 } from './quiet.ts';
 import {
     QUIET_PARK_MS,
@@ -28,16 +27,14 @@ import {
     quietSendLogged,
 } from './quiet-books.ts';
 import { askedOf, isDonePushing, quietAsked } from './quiet-receive.ts';
-import { registry } from './roster.ts';
+import { isToCoordinator, registry, rowOfTo } from './roster.ts';
 import {
-    MAIN_ROLE,
     WING_ROLE,
     currentId,
     isLaneOwner,
     ownerOf,
     selfRecord,
     sessionName,
-    threadRecords,
 } from './session-identity.ts';
 import { quietKindsOff, readSwitch } from './settings-store.ts';
 import { memberKey, text } from './util.ts';
@@ -140,15 +137,6 @@ export async function quietSendEnd(
     return isHeld
         ? { held: { ...answer, message: QUIET_HELD_LINE, success: true }, line }
         : { line };
-}
-// main clio by the record of the session the `to` names, never by the name it says
-export async function isToCoordinator($: EngineInterface, to: string) {
-    const sid = rowOfTo(await registry($), to)?.base.sid;
-    return (
-        sid !== undefined &&
-        (await threadRecords($)).find((t) => t.sessionId === sid)?.role ===
-            MAIN_ROLE
-    );
 }
 async function quietSentTo($: EngineInterface, to: string) {
     const sid = rowOfTo(await registry($), to)?.base.sid;

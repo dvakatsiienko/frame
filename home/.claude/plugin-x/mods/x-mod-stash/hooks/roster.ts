@@ -6,12 +6,14 @@ import {
     MAIN_ROLE,
     homeDir,
     successorOf,
+    threadRecords,
 } from './session-identity.ts';
 import { tickRead } from './tick-reads.ts';
-import { STALE_MS, bare, short, text } from './util.ts';
+import { STALE_MS, bare, memberKey, short, text } from './util.ts';
 
 // the fleet board: cc's registry gives each session's state; each session's stash adds its 🔭 wait and context fill
-const BOARD = 'x-cc-deck';
+export const BOARD = 'x-cc-deck';
+export const SETTINGS_PANE = 'stash-settings';
 
 // the fleet roster as cc's registry and x's thread records show it: who runs, who is a probe, who sits where; reads
 // only, owns no file
@@ -262,4 +264,25 @@ export async function isOpen($: EngineInterface) {
 
 export async function openBoard($: EngineInterface) {
     await $.ui.open({ closeOnEscape: true, id: BOARD, title: '🚦 board' });
+}
+
+export const bareTo = (to: string) => to.replace(/\s*\[[^\]]*\]$/, '');
+// the registry row a SendMessage `to` names: a name with or without its ref, a session id, a host id or a socket
+export function rowOfTo(rows: Registered[], to: string) {
+    const socket = to.match(/cc-socks\/(\d+)\.sock$/)?.[1];
+    if (socket) return rows.find((r) => r.isAlive && r.pid === Number(socket));
+    const key = memberKey(bareTo(to));
+    return (
+        rows.find((r) => r.isAlive && memberKey(r.base.name) === key) ??
+        memberOf(rows, bareTo(to))
+    );
+}
+// main clio by the record of the session the `to` names, never by the name it says
+export async function isToCoordinator($: EngineInterface, to: string) {
+    const sid = rowOfTo(await registry($), to)?.base.sid;
+    return (
+        sid !== undefined &&
+        (await threadRecords($)).find((t) => t.sessionId === sid)?.role ===
+            MAIN_ROLE
+    );
 }

@@ -303,6 +303,8 @@ export type QuietLogLine = {
     why?: 'tag' | 'for-dima' | 'decision' | 'answer' | 'late';
     // the sender's session id when the registry names it, so a rename mid-day never loses its lines
     sid?: string;
+    // a [done] that handed its chunk over to a review or a merge: «final», or its pr's link
+    handedOver?: true;
 };
 // the ledger: a member whose transcript sent clio more pings than her quiet log holds since the window opened
 export type QuietGap = { from: string; sent: number; logged: number };

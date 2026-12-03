@@ -579,6 +579,15 @@ test('a tick quoting the held file lets the asking session write it', async ($, 
     expect((await edit($, w, '/repo/x.ts')).deny).toBeUndefined();
 });
 
+// the hunt's A5-4: a pass and its spend are the asking session's own; only the holder's note crosses sessions
+test('a pass keeps only the holder’s note in the shared store', async ($, on) => {
+    const { store, w } = await passWorld($, on, passTick);
+    await edit($, w, '/repo/x.ts');
+    expect(
+        [...store.keys()].filter((k) => /^(pass|spent|passed):/.test(k)),
+    ).toEqual([`passed:${A}:${B}:/repo/x.ts`]);
+});
+
 test('a pass takes no hold: the file stays the holder’s for every other session', async ($, on) => {
     const { kept, w } = await passWorld($, on, passTick);
     await edit($, w, '/repo/x.ts');
@@ -624,6 +633,31 @@ test('the pass ends at the asking session’s commit through Bash', async ($, on
     expect((await edit($, w, '/repo/x.ts')).deny).toContain(
         `held by session ${A.slice(0, 8)}`,
     );
+});
+
+// the ci review's find: subagents edit in parallel under one id, and one tick quoting two held files opens both passes
+test('one tick opens a pass on each of two files edited at once', async ($, on) => {
+    // the first pass's write lands late: the other edit reads and writes both records in between
+    let isLate = true;
+    on('state.set', async (_$, e, next) => {
+        if (e.key === 'passes' && isLate) {
+            isLate = false;
+            for (let i = 0; i < 200; i++) await Promise.resolve();
+        }
+        return next(e);
+    });
+    const { kept, w } = await passWorld($, on);
+    w.be(A);
+    await edit($, w, '/repo/y.ts');
+    w.be(B);
+    kept.ticks = [
+        { ...passTick(1_000_000 + MIN), targets: ['/repo/x.ts', '/repo/y.ts'] },
+    ];
+    await Promise.all([edit($, w, '/repo/x.ts'), edit($, w, '/repo/y.ts')]);
+    expect([
+        (await edit($, w, '/repo/x.ts')).deny,
+        (await edit($, w, '/repo/y.ts')).deny,
+    ]).toEqual([undefined, undefined]);
 });
 
 for (const [shape, tick] of [
@@ -874,6 +908,19 @@ test('a turn that ends idle with a hold left stamps the holder idle', async ($, 
     await w.clock.advance(2 * MIN);
     await endTurn($);
     expect(w.shelf(A)?.holder?.idleSince).toBe(1_000_000 + 2 * MIN);
+});
+
+test("a session's end drops the pass keys an older build left in the store", async ($, on) => {
+    const store = liveStore(on);
+    const w = world(on);
+    await w.as($, A);
+    store.set(`pass:${A}:/repo/x.ts`, { at: 1 });
+    store.set(`spent:${A}`, []);
+    store.set(`refused:${A}:/repo/x.ts`, 1);
+    await $.session.end({ reason: 'other', sessionId: A } as never);
+    expect(
+        [...store.keys()].filter((k) => /^(pass|spent|refused):/.test(k)),
+    ).toEqual([]);
 });
 
 test("a session's end removes its holds file", async ($, on) => {

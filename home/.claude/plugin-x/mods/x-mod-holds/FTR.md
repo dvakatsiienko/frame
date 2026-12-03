@@ -26,14 +26,14 @@ two sessions, A and B, in one checkout.
   - decision: the key is lowercased on every platform — APFS is case-insensitive and a mod cannot ask which os it runs on
   - proof: tests/holds.test.ts::a first edit takes the hold
 - ✅ dima's tick passes a held file for the asking session (FRM-544 slice 2d)
-  - makes: a `pass:<B>:<path>` key in this store, and a `passed:<A>:<B>:<path>` line for the holder
+  - makes: the pass in B's own `$.state`, and a `passed:<A>:<B>:<path>` line for the holder in this store, the one note that crosses sessions (FRM-703, the hunt's A5-4)
   - given A holds `x.ts` and B's refused edit raised an ask quoting `/repo/x.ts` in one backtick span (`~/…` and a linked folder resolve)
   - when dima ticks it, in orbit or on x-herdr-orbit, within 2 h
   - then B's edits of `x.ts` go through until B's next commit through Bash or its turn's end, and B takes no hold of its own
   - then A's next prompt carries one line naming B and the file; the hold stays A's for every other session
   - then the tick is spent: after the pass ends, B is refused again until a new tick; a tick quoting another file, or only prose, older than 2 h or stamped ahead of now opens nothing
   - decision: a pass, never a hand-over — the file stays A's, so A's commit still releases it and C still meets A's name
-  - proof: tests/holds.test.ts::a tick quoting the held file lets the asking session write it; a pass takes no hold: the file stays the holder’s for every other session; the holder hears of the pass once, at its next prompt; the pass ends with the asking session’s turn, and the spent tick opens no new one; the pass ends at the asking session’s commit through Bash; the hold refuses the asking session on …; a tick quoting the file through a linked folder passes it; a tick quoting the file from ~ passes it
+  - proof: tests/holds.test.ts::a tick quoting the held file lets the asking session write it; a pass keeps only the holder’s note in the shared store; a pass takes no hold: the file stays the holder’s for every other session; the holder hears of the pass once, at its next prompt; the pass ends with the asking session’s turn, and the spent tick opens no new one; the pass ends at the asking session’s commit through Bash; the hold refuses the asking session on …; a tick quoting the file through a linked folder passes it; a tick quoting the file from ~ passes it
 - ✅ an edit refused beneath the holds, or one the tool errored on, leaves no hold (FRM-428, PK-264; FRM-472 07c)
   - given A's first edit of `x.ts` is refused by a hook beneath (x-mod-guard) or errors (cc's own refusal, an `old_string` not found)
   - when B edits `x.ts`
@@ -107,7 +107,7 @@ two sessions, A and B, in one checkout.
 ## the holds file
 
 - ⬜ each session's holds live in its own holds file (FRM-571)
-  - makes: `~/.claude/shelf/holds/<session id>.json`, the session's holder (`pid`, `start`, `idleSince`) and its holds (`file`, `at`, `landed`, `top`): their one home, which x and x-mod-guard read
+  - makes: `~/.claude/shelf/holds/<session id>.json`, the session's holder (`pid`, `start`, `idleSince`) and its holds (`file`, `at`, `landed`, `top`): their one home, which x reads
   - given A's first edit of a tracked file
   - when the edit lands
   - then A's holds file names the file, its time, `landed: true` and A's holder; A's commit takes the hold out, a turn that ends idle stamps `idleSince`, and A's end, a `/clear` or a `/resume` removes the file
