@@ -8,6 +8,8 @@ import { STATE_DIR } from './band.js';
 import { fileLinks } from './file-links.js';
 import { replyIdOf } from './files.js';
 import { placeOf } from './follow.js';
+import { reactionRowsOf } from './his-reactions.js';
+import { JOINS_DIR } from './joins.js';
 import { placeKey } from './message-list.js';
 import { createPages } from './pages.js';
 import { REACTIONS_DIR, reactionsOf } from './reactions.js';
@@ -154,6 +156,10 @@ export function createThreadFeed(deps) {
         address: /** @type {string | null} */ (null),
         error: /** @type {string | null} */ (null),
         file: /** @type {string | null} */ (null),
+        /** his reactions in the open thread's join file (FRM-582 B), drawn marked on the bubbles */
+        hisReactions:
+            /** @type {import('./his-reactions.js').ReactionRow[]} */ ([]),
+        hisWatch: /** @type {import('herdr').FolderWatch | null} */ (null),
         /** a thread he switched to is not found, or not there to write to, yet */
         isOpening: false,
         /** the open thread's transcript has been read once */
@@ -251,6 +257,9 @@ export function createThreadFeed(deps) {
         feed.reactionsWatch?.cancel();
         feed.reactionsWatch = null;
         feed.reactions = [];
+        feed.hisWatch?.cancel();
+        feed.hisWatch = null;
+        feed.hisReactions = [];
         feed.stateTurn += 1;
         feed.error = null;
         feed.isRead = false;
@@ -299,7 +308,19 @@ export function createThreadFeed(deps) {
             feed.address = addressIn(claude?.stdout ?? '');
             const turn = feed.stateTurn;
             cx.spawn((cx) => watchState(file, turn, cx));
-            cx.spawn((cx) => watchReactions(file, turn, cx));
+            cx.spawn((cx) =>
+                watchRecord(REACTIONS_DIR, file, turn, cx, (text, watch) => {
+                    feed.reactionsWatch = watch;
+                    if (text !== undefined) feed.reactions = reactionsOf(text);
+                }),
+            );
+            cx.spawn((cx) =>
+                watchRecord(JOINS_DIR, file, turn, cx, (text, watch) => {
+                    feed.hisWatch = watch;
+                    if (text !== undefined)
+                        feed.hisReactions = reactionRowsOf(text);
+                }),
+            );
             const reader = createReader(doorTo(file));
             feed.reader = reader;
             feed.pages = createPages(reader);
@@ -457,25 +478,29 @@ export function createThreadFeed(deps) {
     }
 
     /**
-     * the agent's reactions on his messages, read at each change of their folder: the stash rewrites a thread's record
-     * whole, an unreact is its line gone, so a change redraws with no new message to cause it (FRM-582 A)
+     * a thread's record in a shelf folder, read at each change of the folder: the agent's reactions, which the stash
+     * rewrites whole (an unreact is its line gone, FRM-582 A), and the join file his reactions are rows of (FRM-582 B);
+     * a change redraws with no new message to cause it
+     * @param {string} folder under his home
      * @param {string} file the thread's transcript
      * @param {number} turn the opening this watch belongs to
      * @param {Context} cx
+     * @param {(text: string | null | undefined, watch: import('herdr').FolderWatch) => void} take the record's new text,
+     *   undefined when only the watch is new
      */
-    async function watchReactions(file, turn, cx) {
-        const dir = `${home()}/${REACTIONS_DIR}`;
+    async function watchRecord(folder, file, turn, cx, take) {
+        const dir = `${home()}/${folder}`;
         const path = `${dir}/${sidOf(file)}.jsonl`;
         let seen = '';
         while (feed.stateTurn === turn) {
             // armed before the read, so a change during it is never missed
             const watch = watchMade(dir);
-            feed.reactionsWatch = watch;
+            take(undefined, watch);
             const text = await readTextFile(path).catch(() => null);
             if (feed.stateTurn !== turn) return;
             if ((text ?? '') !== seen) {
                 seen = text ?? '';
-                feed.reactions = reactionsOf(text);
+                take(text, watch);
                 cx.notify();
             }
             await watch;
@@ -626,6 +651,8 @@ export function createThreadFeed(deps) {
             cx.timer.after(0, (later) => showThread(address, later));
             return true;
         },
+        /** his reactions in the open thread's join file */
+        hisReactions: () => feed.hisReactions,
         isOpening: () => feed.isOpening,
         isRead: () => feed.isRead,
         isStart: () => feed.pages?.isStart() ?? false,

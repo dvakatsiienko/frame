@@ -178,6 +178,7 @@ const { myReactionsText } = await import(
     '../../../../.claude/plugin-x/mods/x-mod-stash/hooks/reactions.ts'
 );
 const REACTIONS = '/h/.claude/shelf/reactions';
+const JOINS = '/h/.claude/shelf/herdr-joins';
 
 test.each([
     [
@@ -309,8 +310,9 @@ test('his messages as they land, words that joined marked, never one still in th
     const w = world();
     await open(w, 't1');
     const dir =
-        [...at.touch.keys()].find((d) => d !== STATE_DIR && d !== REACTIONS) ??
-        '';
+        [...at.touch.keys()].find(
+            (d) => d !== STATE_DIR && d !== REACTIONS && d !== JOINS,
+        ) ?? '';
     const changed = w.said.changed;
     at.lines = [
         { id: 'a', isJoin: true, text: 'a line' },

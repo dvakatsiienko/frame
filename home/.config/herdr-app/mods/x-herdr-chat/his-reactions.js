@@ -2,6 +2,9 @@
 // in the shape x-mod-stash reads (its tests/fixtures/reaction-join-row.ts), the last row of an emoji deciding; on his
 // own message, kept in the chat's own data folder, never reaching a thread
 
+/** the press on a bubble's react icon, told the list as a picture square's press is */
+export const REACT_PRESS = 'react:icon';
+
 /** his pinned seven, first in the picker, in his order */
 export const REACT_SEVEN = ['🚄', '👍', '👎', '✅', '👀', '🤔', '🎉'];
 

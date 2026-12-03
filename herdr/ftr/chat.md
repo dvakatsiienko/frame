@@ -94,6 +94,13 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - then its emoji sits at the end of that bubble's dim line, after the time and the mark, within 3 s on a still thread, at the line's own size so nothing below moves
   - and a swap shows only the newest, an unreact takes it away, a reaction on any part of a joined bubble shows on that bubble
   - decision: the chat only draws the stash's record, never writes it
+- ⬜ his reaction on a bubble (FRM-582 B)
+  - makes: one reaction row in `~/.claude/shelf/herdr-joins/<sid>.jsonl` on an agent's message; on his own message an entry in `~/.config/herdr-app/data/x-herdr-chat/own-reactions.json`
+  - given a bubble, his or an agent's
+  - when he presses the smiley at the end of its dim line and picks an emoji in herdr's picker (his seven first, his most used next, search for the rest)
+  - then the emoji shows on the dim line in his accent, no turn starts, and it is still there after a reload or a thread switch
+  - and the same emoji again before a turn took it takes it away; once a turn took it, it stays and a second pick does nothing
+  - decision: the dim line is a view of its own, the one place in a list row that hears a press ([herdr-app#894](https://github.com/herdrdev/herdr-app/issues/894))
 - ⬜ a code block copies its command
   - makes: the fence's exact text on the clipboard, no trailing newline
   - given a reply holds a closed fence

@@ -99,6 +99,7 @@ function createRows() {
             column: () => 700,
             find: () => find,
             heldIn: (id: string) => held.get(id) ?? [],
+            hisReactionsOn: () => [],
             isShowMore: () => true,
             look: () => ({ space: 'normal' }),
             noteOf: (row: { text: string }) => noted.get(row.text) ?? null,

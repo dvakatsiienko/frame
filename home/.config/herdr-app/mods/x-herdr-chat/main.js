@@ -49,6 +49,7 @@ import { createPickers } from './pickers.js';
 import { createPictureViewer } from './picture-viewer.js';
 import { MINI_STOP, createQuillMini } from './quill-mini.js';
 import { createQuill } from './quill-view.js';
+import { createReactPicks } from './react-picks.js';
 import { emojisOn } from './reactions.js';
 import { createRowModel } from './row-model.js';
 import { createSendPath } from './send-path.js';
@@ -265,11 +266,18 @@ export default class Chat extends View {
     });
     /** his «Show more» switch: a long reply of an earlier turn shows its first lines (FRM-607) */
     isShowMore = true;
+    /** his reactions: the picker on a bubble, and where his pick is kept (FRM-582 B) */
+    picks = createReactPicks({
+        file: () => this.feed.file(),
+        joinRows: () => this.feed.hisReactions(),
+        joined: () => this.sendPath.joins()?.joined,
+    });
     /** each row as drawn, and the rows the list shows of the model's */
     rows = createMessageRows({
         column: () => this.list.column(),
         find: () => this.findBar.find,
         heldIn: (id) => this.list.heldIn(id),
+        hisReactionsOn: (row) => this.picks.hisOn(row),
         isShowMore: () => this.isShowMore,
         look: () => this.look,
         noteOf: (row) => {
@@ -300,6 +308,7 @@ export default class Chat extends View {
         openNote: (id, at, cx) => this.quillMini.openNote(id, at, cx),
         pictures: this.pictures,
         quillMini: (t) => this.quillMini.view(t),
+        react: (row, press) => this.picks.open(row, press),
         reader: () => this.feed.reader(),
         rows: this.rows,
         say: (note, cx) => this.say(note, cx),
@@ -415,6 +424,7 @@ export default class Chat extends View {
         this.ageFacts(cx);
         cx.timer.every(BAND_AGE_MS, (later) => this.ageFacts(later));
         this.feed.start(cx);
+        cx.timer.after(0, (later) => this.picks.load(later));
     }
 
     /** @param {Context} _cx */
@@ -493,6 +503,8 @@ export default class Chat extends View {
                     later,
                 ),
             );
+        // his pick in the reaction picker, acted on once
+        this.picks.heard(shared('chat.reactreq'), _cx);
         // a click on a note's words: the box on that note, in a draw of the chat's own
         const noteClickAsk = shared(NOTE_CLICK) ?? null;
         if (noteClickAsk !== this.noteClickAsk) {

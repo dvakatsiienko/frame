@@ -1,0 +1,187 @@
+// his reactions from the chat (FRM-582 B): the react icon on a bubble's dim line opens herdr's own picker (the shipped
+// `chat-react` mod), whose pick comes back on shared `chat.reactreq`; on an agent's message the pick is one reaction
+// row in the thread's join file, on his own message it stays in the chat's data folder
+import { mkdir, readFile, writeFile } from 'fs/promises';
+import { appHome, home, openOverlay } from 'herdr';
+
+import {
+    frequentOf,
+    hisOn,
+    ownReactionsOf,
+    pickOp,
+    reactionRow,
+    toggleOwn,
+} from './his-reactions.js';
+import { joinIo, newId } from './join-io.js';
+import { JOINS_DIR, appendRow } from './joins.js';
+import { sidOf } from './thread.js';
+
+const DATA = 'data/x-herdr-chat';
+const OWN_FILE = 'own-reactions.json';
+const USES_FILE = 'react-uses.json';
+// the picker's size, as herdr's own chat opens it
+const PICKER_W = 360;
+const PICKER_H = 420;
+// a pick older than this was meant for a chat that has since reloaded
+const PICK_FRESH_MS = 5000;
+
+/** @typedef {import('./row-model.js').Row} Row */
+/** @typedef {{ pane: string, at: number, target: string, text: string, emoji: string }} ReactAsk */
+
+/**
+ * where the picker opens: its left edge at the press, above it when there is room, else below
+ * @param {{ x: number, y: number } | null} press the press, in window px
+ * @returns {{ x: number, y: number } | 'pointer'}
+ */
+export function pickerAt(press) {
+    if (!press) return 'pointer';
+    const above = press.y - 14 - PICKER_H - 4;
+    return {
+        x: Math.max(8, press.x - 12),
+        y: above >= 8 ? above : press.y + 18,
+    };
+}
+
+/**
+ * @param {object} deps
+ * @param {() => readonly import('./his-reactions.js').ReactionRow[]} deps.joinRows the reaction rows of the open thread's join file
+ * @param {() => readonly string[] | null | undefined} deps.joined the join ids a turn of the open thread took
+ * @param {() => string | null} deps.file the open thread's transcript
+ */
+export function createReactPicks(deps) {
+    /** one per chat, so herdr's own chat and another of ours never take this one's pick */
+    const pane = `x-herdr-chat-${newId()}`;
+    /** @type {import('./his-reactions.js').OwnReaction[]} */
+    let own = [];
+    /** @type {Record<string, number>} */
+    let uses = {};
+    /** the bubble the open picker is for, and its thread @type {{ target: string, isMine: boolean, file: string, firstWords: string } | null} */
+    let asked = null;
+    let lastAt = 0;
+
+    const pathOf = (/** @type {string} */ name) =>
+        `${appHome()}/${DATA}/${name}`;
+    /** @param {string} name @param {unknown} value */
+    async function keep(name, value) {
+        await mkdir(`${appHome()}/${DATA}`, { recursive: true });
+        await writeFile(pathOf(name), JSON.stringify(value));
+    }
+
+    /** his emojis on a bubble: his own message's from the chat's store, an agent's from the join file @param {Row} row */
+    const hisOnRow = (row) =>
+        row.kind === 'mine'
+            ? own.filter((r) => r.messageId === row.id).map((r) => r.emoji)
+            : hisOn(deps.joinRows(), row.id);
+
+    return {
+        /**
+         * the picker's answer, read each draw: one pick acted on once
+         * @param {unknown} shared what `chat.reactreq` holds @param {import('gpui-kit').Context} cx
+         */
+        heard(shared, cx) {
+            const ask = /** @type {Partial<ReactAsk> | null | undefined} */ (
+                shared
+            );
+            if (
+                typeof ask?.emoji !== 'string' ||
+                typeof ask.at !== 'number' ||
+                ask.pane !== pane ||
+                ask.at === lastAt ||
+                Date.now() - ask.at > PICK_FRESH_MS ||
+                !asked ||
+                asked.target !== ask.target
+            )
+                return;
+            lastAt = ask.at;
+            const it = asked;
+            const { emoji } = ask;
+            asked = null;
+            uses = { ...uses, [emoji]: (uses[emoji] ?? 0) + 1 };
+            cx.spawn(async (cx) => {
+                await keep(USES_FILE, uses).catch(() => {});
+                if (it.isMine) {
+                    own = toggleOwn(own, it.target, emoji);
+                    cx.notify();
+                    await keep(OWN_FILE, own).catch(() => {});
+                    return;
+                }
+                const isOpen = deps.file() === it.file;
+                const op = pickOp(
+                    isOpen ? deps.joinRows() : [],
+                    (isOpen ? deps.joined() : null) ?? [],
+                    it.target,
+                    emoji,
+                );
+                if (!op) return;
+                await appendRow(
+                    joinIo,
+                    `${home()}/${JOINS_DIR}/${sidOf(it.file)}.jsonl`,
+                    reactionRow(
+                        {
+                            at: Date.now(),
+                            emoji,
+                            firstWords: it.firstWords,
+                            messageId: it.target,
+                            op,
+                        },
+                        `rx-${newId()}`,
+                    ),
+                );
+            });
+        },
+        hisOn: hisOnRow,
+        /** his own bubbles' reactions and his uses, read once @param {import('gpui-kit').AsyncContext} cx */
+        async load(cx) {
+            const read = (/** @type {string} */ name) =>
+                readFile(pathOf(name), 'utf8').catch(() => null);
+            own = ownReactionsOf(await read(OWN_FILE));
+            try {
+                const parsed = JSON.parse((await read(USES_FILE)) ?? '{}');
+                uses =
+                    parsed &&
+                    typeof parsed === 'object' &&
+                    !Array.isArray(parsed)
+                        ? Object.fromEntries(
+                              Object.entries(parsed).filter(
+                                  ([, n]) => typeof n === 'number',
+                              ),
+                          )
+                        : {};
+            } catch {
+                uses = {};
+            }
+            cx.notify();
+        },
+        /**
+         * the picker, opened on a bubble at his press
+         * @param {Row} row @param {{ x: number, y: number } | null} press in window px
+         */
+        open(row, press) {
+            const file = deps.file();
+            if (!file || (row.kind !== 'mine' && row.kind !== 'reply')) return;
+            const firstWords = (row.text ?? '').trim().slice(0, 60);
+            asked = {
+                file,
+                firstWords,
+                isMine: row.kind === 'mine',
+                target: row.id,
+            };
+            openOverlay({
+                at: pickerAt(press),
+                height: PICKER_H,
+                kind: 'popup',
+                mod: 'chat-react',
+                props: {
+                    frequent: frequentOf(uses),
+                    height: PICKER_H,
+                    mine: hisOnRow(row),
+                    pane,
+                    target: row.id,
+                    text: firstWords,
+                    width: PICKER_W,
+                },
+                width: PICKER_W,
+            });
+        },
+    };
+}

@@ -162,6 +162,7 @@ const chat = (over: Record<string, unknown> = {}) => {
             isOpen: () => false,
             note: () => null,
         }),
+        picks: quiet(),
         pictures: quiet({ isOpen: () => false }),
         quill: quiet({ addFiles, box: () => ({}) }),
         quillMini: quiet({ isOpen: () => false }),
