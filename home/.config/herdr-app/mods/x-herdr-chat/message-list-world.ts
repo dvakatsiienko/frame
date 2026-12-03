@@ -370,6 +370,14 @@ export function createWindow(
             scrollTop += px;
             drawRows();
         },
+        /** a reply's real height grows to `px` (a streaming reply), drawn in the next frame */
+        grow(index: number, px: number) {
+            real[index] = px;
+            rows = rows.map((row, i) =>
+                i === index ? { ...row, version: row.version + 1 } : row,
+            );
+            draw();
+        },
         heldIn: (id: string) => list.heldIn(id),
         isDirty: () => isDirty,
         /** the ↓ that brings him to the newest is on screen */

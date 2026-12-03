@@ -88,6 +88,15 @@ export function createPlace() {
      */
     let mustLeaveEnd = false;
     let stepRoom = 0;
+    /** the content height at the handle's last reading */
+    let content = 0;
+    /**
+     * he sat at the end when new content landed under him: the list reads off the end by then, so the arrival is kept
+     * for the next look (a step down or the scrollbar just before a reply)
+     */
+    let isEndArrived = false;
+    /** the end came under him because the content shrank, not by his move: a row laid out short for a few frames */
+    let isEndByShrink = false;
     /** a held place rests at the list's very end: the ↓ goes, the place stays his */
     let isHeldAtEnd = false;
     /**
@@ -126,6 +135,7 @@ export function createPlace() {
     function hold() {
         if (!id || follow) return false;
         cut = { id, offset };
+        isEndArrived = false;
         isHeldAtEnd = false;
         landedTop = -1;
         isLandingUnread = false;
@@ -193,6 +203,7 @@ export function createPlace() {
         },
         /** the ↓ pill, or a thread read again from its start: back to following the newest */
         newest() {
+            isEndArrived = false;
             isPaused = false;
             follow = true;
             id = null;
@@ -316,6 +327,9 @@ export function createPlace() {
         read,
         /** another thread, or this one read again from its start: nothing of the old rows steers the new ones */
         reset() {
+            isEndArrived = false;
+            isEndByShrink = false;
+            content = 0;
             isPaused = false;
             follow = true;
             id = null;
@@ -352,6 +366,10 @@ export function createPlace() {
                     landedRoom = room;
                 }
                 isLandingSettled = this.isQuiet(now);
+            }
+            if (isEndArrived) {
+                this.newest();
+                return true;
             }
             if (!isAtEnd) {
                 isHeldAtEnd = false;
@@ -419,13 +437,20 @@ export function createPlace() {
          * which tells nothing. a bounce past the end counts as the end
          * @param {Scrolled} at
          */
-        scrolled({ offset, content, viewport }) {
-            if (content <= 0 || viewport <= 0) return;
-            top = Math.min(
-                Math.max(0, content - viewport),
-                Math.max(0, offset),
-            );
-            isAtEnd = offset + viewport >= content - 1;
+        scrolled({ offset, content: now, viewport }) {
+            if (now <= 0 || viewport <= 0) return;
+            top = Math.min(Math.max(0, now - viewport), Math.max(0, offset));
+            isAtEnd = offset + viewport >= now - 1;
+            // a reply grew the content since the last reading, with him at its old end
+            const isAtOldEnd =
+                now > content &&
+                content > 0 &&
+                offset + viewport >= content - 1;
+            if (isAtEnd && now < content) isEndByShrink = true;
+            if (!isAtEnd && isAtOldEnd && !follow && !cut && !isPaused)
+                isEndArrived = !mustLeaveEnd && !isEndByShrink;
+            if (!isAtEnd) isEndByShrink = false;
+            content = now;
             if (!isAtEnd) mustLeaveEnd = false;
             if (cut && isLandingUnread) {
                 landedTop = top;
@@ -457,6 +482,8 @@ export function createPlace() {
             const was = follow;
             // his own step takes the place over from a hold
             if (dy) isPaused = false;
+            if (dy > 0) isEndArrived = false;
+            isEndByShrink = false;
             // a sideways swipe is no step
             if (!dy)
                 return {

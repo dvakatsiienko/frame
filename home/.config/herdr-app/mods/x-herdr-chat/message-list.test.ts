@@ -361,6 +361,43 @@ describe('the ↓ is there only off the very bottom', () => {
         expect(kept.size).toBe(0);
     });
 
+    test('a step down to the end, then the reply grows before any look: it follows', () => {
+        const w = read();
+        w.scroll(100_000);
+        w.grow(thread.length - 1, 900);
+        w.run(1_000);
+        expect(w.isNewestShown()).toBe(false);
+    });
+
+    test('after a glide the wheel never saw, a row above that grows keeps the line he reads', () => {
+        const w = createWindow([...thread], (px) => px);
+        w.run(1_000);
+        w.scroll(-500);
+        w.run(1_000);
+        w.glide(-1_500);
+        const before = w.above(4);
+        w.grow(1, 500);
+        w.run(1_000);
+        expect(w.above(4)).toBe(before);
+    });
+
+    test('a step up after a glide to near the top, unseen by the wheel, asks for the older page', () => {
+        const w = createWindow([...thread], (px) => px);
+        w.run(1_000);
+        w.scroll(-500);
+        w.run(1_000);
+        expect(w.earlier).toHaveLength(0);
+        // every row is measured on the way, so the way back reads nothing
+        w.glide(-3_900);
+        w.run(1_000);
+        w.glide(3_000);
+        w.run(1_000);
+        w.glide(-3_000);
+        expect(w.earlier).toHaveLength(0);
+        w.scroll(-10);
+        expect(w.earlier).toHaveLength(1);
+    });
+
     test('one step up that lands within a screen of the top asks for the older page', () => {
         const w = createWindow([300, 300, 300, 300, 300], (px) => px);
         w.run(1_000);

@@ -99,6 +99,17 @@ function createSim(heights: number[], startH = 600, zoom = 1) {
             frame();
         },
         asks,
+        /** a scroll that reaches the list but not the view's wheel handler: a flick's glide */
+        /** one reading of the handle mid-bounce, `px` past the list's end */
+        bounce(px: number) {
+            const content = topOf(itemSizes, itemSizes.length);
+            place.scrolled({
+                content,
+                offset: content - viewH + px,
+                viewport: viewH,
+            });
+        },
+        endTop: () => topOf(itemSizes, itemSizes.length) - viewH,
         /** tool calls hidden: a row leaves the list, his place held first, as the view does */
         hide(index: number) {
             const shown = rows.filter((_, i) => i !== index);
@@ -128,7 +139,6 @@ function createSim(heights: number[], startH = 600, zoom = 1) {
             frame();
             return isHeld;
         },
-        /** a scroll that reaches the list but not the view's wheel handler: a flick's glide */
         moveUnseen(px: number) {
             scrollTop += px;
             clamp();
@@ -220,6 +230,8 @@ function createSim(heights: number[], startH = 600, zoom = 1) {
             place.read(rows, sizes);
             return place.place;
         },
+        /** how far the keeper holds the list scrolled, and how far it can scroll */
+        top: () => place.top,
         /** the first row on screen and the px of it above the view */
         truth() {
             let top = 0;
@@ -703,6 +715,34 @@ describe('nothing moves the view without him', () => {
         sim.wheel(1);
         sim.rest();
         expect(sim.isFollowing()).toBe(false);
+    });
+
+    test('the scrollbar dragged to the end, then a reply lands before any look: it follows', () => {
+        const sim = createSim(thread());
+        sim.wheel(400);
+        sim.rest();
+        sim.moveUnseen(100_000);
+        sim.append(120);
+        sim.measure(9, 120);
+        sim.rest();
+        expect(sim.isFollowing()).toBe(true);
+    });
+
+    test('a list resting one px short of its end is at the end: herdr’s own px of slack', () => {
+        const sim = createSim(thread());
+        sim.wheel(200);
+        sim.rest();
+        sim.moveUnseen(199);
+        sim.rest();
+        expect(sim.isFollowing()).toBe(true);
+    });
+
+    test('a bounce read past the end saves the end’s place, never past it', () => {
+        const sim = createSim(thread());
+        sim.wheel(200);
+        sim.rest();
+        sim.bounce(100_000);
+        expect(sim.top()).toBe(sim.endTop());
     });
 
     test('steps down that reach the end follow again', () => {
