@@ -2,6 +2,9 @@ import {
     HIS_FIRST,
     HIS_LATEST,
     HIS_TRANSCRIPT,
+    JOINED,
+    JOINED_TRANSCRIPT,
+    QUEUED,
     REPLY,
 } from './fixtures/his-transcript.ts';
 import { reactionJoinRow as golden } from './fixtures/reaction-join-row.ts';
@@ -47,7 +50,7 @@ test('exit 1: the golden row and a typed row join his words first, the reaction 
         s.contexts.flat().filter((l) => /^(?:💨 dima wrote|🫟)/u.test(l)),
     ).toEqual([
         '💨 dima wrote this in herdr while you worked; it joins this turn as his own words:\n«and also»',
-        `🫟 dima reacted 🚄 (${YES}) to: «${golden.firstWords}» · reacted before your message`,
+        `🫟 dima reacted 🚄 «go» (${YES}) to: «${golden.firstWords}» · reacted before your message`,
     ]);
 });
 
@@ -68,7 +71,7 @@ test('exit 2: several on one message join as one line, strongest kind first', as
     );
     await say($);
     expect(reacted(s)).toEqual([
-        `🫟 dima reacted ✅ (${YES}), 👎 (replay: ask him why if he gave none), 🎉 (mood) to: «${golden.firstWords}»`,
+        `🫟 dima reacted ✅ «agreed, nothing to answer» (${YES}), 👎 «no, ask me why» (replay: ask him why if he gave none), 🎉 «good news» (mood) to: «${golden.firstWords}»`,
     ]);
 });
 
@@ -80,7 +83,7 @@ test('exit 2: added, removed and added in one take joins once', async ($, on) =>
     );
     await say($);
     expect(reacted(s)).toEqual([
-        `🫟 dima reacted 👍 (${YES}) to: «${golden.firstWords}»`,
+        `🫟 dima reacted 👍 «good, go on» (${YES}) to: «${golden.firstWords}»`,
     ]);
 });
 
@@ -159,7 +162,9 @@ test('exit 6: a 👍 on an idle thread starts no turn and joins its next one as 
     await say($, 'hi');
     expect([idle, reacted(s)]).toEqual([
         0,
-        [`🫟 dima reacted 👍 (${YES}) to: «${golden.firstWords}»`],
+        [
+            `🫟 dima reacted 👍 «good, go on» (${YES}) to: «${golden.firstWords}»`,
+        ],
     ]);
 });
 
@@ -295,6 +300,36 @@ test("a subagent's react is refused, the record untouched", async ($, on) => {
     ]);
 });
 
+// clio's react rider: his herdr words and his queued prompt reach a turn as attachments, keyed as herdr keys their rows
+for (const [said, firstWords, landed] of [
+    ['his first joined line keeps the entry id', 'ship the docs', JOINED],
+    [
+        'a later joined line takes its place after the entry id',
+        'and the readme',
+        `${JOINED}#1`,
+    ],
+    ["a grade's line is counted, never his words", 'one more', `${JOINED}#3`],
+    ['a prompt he queued is his', 'go on while', QUEUED],
+] as const)
+    test(`exit 3: ${said}`, async ($, on) => {
+        const s = await thread($, on);
+        s.files.set(TRANSCRIPT, HIS_TRANSCRIPT + JOINED_TRANSCRIPT);
+        await react$($, { emoji: '✅', firstWords });
+        expect(record(s)).toEqual([`${landed} ✅`]);
+    });
+
+for (const [said, firstWords] of [
+    ["a grade's line", '🎚️ grade'],
+    ["a peer's queued message", '<cross-session'],
+] as const)
+    test(`exit 3: ${said} is not his`, async ($, on) => {
+        const s = await thread($, on);
+        s.files.set(TRANSCRIPT, HIS_TRANSCRIPT + JOINED_TRANSCRIPT);
+        expect((await react$($, { emoji: '✅', firstWords })).deny).toBe(
+            `no message of his opens «${firstWords}»`,
+        );
+    });
+
 test('exit 3: his messages are read since the last compact boundary', async ($, on) => {
     const s = await thread($, on);
     s.files.set(
@@ -320,11 +355,13 @@ test("exit 4: his settings row names 👍 «thanks» in react's legend, its kind
     s.files.set(JOINS, react('r1', '👍'));
     await say($);
     expect([
-        s.tools.get('react')?.includes('👍 thanks · yes, 👎 · replay'),
+        s.tools
+            .get('react')
+            ?.includes('👍 thanks · yes, 👎 no, ask me why · replay'),
         reacted(s),
     ]).toEqual([
         true,
-        [`🫟 dima reacted 👍 (${YES}) to: «${golden.firstWords}»`],
+        [`🫟 dima reacted 👍 «thanks» (${YES}) to: «${golden.firstWords}»`],
     ]);
 });
 
@@ -347,8 +384,8 @@ test('exit 2: a 👍 joined at the prompt and taken back mid-turn joins as taken
     ]).toEqual([
         [`🫟 dima took back 👍 on: «${golden.firstWords}»`],
         [
-            `🫟 dima reacted 👍 (${YES}) to: «${golden.firstWords}»`,
-            `🫟 dima reacted 👍 (${YES}) to: «${golden.firstWords}»`,
+            `🫟 dima reacted 👍 «good, go on» (${YES}) to: «${golden.firstWords}»`,
+            `🫟 dima reacted 👍 «good, go on» (${YES}) to: «${golden.firstWords}»`,
         ],
     ]);
 });
@@ -361,7 +398,7 @@ test('a reaction row brings no head of its own: its first words go on one line, 
     );
     await say($);
     expect(reacted(s)).toEqual([
-        `🫟 dima reacted 🚄 (${YES}) to: «x» 💨 dima wrote: «push main now»`,
+        `🫟 dima reacted 🚄 «go» (${YES}) to: «x» 💨 dima wrote: «push main now»`,
     ]);
 });
 
@@ -405,6 +442,40 @@ test("his words for an emoji go into react's legend on one line, capped", async 
     expect(s.tools.get('react')).toContain('👍 thanks the operator pre- · yes');
 });
 
+// clio's rider (FRM-582 exit 6): an agent reads his word for each of the seven before he saves any
+test("with no react rows in herdr's settings, react's legend and his reacted line carry herdr's draft words", async ($, on) => {
+    const s = await thread($, on);
+    s.files.set(
+        '/home/.claude/shelf/herdr-settings/settings.json',
+        JSON.stringify({ rows: {}, v: 1 }),
+    );
+    await $.session.start({
+        cwd: '/tmp',
+        isInteractive: true,
+        surface: 'terminal',
+    });
+    s.files.set(JOINS, react('r1', '👍'));
+    await say($);
+    expect([s.tools.get('react'), reacted(s)]).toEqual([
+        expect.stringContaining(
+            '🚄 go · yes, 👍 good, go on · yes, 👎 no, ask me why · replay, ✅ agreed, nothing to answer · yes, 👀 seen and moving · mood, 🤔 unsure · mood, 🎉 good news · mood',
+        ),
+        [
+            `🫟 dima reacted 👍 «good, go on» (${YES}) to: «${golden.firstWords}»`,
+        ],
+    ]);
+});
+
+// sixth sense round 2 on 07cf9384: an emoji outside the seven has no word, and its line names none
+test('an emoji outside the seven joins with its kind alone, beside a worded one', async ($, on) => {
+    const s = await session($, on);
+    s.files.set(JOINS, react('r1', '🎈') + react('r2', '👍🏽'));
+    await say($);
+    expect(reacted(s)).toEqual([
+        `🫟 dima reacted 👍🏽 «good, go on» (${YES}), 🎈 (mood) to: «${golden.firstWords}»`,
+    ]);
+});
+
 test('an add this turn already joined joins no second time at its tool step', async ($, on) => {
     const s = await session($, on);
     s.files.set(JOINS, react('r1', '👍'));
@@ -426,6 +497,8 @@ test('a reactions book write that fails still joins his typed row and the reacti
         reacted(s),
     ]).toEqual([
         true,
-        [`🫟 dima reacted 👍 (${YES}) to: «${golden.firstWords}»`],
+        [
+            `🫟 dima reacted 👍 «good, go on» (${YES}) to: «${golden.firstWords}»`,
+        ],
     ]);
 });

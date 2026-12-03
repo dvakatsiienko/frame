@@ -8,7 +8,7 @@ import {
     tookInto,
 } from './reactions.ts';
 import { currentId, homeDir, identity } from './session-identity.ts';
-import { partsShown } from './settings-store.ts';
+import { herdrRows, partsShown } from './settings-store.ts';
 import { unknownKinds } from './slipstream.ts';
 import { noteHerdrJoins } from './turn-log.ts';
 import { serial, writeWhole } from './util.ts';
@@ -63,7 +63,7 @@ export async function takeJoins($: EngineInterface) {
     const book = bookOf(
         await $.store.get(JOIN_REACTIONS + sid).catch(() => undefined),
     );
-    const take = reactionTake(fresh, book);
+    const take = reactionTake(fresh, book, await herdrRows($, home));
     // a book that cannot be kept never costs the turn his rows, which are already held as taken
     await $.store
         .set(JOIN_REACTIONS + sid, tookInto(book, take))

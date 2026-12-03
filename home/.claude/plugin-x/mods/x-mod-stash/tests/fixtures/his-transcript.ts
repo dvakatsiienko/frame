@@ -6,6 +6,50 @@ const line = (entry: Record<string, unknown>) =>
 export const HIS_FIRST = 'h1h1h1h1-1111-4111-8111-111111111111';
 export const HIS_LATEST = 'h2h2h2h2-2222-4222-8222-222222222222';
 export const REPLY = 'a1a1a1a1-3333-4333-8333-333333333333';
+// his words reaching a running turn, each line's shape copied from a real one (3 Dec, its words made up): his herdr
+// words joined by the stash's hook context, a grade's line among them, and a prompt he queued; a peer's queued message
+// is not his
+export const JOINED = 'j1j1j1j1-9999-4999-8999-999999999999';
+export const QUEUED = 'q1q1q1q1-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+export const JOINED_TRANSCRIPT = [
+    line({
+        attachment: {
+            content: [
+                '💨 dima wrote these 2, in order, in herdr while you worked; it joins this turn as his own words:\n«ship the docs first»\n«and the readme too»',
+                '🎚️ grade: dima graded 👍🏼 "the cut list" (reply 1a2b3c4d 12:00): keep this shape',
+                '💨 dima wrote this in herdr while you worked; it joins this turn as his own words:\n«one more thing»',
+                '💨 the line above opening «dima on» is his note on words he selected: answer it in this reply.',
+            ],
+            hookEvent: 'PostToolUse',
+            hookName: 'tool.call',
+            type: 'hook_additional_context',
+        },
+        type: 'attachment',
+        uuid: JOINED,
+    }),
+    line({
+        attachment: {
+            commandMode: 'prompt',
+            origin: { kind: 'human' },
+            prompt: 'go on while it runs',
+            source_uuid: '166d8735-9170-4dd2-9b27-2c7f185a0261',
+            type: 'queued_command',
+        },
+        type: 'attachment',
+        uuid: QUEUED,
+    }),
+    line({
+        attachment: {
+            commandMode: 'prompt',
+            origin: { kind: 'peer', name: '🦉 clio' },
+            prompt: '<cross-session-message from="🦉 clio">go on, says clio</cross-session-message>',
+            source_uuid: 'abf49a11-eb7b-480b-bbec-e46277dafc14',
+            type: 'queued_command',
+        },
+        type: 'attachment',
+        uuid: 'q2q2q2q2-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    }),
+].join('');
 export const HIS_TRANSCRIPT = [
     line({
         message: { content: 'ok so push the riders now', role: 'user' },
