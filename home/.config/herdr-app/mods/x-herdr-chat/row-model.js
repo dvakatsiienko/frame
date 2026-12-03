@@ -17,7 +17,8 @@ import {
 /**
  * @typedef {object} Row
  * @property {string} id the uuid of the row's first transcript line
- * @property {'mine' | 'reply' | 'tool' | 'file' | 'note' | 'start'} kind `file`: a file a reply names, drawn under it (files.js); `note`: a note of his on it (note-rows.js);
+ * @property {'mine' | 'reply' | 'tool' | 'file' | 'note' | 'side' | 'start'} kind `file`: a file a reply names, drawn under it (files.js); `note`: a note of his on it (note-rows.js);
+ *   `side`: a note cc's «You should know» showed after the reply (side-notes.js);
  *   `start`: the quiet row over a thread read back to its first line
  * @property {string} [path] a file row's file
  * @property {{ isMine: boolean, mark: string, tone: import('./note-states.js').NoteTone, word: string }} [note] a note row's: whether it is on a message of his, its 📝 or a
@@ -39,6 +40,7 @@ import {
  * @property {string} [look] a drawing of the row apart from its model's, measured apart: `fold`, `note`
  * @property {string} [quote] a note's: the words it is on, drawn as a dim line over his own (note-rows.js)
  * @property {Call[]} [calls] a tool row's calls, in order (PK-432)
+ * @property {{ tag: string }} [side] a side note's tag: «Heads up» or «You should know»
  */
 
 /**

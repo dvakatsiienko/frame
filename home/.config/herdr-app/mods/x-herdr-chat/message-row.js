@@ -14,6 +14,7 @@ import { ICONS } from './icons.js';
 import { linkNotes } from './note-links.js';
 import { noteMarks, toneColor } from './note-marks.js';
 import { noteIdOf, noteRows } from './note-rows.js';
+import { sideNoteAt, sideNoteRow, sideNotesByRow } from './side-notes.js';
 import { tint } from './tint.js';
 import {
     createToolFolds,
@@ -69,6 +70,7 @@ const STEPPED_ALPHA = 'b3';
  * @property {() => boolean} isShowMore his «Show more» switch (FRM-607)
  * @property {(id: string) => readonly number[]} heldIn the text views of a message that hold words he selected
  * @property {ReturnType<typeof import('./sent-pictures.js').createSentPictures>} sent
+ * @property {() => readonly import('./side-notes.js').SideNote[]} sideNotes cc's «You should know» notes in the thread
  */
 
 /** @param {MessageRowsDeps} deps */
@@ -82,6 +84,8 @@ export function createMessageRows(deps) {
     const toolFolds = createToolFolds();
     /** the long replies he opened with Show more, by row id @type {Set<string>} */
     const openReplies = new Set();
+    /** the «You should know» notes he opened, by row id @type {Set<string>} */
+    const openSides = new Set();
     /** each text view's markdown as last drawn, `<row id>#<block>`, kept while words stand selected in it @type {Map<string, { source: string, linked: ReturnType<typeof linkNotes> }>} */
     const drawnLinks = new Map();
     /** the rows of the turn he reads now, which never fold @type {Set<string>} */
@@ -138,6 +142,8 @@ export function createMessageRows(deps) {
                 );
         if (row.kind === 'file') return column(fileRow(row, t, body));
         if (row.kind === 'note') return column(noteRow(row, t));
+        if (row.kind === 'side')
+            return column(sideRow(row, t, pre, isShown, body));
         if (row.kind === 'tool') return column(toolRow(row, t, pre, isShown));
         const most = Math.max(240, Math.floor(deps.room() * BUBBLE_SHARE));
         const fold = foldOf(row);
@@ -231,6 +237,7 @@ export function createMessageRows(deps) {
                 source,
                 isShown ? linkedOf(row, block, source).back : (range) => range,
             );
+        if (row.kind === 'side') return viewAt(0, row.text);
         if (row.kind === 'mine')
             return v_flex()
                 .gap(8)
@@ -586,6 +593,46 @@ export function createMessageRows(deps) {
             deps.hisReactionsOn(row),
         ]);
 
+    /**
+     * a note cc's «You should know» showed after this reply (FRM-717): the special bubbles' look, a bar in its own hue on
+     * the left in the flow of the replies; folded, one line; open, its explanation
+     * @param {Row} row @param {Theme} t @param {string} pre @param {boolean} isShown
+     * @param {import('gpui-kit').Entity | null} body
+     */
+    function sideRow(row, t, pre, isShown, body) {
+        const hue = t.working;
+        const isOpen = openSides.has(row.id);
+        const frame = h_flex()
+            .max_w(Math.max(240, Math.floor(deps.room() * BUBBLE_SHARE)))
+            .min_w(0)
+            .rounded(8)
+            .bg(tint(hue, '14'))
+            .border_l_3()
+            .border_color(tint(hue, 'b3'));
+        if (isOpen)
+            return frame
+                .px(12)
+                .py(8)
+                .child(body ?? texts(row, t, pre, isShown));
+        return frame
+            .gap(6)
+            .items_center()
+            .px(10)
+            .py(3)
+            .cursor_pointer()
+            .hover((st) => st.bg(tint(hue, '24')))
+            .text_size(12)
+            .text_color(t.muted)
+            .child('💡')
+            .child(
+                div()
+                    .flex_none()
+                    .text_color(hue)
+                    .child(row.side?.tag ?? 'Heads up'),
+            )
+            .child(div().min_w(0).truncate().child(`· ${row.text}`));
+    }
+
     /** a note of his under its message: the list's item click opens it @param {Row} row @param {Theme} t */
     const noteRow = (row, t) =>
         h_flex()
@@ -714,6 +761,7 @@ export function createMessageRows(deps) {
     /** whether a row holds words he may copy from or squares he may press @param {Row} row */
     const hasBody = (row) =>
         row.kind === 'reply' ||
+        (row.kind === 'side' && openSides.has(row.id)) ||
         (row.kind === 'mine' && Boolean(row.text)) ||
         (row.kind === 'file' && row.pictures.length > 0);
     /** the drawing a message's text views stand in: a new one is new text views @param {Row} row @param {string} pre */
@@ -733,6 +781,7 @@ export function createMessageRows(deps) {
         /** the old thread's opened replies, files and tool calls: none of them belongs to the next */
         clearThread() {
             openReplies.clear();
+            openSides.clear();
             drawnLinks.clear();
             fileRows.clear();
             toolFolds.clear();
@@ -774,6 +823,10 @@ export function createMessageRows(deps) {
             // a click in a tool call's card moves no fold and asks no redraw, so his selection there stays
             if (pressed?.kind === 'tool')
                 return toolFolds.toggle(id) ? { kind: 'redraw' } : null;
+            if (pressed && sideNoteAt(id) !== null && !openSides.has(id)) {
+                openSides.add(id);
+                return { kind: 'redraw' };
+            }
             if (pressed && foldOf(pressed)) {
                 openReplies.add(id);
                 return { kind: 'redraw' };
@@ -788,7 +841,7 @@ export function createMessageRows(deps) {
          * the rows the list draws: the model's, less tool calls when he hides them, each reply's files after it
          * @param {readonly Row[]} rows @param {import('./look.js').Look} look
          */
-        shown: (rows, look) =>
+        shown: (rows, look, sides = sideNotesByRow(rows, deps.sideNotes())) =>
             withCallRows(
                 withFileRows(
                     rows
@@ -802,9 +855,19 @@ export function createMessageRows(deps) {
                     fileRows,
                     (row) => {
                         const marked = new Set(marksOf(row).map((m) => m.id));
-                        return noteRows(row, deps.notesOn(row), (n) =>
-                            marked.has(n.id),
-                        );
+                        return [
+                            ...noteRows(row, deps.notesOn(row), (n) =>
+                                marked.has(n.id),
+                            ),
+                            ...(sides.get(row.id) ?? []).map((note) => {
+                                const id = `${row.id}#side-${note.shownAt}`;
+                                return sideNoteRow(
+                                    row,
+                                    note,
+                                    openSides.has(id),
+                                );
+                            }),
+                        ];
                     },
                 ),
                 toolFolds,

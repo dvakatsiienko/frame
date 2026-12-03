@@ -16,6 +16,7 @@ import { REACTIONS_DIR, reactionsOf } from './reactions.js';
 import { createReader } from './reader.js';
 import { addressIn } from './send.js';
 import { pidFor } from './shown.js';
+import { SIDE_NOTES_DIR, sideNotesOf } from './side-notes.js';
 import { loadableSkills } from './skills.js';
 import { sidOf, transcriptPath } from './thread.js';
 
@@ -54,6 +55,8 @@ const SKILL_FS = {
  */
 function watchMade(dir) {
     const parent = dir.slice(0, dir.lastIndexOf('/'));
+    // a watch names a change by its real path: under the shelf, a link into frame, the folder shows only by its name
+    const name = dir.slice(parent.length + 1);
     let current = watchFolder(dir);
     let isCancelled = false;
     const changed = (async () => {
@@ -70,7 +73,8 @@ function watchMade(dir) {
                     (path) =>
                         path === parent ||
                         path === dir ||
-                        path.startsWith(`${dir}/`),
+                        path.startsWith(`${dir}/`) ||
+                        path.split('/').includes(name),
                 )
             )
                 return [dir];
@@ -182,6 +186,11 @@ export function createThreadFeed(deps) {
         reader: /** @type {ReturnType<typeof createReader> | null} */ (null),
         /** the terminal of the focused tab, whose thread is shown */
         shownAddress: /** @type {string | null} */ (null),
+        /** cc's «You should know» notes in the open thread, as the stash copies them (FRM-717) */
+        sideNotes: /** @type {import('./side-notes.js').SideNote[]} */ ([]),
+        sideNotesWatch: /** @type {import('herdr').FolderWatch | null} */ (
+            null
+        ),
         /** one more at each thread opened: a state watch of an earlier opening ends */
         stateTurn: 0,
         /** the pending wait for a change in the threads' state folder */
@@ -257,6 +266,9 @@ export function createThreadFeed(deps) {
         feed.reactionsWatch?.cancel();
         feed.reactionsWatch = null;
         feed.reactions = [];
+        feed.sideNotesWatch?.cancel();
+        feed.sideNotesWatch = null;
+        feed.sideNotes = [];
         feed.hisWatch?.cancel();
         feed.hisWatch = null;
         feed.hisReactions = [];
@@ -312,6 +324,12 @@ export function createThreadFeed(deps) {
                 watchRecord(REACTIONS_DIR, file, turn, cx, (text, watch) => {
                     feed.reactionsWatch = watch;
                     if (text !== undefined) feed.reactions = reactionsOf(text);
+                }),
+            );
+            cx.spawn((cx) =>
+                watchRecord(SIDE_NOTES_DIR, file, turn, cx, (text, watch) => {
+                    feed.sideNotesWatch = watch;
+                    if (text !== undefined) feed.sideNotes = sideNotesOf(text);
                 }),
             );
             cx.spawn((cx) =>
@@ -668,6 +686,8 @@ export function createThreadFeed(deps) {
         reader: () => feed.reader,
         settleNotes,
         shownAddress: () => feed.shownAddress,
+        /** cc's «You should know» notes in the open thread */
+        sideNotes: () => feed.sideNotes,
         /**
          * the thread is looked up again on a timer (a Claude whose session file came after its tab, or a /resume in
          * the same pane), and opened each time the pid shown changes
