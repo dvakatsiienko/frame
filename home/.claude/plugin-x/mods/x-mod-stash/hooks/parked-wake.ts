@@ -4,13 +4,7 @@
 import type { EngineInterface } from 'claude-code';
 
 import type { LaneRole, StashLane } from '../types/stash.d.ts';
-import {
-    type MemberRole,
-    dialogsSaid,
-    dueDialogs,
-    isMember,
-    minutesOf,
-} from './dialog-wake.ts';
+import { dialogsSaid, dueDialogs } from './dialog-wake.ts';
 import {
     type ViewDoors,
     armHot,
@@ -29,10 +23,12 @@ import { type Registered, laneMember, registry } from './roster.ts';
 import {
     MAIN_OWNER,
     MAIN_ROLE,
+    type MemberRole,
     type ThreadRecord,
     WING_ROLE,
     currentId,
     homeDir,
+    isMember,
     ownerOf,
     runnerOf,
     threadRecords,
@@ -41,7 +37,7 @@ import { herdrRow, partsShown, readSwitch } from './settings-store.ts';
 import { REPLY, type Reply } from './store-keys.ts';
 import { CHUNK_SAYS, nextChunk } from './ticket-chunk.ts';
 import { isTurnBusy, selfSubmit } from './turn.ts';
-import { bare } from './util.ts';
+import { bare, minutesOf } from './util.ts';
 import { windOf } from './wind.ts';
 import { peekHandoff } from './wind-run.ts';
 
