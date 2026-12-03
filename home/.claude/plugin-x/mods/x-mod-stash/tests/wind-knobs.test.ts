@@ -347,6 +347,20 @@ test('with second wind switched off, no notice and no ask', async ($, on) => {
     ]);
 });
 
+test("a notice counts one wind for the mod: a second wind with no fresh notice is the session's own", async ($, on) => {
+    const w = world(on);
+    await start($);
+    await turnAt($, w, 56);
+    await ready($, SLUG);
+    const first = (w.store.get(`wind:${SID}`) as { by?: string }).by;
+    w.store.delete(`wind:${SID}`);
+    await turnAt($, w, 50);
+    await ready($, SLUG);
+    expect([first, (w.store.get(`wind:${SID}`) as { by?: string }).by]).toEqual(
+        ['mod', 'self'],
+    );
+});
+
 test('a session with no ingest command ingests its handoff through a plain prompt', async ($, on) => {
     const w = world(on);
     fake.hasIngestCommand = false;

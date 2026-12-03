@@ -99,6 +99,8 @@ type FillMark = {
     proposed?: number;
     windAt?: number;
     overrun?: true;
+    // the notice a wind was already counted on, so a second wind with no fresh notice is the session's own
+    wound?: number;
 };
 const FILL_NOTICE = `🐦‍🔥 context at {fill} %: a second wind is coming. nothing planned and nothing pending: take it now. work in hand: wind at a good point of your own, nothing is urgent, {wind} % is the upper boundary, where the mod asks for it; plan your nearest steps so you finish the meaningful part you are in, commit it and solve its tails, never mid-build or mid-step. the wind: write your handoff with x:handoff (or \`x handoff write\` where that skill is missing), then ${ORBIT_TOOL} op second-wind.`;
 const FILL_PROPOSE =
@@ -348,8 +350,12 @@ export async function windReady(
     // who asked rides to the compact, where the turn log reads it: the mod's ask, dima's press (no `by`), or none at all;
     // a wind taken on the mod's fill notice is the mod's, though the session named it before the ask came
     const mark = (await $.store.get(FILL + sid)) as FillMark | undefined;
+    const isNoticeLed =
+        mark?.noticed !== undefined && mark.wound !== mark.noticed;
+    if (isNoticeLed)
+        await $.store.set(FILL + sid, { ...mark, wound: mark.noticed });
     await applyWind($, sid, {
-        by: mark?.noticed === undefined ? 'self' : 'mod',
+        by: isNoticeLed ? 'mod' : 'self',
         slug: name,
         type: 'named',
     });

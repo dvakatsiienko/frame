@@ -265,6 +265,22 @@ func TestFleetStatsBuckets(t *testing.T) {
 	}
 }
 
+func TestFleetStatsWindsByWhoAsked(t *testing.T) {
+	t.Parallel()
+	w := newStatsWorld(t)
+	for i, by := range []string{"mod", "dima", "self"} {
+		w.row("x", statsDead, float64(60-10*i), float64(59-10*i), "mod", func(r map[string]any) {
+			r["reason"] = "wind"
+			r["wind"] = map[string]any{"by": by, "ctx": 56}
+		})
+	}
+	f := w.fold(24).Fleet
+	got := []int{len(f.Winds.ByMod), len(f.Winds.ByDima), len(f.Winds.BySelf)}
+	if !slices.Equal(got, []int{1, 1, 1}) {
+		t.Fatalf("winds by mod, dima, self: %v, want [1 1 1]", got)
+	}
+}
+
 func TestFleetStatsSameBytesTwice(t *testing.T) {
 	t.Parallel()
 	w := newStatsWorld(t)
