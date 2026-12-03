@@ -33,9 +33,10 @@ import { bare, errorText, serial } from './util.ts';
 import {
     COMPACTING,
     COMPACT_MAX_MS,
-    WIND,
     WIND_HOW,
     WIND_WORDS,
+    applyWind,
+    isWindLost,
     windOf,
 } from './wind.ts';
 
@@ -231,10 +232,7 @@ export async function heldStuckMs($: EngineInterface) {
 // 17:22–18:13); an ask or a wind still being written has no such age
 async function windNow($: EngineInterface, sid: string) {
     const row = await windOf($, sid);
-    const isLost =
-        row?.state === 'refreshing' &&
-        (await $.clock.now()) - row.at >= COMPACT_MAX_MS;
-    return isLost ? undefined : row?.state;
+    return isWindLost(row, await $.clock.now()) ? undefined : row?.state;
 }
 // a compact is running: from its 🌀 or the compact's start until it ends
 export async function isCompactingNow(
@@ -377,7 +375,7 @@ async function holdForWind(
     if (was !== undefined && was !== 'asked') return undefined;
     // held first: a note sent in place of a message no store holds would lose it
     if (!(await holdMessage($, keys, steer))) return undefined;
-    await $.store.set(WIND + sid, { at, state: 'writing' } satisfies StashWind);
+    await applyWind($, sid, { type: 'steerHeld' });
     if (isFirstUntold) armSteerTell($, at, at);
     await view.load().catch(() => undefined);
     const open = text.match(/<cross-session-message[^>]*>/)?.[0];

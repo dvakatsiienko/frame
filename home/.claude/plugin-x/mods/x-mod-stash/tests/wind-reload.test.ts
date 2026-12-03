@@ -213,3 +213,28 @@ for (const [wait, state, isTaken] of [
         await say($);
         expect(JSON.stringify(w.contexts).includes('early note')).toBe(isTaken);
     });
+
+// a named row the lost run left holds the thread's messages no longer than a compact's longest run either
+test("a peer's message into a named wind row 11 min old is passed", async ($, on) => {
+    const w = world(on);
+    on('session.receive', (_$, e) => ({ text: e.text }));
+    on('session.send', () => ({ isDelivered: true }));
+    w.store.set(`wind:${SID}`, {
+        at: NOW - 11 * 60_000,
+        slug: SLUG,
+        state: 'refreshing',
+    });
+    await say($);
+    const r = await fromPeer($, 'round 4 on abc1234');
+    expect(r.consumed).toBeUndefined();
+});
+
+// one «lost» age: the 🌀 row a lost run left goes from the board when it stops holding the thread's messages (FRM-703 A2-8)
+test("a 🌀 row a lost run left goes at the first turn end past a compact's longest run", async ($, on) => {
+    const w = world(on);
+    w.store.set(`wind:${SID}`, { at: NOW - 11 * 60_000, state: 'refreshing' });
+    await start($);
+    await say($);
+    await endTurn($);
+    expect(w.store.has(`wind:${SID}`)).toBe(false);
+});

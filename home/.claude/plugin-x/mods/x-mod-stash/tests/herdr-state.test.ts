@@ -267,13 +267,19 @@ test('a press dated ahead of now is never taken', async ($, on) => {
 });
 
 test('a herdr AFK press turns afk on and ⏰ on, as the cc button does', async ($, on) => {
-    const s = await pressed($, on, (now) => [
-        { at: now - 1_000, button: 'afk', on: true },
-    ]);
+    // a poll past the first, which writes the whole shelf: the fleet file follows the press on every tick
+    const s = await pressed($, on, () => []);
+    const now = s.clock.now();
+    s.files.set(
+        PRESSES,
+        JSON.stringify({ at: now - 1_000, button: 'afk', on: true }),
+    );
+    await s.clock.advance(4_000);
     expect([
         (s.store.get('afk') as { on?: boolean })?.on,
         (s.store.get('waker') as { on?: boolean })?.on,
-    ]).toEqual([true, true]);
+        JSON.parse(s.files.get(`${DIR}/fleet.json`) ?? '{}').afk?.on,
+    ]).toEqual([true, true, true]);
 });
 
 test('a cc AFK press after a herdr one wins over a thread that reads the herdr line late', async ($, on) => {
@@ -907,6 +913,19 @@ test('a prompt writes the file working at once', async ($, on) => {
     expect(s.read(A)?.state).toBe('working');
 });
 
+test('a prompt that takes his herdr tick writes the ask locked at once', async ($, on) => {
+    const s = await session($, on);
+    await orbit($, {
+        asks: [
+            { area: 'mods', pick: 'yes', text: 'ship it', why: 'a test ask' },
+        ],
+        op: 'add',
+    });
+    s.files.set(ORBIT_TICKS, tickO1(s.clock.now()));
+    await say($);
+    expect(s.read(A)?.asks?.[0]?.isLocked).toBe(true);
+});
+
 // a prompt queued behind a running turn fires no second prompt.submit when its own turn begins
 async function queuedTurn(
     $: Engine,
@@ -1019,10 +1038,7 @@ test('the golden joined turn: a grade, an annotation, an orbit tick and a typed 
             `${JSON.stringify({ id: 'a1', text: ANNOTATION })}\n` +
             row('j1', 'and also the second one'),
     );
-    s.files.set(
-        `/home/.claude/shelf/orbit-ticks/${A}.jsonl`,
-        `${JSON.stringify({ at: s.clock.now() + 1, id: 'o1', pick: 'yes', text: 'ship it', verdict: 'tick' })}\n`,
-    );
+    s.files.set(ORBIT_TICKS, tickO1(s.clock.now()));
     await say($);
     const lines = (s.contexts.at(-1) ?? []).flatMap((l) => l.split('\n'));
     expect(
@@ -1036,6 +1052,9 @@ const GOLDEN_HEADS = /^(?:💨 dima wrote|orbit: dima marked|🎚️ dima graded
 
 // FRM-712 exits 1 and 3: one door over herdr's join file and orbit's store, each entry from its row of the kinds table
 const ORBIT_TICKS = `/home/.claude/shelf/orbit-ticks/${A}.jsonl`;
+// his 🛎️ on o1 from herdr, a moment after now
+const tickO1 = (now: number) =>
+    `${JSON.stringify({ at: now + 1, id: 'o1', pick: 'yes', text: 'ship it', verdict: 'tick' })}\n`;
 const DOOR_HEADS = /^(?:💨|🎚️|orbit: dima marked)/u;
 async function fourQueued($: Engine, s: Awaited<ReturnType<typeof session>>) {
     await orbit($, {
@@ -1051,10 +1070,7 @@ async function fourQueued($: Engine, s: Awaited<ReturnType<typeof session>>) {
             `${JSON.stringify({ id: 'a1', text: ANNOTATION })}\n` +
             row('j1', 'and also the second one'),
     );
-    s.files.set(
-        ORBIT_TICKS,
-        `${JSON.stringify({ at: s.clock.now() + 1, id: 'o1', pick: 'yes', text: 'ship it', verdict: 'tick' })}\n`,
-    );
+    s.files.set(ORBIT_TICKS, tickO1(s.clock.now()));
 }
 const doorEntries = (s: { contexts: string[][] }, turn: number) =>
     (s.contexts.at(turn) ?? []).filter((l) => DOOR_HEADS.test(l));

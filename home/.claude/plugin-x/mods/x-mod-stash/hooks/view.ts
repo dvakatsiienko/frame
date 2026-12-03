@@ -8,13 +8,15 @@ import type { StashView, StashWind } from '../types/stash.d.ts';
 import {
     flushFields,
     forgetMountedText,
-    isTypingAt,
     keptSteers,
     typedAts,
 } from './fields.ts';
+import { isTypingAt } from './fields-rules.ts';
 import {
+    AFK_KEY,
     PACE,
     type ViewDoors,
+    WAKER_KEY,
     armHot,
     holdAfk,
     holdWaker,
@@ -39,7 +41,7 @@ import {
     refreshSelfId,
 } from './session-identity.ts';
 import { readSwitch, refreshShown, settings } from './settings-store.ts';
-import { AFK_KEY, REPLY, type Reply, WAKER_KEY } from './store-keys.ts';
+import { REPLY, type Reply } from './store-keys.ts';
 import { kindEmojiOf, orbitTexts } from './turn-notes.ts';
 import { errorText, resetObject } from './util.ts';
 import { windOf } from './wind.ts';
@@ -145,15 +147,14 @@ export async function publish($: EngineInterface) {
         // restarted breath, FRM-354): it writes only when what the board shows changes — a row's facts, or a span such as
         // `busy 3m` turning its minute — never for the clock alone
         const now = await $.clock.now();
+        const kept = keptSteers();
         const board = {
             at: now,
             isColour: await readSwitch($, 'colour'),
             isRing: await readSwitch($, 'ring'),
             kindEmoji: kindEmojiOf(await orbitTexts($)),
             members: await members($).catch(() => undefined),
-            ...(keptSteers.size
-                ? { keptSteers: Object.fromEntries(keptSteers) }
-                : {}),
+            ...(Object.keys(kept).length ? { keptSteers: kept } : {}),
             ...((await isLaneOwner($))
                 ? {
                       staleProbes: await staleProbes($, now).catch(

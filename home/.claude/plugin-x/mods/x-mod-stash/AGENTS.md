@@ -40,7 +40,7 @@ a file per line, under its layer; an owner holds one store or shelf file and the
 - `step-notes.ts` — what a tool step carries back
 
 ### the features over the owners
-- `band-presses.ts` — a press from another surface's band
+- `band-presses.ts` — either band's switch press
 - `lanes.ts` — 🛼 the glide op: who may write a card, the op on the locked file
 - `lanes-follow.ts` — 🛼 a codie's step, a plan file or a dispatch moving a card
 - `herdr-settings.ts` — a row changed in herdr's 🎛️ file, written through the owners' writers
@@ -60,9 +60,10 @@ a file per line, under its layer; an owner holds one store or shelf file and the
 - `seat.ts` — the main seat moved by `x thread rename --role`
 - `slipstream.ts` — the one door dima's channels join a turn through
 - `turn-notes.ts` — the orbit notes a prompt carries, told once until they change
-- `wind-run.ts` — second wind's state machine, what a compact sets off
+- `wind-run.ts` — second wind's asks, op and compact
 
 ### the owners
+- `board-state.ts` — the board's folds and mobile mode
 - `boot.ts` — clio's `boot:` key
 - `held.ts` — `held:<sid>`, every message held for a later turn
 - `joins.ts` — dima's herdr rows joined into a turn; shelf locks
@@ -85,9 +86,10 @@ a file per line, under its layer; an owner holds one store or shelf file and the
 - `turn.ts` — the running turn, `startTurn`, `selfSubmit`, `isTurnBusy`
 - `usage.ts` — the 5h usage mirror, the context fill, the word count
 - `wind-store.ts` — `second-wind.json`, its paths and parse
-- `wind.ts` — second wind's `wind:` key
+- `wind.ts` — `wind:`, its one transition and writer
 
 ### the pure rules — no `$`
+- `fields-rules.ts` — ✍️ a steer box's target, what a typed field draws, what an ask's box mounts with
 - `his-messages.ts` — dima's messages a reaction may land on
 - `lanes-rules.ts` — 🛼 the lane ops, a plan's steps on a card, a card's window
 - `look.ts` — the board's one palette

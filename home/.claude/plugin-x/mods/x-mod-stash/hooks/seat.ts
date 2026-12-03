@@ -16,10 +16,10 @@ import { partsShown } from './settings-store.ts';
 
 // `seat-told:<sid>`: the note this session was told, by its write time and line, so a note x writes again (a switch
 // back, the prompt hook having taken the one before) is told again
-const SEAT_TOLD = 'seat-told:';
+export const SEAT_TOLD = 'seat-told:';
 // `seat-seen:<sid>`: the record name this session saw at its start or its last turn end; only a change of it renames,
 // so a hand /rename that leaves the record as it was stays, and a rename that did not take is never retried
-const SEAT_SEEN = 'seat-seen:';
+export const SEAT_SEEN = 'seat-seen:';
 // x's note for a session (`seatNotePath`, x/go/thread_role.go), read here and never removed: clio's prompt hook stays its
 // reader at the next prompt
 const seatNoteFile = (home: string, sid: string) =>

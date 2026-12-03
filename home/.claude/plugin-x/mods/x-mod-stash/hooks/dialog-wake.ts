@@ -17,7 +17,7 @@ import { minutesOf } from './util.ts';
 
 // a member on a dialog (FRM-698, dima's o8): cc's registry says whether, herdr says what it asks. one unbroken
 // stretch of the read is one dialog, kept in the store, so a reload says it no second time
-const DIALOG = 'parked-dialog:';
+export const DIALOG = 'parked-dialog:';
 const DIALOG_WAKE_MS = 3 * 60_000;
 // cc 2.1.331's own words, as its table reads them
 const DIALOGS = {

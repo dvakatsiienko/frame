@@ -34,16 +34,135 @@ export async function flipWind($: EngineInterface, sid: string) {
     return setWind($, sid, isWindWanted((await windOf($, sid))?.state));
 }
 export async function setWind($: EngineInterface, sid: string, on: boolean) {
+    return (await applyWind($, sid, { on, type: 'pressed' }))?.state;
+}
+
+// a row's phase, «refreshing» told apart by its slug: named (the handoff named, the compact waits for the turn's end) or
+// compacting (the run compacts and ingests); the stored word stays «refreshing», which herdr's band reads
+export type WindPhase =
+    | Exclude<StashWind['state'], 'refreshing'>
+    | 'named'
+    | 'compacting';
+export const windPhase = (row: StashWind | undefined): WindPhase | undefined =>
+    row?.state === 'refreshing'
+        ? row.slug
+            ? 'named'
+            : 'compacting'
+        : row?.state;
+// a refreshing row older than a compact's longest run was left by a run a hot reload lost: it holds no message, and a
+// compacting one goes at the next turn end; a pid cannot tell, since a reload keeps the pid and loses the run
+export const isWindLost = (row: StashWind | undefined, now: number) =>
+    row?.state === 'refreshing' && now - row.at >= COMPACT_MAX_MS;
+// what happened to a session's wind, each from one door: a press, the mod's ask, a turn, the op, the compact, the run
+export type WindEvent =
+    | { type: 'pressed'; on: boolean }
+    | { type: 'modAsked' }
+    | { type: 'autoOff' }
+    | { type: 'steerHeld' }
+    | { type: 'turnTook' }
+    | { type: 'givenBack'; was: StashWind }
+    | { type: 'named'; slug: string }
+    | { type: 'workStarted'; what: string }
+    | { type: 'turnEnded'; blocked?: string }
+    | { type: 'compacted' }
+    | { type: 'runStarted' }
+    | { type: 'ran' }
+    | { type: 'runStopped'; slug: string; isGone?: true };
+const byOf = (row: StashWind | undefined) => (row?.by ? { by: row.by } : {});
+// the one transition of a `wind:` row, pure: undefined is no row
+export function windNext(
+    row: StashWind | undefined,
+    event: WindEvent,
+    now: number,
+): StashWind | undefined {
+    const phase = windPhase(row);
+    switch (event.type) {
+        case 'pressed': {
+            const state = windAfterSet(event.on, row?.state);
+            if (!state) return undefined;
+            return state === row?.state ? row : { at: now, state };
+        }
+        case 'modAsked':
+            return row ?? { at: now, by: 'mod', state: 'asked' };
+        case 'autoOff':
+            return row?.by === 'mod' &&
+                (phase === 'asked' || phase === 'writing')
+                ? undefined
+                : row;
+        case 'steerHeld':
+            return { at: now, state: 'writing' };
+        case 'turnTook':
+            if (phase === 'asked')
+                return { at: now, ...byOf(row), state: 'writing' };
+            if (
+                phase === 'refused' ||
+                phase === 'cancelled' ||
+                (phase === 'stopped' && row?.slug)
+            )
+                return undefined;
+            return row;
+        case 'givenBack': {
+            const isUntouched =
+                event.was.state === 'asked'
+                    ? phase === 'writing'
+                    : row === undefined;
+            return isUntouched ? event.was : row;
+        }
+        case 'named':
+            return {
+                at: now,
+                ...(row ? byOf(row) : { by: 'self' as const }),
+                slug: event.slug,
+                state: 'refreshing',
+            };
+        case 'workStarted':
+            return row?.state === 'refreshing' && !row.blocked
+                ? { ...row, blocked: event.what }
+                : row;
+        case 'turnEnded':
+            if (phase === 'compacting' && isWindLost(row, now))
+                return undefined;
+            return phase === 'named' && event.blocked && row?.slug
+                ? {
+                      at: now,
+                      blocked: event.blocked,
+                      slug: row.slug,
+                      state: 'refused',
+                  }
+                : row;
+        case 'compacted':
+            return phase === 'asked' ||
+                phase === 'writing' ||
+                phase === 'compacting'
+                ? undefined
+                : row;
+        case 'runStarted':
+            return { at: now, ...byOf(row), state: 'refreshing' };
+        case 'ran':
+            return undefined;
+        case 'runStopped':
+            return {
+                at: now,
+                ...(event.isGone ? { isGone: event.isGone } : {}),
+                slug: event.slug,
+                state: 'stopped',
+            };
+        default:
+            return event satisfies never;
+    }
+}
+// the one writer of `wind:<sid>`: every door sends its event here, from this session or a board's press in another
+export async function applyWind(
+    $: EngineInterface,
+    sid: string,
+    event: WindEvent,
+) {
     const was = await windOf($, sid);
-    const state = windAfterSet(on, was?.state);
-    const key = WIND + sid;
-    if (!state) await $.store.delete(key);
-    else if (state !== was?.state)
-        await $.store.set(key, {
-            at: await $.clock.now(),
-            state,
-        } satisfies StashWind);
-    return state;
+    const next = windNext(was, event, await $.clock.now());
+    if (next === was) return next;
+    if (next) await $.store.set(WIND + sid, next satisfies StashWind);
+    else await $.store.delete(WIND + sid);
+    return next;
 }
 
 export const WIND_HOW = `write your handoff with x:handoff, or \`x handoff write\` where that skill is missing (audience: your own role token, slug <lane or topic>-<n>); its first first-act is your role's init list — every skill your role loads at its start and every file it reads whole (codie: x:crew-codie, x:crew-dna read whole, the tree's AGENTS.md, and its lane's own, plugin-authoring for a mods codie; clio: her boot), since a compact re-attaches only some of your skills. then call ${ORBIT_TOOL} op second-wind with its slug and pending: none, or what is still pending (a subagent, a watch, a task not parked; a background command survives the compact and is no pending), which holds the compact until it resolves, never your work: at that turn's end the mod compacts this conversation and ingests the handoff, so your next turn starts fresh from it.`;

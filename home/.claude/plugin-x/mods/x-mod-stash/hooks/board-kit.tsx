@@ -4,22 +4,21 @@
 import type { EngineInterface, RenderInput } from 'claude-code';
 
 import type { OrbitAsk } from '../types/stash.d.ts';
+import { foldedOf, readFolds, toggleFold } from './board-state.ts';
 import {
     askBox,
     flushFields,
     forgetMountedText,
     offerBack,
-    steerOf,
+    writeSteer,
 } from './fields.ts';
-import { LANE_ROLES } from './lanes-rules.ts';
 import { cardBorder } from './look.ts';
 import { CHANGED_MARK, linkLabel } from './orbit.ts';
 import { askLead, askWords, isShown } from './orbit-ask-kind.ts';
 import { areaLine, originLine } from './orbit-ask-origin.ts';
 import { pressMark } from './orbit-presses.ts';
-import { markAsks, orbitNow } from './orbit-store.ts';
+import { orbitNow } from './orbit-store.ts';
 import { homeDir } from './session-identity.ts';
-import { keepShelf } from './session-record.ts';
 import { isSpeakingNow, playPress, refreshSpeaking, speak } from './speak.ts';
 import { planAge } from './turn-notes.ts';
 import { expandHome, onOneLine } from './util.ts';
@@ -34,10 +33,6 @@ export type AskDoor = {
     // resolves once the steer is written: a flush before a prompt waits on it
     steer: (a: OrbitAsk, value: string) => unknown;
 };
-// a glide card's member subcard or a quiet card, folded by default
-const FOLDED_CARD = new RegExp(
-    `^(lane:[^:]+:(${LANE_ROLES.join('|')})|quiet:.+)$`,
-);
 // a ticket id inside an ask or a phase; split keeps the id as every odd part
 const TICKET_IDS = /\b((?:FRM|BYT)-\d+)\b/;
 // a closed ask's lead, read from its closing word: dropped 🗑️, started or queued ▶️, anything else done ✅ (dima, 20:37)
@@ -65,7 +60,6 @@ const ORBIT = { key: 'orbit', plugin: 'x-mod-stash' } as const;
 // what the band and the board draw: renders read it, and a write redraws them, no invalidate
 const VIEW = { key: 'view', plugin: 'x-mod-stash' } as const;
 // a board card folded to its head row, per session (dima's o5, 17:16)
-const FOLDS = { key: 'folds', plugin: 'x-mod-stash' } as const;
 
 export async function boardKit($: EngineInterface, e: RenderInput<'Pane'>) {
     const ui = $.ui.resolve(e);
@@ -121,22 +115,13 @@ export async function boardKit($: EngineInterface, e: RenderInput<'Pane'>) {
     );
     // the steer keeps every keystroke, no Enter needed
     const handleSteer = (id: string, value: string) =>
-        markAsks(
-            $,
-            () => keepShelf($),
-            (x) => (x.id === id ? { ...x, steer: steerOf(value) } : x),
-            false,
-            id,
-        );
+        writeSteer($, { id, kind: 'ask' }, value, id);
     // a locked ask is the running turn's: no control at all, its mark and steer as dim text (the api has no disabled)
     // speak reads, pauses or stops through its control socket: a mod's text can't be selected for F4 on the desktop
     // (claude-code#101090) — a workaround, see mods/workarounds.md
     const boardShown = (await $.state.get(VIEW)).value?.shown ?? {};
     const isPartOn = (key: string) => boardShown[key] !== false;
-    const folds = (await $.state.get(FOLDS)).value ?? {};
-    // one fold rule for every card: open until folded, but a glide card's member subcard starts folded to its count
-    const foldedOf = (kept: Record<string, boolean>, card: string) =>
-        kept[card] ?? FOLDED_CARD.test(card);
+    const folds = await readFolds($);
     const isFolded = (card: string) => foldedOf(folds, card);
     // 📂 sits at the far right of each card's head line and folds the card to that line, then reads 📁 (dima's o5, 17:21)
     const foldJSX = (card: string) => (
@@ -146,11 +131,7 @@ export async function boardKit($: EngineInterface, e: RenderInput<'Pane'>) {
                 // a fold remounts its fields: they draw the stored text again
                 await flushFields($, viewDoors($));
                 await forgetMountedText($);
-                const was = (await $.state.get(FOLDS)).value ?? {};
-                await $.state.set(FOLDS, {
-                    ...was,
-                    [card]: !foldedOf(was, card),
-                });
+                await toggleFold($, card);
             }}
             plain>
             {isFolded(card) ? '📁' : '📂'}
@@ -363,7 +344,6 @@ export async function boardKit($: EngineInterface, e: RenderInput<'Pane'>) {
         cardProps,
         closedJSX,
         foldJSX,
-        foldedOf,
         folds,
         handleSteer,
         isFolded,

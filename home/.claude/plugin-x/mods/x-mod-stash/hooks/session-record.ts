@@ -2,8 +2,9 @@ import type { EngineInterface } from 'claude-code';
 
 import type { StashEntry } from '../types/stash.d.ts';
 import { JOIN_OWED, handBackJoins, joinsOf } from './joins.ts';
+import { AFK_KEY, HOT, WAKER_KEY, hotOf } from './keep-warm.ts';
 import { isShown } from './orbit-ask-kind.ts';
-import { PREFIX, currentOrbit } from './orbit-store.ts';
+import { PREFIX, currentOrbit, orbitSaves } from './orbit-store.ts';
 import { backgroundWaits } from './parse.ts';
 import { clearLooksOf } from './reaction-record.ts';
 import { modelLabel } from './roster.ts';
@@ -14,16 +15,7 @@ import {
     sessionName,
 } from './session-identity.ts';
 import { partsShown } from './settings-store.ts';
-import {
-    AFK_KEY,
-    HERDR_READ,
-    HOT,
-    MODEL,
-    REPLY,
-    type Reply,
-    WAKER_KEY,
-    hotOf,
-} from './store-keys.ts';
+import { HERDR_READ, MODEL, REPLY, type Reply } from './store-keys.ts';
 import { isTurnBusy, turn } from './turn.ts';
 import { CONTEXT } from './usage.ts';
 import { errorText, writeWhole } from './util.ts';
@@ -225,7 +217,10 @@ async function pruneStates($: EngineInterface) {
 
 // told once per process: a shelf that cannot be written fails the same way every poll
 let isShelfTold = false;
+// the orbit saves the last shelf write read
+let shelfSaves = -1;
 export async function keepShelf($: EngineInterface) {
+    shelfSaves = orbitSaves();
     await writeState($).catch(async (err) => {
         if (isShelfTold) return;
         isShelfTold = true;
@@ -235,11 +230,16 @@ export async function keepShelf($: EngineInterface) {
     });
     await writeFleet($).catch(() => undefined);
 }
-// the poll's share: every SHELF_POLLS-th tick, since asks and afk write the shelf the moment they change
+// the poll's share: every SHELF_POLLS-th tick; the wiring writes the shelf after each hook that moves it, and the poll
+// catches a timer's change (a wind's run, a held release)
 const SHELF_POLLS = 3;
 let shelfPolls = 0;
+// an orbit saved since the last shelf write: asks and steers reach herdr now, not at the third tick
+export async function keepShelfIfMoved($: EngineInterface) {
+    if (orbitSaves() !== shelfSaves) await keepShelf($);
+}
 export async function pollShelf($: EngineInterface) {
-    if (shelfPolls++ % SHELF_POLLS) return;
+    if (shelfPolls++ % SHELF_POLLS) return keepShelfIfMoved($);
     await keepShelf($);
     await pruneStates($).catch(() => undefined);
 }
@@ -269,5 +269,6 @@ export function resetSessionRecord() {
     statePolls = 0;
     isShelfTold = false;
     shelfPolls = 0;
+    shelfSaves = -1;
     modelSeen = undefined;
 }
