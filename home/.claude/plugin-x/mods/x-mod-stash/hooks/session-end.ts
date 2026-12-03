@@ -12,6 +12,7 @@ import {
     JOIN_OWED,
     JOIN_REACTIONS,
     JOIN_TAKEN,
+    handBackJoins,
     leaveJoins,
 } from './joins.ts';
 import {
@@ -98,12 +99,22 @@ const SESSION_FAMILIES = [
     SEAT_TOLD,
     WIND,
 ] as const;
-// dima's 🔥 and 🔋 off and his 🍃 press outlive their session, so a seat's default never turns them back on at a resume
+// dima's 🔥 and 🔋 off and his 🍃 press outlive their session, so a seat's default never turns them back on at a resume;
+// a pace shift over an off keeps it as `was` (mods/set.ts withPace)
+type Off = { off?: boolean; was?: { off?: boolean } } | undefined;
 const isKeptOff = (family: string, v: unknown) =>
     family === AUTO_WIND
         ? (v as { on?: boolean } | undefined)?.on === false
-        : (family === HOT || family === PACE) &&
-          (v as { off?: boolean } | undefined)?.off === true;
+        : family === HOT
+          ? (v as Off)?.off === true
+          : family === PACE &&
+            ((v as Off)?.off === true || (v as Off)?.was?.off === true);
+const JOIN_FAMILIES = [
+    JOIN_DONE,
+    JOIN_OWED,
+    JOIN_REACTIONS,
+    JOIN_TAKEN,
+] as const;
 const PRUNED_AT = 'pruned-at';
 const SESSION_ID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 async function pruneGone($: EngineInterface, now: number) {
@@ -139,12 +150,23 @@ async function pruneGone($: EngineInterface, now: number) {
         ...recent,
         ...rows.map((r) => r.base.sid),
     ]);
+    // a killed thread's unjoined rows go back to herdr before its join keys go, which name the rows already joined
+    const handedBack = new Map<string, boolean>();
     for (const key of keys) {
         const family = SESSION_FAMILIES.find((f) => key.startsWith(f));
         if (!family) continue;
         const sid = key.slice(family.length);
         if (!SESSION_ID.test(sid) || kept.has(sid)) continue;
         if (isKeptOff(family, await $.store.get(key))) continue;
+        if (JOIN_FAMILIES.some((f) => f === family)) {
+            if (!handedBack.has(sid))
+                handedBack.set(
+                    sid,
+                    home !== undefined &&
+                        (await handBackJoins($, home, sid).catch(() => false)),
+                );
+            if (!handedBack.get(sid)) continue;
+        }
         await $.store.delete(key);
     }
     await $.store.set(PRUNED_AT, now);

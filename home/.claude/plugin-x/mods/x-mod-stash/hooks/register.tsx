@@ -104,9 +104,12 @@ export const register: Register = (on) => {
         return r;
     });
 
-    on('prompt.submit', ($, e, next) =>
-        composePrompt($, e, next, viewDoors($)),
-    );
+    // a prompt takes his marks, or gives them back when it drops: herdr shows them locked or open at once
+    on('prompt.submit', async ($, e, next) => {
+        const r = await composePrompt($, e, next, viewDoors($));
+        await keepShelfIfMoved($);
+        return r;
+    });
 
     // a long turn outruns the prompt's clock: the stored reply's 📄 stamp is the time it was written
     on('session.append', { door: 'response' }, ($, e, next) =>

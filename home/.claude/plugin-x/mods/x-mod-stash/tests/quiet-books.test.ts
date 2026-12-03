@@ -322,6 +322,30 @@ test("a gone session's 🔥 off outlives it", async ($, on) => {
     ]).toEqual([true, true, true, true]);
 });
 
+test("a gone session's 🔋 off inside a pace shift outlives it", async ($, on) => {
+    const w = world(on, {
+        run: (argv) => (argv[0] === 'find' ? RECENT : undefined),
+    });
+    w.store.set(`pace:${GONE_SID}`, { since: 1, was: { off: true } });
+    await start($);
+    expect(w.store.has(`pace:${GONE_SID}`)).toBe(true);
+});
+
+test("a gone session's unjoined herdr rows go back before its joined list is dropped", async ($, on) => {
+    const joins = `/home/.claude/shelf/herdr-joins/${GONE_SID}.jsonl`;
+    const line = (id: string) => JSON.stringify({ id, text: id });
+    const w = world(on, {
+        files: { [joins]: `${line('j1')}\n${line('j2')}\n` },
+        run: (argv) => (argv[0] === 'find' ? RECENT : undefined),
+    });
+    w.store.set(`join-done:${GONE_SID}`, ['j1']);
+    await start($);
+    expect([
+        w.files[`/home/.claude/shelf/herdr-joins/back/${GONE_SID}.jsonl`],
+        w.store.has(`join-done:${GONE_SID}`),
+    ]).toEqual([`${line('j2')}\n`, false]);
+});
+
 test('a torn registry file drops no key', async ($, on) => {
     const w = await pruneStart($, on, RECENT, {}, (files) => {
         files['/home/.claude/sessions/77.json'] = '{"pid":7';
