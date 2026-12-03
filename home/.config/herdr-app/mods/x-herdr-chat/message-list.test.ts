@@ -361,6 +361,14 @@ describe('the ↓ is there only off the very bottom', () => {
         expect(kept.size).toBe(0);
     });
 
+    test('one step up that lands within a screen of the top asks for the older page', () => {
+        const w = createWindow([300, 300, 300, 300, 300], (px) => px);
+        w.run(1_000);
+        // from 900 px down to 400: the handle read before the step still says 900
+        w.scroll(-500);
+        expect(w.earlier).toHaveLength(1);
+    });
+
     test('a thread that fits the view never shows it', () => {
         const w = createWindow([100, 100], (px) => px);
         w.run(1_000);

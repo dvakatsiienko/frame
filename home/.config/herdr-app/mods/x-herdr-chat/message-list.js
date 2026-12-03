@@ -389,8 +389,9 @@ export function createMessageList(deps) {
                     savePlaceSoon(cx);
                     // within a screen of the first row: the next older page, one at a time
                     // a step up in a thread that fits the view too, which follows the newest all the while
-                    const isUp = (event.delta?.y ?? 0) > 0;
-                    if ((isUp || !at.follow) && at.top < viewH)
+                    // the handle was read before this step: where it lands is the reading less the step
+                    const dy = (event.delta?.y ?? 0) / zoom;
+                    if ((dy > 0 || !at.follow) && at.top - dy < viewH)
                         deps.loadEarlier(cx);
                     if (step.hadCut || step.isFollowChanged) cx.notify();
                 })

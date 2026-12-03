@@ -686,6 +686,25 @@ describe('nothing moves the view without him', () => {
         expect(sim.isAtNewest()).toBe(false);
     });
 
+    test('a step down that reaches the end follows at once, while a reply still grows below', () => {
+        const sim = createSim(thread());
+        sim.wheel(200);
+        sim.rest();
+        // a reply line lands just before his step: the room changed, the list is not quiet yet
+        sim.append(40);
+        sim.look();
+        sim.wheel(-400);
+        expect(sim.look()).toBe(true);
+        expect(sim.isFollowing()).toBe(true);
+    });
+
+    test('a step up inside the end’s px of slack stays off following', () => {
+        const sim = createSim(thread());
+        sim.wheel(1);
+        sim.rest();
+        expect(sim.isFollowing()).toBe(false);
+    });
+
     test('steps down that reach the end follow again', () => {
         const sim = createSim(thread());
         sim.wheel(50);

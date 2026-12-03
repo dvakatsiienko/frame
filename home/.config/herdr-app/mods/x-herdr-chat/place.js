@@ -80,6 +80,14 @@ export function createPlace() {
     let isLifted = false;
     /** his scroll may still move the list until then: a height landing meanwhile holds nothing */
     let glideUntil = 0;
+    /** his last step went down: reaching the end on it follows at once, a streaming reply never quiets the list */
+    let isLastStepDown = false;
+    /**
+     * a step up from the end: the end follows again only once the list has been off it (a step inside herdr's px of
+     * end slack stays put), or the list shrank under him since (`stepRoom`, the room at that step)
+     */
+    let mustLeaveEnd = false;
+    let stepRoom = 0;
     /** a held place rests at the list's very end: the ↓ goes, the place stays his */
     let isHeldAtEnd = false;
     /**
@@ -321,6 +329,9 @@ export function createPlace() {
             isSeekDue = false;
             isLifted = false;
             glideUntil = 0;
+            isLastStepDown = false;
+            mustLeaveEnd = false;
+            stepRoom = 0;
             isHeldAtEnd = false;
             seen = { room: 0, since: 0 };
         },
@@ -333,6 +344,7 @@ export function createPlace() {
          */
         rested(now) {
             if (room !== seen.room) seen = { room, since: now };
+            if (room < stepRoom) mustLeaveEnd = false;
             if (follow || isSeekDue || isLifted) return false;
             if (cut && landedTop >= 0 && !isLandingSettled) {
                 if (room < landedRoom) {
@@ -345,7 +357,9 @@ export function createPlace() {
                 isHeldAtEnd = false;
                 return false;
             }
-            if (!this.isQuiet(now) || isPaused) return false;
+            if (isPaused || mustLeaveEnd) return false;
+            const isStepArrival = !cut && isLastStepDown && now < glideUntil;
+            if (!isStepArrival && !this.isQuiet(now)) return false;
             if (cut && Math.abs(top - landedTop) <= 1) {
                 isHeldAtEnd = true;
                 return false;
@@ -412,6 +426,7 @@ export function createPlace() {
                 Math.max(0, offset),
             );
             isAtEnd = offset + viewport >= content - 1;
+            if (!isAtEnd) mustLeaveEnd = false;
             if (cut && isLandingUnread) {
                 landedTop = top;
                 landedRoom = room;
@@ -454,6 +469,9 @@ export function createPlace() {
             const isWhole = topOf(sizes, sizes.length) <= viewH;
             follow = isWhole || (dy < 0 && was);
             glideUntil = now + END_GLIDE_MS;
+            isLastStepDown = dy < 0;
+            mustLeaveEnd = dy > 0 && isAtEnd;
+            if (dy > 0) stepRoom = room;
             read(rows, sizes);
             // his own step ends a held place: the two halves are one row again, at the same height
             const hadCut = cut !== null;
