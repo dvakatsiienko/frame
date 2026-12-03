@@ -108,6 +108,7 @@
         "git-crypt-rename:check": "bun ./script/git-crypt-rename-check.ts",
         "git-slim": "./script/git-slim.sh",
         "fleet-chrome:start": "./script/fleet-chrome-start.sh",
+        "fleet-chrome:tab": "bun script/fleet-chrome-tab.ts",
         "shift:checkup": "bun ./script/shift-checkup.ts"
     },
     "dependencies": {
