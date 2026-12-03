@@ -20,6 +20,7 @@ const OWNERS = {
     'second-wind.json': ['wind-run.ts', 'wind-store.ts'],
     'shelf/events': 'turn-log.ts',
     'shelf/reactions': 'reaction-record.ts',
+    'shelf/you-should-know': 'you-should-know.ts',
 } as const satisfies Record<string, string | readonly string[]>;
 // a module that only quotes the path in a text the model or dima reads, never touching the file
 const QUOTED: Record<string, readonly string[]> = {

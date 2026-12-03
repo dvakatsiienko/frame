@@ -1398,3 +1398,11 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
   - proof: tests/step-notes.test.ts::a seat's thread whose record moved renames itself at its turn's end, once; ::a hand rename of a seat thread stays: its record never moved; ::a member whose record moved is never renamed by the seat rule; ::a switch in a seat thread's first turn renames it …; ::a moved record the live name already reads renames nothing
 - ⬜ 🎛️ `stash.seat` off: no line and no rename
   - proof: tests/switches.test.ts; tests/step-notes.test.ts::🎛️ seat switched off: a moved record renames nothing
+
+## 💡 you should know — cc's builtin notes copied for herdr (FRM-717)
+
+- ⬜ each «you should know» note cc's builtin offers in this session is copied to `~/.claude/shelf/you-should-know/<sid>.jsonl`, one line a note `{tag, line, explanation, shownAt}`, which herdr's chat reads; the file goes at the conversation's end
+  - makes: `~/.claude/shelf/you-should-know/<sid>.jsonl`
+  - given the builtin's store (`~/.claude/plugins/store/cc-plugin-you-should-know_builtin-*.json`) holds a view of kind «offer» for this session, when the poll ticks, then the file gains that note once; the same view seen again adds nothing, and the next view the builtin writes over it joins below
+  - decision: the note reaches no transcript and the store keeps one view a session (probe of 3 Dec, `~/.local/state/looks/FRM-717/probe.log`), so the poll copies it before the next replaces it
+  - proof: tests/you-should-know.test.ts
