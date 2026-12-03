@@ -33,6 +33,14 @@ func TestPreflightHoldsTheDoneTestsNumbersAgainstTheExitLines(t *testing.T) {
 			[]string{"line 13: done test exit line (spec)", "says 40 %", "says 35 %"}},
 		{"a count said differently", done("* given 3 runs, then each prints ok"), exit("for 4 runs"),
 			[]string{"line 13: done test exit line (spec)", "says 4", "says 3"}},
+		{"the agent run stamp, the size line and a dispatch line below the done test are no bar",
+			"## want\n\na thing worth 7 days\n\n## 🎯 done test\n\n* it prints ok within 45 s\n\n🚀 dispatched 2026-11-24 — lane, codie 65e44f7c-1d3a-43cd-ab5a-a43e4525a905, main:abc1234\n\nsize: XS, 3 days\n\n⸻ 🪪 cc·20261113·wing-1 · Opus 5.5 · agent run stamp\n\n## signed\n\n✍️ signed\n",
+			exit("within 45 s"), nil},
+		{"a hyphenated unit is the same number", done("* given a tree, then it prints ok within a 30-second wait"), exit("within 30 s"), nil},
+		{"a fraction is not its rounding", done("* given a tree, then it is at most 1.5 % slower"), exit("at most 2 % slower"),
+			[]string{"line 13: done test exit line (spec)", "says 2 %", "says 1.5 %"}},
+		{"an exit line's parenthetical holds no number", done("* given a tree, then it prints ok within 30 s"), exit("within 45 s (was 30 s)"),
+			[]string{"line 13: done test exit line (spec)", "says 45 s"}},
 		{"a re-sign note in parentheses is no bar", done("* given a tree, then it prints ok within 45 s (re-signed 2026-11-18: was 30 s)"), exit("within 45 s"), nil},
 		{"a code span, an id and a date are no number", done("* given a tree, then `x lane unlock --jobs 8` prints ok for FRM-551 on 2026-11-18, o10 steer"), exit("at once"), nil},
 	}
@@ -77,11 +85,16 @@ func TestMeasuresReadsDurationsCountsSizesAndPercentsOnly(t *testing.T) {
 		{"a percent with a space", "at least 35 % under", []measure{{"percent", 35, "35 %"}}},
 		{"a list marker is no number", "2. given a tree", nil},
 		{"ids, dates, stamps, versions and refs are no number", "FRM-551 on 2026-11-18 at 15:30, v1.2.3, o10, W12", nil},
+		{"a month date, a go version and a model's version are no number", "his o25, 3 Dec, Nov 13, go 1.27, go1.26+, v1, Opus 5.5", nil},
+		{"a digit inside a word or a hash is no number", "base64 pem, sha256, x86, main:3a4558ca7202", nil},
+		{"a hyphen joins a number to its unit", "a 30-second wait, a 2-minute budget", []measure{{"time", 30_000, "30-second"}, {"time", 120_000, "2-minute"}}},
+		{"a fraction keeps its value", "under 1.5 % or 2 %", []measure{{"percent", 1.5, "1.5 %"}, {"percent", 2, "2 %"}}},
+		{"a parenthetical is no number, nor is a list marker on a later line", "ok (was 30 s)\n   2. then 5 runs", []measure{{"count", 5, "5 runs"}}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			if got := measures(c.line, true); !slices.Equal(got, c.want) {
+			if got := measures(c.line); !slices.Equal(got, c.want) {
 				t.Errorf("measures(%q) = %v, want %v", c.line, got, c.want)
 			}
 		})

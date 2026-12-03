@@ -12,12 +12,17 @@ import (
 // (a duration, a count, a size) must stand in the second, or the lane is graded on a bar nobody signed (the seal check, FRM-551)
 
 var (
-	// the text whose numbers are no promise: a code span, an id, a date, a clock time, a version, an oN or W ref
-	notNumber = regexp.MustCompile("`[^`\n]*`|\\b[A-Za-z]+-\\d+\\b|\\d{4}-\\d{2}-\\d{2}|\\b\\d{1,2}:\\d{2}\\b|\\bv?\\d+(?:\\.\\d+){2,}\\b|\\b[oW]\\d+\\b")
-	// a done test's parenthetical is a re-sign note or a gloss («was ≤130 cpu-s»), never the bar
-	aside      = regexp.MustCompile(`\([^)\n]*\)`)
-	listMark   = regexp.MustCompile(`^\s*(?:[-*+]|\d+[.)])\s+`)
-	numberText = regexp.MustCompile(`(\d+(?:,\d{3})*(?:\.\d+)?)\s?(%|[A-Za-z]+(?:-s)?)?`)
+	// the text whose numbers are no promise: a code span, an id, a date, a clock time, a version, a model's version, an oN or W ref
+	notNumber = regexp.MustCompile("`[^`\n]*`|\\b[A-Za-z]+-\\d+\\b|\\d{4}-\\d{2}-\\d{2}|\\b\\d{1,2}:\\d{2}\\b" +
+		"|\\bv\\d+(?:\\.\\d+)*\\b|\\bgo ?\\d+\\.\\d+(?:\\.\\d+)*\\b|\\b\\d+(?:\\.\\d+){2,}\\b|\\b(?:Opus|Sonnet|Haiku|Fable) \\d+(?:\\.\\d+)*\\b" +
+		"|\\b\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\b|\\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \\d{1,2}\\b|\\b[oW]\\d+\\b")
+	// a parenthetical is a re-sign note or a gloss («was ≤130 cpu-s»), never the bar
+	aside    = regexp.MustCompile(`\([^)\n]*\)`)
+	listMark = regexp.MustCompile(`(?m)^\s*(?:[-*+]|\d+[.)])\s+`)
+	// a number stands alone (a digit inside a word or a hash is none), its unit after a space or a hyphen: «30 s», «30-second», «35 %»
+	numberText = regexp.MustCompile(`\b(\d+(?:,\d{3})*(?:\.\d+)?)(?:\s?(%)|[\s-]?([A-Za-z]+(?:-s)?)\b|\b)`)
+	// what ends a done test's own lines: the agent run stamp, and what a dispatch or a size line writes above it
+	notDoneLine = regexp.MustCompile(`^\s*(?:🚀|↩️|size:)`)
 )
 
 // a unit's kind and its size in the kind's base: «30 seconds» and «0.5 min» are one number
@@ -36,24 +41,21 @@ var unitKinds = map[string]struct {
 
 type measure struct {
 	kind string
-	size int64
+	size float64
 	text string
 }
 
-// measures reads the numbers of one line; a bare count is the kind «count», the word after it never read
-func measures(line string, withAsides bool) []measure {
-	line = listMark.ReplaceAllString(line, "")
-	if !withAsides {
-		line = aside.ReplaceAllString(line, " ")
-	}
+// measures reads the numbers of one text; a bare count is the kind «count», the word after it never read
+func measures(text string) []measure {
+	text = aside.ReplaceAllString(listMark.ReplaceAllString(text, ""), " ")
 	var found []measure
-	for _, at := range numberText.FindAllStringSubmatch(notNumber.ReplaceAllString(line, " "), -1) {
+	for _, at := range numberText.FindAllStringSubmatch(notNumber.ReplaceAllString(text, " "), -1) {
 		value, _ := strconv.ParseFloat(strings.ReplaceAll(at[1], ",", ""), 64)
-		unit, known := unitKinds[strings.ToLower(at[2])]
+		unit, known := unitKinds[strings.ToLower(at[2]+at[3])]
 		if !known {
 			unit.kind, unit.scale = "count", 1
 		}
-		found = append(found, measure{unit.kind, int64(math.Round(value * unit.scale)), strings.TrimSpace(at[0])})
+		found = append(found, measure{unit.kind, math.Round(value*unit.scale*1000) / 1000, strings.TrimSpace(at[0])})
 	}
 	return found
 }
@@ -72,8 +74,10 @@ func doneTestLines(ticket string) []doneLine {
 		switch {
 		case heading.MatchString(line):
 			inDone = strings.Contains(strings.ToLower(line), "done test")
-		case inDone:
-			lines = append(lines, doneLine{i + 1, strings.TrimSpace(listMark.ReplaceAllString(line, "")), measures(line, false)})
+		case strings.HasPrefix(line, "⸻"):
+			inDone = false
+		case inDone && !notDoneLine.MatchString(line):
+			lines = append(lines, doneLine{i + 1, strings.TrimSpace(listMark.ReplaceAllString(line, "")), measures(line)})
 		}
 	}
 	return lines
@@ -92,7 +96,7 @@ func doneTestFindings(ticket string, exits []briefLine, inSpec bool) []finding {
 				if !exit.exit {
 					continue
 				}
-				for _, have := range measures(exit.group, true) {
+				for _, have := range measures(exit.group) {
 					switch {
 					case have.kind != want.kind:
 					case have.size == want.size:
