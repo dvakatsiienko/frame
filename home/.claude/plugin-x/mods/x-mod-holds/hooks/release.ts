@@ -41,7 +41,16 @@ export async function pruneHolds($: EngineInterface, self: string) {
     const now = await $.clock.now();
     const dir = await holdsDir($);
     for (const f of await $.fs.list(dir).catch(() => [])) {
-        if (f.kind !== 'file' || !f.name.endsWith('.json')) continue;
+        if (f.kind !== 'file') continue;
+        // a writer that died between its write and its move leaves `.<sid>.json.<pid>.tmp` (holds-file.ts writeWhole)
+        const writer = /^\..+\.(\d+)\.tmp$/.exec(f.name)?.[1];
+        if (writer) {
+            const ps = await $.process.run(['ps', '-o', 'pid=', '-p', writer]);
+            if (!ps.stdout.trim())
+                await $.process.run(['rm', '-f', `${dir}/${f.name}`]);
+            continue;
+        }
+        if (!f.name.endsWith('.json')) continue;
         const sid = f.name.slice(0, -'.json'.length);
         if (sid === self || sid.startsWith('.')) continue;
         const held = await readHolds($, `${dir}/${f.name}`);

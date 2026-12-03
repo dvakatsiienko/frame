@@ -962,6 +962,19 @@ test("a peer's released hold stays in the peer's file", async ($, on) => {
     ]);
 });
 
+// FRM-729 slice A: a writer that died between its write and its move leaves its temp beside the holds file for good
+test("a dead writer's temp is gone after a session's start, a live writer's stays", async ($, on) => {
+    mock.store(on);
+    const w = world(on);
+    const dead = `${SHELF}/.${A}.json.4242.tmp`;
+    const live = `${SHELF}/.${B}.json.${PIDS[B]}.tmp`;
+    w.disk.set(dead, '{"holder":null,"holds":[]}');
+    w.disk.set(live, '{"holder":null,"holds":[]}');
+    w.dead.add(4242);
+    await w.as($, C);
+    expect([w.disk.has(dead), w.disk.has(live)]).toEqual([false, true]);
+});
+
 test("a dead holder's file is gone after another session's start", async ($, on) => {
     mock.store(on);
     const w = world(on);
@@ -1095,8 +1108,8 @@ test("a session's hold outlives a cleared store", async ($, on) => {
     ]);
 });
 
-// FRM-571: a session that started on the old mod kept its holds in the store; its next start (a reload) moves them
-test("a session's holds in the store move to its holds file at its start", async ($, on) => {
+// FRM-729 slice B: the store's holds from before FRM-571 are read no more; a hold lives only in its holds file
+test('an old hold key in the store holds nothing', async ($, on) => {
     const store = liveStore(on);
     store.set(`hold:${A}:/repo/x.ts`, {
         at: 1_000_000,
@@ -1108,9 +1121,9 @@ test("a session's holds in the store move to its holds file at its start", async
     const w = world(on);
     w.files.set('/repo/x.ts', 'modified');
     await w.as($, A);
-    expect([
-        [...store.keys()].filter((k) => k.includes(A)),
-        held(w, A),
-        w.shelf(A)?.holder?.pid,
-    ]).toEqual([[], ['/repo/x.ts'], PIDS[A]]);
+    await w.as($, B);
+    expect([held(w, A), (await edit($, w, '/repo/x.ts')).deny]).toEqual([
+        [],
+        undefined,
+    ]);
 });

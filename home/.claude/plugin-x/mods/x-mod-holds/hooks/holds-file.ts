@@ -1,5 +1,4 @@
-// 🔒 `~/.claude/shelf/holds/<sid>.json`: the shape, read, change and prune of a session's holds file, and the move of
-// a session's holds out of the store from before FRM-571
+// 🔒 `~/.claude/shelf/holds/<sid>.json`: the shape, read, change and prune of a session's holds file
 
 import type { EngineInterface } from 'claude-code';
 
@@ -18,21 +17,7 @@ export type Hold = {
 
 export type Holder = { pid?: number; start?: string; idleSince: number | null };
 
-// a session's holds and holder in the store, from before FRM-571: read only to move them to its holds file
-const HOLD = 'hold:';
-
-const HOLDER = 'holder:';
-
 export const IDLE_MS = 30 * 60 * 1000;
-
-// a session id carries no ':', so the first one after the prefix ends it
-function parseHoldKey(key: string) {
-    if (!key.startsWith(HOLD)) return null;
-    const cut = key.indexOf(':', HOLD.length);
-    return cut < 0
-        ? null
-        : { path: key.slice(cut + 1), sid: key.slice(HOLD.length, cut) };
-}
 
 // twin write-whole — a copy lives in x-mod-stash; the twins lint keeps them equal
 // whole or not at all: a reader never meets a half-written file
@@ -123,45 +108,15 @@ export function changeHolds<T>(
     });
 }
 
-// a session that started on the old mod kept its holds in the store: they move to its file, once
-export async function moveFromStore($: EngineInterface, sid: string) {
-    const keys = (await $.store.keys()).filter(
-        (k) => parseHoldKey(k)?.sid === sid,
-    );
-    const holder = (await $.store.get(HOLDER + sid)) as Holder | undefined;
-    if (!keys.length && !holder) return;
-    const moved: Hold[] = [];
-    for (const key of keys) {
-        const hold = (await $.store.get(key)) as Hold | undefined;
-        if (hold) moved.push(hold);
-    }
-    await changeHolds($, sid, async (f) => {
-        const kept = f?.holds ?? [];
-        const known = new Set(kept.map((h) => h.file.toLowerCase()));
-        const holds = [
-            ...kept,
-            ...moved.filter((h) => !known.has(h.file.toLowerCase())),
-        ];
-        return {
-            file: { holder: f?.holder ?? holder ?? null, holds },
-            out: undefined,
-        };
-    });
-    for (const key of keys) await $.store.delete(key);
-    await $.store.delete(HOLDER + sid);
-}
-
 // the pass keys of the build before A5-4, which kept a session's passes in this store; nothing else prunes them
 const LEFTOVER = ['pass:', 'spent:', 'refused:'] as const;
 // a session's keys in this store; its holds file is its own to remove, or a start's prune
 export async function dropAll($: EngineInterface, sid: string) {
     for (const key of await $.store.keys())
         if (
-            parseHoldKey(key)?.sid === sid ||
             [PASSED, ...LEFTOVER].some(
                 (p) => key === `${p}${sid}` || key.startsWith(`${p}${sid}:`),
             )
         )
             await $.store.delete(key);
-    await $.store.delete(HOLDER + sid);
 }

@@ -2,6 +2,7 @@
 // entry's `uuid`, the id herdr stamps on his bubble (x-herdr-chat row-model.js), read since the last compact boundary
 // so a match never hangs on the thread's length
 
+import { isAnnotation } from './orbit.ts';
 import { HERDR_WORDS_HEAD } from './quiet.ts';
 
 export type HisMessage = { id: string; text: string };
@@ -54,7 +55,7 @@ function hisOf(entry: Record<string, unknown>): HisMessage[] {
     const said = typed(
         saidIn((entry.message as { content?: unknown } | undefined)?.content),
     );
-    if (!said.trim() || NOT_HIS.test(said)) return [];
+    if (!said.trim() || NOT_HIS.test(said) || isAnnotation(said)) return [];
     return [{ id: entry.uuid, text: said }];
 }
 
@@ -86,8 +87,12 @@ function attached(id: string, attachment: unknown): HisMessage[] {
             .replace(/»$/, '')
             .split('»\n«');
     });
+    // his note on words he selected keeps its place in the count, yet a reaction lands only on a message he typed (dima,
+    // 3 Dec 18:47: «reactions on his own new messages, not on annotations»)
     return joined.flatMap((text, n) =>
-        text === undefined ? [] : [{ id: n ? `${id}#${n}` : id, text }],
+        text === undefined || isAnnotation(text)
+            ? []
+            : [{ id: n ? `${id}#${n}` : id, text }],
     );
 }
 
