@@ -162,7 +162,7 @@ export const MESSAGE_KINDS = [
     {
         does: 'his emoji on a bubble: a yes on the step it names, a replay, or mood (the emoji kinds, reactions.ts)',
         example:
-            '🫟 dima reacted 👍 (yes: that proposal only; a push, delete, merge, post or payment still needs its orbit ask) to: «I can push the two riders now»',
+            '🫟 dima reacted 👍 «good, go on» (yes: that proposal only; a push, delete, merge, post or payment still needs its orbit ask) to: «I can push the two riders now»',
         joined: 'one line per message, outside his words: herdr draws the reaction on the bubble from its own row, joined by `join-done`',
         kind: 'reaction',
         label: { many: '', one: '' },

@@ -47,7 +47,11 @@ const reactionKey = (r: Pick<Reaction, 'emoji' | 'messageId'>) =>
 // «un-removable once reached you»); an add and its removal in one take cancel; a removal of an add a turn read but never
 // landed (`seen`), or one this turn already joined (`on`), is said as taken back, never silence; an add this turn already
 // joined joins no second time
-export function reactionTake(rows: readonly JoinRow[], book: ReactionBook) {
+export function reactionTake(
+    rows: readonly JoinRow[],
+    book: ReactionBook,
+    words: Record<string, unknown>,
+) {
     const last = new Map<string, { at: number; row: Reaction }>();
     let typed = -1;
     rows.forEach((row, at) => {
@@ -77,7 +81,10 @@ export function reactionTake(rows: readonly JoinRow[], book: ReactionBook) {
         const firstWords =
             hits.find((h) => h.row.firstWords)?.row.firstWords ?? '';
         const isBefore = hits.some((h) => h.at < typed);
-        return `🫟 dima reacted ${itemsOf(hits.map((h) => h.row.emoji))} to: «${firstWords}»${isBefore ? ' · reacted before your message' : ''}`;
+        return `🫟 dima reacted ${itemsOf(
+            hits.map((h) => h.row.emoji),
+            words,
+        )} to: «${firstWords}»${isBefore ? ' · reacted before your message' : ''}`;
     });
     for (const r of tookBack)
         lines.push(`🫟 dima took back ${r.emoji} on: «${r.firstWords}»`);
@@ -91,29 +98,33 @@ export function reactionTake(rows: readonly JoinRow[], book: ReactionBook) {
 }
 
 // a message's emoji, strongest kind first; a 👍 beside a 👎 counts for neither and asks him (his tick, 26 Nov)
-function itemsOf(emoji: string[]) {
+function itemsOf(emoji: string[], words: Record<string, unknown>) {
     const keys = emoji.map(emojiKey);
     const isSplit = keys.includes('👍') && keys.includes('👎');
     const rank = (e: string) => KIND_ORDER.indexOf(kindOf(e));
     const items = emoji
         .filter((e) => !isSplit || !['👍', '👎'].includes(emojiKey(e)))
         .sort((a, b) => rank(a) - rank(b))
-        .map((e) => `${e} (${KIND_WORDS[kindOf(e)]})`);
+        .map((e) => `${e} «${wordOf(words, e)}» (${KIND_WORDS[kindOf(e)]})`);
     return [
         ...(isSplit ? ['both 👍 and 👎: neither counts, ask him'] : []),
         ...items,
     ].join(', ');
 }
 
-// the pinned seven as the `react` tool names them: each emoji, his words from herdr's settings row
-// (`react.<emoji>.label`), herdr's draft while the row is empty, and its kind, which no word of his changes
+// his word for an emoji: herdr's settings row (`react.<emoji>.label`), herdr's draft while the row is empty; an emoji
+// outside the seven has none
+function wordOf(rows: Record<string, unknown>, emoji: string) {
+    const key = emojiKey(emoji);
+    const said = rows[`react.${key}.label`];
+    const own = typeof said === 'string' ? flat(said, 24) : '';
+    return own || (reactionKinds.find((r) => r.emoji === key)?.word ?? '');
+}
+
+// the pinned seven as the `react` tool names them: each emoji, his word, and its kind, which no word of his changes
 export const reactionLegend = (rows: Record<string, unknown>) =>
     reactionKinds
-        .map((r) => {
-            const words = rows[`react.${r.emoji}.label`];
-            const said = typeof words === 'string' ? flat(words, 24) : '';
-            return `${r.emoji} ${said || r.word} · ${r.kind}`;
-        })
+        .map((r) => `${r.emoji} ${wordOf(rows, r.emoji)} · ${r.kind}`)
         .join(', ');
 
 // an agent's own reactions, `react` and `unreact` (FRM-582): the pinned seven only, on his messages only, one a message

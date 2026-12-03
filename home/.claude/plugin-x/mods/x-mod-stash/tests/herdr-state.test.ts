@@ -1193,6 +1193,30 @@ test('a hot grade joins as its own kind that pushes; siesta, halt or none stays 
     ]);
 });
 
+// the herdr sixth sense on FRM-722 exit 3: the push rides the row's `level`, never its words
+test('a halt grade whose words say «hot» stays a grade that waits', () => {
+    expect(
+        joinRows(
+            `${JSON.stringify({ id: 'g1', kind: 'grade', level: 'halt', text: `${GRADE} hot: it broke again` })}\n`,
+        ).map((r) => r.kind),
+    ).toEqual(['grade']);
+});
+
+test('a hot grade read at the prompt and again at a tool step joins once', async ($, on) => {
+    const s = await session($, on);
+    const hot = `${JSON.stringify({ id: 'g1', kind: 'grade', level: 'hot', text: GRADE })}\n`;
+    s.files.set(JOINS, hot);
+    await say($);
+    // herdr writes the file again mid-turn (a typed row after it): the hot row is read a second time
+    s.files.set(JOINS, hot + row('t1', 'and this'));
+    const later = await step($);
+    expect([
+        s.contexts.flat().filter((l) => l === GRADE).length,
+        later.includes('«and this»'),
+        later.includes(GRADE),
+    ]).toEqual([1, true, false]);
+});
+
 test('a hot grade joins its text whole, under the hot nudge', () => {
     expect(
         slipstreamNotes({
