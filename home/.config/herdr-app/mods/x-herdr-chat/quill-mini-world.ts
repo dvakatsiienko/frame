@@ -50,6 +50,8 @@ export function world() {
     const now = {
         broken: null as Error | null,
         isHeld: false,
+        /** the shown thread runs no turn */
+        isIdle: false,
         joins: ON as { joined: string[]; taken: string[] } | null,
         rowOf: (id: string) => id,
         /** herdr's answer to a send, when it is slow */
@@ -120,6 +122,7 @@ export function world() {
             said.quill += 1;
             said.isSending = isSending;
         },
+        isIdle: () => now.isIdle,
         notes,
         pressEscape: () => {
             said.escapes += 1;

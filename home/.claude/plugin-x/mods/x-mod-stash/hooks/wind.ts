@@ -61,7 +61,7 @@ export type WindEvent =
     | { type: 'steerHeld' }
     | { type: 'turnTook' }
     | { type: 'givenBack'; was: StashWind }
-    | { type: 'named'; slug: string }
+    | { type: 'named'; slug: string; by?: 'mod' | 'self' }
     | { type: 'workStarted'; what: string }
     | { type: 'turnEnded'; blocked?: string }
     | { type: 'compacted' }
@@ -111,7 +111,7 @@ export function windNext(
         case 'named':
             return {
                 at: now,
-                ...(row ? byOf(row) : { by: 'self' as const }),
+                ...(row ? byOf(row) : event.by ? { by: event.by } : {}),
                 slug: event.slug,
                 state: 'refreshing',
             };

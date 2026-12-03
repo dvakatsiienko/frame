@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
-	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -51,6 +50,7 @@ type setLookup struct {
 	Place       *placedIssue                     `json:"place"`
 	Projects    connection[projectRef]           `json:"projects"`
 	Users       connection[idName]               `json:"users"`
+	Body        struct{ Description string }     `json:"body"`
 }
 
 func splitNames(value any) []string {
@@ -137,6 +137,7 @@ func linearSet(r *Run, args []string, flags Flags) (any, error) {
 		project { id name projectMilestones { nodes { id name } } } projectMilestone { name }
 		team { id states { nodes { id name } } } labels(first: 100) { nodes { id name } } }`}
 	vars := map[string]any{"id": id}
+	fields = append(fields, closeFields(given["state"])...)
 	if adds := splitNames(given["add-label"]); adds != nil {
 		var or []map[string]any
 		for _, name := range adds {
@@ -181,13 +182,9 @@ func linearSet(r *Run, args []string, flags Flags) (any, error) {
 		return nil, &Fail{Msg: id + ": not found", Next: "x linear list --search " + id}
 	}
 
-	// a close past a red landed warns first, never refuses (FRM-572 exit 7)
-	var reds []string
-	if strings.EqualFold(given["state"], "Done") {
-		reds = landedReds(r, issue.Identifier)
-		for _, red := range reds {
-			fmt.Fprintln(os.Stderr, "⚠ x lane landed "+issue.Identifier+": "+red)
-		}
+	reds, err := closeChecks(r, found, given["state"])
+	if err != nil {
+		return nil, err
 	}
 
 	input := map[string]any{}

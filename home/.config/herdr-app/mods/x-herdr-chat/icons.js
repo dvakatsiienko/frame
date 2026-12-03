@@ -6,6 +6,8 @@ export const ICONS = {
     newest: '↓',
     /** a picture a reply names, under the reply */
     picture: '🖼️',
+    /** a bubble's react icon on its dim line: lucide's smile-plus, as herdr's own chat draws it (FRM-582 B) */
+    react: 'mods/x-herdr-chat/smile-plus.svg',
     /** the send button while the quill's words are marked to join a turn */
     sendReady: '🍕',
     /** the send button at rest */

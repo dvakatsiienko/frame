@@ -52,6 +52,8 @@ its three parts:
      a click is refused unless the probe's focused tab is one this run made, or the open dialog is one a guarded close
      opened for such a tab
   3. the commands and keys: do <command> [--expect <tab>] ['<json args>'] | key <cmd-w|escape|enter> --expect <tab>
+     every do holds the app he had in front while it runs and 1.5 s after, so a command that raises the probe never
+     takes his typing; its «focus» says how often and for how long the probe had the front
      📌 the scratch home shares herdr-core with his window: every tab and terminal it lists is his too. so tab.new
      records the tab it made; do passes only tab.new, tab.select, tab.close, pane.split, overlay.close and
      x-herdr-tab-pills.close, each but tab.new on a tab this run made, named by --expect and matching what herdr
@@ -192,7 +194,7 @@ const probePid = () => {
     return command.endsWith('herdr-app') ? pid : null;
 };
 
-function pointer(...args: string[]) {
+function pointerBuilt() {
     const source = join(HERE, 'probe-pointer.swift');
     if (
         !existsSync(POINTER) ||
@@ -202,7 +204,54 @@ function pointer(...args: string[]) {
         if (built.code !== 0)
             throw new Error(`probe-pointer did not build: ${built.out}`);
     }
-    return spawnRun(POINTER, args);
+    return POINTER;
+}
+
+function pointer(...args: string[]) {
+    return spawnRun(pointerBuilt(), args);
+}
+
+// how long a `do` keeps his front app held: the probe's raise lands within the command's own run or just after it
+const DO_HOLD_MS = 1500;
+
+/**
+ * his front app held while `act` runs and a beat after, so a command that raises the probe never takes his typing
+ * (FRM-726:W4, 3 Dec 17:16: a `tab.new` after the launch's hold took his keys); the hold is stopped and read even when
+ * `act` throws @returns the act's result and the hold's «taken longestMs»
+ */
+export function heldAround<T>(
+    start: () => { read: () => string },
+    act: () => T,
+): { result: T; held: string } {
+    const hold = start();
+    try {
+        const result = act();
+        return { held: hold.read(), result };
+    } catch (error) {
+        hold.read();
+        throw error;
+    }
+}
+
+const HOLD_LOG = join(PROBE_HOME, 'hold-front.out');
+
+/** the hold-front loop started beside the command, its «taken longestMs» read once it ends */
+function holdFront(front: string, probe: string) {
+    writeFileSync(HOLD_LOG, '');
+    const child = Bun.spawn(
+        [pointerBuilt(), 'hold-front', front, probe, String(DO_HOLD_MS)],
+        { stderr: 'ignore', stdout: Bun.file(HOLD_LOG) },
+    );
+    return {
+        read: () => {
+            const end = Date.now() + DO_HOLD_MS + 2000;
+            while (child.exitCode === null && Date.now() < end)
+                Bun.sleepSync(20);
+            // its own pid, captured at the spawn
+            if (child.exitCode === null) child.kill();
+            return readFileSync(HOLD_LOG, 'utf8').trim();
+        },
+    };
 }
 
 /**
@@ -531,18 +580,34 @@ function probeDo(
     if (refused) throw new Error(`refused: ${refused}`);
     // sentAt: when the command left, so a script can time it past the guard's own reads
     const sentAt = Date.now();
-    const done = spawnRun(
-        'herdr-app',
-        ['do', opts.command, JSON.stringify(opts.args)],
-        PROBE_ENV,
+    const probe = probePid();
+    const front = pointer('front').out.trim();
+    // his own front app is held around the command; a probe already in front is his pick, never fought
+    const { held, result: done } = heldAround(
+        () =>
+            probe && front && front !== probe
+                ? holdFront(front, probe)
+                : { read: () => '0 0' },
+        () =>
+            spawnRun(
+                'herdr-app',
+                ['do', opts.command, JSON.stringify(opts.args)],
+                PROBE_ENV,
+            ),
     );
+    const [taken = 0, longestMs = 0] = held.split(' ').map(Number);
     if (done.code !== 0) throw new Error(`${opts.command}: ${done.out}`);
     const made = opts.command === 'tab.new' ? JSON.parse(done.out).tab : null;
     if (made) run.made.push(made);
     if (/\.close$/.test(opts.command) && opts.command !== 'overlay.close')
         run.dialogFor = opts.expect;
     writeRun(run);
-    return { out: JSON.parse(done.out || 'null'), sentAt, tab: made };
+    return {
+        focus: { longestMs, taken },
+        out: JSON.parse(done.out || 'null'),
+        sentAt,
+        tab: made,
+    };
 }
 
 const KEYS = {

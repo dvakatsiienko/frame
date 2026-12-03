@@ -13,6 +13,7 @@ export const GRADES_FILE = 'grades.jsonl';
  * @property {string} sid the thread's session
  * @property {string} messageId the graded message's uuid in the transcript
  * @property {import('./note-states.js').Grade} grade
+ * @property {import('./note-text.js').Level} [level] past halt only: none is halt (FRM-722)
  * @property {boolean} whole the grade is of the whole message: clio reads its text by `messageId`
  * @property {string} passage the words he selected, one text view's share a part
  * @property {string} why his words, '' for none
@@ -25,6 +26,9 @@ export const gradeOf = (note, thread, at) =>
               at,
               grade: note.grade,
               id: note.id,
+              ...(note.level && note.level !== 'halt'
+                  ? { level: note.level }
+                  : {}),
               messageId: note.passage.row.id,
               passage: note.passage.parts.map((p) => p.words).join(' … '),
               sid: sidOf(thread),

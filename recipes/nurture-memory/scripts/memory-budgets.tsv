@@ -94,7 +94,7 @@ home/.claude/plugin-x/skills/author-memory/references/memory-project.md	12400	se
 home/.claude/plugin-x/skills/author-memory/references/memory.md	16500	seed 2026-10-16, its size + 15 %
 home/.claude/plugin-x/skills/author-memory/references/skill-craft.md	14800	seed 2026-10-16, its size + 15 %
 home/.claude/plugin-x/skills/author-memory/SKILL.md	5400	seed 2026-10-16, today's size + 15 %
-home/.claude/plugin-x/skills/browser-headless/SKILL.md	7700	dima 2026-12-02 16:27: the fleet chrome kept at one blank tab by a hook. +300 2026-11-18: never the fleet Chrome's last tab, a session-cookie sign-in dies with it (macroscope). seed 2026-10-16, today's size + 15 %
+home/.claude/plugin-x/skills/browser-headless/SKILL.md	7820	dima 2026-12-03 16:41: +106 a new tab only through fleet-chrome:tab, his «focus-stealing-less»; dima 2026-12-02 16:27: the fleet chrome kept at one blank tab by a hook. +300 2026-11-18: never the fleet Chrome's last tab, a session-cookie sign-in dies with it (macroscope). seed 2026-10-16, today's size + 15 %
 home/.claude/plugin-x/skills/clio-mode/SKILL.md	1400	seed 2026-10-16, today's size + 15 %
 home/.claude/plugin-x/skills/cmt/SKILL.md	10300	seed 2026-10-16, today's size + 15 %
 home/.claude/plugin-x/skills/crew-adviser/SKILL.md	11300	+100 2026-11-07: the threads split, main and any number of wings, each read on its own clock (dima, FRM-516:W13, W23); seed 2026-10-16, today's size + 15 %
@@ -125,7 +125,7 @@ home/.claude/plugin-x/skills/guide-conventions/SKILL.md	1700	seed 2026-10-16, to
 home/.claude/plugin-x/skills/guide-go/SKILL.md	6000	seed 2026-10-16, today's size + 15 %
 home/.claude/plugin-x/skills/guide-react/SKILL.md	7500	seed 2026-10-16, today's size + 15 %
 home/.claude/plugin-x/skills/guide-typescript/SKILL.md	6200	seed 2026-10-16, today's size + 15 %
-home/.claude/plugin-x/skills/guide-ui-ux/SKILL.md	7964	2026-12-03: +164 a state-bound control always drawn, disabled when idle (dima 2026-12-03 15:57); 2026-12-02: +134 a small affordance's hit area (dima 2026-12-02 18:22); 2026-11-29: +400 impeccable by default and its setup offer (dima 2026-11-29, his o2 tick); seed 2026-10-16, today's size + 15 %
+home/.claude/plugin-x/skills/guide-ui-ux/SKILL.md	8130	2026-12-03: +162 a stretching element fills its row (dima o2, 16:54); +164 a state-bound control always drawn, disabled when idle (dima 2026-12-03 15:57); 2026-12-02: +134 a small affordance's hit area (dima 2026-12-02 18:22); 2026-11-29: +400 impeccable by default and its setup offer (dima 2026-11-29, his o2 tick); seed 2026-10-16, today's size + 15 %
 home/.claude/plugin-x/skills/handoff-ingest/SKILL.md	3000	2026-11-12: groomed back to its size + 15 % (11-10 halt); seed 2026-10-16, today's size + 15 %
 home/.claude/plugin-x/skills/handoff/SKILL.md	9800	seed 2026-10-16, today's size + 15 %
 home/.claude/plugin-x/skills/herdr-customize/SKILL.md	5950	+200 2026-11-30: the herdr-app#1640 check at each herdr update, FRM-723 exit e; +150 2026-11-19: the keys.json door named where keys are said to hot-reload, FRM-569 (dima o1 tick 17:24); seed 2026-11-09, its size + 15 % (dima PK-363:W67, W68)

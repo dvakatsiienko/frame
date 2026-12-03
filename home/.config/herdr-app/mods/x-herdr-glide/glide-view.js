@@ -13,7 +13,7 @@ import {
     movedOrder,
     saveOrder,
 } from './glide-order.js';
-import { GLIDE_MAX_PX, glideResize } from './glide-size.js';
+import { glideResize } from './glide-size.js';
 import { laneTicket, lanesShown, stepMark } from './lanes.js';
 import { SANS, SIZE, bar, line } from './look.js';
 import { LANES, json, onShelfWrite } from './shelf.js';
@@ -304,7 +304,7 @@ export function createGlide(block, store = localStorage) {
                         .size_full()
                         .min_w(0)
                         .overflow_x_hidden()
-                        .max_h(GLIDE_MAX_PX)
+                        // the block's whole height: one dragged taller than the cap scrolls in all of it (his 16:52 shot)
                         .overflow_y_scroll()
                         .child(
                             v_flex()

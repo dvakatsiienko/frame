@@ -35,6 +35,7 @@ import { readableTheme } from './contrast.js';
 import { onDisk } from './disk.js';
 import { createFindBar } from './find-bar.js';
 import { createHeights } from './heights.js';
+import { takenIds } from './his-reactions.js';
 import { joinIo, keepGrade, linesWith, logTrial, newId } from './join-io.js';
 import { JOINS_DIR } from './joins.js';
 import { LOOK_KEY, lookOf } from './look.js';
@@ -49,6 +50,9 @@ import { createPickers } from './pickers.js';
 import { createPictureViewer } from './picture-viewer.js';
 import { MINI_STOP, createQuillMini } from './quill-mini.js';
 import { createQuill } from './quill-view.js';
+import { createReactPicks } from './react-picks.js';
+import { sevenView } from './react-seven.js';
+import { emojisOn } from './reactions.js';
 import { createRowModel } from './row-model.js';
 import { createSendPath } from './send-path.js';
 import { SENT_DIR, createSentPictures } from './sent-pictures.js';
@@ -197,6 +201,7 @@ export default class Chat extends View {
     quillMini = createQuillMini({
         back: (id) => this.repliesUnder(id),
         focusQuill: (isSending) => this.quill.focus(isSending),
+        isIdle: () => this.band.isIdle(),
         notes: this.notes,
         pressEscape: (cx) => this.closeTop(cx),
         room: () => this.list.size(),
@@ -264,11 +269,18 @@ export default class Chat extends View {
     });
     /** his «Show more» switch: a long reply of an earlier turn shows its first lines (FRM-607) */
     isShowMore = true;
+    /** his reactions: the picker on a bubble, and where his pick is kept (FRM-582 B) */
+    picks = createReactPicks({
+        file: () => this.feed.file(),
+        joinRows: () => this.feed.hisReactions(),
+        joined: () => takenIds(this.sendPath.joins()),
+    });
     /** each row as drawn, and the rows the list shows of the model's */
     rows = createMessageRows({
         column: () => this.list.column(),
         find: () => this.findBar.find,
         heldIn: (id) => this.list.heldIn(id),
+        hisReactionsOn: (row) => this.picks.hisOn(row),
         isShowMore: () => this.isShowMore,
         look: () => this.look,
         noteOf: (row) => {
@@ -276,6 +288,12 @@ export default class Chat extends View {
             return file ? this.notes.noteOf(file, row.text) : null;
         },
         notesOn: (row) => this.notesOn(row),
+        // a reaction names any transcript line of the message: the bubble whose lines hold it shows it
+        reactionsOn: (row) =>
+            emojisOn(
+                this.feed.reactions(),
+                (id) => this.model.rows[this.model.indexOf(id)]?.id === row.id,
+            ),
         room: () => this.list.room(),
         sent: this.sent,
     });
@@ -293,6 +311,7 @@ export default class Chat extends View {
         openNote: (id, at, cx) => this.quillMini.openNote(id, at, cx),
         pictures: this.pictures,
         quillMini: (t) => this.quillMini.view(t),
+        react: (row, press) => this.picks.open(row, press),
         reader: () => this.feed.reader(),
         rows: this.rows,
         say: (note, cx) => this.say(note, cx),
@@ -371,6 +390,8 @@ export default class Chat extends View {
      * @param {import('gpui-kit').AsyncContext} cx
      */
     init(_props, cx) {
+        // the smiley's popup is drawn from its props alone
+        if (props()?.reactSeven) return;
         if (props()?.settingsWindow) {
             this.settingsWindow = createSettingsWindow(
                 {
@@ -408,11 +429,18 @@ export default class Chat extends View {
         this.ageFacts(cx);
         cx.timer.every(BAND_AGE_MS, (later) => this.ageFacts(later));
         this.feed.start(cx);
+        cx.timer.after(0, (later) => this.picks.load(later));
     }
 
     /** @param {Context} _cx */
     render(_cx) {
         if (this.settingsWindow) return this.settingsWindow.render();
+        if (props()?.reactSeven)
+            return sevenView(
+                /** @type {Theme} */ (readableTheme(theme())),
+                props().reactSeven,
+                props().overlay,
+            );
         // a theme that paints the terminal in its text colour (win98) gives the chat a background he can read on
         const t = /** @type {Theme} */ (readableTheme(theme()));
         // the chat finds its own thread, as the old chat did; on screen it names it for the deck's ⌘⇧K, hidden it names none
@@ -486,6 +514,8 @@ export default class Chat extends View {
                     later,
                 ),
             );
+        // his pick in the reaction picker, acted on once
+        this.picks.heard(shared('chat.reactreq'), _cx);
         // a click on a note's words: the box on that note, in a draw of the chat's own
         const noteClickAsk = shared(NOTE_CLICK) ?? null;
         if (noteClickAsk !== this.noteClickAsk) {
@@ -825,6 +855,7 @@ export default class Chat extends View {
         this.audioApp = audioAppOf(values);
         this.band.applySettings(values);
         this.isShowMore = values['chatter.showMore'] === true;
+        this.picks.applySettings(values);
     }
 
     /** the quill-mini on words he selected @param {import('./selection.js').SelectedAt} selected @param {Context} cx */

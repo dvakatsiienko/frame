@@ -33,7 +33,9 @@ vi.mock('gpui-base', () => ({
     h_flex: make,
     v_flex: make,
 }));
-const { ENTER, settle, world } = await import('./quill-mini-world.ts');
+const { ENTER, selected, settle, world } = await import(
+    './quill-mini-world.ts'
+);
 
 beforeEach(() => {
     at.box.text = '';
@@ -71,7 +73,8 @@ describe('the grade row', () => {
             order.push(at.handles.indexOf(at.held as never));
             w.act(PART_TAB);
         }
-        expect(order).toEqual([0, 1, 2, 3, 4]);
+        // the level's handle, 2, is no stop without 👎🏼
+        expect(order).toEqual([0, 1, 3, 4, 5]);
         expect(w.said.tabs).toEqual([['quill-mini', false]]);
     });
 
@@ -148,5 +151,161 @@ describe('the grade row', () => {
         expect(w.byId('chat-mini-good')?.handlers.has('on_click')).toBe(false);
         w.act(TAB);
         expect(w.said.tabs).toEqual([['quill-mini', false]]);
+    });
+});
+
+// FRM-722 exits 1 and 6
+describe('the level under 👎🏼', () => {
+    const LEVEL_BACK = 'x_herdr_chat_mini_level_back';
+    const LEVEL_ON = 'x_herdr_chat_mini_level_on';
+    const stops = ['halt', 'siesta', 'hot'];
+    const drawn = (w: ReturnType<typeof world>) =>
+        stops.filter((l) => w.byId(`chat-mini-level-${l}`));
+    const lit = (w: ReturnType<typeof world>) =>
+        stops.filter((l) => w.byId(`chat-mini-level-${l}`)?.isBold);
+
+    test('no thumb or 👍🏼 hides it; 👎🏼 shows three stops, halt lit', () => {
+        const w = world();
+        w.f6();
+        expect(drawn(w)).toEqual([]);
+        w.button('chat-mini-good');
+        expect(drawn(w)).toEqual([]);
+        w.button('chat-mini-bad');
+        expect([drawn(w), lit(w)]).toEqual([stops, ['halt']]);
+    });
+
+    test('a stop pressed lights it; 👍🏼 or the thumb cleared puts it back to halt', () => {
+        const w = world();
+        w.f6();
+        w.button('chat-mini-bad');
+        w.button('chat-mini-level-hot');
+        expect(lit(w)).toEqual(['hot']);
+        w.button('chat-mini-good');
+        w.button('chat-mini-bad');
+        expect(lit(w)).toEqual(['halt']);
+        w.button('chat-mini-level-siesta');
+        w.button('chat-mini-bad');
+        w.button('chat-mini-bad');
+        expect(lit(w)).toEqual(['halt']);
+    });
+
+    test('halt picked keeps the note as a plain 👎🏼 holds it', () => {
+        const w = world();
+        w.f6();
+        w.button('chat-mini-bad');
+        const plain = { ...w.note() };
+        w.button('chat-mini-level-hot');
+        w.button('chat-mini-level-halt');
+        expect(w.note()).toEqual(plain);
+    });
+
+    test('a hot 👎🏼 joined hides the row, and 👎🏼 on the next reply starts at halt', async () => {
+        const w = world();
+        w.f6();
+        w.button('chat-mini-bad');
+        w.button('chat-mini-level-hot');
+        w.type('why');
+        w.press(ENTER);
+        await settle();
+        expect([w.note()?.state, w.note()?.level, drawn(w)]).toEqual([
+            'waiting',
+            'hot',
+            [],
+        ]);
+        // the first F6 shuts the box, the next opens it on the next reply
+        w.f6(null);
+        w.f6(selected('other words', 'r2'));
+        w.button('chat-mini-bad');
+        expect([w.mini.isOpen(), lit(w)]).toEqual([true, ['halt']]);
+    });
+
+    test('Tab gives the row one stop after 👎🏼, its arrows move the lit stop round the three', () => {
+        const w = world();
+        w.f6();
+        w.button('chat-mini-bad');
+        w.act(TAB);
+        w.act(PART_TAB);
+        w.act(PART_TAB);
+        expect(at.held).toBe(at.handles[2]);
+        w.act(LEVEL_ON);
+        expect(lit(w)).toEqual(['siesta']);
+        w.act(LEVEL_ON);
+        w.act(LEVEL_ON);
+        expect(lit(w)).toEqual(['halt']);
+        w.act(LEVEL_BACK);
+        expect(lit(w)).toEqual(['hot']);
+        w.act(PART_TAB);
+        expect(at.held).toBe(at.handles[3]);
+        w.act(LEVEL_ON);
+        expect(lit(w)).toEqual(['hot']);
+    });
+
+    test('the arrows are the part keys’ left and right', () => {
+        world();
+        expect(
+            at.keys
+                .filter((k) => k.context === 'XChatQuillMiniPart')
+                .filter(
+                    (k) => k.keystroke === 'left' || k.keystroke === 'right',
+                )
+                .map((k) => [k.keystroke, k.action]),
+        ).toEqual([
+            ['left', LEVEL_BACK],
+            ['right', LEVEL_ON],
+        ]);
+    });
+
+    test('each stop says when it is fixed', () => {
+        const w = world();
+        w.f6();
+        w.button('chat-mini-bad');
+        expect(
+            stops.map((l) => w.byId(`chat-mini-level-${l}`)?.tooltip),
+        ).toEqual([
+            'halt: fixed at the halt, the default',
+            'siesta: fixed at the next pause',
+            'hot: wakes the thread, fixed the turn it lands',
+        ]);
+    });
+});
+
+// FRM-722 exit 4
+describe('a hot 👎🏼 joined', () => {
+    const joinHot = async (isIdle: boolean, level = 'hot') => {
+        const w = world();
+        w.now.isIdle = isIdle;
+        w.f6();
+        w.button('chat-mini-bad');
+        w.button(`chat-mini-level-${level}`);
+        w.type('it broke again');
+        w.press(ENTER);
+        await settle();
+        return w;
+    };
+
+    test('wakes an idle thread once: it goes as a send, its line naming hot, no row left to join', async () => {
+        const w = await joinHot(true);
+        expect([w.said.sent.length, w.said.lines.length, w.rows()]).toEqual([
+            1,
+            1,
+            '',
+        ]);
+        expect(w.said.lines[0]).toContain('), hot: it broke again');
+    });
+
+    test('on a busy thread joins its running turn from the row, no send', async () => {
+        const w = await joinHot(false);
+        expect([w.said.sent, JSON.parse(w.rows().trim()).level]).toEqual([
+            [],
+            'hot',
+        ]);
+    });
+
+    test('a siesta 👎🏼 on an idle thread joins as a grade does', async () => {
+        const w = await joinHot(true, 'siesta');
+        expect([w.said.sent, JSON.parse(w.rows().trim()).level]).toEqual([
+            [],
+            'siesta',
+        ]);
     });
 });

@@ -12,6 +12,7 @@ import { exec, home, settings } from 'herdr';
 import { drawnBlocks } from './drawn.js';
 import { isPicture } from './file-links.js';
 import { guessHeight } from './heights.js';
+import { REACT_PRESS } from './his-reactions.js';
 import { ICONS } from './icons.js';
 import { copiedFrom, createMessageMenu, menuPlace } from './menu.js';
 import { createMessageBodies } from './message-body.js';
@@ -43,6 +44,8 @@ const HOLD_LOOK_MS = 200;
 const MENU = { more: 26, one: 34, w: 200 };
 // the rows past the view whose text views stand ready, so a row he scrolls to can report his selection at once
 const BODIES_AHEAD = 10;
+// a bubble's dim line is a view of its own beside its text's, keyed after the row's item
+const LINE_KEY = '#line';
 
 /** where his reading place in a thread is kept @param {string} file */
 export const placeKey = (file) => `place:${file}`;
@@ -61,6 +64,7 @@ export const placeKey = (file) => `place:${file}`;
  * @property {(cx: Context) => void} loadEarlier the next older page, asked near the first row
  * @property {ReturnType<typeof import('./picture-viewer.js').createPictureViewer>} pictures
  * @property {() => unknown} reader the shown thread's reader: a save for an earlier opening is dropped
+ * @property {(row: Row, press: { x: number, y: number } | null, cx: Context) => void} react the reaction picker on a bubble, at his press in window px
  * @property {ReturnType<typeof import('./message-row.js').createMessageRows>} rows
  * @property {(note: string, cx: Context) => void} say a note under the quill
  * @property {(queued: string, cx: Context) => void} unsend a waiting message's ×: back out of Claude Code's queue
@@ -115,6 +119,8 @@ export function createMessageList(deps) {
     let noteKey = '';
     /** the last left press, in the list's px @type {{ x: number, y: number } | null} */
     let pressedAt = null;
+    /** the last left press, in the window's px, where the reaction picker opens @type {{ x: number, y: number } | null} */
+    let pressedWin = null;
     /** the items on screen @type {string[]} */
     let drawnKeys = [];
     /**
@@ -226,12 +232,19 @@ export function createMessageList(deps) {
                         : null;
                     // the older text of one frame stays in its own row
                     if (body?.isStale) box.overflow_hidden();
+                    const line = deps.rows.hasLine(row)
+                        ? bodies.of(
+                              `${keys[i] ?? ''}${LINE_KEY}`,
+                              deps.rows.lineLook(row, t),
+                          )
+                        : null;
                     const drawnRow = deps.rows.row(
                         row,
                         t,
                         preOf(i),
                         true,
                         body?.entity ?? null,
+                        line?.entity ?? null,
                     );
                     if (i === cutAt)
                         drawnItems.push(box.overflow_hidden().child(drawnRow));
@@ -286,6 +299,12 @@ export function createMessageList(deps) {
             })
             // a file row opens its file in its app, a png in Preview (FRM-587)
             .on_item_click((key, cx) => {
+                if (pressed === REACT_PRESS) {
+                    const id = key.replace(/#(?:above|below)$/, '');
+                    const row = rows.find((r) => r.id === id);
+                    if (row) deps.react(row, pressedWin, cx);
+                    return;
+                }
                 const press = deps.rows.press(rows, key, pressed);
                 if (press?.kind === 'redraw') cx.notify();
                 else if (press?.kind === 'pictures')
@@ -330,6 +349,7 @@ export function createMessageList(deps) {
                     pressedAt = local
                         ? { x: local.x / zoom, y: local.y / zoom }
                         : null;
+                    pressedWin = event.position ?? null;
                     pressed = pressing;
                     pressing = null;
                     cx.stop_propagation();
@@ -587,6 +607,20 @@ export function createMessageList(deps) {
             ) {
                 const key = keys[i] ?? '';
                 const row = rowOf(i);
+                if (row && deps.rows.hasLine(row))
+                    near.push({
+                        draw: (
+                            /** @type {import('./message-body.js').Handlers} */ handlers,
+                        ) => deps.rows.drawLine(row, t, handlers.pressing),
+                        follow: () => {},
+                        key: `${key}${LINE_KEY}`,
+                        look: deps.rows.lineLook(row, t),
+                        press: (/** @type {string} */ what) => {
+                            pressing = what;
+                        },
+                        report: () => {},
+                        triple: () => {},
+                    });
                 if (!row || !deps.rows.hasBody(row)) continue;
                 const pre = preOf(i);
                 const stamp = deps.rows.stampOf(row, pre);
@@ -631,7 +665,12 @@ export function createMessageList(deps) {
                 });
             }
             const made = bodies.sync(near, later);
-            if (made.some((key) => drawnKeys.includes(key))) later.notify();
+            if (
+                made.some((key) =>
+                    drawnKeys.includes(key.replace(LINE_KEY, '')),
+                )
+            )
+                later.notify();
         });
     }
 

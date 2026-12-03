@@ -178,7 +178,8 @@ func preflightFindings(repo, id, body string, paths []string, section string, st
 		_, _ = gitIn(repo, "fetch", "-q", "origin", "main")
 		before := len(found)
 		verbsOnMain := mainVerbs(repo)
-		shipped = ticketCommits(repo, id)
+		landed := landedCommits(repo, exitText)
+		shipped = slices.DeleteFunc(ticketCommits(repo, id), func(commit string) bool { return isLanded(landed, commit) })
 		for _, line := range lines {
 			if !line.exit {
 				continue

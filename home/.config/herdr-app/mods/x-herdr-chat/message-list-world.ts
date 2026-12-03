@@ -138,6 +138,8 @@ export function createWindow(
                 return text;
             },
             hasBody: () => true,
+            hasLine: () => false,
+            lineLook: () => '',
             markTurn: () => {},
             press: (_rows: unknown, key: string, picture: string | null) => {
                 bodies.opened.push(picture);

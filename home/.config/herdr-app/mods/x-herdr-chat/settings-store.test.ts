@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
+import { reactionSettings } from '../../../../.claude/plugin-x/mods/x-mod-stash/tests/fixtures/reaction-settings-row.ts';
 import type { Row } from './settings-model.js';
 import { settingRows } from './settings-model.js';
 import {
@@ -320,5 +321,37 @@ describe('the 🐦‍🔥 second wind group (FRM-625)', () => {
                 'stash.park.after'
             ],
         ).toBe(25);
+    });
+});
+
+describe('his words for the seven reactions', () => {
+    test('a file with none shows his drafts', () => {
+        const values = settingsOf(null);
+        expect(
+            ['🚄', '👍', '👎', '✅', '👀', '🤔', '🎉'].map(
+                (e) => values[`react.${e}.label`],
+            ),
+        ).toEqual([
+            'go',
+            'good, go on',
+            'no, ask me why',
+            'agreed, nothing to answer',
+            'seen and moving',
+            'unsure',
+            'good news',
+        ]);
+    });
+
+    test('an edit is written in the shape the stash reads', () => {
+        const file = JSON.parse(
+            settingsText(settingRows, null, reactionSettings.rows),
+        );
+        expect(file.v).toBe(reactionSettings.v);
+        expect(file.rows).toMatchObject(reactionSettings.rows);
+    });
+
+    test('a word cleared to nothing reads as his draft again', () => {
+        const row = settingRows.find((r) => r.key === 'react.👍.label');
+        expect(row && rowValue(row, '  ')).toBe('good, go on');
     });
 });

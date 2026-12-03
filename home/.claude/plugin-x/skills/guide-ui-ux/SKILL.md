@@ -65,6 +65,8 @@ MDN and Material 3; `guide-react` sits on top.
   blank
 - **a control that comes and goes with state is always drawn, disabled when idle** — a stop
   button beside play included, so nothing beside it shifts or resizes
+- **a stretching element fills the free width of its row** — a track, a bar, a list or a preview,
+  never a fixed share, so a long label beside it leaves no half-empty strip
 - **`tabular-nums` on every numeric column**; truncated text carries the full value in a
   tooltip; tooltips are hoverable and Esc-dismissible
 - **dark surface ≈ `#121212`, never `#000`** — elevation by lighter surface, accents

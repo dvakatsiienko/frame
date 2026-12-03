@@ -57,7 +57,7 @@ caps), so a drag-and-drop view needs its own checks for those.
 
 ## the fleet Chrome — any page behind a sign-in (a billing page)
 
-a second Chrome with its own profile and debug port; observed 2026-11-16 on one mac: no approval dialog, focus stays with dima. `--auto-connect` to his own Chrome is no longer used.
+a second Chrome with its own profile and debug port, no approval dialog; `--auto-connect` to his own Chrome is no longer used. 📌 a new tab takes his focus (`tab new`, `/json/new`, measured 2026-12-03): a tab opens only through `bun --cwd ~/frame fleet-chrome:tab [url]`, which prints its id; `open`, `snapshot`, `screenshot` keep focus.
 
 ```bash
 bun --cwd ~/frame fleet-chrome:start
@@ -67,7 +67,7 @@ agent-browser --cdp 9333 <verb>
 - `fleet-chrome:start` (`script/fleet-chrome-start.sh`) is the door after a reboot: it starts the Chrome only when `curl -sf http://127.0.0.1:9333/json/version` says it is down, waits up to 15 s for the port, never touches a running one
 - a sign-in there is dima's hand, once per site, kept by the profile
 - a page read there is closed the turn its read lands (`curl -sf http://127.0.0.1:9333/json/close/<id>`): a billing tab left open burned ~90 % CPU for 6 h (2026-11-18)
-- one blank tab, never a pile: a read reuses the open tab (`open <url>`); before closing the last page, open one `about:blank` (`curl -sf -X PUT 'http://127.0.0.1:9333/json/new?about:blank'`) and close every other blank (clio's hook `fleet-chrome-tidy.sh` does it); a last-tab close quits the Chrome
+- one blank tab, never a pile: a read reuses the open tab (`open <url>`); before closing the last page, open one blank tab (`fleet-chrome:tab`) and close every other blank (clio's hook `fleet-chrome-tidy.sh` does it); a last-tab close quits the Chrome
 
 ## hazards — measured on a chart app, 2026-09-03
 

@@ -351,3 +351,61 @@ describe('a graded note’s row under its message', () => {
         ).toEqual([['👎🏼', 'no why']]);
     });
 });
+
+// FRM-722 exits 2 and 5
+describe('a 👎🏼’s level rides its grade', () => {
+    const joined = async (level?: 'halt' | 'siesta' | 'hot') => {
+        const w = world();
+        const id = await w.draft('it broke again');
+        w.notes.graded(THREAD, id, 'bad');
+        if (level) w.notes.levelSet(THREAD, id, level);
+        await w.notes.join(THREAD, id, 0);
+        const row = (w.files.get(FILE) ?? '').trim();
+        await w.settle({ ...ON, joined: [w.note(id).joinId ?? ''] });
+        return {
+            grades: w.files.get('/grades.jsonl') ?? '',
+            row,
+            text: w.texts()[0],
+        };
+    };
+
+    test('siesta and hot name their level in the line, the grades file and the join row', async () => {
+        for (const level of ['siesta', 'hot'] as const) {
+            const { grades, row, text } = await joined(level);
+            expect([
+                text,
+                JSON.parse(row).level,
+                JSON.parse(grades.trim()).level,
+            ]).toEqual([
+                `🎚️ grade: dima graded 👎🏼 "the retry is cheap" (reply 1a2b3c4d), ${level}: it broke again (a case for the comms log, not a request)`,
+                level,
+                level,
+            ]);
+        }
+    });
+
+    test('halt picked writes all three byte for byte as an untouched 👎🏼', async () => {
+        const plain = await joined();
+        const halt = await joined('halt');
+        expect([halt.text, halt.row, halt.grades]).toEqual([
+            plain.text,
+            plain.row,
+            plain.grades,
+        ]);
+        expect(plain.row).not.toContain('level');
+        expect(plain.grades).not.toContain('level');
+    });
+
+    test('a waiting grade whose level alone changed is a new note: its row is rewritten', async () => {
+        const w = world();
+        const id = await w.draft('it broke again');
+        w.notes.graded(THREAD, id, 'bad');
+        await w.notes.join(THREAD, id, 0);
+        w.notes.levelSet(THREAD, id, 'hot');
+        expect(await w.notes.write(THREAD, id)).toBe(true);
+        expect([
+            w.texts()[0],
+            JSON.parse((w.files.get(FILE) ?? '').trim()).level,
+        ]).toEqual([expect.stringContaining('), hot: it broke again'), 'hot']);
+    });
+});

@@ -1,0 +1,149 @@
+package main
+
+import (
+	"encoding/json"
+	"os"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// crow's catch, 3 Dec (four bad closes): a ticket goes Done or Canceled only when its closing word gives each wish W-line and each
+// done-test line a verdict. the three bodies are the real ones, saved as they were closed
+func closeBody(t *testing.T, name string) string {
+	t.Helper()
+	raw, err := os.ReadFile("testdata/close-" + name + ".md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(raw)
+}
+
+func TestCloseGapsReadsTodaysThreeBadCloses(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		name, id     string
+		wishes       int
+		first        string
+		doneTestLine int
+	}{
+		{"frm-726", "FRM-726", 5, "W1", 1},
+		{"frm-732", "FRM-732", 8, "FRM-281:W26", 1},
+		{"frm-620", "FRM-620", 111, "W1", 17},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			gaps := closeGaps(c.id, closeBody(t, c.name))
+
+			if len(gaps.wishes) != c.wishes || gaps.wishes[0] != c.first || gaps.doneTestLines != c.doneTestLine {
+				t.Errorf("gaps = %v, want %d wishes from %s and %d done-test lines", gaps, c.wishes, c.first, c.doneTestLine)
+			}
+		})
+	}
+}
+
+func TestCloseGapsReadsEachVerdictForm(t *testing.T) {
+	t.Parallel()
+	body := func(closing string) string {
+		return "## wish\n\n* FRM-5:W1 (a)\n* FRM-5:W2 (b)\n* FRM-5:W3 (c)\n* FRM-8:W1 (joined)\n  * → a nested note, no wish\n* W4 (bare)\n\n" +
+			"## 🎯 done test\n\n* given a, then b\n* given c, then d\n\n## closing word\n\n" + closing + "\n\n⸻ 🪪 stamp\n"
+	}
+	cases := []struct {
+		name, closing string
+		wishes        []string
+		doneLines     int
+	}{
+		{"a verdict for each id", "* W1 met, W2 moved (FRM-9), W3 open → Todo, W4 met, FRM-8:W1 met\n* done test 1 met\n* done test 2 met", nil, 0},
+		{"a range covers its ends and between", "* W1–W4 met, FRM-8:W1 met\n* a\n* b", nil, 0},
+		{"a prefixed id", "* FRM-5:W1–W3 met, W4 met, FRM-8:W1 met\n* a\n* b", nil, 0},
+		{"a joined ticket's line needs its own prefix", "* W1–W4 met\n* a\n* b", []string{"FRM-8:W1"}, 0},
+		{"a prose closing word names none", "✅ done, landed: all of it\n", []string{"W1", "W2", "W3", "FRM-8:W1", "W4"}, 2},
+		{"one bullet short of the done test", "* W1–W4 met, FRM-8:W1 met", nil, 1},
+		{"a word that only holds a W", "* W1 met, W2 moved, W3C met, W4 met, FRM-8:W1 met\n* a\n* b", []string{"W3"}, 0},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			gaps := closeGaps("FRM-5", body(c.closing))
+
+			if !slices.Equal(gaps.wishes, c.wishes) || gaps.doneTestLines != c.doneLines {
+				t.Errorf("gaps = %v, want wishes %v, %d done-test lines", gaps, c.wishes, c.doneLines)
+			}
+		})
+	}
+}
+
+func TestCloseGapsPassesATicketWithNothingToAnswer(t *testing.T) {
+	t.Parallel()
+	for _, body := range []string{"", "## want\n\na thing\n", "## wish\n\nnone yet\n\n## 🎯 done test\n\ngiven a, then b\n"} {
+		if gaps := closeGaps("FRM-5", body); len(gaps.wishes) != 0 || gaps.doneTestLines != 0 {
+			t.Errorf("closeGaps(%q) = %v, want none", body, gaps)
+		}
+	}
+}
+
+// a close refuses before it moves: the refusal names the missing ids and the body edit, and no update goes out
+func TestSetToDoneOrCanceledRefusesAClosingWordWithGaps(t *testing.T) {
+	t.Parallel()
+	for _, state := range []string{"Done", "Canceled", "done"} {
+		for _, c := range []struct {
+			name, id, body string
+			refused        bool
+		}{
+			{"with gaps", "FRM-726", closeBody(t, "frm-726"), true},
+			{"answered", "FRM-1", "## wish\n\n* FRM-1:W1 (a)\n\n## closing word\n\n* W1 met\n", false},
+			{"nothing to answer", "FRM-1", "## want\n\na thing\n", false},
+		} {
+			t.Run(state+" "+c.name, func(t *testing.T) {
+				t.Parallel()
+				raw, _ := json.Marshal(c.body)
+				server := newFakeLinear(t, func(call gqlCall) string {
+					if strings.Contains(call.Query, "mutation") {
+						return `{"data":{"issueUpdate":{"success":true}}}`
+					}
+					return `{"data":{"issue":{"id":"uuid-1","identifier":"` + c.id + `","title":"t","priority":3,"state":{"name":"In Progress"},"labels":{"nodes":[]},
+						"team":{"id":"t-frm","states":{"nodes":[{"id":"s-done","name":"Done"},{"id":"s-canceled","name":"Canceled"}]}},"projectMilestone":null},"body":{"description":` + string(raw) + `}}}`
+				})
+
+				_, got := runLinear(t, server, nil, "linear", "set", c.id, "--state", state)
+
+				if refused := got.code != 0; refused != c.refused || (c.refused && len(mutations(server)) != 0) || (!c.refused && len(mutations(server)) != 1) {
+					t.Fatalf("exit %d, %d mutations, want refused %v\n%s%s", got.code, len(mutations(server)), c.refused, got.stdout, got.stderr)
+				}
+				if !strings.Contains(server.requests()[0].Query, "description") {
+					t.Errorf("a move to %s never asked for the body\n%s", state, server.requests()[0].Query)
+				}
+				if c.refused {
+					for _, want := range []string{"closing word", "W1, W2, W3, W4, W5", "1 done-test line", "met, moved (FRM-N) or open → Todo", "x linear body " + c.id} {
+						if !strings.Contains(got.stdout, want) {
+							t.Errorf("the refusal never says %q\n%s", want, got.stdout)
+						}
+					}
+				}
+			})
+		}
+	}
+}
+
+func TestSetToAnyOtherStateNeverReadsTheBody(t *testing.T) {
+	t.Parallel()
+	server := setServer(t)
+
+	_, got := runLinear(t, server, nil, "linear", "set", "FRM-1", "--state", "in progress")
+
+	if got.code != 0 || strings.Contains(server.requests()[0].Query, "description") {
+		t.Fatalf("exit %d: a move to In Progress asked for the body\n%s", got.code, got.stdout)
+	}
+}
+
+func TestCloseRefusalShowsTwelveIdsAndCountsTheRest(t *testing.T) {
+	t.Parallel()
+
+	err := closeRefusal("FRM-620", "Done", closeBody(t, "frm-620"))
+
+	fail, _ := err.(*Fail)
+	if fail == nil || !strings.Contains(fail.Msg, "111 wish lines (W1, W2, W3, W4, W5, W6, W7, W8, W9, W10, W11, W12, … +99 more)") {
+		t.Errorf("refusal = %v", err)
+	}
+}

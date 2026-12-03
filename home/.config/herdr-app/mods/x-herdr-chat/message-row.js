@@ -1,7 +1,7 @@
 // one message row as the chat draws it: his bubble, a reply with its fold, a run of tool calls, a file; and the rows
 // the list shows of the model's, with which replies he opened and which tool calls are open
 import { TextView, h_flex, v_flex } from 'gpui-base';
-import { div, image } from 'gpui-kit';
+import { div, image, svg } from 'gpui-kit';
 import { home } from 'herdr';
 
 import { fileName } from './attach.js';
@@ -9,6 +9,7 @@ import { messageDetails } from './details.js';
 import { blockSource, drawnBlocks, replyBlocks } from './drawn.js';
 import { fileAt, isSentRow, isUnsendRow, withFileRows } from './files.js';
 import { replyFold } from './fold.js';
+import { REACT_PRESS } from './his-reactions.js';
 import { ICONS } from './icons.js';
 import { linkNotes } from './note-links.js';
 import { noteMarks, toneColor } from './note-marks.js';
@@ -30,6 +31,8 @@ const BUBBLE_SHARE = 0.8;
 const ROW_PAD = { normal: 6, roomy: 10, tight: 3 };
 // a picture his message sent or a reply names, a square under the words
 const SENT_THUMB = 96;
+// the react icon's square on a dim line, no taller than the line's 12 px text
+const REACT_ICON = 16;
 // herdr's markdown puts 9.6 px between paragraphs at any size and 0.24 of the font size between list items: at 13, 14
 // and 15 the cut-off parts start every line on the very pixel one text view drew (probe shots of 1 Dec, FRM-723); a
 // code block keeps its 8
@@ -57,6 +60,8 @@ const STEPPED_ALPHA = 'b3';
  * @property {() => number} column the readable column's width
  * @property {() => number} room the width a row may take: the list's, at most the column
  * @property {(row: Row) => readonly import('./note-states.js').Note[]} notesOn his notes on a row
+ * @property {(row: Row) => readonly string[]} reactionsOn the agent's reactions on a message of his, oldest first
+ * @property {(row: Row) => readonly string[]} hisReactionsOn his own reactions on a bubble, in the order he gave them
  * @property {(row: Row) => { quote: string, text: string, isJoined: boolean } | null} noteOf the note a message of his is, by
  *   its records
  * @property {() => ReturnType<typeof import('./find.js').createFind>} find the chat's search, which marks the rows and the words it matched
@@ -89,8 +94,9 @@ export function createMessageRows(deps) {
      * @param {boolean} [isShown] the copy on screen: the hidden measured copy takes no part in a selection, or its
      *   words, laid over the shown ones, flicker into his selection as he scrolls (dima, 13:51)
      * @param {import('gpui-kit').Entity | null} [body] the view that draws its text views (message-body.js)
+     * @param {import('gpui-kit').Entity | null} [line] the view that draws its dim line with the react icon (message-body.js)
      */
-    function row(row, t, pre, isShown = true, body = null) {
+    function row(row, t, pre, isShown = true, body = null, line = null) {
         if (row.kind === 'start')
             return h_flex()
                 .w_full()
@@ -170,7 +176,7 @@ export function createMessageRows(deps) {
                         !row.isWaiting &&
                             !row.pictures.length &&
                             !row.files.length,
-                        (el) => el.child(detailsLine(row, t)),
+                        (el) => el.child(line ?? detailsLine(row, t)),
                     ),
             );
         return column(
@@ -201,7 +207,7 @@ export function createMessageRows(deps) {
                             ),
                         ),
                 )
-                .child(detailsLine(row, t)),
+                .child(line ?? detailsLine(row, t)),
         );
     }
 
@@ -494,29 +500,91 @@ export function createMessageRows(deps) {
      * the dim line under a bubble, one state and its own time (FRM-594): always drawn, a tooltip in a list row never
      * showed for him (herdr-app#598)
      * @param {Row} row @param {Theme} t
+     * @param {import('./message-body.js').Pressing | null} [pressing] given, the line draws the react icon he presses
      */
-    function detailsLine(row, t) {
+    function detailsLine(row, t, pressing = null) {
         const details = messageDetails(row, Date.now());
         // ✓✓ draws as one double check, its second tick tucked under the first, read in the accent
         const mark = details?.mark;
-        return h_flex()
-            .px(4)
-            .gap(4)
-            .items_center()
-            .text_size(12)
-            .text_color(t.muted)
-            .when(details !== null, (el) => el.child(details?.when ?? ''))
-            .when(Boolean(mark), (el) =>
-                el.child(
-                    h_flex()
-                        .text_color(mark === '✓✓' ? t.accent : t.muted)
-                        .child('✓')
-                        .when(mark === '✓✓', (m) =>
-                            m.child(div().ml(-6).child('✓')),
-                        ),
-                ),
-            );
+        const reactions = deps.reactionsOn(row);
+        const his = deps.hisReactionsOn(row);
+        return (
+            h_flex()
+                .px(4)
+                .gap(4)
+                .items_center()
+                .text_size(12)
+                .text_color(t.muted)
+                .when(details !== null, (el) => el.child(details?.when ?? ''))
+                .when(Boolean(mark), (el) =>
+                    el.child(
+                        h_flex()
+                            .text_color(mark === '✓✓' ? t.accent : t.muted)
+                            .child('✓')
+                            .when(mark === '✓✓', (m) =>
+                                m.child(div().ml(-6).child('✓')),
+                            ),
+                    ),
+                )
+                // the agent's reactions on this message (FRM-582 A), after its time and mark
+                .when(reactions.length > 0, (el) =>
+                    el.child(
+                        // the line's own size: a reaction landing never moves the rows below
+                        div()
+                            .id(`reaction-${row.id}`)
+                            .child(reactions.join(' ')),
+                    ),
+                )
+                // his own reactions (FRM-582 B), marked in his accent
+                .children(
+                    his.map((emoji) =>
+                        div()
+                            .px(3)
+                            .rounded(4)
+                            .bg(tint(t.accent, '33'))
+                            .child(emoji),
+                    ),
+                )
+                // the react icon's room on every line, so the measured copy, which draws none, keeps the same height
+                .child(
+                    pressing
+                        ? pressing(
+                              div()
+                                  .id(`react-${row.id}`)
+                                  .size(REACT_ICON)
+                                  .flex()
+                                  .items_center()
+                                  .justify_center()
+                                  .rounded_full()
+                                  .cursor_pointer()
+                                  .text_color(t.muted)
+                                  .hover((st) => st.bg(t.border))
+                                  .child(svg(ICONS.react).size(12)),
+                              REACT_PRESS,
+                          )
+                        : div().size(REACT_ICON),
+                )
+        );
     }
+
+    /** a bubble's dim line drawn in a view of its own, the one place a press is heard (herdr-app#894) @param {Row} row */
+    const hasLine = (row) =>
+        row.kind === 'reply' ||
+        (row.kind === 'mine' &&
+            Boolean(row.text) &&
+            !row.isWaiting &&
+            !row.pictures.length &&
+            !row.files.length);
+    /** what a dim line draws from: while it stays the same, so does the line @param {Row} row @param {Theme} t */
+    const lineLook = (row, t) =>
+        JSON.stringify([
+            t.accent,
+            t.muted,
+            t.border,
+            messageDetails(row, Date.now()),
+            deps.reactionsOn(row),
+            deps.hisReactionsOn(row),
+        ]);
 
     /** a note of his under its message: the list's item click opens it @param {Row} row @param {Theme} t */
     const noteRow = (row, t) =>
@@ -670,7 +738,11 @@ export function createMessageRows(deps) {
             toolFolds.clear();
         },
         drawBody,
+        /** a bubble's dim line with its react icon @param {Row} row @param {Theme} t @param {import('./message-body.js').Pressing} pressing */
+        drawLine: (row, t, pressing) => detailsLine(row, t, pressing),
         hasBody,
+        hasLine,
+        lineLook,
         /**
          * the turn he reads now: from his last message to the end, never folded
          * @param {readonly Row[]} rows

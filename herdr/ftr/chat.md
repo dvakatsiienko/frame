@@ -89,6 +89,27 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - then a small dim line under it holds one state and its own time, on his clock: his own message reads «14:45 ✓» while Claude Code holds it, «14:46 ✓✓» once it took it off its queue, the double check in the accent (FRM-563:W13); a reply reads its time alone
   - decision: one state, one time (his 17:16 shot: «only one state — sent or read. sent turns to read once reached an agent»)
   - decision: always shown, not on hover: a row's renderer takes no handlers ([herdr-app#598](https://github.com/herdrdev/herdr-app/issues/598))
+- ✅ an agent's reaction shows on his message (FRM-582 A)
+  - given an agent reacts on a message of his (cc's `react` tool, kept by x-mod-stash in `~/.claude/shelf/reactions/<sid>.jsonl`)
+  - then its emoji sits at the end of that bubble's dim line, after the time and the mark, within 3 s on a still thread, at the line's own size so nothing below moves
+  - and a swap shows only the newest, an unreact takes it away, a reaction on any part of a joined bubble shows on that bubble
+  - decision: the chat only draws the stash's record, never writes it
+- ⬜ his reaction on a bubble (FRM-582 B)
+  - makes: one reaction row in `~/.claude/shelf/herdr-joins/<sid>.jsonl` on an agent's message; on his own message an entry in `~/.config/herdr-app/data/x-herdr-chat/own-reactions.json`
+  - given a bubble, his or an agent's
+  - when he presses the smiley at the end of its dim line and picks one of his seven in its popup, his word for each on hover
+  - then the emoji shows on the dim line in his accent, no turn starts, and it is still there after a reload or a thread switch
+  - and the same emoji again before a turn took it takes it away; once a turn took it, it stays and a second pick does nothing
+  - decision: the dim line is a view of its own, the one place in a list row that hears a press ([herdr-app#894](https://github.com/herdrdev/herdr-app/issues/894))
+  - decision: the smiley is pointer-only, no Tab stop and no key, like the copy press: an exception to the Tab floor on his word (3 Dec: «no need for hotkey at all for emojis»)
+  - and with settings › chat › 🫟 reactions › «every emoji» on (off by default), the smiley opens herdr's whole picker instead: his seven first, his most used next, search for the rest
+  - decision: the popup holds only the seven, no search, categories or «frequently used»; the whole picker stays one setting away (dima's tick, 3 Dec)
+- ⬜ his word for each of the seven reactions (FRM-582 C)
+  - makes: `react.<emoji>.label` rows in `~/.claude/shelf/herdr-settings/settings.json`
+  - given settings, page chat, group 🫟 reactions
+  - then each of 🚄 👍 👎 ✅ 👀 🤔 🎉 shows his word in a one-line box, his drafts at first, and under it what the reaction allows
+  - when he edits a word and presses Enter or leaves the box, then it is saved; a box left empty reads as his draft again
+  - decision: the word reaches an agent beside the reaction; what the reaction allows stays fixed in x-mod-stash
 - ⬜ a code block copies its command
   - makes: the fence's exact text on the clipboard, no trailing newline
   - given a reply holds a closed fence
@@ -142,6 +163,16 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and a graded note's row under its message leads with its thumb
   - and join looks and acts as orbit's tick: 🛎️, 🍕 while the note waits (a press takes it back), 😋 still once the thread has it; send reads «send now», 😋 once sent; neither has a tooltip
   - decision: one press button for orbit, the phases and the quill-mini, `_shared/press-button.js`, with a size and a variant — dima, 26 Nov 17:37: «i think it is a good point to have it since orbit uses it, phases and now this mini annotation box»
+- ✅ a 👎🏼 carries its level: halt, siesta or hot (FRM-722:W1, W2)
+  - given the box open on words of a reply, a draft
+  - when he lights 👎🏼, then a row under the thumbs reads «fix at» and three stops, halt, siesta, hot, with halt lit; with 👍🏼 or no thumb the row is hidden
+  - and a stop pressed lights it; lighting 👍🏼 or clearing the thumb puts it back to halt, and the next note's 👎🏼 starts at halt
+  - and once the note joins, the row hides; it shows again when he takes the note back
+  - and the row is one Tab stop after 👎🏼, left and right move the lit stop round the three, and each stop's tooltip says when it is fixed: halt at the halt, siesta at the next pause, hot the turn it lands
+  - and a siesta or hot grade names its level in all three: «🎚️ grade: … (reply <id> <time>), hot: <why>», `level` on its join row and on its line in the grades file; halt, or a level never touched, writes all three exactly as a plain 👎🏼 did
+  - and a level changed alone on a waiting grade rewrites its row
+  - and a hot grade joined while the thread is idle goes at once as a send, as a slash command does, waking it once; joined mid-turn, it waits in its row with `level: "hot"`, which the stash hands to that turn as its own pushing kind, and no second turn starts
+  - decision: hot on an idle thread is a send, never a row plus a wake, so the grade reaches the thread once (codie's pick, clio's yes, 3 Dec)
 - ⬜ a note the thread has reads as his words, the words it is on a dim line over them (FRM-585 C3)
   - given a note that went as its own message
   - then its message shows «on "<the words>"» dim over his note, never the line the thread got; a message he typed that only reads like a note stays as typed

@@ -19,7 +19,7 @@ the words `herdr/FTR.md` and our herdr mods use, each defined once (dima settled
 - **x-herdr key** — a key of ours in herdr's `keys.json`, its action naming an x-herdr mod (`x-herdr-status.quill`); listed in `hotkeys.js`, shown on x-herdr-settings' keys page
 - **x-herdr-settings** — «settings» in speech: the one dialog for x-herdr's choices (pages general, dock, chat, claude code mods, keys), opened by the band's 🎛️ or ⌘⇧,; drawn by x-herdr-chat today, not a mod of its own; its values live in `~/.claude/shelf/herdr-settings/settings.json`
 - **x-herdr-chat-settings** — «chat settings» in speech: the popover the chat header's gear opens, only how the chat reads (text size, font, width, spacing); his choices there are the **chat look**
-- **settings row** — one choice in x-herdr-settings: a key, a title, a one-line why, one control (toggle, checks or stepper) and a default
+- **settings row** — one choice in x-herdr-settings: a key, a title, a one-line why, one control (toggle, checks, stepper, a note box or a one-line word box) and a default
 - **x-herdr-chat** — our chat mod, the Chat view itself, built new in place of zoo's chat (FRM-638)
 - **iTrout** — dima's layout, `layouts/itrout.json` under the hood (FRM-633)
 - **reading place** — where he reads in the chat: the first message on screen and the px of it above the view, or following the newest; read from the message list's scroll handle (offset, content size, viewport size) and saved per thread (FRM-724)
@@ -43,8 +43,10 @@ the words `herdr/FTR.md` and our herdr mods use, each defined once (dima settled
 - **mark** — the quill's words marked to join a thread's turn (🍕), kept with the draft by one owner (`quill.js`) until a turn takes them or he takes the mark off
 - **note** — what dima writes on words he selected in a message (FRM-585), one per passage, kept by `notes.js` until a turn takes it or it goes by itself
   - **parked**, **ready**, **joined** — where a note stands, its words and its row in one hue: parked (red) he typed it and left it, ready (amber) he pressed «Ready to send», joined (green) the thread has it or is getting it (FRM-725)
+- **reaction** — an emoji on a message's dim line (FRM-582): an agent's on his message, from x-mod-stash's record; his on any bubble, picked through the smiley there, a reaction row in the thread's join file (his own bubble's kept by the chat); one of his seven carries a fixed kind (yes, replay, mood) and his word for it from settings
 - **quill-mini** — the small box over the chat's list a note is written in, opened by F6 or «tell <thread>» in a message's right-click menu
 - **reply-grade** — a note with dima's 👍🏼 or 👎🏼 lit (FRM-630): its words are the why, and clio folds it into the comms log as a case
+- **level** — how soon a 👎🏼 is fixed, the comms log's three (FRM-722): **halt** (the default) at the halt, **siesta** at the next pause, **hot** the turn it lands; a siesta or hot grade names it in its line, its join row and the grades file, and a hot one wakes an idle thread
 - **press** — dima's tick, replay or untick on an ask, one record each in orbit (`createPresses`) until the thread's shelf shows it
 - **ask** — an ask a thread put in orbit (and on cc's own board); a **tick** (🛎️) accepts it, a **replay** (🔁) sends it back with his steer
 - **look card** — an ask opening «look:» (a 👀 before it allowed), a thread's request that dima looks at a finished change

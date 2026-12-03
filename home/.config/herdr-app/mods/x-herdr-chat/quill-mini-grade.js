@@ -1,30 +1,39 @@
 // the quill-mini's grade row (FRM-630): 👍🏼 👎🏼 and «whole message» beside the join and send; one thumb lit at a time,
-// the note a reply-grade while one is. the box's own Tab walks its text and every part of the row, then the loop
+// the note a reply-grade while one is. under a lit 👎🏼 a draft shows its level, halt, siesta or hot (FRM-722). the box's
+// own Tab walks its text and every part of the row, the level one stop, then the loop
 
 import { Checkbox } from 'gpui-base';
 import { div } from 'gpui-kit';
 
 import { focusBorder } from './focus-ring.js';
-import { THUMBS } from './note-text.js';
+import { LEVELS, THUMBS } from './note-text.js';
 import { pressButton } from './press-button.js';
 
 /** @typedef {import('./chat-types.js').Theme} Theme */
 /** @typedef {import('./chat-types.js').Context} Context */
 /** @typedef {import('./note-states.js').Grade} Grade */
+/** @typedef {import('./note-text.js').Level} Level */
 
 /** the box's Tab order after its text; past the last, or before the text, the loop's next stop */
 export const PARTS = /** @type {const} */ ([
     'good',
     'bad',
+    'level',
     'whole',
     'join',
     'send',
 ]);
 /** @typedef {(typeof PARTS)[number]} Part */
 
-/** where Tab goes from a part, or from the text: `out`, the loop's next stop @param {Part | 'text'} at @param {boolean} isBack @returns {Part | 'text' | 'out'} */
-export function partAfter(at, isBack) {
-    const ring = /** @type {const} */ (['text', ...PARTS]);
+/**
+ * where Tab goes from a part, or from the text: `out`, the loop's next stop; the level only while it shows
+ * @param {Part | 'text'} at @param {boolean} isBack @param {boolean} [hasLevel] @returns {Part | 'text' | 'out'}
+ */
+export function partAfter(at, isBack, hasLevel = false) {
+    const ring = /** @type {const} */ ([
+        'text',
+        ...PARTS.filter((part) => hasLevel || part !== 'level'),
+    ]);
     const next = ring.indexOf(at) + (isBack ? -1 : 1);
     return ring[next] ?? 'out';
 }
@@ -121,3 +130,64 @@ export const withKeys = (el, keys) =>
               .key_context('XChatQuillMiniPart')
               .child(el)
         : el;
+
+/** when each level is fixed, the comms log's meanings, as its stop's tooltip says */
+const LEVEL_TIPS = /** @type {const} */ ({
+    halt: 'halt: fixed at the halt, the default',
+    hot: 'hot: wakes the thread, fixed the turn it lands',
+    siesta: 'siesta: fixed at the next pause',
+});
+
+/** the level row shows under a lit 👎🏼 on a note he still writes @param {{ grade?: Grade | null, state: string }} note */
+export const isLevelShown = (note) =>
+    note.grade === 'bad' && note.state === 'draft';
+
+/** a 👎🏼 he wants fixed the turn it lands @param {{ grade?: Grade | null, level?: Level | null }} note */
+export const isHot = (note) => note.grade === 'bad' && note.level === 'hot';
+
+/** a 👎🏼's level, halt when none was picked @param {{ level?: Level | null }} note @returns {Level} */
+export const levelOf = (note) => note.level ?? 'halt';
+
+/** the level an arrow key lights, round the three @param {Level} level @param {1 | -1} step @returns {Level} */
+export const levelStep = (level, step) =>
+    LEVELS[(LEVELS.indexOf(level) + step + LEVELS.length) % LEVELS.length] ??
+    'halt';
+
+/**
+ * the level row: three stops, the lit one filled; one Tab stop, its arrows move the lit stop
+ * @param {Theme} t
+ * @param {object} it
+ * @param {{ level?: Level | null }} it.note
+ * @param {boolean} it.isFocused
+ * @param {boolean} it.isLocked
+ * @param {import('gpui-kit').FocusHandle | null} it.keys
+ * @param {(level: Level, cx: Context) => void} it.onLevel
+ */
+export function levelRow(t, { isFocused, isLocked, keys, note, onLevel }) {
+    const lit = levelOf(note);
+    return withKeys(
+        div()
+            .flex()
+            .items_center()
+            .gap(4)
+            .text_size(12)
+            .text_color(t.muted)
+            .child(div().mr(2).child('fix at'))
+            .children(
+                LEVELS.map((level) =>
+                    pressButton(t, {
+                        id: `chat-mini-level-${level}`,
+                        isFocused: isFocused && level === lit,
+                        isLocked,
+                        label: level,
+                        name: LEVEL_TIPS[level],
+                        onClick: (cx) => onLevel(level, cx),
+                        size: 'sm',
+                        tip: LEVEL_TIPS[level],
+                        variant: level === lit ? 'primary' : 'outline',
+                    }),
+                ),
+            ),
+        keys,
+    );
+}

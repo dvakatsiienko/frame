@@ -272,11 +272,13 @@ describe('its keys (A5)', () => {
             'shift-tab',
             'tab',
         ]);
-        // the row's parts (FRM-630): Enter and space press the one Tab is on
+        // the row's parts (FRM-630): Enter and space press the one Tab is on; left and right move a 👎🏼's level (FRM-722)
         expect(keysIn('XChatQuillMiniPart')).toEqual([
             'cmd-enter',
             'enter',
             'escape',
+            'left',
+            'right',
             'shift-tab',
             'space',
             'tab',

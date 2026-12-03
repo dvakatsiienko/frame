@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
     clickPoint,
+    heldAround,
     isInside,
     parseProbeArgs,
     probePlace,
@@ -207,5 +208,40 @@ describe('shotPoint', () => {
             x: 608,
             y: 342,
         });
+    });
+});
+
+describe('a do holds his front app around the command', () => {
+    const steps: string[] = [];
+    const start = () => {
+        steps.push('hold');
+        return {
+            read: () => {
+                steps.push('read');
+                return '1 40';
+            },
+        };
+    };
+
+    it('starts the hold before the command and reads it after', () => {
+        steps.length = 0;
+        const out = heldAround(start, () => {
+            steps.push('do');
+            return 'ok';
+        });
+        expect([steps, out]).toEqual([
+            ['hold', 'do', 'read'],
+            { held: '1 40', result: 'ok' },
+        ]);
+    });
+
+    it('still ends the hold when the command throws', () => {
+        steps.length = 0;
+        expect(() =>
+            heldAround(start, () => {
+                throw new Error('refused');
+            }),
+        ).toThrow('refused');
+        expect(steps).toEqual(['hold', 'read']);
     });
 });
