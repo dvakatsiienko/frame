@@ -7,7 +7,7 @@ slider, a boundary per section, a clipped ring) are defaults he wants everywhere
 - **the trigger is his ask about how something looks, behaves or is coded** — a screenshot with an
   arrow, «should have», «why doesn't X» — when the fix would be right in any app. one-app taste
   (atelier's dividers out of Tab) stays in that app's recipe, never in a guide.
-- **the same turn, one line in the reply**: «🧩 guide fold? `x:guide-ui-ux`: <the rule in one line>» —
+- **the same turn, an orbit ask** (his o1): «🧩 guide fold? `x:guide-ui-ux`: <the rule in one line>» —
   `x:guide-ui-ux` for what a human sees and does, `x:guide-react` for components, `x:guide-typescript`
   for types. he says yes → the line lands, and a check in the `x:browser-headless` essentials when a
   probe can prove it.
