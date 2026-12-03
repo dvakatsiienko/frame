@@ -30,7 +30,7 @@ ordinal: 1000
 - [ ] #11 f132 📅 read the first week's typed look and test asks (mods spec after-merge) — on: 2026-12-04
 - [ ] #12 f137 📅 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — on: 2026-12-04
 - [ ] #13 f204 📅 cli wisps exit 5: cold x-go runs a week under 190 (from 227), read from the budget log — on: 2026-12-08
-- [ ] #14 f213 📅 api credit: re-read how the free credit renews and its new amount (Console, fleet Chrome) — on: 2026-12-08
+- [ ] #14 f213 📅 api credit ends: until then propose a spend each free moment, read-only cards and siesta wishkeeper on it, «cost / left» per run (his 14:11, 14:29); then re-read how it renews and its new amount (Console, fleet Chrome) — on: 2026-12-08
 - [ ] #15 f217 📅 slice trial: at most two slices a pr (W2601), read its effect on merges at the halt — on: 2026-12-16
 - [ ] #16 f208 🦥 the week's retro, a calmer day (Thu or Fri) — later: dima 14:02 («i tell when»)
 - [ ] #17 f214 🦥 FRM-368 tilde: the retro over 26 Nov to 2 Dec, then the cut grill — later: dima 14:20 («in a few days»)
