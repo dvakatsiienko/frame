@@ -6,6 +6,7 @@ import type {
     StashOrbit,
     StashTick,
 } from '../types/stash.d.ts';
+import { isMobile, readFolds, resumeBoard, setMobile } from './board-state.ts';
 import { mounted } from './fields-rules.ts';
 import {
     allAsksTicks,
@@ -31,8 +32,6 @@ import { KEPT_MS, errorText, serial } from './util.ts';
 // this session's orbit and dima's tick records: the one owner of `$.state` orbit and ticks, the store's `asks:` mirror
 // and the `kept:` copy a resumed process draws from; every change goes through these functions
 const ORBIT = { key: 'orbit', plugin: 'x-mod-stash' } as const;
-const MOBILE = { key: 'mobile', plugin: 'x-mod-stash' } as const;
-const FOLDS = { key: 'folds', plugin: 'x-mod-stash' } as const;
 
 export const PREFIX = 'asks:';
 // what the board draws from this session's $.state, kept per conversation in the store, so a session resumed in a new
@@ -220,8 +219,8 @@ export async function keepState($: EngineInterface, fresh: Kept = {}) {
     const sid = await currentId($);
     if (!sid) return;
     const k: Kept = {
-        folds: fresh.folds ?? (await $.state.get(FOLDS)).value,
-        mobile: fresh.mobile ?? (await $.state.get(MOBILE)).value === true,
+        folds: fresh.folds ?? (await readFolds($)),
+        mobile: fresh.mobile ?? (await isMobile($)),
         orbit: fresh.orbit ?? (await $.state.get(ORBIT)).value,
     };
     const json = JSON.stringify([sid, k]);
@@ -237,8 +236,7 @@ async function resumeState($: EngineInterface): Promise<StashOrbit> {
     const sid = await $.session.id();
     const kept = (await $.store.get(KEPT + sid)) as Kept | undefined;
     if (!kept) return EMPTY_ORBIT;
-    if (kept.folds) await $.state.set(FOLDS, kept.folds);
-    if (kept.mobile) await $.state.set(MOBILE, true);
+    await resumeBoard($, kept);
     if (!kept.orbit) return EMPTY_ORBIT;
     // a new process draws a fresh pane: no box holds what the old one mounted with (FRM-492)
     const o = steeredOrbit(kept.orbit);
@@ -355,7 +353,7 @@ export async function markAsksNow(
     typedId: string | undefined,
 ) {
     // only a 🛎️ or ↩️ press means dima is at the mac: a steer or a speak press never ends mobile mode (dima, 11:16)
-    if (isMark) await $.state.set(MOBILE, false).catch(() => undefined);
+    if (isMark) await setMobile($, false);
     const o = await currentOrbit($);
     const asks = o.asks.map((a) =>
         a.isLocked || a.isResolved ? a : change(a),

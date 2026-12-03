@@ -4,6 +4,7 @@
 import type { Args, EngineInterface, Next } from 'claude-code';
 
 import type { StashLane } from '../types/stash.d.ts';
+import { isMobile, setMobile } from './board-state.ts';
 import { carried, flushFields, isTypedHere } from './fields.ts';
 import {
     heldGivenBack,
@@ -71,7 +72,6 @@ import {
 } from './wind-run.ts';
 
 // mobile mode: mods draw nothing on the phone, so the session prints the open asks as the asks fence instead
-const MOBILE = { key: 'mobile', plugin: 'x-mod-stash' } as const;
 
 export const AWAY_NOTE =
     'dima is afk: nothing waits on him. take reversible steps and log them, pick every pending ask and log its undo, raise one in orbit only when blocked, on his design call, or irreversible. send no ping.';
@@ -166,8 +166,7 @@ export async function composePrompt(
         !(isAppShaped && isAppPrompt(e.text)) &&
         e.text.trim().length > 0 &&
         (DIMA_ORIGINS as readonly string[]).includes(e.origin?.kind ?? '');
-    if (isUser && BACK_AT_MAC.test(e.text))
-        await $.state.set(MOBILE, false).catch(() => undefined);
+    if (isUser && BACK_AT_MAC.test(e.text)) await setMobile($, false);
     // prompt.submit fires when a prompt is queued (engine.md): one queued behind a running turn is no turn of its own yet
     const isQueued = turn.isBusy;
     // 📊 who starts the turn this prompt becomes, or the one it joins (turn-log.ts)
@@ -188,7 +187,7 @@ export async function composePrompt(
     const tickets = turn.isUserTurn ? await ticketNote($, e.text) : undefined;
     const texts = await orbitTexts($);
     // with no board the whole reply shape rides every prompt; the board's return then prints the state once
-    const isNoBoard = (await $.state.get(MOBILE)).value || !isOn('stash.orbit');
+    const isNoBoard = (await isMobile($)) || !isOn('stash.orbit');
     const told = isNoBoard
         ? undefined
         : orbitReminder(orbitNow(), isOn, toldOrbit, texts.plan);

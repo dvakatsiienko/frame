@@ -3,6 +3,7 @@ import type { EngineInterface, Register } from 'claude-code';
 
 import { renderBand } from './band.tsx';
 import { boardCommand, drawBoard } from './board.tsx';
+import { setMobile } from './board-state.ts';
 import { openBoot } from './boot.ts';
 import { flushFields, leaveBoxes, returnToBoxes } from './fields.ts';
 import { WIND_DELAY_MS, armRelease } from './held.ts';
@@ -67,7 +68,6 @@ const BOARD = 'x-cc-deck';
 // four homes, 16:20); a tab row inside a pane was proven too, kept as an idea in api-map.md
 const SETTINGS_PANE = 'stash-settings';
 // mobile mode: mods draw nothing on the phone, so the session prints the open asks as the asks fence instead
-const MOBILE = { key: 'mobile', plugin: 'x-mod-stash' } as const;
 const MOBILE_SKILL = /(^|:)mobile-mode$/;
 const MOBILE_OFF = /ARGUMENTS:\s*off\b/i;
 
@@ -90,9 +90,7 @@ export const register: Register = (on) => {
     on('skill.prompt', async ($, e, next) => {
         await openBoot($, e.skill);
         if (MOBILE_SKILL.test(e.skill))
-            await $.state
-                .set(MOBILE, !MOBILE_OFF.test(e.text))
-                .catch(() => undefined);
+            await setMobile($, !MOBILE_OFF.test(e.text));
         return next(e);
     });
 

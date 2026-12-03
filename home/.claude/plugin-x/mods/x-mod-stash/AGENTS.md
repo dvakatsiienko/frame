@@ -63,6 +63,7 @@ a file per line, under its layer; an owner holds one store or shelf file and the
 - `wind-run.ts` — second wind's asks, op and compact
 
 ### the owners
+- `board-state.ts` — the board's folds and mobile mode
 - `boot.ts` — clio's `boot:` key
 - `held.ts` — `held:<sid>`, every message held for a later turn
 - `joins.ts` — dima's herdr rows joined into a turn; shelf locks
