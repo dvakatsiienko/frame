@@ -3,7 +3,7 @@
 
 /** @typedef {{ field: string, label: string, unit: 'count' | 'length' | 'duration', group?: string }} StatRow */
 /** @typedef {{ id: string, lead?: string, join?: string }} StatGroup */
-/** @typedef {{ hours: number, rows: StatRow[], groups?: StatGroup[] }} StatList */
+/** @typedef {{ hours: number, gapSeconds?: number, rows: StatRow[], groups?: StatGroup[] }} StatList `gapSeconds` the least time between two runs of x */
 /** @typedef {{ key: string, text: string }} BandPart */
 /** @typedef {{ ok: true, data: unknown } | { ok: false, reason: string }} StatsRead */
 

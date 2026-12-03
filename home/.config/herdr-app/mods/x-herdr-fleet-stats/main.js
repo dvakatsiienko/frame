@@ -47,6 +47,7 @@ export default class FleetStats extends View {
                     live = c;
                     run();
                 }),
+            gapMs: () => (this.list?.gapSeconds ?? 30) * 1000,
             isShown: () =>
                 window()?.visible !== false &&
                 isBlockShown(layout(), (c) => c.mod === MOD),
@@ -75,10 +76,17 @@ export default class FleetStats extends View {
                     'utf8',
                 )
                     .then((text) => JSON.parse(text))
-                    .catch(() => null);
-                this.runner.poke();
+                    .catch((e) => {
+                        console.error(`${MOD}: stats.json unread, ${e}`);
+                        return null;
+                    });
+                poke();
             }),
         );
+        // with no list there is nothing to draw, so x never runs for it
+        const poke = () => {
+            if (this.list) this.runner.poke();
+        };
         for (const dir of WATCHED())
             cx.spawn(async (cx) => {
                 for (;;) {
@@ -88,17 +96,18 @@ export default class FleetStats extends View {
                         await cx.sleep(POLL_MS);
                     }
                     live = cx;
-                    this.runner.poke();
+                    poke();
                 }
             });
         cx.timer.every(POLL_MS, (cx) => {
             live = cx;
-            this.runner.poke();
+            poke();
         });
     }
 
     render() {
         const t = /** @type {Theme} */ (theme());
+        this.runner.shown();
         const parts =
             this.list && this.data ? bandParts(this.list, this.data) : [];
         return (
