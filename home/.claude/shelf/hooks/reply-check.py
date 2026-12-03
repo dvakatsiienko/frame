@@ -271,6 +271,15 @@ def grill_asks_unprinted(reply: str, calls: list[tuple[str, dict]]) -> list[str]
     return [lost[0][:40]] if lost else []
 
 
+# the reverse: a «❓ **Q<n>**» line in the reply with no orbit ask added for it that turn (grill.md: one ask per question; 3 Dec, the third sighting)
+def grill_printed_unasked(reply: str, calls: list[tuple[str, dict]]) -> list[str]:
+    ops = [op for name, args in calls if name == "mcp__x-mod-stash__orbit" for op in [args, *(args.get("ops") or [])] if isinstance(op, dict)]
+    texts = [asked_words(a) for op in ops if op.get("op") == "add" for a in op.get("asks") or [] if isinstance(a, dict)]
+    asked = {int(n) for t in texts for n in Q_NUMBER.findall(t)}
+    printed = sorted({int(n) for n in GRILL_PRINTED_NUMBER.findall(FENCE.sub("", reply))} - asked)
+    return [f"Q{printed[0]}"] if printed else []
+
+
 # an ask that points at a reply not written yet («printed now», «as in my reply»): his tick lands before he read it (24 Nov, FRM-638)
 PRINTED_CLAIM = re.compile(r"\bprinted\b(?! (?:tonight|on|to|by|apart))|\b(?:in|from) my reply\b", re.I)
 
@@ -795,6 +804,7 @@ def main() -> None:
         hits += [("state-unread", said) for said in state_unread(path, reply)]
         hits += [("estimate-unread", said) for said in estimate_unread(path, reply)]
         hits += [("grill-unprinted", head) for head in grill_asks_unprinted(reply, turn_calls(path))]
+        hits += [("grill-unasked", q) for q in grill_printed_unasked(reply, turn_calls(path))]
         hits += [("printed-early", head) for head in asks_printed_early(turn_calls(path))]
         lost = lost_round(path, reply)
         hits += [("round-lost", what) for what in lost]
@@ -879,6 +889,8 @@ def main() -> None:
         reminds.append("a grill answer fence — grill picks go to orbit")
     if by_rule("grill-drift"):
         reminds.append(f"the grill drifted from orbit ({by_rule('grill-drift')[0]}) — write the grill once, each ask copies its number")
+    if by_rule("grill-unasked"):
+        reminds.append(f"a grill question ({by_rule('grill-unasked')[0]}) printed with no orbit ask — add one ask per question now (shape-idea grill.md)")
     if by_rule("unglossed-id"):
         reminds.append(f"unglossed ids ({', '.join(by_rule('unglossed-id'))}) — say what each is in plain words, the id after it in brackets, or leave the id out")
     if by_rule("dead-link"):

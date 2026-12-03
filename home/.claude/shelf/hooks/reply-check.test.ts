@@ -684,6 +684,14 @@ describe('a grill ask with no printed question (dima o18)', () => {
         expect(loggedAfter('🔥 grill:\n❓ **Q4** which lane first?', grillAdd('q3 which lane first?'))).toContain('grill-unprinted\t');
     });
 
+    it('logs a printed ❓ **Q1** with no orbit ask that turn', () => {
+        expect(loggedAfter('🔥 grill:\n❓ **Q1, what starts it**: closes?', grillAdd('push FRM-1?'))).toContain('grill-unasked\t');
+    });
+
+    it('passes a printed ❓ **Q1** beside its Q1 ask', () => {
+        expect(loggedAfter('🔥 grill:\n❓ **Q1, what starts it**: closes?', grillAdd('Q1 what starts it'))).not.toContain('grill-unasked\t');
+    });
+
     it('passes an orbit ask that names no grill round or Q number, a verifier round included', () => {
         expect(loggedAfter('asked.', grillAdd('push FRM-1?'))).toBe('');
         expect(loggedAfter('asked.', grillAdd('close round 6 as the last of slice (a)?'))).toBe('');
