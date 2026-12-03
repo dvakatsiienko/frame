@@ -20,7 +20,9 @@ import {
     clockReads,
     cpuCap,
     cpuOf,
+    cpuPast,
     failures,
+    mainRead,
     outcome,
     summary,
     timedOutFiles,
@@ -219,6 +221,41 @@ describe('a cpu cap', () => {
         expect(
             cpuCap('# suite\tcpu-s\nx-go\t283\t-\nx-mod-stash\t246\t-\n', mod),
         ).toBe(cap);
+    });
+    const READS = [
+        't\tmain1\tx-mod-stash\t240.0\tgreen',
+        't\tmain2\tx-mod-stash\t251.3\tgreen',
+        't\tmain3\tx-mod-stash\t270.0\tred',
+        't\tbranch\tx-mod-stash\t280.0\tgreen',
+    ].join('\n');
+    const onMain = (head: string) => head.startsWith('main');
+    it("reads main's newest green run, never a red one or a branch's", () => {
+        expect(mainRead(READS, 'x-mod-stash', onMain)).toEqual({
+            cpu: 251.3,
+            head: 'main2',
+        });
+    });
+    it("passes a run past its cap that costs no more than main's last green read", () => {
+        expect(
+            cpuPast(
+                'x-mod-stash',
+                250,
+                245,
+                mainRead(READS, 'x-mod-stash', onMain),
+            ),
+        ).toBeUndefined();
+    });
+    it("refuses a run past its cap and past main's read, printing that read", () => {
+        expect(
+            cpuPast(
+                'x-mod-stash',
+                260,
+                245,
+                mainRead(READS, 'x-mod-stash', onMain),
+            ),
+        ).toContain(
+            "its cap in script/test-cpu-budget.tsv is 245, main's last green read 251.3 at main2;",
+        );
     });
 });
 
