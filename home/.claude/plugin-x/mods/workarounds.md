@@ -73,3 +73,10 @@ the workaround in place, the undo. checked against the changelog through 2.1.314
 - issue: an `isMeta` prompt starting a turn takes no rewrite (`PromptSubmitInput.isMeta`'s doc in the engine's types), so its text cannot lose a notice
 - workaround: `canCut` in `quietHoldPrompt`: the batch logs whole or comes in whole
 - undo when fixed: drop `canCut`, so each notice goes by its own words
+
+## react: his messages in a long transcript
+
+- want: an agent's reaction lands on his message in any thread, however long (dima, 2026-12-03, FRM-582)
+- issue: no upstream issue filed yet — `$.fs.read` refuses a file over 4 MiB (probed at cc 2.1.335: «refused: the file is over the 4194304-byte limit»), and a busy thread's transcript passes 28 MB; `$.process.run` keeps each stream's first 4 MiB
+- workaround: `reaction-record.ts` `HIS_LINES` reads the transcript through `sh`, since its last compact boundary, user, attachment and boundary lines only, the newest 3.5 MB
+- undo when fixed: a ranged or uncapped `$.fs.read` (or an engine read of his messages): read the transcript whole again
