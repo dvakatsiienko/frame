@@ -281,6 +281,13 @@ type reviewItem struct {
 	Body        string `json:"body"`
 }
 
+// one post that makes a round, read by this verb and by merge-auto's round check: the reviewer's own, written since the run started, and
+// an issue comment (the action's sticky progress comment) only with no checklist box open
+func reviewPost(item reviewItem, issueComment bool, since string) bool {
+	return item.User.Login == reviewerLogin && cmp.Or(item.SubmittedAt, item.UpdatedAt) >= since &&
+		!(issueComment && strings.Contains(item.Body, "- [ ]"))
+}
+
 // a round posted when the reviewer left, since its run started, a review, an inline thread, or a summary comment with no checklist box open:
 // the action's progress comment alone is the stand-down a green run hides (frame #197: the checklist stopped at «review diff»)
 func reviewPosted(n, since string) (bool, error) {
@@ -297,7 +304,7 @@ func reviewPosted(n, since string) (bool, error) {
 			} else if err != nil {
 				return false, &Fail{Msg: "gh answered " + feed + " x cannot read: " + err.Error(), Next: "gh api repos/{owner}/{repo}/" + feed}
 			}
-			if item.User.Login == reviewerLogin && cmp.Or(item.SubmittedAt, item.UpdatedAt) >= since && !strings.Contains(item.Body, "- [ ]") {
+			if reviewPost(item, strings.HasPrefix(feed, "issues/"), since) {
 				return true, nil
 			}
 		}

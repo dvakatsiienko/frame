@@ -39,6 +39,20 @@ func (j runJobs) reviewerFinished() bool {
 // the steps that end a round red when the reviewer posted nothing; a findings round ends green (review-round.yml)
 var standDownSteps = []string{"A green review means a clean review", "A round with no review is red"}
 
+// a green reviewer job whose run left no review, thread or closed summary is a stand-down, never a round (frame #197)
+func reviewerPostedSince(api, n, since string) (bool, error) {
+	for _, feed := range []string{"pulls/" + n + "/reviews", "pulls/" + n + "/comments", "issues/" + n + "/comments"} {
+		posts, err := ghPages[reviewItem](asDima, api+"/"+feed, "")
+		if err != nil {
+			return false, err
+		}
+		if slices.ContainsFunc(posts, func(post reviewItem) bool { return reviewPost(post, strings.HasPrefix(feed, "issues/"), since) }) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // a run reaches the head from its history, or by a rebase that kept the code, as a clean carries (dima, o66, o95)
 func roundReaches(sha, head, base, ref string) bool {
 	if isAncestor("", sha, head) {
@@ -65,6 +79,7 @@ func roundCheck(api, repo, n, base, ref, head, author string, dimaOK bool) (merg
 		ID         int64  `json:"id"`
 		HeadBranch string `json:"head_branch"`
 		HeadSha    string `json:"head_sha"`
+		CreatedAt  string `json:"created_at"`
 		Status     string `json:"status"`
 		Conclusion string `json:"conclusion"`
 	}
@@ -87,8 +102,16 @@ func roundCheck(api, repo, n, base, ref, head, author string, dimaOK bool) (merg
 			return c, err
 		}
 		if answer.reviewerFinished() {
-			c.OK, c.Detail = true, "the reviewer finished a round on "+short(r.HeadSha)
-			return c, nil
+			posted, err := reviewerPostedSince(api, n, r.CreatedAt)
+			if err != nil {
+				return c, err
+			}
+			if posted {
+				c.OK, c.Detail = true, "the reviewer finished a round on "+short(r.HeadSha)
+				return c, nil
+			}
+			stoodDown = true
+			continue
 		}
 		for _, job := range answer.Jobs {
 			for _, step := range job.Steps {

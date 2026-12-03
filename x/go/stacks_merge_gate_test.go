@@ -99,6 +99,8 @@ func TestMergeAutoReadsEachLayersOwnRound(t *testing.T) {
 			w.hub.pages[repoPath+"/actions/workflows/review.yml/runs"] = `{"workflow_runs":[` + strings.Join(runs, ",") + `]}`
 			w.hub.pages[repoPath+"/actions/runs/1/jobs"] = jobOf("success", "")
 			w.hub.pages[repoPath+"/actions/runs/2/jobs"] = jobOf("success", "")
+			reviewedPages(w.hub.pages, "7")
+			reviewedPages(w.hub.pages, "8")
 			w.hub.mu.Unlock()
 
 			got := w.run(t, "8")

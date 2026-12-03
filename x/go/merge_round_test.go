@@ -17,9 +17,19 @@ func roundWorld(t *testing.T) *mergeWorld {
 	w.hub.pages[repoPath+"/actions/workflows/review.yml"] = `{"name":"review"}`
 	w.env = append(w.env, "X_ROUND_REPO=o/r")
 	w.hub.pages[repoPath+"/actions/workflows/review.yml/runs"] = `{"workflow_runs":[
-		{"id":1,"head_branch":"codie/x","head_sha":"` + w.head + `","status":"completed","conclusion":"success"}]}`
+		{"id":1,"head_branch":"codie/x","head_sha":"` + w.head + `","created_at":"` + roundStarted + `","status":"completed","conclusion":"success"}]}`
 	w.hub.pages[repoPath+"/actions/runs/1/jobs"] = jobOf("success", "")
+	reviewedPages(w.hub.pages, "7")
 	return w
+}
+
+const roundStarted = "2026-12-02T10:00:00Z"
+
+// the pages the round check reads for #<n>: a reviewer summary with every box ticked, no thread, no review
+func reviewedPages(pages map[string]string, n string) {
+	pages[repoPath+"/pulls/"+n+"/reviews"] = `[]`
+	pages[repoPath+"/pulls/"+n+"/comments"] = `[]`
+	pages[repoPath+"/issues/"+n+"/comments"] = `[` + reviewerPost(roundStarted, "### Review\n\n0 findings") + `]`
 }
 
 // a real row's shape: the caller's job is named `review-round / reviewer`, a failed step names itself, and the
@@ -101,6 +111,67 @@ func TestMergeAutoRefusesAGatedPrWithNoFinishedRound(t *testing.T) {
 				t.Fatalf("exit %d, want a refusal naming the missing round, x lane review 7 and no stand-down:\n%s", got.code, got.stdout)
 			}
 		})
+	}
+}
+
+// frame #197: a green run whose reviewer job finished but left only the action's progress comment stood down
+func TestMergeAutoCountsNoRoundTheReviewerPostedNothingIn(t *testing.T) {
+	t.Parallel()
+	const progress = "**Claude finished** in 41s\n\n- [x] read REVIEW.md\n- [ ] review diff"
+	const after, before = "2026-12-02T10:01:00Z", "2026-12-01T10:00:00Z"
+	cases := []struct {
+		name                   string
+		reviews, inline, issue string
+	}{
+		{"only a progress comment with a box open", `[]`, `[]`, `[` + reviewerPost(after, progress) + `]`},
+		{"a summary from before the run started", `[]`, `[]`, `[` + reviewerPost(before, "### Review\n\n0 findings") + `]`},
+		{"a summary by another login", `[]`, `[]`, `[` + postBy("x-codie-cc[bot]", after, "### Review\n\n0 findings") + `]`},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			w := roundWorld(t)
+			w.hub.mu.Lock()
+			w.hub.pages[repoPath+"/pulls/7/reviews"] = c.reviews
+			w.hub.pages[repoPath+"/pulls/7/comments"] = c.inline
+			w.hub.pages[repoPath+"/issues/7/comments"] = c.issue
+			w.hub.mu.Unlock()
+
+			got := w.run(t, "7")
+
+			if err := envelopeOf(got).Error; got.code != 1 || !strings.Contains(err, "stood down") || !strings.Contains(err, "--dima-ok 7") {
+				t.Fatalf("exit %d, want the stand-down door:\n%s", got.code, got.stdout)
+			}
+		})
+	}
+}
+
+func TestMergeAutoCountsARoundOnAnInlineThreadBesideAnOpenProgressComment(t *testing.T) {
+	t.Parallel()
+	w := roundWorld(t)
+	w.hub.mu.Lock()
+	w.hub.pages[repoPath+"/pulls/7/comments"] = `[` + reviewerPost("2026-12-02T10:01:00Z", "- [ ] a box inside a thread") + `]`
+	w.hub.pages[repoPath+"/issues/7/comments"] = `[` + reviewerPost("2026-12-02T10:01:00Z", "- [ ] review diff") + `]`
+	w.hub.mu.Unlock()
+
+	got := w.run(t, "7")
+
+	if got.code != 4 {
+		t.Fatalf("exit %d, want a plan: the thread is the round\n%s", got.code, got.stdout)
+	}
+}
+
+func TestMergeAutoRefusesWhenTheReviewersPostsCannotBeRead(t *testing.T) {
+	t.Parallel()
+	w := roundWorld(t)
+	w.hub.mu.Lock()
+	delete(w.hub.pages, repoPath+"/pulls/7/reviews")
+	w.hub.mu.Unlock()
+
+	got := w.run(t, "7", "--apply")
+
+	if err := envelopeOf(got).Error; got.code != 1 || len(w.hub.sent("PUT ")) != 0 || !strings.Contains(err, "pulls/7/reviews") || strings.Contains(err, "stood down") {
+		t.Fatalf("exit %d, %d merges, want a refusal naming the unread feed and no merge:\n%s", got.code, len(w.hub.sent("PUT ")), got.stdout)
 	}
 }
 
