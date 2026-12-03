@@ -15,7 +15,7 @@ const OWNERS = {
     'lanes.json': 'lanes-store.ts',
     'operator-override.json': 'override.ts',
     'quiet-log': 'quiet-books.ts',
-    'relay.json': 'parked-wake.ts',
+    'relay.json': 'crow-relay.ts',
     // syncWindStore writes it from wind-run.ts, the paths and parse are wind-store.ts's
     'second-wind.json': ['wind-run.ts', 'wind-store.ts'],
     'shelf/events': 'turn-log.ts',

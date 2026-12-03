@@ -1,9 +1,16 @@
 // 🅿️ the parked-lane wake (PK-351, FRM-692): a lane's members read one by one, each with nothing to do wakes the clio
-// running the lane, each reason once per silence; and crow's relay, the adviser's note that wakes clio's thread
+// running the lane, each reason once per silence; a member on a dialog or on no card wakes her the same way
 
 import type { EngineInterface } from 'claude-code';
 
 import type { LaneRole, StashLane } from '../types/stash.d.ts';
+import {
+    type MemberRole,
+    dialogsSaid,
+    dueDialogs,
+    isMember,
+    minutesOf,
+} from './dialog-wake.ts';
 import {
     type ViewDoors,
     armHot,
@@ -20,59 +27,27 @@ import {
 } from './quiet-books.ts';
 import { type Registered, laneMember, registry } from './roster.ts';
 import {
-    ADVISER_ROLE,
     MAIN_OWNER,
     MAIN_ROLE,
     type ThreadRecord,
     WING_ROLE,
     currentId,
     homeDir,
-    isLaneOwner,
     ownerOf,
     runnerOf,
     threadRecords,
 } from './session-identity.ts';
 import { herdrRow, partsShown, readSwitch } from './settings-store.ts';
 import { REPLY, type Reply } from './store-keys.ts';
+import { CHUNK_SAYS, nextChunk } from './ticket-chunk.ts';
 import { isTurnBusy, selfSubmit } from './turn.ts';
 import { bare } from './util.ts';
 import { windOf } from './wind.ts';
 import { peekHandoff } from './wind-run.ts';
-import { xRead } from './x-cli.ts';
 
 const PARKED_WAKE_MS = 10 * 60_000;
 const PARKED_WOKE = 'parked-woke:';
 const FINISHED = 'finished';
-// crow's wake, parked by her wake script for a desktop tab: clio's thread sends the line itself, no tool call of
-// hers (brief 8 item 2), then marks it sent so her prompt hook starts the harvester; a failed send stays parked for the
-// next poll
-export async function relayCrowWake($: EngineInterface) {
-    if (!(await isLaneOwner($))) return;
-    const path = `${await homeDir($)}/.local/state/crow/relay.json`;
-    const raw = await $.fs.read(path).catch(() => undefined);
-    if (!raw) return;
-    let parked: Record<string, unknown> | null;
-    try {
-        parked = JSON.parse(raw) as Record<string, unknown> | null;
-    } catch {
-        return;
-    }
-    if (!parked || parked.isSent || typeof parked.line !== 'string') return;
-    // crow by her record, so a session that only names itself crow never takes clio's wake line
-    const crow = (await threadRecords($)).find(
-        (t) => t.role === ADVISER_ROLE && t.pid !== undefined,
-    );
-    if (!crow) return;
-    const r = await $.session
-        .send({ text: parked.line, to: { sessionId: crow.sessionId } })
-        .catch(() => undefined);
-    if (!r?.isDelivered) return;
-    // a newer wake parked while this one went out stays as it is
-    if ((await $.fs.read(path).catch(() => undefined)) !== raw) return;
-    await $.fs
-        .write(path, JSON.stringify({ ...parked, isSent: true }))
-        .catch(() => undefined);
-}
 // herdr's «lane idle alarm after» row, in minutes; empty or unreadable is the 10 min line (FRM-605 exit 4, dima's o125)
 export function parkedWakeMs(row: unknown) {
     const minutes =
@@ -94,67 +69,7 @@ const PARKED_STEPS_LEFT = 2;
 const REVIEWER_WAKE_MS = 30 * 60_000;
 const WIND_STUCK_MS = 3 * 60_000;
 const PEEK_MS = 8000;
-const TICKET_READ_MS = 10 * 60_000;
-type NextChunk = 'dispatched' | 'signed' | 'unsigned' | 'unread';
-const ticketReads = new Map<
-    string,
-    { at: number; chunk: NextChunk; fails: number }
->();
-const DISPATCHED = /^[\s>*-]*🚀 dispatched /u;
-const TAKEN_BACK = /^[\s>*-]*↩️/u;
-// a 🚀 line of the sign block, the last `## signed` heading's, stands until a later ↩️ one takes it back, x's own rule; it
-// outranks the label, which a dispatch takes off; a quick ticket has no block, its 🚀 line closes the body
-function chunkOf(ticket: { description?: unknown; labels?: unknown }) {
-    if (!Array.isArray(ticket.labels)) return 'unread';
-    const body = String(ticket.description ?? '').split('\n');
-    const from = body.findLastIndex((l) => /^## signed\s*$/u.test(l)) + 1;
-    const block = body.slice(from);
-    const end = from ? block.findIndex((l) => l.startsWith('## ')) : -1;
-    const lines = end < 0 ? block : block.slice(0, end);
-    const at = lines.findLastIndex((l) => DISPATCHED.test(l));
-    if (at >= 0 && !lines.slice(at).some((l) => TAKEN_BACK.test(l)))
-        return 'dispatched';
-    return ticket.labels.includes('signed') ? 'signed' : 'unsigned';
-}
-// a ticket's state through x: a dispatched one is read once in 10 min, any other no older than a poll before it is said, and
-// a failed read is tried again at the next poll, «unread» only at the second in a row, 10 min apart at most
-async function nextChunk(
-    $: EngineInterface,
-    ticket: string,
-    now: number,
-    isSaid: (chunk: NextChunk) => boolean,
-): Promise<NextChunk | undefined> {
-    const kept = ticketReads.get(ticket);
-    const isKept =
-        kept &&
-        kept.chunk !== 'unread' &&
-        now - kept.at < TICKET_READ_MS &&
-        (kept.chunk === 'dispatched' || isSaid(kept.chunk));
-    if (isKept) return kept.chunk;
-    const read = await xRead($, ['linear', 'read', ticket], 8000);
-    const first = (read?.data as { tickets?: object[] } | undefined)
-        ?.tickets?.[0];
-    const chunk = first ? chunkOf(first) : 'unread';
-    const wasFailing = kept && now - kept.at < TICKET_READ_MS ? kept.fails : 0;
-    const fails = chunk === 'unread' ? wasFailing + 1 : 0;
-    ticketReads.set(ticket, { at: now, chunk, fails });
-    if (fails === 1)
-        await $.ui.log(
-            `x-mod-stash: x linear read ${ticket} failed; tried again at the next poll`,
-        );
-    return fails === 1 ? undefined : chunk;
-}
-const CHUNK_SAYS = {
-    signed: 'is signed, not dispatched',
-    unread: 'could not be read from linear',
-    unsigned: 'is unsigned',
-} as const satisfies Record<Exclude<NextChunk, 'dispatched'>, string>;
 
-// the roles x summons, never a clio's, crow's or helga's
-const MEMBER_ROLES = ['codie', 'designer', 'sixth-sense'] as const;
-type MemberRole = (typeof MEMBER_ROLES)[number];
-const isMember = (role: string | undefined): role is MemberRole =>
-    MEMBER_ROLES.some((r) => r === role);
 type Parked = {
     at: number;
     isIdle: boolean;
@@ -182,7 +97,6 @@ const pingKey = (sid: string) => `parked-ping:${sid}`;
 // a settled codie's finished card was said: no word of its own says it again, until its silence ends
 const overKey = (sid: string, lane: StashLane) =>
     `parked-over:${lane.id}:${sid}`;
-const minutesOf = (ms: number) => Math.round(ms / 60_000);
 const wingsIn = (text: string) =>
     [...text.matchAll(/wing (\d+)/giu)].map((m) => m[1]);
 // a 🔭 wait on the clio running the lane: «clio» or «coordinator» with no wing named is any runner, a wing its number; `runners` are her own
@@ -454,168 +368,16 @@ async function sayParked(
     return true;
 }
 
-// a member on a dialog (FRM-698, dima's o8): cc's registry says whether, herdr says what it asks. one unbroken
-// stretch of the read is one dialog, kept in the store, so a reload says it no second time
-const DIALOG = 'parked-dialog:';
-const DIALOG_WAKE_MS = 3 * 60_000;
-// cc 2.1.331's own words, as its table reads them
-const DIALOGS = {
-    'goal proposal': 'permission',
-    'input needed': 'question',
-    'permission prompt': 'permission',
-    'sandbox request': 'permission',
-    'worker request': 'permission',
-} as const;
-// `readAt` and `stamp`, the last poll's read: a stamp that moved while nobody read is another dialog, one moved between two
-// polls is cc drawing the same one again
-type Dialog = {
-    readAt: number;
-    saidTo?: string;
-    since: number;
-    stamp?: number;
-};
-const DIALOG_GAP_MS = 3 * LEDGER_EVERY_MS;
-type DialogRead = (typeof DIALOGS)[keyof typeof DIALOGS] | 'none' | 'unknown';
-const isDialog = (word: string): word is keyof typeof DIALOGS =>
-    Object.hasOwn(DIALOGS, word);
-function dialogOf({ base, waitingFor = '' }: Registered): DialogRead {
-    if (['busy', 'idle', 'shell'].includes(base.status ?? '')) return 'none';
-    if (base.status !== 'waiting') return 'unknown';
-    // a screen somebody opened by hand, a picker
-    if (waitingFor === 'dialog open') return 'none';
-    return isDialog(waitingFor) ? DIALOGS[waitingFor] : 'unknown';
-}
-const HERDR_MS = 4000;
-const DIALOG_WORDS = 200;
-async function herdrJson($: EngineInterface, args: string[]) {
-    const run = await $.process
-        .run(['hc', ...args, '--json'], { timeoutMs: HERDR_MS })
-        .catch(() => undefined);
-    if (run?.exitCode !== 0) return undefined;
-    try {
-        return JSON.parse(run.stdout) as Record<string, unknown> | null;
-    } catch {
-        return undefined;
-    }
-}
-type Terminal = {
-    foreground?: { pid?: unknown } | null;
-    pid?: unknown;
-    status?: { msg?: unknown } | null;
-};
-// what the dialog asks, as herdr's own json prints it; a member outside herdr has no words, a herdr that does not answer
-// costs the words and one log line
-async function dialogWords($: EngineInterface, name: string, pid: number) {
-    const ls = await herdrJson($, ['ls']);
-    const terminals = Array.isArray(ls?.terminals)
-        ? (ls.terminals as { address?: unknown; status?: unknown }[])
-        : undefined;
-    let isRead = terminals !== undefined;
-    for (const { address, status } of terminals ?? []) {
-        if (status !== 'blocked' || typeof address !== 'string') continue;
-        const got = (await herdrJson($, ['get', address])) as
-            | Terminal
-            | undefined;
-        if (!got) isRead = false;
-        if (got?.pid !== pid && got?.foreground?.pid !== pid) continue;
-        const msg = got.status?.msg;
-        if (typeof msg === 'string' && msg.trim())
-            return msg.replace(/\s+/gu, ' ').trim().slice(0, DIALOG_WORDS);
-        isRead = false;
-    }
-    if (!isRead)
-        await $.ui.log(`x-mod-stash: herdr did not say what ${name} is asked`);
-    return undefined;
-}
-// a member, by its word's log line, until the word reads again
-const unknownDialogs = new Map<string, string>();
-async function logUnknown(
-    $: EngineInterface,
-    name: string,
-    sid: string,
-    word: string,
-) {
-    if (unknownDialogs.get(sid) === word) return;
-    unknownDialogs.set(sid, word);
-    await $.ui.log(
-        `x-mod-stash: ${name} reads «${word}», a status the dialog wake does not know`,
-    );
-}
 // every live record of a summoned member or a wing, card or no card, and the clio a dialog of its wakes: a wing's is main, and
 // a member's whose wing stands on one too
 async function wakeForDialogs(
     $: EngineInterface,
-    {
-        now,
-        rows,
-        self,
-        threads,
-    }: Pick<RecordRead, 'now' | 'rows' | 'self' | 'threads'>,
+    read: Pick<RecordRead, 'now' | 'rows' | 'self' | 'threads'>,
     view: ViewDoors,
 ) {
-    const reads = threads
-        .filter((t) => isMember(t.role) || t.role === WING_ROLE)
-        .flatMap((t) => {
-            const row = rows.find(
-                (r) => r.isAlive && r.base.sid === t.sessionId,
-            );
-            return row ? [{ dialog: dialogOf(row), row, t }] : [];
-        });
-    const runners = new Set(
-        reads
-            .filter((r) => r.t.role === WING_ROLE)
-            .filter((r) => r.dialog === 'none' || r.dialog === 'unknown')
-            .map((r) => ownerOf(r.t)),
-    );
-    const due: { kept: Dialog; key: string; text: string }[] = [];
-    for (const { dialog, row, t } of reads) {
-        const { name, sid, status, statusSince } = row.base;
-        const runner =
-            t.role !== WING_ROLE && t.coordinator && runners.has(t.coordinator)
-                ? t.coordinator
-                : MAIN_OWNER;
-        if (runner !== ownerOf(self)) continue;
-        if (dialog === 'unknown') {
-            const word = [status ?? 'no status', row.waitingFor];
-            await logUnknown($, name, sid, word.filter(Boolean).join(' · '));
-            continue;
-        }
-        unknownDialogs.delete(sid);
-        const key = DIALOG + sid;
-        const was = (await $.store.get(key)) as Dialog | undefined;
-        if (dialog === 'none') {
-            if (was) await $.store.delete(key);
-            continue;
-        }
-        const isSame =
-            was &&
-            (statusSince === was.stamp || now - was.readAt < DIALOG_GAP_MS) &&
-            (row.startedAt ?? 0) <= was.since;
-        const kept: Dialog = {
-            ...(isSame ? was : { since: statusSince ?? now }),
-            readAt: now,
-            stamp: statusSince,
-        };
-        await $.store.set(key, kept);
-        // main is the last to hear: what she was told, no wing is told again
-        if ([runner, MAIN_OWNER].includes(kept.saidTo ?? '')) continue;
-        if (now - kept.since < DIALOG_WAKE_MS) continue;
-        if (await isTurnBusy($)) return;
-        const words = await dialogWords($, name, row.pid);
-        due.push({
-            kept,
-            key,
-            text: `${name} stands on a ${dialog} dialog ${minutesOf(now - kept.since)} min${words ? `: «${words}»` : ''}`,
-        });
-    }
-    // herdr's answer took its time
-    if (!due.length || (await isTurnBusy($))) return;
-    if (!(await sayLine($, due, view))) return;
-    for (const { kept, key } of due)
-        await $.store.set(key, {
-            ...kept,
-            saidTo: ownerOf(self),
-        } satisfies Dialog);
+    const due = await dueDialogs($, read);
+    if (!due || !(await sayLine($, due, view))) return;
+    await dialogsSaid($, due, ownerOf(read.self));
 }
 
 type RecordRead = {
@@ -850,8 +612,6 @@ export async function wakeForParkedLanes($: EngineInterface, view: ViewDoors) {
 export function resetParkedWake() {
     parkedReadAt = 0;
     isRegistryDown = false;
-    unknownDialogs.clear();
     parkedUnreadLogged.clear();
-    ticketReads.clear();
     goneWinds.clear();
 }

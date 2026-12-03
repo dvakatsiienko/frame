@@ -4,6 +4,7 @@
 import type { EngineInterface } from 'claude-code';
 
 import { takeBandPresses } from './band-presses.ts';
+import { relayCrowWake } from './crow-relay.ts';
 import { isTypedHere, retakeFields } from './fields.ts';
 import { armHeldTells, armRelease, isQuietHome } from './held.ts';
 import {
@@ -34,7 +35,7 @@ import {
     startOrbit,
 } from './orbit-store.ts';
 import { registerOrbitTool } from './orbit-tool.ts';
-import { relayCrowWake, wakeForParkedLanes } from './parked-wake.ts';
+import { wakeForParkedLanes } from './parked-wake.ts';
 import { quietBooks } from './quiet-ledger.ts';
 import { quietIdle } from './quiet-release.ts';
 import { registerReactTools } from './reaction-record.ts';

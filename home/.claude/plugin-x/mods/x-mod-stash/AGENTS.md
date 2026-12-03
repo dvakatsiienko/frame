@@ -46,7 +46,9 @@ a file per line, under its layer; an owner holds one store or shelf file and the
 - `fields.ts` — the steer boxes: drafts, saves, flushes, a thread switch's leave and return
 - `orbit-presses.ts` — a 🛎️/↩️/steer press, its marks, a stranded line
 - `orbit-tool.ts` — the orbit tool's schema and ops, the fleet's ask counter
-- `parked-wake.ts` — a parked lane's wake, crow's relay (`relay.json`)
+- `crow-relay.ts` — crow's wake line from `relay.json`, sent from clio's thread
+- `dialog-wake.ts` — a member or a wing on a cc dialog, due to the clio it wakes
+- `parked-wake.ts` — a parked lane's wake: its members' silence, said once to the clio running it
 - `quiet-commands.ts` — `/quiet on | off` and `/quiet-delivery-test`
 - `quiet-ledger.ts` — the books poll: the ledger once a minute, its alarms
 - `quiet-receive.ts` — a member's ping reaching clio, judged held, logged or passed; the answer slot
@@ -100,6 +102,7 @@ a file per line, under its layer; an owner holds one store or shelf file and the
 
 ### the x door
 - `lanes-reads.ts` — a lane plan's steps and a lane's record, cached
+- `ticket-chunk.ts` — a lane's next chunk as its linear ticket says, cached
 - `x-cli.ts` — `xRead`, every `x … --json` read
 
 ## checking a change

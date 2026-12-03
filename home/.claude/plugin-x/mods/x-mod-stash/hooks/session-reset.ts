@@ -2,6 +2,7 @@
 // the process; a /clear or a resume keeps them. the wiring's layer, beside register.tsx: it imports every owner that
 // keeps one, and stash-resets.test.ts (script/lib) reds one that is missing here
 
+import { resetDialogWake } from './dialog-wake.ts';
 import { resetFields } from './fields.ts';
 import { resetHeld } from './held.ts';
 import { resetJoins } from './joins.ts';
@@ -19,6 +20,7 @@ import { resetSessionRecord } from './session-record.ts';
 import { resetSessionStart } from './session-start.ts';
 import { resetSettings } from './settings-store.ts';
 import { resetTickReads } from './tick-reads.ts';
+import { resetTicketChunk } from './ticket-chunk.ts';
 import { resetTurn } from './turn.ts';
 import { resetTurnLog } from './turn-log.ts';
 import { resetTurnNotes } from './turn-notes.ts';
@@ -36,7 +38,9 @@ export function resetModules() {
     resetLanesStore();
     resetOrbitStore();
     resetOverride();
+    resetDialogWake();
     resetParkedWake();
+    resetTicketChunk();
     resetQuietLedger();
     resetRows();
     resetIdentity();
