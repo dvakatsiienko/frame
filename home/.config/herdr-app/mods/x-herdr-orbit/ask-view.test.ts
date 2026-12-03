@@ -235,18 +235,29 @@ describe('an ask in three parts', () => {
         expect(find(card, 'title-s1:o12').args[1]).toBe('**👀 🐑 a\\.md**');
     });
 
-    test('its area is one tag before the title, its emoji not again in the title', () => {
+    test('its area is a pill just left of the id pill, sized like it, its emoji not again in the title', () => {
         const areaed = { ...(look as object), area: 'herdr', areaEmoji: '🐑' };
         const card = drawn(areaed);
-        const head = find(card, 'head-s1:o12');
         const tag = find(card, 'area-s1:o12');
+        const pill = find(card, 'id-s1:o12');
         expect(tag.kids).toEqual(['🐑 herdr']);
-        expect(tag.calls.has('rounded_full')).toBe(true);
-        const place = (id: string) =>
-            head.kids.findIndex((k) => ids(k).includes(id));
-        expect(place('area-s1:o12')).toBeLessThan(place('title-s1:o12'));
+        expect(ids(find(card, 'head-s1:o12'))).not.toContain('area-s1:o12');
+        // the id pill's right, its 60 px, then a 6 px gap
+        expect(tag.calls.get('right')).toEqual([76]);
+        expect(tag.calls.get('top')).toEqual(pill.calls.get('top'));
+        for (const call of ['px', 'rounded', 'text_size', 'border_color'])
+            expect(tag.calls.get(call)).toEqual(pill.calls.get(call));
         expect(find(card, 'title-s1:o12').args[1]).toBe('**👀 path links**');
         expect(ids(drawn(look))).not.toContain('area-s1:o12');
+    });
+
+    test('the title ends before both pills', () => {
+        const areaed = { ...(look as object), area: 'herdr', areaEmoji: '🐑' };
+        const bare = find(drawn(look), 'head-s1:o12').calls.get('pr')?.[0];
+        const withArea = find(drawn(areaed), 'head-s1:o12').calls.get(
+            'pr',
+        )?.[0];
+        expect(Number(withArea) - Number(bare)).toBeGreaterThan(6);
     });
 
     test('a quoted command in its pick wraps inside the card, monospace and grey, the ➡️ first', () => {
@@ -328,6 +339,110 @@ describe('the id pill', () => {
         const ticked = find(view.ask(theme, row, look as never), 'id-s1:o12');
         expect(ticked.kids).toEqual(['✓']);
         expect(ticked.calls.get('w')).toEqual([60]);
+    });
+});
+
+// FRM-654 exit 1: each code span and fenced block one press, a path still its open row
+describe('the copy presses', () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'ask-copy-')));
+    writeFileSync(join(dir, 'brief.md'), '');
+    const body = `run \`git status -s\` first:\n\`\`\`sh\nbun test\nbun lint\n\`\`\`\nthe brief: ${dir}/brief.md`;
+    const copyAsk = {
+        ...(look as object),
+        body,
+        id: 'o7',
+        pick: 'yes, run `x lane push --apply`',
+        text: `look: 🐑 path links\n\n${body}`,
+    };
+
+    test('a span and a block in the body and a span in the pick each draw one, the path keeps its row', async () => {
+        await files.look([{ asks: [copyAsk] }] as never);
+        const card = drawn(copyAsk);
+        expect(
+            find(card, 'copy-s1:o7-0').kids.flatMap((k) => (k as Drawn).kids),
+        ).toEqual(['📋 copy', 'git status -s']);
+        expect(
+            find(card, 'copy-s1:o7-1').kids.flatMap((k) => (k as Drawn).kids),
+        ).toEqual(['📋 copy', 'bun test', '+1 line']);
+        expect(find(card, 'copy-s1:o7-2').calls.get('tooltip')).toEqual([
+            'copy',
+        ]);
+        expect(ids(card)).not.toContain('copy-s1:o7-3');
+        expect(ids(card)).toContain('chip-s1:o7-0');
+    });
+
+    test('a press copies the exact text, its ✓ gone after the moment', () => {
+        const ends: (() => void)[] = [];
+        const clock = {
+            ...cx(),
+            timer: {
+                after: (ms: number, end: (c: unknown) => void) => {
+                    expect(ms).toBe(1500);
+                    ends.push(() => end(cx()));
+                },
+            },
+        };
+        fire(find(drawn(copyAsk), 'copy-s1:o7-1'), 'on_click', {}, clock);
+        expect(clock.write_to_clipboard).toHaveBeenCalledWith(
+            'bun test\nbun lint',
+        );
+        const mark = () =>
+            (
+                find(view.ask(theme, row, copyAsk as never), 'copy-s1:o7-1')
+                    .kids[0] as Drawn
+            ).kids;
+        expect(mark()).toEqual(['✓ copied']);
+        ends[0]?.();
+        expect(mark()).toEqual(['📋 copy']);
+    });
+
+    test('a press in the pick ticks nothing and goes no further than itself', () => {
+        const [down, click] = [cx(), cx()];
+        const pressCopy = find(drawn(copyAsk), 'copy-s1:o7-2');
+        fire(pressCopy, 'on_mouse_down', {}, down);
+        fire(pressCopy, 'on_click', {}, click);
+        expect(click.write_to_clipboard).toHaveBeenCalledWith(
+            'x lane push --apply',
+        );
+        expect(down.stop_propagation).toHaveBeenCalled();
+        expect(click.stop_propagation).toHaveBeenCalled();
+        expect(press).not.toHaveBeenCalled();
+    });
+
+    test('a fenced block in the body stays a fence herdr draws as code, never as words', () => {
+        const card = drawn(copyAsk);
+        const texts = all(card)
+            .filter((d) => d.kind === 'text')
+            .map((d) => String(d.args[1]));
+        expect(texts.filter((t) => t.includes('\\`'))).toEqual([]);
+        expect(find(card, 'body-s1:o7-1').args[1]).toBe(
+            '```sh\nbun test\nbun lint\n```',
+        );
+        expect(find(card, 'body-s1:o7').args[1]).toBe(
+            'run `git status -s` first\\:',
+        );
+    });
+
+    test('⌘⇧C in its steer box copies the first code, the ✓ on that press', () => {
+        const c = cx();
+        expect(view.copyFirst(c as never, row, copyAsk as never)).toBe(
+            'git status -s',
+        );
+        expect(c.write_to_clipboard).toHaveBeenCalledWith('git status -s');
+        const mark = (
+            find(view.ask(theme, row, copyAsk as never), 'copy-s1:o7-0')
+                .kids[0] as Drawn
+        ).kids;
+        expect(mark).toEqual(['✓ copied']);
+        const none = cx();
+        expect(view.copyFirst(none as never, row, plain as never)).toBeNull();
+        expect(none.write_to_clipboard).not.toHaveBeenCalled();
+    });
+
+    test('an ask with no code span draws no copy row', () => {
+        expect(
+            ids(drawn(plain)).some((id) => String(id).startsWith('copies-')),
+        ).toBe(false);
     });
 });
 

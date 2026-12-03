@@ -80,6 +80,7 @@ import { createSteerFiles } from './steer-files.js';
 import {
     STEER_BACK,
     STEER_CMD_ENTER,
+    STEER_COPY,
     STEER_ENTER,
     STEER_TAB,
     steerBox,
@@ -209,6 +210,11 @@ export default class Deck extends View {
                 action: STEER_BACK,
                 context: `${STEER_CONTEXT} > Input`,
                 keystroke: 'shift-tab',
+            },
+            {
+                action: STEER_COPY,
+                context: `${STEER_CONTEXT} > Input`,
+                keystroke: 'cmd-shift-c',
             },
         ]);
         // the thread strip is gone (dima, 20:12: «it eats UI»), its block hidden; a `view: seat` copy herdr still keeps
@@ -625,6 +631,10 @@ export default class Deck extends View {
 
     /** a card's steer box, its keys wired to this deck @param {Theme} t @param {string} key @param {number} tabIndex @param {boolean} isLocked */
     steerOf(t, key, tabIndex, isLocked) {
+        const [sid] = key.split(':');
+        const s = this.rows.find((r) => r.sid === sid);
+        const ask = s?.asks.find((a) => `${sid}:${a.id}` === key);
+        const copies = ask ? this.orbitView.copiesOf(ask) : [];
         return steerBox(t, {
             box: /** @type {InputState} */ (this.steers.get(key)),
             id: `steer-${key}`,
@@ -632,10 +642,19 @@ export default class Deck extends View {
             isLocked,
             keyContext: STEER_CONTEXT,
             onCmdUp: () => this.steerKeys.modifiersReleased(),
+            onCopy: (cx) => {
+                if (s && ask) this.orbitView.copyFirst(cx, s, ask);
+            },
             onEnter: (cx, isCmd) => this.steerKeyAct(cx, key, isCmd),
             onEnterUp: () => this.steerKeys.released(),
             onTab: (isBack) => this.tab.ask(`steer-${key}`, isBack),
             tabIndex,
+            tip:
+                copies.length > 1
+                    ? '⌘⇧C copies the first code here'
+                    : copies.length
+                      ? '⌘⇧C copies the code here'
+                      : undefined,
         });
     }
 

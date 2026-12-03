@@ -58,7 +58,7 @@ dima's words:
 - **one owner per fact, from the first build**: each piece of state (the quill's text, a pick, an ask's press) has one tested writer, designed in, never retrofitted (dima, 2026-11-18 12:41: «i want properly built features»)
 - **his window is a set of parts he places**: one block, one mod; moving a part is a layout edit, never a build (HRD-0001)
 - **his window is a set of parts he places: moving one is a layout edit, never a build** (dima's o65, 2026-11-13: he juggles blocks a lot while the parts are raw)
-  - one block, one mod: each part he sees (antenna, glide, orbit, the chat) is its own mod, drawn whole in whatever block holds it; where it sits is the layout json's alone
+  - one block, one mod: each part he sees (antenna, glide, orbit, the chat, the fleet stats) is its own mod, drawn whole in whatever block holds it; where it sits is the layout json's alone
   - a part reads its facts from one shared store (`x`'s record as json, the stash's files, `shared()`), never from a sibling part
   - each part draws a narrow form below its min width, so a move to a thin column needs no code
 - **every machine follows one state pattern**: one owner per fact, named states, changes only through events, a timer that dies with its state, a view drawn from the one owned state; `x:guide-code` § state holds the rules, `docs/adr/0002-one-state-pattern.md` the why (FRM-648)

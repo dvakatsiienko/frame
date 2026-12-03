@@ -13,11 +13,14 @@ import {
     askMarkdown,
     askPick,
     askTitle,
+    copyTexts,
+    fencedParts,
     pickCommand,
     pillTop,
     titleInset,
     titleMarkdown,
 } from './ask-card.js';
+import { copyRow } from './copy-press.js';
 import {
     SIZE,
     drawnSize,
@@ -43,7 +46,7 @@ const LOOKS = {
     b: { body: SIZE.main, title: SIZE.main + 2 },
 };
 const LOOK = LOOKS.a;
-// the room between an area's tag and the title
+// the room between the area pill and the id pill
 const TAG_GAP = 6;
 // a quoted command's font: his terminal's, as the chat's mono look reads it
 const MONO = () => String(settings().font_family ?? 'JetBrains Mono');
@@ -89,8 +92,29 @@ export function createOrbitView(deps) {
     const titleW = new Map();
     /** each area tag's drawn width, by its ask @type {Map<string, number>} */
     const tagW = new Map();
-    /** the id copied last, its ✓ shown for a moment; each copy its own record @type {{ key: string } | null} */
+    /** the id or text copied last, its ✓ shown for a moment; each copy its own record @type {{ key: string } | null} */
     let copied = null;
+    /** a copy by one press: the text to the clipboard, its ✓ for `COPIED_MS` @param {Context} cx @param {string} key @param {string} text */
+    function copy(cx, key, text) {
+        cx.write_to_clipboard(text);
+        const made = { key };
+        copied = made;
+        cx.notify();
+        cx.timer.after(COPIED_MS, (cx) => {
+            if (copied !== made) return;
+            copied = null;
+            cx.notify();
+        });
+    }
+    /** what in an ask he copies, each text once, in its order @param {Ask} ask */
+    const copiesOf = (ask) => [
+        ...new Set(
+            (ask.title
+                ? [ask.title, ask.body ?? '', ask.pick ?? '']
+                : [ask.text, ask.pick ?? '']
+            ).flatMap((part) => copyTexts(part).map((c) => c.text)),
+        ),
+    ];
     /** the title row's height and the id pill's, every card's the same; 0 until drawn */
     const heights = { pill: 0, title: 0 };
     /** a height herdr reports, kept as drawn @param {'pill' | 'title'} of */
@@ -123,6 +147,7 @@ export function createOrbitView(deps) {
             record?.phase === 'failed' ? (record.reason ?? '') : null;
         const isLocked = state === 'locked';
         const labels = pressLabel(state, ask.mark);
+        const copies = copiesOf(ask);
         /** @param {string} id @param {string} label @param {string} tip @param {(cx: Context) => void} onClick @param {boolean} [isPrimary] */
         const button = (id, label, tip, onClick, isPrimary = false) =>
             pressButton(t, {
@@ -173,6 +198,17 @@ export function createOrbitView(deps) {
                                     ]
                                   : []),
                           ],
+                )
+                .when(copies.length > 0, (el) =>
+                    el.child(
+                        copyRow(t, {
+                            copiedId: copied?.key ?? null,
+                            font: MONO(),
+                            key,
+                            onCopy: copy,
+                            texts: copies,
+                        }),
+                    ),
                 )
                 // who relayed it, muted, one line, no tooltip (FRM-670:W5–W8, dima 18:22); a session's own ask adds no row
                 .when(Boolean(ask.origin), (el) =>
@@ -263,9 +299,12 @@ export function createOrbitView(deps) {
                             .child(`⚠️ ${failed}`),
                     ),
                 )
-                // last, so it lies over the card
+                // last, so they lie over the card
                 .when(Boolean(ask.title && ask.id), (el) =>
                     el.child(view.idPill(t, s, ask)),
+                )
+                .when(Boolean(ask.title && areaTag(ask)), (el) =>
+                    el.child(areaPill(t, s, ask)),
                 )
         );
     }
@@ -288,14 +327,31 @@ export function createOrbitView(deps) {
             ...ask,
             title: askText(ask.title ?? '', home()),
         });
-        const inset = titleInset(pillWidth(key, pillLabel(s, ask)));
         const tag = areaTag(ask);
+        const inset = titleInset(
+            pillWidth(key, pillLabel(s, ask)) +
+                (tag ? tagWidth(key, tag) + TAG_GAP : 0),
+        );
         const isWhole =
             (titleW.get(key) ?? Number.POSITIVE_INFINITY) <=
-            (cardW.get(key) ?? 0) -
-                inset -
-                (tag ? (tagW.get(key) ?? 0) + TAG_GAP : 0);
-        const body = ask.body ? askMarkdown(askText(ask.body, home())) : '';
+            (cardW.get(key) ?? 0) - inset;
+        // a fenced block stays a fence, so herdr draws its own code box, its lines exact; the words around it as small markdown
+        const body = fencedParts(ask.body ?? '').map((part, i) => {
+            const id = i === 0 ? `body-${key}` : `body-${key}-${i}`;
+            return part.kind === 'words'
+                ? markdownText(
+                      id,
+                      askMarkdown(askText(part.text, home())),
+                      t.foreground,
+                      LOOK.body,
+                  )
+                : markdownText(
+                      id,
+                      `\`\`\`${part.lang}\n${part.text}\n\`\`\``,
+                      t.foreground,
+                      LOOK.body,
+                  );
+        });
         return [
             h_flex()
                 .w_full()
@@ -321,22 +377,6 @@ export function createOrbitView(deps) {
                         .on_size_change(keepWidth(titleW, key))
                         .child(title),
                 )
-                .when(Boolean(tag), (el) =>
-                    el.child(
-                        div()
-                            .id(`area-${key}`)
-                            .flex_none()
-                            .mr(TAG_GAP)
-                            .px(8)
-                            .rounded_full()
-                            .bg(t.surface)
-                            .whitespace_nowrap()
-                            .text_size(SIZE.small)
-                            .text_color(t.foreground)
-                            .on_size_change(keepWidth(tagW, key))
-                            .child(tag ?? ''),
-                    ),
-                )
                 .child(
                     isWhole
                         ? div()
@@ -358,9 +398,7 @@ export function createOrbitView(deps) {
                               .tooltip(title)
                               .child(title),
                 ),
-            ...(body
-                ? [markdownText(`body-${key}`, body, t.foreground, LOOK.body)]
-                : []),
+            ...body,
             ...(ask.pick ? [pickLine(t, ask.pick, key)] : []),
         ];
     }
@@ -412,6 +450,37 @@ export function createOrbitView(deps) {
             );
     }
 
+    /** an area tag's width as drawn, guessed wide until it is @param {string} key @param {string} tag */
+    const tagWidth = (key, tag) =>
+        tagW.get(key) ??
+        [...tag].length * 0.75 * SIZE.small + 2 * PILL.padX + 2;
+
+    /**
+     * the ask's area beside its id pill, the same size, so a title's own emoji never meets it (dima, 3 Dec 14:08)
+     * @param {Theme} t @param {Row} s @param {Ask} ask
+     */
+    function areaPill(t, s, ask) {
+        const key = `${s.sid}:${ask.id}`;
+        return div()
+            .id(`area-${key}`)
+            .absolute()
+            .top(pillTop(heights))
+            .right(
+                PILL.right +
+                    (ask.id ? pillWidth(key, pillLabel(s, ask)) + TAG_GAP : 0),
+            )
+            .px(PILL.padX)
+            .rounded(4)
+            .border_1()
+            .border_color(t.border)
+            .bg(t.background)
+            .whitespace_nowrap()
+            .text_size(SIZE.small)
+            .text_color(t.muted)
+            .on_size_change(keepWidth(tagW, key))
+            .child(areaTag(ask) ?? '');
+    }
+
     /** the ask's id over the card's top right corner; a click copies it bare, and is no press on the card @param {Theme} t @param {Row} s @param {Ask} ask */
     function idPill(t, s, ask) {
         const key = `${s.sid}:${ask.id}`;
@@ -450,15 +519,7 @@ export function createOrbitView(deps) {
                 .on_mouse_down('left', (_e, cx) => cx.stop_propagation())
                 .on_click((_e, cx) => {
                     cx.stop_propagation();
-                    cx.write_to_clipboard(ask.id ?? '');
-                    const made = { key };
-                    copied = made;
-                    cx.notify();
-                    cx.timer.after(COPIED_MS, (cx) => {
-                        if (copied !== made) return;
-                        copied = null;
-                        cx.notify();
-                    });
+                    copy(cx, key, ask.id ?? '');
                 })
                 .child(isCopied ? '✓' : label)
         );
@@ -621,6 +682,26 @@ export function createOrbitView(deps) {
         });
     }
 
-    const view = { ask, askLine, askParts, idPill, linkLine, orbit };
+    /**
+     * ⌘⇧C in an ask's steer box: its first code span or block copied, the ✓ on that press; null when it has none
+     * @param {Context} cx @param {Row} s @param {Ask} ask
+     */
+    function copyFirst(cx, s, ask) {
+        const [text] = copiesOf(ask);
+        if (text === undefined) return null;
+        copy(cx, `copy-${s.sid}:${ask.id}-0`, text);
+        return text;
+    }
+
+    const view = {
+        ask,
+        askLine,
+        askParts,
+        copiesOf,
+        copyFirst,
+        idPill,
+        linkLine,
+        orbit,
+    };
     return view;
 }

@@ -1,0 +1,80 @@
+{
+    "// why": [
+        "the one place a number, its label, its unit, its group or the window changes (FRM-705, dima: «make it easy to change»).",
+        "a row: `field` a path into `x fleet stats --json`'s data, `unit` count (a number), length (a list's size) or duration (seconds, drawn h and m), `label` after the value. `gapSeconds` is the least time between two runs of x.",
+        "rows naming one `group` draw side by side, after the group's `lead`, joined by its `join`; a row with no group draws alone. no hover words: herdr's rule puts a tooltip only on an action with no text"
+    ],
+    "gapSeconds": 20,
+    "groups": [
+        {
+            "id": "winds",
+            "join": " · ",
+            "lead": "🐦‍🔥"
+        },
+        {
+            "id": "sends",
+            "join": " / ",
+            "lead": "💨"
+        },
+        {
+            "id": "parked",
+            "join": " ",
+            "lead": "🅿️"
+        },
+        {
+            "id": "wakes",
+            "join": " ",
+            "lead": "🫥"
+        },
+        {
+            "id": "parked-now",
+            "join": " ",
+            "lead": "⏳"
+        }
+    ],
+    "hours": 24,
+    "rows": [
+        {
+            "field": "fleet.winds.byDima",
+            "group": "winds",
+            "label": "by you",
+            "unit": "length"
+        },
+        {
+            "field": "fleet.winds.byMod",
+            "group": "winds",
+            "label": "by the mod",
+            "unit": "length"
+        },
+        {
+            "field": "fleet.pushed",
+            "group": "sends",
+            "label": "pushed",
+            "unit": "count"
+        },
+        {
+            "field": "fleet.slipstreams",
+            "group": "sends",
+            "label": "slipstreamed",
+            "unit": "count"
+        },
+        {
+            "field": "fleet.parkedS",
+            "group": "parked",
+            "label": "parked",
+            "unit": "duration"
+        },
+        {
+            "field": "fleet.emptyWakes",
+            "group": "wakes",
+            "label": "empty wakes",
+            "unit": "count"
+        },
+        {
+            "field": "fleet.parkedNowS",
+            "group": "parked-now",
+            "label": "parked now",
+            "unit": "duration"
+        }
+    ]
+}

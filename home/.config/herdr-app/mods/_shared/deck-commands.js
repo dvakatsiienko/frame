@@ -48,7 +48,7 @@ export function hoverKept(rows, hover, toggledAt) {
  * whether a mod's block is on screen: no hidden node above it, and in a stack under the child shown
  * @param {any} root herdr's `layout()` @param {(content: any) => boolean} isMine
  */
-function isBlockShown(root, isMine) {
+export function isBlockShown(root, isMine) {
     /** @param {any} node @returns {boolean} */
     const walk = (node) => {
         if (!node || typeof node !== 'object' || node.hidden) return false;

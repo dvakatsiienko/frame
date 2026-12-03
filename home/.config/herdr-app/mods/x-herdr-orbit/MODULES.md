@@ -10,6 +10,7 @@ read this before a change: find the one module that owns the state you touch, an
 
 - `orbit-view.js` — orbit as drawn: an ask's card in its three parts, its id pill, its link line, the pinned cards, a section per thread; owns the drawn widths, the id copied last and the sizes of the two looks
 - `card-files.js` — an orbit card's pictures and file rows
+- `copy-press.js` — the copy presses under an ask's words, one per code span and fenced block
 
 ## rules — pure steps, each with its test
 

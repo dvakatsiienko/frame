@@ -27,6 +27,7 @@ the words `herdr/FTR.md` and our herdr mods use, each defined once (dima settled
 - **x-herdr-chat-header** — the whole top row of a thread, in the Chat view and the Terminal view alike: the thread's name and folder, + Files Changes, search, the chat look's ⚙ and the Chat | Terminal switch; one mod placed twice by the layout
 - **x-herdr-terminal-header** — the head row of the tray (the bottom quick terminal), part of x-herdr-terminal
 - **x-herdr-status** — the status bar along the bottom of the middle column, under the tray: branch, folder, the open-in commands (VS Code), the command palette
+- **fleet stats** — the fleet's last 24 hours at the right end of the bottom band, drawn by x-herdr-fleet-stats from `x fleet stats`: second winds, pushed against slipstreamed, parked, empty wakes, parked now; its rows live in the mod's `stats.json`
 - **sidebar** — the window's left column: antenna today; settled to hold glide at its bottom
 - **right column** — the window's right column: orbit on top, drawn by x-herdr-orbit, phases under it, drawn by x-herdr-phases; ⌘E and the band's 🚦 show and hide it; no thread list, antenna holds it
 - **antenna** — the sidebar's list of every thread, once each, in his order, grouped by space or not, a still dot per row; drawn by `x-herdr-antenna`, its knobs in its ⚙️ popup; it replaced the agents list (FRM-618)
@@ -50,7 +51,8 @@ the words `herdr/FTR.md` and our herdr mods use, each defined once (dima settled
 - **pinned group** — orbit's look and test cards from every thread, drawn together at the top or the bottom by his settings row
 - **Tab loop** — the one ring Tab and shift-Tab walk across our mods (`_shared/tab-loop.js`): each mod's **Tab stops** (the quill, orbit's steer boxes) in the order the layout places the mods, never herdr's own hidden stops
 - **Tab member** — a mod's seat in the Tab loop: it publishes its Tab stops, asks for the next stop, and focuses its own when asked, or when its mod reloads under the keyboard; a mod joins the loop by making one, with no list to edit
-- **code block** — a fenced block in a reply, drawn with a ⧉ copy button that copies its text
+- **code block** — a fenced block in a reply, drawn with a ⧉ copy button that copies its text, or in an orbit ask's body
+- **copy press** — orbit's button under an ask's words, one per code span and code block in it: a click copies that text exactly
 - **chip** — inline code in the quill drawn as one monospace token; the caret skips it, one delete removes it
 - **land** — copy a mod from frame into herdr's real mods folder (`bun run herdr-mods:land`); the **watcher** lands each save that passes `herdr-app check`
 - **zoo** — the third-party setup our chat, layout and clones began from; taken over on 2026-11-12, its mods set aside

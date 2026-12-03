@@ -6,7 +6,7 @@ import type { EngineInterface } from 'claude-code';
 import { xRead } from './x-cli.ts';
 
 const TICKET_READ_MS = 10 * 60_000;
-export type NextChunk = 'dispatched' | 'signed' | 'unsigned' | 'unread';
+type NextChunk = 'dispatched' | 'signed' | 'unsigned' | 'unread';
 const ticketReads = new Map<
     string,
     { at: number; chunk: NextChunk; fails: number }

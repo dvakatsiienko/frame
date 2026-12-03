@@ -76,7 +76,7 @@ const OP_PART: Readonly<Partial<Record<string, PartKey>>> = {
 const ASKS_IN_REPLY =
     '🪐 orbit is switched off in 🎛️ settings: an ask for dima goes into the reply as one ➡️ line.';
 
-export async function partRefusal($: EngineInterface, op: unknown) {
+async function partRefusal($: EngineInterface, op: unknown) {
     const key = typeof op === 'string' ? OP_PART[op] : undefined;
     if (!key || (await partsShown($))(key)) return undefined;
     const label = PARTS.find((p) => p.key === key)?.label ?? key;
@@ -263,7 +263,7 @@ async function mintAsks<T>(
     }
 }
 // one orbit op, as the tool takes it alone or as one item of `ops`
-export async function orbitCall(
+async function orbitCall(
     $: EngineInterface,
     input: Record<string, unknown>,
     isAmended: boolean,

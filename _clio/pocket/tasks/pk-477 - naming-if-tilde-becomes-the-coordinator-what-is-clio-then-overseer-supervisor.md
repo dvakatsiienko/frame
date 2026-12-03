@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-01T10:12:05Z'
-updated_date: '2026-12-01T10:12:29Z'
+updated_date: '2026-12-03T11:57:56Z'
 labels:
   - xs
 dependencies: []
@@ -27,4 +27,6 @@ inbox 1 Dec, his question
 PK-477:W1 (2026-12-01 inbox, dima) ❓ tilde vs clio: if tilde works out it becomes a coordinator; who does clio become then: an overseer, a supervisor?
 raw drop (1 Dec inbox, dima): tilde va clio. if tilde will work out - it will become a coordinator. who will then become clio? overseer? superviser?
 kept here, not FRM-368: a naming question answered at the boot, the pick his (x:top-seven)
+
+13:57 kept: 2026-12-03 — his naming question waits for tilde's cut grill (f214, his «in a few days»); asked then
 <!-- SECTION:NOTES:END -->

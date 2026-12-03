@@ -65,6 +65,7 @@ export const noLink = new Map<string, keyof typeof noLinkReasons>([
     ['.config/herdr-app/mods/x-herdr-chat', 'landedByCopy'],
     ['.config/herdr-app/mods/x-herdr-chat-header', 'landedByCopy'],
     ['.config/herdr-app/mods/x-herdr-chat-settings', 'landedByCopy'],
+    ['.config/herdr-app/mods/x-herdr-fleet-stats', 'landedByCopy'],
     ['.config/herdr-app/mods/x-herdr-glide', 'landedByCopy'],
     ['.config/herdr-app/mods/x-herdr-orbit', 'landedByCopy'],
     ['.config/herdr-app/mods/x-herdr-phases', 'landedByCopy'],

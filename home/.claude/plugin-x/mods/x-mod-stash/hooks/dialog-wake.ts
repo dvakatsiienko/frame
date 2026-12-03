@@ -9,16 +9,11 @@ import {
     MAIN_OWNER,
     type ThreadRecord,
     WING_ROLE,
+    isMember,
     ownerOf,
 } from './session-identity.ts';
 import { isTurnBusy } from './turn.ts';
-
-// the roles x summons, never a clio's, crow's or helga's
-const MEMBER_ROLES = ['codie', 'designer', 'sixth-sense'] as const;
-export type MemberRole = (typeof MEMBER_ROLES)[number];
-export const isMember = (role: string | undefined): role is MemberRole =>
-    MEMBER_ROLES.some((r) => r === role);
-export const minutesOf = (ms: number) => Math.round(ms / 60_000);
+import { minutesOf } from './util.ts';
 
 // a member on a dialog (FRM-698, dima's o8): cc's registry says whether, herdr says what it asks. one unbroken
 // stretch of the read is one dialog, kept in the store, so a reload says it no second time
