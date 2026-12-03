@@ -704,6 +704,10 @@
   - given a clio thread by its record (`coordinator` → `clio-main`, `wing` N → `clio-wing-N`), when it moves a ticket to In Progress or sets its delegate, then the same write adds its owner label and drops any other clio's, so a handover swaps it; a member's write, a seat only the name fallback found, or a label linear lacks, changes no owner label; the words live once, in `linear_set.go` (FRM-572)
   - given a body write (`x linear body --set`) by a clio, then it adds her owner label only to a ticket no `clio-*` label holds, so it never takes another clio's; `x linear set <id> --add-label <owner label>` is the claim out loud: that label in, every other clio's out (FRM-572, dima's o77)
   - given `x linear set <id> --state Done` on a ticket a lane spec holds, then the reds `x lane landed <id>` would print go to stderr and the envelope's `landedReds` before the move, which still lands: a warning, never a refusal (FRM-572 exit 7)
+- ✅ `x linear set <id> --state Done|Canceled` refuses a closing word that gives a wish line or a done-test line no verdict
+  - given a ticket whose `## wish` holds W-lines (`FRM-N:Wn`, or a bare `Wn` of its own) and whose `## 🎯 done test` holds bullets
+  - when `x linear set <id> --state Done` (or `Canceled`) runs, then it refuses with exit 1 and no write, naming each W id the `## closing word` never holds (`Wn`, a range `Wa–Wb`, `FRM-N:Wn`; a joined ticket's line needs its own prefix; the first 12 listed, the rest counted) and the done-test bullets it has no bullet for, and `Next` is the body edit; with every id named and a bullet each, or nothing to answer, the move lands as before; any other state never reads the body
+  - decision: it checks that a verdict is there, never what it says (met, moved FRM-N, open → Todo is clio's reading); `x lane landed` stays a warning (crow's catch, four bad closes, 3 Dec)
 - ✅ `x linear link <id> blocks|related|duplicate <targets…>` relates tickets in one request
   - given a ticket, a kind and one or more targets, all by `FRM-N`
   - when it runs, then one request creates a relation per target, and the envelope names the actor
