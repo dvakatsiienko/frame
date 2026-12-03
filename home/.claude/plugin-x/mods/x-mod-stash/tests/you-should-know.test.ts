@@ -51,6 +51,8 @@ test('a note copies once, and the next view joins below it', () => {
         once.split('\n').map((l) => (l ? JSON.parse(l) : l)),
         notesAfter(once, NOTE),
         (notesAfter(once, next) ?? '').split('\n').length,
+        (notesAfter(`{"shownAt":1\nnull\n${once}`, next) ?? '').split('\n')
+            .length,
     ]).toEqual([
         [
             {
@@ -63,5 +65,6 @@ test('a note copies once, and the next view joins below it', () => {
         ],
         undefined,
         3,
+        5,
     ]);
 });

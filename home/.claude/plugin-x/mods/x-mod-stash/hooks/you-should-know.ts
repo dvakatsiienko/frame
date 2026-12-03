@@ -44,16 +44,17 @@ export function offeredNoteOf(
     };
 }
 
-// a note already copied keeps its line: the store keeps showing the same view until the next replaces it
+// a note already copied keeps its line: the store keeps showing the same view until the next replaces it; a line that
+// does not parse is passed over, so one bad line never stops every later note
 export function notesAfter(kept: string, note: YouShouldKnowNote) {
-    const isKept = kept
-        .split('\n')
-        .some(
-            (l) =>
-                l.trim() !== '' &&
-                (JSON.parse(l) as { shownAt?: unknown }).shownAt ===
-                    note.shownAt,
-        );
+    const shownAtOf = (l: string) => {
+        try {
+            return (JSON.parse(l) as { shownAt?: unknown } | null)?.shownAt;
+        } catch {
+            return undefined;
+        }
+    };
+    const isKept = kept.split('\n').some((l) => shownAtOf(l) === note.shownAt);
     if (isKept) return undefined;
     const { explanation, line, shownAt, tag } = note;
     return `${kept}${JSON.stringify({ explanation, line, shownAt, tag })}\n`;

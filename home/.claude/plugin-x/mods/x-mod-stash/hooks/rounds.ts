@@ -102,7 +102,9 @@ export function roundKeyFor(
 ) {
     const isNamed = line.chunk.ticket || line.chunk.slice;
     const last =
-        isNamed || (line.n === 1 && !line.isFinal)
+        isNamed ||
+        (line.n === 1 && !line.isFinal) ||
+        record.dispatchedAt === undefined
             ? undefined
             : Object.entries(rounds)
                   .filter(

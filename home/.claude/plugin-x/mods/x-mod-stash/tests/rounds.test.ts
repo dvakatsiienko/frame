@@ -100,16 +100,8 @@ test('a round keys on the ticket its line names after the sha, the record only w
 // «round 2 on 1f5a6e15 (FRM-582, on origin)», and counted as «round 6 … 5 unknown» on the record's FRM-654
 test('a round past 1 naming no ticket counts on the lane key counted last since the dispatch', () => {
     const rounds = {
-        'herdr-lane-3 | FRM-582': {
-            at: 1796313000000,
-            count: 2,
-            shas: ['1f5a6e15'],
-        },
-        'herdr-lane-3 | FRM-620 slice 7': {
-            at: 1796312000000,
-            count: 3,
-            shas: ['a'],
-        },
+        'herdr-lane-3 | FRM-582': { at: 1796313000000, count: 2, shas: ['a'] },
+        'herdr-lane-3 | FRM-620 slice 7': { at: 1796312e6, count: 3, shas: [] },
         'herdr-lane-3 | FRM-654': { at: 1796310000000, count: 5, shas: ['b'] },
         'mods-lane-9 | FRM-703': { at: 1796314000000, count: 1, shas: ['c'] },
     };
@@ -133,10 +125,17 @@ test('a round past 1 naming no ticket counts on the lane key counted last since 
         at('round 1 on d0bcf908'),
         at('round 3 on 9e7dcf9a', 1796313500000),
         at('round 2 on 9e7dcf9a', 0, {}),
+        roundKeyFor(
+            rounds,
+            'herdr-lane-3',
+            { chunk: {}, n: 3 },
+            { ticket: 'FRM-654' },
+        ),
     ]).toEqual([
         'herdr-lane-3 | FRM-582',
         'herdr-lane-3 | FRM-582',
         'herdr-lane-3 | FRM-722',
+        'herdr-lane-3 | FRM-654',
         'herdr-lane-3 | FRM-654',
         'herdr-lane-3 | FRM-654',
         'herdr-lane-3 | FRM-654',
