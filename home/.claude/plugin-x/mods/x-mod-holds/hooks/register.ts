@@ -9,7 +9,7 @@ import {
     releaseClean,
     settle,
 } from './claim.ts';
-import { dropAll, moveFromStore } from './holds-file.ts';
+import { dropAll } from './holds-file.ts';
 import { dropPasses, passedNotes } from './pass.ts';
 import { readProc } from './paths.ts';
 import { pruneHolds } from './release.ts';
@@ -31,9 +31,6 @@ export const register: Register = (on) => {
         );
         const sid = await $.session.id().catch(() => undefined);
         if (sid) {
-            await moveFromStore($, sid).catch(() =>
-                $.ui.log("x-mod-holds: could not move this session's holds"),
-            );
             await pruneHolds($, sid).catch(() => undefined);
         }
         return next(e);

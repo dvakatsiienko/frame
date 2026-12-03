@@ -1108,8 +1108,8 @@ test("a session's hold outlives a cleared store", async ($, on) => {
     ]);
 });
 
-// FRM-571: a session that started on the old mod kept its holds in the store; its next start (a reload) moves them
-test("a session's holds in the store move to its holds file at its start", async ($, on) => {
+// FRM-729 slice B: the store's holds from before FRM-571 are read no more; a hold lives only in its holds file
+test('an old hold key in the store holds nothing', async ($, on) => {
     const store = liveStore(on);
     store.set(`hold:${A}:/repo/x.ts`, {
         at: 1_000_000,
@@ -1121,9 +1121,9 @@ test("a session's holds in the store move to its holds file at its start", async
     const w = world(on);
     w.files.set('/repo/x.ts', 'modified');
     await w.as($, A);
-    expect([
-        [...store.keys()].filter((k) => k.includes(A)),
-        held(w, A),
-        w.shelf(A)?.holder?.pid,
-    ]).toEqual([[], ['/repo/x.ts'], PIDS[A]]);
+    await w.as($, B);
+    expect([held(w, A), (await edit($, w, '/repo/x.ts')).deny]).toEqual([
+        [],
+        undefined,
+    ]);
 });
