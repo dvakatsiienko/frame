@@ -7,7 +7,7 @@ import type { IsPartOn } from './settings-store.ts';
 // clio's boot is open from the clio:boot skill's load until a reply as long as the board prints; start_session's own
 // «then end your turn» hint ended the 10-29 boot early (FRM-426, exit 9). the keep is the store, so a reload still knows;
 // a harness nudge answered «booting, board next» is short and never closes it, a silent turn has no reply at all
-const BOOT = 'boot:';
+export const BOOT = 'boot:';
 const BOOT_SKILL = /^(?:clio:)?boot$/;
 const BOARD_MIN = 300;
 const BOOT_MS = 3 * 60 * 60 * 1000;

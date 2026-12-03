@@ -8,15 +8,12 @@ import type {
     RenderInput,
 } from 'claude-code';
 
+import { flippedOn, pressBandSwitch } from './band-presses.ts';
 import {
-    armHot,
     holdAfk,
     holdHot,
     holdWaker,
     restoreAfk,
-    setAfk,
-    setHot,
-    setWaker,
     warm,
     writeWaker,
 } from './keep-warm.ts';
@@ -43,7 +40,6 @@ import {
     readSwitch,
     setSettingsOpen,
 } from './settings-store.ts';
-import { AFK_KEY } from './store-keys.ts';
 import { cleanTree } from './tree.ts';
 import { meterNow } from './usage.ts';
 import {
@@ -56,7 +52,7 @@ import {
     viewDoors,
     viewOf,
 } from './view.ts';
-import { flipWind, windAfterPress } from './wind.ts';
+import { windAfterPress, windOf } from './wind.ts';
 import { WIND_EMOJI, setAutoWind } from './wind-run.ts';
 
 // the fleet board: cc's registry gives each session's state; each session's stash adds its 🔭 wait and context fill
@@ -82,6 +78,7 @@ export async function renderBand(
                 const view = (await $.state.get(VIEW)).value ?? viewOf(false);
                 const ui = $.ui.resolve(e);
                 const { Box, Text, Button } = ui;
+                const sid = view.selfId ?? '';
                 // off only: a session's Bash can press a band button through rex (probed 2026-11-07), so no press turns it on
                 const handleOverrideOff = () =>
                     pressSwitch(
@@ -110,12 +107,14 @@ export async function renderBand(
                         '💨',
                         { afk: warm.afk },
                         async () => {
-                            // the store's value, never the module copy: another session may have flipped it since the last poll
-                            const read = (await $.store.get(AFK_KEY)) as
-                                | typeof was
-                                | undefined;
+                            const on = await flippedOn($, sid, 'afk');
                             isRead = true;
-                            was = await setAfk($, !read?.on);
+                            was = await pressBandSwitch(
+                                $,
+                                sid,
+                                { button: 'afk', on },
+                                viewDoors($),
+                            );
                         },
                         async () => {
                             holdAfk(view.afk === true);
@@ -134,7 +133,13 @@ export async function renderBand(
                         '⏰',
                         { isWaker: warm.isWaker },
                         // a poll already past load's guard may have read the old value
-                        () => setWaker($, wanted),
+                        () =>
+                            pressBandSwitch(
+                                $,
+                                sid,
+                                { button: 'waker', on: wanted },
+                                viewDoors($),
+                            ),
                         async () => {
                             holdWaker(view.isWaker === true);
                             await writeWaker($, warm.isWaker).catch(
@@ -144,7 +149,6 @@ export async function renderBand(
                     );
                 };
                 const handleWindFlip = () => {
-                    const sid = view.selfId ?? '';
                     const wanted = windAfterPress(view.wind);
                     patchBand({ selfWind: wanted });
                     return pressSwitch(
@@ -152,7 +156,16 @@ export async function renderBand(
                         '🐦‍🔥',
                         { wind: wanted },
                         async () => {
-                            patchBand({ selfWind: await flipWind($, sid) });
+                            const on = await flippedOn($, sid, 'wind');
+                            await pressBandSwitch(
+                                $,
+                                sid,
+                                { button: 'wind', on },
+                                viewDoors($),
+                            );
+                            patchBand({
+                                selfWind: (await windOf($, sid))?.state,
+                            });
                         },
                         async () => {
                             patchBand({ selfWind: view.wind });
@@ -180,12 +193,17 @@ export async function renderBand(
                         '🔥',
                         { isHot: isWanted },
                         // a poll already past followHot's guard may have read the old value
-                        () => setHot($, isWanted),
+                        () =>
+                            pressBandSwitch(
+                                $,
+                                sid,
+                                { button: 'hot', on: isWanted },
+                                viewDoors($),
+                            ),
                         async () => {
                             holdHot(hotWas);
                         },
                     );
-                    await armHot($, viewDoors($));
                 };
                 const tip = (
                     key: string,

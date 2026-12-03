@@ -155,7 +155,13 @@ export function world(
     on('fs.exists', (_$, e, next) =>
         e.path === LANES || e.path.includes('/quiet-log/')
             ? { value: e.path in files }
-            : next(e),
+            : e.path.includes('/herdr-joins')
+              ? {
+                    value: Object.keys(files).some(
+                        (f) => f === e.path || f.startsWith(`${e.path}/`),
+                    ),
+                }
+              : next(e),
     );
     on('fs.read', (_$, e) =>
         unreadable.includes(e.path)

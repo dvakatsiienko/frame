@@ -220,12 +220,33 @@ const GONE_SID = '11111111-1111-4111-8111-111111111111';
 const RECENT_SID = '22222222-2222-4222-8222-222222222222';
 const LIVE_SID = '33333333-3333-4333-8333-333333333333';
 const FAMILIES = [
-    'reply:',
+    'asks:',
     'band-read:',
-    'model:',
-    'hot:',
+    'band-refused:',
+    'boot:',
+    'compacting:',
     'context:',
+    'fill:',
+    'held:',
+    'hot:',
+    'join-done:',
+    'join-owed:',
+    'join-reactions:',
+    'join-taken:',
+    'model:',
+    'pace:',
+    'pace-claim:',
+    'pace-rung:',
+    'pace-waker:',
+    'parked-dialog:',
+    'parked-ping:',
+    'parked-woke:',
     'quiet-held:',
+    'reply:',
+    'seat-seen:',
+    'seat-told:',
+    'second-wind-auto:',
+    'wind:',
 ];
 const KEPT_FAMILIES = ['herdr-read:', 'words:2026-10-01:', 'lane-step:'];
 // a start over a store holding each family's key of a gone, a recent and a live session; `find` lists recent transcripts
@@ -288,12 +309,41 @@ test("a gone session's 🔥 off outlives it", async ($, on) => {
     const w = world(on, {
         run: (argv) => (argv[0] === 'find' ? RECENT : undefined),
     });
+    // 🔋 off and 🍃 off outlive it the same way: a seat's default would turn each back on at a resume
     w.store.set(`hot:${GONE_SID}`, { off: true });
+    w.store.set(`pace:${GONE_SID}`, { off: true });
+    w.store.set(`second-wind-auto:${GONE_SID}`, { at: 1, on: false });
     await start($);
-    expect([w.store.has(`hot:${GONE_SID}`), w.store.has('pruned-at')]).toEqual([
-        true,
-        true,
-    ]);
+    expect([
+        w.store.has(`hot:${GONE_SID}`),
+        w.store.has(`pace:${GONE_SID}`),
+        w.store.has(`second-wind-auto:${GONE_SID}`),
+        w.store.has('pruned-at'),
+    ]).toEqual([true, true, true, true]);
+});
+
+test("a gone session's 🔋 off inside a pace shift outlives it", async ($, on) => {
+    const w = world(on, {
+        run: (argv) => (argv[0] === 'find' ? RECENT : undefined),
+    });
+    w.store.set(`pace:${GONE_SID}`, { since: 1, was: { off: true } });
+    await start($);
+    expect(w.store.has(`pace:${GONE_SID}`)).toBe(true);
+});
+
+test("a gone session's unjoined herdr rows go back before its joined list is dropped", async ($, on) => {
+    const joins = `/home/.claude/shelf/herdr-joins/${GONE_SID}.jsonl`;
+    const line = (id: string) => JSON.stringify({ id, text: id });
+    const w = world(on, {
+        files: { [joins]: `${line('j1')}\n${line('j2')}\n` },
+        run: (argv) => (argv[0] === 'find' ? RECENT : undefined),
+    });
+    w.store.set(`join-done:${GONE_SID}`, ['j1']);
+    await start($);
+    expect([
+        w.files[`/home/.claude/shelf/herdr-joins/back/${GONE_SID}.jsonl`],
+        w.store.has(`join-done:${GONE_SID}`),
+    ]).toEqual([`${line('j2')}\n`, false]);
 });
 
 test('a torn registry file drops no key', async ($, on) => {

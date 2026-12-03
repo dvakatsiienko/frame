@@ -350,7 +350,7 @@ test("an ask's file link opens through open, its ~ the home dir", async ($, on) 
     await addLinked($, '~/frame/.scratch/catch/kinds.md');
     const label = (await ui.find({ key: 'ask:link:o1', type: 'Button' }))?.text;
     await ui.press({ key: 'ask:link:o1' });
-    expect([label, runs.at(-1)]).toEqual([
+    expect([label, runs.findLast((r) => r[0] === 'open')]).toEqual([
         '🔗 kinds.md',
         ['open', '/home/frame/.scratch/catch/kinds.md'],
     ]);
@@ -385,7 +385,7 @@ test("an ask's file link may hold spaces, as an iCloud vault path does", async (
     );
     const label = (await ui.find({ key: 'ask:link:o1', type: 'Button' }))?.text;
     await ui.press({ key: 'ask:link:o1' });
-    expect([label, runs.at(-1)]).toEqual([
+    expect([label, runs.findLast((r) => r[0] === 'open')]).toEqual([
         '🔗 the inbox.md',
         [
             'open',
@@ -403,7 +403,10 @@ test("an ask's obsidian:// link opens through open, labelled by its note", async
     await addLinked($, url);
     const label = (await ui.find({ key: 'ask:link:o1', type: 'Button' }))?.text;
     await ui.press({ key: 'ask:link:o1' });
-    expect([label, runs.at(-1)]).toEqual(['🔗 inbox', ['open', url]]);
+    expect([label, runs.findLast((r) => r[0] === 'open')]).toEqual([
+        '🔗 inbox',
+        ['open', url],
+    ]);
 });
 
 test('an obsidian:// link with a stray % still draws, labelled by the raw note', async ($, on) => {

@@ -4,7 +4,9 @@
 import type { EngineInterface } from 'claude-code';
 
 import {
+    AFK_KEY,
     type ViewDoors,
+    WAKER_KEY,
     armHot,
     setAfk,
     setHot,
@@ -14,15 +16,54 @@ import { PRESS_DIR, bandPressLines } from './orbit.ts';
 import { takeOverridePress } from './override.ts';
 import { registry } from './roster.ts';
 import { currentId, homeDir } from './session-identity.ts';
-import { AFK_KEY, WAKER_KEY } from './store-keys.ts';
 import { markActive } from './turn.ts';
-import { setWind } from './wind.ts';
+import { isWindWanted, setWind, windOf } from './wind.ts';
 
 // how far this thread read the band presses: the `at` of the newest line taken, from the thread's start on
 export const BAND_READ = 'band-read:';
 // `band-refused:<sid>`: the times of lines this thread saw dated ahead of now
 export const BAND_REFUSED = 'band-refused:';
 const BAND_REFUSED_MS = 24 * 60 * 60 * 1000;
+// a switch press, from the cc band or herdr's, through one write: 💨 and ⏰ fleet-wide, 🐦‍🔥 and 🔥 for this thread; a
+// press with its time loses to a newer state, so the latest press wins whichever band it came from; 💨 gives back what
+// it found, for the cc band's undo
+export type SwitchPress = {
+    button: 'afk' | 'waker' | 'wind' | 'hot';
+    on: boolean;
+    at?: number;
+};
+export async function pressBandSwitch(
+    $: EngineInterface,
+    sid: string,
+    p: SwitchPress,
+    view: ViewDoors,
+) {
+    if (p.button === 'wind') return void (await setWind($, sid, p.on));
+    if (p.button === 'hot') {
+        await setHot($, p.on);
+        await armHot($, view);
+        return;
+    }
+    const key = p.button === 'waker' ? WAKER_KEY : AFK_KEY;
+    const stored = (await $.store.get(key)) as { at?: number } | undefined;
+    if (
+        p.at !== undefined &&
+        typeof stored?.at === 'number' &&
+        stored.at >= p.at
+    )
+        return;
+    if (p.button === 'waker') return void (await setWaker($, p.on, p.at));
+    return setAfk($, p.on, p.at);
+}
+// what a cc band press on a flip asks for, read from the store: another session may have flipped it since the last poll
+export async function flippedOn(
+    $: EngineInterface,
+    sid: string,
+    button: 'afk' | 'wind',
+) {
+    if (button === 'wind') return isWindWanted((await windOf($, sid))?.state);
+    return !((await $.store.get(AFK_KEY)) as { on?: boolean } | undefined)?.on;
+}
 // herdr's band presses reach this thread as its own band's would: wind and hot only for their sid, ⏰ and 💨 only when
 // newer than the state they set, so the latest press wins whichever band it came from (FRM-568 slice 5)
 export async function takeBandPresses($: EngineInterface, view: ViewDoors) {
@@ -58,17 +99,9 @@ export async function takeBandPresses($: EngineInterface, view: ViewDoors) {
     // his press from herdr is an event: the bookkeeping jobs tick at 4 s again
     if (presses.length) await markActive($);
     for (const p of presses) {
-        if (p.button === 'wind' && p.sid === sid) await setWind($, sid, p.on);
-        if (p.button === 'hot' && p.sid === sid) {
-            await setHot($, p.on);
-            await armHot($, view);
-        }
-        if (p.button !== 'waker' && p.button !== 'afk') continue;
-        const key = p.button === 'waker' ? WAKER_KEY : AFK_KEY;
-        const stored = (await $.store.get(key)) as { at?: number } | undefined;
-        if (typeof stored?.at === 'number' && stored.at >= p.at) continue;
-        if (p.button === 'waker') await setWaker($, p.on, p.at);
-        else await setAfk($, p.on, p.at);
+        const isOwn = p.button === 'wind' || p.button === 'hot';
+        if (p.button === 'override' || (isOwn && p.sid !== sid)) continue;
+        await pressBandSwitch($, sid, { ...p, button: p.button }, view);
     }
     const override = presses.findLast((p) => p.button === 'override');
     if (override) await takeOverridePress($, home, override);

@@ -19,7 +19,6 @@ import { WRAP_UP_TOOL } from './reply-fix.ts';
 import { laneRoundLine } from './rounds.ts';
 import { markSeatTold, seatNoteStep } from './seat.ts';
 import { isLaneOwner } from './session-identity.ts';
-import { keepShelf } from './session-record.ts';
 import { type IsPartOn, turnParts } from './settings-store.ts';
 import { slipstreamNotes } from './slipstream.ts';
 import {
@@ -65,7 +64,7 @@ async function hearMarks(
     isOn: IsPartOn,
     isDeaf = false,
 ): Promise<string[]> {
-    await absorbMarks($, () => keepShelf($), isTypedHere);
+    await absorbMarks($, isTypedHere);
     if (isDeaf || !isOn('stash.orbit') || (await isPingTurn($))) return [];
     const fresh = await takeMarks($, (o) => {
         const asks = o.asks.filter(isFresh);

@@ -20,12 +20,22 @@ import {
     homeDir,
     selfRecord,
 } from './session-identity.ts';
-import { writeFleet } from './session-record.ts';
 import { partsShown, readNumber } from './settings-store.ts';
-import { AFK_KEY, HOT, WAKER_KEY, hotOf } from './store-keys.ts';
 import { isTurnBusy, selfSubmit, turn } from './turn.ts';
 import { paceMeterOf } from './usage.ts';
 import { resetObject } from './util.ts';
+
+// 💨 and ⏰, fleet-wide: keep-warm writes them, the wiring copies them into the fleet's shelf
+export const AFK_KEY = 'afk';
+// the waker: one global switch, off by default; when on, a session stopped on the 5h cap gets one resume at the reset
+export const WAKER_KEY = 'waker';
+// 🔥 keep warm: `hot:<sid>`, this session's ping clock, `{ since }` on, `{ off: true }` dima's off
+export const HOT = 'hot:';
+// off is a written value, so a seat's default arms only a key never written
+export const hotOf = (key: unknown) =>
+    key && (key as { off?: boolean }).off !== true
+        ? (key as { since: number })
+        : undefined;
 
 const CAP = { key: 'cap', plugin: 'x-mod-stash' } as const;
 
@@ -78,7 +88,6 @@ export async function setHot($: EngineInterface, on: boolean) {
 // `at`: the press's own time, so a later press read in the same poll still outranks it; a cc press stamps now
 export async function writeWaker($: EngineInterface, on: boolean, at?: number) {
     await $.store.set(WAKER_KEY, { at: at ?? (await $.clock.now()), on });
-    await writeFleet($).catch(() => undefined);
 }
 
 // ⏰ set, never flipped; a set during afk is what afk off puts back
@@ -112,7 +121,6 @@ export async function setAfk($: EngineInterface, on: boolean, at?: number) {
         state.isWaker = on || was?.wakerBefore === true;
         await writeWaker($, state.isWaker, stamp);
     }
-    await writeFleet($).catch(() => undefined);
     return was;
 }
 
@@ -152,9 +160,9 @@ let lateWindow: number | undefined;
 // the pace watch (FRM-500): `pace:<id>` not holding `{ off: true }` switches it on for that session, its own stash reads the meter on the idle poll
 // and tells the session only when the 5h window changes its rung, no model between
 export const PACE = 'pace:';
-const PACE_RUNG = 'pace-rung:';
-const PACE_CLAIM = 'pace-claim:';
-const PACE_WAKER = 'pace-waker:';
+export const PACE_RUNG = 'pace-rung:';
+export const PACE_CLAIM = 'pace-claim:';
+export const PACE_WAKER = 'pace-waker:';
 const PACE_CLAIM_MS = 30_000;
 const PACE_LATE_MS = 5 * 60 * MINUTE_MS;
 const PACE_ME = `${Math.random()}`;

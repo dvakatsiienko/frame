@@ -9,6 +9,7 @@ import type {
     StashPlan,
     TurnTick,
 } from '../types/stash.d.ts';
+import { setMobile } from './board-state.ts';
 import { carried } from './fields.ts';
 import { type ViewDoors, armHot, prepareTurn } from './keep-warm.ts';
 import {
@@ -33,14 +34,12 @@ import {
     sessionName,
     threadRecords,
 } from './session-identity.ts';
-import { keepShelf } from './session-record.ts';
 import { partsShown } from './settings-store.ts';
 import { isTurnBusy, selfSubmit } from './turn.ts';
 import { noteTicks } from './turn-log.ts';
 import { onOneLine } from './util.ts';
 
 // mobile mode: mods draw nothing on the phone, so the session prints the open asks as the asks fence instead
-const MOBILE = { key: 'mobile', plugin: 'x-mod-stash' } as const;
 
 // a hide never strands a look (FRM-645:W29): 60 min with no follow is one line to the poster's coordinator, else main
 // clio; main clio's own ask wakes her instead, once idle. told only once it went, so a refused send goes at the next poll
@@ -84,19 +83,15 @@ export async function tellStranded($: EngineInterface, view: ViewDoors) {
     }
     await inMarking(async () => {
         const o = await currentOrbit($);
-        await saveOrbit(
-            $,
-            {
-                ...o,
-                asks: o.asks.map((x) =>
-                    // a follow that hid it anew while this went is owed its own line
-                    x.id === a.id && x.hidden?.at === a.hidden?.at
-                        ? { ...x, hidden: { ...x.hidden, isTold: true } }
-                        : x,
-                ),
-            },
-            () => keepShelf($),
-        );
+        await saveOrbit($, {
+            ...o,
+            asks: o.asks.map((x) =>
+                // a follow that hid it anew while this went is owed its own line
+                x.id === a.id && x.hidden?.at === a.hidden?.at
+                    ? { ...x, hidden: { ...x.hidden, isTold: true } }
+                    : x,
+            ),
+        });
     });
 }
 // the turn log's read of a tick, taken before the lock clears the mark
@@ -119,8 +114,7 @@ export function takeMarks(
     return inMarking(async () => {
         const o = await currentOrbit($);
         const asks = pick(o);
-        if (asks.length)
-            await saveOrbit($, lockJoined(o, asks), () => keepShelf($));
+        if (asks.length) await saveOrbit($, lockJoined(o, asks));
         await noteTicks($, asks.map(tickOf));
         carried(
             $,
@@ -132,7 +126,7 @@ export function takeMarks(
 export function giveBackMarks($: EngineInterface, asks: OrbitAsk[]) {
     return inMarking(async () => {
         const o = await currentOrbit($);
-        await saveOrbit($, marksGivenBack(o, asks), () => keepShelf($));
+        await saveOrbit($, marksGivenBack(o, asks));
     });
 }
 // a dropped prompt's phases mark goes back, unless a newer plan or mark stands since
@@ -140,7 +134,7 @@ export function givePlanMarkBack($: EngineInterface, plan: StashPlan) {
     return inMarking(async () => {
         const o = await currentOrbit($);
         if (JSON.stringify(o.plan) !== JSON.stringify(planTaken(plan))) return;
-        await saveOrbit($, { ...o, plan }, () => keepShelf($));
+        await saveOrbit($, { ...o, plan });
     });
 }
 // a turn takes his phases mark the same way: a reorder lands wholly before or after
@@ -148,9 +142,7 @@ export function takePlanMark($: EngineInterface) {
     return inMarking(async () => {
         const o = await currentOrbit($);
         if (!hasPlanMark(o.plan)) return undefined;
-        await saveOrbit($, { ...o, plan: planTaken(o.plan) }, () =>
-            keepShelf($),
-        );
+        await saveOrbit($, { ...o, plan: planTaken(o.plan) });
         carried($, ['plan:steer']);
         return o.plan;
     });
@@ -160,7 +152,7 @@ async function pressMarkNow(
     id: string,
     mark: 'accepted' | 'rejected',
 ) {
-    await $.state.set(MOBILE, false).catch(() => undefined);
+    await setMobile($, false);
     const ask = (await currentOrbit($)).asks.find((a) => a.id === id);
     // a press on a frame drawn before his prompt locked the ask changes nothing, so it keeps the record (S1)
     if (!ask || ask.isLocked || ask.isResolved) return;
@@ -170,7 +162,6 @@ async function pressMarkNow(
     const pressedAt = next ? await $.clock.now() : undefined;
     const isKept = await markAsksNow(
         $,
-        () => keepShelf($),
         (a) =>
             a.id === id
                 ? {
@@ -192,7 +183,7 @@ async function pressAllAsksNow(
     $: EngineInterface,
     drawn: Pick<OrbitAsk, 'id' | 'text'>[],
 ) {
-    await $.state.set(MOBILE, false).catch(() => undefined);
+    await setMobile($, false);
     const open = (await currentOrbit($)).asks.filter(
         (a) => !a.mark && !a.isLocked && !a.isResolved && isShown(a),
     );
@@ -212,7 +203,6 @@ async function pressAllAsksNow(
     await recordTicks($, asks, true);
     const isKept = await markAsksNow(
         $,
-        () => keepShelf($),
         (a) =>
             asks.some((x) => x.id === a.id)
                 ? {

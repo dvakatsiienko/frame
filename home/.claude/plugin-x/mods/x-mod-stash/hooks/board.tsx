@@ -8,6 +8,7 @@ import { glideCards } from './board-glide.tsx';
 import { LINE_GAP, boardKit } from './board-kit.tsx';
 import { orbitCard } from './board-orbit.tsx';
 import { phasesCard } from './board-phases.tsx';
+import { toggleFold } from './board-state.ts';
 import { dropKept, takeFieldsOnce } from './fields.ts';
 import { pressHot } from './keep-warm.ts';
 import {
@@ -39,7 +40,6 @@ import { WIND_EMOJI, windSay } from './wind-run.ts';
 
 const CLIO_ASKS = { key: 'clioAsks', plugin: 'x-mod-stash' } as const;
 // a board card folded to its head row, per session (dima's o5, 17:16)
-const FOLDS = { key: 'folds', plugin: 'x-mod-stash' } as const;
 
 const ACCENT = PALETTE.accent;
 async function pressWind($: EngineInterface, sid: string) {
@@ -71,7 +71,6 @@ export async function drawBoard($: EngineInterface, e: RenderInput<'Pane'>) {
                     now,
                     me,
                     isPartOn,
-                    foldedOf,
                     isFolded,
                     foldJSX,
                     cardProps,
@@ -305,22 +304,12 @@ export async function drawBoard($: EngineInterface, e: RenderInput<'Pane'>) {
                                         <Box flexShrink={0}>
                                             <Button
                                                 key={`fold:quiet:${m.sid}`}
-                                                onPress={async () => {
-                                                    const was =
-                                                        (
-                                                            await $.state.get(
-                                                                FOLDS,
-                                                            )
-                                                        ).value ?? {};
-                                                    await $.state.set(FOLDS, {
-                                                        ...was,
-                                                        [`quiet:${m.sid}`]:
-                                                            !foldedOf(
-                                                                was,
-                                                                `quiet:${m.sid}`,
-                                                            ),
-                                                    });
-                                                }}
+                                                onPress={() =>
+                                                    toggleFold(
+                                                        $,
+                                                        `quiet:${m.sid}`,
+                                                    )
+                                                }
                                                 plain>
                                                 {m.isHeldStuck ? (
                                                     <Text color='error'>

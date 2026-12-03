@@ -3,6 +3,7 @@ import type { EngineInterface, Register } from 'claude-code';
 
 import { renderBand } from './band.tsx';
 import { boardCommand, drawBoard } from './board.tsx';
+import { setMobile } from './board-state.ts';
 import { openBoot } from './boot.ts';
 import { flushFields, leaveBoxes, returnToBoxes } from './fields.ts';
 import { WIND_DELAY_MS, armRelease } from './held.ts';
@@ -34,7 +35,7 @@ import {
 import { followSeatName } from './seat.ts';
 import { endSession, forget } from './session-end.ts';
 import { currentId, refreshThreads } from './session-identity.ts';
-import { keepShelf, noteModel } from './session-record.ts';
+import { keepShelf, keepShelfIfMoved, noteModel } from './session-record.ts';
 import { resetModules } from './session-reset.ts';
 import { startSession } from './session-start.ts';
 import { drawSettingsPane } from './settings-pane.tsx';
@@ -67,7 +68,6 @@ const BOARD = 'x-cc-deck';
 // four homes, 16:20); a tab row inside a pane was proven too, kept as an idea in api-map.md
 const SETTINGS_PANE = 'stash-settings';
 // mobile mode: mods draw nothing on the phone, so the session prints the open asks as the asks fence instead
-const MOBILE = { key: 'mobile', plugin: 'x-mod-stash' } as const;
 const MOBILE_SKILL = /(^|:)mobile-mode$/;
 const MOBILE_OFF = /ARGUMENTS:\s*off\b/i;
 
@@ -80,6 +80,7 @@ export const register: Register = (on) => {
     // session.start fires at startup and again on every hot reload; the classic event only at startup
     on('session.start', async ($, e, next) => {
         await startSession($, e.cwd, viewDoors($));
+        await keepShelf($);
         await restoreRow($);
         await pruneTurnLog($, await isLogOn($)).catch(() => undefined);
         return next(e);
@@ -89,9 +90,7 @@ export const register: Register = (on) => {
     on('skill.prompt', async ($, e, next) => {
         await openBoot($, e.skill);
         if (MOBILE_SKILL.test(e.skill))
-            await $.state
-                .set(MOBILE, !MOBILE_OFF.test(e.text))
-                .catch(() => undefined);
+            await setMobile($, !MOBILE_OFF.test(e.text));
         return next(e);
     });
 
@@ -100,12 +99,17 @@ export const register: Register = (on) => {
     on('ui.press', async ($, e, next) => {
         await markActive($).catch(() => undefined);
         await flushFields($, viewDoors($));
-        return next(e);
+        const r = await next(e);
+        await keepShelf($);
+        return r;
     });
 
-    on('prompt.submit', ($, e, next) =>
-        composePrompt($, e, next, viewDoors($)),
-    );
+    // a prompt takes his marks, or gives them back when it drops: herdr shows them locked or open at once
+    on('prompt.submit', async ($, e, next) => {
+        const r = await composePrompt($, e, next, viewDoors($));
+        await keepShelfIfMoved($);
+        return r;
+    });
 
     // a long turn outruns the prompt's clock: the stored reply's 📄 stamp is the time it was written
     on('session.append', { door: 'response' }, ($, e, next) =>
@@ -160,10 +164,9 @@ export const register: Register = (on) => {
         await endRow($, e, await isLogOn($)).catch(() => undefined);
         await refreshThreads($);
         await inMarking(async () =>
-            saveOrbit($, turnEnded(await currentOrbit($), isLanded), () =>
-                keepShelf($),
-            ),
+            saveOrbit($, turnEnded(await currentOrbit($), isLanded)),
         );
+        await keepShelf($);
         await windAfterTurn($, viewDoors($)).catch(() => undefined);
         armRelease($, viewDoors($), WIND_DELAY_MS);
         const endedAt = await $.clock.now();
@@ -178,9 +181,11 @@ export const register: Register = (on) => {
         return r;
     });
 
-    on('session.compact', ($, e, next) =>
-        compactSession($, e, next, viewDoors($)),
-    );
+    on('session.compact', async ($, e, next) => {
+        const r = await compactSession($, e, next, viewDoors($));
+        await keepShelf($);
+        return r;
+    });
 
     // the context fill the board shows, and the 5h reset the waker waits on
     on('session.measure', async ($, e, next) => {
@@ -275,7 +280,8 @@ export const register: Register = (on) => {
         const left = await currentId($);
         const r = await next(e);
         if (left) await forget($, left).catch(() => undefined);
-        await saveOrbit($, EMPTY_ORBIT, () => keepShelf($));
+        await saveOrbit($, EMPTY_ORBIT);
+        await keepShelf($);
         await load($);
         await seatDefaults($, viewDoors($)).catch(() => undefined);
         return r;
@@ -285,7 +291,10 @@ export const register: Register = (on) => {
     // mid-turn: the next tool result carries the new state once
     on('tool.call', async ($, e, next) => {
         if (!e.agentId) await noteTool($).catch(() => undefined);
-        return onToolCall($, e, next, viewDoors($));
+        const r = await onToolCall($, e, next, viewDoors($));
+        // an op, a mark heard or a plan mark taken moves what the state file carries
+        if (!e.agentId) await keepShelfIfMoved($);
+        return r;
     });
 
     // the band: one row — the meters' readings, the 🔭 mark, the switches — then the bars

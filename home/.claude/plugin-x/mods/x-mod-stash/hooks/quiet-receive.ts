@@ -4,6 +4,7 @@
 import type { Args, EngineInterface, Next } from 'claude-code';
 
 import type { QuietLogLine, QuietPing } from '../types/stash.d.ts';
+import { isMobile } from './board-state.ts';
 import { holdAfterQuiet, holdSteer, isQuietHome, quietLocked } from './held.ts';
 import type { ViewDoors } from './keep-warm.ts';
 import { hasBuildStepsLeft } from './lanes-rules.ts';
@@ -31,7 +32,6 @@ import { isTurnBusy, markActive } from './turn.ts';
 import { errorText, memberKey } from './util.ts';
 
 // mobile mode: mods draw nothing on the phone, so the session prints the open asks as the asks fence instead
-const MOBILE = { key: 'mobile', plugin: 'x-mod-stash' } as const;
 
 // the members clio asked a question, by session id, and when: the first message back inside QUIET_REPLY_MS pushes
 const QUIET_ASKED = 'quiet-asked';
@@ -203,7 +203,7 @@ export async function quietHoldPrompt(
     try {
         const isOn = await readSwitch($, 'quiet');
         arm = isOn ? 'on' : 'off';
-        const isHolding = isOn && (await $.state.get(MOBILE)).value !== true;
+        const isHolding = isOn && !(await isMobile($));
         const isBusyNow = await isTurnBusy($);
         const members = await registry($);
         const held: QuietPing[] = [];
@@ -357,7 +357,7 @@ export async function receiveMessage(
             const now = await $.clock.now();
             const isOn = await readSwitch($, 'quiet');
             arm = isOn ? 'on' : 'off';
-            const isMobile = (await $.state.get(MOBILE)).value === true;
+            const isOnMobile = await isMobile($);
             const isBusyNow = await isTurnBusy($);
             const sid = memberOf(await registry($), from)?.base.sid;
             const line = {
@@ -380,7 +380,7 @@ export async function receiveMessage(
                 return { consumed: `quiet comms logged ${from}'s message` };
             }
             const why = logged ? undefined : await quietWhy($, from, body);
-            if (isOn && !isMobile && !why) {
+            if (isOn && !isOnMobile && !why) {
                 const q = await quietOf($);
                 // consumed only once both the held list and its log line landed: a ping no store holds is a lost one
                 const isSaved = await saveQuiet($, {
