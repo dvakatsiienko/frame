@@ -1,60 +1,98 @@
 # x-mod-stash — the module map
 
-dima's board, band and orbit in one cc mod: `hooks/register.tsx` is the hook wiring, every feature lives in its own module under `hooks/`, and `FTR.md` lists what each feature does. To change one feature, find its module below and read that file; register.tsx only shows when a hook calls it.
-
-## the layers, top down
-
-- **the wiring** — `register.tsx`: each `on(...)` calls the modules in order, builds `viewDoors($)` and the callbacks the owners take; a hook body longer than a few calls is a function in its feature's module
-- **the draws** — `board.tsx` (the fleet board pane, `/board`; its cards in `board-orbit.tsx`, `board-glide.tsx`, `board-phases.tsx`, each over `board-kit.tsx`'s shared kit), `band.tsx` (the row above the prompt), `settings-pane.tsx` (🎛️): each is one draw over the view, called by its `ui.render` hook
-- **the view** — `view.ts`: `load` re-reads the store, `publish` writes `$.state` view when it changed, `viewOf`, `pressSwitch`, `pressPace`, the `band` reads between loads
-- **the hook features** — `session-start.ts` (a start or a reload, the poll), `prompt-notes.ts` (what a prompt carries), `step-notes.ts` (what a tool step carries back), `session-end.ts` (what a conversation leaves behind), `session-reset.ts` (a quit gives every module variable its load value)
-- **the features over the owners** — `fields.ts`, `orbit-presses.ts`, `orbit-tool.ts`, `turn-notes.ts`, `wind-run.ts`, `quiet-gate.ts`, `parked-wake.ts`, `band-presses.ts`, `reply-fix.ts`, `rows.ts`
-- **the owners** — each holds one store or shelf file and the only code that writes it
-- **the pure rules** — no `$`: `orbit.ts`, `orbit-ask-*.ts`, `parse.ts`, `pace.ts`, `quiet.ts`, `reactions.ts`, `his-messages.ts`, `rounds.ts`' math, `look.ts`, `tree.ts`, `util.ts` (`serial()` for a read-change-write across awaits)
-- **the x door** — `x-cli.ts`: `xRead`, every `x … --json` read
+dima's board, band and orbit in one cc mod; `FTR.md` lists what each feature does. To change one, find its file in the map below and read that file; `register.tsx` only shows when a hook calls it.
 
 ## the rules a move or a change keeps
 
-- an owner reaches the view only through the `view: ViewDoors` its caller passes (`viewDoors($)` in the wiring); the draws alone may import `view.ts`
-- a module imports only modules below it; `hooks-cycles.test.ts` (one dir up) reds a cycle
-- a shelf file is named in code by its owner alone; `stash-owners.test.ts` (one dir up) holds the map
+- an owner reaches the view only through the `view: ViewDoors` its caller passes; the draws alone may import `view.ts`
+- a module imports only modules below it; `hooks-cycles.test.ts` reds a cycle
+- a shelf file is named in code by its owner alone; `stash-owners.test.ts` holds the map
 - a `$.state` key is a literal or a const of the file that calls `$.state`, so a key read in two files has a const in each, the same string
 - a `$`-using helper past an import is a `function` declaration: `claude plugin validate` refuses an arrow (`const f = ($) => …`)
 - a module-level `let` changes only inside its own module; another module calls its setter (`reshowLanes`, `retakeFields`, `toldOrbitAs`, `nextTurnNo`, `patchBand`)
 - a module variable is given back at a quit, in its module's `reset…`, which `session-reset.ts` calls: a `let` by its own init, an empty Map or Set by `.clear()`, a lock by `.reset()`, an object as `const state = loaded()` by `resetObject(state, loaded())`; any other top-level value is `as const` or Readonly (`~/frame/script/lib/stash-resets.test.ts`)
 - a sibling module reruns with the entry on a hot reload, so its lets reset as register.tsx's did (`../engine.md`)
-- `store-keys.ts` holds the keys more than one layer writes; a key there names why it stays
 
-## who owns what
+## each file's one concern, by layer, top down
 
-- `session-identity.ts` — who this session is, its thread record, `succ:` after a /clear (`successorOf`)
-- `tick-reads.ts` — one read a tick, a write forgets it
-- `session-record.ts` — `herdr-state/<sid>.json` and `fleet.json`, the model label a step named
-- `turn.ts` — the running turn, `startTurn`, `selfSubmit`, `isTurnBusy`
-- `settings-store.ts` — every 🎛️ switch and number, `partsShown`, `readSwitch`
-- `roster.ts` — the registry rows, `memberOf`, `isOpen`, `openBoard`
-- `rows.ts` — the board's session rows (`members`), each clio's waiting asks
-- `orbit-store.ts` — `$.state` orbit and ticks, `saveOrbit`, dima's herdr marks (`absorbMarks`, `markAsks`)
-- `orbit-presses.ts` — a 🛎️/↩️/steer press, its marks, a stranded line
-- `orbit-tool.ts` — the orbit tool's schema and every op (`orbitCall`), the fleet's ask counter
-- `turn-notes.ts` — the orbit notes a prompt carries, told once until they change
-- `fields.ts` — the steer boxes: drafts, saves, flushes, a thread switch's leave and return
-- `lanes.ts` — 🛼 glide: `lanes.json`, the lane steers, a codie's or plan file's step moving a card
-- `keep-warm.ts` — 💨 afk, ⏰ waker and the 5h cap it waits on, 🔥 keep-hot, 🍃 auto wind's read, the pace poll
-- `boot.ts` — clio's `boot:` key: open at the skill, closed by a board-length reply
-- `usage.ts` — the 5h usage mirror, the context fill, the word count
-- `held.ts` — the `held:<sid>` store: every message held for a later turn, its holds, releases and tells
-- `quiet-gate.ts` — quiet comms: a received message, a ping's send, hold and release, the books poll, `/quiet`
-- `quiet-books.ts` — the quiet log (`quiet-log/<day>.jsonl` on the shelf), the ledger, the alarms, a silent member
-- `parked-wake.ts` — a parked lane's wake, crow's relay (`relay.json`)
-- `rounds.ts` — the round count and `lane-rounds.json`
-- `wind.ts` · `wind-store.ts` · `wind-run.ts` — second wind's `wind:` key, `second-wind.json`, and the state machine above held, with what a compact sets off
-- `joins.ts` — dima's herdr rows joined into a turn; shelf locks
-- `reaction-record.ts` — `reactions/<sid>.jsonl`, the `react` and `unreact` tools
-- `override.ts` — the operator override file
-- `speak.ts` — x-speak's play state
+a file per line, under its layer; an owner holds one store or shelf file and the only code that writes it. `../stash-map.test.ts` holds it
+
+### the wiring
+- `register.tsx` — each `on(...)` calls the modules in order; a hook body past a few calls is a function in its feature's module
+- `session-reset.ts` — a quit gives every module variable its load value
+
+### the draws — one draw over the view each
+- `band.tsx` — the row above the prompt
+- `board.tsx` — the fleet board pane, `/board`, its cards in order
+- `board-glide.tsx` — the glide cards
+- `board-kit.tsx` — the shared kit every card draws with
+- `board-orbit.tsx` — the orbit card
+- `board-phases.tsx` — the phases card
+- `settings-pane.tsx` — the 🎛️ pane's rows and hover cards
+
+### the view
+- `view.ts` — `load` re-reads the store, `publish` writes `$.state` view when it changed
+
+### the hook features
+- `prompt-notes.ts` — what a prompt carries
+- `session-end.ts` — what a conversation leaves behind
+- `session-start.ts` — a start or a reload, the poll
+- `step-notes.ts` — what a tool step carries back
+
+### the features over the owners
 - `band-presses.ts` — a press from another surface's band
-- `reply-fix.ts` — a reply's 🔭 waits and tasks, the red wrap_up stop, its stored and drawn fixes (bullets, bold words, the 📄 stamp)
+- `fields.ts` — the steer boxes: drafts, saves, flushes, a thread switch's leave and return
+- `orbit-presses.ts` — a 🛎️/↩️/steer press, its marks, a stranded line
+- `orbit-tool.ts` — the orbit tool's schema and ops, the fleet's ask counter
+- `parked-wake.ts` — a parked lane's wake, crow's relay (`relay.json`)
+- `quiet-gate.ts` — quiet comms: a received message, a ping's send, hold and release, `/quiet`
+- `reply-fix.ts` — a reply's 🔭 waits and tasks, the wrap_up stop, its fixes
+- `rows.ts` — the board's session rows (`members`), each clio's waiting asks
+- `seat.ts` — the main seat moved by `x thread rename --role`
+- `slipstream.ts` — the one door dima's channels join a turn through
+- `turn-notes.ts` — the orbit notes a prompt carries, told once until they change
+- `wind-run.ts` — second wind's state machine, what a compact sets off
+
+### the owners
+- `boot.ts` — clio's `boot:` key
+- `held.ts` — `held:<sid>`, every message held for a later turn
+- `joins.ts` — dima's herdr rows joined into a turn; shelf locks
+- `keep-warm.ts` — 💨 afk, ⏰ waker, 🔥 keep-hot, 🍃 auto wind's read, the pace poll
+- `lanes.ts` — 🛼 glide: `lanes.json`, the lane steers, a codie's or plan file's step moving a card
+- `orbit-store.ts` — `$.state` orbit and ticks, dima's herdr marks
+- `override.ts` — the operator override file
+- `quiet-books.ts` — `quiet-log/<day>.jsonl`, the ledger, the alarms, a silent member
+- `reaction-record.ts` — `reactions/<sid>.jsonl`, the react tools
+- `roster.ts` — the registry rows, `memberOf`, `isOpen`, `openBoard`
+- `rounds.ts` — the round count and `lane-rounds.json`
+- `session-identity.ts` — who this session is, its thread record
+- `session-record.ts` — `herdr-state/<sid>.json` and `fleet.json`
+- `settings-store.ts` — every 🎛️ switch and number, `partsShown`, `readSwitch`
+- `speak.ts` — x-speak's play state
+- `store-keys.ts` — the keys more than one layer writes, each saying why
+- `tick-reads.ts` — one read a tick, a write forgets it
+- `turn-log.ts` — the turn log's rows (`shelf/events`)
+- `turn.ts` — the running turn, `startTurn`, `selfSubmit`, `isTurnBusy`
+- `usage.ts` — the 5h usage mirror, the context fill, the word count
+- `wind-store.ts` — `second-wind.json`, its paths and parse
+- `wind.ts` — second wind's `wind:` key
+
+### the pure rules — no `$`
+- `his-messages.ts` — dima's messages a reaction may land on
+- `look.ts` — the board's one palette
+- `orbit-ask-fields.ts` — an ask's title, body and text
+- `orbit-ask-kind.ts` — an ask's kind, a look or a test
+- `orbit-ask-origin.ts` — an ask's area, why and starter
+- `orbit.ts` — orbit's rules over one session's orbit
+- `pace.ts` — the 5h ladder's numbers and words
+- `parse.ts` — a reply's text rules
+- `quiet.ts` — the quiet gate's words and the message kinds table
+- `reactions.ts` — dima's reactions' weight and joined lines
+- `tree.ts` — `cleanTree`, a tree the engine takes
+- `util.ts` — small shared helpers, `serial()`
+
+### the x door
+- `x-cli.ts` — `xRead`, every `x … --json` read
 
 ## checking a change
 
