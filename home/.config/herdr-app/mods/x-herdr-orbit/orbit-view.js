@@ -13,11 +13,13 @@ import {
     askMarkdown,
     askPick,
     askTitle,
+    copyTexts,
     pickCommand,
     pillTop,
     titleInset,
     titleMarkdown,
 } from './ask-card.js';
+import { copyRow } from './copy-press.js';
 import {
     SIZE,
     drawnSize,
@@ -89,8 +91,29 @@ export function createOrbitView(deps) {
     const titleW = new Map();
     /** each area tag's drawn width, by its ask @type {Map<string, number>} */
     const tagW = new Map();
-    /** the id copied last, its ✓ shown for a moment; each copy its own record @type {{ key: string } | null} */
+    /** the id or text copied last, its ✓ shown for a moment; each copy its own record @type {{ key: string } | null} */
     let copied = null;
+    /** a copy by one press: the text to the clipboard, its ✓ for `COPIED_MS` @param {Context} cx @param {string} key @param {string} text */
+    function copy(cx, key, text) {
+        cx.write_to_clipboard(text);
+        const made = { key };
+        copied = made;
+        cx.notify();
+        cx.timer.after(COPIED_MS, (cx) => {
+            if (copied !== made) return;
+            copied = null;
+            cx.notify();
+        });
+    }
+    /** what in an ask he copies, each text once, in its order @param {Ask} ask */
+    const copiesOf = (ask) => [
+        ...new Set(
+            (ask.title
+                ? [ask.title, ask.body ?? '', ask.pick ?? '']
+                : [ask.text, ask.pick ?? '']
+            ).flatMap((part) => copyTexts(part).map((c) => c.text)),
+        ),
+    ];
     /** the title row's height and the id pill's, every card's the same; 0 until drawn */
     const heights = { pill: 0, title: 0 };
     /** a height herdr reports, kept as drawn @param {'pill' | 'title'} of */
@@ -123,6 +146,7 @@ export function createOrbitView(deps) {
             record?.phase === 'failed' ? (record.reason ?? '') : null;
         const isLocked = state === 'locked';
         const labels = pressLabel(state, ask.mark);
+        const copies = copiesOf(ask);
         /** @param {string} id @param {string} label @param {string} tip @param {(cx: Context) => void} onClick @param {boolean} [isPrimary] */
         const button = (id, label, tip, onClick, isPrimary = false) =>
             pressButton(t, {
@@ -173,6 +197,17 @@ export function createOrbitView(deps) {
                                     ]
                                   : []),
                           ],
+                )
+                .when(copies.length > 0, (el) =>
+                    el.child(
+                        copyRow(t, {
+                            copiedId: copied?.key ?? null,
+                            font: MONO(),
+                            key,
+                            onCopy: copy,
+                            texts: copies,
+                        }),
+                    ),
                 )
                 // who relayed it, muted, one line, no tooltip (FRM-670:W5–W8, dima 18:22); a session's own ask adds no row
                 .when(Boolean(ask.origin), (el) =>
@@ -450,15 +485,7 @@ export function createOrbitView(deps) {
                 .on_mouse_down('left', (_e, cx) => cx.stop_propagation())
                 .on_click((_e, cx) => {
                     cx.stop_propagation();
-                    cx.write_to_clipboard(ask.id ?? '');
-                    const made = { key };
-                    copied = made;
-                    cx.notify();
-                    cx.timer.after(COPIED_MS, (cx) => {
-                        if (copied !== made) return;
-                        copied = null;
-                        cx.notify();
-                    });
+                    copy(cx, key, ask.id ?? '');
                 })
                 .child(isCopied ? '✓' : label)
         );

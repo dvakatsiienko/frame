@@ -331,6 +331,80 @@ describe('the id pill', () => {
     });
 });
 
+// FRM-654 exit 1: each code span and fenced block one press, a path still its open row
+describe('the copy presses', () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'ask-copy-')));
+    writeFileSync(join(dir, 'brief.md'), '');
+    const body = `run \`git status -s\` first:\n\`\`\`sh\nbun test\nbun lint\n\`\`\`\nthe brief: ${dir}/brief.md`;
+    const copyAsk = {
+        ...(look as object),
+        body,
+        id: 'o7',
+        pick: 'yes, run `x lane push --apply`',
+        text: `look: 🐑 path links\n\n${body}`,
+    };
+
+    test('a span and a block in the body and a span in the pick each draw one, the path keeps its row', async () => {
+        await files.look([{ asks: [copyAsk] }] as never);
+        const card = drawn(copyAsk);
+        expect(
+            find(card, 'copy-s1:o7-0').kids.flatMap((k) => (k as Drawn).kids),
+        ).toEqual(['📋', 'git status -s']);
+        expect(
+            find(card, 'copy-s1:o7-1').kids.flatMap((k) => (k as Drawn).kids),
+        ).toEqual(['📋', 'bun test', '+1 line']);
+        expect(find(card, 'copy-s1:o7-2').calls.get('tooltip')).toEqual([
+            'copy',
+        ]);
+        expect(ids(card)).not.toContain('copy-s1:o7-3');
+        expect(ids(card)).toContain('chip-s1:o7-0');
+    });
+
+    test('a press copies the exact text, its ✓ gone after the moment', () => {
+        const ends: (() => void)[] = [];
+        const clock = {
+            ...cx(),
+            timer: {
+                after: (ms: number, end: (c: unknown) => void) => {
+                    expect(ms).toBe(1500);
+                    ends.push(() => end(cx()));
+                },
+            },
+        };
+        fire(find(drawn(copyAsk), 'copy-s1:o7-1'), 'on_click', {}, clock);
+        expect(clock.write_to_clipboard).toHaveBeenCalledWith(
+            'bun test\nbun lint',
+        );
+        const mark = () =>
+            (
+                find(view.ask(theme, row, copyAsk as never), 'copy-s1:o7-1')
+                    .kids[0] as Drawn
+            ).kids;
+        expect(mark()).toEqual(['✓']);
+        ends[0]?.();
+        expect(mark()).toEqual(['📋']);
+    });
+
+    test('a press in the pick ticks nothing and goes no further than itself', () => {
+        const [down, click] = [cx(), cx()];
+        const pressCopy = find(drawn(copyAsk), 'copy-s1:o7-2');
+        fire(pressCopy, 'on_mouse_down', {}, down);
+        fire(pressCopy, 'on_click', {}, click);
+        expect(click.write_to_clipboard).toHaveBeenCalledWith(
+            'x lane push --apply',
+        );
+        expect(down.stop_propagation).toHaveBeenCalled();
+        expect(click.stop_propagation).toHaveBeenCalled();
+        expect(press).not.toHaveBeenCalled();
+    });
+
+    test('an ask with no code span draws no copy row', () => {
+        expect(
+            ids(drawn(plain)).some((id) => String(id).startsWith('copies-')),
+        ).toBe(false);
+    });
+});
+
 test('three threads with an o1 each read o1, and a press reaches its own thread', () => {
     const open = { ...(look as object), id: 'o1' };
     for (const [sid, name] of [
