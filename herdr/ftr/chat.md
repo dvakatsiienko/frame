@@ -101,6 +101,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - then the emoji shows on the dim line in his accent, no turn starts, and it is still there after a reload or a thread switch
   - and the same emoji again before a turn took it takes it away; once a turn took it, it stays and a second pick does nothing
   - decision: the dim line is a view of its own, the one place in a list row that hears a press ([herdr-app#894](https://github.com/herdrdev/herdr-app/issues/894))
+  - decision: the smiley is pointer-only, no Tab stop and no key, like the copy press: an exception to the Tab floor on his word (3 Dec: «no need for hotkey at all for emojis»)
 - ⬜ his word for each of the seven reactions (FRM-582 C)
   - makes: `react.<emoji>.label` rows in `~/.claude/shelf/herdr-settings/settings.json`
   - given settings, page chat, group 🫟 reactions
