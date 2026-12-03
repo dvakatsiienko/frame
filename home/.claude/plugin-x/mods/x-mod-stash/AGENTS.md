@@ -88,6 +88,7 @@ a file per line, under its layer; an owner holds one store or shelf file and the
 - `wind.ts` — second wind's `wind:` key
 
 ### the pure rules — no `$`
+- `fields-rules.ts` — ✍️ a steer box's target, what a typed field draws, what an ask's box mounts with
 - `his-messages.ts` — dima's messages a reaction may land on
 - `lanes-rules.ts` — 🛼 the lane ops, a plan's steps on a card, a card's window
 - `look.ts` — the board's one palette

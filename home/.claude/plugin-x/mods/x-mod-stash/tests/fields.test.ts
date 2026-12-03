@@ -1,5 +1,9 @@
-import { fieldView, isTypingAt, typedInto } from '../hooks/fields.ts';
-import { mounted } from '../hooks/orbit.ts';
+import {
+    fieldView,
+    isTypingAt,
+    mounted,
+    typedInto,
+} from '../hooks/fields-rules.ts';
 import type { FieldDraft } from '../types/stash.d.ts';
 import {
     askOf,

@@ -4,6 +4,15 @@
 import type { EngineInterface } from 'claude-code';
 
 import type { FieldDraft, OrbitAsk, StashField } from '../types/stash.d.ts';
+import {
+    type SteerTarget,
+    fieldView,
+    isTypingAt,
+    steerKey,
+    steerOf,
+    steerTargetOf,
+    typedInto,
+} from './fields-rules.ts';
 import type { ViewDoors } from './keep-warm.ts';
 import { changeLaneSteer, laneSteers } from './lanes-store.ts';
 import {
@@ -19,22 +28,12 @@ import { keepShelf } from './session-record.ts';
 import { errorText } from './util.ts';
 
 // the main thread's tool calls this turn, and whether its one phases nudge went out
-// a field never redraws because of its own typing: the surface runs a keystroke ahead of this module, so any changed
-// `value` — the stored steer, or even the latest text this module heard — reset the field and threw the caret (dima,
-// 16:15 and 16:22). while typing, the field keeps drawing the value it showed; once typing has been quiet for
-// FIELD_QUIET_MS the stored text takes over. a change from outside (a steer cleared once it joined a turn) is drawn at
-// once; when it equals what is already drawn the surface would keep the typed text, so the field remounts under a new key
-// dima's o8, 17:14: «1-2 s at least» — a short pause no longer snaps a long field back to its start
-const FIELD_QUIET_MS = 3000;
 const FIELD_SAVE_MS = 1500;
 const pendingSaves = new Map<
     string,
     { save: () => unknown; text: string; timer: { cancel: () => void } }
 >();
 // the boxes whose timed save is running: a flush leaves their text to that save
-// a field was typed into within the quiet window: the poll holds its redraw till it passes
-export const isTypingAt = (typedAt: readonly number[], now: number) =>
-    typedAt.some((at) => now - at < FIELD_QUIET_MS);
 // every save still waiting on a pause runs now: before a press, a prompt or a tool call reads what was typed; a text a
 // reload dropped with its timer is saved by its box's key
 export async function flushFields($: EngineInterface, view: ViewDoors) {
@@ -249,12 +248,12 @@ export async function dropKept(
 }
 // the steer the store holds for a box, read the way its save writes it; undefined for none or a box that is gone
 async function storedSteer($: EngineInterface, key: string) {
-    const own = /^orbit:steer:(.+)$/.exec(key);
-    if (own)
-        return (await currentOrbit($)).asks.find((a) => a.id === own[1])?.steer;
-    if (key === 'plan:steer') return (await currentOrbit($)).plan?.steer;
-    const step = /^lane:([^:]+):steer$/.exec(key);
-    return step?.[1] ? (await laneSteers($))[step[1]]?.steer : undefined;
+    const target = steerTargetOf(key);
+    if (target?.kind === 'ask')
+        return (await currentOrbit($)).asks.find((a) => a.id === target.id)
+            ?.steer;
+    if (target?.kind === 'plan') return (await currentOrbit($)).plan?.steer;
+    return target ? (await laneSteers($))[target.id]?.steer : undefined;
 }
 async function holdsSteer($: EngineInterface, key: string, text: string) {
     return sameSteer(await storedSteer($, key), text);
@@ -263,14 +262,14 @@ async function holdsSteer($: EngineInterface, key: string, text: string) {
 async function settleHeld($: EngineInterface, key: string) {
     const held = remountTexts.get(key);
     remountTexts.delete(key);
-    const own = /^orbit:steer:(.+)$/.exec(key);
-    if (held === undefined || !own) return;
+    const target = steerTargetOf(key);
+    if (held === undefined || target?.kind !== 'ask') return;
     await inMarking(async () => {
         const o = await currentOrbit($);
         await putOrbit($, {
             ...o,
             asks: o.asks.map((a) =>
-                a.id === own[1] ? { ...a, shown: held } : a,
+                a.id === target.id ? { ...a, shown: held } : a,
             ),
         });
     });
@@ -289,11 +288,10 @@ function holdUnsaved() {
 }
 // a sent steer is the turn's, so a later clear and a newer steer offer nothing back
 async function isSentSteer($: EngineInterface, key: string) {
-    const own = /^orbit:steer:(.+)$/.exec(key);
-    if (own)
-        return !!(await currentOrbit($)).asks.find((a) => a.id === own[1])
-            ?.isLocked;
-    return false;
+    const target = steerTargetOf(key);
+    if (target?.kind !== 'ask') return false;
+    return !!(await currentOrbit($)).asks.find((a) => a.id === target.id)
+        ?.isLocked;
 }
 // a turn carried these boxes' text while he was away: it is sent, so a newer steer at his return offers nothing back
 export function carried($: EngineInterface, keys: string[]) {
@@ -337,6 +335,49 @@ export async function returnToBoxes($: EngineInterface, view: ViewDoors) {
     keepFields($);
     if (isOffered) await view.publish();
 }
+// a box's one write, for the draws and the replay alike: `gone` for a locked or resolved ask or no plan, `yielded` for a
+// plan steer whose base moved; `typedId` names the ask whose own box typed it, so its box keeps what it mounted with;
+// `isBase`, when given, lets a plan steer land only over the one it was typed over, read inside the plan's lock
+export async function writeSteer(
+    $: EngineInterface,
+    target: SteerTarget,
+    value: string,
+    typedId?: string,
+    isBase?: (now: string | undefined) => boolean,
+): Promise<'written' | 'gone' | 'yielded'> {
+    const steer = steerOf(value);
+    switch (target.kind) {
+        case 'ask': {
+            const o = await currentOrbit($);
+            // a locked or resolved ask takes no steer: markAsks skips it without a word
+            const ask = o.asks.find((a) => a.id === target.id);
+            if (!ask || ask.isLocked || ask.isResolved) return 'gone';
+            await markAsks(
+                $,
+                () => keepShelf($),
+                (x) => (x.id === target.id ? { ...x, steer } : x),
+                false,
+                typedId,
+            );
+            return 'written';
+        }
+        case 'plan':
+            return inMarking(async () => {
+                const o = await currentOrbit($);
+                if (!o.plan) return 'gone';
+                if (isBase && !isBase(o.plan.steer)) return 'yielded';
+                await saveOrbit($, { ...o, plan: { ...o.plan, steer } }, () =>
+                    keepShelf($),
+                );
+                return 'written';
+            });
+        case 'lane':
+            await changeLaneSteer($, target.id, (n) => ({ ...n, steer }));
+            return 'written';
+        default:
+            return target satisfies never;
+    }
+}
 // the save a box's closure ran, rebuilt from its key: the closure went with the old module. it lands only while the
 // stored steer is still the one the text was typed over or none at all, so a newer steer from another board wins; a text kept with no
 // base came from a module before the base was kept, and lands as it did there; true only once the steer was written, so
@@ -348,94 +389,29 @@ async function saveTyped(
     base?: string,
     isTyped = true,
 ): Promise<boolean> {
-    const steer = steerOf(text);
+    const target = steerTargetOf(key);
+    if (!target) return false;
     const isBase = (now: string | undefined) =>
         base === undefined || !now?.trim() || sameSteer(now, base);
     const yielded = () => {
         $.ui.log(`x-mod-stash: a kept steer yielded to a newer one (${key})`);
         return false;
     };
-    if (key !== 'plan:steer' && !isBase(await storedSteer($, key)))
+    if (target.kind !== 'plan' && !isBase(await storedSteer($, key)))
         return yielded();
-    const own = /^orbit:steer:(.+)$/.exec(key);
-    if (own) {
-        const o = await currentOrbit($);
-        // a locked or resolved ask takes no steer: markAsks skips it without a word
-        const ask = o.asks.find((a) => a.id === own[1]);
-        if (!ask || ask.isLocked || ask.isResolved) return false;
-        await markAsks(
-            $,
-            () => keepShelf($),
-            (x) => (x.id === own[1] ? { ...x, steer } : x),
-            false,
-            isTyped ? own[1] : undefined,
-        );
-        return true;
-    }
-    if (key === 'plan:steer') {
-        return inMarking(async () => {
-            const o = await currentOrbit($);
-            if (!o.plan) return false;
-            if (!isBase(o.plan.steer)) return yielded();
-            await saveOrbit($, { ...o, plan: { ...o.plan, steer } }, () =>
-                keepShelf($),
-            );
-            return true;
-        });
-    }
-    const step = /^lane:([^:]+):steer$/.exec(key);
-    if (!step?.[1]) return false;
-    await changeLaneSteer($, step[1], (n) => ({ ...n, steer }));
-    return true;
+    const written = await writeSteer(
+        $,
+        target,
+        text,
+        isTyped && target.kind === 'ask' ? target.id : undefined,
+        target.kind === 'plan' ? isBase : undefined,
+    );
+    if (written === 'yielded') return yielded();
+    return written === 'written';
 }
-export type FieldView =
-    | { kind: 'held'; draft: FieldDraft }
-    | { kind: 'saved' }
-    | { kind: 'outside'; isRemount: boolean };
-export function fieldView(
-    draft: FieldDraft | undefined,
-    saved: string,
-    now: number,
-    isNumber = false,
-): FieldView {
-    if (!draft) return { kind: 'saved' };
-    const isOwn = draft.sent.includes(saved);
-    const isLag = saved === draft.drawn && !draft.isLanded;
-    if (!isOwn && !isLag)
-        return { isRemount: saved === draft.drawn, kind: 'outside' };
-    // a text field never swaps its value for the stored one: the surface scrolls a field back to its start on any value
-    // change, equal text or not; a number is short, so it may snap back to the stored value
-    if (isNumber && now - draft.at >= FIELD_QUIET_MS) return { kind: 'saved' };
-    // a landed save drops the texts typed before it, since saves land in order: the history holds only what is in
-    // flight, with no cap a long burst could overflow (FRM-492)
-    return {
-        draft: isOwn
-            ? {
-                  ...draft,
-                  isLanded: true,
-                  sent: draft.sent.slice(draft.sent.indexOf(saved)),
-              }
-            : draft,
-        kind: 'held',
-    };
-}
-export const typedInto = (
-    draft: FieldDraft | undefined,
-    drawn: string,
-    text: string,
-    now: number,
-): FieldDraft => ({
-    at: now,
-    drawn: draft?.drawn ?? drawn,
-    isLanded: draft?.isLanded ?? false,
-    sent: [...(draft?.sent ?? []), text],
-});
 // a steer field remounts on a clear it cannot otherwise show; a number field keeps its typed text beside its refusal line
 const isNumberField = (key: string) =>
     key.startsWith('knob:') || key === 'compact-at';
-// a steer keeps its text as typed: a trimmed save was drawn back once typing went quiet, and the desktop field lost
-// what the trim cut (dima's wisp, 10-13 15:42); only spaces is no steer, and the model reads it trimmed
-export const steerOf = (value: string) => (value.trim() ? value : undefined);
 export function field($: EngineInterface, key: string, saved: string) {
     const isNumber = isNumberField(key);
     const view = fieldView(
@@ -521,7 +497,7 @@ function typed(
 // history to cap, and a reload, a poll or another session's redraw never changes its value; only a write that
 // replaces the steer does (FRM-492)
 export function askBox($: EngineInterface, a: OrbitAsk) {
-    const key = `orbit:steer:${a.id}`;
+    const key = steerKey({ id: a.id, kind: 'ask' });
     return {
         key: a.gen ? `${key}#${a.gen}` : key,
         type: (text: string, save: () => unknown) => {
@@ -535,7 +511,7 @@ export function askBox($: EngineInterface, a: OrbitAsk) {
 // a steer typed into this session's own box a moment ago is newer than a card's edit that lands now
 export const isTypedHere = (askId: string) =>
     isTypingAt(
-        [askTypedAt.get(`orbit:steer:${askId}`) ?? 0],
+        [askTypedAt.get(steerKey({ id: askId, kind: 'ask' })) ?? 0],
         // clock-ok: compared with the drafts' own Date.now() stamps, so both sides read one clock
         Date.now(),
     );

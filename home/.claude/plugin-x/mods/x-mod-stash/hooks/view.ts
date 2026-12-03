@@ -8,10 +8,10 @@ import type { StashView, StashWind } from '../types/stash.d.ts';
 import {
     flushFields,
     forgetMountedText,
-    isTypingAt,
     keptSteers,
     typedAts,
 } from './fields.ts';
+import { isTypingAt } from './fields-rules.ts';
 import {
     PACE,
     type ViewDoors,

@@ -6,12 +6,12 @@ import type {
     StashOrbit,
     StashTick,
 } from '../types/stash.d.ts';
+import { mounted } from './fields-rules.ts';
 import {
     allAsksTicks,
     herdrTicks,
     isFresh,
     isPressOn,
-    mounted,
     opAskIds,
     planMarked,
     steeredOrbit,

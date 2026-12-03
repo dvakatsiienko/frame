@@ -4,7 +4,8 @@ import type { EngineInterface } from 'claude-code';
 
 import type { StashPlan } from '../types/stash.d.ts';
 import { type BoardKit, LINE_GAP } from './board-kit.tsx';
-import { field, steerOf } from './fields.ts';
+import { field, writeSteer } from './fields.ts';
+import { steerKey } from './fields-rules.ts';
 import { METER_TINTS } from './look.ts';
 import { moved } from './orbit.ts';
 import { currentOrbit, inMarking, saveOrbit } from './orbit-store.ts';
@@ -58,7 +59,9 @@ export async function phasesCard($: EngineInterface, k: BoardKit) {
             mark: p.mark ? undefined : 'accepted',
         }));
     const handlePlanSteer = (value: string) =>
-        changePlan((p) => ({ ...p, steer: steerOf(value) }));
+        writeSteer($, { kind: 'plan' }, value);
+    const planKey = steerKey({ kind: 'plan' });
+    const planBox = () => field($, planKey, o.plan?.steer ?? '');
     const arrowsJSX = (
         key: string,
         canUp: boolean,
@@ -129,19 +132,9 @@ export async function phasesCard($: EngineInterface, k: BoardKit) {
                                           minWidth={0}
                                           width={24}>
                                           <Input
-                                              key={
-                                                  field(
-                                                      $,
-                                                      'plan:steer',
-                                                      o.plan.steer ?? '',
-                                                  ).key
-                                              }
+                                              key={planBox().key}
                                               onInput={(value: string) => {
-                                                  field(
-                                                      $,
-                                                      'plan:steer',
-                                                      o.plan?.steer ?? '',
-                                                  ).type(value, () =>
+                                                  planBox().type(value, () =>
                                                       handlePlanSteer(value),
                                                   );
                                               }}
@@ -149,17 +142,11 @@ export async function phasesCard($: EngineInterface, k: BoardKit) {
                                                   void handlePlanSteer(value)
                                               }
                                               placeholder='steer'
-                                              value={
-                                                  field(
-                                                      $,
-                                                      'plan:steer',
-                                                      o.plan.steer ?? '',
-                                                  ).value
-                                              }
+                                              value={planBox().value}
                                           />
                                       </Box>
                                   ) : null}
-                                  {keptJSX('plan:steer')}
+                                  {keptJSX(planKey)}
                               </Box>
                           )}
                           {foldJSX('phases')}

@@ -4,7 +4,8 @@ import type { EngineInterface } from 'claude-code';
 
 import type { OrbitAsk, StashLane } from '../types/stash.d.ts';
 import { type BoardKit, LINE_GAP } from './board-kit.tsx';
-import { field, steerOf } from './fields.ts';
+import { field, writeSteer } from './fields.ts';
+import { steerKey } from './fields-rules.ts';
 import { LANE_ROLES, laneRows, laneSpan } from './lanes-rules.ts';
 import { changeLaneSteer } from './lanes-store.ts';
 import { PALETTE } from './look.ts';
@@ -62,10 +63,11 @@ export async function glideCards($: EngineInterface, k: BoardKit) {
         );
     };
     const handleLaneSteer = (id: string, value: string) =>
-        changeLaneSteer($, id, (n) => ({
-            ...n,
-            steer: steerOf(value),
-        }));
+        writeSteer($, { id, kind: 'lane' }, value);
+    const laneKey = (lane: StashLane) =>
+        steerKey({ id: lane.id, kind: 'lane' });
+    const laneBox = (lane: StashLane) =>
+        field($, laneKey(lane), lane.steer ?? '');
     const handleLaneTake = (id: string) =>
         changeLaneSteer($, id, (n) => ({
             ...n,
@@ -163,23 +165,11 @@ export async function glideCards($: EngineInterface, k: BoardKit) {
                                             {Input ? (
                                                 <Box flexGrow={1} minWidth={0}>
                                                     <Input
-                                                        key={
-                                                            field(
-                                                                $,
-                                                                `lane:${lane.id}:steer`,
-                                                                lane.steer ??
-                                                                    '',
-                                                            ).key
-                                                        }
+                                                        key={laneBox(lane).key}
                                                         onInput={(
                                                             value: string,
                                                         ) => {
-                                                            field(
-                                                                $,
-                                                                `lane:${lane.id}:steer`,
-                                                                lane.steer ??
-                                                                    '',
-                                                            ).type(
+                                                            laneBox(lane).type(
                                                                 value,
                                                                 () => {
                                                                     return handleLaneSteer(
@@ -199,17 +189,12 @@ export async function glideCards($: EngineInterface, k: BoardKit) {
                                                         }
                                                         placeholder='steer'
                                                         value={
-                                                            field(
-                                                                $,
-                                                                `lane:${lane.id}:steer`,
-                                                                lane.steer ??
-                                                                    '',
-                                                            ).value
+                                                            laneBox(lane).value
                                                         }
                                                     />
                                                 </Box>
                                             ) : null}
-                                            {keptJSX(`lane:${lane.id}:steer`)}
+                                            {keptJSX(laneKey(lane))}
                                         </Box>
                                     ) : null}
                                 </Box>
