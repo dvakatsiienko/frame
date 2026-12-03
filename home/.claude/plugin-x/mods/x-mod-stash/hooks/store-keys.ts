@@ -22,20 +22,6 @@ export type Reply = {
 };
 // how far this session read herdr's ticks file for it: the `at` of the newest press taken, one key per session id
 export const HERDR_READ = 'herdr-read:';
-// 💨 and ⏰ stay here with 🔥: keep-warm writes them, session-record copies them into the fleet's shelf
-export const AFK_KEY = 'afk';
 export const REPLY = 'reply:';
 // the model and effort of a session's main loop, as its last model request named them
 export const MODEL = 'model:';
-// the waker: one global switch, off by default; when on, a session stopped on the 5h cap gets one resume at the reset
-export const WAKER_KEY = 'waker';
-// stays here, never a leftover: session-record writes it into the fleet's shelf and keep-warm writes the shelf through
-// session-record, so keep-warm holding the key would close an import cycle
-// 🔥 keep warm: `hot:<sid>`, this session's ping clock, `{ since }` on, `{ off: true }` dima's off
-export const HOT = 'hot:';
-
-// off is a written value, so a seat's default arms only a key never written
-export const hotOf = (key: unknown) =>
-    key && (key as { off?: boolean }).off !== true
-        ? (key as { since: number })
-        : undefined;

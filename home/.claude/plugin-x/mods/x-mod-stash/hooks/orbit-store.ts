@@ -50,8 +50,6 @@ let isOrbitLoaded = false;
 export async function saveOrbit(
     $: EngineInterface,
     next: StashOrbit,
-    // the caller's shelf write once the orbit is saved: the herdr state file reads it back
-    onSaved: () => Promise<void>,
     // the one ask a steer box saved: only its steer is typing; every other ask is a read the save carried along
     typedId?: string,
 ) {
@@ -109,7 +107,6 @@ export async function saveOrbit(
             } satisfies StashEntry)
             .catch(() => undefined);
     else await $.store.delete(PREFIX + sid).catch(() => undefined);
-    await onSaved();
     return isKept;
 }
 
@@ -283,7 +280,6 @@ async function herdrMarksOf($: EngineInterface, sid: string) {
 // the press's (PK-149)
 export async function absorbMarks(
     $: EngineInterface,
-    onSaved: () => Promise<void>,
     isTyped: (askId: string) => boolean,
 ) {
     const sid = await currentId($);
@@ -299,45 +295,41 @@ export async function absorbMarks(
     const accepted: OrbitAsk[] = [];
     await inMarking(async () => {
         const o = await currentOrbit($);
-        isSaved = await saveOrbit(
-            $,
-            {
-                ...o,
-                asks: o.asks.map((a) => {
-                    // a new herdr press replaces the ask's mark, the newest press winning as at x-mod-guard: his ↩️ then 🛎
-                    // is a tick (it once kept the first, which locked him out, sixth sense round 1 on FRM-544); it marks only
-                    // the question he read, never the round a follow put under the same id
-                    const h = herdr.marks[a.id];
-                    const m = isPressOn(h, a) ? h : undefined;
-                    if (!m || a.isLocked || a.isResolved) return a;
-                    // a herdr ↩️ takes back a tick a turn already took, whose mark the turn end cleared: the deck's tick is a
-                    // toggle, and the record would still stand for its 2 h
-                    if (m.mark !== 'accepted') retracted.push(a);
-                    // his 🛎 from herdr gets the tick record a seat-board 🛎 gets: x-herdr-orbit prunes the press once read
-                    // and the turn that takes the ask clears its mark, so the record is what x-mod-guard honours for 2 h
-                    // (clio's o49 at 19:30, wing 1's o13 at 19:08)
-                    if (m.mark === 'accepted' && a.mark !== 'accepted')
-                        accepted.push(a);
-                    return {
-                        ...a,
-                        isChanged: false,
-                        isHerdrMark: true,
-                        mark: m.mark,
-                        markedAt: m.mark ? m.at : undefined,
-                        steer: isTyped(a.id)
-                            ? a.steer
-                            : m.isSteerEdit
-                              ? m.steer
-                              : // his untick from herdr takes back the steer his tick brought
-                                !m.mark
-                                ? undefined
-                                : (a.steer ?? m.steer),
-                    };
-                }),
-                plan: planMarked(o.plan, herdr.marks.plan),
-            },
-            onSaved,
-        );
+        isSaved = await saveOrbit($, {
+            ...o,
+            asks: o.asks.map((a) => {
+                // a new herdr press replaces the ask's mark, the newest press winning as at x-mod-guard: his ↩️ then 🛎
+                // is a tick (it once kept the first, which locked him out, sixth sense round 1 on FRM-544); it marks only
+                // the question he read, never the round a follow put under the same id
+                const h = herdr.marks[a.id];
+                const m = isPressOn(h, a) ? h : undefined;
+                if (!m || a.isLocked || a.isResolved) return a;
+                // a herdr ↩️ takes back a tick a turn already took, whose mark the turn end cleared: the deck's tick is a
+                // toggle, and the record would still stand for its 2 h
+                if (m.mark !== 'accepted') retracted.push(a);
+                // his 🛎 from herdr gets the tick record a seat-board 🛎 gets: x-herdr-orbit prunes the press once read
+                // and the turn that takes the ask clears its mark, so the record is what x-mod-guard honours for 2 h
+                // (clio's o49 at 19:30, wing 1's o13 at 19:08)
+                if (m.mark === 'accepted' && a.mark !== 'accepted')
+                    accepted.push(a);
+                return {
+                    ...a,
+                    isChanged: false,
+                    isHerdrMark: true,
+                    mark: m.mark,
+                    markedAt: m.mark ? m.at : undefined,
+                    steer: isTyped(a.id)
+                        ? a.steer
+                        : m.isSteerEdit
+                          ? m.steer
+                          : // his untick from herdr takes back the steer his tick brought
+                            !m.mark
+                            ? undefined
+                            : (a.steer ?? m.steer),
+                };
+            }),
+            plan: planMarked(o.plan, herdr.marks.plan),
+        });
     });
     if (isSaved && retracted.length) await recordTicks($, retracted, false);
     if (isSaved && accepted.length) await recordTicks($, accepted, true);
@@ -350,16 +342,14 @@ export async function absorbMarks(
 // hidden message appended instead started a turn of its own when it landed after the last read (dima, 20:31)
 export async function markAsks(
     $: EngineInterface,
-    onSaved: () => Promise<void>,
     change: (a: OrbitAsk) => OrbitAsk,
     isMark = false,
     typedId?: string,
 ) {
-    await inMarking(() => markAsksNow($, onSaved, change, isMark, typedId));
+    await inMarking(() => markAsksNow($, change, isMark, typedId));
 }
 export async function markAsksNow(
     $: EngineInterface,
-    onSaved: () => Promise<void>,
     change: (a: OrbitAsk) => OrbitAsk,
     isMark: boolean,
     typedId: string | undefined,
@@ -370,7 +360,7 @@ export async function markAsksNow(
     const asks = o.asks.map((a) =>
         a.isLocked || a.isResolved ? a : change(a),
     );
-    return saveOrbit($, { ...o, asks }, onSaved, typedId);
+    return saveOrbit($, { ...o, asks }, typedId);
 }
 
 export async function forgetAsks($: EngineInterface, sid: string) {

@@ -267,13 +267,19 @@ test('a press dated ahead of now is never taken', async ($, on) => {
 });
 
 test('a herdr AFK press turns afk on and ⏰ on, as the cc button does', async ($, on) => {
-    const s = await pressed($, on, (now) => [
-        { at: now - 1_000, button: 'afk', on: true },
-    ]);
+    // a poll past the first, which writes the whole shelf: the fleet file follows the press on every tick
+    const s = await pressed($, on, () => []);
+    const now = s.clock.now();
+    s.files.set(
+        PRESSES,
+        JSON.stringify({ at: now - 1_000, button: 'afk', on: true }),
+    );
+    await s.clock.advance(4_000);
     expect([
         (s.store.get('afk') as { on?: boolean })?.on,
         (s.store.get('waker') as { on?: boolean })?.on,
-    ]).toEqual([true, true]);
+        JSON.parse(s.files.get(`${DIR}/fleet.json`) ?? '{}').afk?.on,
+    ]).toEqual([true, true, true]);
 });
 
 test('a cc AFK press after a herdr one wins over a thread that reads the herdr line late', async ($, on) => {

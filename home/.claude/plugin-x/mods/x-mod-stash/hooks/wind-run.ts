@@ -26,7 +26,6 @@ import {
     sessionName,
     threadRecords,
 } from './session-identity.ts';
-import { keepShelf } from './session-record.ts';
 import { partsShown, readNumber } from './settings-store.ts';
 import { REPLY, type Reply } from './store-keys.ts';
 import {
@@ -675,7 +674,6 @@ export async function compactSession(
         $.clock.after(COMPACT_SETTLE_MS, () =>
             drawFillAfterCompact($).catch(() => undefined),
         );
-        await keepShelf($);
         await view.load();
     }
     return r;

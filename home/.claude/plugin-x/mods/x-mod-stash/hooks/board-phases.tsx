@@ -9,7 +9,6 @@ import { steerKey } from './fields-rules.ts';
 import { METER_TINTS } from './look.ts';
 import { moved } from './orbit.ts';
 import { currentOrbit, inMarking, saveOrbit } from './orbit-store.ts';
-import { keepShelf } from './session-record.ts';
 import { drawn } from './tree.ts';
 import { STALE_TURNS } from './turn-notes.ts';
 
@@ -37,14 +36,10 @@ export async function phasesCard($: EngineInterface, k: BoardKit) {
         await inMarking(async () => {
             const was = await currentOrbit($);
             if (!was.plan) return;
-            await saveOrbit(
-                $,
-                {
-                    ...was,
-                    plan: change(was.plan),
-                },
-                () => keepShelf($),
-            );
+            await saveOrbit($, {
+                ...was,
+                plan: change(was.plan),
+            });
         });
     };
     const handlePlanMove = (i: number, by: -1 | 1) =>

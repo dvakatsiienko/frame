@@ -4,7 +4,9 @@
 import type { EngineInterface } from 'claude-code';
 
 import {
+    AFK_KEY,
     type ViewDoors,
+    WAKER_KEY,
     armHot,
     setAfk,
     setHot,
@@ -14,7 +16,6 @@ import { PRESS_DIR, bandPressLines } from './orbit.ts';
 import { takeOverridePress } from './override.ts';
 import { registry } from './roster.ts';
 import { currentId, homeDir } from './session-identity.ts';
-import { AFK_KEY, WAKER_KEY } from './store-keys.ts';
 import { markActive } from './turn.ts';
 import { setWind } from './wind.ts';
 

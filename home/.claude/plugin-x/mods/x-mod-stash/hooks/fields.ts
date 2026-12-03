@@ -24,7 +24,6 @@ import {
     saveOrbit,
 } from './orbit-store.ts';
 import { isOpen } from './roster.ts';
-import { keepShelf } from './session-record.ts';
 import { errorText } from './util.ts';
 
 const FIELD_SAVE_MS = 1500;
@@ -367,7 +366,7 @@ export async function leaveBoxes($: EngineInterface, view: ViewDoors) {
 // a steer another board wrote while he was away wins, and his text is offered
 export async function returnToBoxes($: EngineInterface, view: ViewDoors) {
     // a steer another board wrote may still wait as a mark the poll has not read
-    await absorbMarks($, () => keepShelf($), isTypedHere);
+    await absorbMarks($, isTypedHere);
     let isOffered = false;
     const left = [...boxes].flatMap(([key, box]) =>
         box.left === undefined ? [] : [{ key, text: box.left }],
@@ -401,7 +400,6 @@ export async function writeSteer(
             if (!ask || ask.isLocked || ask.isResolved) return 'gone';
             await markAsks(
                 $,
-                () => keepShelf($),
                 (x) => (x.id === target.id ? { ...x, steer } : x),
                 false,
                 typedId,
@@ -413,9 +411,7 @@ export async function writeSteer(
                 const o = await currentOrbit($);
                 if (!o.plan) return 'gone';
                 if (isBase && !isBase(o.plan.steer)) return 'yielded';
-                await saveOrbit($, { ...o, plan: { ...o.plan, steer } }, () =>
-                    keepShelf($),
-                );
+                await saveOrbit($, { ...o, plan: { ...o.plan, steer } });
                 return 'written';
             });
         case 'lane':

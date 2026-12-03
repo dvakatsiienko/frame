@@ -9,6 +9,7 @@ import { isTypedHere, retakeFields } from './fields.ts';
 import { armHeldTells, armRelease, isQuietHome } from './held.ts';
 import { takeHerdrRows } from './herdr-settings.ts';
 import {
+    HOT,
     POLL_MS,
     type ViewDoors,
     armHot,
@@ -17,6 +18,7 @@ import {
     holdCap,
     holdHot,
     hotLate,
+    hotOf,
     pacePoll,
     seatDefaults,
 } from './keep-warm.ts';
@@ -45,10 +47,9 @@ import { showClioAsks } from './rows.ts';
 import { seeSeat } from './seat.ts';
 import { pruneEnded } from './session-end.ts';
 import { identity, refreshThreads, startIdentity } from './session-identity.ts';
-import { keepShelf, pollShelf } from './session-record.ts';
+import { pollShelf } from './session-record.ts';
 import { mirrorGuardSilent } from './settings-store.ts';
 import { refreshSpeaking } from './speak.ts';
-import { HOT, hotOf } from './store-keys.ts';
 import { tickBegin, tickEnd } from './tick-reads.ts';
 import { bookkeep, markActive, restoreTurn, turn } from './turn.ts';
 import { freshMeter } from './usage.ts';
@@ -107,7 +108,7 @@ export async function startSession(
     if (
         JSON.stringify(orbitNow()) !== JSON.stringify(kept.orbit ?? EMPTY_ORBIT)
     )
-        await saveOrbit($, orbitNow(), () => keepShelf($));
+        await saveOrbit($, orbitNow());
     // every board reads the fleet's lanes from the shelf file: at a start, a reload, and on each poll
     await reshowLanes($);
     await registerOrbitTool($);
@@ -214,7 +215,7 @@ async function pollOnce($: EngineInterface, view: ViewDoors) {
     await step('view load', () => view.load());
     await step('keep-hot follow', () => followHot($, view));
     if (isBookkept) await step('meter', () => freshMeter($));
-    await step('marks', () => absorbMarks($, () => keepShelf($), isTypedHere));
+    await step('marks', () => absorbMarks($, isTypedHere));
     if (isBookkept) await step('stranded', () => tellStranded($, view));
     await step('band presses', () => takeBandPresses($, view));
     // pollShelf paces itself every third tick; a gate here would slow it twice over

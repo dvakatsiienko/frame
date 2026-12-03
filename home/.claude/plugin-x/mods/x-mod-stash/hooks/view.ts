@@ -13,8 +13,10 @@ import {
 } from './fields.ts';
 import { isTypingAt } from './fields-rules.ts';
 import {
+    AFK_KEY,
     PACE,
     type ViewDoors,
+    WAKER_KEY,
     armHot,
     holdAfk,
     holdWaker,
@@ -39,7 +41,7 @@ import {
     refreshSelfId,
 } from './session-identity.ts';
 import { readSwitch, refreshShown, settings } from './settings-store.ts';
-import { AFK_KEY, REPLY, type Reply, WAKER_KEY } from './store-keys.ts';
+import { REPLY, type Reply } from './store-keys.ts';
 import { kindEmojiOf, orbitTexts } from './turn-notes.ts';
 import { errorText, resetObject } from './util.ts';
 import { windOf } from './wind.ts';

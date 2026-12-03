@@ -2,6 +2,7 @@ import type { EngineInterface } from 'claude-code';
 
 import type { StashEntry } from '../types/stash.d.ts';
 import { JOIN_OWED, handBackJoins, joinsOf } from './joins.ts';
+import { AFK_KEY, HOT, WAKER_KEY, hotOf } from './keep-warm.ts';
 import { isShown } from './orbit-ask-kind.ts';
 import { PREFIX, currentOrbit } from './orbit-store.ts';
 import { backgroundWaits } from './parse.ts';
@@ -14,16 +15,7 @@ import {
     sessionName,
 } from './session-identity.ts';
 import { partsShown } from './settings-store.ts';
-import {
-    AFK_KEY,
-    HERDR_READ,
-    HOT,
-    MODEL,
-    REPLY,
-    type Reply,
-    WAKER_KEY,
-    hotOf,
-} from './store-keys.ts';
+import { HERDR_READ, MODEL, REPLY, type Reply } from './store-keys.ts';
 import { isTurnBusy, turn } from './turn.ts';
 import { CONTEXT } from './usage.ts';
 import { errorText, writeWhole } from './util.ts';
@@ -235,10 +227,13 @@ export async function keepShelf($: EngineInterface) {
     });
     await writeFleet($).catch(() => undefined);
 }
-// the poll's share: every SHELF_POLLS-th tick, since asks and afk write the shelf the moment they change
+// the poll's share: every SHELF_POLLS-th tick; the wiring writes the shelf after each hook that moves it, and the poll
+// catches a timer's change (a wind's run, a held release)
 const SHELF_POLLS = 3;
 let shelfPolls = 0;
 export async function pollShelf($: EngineInterface) {
+    // 💨 and ⏰ change at a herdr press the poll took: the fleet file follows each tick, two reads
+    await writeFleet($).catch(() => undefined);
     if (shelfPolls++ % SHELF_POLLS) return;
     await keepShelf($);
     await pruneStates($).catch(() => undefined);

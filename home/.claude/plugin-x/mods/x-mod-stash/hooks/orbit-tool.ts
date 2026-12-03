@@ -37,7 +37,6 @@ import {
     selfRecord,
     sessionName,
 } from './session-identity.ts';
-import { keepShelf } from './session-record.ts';
 import {
     PARTS,
     type PartKey,
@@ -321,7 +320,7 @@ async function orbitCall(
                     next: current.next,
                 };
             }
-            await saveOrbit($, made.orbit, () => keepShelf($));
+            await saveOrbit($, made.orbit);
             // a follow asks a new question: his tick on the old one is no longer his word on it (S3); one step with the
             // save, so a press lands wholly before both or after both
             if (input.op === 'follow') await dropTicks($, oneLine(input.id));

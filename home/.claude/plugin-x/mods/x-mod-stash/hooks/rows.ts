@@ -5,6 +5,7 @@ import type { EngineInterface } from 'claude-code';
 
 import type { StashEntry } from '../types/stash.d.ts';
 import { heldStuckMs } from './held.ts';
+import { HOT, hotOf } from './keep-warm.ts';
 import { statusOf } from './look.ts';
 import { PREFIX } from './orbit-store.ts';
 import { heldOf } from './quiet.ts';
@@ -30,7 +31,7 @@ import {
     threadRecords,
 } from './session-identity.ts';
 import { partsShown } from './settings-store.ts';
-import { HOT, MODEL, REPLY, type Reply, hotOf } from './store-keys.ts';
+import { MODEL, REPLY, type Reply } from './store-keys.ts';
 import { CONTEXT } from './usage.ts';
 import { STALE_MS, text } from './util.ts';
 import { windOf } from './wind.ts';

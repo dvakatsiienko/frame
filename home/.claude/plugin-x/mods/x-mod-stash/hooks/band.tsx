@@ -9,6 +9,7 @@ import type {
 } from 'claude-code';
 
 import {
+    AFK_KEY,
     armHot,
     holdAfk,
     holdHot,
@@ -43,7 +44,6 @@ import {
     readSwitch,
     setSettingsOpen,
 } from './settings-store.ts';
-import { AFK_KEY } from './store-keys.ts';
 import { cleanTree } from './tree.ts';
 import { meterNow } from './usage.ts';
 import {

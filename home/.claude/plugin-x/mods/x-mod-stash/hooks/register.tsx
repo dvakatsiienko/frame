@@ -13,7 +13,7 @@ import {
     hotAtTurnEnd,
     seatDefaults,
 } from './keep-warm.ts';
-import { turnEnded } from './orbit.ts';
+import { ORBIT_TOOL, turnEnded } from './orbit.ts';
 import {
     EMPTY_ORBIT,
     currentOrbit,
@@ -80,6 +80,7 @@ export const register: Register = (on) => {
     // session.start fires at startup and again on every hot reload; the classic event only at startup
     on('session.start', async ($, e, next) => {
         await startSession($, e.cwd, viewDoors($));
+        await keepShelf($);
         await restoreRow($);
         await pruneTurnLog($, await isLogOn($)).catch(() => undefined);
         return next(e);
@@ -100,12 +101,17 @@ export const register: Register = (on) => {
     on('ui.press', async ($, e, next) => {
         await markActive($).catch(() => undefined);
         await flushFields($, viewDoors($));
-        return next(e);
+        const r = await next(e);
+        await keepShelf($);
+        return r;
     });
 
-    on('prompt.submit', ($, e, next) =>
-        composePrompt($, e, next, viewDoors($)),
-    );
+    // herdr's spinner and antenna's dot read working from the state file, so a prompt writes it at once
+    on('prompt.submit', async ($, e, next) => {
+        const r = await composePrompt($, e, next, viewDoors($));
+        await keepShelf($);
+        return r;
+    });
 
     // a long turn outruns the prompt's clock: the stored reply's 📄 stamp is the time it was written
     on('session.append', { door: 'response' }, ($, e, next) =>
@@ -160,10 +166,9 @@ export const register: Register = (on) => {
         await endRow($, e, await isLogOn($)).catch(() => undefined);
         await refreshThreads($);
         await inMarking(async () =>
-            saveOrbit($, turnEnded(await currentOrbit($), isLanded), () =>
-                keepShelf($),
-            ),
+            saveOrbit($, turnEnded(await currentOrbit($), isLanded)),
         );
+        await keepShelf($);
         await windAfterTurn($, viewDoors($)).catch(() => undefined);
         armRelease($, viewDoors($), WIND_DELAY_MS);
         const endedAt = await $.clock.now();
@@ -178,9 +183,11 @@ export const register: Register = (on) => {
         return r;
     });
 
-    on('session.compact', ($, e, next) =>
-        compactSession($, e, next, viewDoors($)),
-    );
+    on('session.compact', async ($, e, next) => {
+        const r = await compactSession($, e, next, viewDoors($));
+        await keepShelf($);
+        return r;
+    });
 
     // the context fill the board shows, and the 5h reset the waker waits on
     on('session.measure', async ($, e, next) => {
@@ -275,7 +282,8 @@ export const register: Register = (on) => {
         const left = await currentId($);
         const r = await next(e);
         if (left) await forget($, left).catch(() => undefined);
-        await saveOrbit($, EMPTY_ORBIT, () => keepShelf($));
+        await saveOrbit($, EMPTY_ORBIT);
+        await keepShelf($);
         await load($);
         await seatDefaults($, viewDoors($)).catch(() => undefined);
         return r;
@@ -285,7 +293,10 @@ export const register: Register = (on) => {
     // mid-turn: the next tool result carries the new state once
     on('tool.call', async ($, e, next) => {
         if (!e.agentId) await noteTool($).catch(() => undefined);
-        return onToolCall($, e, next, viewDoors($));
+        const r = await onToolCall($, e, next, viewDoors($));
+        // an orbit op may move the plan the state file carries
+        if (e.tool === ORBIT_TOOL) await keepShelf($);
+        return r;
     });
 
     // the band: one row — the meters' readings, the 🔭 mark, the switches — then the bars

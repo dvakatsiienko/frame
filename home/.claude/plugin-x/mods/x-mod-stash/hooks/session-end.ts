@@ -16,6 +16,7 @@ import {
 } from './joins.ts';
 import {
     AUTO_WIND,
+    HOT,
     PACE,
     PACE_CLAIM,
     PACE_RUNG,
@@ -39,7 +40,7 @@ import {
     refreshThreads,
 } from './session-identity.ts';
 import { dropState, forgetModel } from './session-record.ts';
-import { HOT, MODEL, REPLY } from './store-keys.ts';
+import { MODEL, REPLY } from './store-keys.ts';
 import { setPrimed } from './turn.ts';
 import { forgetTold } from './turn-notes.ts';
 import { CONTEXT, forgetContext } from './usage.ts';
