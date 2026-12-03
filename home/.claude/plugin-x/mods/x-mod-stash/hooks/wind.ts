@@ -49,10 +49,10 @@ export const windPhase = (row: StashWind | undefined): WindPhase | undefined =>
             ? 'named'
             : 'compacting'
         : row?.state;
-// a compacting row older than a compact's longest run was left by a run a hot reload lost: it holds no message and goes
-// at the next turn end; a pid cannot tell, since a reload keeps the pid and loses the run
+// a refreshing row older than a compact's longest run was left by a run a hot reload lost: it holds no message, and a
+// compacting one goes at the next turn end; a pid cannot tell, since a reload keeps the pid and loses the run
 export const isWindLost = (row: StashWind | undefined, now: number) =>
-    windPhase(row) === 'compacting' && now - (row?.at ?? now) >= COMPACT_MAX_MS;
+    row?.state === 'refreshing' && now - row.at >= COMPACT_MAX_MS;
 // what happened to a session's wind, each from one door: a press, the mod's ask, a turn, the op, the compact, the run
 export type WindEvent =
     | { type: 'pressed'; on: boolean }
@@ -120,7 +120,8 @@ export function windNext(
                 ? { ...row, blocked: event.what }
                 : row;
         case 'turnEnded':
-            if (isWindLost(row, now)) return undefined;
+            if (phase === 'compacting' && isWindLost(row, now))
+                return undefined;
             return phase === 'named' && event.blocked && row?.slug
                 ? {
                       at: now,

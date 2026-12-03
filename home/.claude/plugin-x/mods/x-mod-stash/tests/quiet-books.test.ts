@@ -239,6 +239,8 @@ const FAMILIES = [
     'pace-rung:',
     'pace-waker:',
     'parked-dialog:',
+    'parked-ping:',
+    'parked-woke:',
     'quiet-held:',
     'reply:',
     'seat-seen:',
@@ -307,12 +309,17 @@ test("a gone session's 🔥 off outlives it", async ($, on) => {
     const w = world(on, {
         run: (argv) => (argv[0] === 'find' ? RECENT : undefined),
     });
+    // 🔋 off and 🍃 off outlive it the same way: a seat's default would turn each back on at a resume
     w.store.set(`hot:${GONE_SID}`, { off: true });
+    w.store.set(`pace:${GONE_SID}`, { off: true });
+    w.store.set(`second-wind-auto:${GONE_SID}`, { at: 1, on: false });
     await start($);
-    expect([w.store.has(`hot:${GONE_SID}`), w.store.has('pruned-at')]).toEqual([
-        true,
-        true,
-    ]);
+    expect([
+        w.store.has(`hot:${GONE_SID}`),
+        w.store.has(`pace:${GONE_SID}`),
+        w.store.has(`second-wind-auto:${GONE_SID}`),
+        w.store.has('pruned-at'),
+    ]).toEqual([true, true, true, true]);
 });
 
 test('a torn registry file drops no key', async ($, on) => {

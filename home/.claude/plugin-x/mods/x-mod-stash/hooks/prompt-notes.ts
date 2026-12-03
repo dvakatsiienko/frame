@@ -42,6 +42,7 @@ import { quietHoldPrompt } from './quiet-receive.ts';
 import { quietNote, quietPutBack, quietTake } from './quiet-release.ts';
 import { settleTask } from './reply-fix.ts';
 import { currentId, isLaneOwner } from './session-identity.ts';
+import { keepShelf } from './session-record.ts';
 import { turnParts } from './settings-store.ts';
 import { slipstreamNotes } from './slipstream.ts';
 import { idleTurn, markActive, setPrimed, startTurn, turn } from './turn.ts';
@@ -172,6 +173,8 @@ export async function composePrompt(
     // 📊 who starts the turn this prompt becomes, or the one it joins (turn-log.ts)
     notePrompt(e.origin?.kind, isUser, e.turnId !== undefined, e.command?.name);
     await startTurn($, isUser, e.text === PING, () => prepareTurn(view));
+    // herdr's spinner and antenna's dot read working from the state file, so a turn's start writes it at once
+    await keepShelf($);
     // the clock rides every prompt, so a reply's 📄 stamp copies it instead of guessing
     const at = new Date(await $.clock.now());
     const offset = -at.getTimezoneOffset() / 60;

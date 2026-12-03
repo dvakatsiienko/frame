@@ -47,7 +47,7 @@ import { showClioAsks } from './rows.ts';
 import { seeSeat } from './seat.ts';
 import { pruneEnded } from './session-end.ts';
 import { identity, refreshThreads, startIdentity } from './session-identity.ts';
-import { pollShelf } from './session-record.ts';
+import { pollShelf, writeFleet } from './session-record.ts';
 import { mirrorGuardSilent } from './settings-store.ts';
 import { refreshSpeaking } from './speak.ts';
 import { tickBegin, tickEnd } from './tick-reads.ts';
@@ -226,6 +226,8 @@ async function pollOnce($: EngineInterface, view: ViewDoors) {
     await step('pace', () => pacePoll($, view));
     await step('keep-hot late', () => hotLate($, view));
     await step('crow relay', () => relayCrowWake($));
+    // 💨 and ⏰ moved by a herdr press or the pace poll above: the fleet file follows the same tick
+    await step('fleet', () => writeFleet($));
     if (isBookkept) {
         await step('codies', () => followCodies($));
         await step('dispatched lanes', () => openDispatchedLanes($));

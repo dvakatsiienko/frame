@@ -42,7 +42,8 @@ import { windOf } from './wind.ts';
 import { peekHandoff } from './wind-run.ts';
 
 const PARKED_WAKE_MS = 10 * 60_000;
-const PARKED_WOKE = 'parked-woke:';
+export const PARKED_WOKE = 'parked-woke:';
+export const PARKED_PING = 'parked-ping:';
 const FINISHED = 'finished';
 // herdr's «lane idle alarm after» row, in minutes; empty or unreadable is the 10 min line (FRM-605 exit 4, dima's o125)
 export function parkedWakeMs(row: unknown) {
@@ -89,7 +90,7 @@ type Woke = { at: number; reasons: string[] };
 const wokeKey = (sid: string) => `${PARKED_WOKE}${sid}`;
 // the open ping a runner was told of, and which runner: once each, whatever the member says after it
 type Told = { at: number; to: string };
-const pingKey = (sid: string) => `parked-ping:${sid}`;
+const pingKey = (sid: string) => `${PARKED_PING}${sid}`;
 // a settled codie's finished card was said: no word of its own says it again, until its silence ends
 const overKey = (sid: string, lane: StashLane) =>
     `parked-over:${lane.id}:${sid}`;

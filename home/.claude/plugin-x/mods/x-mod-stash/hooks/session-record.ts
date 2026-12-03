@@ -4,7 +4,7 @@ import type { StashEntry } from '../types/stash.d.ts';
 import { JOIN_OWED, handBackJoins, joinsOf } from './joins.ts';
 import { AFK_KEY, HOT, WAKER_KEY, hotOf } from './keep-warm.ts';
 import { isShown } from './orbit-ask-kind.ts';
-import { PREFIX, currentOrbit } from './orbit-store.ts';
+import { PREFIX, currentOrbit, orbitSaves } from './orbit-store.ts';
 import { backgroundWaits } from './parse.ts';
 import { clearLooksOf } from './reaction-record.ts';
 import { modelLabel } from './roster.ts';
@@ -217,7 +217,10 @@ async function pruneStates($: EngineInterface) {
 
 // told once per process: a shelf that cannot be written fails the same way every poll
 let isShelfTold = false;
+// the orbit saves the last shelf write read
+let shelfSaves = -1;
 export async function keepShelf($: EngineInterface) {
+    shelfSaves = orbitSaves();
     await writeState($).catch(async (err) => {
         if (isShelfTold) return;
         isShelfTold = true;
@@ -231,10 +234,12 @@ export async function keepShelf($: EngineInterface) {
 // catches a timer's change (a wind's run, a held release)
 const SHELF_POLLS = 3;
 let shelfPolls = 0;
+// an orbit saved since the last shelf write: asks and steers reach herdr now, not at the third tick
+export async function keepShelfIfMoved($: EngineInterface) {
+    if (orbitSaves() !== shelfSaves) await keepShelf($);
+}
 export async function pollShelf($: EngineInterface) {
-    // 💨 and ⏰ change at a herdr press the poll took: the fleet file follows each tick, two reads
-    await writeFleet($).catch(() => undefined);
-    if (shelfPolls++ % SHELF_POLLS) return;
+    if (shelfPolls++ % SHELF_POLLS) return keepShelfIfMoved($);
     await keepShelf($);
     await pruneStates($).catch(() => undefined);
 }
@@ -264,5 +269,6 @@ export function resetSessionRecord() {
     statePolls = 0;
     isShelfTold = false;
     shelfPolls = 0;
+    shelfSaves = -1;
     modelSeen = undefined;
 }

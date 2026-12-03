@@ -30,6 +30,7 @@ import {
     keepState,
     pruneKept,
 } from './orbit-store.ts';
+import { PARKED_PING, PARKED_WOKE } from './parked-wake.ts';
 import { forgetReply, pruneReplies } from './reply-fix.ts';
 import { registry } from './roster.ts';
 import { SEAT_SEEN, SEAT_TOLD, forgetSeat } from './seat.ts';
@@ -88,6 +89,8 @@ const SESSION_FAMILIES = [
     PACE_CLAIM,
     PACE_RUNG,
     PACE_WAKER,
+    PARKED_PING,
+    PARKED_WOKE,
     PREFIX,
     QUIET_HELD,
     REPLY,
@@ -95,8 +98,12 @@ const SESSION_FAMILIES = [
     SEAT_TOLD,
     WIND,
 ] as const;
-const isHotOff = (v: unknown) =>
-    (v as { off?: boolean } | undefined)?.off === true;
+// dima's 🔥 and 🔋 off and his 🍃 press outlive their session, so a seat's default never turns them back on at a resume
+const isKeptOff = (family: string, v: unknown) =>
+    family === AUTO_WIND
+        ? (v as { on?: boolean } | undefined)?.on === false
+        : (family === HOT || family === PACE) &&
+          (v as { off?: boolean } | undefined)?.off === true;
 const PRUNED_AT = 'pruned-at';
 const SESSION_ID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 async function pruneGone($: EngineInterface, now: number) {
@@ -137,8 +144,7 @@ async function pruneGone($: EngineInterface, now: number) {
         if (!family) continue;
         const sid = key.slice(family.length);
         if (!SESSION_ID.test(sid) || kept.has(sid)) continue;
-        // dima's 🔥 off outlives its session, so a seat's default never lights it on a resume
-        if (family === HOT && isHotOff(await $.store.get(key))) continue;
+        if (isKeptOff(family, await $.store.get(key))) continue;
         await $.store.delete(key);
     }
     await $.store.set(PRUNED_AT, now);

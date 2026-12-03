@@ -24,6 +24,7 @@ import {
     saveOrbit,
 } from './orbit-store.ts';
 import { isOpen } from './roster.ts';
+import { keepShelfIfMoved } from './session-record.ts';
 import { errorText } from './util.ts';
 
 const FIELD_SAVE_MS = 1500;
@@ -530,6 +531,7 @@ function typed(
                 if (isOwnSave(own, text)) own.save = undefined;
             }
             keepFields($);
+            await keepShelfIfMoved($);
         }),
     };
     keepFields($);

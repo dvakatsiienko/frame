@@ -14,7 +14,7 @@ import {
     hotAtTurnEnd,
     seatDefaults,
 } from './keep-warm.ts';
-import { ORBIT_TOOL, turnEnded } from './orbit.ts';
+import { turnEnded } from './orbit.ts';
 import {
     EMPTY_ORBIT,
     currentOrbit,
@@ -35,7 +35,7 @@ import {
 import { followSeatName } from './seat.ts';
 import { endSession, forget } from './session-end.ts';
 import { currentId, refreshThreads } from './session-identity.ts';
-import { keepShelf, noteModel } from './session-record.ts';
+import { keepShelf, keepShelfIfMoved, noteModel } from './session-record.ts';
 import { resetModules } from './session-reset.ts';
 import { startSession } from './session-start.ts';
 import { drawSettingsPane } from './settings-pane.tsx';
@@ -104,12 +104,9 @@ export const register: Register = (on) => {
         return r;
     });
 
-    // herdr's spinner and antenna's dot read working from the state file, so a prompt writes it at once
-    on('prompt.submit', async ($, e, next) => {
-        const r = await composePrompt($, e, next, viewDoors($));
-        await keepShelf($);
-        return r;
-    });
+    on('prompt.submit', ($, e, next) =>
+        composePrompt($, e, next, viewDoors($)),
+    );
 
     // a long turn outruns the prompt's clock: the stored reply's 📄 stamp is the time it was written
     on('session.append', { door: 'response' }, ($, e, next) =>
@@ -292,8 +289,8 @@ export const register: Register = (on) => {
     on('tool.call', async ($, e, next) => {
         if (!e.agentId) await noteTool($).catch(() => undefined);
         const r = await onToolCall($, e, next, viewDoors($));
-        // an orbit op may move the plan the state file carries
-        if (e.tool === ORBIT_TOOL) await keepShelf($);
+        // an op, a mark heard or a plan mark taken moves what the state file carries
+        if (!e.agentId) await keepShelfIfMoved($);
         return r;
     });
 

@@ -106,8 +106,12 @@ export async function saveOrbit(
             } satisfies StashEntry)
             .catch(() => undefined);
     else await $.store.delete(PREFIX + sid).catch(() => undefined);
+    orbitSaved++;
     return isKept;
 }
+// the orbit saves this process made, so the herdr state file follows one that ran outside a hook (a steer's timed save)
+let orbitSaved = 0;
+export const orbitSaves = () => orbitSaved;
 
 // every get of one dispatch reads one moment (engine.md), so a hook running while he presses reads from before the
 // press and would put that copy back: a read older than this process's last write, or racing one, never wins
@@ -395,6 +399,7 @@ export function resetOrbitStore() {
     isOrbitLoaded = false;
     orbitVersion = 0;
     orbitWrites = 0;
+    orbitSaved = 0;
     ticksKept = { value: [], version: 0 };
     keptJson = '';
     inMarking.reset();

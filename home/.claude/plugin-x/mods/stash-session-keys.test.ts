@@ -23,7 +23,7 @@ const sessionKeyed = [
     ...new Set(
         [
             ...code.matchAll(
-                /\b([A-Z][A-Z_]+) \+ [\w.]*(?:[sS]id|sessionId|compacting)\b/g,
+                /\b([A-Z][A-Z_]+)(?: \+ |\}\$\{)[\w.]*(?:[sS]id|sessionId|compacting)\b/g,
             ),
         ].flatMap(([, name]) => (name ? [name] : [])),
     ),
