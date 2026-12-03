@@ -10,10 +10,11 @@ import {
     ownReactionsOf,
     pickOp,
     reactionRow,
+    reactionRowsOf,
     toggleOwn,
 } from './his-reactions.js';
 import { joinIo, newId } from './join-io.js';
-import { JOINS_DIR, appendRow } from './joins.js';
+import { JOINS_DIR, editLocked } from './joins.js';
 import { sidOf } from './thread.js';
 
 const DATA = 'data/x-herdr-chat';
@@ -61,6 +62,8 @@ export function createReactPicks(deps) {
 
     const pathOf = (/** @type {string} */ name) =>
         `${appHome()}/${DATA}/${name}`;
+    const read = (/** @type {string} */ name) =>
+        readFile(pathOf(name), 'utf8').catch(() => null);
     /** @param {string} name @param {unknown} value */
     async function keep(name, value) {
         await mkdir(`${appHome()}/${DATA}`, { recursive: true });
@@ -100,33 +103,49 @@ export function createReactPicks(deps) {
             cx.spawn(async (cx) => {
                 await keep(USES_FILE, uses).catch(() => {});
                 if (it.isMine) {
-                    own = toggleOwn(own, it.target, emoji);
+                    // read again first: another chat may have kept a pick of his since this one loaded
+                    own = toggleOwn(
+                        ownReactionsOf(await read(OWN_FILE)),
+                        it.target,
+                        emoji,
+                    );
                     cx.notify();
                     await keep(OWN_FILE, own).catch(() => {});
                     return;
                 }
-                const isOpen = deps.file() === it.file;
-                const op = pickOp(
-                    isOpen ? deps.joinRows() : [],
-                    (isOpen ? deps.joined() : null) ?? [],
-                    it.target,
-                    emoji,
-                );
-                if (!op) return;
-                const isWritten = await appendRow(
+                const joined =
+                    (deps.file() === it.file ? deps.joined() : null) ?? [];
+                // the op is read off the file as the lock holds it, so a second pick before the watch re-read, or a
+                // turn taking the row meanwhile, never writes a stale one
+                const answer = await editLocked(
                     joinIo,
                     `${home()}/${JOINS_DIR}/${sidOf(it.file)}.jsonl`,
-                    reactionRow(
-                        {
-                            at: Date.now(),
+                    (was) => {
+                        const op = pickOp(
+                            reactionRowsOf(was),
+                            joined,
+                            it.target,
                             emoji,
-                            firstWords: it.firstWords,
-                            messageId: it.target,
-                            op,
-                        },
-                        `rx-${newId()}`,
-                    ),
+                        );
+                        if (!op) return null;
+                        const row = reactionRow(
+                            {
+                                at: Date.now(),
+                                emoji,
+                                firstWords: it.firstWords,
+                                messageId: it.target,
+                                op,
+                            },
+                            `rx-${newId()}`,
+                        );
+                        const head =
+                            was && !was.endsWith('\n')
+                                ? `${was}\n`
+                                : (was ?? '');
+                        return `${head}${JSON.stringify(row)}\n`;
+                    },
                 );
+                const isWritten = answer !== 'held';
                 if (!isWritten)
                     notify({
                         body: 'its thread’s file stayed busy; pick it again',
@@ -138,8 +157,6 @@ export function createReactPicks(deps) {
         hisOn: hisOnRow,
         /** his own bubbles' reactions and his uses, read once @param {import('gpui-kit').AsyncContext} cx */
         async load(cx) {
-            const read = (/** @type {string} */ name) =>
-                readFile(pathOf(name), 'utf8').catch(() => null);
             own = ownReactionsOf(await read(OWN_FILE));
             try {
                 const parsed = JSON.parse((await read(USES_FILE)) ?? '{}');

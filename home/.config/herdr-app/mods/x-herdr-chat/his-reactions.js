@@ -58,16 +58,29 @@ export function reactionRowsOf(text) {
     });
 }
 
+/** an emoji as x-mod-stash keys it (its reactions.ts `emojiKey`): its skin tone and variation mark left out @param {string} emoji */
+const emojiKey = (emoji) => emoji.replace(/\uFE0F|[\u{1F3FB}-\u{1F3FF}]/gu, '');
+
 /**
- * each emoji's last row on a message
+ * each emoji's last row on a message, a toned one under its plain emoji
  * @param {readonly ReactionRow[]} rows @param {string} messageId
  */
 function lastOf(rows, messageId) {
     /** @type {Map<string, ReactionRow>} */
     const last = new Map();
-    for (const r of rows) if (r.messageId === messageId) last.set(r.emoji, r);
+    for (const r of rows)
+        if (r.messageId === messageId) last.set(emojiKey(r.emoji), r);
     return last;
 }
+
+/**
+ * the join ids a turn has: the ones a running turn is taking, and the ones a finished turn joined
+ * @param {{ taken?: readonly string[], joined?: readonly string[] } | null | undefined} joins the thread's state
+ */
+export const takenIds = (joins) => [
+    ...(joins?.taken ?? []),
+    ...(joins?.joined ?? []),
+];
 
 /**
  * his emojis on an agent's message, in the order he first gave them
@@ -87,7 +100,7 @@ export const hisOn = (rows, messageId) =>
  * @returns {'add' | 'remove' | null}
  */
 export function pickOp(rows, joined, messageId, emoji) {
-    const last = lastOf(rows, messageId).get(emoji);
+    const last = lastOf(rows, messageId).get(emojiKey(emoji));
     if (!last || last.op === 'remove') return 'add';
     return joined.includes(last.id) ? null : 'remove';
 }

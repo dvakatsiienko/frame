@@ -35,6 +35,7 @@ import { readableTheme } from './contrast.js';
 import { onDisk } from './disk.js';
 import { createFindBar } from './find-bar.js';
 import { createHeights } from './heights.js';
+import { takenIds } from './his-reactions.js';
 import { joinIo, keepGrade, linesWith, logTrial, newId } from './join-io.js';
 import { JOINS_DIR } from './joins.js';
 import { LOOK_KEY, lookOf } from './look.js';
@@ -270,11 +271,7 @@ export default class Chat extends View {
     picks = createReactPicks({
         file: () => this.feed.file(),
         joinRows: () => this.feed.hisReactions(),
-        // a row a running turn is taking has reached the agent too
-        joined: () => {
-            const joins = this.sendPath.joins();
-            return [...(joins?.taken ?? []), ...(joins?.joined ?? [])];
-        },
+        joined: () => takenIds(this.sendPath.joins()),
     });
     /** each row as drawn, and the rows the list shows of the model's */
     rows = createMessageRows({

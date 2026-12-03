@@ -9,6 +9,7 @@ import {
     pickOp,
     reactionRow,
     reactionRowsOf,
+    takenIds,
     toggleOwn,
 } from './his-reactions.js';
 
@@ -73,4 +74,18 @@ test('the picker opens on his seven, then what he picks most', () => {
         '🙏',
         '🔥',
     ]);
+});
+
+test('his add a running turn is taking stays: a second pick writes nothing', () => {
+    const rows = reactionRowsOf(text(row('add', '👍', 'r1')));
+    expect(pickOp(rows, takenIds({ taken: ['r1'] }), 'm1', '👍')).toBe(null);
+});
+
+test('a toned 👍 is the same reaction as a plain one, as the stash keys it', () => {
+    const rows = reactionRowsOf(text(row('add', '👍', 'r1')));
+    expect(pickOp(rows, [], 'm1', '👍🏽')).toBe('remove');
+    const off = reactionRowsOf(
+        text(row('add', '👍', 'r1'), row('remove', '👍🏽', 'r2')),
+    );
+    expect(hisOn(off, 'm1')).toEqual([]);
 });

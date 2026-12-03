@@ -50,10 +50,11 @@ const reply = { id: 'm1', kind: 'reply', text: 'I can push the riders now' };
 const mine = { id: 'm2', kind: 'mine', text: 'go on' };
 const cx = { notify: () => {} };
 
-function chat(joined: string[] = []) {
+function chat(joined: string[] = [], isFeedRead = true) {
     const picks = createReactPicks({
         file: () => transcript,
-        joinRows: () => reactionRowsOf(files.get(joinFile) ?? null),
+        joinRows: () =>
+            isFeedRead ? reactionRowsOf(files.get(joinFile) ?? null) : [],
         joined: () => joined,
     });
     /** opens the picker on a bubble and picks an emoji in it, its write awaited */
@@ -137,4 +138,22 @@ test('a pick whose thread file stays held writes nothing and tells him', async (
     await chat().pick(reply, '👍');
     expect(files.has(joinFile)).toBe(false);
     expect(said).toEqual(['the reaction was not saved']);
+});
+
+test('a second pick before the chat read its first back still writes the remove', async () => {
+    const { pick } = chat([], false);
+    await pick(reply, '👍');
+    await pick(reply, '👍');
+    expect(joinRows().map((r) => r.op)).toEqual(['add', 'remove']);
+});
+
+test('two chats keep both his picks on his own bubbles', async () => {
+    const first = chat();
+    const second = chat();
+    await second.picks.load(cx as never);
+    await first.pick(mine, '🎉');
+    await second.pick(mine, '🚄');
+    const reloaded = chat().picks;
+    await reloaded.load(cx as never);
+    expect(reloaded.hisOn(mine as never)).toEqual(['🎉', '🚄']);
 });
