@@ -1,9 +1,17 @@
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { loadCheck, modsOf, servedDirs, slotsOf } from './live-root.ts';
+import {
+    claimSlot,
+    isHeld,
+    loadCheck,
+    modsOf,
+    servedDirs,
+    slotsOf,
+} from './live-root.ts';
 
 function mod(dir: string, name = dir.split('/').at(-1) ?? '') {
     mkdirSync(join(dir, '.claude-plugin'), { recursive: true });
@@ -144,5 +152,29 @@ describe('slotsOf', () => {
         mod(join(root, 'x-mod-guard'));
         const linked = linkTo(root);
         expect(slotsOf(modsOf(root)!)).toEqual(slotsOf(modsOf(linked)!));
+    });
+});
+
+describe('isHeld', () => {
+    const pidFile = () => join(fresh(), 'server.pid');
+
+    it('reads a live server that claimed the slot as held', () => {
+        const file = pidFile();
+        claimSlot(file);
+        expect(isHeld(file)).toBe(true);
+    });
+
+    it('reads a reused pid as free', () => {
+        const file = pidFile();
+        claimSlot(file);
+        writeFileSync(`${file}.start`, 'Mon Jan  1 00:00:00 2001');
+        expect(isHeld(file)).toBe(false);
+    });
+
+    it('reads a gone pid as free', () => {
+        const file = pidFile();
+        writeFileSync(file, String(spawnSync('true').pid));
+        writeFileSync(`${file}.start`, '');
+        expect(isHeld(file)).toBe(false);
     });
 });

@@ -1,7 +1,14 @@
 // what bun run mods:live serves for a dir: the dir alone when it is a mod, else every mod of its mods root — the dir
 // itself, or a frame tree's home/.claude/plugin-x/mods — each swapped into its live namesake's place
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, realpathSync } from 'node:fs';
+import {
+    existsSync,
+    readFileSync,
+    readdirSync,
+    realpathSync,
+    writeFileSync,
+} from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
@@ -69,3 +76,22 @@ export const slotsOf = (served: { mods: ServedMod[]; root: string }) =>
     served.mods.length === 1 && served.mods[0]
         ? [served.mods[0].name, rootSlot(served.root)]
         : [rootSlot(served.root)];
+
+// a pid's start time, empty once it is gone; a pid alone is reused after its server dies hard
+const startOf = (pid: number) =>
+    spawnSync('ps', ['-o', 'lstart=', '-p', String(pid)], {
+        encoding: 'utf8',
+    }).stdout.trim();
+
+export function claimSlot(pidFile: string) {
+    writeFileSync(pidFile, String(process.pid));
+    writeFileSync(`${pidFile}.start`, startOf(process.pid));
+}
+
+export function isHeld(pidFile: string) {
+    if (!existsSync(pidFile)) return false;
+    const started = startOf(Number(readFileSync(pidFile, 'utf8')));
+    const startFile = `${pidFile}.start`;
+    if (!started || !existsSync(startFile)) return false;
+    return readFileSync(startFile, 'utf8') === started;
+}
