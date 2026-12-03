@@ -16,8 +16,9 @@ ordinal: 1000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 f211 api credit till 8 Dec: propose a spend each free moment, print «cost: \$X, left: \$Y» per run (his 14:11) — parked: 2026-12-02
-- [ ] #2 f216 siesta wishkeeper runs on the Console credit until it is spent, then back (his 14:29) — parked: 2026-12-02
+- [ ] #1 f211 api credit till 8 Dec: propose a spend each free moment, print «cost: \$X, left: \$Y» per run (his 14:11)
+- [ ] #2 f216 siesta wishkeeper runs on the Console credit until it is spent, then back (his 14:29)
+- [ ] #10 f146 FRM-677 exit 6: 7 days of asks, none hiding what dima must read
 - [ ] #3 f203 ⏳ names: read the herdr codie message name and the cli pane names at their next start — waits for: the summon
 - [ ] #4 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
 - [ ] #5 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
