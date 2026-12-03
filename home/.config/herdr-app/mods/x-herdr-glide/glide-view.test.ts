@@ -1,14 +1,20 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 type Handler = (...args: unknown[]) => unknown;
-type El = { id: string | null; kids: unknown[]; on: Map<string, Handler> };
+type El = {
+    calls: string[];
+    id: string | null;
+    kids: unknown[];
+    on: Map<string, Handler>;
+};
 const { make } = vi.hoisted(() => ({
     make: (): unknown => {
-        const el: El = { id: null, kids: [], on: new Map() };
+        const el: El = { calls: [], id: null, kids: [], on: new Map() };
         const self: unknown = new Proxy(el, {
             get(target, name) {
                 if (name === 'raw') return target;
                 return (...args: unknown[]) => {
+                    target.calls.push(String(name));
                     if (name === 'id') target.id = String(args[0]);
                     else if (name === 'child') target.kids.push(args[0]);
                     else if (name === 'children')
@@ -312,4 +318,11 @@ describe('he drags a card to change the order', () => {
         expect(order(glide)).toEqual(['l1', 'l2', 'l3']);
         expect(order((await started(store)).glide)).toEqual(['l1', 'l2', 'l3']);
     });
+});
+
+test('dragged taller than its cards, glide scrolls in the whole block, no strip left under it', async () => {
+    const { glide } = await started();
+    const scroll = byId(glide, 'x-herdr-glide-scroll');
+    expect(scroll.calls).toContain('size_full');
+    expect(scroll.calls).not.toContain('max_h');
 });
