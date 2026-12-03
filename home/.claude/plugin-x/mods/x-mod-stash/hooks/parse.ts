@@ -356,9 +356,14 @@ export function roundChunkOf(message: string) {
     const paired = line.match(/\b((?:FRM|BYT)-\d+)\s+slice\s+0*(\d+[a-z]?)\b/i);
     if (paired) return { slice: paired[2]?.toLowerCase(), ticket: paired[1] };
     const lead = line.match(LEAD_HEAD)?.[0] ?? '';
+    // crew-dna's own shape names it after the sha, «round 2 on 1f5a6e15 (FRM-582, on origin)»: a codie walking several
+    // chunks under one record counted them all on the record's ticket, a false «round 4 … past the cap» (3 Dec 17:25)
+    const named = line.match(
+        /\bon\s+\**[0-9a-f]{7,40}\**\s*\(\s*((?:FRM|BYT)-\d+)\b/i,
+    )?.[1];
     return {
         slice: line.match(/\bslice\s+0*(\d+[a-z]?)\b/i)?.[1]?.toLowerCase(),
-        ticket: ticketOf(lead),
+        ticket: ticketOf(lead) ?? named,
     };
 }
 
