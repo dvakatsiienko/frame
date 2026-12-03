@@ -655,6 +655,23 @@ test('a press landing during another draws the other one still flipped', async (
     expect([mid?.isWaker, mid?.isHot]).toEqual([true, true]);
 });
 
+test('a press ending during another keeps its own flip until the last one loads', async ($, on) => {
+    const { hooks, views } = pressWorld(on);
+    const ui = await band($);
+    const was = views.at(-1)?.isAutoWind;
+    let mid: Record<string, unknown> | undefined;
+    let drawn: Promise<unknown> | undefined;
+    hooks.onDraw = () => {
+        drawn = ui.press({ key: 'auto-wind' }).then(() => {
+            mid = views.at(-1);
+        });
+        return drawn;
+    };
+    await ui.press({ key: 'hot' });
+    await drawn;
+    expect(mid?.isAutoWind).toBe(!was);
+});
+
 test('an afk press whose first read fails writes nothing back', async ($, on) => {
     const seeded = new Map<string, unknown>([['afk', { on: true }]]);
     const { clock, hooks, store } = pressWorld(on, undefined, seeded);

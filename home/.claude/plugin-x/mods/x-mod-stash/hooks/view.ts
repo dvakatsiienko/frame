@@ -224,16 +224,9 @@ export async function pressSwitch(
         await undo?.();
         await $.ui.log(`x-mod-stash: ${name} was not kept: ${errorText(err)}`);
     } finally {
-        // a later press of the same switch keeps its own hold
-        const keys = Object.keys(patch) as (keyof StashView)[];
-        shown.held = Object.fromEntries(
-            Object.entries(shown.held).filter(
-                ([key, value]) =>
-                    !keys.includes(key as keyof StashView) ||
-                    value !== patch[key as keyof StashView],
-            ),
-        );
         pressEnd();
+        // a press still landing keeps the load below away, so every hold stays until the last press's load reads the owners
+        if (!warm.pressing) shown.held = {};
     }
     // a refused read keeps the owners' values, and the next poll loads again
     await load($).catch(() => undefined);

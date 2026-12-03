@@ -92,6 +92,8 @@ export function isHeld(pidFile: string) {
     if (!existsSync(pidFile)) return false;
     const started = startOf(Number(readFileSync(pidFile, 'utf8')));
     const startFile = `${pidFile}.start`;
-    if (!started || !existsSync(startFile)) return false;
+    if (!started) return false;
+    // a server of the build before the start file is held while its pid lives
+    if (!existsSync(startFile)) return true;
     return readFileSync(startFile, 'utf8') === started;
 }

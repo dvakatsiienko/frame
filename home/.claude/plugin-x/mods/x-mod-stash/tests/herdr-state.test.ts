@@ -1,3 +1,4 @@
+// size: one herdr world for every row, the press and file plants shared; a split copies the world into each half
 import type { On } from 'claude-code';
 
 import { joinRows } from '../hooks/orbit.ts';
@@ -390,18 +391,30 @@ for (const [window, until] of [
         });
     });
 
-test('an override off press clears every grant', async ($, on) => {
-    const s = await overridePressed(
-        $,
-        on,
-        (now) => [{ at: now - 1_000, button: 'override', on: false }],
-        {
-            mtime: -9_000,
-            text: JSON.stringify({ prs: { at: 'x', by: 'word' } }),
-        },
-    );
-    expect(s.files.get(OVERRIDE)).toBe('{}');
-});
+// the hunt's B1-9: a store that will not parse is left as it is, never written over with the press alone
+for (const [said, isOn, text, kept] of [
+    [
+        'an override off press clears every grant',
+        false,
+        '{"prs":{"at":"x","by":"word"}}',
+        '{}',
+    ],
+    [
+        'an override press over an unreadable store writes nothing',
+        true,
+        '{x',
+        '{x',
+    ],
+] as const)
+    test(said, async ($, on) => {
+        const s = await overridePressed(
+            $,
+            on,
+            (now) => [{ at: now - 1_000, button: 'override', on: isOn }],
+            { mtime: -9_000, text },
+        );
+        expect(s.files.get(OVERRIDE)).toBe(kept);
+    });
 
 test('an override on then off in one poll ends off', async ($, on) => {
     const s = await overridePressed(

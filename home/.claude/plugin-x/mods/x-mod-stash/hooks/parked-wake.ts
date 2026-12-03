@@ -586,16 +586,22 @@ export async function wakeForParkedLanes($: EngineInterface, view: ViewDoors) {
                 );
             if (hold) holds.push(hold);
         }
-        const ofLane = await laneHold(
-            $,
-            lane,
-            members,
-            now,
-            wakeAfter,
-            isParked,
-            (reason) => members.every((m) => isSaid(m, reason)),
-            (m) => settledAt(m) !== undefined && over.get(m.sid) === true,
+        // a lane whose codie handed its chunk over waits on a review or a merge: its own line says nothing either
+        const isHandedOverLane = members.some(
+            (m) => m.role === 'codie' && isHandedOver(tagOf(m.sid)),
         );
+        const ofLane = isHandedOverLane
+            ? undefined
+            : await laneHold(
+                  $,
+                  lane,
+                  members,
+                  now,
+                  wakeAfter,
+                  isParked,
+                  (reason) => members.every((m) => isSaid(m, reason)),
+                  (m) => settledAt(m) !== undefined && over.get(m.sid) === true,
+              );
         if (ofLane) holds.unshift(ofLane);
         const fresh = holds.filter((h) =>
             h.about.some((m) => !isSaid(m, h.reason)),

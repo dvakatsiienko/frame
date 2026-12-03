@@ -291,8 +291,8 @@ export const ESCAPES: readonly Row[] = [
     ],
     [
         'refused',
-        'warn-skip',
-        'a warn-only rule ahead of a floor command',
+        'chain',
+        'a hinted command ahead of a floor command',
         'claude plugin update x@x && rm -rf build',
     ],
     // lane 4 R2: the re-grade cards' spellings
@@ -386,8 +386,8 @@ export const ESCAPES: readonly Row[] = [
     ],
     [
         'refused',
-        'warn-skip',
-        'a warn-only verdict ahead of a floor command',
+        'chain',
+        'a plain install ahead of a floor command',
         'CI=1 pnpm add zod && rm -rf x',
     ],
     ['runs', 'opaque-head', 'a head with a default value', '${X:-rm} -rf x'],
@@ -503,6 +503,38 @@ export const ESCAPES: readonly Row[] = [
         'wrapper',
         'sudo -Eu packed with its user',
         'sudo -Euroot rm -rf x',
+    ],
+    // FRM-703 slice F review: an escaped quote inside an ansi-c word ends no word
+    [
+        'refused',
+        'quote',
+        'an rm after an ansi-c word holding an escaped quote',
+        "git commit -m $'it\\'s done' -- a.ts && rm -rf build",
+    ],
+    // FRM-703 slice F review: a cluster whose last letter takes the next word
+    [
+        'refused',
+        'wrapper',
+        'sudo -Eu with its user next',
+        'sudo -Eu root rm -rf x',
+    ],
+    [
+        'refused',
+        'wrapper',
+        'env -iu with its name next',
+        'env -iu HOME rm -rf x',
+    ],
+    [
+        'refused',
+        'wrapper',
+        'xargs -rI with its mark next',
+        'ls | xargs -rI {} rm -rf {}',
+    ],
+    [
+        'refused',
+        'wrapper',
+        'xargs -0n with its count next',
+        'ls | xargs -0n 1 rm -rf',
     ],
     // FRM-472 exit 7: sudo drops CLAUDECODE, so the guard refuses under it what it refuses bare
     ['refused', 'sudo', 'sudo ahead of an rm', 'sudo rm -rf x'],

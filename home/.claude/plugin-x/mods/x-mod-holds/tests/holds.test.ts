@@ -885,6 +885,19 @@ test('a turn that ends idle with a hold left stamps the holder idle', async ($, 
     expect(w.shelf(A)?.holder?.idleSince).toBe(1_000_000 + 2 * MIN);
 });
 
+test("a session's end drops the pass keys an older build left in the store", async ($, on) => {
+    const store = liveStore(on);
+    const w = world(on);
+    await w.as($, A);
+    store.set(`pass:${A}:/repo/x.ts`, { at: 1 });
+    store.set(`spent:${A}`, []);
+    store.set(`refused:${A}:/repo/x.ts`, 1);
+    await $.session.end({ reason: 'other', sessionId: A } as never);
+    expect(
+        [...store.keys()].filter((k) => /^(pass|spent|refused):/.test(k)),
+    ).toEqual([]);
+});
+
 test("a session's end removes its holds file", async ($, on) => {
     mock.store(on);
     const w = world(on);

@@ -195,7 +195,11 @@ function parseFresh(command: string): Parsed {
         }
         // ansi-c quoting: `$'rm'` is the word rm, its escapes kept as typed; inside double quotes `$'` is plain text
         if (next === "'" && !isQuoted) {
-            const end = command.indexOf("'", i + 2);
+            // `\'` is a quote inside the word, so the word ends at the first quote no backslash escapes
+            let end = i + 2;
+            while (end < command.length && command[end] !== "'")
+                end += command[end] === '\\' ? 2 : 1;
+            if (end >= command.length) end = -1;
             add(command.slice(i + 2, end < 0 ? undefined : end));
             hasQuote = true;
             i = end < 0 ? command.length : end + 1;

@@ -168,12 +168,16 @@ export async function moveFromStore($: EngineInterface, sid: string) {
     await $.store.delete(HOLDER + sid);
 }
 
+// the pass keys of the build before A5-4, which kept a session's passes in this store; nothing else prunes them
+const LEFTOVER = ['pass:', 'spent:', 'refused:'] as const;
 // a session's keys in this store; its holds file is its own to remove, or a start's prune
 export async function dropAll($: EngineInterface, sid: string) {
     for (const key of await $.store.keys())
         if (
             parseHoldKey(key)?.sid === sid ||
-            key.startsWith(`${PASSED}${sid}:`)
+            [PASSED, ...LEFTOVER].some(
+                (p) => key === `${p}${sid}` || key.startsWith(`${p}${sid}:`),
+            )
         )
             await $.store.delete(key);
     await $.store.delete(HOLDER + sid);

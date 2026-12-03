@@ -269,6 +269,12 @@ async function serve() {
     });
     process.on('SIGINT', () => stop(0));
     process.on('SIGTERM', () => stop(0));
+    // a closed tab or a throw in a watch leaves no pid file behind for a stranger to reuse (the hunt's B2-10)
+    process.on('SIGHUP', () => stop(1));
+    process.on('uncaughtException', (err) => {
+        console.error(`mods:live: ${err.stack ?? err}`);
+        stop(1);
+    });
 
     const settle = async () => {
         const until = Date.now() + RELOAD_MS;

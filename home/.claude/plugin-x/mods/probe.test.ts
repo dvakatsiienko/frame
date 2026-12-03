@@ -359,3 +359,41 @@ describe('probeArgv', () => {
         ).toEqual(['--setting-sources', 'project,local']);
     });
 });
+
+// the hunt's B2-9: a run's dir, a copy of the shelf in it, goes with the run
+describe('a run', () => {
+    it('leaves no run dir behind in its temp dir', () => {
+        const root = mkdtempSync(join(tmpdir(), 'probe-run-'));
+        const bin = join(root, 'bin');
+        mkdirSync(bin);
+        writeFileSync(join(bin, 'claude'), '#!/bin/sh\nexit 0\n', {
+            mode: 0o755,
+        });
+        const mod = join(root, 'x-mod-fake');
+        mkdirSync(join(mod, '.claude-plugin'), { recursive: true });
+        writeFileSync(
+            join(mod, '.claude-plugin/plugin.json'),
+            JSON.stringify({ name: 'x-mod-fake' }),
+        );
+        mkdirSync(join(root, '.claude/shelf'), { recursive: true });
+        writeFileSync(join(root, '.claude/settings.json'), '{}');
+        const runs = join(root, 'runs');
+        mkdirSync(runs);
+        spawnSync(
+            process.execPath,
+            [join(import.meta.dirname, 'probe.ts'), mod, 'hi'],
+            {
+                env: {
+                    ...process.env,
+                    HOME: root,
+                    PATH: `${bin}:${process.env.PATH}`,
+                    TMPDIR: runs,
+                },
+                timeout: 30_000,
+            },
+        );
+        expect(
+            readdirSync(runs).filter((f) => f.startsWith('mods-probe-')),
+        ).toEqual([]);
+    });
+});

@@ -302,7 +302,7 @@ export function peel(raw: Word[], bodies: string[] = []): Peeled {
                     long === '--login')
             )
                 isRootShell = true;
-            words = words.slice(values.includes(flag) ? 2 : 1);
+            words = words.slice(takesNext(flag, values) ? 2 : 1);
         }
         // timeout's duration, script's log file, flock's lock file
         if (['timeout', 'gtimeout', 'script', 'flock'].includes(wrapper))
@@ -319,6 +319,17 @@ export function peel(raw: Word[], bodies: string[] = []): Peeled {
         wrappers,
         writes: writes(raw),
     };
+}
+// a flag that takes the next word, as getopt reads a cluster: its first valued letter takes the rest, or the next word
+// when it is last (`sudo -Eu root`, `xargs -rI {}`), a slip a mistake makes, never a hiding line
+function takesNext(flag: string, values: readonly string[]) {
+    if (values.includes(flag)) return true;
+    if (!/^-[A-Za-z0-9]{2,}$/.test(flag)) return false;
+    const letters = [...flag.slice(1)];
+    return (
+        letters.findIndex((l) => values.includes(`-${l}`)) ===
+        letters.length - 1
+    );
 }
 // the path a `NAME=` assignment holds: a literal path, or the template of an `$(mktemp -d <template>)`; a value of any
 // other shape is unknown
@@ -339,6 +350,7 @@ const REBINDERS = new Set([
     'for',
     'local',
     'mapfile',
+    'printf',
     'read',
     'readarray',
     'readonly',

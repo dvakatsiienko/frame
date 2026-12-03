@@ -415,6 +415,7 @@ export const register: Register = (on) => {
                 ...(await bashHints(
                     $,
                     command,
+                    cwd,
                     e.tool === 'Bash' && e.run_in_background !== true,
                 )),
             ]);

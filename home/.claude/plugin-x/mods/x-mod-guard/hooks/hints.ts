@@ -88,14 +88,15 @@ async function isClioSession($: EngineInterface) {
     return isUnder(root, `${home}/frame/_clio`);
 }
 
-// the hint lines a Bash or Monitor call that ran carries; a quiet session gets none and spends no verb hint
+// the hint lines a Bash or Monitor call that ran carries; a quiet session gets none and spends no verb hint. `cwd` is
+// the one read before the run: the session's cwd follows the line's own `cd`, which the hints replay
 export async function bashHints(
     $: EngineInterface,
     command: string,
+    cwd: string,
     isForeground: boolean,
 ): Promise<string[]> {
     try {
-        const cwd = await $.session.cwd();
         const base: Context = {
             home: await $.env.get('HOME'),
             jobDir: await $.env.get('CLAUDE_JOB_DIR'),

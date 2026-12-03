@@ -651,10 +651,11 @@ if (import.meta.main) {
         // a throwing hook exits 0 and reads failed; a file that cannot load exits red
         const { failed: red, passed } = outcome(output);
         const isGreen = status === 0 && passed > 0 && !red.length;
-        if (isWhole) keepCpuRead(root, mod, cpu, isGreen, !!commit);
+        // main's read is taken before this run joins the reads, or a run at main's head would pass on itself
         const pastLine = isWhole
             ? cpuPast(mod, cpu, cpuCap(caps, mod), mainReadOf(root, mod))
             : undefined;
+        if (isWhole) keepCpuRead(root, mod, cpu, isGreen, !!commit);
         const isPast = pastLine !== undefined;
         if (pastLine) past.push(pastLine);
         if (commit && isGreen && !clock.length && !isPast)
