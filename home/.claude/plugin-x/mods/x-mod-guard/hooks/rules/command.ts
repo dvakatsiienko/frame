@@ -420,12 +420,9 @@ export function commands(parsed: Parsed, cwd: string): Command[] {
             !c.assigns.length
         )
             continue;
-        if (c.name === 'git')
-            c.args = c.args.map((w, i) =>
-                c.args[i - 1]?.text === '-C'
-                    ? { ...w, text: expand(w.text) }
-                    : w,
-            );
+        // a path held in a variable set earlier on the line is read as that path in every argument (`d=/repo; touch $d/y`);
+        // the head stays as typed, a name held in a variable being no shape this reads
+        c.args = c.args.map((w) => ({ ...w, text: expand(w.text) }));
         const piped: Peeled[] = [];
         for (let j = k - 1; j >= 0 && peeled[j]?.s.sep === '|'; j--)
             piped.push(peeled[j] as Peeled);
