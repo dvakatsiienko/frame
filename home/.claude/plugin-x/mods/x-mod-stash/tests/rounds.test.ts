@@ -36,7 +36,7 @@ for (const [line, chunk] of [
     ],
     [
         'round 1 on adb1fbef (FRM-638 slice 6bc)',
-        { slice: undefined, ticket: undefined },
+        { slice: undefined, ticket: 'FRM-638' },
     ],
 ] as const)
     test(`«${line}» keys ${chunk.ticket ?? 'the record'} slice ${chunk.slice ?? 'none'}`, () => {
@@ -66,6 +66,28 @@ test('two lettered slices of one ticket key apart', () => {
         'herdr-lane-2 | FRM-638 slice 6b',
         'herdr-lane-2 | FRM-638 slice 12c',
         'herdr-lane-2 | FRM-648',
+    ]);
+});
+
+// clio's rider (FRM-727): herdr lane 3's codie walked four chunks under its record's FRM-654, every round counted there
+// and a false «round 4 … past the cap» at 17:25 on 3 Dec; its real lines, each keyed on the ticket it names after the sha
+test('a round keys on the ticket its line names after the sha, the record only when it names none', () => {
+    const at = (line: string) => {
+        const chunk = roundChunkOf(line);
+        return roundKeyOf({}, 'herdr-lane-3', chunk.ticket ?? 'FRM-654', chunk);
+    };
+    expect([
+        at('round 2 on 9006eb3e (FRM-654 A + FRM-705), main:188b5baf, pushed.'),
+        at('round 2 on 2530cd44 (FRM-724; origin/main b73f1b37 holds it)'),
+        at('round 2 on 1f5a6e15 (FRM-582, on origin)'),
+        at('round 3 on 9e7dcf9a (on origin): fixes the FRM-617 regression'),
+        at('round 4 on 1f5a6e15 (frm-582)'),
+    ]).toEqual([
+        'herdr-lane-3 | FRM-654',
+        'herdr-lane-3 | FRM-724',
+        'herdr-lane-3 | FRM-582',
+        'herdr-lane-3 | FRM-654',
+        'herdr-lane-3 | FRM-582',
     ]);
 });
 
@@ -598,10 +620,11 @@ test("18 Nov's herdr round lines count per chunk: no round 6, only slice 5's unk
         w.told.map((t) => t.text),
     ]).toEqual([
         {
+            // the end step's line names FRM-638 after its sha: its chunk, never the record's FRM-648 (FRM-727 rider)
+            'mods-lane-5 | FRM-638': 3,
             'mods-lane-5 | FRM-638 slice 12c': 2,
             'mods-lane-5 | FRM-638 slice 5': 4,
             'mods-lane-5 | FRM-638 slice 6b': 2,
-            'mods-lane-5 | FRM-648': 3,
             'mods-lane-5 | FRM-648 slice 12b': 4,
         },
         [
