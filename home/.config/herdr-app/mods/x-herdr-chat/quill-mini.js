@@ -14,7 +14,16 @@ import { MINI_MOTION_MS, createMiniMotion } from './mini-motion.js';
 import { isEmpty, isLocked, stateWord } from './note-states.js';
 import { quoteOf } from './note-text.js';
 import { pressButton } from './press-button.js';
-import { PARTS, gradeParts, partAfter, withKeys } from './quill-mini-grade.js';
+import {
+    PARTS,
+    gradeParts,
+    isLevelShown,
+    levelOf,
+    levelRow,
+    levelStep,
+    partAfter,
+    withKeys,
+} from './quill-mini-grade.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
 /** @typedef {import('./chat-types.js').Theme} Theme */
@@ -31,6 +40,8 @@ const BACK = 'x_herdr_chat_mini_back';
 const PART_TAB = 'x_herdr_chat_mini_part_tab';
 const PART_BACK = 'x_herdr_chat_mini_part_back';
 const PART_PRESS = 'x_herdr_chat_mini_part_press';
+const LEVEL_BACK = 'x_herdr_chat_mini_level_back';
+const LEVEL_ON = 'x_herdr_chat_mini_level_on';
 const WIDTH = 420;
 // how far from the words' end, and from the list's edge
 const GAP = 12;
@@ -318,7 +329,10 @@ export function createQuillMini(deps) {
     /** Tab from the text or a part: the next part, or the loop's next stop @param {Part | 'text'} from @param {boolean} isBack @param {Context} cx */
     function tabFrom(from, isBack, cx) {
         const note = noteNow();
-        const to = note && !isClosed(note) ? partAfter(from, isBack) : 'out';
+        const to =
+            note && !isClosed(note)
+                ? partAfter(from, isBack, isLevelShown(note))
+                : 'out';
         if (to === 'out') {
             partHeld = null;
             return deps.tab.ask(MINI_STOP, isBack);
@@ -344,6 +358,16 @@ export function createQuillMini(deps) {
     /** @param {boolean} isWhole @param {Context} cx */
     const whole = (isWhole, cx) =>
         mark((at) => deps.notes.wholeSet(at.thread, at.id, isWhole), cx);
+    /** @param {import('./note-text.js').Level} level @param {Context} cx */
+    const level = (level, cx) =>
+        mark((at) => deps.notes.levelSet(at.thread, at.id, level), cx);
+
+    /** an arrow on the level row lights the stop beside @param {1 | -1} step @param {Context} cx */
+    function levelArrow(step, cx) {
+        const note = noteNow();
+        if (partHeld !== 'level' || !note || !isLevelShown(note)) return;
+        level(levelStep(levelOf(note), step), cx);
+    }
 
     /** the note in the box moved by itself: the box keeps the keyboard, whoever has the note by now @param {Context} cx */
     function noteChanged(cx) {
@@ -462,6 +486,16 @@ export function createQuillMini(deps) {
                 keystroke: 'space',
             },
             {
+                action: LEVEL_BACK,
+                context: 'XChatQuillMiniPart',
+                keystroke: 'left',
+            },
+            {
+                action: LEVEL_ON,
+                context: 'XChatQuillMiniPart',
+                keystroke: 'right',
+            },
+            {
                 action: CMD_ENTER,
                 context: 'XChatQuillMiniPart',
                 keystroke: 'cmd-enter',
@@ -572,6 +606,8 @@ export function createQuillMini(deps) {
                         .on_action(PART_PRESS, (_e, cx) => {
                             if (partPress.pressed() === 'act') pressPart(cx);
                         })
+                        .on_action(LEVEL_BACK, (_e, cx) => levelArrow(-1, cx))
+                        .on_action(LEVEL_ON, (_e, cx) => levelArrow(1, cx))
                         .on_key_up((e) => {
                             if (e.key === 'enter') enter.released();
                             if (e.key === 'enter' || e.key === 'space')
@@ -670,6 +706,21 @@ export function createQuillMini(deps) {
                                 partKeys('send'),
                             ),
                         ),
+                )
+                // a 👎🏼's level, under its row: one Tab stop after the thumb (FRM-722)
+                .when(isLevelShown(note), (el) =>
+                    el.child(
+                        levelRow(t, {
+                            isFocused: isPartFocused('level'),
+                            isLocked: !live || isClosed(note),
+                            keys: partKeys('level'),
+                            note,
+                            onLevel: (l, cx) => {
+                                level(l, cx);
+                                backToText(cx);
+                            },
+                        }),
+                    ),
                 )
         );
     }

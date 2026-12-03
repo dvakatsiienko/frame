@@ -163,6 +163,12 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and a graded note's row under its message leads with its thumb
   - and join looks and acts as orbit's tick: 🛎️, 🍕 while the note waits (a press takes it back), 😋 still once the thread has it; send reads «send now», 😋 once sent; neither has a tooltip
   - decision: one press button for orbit, the phases and the quill-mini, `_shared/press-button.js`, with a size and a variant — dima, 26 Nov 17:37: «i think it is a good point to have it since orbit uses it, phases and now this mini annotation box»
+- 🧭 a 👎🏼 carries its level: halt, siesta or hot (FRM-722:W1, W2)
+  - given the box open on words of a reply, a draft
+  - when he lights 👎🏼, then a row under the thumbs reads «fix at» and three stops, halt, siesta, hot, with halt lit; with 👍🏼 or no thumb the row is hidden
+  - and a stop pressed lights it; lighting 👍🏼 or clearing the thumb puts it back to halt, and the next note's 👎🏼 starts at halt
+  - and once the note joins, the row hides; it shows again when he takes the note back
+  - and the row is one Tab stop after 👎🏼, left and right move the lit stop round the three, and each stop's tooltip says when it is fixed: halt at the halt, siesta at the next pause, hot the turn it lands
 - ⬜ a note the thread has reads as his words, the words it is on a dim line over them (FRM-585 C3)
   - given a note that went as its own message
   - then its message shows «on "<the words>"» dim over his note, never the line the thread got; a message he typed that only reads like a note stays as typed

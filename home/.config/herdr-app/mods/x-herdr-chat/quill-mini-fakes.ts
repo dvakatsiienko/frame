@@ -6,6 +6,7 @@ export type El = {
     id: string | null;
     kids: unknown[];
     tooltip: string | null;
+    isBold?: boolean;
     top?: number;
     opacity?: number;
     moved?: string[];
@@ -42,6 +43,8 @@ export function make(id?: unknown): unknown {
                 else if (name === 'transition')
                     target.moved = [...(target.moved ?? []), String(args[0])];
                 else if (name === 'tooltip') target.tooltip = String(args[0]);
+                // a press button's primary variant: the lit stop
+                else if (name === 'font_semibold') target.isBold = true;
                 else if (name === 'child') target.kids.push(args[0]);
                 else if (name === 'children')
                     target.kids.push(...(args[0] as unknown[]));

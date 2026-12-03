@@ -369,6 +369,9 @@ export function createNotes({
         },
         /** herdr took the prompt of a note @param {string} thread @param {string} id */
         landed: (thread, id) => tell(thread, id, { type: 'landed' }),
+        /** a 👎🏼's level; halt is none @param {string} thread @param {string} id @param {import('./note-states.js').Level} level @returns {boolean} whether the note changed */
+        levelSet: (thread, id, level) =>
+            tell(thread, id, { level, type: 'levelSet' }),
         /**
          * the note a message of his is, by the lines written for it: one the thread has, joined or sent; a message that
          * only reads like one is his words as typed

@@ -33,6 +33,7 @@ import { withoutPathLinks } from './path-links.js';
  * @property {string | null} joinId its row in the join file
  * @property {number} writtenAt when that row was written, or the prompt sent
  * @property {Grade | null} [grade] his thumb: the note is a grade, its words the why (FRM-630)
+ * @property {Level | null} [level] a 👎🏼's level past halt, null at halt (FRM-722)
  * @property {boolean} [isWhole] the grade is of the whole message
  * @property {Said[]} said every line written for it, newest last, with the note in it
  * @property {boolean} isLogged its trial line is written
@@ -41,6 +42,7 @@ import { withoutPathLinks } from './path-links.js';
  * @property {Said | null} [cutSend] a send a reload cut short: it may land still
  */
 /** @typedef {'good' | 'bad'} Grade */
+/** @typedef {import('./note-text.js').Level} Level */
 /** @typedef {{ line: string, text: string, grade?: Grade | null, isWhole?: boolean }} Said a line written, and the note it held */
 /** @typedef {Pick<Said, 'text' | 'grade' | 'isWhole'>} Content what a line holds of the note */
 
@@ -51,6 +53,7 @@ import { withoutPathLinks } from './path-links.js';
  *   | ({ type: 'rewritten' } & Content)
  *   | { type: 'graded', grade: Grade }
  *   | { type: 'wholeSet', isWhole: boolean }
+ *   | { type: 'levelSet', level: Level }
  *   | { type: 'takenBack', reason?: string }
  *   | { type: 'turnTook' }
  *   | { type: 'arrived', line?: string }
@@ -198,6 +201,12 @@ const told = (note, content = contentOf(note)) => ({
 export const isBehind = (note, content = contentOf(note)) =>
     note.said.at(-1)?.line !== lineOf({ ...note, ...content });
 
+/** a level past halt is kept, halt is no key at all: a plain 👎🏼's note is as it was before levels @param {Note} note @param {Level | null | undefined} level @returns {Note} */
+function withLevel(note, level) {
+    const { level: _was, ...rest } = note;
+    return level && level !== 'halt' ? { ...rest, level } : rest;
+}
+
 /**
  * @param {Note} note @param {NoteEvent} event
  * @returns {Note} the same object when the event changes nothing
@@ -227,13 +236,20 @@ export function nextNote(note, event) {
                 ? told(note, content)
                 : note;
         }
-        // one thumb at a time: the lit one pressed again is none
-        case 'graded':
-            return isUnsent(note)
-                ? {
-                      ...note,
-                      grade: note.grade === event.grade ? null : event.grade,
-                  }
+        // one thumb at a time: the lit one pressed again is none; a level lives only under 👎🏼, so the next one starts at halt
+        case 'graded': {
+            if (!isUnsent(note)) return note;
+            const grade = note.grade === event.grade ? null : event.grade;
+            return withLevel(
+                { ...note, grade },
+                grade === 'bad' ? note.level : null,
+            );
+        }
+        case 'levelSet':
+            return isUnsent(note) &&
+                note.grade === 'bad' &&
+                (note.level ?? 'halt') !== event.level
+                ? withLevel(note, event.level)
                 : note;
         case 'wholeSet':
             return isUnsent(note) && Boolean(note.isWhole) !== event.isWhole

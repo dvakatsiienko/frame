@@ -150,6 +150,9 @@ export function noteLine({ parts, sentence = null, row, back, text }) {
 
 /** a grade's thumb, as the line and the box draw it */
 export const THUMBS = /** @type {const} */ ({ bad: '👎🏼', good: '👍🏼' });
+/** how soon a 👎🏼 is fixed, the comms log's three (FRM-722): halt the default, a level the line names only past it */
+export const LEVELS = /** @type {const} */ (['halt', 'siesta', 'hot']);
+/** @typedef {(typeof LEVELS)[number]} Level */
 export const NO_WHY = 'no why';
 // a grade's line leads with this, so the stash hands it to the thread apart from his words, and the chat finds it back
 export const GRADE_LEAD = '🎚️ grade: ';

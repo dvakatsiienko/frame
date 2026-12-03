@@ -46,6 +46,7 @@ the words `herdr/FTR.md` and our herdr mods use, each defined once (dima settled
 - **reaction** — an emoji on a message's dim line (FRM-582): an agent's on his message, from x-mod-stash's record; his on any bubble, picked through the smiley there, a reaction row in the thread's join file (his own bubble's kept by the chat); one of his seven carries a fixed kind (yes, replay, mood) and his word for it from settings
 - **quill-mini** — the small box over the chat's list a note is written in, opened by F6 or «tell <thread>» in a message's right-click menu
 - **reply-grade** — a note with dima's 👍🏼 or 👎🏼 lit (FRM-630): its words are the why, and clio folds it into the comms log as a case
+- **level** — how soon a 👎🏼 is fixed, the comms log's three (FRM-722): **halt** (the default) at the halt, **siesta** at the next pause, **hot** the turn it lands
 - **press** — dima's tick, replay or untick on an ask, one record each in orbit (`createPresses`) until the thread's shelf shows it
 - **ask** — an ask a thread put in orbit (and on cc's own board); a **tick** (🛎️) accepts it, a **replay** (🔁) sends it back with his steer
 - **look card** — an ask opening «look:» (a 👀 before it allowed), a thread's request that dima looks at a finished change
