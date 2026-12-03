@@ -117,7 +117,7 @@ else did.
 
 arm it in the same turn the pr opens, and keep it until the pr closes: one persistent `Monitor`, a 60 s
 poll, one read per tick, `x gh pr <n> --since …` (`x:github-contrib` § babysitting). dima's questions usually land as comments
-on diff lines.
+on diff lines. it wakes you only on a red, an asking comment, a conflict or the merge (his o2).
 
 - a red check → fix and push
 - a comment from dima or a review bot → answer on the thread, then act
