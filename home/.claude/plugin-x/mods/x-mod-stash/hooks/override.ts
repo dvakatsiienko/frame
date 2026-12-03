@@ -10,10 +10,6 @@ const state = loaded();
 
 export const isOverrideOn = () => state.isOn;
 
-export function setOverrideOn(isOn: boolean) {
-    state.isOn = isOn;
-}
-
 // twin operator-override-store — a copy lives in x-mod-guard; x/go/operator_override.go reads the same store
 const RFC3339 = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:\d\d)$/;
 async function overrideStorePath($: EngineInterface) {

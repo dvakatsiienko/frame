@@ -53,8 +53,10 @@ const VIEW = { key: 'view', plugin: 'x-mod-stash' } as const;
 const BOARD_VIEW = { key: 'board', plugin: 'x-mod-stash' } as const;
 
 // the band's own reads between two loads: load refreshes them, a press shows its change at once; this session's own
-// second wind as the store holds it, 🍃 auto wind, 🔋 pace, and what its last reply waits on, its 🔭 line
+// second wind as the store holds it, 🍃 auto wind, 🔋 pace, and what its last reply waits on, its 🔭 line; `held` is the
+// one record of what a band press shows while its write lands, by view field, over every owner's value
 const loaded = () => ({
+    held: {} as Partial<StashView>,
     isAutoWindOn: true,
     isPaced: false,
     selfWind: undefined as StashWind['state'] | undefined,
@@ -62,9 +64,6 @@ const loaded = () => ({
 });
 const shown = loaded();
 export const band: Readonly<typeof shown> = shown;
-export function patchBand(patch: Partial<typeof shown>) {
-    Object.assign(shown, patch);
-}
 export async function load($: EngineInterface) {
     if (warm.pressing) return;
     await readOverrideOn($).catch(() => undefined);
@@ -119,6 +118,7 @@ export function viewOf(isBoardOpen: boolean): StashView {
         shown: settings.shown,
         wait: shown.wait,
         wind: shown.selfWind,
+        ...shown.held,
     };
 }
 // the view's two doors, built per call for a module that must reach up: the one upward door (clio, 19:27)
@@ -206,47 +206,51 @@ export async function drawBand($: EngineInterface, patch: Partial<StashView>) {
             $.ui.log(`x-mod-stash: the view was not kept: ${errorText(err)}`),
         );
 }
+// a press shows its flip at once through `held`, writes, and drops the hold; the load after reads what the owners
+// kept, so a failed write shows the old value again with no rollback of its own
 export async function pressSwitch(
     $: EngineInterface,
     name: string,
     patch: Partial<StashView>,
     write: () => Promise<unknown>,
-    undo: () => Promise<unknown>,
+    undo?: () => Promise<unknown>,
 ) {
     pressBegin();
+    shown.held = { ...shown.held, ...patch };
     try {
         await drawBand($, patch);
         await write();
     } catch (err) {
-        await undo();
+        await undo?.();
         await $.ui.log(`x-mod-stash: ${name} was not kept: ${errorText(err)}`);
     } finally {
+        // a later press of the same switch keeps its own hold
+        const keys = Object.keys(patch) as (keyof StashView)[];
+        shown.held = Object.fromEntries(
+            Object.entries(shown.held).filter(
+                ([key, value]) =>
+                    !keys.includes(key as keyof StashView) ||
+                    value !== patch[key as keyof StashView],
+            ),
+        );
         pressEnd();
     }
+    // a refused read keeps the owners' values, and the next poll loads again
+    await load($).catch(() => undefined);
     await publish($);
 }
 
 export async function pressPace($: EngineInterface) {
     const sid = await currentId($);
     if (!sid) return;
-    patchBand({ isPaced: !band.isPaced });
-    await pressSwitch(
-        $,
-        '🔋',
-        { isPaced: band.isPaced },
-        async () =>
-            $.store.set(
-                PACE + sid,
-                isPaceOn(await $.store.get(PACE + sid))
-                    ? { off: true }
-                    : { on: true },
-            ),
-        async () => {
-            patchBand({ isPaced: !band.isPaced });
-        },
+    await pressSwitch($, '🔋', { isPaced: !band.isPaced }, async () =>
+        $.store.set(
+            PACE + sid,
+            isPaceOn(await $.store.get(PACE + sid))
+                ? { off: true }
+                : { on: true },
+        ),
     );
-    await load($);
-    await publish($);
     $.ui.invalidate('ui.render');
 }
 
