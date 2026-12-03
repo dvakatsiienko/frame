@@ -251,8 +251,8 @@ func TestFleetStatsSameBytesTwice(t *testing.T) {
 	}
 }
 
-// the binary: a default run writes the cache and 40 reads at once on an expired one rebuild it once; a filtered run
-// neither reads nor writes it
+// the binary: a default run writes the cache and 40 reads at once on an expired one rebuild it once; a filtered run or
+// a named window, the default 24 included, neither reads nor writes it
 func TestFleetStatsCache(t *testing.T) {
 	t.Parallel()
 	w := newStatsWorld(t)
@@ -279,8 +279,10 @@ func TestFleetStatsCache(t *testing.T) {
 	if err := os.WriteFile(cache, []byte(fake), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	got := xIn(t, t.TempDir(), env, "fleet", "stats", "--thread", "x")
-	if after, _ := os.ReadFile(cache); string(after) != fake || got.data["lost"] == float64(99) {
-		t.Fatalf("a filtered run read or wrote the cache: lost %v", got.data["lost"])
+	for _, args := range [][]string{{"--thread", "x"}, {"--hours", "24"}} {
+		got := xIn(t, t.TempDir(), env, append([]string{"fleet", "stats"}, args...)...)
+		if after, _ := os.ReadFile(cache); string(after) != fake || got.data["lost"] == float64(99) {
+			t.Fatalf("a run with %v read or wrote the cache: lost %v", args, got.data["lost"])
+		}
 	}
 }

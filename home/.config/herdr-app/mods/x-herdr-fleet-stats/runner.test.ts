@@ -67,6 +67,51 @@ describe('x runs again', () => {
         expect(r.drawn).toEqual([1, 2]);
     });
 
+    test('a read slower than the gap: the poke it meets runs after it, so the newer answer lands last', async () => {
+        let at = 0;
+        const timers: { due: number; run: () => void }[] = [];
+        const held: ((v: unknown) => void)[] = [];
+        let inFlight = 0;
+        let maxInFlight = 0;
+        const drawn: unknown[] = [];
+        const runner = createStatsRunner({
+            after: (ms, run) => timers.push({ due: at + ms, run }),
+            isShown: () => true,
+            log: () => {},
+            now: () => at,
+            onData: (d) => drawn.push(d),
+            read: () => {
+                inFlight += 1;
+                maxInFlight = Math.max(maxInFlight, inFlight);
+                return new Promise((done) =>
+                    held.push((data) => {
+                        inFlight -= 1;
+                        done({ data, ok: true });
+                    }),
+                );
+            },
+        });
+        const pass = async (ms: number) => {
+            at += ms;
+            for (const t of timers.filter((t) => t.due <= at)) {
+                timers.splice(timers.indexOf(t), 1);
+                t.run();
+            }
+            await Promise.resolve();
+        };
+        runner.poke();
+        await pass(0);
+        runner.poke();
+        await pass(30_000);
+        expect(maxInFlight).toBe(1);
+        held.shift()?.(1);
+        await vi.waitFor(() => expect(drawn).toEqual([1]));
+        await pass(30_000);
+        held.shift()?.(2);
+        await vi.waitFor(() => expect(drawn).toEqual([1, 2]));
+        expect(maxInFlight).toBe(1);
+    });
+
     test('the list file’s gap holds in place of the 30 s', async () => {
         const r = rig({ gapMs: () => 20_000 });
         r.answers.push(1, 2);

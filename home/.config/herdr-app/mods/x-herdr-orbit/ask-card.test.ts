@@ -294,6 +294,12 @@ describe('what a copy press copies (FRM-654 slice A)', () => {
         ]);
     });
 
+    test('a block indented under a list item copies without its indent', () => {
+        expect(
+            copyTexts('- step:\n    ```sh\n    ls\n      -la\n    ```'),
+        ).toEqual([{ kind: 'block', text: 'ls\n  -la' }]);
+    });
+
     test('a block written with crlf copies with no carriage return', () => {
         expect(copyTexts('```\r\nls\r\npwd\r\n```\r\n')).toEqual([
             { kind: 'block', text: 'ls\npwd' },

@@ -77,17 +77,27 @@ export function fencedParts(text) {
     // an info string holds no backtick, or «```a``` is code» would open a block
     const cut = text
         .replace(/\r\n?/gu, '\n')
-        .split(/^[ \t]*```([^`\n]*)\n([\s\S]*?)^[ \t]*```[ \t]*$/mu);
+        .split(/^([ \t]*)```([^`\n]*)\n([\s\S]*?)^[ \t]*```[ \t]*$/mu);
     /** @type {ReturnType<typeof fencedParts>} */
     const parts = [];
-    for (let i = 0; i < cut.length; i += 3) {
+    for (let i = 0; i < cut.length; i += 4) {
         const words = cut[i] ?? '';
         if (words.trim()) parts.push({ kind: 'words', text: words });
-        const code = (cut[i + 2] ?? '').replace(/\n$/u, '');
+        // a fence indented under a list item: its lines lose the opener's indent, as markdown draws them
+        const indent = cut[i + 1] ?? '';
+        const code = (cut[i + 3] ?? '')
+            .replace(/\n$/u, '')
+            .split('\n')
+            .map((line) =>
+                line.startsWith(indent)
+                    ? line.slice(indent.length)
+                    : line.trimStart(),
+            )
+            .join('\n');
         if (code.trim())
             parts.push({
                 kind: 'code',
-                lang: (cut[i + 1] ?? '').trim(),
+                lang: (cut[i + 2] ?? '').trim(),
                 text: code,
             });
     }

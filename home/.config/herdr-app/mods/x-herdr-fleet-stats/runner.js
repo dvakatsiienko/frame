@@ -22,6 +22,9 @@ export function createStatsRunner({
     let isWaiting = false;
     let hasLogged = false;
     let isMissed = false;
+    // a read slower than the gap: the poke it meets waits for it, so an older answer never lands after a newer one
+    let isReading = false;
+    let isPending = false;
 
     async function fire() {
         isWaiting = false;
@@ -30,7 +33,13 @@ export function createStatsRunner({
             return;
         }
         lastAt = now();
+        isReading = true;
         const got = await read();
+        isReading = false;
+        if (isPending) {
+            isPending = false;
+            poke();
+        }
         if (got.ok) {
             hasLogged = false;
             onData(got.data);
@@ -41,6 +50,10 @@ export function createStatsRunner({
     }
 
     function poke() {
+        if (isReading) {
+            isPending = true;
+            return;
+        }
         if (isWaiting) return;
         isWaiting = true;
         after(Math.max(0, lastAt + gapMs() - now()), () => void fire());

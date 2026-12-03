@@ -118,20 +118,25 @@ func fleetStats(r *Run, _ []string, flags Flags) (any, error) {
 		return nil, &Fail{Msg: "no turn log folder to read", Next: "set X_EVENTS under X_TEST"}
 	}
 	hours := statsHours
-	if raw, _ := flags["hours"].(string); raw != "" {
+	raw, _ := flags["hours"].(string)
+	if raw != "" {
 		n, err := strconv.Atoi(raw)
 		if err != nil || n < 1 || n > statsMaxHours {
 			return nil, usageFail(fmt.Sprintf("--hours reads a whole number from 1 to %d (30 days, what the log keeps)", statsMaxHours), "x fleet stats --hours 168")
 		}
 		hours = n
 	}
-	var only []string
+	var only, skip []string
 	if raw, _ := flags["thread"].(string); raw != "" {
 		only = strings.Split(raw, ",")
 	}
+	if raw, _ := flags["skip"].(string); raw != "" {
+		skip = strings.Split(raw, ",")
+	}
 	now := clock()
-	if hours != statsHours || only != nil {
-		return statsFoldAt(dir, sessionsDir(), now, hours, only), nil
+	// a named window folds fresh, its default 24 too: the cache serves only the bare default run
+	if raw != "" || only != nil || skip != nil {
+		return statsFoldAt(dir, sessionsDir(), now, hours, only, skip), nil
 	}
 	return statsCached(dir, now)
 }
@@ -140,7 +145,7 @@ func fleetStats(r *Run, _ []string, flags Flags) (any, error) {
 func statsCached(dir string, now time.Time) (any, error) {
 	file := statsCacheFile()
 	if file == "" {
-		return statsFoldAt(dir, sessionsDir(), now, statsHours, nil), nil
+		return statsFoldAt(dir, sessionsDir(), now, statsHours, nil, nil), nil
 	}
 	if a, ok := statsFresh(file, now); ok {
 		return a, nil
@@ -157,7 +162,7 @@ func statsCached(dir string, now time.Time) (any, error) {
 	if a, ok := statsFresh(file, clock()); ok {
 		return a, nil
 	}
-	a := statsFoldAt(dir, sessionsDir(), now, statsHours, nil)
+	a := statsFoldAt(dir, sessionsDir(), now, statsHours, nil, nil)
 	raw, err := json.Marshal(a)
 	if err != nil {
 		return nil, err
@@ -186,8 +191,10 @@ func statsFresh(file string, now time.Time) (*statsAnswer, bool) {
 	return &a, true
 }
 
-func statsFoldAt(dir, sessions string, now time.Time, hours int, only []string) *statsAnswer {
-	live := statsLive(sessions)
+// skip: a live thread whose name holds one of these words adds nothing to the fleet's parked and parked-now (a
+// thread that waits by design, crow); its own fold keeps them
+func statsFoldAt(dir, sessions string, now time.Time, hours int, only, skip []string) *statsAnswer {
+	live, names := statsLive(sessions)
 	from := now.Add(-time.Duration(hours) * time.Hour)
 	rows, torn, skipped := statsRows(dir, from, now)
 	a := &statsAnswer{
@@ -220,8 +227,10 @@ func statsFoldAt(dir, sessions string, now time.Time, hours int, only []string) 
 			}
 		}
 		f.park(bySid[sid], idle, from, now, statsLiveGap(dir, live, bySid[sid], now))
-		fleet.ParkedS += f.ParkedS
-		fleet.ParkedNowS += f.ParkedNowS
+		if !slices.ContainsFunc(skip, func(w string) bool { return w != "" && strings.Contains(names[sid], w) }) {
+			fleet.ParkedS += f.ParkedS
+			fleet.ParkedNowS += f.ParkedNowS
+		}
 		fleet.Clamped += f.Clamped
 		a.Threads[sid] = f
 	}
@@ -384,10 +393,10 @@ func statsLiveGap(dir string, live map[string]int, rows []turnRow, now time.Time
 // the live threads, sid → pid, from the session registry: an entry counts while its pid runs and that pid's start time is
 // the one the entry recorded, since this mac reuses a pid within minutes and a kill -9 leaves its entry behind; one ps
 // for them all, and with no ps answer an entry stands on its live pid, as thread list does
-func statsLive(sessions string) map[string]int {
-	live := map[string]int{}
+func statsLive(sessions string) (map[string]int, map[string]string) {
+	live, names := map[string]int{}, map[string]string{}
 	if sessions == "" {
-		return live
+		return live, names
 	}
 	files, _ := filepath.Glob(filepath.Join(sessions, "*.json"))
 	threads, starts := []thread{}, []string{}
@@ -396,11 +405,13 @@ func statsLive(sessions string) map[string]int {
 			SessionID string `json:"sessionId"`
 			Pid       int    `json:"pid"`
 			ProcStart string `json:"procStart"`
+			Name      string `json:"name"`
 		}
 		if raw, err := os.ReadFile(file); err != nil || json.Unmarshal(raw, &entry) != nil || entry.SessionID == "" || !pidAlive(entry.Pid) {
 			continue
 		}
 		threads = append(threads, thread{Pid: entry.Pid, SessionID: entry.SessionID})
+		names[entry.SessionID] = entry.Name
 		starts = append(starts, strings.Join(strings.Fields(entry.ProcStart), " "))
 	}
 	running := procStarts(threads, starts)
@@ -409,7 +420,7 @@ func statsLive(sessions string) map[string]int {
 			live[t.SessionID] = t.Pid
 		}
 	}
-	return live
+	return live, names
 }
 
 func readOpenStamp(dir, sid string) (openStamp, bool) {
