@@ -31,6 +31,7 @@ import {
     bandButtons,
     bandOf,
     bandStatus,
+    isIdleStatus,
     meterCells,
     meterTip,
     overrideOf,
@@ -625,7 +626,8 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
             return drawn;
         },
         /** the shown thread sits with no turn running, as the bar shows it */
-        isIdle: () => statusNow(Date.now()) === 'idle',
+        // the deck's state wins over herdr's «working»: a thread waiting on a watch runs no turn, and a send wakes it
+        isIdle: () => isIdleStatus(statusNow(Date.now())),
         readAutoWind,
         /**
          * the stash's facts for the shown thread and the fleet; a change asks its 🍃 now, not at the next tick

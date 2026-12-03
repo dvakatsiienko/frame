@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
     clickPoint,
+    endHold,
     heldAround,
     isInside,
     parseProbeArgs,
@@ -243,5 +244,38 @@ describe('a do holds his front app around the command', () => {
             }),
         ).toThrow('refused');
         expect(steps).toEqual(['hold', 'read']);
+    });
+});
+
+describe('the end of a hold', () => {
+    const run = (lines: string[]) => {
+        const steps: string[] = [];
+        let now = 0;
+        const line = endHold({
+            kill: () => steps.push('kill'),
+            now: () => now,
+            // a line, once written, stays
+            out: () =>
+                lines.length > 1 ? (lines.shift() ?? '') : (lines[0] ?? ''),
+            sleep: (ms) => {
+                now += ms;
+                steps.push(`sleep ${ms}`);
+            },
+            stop: () => steps.push(`stop at ${now}`),
+        });
+        return { line, steps };
+    };
+
+    it('runs 1.5 s past the do’s own end, then stops and reads its line', () => {
+        const { line, steps } = run(['', '', '1 40']);
+        expect([line, steps]).toEqual([
+            '1 40',
+            ['sleep 1500', 'stop at 1500', 'sleep 20', 'sleep 20'],
+        ]);
+    });
+
+    it('kills a hold whose line never came', () => {
+        const { line, steps } = run([]);
+        expect([line, steps.at(-1)]).toEqual(['', 'kill']);
     });
 });

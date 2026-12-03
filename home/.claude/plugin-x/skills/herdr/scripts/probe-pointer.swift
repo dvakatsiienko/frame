@@ -64,14 +64,16 @@ case "raise":
 case "hold-front":
     // a launched app takes the front by itself, so for <ms> the app he had in front is raised back the moment the probe
     // holds it: the last one before the probe, so an app he moved to meanwhile is the one he gets; prints how often it
-    // took it and the longest it held it, in ms
+    // took it and the longest it held it, in ms; a 4th argument, a path, ends it early the moment that file exists
     var front = pid_t(number(1))
     let probe = pid_t(number(2))
     let end = Date().addingTimeInterval(number(3) / 1000)
+    let stop = args.count > 4 ? args[4] : nil
+    func isStopped() -> Bool { stop.map { FileManager.default.fileExists(atPath: $0) } ?? false }
     var taken = 0, longest = 0.0
     // frontmostApplication updates only while the run loop turns, so the waits spin it
     func spin(_ s: Double) { RunLoop.current.run(until: Date().addingTimeInterval(s)) }
-    while Date() < end {
+    while Date() < end && !isStopped() {
         let now = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? 0
         if now != probe && now != 0 { front = now }
         if now == probe {

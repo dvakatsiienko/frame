@@ -10,6 +10,7 @@ import {
     bandButtons,
     bandOf,
     bandStatus,
+    isIdleStatus,
     meterCells,
     meterTip,
     overrideOf,
@@ -621,4 +622,14 @@ describe('the 🐦‍🔥 glows near its second wind (FRM-620:W47)', () => {
         expect(windNoticeOf('not json')).toBeNull();
         expect(windNoticeOf(null)).toBeNull();
     });
+});
+
+// FRM-722, the sixth sense's round 1: herdr's «done» with no fresh deck is a thread a hot grade may wake
+test('a thread with no turn running reads idle: the deck’s idle, or herdr’s done or idle', () => {
+    expect(['idle', 'done', 'working', 'blocked'].map(isIdleStatus)).toEqual([
+        true,
+        true,
+        false,
+        false,
+    ]);
 });

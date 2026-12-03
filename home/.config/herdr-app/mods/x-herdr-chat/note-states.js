@@ -83,6 +83,13 @@ export const newNote = (passage, id, past) => ({
     writtenAt: 0,
 });
 
+/**
+ * a hot 👎🏼 that may wake its thread by a send: never one whose line went before, as a send a reload cut short, which
+ * joins instead so its row's own guard drops a twin (FRM-722) @param {Note} note
+ */
+export const isHotWake = (note) =>
+    note.grade === 'bad' && note.level === 'hot' && note.said.length === 0;
+
 /** a note with nothing to say: no words and no thumb @param {Note} note */
 export const isEmpty = (note) => !note.text.trim() && !note.grade;
 

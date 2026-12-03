@@ -11,13 +11,12 @@ import { JOIN_TAKE_MS } from './joins.js';
 import { createCmdEnter, createKeyPress } from './keypress.js';
 import { retextWait } from './magic.js';
 import { MINI_MOTION_MS, createMiniMotion } from './mini-motion.js';
-import { isEmpty, isLocked, stateWord } from './note-states.js';
+import { isEmpty, isHotWake, isLocked, stateWord } from './note-states.js';
 import { quoteOf } from './note-text.js';
 import { pressButton } from './press-button.js';
 import {
     PARTS,
     gradeParts,
-    isHot,
     isLevelShown,
     levelOf,
     levelRow,
@@ -281,7 +280,7 @@ export function createQuillMini(deps) {
         if (sending.has(note.id)) return;
         if (!isWaiting && (isLocked(note) || isEmpty(note))) return;
         // a hot 👎🏼 wakes an idle thread, going as a slash command does; a busy one's turn takes it from its row (FRM-722)
-        if (!isWaiting && isHot(note) && deps.isIdle()) return sendNow(cx);
+        if (!isWaiting && isHotWake(note) && deps.isIdle()) return sendNow(cx);
         const answer = isWaiting
             ? deps.notes.takeBack(at.thread, at.id)
             : deps.notes.join(at.thread, at.id, deps.back(note.passage.row.id));
@@ -354,6 +353,8 @@ export function createQuillMini(deps) {
         else if (partHeld === 'whole') whole(!noteNow()?.isWhole, cx);
         else if (partHeld === 'join') join(cx);
         else if (partHeld === 'send') sendNow(cx);
+        // the level is a pick, never a press: Enter steps it as → does
+        else if (partHeld === 'level') levelArrow(1, cx);
     }
 
     /** @param {import('./note-states.js').Grade} g @param {Context} cx */

@@ -4,6 +4,7 @@ import {
     existsSync,
     mkdirSync,
     readFileSync,
+    rmSync,
     statSync,
     writeFileSync,
 } from 'node:fs';
@@ -234,23 +235,57 @@ export function heldAround<T>(
 }
 
 const HOLD_LOG = join(PROBE_HOME, 'hold-front.out');
+const HOLD_STOP = join(PROBE_HOME, 'hold-front.stop');
+// the hold's own cap, past any do: the stop file ends it sooner
+const HOLD_CAP_MS = 60_000;
+// how long its last line may take to land once stopped
+const HOLD_READ_MS = 2000;
+
+/**
+ * the end of a hold: it runs DO_HOLD_MS past the command's own end, then stops and its line is read; the line is
+ * polled, never the child's exit, which a blocking sleep never updates @returns «taken longestMs», '' when none came
+ */
+export function endHold(io: {
+    sleep: (ms: number) => void;
+    stop: () => void;
+    out: () => string;
+    kill: () => void;
+    now: () => number;
+}) {
+    io.sleep(DO_HOLD_MS);
+    io.stop();
+    const end = io.now() + HOLD_READ_MS;
+    while (!io.out() && io.now() < end) io.sleep(20);
+    const line = io.out();
+    if (!line) io.kill();
+    return line;
+}
 
 /** the hold-front loop started beside the command, its «taken longestMs» read once it ends */
 function holdFront(front: string, probe: string) {
     writeFileSync(HOLD_LOG, '');
+    rmSync(HOLD_STOP, { force: true });
     const child = Bun.spawn(
-        [pointerBuilt(), 'hold-front', front, probe, String(DO_HOLD_MS)],
+        [
+            pointerBuilt(),
+            'hold-front',
+            front,
+            probe,
+            String(HOLD_CAP_MS),
+            HOLD_STOP,
+        ],
         { stderr: 'ignore', stdout: Bun.file(HOLD_LOG) },
     );
     return {
-        read: () => {
-            const end = Date.now() + DO_HOLD_MS + 2000;
-            while (child.exitCode === null && Date.now() < end)
-                Bun.sleepSync(20);
-            // its own pid, captured at the spawn
-            if (child.exitCode === null) child.kill();
-            return readFileSync(HOLD_LOG, 'utf8').trim();
-        },
+        read: () =>
+            endHold({
+                // its own pid, captured at the spawn
+                kill: () => child.kill(),
+                now: Date.now,
+                out: () => readFileSync(HOLD_LOG, 'utf8').trim(),
+                sleep: Bun.sleepSync,
+                stop: () => writeFileSync(HOLD_STOP, ''),
+            }),
     };
 }
 
