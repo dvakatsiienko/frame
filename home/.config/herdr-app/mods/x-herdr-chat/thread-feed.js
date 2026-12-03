@@ -43,6 +43,44 @@ const SKILL_FS = {
     list: (dir) => readdir(dir).catch(() => []),
     read: (path) => readTextFile(path).catch(() => null),
 };
+/**
+ * a watch on a folder that may not be made yet: cc makes a thread's transcript folder at its first line, and herdr's
+ * watch of a missing folder rejects. until it is made its parent is watched, and its making counts as its change
+ * @param {string} dir
+ * @returns {import('herdr').FolderWatch}
+ */
+function watchMade(dir) {
+    const parent = dir.slice(0, dir.lastIndexOf('/'));
+    let current = watchFolder(dir);
+    let isCancelled = false;
+    const changed = (async () => {
+        try {
+            return await current;
+        } catch {}
+        for (;;) {
+            if (isCancelled) return [];
+            current = watchFolder(parent);
+            const paths = await current;
+            if (isCancelled) return [];
+            if (
+                paths.some(
+                    (path) =>
+                        path === parent ||
+                        path === dir ||
+                        path.startsWith(`${dir}/`),
+                )
+            )
+                return [dir];
+        }
+    })();
+    return Object.assign(changed, {
+        cancel: () => {
+            isCancelled = true;
+            current.cancel();
+        },
+    });
+}
+
 /** @param {unknown} error */
 const readError = (error) =>
     `This thread's transcript could not be read: ${error instanceof Error ? error.message : String(error)}`;
@@ -258,7 +296,7 @@ export function createThreadFeed(deps) {
             const dir = file.slice(0, file.lastIndexOf('/'));
             const name = file.slice(dir.length + 1);
             // the wait is armed before each read, so a line written while one runs is never missed
-            let watch = watchFolder(dir);
+            let watch = watchMade(dir);
             feed.watch = watch;
             await pull(reader, cx);
             // a switch during the first read: the thread now shown is another opening's, never marked read from here
@@ -269,7 +307,7 @@ export function createThreadFeed(deps) {
             while (feed.reader === reader) {
                 const changed = await watch;
                 if (feed.reader !== reader) return;
-                watch = watchFolder(dir);
+                watch = watchMade(dir);
                 feed.watch = watch;
                 if (
                     !changed.some((path) => path === dir || path.endsWith(name))

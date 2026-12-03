@@ -33,6 +33,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and a reply that lands just as he reaches the end, by a wheel step or the scrollbar, is followed (FRM-724)
   - and while he follows, a press in a message or words freshly selected stop the following: what he pressed stays under his pointer, new lines land below with the «↓»; words he selected hold it for as long as they stand; it follows again once his words are gone, a press that selected nothing is past its next click, he sends, or he scrolls to the end (FRM-723, his a) of 14:21 and 14:44)
   - and a new line in the transcript changes only its own row; a long transcript opens at its last 4 MB
+  - and a thread opened before cc made its transcript folder reads in once the folder appears, never a blank chat with a watch error (his wisp of 3 Dec)
   - and after a reload of the mod the message he was reading is on screen again, read in from above when it must be
   - and a thread reopened mid-thread comes to rest at his place, its list shown, never blinking while long replies lay out their text (dima, 2026-11-25 13:15: «chat goes crazy»)
   - and a resize while following (the tray or a panel opening) keeps the newest message in view

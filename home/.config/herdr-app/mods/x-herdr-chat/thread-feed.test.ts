@@ -5,6 +5,8 @@ const at = vi.hoisted(() => ({
     joined: null as string | null,
     joinedText: '',
     lines: [] as { id: string; isWaiting?: boolean; text: string }[],
+    /** folders not made yet: herdr's watch of one rejects */
+    missing: new Set<string>(),
     place: null as { id: string; offset: number } | null,
     /** the text of the row he reads before an older page joins it, and after */
     readText: '',
@@ -39,7 +41,9 @@ vi.mock('herdr', () => ({
     },
     watchFolder: (dir: string) =>
         Object.assign(
-            new Promise((done) => at.touch.set(dir, () => done([dir]))),
+            at.missing.has(dir)
+                ? Promise.reject(new Error(`herdr.watchFolder: ${dir}`))
+                : new Promise((done) => at.touch.set(dir, () => done([dir]))),
             { cancel: () => {} },
         ),
 }));
@@ -162,6 +166,23 @@ beforeEach(() => {
     at.lines = [];
     at.state = { joins: { joined: [], taken: ['j1'] } };
     at.touch.clear();
+    at.missing.clear();
+});
+
+// a thread opened in the second before cc made its transcript folder, his wisp of 3 Dec
+test('a thread whose transcript folder is not made yet reads it once it is', async () => {
+    const dir = '/h/.claude/projects/-w';
+    at.missing.add(dir);
+    const w = world();
+    await open(w, 't1');
+    at.missing.delete(dir);
+    at.lines = [{ id: 'a', text: 'a line' }];
+    at.touch.get('/h/.claude/projects')?.();
+    await tick();
+    expect(w.feed.error()).toBeNull();
+    expect(w.said.arrived).toEqual([
+        [w.feed.file(), [expect.objectContaining({ text: 'a line' })]],
+    ]);
 });
 
 test("the thread's notes settle by its state, at its opening and at each change of it", async () => {
