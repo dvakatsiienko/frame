@@ -575,9 +575,12 @@ export function createMessageRows(deps) {
             !row.isWaiting &&
             !row.pictures.length &&
             !row.files.length);
-    /** what a dim line draws from: while it stays the same, so does the line @param {Row} row */
-    const lineLook = (row) =>
+    /** what a dim line draws from: while it stays the same, so does the line @param {Row} row @param {Theme} t */
+    const lineLook = (row, t) =>
         JSON.stringify([
+            t.accent,
+            t.muted,
+            t.border,
             messageDetails(row, Date.now()),
             deps.reactionsOn(row),
             deps.hisReactionsOn(row),

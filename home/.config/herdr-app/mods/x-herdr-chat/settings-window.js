@@ -78,7 +78,12 @@ export function createSettingsWindow(at, cx) {
             /** @param {any} _e @param {any} cx */
             const keep = (_e, cx) => {
                 const word = String(box.value()).trim();
-                if (word === s.values[r.key]) return;
+                // nothing is kept before the stored words are read, nor a word that did not change
+                if (
+                    !s.isNotesReady ||
+                    (word || r.default) === (s.values[r.key] ?? r.default)
+                )
+                    return;
                 writeSettings({ [r.key]: word || r.default }).catch((e) =>
                     notify({
                         body: String(e?.message ?? e),

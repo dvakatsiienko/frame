@@ -235,7 +235,7 @@ export function createMessageList(deps) {
                     const line = deps.rows.hasLine(row)
                         ? bodies.of(
                               `${keys[i] ?? ''}${LINE_KEY}`,
-                              deps.rows.lineLook(row),
+                              deps.rows.lineLook(row, t),
                           )
                         : null;
                     const drawnRow = deps.rows.row(
@@ -614,7 +614,7 @@ export function createMessageList(deps) {
                         ) => deps.rows.drawLine(row, t, handlers.pressing),
                         follow: () => {},
                         key: `${key}${LINE_KEY}`,
-                        look: deps.rows.lineLook(row),
+                        look: deps.rows.lineLook(row, t),
                         press: (/** @type {string} */ what) => {
                             pressing = what;
                         },

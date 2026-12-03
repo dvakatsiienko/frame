@@ -4,10 +4,13 @@ import { reactionJoinRow as golden } from '../../../../.claude/plugin-x/mods/x-m
 
 const files = new Map<string, string>();
 const overlays: { props: { pane: string; mine: string[] } }[] = [];
+const said: string[] = [];
+const lock = { isFree: true, now: 0 };
 
 vi.mock('herdr', () => ({
     appHome: () => '/app',
     home: () => '/home',
+    notify: (n: { title: string }) => said.push(n.title),
     openOverlay: (o: (typeof overlays)[number]) => overlays.push(o),
 }));
 vi.mock('fs/promises', () => ({
@@ -23,11 +26,13 @@ vi.mock('fs/promises', () => ({
 }));
 vi.mock('./join-io.js', () => ({
     joinIo: {
-        lock: async () => true,
+        lock: async () => lock.isFree,
         lockAge: async () => null,
-        now: () => 0,
+        now: () => lock.now,
         read: async (path: string) => files.get(path) ?? null,
-        sleep: async () => {},
+        sleep: async (ms: number) => {
+            lock.now += ms;
+        },
         unlock: async () => {},
         write: async (path: string, text: string) => {
             files.set(path, text);
@@ -84,6 +89,8 @@ const joinRows = () =>
 beforeEach(() => {
     files.clear();
     overlays.length = 0;
+    said.length = 0;
+    lock.isFree = true;
 });
 
 test('a 👍 on an agent’s message writes one row in the golden row’s keys and kinds', async () => {
@@ -123,4 +130,11 @@ test('his reaction on his own bubble is drawn, writes no join row, and is drawn 
     const reloaded = chat().picks;
     await reloaded.load(cx as never);
     expect(reloaded.hisOn(mine as never)).toEqual(['🎉']);
+});
+
+test('a pick whose thread file stays held writes nothing and tells him', async () => {
+    lock.isFree = false;
+    await chat().pick(reply, '👍');
+    expect(files.has(joinFile)).toBe(false);
+    expect(said).toEqual(['the reaction was not saved']);
 });

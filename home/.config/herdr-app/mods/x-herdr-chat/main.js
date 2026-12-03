@@ -270,7 +270,11 @@ export default class Chat extends View {
     picks = createReactPicks({
         file: () => this.feed.file(),
         joinRows: () => this.feed.hisReactions(),
-        joined: () => this.sendPath.joins()?.joined,
+        // a row a running turn is taking has reached the agent too
+        joined: () => {
+            const joins = this.sendPath.joins();
+            return [...(joins?.taken ?? []), ...(joins?.joined ?? [])];
+        },
     });
     /** each row as drawn, and the rows the list shows of the model's */
     rows = createMessageRows({

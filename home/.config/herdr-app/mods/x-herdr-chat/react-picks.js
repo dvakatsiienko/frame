@@ -2,7 +2,7 @@
 // `chat-react` mod), whose pick comes back on shared `chat.reactreq`; on an agent's message the pick is one reaction
 // row in the thread's join file, on his own message it stays in the chat's data folder
 import { mkdir, readFile, writeFile } from 'fs/promises';
-import { appHome, home, openOverlay } from 'herdr';
+import { appHome, home, notify, openOverlay } from 'herdr';
 
 import {
     frequentOf,
@@ -45,7 +45,7 @@ export function pickerAt(press) {
 /**
  * @param {object} deps
  * @param {() => readonly import('./his-reactions.js').ReactionRow[]} deps.joinRows the reaction rows of the open thread's join file
- * @param {() => readonly string[] | null | undefined} deps.joined the join ids a turn of the open thread took
+ * @param {() => readonly string[] | null | undefined} deps.joined the join ids a turn of the open thread took or is taking
  * @param {() => string | null} deps.file the open thread's transcript
  */
 export function createReactPicks(deps) {
@@ -113,7 +113,7 @@ export function createReactPicks(deps) {
                     emoji,
                 );
                 if (!op) return;
-                await appendRow(
+                const isWritten = await appendRow(
                     joinIo,
                     `${home()}/${JOINS_DIR}/${sidOf(it.file)}.jsonl`,
                     reactionRow(
@@ -127,6 +127,12 @@ export function createReactPicks(deps) {
                         `rx-${newId()}`,
                     ),
                 );
+                if (!isWritten)
+                    notify({
+                        body: 'its thread’s file stayed busy; pick it again',
+                        level: 'error',
+                        title: 'the reaction was not saved',
+                    });
             });
         },
         hisOn: hisOnRow,
