@@ -11,6 +11,7 @@ import {
     isMember,
     minutesOf,
 } from './dialog-wake.ts';
+import { herdrRow } from './herdr-settings.ts';
 import {
     type ViewDoors,
     armHot,
@@ -37,7 +38,7 @@ import {
     runnerOf,
     threadRecords,
 } from './session-identity.ts';
-import { herdrRow, partsShown, readSwitch } from './settings-store.ts';
+import { partsShown, readSwitch } from './settings-store.ts';
 import { REPLY, type Reply } from './store-keys.ts';
 import { CHUNK_SAYS, nextChunk } from './ticket-chunk.ts';
 import { isTurnBusy, selfSubmit } from './turn.ts';

@@ -132,3 +132,8 @@ export function windFileWith(
         v: 1,
     };
 }
+
+export const windEditsOf = (v: unknown): Record<string, unknown> =>
+    typeof v === 'object' && v !== null && !Array.isArray(v)
+        ? (v as Record<string, unknown>)
+        : {};

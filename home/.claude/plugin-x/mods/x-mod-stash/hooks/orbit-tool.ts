@@ -38,7 +38,13 @@ import {
     sessionName,
 } from './session-identity.ts';
 import { keepShelf } from './session-record.ts';
-import { partRefusal, readNumber, turnParts } from './settings-store.ts';
+import {
+    PARTS,
+    type PartKey,
+    partsShown,
+    readNumber,
+    turnParts,
+} from './settings-store.ts';
 import { addGridQs, turn } from './turn.ts';
 import { noteAsks } from './turn-log.ts';
 import { STALE_TURNS } from './turn-notes.ts';
@@ -56,6 +62,28 @@ import { xRead } from './x-cli.ts';
 
 // the running turn, so a mid-turn reload still knows it is busy
 const TURN = { key: 'turn', plugin: 'x-mod-stash' } as const;
+
+// the orbit ops a settings switch owns: hidden, the op is refused, so no session writes what nobody sees
+const OP_PART: Readonly<Partial<Record<string, PartKey>>> = {
+    add: 'stash.orbit',
+    follow: 'stash.orbit',
+    glide: 'stash.glide',
+    plan: 'stash.phases',
+    resolve: 'stash.orbit',
+    'second-wind': 'stash.second-wind',
+};
+// 🪐 orbit switched off still leaves dima's asks somewhere: the reply (o152)
+const ASKS_IN_REPLY =
+    '🪐 orbit is switched off in 🎛️ settings: an ask for dima goes into the reply as one ➡️ line.';
+
+export async function partRefusal($: EngineInterface, op: unknown) {
+    const key = typeof op === 'string' ? OP_PART[op] : undefined;
+    if (!key || (await partsShown($))(key)) return undefined;
+    const label = PARTS.find((p) => p.key === key)?.label ?? key;
+    return key === 'stash.orbit'
+        ? `orbit ${op}: ${ASKS_IN_REPLY}`
+        : `orbit ${op}: ${label} is switched off in 🎛️ settings; nothing to write`;
+}
 
 export const LANE_STALE = 8;
 const TICKET_ID_ALL = /(?<!\[)\b(?:FRM|BYT)-\d+\b(?!\])/g;

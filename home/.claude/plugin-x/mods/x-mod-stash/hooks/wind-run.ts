@@ -28,7 +28,7 @@ import {
     threadRecords,
 } from './session-identity.ts';
 import { keepShelf } from './session-record.ts';
-import { partsShown, readNumber, windEditsOf } from './settings-store.ts';
+import { partsShown, readNumber } from './settings-store.ts';
 import { REPLY, type Reply } from './store-keys.ts';
 import {
     dropSelfSubmit,
@@ -47,6 +47,7 @@ import {
     WIND_TEXT_EDITS,
     type WindRow,
     isWindRow,
+    windEditsOf,
     windFileOf,
     windFileWith,
     windPidsOf,

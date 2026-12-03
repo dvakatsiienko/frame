@@ -43,6 +43,7 @@ a file per line, under its layer; an owner holds one store or shelf file and the
 - `band-presses.ts` — a press from another surface's band
 - `lanes.ts` — 🛼 the glide op: who may write a card, the op on the locked file
 - `lanes-follow.ts` — 🛼 a codie's step, a plan file or a dispatch moving a card
+- `herdr-settings.ts` — herdr's 🎛️ rows read, a changed row taken into the store through the owners' writers
 - `fields.ts` — the steer boxes: drafts, saves, flushes, a thread switch's leave and return
 - `orbit-presses.ts` — a 🛎️/↩️/steer press, its marks, a stranded line
 - `orbit-tool.ts` — the orbit tool's schema and ops, the fleet's ask counter
@@ -75,7 +76,7 @@ a file per line, under its layer; an owner holds one store or shelf file and the
 - `rounds.ts` — the round count and `lane-rounds.json`
 - `session-identity.ts` — who this session is, its thread record
 - `session-record.ts` — `herdr-state/<sid>.json` and `fleet.json`
-- `settings-store.ts` — every 🎛️ switch and number, `partsShown`, `readSwitch`
+- `settings-store.ts` — every 🎛️ switch and number, `partsShown`, `readSwitch`; a leaf, no feature imports
 - `speak.ts` — x-speak's play state
 - `store-keys.ts` — the keys more than one layer writes, each saying why
 - `tick-reads.ts` — one read a tick, a write forgets it

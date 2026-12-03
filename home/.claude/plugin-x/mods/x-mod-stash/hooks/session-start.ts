@@ -7,6 +7,7 @@ import { takeBandPresses } from './band-presses.ts';
 import { relayCrowWake } from './crow-relay.ts';
 import { isTypedHere, retakeFields } from './fields.ts';
 import { armHeldTells, armRelease, isQuietHome } from './held.ts';
+import { takeHerdrRows } from './herdr-settings.ts';
 import {
     POLL_MS,
     type ViewDoors,
@@ -45,7 +46,7 @@ import { seeSeat } from './seat.ts';
 import { pruneEnded } from './session-end.ts';
 import { identity, refreshThreads, startIdentity } from './session-identity.ts';
 import { keepShelf, pollShelf } from './session-record.ts';
-import { mirrorGuardSilent, takeHerdrRows } from './settings-store.ts';
+import { mirrorGuardSilent } from './settings-store.ts';
 import { refreshSpeaking } from './speak.ts';
 import { HOT, hotOf } from './store-keys.ts';
 import { tickBegin, tickEnd } from './tick-reads.ts';
