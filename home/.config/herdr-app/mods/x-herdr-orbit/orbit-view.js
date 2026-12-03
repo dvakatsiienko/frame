@@ -46,7 +46,7 @@ const LOOKS = {
     b: { body: SIZE.main, title: SIZE.main + 2 },
 };
 const LOOK = LOOKS.a;
-// the room between an area's tag and the title
+// the room between the area pill and the id pill
 const TAG_GAP = 6;
 // a quoted command's font: his terminal's, as the chat's mono look reads it
 const MONO = () => String(settings().font_family ?? 'JetBrains Mono');
@@ -299,9 +299,12 @@ export function createOrbitView(deps) {
                             .child(`⚠️ ${failed}`),
                     ),
                 )
-                // last, so it lies over the card
+                // last, so they lie over the card
                 .when(Boolean(ask.title && ask.id), (el) =>
                     el.child(view.idPill(t, s, ask)),
+                )
+                .when(Boolean(ask.title && areaTag(ask)), (el) =>
+                    el.child(areaPill(t, s, ask)),
                 )
         );
     }
@@ -324,13 +327,14 @@ export function createOrbitView(deps) {
             ...ask,
             title: askText(ask.title ?? '', home()),
         });
-        const inset = titleInset(pillWidth(key, pillLabel(s, ask)));
         const tag = areaTag(ask);
+        const inset = titleInset(
+            pillWidth(key, pillLabel(s, ask)) +
+                (tag ? tagWidth(key, tag) + TAG_GAP : 0),
+        );
         const isWhole =
             (titleW.get(key) ?? Number.POSITIVE_INFINITY) <=
-            (cardW.get(key) ?? 0) -
-                inset -
-                (tag ? (tagW.get(key) ?? 0) + TAG_GAP : 0);
+            (cardW.get(key) ?? 0) - inset;
         // a fenced block stays a fence, so herdr draws its own code box, its lines exact; the words around it as small markdown
         const body = fencedParts(ask.body ?? '').map((part, i) => {
             const id = i === 0 ? `body-${key}` : `body-${key}-${i}`;
@@ -372,22 +376,6 @@ export function createOrbitView(deps) {
                         .text_size(LOOK.title)
                         .on_size_change(keepWidth(titleW, key))
                         .child(title),
-                )
-                .when(Boolean(tag), (el) =>
-                    el.child(
-                        div()
-                            .id(`area-${key}`)
-                            .flex_none()
-                            .mr(TAG_GAP)
-                            .px(8)
-                            .rounded_full()
-                            .bg(t.surface)
-                            .whitespace_nowrap()
-                            .text_size(SIZE.small)
-                            .text_color(t.foreground)
-                            .on_size_change(keepWidth(tagW, key))
-                            .child(tag ?? ''),
-                    ),
                 )
                 .child(
                     isWhole
@@ -460,6 +448,37 @@ export function createOrbitView(deps) {
                         ).font_family(MONO()),
                     ),
             );
+    }
+
+    /** an area tag's width as drawn, guessed wide until it is @param {string} key @param {string} tag */
+    const tagWidth = (key, tag) =>
+        tagW.get(key) ??
+        [...tag].length * 0.75 * SIZE.small + 2 * PILL.padX + 2;
+
+    /**
+     * the ask's area beside its id pill, the same size, so a title's own emoji never meets it (dima, 3 Dec 14:08)
+     * @param {Theme} t @param {Row} s @param {Ask} ask
+     */
+    function areaPill(t, s, ask) {
+        const key = `${s.sid}:${ask.id}`;
+        return div()
+            .id(`area-${key}`)
+            .absolute()
+            .top(pillTop(heights))
+            .right(
+                PILL.right +
+                    (ask.id ? pillWidth(key, pillLabel(s, ask)) + TAG_GAP : 0),
+            )
+            .px(PILL.padX)
+            .rounded(4)
+            .border_1()
+            .border_color(t.border)
+            .bg(t.background)
+            .whitespace_nowrap()
+            .text_size(SIZE.small)
+            .text_color(t.muted)
+            .on_size_change(keepWidth(tagW, key))
+            .child(areaTag(ask) ?? '');
     }
 
     /** the ask's id over the card's top right corner; a click copies it bare, and is no press on the card @param {Theme} t @param {Row} s @param {Ask} ask */
@@ -663,6 +682,26 @@ export function createOrbitView(deps) {
         });
     }
 
-    const view = { ask, askLine, askParts, idPill, linkLine, orbit };
+    /**
+     * ⌘⇧C in an ask's steer box: its first code span or block copied, the ✓ on that press; null when it has none
+     * @param {Context} cx @param {Row} s @param {Ask} ask
+     */
+    function copyFirst(cx, s, ask) {
+        const [text] = copiesOf(ask);
+        if (text === undefined) return null;
+        copy(cx, `copy-${s.sid}:${ask.id}-0`, text);
+        return text;
+    }
+
+    const view = {
+        ask,
+        askLine,
+        askParts,
+        copiesOf,
+        copyFirst,
+        idPill,
+        linkLine,
+        orbit,
+    };
     return view;
 }

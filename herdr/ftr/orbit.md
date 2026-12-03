@@ -25,18 +25,21 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
 - ⬜ each code span and code block in an ask is one copy press (FRM-654 slice A, W1 W2 W4)
   - makes: the span's or the block's exact text on his clipboard, no backticks
   - given an ask whose title, body or pick holds a code span or a code block
-  - then a row of copy presses draws under the pick, one per text in the ask's order, a text named twice once: 📋, the text in his terminal's monospace on one line, a block's first line with «+N lines», hover word «copy»
-  - when dima clicks a press
-  - then the text is on his clipboard, the press shows ✓ for a moment, and the card is not ticked, opened or folded
+  - then a row of copy presses draws under the pick, one per text in the ask's order, a text named twice once: «📋 copy», then the text in his terminal's monospace on one line, a block's first line with «+N lines», hover word «copy»
+  - when dima clicks a press, or presses ⌘⇧C in the ask's steer box
+  - then the text is on his clipboard (⌘⇧C takes the first), that press reads «✓ copied» for a moment, and the card is not ticked, opened or folded
+  - and the steer box's hover words name ⌘⇧C when the ask holds code; Tab still goes box to box
   - and a path in the ask keeps its own file row; an ask with no code span or block draws no row
   - decision: the row sits under the pick, never inside the words: herdr's text view takes no button inside a line
-  - not checked: the click on his clipboard, by his hand; a keyboard route, his pick (Tab stop or a steer box key)
+  - decision: the keyboard route is ⌘⇧C in the steer box, never a Tab stop (dima's o6 pick, 3 Dec 14:11)
+  - not checked: the click and ⌘⇧C on his clipboard, by his hand
 - ✅ a code block in an ask's body draws as code (FRM-654 slice A, clio's 14:01 rider)
   - given an ask body holding a fenced block
   - then the block draws in herdr's own code box, its language at its corner, its lines exact; the words around it draw as before, its ``` lines never as words
-- ✅ an ask's area is one tag before its title (FRM-670:W16)
+- ✅ an ask's area is a pill beside its id (FRM-670:W16; moved by dima, 3 Dec 14:08)
   - given an ask in three parts that names an area, «herdr» with 🐑
-  - then a rounded tag «🐑 herdr» draws before the title, and a title opening with 🐑 draws without it, so the emoji shows once (a joiner or a variation selector never makes two emoji differ)
+  - then a pill «🐑 herdr» draws at the title row's right end, just left of the id pill and sized like it; the title opens with its own emoji, and one opening with 🐑 draws without it, so the emoji shows once (a joiner or a variation selector never makes two emoji differ)
+  - decision: beside the id, never before the title: there it was too large and met the title's own emoji (dima, 3 Dec 14:08)
   - and an ask with no area draws as before
 - ✅ a command quoted in a pick wraps inside the card (FRM-620:W15)
   - given a pick that quotes a command in backticks, a program and its arguments

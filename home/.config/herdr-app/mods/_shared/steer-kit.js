@@ -16,6 +16,8 @@ export const STEER_CMD_ENTER = 'x_herdr_deck_steer_cmd_enter';
 // Tab and shift-Tab in a steer box loop the quill and orbit, never herdr's hidden stops (FRM-620 slice 5c)
 export const STEER_TAB = 'x_herdr_deck_steer_tab';
 export const STEER_BACK = 'x_herdr_deck_steer_back';
+// ⌘⇧C in an orbit steer box copies the ask's first code span or block (dima's o6 pick, 3 Dec 14:11)
+export const STEER_COPY = 'x_herdr_deck_steer_copy';
 /** a delivered press's tooltip, orbit's and the phases' */
 export const LOCKED_TIP = 'joined: the session took it';
 
@@ -26,7 +28,8 @@ export const LOCKED_TIP = 'joined: the session took it';
  * @param {{ id: string, box: import('gpui-base').InputState, isFocused: boolean, isLocked?: boolean, tabIndex: number,
  *   keyContext: string,
  *   onEnter: (cx: Context, isCmd: boolean) => void, onTab: (isBack: boolean) => void, onEnterUp: () => void,
- *   onCmdUp: () => void }} it
+ *   onCmdUp: () => void, onCopy?: (cx: Context) => void, tip?: string }} it `onCopy` none: ⌘⇧C does nothing here;
+ *   `tip` the box's hover words, none: no tooltip
  */
 export const steerBox = (
     t,
@@ -37,10 +40,12 @@ export const steerBox = (
         isLocked = false,
         keyContext,
         onCmdUp,
+        onCopy,
         onEnter,
         onEnterUp,
         onTab,
         tabIndex,
+        tip,
     },
 ) =>
     div()
@@ -64,6 +69,10 @@ export const steerBox = (
         .on_action(STEER_CMD_ENTER, (_e, cx) => onEnter(cx, true))
         .on_action(STEER_TAB, () => onTab(false))
         .on_action(STEER_BACK, () => onTab(true))
+        .when(Boolean(onCopy), (el) =>
+            el.on_action(STEER_COPY, (_e, cx) => onCopy?.(cx)),
+        )
+        .when(Boolean(tip), (el) => el.tooltip(tip ?? ''))
         // a let-go key ends a press, so the next Enter acts however soon; ⌘ let go ends a cmd-enter, whose Enter key-up
         // macOS never sends
         .on_key_up((e) => {
