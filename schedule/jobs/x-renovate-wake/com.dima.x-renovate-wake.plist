@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  🌲 x-renovate-wake — starts renovate on bytes and frame every 6 h.
+
+  - why — github fires renovate's hourly schedule only now and then (about once a day since 30 Nov),
+    so updates came late and the boot's alarm read the quiet as stopped (dima's o16 and o3, 3 Dec)
+  - runs — `gh workflow run renovate` on each repo, through dima's own gh login: no token of its own
+  - schedule — every 6 h while the mac is awake; a slept interval runs at the next wake
+  - output — ~/.local/share/x-renovate-wake/run.log
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.dima.x-renovate-wake</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/zsh</string>
+        <string>-lc</string>
+        <string>for r in bytes frame; do date -u +"%FT%TZ $r"; /opt/homebrew/bin/gh workflow run renovate -R dvakatsiienko/$r --ref main; done</string>
+    </array>
+
+    <key>StartInterval</key>
+    <integer>21600</integer>
+
+    <key>ProcessType</key>
+    <string>Background</string>
+
+    <key>StandardOutPath</key>
+    <string>/Users/dima/.local/share/x-renovate-wake/run.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/dima/.local/share/x-renovate-wake/run.log</string>
+</dict>
+</plist>
