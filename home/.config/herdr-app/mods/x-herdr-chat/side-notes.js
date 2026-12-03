@@ -27,8 +27,11 @@ export function sideNotesOf(text) {
     for (const line of (text ?? '').split('\n')) {
         try {
             const n = JSON.parse(line);
-            const shownAt = new Date(n?.shownAt).getTime();
             if (typeof n?.line !== 'string' || !n.line.trim()) continue;
+            // a null time would read as 1970: a time is a number or a date string, or the line goes
+            if (typeof n.shownAt !== 'number' && typeof n.shownAt !== 'string')
+                continue;
+            const shownAt = new Date(n.shownAt).getTime();
             if (Number.isNaN(shownAt)) continue;
             byTime.set(shownAt, {
                 explanation:
@@ -42,9 +45,13 @@ export function sideNotesOf(text) {
     return [...byTime.values()].sort((a, b) => a.shownAt - b.shownAt);
 }
 
+// a note is asked at a step of a turn and shows after its own model call, 7.2 s in the probe; the store keeps no ask time
+// unless cc's debug switch is on. a turn begun in the last ASK_MS before a note showed is too young to have asked it
+const ASK_MS = 5_000;
+
 /**
- * each note by the reply it followed: the last reply written before it showed. a note older than every reply loaded
- * belongs to a page not read yet and stands nowhere
+ * each note by the reply it followed: the last reply written before it showed, in a turn begun before it was asked.
+ * a note older than every reply loaded belongs to a page not read yet and stands nowhere
  * @param {readonly Row[]} rows
  * @param {readonly SideNote[]} notes
  * @returns {Map<string, SideNote[]>}
@@ -53,13 +60,22 @@ export function sideNotesByRow(rows, notes) {
     /** @type {Map<string, SideNote[]>} */
     const under = new Map();
     if (!notes.length) return under;
-    const replies = rows.flatMap((row) => {
-        const at = row.kind === 'reply' && row.at ? Date.parse(row.at) : NaN;
-        return Number.isNaN(at) ? [] : [{ at, id: row.id }];
+    const timed = rows.flatMap((row) => {
+        const at = row.at ? Date.parse(row.at) : NaN;
+        return Number.isNaN(at) ? [] : [{ at, row }];
     });
     for (const note of notes) {
+        const started = timed.find(
+            ({ at, row }) =>
+                row.kind === 'mine' &&
+                row.isTurnStart &&
+                at > note.shownAt - ASK_MS &&
+                at <= note.shownAt,
+        );
+        const until = started ? started.at : note.shownAt;
         let reply = null;
-        for (const r of replies) if (r.at <= note.shownAt) reply = r;
+        for (const { at, row } of timed)
+            if (row.kind === 'reply' && at <= until) reply = row;
         if (reply) under.set(reply.id, [...(under.get(reply.id) ?? []), note]);
     }
     return under;

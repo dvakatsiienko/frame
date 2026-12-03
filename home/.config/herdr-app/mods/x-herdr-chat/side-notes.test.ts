@@ -179,3 +179,19 @@ describe('a note that arrives above his place moves nothing he reads', () => {
         expect(notesBefore(rows, last)).toBe(1);
     });
 });
+
+describe('a turn begun just before a note showed is not the one it followed', () => {
+    test('a note showing 5 s into the next turn stays under the reply before it', () => {
+        const raced = {
+            ...PROBE_NOTE,
+            shownAt: Date.parse('2026-12-03T16:14:45.600Z'),
+        };
+        const rows = shownWith(line(raced)).shown();
+        expect(after(rows, FIRST_REPLY)?.kind).toBe('side');
+        expect(after(rows, SECOND_REPLY)).toBeUndefined();
+    });
+
+    test('a record line with no time is dropped, never read as 1970', () => {
+        expect(sideNotesOf(line({ ...PROBE_NOTE, shownAt: null }))).toEqual([]);
+    });
+});
