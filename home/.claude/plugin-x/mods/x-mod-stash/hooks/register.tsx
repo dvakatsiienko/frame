@@ -22,11 +22,8 @@ import {
     saveOrbit,
 } from './orbit-store.ts';
 import { composePrompt } from './prompt-notes.ts';
-import {
-    quietCommand,
-    quietDeliveryTest,
-    receiveMessage,
-} from './quiet-gate.ts';
+import { quietCommand, quietDeliveryTest } from './quiet-commands.ts';
+import { receiveMessage } from './quiet-receive.ts';
 import { clearLooks } from './reaction-record.ts';
 import {
     fixDrawnReply,

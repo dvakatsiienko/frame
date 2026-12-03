@@ -4,8 +4,10 @@
 import type { EngineInterface } from 'claude-code';
 
 import { takeBandPresses } from './band-presses.ts';
+import { relayCrowWake } from './crow-relay.ts';
 import { isTypedHere, retakeFields } from './fields.ts';
 import { armHeldTells, armRelease, isQuietHome } from './held.ts';
+import { takeHerdrRows } from './herdr-settings.ts';
 import {
     POLL_MS,
     type ViewDoors,
@@ -22,8 +24,8 @@ import {
     followCodies,
     followPlans,
     openDispatchedLanes,
-    reshowLanes,
-} from './lanes.ts';
+} from './lanes-follow.ts';
+import { reshowLanes } from './lanes-store.ts';
 import { tellStranded } from './orbit-presses.ts';
 import {
     EMPTY_ORBIT,
@@ -33,9 +35,10 @@ import {
     saveOrbit,
     startOrbit,
 } from './orbit-store.ts';
-import { orbitCall, registerOrbitTool } from './orbit-tool.ts';
-import { relayCrowWake, wakeForParkedLanes } from './parked-wake.ts';
-import { quietBooks, quietIdle } from './quiet-gate.ts';
+import { registerOrbitTool } from './orbit-tool.ts';
+import { wakeForParkedLanes } from './parked-wake.ts';
+import { quietBooks } from './quiet-ledger.ts';
+import { quietIdle } from './quiet-release.ts';
 import { registerReactTools } from './reaction-record.ts';
 import { isOpen } from './roster.ts';
 import { showClioAsks } from './rows.ts';
@@ -43,7 +46,7 @@ import { seeSeat } from './seat.ts';
 import { pruneEnded } from './session-end.ts';
 import { identity, refreshThreads, startIdentity } from './session-identity.ts';
 import { keepShelf, pollShelf } from './session-record.ts';
-import { mirrorGuardSilent, takeHerdrRows } from './settings-store.ts';
+import { mirrorGuardSilent } from './settings-store.ts';
 import { refreshSpeaking } from './speak.ts';
 import { HOT, hotOf } from './store-keys.ts';
 import { tickBegin, tickEnd } from './tick-reads.ts';
@@ -224,9 +227,7 @@ async function pollOnce($: EngineInterface, view: ViewDoors) {
     await step('crow relay', () => relayCrowWake($));
     if (isBookkept) {
         await step('codies', () => followCodies($));
-        await step('dispatched lanes', () =>
-            openDispatchedLanes($, (input) => orbitCall($, input, false)),
-        );
+        await step('dispatched lanes', () => openDispatchedLanes($));
         await step('clio asks', () => showClioAsks($));
     }
     // a plan's tick reaches the card while main is idle too (FRM-527:W135): an unmoved file costs its mtime's read

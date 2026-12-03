@@ -11,7 +11,7 @@ import {
     offerBack,
     steerOf,
 } from './fields.ts';
-import { LANE_ROLES } from './lanes.ts';
+import { LANE_ROLES } from './lanes-rules.ts';
 import { cardBorder } from './look.ts';
 import { CHANGED_MARK, linkLabel } from './orbit.ts';
 import { askLead, askWords, isShown } from './orbit-ask-kind.ts';

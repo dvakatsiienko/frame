@@ -7,7 +7,8 @@ import type { StashEntry } from '../types/stash.d.ts';
 import { heldStuckMs } from './held.ts';
 import { statusOf } from './look.ts';
 import { PREFIX } from './orbit-store.ts';
-import { heldOf, quietPingsOf } from './quiet-gate.ts';
+import { heldOf } from './quiet.ts';
+import { quietPingsOf } from './quiet-release.ts';
 import {
     HEADLESS,
     type Member,

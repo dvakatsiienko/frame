@@ -17,7 +17,7 @@ import {
     isShiftOn,
     prepareTurn,
 } from './keep-warm.ts';
-import { readLanes } from './lanes.ts';
+import { readLanes } from './lanes-store.ts';
 import { QUIET_LOG_APPEND } from './parse.ts';
 import { QUIET_NOTICE } from './quiet.ts';
 import { laneMember, registry } from './roster.ts';

@@ -4,7 +4,7 @@
 import type { EngineInterface } from 'claude-code';
 
 import { whileLocked } from './joins.ts';
-import { readLanes } from './lanes.ts';
+import { readLanes } from './lanes-store.ts';
 import {
     ROUND_CAP,
     capLine,
@@ -13,7 +13,7 @@ import {
     roundOf,
     severeOf,
 } from './parse.ts';
-import { isToCoordinator } from './quiet-gate.ts';
+import { isToCoordinator } from './quiet-send.ts';
 import { laneMember, registry } from './roster.ts';
 import {
     MAIN_ROLE,
