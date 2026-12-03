@@ -283,6 +283,13 @@ export default class WorkspaceStatus extends View {
                 .border_color(t.border)
                 .text_size(11.8)
                 .text_color(t.muted)
+                // left-packed in his order: the machine, branch, folder, VS Code, the palette (dima's o19, 3 Dec)
+                .child(
+                    label(
+                        space?.machine ? 'server' : 'monitor',
+                        space?.machine ?? 'This computer',
+                    ),
+                )
                 .when(Boolean(text), (el) =>
                     el.child(
                         label(branch ? 'branch' : 'layers', text)
@@ -316,6 +323,15 @@ export default class WorkspaceStatus extends View {
                         )
                         .child(
                             button('open-code', 'file-text', 'VS Code', 'code'),
+                        ),
+                )
+                .child(
+                    div()
+                        .id('palette')
+                        .text_color(t.dim)
+                        .on_click(() => run('app.palette'))
+                        .child(
+                            `${window()?.platform === 'macos' ? '⌘' : 'Ctrl'} Shift P  commands`,
                         ),
                 )
                 .when(Boolean(pr), (el) =>
@@ -355,22 +371,6 @@ export default class WorkspaceStatus extends View {
                                         8,
                                 }),
                             ),
-                    ),
-                )
-                .child(
-                    div()
-                        .id('palette')
-                        .text_color(t.dim)
-                        .on_click(() => run('app.palette'))
-                        .child(
-                            `${window()?.platform === 'macos' ? '⌘' : 'Ctrl'} Shift P  commands`,
-                        ),
-                )
-                // The machine, last: rarely looked at (the user's call 2026-11-01).
-                .child(
-                    label(
-                        space?.machine ? 'server' : 'monitor',
-                        space?.machine ?? 'This computer',
                     ),
                 )
         );

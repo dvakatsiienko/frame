@@ -18,7 +18,11 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
 - ⬜ the bottom band shows the fleet's last 24 hours (FRM-705, FRM-639:W56 W74)
   - given herdr's bottom band in his layout
   - then at its right end, beside the status bar and in its look: «24 h», 🐦‍🔥 second winds by him and by the mod apart, 💨 pushed against slipstreamed as one pair, 🅿️ parked, 🫥 empty wakes, ⏳ parked now
-  - when a turn ends or a thread parks, then the numbers redraw within 45 s; with no change they are read again each minute; while the band is hidden nothing runs
+  - when a turn ends or a thread parks, then the numbers redraw within 30 s, x asked at most once in 20 s (`gapSeconds`, his o20); with no change they are read again each minute; while the band is hidden nothing runs
   - and an absent or failing `x` leaves the numbers as they were
   - decision: the rows, their words, units and groups and the window live in `x-herdr-fleet-stats/stats.json` alone, so a new number is one row there (FRM-639:W75 W78)
-  - not checked: the redraw after a real push (exit 2's probe), his look after the land
+  - decision: the block sits at the band's right end in `itrout.json`, saved on his o19 (3 Dec 14:29)
+  - not checked: the pair redrawing after a push (the probe saw a write redraw the band in 45 s at the old 30 s gap), his look after the land
+- ⬜ the status bar reads left to right in his order (dima's o19, 3 Dec)
+  - given the bottom band
+  - then its left end reads «This computer», the branch, Folder, VS Code, «⌘ Shift P commands», packed left; a PR link follows them, the plan usage stays at the right before the fleet stats
