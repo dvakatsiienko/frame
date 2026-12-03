@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-03T11:59:06Z'
+updated_date: '2026-12-03T12:02:19Z'
 labels:
   - s
   - clio-main
@@ -40,4 +40,8 @@ ordinal: 1000
 
 PK-349:W2668 (2026-12-03 13:54, dima) — boot from the main-2-dec-halt-night handoff and get everyone moving now.
 PK-349:W2669 (2026-12-03 13:54, dima) — summon the wing later, not now.
+
+14:02 renumbered: the two 13:54 lines above reused an archived id (W2668 is 2 Dec's api-credit wish); the boot wish is W2670–W2671, the 13:54 W2668/W2669 lines are void
+PK-349:W2670 (2026-12-03 13:54, dima) — boot from the main-2-dec-halt-night handoff and get everyone moving now.
+PK-349:W2671 (2026-12-03 13:54, dima) — summon the wing later, not now.
 <!-- SECTION:NOTES:END -->
