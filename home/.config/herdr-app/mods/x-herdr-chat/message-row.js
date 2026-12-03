@@ -72,7 +72,6 @@ const STEPPED_ALPHA = 'b3';
  * @property {(id: string) => readonly number[]} heldIn the text views of a message that hold words he selected
  * @property {ReturnType<typeof import('./sent-pictures.js').createSentPictures>} sent
  * @property {() => readonly import('./side-notes.js').SideNote[]} sideNotes cc's «You should know» notes in the thread
- * @property {() => string} threadName the shown thread as antenna names it: the other end of its relays
  */
 
 // a press on an open relay's head, the one place that folds it: a press in its words selects them
@@ -342,8 +341,6 @@ export function createMessageRows(deps) {
             deps.heldIn(row.id).join(','),
             find.current() === row.id ? find.currentHit()?.n : '',
             ...row.pictures.map((p) => deps.sent.relOf(p) ?? ''),
-            // an open relay's head names this thread in its direction's hue
-            row.kind === 'relay' ? deps.threadName() : '',
             t.accent,
             t.ansi2,
             t.ansi4,
@@ -665,60 +662,66 @@ export function createMessageRows(deps) {
     }
 
     /**
-     * a message between threads (FRM-580): the special bubbles' frame, in its direction's hue, told apart by mark too;
+     * a message between threads (FRM-580): the special bubbles' frame in its direction's hue, on the side its words
+     * say: «sent to» on the right like his own bubbles, «from» on the left like replies (his pick c, 3 Dec 19:15);
      * folded, one line; open, a head that folds it and the whole message
      * @param {Row} row @param {Theme} t @param {string} pre @param {boolean} isShown
      * @param {import('gpui-kit').Entity | null} body
      */
     function relayRow(row, t, pre, isShown, body) {
-        const { hue, mark, state, who } = relayLook(row, t);
+        const { hue, isOut, state, who } = relayLook(row, t);
         const most = Math.max(240, Math.floor(deps.room() * BUBBLE_SHARE));
-        if (row.look !== 'fold')
-            return v_flex()
-                .max_w(most)
-                .min_w(0)
-                .px(12)
-                .py(8)
-                .rounded(8)
-                .bg(tint(hue, '14'))
-                .border_l_3()
-                .border_color(tint(hue, 'b3'))
-                .child(
-                    body ??
-                        relayOpen(row, t, pre, isShown, (el) => el, undefined),
-                );
-        return (
-            h_flex()
-                .max_w(most)
-                .min_w(0)
-                .gap(6)
-                .items_center()
-                .px(10)
-                .py(3)
-                .rounded(8)
-                .bg(tint(hue, '14'))
-                .border_l_3()
-                .border_color(tint(hue, 'b3'))
-                .cursor_pointer()
-                .hover((st) => st.bg(tint(hue, '24')))
-                .text_size(12)
-                .text_color(t.muted)
-                .child(mark)
-                .child(div().flex_none().text_color(hue).child(who))
-                .child(
-                    div()
-                        .min_w(0)
-                        .truncate()
-                        .child(`· ${firstWords(row.text)}`),
-                )
-                // the time and the state stay whole: long words give way
-                .child(
-                    div()
-                        .flex_none()
-                        .child(`· ${clockOf(row.at)}`),
-                )
-                .children(state ? [state] : [])
-        );
+        const isOpen = row.look !== 'fold';
+        const frame = (isOpen ? v_flex() : h_flex())
+            .max_w(most)
+            .min_w(0)
+            .rounded(8)
+            .bg(tint(hue, '14'))
+            .when(isOut, (el) => el.border_r_3())
+            .when(!isOut, (el) => el.border_l_3())
+            .border_color(tint(hue, 'b3'));
+        const bubble = isOpen
+            ? frame
+                  .px(12)
+                  .py(8)
+                  .child(
+                      body ??
+                          relayOpen(
+                              row,
+                              t,
+                              pre,
+                              isShown,
+                              (el) => el,
+                              undefined,
+                          ),
+                  )
+            : frame
+                  .gap(6)
+                  .items_center()
+                  .px(10)
+                  .py(3)
+                  .cursor_pointer()
+                  .hover((st) => st.bg(tint(hue, '24')))
+                  .text_size(12)
+                  .text_color(t.muted)
+                  .child(div().flex_none().text_color(hue).child(who))
+                  .child(
+                      div()
+                          .min_w(0)
+                          .truncate()
+                          .child(`· ${firstWords(row.text)}`),
+                  )
+                  // the time and the state stay whole: long words give way
+                  .child(
+                      div()
+                          .flex_none()
+                          .child(`· ${clockOf(row.at)}`),
+                  )
+                  .children(state ? [state] : []);
+        return h_flex()
+            .w_full()
+            .when(isOut, (el) => el.justify_end())
+            .child(bubble);
     }
 
     /**
@@ -728,14 +731,13 @@ export function createMessageRows(deps) {
      * @param {import('./message-body.js').Reporting | undefined} reporting
      */
     function relayOpen(row, t, pre, isShown, pressing, reporting) {
-        const { hue, mark, state, who } = relayLook(row, t);
+        const { hue, state, who } = relayLook(row, t);
         const head = h_flex()
             .gap(6)
             .items_center()
             .cursor_pointer()
             .text_size(12)
             .text_color(t.muted)
-            .child(mark)
             .child(div().flex_none().text_color(hue).child(who))
             .child(clockOf(row.at))
             .children(state ? [state] : [])
@@ -747,12 +749,11 @@ export function createMessageRows(deps) {
     }
 
     /**
-     * what tells a relay apart: in, another thread's to this one; out, this one's to another; a send not yet answered
-     * or refused says so
+     * what tells a relay apart: in, «from» another thread; out, «sent to» one; a send not yet answered or refused says
+     * so
      * @param {Row} row @param {Theme} t
      */
     function relayLook(row, t) {
-        const me = deps.threadName() || 'this thread';
         const relay = row.relay;
         const isOut = relay?.dir === 'out';
         const state =
@@ -766,12 +767,12 @@ export function createMessageRows(deps) {
                   : div().flex_none().text_color(t.dim).child('· sending');
         return {
             hue: isOut ? t.ansi5 : t.ansi4,
-            mark: isOut ? '📤' : '📨',
+            isOut,
             state,
             who:
                 relay?.dir === 'out'
-                    ? `${me} → ${relay.to}`
-                    : `${relay?.from ?? 'another thread'} → ${me}`,
+                    ? `sent to ${relay.to}`
+                    : `from ${relay?.from ?? 'another thread'}`,
         };
     }
 

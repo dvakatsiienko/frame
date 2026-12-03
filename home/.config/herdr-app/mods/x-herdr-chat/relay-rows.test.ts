@@ -3,6 +3,8 @@ import { describe, expect, test, vi } from 'vitest';
 const gpui = vi.hoisted(() => {
     /** the plain words handed to an element as a child */
     const words: string[] = [];
+    /** every style an element was given, by name */
+    const styles: string[] = [];
     const make = (): unknown => {
         const self: unknown = new Proxy(
             {},
@@ -10,6 +12,7 @@ const gpui = vi.hoisted(() => {
                 get:
                     (_target, name) =>
                     (...args: unknown[]) => {
+                        styles.push(String(name));
                         if (name === 'child' && typeof args[0] === 'string')
                             words.push(args[0]);
                         if (name === 'when' && args[0])
@@ -20,7 +23,7 @@ const gpui = vi.hoisted(() => {
         );
         return self;
     };
-    return { make, words };
+    return { make, styles, words };
 });
 vi.mock('herdr', () => ({ home: () => '/Users/me' }));
 vi.mock('gpui-kit', () => ({
@@ -199,7 +202,6 @@ function chatWith(lines: string[], again = lines) {
         room: () => 700,
         sent: { pathOf: () => null, relOf: () => null },
         sideNotes: () => [],
-        threadName: () => '⚡ 🔧 herdr',
     } as never);
     const shown = () =>
         view.shown(model.rows, { space: 'normal', tools: 'show' } as never);
@@ -211,30 +213,35 @@ function chatWith(lines: string[], again = lines) {
 }
 const THEME = new Proxy({}, { get: () => '#336699' }) as never;
 
-describe('a relay draws folded, in and out told apart by mark and the ends it names', () => {
-    test('an inbound one: its mark, sender → this thread, the first words and the time', () => {
-        const { shown, view } = chatWith([IN_AT_START]);
+// his pick c (3 Dec 19:15): words say the direction, and a sent one sits on the right like his own bubbles
+describe('a relay draws folded, in and out told apart by its words and its side', () => {
+    const drawn = (lines: string[]) => {
+        const { shown, view } = chatWith(lines);
         gpui.words.length = 0;
+        gpui.styles.length = 0;
         view.row(shown()[0] as never, THEME, '');
-        expect(gpui.words).toEqual([
-            '📨',
-            '🦉 clio → ⚡ 🔧 herdr',
+        return { styles: [...gpui.styles], words: [...gpui.words] };
+    };
+
+    test('a received one reads «from» its sender, the first words and the time, on the left', () => {
+        const { styles, words } = drawn([IN_AT_START]);
+        expect(words).toEqual([
+            'from 🦉 clio',
             '· [steer] two things, both in the spec now; put each under your lane…',
             `· ${clockOf('2026-12-03T12:08:54.837Z')}`,
         ]);
+        expect(styles).not.toContain('justify_end');
     });
 
-    test('an outbound one not delivered: its mark, this thread → receiver, and the word', () => {
-        const { shown, view } = chatWith([REFUSED_CALL, REFUSED_RESULT]);
-        gpui.words.length = 0;
-        view.row(shown()[0] as never, THEME, '');
-        expect(gpui.words).toEqual(
+    test('a sent one reads «sent to» its receiver, on the right, and says when no thread took it', () => {
+        const { styles, words } = drawn([REFUSED_CALL, REFUSED_RESULT]);
+        expect(words).toEqual(
             expect.arrayContaining([
-                '📤',
-                '⚡ 🔧 herdr → ⚡ 🔎 herdr | FRM-654',
+                'sent to ⚡ 🔎 herdr | FRM-654',
                 '· not delivered',
             ]),
         );
+        expect(styles).toContain('justify_end');
     });
 });
 
