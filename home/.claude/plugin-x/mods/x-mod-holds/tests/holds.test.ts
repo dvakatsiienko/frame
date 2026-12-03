@@ -962,6 +962,19 @@ test("a peer's released hold stays in the peer's file", async ($, on) => {
     ]);
 });
 
+// FRM-729 slice A: a writer that died between its write and its move leaves its temp beside the holds file for good
+test("a dead writer's temp is gone after a session's start, a live writer's stays", async ($, on) => {
+    mock.store(on);
+    const w = world(on);
+    const dead = `${SHELF}/.${A}.json.4242.tmp`;
+    const live = `${SHELF}/.${B}.json.${PIDS[B]}.tmp`;
+    w.disk.set(dead, '{"holder":null,"holds":[]}');
+    w.disk.set(live, '{"holder":null,"holds":[]}');
+    w.dead.add(4242);
+    await w.as($, C);
+    expect([w.disk.has(dead), w.disk.has(live)]).toEqual([false, true]);
+});
+
 test("a dead holder's file is gone after another session's start", async ($, on) => {
     mock.store(on);
     const w = world(on);
