@@ -398,6 +398,20 @@ describe('the copy presses', () => {
         expect(press).not.toHaveBeenCalled();
     });
 
+    test('a fenced block in the body stays a fence herdr draws as code, never as words', () => {
+        const card = drawn(copyAsk);
+        const texts = all(card)
+            .filter((d) => d.kind === 'text')
+            .map((d) => String(d.args[1]));
+        expect(texts.filter((t) => t.includes('\\`'))).toEqual([]);
+        expect(find(card, 'body-s1:o7-1').args[1]).toBe(
+            '```sh\nbun test\nbun lint\n```',
+        );
+        expect(find(card, 'body-s1:o7').args[1]).toBe(
+            'run `git status -s` first\\:',
+        );
+    });
+
     test('an ask with no code span draws no copy row', () => {
         expect(
             ids(drawn(plain)).some((id) => String(id).startsWith('copies-')),

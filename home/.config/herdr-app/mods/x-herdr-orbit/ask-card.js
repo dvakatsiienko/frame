@@ -69,25 +69,43 @@ export function pickCommand(pick) {
 }
 
 /**
+ * text cut at its fenced blocks, in order: the words between them, and each block's language and lines, exact; an
+ * empty part is dropped
+ * @param {string} text @returns {({ kind: 'words', text: string } | { kind: 'code', lang: string, text: string })[]}
+ */
+export function fencedParts(text) {
+    const cut = text.split(/^[ \t]*```([^\n]*)\n([\s\S]*?)^[ \t]*```[ \t]*$/mu);
+    /** @type {ReturnType<typeof fencedParts>} */
+    const parts = [];
+    for (let i = 0; i < cut.length; i += 3) {
+        const words = cut[i] ?? '';
+        if (words.trim()) parts.push({ kind: 'words', text: words });
+        const code = (cut[i + 2] ?? '').replace(/\n$/u, '');
+        if (code.trim())
+            parts.push({
+                kind: 'code',
+                lang: (cut[i + 1] ?? '').trim(),
+                text: code,
+            });
+    }
+    return parts;
+}
+
+/**
  * what in an ask he copies with one press (FRM-654:W1, W4): each fenced block's lines and each inline code span's text,
  * in order, exact, with no backticks; a plain word never
  * @param {string} text @returns {{ kind: 'block' | 'span', text: string }[]}
  */
-export function copyTexts(text) {
-    /** @type {{ kind: 'block' | 'span', text: string }[]} */
-    const found = [];
-    const parts = text.split(/^[ \t]*```[^\n]*\n([\s\S]*?)^[ \t]*```[ \t]*$/mu);
-    parts.forEach((part, i) => {
-        if (i % 2) {
-            const block = part.replace(/\n$/u, '');
-            if (block.trim()) found.push({ kind: 'block', text: block });
-            return;
-        }
-        for (const [, span] of part.matchAll(/`([^`\n]+)`/gu))
-            if (span?.trim()) found.push({ kind: 'span', text: span });
-    });
-    return found;
-}
+export const copyTexts = (text) =>
+    fencedParts(text).flatMap(
+        /** @returns {{ kind: 'block' | 'span', text: string }[]} */ (part) =>
+            part.kind === 'code'
+                ? [{ kind: 'block', text: part.text }]
+                : [...part.text.matchAll(/`([^`\n]+)`/gu)]
+                      .map(([, span]) => span ?? '')
+                      .filter((span) => span.trim())
+                      .map((span) => ({ kind: 'span', text: span })),
+    );
 
 /** the room on a title's right that the pill takes, the card's padding counted @param {number} pillW */
 export const titleInset = (pillW) =>

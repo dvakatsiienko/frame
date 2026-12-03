@@ -14,6 +14,7 @@ import {
     askPick,
     askTitle,
     copyTexts,
+    fencedParts,
     pickCommand,
     pillTop,
     titleInset,
@@ -330,7 +331,23 @@ export function createOrbitView(deps) {
             (cardW.get(key) ?? 0) -
                 inset -
                 (tag ? (tagW.get(key) ?? 0) + TAG_GAP : 0);
-        const body = ask.body ? askMarkdown(askText(ask.body, home())) : '';
+        // a fenced block stays a fence, so herdr draws its own code box, its lines exact; the words around it as small markdown
+        const body = fencedParts(ask.body ?? '').map((part, i) => {
+            const id = i === 0 ? `body-${key}` : `body-${key}-${i}`;
+            return part.kind === 'words'
+                ? markdownText(
+                      id,
+                      askMarkdown(askText(part.text, home())),
+                      t.foreground,
+                      LOOK.body,
+                  )
+                : markdownText(
+                      id,
+                      `\`\`\`${part.lang}\n${part.text}\n\`\`\``,
+                      t.foreground,
+                      LOOK.body,
+                  );
+        });
         return [
             h_flex()
                 .w_full()
@@ -393,9 +410,7 @@ export function createOrbitView(deps) {
                               .tooltip(title)
                               .child(title),
                 ),
-            ...(body
-                ? [markdownText(`body-${key}`, body, t.foreground, LOOK.body)]
-                : []),
+            ...body,
             ...(ask.pick ? [pickLine(t, ask.pick, key)] : []),
         ];
     }
