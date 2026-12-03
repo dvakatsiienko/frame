@@ -161,6 +161,12 @@ describe('parseProbeArgs', () => {
         });
     });
 
+    it('takes a wheel step up in a shot’s pixels', () => {
+        expect(
+            parseProbeArgs(['scroll', '--shot', 'a.png', '900', '500', '5']),
+        ).toEqual({ lines: 5, shot: 'a.png', verb: 'scroll', x: 900, y: 500 });
+    });
+
     it('takes an aim at a shot’s pixel', () => {
         expect(parseProbeArgs(['aim', 'a.png', '40', '20'])).toEqual({
             shot: 'a.png',
@@ -184,6 +190,10 @@ describe('parseProbeArgs', () => {
         [['launch', '--layout', '--kit']],
         [['shot']],
         [['aim', 'a.png', '40']],
+        [['scroll', '1', '2']],
+        [['scroll', '1', '2', '0']],
+        [['scroll', '1', '2', '1.5']],
+        [['scroll', '1', '2', '3', '--shot']],
         [['kill']],
     ])('refuses %j', (argv) => {
         expect(parseProbeArgs(argv)).toBeNull();

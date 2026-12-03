@@ -43,6 +43,8 @@ its three parts:
      app he had there gets it back at once, and «focus» says how often and for how long it was taken
   2. the clicks: click <x> <y> <left|right> [count] [--shot <file.png>], in the probe window's own points, or in that
      shot's pixels with --shot (the window's scale is read from the shot, never guessed)
+     scroll <x> <y> <lines> [--shot <file.png>]: one wheel step at that point, lines up when positive, under the
+     same guards as a click
      aim <file.png> <x> <y>: one left click on the probe-aim block at that shot pixel, then its log must name the same
      point within 2: exit 1 means every later click would miss, so a run stops there
      the real pointer: only in a minute dima is away. the probe comes to the front, then his pointer and the app
@@ -100,6 +102,27 @@ export function parseProbeArgs(argv: string[]) {
         return {
             button,
             count: Number(count),
+            shot,
+            verb,
+            x: Number(x),
+            y: Number(y),
+        } as const;
+    }
+    if (verb === 'scroll') {
+        const shot = flag('shot');
+        const at = rest.indexOf('--shot');
+        if (at >= 0 && !shot) return null;
+        const [x, y, lines] = at < 0 ? rest : rest.toSpliced(at, 2);
+        if (
+            [x, y, lines].some(
+                (n) => n === undefined || Number.isNaN(Number(n)),
+            )
+        )
+            return null;
+        if (!Number.isInteger(Number(lines)) || Number(lines) === 0)
+            return null;
+        return {
+            lines: Number(lines),
             shot,
             verb,
             x: Number(x),
@@ -381,7 +404,11 @@ type Click = {
     y: number;
 };
 
-function click(opts: Click) {
+type Pointer =
+    | Click
+    | { lines: number; shot: string | null; x: number; y: number };
+
+function click(opts: Pointer) {
     const pid = probePid();
     if (!pid) throw new Error('no probe runs: launch one first');
     const bounds = pointer('bounds', pid).out.split(' ').slice(1).map(Number);
@@ -409,13 +436,16 @@ function click(opts: Click) {
     }
     run.inputAt = Date.now();
     writeRun(run);
-    const sent = pointer(
-        'click',
-        String(at.x),
-        String(at.y),
-        opts.button,
-        String(opts.count),
-    );
+    const sent =
+        'lines' in opts
+            ? pointer('scroll', String(at.x), String(at.y), String(opts.lines))
+            : pointer(
+                  'click',
+                  String(at.x),
+                  String(at.y),
+                  opts.button,
+                  String(opts.count),
+              );
     pointer('raise', front);
     pointer('move', was[0] ?? '0', was[1] ?? '0');
     if (sent.code !== 0) throw new Error(`the click was refused: ${sent.out}`);
@@ -566,7 +596,8 @@ function main(argv: string[]) {
     }
     const probe = { HERDR_APP_HOME: PROBE_HOME };
     if (opts.verb === 'launch') console.log(JSON.stringify(launch(opts)));
-    else if (opts.verb === 'click') console.log(JSON.stringify(click(opts)));
+    else if (opts.verb === 'click' || opts.verb === 'scroll')
+        console.log(JSON.stringify(click(opts)));
     else if (opts.verb === 'aim') {
         const read = aim(opts);
         console.log(JSON.stringify(read));
