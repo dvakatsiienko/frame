@@ -3,7 +3,7 @@
 
 import type { EngineInterface } from 'claude-code';
 
-import { PASS, PASSED, SPENT } from './pass.ts';
+import { PASSED } from './pass.ts';
 import { proc } from './paths.ts';
 
 // file is the real path in its own case, for git; landed once the edit went through
@@ -22,8 +22,6 @@ export type Holder = { pid?: number; start?: string; idleSince: number | null };
 const HOLD = 'hold:';
 
 const HOLDER = 'holder:';
-
-export const REFUSED = 'refused:';
 
 export const IDLE_MS = 30 * 60 * 1000;
 
@@ -71,7 +69,7 @@ export function serial() {
 }
 // twin end
 
-// `~/.claude/shelf/holds/<sid>.json`: a session's holder and its holds, their one home; x and x-mod-guard read them there.
+// `~/.claude/shelf/holds/<sid>.json`: a session's holder and its holds, their one home; x reads them there.
 // a session writes only its own file, so «the earliest claim wins» needs no lock between sessions; subagents fire these
 // hooks under the session's id, so every change to its file waits its turn here
 const shelfQueue = serial();
@@ -175,11 +173,8 @@ export async function dropAll($: EngineInterface, sid: string) {
     for (const key of await $.store.keys())
         if (
             parseHoldKey(key)?.sid === sid ||
-            key.startsWith(`${PASS}${sid}:`) ||
             key.startsWith(`${PASSED}${sid}:`)
         )
             await $.store.delete(key);
     await $.store.delete(HOLDER + sid);
-    await $.store.delete(REFUSED + sid);
-    await $.store.delete(SPENT + sid);
 }

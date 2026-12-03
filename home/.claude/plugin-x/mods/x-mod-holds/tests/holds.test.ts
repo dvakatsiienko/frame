@@ -579,6 +579,15 @@ test('a tick quoting the held file lets the asking session write it', async ($, 
     expect((await edit($, w, '/repo/x.ts')).deny).toBeUndefined();
 });
 
+// the hunt's A5-4: a pass and its spend are the asking session's own; only the holder's note crosses sessions
+test('a pass keeps only the holder’s note in the shared store', async ($, on) => {
+    const { store, w } = await passWorld($, on, passTick);
+    await edit($, w, '/repo/x.ts');
+    expect(
+        [...store.keys()].filter((k) => /^(pass|spent|passed):/.test(k)),
+    ).toEqual([`passed:${A}:${B}:/repo/x.ts`]);
+});
+
 test('a pass takes no hold: the file stays the holder’s for every other session', async ($, on) => {
     const { kept, w } = await passWorld($, on, passTick);
     await edit($, w, '/repo/x.ts');

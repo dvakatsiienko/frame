@@ -4,21 +4,20 @@ import type { EngineInterface } from 'claude-code';
 
 import { realPath, short } from './paths.ts';
 
-// `pass:<sid>:<path>`: dima's tick let this session write a file another holds, until its next commit or its turn's end
-export const PASS = 'pass:';
+// passes: the files dima's tick let this session write past another's hold, until its next commit or its turn's end, by
+// `<sid>:<path>`; spent: the ticks it already opened a pass on, `<sid>:<ask id>@<tick time>:<path>`. both are the session's
+// own, so they live in its $.state, never the shared store (the hunt's A5-4); the id in them keeps a /clear's new id apart
+const PASSES = { key: 'passes', plugin: 'x-mod-holds' } as const;
+const SPENT = { key: 'spent', plugin: 'x-mod-holds' } as const;
 
-// `passed:<holder sid>:<asking sid>:<path>`: the line the holder reads at its next prompt, written by the asking session
+// `passed:<holder sid>:<asking sid>:<path>`: the line the holder reads at its next prompt, written by the asking session,
+// the one note that crosses sessions and so stays in the store
 export const PASSED = 'passed:';
-
-// `spent:<sid>`: the ticks this session already opened a pass on, `<ask id>@<tick time>:<path>`
-export const SPENT = 'spent:';
 
 const TICK_MS = 2 * 60 * 60 * 1000;
 
 // dima's ticks, x-mod-stash's record that only his press writes
 const STASH_TICKS = { key: 'ticks', plugin: 'x-mod-stash' } as const;
-
-const passKey = (sid: string, path: string) => `${PASS}${sid}:${path}`;
 
 // dima's tick on an ask quoting this file in one backtick span, live 2 h and not yet spent here, opens a pass: this
 // session writes the file past the hold until its next commit or its turn's end, and the holder hears of it once
@@ -29,11 +28,15 @@ export async function passOn(
     holder: string,
     now: number,
 ) {
-    if (await $.store.get(passKey(sid, path))) return true;
+    const { value: passes = {} } = await $.state.get(PASSES);
+    if (passes[`${sid}:${path}`]) return true;
     const { value: ticks = [] } = await $.state
         .get(STASH_TICKS)
         .catch(() => ({ value: [] }));
-    const spent = ((await $.store.get(SPENT + sid)) ?? []) as string[];
+    const { value: allSpent = [] } = await $.state.get(SPENT);
+    const spent = allSpent
+        .filter((s) => s.startsWith(`${sid}:`))
+        .map((s) => s.slice(sid.length + 1));
     const home = await $.env.get('HOME').catch(() => undefined);
     for (const t of [...ticks].reverse()) {
         const use = `${t.id}@${t.at}:${path}`;
@@ -45,8 +48,14 @@ export async function passOn(
             const live = spent.filter(
                 (s) => now - Number(s.split('@')[1]?.split(':')[0]) <= TICK_MS,
             );
-            await $.store.set(SPENT + sid, [...live, use]);
-            await $.store.set(passKey(sid, path), { at: now, tick: t.id });
+            await $.state.set(SPENT, [
+                ...allSpent.filter((s) => !s.startsWith(`${sid}:`)),
+                ...[...live, use].map((s) => `${sid}:${s}`),
+            ]);
+            await $.state.set(PASSES, {
+                ...passes,
+                [`${sid}:${path}`]: { at: now, tick: t.id },
+            });
             await $.store.set(`${PASSED}${holder}:${sid}:${path}`, {
                 at: now,
                 by: sid,
@@ -59,8 +68,13 @@ export async function passOn(
 }
 
 export async function dropPasses($: EngineInterface, sid: string) {
-    for (const key of await $.store.keys())
-        if (key.startsWith(`${PASS}${sid}:`)) await $.store.delete(key);
+    const { value: passes = {} } = await $.state.get(PASSES);
+    await $.state.set(
+        PASSES,
+        Object.fromEntries(
+            Object.entries(passes).filter(([k]) => !k.startsWith(`${sid}:`)),
+        ),
+    );
 }
 
 // the one line a holder reads when dima let another session write a file it holds

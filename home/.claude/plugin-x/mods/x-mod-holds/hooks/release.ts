@@ -6,7 +6,6 @@ import {
     type Hold,
     type Holder,
     IDLE_MS,
-    REFUSED,
     allHolds,
     dropAll,
     holdsDir,
@@ -132,7 +131,6 @@ export async function heldBy(
             continue;
         }
         if (await isTakenOver($, c, claims)) continue;
-        await $.store.set(REFUSED + c.sid, { at: now, by: sid, path });
         return {
             deny: refusal(file, c.sid, c.hold, now),
             follows,
