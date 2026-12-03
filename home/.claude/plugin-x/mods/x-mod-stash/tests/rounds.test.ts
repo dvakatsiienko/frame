@@ -81,11 +81,13 @@ test('a round keys on the ticket its line names after the sha, the record only w
         at('round 2 on 2530cd44 (FRM-724; origin/main b73f1b37 holds it)'),
         at('round 2 on 1f5a6e15 (FRM-582, on origin)'),
         at('round 3 on 9e7dcf9a (on origin): fixes the FRM-617 regression'),
+        at('round 4 on 1f5a6e15 (frm-582)'),
     ]).toEqual([
         'herdr-lane-3 | FRM-654',
         'herdr-lane-3 | FRM-724',
         'herdr-lane-3 | FRM-582',
         'herdr-lane-3 | FRM-654',
+        'herdr-lane-3 | FRM-582',
     ]);
 });
 
