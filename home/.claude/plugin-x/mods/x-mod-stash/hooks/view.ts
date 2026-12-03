@@ -145,15 +145,14 @@ export async function publish($: EngineInterface) {
         // restarted breath, FRM-354): it writes only when what the board shows changes — a row's facts, or a span such as
         // `busy 3m` turning its minute — never for the clock alone
         const now = await $.clock.now();
+        const kept = keptSteers();
         const board = {
             at: now,
             isColour: await readSwitch($, 'colour'),
             isRing: await readSwitch($, 'ring'),
             kindEmoji: kindEmojiOf(await orbitTexts($)),
             members: await members($).catch(() => undefined),
-            ...(keptSteers.size
-                ? { keptSteers: Object.fromEntries(keptSteers) }
-                : {}),
+            ...(Object.keys(kept).length ? { keptSteers: kept } : {}),
             ...((await isLaneOwner($))
                 ? {
                       staleProbes: await staleProbes($, now).catch(
