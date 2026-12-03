@@ -5,7 +5,7 @@ dima's board, band and orbit in one cc mod; `FTR.md` lists what each feature doe
 ## the rules a move or a change keeps
 
 - an owner reaches the view only through the `view: ViewDoors` its caller passes; the draws alone may import `view.ts`
-- a module imports only modules below it; `hooks-cycles.test.ts` reds a cycle
+- a module imports only modules below it; the map test reds an upward one
 - a shelf file is named in code by its owner alone; `stash-owners.test.ts` holds the map
 - a `$.state` key is a literal or a const of the file calling `$.state`: one per file, the same string
 - a `$`-using helper past an import is a `function` declaration: validate refuses an arrow
@@ -58,7 +58,6 @@ a file per line, under its layer; an owner holds one store or shelf file and the
 - `reply-fix.ts` — a reply's 🔭 waits and tasks, the wrap_up stop, its fixes
 - `rows.ts` — the board's session rows (`members`), each clio's waiting asks
 - `seat.ts` — the main seat moved by `x thread rename --role`
-- `slipstream.ts` — the one door dima's channels join a turn through
 - `turn-notes.ts` — the orbit notes a prompt carries, told once until they change
 - `wind-run.ts` — second wind's asks, op and compact
 
@@ -101,6 +100,7 @@ a file per line, under its layer; an owner holds one store or shelf file and the
 - `parse.ts` — a reply's text rules
 - `quiet.ts` — quiet comms' words and the message kinds table
 - `reactions.ts` — dima's reactions' weight and joined lines
+- `slipstream.ts` — the one door dima's channels join a turn through
 - `tree.ts` — `cleanTree`, a tree the engine takes
 - `util.ts` — small shared helpers, `serial()`
 

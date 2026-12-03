@@ -31,7 +31,7 @@ import {
 import { setOverrideOn, writeOverrideOff } from './override.ts';
 import { paceOf } from './pace.ts';
 import { waitSpans } from './parse.ts';
-import { isOpen, openBoard } from './roster.ts';
+import { BOARD, SETTINGS_PANE, isOpen, openBoard } from './roster.ts';
 import { isLaneOwner } from './session-identity.ts';
 import { hoverTip } from './settings-pane.tsx';
 import {
@@ -56,10 +56,8 @@ import { windAfterPress, windOf } from './wind.ts';
 import { WIND_EMOJI, setAutoWind } from './wind-run.ts';
 
 // the fleet board: cc's registry gives each session's state; each session's stash adds its 🔭 wait and context fill
-const BOARD = 'x-cc-deck';
 // 🎛️ is a pane of its own, which the surface tabs beside 🚦: the band is capped by cc, the list outgrew it (dima's pick a of
 // four homes, 16:20); a tab row inside a pane was proven too, kept as an idea in api-map.md
-const SETTINGS_PANE = 'stash-settings';
 // a reload keeps `$.state` and resets the module: what must outlive a mod save lives there (FRM-320)
 // what the band and the board draw: renders read it, and a write redraws them, no invalidate
 const VIEW = { key: 'view', plugin: 'x-mod-stash' } as const;

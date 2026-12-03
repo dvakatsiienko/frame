@@ -4,7 +4,7 @@ import type { EngineInterface } from 'claude-code';
 
 import { LANE_OWNER } from './lanes-rules.ts';
 import { quietOf } from './quiet-release.ts';
-import { QUIET_ON, quietKindsOff, readSwitch } from './settings-store.ts';
+import { quietKindsOff, readSwitch, writeSwitch } from './settings-store.ts';
 import { errorText } from './util.ts';
 
 // the delivery test: a model-free test ping to clio through the real peer path; its run reads the log by nonce
@@ -29,7 +29,7 @@ export async function quietDeliveryTest($: EngineInterface, args: string) {
 export async function quietCommand($: EngineInterface, args: string) {
     const arg = args.trim();
     if (arg === 'on' || arg === 'off') {
-        await $.store.set(QUIET_ON, arg === 'on');
+        await writeSwitch($, 'quiet', arg === 'on');
         $.ui.invalidate('ui.render');
         return {
             text: `quiet comms ${arg}: ${arg === 'on' ? "members' messages wait for your next turn unless they push" : 'every member ping passes'}`,

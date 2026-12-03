@@ -1,6 +1,7 @@
 import type { EngineInterface } from 'claude-code';
 
-import { resetObject } from './util.ts';
+import { identity } from './session-identity.ts';
+import { resetObject, writeWhole } from './util.ts';
 
 // the operator override: dima's 🔓 grant in the fleet's store, which x, the guard and this mod all read; this module is
 // the mod's one reader and writer of it, the path read once a process
@@ -88,11 +89,18 @@ export async function takeOverridePress(
     if (!state.store) return;
     const stat = await $.fs.stat(state.store).catch(() => undefined);
     if (stat && stat.mtimeMs >= press.at) return;
-    const raw = stat ? await $.fs.read(state.store).catch(() => '{}') : '{}';
-    let grants: OverrideGrants = {};
+    // a store that is there and will not read or parse is left as it is: writing over it would drop every other grant,
+    // x's and a session's own scopes (the hunt's B1-9)
+    const raw = stat
+        ? await $.fs.read(state.store).catch(() => undefined)
+        : '{}';
+    if (raw === undefined) return;
+    let grants: OverrideGrants;
     try {
         grants = JSON.parse(raw) as OverrideGrants;
-    } catch {}
+    } catch {
+        return;
+    }
     const next: OverrideGrants = overrideAfter(
         grants,
         press.on ? { by: 'band', scope: 'prs' } : { by: 'band', scope: 'off' },
@@ -106,7 +114,8 @@ export async function takeOverridePress(
     if (press.on && next.prs && settings?.overrideWindow === '2h')
         next.prs.until = new Date(press.at + OVERRIDE_WINDOW_MS).toISOString();
     const after = JSON.stringify(next);
-    if (after !== raw) await $.fs.write(state.store, after);
+    if (after !== raw)
+        await writeWhole($, identity.proc?.pid ?? 0, state.store, after);
 }
 
 // the path comes once a process, the id spawn being the cost; every poll after it is one file read

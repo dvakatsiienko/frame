@@ -12,7 +12,6 @@ import { readLanes } from './lanes-store.ts';
 import {
     QUIET_DELIVERY_TEST,
     QUIET_NOTICE,
-    bareTo,
     isQuietAnswer,
     peerPing,
     quietGlued,
@@ -20,12 +19,11 @@ import {
     quietLogged,
     quietPush,
     quietTag,
-    rowOfTo,
 } from './quiet.ts';
 import { quietKeepTagged, quietLog, quietLogAll } from './quiet-books.ts';
 import { quietOf, saveQuiet } from './quiet-release.ts';
 import { settleTask } from './reply-fix.ts';
-import { laneMember, memberOf, registry } from './roster.ts';
+import { bareTo, laneMember, memberOf, registry, rowOfTo } from './roster.ts';
 import { WING_ROLE, ownerOf, selfRecord } from './session-identity.ts';
 import { quietKindsOff, readSwitch } from './settings-store.ts';
 import { isTurnBusy, markActive } from './turn.ts';

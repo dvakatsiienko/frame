@@ -1,5 +1,6 @@
 import type { On, SessionContextBreakdown } from 'claude-code';
 
+import { movedFile } from './moved-file.ts';
 import { type Engine, expect, mock, test } from './shared-boot.ts';
 
 const NOW = 10_000_000;
@@ -69,6 +70,20 @@ function meters(on: On, files: Record<string, string> = {}, override?: string) {
     on('fs.write', (_$, e) => {
         files[e.path] = e.text;
         return { value: undefined };
+    });
+    // the usage file lands whole: written aside, then moved over its name
+    on('process.run', (_$, e, next) => {
+        if (e.argv[0] !== 'mv') return next(e);
+        movedFile(files, e.argv);
+        return {
+            value: {
+                exitCode: 0,
+                isStderrTruncated: false,
+                isStdoutTruncated: false,
+                stderr: '',
+                stdout: '',
+            },
+        };
     });
     return { clock, during, files, store };
 }
