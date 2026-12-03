@@ -604,12 +604,14 @@ const windRows = (files: Record<string, string>) =>
         .filter(([p]) => p.startsWith(`${ROOT}/2`))
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([, t]) => JSON.parse(t) as Record<string, unknown>);
-for (const [asker, by] of [
-    [undefined, 'self'],
-    ['mod', 'mod'],
-    ['dima', 'dima'],
+// a wind taken on the 55 % notice is the mod's though the thread named it first; one under the notice is the thread's own
+for (const [asker, by, fill] of [
+    [undefined, 'self', 41],
+    [undefined, 'mod', 61],
+    ['mod', 'mod', 61],
+    ['dima', 'dima', 61],
 ] as const)
-    test(`a second wind ${asker ? `the ${asker} asked` : 'the thread took itself'} lands on its ingest's row, by ${by}, with the fill before the compact`, async ($, on) => {
+    test(`a second wind ${asker ? `the ${asker} asked` : `the thread took at ${fill} %`} lands on its ingest's row, by ${by}, with the fill before the compact`, async ($, on) => {
         const w = windWorld(on, undefined, [SLUG], () =>
             windCompact($, 'manual'),
         );
@@ -620,7 +622,7 @@ for (const [asker, by] of [
                 ...(asker === 'mod' ? { by: 'mod' } : {}),
                 state: 'writing',
             });
-        w.store.set(`context:${WIND_SID}`, 61);
+        w.store.set(`context:${WIND_SID}`, fill);
         await $.session.start({
             cwd: '/tmp',
             isInteractive: true,
@@ -650,7 +652,7 @@ for (const [asker, by] of [
             windRows(w.files).map((r) => [r.starter, r.reason, r.wind]),
         ).toEqual([
             ['typed', null, null],
-            ['mod', 'wind', { by, ctx: 61 }],
+            ['mod', 'wind', { by, ctx: fill }],
         ]);
     });
 

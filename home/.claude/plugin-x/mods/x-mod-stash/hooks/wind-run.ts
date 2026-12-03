@@ -345,8 +345,14 @@ export async function windReady(
             deny: `orbit second-wind: no handoff «${name}» in the store; write it with x:handoff first`,
         };
     if (!sid) return { deny: 'orbit second-wind: this session has no id yet' };
-    // who asked rides to the compact, where the turn log reads it: the mod's ask, dima's press (no `by`), or none at all
-    await applyWind($, sid, { slug: name, type: 'named' });
+    // who asked rides to the compact, where the turn log reads it: the mod's ask, dima's press (no `by`), or none at all;
+    // a wind taken on the mod's fill notice is the mod's, though the session named it before the ask came
+    const mark = (await $.store.get(FILL + sid)) as FillMark | undefined;
+    await applyWind($, sid, {
+        by: mark?.noticed === undefined ? 'self' : 'mod',
+        slug: name,
+        type: 'named',
+    });
     return {
         result: `second wind: at this turn's end the mod compacts, then ingests ${name}. end your turn now, with no «waiting on» line: the refresh runs on its own.`,
     };
