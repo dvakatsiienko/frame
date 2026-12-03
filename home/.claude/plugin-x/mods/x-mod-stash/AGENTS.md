@@ -60,7 +60,7 @@ a file per line, under its layer; an owner holds one store or shelf file and the
 - `seat.ts` — the main seat moved by `x thread rename --role`
 - `slipstream.ts` — the one door dima's channels join a turn through
 - `turn-notes.ts` — the orbit notes a prompt carries, told once until they change
-- `wind-run.ts` — second wind's state machine, what a compact sets off
+- `wind-run.ts` — second wind's asks, op and compact
 
 ### the owners
 - `boot.ts` — clio's `boot:` key
@@ -85,7 +85,7 @@ a file per line, under its layer; an owner holds one store or shelf file and the
 - `turn.ts` — the running turn, `startTurn`, `selfSubmit`, `isTurnBusy`
 - `usage.ts` — the 5h usage mirror, the context fill, the word count
 - `wind-store.ts` — `second-wind.json`, its paths and parse
-- `wind.ts` — second wind's `wind:` key
+- `wind.ts` — `wind:`, its one transition and writer
 
 ### the pure rules — no `$`
 - `fields-rules.ts` — ✍️ a steer box's target, what a typed field draws, what an ask's box mounts with

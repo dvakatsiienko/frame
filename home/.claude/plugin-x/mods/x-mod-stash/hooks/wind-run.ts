@@ -13,7 +13,6 @@ import {
 import {
     AUTO_WIND,
     type AutoWind,
-    MINUTE_MS,
     type ViewDoors,
     isAutoWind,
 } from './keep-warm.ts';
@@ -40,7 +39,14 @@ import {
 import { forgetTold } from './turn-notes.ts';
 import { CONTEXT, drawFill, drawFillAfterCompact } from './usage.ts';
 import { errorText, writeWhole } from './util.ts';
-import { COMPACTING, WIND, WIND_HOW, WIND_WORDS, windOf } from './wind.ts';
+import {
+    COMPACTING,
+    WIND_HOW,
+    WIND_WORDS,
+    applyWind,
+    windOf,
+    windPhase,
+} from './wind.ts';
 import {
     WIND_STORE_FILE,
     WIND_TEXT_CAP,
@@ -162,9 +168,7 @@ export async function setAutoWind($: EngineInterface, isOn: boolean) {
         at: await $.clock.now(),
         on: isOn,
     } satisfies AutoWind);
-    const wind = await windOf($, sid);
-    if (!isOn && wind?.by === 'mod' && isWindOpen(wind))
-        await $.store.delete(WIND + sid);
+    if (!isOn) await applyWind($, sid, { type: 'autoOff' });
     await syncWindStore($).catch(() => undefined);
 }
 // the prompts this session has started, so the mod's ask lands a turn after its notice, never in the same one
@@ -228,12 +232,7 @@ export async function takeFill($: EngineInterface, fill: number | undefined) {
     ) {
         mark.asked = turnNo;
         await noteWindAsk($).catch(() => undefined);
-        if (!(await windOf($, sid)))
-            await $.store.set(WIND + sid, {
-                at: await $.clock.now(),
-                by: 'mod',
-                state: 'asked',
-            } satisfies StashWind);
+        await applyWind($, sid, { type: 'modAsked' });
     } else if (
         fill >= windAt + OVERRUN &&
         mark.asked !== undefined &&
@@ -281,10 +280,7 @@ export async function takeWind($: EngineInterface, isOwner: boolean) {
 export async function windGivenBack($: EngineInterface, was: StashWind) {
     const sid = await currentId($);
     if (!sid) return;
-    const now = await windOf($, sid);
-    const isUntouched =
-        was.state === 'asked' ? now?.state === 'writing' : now === undefined;
-    if (isUntouched) await $.store.set(WIND + sid, was);
+    await applyWind($, sid, { type: 'givenBack', was });
 }
 async function windLine(
     $: EngineInterface,
@@ -292,12 +288,8 @@ async function windLine(
     was: StashWind,
     isOwner: boolean,
 ) {
+    await applyWind($, sid, { type: 'turnTook' });
     if (was.state === 'asked') {
-        await $.store.set(WIND + sid, {
-            at: await $.clock.now(),
-            ...(was.by ? { by: was.by } : {}),
-            state: 'writing',
-        } satisfies StashWind);
         const fill = await $.store.get(CONTEXT + sid).catch(() => undefined);
         const n = {
             fill: typeof fill === 'number' ? fill : undefined,
@@ -318,17 +310,10 @@ async function windLine(
             n,
         );
     }
-    if (was.state === 'refused') {
-        await $.store.delete(WIND + sid);
-        return windRefused(was.blocked ?? 'work');
-    }
-    if (was.state === 'stopped' && was.slug) {
-        await $.store.delete(WIND + sid);
+    if (was.state === 'refused') return windRefused(was.blocked ?? 'work');
+    if (was.state === 'stopped' && was.slug)
         return was.isGone ? windGone(was.slug) : windStopped(was.slug);
-    }
-    if (was.state !== 'cancelled') return undefined;
-    await $.store.delete(WIND + sid);
-    return WIND_CANCELLED;
+    return was.state === 'cancelled' ? WIND_CANCELLED : undefined;
 }
 // the op second-wind: the session names the handoff it wrote; the compact waits for this turn's end
 export async function windReady(
@@ -362,14 +347,7 @@ export async function windReady(
         };
     if (!sid) return { deny: 'orbit second-wind: this session has no id yet' };
     // who asked rides to the compact, where the turn log reads it: the mod's ask, dima's press (no `by`), or none at all
-    const was = await windOf($, sid);
-    const by = was ? was.by : 'self';
-    await $.store.set(WIND + sid, {
-        at: await $.clock.now(),
-        ...(by ? { by } : {}),
-        slug: name,
-        state: 'refreshing',
-    } satisfies StashWind);
+    await applyWind($, sid, { slug: name, type: 'named' });
     return {
         result: `second wind: at this turn's end the mod compacts, then ingests ${name}. end your turn now, with no «waiting on» line: the refresh runs on its own.`,
     };
@@ -381,12 +359,8 @@ export async function windReady(
 export const COMPACT_SETTLE_MS = 1000;
 export async function windOnCompact($: EngineInterface) {
     const sid = await currentId($);
-    const was = sid ? await windOf($, sid) : undefined;
-    // a refreshing with no slug is this compact's own: its ingest may queue for a long while, and a reload loses runWind's await
-    const isOurs = was?.state === 'refreshing' && !was.slug;
-    if (!sid || (was?.state !== 'asked' && was?.state !== 'writing' && !isOurs))
-        return;
-    await $.store.delete(WIND + sid);
+    // a compacting row is this compact's own: its ingest may queue for a long while, and a reload loses runWind's await
+    if (sid) await applyWind($, sid, { type: 'compacted' });
 }
 // work a session starts after it said pending: none and before the compact fires: an agent, a watch or a background
 // session; a background command survives the compact, its notice landing in the fresh context (clio's pick, 11-12)
@@ -405,22 +379,16 @@ export async function windBlock(
 ) {
     const what = windBlocker(String(e.tool), e);
     const sid = what ? await currentId($) : undefined;
-    const was = sid ? await windOf($, sid) : undefined;
-    if (!sid || !what || was?.state !== 'refreshing' || was.blocked) return;
-    await $.store.set(WIND + sid, {
-        ...was,
-        blocked: what,
-    } satisfies StashWind);
+    if (sid && what) await applyWind($, sid, { type: 'workStarted', what });
 }
 // at a main turn's end: a session that named its handoff compacts onto it, then ingests it, once
 export async function windAfterTurn($: EngineInterface, view: ViewDoors) {
     const sid = await currentId($);
     const was = sid ? await windOf($, sid) : undefined;
-    if (!sid || was?.state !== 'refreshing') return;
-    if (!was.slug) {
-        // a compact that never reported back leaves no row behind
-        if ((await $.clock.now()) - was.at > WIND_STALE_MS)
-            await $.store.delete(WIND + sid);
+    // a compact that never reported back leaves no row behind
+    if (!sid || !was?.slug || windPhase(was) !== 'named') {
+        if (sid && windPhase(was) === 'compacting')
+            await applyWind($, sid, { type: 'turnEnded' });
         return;
     }
     if (!(await partsShown($))('stash.second-wind')) return;
@@ -428,16 +396,10 @@ export async function windAfterTurn($: EngineInterface, view: ViewDoors) {
     const watch = await liveWatch($, sid, was.at);
     const blocked = was.blocked ?? (watch && `a watch («${watch}»)`);
     if (blocked) {
-        await $.store.set(WIND + sid, {
-            at: await $.clock.now(),
-            blocked,
-            slug: was.slug,
-            state: 'refused',
-        } satisfies StashWind);
+        await applyWind($, sid, { blocked, type: 'turnEnded' });
         return;
     }
-    const slug = was.slug;
-    armWind($, sid, slug, view);
+    armWind($, sid, was.slug, view);
 }
 // the run waits a beat past the turn end; a hot reload in that beat ends the timer with the old copy, so a start runs
 // windAfterTurn again, and the run reads the store once more, so two timers never run one wind twice
@@ -449,7 +411,7 @@ function armWind(
 ) {
     $.clock.after(WIND_DELAY_MS, async () => {
         const now = await windOf($, sid);
-        if (now?.state === 'refreshing' && now.slug === slug)
+        if (windPhase(now) === 'named' && now?.slug === slug)
             await runWind($, sid, slug, view);
     });
 }
@@ -511,12 +473,7 @@ async function runWind(
 ) {
     try {
         // the slug goes first, so a turn end during the compact finds nothing to run; the board keeps 🌀
-        const by = (await windOf($, sid))?.by;
-        await $.store.set(WIND + sid, {
-            at: await $.clock.now(),
-            ...(by ? { by } : {}),
-            state: 'refreshing',
-        } satisfies StashWind);
+        await applyWind($, sid, { type: 'runStarted' });
         // the handoff can leave the store after the op's peek (another ingest, a delete): the compact never runs on nothing
         if (!(await hasHandoff($, slug))) {
             await windGoneFor($, sid, slug);
@@ -539,7 +496,7 @@ async function runWind(
                 : submitIngest($, slug),
         ]);
         if (ingested.status === 'rejected') throw ingested.reason;
-        await $.store.delete(WIND + sid);
+        await applyWind($, sid, { type: 'ran' });
         await releaseHeldSteers($, view).catch(() => undefined);
         // the ingest still ran: the handoff left the store, only the context stayed full
         if (compacted.status === 'rejected')
@@ -570,11 +527,7 @@ async function windStoppedFor(
     slug: string,
     why: string,
 ) {
-    await $.store.set(WIND + sid, {
-        at: await $.clock.now(),
-        slug,
-        state: 'stopped',
-    } satisfies StashWind);
+    await applyWind($, sid, { slug, type: 'runStopped' });
     await toldLead(
         $,
         sid,
@@ -582,12 +535,7 @@ async function windStoppedFor(
     );
 }
 async function windGoneFor($: EngineInterface, sid: string, slug: string) {
-    await $.store.set(WIND + sid, {
-        at: await $.clock.now(),
-        isGone: true,
-        slug,
-        state: 'stopped',
-    } satisfies StashWind);
+    await applyWind($, sid, { isGone: true, slug, type: 'runStopped' });
     await toldLead(
         $,
         sid,
@@ -603,7 +551,6 @@ async function toldLead($: EngineInterface, sid: string, line: string) {
     if (lead?.sessionId)
         await $.session.send({ text: line, to: { sessionId: lead.sessionId } });
 }
-const WIND_STALE_MS = 30 * MINUTE_MS;
 // the pids ps no longer prints; ps exits 1 when none is alive, so only its output is read
 async function deadPids($: EngineInterface, pids: number[]) {
     const ps = await $.process.run(['ps', '-o', 'pid=', '-p', pids.join(',')]);
@@ -708,11 +655,11 @@ export async function compactSession(
     if (!e.agentId && e.trigger !== 'precompute' && !('skip' in r)) {
         // a wind's own compact: its ingest is queued behind it, and runWind hands the held messages over after it
         const wind = compacting ? await windOf($, compacting) : undefined;
-        const isWinds = wind?.state === 'refreshing' && !wind.slug;
+        const isWinds = windPhase(wind) === 'compacting';
         noteCompact();
         if (isWinds)
             noteWind(
-                wind.by ?? 'dima',
+                wind?.by ?? 'dima',
                 typeof fillBefore === 'number' ? fillBefore : undefined,
             );
         forgetTold();
