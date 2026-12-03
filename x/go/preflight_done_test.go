@@ -86,6 +86,7 @@ func TestMeasuresReadsDurationsCountsSizesAndPercentsOnly(t *testing.T) {
 		{"a list marker is no number", "2. given a tree", nil},
 		{"ids, dates, stamps, versions and refs are no number", "FRM-551 on 2026-11-18 at 15:30, v1.2.3, o10, W12", nil},
 		{"a month date, a go version and a model's version are no number", "his o25, 3 Dec, Nov 13, go 1.27, go1.26+, v1, Opus 5.5", nil},
+		{"an ordinal is no number", "given chunk 6 lands, after step 3 and slice 2, then exit 4 holds, Chunk 7", nil},
 		{"a digit inside a word or a hash is no number", "base64 pem, sha256, x86, main:3a4558ca7202", nil},
 		{"a hyphen joins a number to its unit", "a 30-second wait, a 2-minute budget", []measure{{"time", 30_000, "30-second"}, {"time", 120_000, "2-minute"}}},
 		{"a fraction keeps its value", "under 1.5 % or 2 %", []measure{{"percent", 1.5, "1.5 %"}, {"percent", 2, "2 %"}}},

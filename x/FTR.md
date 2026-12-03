@@ -529,7 +529,7 @@
   - when `x brief preflight <ticket>` runs
   - then it refuses with a `done test` finding naming both lines, the exit line and the done-test line, with their numbers; with «within 30 s» in the exit lines it passes
   - given a done-test number no exit line says at all, then it refuses naming the done-test line; given a done test with no number, or none at all, then it passes
-  - decision: a number is a duration, a count, a size or a percent; «30 seconds», «30-second» and «0.5 min» are one number, «1.5 %» is not «2 %»; a code span, an id, a date, a version, a digit inside a word or hash, a parenthetical (a re-sign note) and the lines from the agent run stamp down are no number, in the done test and the exit lines alike; a count is its value alone, the word after it never read, so a before → after pair outside parentheses needs both numbers in the exit lines; `lane dispatch` shares the check and only warns (his o25, 3 Dec)
+  - decision: a number is a duration, a count, a size or a percent; «30 seconds», «30-second» and «0.5 min» are one number, «1.5 %» is not «2 %»; a code span, an id, a date, a version, a digit inside a word or hash, an ordinal (chunk 6, step 3, slice 2, exit 4), a parenthetical (a re-sign note) and the lines from the agent run stamp down are no number, in the done test and the exit lines alike; a count is its value alone, the word after it never read, so a before → after pair outside parentheses needs both numbers in the exit lines; `lane dispatch` shares the check and only warns (his o25, 3 Dec)
 
 ## probe
 

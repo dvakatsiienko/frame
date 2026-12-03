@@ -12,10 +12,10 @@ import (
 // (a duration, a count, a size) must stand in the second, or the lane is graded on a bar nobody signed (the seal check, FRM-551)
 
 var (
-	// the text whose numbers are no promise: a code span, an id, a date, a clock time, a version, a model's version, an oN or W ref
+	// the text whose numbers are no promise: a code span, an id, a date, a clock time, a version, a model's version, an oN or W ref, an ordinal (chunk 6, step 3)
 	notNumber = regexp.MustCompile("`[^`\n]*`|\\b[A-Za-z]+-\\d+\\b|\\d{4}-\\d{2}-\\d{2}|\\b\\d{1,2}:\\d{2}\\b" +
 		"|\\bv\\d+(?:\\.\\d+)*\\b|\\bgo ?\\d+\\.\\d+(?:\\.\\d+)*\\b|\\b\\d+(?:\\.\\d+){2,}\\b|\\b(?:Opus|Sonnet|Haiku|Fable) \\d+(?:\\.\\d+)*\\b" +
-		"|\\b\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\b|\\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \\d{1,2}\\b|\\b[oW]\\d+\\b")
+		"|\\b\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\b|\\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \\d{1,2}\\b|\\b[oW]\\d+\\b|(?i:\\b(?:chunk|step|slice|exit) \\d+[a-z]?\\b)")
 	// a parenthetical is a re-sign note or a gloss («was ≤130 cpu-s»), never the bar
 	aside    = regexp.MustCompile(`\([^)\n]*\)`)
 	listMark = regexp.MustCompile(`(?m)^\s*(?:[-*+]|\d+[.)])\s+`)
