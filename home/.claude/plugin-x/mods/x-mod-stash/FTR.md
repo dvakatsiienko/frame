@@ -1376,8 +1376,8 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
   - given a tick his prompt took, then its row holds the pick, whether it carried a steer and the seconds from the ask's opening to his press
   - given an aborted or failed turn that took a join, then its row counts no join and no tick: the turn that takes them again counts them
   - given a card or a tick while the switch is off, then the first row after it is switched on carries neither
-  - given a second wind's compact, then the ingest's row carries who asked (dima, the mod, the thread itself) and the fill it fired at
-  - proof: tests/turn-log.test.ts::a tick his prompt took is on its turn: its pick, no steer, the seconds it waited; ::an aborted turn's join is not counted, and its row says aborted — not asserted: the wind's row, read by a live wind
+  - given a second wind's compact, then the ingest's row carries who asked (dima, the mod, the thread itself) and the fill it fired at; a wind the thread took after the mod's 55 % notice is the mod's, one wind a notice; dima's press, and a wind the coordinator proposed with 🍃 off, stay his
+  - proof: tests/turn-log.test.ts::a tick his prompt took is on its turn: its pick, no steer, the seconds it waited; ::an aborted turn's join is not counted, and its row says aborted; ::a second wind the thread took at 61 % lands on its ingest's row, by mod, with the fill before the compact; tests/wind-knobs.test.ts::a notice counts one wind for the mod: after its compact, a wind with no fresh notice is the session's own; ::a wind the coordinator proposed with 🍃 off is taken on dima's yes: it counts as his
 - ⬜ a hot reload mid-turn keeps the row whole: the counts are mirrored to `$.state` by turnId and read back, also when turn.complete reaches the fresh module before its session.start
   - proof: tests/turn-log.test.ts::a reload mid-turn keeps the row whole: its counts come back from $.state
 - ⬜ 🎛️ `stash.events` off: no row and no open stamp is written

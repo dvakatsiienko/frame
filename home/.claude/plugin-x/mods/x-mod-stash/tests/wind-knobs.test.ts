@@ -51,6 +51,15 @@ test("the coordinator's thread with 🍃 off hears one line at 65 %, proposing t
     ]);
 });
 
+test("a wind the coordinator proposed with 🍃 off is taken on dima's yes: it counts as his", async ($, on) => {
+    const w = coordinator(on);
+    w.store.set(AUTO, PRESSED_OFF);
+    await start($);
+    await turnAt($, w, 70);
+    await ready($, SLUG);
+    expect(w.store.get(`wind:${SID}`)).not.toHaveProperty('by');
+});
+
 test("💨 afk on turns the coordinator's 🍃 on at read time, and afk off shows the stored value again", async ($, on) => {
     const w = coordinator(on);
     w.store.set(AUTO, PRESSED_OFF);
@@ -345,6 +354,21 @@ test('with second wind switched off, no notice and no ask', async ($, on) => {
         [],
         false,
     ]);
+});
+
+test("a notice counts one wind for the mod: after its compact, a wind with no fresh notice is the session's own", async ($, on) => {
+    const w = world(on);
+    await start($);
+    await turnAt($, w, 56);
+    await ready($, SLUG);
+    const first = (w.store.get(`wind:${SID}`) as { by?: string }).by;
+    await compact($, 'plugin');
+    w.store.delete(`wind:${SID}`);
+    await turnAt($, w, 50);
+    await ready($, SLUG);
+    expect([first, (w.store.get(`wind:${SID}`) as { by?: string }).by]).toEqual(
+        ['mod', 'self'],
+    );
 });
 
 test('a session with no ingest command ingests its handoff through a plain prompt', async ($, on) => {
