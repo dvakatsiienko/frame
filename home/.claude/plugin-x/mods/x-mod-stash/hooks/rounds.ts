@@ -86,6 +86,38 @@ export function roundKeyOf(
     );
 }
 
+// the key a round counts on: the one its line names, else, for a round past 1 naming neither ticket nor slice, the
+// lane's key counted last since the dispatch, else the record's ticket; the record keeps its dispatch ticket while a
+// codie walks on, so a «round 3 on <sha>» after a «round 2 on <sha> (FRM-582)» counted on the record's FRM-654 (herdr
+// lane 3, 3 Dec 18:06); a bare round 1 opens a chunk, so it stays on the record
+export function roundKeyFor(
+    rounds: Record<string, LaneRounds>,
+    lane: string,
+    line: {
+        chunk: { slice?: string; ticket?: string };
+        isFinal?: boolean;
+        n: number;
+    },
+    record: { dispatchedAt?: number; ticket?: string },
+) {
+    const isNamed = line.chunk.ticket || line.chunk.slice;
+    const last =
+        isNamed || (line.n === 1 && !line.isFinal)
+            ? undefined
+            : Object.entries(rounds)
+                  .filter(
+                      ([k, v]) =>
+                          k.startsWith(`${lane} | `) &&
+                          (v.at ?? 0) > (record.dispatchedAt ?? 0),
+                  )
+                  .sort(([, a], [, b]) => (b.at ?? 0) - (a.at ?? 0))[0]?.[0];
+    const ticket = line.chunk.ticket ?? record.ticket;
+    return (
+        last ??
+        (ticket ? roundKeyOf(rounds, lane, ticket, line.chunk) : undefined)
+    );
+}
+
 // the key after one round, `severe` the P0 and P1 count its line named; undefined for a resend, its sha long or short
 export function roundTaken(
     kept: LaneRounds,
@@ -135,6 +167,7 @@ export const roundOpen = (r: LaneRounds) => ({
 // rounds; only this mod writes it, clio's compact-carry and the board read it, so a compact or a reload loses no count.
 // a resend adds nothing; the private `lane-rounds:` keys of the build before seed a key the file lacks (clio's call 9)
 const LANE_ROUNDS = 'lane-rounds:';
+const NO_TICKET = 'no ticket';
 const roundsPath = (home: string) => `${home}/.claude/shelf/lane-rounds.json`;
 // a file that does not parse moves aside to `lane-rounds.json.bad`, kept for a look, and the count starts over: one torn
 // write never stops every lane's count
@@ -177,16 +210,19 @@ export async function laneRoundLine(
     // the lane record's ticket, as the card reads it: each chunk opens with clio's dispatch, which moves it (FRM-617 exit
     // 4), where a plan's first open step could be an old chunk's leftover (a false «round 9» on FRM-605, FRM-649)
     const chunk = roundChunkOf(text(e.message) ?? '');
-    const ticket = chunk.ticket ?? self.ticket;
-    if (!ticket)
-        return `round ${round.n} on ${round.sha} not counted (x's record names no ticket): resend the same line once clio's dispatch writes one`;
     const severe = severeOf(text(e.message) ?? '');
     const now = await $.clock.now();
     // a count that could not be taken says so: a silent miss is a cap nobody hears
     // several codies write the one file
     const taken = await whileLocked($, `${roundsPath(home)}.lock`, async () => {
         const rounds = await readRounds($, home);
-        const lane = roundKeyOf(rounds, self.lane ?? '', ticket, chunk);
+        const lane = roundKeyFor(
+            rounds,
+            self.lane ?? '',
+            { ...round, chunk },
+            self,
+        );
+        if (!lane) return NO_TICKET;
         const kept =
             rounds[lane] ??
             roundsOf(
@@ -206,6 +242,8 @@ export async function laneRoundLine(
         );
         return { lane, ...roundOpen(after) };
     }).catch((err: unknown) => errorText(err));
+    if (taken === NO_TICKET)
+        return `round ${round.n} on ${round.sha} not counted (x's record names no ticket): resend the same line once clio's dispatch writes one`;
     if (typeof taken === 'string')
         return `round ${round.n} on ${round.sha} not counted (${taken}): resend the same line to count it`;
     // a resend changes nothing and says nothing: its first send's line stands
