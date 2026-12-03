@@ -909,6 +909,7 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - proof: tests/reactions.test.ts::exit 1: the golden row and a typed row …; ::exit 2: a 👍 and a 👎 on one message …; ::exit 2: several on one message …; ::exit 2: added, removed and added …; ::exit 2: a reaction a landed turn delivered stays delivered …; ::exit 2: a removal before any turn read the add …; ::exit 2: a 👍 a turn read that ended in an error / an Esc …; ::exit 2: a thread that ends drops its reaction rows …; ::exit 5: a 🚄 joined writes none of the stores the guard reads; ::exit 6: a 👍 on an idle thread starts no turn …
 - ⬜ an agent reacts to his messages through `react` and `unreact` (FRM-582, 🎛️ `🫟 reactions`)
   - given a thread calls `react` with one of the pinned seven (🚄 👍 👎 ✅ 👀 🤔 🎉), then its reaction lands on his latest message, or on the one a `messageId` or its first words name, in `~/.claude/shelf/reactions/<sid>.jsonl`, which herdr draws; the answer holds that message's reactions now, his and the thread's
+  - given a transcript past 4 MiB (clio's 28 MB on 3 Dec, where react answered «no message of his to react to yet»), then his messages are still found: the transcript is read since its last compact, his lines only, the newest 3.5 MB
   - and one reaction a message: a second swaps it (👀 then ✅ leaves ✅); `unreact` takes off only the thread's own
   - and «his message» is words he typed, read from the transcript since its last compact boundary: never a tool result, a peer's message, a plugin's prompt, a command's output or a hook's text
   - and his herdr words that joined a turn are his messages, keyed as herdr keys their bubbles: the entry's id for its first line, `<id>#<n>` after it, a grade's line counted but never his; a prompt he queued while a turn ran is his too (the fixture: `tests/fixtures/his-transcript.ts` `JOINED_TRANSCRIPT`)
@@ -1401,7 +1402,7 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
 
 ## 💡 you should know — cc's builtin notes copied for herdr (FRM-717)
 
-- ⬜ each «you should know» note cc's builtin offers in this session is copied to `~/.claude/shelf/you-should-know/<sid>.jsonl`, one line a note `{tag, line, explanation, shownAt}`, which herdr's chat reads; the file goes at the conversation's end
+- ⬜ each «you should know» note cc's builtin offers in this session is copied to `~/.claude/shelf/you-should-know/<sid>.jsonl`, one line a note `{tag, line, explanation, shownAt}`, which herdr's chat reads; the file stays while its transcript does, so a note keeps its place in his history (FRM-717:W6)
   - makes: `~/.claude/shelf/you-should-know/<sid>.jsonl`
   - given the builtin's store (`~/.claude/plugins/store/cc-plugin-you-should-know_builtin-*.json`) holds a view of kind «offer» for this session, when the poll ticks, then the file gains that note once; the same view seen again adds nothing, and the next view the builtin writes over it joins below
   - decision: the note reaches no transcript and the store keeps one view a session (probe of 3 Dec, `~/.local/state/looks/FRM-717/probe.log`), so the poll copies it before the next replaces it

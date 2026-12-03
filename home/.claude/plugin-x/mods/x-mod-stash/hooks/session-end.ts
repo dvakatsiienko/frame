@@ -48,7 +48,6 @@ import { forgetTold } from './turn-notes.ts';
 import { CONTEXT, forgetContext } from './usage.ts';
 import { COMPACTING, WIND, forgetWind } from './wind.ts';
 import { FILL, forgetFill } from './wind-run.ts';
-import { forgetYouShouldKnow } from './you-should-know.ts';
 
 // everything this mod keeps for one conversation, each through its owner; a new per-session key joins this list, or a
 // /clear leaves it behind for good (marks did, FRM-400)
@@ -64,7 +63,6 @@ export async function forget($: EngineInterface, sid: string, isExit = false) {
     await forgetWind($, sid);
     await forgetFill($, sid);
     await forgetSeat($, sid);
-    await forgetYouShouldKnow($, sid).catch(() => undefined);
 }
 
 // a killed session ends with no session.end, so `forget` never runs for it: past this age its keys go at a start, once a day.

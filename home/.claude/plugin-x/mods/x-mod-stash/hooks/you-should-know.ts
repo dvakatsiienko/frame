@@ -5,7 +5,7 @@ import { writeWhole } from './util.ts';
 
 // cc's builtin «you should know» note (FRM-717) lands only in its own store, never the transcript, one view a session that
 // the next replaces: each offered view is copied to `~/.claude/shelf/you-should-know/<sid>.jsonl`, one line a note, which
-// herdr reads; the file goes at the conversation's end
+// herdr reads; it stays while its transcript does, a note in his history like any other message (FRM-717:W6)
 const STORE_PREFIX = 'cc-plugin-you-should-know_builtin-';
 const notesDir = (home: string) => `${home}/.claude/shelf/you-should-know`;
 const notesFile = (home: string, sid: string) =>
@@ -81,10 +81,4 @@ export async function copyYouShouldKnow($: EngineInterface) {
     if (!after) return;
     await $.process.run(['mkdir', '-p', notesDir(home)]);
     await writeWhole($, identity.proc?.pid ?? 0, notesFile(home, sid), after);
-}
-
-export async function forgetYouShouldKnow($: EngineInterface, sid: string) {
-    const home = await homeDir($).catch(() => undefined);
-    if (!home) return;
-    await $.process.run(['rm', '-f', notesFile(home, sid)]);
 }

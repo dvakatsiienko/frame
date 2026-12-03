@@ -1,6 +1,6 @@
 import type { On } from 'claude-code';
 
-import { TRANSCRIPT_PATH } from '../hooks/reaction-record.ts';
+import { HIS_LINES } from '../hooks/reaction-record.ts';
 import { PARTS } from '../hooks/settings-store.ts';
 import { HIS_TRANSCRIPT } from './fixtures/his-transcript.ts';
 import { movedFile } from './moved-file.ts';
@@ -56,10 +56,8 @@ function world(on: On, name = '🦉 clio') {
                 isStdoutTruncated: false,
                 stderr: '',
                 stdout:
-                    e.argv[2] === TRANSCRIPT_PATH
-                        ? transcript in files
-                            ? transcript
-                            : ''
+                    e.argv[2] === HIS_LINES
+                        ? (files[transcript] ?? '')
                         : `${PID}\nMon Oct 12 15:00:00 2026\n`,
             },
         };
