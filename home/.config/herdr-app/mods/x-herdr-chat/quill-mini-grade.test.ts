@@ -240,6 +240,17 @@ describe('the level under 👎🏼', () => {
         expect(lit(w)).toEqual(['hot']);
     });
 
+    test('Enter on the level steps it, never joins', () => {
+        const w = world();
+        w.f6();
+        w.button('chat-mini-bad');
+        w.act(TAB);
+        w.act(PART_TAB);
+        w.act(PART_TAB);
+        w.act(PART_PRESS);
+        expect([lit(w), w.note()?.state]).toEqual([['siesta'], 'draft']);
+    });
+
     test('the arrows are the part keys’ left and right', () => {
         world();
         expect(

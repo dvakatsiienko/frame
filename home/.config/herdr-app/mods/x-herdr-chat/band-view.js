@@ -625,6 +625,7 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
             return drawn;
         },
         /** the shown thread sits with no turn running, as the bar shows it */
+        // the deck's state wins over herdr's «working»: a thread waiting on a watch runs no turn, and a send wakes it
         isIdle: () => statusNow(Date.now()) === 'idle',
         readAutoWind,
         /**

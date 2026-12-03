@@ -6,6 +6,7 @@ vi.mock('herdr', () => ({ exec: vi.fn() }));
 import { withGrade } from './grades.js';
 import { JOIN_TAKE_MS } from './joins.js';
 import { noteRows } from './note-rows.js';
+import { isHotWake } from './note-states.js';
 import { gradeLine } from './note-text.js';
 import { FILE, ON, ROW, THREAD, passage, world } from './notes-world.ts';
 
@@ -408,4 +409,17 @@ describe('a 👎🏼’s level rides its grade', () => {
             JSON.parse((w.files.get(FILE) ?? '').trim()).level,
         ]).toEqual([expect.stringContaining('), hot: it broke again'), 'hot']);
     });
+});
+
+// the review's find, 3 Dec: a hot send a reload cut short never goes again by a send
+test('a hot 👎🏼 whose send a reload cut short wakes by its row, never a second send', async () => {
+    const w = world();
+    const id = await w.draft('it broke again');
+    w.notes.graded(THREAD, id, 'bad');
+    w.notes.levelSet(THREAD, id, 'hot');
+    expect(isHotWake(w.note(id))).toBe(true);
+    await w.notes.release(THREAD, id, 0);
+    w.pass(1000);
+    w.reload();
+    expect([w.note(id).state, isHotWake(w.note(id))]).toEqual(['draft', false]);
 });
