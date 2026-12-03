@@ -146,7 +146,8 @@
   - when `x lane commit` runs
   - then it refuses before the hooks, naming each gone quote, and HEAD does not move
   - given the message carries a line `quotes: shown`, then it commits
-  - decision: x only calls the script and never edits it — the script is clio's
+  - given a gone «» that stood inside a code span of HEAD's line (a regex, a command), or, on a branch other than main, one that origin/main never held (the branch wrote it), then it is no quote of dima's: it commits, and a refusal for other quotes names only his (FRM-572, bytes c2d0ea28)
+  - decision: x only calls the script and never edits it — the script is clio's; on main itself unpushed quotes stay his, since clio edits her own commits before a push; quote-diff's lines that x cannot all read fail closed to its own count
 - ✅ `x lane commit` adds `ftr: none` when an app's code moves without its ftr
   - given a commit whose named paths change an app's code (the paths `x lane gate`'s ftr half counts) and not that app's `FTR.md`
   - when `x lane commit` runs

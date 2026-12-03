@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -141,7 +142,53 @@ var (
 	memoryFile   = regexp.MustCompile(`(^|/)(rules|rules-lazy|skills|memory)/.*\.md$|(^|/)(SKILL|AGENTS|CLAUDE)\.md$`)
 	quotesShown  = regexp.MustCompile(`(?m)^quotes: shown\s*$`)
 	quoteSummary = regexp.MustCompile(`(?m)^(\d+) quote\(s\) gone`)
+	// one gone quote as quote-diff prints it: `<file>: «<quote>»`
+	goneQuote = regexp.MustCompile(`(?m)^(\S[^\n]*?): («[^\n]*»)$`)
 )
+
+// hisQuotes keeps the gone quotes that can be dima's: one inside a code span of HEAD's line is a pattern or a command, and on a branch a
+// quote main never held was written on that branch; on main itself unpushed work stays his. the count is quote-diff's own when its lines do
+// not all read, so a format change fails closed; with no origin/main to compare, a quote outside a code span stays his
+func hisQuotes(out string, count int) (lines []string, kept int) {
+	gone := goneQuote.FindAllStringSubmatch(out, -1)
+	if len(gone) != count {
+		return nil, count
+	}
+	branch, _ := gitIn("", "symbolic-ref", "-q", "--short", "HEAD")
+	origin, _ := gitIn("", "rev-parse", "-q", "--verify", "origin/main")
+	for _, at := range gone {
+		head, _ := gitIn("", "show", "HEAD:"+at[1])
+		if head.ok && quoteOnlyInCode(head.out, at[2]) {
+			continue
+		}
+		if branch.out != "main" && origin.ok {
+			if base, _ := gitIn("", "show", "origin/main:"+at[1]); !base.ok || !strings.Contains(base.out, at[2]) {
+				continue
+			}
+		}
+		lines = append(lines, at[0])
+	}
+	return lines, len(lines)
+}
+
+// every place the quote stands in the text sits between a line's backticks
+func quoteOnlyInCode(text, quote string) bool {
+	found := false
+	for line := range strings.SplitSeq(text, "\n") {
+		for from := 0; ; {
+			at := strings.Index(line[from:], quote)
+			if at < 0 {
+				break
+			}
+			found = true
+			if strings.Count(line[:from+at], "`")%2 == 0 {
+				return false
+			}
+			from += at + len(quote)
+		}
+	}
+	return found
+}
 
 // a «» line of dima's in a memory file twice went through as «not his» (2026-10-15), so a gone one stops the commit
 func quotesKept(message, msgFile string, paths []string) (string, error) {
@@ -171,6 +218,14 @@ func quotesKept(message, msgFile string, paths []string) (string, error) {
 		return "", &Fail{Msg: "quote-diff printed no summary — its output is above", Next: "python3 " + home(script) + " HEAD <files>", Log: nonBlank(checked.log)}
 	case summary[1] == "0":
 		return plural(len(files), "file") + ", every quote kept", nil
+	}
+	count, _ := strconv.Atoi(summary[1])
+	his, kept := hisQuotes(checked.out, count)
+	if kept == 0 {
+		return plural(len(files), "file") + ", " + plural(count, "gone quote") + " none of his (a code span, or written on this branch)", nil
+	}
+	if his != nil {
+		checked.out = strings.Join(his, "\n")
 	}
 	if raw, _ := os.ReadFile(message); quotesShown.Match(raw) {
 		return "quotes: shown — " + summary[1] + " gone quotes passed", nil
