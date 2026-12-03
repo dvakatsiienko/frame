@@ -22,21 +22,25 @@ describe('the siesta comes due', () => {
         commit(home, 0, 'clio');
     };
 
-    test('three memory, rule or skill text files of clio’s make it due', () => {
+    // n text files cycling through a memory leaf, a rule and a skill
+    const memoryTexts = (n: number) =>
+        Array.from(
+            { length: n },
+            (_, i) =>
+                `${['_clio/memory', 'home/.claude/rules', '_clio/plugin-clio/skills/boot'][i % 3]}/leaf-${i}.md`,
+        );
+
+    test('eight memory, rule or skill text files of clio’s make it due', () => {
         const home = fixtureHome();
-        plant(home, [
-            '_clio/memory/craft-pm.md',
-            'home/.claude/rules/code.md',
-            '_clio/plugin-clio/skills/boot/SKILL.md',
-        ]);
+        plant(home, memoryTexts(8));
         expect(said(stop(home, stopInput(home)))).toContain(
-            '3 memory, rule or skill text files',
+            '8 memory, rule or skill text files',
         );
     });
 
-    test('two memory or rule text files of clio’s make none due', () => {
+    test('seven memory, rule or skill text files of clio’s make none due', () => {
         const home = fixtureHome();
-        plant(home, ['_clio/memory/craft-pm.md', 'home/.claude/rules/code.md']);
+        plant(home, memoryTexts(7));
         expect(stop(home, stopInput(home))).toBeUndefined();
     });
 
@@ -127,6 +131,35 @@ describe('the siesta comes due', () => {
         expect(stop(home, input)).toBeUndefined();
     });
 
+    const reply = (input: { transcript_path: string }, n: number, at: Date) => {
+        for (let i = 0; i < n; i++)
+            appendFileSync(
+                input.transcript_path,
+                `\n${JSON.stringify({ message: { content: [{ text: `PR ${i} is merged`, type: 'text' }] }, timestamp: at.toISOString(), type: 'assistant', uuid: `reply-${i}` })}`,
+            );
+    };
+
+    test('six replies claiming «merged» since the stamp make it due', () => {
+        const home = fixtureHome();
+        const input = stopInput(home);
+        reply(input, 6, new Date());
+        expect(said(stop(home, input))).toContain('6 claim(s) to dima');
+    });
+
+    test('five replies claiming «merged» since the stamp make none due', () => {
+        const home = fixtureHome();
+        const input = stopInput(home);
+        reply(input, 5, new Date());
+        expect(stop(home, input)).toBeUndefined();
+    });
+
+    test('six replies claiming «merged» before the stamp make none due', () => {
+        const home = fixtureHome();
+        const input = stopInput(home);
+        reply(input, 6, new Date(Date.now() - 2 * HOUR));
+        expect(stop(home, input)).toBeUndefined();
+    });
+
     test('another agent’s memory file makes none due', () => {
         const home = fixtureHome();
         const repo = join(home, 'frame');
@@ -141,32 +174,27 @@ describe('the siesta comes due', () => {
             join(home, '.local/state/clio/siesta-last'),
             `${stamp(new Date(Date.now() - minutes * 60_000))}\n`,
         );
-    const memoryTexts = [
-        '_clio/memory/craft-pm.md',
-        'home/.claude/rules/code.md',
-        '_clio/plugin-clio/skills/boot/SKILL.md',
-    ];
 
-    test('three memory text files 20 min after the stamp make none due', () => {
+    test('eight memory text files 20 min after the stamp make none due', () => {
         const home = fixtureHome();
         stampedAgo(home, 20);
-        plant(home, memoryTexts);
+        plant(home, memoryTexts(8));
         expect(stop(home, stopInput(home))).toBeUndefined();
     });
 
-    test('three memory text files 61 min after the stamp make it due', () => {
+    test('eight memory text files 61 min after the stamp make it due', () => {
         const home = fixtureHome();
         stampedAgo(home, 61);
-        plant(home, memoryTexts);
+        plant(home, memoryTexts(8));
         expect(said(stop(home, stopInput(home)))).toContain(
-            '3 memory, rule or skill text files',
+            '8 memory, rule or skill text files',
         );
     });
 
-    test('15 files 20 min after the stamp make none due', () => {
+    test('40 files 20 min after the stamp make none due', () => {
         const home = fixtureHome();
         stampedAgo(home, 20);
-        commit(home, 15, 'clio');
+        commit(home, 40, 'clio');
         expect(stop(home, stopInput(home))).toBeUndefined();
     });
 
@@ -181,9 +209,9 @@ describe('the siesta comes due', () => {
         );
     });
 
-    test('14 files, another agent’s, or the pocket’s auto commits make none due', () => {
+    test('39 files, another agent’s, or the pocket’s auto commits make none due', () => {
         const home = fixtureHome();
-        commit(home, 14, 'clio');
+        commit(home, 39, 'clio');
         commit(home, 5, 'clio-side');
         commit(home, 5, 'codie');
         commit(home, 5, 'clio', '📜 pocket: pk-1 (auto)');

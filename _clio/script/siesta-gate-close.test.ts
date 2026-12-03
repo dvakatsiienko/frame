@@ -33,10 +33,10 @@ describe('the siesta closes on dima’s word', () => {
     test('a fix landed before the close is no new batch; the next files are', () => {
         const home = fixtureHome();
         writeSiesta(home, { card_printed: true, highs: [], open: true });
-        commit(home, 15, 'clio', '🔧 fix', new Date(Date.now() - 5000));
+        commit(home, 40, 'clio', '🔧 fix', new Date(Date.now() - 5000));
         prompt(home, { prompt: 'go on' });
         expect(stop(home, stopInput(home))).toBeUndefined();
-        commit(home, 15, 'clio', '🔧 next batch', new Date(Date.now() + 5000));
+        commit(home, 40, 'clio', '🔧 next batch', new Date(Date.now() + 5000));
         expect(siesta(home).due).toBe(false);
         stop(home, stopInput(home));
         expect(siesta(home).due).toBe(true);
@@ -94,7 +94,7 @@ describe('the siesta closes on dima’s word', () => {
 
     test('the 11-02 shape: three member turns, one block, closed only by him', () => {
         const home = fixtureHome();
-        commit(home, 15, 'clio');
+        commit(home, 40, 'clio');
         const outs = [0, 1, 2].map(() => {
             prompt(home, { prompt: NON_DIMA[0] ?? '' });
             return stop(home, stopInput(home));

@@ -22,7 +22,7 @@ import {
 describe('the siesta comes due', () => {
     test('odd files never crash the hook', () => {
         const home = fixtureHome();
-        commit(home, 15, 'clio');
+        commit(home, 40, 'clio');
         const dir = join(home, '.local/state/clio');
         writeFileSync(join(dir, 'siesta-last'), 'garbage\n');
         const input = stopInput(home);
@@ -69,7 +69,7 @@ describe('the cli', () => {
 
     test('stop reads the hook json on stdin and prints its verdict', () => {
         const home = fixtureHome();
-        commit(home, 15, 'clio');
+        commit(home, 40, 'clio');
         const out = run(home, ['stop'], JSON.stringify(stopInput(home)));
         expect(out.status).toBe(0);
         expect(JSON.parse(out.stdout)).toMatchObject({ decision: 'block' });

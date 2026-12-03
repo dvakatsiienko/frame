@@ -62,7 +62,7 @@ describe('a delivered tick is resolved', () => {
 
     test('a due siesta and a tick print one line naming both, then nothing until a new tick', () => {
         const home = fixtureHome();
-        commit(home, 15, 'clio');
+        commit(home, 40, 'clio');
         store(home, { [`asks:${SID}`]: { items: [ask('o7', true)] } });
         const line = said(stop(home, stopInput(home))) ?? '';
         expect(line.split('\n')).toHaveLength(1);

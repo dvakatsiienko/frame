@@ -1,5 +1,5 @@
 ---
-description: load at every siesta — a lane member's done lands, a ticket closed or signed, 15 files of clio's or 3 memory, rule or skill text files, or dima says «siesta». the pause between batches as one fixed flow; it ends with what to do next, never a dead stop.
+description: load at every siesta — a lane member's done lands, a ticket closed or signed, 6 claims to dima, 40 files of clio's or 8 memory, rule or skill text files, or dima says «siesta». the pause between batches as one fixed flow; it ends with what to do next, never a dead stop.
 ---
 
 # /clio:siesta — the pause between batches
@@ -12,7 +12,7 @@ dima, 2026-10-10: a siesta should be useful with the least noise — once we kic
 
 - a codie's, sixth sense's or designer's `[done]` or `final` lands; a progress line never
 - clio closes, cancels or signs a ticket, or lands a lane (`siesta-gate.ts` reads them); a lone one inside 30 min of the last siesta waits
-- 15 files of clio's since the last siesta, or 3 memory, rule or skill text files (`.md`; a skill's code file counts only toward the 15) (the Stop hook's «🌤️ siesta due»); a memory sweep: `recipes/nurture-memory/recipe.md` § the run
+- 6 replies to dima claiming a state (merged, landed, pushed, live, passed, fixed); a backstop: 40 files of clio's or 8 memory, rule or skill `.md` files; a memory sweep: `recipes/nurture-memory/recipe.md` § the run
 - dima says «siesta»
 - a lane he steers live (a piece of its name on a line of `~/.local/state/clio/live-lanes`) batches its bare `[done]`s: three, or the oldest an hour old; its «final» beside a sha still counts at once (dima's tick, 2026-11-10)
 - never on a timer
@@ -23,7 +23,7 @@ dima, 2026-10-10: a siesta should be useful with the least noise — once we kic
 
 0. `node ~/frame/_clio/script/siesta-gate.ts open` prints `<last siesta>` for 1, 2.5, 2.6, 3.5 and any high left open by the last card, which joins this one; it stamps and opens
 
-1. **the checks, then wishkeeper**: `node ~/frame/_clio/script/siesta-checks.ts --since <last siesta>` runs every siesta, audit-codie too. wishkeeper runs on every siesta whose window holds a reply to dima or a commit (dima, 2026-11-04: «he is a prio»; FRM-491 re-sign, 11-11); a window with neither runs `siesta-gate.ts skip '<why>'` instead, and the card is refused until one of the two happened. spawn the `wishkeeper` agent 🐬 in the background, siesta mode, at its medium default (`effort: high` for a chunk read or a 15-file batch, or on dima's ask), with:
+1. **the cheap pass, then wishkeeper on a hit** (FRM-680): `node ~/frame/_clio/script/siesta-checks.ts --since <last siesta>` is the cheap pass, never skipped at any usage. wishkeeper runs only on a hit: a red section of the checks, a claim trigger, a close or merge of a ticket carrying his words, or dima's ask; else `siesta-gate.ts skip 'cheap pass clean'`. a high an earlier card holds is passed as known, never re-read. spawn the `wishkeeper` agent 🐬 in the background, siesta mode, at its medium default (`effort: high` for a chunk read or on dima's ask), with:
    - the `<last siesta>` stamp, local with its UTC offset, and clio's transcript path (it finds the claims to dima there itself)
    - the open findings: the open highs step 0 printed, each answered `fixed` or `still open`
    - the checks' output, the commit range since the last siesta, the ticket ids and pocket items touched

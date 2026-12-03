@@ -38,7 +38,7 @@ describe('every clio on its own stamp', () => {
     test("a wing's commits make the wing due, never main", () => {
         const home = fixtureHome();
         threaded(home);
-        commit(home, 15, 'clio-wing-2');
+        commit(home, 40, 'clio-wing-2');
         expect(said(stop(home, stopInput(home)))).toBeUndefined();
         expect(said(stop(home, asWing(home)))).toContain('siesta due');
     });
@@ -46,7 +46,7 @@ describe('every clio on its own stamp', () => {
     test("main's commits make main due, never a wing", () => {
         const home = fixtureHome();
         threaded(home);
-        commit(home, 15, 'clio');
+        commit(home, 40, 'clio');
         expect(said(stop(home, asWing(home)))).toBeUndefined();
         expect(said(stop(home, stopInput(home)))).toContain('siesta due');
     });
@@ -63,7 +63,7 @@ describe('every clio on its own stamp', () => {
                 timeout: 10_000,
             });
         git('checkout', '-q', '-b', 'clio-wing-2');
-        commit(home, 15, 'clio-wing-2');
+        commit(home, 40, 'clio-wing-2');
         git('checkout', '-q', '-');
         expect(said(stop(home, asWing(home)))).toContain('siesta due');
     });
@@ -72,7 +72,7 @@ describe('every clio on its own stamp', () => {
         const home = fixtureHome();
         threaded(home);
         const before = siesta;
-        commit(home, 15, 'clio-wing-2');
+        commit(home, 40, 'clio-wing-2');
         stop(home, stopInput(home));
         const main = before(home);
         stop(home, asWing(home));
@@ -106,7 +106,7 @@ describe('every clio on its own stamp', () => {
             join(home, '.local/state/clio/main-session'),
             `pid=1\nsession=${SID}\n`,
         );
-        commit(home, 15, 'clio');
+        commit(home, 40, 'clio');
         const stranger = { ...stopInput(home), session_id: 's-stranger' };
         expect(stop(home, stranger)).toBeUndefined();
         expect(said(stop(home, stopInput(home)))).toContain('siesta due');
@@ -130,7 +130,7 @@ describe('every clio on its own stamp', () => {
     test('a parked sidecar has no thread: no nudge, no state', () => {
         const home = fixtureHome();
         threaded(home);
-        commit(home, 15, 'clio');
+        commit(home, 40, 'clio');
         expect(
             stop(home, { ...stopInput(home), session_id: 's-crow' }),
         ).toBeUndefined();

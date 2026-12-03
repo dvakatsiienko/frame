@@ -17,9 +17,9 @@ import {
 } from './siesta-gate-world.ts';
 
 describe('the siesta comes due', () => {
-    test('15 files of clio’s block the first stop of the epoch, then stay quiet', () => {
+    test('40 files of clio’s block the first stop of the epoch, then stay quiet', () => {
         const home = fixtureHome();
-        commit(home, 15, 'clio');
+        commit(home, 40, 'clio');
         const first = stop(home, stopInput(home));
         expect(first).toMatchObject({ decision: 'block' });
         expect(said(first)).toContain('siesta due');
@@ -28,7 +28,7 @@ describe('the siesta comes due', () => {
 
     test('a new epoch nudges again', () => {
         const home = fixtureHome();
-        commit(home, 15, 'clio', '🔧 x', new Date(Date.now() - 60_000));
+        commit(home, 40, 'clio', '🔧 x', new Date(Date.now() - 60_000));
         stop(home, stopInput(home));
         run(home, ['open']);
         stop(home, stopInput(home));
@@ -40,7 +40,7 @@ describe('the siesta comes due', () => {
         );
         commit(
             home,
-            15,
+            40,
             'clio',
             '🐞 another batch',
             new Date(Date.now() + 5000),
@@ -52,13 +52,13 @@ describe('the siesta comes due', () => {
 
     test('a turn that loaded clio:siesta is not nudged', () => {
         const home = fixtureHome();
-        commit(home, 15, 'clio');
+        commit(home, 40, 'clio');
         expect(stop(home, stopInput(home, 'clio:siesta'))).toBeUndefined();
     });
 
     test('a siesta waiting on his word counts nothing due', () => {
         const home = fixtureHome();
-        commit(home, 15, 'clio');
+        commit(home, 40, 'clio');
         writeSiesta(home, {
             card_at: new Date().toISOString(),
             card_printed: true,
@@ -71,13 +71,13 @@ describe('the siesta comes due', () => {
     test('a siesta opened but never carded is nudged by its next batch', () => {
         const home = fixtureHome();
         writeSiesta(home, { card_printed: false, highs: [], open: true });
-        commit(home, 15, 'clio');
+        commit(home, 40, 'clio');
         expect(said(stop(home, stopInput(home)))).toContain('siesta due');
     });
 
     test('a skill load followed by its tool result and its meta text still counts as this turn’s', () => {
         const home = fixtureHome();
-        commit(home, 15, 'clio');
+        commit(home, 40, 'clio');
         const input = stopInput(home, 'clio:siesta');
         appendFileSync(
             input.transcript_path,
@@ -88,7 +88,7 @@ describe('the siesta comes due', () => {
 
     test('nothing prints while the stop hook is already active, and the epoch’s nudge waits', () => {
         const home = fixtureHome();
-        commit(home, 15, 'clio');
+        commit(home, 40, 'clio');
         const active = { ...stopInput(home), stop_hook_active: true };
         expect(stop(home, active)).toBeUndefined();
         expect(stop(home, stopInput(home))).toMatchObject({
@@ -100,7 +100,7 @@ describe('the siesta comes due', () => {
 describe('an ignored siesta comes back', () => {
     test('after the epoch’s block, his own prompts carry the reminder until it opens', () => {
         const home = fixtureHome();
-        commit(home, 15, 'clio');
+        commit(home, 40, 'clio');
         expect(stop(home, stopInput(home))).toMatchObject({
             decision: 'block',
         });
@@ -114,7 +114,7 @@ describe('an ignored siesta comes back', () => {
     test('a siesta opened and dropped before its card is reminded on his prompts too', () => {
         const home = fixtureHome();
         writeSiesta(home, { card_printed: false, highs: [], open: true });
-        commit(home, 15, 'clio');
+        commit(home, 40, 'clio');
         expect(stop(home, stopInput(home))).toMatchObject({
             decision: 'block',
         });
@@ -123,14 +123,14 @@ describe('an ignored siesta comes back', () => {
 
     test('a member’s turn never carries it', () => {
         const home = fixtureHome();
-        commit(home, 15, 'clio');
+        commit(home, 40, 'clio');
         stop(home, stopInput(home));
         expect(prompt(home, { prompt: NON_DIMA[0] ?? '' })).toBeUndefined();
     });
 
     test('the prompt door prints the reminder on stdout', () => {
         const home = fixtureHome();
-        commit(home, 15, 'clio');
+        commit(home, 40, 'clio');
         stop(home, stopInput(home));
         expect(
             run(home, ['prompt'], JSON.stringify({ prompt: 'hi' })).stdout,
@@ -141,7 +141,7 @@ describe('an ignored siesta comes back', () => {
 describe('the warn-only undo', () => {
     test('with the block off, the epoch’s first stop warns instead', () => {
         const home = fixtureHome();
-        commit(home, 15, 'clio');
+        commit(home, 40, 'clio');
         gate.isBlocking = false;
         try {
             const out = stop(home, stopInput(home));
@@ -156,7 +156,7 @@ describe('the warn-only undo', () => {
 describe('every clio on its own stamp', () => {
     test('an ignored nudge blocks again after an hour, not before', () => {
         const home = fixtureHome();
-        commit(home, 15, 'clio');
+        commit(home, 40, 'clio');
         expect(said(stop(home, stopInput(home)))).toContain('siesta due');
         expect(said(stop(home, stopInput(home)))).toBeUndefined();
         writeSiesta(home, {
@@ -170,7 +170,7 @@ describe('every clio on its own stamp', () => {
 
     test('a card left over an hour stops pausing the count', () => {
         const home = fixtureHome();
-        commit(home, 15, 'clio');
+        commit(home, 40, 'clio');
         writeSiesta(home, {
             card_at: new Date(Date.now() - 2 * HOUR).toISOString(),
             card_printed: true,
@@ -182,7 +182,7 @@ describe('every clio on its own stamp', () => {
 
     test('a siesta just opened waits for its read, past 30 min its batch nudges', () => {
         const home = fixtureHome();
-        commit(home, 15, 'clio');
+        commit(home, 40, 'clio');
         const open = (minutes: number) =>
             writeSiesta(home, {
                 highs: [],

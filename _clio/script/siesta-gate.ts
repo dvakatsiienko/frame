@@ -16,7 +16,8 @@ import path from 'node:path';
 // the siesta check blocks the epoch's first stop and again each hour it is ignored (dima's o78, after sixth sense's clean); false makes it a warn
 export const gate = { isBlocking: true };
 const MAIN: Thread = { dir: '', role: 'clio' };
-const FILES_DUE = 15;
+// a backstop only since FRM-680: a siesta fires on what changed, not how much
+const FILES_DUE = 40;
 // an ignored nudge comes back, and a card nobody closed stops pausing the count
 const RENUDGE_AFTER_MS = 60 * 60_000;
 const OPEN_GRACE_MS = 30 * 60_000;
@@ -45,9 +46,14 @@ const LANE_MEMBER = /from-name="[^"]*\b(codie|sixth sense|designer)\b/;
 const FINAL_SHA = /^(?=.*\bfinal\b).*\b[0-9a-f]{7,40}\b/m;
 const LIVE_PINGS_DUE = 3;
 const LIVE_PINGS_WAIT_MS = 60 * 60_000;
-// memory, rule and skill text weighs by count; a skill's code file is code, and counts only toward the 15 (FRM-491 re-sign, 11-11)
+// memory, rule and skill text weighs by count; a skill's code file is code, and counts only toward the files backstop (FRM-491 re-sign, 11-11)
 const MEMORY_TEXT = /(^|\/)(memory|rules|skills)\/.*\.md$/;
-const MEMORY_TEXT_DUE = 3;
+// a backstop only since FRM-680: a siesta fires on what changed, not how much
+const MEMORY_TEXT_DUE = 8;
+// a reply to dima claiming a state: the largest cluster of real highs (33 of 89, FRM-680's evidence read)
+const CLAIM =
+    /\b(merged|landed|pushed|is live|live now|passes|passed|proven|fixed)\b/i;
+const CLAIMS_DUE = 6;
 // a file-count siesta inside the hour re-fired 45 of 73 times, comms run 3, 2026-12-02
 const FILES_QUIET_MS = 60 * 60_000;
 // a ticket closed or signed by clio is a batch of its own, read off her transcript; a lone close or sign inside 30 min of
@@ -240,8 +246,18 @@ function dueReasons(
     const from = closedAt > since ? closedAt : since;
     const files = clioFiles(home, from, thread);
     const memoryText = files.filter((f) => MEMORY_TEXT.test(f)).length;
-    const moves = transcriptRows(transcriptPath)
-        .filter((r) => new Date(r.timestamp ?? 0).getTime() > from.getTime())
+    const rows = transcriptRows(transcriptPath).filter(
+        (r) => new Date(r.timestamp ?? 0).getTime() > from.getTime(),
+    );
+    const claims = rows.filter(
+        (r) =>
+            r.type === 'assistant' &&
+            Array.isArray(r.message?.content) &&
+            r.message.content.some(
+                (c) => c.type === 'text' && CLAIM.test(c.text ?? ''),
+            ),
+    ).length;
+    const moves = rows
         .flatMap((r) => toolUses([r]))
         .map((u) => (u.name === 'Bash' ? (u.input?.command ?? '') : ''))
         .filter((command) => TICKET_MOVE.test(command));
@@ -266,6 +282,7 @@ function dueReasons(
             ? `${memoryText} memory, rule or skill text files of clio's`
             : '',
         ticketMoves ? `${ticketMoves} ticket close(s) or sign(s)` : '',
+        claims >= CLAIMS_DUE ? `${claims} claim(s) to dima` : '',
         pings.length ? `${pings.length} member done ping(s)` : '',
     ].filter(Boolean);
 }
