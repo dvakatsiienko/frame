@@ -63,6 +63,8 @@ MDN and Material 3; `guide-react` sits on top.
 - **a detail panel fills its reserved space with a useful default** — nothing selected shows the
   overview (top items, the last event, what is free), so the height never jumps and never sits
   blank
+- **a control that comes and goes with state is always drawn, disabled when idle** — a stop
+  button beside play included, so nothing beside it shifts or resizes
 - **`tabular-nums` on every numeric column**; truncated text carries the full value in a
   tooltip; tooltips are hoverable and Esc-dismissible
 - **dark surface ≈ `#121212`, never `#000`** — elevation by lighter surface, accents
