@@ -1,0 +1,5 @@
+{
+    "place": "none",
+    "shared": ["deck-commands.js", "orbit-order.js"],
+    "title": "x-herdr fleet stats"
+}

@@ -27,6 +27,7 @@ the words `herdr/FTR.md` and our herdr mods use, each defined once (dima settled
 - **x-herdr-chat-header** — the whole top row of a thread, in the Chat view and the Terminal view alike: the thread's name and folder, + Files Changes, search, the chat look's ⚙ and the Chat | Terminal switch; one mod placed twice by the layout
 - **x-herdr-terminal-header** — the head row of the tray (the bottom quick terminal), part of x-herdr-terminal
 - **x-herdr-status** — the status bar along the bottom of the middle column, under the tray: branch, folder, the open-in commands (VS Code), the command palette
+- **fleet stats** — the fleet's last 24 hours at the right end of the bottom band, drawn by x-herdr-fleet-stats from `x fleet stats`: second winds, pushed against slipstreamed, parked, empty wakes, parked now; its rows live in the mod's `stats.json`
 - **sidebar** — the window's left column: antenna today; settled to hold glide at its bottom
 - **right column** — the window's right column: orbit on top, drawn by x-herdr-orbit, phases under it, drawn by x-herdr-phases; ⌘E and the band's 🚦 show and hide it; no thread list, antenna holds it
 - **antenna** — the sidebar's list of every thread, once each, in his order, grouped by space or not, a still dot per row; drawn by `x-herdr-antenna`, its knobs in its ⚙️ popup; it replaced the agents list (FRM-618)

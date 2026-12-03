@@ -10,7 +10,7 @@ claims: `home/.config/herdr-app/mods/`
 
 ## the areas, one file each
 
-- [the setup — x-herdr](ftr/setup.md) — 2 features
+- [the setup — x-herdr](ftr/setup.md) — 3 features
 - [x-herdr-phases and x-herdr-orbit — phases and orbit's reads](ftr/sessions.md) — 7 features
 - [x-herdr-orbit — orbit](ftr/orbit.md) — 22 features
 - [sidebar — antenna](ftr/antenna.md) — 7 features
