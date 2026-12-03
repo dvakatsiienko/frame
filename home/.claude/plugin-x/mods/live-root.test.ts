@@ -173,7 +173,7 @@ describe('isHeld', () => {
 
     it('reads a gone pid as free', () => {
         const file = pidFile();
-        writeFileSync(file, String(spawnSync('true').pid));
+        writeFileSync(file, String(spawnSync('true', { timeout: 5000 }).pid));
         writeFileSync(`${file}.start`, '');
         expect(isHeld(file)).toBe(false);
     });
