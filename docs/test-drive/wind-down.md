@@ -1,6 +1,7 @@
 ---
-status: live
+status: adopted
 until: 2026-12-03
+verdict: adopted (dima, 2026-12-03, his o4 tick: 9 rounds, the 2 Dec one met its done test)
 kill-read: 2026-11-30 not fired, 0 of 2 in a row: seven runs, one lane past its window (18 Nov, mods, 11 min), the next run inside
 dies-when: the verdict line below is written
 fits: clio
