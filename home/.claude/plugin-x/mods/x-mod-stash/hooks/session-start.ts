@@ -60,6 +60,7 @@ import {
     syncWindStore,
     windAfterTurn,
 } from './wind-run.ts';
+import { copyYouShouldKnow } from './you-should-know.ts';
 
 // the running turn, so a mid-turn reload still knows it is busy
 const TURN = { key: 'turn', plugin: 'x-mod-stash' } as const;
@@ -224,6 +225,7 @@ async function pollOnce($: EngineInterface, view: ViewDoors) {
     await step('pace', () => pacePoll($, view));
     await step('keep-hot late', () => hotLate($, view));
     await step('crow relay', () => relayCrowWake($));
+    if (isBookkept) await step('you should know', () => copyYouShouldKnow($));
     // 💨 and ⏰ moved by a herdr press or the pace poll above: the fleet file follows the same tick
     await step('fleet', () => writeFleet($));
     if (isBookkept) {

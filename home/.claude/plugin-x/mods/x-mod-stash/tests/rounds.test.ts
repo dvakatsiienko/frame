@@ -427,6 +427,27 @@ test('a next chunk the dispatch moved the record to starts its own count at 1, w
     ]);
 });
 
+// sixth sense round 1 on 15e92d66: a ticket back for a new chunk read its 1 Dec rounds as this chunk's
+test('a key last counted before the dispatch counts this chunk fresh', async ($, on) => {
+    const w = roundWorld(on, {
+        files: {
+            [ROUNDS_FILE]: JSON.stringify({
+                rounds: {
+                    'mods-lane-5 | FRM-10': { at: 5, count: 2, shas: ['a1'] },
+                },
+                v: 1,
+            }),
+        },
+        record: { dispatchedAt: 10, ticket: 'FRM-10' },
+    });
+    await start($);
+    await send($, ROUND_SENSE, 'round 2 on ccccccc (FRM-10)');
+    expect(kept(w, 'mods-lane-5 | FRM-10')).toEqual({
+        count: 2,
+        shas: ['a1', 'ccccccc'],
+    });
+});
+
 test("a stale open step in the lane plan never keys the count, the record's ticket does", async ($, on) => {
     const w = roundWorld(on, {
         plan: [

@@ -1,6 +1,6 @@
 import type { On } from 'claude-code';
 
-import { TRANSCRIPT_PATH } from '../hooks/reaction-record.ts';
+import { HIS_LINES } from '../hooks/reaction-record.ts';
 import { type Engine, mock } from './shared-boot.ts';
 
 // one thread's world for herdr's shelf files: its state file, its join file, its turns (FRM-568, FRM-584)
@@ -131,15 +131,15 @@ export async function session($: Engine, on: On) {
                 stdout,
             },
         });
-        // the transcript a reaction reads his messages from: the newest of this id under the projects dir
-        if (cmd === 'sh' && args[1] === TRANSCRIPT_PATH)
-            return out(
-                [...files.keys()].find(
-                    (f) =>
-                        f.startsWith('/home/.claude/projects/') &&
-                        f.endsWith(`/${String(args.at(-1))}.jsonl`),
-                ) ?? '',
+        // the transcript a reaction reads his messages from: the newest of this id under the projects dir, whole
+        if (cmd === 'sh' && args[1] === HIS_LINES) {
+            const path = [...files.keys()].find(
+                (f) =>
+                    f.startsWith('/home/.claude/projects/') &&
+                    f.endsWith(`/${String(args.at(-1))}.jsonl`),
             );
+            return out(path ? (files.get(path) ?? '') : '');
+        }
         if (cmd === 'sh') return out(`100\n${START}\n`);
         if (cmd === 'id')
             return out('dima:*:501:20::0:0:Dima:/home:/bin/zsh\n');

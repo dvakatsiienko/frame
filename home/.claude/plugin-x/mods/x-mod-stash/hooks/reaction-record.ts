@@ -21,9 +21,16 @@ export const REACT_TOOL = 'mcp__x-mod-stash__react';
 export const UNREACT_TOOL = 'mcp__x-mod-stash__unreact';
 const recordFile = (home: string, sid: string) =>
     `${home}/.claude/shelf/reactions/${sid}.jsonl`;
-// the newest transcript of that id, when two project dirs hold one
-export const TRANSCRIPT_PATH =
-    'ls -t "$1"/.claude/projects/*/"$2".jsonl 2>/dev/null | head -n 1';
+// the lines his messages can sit on, from the newest transcript of that id (two project dirs may hold one), read since its
+// last compact boundary: a session's transcript passes the engine's 4 MiB `$.fs.read` cap (clio's 28 MB refused, so
+// react found none of his words, 3 Dec 18:36); a tool's answer and the model's turns are left out, and the newest
+// 3.5 MB kept under `$.process.run`'s 4 MiB stdout cap, where a cut first line reads past
+export const HIS_LINES = [
+    'f=$(ls -t "$1"/.claude/projects/*/"$2".jsonl 2>/dev/null | head -n 1)',
+    '[ -n "$f" ] || exit 0',
+    'n=$(grep -n \'"subtype":"compact_boundary"\' "$f" | tail -n 1 | cut -d: -f1)',
+    'tail -n +"${n:-1}" "$f" | grep -E \'"type":"(user|attachment|system)"\' | grep -v \'"toolUseResult":\' | tail -c 3500000',
+].join('\n');
 
 async function readMine($: EngineInterface, home: string, sid: string) {
     return myReactionsOf(
@@ -54,10 +61,9 @@ export async function reactToolCall(
     const sid = await currentId($);
     const home = await homeDir($).catch(() => undefined);
     if (!sid || !home) return { deny: 'react: this session has no id yet' };
-    const path = (
-        await $.process.run(['sh', '-c', TRANSCRIPT_PATH, 'sh', home, sid])
-    ).stdout.trim();
-    const his = hisMessages(path ? await $.fs.read(path).catch(() => '') : '');
+    const his = hisMessages(
+        (await $.process.run(['sh', '-c', HIS_LINES, 'sh', home, sid])).stdout,
+    );
     const r = await recordLocked(() =>
         reactWrite($, home, sid, his, input, isOff),
     );

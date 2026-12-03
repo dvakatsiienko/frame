@@ -1,6 +1,6 @@
 # x-mod-stash — the module map
 
-dima's board, band and orbit in one cc mod; `FTR.md` lists what each feature does. To change one, find its file below and read it.
+dima's board, band and orbit in one cc mod; `FTR.md` lists each feature. To change one, read its file below.
 
 ## the rules a move or a change keeps
 
@@ -15,11 +15,11 @@ dima's board, band and orbit in one cc mod; `FTR.md` lists what each feature doe
 
 ## each file's one concern, by layer, top down
 
-a file per line, under its layer; an owner holds one store or shelf file and the only code that writes it. `../stash-map.test.ts` holds it
+a file per line, by layer; an owner holds one store or shelf file and its only writer. `../stash-map.test.ts` holds it
 
 ### the wiring
-- `register.tsx` — each `on(...)` calls the modules in order; a hook body past a few calls is a function in its feature's module
-- `session-reset.ts` — a quit gives every module variable its load value
+- `register.tsx` — each `on(...)` calls the modules in order; a long hook body is a function in its feature's module
+- `session-reset.ts` — a quit resets every module variable
 
 ### the draws — one draw over the view each
 - `band.tsx` — the row above the prompt
@@ -53,7 +53,7 @@ a file per line, under its layer; an owner holds one store or shelf file and the
 - `quiet-commands.ts` — `/quiet on | off` and `/quiet-delivery-test`
 - `quiet-ledger.ts` — the books poll: the ledger once a minute, its alarms
 - `quiet-receive.ts` — a member's ping reaching clio, judged held, logged or passed; the answer slot
-- `quiet-release.ts` — the held pings' share of the held store, released at the quiet wait or by a riding line's push
+- `quiet-release.ts` — the held pings, released at the quiet wait or by a riding line's push
 - `quiet-send.ts` — a SendMessage to clio: the answer it spends, the line its sender reads
 - `reply-fix.ts` — a reply's 🔭 waits and tasks, the wrap_up stop, its fixes
 - `rows.ts` — the board's session rows (`members`), each clio's waiting asks
@@ -86,6 +86,7 @@ a file per line, under its layer; an owner holds one store or shelf file and the
 - `usage.ts` — the 5h usage mirror, the context fill, the word count
 - `wind-store.ts` — `second-wind.json`, its paths and parse
 - `wind.ts` — `wind:`, its one transition and writer
+- `you-should-know.ts` — cc's «you should know» notes, copied for herdr
 
 ### the pure rules — no `$`
 - `fields-rules.ts` — ✍️ a steer box's target, what a typed field draws, what an ask's box mounts with
