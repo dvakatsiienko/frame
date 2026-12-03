@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-03T11:57:56Z'
+updated_date: '2026-12-03T11:58:12Z'
 labels:
   - s
   - clio-main
@@ -36,4 +36,5 @@ ordinal: 1000
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
+13:58 f213 carries f211 + f216 until 8 Dec: propose a spend of the api credit each free moment, «cost: $X, left: $Y» per run (his 14:11); read-only cards and the siesta wishkeeper run on the Console credit until it is spent, then back (his 14:29); on 8 Dec re-read how it renews and its new amount (Console, fleet Chrome)
 <!-- SECTION:NOTES:END -->
