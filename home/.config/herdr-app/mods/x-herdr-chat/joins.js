@@ -58,15 +58,18 @@ export async function editLocked(io, path, edit) {
 
 /** @typedef {'grade' | null} JoinKind a grade's row the stash hands apart from his words (FRM-630) */
 /** @param {string} id @param {string} text @param {JoinKind} kind */
-const rowOf = (id, text, kind) =>
-    JSON.stringify(kind ? { id, kind, text } : { id, text });
+const rowOf = (id, text, kind) => (kind ? { id, kind, text } : { id, text });
 
-/** one join row appended @param {JoinIo} io @param {string} path @param {string} id @param {string} text @param {JoinKind} [kind] */
-export const appendJoin = async (io, path, id, text, kind = null) =>
+/** any row appended whole, a reaction's included (FRM-582) @param {JoinIo} io @param {string} path @param {object} row */
+export const appendRow = async (io, path, row) =>
     (await editLocked(io, path, (was) => {
         const head = was && !was.endsWith('\n') ? `${was}\n` : (was ?? '');
-        return `${head}${rowOf(id, text, kind)}\n`;
+        return `${head}${JSON.stringify(row)}\n`;
     })) === 'written';
+
+/** one join row appended @param {JoinIo} io @param {string} path @param {string} id @param {string} text @param {JoinKind} [kind] */
+export const appendJoin = (io, path, id, text, kind = null) =>
+    appendRow(io, path, rowOf(id, text, kind));
 
 /**
  * a waiting join's words replaced, its id and place kept; false when its row is gone (a turn took it) or not written
@@ -81,7 +84,7 @@ export const retextJoin = async (io, path, id, text, kind = null) =>
                 try {
                     if (JSON.parse(line)?.id !== id) return line;
                     isFound = true;
-                    return rowOf(id, text, kind);
+                    return JSON.stringify(rowOf(id, text, kind));
                 } catch {
                     return line;
                 }
