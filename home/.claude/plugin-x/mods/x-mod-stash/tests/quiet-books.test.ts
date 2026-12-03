@@ -220,12 +220,31 @@ const GONE_SID = '11111111-1111-4111-8111-111111111111';
 const RECENT_SID = '22222222-2222-4222-8222-222222222222';
 const LIVE_SID = '33333333-3333-4333-8333-333333333333';
 const FAMILIES = [
-    'reply:',
+    'asks:',
     'band-read:',
-    'model:',
-    'hot:',
+    'band-refused:',
+    'boot:',
+    'compacting:',
     'context:',
+    'fill:',
+    'held:',
+    'hot:',
+    'join-done:',
+    'join-owed:',
+    'join-reactions:',
+    'join-taken:',
+    'model:',
+    'pace:',
+    'pace-claim:',
+    'pace-rung:',
+    'pace-waker:',
+    'parked-dialog:',
     'quiet-held:',
+    'reply:',
+    'seat-seen:',
+    'seat-told:',
+    'second-wind-auto:',
+    'wind:',
 ];
 const KEPT_FAMILIES = ['herdr-read:', 'words:2026-10-01:', 'lane-step:'];
 // a start over a store holding each family's key of a gone, a recent and a live session; `find` lists recent transcripts

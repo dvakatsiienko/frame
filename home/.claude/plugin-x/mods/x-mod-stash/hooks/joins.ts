@@ -18,10 +18,10 @@ import { serial, writeWhole } from './util.ts';
 
 // the join queue (FRM-584): `join-taken:<sid>` the ids handed into the running turn, `join-done:<sid>` the ids a
 // completed turn took, which herdr reads as `joined`, kept whole while the thread lives, since its rows stay in the file
-const JOIN_TAKEN = 'join-taken:';
-const JOIN_DONE = 'join-done:';
+export const JOIN_TAKEN = 'join-taken:';
+export const JOIN_DONE = 'join-done:';
 // `join-reactions:<sid>`: his reactions' book (reactions.ts `ReactionBook`), so a delivered one stays delivered
-const JOIN_REACTIONS = 'join-reactions:';
+export const JOIN_REACTIONS = 'join-reactions:';
 // `join-owed:<sid>`: an ended thread whose hand-back a held lock refused, retried at the sweep
 export const JOIN_OWED = 'join-owed:';
 const JOINS_DIR = 'herdr-joins';

@@ -3,14 +3,35 @@
 
 import type { EngineInterface } from 'claude-code';
 
-import { BAND_READ, forgetBandReads } from './band-presses.ts';
-import { QUIET_HELD } from './held.ts';
-import { leaveJoins } from './joins.ts';
-import { forgetWarm } from './keep-warm.ts';
-import { forgetAsks, keepState, pruneKept } from './orbit-store.ts';
+import { BAND_READ, BAND_REFUSED, forgetBandReads } from './band-presses.ts';
+import { BOOT } from './boot.ts';
+import { DIALOG } from './dialog-wake.ts';
+import { HELD, QUIET_HELD } from './held.ts';
+import {
+    JOIN_DONE,
+    JOIN_OWED,
+    JOIN_REACTIONS,
+    JOIN_TAKEN,
+    leaveJoins,
+} from './joins.ts';
+import {
+    AUTO_WIND,
+    PACE,
+    PACE_CLAIM,
+    PACE_RUNG,
+    PACE_WAKER,
+    forgetWarm,
+} from './keep-warm.ts';
+import {
+    KEPT,
+    PREFIX,
+    forgetAsks,
+    keepState,
+    pruneKept,
+} from './orbit-store.ts';
 import { forgetReply, pruneReplies } from './reply-fix.ts';
 import { registry } from './roster.ts';
-import { forgetSeat } from './seat.ts';
+import { SEAT_SEEN, SEAT_TOLD, forgetSeat } from './seat.ts';
 import {
     endIdentity,
     homeDir,
@@ -22,8 +43,8 @@ import { HOT, MODEL, REPLY } from './store-keys.ts';
 import { setPrimed } from './turn.ts';
 import { forgetTold } from './turn-notes.ts';
 import { CONTEXT, forgetContext } from './usage.ts';
-import { forgetWind } from './wind.ts';
-import { forgetFill } from './wind-run.ts';
+import { COMPACTING, WIND, forgetWind } from './wind.ts';
+import { FILL, forgetFill } from './wind-run.ts';
 
 // everything this mod keeps for one conversation, each through its owner; a new per-session key joins this list, or a
 // /clear leaves it behind for good (marks did, FRM-400)
@@ -42,15 +63,36 @@ export async function forget($: EngineInterface, sid: string, isExit = false) {
 }
 
 // a killed session ends with no session.end, so `forget` never runs for it: past this age its keys go at a start, once a day.
-// never `herdr-read:`, whose loss would replay dima's old presses into a session resumed after it
+// every key family built from a session's id is here (`../stash-session-keys.test.ts`), but `herdr-read:`, whose loss
+// would replay dima's old presses into a session resumed after it
 const GONE_DAYS = 7;
-const GONE_FAMILIES = [
-    REPLY,
+const SESSION_FAMILIES = [
+    AUTO_WIND,
     BAND_READ,
-    MODEL,
-    HOT,
+    BAND_REFUSED,
+    BOOT,
+    COMPACTING,
     CONTEXT,
+    DIALOG,
+    FILL,
+    HELD,
+    HOT,
+    JOIN_DONE,
+    JOIN_OWED,
+    JOIN_REACTIONS,
+    JOIN_TAKEN,
+    KEPT,
+    MODEL,
+    PACE,
+    PACE_CLAIM,
+    PACE_RUNG,
+    PACE_WAKER,
+    PREFIX,
     QUIET_HELD,
+    REPLY,
+    SEAT_SEEN,
+    SEAT_TOLD,
+    WIND,
 ] as const;
 const isHotOff = (v: unknown) =>
     (v as { off?: boolean } | undefined)?.off === true;
@@ -90,7 +132,7 @@ async function pruneGone($: EngineInterface, now: number) {
         ...rows.map((r) => r.base.sid),
     ]);
     for (const key of keys) {
-        const family = GONE_FAMILIES.find((f) => key.startsWith(f));
+        const family = SESSION_FAMILIES.find((f) => key.startsWith(f));
         if (!family) continue;
         const sid = key.slice(family.length);
         if (!SESSION_ID.test(sid) || kept.has(sid)) continue;

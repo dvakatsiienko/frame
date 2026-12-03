@@ -152,9 +152,9 @@ let lateWindow: number | undefined;
 // the pace watch (FRM-500): `pace:<id>` not holding `{ off: true }` switches it on for that session, its own stash reads the meter on the idle poll
 // and tells the session only when the 5h window changes its rung, no model between
 export const PACE = 'pace:';
-const PACE_RUNG = 'pace-rung:';
-const PACE_CLAIM = 'pace-claim:';
-const PACE_WAKER = 'pace-waker:';
+export const PACE_RUNG = 'pace-rung:';
+export const PACE_CLAIM = 'pace-claim:';
+export const PACE_WAKER = 'pace-waker:';
 const PACE_CLAIM_MS = 30_000;
 const PACE_LATE_MS = 5 * 60 * MINUTE_MS;
 const PACE_ME = `${Math.random()}`;
