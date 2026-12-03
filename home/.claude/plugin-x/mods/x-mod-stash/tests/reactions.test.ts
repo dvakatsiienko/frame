@@ -1,4 +1,6 @@
 import {
+    ANNOTATED,
+    ANNOTATED_TRANSCRIPT,
     HIS_FIRST,
     HIS_LATEST,
     HIS_TRANSCRIPT,
@@ -317,6 +319,18 @@ for (const [said, firstWords, landed] of [
         await react$($, { emoji: '✅', firstWords });
         expect(record(s)).toEqual([`${landed} ✅`]);
     });
+
+// dima, 3 Dec 18:47: a reaction lands on a message he typed, never on his note on words he selected
+test('his latest skips his annotation and lands on the message he typed', async ($, on) => {
+    const s = await thread($, on);
+    s.files.set(TRANSCRIPT, HIS_TRANSCRIPT + ANNOTATED_TRANSCRIPT);
+    await react$($, { emoji: '✅' });
+    const denied = await react$($, { emoji: '👍', firstWords: 'dima on' });
+    expect([record(s), denied.deny]).toEqual([
+        [`${ANNOTATED}#1 ✅`],
+        'no message of his opens «dima on»',
+    ]);
+});
 
 for (const [said, firstWords] of [
     ["a grade's line", '🎚️ grade'],

@@ -50,6 +50,21 @@ export const JOINED_TRANSCRIPT = [
         uuid: 'q2q2q2q2-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
     }),
 ].join('');
+// his note on words he selected joins as a line of its own, then a message he typed (3 Dec 18:36, clio's thread)
+export const ANNOTATED = 'n1n1n1n1-cccc-4ccc-8ccc-cccccccccccc';
+export const ANNOTATED_TRANSCRIPT = line({
+    attachment: {
+        content: [
+            '💨 dima wrote these 2, in order, in herdr while you worked; it joins this turn as his own words:\n«dima on "Needs you: one row of the dispatch check": do now»\n«o1: lets grill it first»',
+            '💨 the line above opening «dima on» is his note on words he selected: answer it in this reply.',
+        ],
+        hookEvent: 'UserPromptSubmit',
+        hookName: 'prompt.submit',
+        type: 'hook_additional_context',
+    },
+    type: 'attachment',
+    uuid: ANNOTATED,
+});
 export const HIS_TRANSCRIPT = [
     line({
         message: { content: 'ok so push the riders now', role: 'user' },
