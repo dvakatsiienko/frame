@@ -2,33 +2,12 @@ import { describe, expect, test } from 'vitest';
 
 import {
     edgeScrollStep,
-    followAfterWheel,
     needsLift,
     pinToRow,
     placeIndex,
     placeOf,
     splitAtPlace,
-    topAfterWheel,
 } from './follow.js';
-
-describe('the wheel only flips following the newest', () => {
-    test('a step up stops following', () => {
-        expect(followAfterWheel(true, 12, true)).toBe(false);
-    });
-
-    test('a step down at the end follows again', () => {
-        expect(followAfterWheel(false, -12, true)).toBe(true);
-    });
-
-    test('a step down above the end keeps reading', () => {
-        expect(followAfterWheel(false, -12, false)).toBe(false);
-    });
-
-    test('a sideways swipe changes nothing', () => {
-        expect(followAfterWheel(true, 0, false)).toBe(true);
-        expect(followAfterWheel(false, 0, true)).toBe(false);
-    });
-});
 
 describe('his reading place is a message, found again after the rows change', () => {
     const rows = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
@@ -65,18 +44,8 @@ describe('a dragged text selection scrolls the list only at its edge', () => {
     });
 });
 
-describe('how far the list is scrolled, counted from his wheel and held to the row the list drew', () => {
+describe('how far the list is scrolled, held to the row the list drew', () => {
     const sizes = [100, 100, 100, 100, 400, 250];
-
-    test('a wheel step moves the count by the step', () => {
-        expect(topAfterWheel(570, -30, sizes, 300)).toBe(600);
-        expect(topAfterWheel(570, 30, sizes, 300)).toBe(540);
-    });
-
-    test('the count never leaves what the list can scroll', () => {
-        expect(topAfterWheel(20, 50, sizes, 300)).toBe(0);
-        expect(topAfterWheel(700, -200, sizes, 300)).toBe(750);
-    });
 
     test('a count inside the first row drawn says how far into that row he is', () => {
         expect(pinToRow(570, 4, sizes)).toEqual({ offset: 170, top: 570 });

@@ -11,15 +11,7 @@ vi.mock('herdr', () => ({
 }));
 vi.mock('gpui-kit', () => ({ View: class {}, div: gpui.make }));
 vi.mock('gpui-base', () => ({
-    VirtualListScrollHandle: {
-        new: () => ({
-            scroll_to_bottom: () => gpui.seen.asks.push('bottom'),
-            scroll_to_item: (item: number) => {
-                gpui.seen.asks.push('item');
-                gpui.seen.seekAt = item;
-            },
-        }),
-    },
+    VirtualListScrollHandle: { new: gpui.handle },
     h_flex: gpui.make,
     v_flex: gpui.make,
     v_virtual_list: (
@@ -344,11 +336,12 @@ describe('the ↓ is there only off the very bottom', () => {
         expect(w.isNewestShown()).toBe(false);
     });
 
-    test('one px up brings it back, and it stays', () => {
+    // herdr's own end test leaves a pixel of slack: offset + viewport ≥ content − 1
+    test('two px up bring it back, and it stays', () => {
         const w = read();
         w.scroll(500);
         w.run(1_000);
-        w.scroll(-1);
+        w.scroll(-2);
         w.run(1_000);
         expect(w.isNewestShown()).toBe(true);
     });

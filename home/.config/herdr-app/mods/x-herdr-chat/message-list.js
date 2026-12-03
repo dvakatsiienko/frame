@@ -203,7 +203,7 @@ export function createMessageList(deps) {
             (i) => keys[i] ?? `end-${i}`,
             (drawn) => {
                 // no redraw is asked for in here, herdr refuses one: watchEnd looks after the frame
-                at.drawn(drawn, plan, Date.now());
+                at.drawn(drawn, plan);
                 if (items) items.range = drawn;
                 drawnKeys = keys.slice(drawn.start, drawn.end);
                 const drawnItems = [];
@@ -374,6 +374,8 @@ export function createMessageList(deps) {
                         messageMenu.close();
                         cx.notify();
                     }
+                    // read before the list takes this step: one step behind, the next look catches up
+                    at.scrolled(scrolled());
                     // the hold's look stays: a sideways swipe or a step during a landing leaves the hold on
                     const step = at.wheel(
                         (event.delta?.y ?? 0) / zoom,
@@ -434,6 +436,7 @@ export function createMessageList(deps) {
         isEndWatched = true;
         cx.timer.after(END_LOOK_MS, (later) => {
             isEndWatched = false;
+            at.scrolled(scrolled());
             if (at.rested(Date.now())) forgetPlace();
             if (isNewestShown === at.isAtNewest) later.notify();
             if (Date.now() < endWatchUntil || !at.isQuiet(Date.now()))
@@ -448,6 +451,7 @@ export function createMessageList(deps) {
      */
     function holdOn(cx) {
         holdAt = Date.now();
+        at.scrolled(scrolled());
         if (at.isPaused || at.pause(shownRows, sizes)) watchHold(cx);
     }
 
@@ -778,8 +782,18 @@ export function createMessageList(deps) {
             );
     }
 
-    /** his place, read from the rows the list drew last; never inside the list's row callback (see place.js) */
+    /** the list's scroll handle as the place keeper reads it: in an event handler or a task after layout */
+    function scrolled() {
+        return {
+            content: scroll.content_size().height,
+            offset: scroll.offset().y,
+            viewport: scroll.viewport_size().height,
+        };
+    }
+
+    /** his place, read from the handle and the rows the list drew last; never inside the list's row callback */
     function readPlace() {
+        at.scrolled(scrolled());
         at.read(shownRows, sizes);
     }
 
@@ -925,6 +939,7 @@ export function createMessageList(deps) {
             ].join('|');
             if (lookKey && key !== lookKey) {
                 widthGen += 1;
+                at.scrolled(scrolled());
                 if (at.restyle(shownRows, sizes, rows))
                     settleUntil = Date.now() + SETTLE_MS;
                 deps.heights.clear();

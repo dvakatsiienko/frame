@@ -14,15 +14,7 @@ vi.mock('herdr', () => ({
 }));
 vi.mock('gpui-kit', () => ({ View: class {}, div: gpui.make }));
 vi.mock('gpui-base', () => ({
-    VirtualListScrollHandle: {
-        new: () => ({
-            scroll_to_bottom: () => gpui.seen.asks.push('bottom'),
-            scroll_to_item: (item: number) => {
-                gpui.seen.asks.push('item');
-                gpui.seen.seekAt = item;
-            },
-        }),
-    },
+    VirtualListScrollHandle: { new: gpui.handle },
     h_flex: gpui.make,
     v_flex: gpui.make,
     v_virtual_list: (

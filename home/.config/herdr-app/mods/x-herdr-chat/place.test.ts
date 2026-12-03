@@ -2,10 +2,10 @@ import { describe, expect, test } from 'vitest';
 
 import { topOf } from './follow.js';
 import {
+    END_GLIDE_MS,
     END_QUIET_MS,
     HOLD_EMPTY_MS,
     HOLD_PRESS_MS,
-    WHEEL_REST_MS,
     createPlace,
     isHoldOver,
 } from './place.js';
@@ -71,10 +71,23 @@ function createSim(heights: number[], startH = 600, zoom = 1) {
             clamp();
         }
         for (const drawn of [{ end: 1, start: 0 }, drawnItems()])
-            place.drawn(drawn, plan, now);
+            place.drawn(drawn, plan);
         if (plan.ask === 'lift') frame();
     }
     frame();
+
+    /** the list's scroll handle, read as the view reads it: in a handler or a look after layout */
+    const handle = () =>
+        place.scrolled({
+            content: topOf(itemSizes, itemSizes.length),
+            offset: scrollTop,
+            viewport: viewH,
+        });
+    /** his place read as message-list.js `readPlace` reads it */
+    const read = () => {
+        handle();
+        place.read(rows, sizes);
+    };
 
     return {
         /** new rows at the thread's end: a message, a reply's line, a tool row */
@@ -89,6 +102,7 @@ function createSim(heights: number[], startH = 600, zoom = 1) {
         /** tool calls hidden: a row leaves the list, his place held first, as the view does */
         hide(index: number) {
             const shown = rows.filter((_, i) => i !== index);
+            handle();
             place.restyle(rows, sizes, shown);
             rows.splice(index, 1);
             sizes = sizes.filter((_, i) => i !== index);
@@ -102,10 +116,13 @@ function createSim(heights: number[], startH = 600, zoom = 1) {
         isFollowing: () => place.follow,
         isPaused: () => place.isPaused,
         /** one look, the list perhaps still moving */
-        look: () => place.rested(now),
+        look: () => {
+            handle();
+            return place.rested(now);
+        },
         /** a row got its real height */
         measure(index: number, height: number) {
-            place.read(rows, sizes);
+            read();
             sizes = sizes.map((size, i) => (i === index ? height : size));
             const isHeld = place.measured(rows, index, now);
             frame();
@@ -123,10 +140,13 @@ function createSim(heights: number[], startH = 600, zoom = 1) {
             frame();
         },
         /** his press or fresh words in a bubble, as the view tells the keeper */
-        pause: () => place.pause(rows, sizes),
+        pause: () => {
+            handle();
+            return place.pause(rows, sizes);
+        },
         /** an older page lands above: the list keeps its px, his place read first and held, as main.js `loadEarlier` does */
         prepend(...more: number[]) {
-            place.read(rows, sizes);
+            read();
             const held = place.place;
             rows.unshift(
                 ...more.map((_, i) => ({ id: `p${rows.length + i}` })),
@@ -137,7 +157,7 @@ function createSim(heights: number[], startH = 600, zoom = 1) {
         },
         /** a page whose last reply joins the first row: it takes the page's id and grows by `grow` above his place */
         prependJoining(grow: number, ...more: number[]) {
-            place.read(rows, sizes);
+            read();
             const held = place.place;
             const height = sizes[0] ?? 0;
             rows[0] = { id: `j${rows.length}` };
@@ -160,12 +180,13 @@ function createSim(heights: number[], startH = 600, zoom = 1) {
         },
         /** a new width: every height is guessed again and his place is held, as message-list.js does */
         resize() {
-            place.read(rows, sizes);
+            read();
             place.hold();
             frame();
         },
         /** the view's look between frames, and one once the list has stood still */
         rest: () => {
+            handle();
             place.rested(now);
             now += END_QUIET_MS;
             return place.rested(now);
@@ -177,6 +198,7 @@ function createSim(heights: number[], startH = 600, zoom = 1) {
         },
         /** a look change: every row takes a new height at once, his place is held first, as the view does */
         restyle(height: (size: number) => number) {
+            handle();
             place.restyle(rows, sizes, rows);
             sizes = sizes.map(height);
             frame();
@@ -189,6 +211,12 @@ function createSim(heights: number[], startH = 600, zoom = 1) {
         },
         /** what the save timer would write now */
         saved() {
+            read();
+            return place.place;
+        },
+        /** the handle read before the list's first frame, all zero, then his place as the save timer would write it */
+        savedBeforeFirstFrame() {
+            place.scrolled({ content: 0, offset: 0, viewport: 0 });
             place.read(rows, sizes);
             return place.place;
         },
@@ -214,6 +242,8 @@ function createSim(heights: number[], startH = 600, zoom = 1) {
         },
         /** his wheel step: the handler with the range of the frame before, then the list moves, then a frame */
         wheel(dy: number) {
+            // the handler reads the handle before the list takes the step
+            handle();
             const step = place.wheel(dy / zoom, rows, sizes, viewH, now);
             // the list's sizes are in the mod's unit, the wheel's delta in the window's px (assumed, not probed)
             scrollTop -= dy / zoom;
@@ -229,7 +259,7 @@ function createSim(heights: number[], startH = 600, zoom = 1) {
 function readInto(sim: ReturnType<typeof createSim>, px: number, step: number) {
     sim.restore({ id: `r${TOOL}`, offset: 0 });
     for (let moved = 0; moved < 28 + px; moved += step) sim.wheel(-step);
-    sim.idle(WHEEL_REST_MS);
+    sim.idle(END_GLIDE_MS);
 }
 
 describe('the kept place against the true one', () => {
@@ -259,14 +289,24 @@ describe('the kept place against the true one', () => {
         },
     );
 
-    test('a scroll the wheel never reported still names the message on screen, at most its height from the line', () => {
+    test('a handle read before the first frame, all zero, moves nothing he reads', () => {
+        const sim = createSim(thread());
+        readInto(sim, 405, 37);
+        const before = sim.saved();
+        expect(before).toEqual(sim.truth());
+        expect(sim.savedBeforeFirstFrame()).toEqual(before);
+        expect(sim.rest()).toBe(false);
+        expect(sim.truth()).toEqual(before);
+    });
+
+    test('a scroll the wheel never reported is read from the handle, to the pixel', () => {
         const sim = createSim(thread());
         sim.restore({ id: `r${TOOL}`, offset: 0 });
         // his own step first: a place held since a reload stays the place until he moves
         sim.wheel(-1);
         sim.moveUnseen(432);
         expect(sim.truth()).toEqual({ id: `r${REPLY}`, offset: 405 });
-        expect(sim.saved()).toEqual({ id: `r${REPLY}`, offset: 0 });
+        expect(sim.saved()).toEqual(sim.truth());
     });
 
     test.each([
@@ -439,6 +479,7 @@ describe('nothing moves the view without him', () => {
         sim.pause();
         sim.wheel(400);
         for (let moved = 0; moved < 400; moved += 100) sim.wheel(-100);
+        sim.rest();
         expect(sim.isFollowing()).toBe(true);
         expect(sim.isPaused()).toBe(false);
     });
@@ -463,6 +504,7 @@ describe('nothing moves the view without him', () => {
         sim.wheel(400);
         expect(sim.isFollowing()).toBe(false);
         for (let moved = 0; moved < 400; moved += 100) sim.wheel(-100);
+        sim.rest();
         expect(sim.isFollowing()).toBe(true);
     });
 
@@ -485,10 +527,11 @@ describe('nothing moves the view without him', () => {
     test('a flick whose glide reaches the end unseen: his next step down follows', () => {
         const sim = createSim([300, 300, 1500]);
         sim.wheel(400);
-        sim.idle(WHEEL_REST_MS);
+        sim.idle(END_GLIDE_MS);
         sim.moveUnseen(400);
         expect(sim.isFollowing()).toBe(false);
         sim.wheel(-10);
+        sim.rest();
         expect(sim.isFollowing()).toBe(true);
     });
 
@@ -532,22 +575,24 @@ describe('nothing moves the view without him', () => {
         expect(sim.truth()).toEqual(before);
     });
 
-    test('a pixel up is off the end, whatever the list still draws', () => {
+    // herdr's own end test leaves a pixel of slack: offset + viewport ≥ content − 1
+    test('two pixels up are off the end', () => {
         const sim = createSim(thread());
-        sim.wheel(1);
+        sim.wheel(2);
         sim.rest();
         sim.append();
         sim.rest();
         expect(sim.isFollowing()).toBe(false);
     });
 
-    test('back at the end by his steps, then a pixel up: off the end again', () => {
+    test('back at the end by his steps, then two pixels up: off the end again', () => {
         const sim = createSim(thread());
         sim.wheel(200);
         sim.rest();
         sim.wheel(-200);
+        sim.rest();
         expect(sim.isFollowing()).toBe(true);
-        sim.wheel(1);
+        sim.wheel(2);
         sim.rest();
         expect(sim.isFollowing()).toBe(false);
     });
@@ -559,7 +604,7 @@ describe('nothing moves the view without him', () => {
         place.restore(`r${REPLY}`, 405);
         const plan = place.plan(rows, sizes, 600);
         place.rested(0);
-        place.drawn({ end: plan.itemSizes.length, start: 7 }, plan, 0);
+        place.drawn({ end: plan.itemSizes.length, start: 7 }, plan);
         place.rested(END_QUIET_MS);
         expect(place.follow).toBe(false);
     });
@@ -613,7 +658,7 @@ describe('nothing moves the view without him', () => {
         sim.rest();
         sim.wheel(-50);
         sim.look();
-        sim.idle(WHEEL_REST_MS);
+        sim.idle(END_GLIDE_MS);
         expect(sim.measure(3, 60)).toBe(true);
         sim.look();
         sim.moveUnseen(2_000);
@@ -646,6 +691,7 @@ describe('nothing moves the view without him', () => {
         sim.wheel(50);
         sim.wheel(-30);
         sim.wheel(-30);
+        sim.rest();
         expect(sim.isFollowing()).toBe(true);
     });
 
@@ -665,7 +711,7 @@ describe('nothing moves the view without him', () => {
         readInto(sim, 405, 37);
         sim.wheel(-10);
         expect(sim.measure(1, 320)).toBe(false);
-        sim.idle(WHEEL_REST_MS);
+        sim.idle(END_GLIDE_MS);
         expect(sim.measure(2, 340)).toBe(true);
     });
 
@@ -692,7 +738,7 @@ describe('an older page landing above his place (FRM-638 slice 6b)', () => {
     test('the row he reads stays at the same spot, in one frame, never via the end', () => {
         const sim = createSim(thread());
         sim.restore({ id: 'r1', offset: 120 });
-        sim.idle(WHEEL_REST_MS);
+        sim.idle(END_GLIDE_MS);
         const before = sim.truth();
         sim.asks.length = 0;
         sim.prepend(300, 300, 300, 300, 300, 300);
@@ -704,7 +750,7 @@ describe('an older page landing above his place (FRM-638 slice 6b)', () => {
     test('a page landing at a row boundary keeps the place too', () => {
         const sim = createSim(thread());
         sim.restore({ id: 'r2', offset: 0 });
-        sim.idle(WHEEL_REST_MS);
+        sim.idle(END_GLIDE_MS);
         sim.asks.length = 0;
         sim.prepend(500, 250, 400);
         expect(sim.truth()).toEqual({ id: 'r2', offset: 0 });
@@ -714,18 +760,18 @@ describe('an older page landing above his place (FRM-638 slice 6b)', () => {
     test('a landing inside a row taller than the view keeps the counted top true (review, finding 1)', () => {
         const sim = createSim(thread());
         sim.restore({ id: `r${REPLY}`, offset: 100 });
-        sim.idle(WHEEL_REST_MS);
+        sim.idle(END_GLIDE_MS);
         sim.prepend(300, 300, 300, 300, 300, 300);
         expect(sim.truth()).toEqual({ id: `r${REPLY}`, offset: 100 });
         sim.wheel(50);
-        sim.idle(WHEEL_REST_MS);
+        sim.idle(END_GLIDE_MS);
         expect(sim.saved()).toEqual(sim.truth());
     });
 
     test('a page joining the row he reads keeps his line: the place is held from the row’s bottom (review, finding 2)', () => {
         const sim = createSim(thread());
         sim.restore({ id: 'r0', offset: 120 });
-        sim.idle(WHEEL_REST_MS);
+        sim.idle(END_GLIDE_MS);
         sim.prependJoining(200, 300, 300, 300, 300);
         expect(sim.truth()).toEqual({ id: 'j9', offset: 320 });
     });
@@ -733,7 +779,7 @@ describe('an older page landing above his place (FRM-638 slice 6b)', () => {
     test('his next wheel step after a landing moves from the place', () => {
         const sim = createSim(thread());
         sim.restore({ id: 'r1', offset: 120 });
-        sim.idle(WHEEL_REST_MS);
+        sim.idle(END_GLIDE_MS);
         sim.prepend(300, 300, 300, 300);
         sim.wheel(50);
         expect(sim.truth()).toEqual({ id: 'r1', offset: 70 });

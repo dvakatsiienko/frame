@@ -212,6 +212,11 @@ export function createWindow(
     const sizeOf = new Map<string, Handler>();
     let scrollTop = 0;
     let viewH = VIEW;
+    gpui.seen.read = () => ({
+        content: (gpui.seen.list?.sizes ?? []).reduce((sum, px) => sum + px, 0),
+        offset: gpui.seen.list ? scrollTop : 0,
+        viewport: gpui.seen.list ? viewH : 0,
+    });
     /** the opacity of each frame drawn */
     const opacities: number[] = [];
 

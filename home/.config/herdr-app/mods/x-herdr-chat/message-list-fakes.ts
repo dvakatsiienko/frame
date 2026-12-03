@@ -10,9 +10,22 @@ export const gpui = (() => {
             el: unknown;
             sizes: number[];
         },
+        /** the list's scroll as its handle reads it, all zero before the first frame; the world sets it */
+        read: () => ({ content: 0, offset: 0, viewport: 0 }),
         seekAt: -1,
         zoom: 1,
     };
+    /** herdr's list scroll handle: asks recorded, readings from `seen.read` */
+    const handle = () => ({
+        content_size: () => ({ height: seen.read().content, width: 0 }),
+        offset: () => ({ x: 0, y: seen.read().offset }),
+        scroll_to_bottom: () => seen.asks.push('bottom'),
+        scroll_to_item: (item: number) => {
+            seen.asks.push('item');
+            seen.seekAt = item;
+        },
+        viewport_size: () => ({ height: seen.read().viewport, width: 0 }),
+    });
     const make = () => {
         const el = {
             children: [] as unknown[],
@@ -60,5 +73,5 @@ export const gpui = (() => {
                 : { code: 0, stdout: `${args[0]}\n` };
         return { code: folders.includes(args[1] ?? '') ? 0 : 1, stdout: '' };
     };
-    return { exec, make, opened, seen };
+    return { exec, handle, make, opened, seen };
 })();

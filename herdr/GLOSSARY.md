@@ -22,6 +22,7 @@ the words `herdr/FTR.md` and our herdr mods use, each defined once (dima settled
 - **settings row** — one choice in x-herdr-settings: a key, a title, a one-line why, one control (toggle, checks or stepper) and a default
 - **x-herdr-chat** — our chat mod, the Chat view itself, built new in place of zoo's chat (FRM-638)
 - **iTrout** — dima's layout, `layouts/itrout.json` under the hood (FRM-633)
+- **reading place** — where he reads in the chat: the first message on screen and the px of it above the view, or following the newest; read from the message list's scroll handle (offset, content size, viewport size) and saved per thread (FRM-724)
 - **chat look** — his choices for how the chat reads (text size, font, width, spacing, tool calls, his messages, colours, accent), kept in herdr's shared store under `chat.look`; the chat reads it
 - **x-herdr-chat-settings** — the chat settings popover, a herdr mod of its own the header's ⚙ opens; it edits the chat look
 - **x-herdr-chat-header** — the whole top row of a thread, in the Chat view and the Terminal view alike: the thread's name and folder, + Files Changes, search, the chat look's ⚙ and the Chat | Terminal switch; one mod placed twice by the layout

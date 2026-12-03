@@ -1,27 +1,26 @@
 // his reading place, as one keeper the view and its tests both run: whether the list follows the newest, which
 // message is first on screen and how far into it he is, and what to ask of the list before a frame. it holds no
-// herdr call: the view hands it the rows, their sizes and what the list drew, and does what `plan` says.
-// what it rests on was probed in his window (2026-11-16): the list's first drawn row is exact in every frame; herdr
-// calls the row callback once more each frame, first, for row 0 alone; a wheel step is the list's movement in px; an
-// asked item lands at the view's top only from above the view; the list keeps its px when sizes change; it draws its
-// last item only with its scroll at the end (follow.js END_MARKS).
+// herdr call: the view hands it the rows, their sizes, what the list drew and the list's scroll handle as read, and
+// does what `plan` says. what it rests on was probed in his window (2026-11-16): the list's first drawn row is exact in
+// every frame; herdr calls the row callback once more each frame, first, for row 0 alone; an asked item lands at the
+// view's top only from above the view; the list keeps its px when sizes change. the handle (FRM-724, probed 3 Dec):
+// a landing reply's measured row reads the grown content with his offset held; a wheel handler reads it before its
+// own step; a bounce reads past the end.
 
 import {
     END_MARKS,
     edgeSplit,
-    followAfterWheel,
-    isEndDrawn,
     needsLift,
     pinToRow,
     placeIndex,
     splitAtPlace,
-    topAfterWheel,
     topOf,
     viewRange,
 } from './follow.js';
 
 /** @typedef {import('./follow.js').Range} Range */
 /** @typedef {{ id: string }} Row */
+/** @typedef {{ offset: number, content: number, viewport: number }} Scrolled the list's scroll handle, read: its y offset, content height and viewport height */
 /**
  * what one frame asks of the list and how its items map to rows
  * @typedef {object} Plan
@@ -38,15 +37,11 @@ import {
  * @property {(item: number) => number} rowAt the row a list item draws
  */
 
-// how long after his last wheel step a range that reaches the end still counts as his own step there
-export const WHEEL_REST_MS = 200;
 // how long the list's scroll room stays the same before its end is believed: a row laid out short for a few frames
 // brings the end under him and takes it away again
 export const END_QUIET_MS = 250;
 // how long a glide may move the list on after his last wheel step
 export const END_GLIDE_MS = 700;
-
-const END_PX = topOf(END_MARKS, END_MARKS.length);
 
 // a press that selected nothing holds past a double or triple click's next press, then lets go
 export const HOLD_EMPTY_MS = 600;
@@ -68,11 +63,11 @@ export function createPlace() {
     let id = null;
     /** the px of that message above the view */
     let offset = 0;
-    /** how far the list is scrolled, counted from his wheel and held to the row the list drew */
+    /** how far the list is scrolled, read from its handle */
     let top = 0;
     /** the rows the list drew last @type {Range | null} */
     let range = null;
-    /** the list's scroll was at its end in the frame it drew last */
+    /** the list's scroll was at its end at the handle's last reading */
     let isAtEnd = false;
     /** a place held to the pixel until his next step @type {{ id: string, offset: number } | null} */
     let cut = null;
@@ -83,19 +78,23 @@ export function createPlace() {
     let isSeekDue = false;
     /** the list was sent to its end, so the next frame can land the held place at the top */
     let isLifted = false;
-    let wheelUntil = 0;
+    /** his scroll may still move the list until then: a height landing meanwhile holds nothing */
     let glideUntil = 0;
-    let isLastWheelDown = false;
-    /** the list drew off its end since his last step up: its end drawn again is an arrival, whatever brought it there */
-    let hasLeftEnd = false;
     /** a held place rests at the list's very end: the ↓ goes, the place stays his */
     let isHeldAtEnd = false;
+    /**
+     * where the handle first read the list after a held place was sought, -1 before. only the seek, his scroll or a
+     * shrinking list move the offset: a shrink before the landing is quiet is the landing's own, any later move takes
+     * the list off the held place
+     */
+    let landedTop = -1;
+    let landedRoom = 0;
+    let isLandingUnread = false;
+    let isLandingSettled = false;
     /** how far the list can scroll */
     let room = 0;
     /** the room at the last look, and since when it has been that */
     let seen = { room: 0, since: 0 };
-    /** the room at his last step up */
-    let stepRoom = 0;
     /** following stopped while he presses or holds fresh words, so they stay under his pointer (FRM-723) */
     let isPaused = false;
 
@@ -120,8 +119,9 @@ export function createPlace() {
         if (!id || follow) return false;
         cut = { id, offset };
         isHeldAtEnd = false;
-        // a landing's own frames are no arrival
-        hasLeftEnd = false;
+        landedTop = -1;
+        isLandingUnread = false;
+        isLandingSettled = false;
         isSeekDue = true;
         isLifted = false;
         return true;
@@ -132,9 +132,8 @@ export function createPlace() {
          * the row callback: what the list drew this frame
          * @param {Range} drawn the items drawn
          * @param {Plan} plan this frame's plan
-         * @param {number} now
          */
-        drawn(drawn, plan, now) {
+        drawn(drawn, plan) {
             const lastRow = Math.max(0, plan.sizes.length - 1);
             range = {
                 end:
@@ -144,15 +143,13 @@ export function createPlace() {
                     ) + 1,
                 start: Math.min(lastRow, plan.rowAt(drawn.start)),
             };
-            isAtEnd = isEndDrawn(drawn, plan.itemSizes.length);
-            if (follow) return;
-            // a step down that reached the end follows again, read from the range that step drew. never while a place
-            // is held: its landing sends the list to its end for one frame
-            if (!cut && isLastWheelDown && now < wheelUntil && isAtEnd) {
-                follow = true;
-                id = null;
-            } else if (cut && plan.seekAt >= 0 && drawn.start === plan.seekAt)
-                // the list drew from the held place: he is exactly there
+            // the list drew from the held place: he is exactly there
+            if (
+                !follow &&
+                cut &&
+                plan.seekAt >= 0 &&
+                drawn.start === plan.seekAt
+            )
                 top = plan.landTop;
         },
         get follow() {
@@ -183,12 +180,8 @@ export function createPlace() {
          */
         measured(rows, index, now) {
             const at = placeIndex(rows, id);
-            if (at < 0 || index > at || now < wheelUntil) return false;
-            const hadLeftEnd = hasLeftEnd;
-            const isHeld = hold();
-            // a glide still under way: the end it reaches is his
-            if (now < glideUntil) hasLeftEnd = hadLeftEnd;
-            return isHeld;
+            if (at < 0 || index > at || now < glideUntil) return false;
+            return hold();
         },
         /** the ↓ pill, or a thread read again from its start: back to following the newest */
         newest() {
@@ -211,7 +204,6 @@ export function createPlace() {
             if (!follow) return false;
             follow = false;
             isPaused = true;
-            hasLeftEnd = false;
             read(rows, sizes);
             return true;
         },
@@ -275,6 +267,7 @@ export function createPlace() {
                     landTop = edge.top;
                     top = edge.top;
                     isSeekDue = false;
+                    isLandingUnread = true;
                     ask = 'seek';
                 } else if (!isLifted && needsLift(range, rowOf(split.seekAt))) {
                     isLifted = true;
@@ -282,6 +275,7 @@ export function createPlace() {
                 } else {
                     isSeekDue = false;
                     isLifted = false;
+                    isLandingUnread = true;
                     ask = 'seek';
                 }
             } else if (follow) {
@@ -326,38 +320,38 @@ export function createPlace() {
             cut = null;
             isSeekDue = false;
             isLifted = false;
-            wheelUntil = 0;
             glideUntil = 0;
-            isLastWheelDown = false;
             isHeldAtEnd = false;
             seen = { room: 0, since: 0 };
-            stepRoom = 0;
         },
         /**
-         * a look at where the list came to rest, between frames: at its very end he follows the newest again, however he
-         * got there; never in the row callback (its extra call names row 0). a held place that landed at the end
-         * stays his, only the ↓ goes; one that came to rest above the end follows as any other
+         * a look at where the list came to rest, between frames, the handle read first: at its very end he follows the
+         * newest again, however he got there. a held place resting at the end stays his, only the ↓ goes; a hold he
+         * did not take by his scroll stays on
          * @param {number} now
          * @returns {boolean} whether he follows from now on
          */
         rested(now) {
             if (room !== seen.room) seen = { room, since: now };
-            // a pixel off the end still draws its marks: a list that shrank past them brought the end under him
-            if (room + END_PX <= stepRoom && !cut) hasLeftEnd = true;
             if (follow || isSeekDue || isLifted) return false;
-            const isQuiet = this.isQuiet(now);
+            if (cut && landedTop >= 0 && !isLandingSettled) {
+                if (room < landedRoom) {
+                    landedTop = top;
+                    landedRoom = room;
+                }
+                isLandingSettled = this.isQuiet(now);
+            }
             if (!isAtEnd) {
-                if (!cut || isQuiet) hasLeftEnd = true;
                 isHeldAtEnd = false;
                 return false;
             }
-            if (!isQuiet) return false;
-            if (hasLeftEnd) {
-                this.newest();
-                return true;
+            if (!this.isQuiet(now) || isPaused) return false;
+            if (cut && Math.abs(top - landedTop) <= 1) {
+                isHeldAtEnd = true;
+                return false;
             }
-            isHeldAtEnd = cut !== null;
-            return false;
+            this.newest();
+            return true;
         },
         /**
          * a saved place read back after a reload, or kept over a page landing: held until the list lands it
@@ -406,6 +400,24 @@ export function createPlace() {
             this.newest();
             return true;
         },
+        /**
+         * the list's scroll handle, read in an event handler or a task after layout: all zero before its first frame,
+         * which tells nothing. a bounce past the end counts as the end
+         * @param {Scrolled} at
+         */
+        scrolled({ offset, content, viewport }) {
+            if (content <= 0 || viewport <= 0) return;
+            top = Math.min(
+                Math.max(0, content - viewport),
+                Math.max(0, offset),
+            );
+            isAtEnd = offset + viewport >= content - 1;
+            if (cut && isLandingUnread) {
+                landedTop = top;
+                landedRoom = room;
+                isLandingUnread = false;
+            }
+        },
         get top() {
             return top;
         },
@@ -437,16 +449,11 @@ export function createPlace() {
                     isFollowChanged: false,
                     isIgnored: true,
                 };
-            // a thread that fits the view is at its end wherever he scrolls
+            // a thread that fits the view is at its end wherever he scrolls; a step up stops following, and a step down
+            // follows again once the list rests at its end (rested)
             const isWhole = topOf(sizes, sizes.length) <= viewH;
-            follow = isWhole || followAfterWheel(was, dy, isAtEnd);
-            wheelUntil = now + WHEEL_REST_MS;
+            follow = isWhole || (dy < 0 && was);
             glideUntil = now + END_GLIDE_MS;
-            isLastWheelDown = dy < 0;
-            if (dy > 0) {
-                hasLeftEnd = false;
-                stepRoom = room;
-            }
             read(rows, sizes);
             // his own step ends a held place: the two halves are one row again, at the same height
             const hadCut = cut !== null;
@@ -455,7 +462,6 @@ export function createPlace() {
             share = null;
             below = null;
             isSeekDue = false;
-            top = topAfterWheel(top, dy, sizes, viewH);
             if (follow) id = null;
             return {
                 hadCut,

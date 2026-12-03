@@ -1,35 +1,13 @@
 // when the list moves and when it must not: it follows the newest only while he sits at the end, keeps his reading
-// place by message, and a dragged selection scrolls it only at its edge. herdr's list hands a mod no scroll offset:
-// the truth is the drawn range, whose start is the first row on screen in both scroll directions (probed 2026-11-16).
+// place by message, and a dragged selection scrolls it only at its edge. how far the list is scrolled comes from its
+// scroll handle (place.js); the drawn range's start is the first row on screen in both directions (probed 2026-11-16).
 
 /** @typedef {{ start: number, end: number }} Range */
 
-/**
- * following the newest after a wheel step: up stops following, down at the conversation's end (isEndDrawn) follows again
- * @param {boolean} follow
- * @param {number} dy the wheel's delta, positive up
- * @param {boolean} isAtEnd he sits at the end
- */
-export function followAfterWheel(follow, dy, isAtEnd) {
-    if (dy > 0) return false;
-    if (dy < 0 && isAtEnd) return true;
-    return follow;
-}
-
-// the items the list is handed after the last row, a px each. the list draws from the first item crossing the view's
-// top to two items past the one crossing its bottom (gpui-kit `virtual_list.rs`, `visible_range`; the same counts
-// probed in his window, 2026-11-16), so its drawn range reaches the item count only when no row ends below the view:
-// the list's own scroll is at its maximum, whatever the last row's height
+// the items the list is handed after the last row, a px each: `scroll_to_bottom` puts the last item on screen, so
+// after a reply taller than the view only an item past it brings its last line in (inferred from gpui-kit's doc, not
+// probed)
 export const END_MARKS = [1, 1];
-
-/**
- * he sits at the conversation's end: the list drew its last item, which with END_MARKS means its scroll is at the end
- * @param {Range | null | undefined} drawn the items the list drew last
- * @param {number} itemCount the items the list was handed, END_MARKS among them
- */
-export function isEndDrawn(drawn, itemCount) {
-    return !!drawn && drawn.end >= itemCount;
-}
 
 /**
  * where the message he was reading sits now, -1 when it is not among the rows
@@ -63,19 +41,6 @@ export function viewRange(sizes, start, bottom) {
     for (let top = topOf(sizes, start); end < sizes.length && top < bottom; )
         top += sizes[end++] ?? 0;
     return { end, start };
-}
-
-/**
- * the list's own scroll position after a wheel step, as the view counts it: herdr hands a mod none, and the step is
- * the list's movement (measured by hand, 2026-11-16). kept inside what the list can scroll
- * @param {number} top how far the list is scrolled
- * @param {number} dy the wheel's delta in the sizes' unit, positive up
- * @param {number[]} sizes
- * @param {number} viewH the list's height
- */
-export function topAfterWheel(top, dy, sizes, viewH) {
-    const max = Math.max(0, topOf(sizes, sizes.length) - viewH);
-    return Math.min(max, Math.max(0, top - dy));
 }
 
 /**
