@@ -207,6 +207,25 @@ export function setSettingsOpen(isOpen: boolean) {
     state.isSettingsOpen = isOpen;
 }
 
+// herdr's settings rows (`~/.claude/shelf/herdr-settings/settings.json`, `{ rows, v }`), written by herdr alone: the one
+// reader, called at each poll, so an edit there counts at the next read
+export async function herdrRows($: EngineInterface, home: string) {
+    const raw = await $.fs
+        .read(`${home}/.claude/shelf/herdr-settings/settings.json`)
+        .catch(() => undefined);
+    try {
+        const { rows } = JSON.parse(raw ?? '') as { rows?: unknown };
+        return rows && typeof rows === 'object'
+            ? (rows as Record<string, unknown>)
+            : {};
+    } catch {
+        return {};
+    }
+}
+export async function herdrRow($: EngineInterface, home: string, key: string) {
+    return (await herdrRows($, home))[key];
+}
+
 // the store's switches, any non-boolean dropped: a broken value never hides a part
 // the assumed section left with its list (FRM-708): a switch still stored for it drops at the next write
 const RETIRED_PART = 'stash.assumed';

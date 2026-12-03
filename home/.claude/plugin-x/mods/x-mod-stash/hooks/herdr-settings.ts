@@ -1,11 +1,12 @@
-// herdr's 🎛️ rows: herdr's settings file read (\`~/.claude/shelf/herdr-settings/settings.json\`, written by herdr alone),
-// and a row changed there taken into the store through the owners' writers, so herdr is a second editor, never a store
+// herdr's 🎛️ rows taken into the store: a row changed in herdr's settings file is written through the owners' writers,
+// so herdr is a second editor, never a second store
 
 import type { EngineInterface } from 'claude-code';
 
 import { windPairRefusal } from './pace.ts';
 import { homeDir } from './session-identity.ts';
 import {
+    herdrRows,
     knobNumberOf,
     readNumber,
     saveKnobNumber,
@@ -13,25 +14,6 @@ import {
 } from './settings-store.ts';
 import { markActive } from './turn.ts';
 import { WIND_ROWS, WIND_TEXT_EDITS, windEditsOf } from './wind-store.ts';
-
-// herdr's settings rows (`~/.claude/shelf/herdr-settings/settings.json`, `{ rows, v }`), written by herdr alone: the one
-// reader, called at each poll, so an edit there counts at the next read
-export async function herdrRows($: EngineInterface, home: string) {
-    const raw = await $.fs
-        .read(`${home}/.claude/shelf/herdr-settings/settings.json`)
-        .catch(() => undefined);
-    try {
-        const { rows } = JSON.parse(raw ?? '') as { rows?: unknown };
-        return rows && typeof rows === 'object'
-            ? (rows as Record<string, unknown>)
-            : {};
-    } catch {
-        return {};
-    }
-}
-export async function herdrRow($: EngineInterface, home: string, key: string) {
-    return (await herdrRows($, home))[key];
-}
 
 // herdr is a second editor of the 🎛️ store, never a second store (FRM-634 exit 3, FRM-625:W10): a row herdr changed since
 // the last poll is written into the store, so the last edit wins on either side and a deleted herdr changes nothing. with

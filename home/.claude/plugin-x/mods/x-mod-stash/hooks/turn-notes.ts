@@ -4,11 +4,10 @@
 import type { EngineInterface } from 'claude-code';
 
 import type { KindEmoji, StashOrbit } from '../types/stash.d.ts';
-import { herdrRows } from './herdr-settings.ts';
 import { ORBIT_TOOL } from './orbit.ts';
 import { KIND_EMOJI, isShown } from './orbit-ask-kind.ts';
 import { homeDir } from './session-identity.ts';
-import type { IsPartOn } from './settings-store.ts';
+import { type IsPartOn, herdrRows } from './settings-store.ts';
 
 export const STALE_TURNS = 3;
 // a plan set this turn counts from the turn's end, so a prompt landing mid-turn would read it as -1

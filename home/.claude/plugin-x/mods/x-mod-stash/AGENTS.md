@@ -43,7 +43,7 @@ a file per line, under its layer; an owner holds one store or shelf file and the
 - `band-presses.ts` — a press from another surface's band
 - `lanes.ts` — 🛼 the glide op: who may write a card, the op on the locked file
 - `lanes-follow.ts` — 🛼 a codie's step, a plan file or a dispatch moving a card
-- `herdr-settings.ts` — herdr's 🎛️ rows read, a changed row taken into the store through the owners' writers
+- `herdr-settings.ts` — a row changed in herdr's 🎛️ file, written through the owners' writers
 - `fields.ts` — the steer boxes: drafts, saves, flushes, a thread switch's leave and return
 - `orbit-presses.ts` — a 🛎️/↩️/steer press, its marks, a stranded line
 - `orbit-tool.ts` — the orbit tool's schema and ops, the fleet's ask counter
@@ -67,6 +67,7 @@ a file per line, under its layer; an owner holds one store or shelf file and the
 - `held.ts` — `held:<sid>`, every message held for a later turn
 - `joins.ts` — dima's herdr rows joined into a turn; shelf locks
 - `keep-warm.ts` — 💨 afk, ⏰ waker, 🔥 keep-hot, 🍃 auto wind's read, the pace poll
+- `lanes-reads.ts` — 🛼 x's read of a plan's steps and a lane record, cached
 - `lanes-store.ts` — 🛼 `lanes.json` and its lock, the lane steers, the held moves
 - `orbit-store.ts` — `$.state` orbit and ticks, dima's herdr marks
 - `override.ts` — the operator override file
@@ -76,7 +77,7 @@ a file per line, under its layer; an owner holds one store or shelf file and the
 - `rounds.ts` — the round count and `lane-rounds.json`
 - `session-identity.ts` — who this session is, its thread record
 - `session-record.ts` — `herdr-state/<sid>.json` and `fleet.json`
-- `settings-store.ts` — every 🎛️ switch and number, `partsShown`, `readSwitch`; a leaf, no feature imports
+- `settings-store.ts` — every 🎛️ switch and number, `partsShown`, `readSwitch`, herdr's rows; a leaf
 - `speak.ts` — x-speak's play state
 - `store-keys.ts` — the keys more than one layer writes, each saying why
 - `tick-reads.ts` — one read a tick, a write forgets it
@@ -102,7 +103,6 @@ a file per line, under its layer; an owner holds one store or shelf file and the
 - `util.ts` — small shared helpers, `serial()`
 
 ### the x door
-- `lanes-reads.ts` — a lane plan's steps and a lane's record, cached
 - `ticket-chunk.ts` — a lane's next chunk as its linear ticket says, cached
 - `x-cli.ts` — `xRead`, every `x … --json` read
 

@@ -1,6 +1,5 @@
 import type { EngineInterface } from 'claude-code';
 
-import { herdrRows } from './herdr-settings.ts';
 import { type HisMessage, hisMessages } from './his-messages.ts';
 import { joinsOf } from './joins.ts';
 import {
@@ -12,7 +11,7 @@ import {
     withoutLooks,
 } from './reactions.ts';
 import { currentId, homeDir, identity } from './session-identity.ts';
-import { partsShown } from './settings-store.ts';
+import { herdrRows, partsShown } from './settings-store.ts';
 import { serial, writeWhole } from './util.ts';
 
 // an agent's own reactions on dima's messages (FRM-582): `~/.claude/shelf/reactions/<sid>.jsonl`, one file per writer,
