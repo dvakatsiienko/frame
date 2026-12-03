@@ -26,3 +26,8 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
 - ⬜ the status bar reads left to right in his order (dima's o19, 3 Dec)
   - given the bottom band
   - then its left end reads «This computer», the branch, Folder, VS Code, «⌘ Shift P commands», packed left; a PR link follows them, the plan usage stays at the right before the fleet stats
+- ⬜ threads that wait by design stay out of parked (dima's o2, 3 Dec)
+  - given his «leave out of parked» row in herdr's settings (⚙️ general, fleet stats), crow when empty
+  - then a live thread whose name holds one of its words adds nothing to the band's 🅿️ parked and ⏳ parked now; every other number counts it
+  - when he edits the row, then the next run of x reads it, no lane
+  - not checked: his edit through the settings window, by his hand

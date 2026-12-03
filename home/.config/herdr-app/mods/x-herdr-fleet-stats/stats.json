@@ -35,28 +35,10 @@
     "hours": 24,
     "rows": [
         {
-            "field": "fleet.winds.byDima",
-            "group": "winds",
-            "label": "by you",
-            "unit": "length"
-        },
-        {
-            "field": "fleet.winds.byMod",
-            "group": "winds",
-            "label": "by the mod",
-            "unit": "length"
-        },
-        {
-            "field": "fleet.pushed",
-            "group": "sends",
-            "label": "pushed",
-            "unit": "count"
-        },
-        {
-            "field": "fleet.slipstreams",
-            "group": "sends",
-            "label": "slipstreamed",
-            "unit": "count"
+            "field": "fleet.parkedNowS",
+            "group": "parked-now",
+            "label": "parked now",
+            "unit": "duration"
         },
         {
             "field": "fleet.parkedS",
@@ -71,10 +53,28 @@
             "unit": "count"
         },
         {
-            "field": "fleet.parkedNowS",
-            "group": "parked-now",
-            "label": "parked now",
-            "unit": "duration"
+            "field": "fleet.pushed",
+            "group": "sends",
+            "label": "pushed",
+            "unit": "count"
+        },
+        {
+            "field": "fleet.slipstreams",
+            "group": "sends",
+            "label": "slipstreamed",
+            "unit": "count"
+        },
+        {
+            "field": "fleet.winds.byDima",
+            "group": "winds",
+            "label": "by you",
+            "unit": "length"
+        },
+        {
+            "field": "fleet.winds.byMod",
+            "group": "winds",
+            "label": "by the mod",
+            "unit": "length"
         }
     ]
 }

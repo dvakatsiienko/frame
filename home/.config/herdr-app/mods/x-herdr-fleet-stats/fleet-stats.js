@@ -62,6 +62,24 @@ export function bandParts(list, data) {
 }
 
 /**
+ * the words his «leave out of parked» row names, read off the settings file's text; a missing or empty row is crow, the
+ * one thread that waits by design (dima's o2, 3 Dec)
+ * @param {string | null} settingsText `~/.claude/shelf/herdr-settings/settings.json`
+ */
+export function skipWords(settingsText) {
+    let raw = '';
+    try {
+        const value = JSON.parse(settingsText ?? '')?.rows?.['fleetStats.skip'];
+        if (typeof value === 'string') raw = value;
+    } catch {}
+    const words = raw
+        .split(',')
+        .map((w) => w.trim())
+        .filter(Boolean);
+    return words.length ? words : ['crow'];
+}
+
+/**
  * one `x fleet stats` run's answer, read: its data, or why there is none
  * @param {{ code: number, stdout: string } | null} result
  * @returns {StatsRead}

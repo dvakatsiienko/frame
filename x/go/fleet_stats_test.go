@@ -82,7 +82,33 @@ func (w statsWorld) fold(hours int, only ...string) *statsAnswer {
 	if len(only) > 0 {
 		o = only
 	}
-	return statsFoldAt(w.dir, w.sessions, statsNow, hours, o)
+	return statsFoldAt(w.dir, w.sessions, statsNow, hours, o, nil)
+}
+
+// a live idle thread named by --skip adds nothing to the fleet's parked or parked-now; its own fold keeps both, and a
+// thread whose name holds no listed word still counts
+func TestFleetStatsSkip(t *testing.T) {
+	t.Parallel()
+	w := newStatsWorld(t)
+	w.busy()
+	start := procStarts([]thread{{Pid: os.Getpid()}}, []string{"x"})[os.Getpid()]
+	raw, _ := json.Marshal(map[string]any{"name": "🐦‍⬛ crow", "pid": os.Getpid(), "procStart": start, "sessionId": "crow"})
+	if err := os.WriteFile(filepath.Join(w.sessions, "1.json"), raw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	w.row("crow", os.Getpid(), 10, 4, "typed", nil)
+	all := statsFoldAt(w.dir, w.sessions, statsNow, 24, nil, nil)
+	skipped := statsFoldAt(w.dir, w.sessions, statsNow, 24, nil, []string{"crow"})
+	other := statsFoldAt(w.dir, w.sessions, statsNow, 24, nil, []string{"wing"})
+	if all.Fleet.ParkedNowS != 4*60 || other.Fleet.ParkedNowS != 4*60 {
+		t.Fatalf("crow counted: parked now %d, with another word skipped %d, want %d", all.Fleet.ParkedNowS, other.Fleet.ParkedNowS, 4*60)
+	}
+	if skipped.Fleet.ParkedNowS != 0 || skipped.Fleet.ParkedS != all.Fleet.ParkedS-all.Threads["crow"].ParkedS {
+		t.Fatalf("crow skipped: parked now %d, parked %d of %d", skipped.Fleet.ParkedNowS, skipped.Fleet.ParkedS, all.Fleet.ParkedS)
+	}
+	if skipped.Threads["crow"].ParkedNowS != 4*60 {
+		t.Fatalf("crow's own fold lost its parked now: %d", skipped.Threads["crow"].ParkedNowS)
+	}
 }
 
 func TestFleetStatsParked(t *testing.T) {

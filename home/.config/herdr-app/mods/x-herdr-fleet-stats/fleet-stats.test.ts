@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
-import { bandParts, durationText, statsOf } from './fleet-stats.js';
+import { bandParts, durationText, skipWords, statsOf } from './fleet-stats.js';
 
 // FRM-705 exits 1 and 4: the band reads stats.json's rows off a real `x fleet stats --json` answer (3 Dec 14:20, its
 // fleet fields kept, byDima and byMod filled so the two winds differ)
@@ -32,11 +32,11 @@ const answer = {
 describe('the band', () => {
     test('draws the answer’s values, pushed and slipstreamed as one pair, the winds apart', () => {
         expect(bandParts(list, answer.data).map((p) => p.text)).toEqual([
-            '🐦‍🔥 2 by you · 3 by the mod',
-            '💨 57 pushed / 123 slipstreamed',
+            '⏳ 2 m parked now',
             '🅿️ 32 h 23 m parked',
             '🫥 33 empty wakes',
-            '⏳ 2 m parked now',
+            '💨 57 pushed / 123 slipstreamed',
+            '🐦‍🔥 2 by you · 3 by the mod',
         ]);
     });
 
@@ -55,7 +55,7 @@ describe('the band', () => {
             ],
         };
         const texts = bandParts(more, answer.data).map((p) => p.text);
-        expect(texts[0]).toBe('🐦‍🔥 2 by you · 3 by the mod · 3 by itself');
+        expect(texts).toContain('🐦‍🔥 2 by you · 3 by the mod · 3 by itself');
         expect(texts.at(-1)).toBe('24 hours read');
     });
 
@@ -76,6 +76,21 @@ test.each([
     [116_618, '32 h 23 m'],
 ])('%i s reads «%s»', (s, text) => {
     expect(durationText(s)).toBe(text);
+});
+
+describe('his «leave out of parked» row', () => {
+    const file = (value: unknown) =>
+        JSON.stringify({ rows: { 'fleetStats.skip': value }, v: 1 });
+    test.each([
+        ['his words, trimmed', file(' crow , wing 2 ,'), ['crow', 'wing 2']],
+        ['an empty row is crow', file(''), ['crow']],
+        ['no row is crow', JSON.stringify({ rows: {}, v: 1 }), ['crow']],
+        ['no file is crow', null, ['crow']],
+        ['a file that does not parse is crow', '{', ['crow']],
+        ['a value of another kind is crow', file(3), ['crow']],
+    ])('%s', (_what, text, words) => {
+        expect(skipWords(text)).toEqual(words);
+    });
 });
 
 describe('a run of x, read', () => {

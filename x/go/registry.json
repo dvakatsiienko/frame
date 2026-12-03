@@ -1266,6 +1266,11 @@
                     "type": "string",
                     "value": "n"
                 },
+                "skip": {
+                    "description": "live threads whose name holds one of these words, comma-joined, add nothing to the fleet's parked and parked now (crow waits by design); their own folds keep both; folds fresh, never the cached file",
+                    "type": "string",
+                    "value": "words"
+                },
                 "thread": {
                     "description": "only these threads: a session id, comma-joined or repeated for several; folds fresh, never the cached file",
                     "repeats": true,

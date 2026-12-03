@@ -100,6 +100,18 @@ export const pages = [
                     },
                 ],
             },
+            {
+                heading: 'fleet stats',
+                rows: [
+                    {
+                        control: { kind: 'text', needs: [] },
+                        default: '',
+                        key: 'fleetStats.skip',
+                        title: 'leave out of parked',
+                        why: 'threads that wait by design: a thread whose name holds one of these words, comma-separated, adds nothing to the band’s parked and parked now. empty: crow',
+                    },
+                ],
+            },
         ],
         icon: '⚙️',
         id: 'general',

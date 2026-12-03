@@ -7,7 +7,7 @@ import { View, div } from 'gpui-kit';
 import { appHome, exec, home, layout, theme, watchFolder, window } from 'herdr';
 
 import { isBlockShown } from './deck-commands.js';
-import { bandParts, statsOf } from './fleet-stats.js';
+import { bandParts, skipWords, statsOf } from './fleet-stats.js';
 import { createStatsRunner } from './runner.js';
 
 /** @typedef {import('gpui-kit').Context} Context */
@@ -22,6 +22,8 @@ const WATCHED = () => [
     `${home()}/.claude/sessions`,
 ];
 const POLL_MS = 60_000;
+// herdr's settings, where his «leave out of parked» row lives (x-herdr-chat's settings model)
+const SETTINGS = () => `${home()}/.claude/shelf/herdr-settings/settings.json`;
 
 export default class FleetStats extends View {
     /** @type {StatList | null} */
@@ -57,6 +59,7 @@ export default class FleetStats extends View {
                 this.data = data;
                 live.notify();
             },
+            // his settings row is read at each run, so a change there shows at the next one
             read: async () =>
                 statsOf(
                     await exec(`${home()}/.local/bin/x`, [
@@ -65,6 +68,12 @@ export default class FleetStats extends View {
                         '--json',
                         '--hours',
                         String(this.list?.hours ?? 24),
+                        '--skip',
+                        skipWords(
+                            await readFile(SETTINGS(), 'utf8').catch(
+                                () => null,
+                            ),
+                        ).join(','),
                     ]).catch(() => null),
                 ),
         });
