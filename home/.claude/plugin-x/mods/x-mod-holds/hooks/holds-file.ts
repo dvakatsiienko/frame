@@ -4,7 +4,7 @@
 import type { EngineInterface } from 'claude-code';
 
 import { PASSED } from './pass.ts';
-import { proc } from './paths.ts';
+import { proc, serial } from './paths.ts';
 
 // file is the real path in its own case, for git; landed once the edit went through
 // editedAt: the holder's last edit past its first
@@ -49,23 +49,6 @@ export async function writeWhole(
     await $.fs.write(temp, text);
     const r = await $.process.run(['mv', '-f', temp, path]);
     if (r.exitCode !== 0) throw new Error(r.stderr.trim() || 'mv failed');
-}
-// twin end
-
-// twin serial — a copy lives in x-mod-stash; the twins lint keeps them equal
-// one job at a time over a read-change-write that spans awaits: each waits for the one before, and a throw never stops
-// the queue
-export function serial() {
-    let tail: Promise<unknown> = Promise.resolve();
-    const locked = <T>(job: () => Promise<T>) => {
-        const run = tail.then(job);
-        tail = run.catch(() => undefined);
-        return run;
-    };
-    const reset = () => {
-        tail = Promise.resolve();
-    };
-    return Object.assign(locked, { reset });
 }
 // twin end
 

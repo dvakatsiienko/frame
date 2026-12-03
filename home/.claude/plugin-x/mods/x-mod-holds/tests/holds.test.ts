@@ -635,6 +635,31 @@ test('the pass ends at the asking session’s commit through Bash', async ($, on
     );
 });
 
+// the ci review's find: subagents edit in parallel under one id, and one tick quoting two held files opens both passes
+test('one tick opens a pass on each of two files edited at once', async ($, on) => {
+    // the first pass's write lands late: the other edit reads and writes both records in between
+    let isLate = true;
+    on('state.set', async (_$, e, next) => {
+        if (e.key === 'passes' && isLate) {
+            isLate = false;
+            for (let i = 0; i < 200; i++) await Promise.resolve();
+        }
+        return next(e);
+    });
+    const { kept, w } = await passWorld($, on);
+    w.be(A);
+    await edit($, w, '/repo/y.ts');
+    w.be(B);
+    kept.ticks = [
+        { ...passTick(1_000_000 + MIN), targets: ['/repo/x.ts', '/repo/y.ts'] },
+    ];
+    await Promise.all([edit($, w, '/repo/x.ts'), edit($, w, '/repo/y.ts')]);
+    expect([
+        (await edit($, w, '/repo/x.ts')).deny,
+        (await edit($, w, '/repo/y.ts')).deny,
+    ]).toEqual([undefined, undefined]);
+});
+
 for (const [shape, tick] of [
     ['no tick', undefined],
     ['a tick quoting another file', (now: number) => tickOn('/repo/y.ts', now)],

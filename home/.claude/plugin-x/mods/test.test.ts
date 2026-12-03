@@ -391,13 +391,20 @@ describe('the script in a scratch repo', () => {
     });
 
     it('a whole run past its cap is red, naming the mod and both numbers; under it, green', () => {
-        const { mods, put } = world();
+        const { dir, mods, put } = world();
         put('script/test-cpu-budget.tsv', 'm\t0.001\t-\n');
         const past = mods('m');
         expect(past.status).toBe(1);
         expect(past.stdout).toMatch(
             /m: \d+\.\d cpu-s, its cap in script\/test-cpu-budget\.tsv is 0\.001/,
         );
+        // the ci review's find: a past run never becomes main's bar
+        expect(
+            readFileSync(join(dir, 'state/mods-test-cpu.tsv'), 'utf8')
+                .trim()
+                .split('\t')
+                .at(-1),
+        ).toBe('past');
         put('script/test-cpu-budget.tsv', 'm\t60\t-\n');
         expect(mods('m').status).toBe(0);
         put('script/test-cpu-budget.tsv', 'm\tsixty\t-\n');

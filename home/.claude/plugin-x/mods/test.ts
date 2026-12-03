@@ -500,7 +500,7 @@ function keepCpuRead(
     root: string,
     mod: string,
     cpu: number,
-    isGreen: boolean,
+    tests: 'green' | 'past' | 'red',
     isIndex: boolean,
 ) {
     if (process.env.X_TEST || isIndex || !Number.isFinite(cpu)) return;
@@ -512,7 +512,7 @@ function keepCpuRead(
     mkdirSync(dirname(cpuReadsPath()), { recursive: true });
     appendFileSync(
         cpuReadsPath(),
-        `${new Date().toISOString()}\t${head}\t${mod}\t${cpu.toFixed(1)}\t${isGreen ? 'green' : 'red'}\n`,
+        `${new Date().toISOString()}\t${head}\t${mod}\t${cpu.toFixed(1)}\t${tests}\n`,
     );
 }
 
@@ -655,8 +655,16 @@ if (import.meta.main) {
         const pastLine = isWhole
             ? cpuPast(mod, cpu, cpuCap(caps, mod), mainReadOf(root, mod))
             : undefined;
-        if (isWhole) keepCpuRead(root, mod, cpu, isGreen, !!commit);
         const isPast = pastLine !== undefined;
+        // a green run past its cap is kept apart, never main's bar, or every busy run would raise it
+        if (isWhole)
+            keepCpuRead(
+                root,
+                mod,
+                cpu,
+                !isGreen ? 'red' : isPast ? 'past' : 'green',
+                !!commit,
+            );
         if (pastLine) past.push(pastLine);
         if (commit && isGreen && !clock.length && !isPast)
             recordGreen(mod, indexedTree(root, mod, commit.index));

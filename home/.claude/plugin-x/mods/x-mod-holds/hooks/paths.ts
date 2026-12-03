@@ -77,3 +77,20 @@ export async function isClean($: EngineInterface, file: string) {
         $.ui.log(`x-mod-holds: git status failed on ${file}, hold released`);
     return true;
 }
+
+// twin serial — a copy lives in x-mod-stash; the twins lint keeps them equal
+// one job at a time over a read-change-write that spans awaits: each waits for the one before, and a throw never stops
+// the queue
+export function serial() {
+    let tail: Promise<unknown> = Promise.resolve();
+    const locked = <T>(job: () => Promise<T>) => {
+        const run = tail.then(job);
+        tail = run.catch(() => undefined);
+        return run;
+    };
+    const reset = () => {
+        tail = Promise.resolve();
+    };
+    return Object.assign(locked, { reset });
+}
+// twin end
