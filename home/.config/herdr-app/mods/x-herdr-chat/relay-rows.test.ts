@@ -64,6 +64,23 @@ const PROBE_IN =
     '{"parentUuid":"83a64122-aa27-4146-a020-fac88b009cdc","type":"user","isMeta":true,"uuid":"6f03a928-eedb-4e2b-9d90-afee2a76c599","timestamp":"2026-12-03T16:54:00.749Z","origin":{"kind":"peer","from":"uds:/tmp/cc-socks/30272.sock","msg_id":"a29dc918-af3f-4de2-a936-fa891215c297","name":"⚡ 🔧 herdr | FRM-582","body":"probe in: the inbound relay bubble, sent by the herdr codie.\\n\\n**A second paragraph** with "},"message":{"role":"user","content":"Another Claude session sent a message:\\n<cross-session-message from=\\"uds:/tmp/cc-socks/3027"}}';
 const PROBE_REPLY =
     '{"parentUuid":"496dc580-da21-49a1-82e2-e9d70aafbd69","type":"assistant","uuid":"0c9d835b-9bf2-47af-ab2d-124aed405a46","timestamp":"2026-12-03T16:54:03.267Z","message":{"id":"msg_011Chf9AgMza7fjr2rFuWFBb","role":"assistant","content":[{"type":"tool_use","id":"toolu_01PNP1EGbfEVFQGDPTxdzosk","name":"SendMessage","input":{"to":"uds:/tmp/cc-socks/30272.sock","summary":null,"message":"got"}}]}}';
+// the same socket earlier in the day under the codie's old name (clio's transcript: «…FRM-654» at 11:58)
+const PROBE_IN_EARLIER = PROBE_IN.replace(
+    '⚡ 🔧 herdr | FRM-582',
+    '⚡ 🔧 herdr | FRM-654',
+)
+    .replace(
+        '6f03a928-eedb-4e2b-9d90-afee2a76c599',
+        '6f03a928-0000-4e2b-9d90-afee2a76c599',
+    )
+    .replace(
+        'a29dc918-af3f-4de2-a936-fa891215c297',
+        'a29dc918-0000-4de2-a936-fa891215c297',
+    )
+    .replace('2026-12-03T16:54:00.749Z', '2026-12-03T11:58:00.000Z');
+// its input a real one (a clio transcript, 3 Dec): a message to one of the thread's own subagents
+const TO_SUBAGENT =
+    '{"parentUuid":"0c9d835b-9bf2-47af-ab2d-124aed405a46","type":"assistant","uuid":"1b2c3d4e-0000-4c2a-9d11-1b2b3c4d5e6f","timestamp":"2026-12-03T16:55:00.000Z","message":{"id":"msg_011Chf9AgMza7fjr2rFuWFBc","role":"assistant","content":[{"type":"tool_use","id":"toolu_01ToSubagent","name":"SendMessage","input":{"to":"afaa789b745f0d9ee","message":"the brief file now exists at the path in your prompt (it was","summary":"brief file now written","type":"message","recipient":"afaa789b745f0d9ee","recipient_kind":"agent","content":"the brief file now e"}}]}}';
 const HC_SENT =
     '{"parentUuid":"a5cacfec-188b-42b1-9dd7-61a737b54994","type":"user","uuid":"5433c1e9-9e54-4576-bddc-ebd28af514a9","timestamp":"2026-12-03T16:14:40.696Z","promptId":"847f7888-da1a-4009-bbdd-3fc3f4f4005c","origin":{"kind":"human"},"message":{"id":null,"role":"user","content":"<hc from=\\"t1dh herdr-codie\\">Run this exact command and paste its output, nothing else: claude plugin</hc>"}}';
 
@@ -128,6 +145,29 @@ describe("a message between threads is one relay row, read from Claude Code's ow
         expect(reply?.relay).toMatchObject({ to: 'another thread' });
         model.addEarlier([PROBE_IN]);
         expect(reply?.relay).toMatchObject({ to: '⚡ 🔧 herdr | FRM-582' });
+    });
+
+    test('a page from earlier in the day, under the old name of that address, never renames a later reply', () => {
+        const model = createRowModel();
+        model.add([PROBE_IN, PROBE_REPLY]);
+        model.addEarlier([PROBE_IN_EARLIER]);
+        const reply = model.rows.find((r) => r.relay?.dir === 'out');
+        expect(reply?.relay).toMatchObject({ to: '⚡ 🔧 herdr | FRM-582' });
+    });
+
+    test('a reply sent before the address took its new name keeps the name it had then', () => {
+        const early = PROBE_REPLY.replace(
+            '0c9d835b-9bf2-47af-ab2d-124aed405a46',
+            '0c9d835b-0000-47af-ab2d-124aed405a46',
+        )
+            .replace('toolu_01PNP1EGbfEVFQGDPTxdzosk', 'toolu_01EarlyReply')
+            .replace('2026-12-03T16:54:03.267Z', '2026-12-03T12:00:00.000Z');
+        const [, reply] = relays([PROBE_IN_EARLIER, early, PROBE_IN]);
+        expect(reply?.relay).toMatchObject({ to: '⚡ 🔧 herdr | FRM-654' });
+    });
+
+    test("a message to the thread's own subagent stays a tool call", () => {
+        expect(rowsOf([TO_SUBAGENT]).map((r) => r.kind)).toEqual(['tool']);
     });
 
     test('the same peer message written twice is one bubble', () => {

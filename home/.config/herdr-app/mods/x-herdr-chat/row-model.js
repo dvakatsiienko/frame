@@ -438,8 +438,9 @@ export function createRowModel() {
     const rowOfRelay = new Map();
     /** a tool result read before its call: a page from above holds the call @type {Map<string, 'sent' | 'failed'>} */
     const sends = new Map();
-    /** each sender's name by its address @type {Map<string, string>} */
-    const names = new Map();
+    /** the messages heard from each address, the name each came under, oldest first
+     * @type {Map<string, { at: number, from: string }[]>} */
+    const heard = new Map();
     /** the slash commands this chat typed in: Claude Code queues one with no text @type {{ text: string, at: number }[]} */
     let pushes = [];
 
@@ -513,24 +514,41 @@ export function createRowModel() {
                 next.relay = {
                     ...next.relay,
                     state: state ?? next.relay.state,
-                    to: receiverName(next.relay.address, names),
+                    to: receiverName(
+                        next.relay.address,
+                        Date.parse(next.at ?? '') || 0,
+                        heard,
+                    ),
                 };
             }
             if (next.relay) rowOfRelay.set(next.relay.key, next);
-            // a sender's address, learned: the replies to it read its name, a page from above included
+            // a sender's address, learned: the replies to it read the name it had when they were sent, a page from above
+            // included
             if (next.relay?.dir === 'in' && next.relay.address) {
                 const { address, from } = next.relay;
-                names.set(address, from);
-                for (const sent of rowOfRelay.values())
+                heard.set(
+                    address,
+                    [
+                        ...(heard.get(address) ?? []),
+                        { at: Date.parse(next.at ?? '') || 0, from },
+                    ].sort((a, b) => a.at - b.at),
+                );
+                for (const sent of rowOfRelay.values()) {
                     if (
-                        sent.relay?.dir === 'out' &&
-                        sent.relay.address === address &&
-                        sent.relay.to !== from
-                    ) {
-                        sent.relay = { ...sent.relay, to: from };
-                        sent.version += 1;
-                        changed.add(sent.id);
-                    }
+                        sent.relay?.dir !== 'out' ||
+                        sent.relay.address !== address
+                    )
+                        continue;
+                    const to = receiverName(
+                        address,
+                        Date.parse(sent.at ?? '') || 0,
+                        heard,
+                    );
+                    if (sent.relay.to === to) continue;
+                    sent.relay = { ...sent.relay, to };
+                    sent.version += 1;
+                    changed.add(sent.id);
+                }
             }
             const last = into.at(-1);
             if (last && join(last, next)) {
@@ -674,7 +692,7 @@ export function createRowModel() {
             rowOfCommand.clear();
             rowOfRelay.clear();
             sends.clear();
-            names.clear();
+            heard.clear();
             pushes = [];
         },
         /** where the row holding the transcript line `id` sits, -1 when it is not loaded @param {string} id */

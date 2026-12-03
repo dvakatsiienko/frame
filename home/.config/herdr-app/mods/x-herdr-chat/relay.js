@@ -50,10 +50,17 @@ export const peerAddress = (entry) => {
     return typeof from === 'string' && from ? from : null;
 };
 
-/** a receiver named by its address, read as a name: an address no message here came from is «another thread»
- * @param {string} to @param {ReadonlyMap<string, string>} names */
-export const receiverName = (to, names) =>
-    names.get(to) ?? (to.startsWith('uds:') ? 'another thread' : to);
+/**
+ * a receiver named by its address, read as the name its last message before the send came under: a thread renamed
+ * later, or a pid reused, never renames an earlier send; an address no message here came from is «another thread»
+ * @param {string} to @param {number} at the send's time, in ms
+ * @param {ReadonlyMap<string, readonly { at: number, from: string }[]>} heard each address's messages, oldest first
+ */
+export function receiverName(to, at, heard) {
+    if (!to.startsWith('uds:')) return to;
+    const before = (heard.get(to) ?? []).filter((m) => m.at <= at).at(-1);
+    return before?.from ?? 'another thread';
+}
 
 /**
  * a message this thread sent another, from its `SendMessage` call; a call with no message only asks to hear when a
@@ -63,9 +70,11 @@ export const receiverName = (to, names) =>
  */
 export function relayOut(block) {
     const input = block?.input;
+    // a message to one of the thread's own subagents stays a tool call: a relay goes between threads
     if (
         block?.type !== 'tool_use' ||
         block.name !== 'SendMessage' ||
+        input?.recipient_kind === 'agent' ||
         typeof block.id !== 'string' ||
         typeof input?.message !== 'string' ||
         !input.message.trim()
