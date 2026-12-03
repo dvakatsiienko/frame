@@ -40,7 +40,7 @@ a file per line, under its layer; an owner holds one store or shelf file and the
 - `step-notes.ts` — what a tool step carries back
 
 ### the features over the owners
-- `band-presses.ts` — a press from another surface's band
+- `band-presses.ts` — either band's switch press
 - `lanes.ts` — 🛼 the glide op: who may write a card, the op on the locked file
 - `lanes-follow.ts` — 🛼 a codie's step, a plan file or a dispatch moving a card
 - `herdr-settings.ts` — a row changed in herdr's 🎛️ file, written through the owners' writers
