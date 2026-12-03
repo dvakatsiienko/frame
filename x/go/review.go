@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,6 +18,8 @@ import (
 const (
 	reviewLabel = "🤖 review:requested"
 	reviewCap   = 1
+	// the ci reviewer's github app, the login its posts carry
+	reviewerLogin = "x-reviewer-cc[bot]"
 )
 
 var prNumber = regexp.MustCompile(`^\d+$`)
@@ -38,6 +41,7 @@ type reviewRun struct {
 	RunNumber  int    `json:"run_number"`
 	HeadBranch string `json:"head_branch"`
 	HeadSha    string `json:"head_sha"`
+	CreatedAt  string `json:"created_at"`
 	Status     string `json:"status"`
 	Conclusion string `json:"conclusion"`
 }
@@ -77,7 +81,14 @@ func laneReview(r *Run, args []string, _ Flags) (any, error) {
 				if err != nil {
 					return "", err
 				}
-				if finished {
+				if !finished {
+					continue
+				}
+				posted, err := reviewPosted(n, run.CreatedAt)
+				if err != nil {
+					return "", err
+				}
+				if posted {
 					rounds = append(rounds, run)
 				}
 			}
@@ -258,6 +269,40 @@ func reviewerFinishedIn(run int64) (bool, error) {
 		return false, &Fail{Msg: "gh answered jobs x cannot read: " + err.Error(), Next: "gh run view " + fmt.Sprint(run)}
 	}
 	return jobs.reviewerFinished(), nil
+}
+
+// a feed item of the pr, as github answers a review, an inline thread or an issue comment
+type reviewItem struct {
+	User struct {
+		Login string `json:"login"`
+	} `json:"user"`
+	UpdatedAt   string `json:"updated_at"`
+	SubmittedAt string `json:"submitted_at"`
+	Body        string `json:"body"`
+}
+
+// a round posted when the reviewer left, since its run started, a review, an inline thread, or a summary comment with no checklist box open:
+// the action's progress comment alone is the stand-down a green run hides (frame #197: the checklist stopped at «review diff»)
+func reviewPosted(n, since string) (bool, error) {
+	for _, feed := range []string{"pulls/" + n + "/reviews", "pulls/" + n + "/comments", "issues/" + n + "/comments"} {
+		got, err := ghCodie("api", "--paginate", "repos/{owner}/{repo}/"+feed, "--jq", ".[]")
+		if err != nil {
+			return false, err
+		}
+		decoder := json.NewDecoder(strings.NewReader(got.out))
+		for {
+			var item reviewItem
+			if err := decoder.Decode(&item); err == io.EOF {
+				break
+			} else if err != nil {
+				return false, &Fail{Msg: "gh answered " + feed + " x cannot read: " + err.Error(), Next: "gh api repos/{owner}/{repo}/" + feed}
+			}
+			if item.User.Login == reviewerLogin && cmp.Or(item.SubmittedAt, item.UpdatedAt) >= since && !strings.Contains(item.Body, "- [ ]") {
+				return true, nil
+			}
+		}
+	}
+	return false, nil
 }
 
 // merge-auto's rule, read from github first since this verb may run outside a clone. a failed read answers false:

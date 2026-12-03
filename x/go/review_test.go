@@ -27,6 +27,9 @@ printf '%s %s\n' "$GH_TOKEN" "$*" >> "$d/calls.log"
 case "$1" in
 api) case "$*" in
 	*compare/*) echo "$FAKE_GH_COMPARE"; exit 0 ;;
+	*/pulls/*/reviews*|*/pulls/*/comments*|*/issues/*/comments*) [ -f "$d/feeds-fail" ] && { echo 'HTTP 502' >&2; exit 1; }
+		case "$*" in */reviews*) f=reviews ;; */pulls/*) f=inline ;; *) f=sticky ;; esac
+		cat "$d/$f.jsonl" 2>/dev/null; exit 0 ;;
 	*/jobs*) if [ "$FAKE_GH_JOBS_BODY" = fail ]; then echo 'HTTP 502' >&2; exit 1; fi
 		if [ -n "$FAKE_GH_JOBS_BODY" ]; then echo "$FAKE_GH_JOBS_BODY"; exit 0; fi
 		echo "{\"jobs\":[{\"name\":\"review-round / reviewer\",\"conclusion\":\"${FAKE_GH_JOB:-success}\"}]}"; exit 0 ;;
@@ -40,8 +43,26 @@ pr) case "$2 $*" in
 	esac ;;
 esac
 `)
+	feed(t, dir, "sticky", reviewerPost("2026-12-01T10:00:00Z", "### Review\n\n0 findings: nothing to fix."))
 	keys := keysFixture(t, map[string]string{"keychain:x-token-gh-x-codie-cc:x": farFuture + ":ghs_coder"})
 	return []string{"PATH=" + filepath.Join(dir, "bin") + ":" + os.Getenv("PATH"), "X_KEYS=" + keys}, dir
+}
+
+// one feed of the pr's reviewer posts (sticky, inline, reviews), the fake gh's answer for it
+func feed(t *testing.T, dir, name string, lines ...string) {
+	t.Helper()
+	write(t, filepath.Join(dir, name+".jsonl"), strings.Join(lines, "\n")+"\n")
+}
+
+func reviewerPost(at, body string) string { return postBy(reviewerLogin, at, body) }
+
+func postBy(login, at, body string) string {
+	text, _ := json.Marshal(body)
+	return fmt.Sprintf(`{"user":{"login":%q},"updated_at":%q,"submitted_at":%q,"body":%s}`, login, at, at, text)
+}
+
+func runCreated(number int, sha, at string) string {
+	return fmt.Sprintf(`{"id":%d,"run_number":%d,"head_branch":"codie/x","head_sha":%q,"created_at":%q,"status":"completed","conclusion":"success"}`, number, number, sha, at)
 }
 
 func runOf(number int, sha, status, conclusion string) string {
@@ -103,6 +124,53 @@ func TestReviewCountsNoRoundForAGreenRunWithASkippedJob(t *testing.T) {
 
 	if got.code != 0 || got.data["review"] != "requested" || !strings.Contains(calls(t, dir), "--add-label") {
 		t.Fatalf("exit %d, review %v, want a round requested:\n%s%s", got.code, got.data["review"], calls(t, dir), got.stdout)
+	}
+}
+
+// frame #197: a green run whose reviewer stopped at «review diff» left only the action's progress comment
+func TestReviewCountsARoundOnlyWhenTheReviewerPosted(t *testing.T) {
+	t.Parallel()
+	const started = "2026-12-02T10:00:00Z"
+	const after, before = "2026-12-02T10:01:00Z", "2026-12-01T10:00:00Z"
+	const progress = "**Claude finished** in 41s\n\n- [x] read REVIEW.md\n- [ ] review diff\n- [ ] post inline threads + summary"
+	cases := []struct {
+		name                   string
+		sticky, inline, review []string
+		want                   string
+	}{
+		{"only a progress comment with a box left open", []string{reviewerPost(after, progress)}, nil, nil, "requested"},
+		{"the progress comment beside an inline thread", []string{reviewerPost(after, progress)}, []string{reviewerPost(after, "a thread")}, nil, "current"},
+		{"a submitted review", nil, nil, []string{reviewerPost(after, "verdict")}, "current"},
+		{"a summary with no box open", []string{reviewerPost(after, "### Review\n\n0 findings")}, nil, nil, "current"},
+		{"a summary from before the run started", []string{reviewerPost(before, "### Review\n\n0 findings")}, nil, nil, "requested"},
+		{"a summary by another login", []string{postBy("x-codie-cc[bot]", after, "### Review\n\n0 findings")}, nil, nil, "requested"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			env, dir := fakeGh(t, []string{runCreated(1, headSha, started)})
+			feed(t, dir, "sticky", c.sticky...)
+			feed(t, dir, "inline", c.inline...)
+			feed(t, dir, "reviews", c.review...)
+
+			got := xIn(t, t.TempDir(), env, "lane", "review", "7")
+
+			if got.code != 0 || got.data["review"] != c.want {
+				t.Fatalf("exit %d, review %v, want %s\n%s", got.code, got.data["review"], c.want, got.stdout)
+			}
+		})
+	}
+}
+
+func TestReviewRefusesWhenTheReviewersPostsCannotBeRead(t *testing.T) {
+	t.Parallel()
+	env, dir := fakeGh(t, []string{runOf(1, headSha, "completed", "success")})
+	write(t, filepath.Join(dir, "feeds-fail"), "")
+
+	got := xIn(t, t.TempDir(), env, "lane", "review", "7")
+
+	if got.code != 1 || got.data["review"] != nil || strings.Contains(calls(t, dir), "pr edit") {
+		t.Fatalf("exit %d, review %v, want a refusal and no label:\n%s%s", got.code, got.data["review"], calls(t, dir), got.stdout)
 	}
 }
 
