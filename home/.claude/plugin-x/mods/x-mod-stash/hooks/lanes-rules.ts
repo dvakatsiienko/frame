@@ -423,3 +423,16 @@ export function laneRolesNow(lane: StashLane): StashLane {
         ...(lane.linkedIds ? { linkedIds: now(lane.linkedIds) } : {}),
     };
 }
+// the chunk is the run of steps around the pointer that share its ticket; its last step is the close `x lane landed` ticks,
+// so a codie's chunk is built once every step before it is done
+export function hasBuildStepsLeft(card: Pick<StashLane, 'current' | 'items'>) {
+    const { current, items } = card;
+    if (current >= items.length) return false;
+    const ticket = items[current]?.ticket;
+    let first = current;
+    while (first > 0 && items[first - 1]?.ticket === ticket) first--;
+    let last = current;
+    while (last + 1 < items.length && items[last + 1]?.ticket === ticket)
+        last++;
+    return items.slice(first, last).some((item) => !item.isDone);
+}

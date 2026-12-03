@@ -13,7 +13,7 @@ import {
     roundOf,
     severeOf,
 } from './parse.ts';
-import { isToCoordinator } from './quiet-gate.ts';
+import { isToCoordinator } from './quiet-send.ts';
 import { laneMember, registry } from './roster.ts';
 import {
     MAIN_ROLE,

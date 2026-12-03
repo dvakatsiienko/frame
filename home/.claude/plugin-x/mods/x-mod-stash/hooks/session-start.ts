@@ -35,7 +35,8 @@ import {
 } from './orbit-store.ts';
 import { registerOrbitTool } from './orbit-tool.ts';
 import { relayCrowWake, wakeForParkedLanes } from './parked-wake.ts';
-import { quietBooks, quietIdle } from './quiet-gate.ts';
+import { quietBooks } from './quiet-ledger.ts';
+import { quietIdle } from './quiet-release.ts';
 import { registerReactTools } from './reaction-record.ts';
 import { isOpen } from './roster.ts';
 import { showClioAsks } from './rows.ts';

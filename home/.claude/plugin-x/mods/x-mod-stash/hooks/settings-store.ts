@@ -447,3 +447,9 @@ export function resetSettings() {
     resetObject(state, loaded());
     knobRefusals.clear();
 }
+export async function quietKindsOff($: EngineInterface) {
+    const off: string[] = [];
+    for (const { kind, name } of QUIET_KINDS)
+        if (!(await readSwitch($, name))) off.push(kind);
+    return off;
+}

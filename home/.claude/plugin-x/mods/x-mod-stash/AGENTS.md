@@ -10,7 +10,7 @@ dima's board, band and orbit in one cc mod; `FTR.md` lists what each feature doe
 - a `$.state` key is a literal or a const of the file calling `$.state`: one per file, the same string
 - a `$`-using helper past an import is a `function` declaration: validate refuses an arrow
 - a module-level `let` changes only inside its own module; another module calls its setter (`reshowLanes`, `patchBand`)
-- a module variable is given back at a quit, in its module's `reset…`, which `session-reset.ts` calls; any other top-level value is `as const` or Readonly (`~/frame/script/lib/stash-resets.test.ts` names each shape)
+- a module variable is given back at a quit, in its module's `reset…`, which `session-reset.ts` calls: a `let` by its own init, an empty Map or Set by `.clear()`, a lock by `.reset()`, an object as `const state = loaded()` by `resetObject(state, loaded())`; any other top-level value is `as const` or Readonly (`~/frame/script/lib/stash-resets.test.ts`)
 - a sibling module reruns with the entry on a hot reload, so its lets reset as register.tsx's did (`../engine.md`)
 
 ## each file's one concern, by layer, top down
@@ -47,7 +47,11 @@ a file per line, under its layer; an owner holds one store or shelf file and the
 - `orbit-presses.ts` — a 🛎️/↩️/steer press, its marks, a stranded line
 - `orbit-tool.ts` — the orbit tool's schema and ops, the fleet's ask counter
 - `parked-wake.ts` — a parked lane's wake, crow's relay (`relay.json`)
-- `quiet-gate.ts` — quiet comms: a received message, a ping's send, hold and release, `/quiet`
+- `quiet-commands.ts` — `/quiet on | off` and `/quiet-delivery-test`
+- `quiet-ledger.ts` — the books poll: the ledger once a minute, its alarms
+- `quiet-receive.ts` — a member's ping reaching clio, judged held, logged or passed; the answer slot
+- `quiet-release.ts` — the held pings' share of the held store, released at the quiet wait or by a riding line's push
+- `quiet-send.ts` — a SendMessage to clio: the answer it spends, the line its sender reads
 - `reply-fix.ts` — a reply's 🔭 waits and tasks, the wrap_up stop, its fixes
 - `rows.ts` — the board's session rows (`members`), each clio's waiting asks
 - `seat.ts` — the main seat moved by `x thread rename --role`
@@ -89,7 +93,7 @@ a file per line, under its layer; an owner holds one store or shelf file and the
 - `orbit.ts` — orbit's rules over one session's orbit
 - `pace.ts` — the 5h ladder's numbers and words
 - `parse.ts` — a reply's text rules
-- `quiet.ts` — the quiet gate's words and the message kinds table
+- `quiet.ts` — quiet comms' words and the message kinds table
 - `reactions.ts` — dima's reactions' weight and joined lines
 - `tree.ts` — `cleanTree`, a tree the engine takes
 - `util.ts` — small shared helpers, `serial()`
