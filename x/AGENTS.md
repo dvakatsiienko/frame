@@ -59,6 +59,10 @@ the checks sixth sense or codie on `x` starts from.
 - **a queue or lock change** gets a two-runs probe in one checkout (FRM-521).
 - **a conflict's resolved line** is its own mutant target (BYT-94).
 
+## brief
+
+- `brief preflight` refuses a number in the ticket's `## 🎯 done test` that no exit line says, or says differently, naming both lines (`go/preflight_done.go`); `lane dispatch` shares the check
+
 ## output
 
 - agent mode (`CLAUDECODE` / `AI_AGENT` set, a pipe, or `--json`): one json envelope on stdout,
@@ -88,6 +92,6 @@ the checks sixth sense or codie on `x` starts from.
 - **two pr modes**: plain prs in core; stacked prs in the add-on (`go/stacks*`, on trial, easy to delete) behind `//go:build !nostacks`, reaching core only via `laneAddOn` (`lane.go`); `go/nostacks-pass.sh` reruns lane tests built out; deleting it is those files and that pass
 - `lane push` tries again on a 5xx — curl's `returned error: 5xx` over https, github's `Internal Server Error` over ssh — up to 3 tries
 
-- **the by-hand worktree unlock**: a git-crypt repo keeps its key in the main `.git`, never under `.git/worktrees/<n>/`, so a fresh worktree holds ciphertext and **even a pathspec `git add` dies on the clean filter** (the index refresh runs it over every locked file). `EnterWorktree` trees are unlocked by `shelf/hooks/worktree-seed.sh`, and `x lane seed <path>` runs that same hook on a hand-made tree (unlock, mod types and tsconfigs, install); doing it by hand, a `git worktree add` takes `-c filter.git-crypt.smudge=cat -c filter.git-crypt.required=false`, then, inside the tree, `x lane unlock` — the unlock with both filters off (it runs `git status`, which dies on the clean filter), plus the remove + checkout per still-locked file from the `lane commit` line above. a tree still locked: `git -c filter.git-crypt.clean=cat -c filter.git-crypt.required=false add|commit` is safe only after `git hash-object --no-filters <locked file>` equals its `git ls-files -s` blob
+- **the by-hand worktree unlock**: a git-crypt key lives in the main `.git`, so a fresh worktree holds ciphertext and even a pathspec `git add` dies on the clean filter. `EnterWorktree` trees unlock through `shelf/hooks/worktree-seed.sh`; `x lane seed <path>` runs that hook on a hand-made tree. by hand: `git -c filter.git-crypt.smudge=cat -c filter.git-crypt.required=false worktree add`, then `x lane unlock` inside (both filters off, then remove + checkout per still-locked file). a tree still locked commits with `git -c filter.git-crypt.clean=cat -c filter.git-crypt.required=false add|commit` only after `git hash-object --no-filters <file>` equals its `git ls-files -s` blob
 
 `PRODUCT.md` (the want, what x is not) · `FTR.md` + `GLOSSARY.md` — read your section before changing what x does.

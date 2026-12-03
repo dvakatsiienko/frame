@@ -107,7 +107,7 @@ func preflightFindings(repo, id, body string, paths []string, section string, st
 
 	var found []finding
 	exits := 0
-	if err := step("lint", "the exit lines and the grill words", func() (string, error) {
+	if err := step("lint", "the exit lines, the done test's numbers and the grill words", func() (string, error) {
 		// the raw lines, headings included: a heading is the likeliest place for «redesign»; the spec's section too
 		sources := []struct{ text, where string }{{body, ""}}
 		if exitText != body {
@@ -143,6 +143,7 @@ func preflightFindings(repo, id, body string, paths []string, section string, st
 		if exits == 0 {
 			found = append(found, finding{1, "lint", "## exit", "the ticket has no exit lines"})
 		}
+		found = append(found, doneTestFindings(body, lines, exitText != body)...)
 		if line, recorded, signed := sealDrift(section, id, body); recorded != "" {
 			found = append(found, finding{line, "seal", "wish: line", "records body " + recorded + ", the ticket's text hashes to body " + signed + ": the ticket's text moved since the seal: read what changed, fold it into the section, then set the hash"})
 		}

@@ -715,7 +715,7 @@
                 }
             },
             "name": "brief preflight",
-            "purpose": "read a ticket before a lane: numbered exit lines whose commands resolve, nothing already on main, no redesign wording",
+            "purpose": "read a ticket before a lane: numbered exit lines that resolve and match the done test, nothing on main, no redesign",
             "steps": ["read", "lint", "verbs", "resolve", "main"]
         },
         {

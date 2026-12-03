@@ -524,6 +524,12 @@
   - when `x brief preflight <ticket>` runs
   - then it fails naming each verb or flag with its line, and runs nothing from the ticket; the segments of `|`, `&&` and `;` that do not start with `x` are skipped, `-h`, `--help`, a global flag and `--flag=value` pass, and a span or flag followed by `(new)` passes
   - decision: static against the embedded registry, never a subprocess — a ticket's text is data (dima, 2026-10-10)
+- ✅ `x brief preflight <ticket>` refuses a done-test number the exit lines do not say
+  - given a ticket whose `## 🎯 done test` says «within 30 seconds» and exit lines (the ticket's, or its lane spec's section) that say «within 45 s»
+  - when `x brief preflight <ticket>` runs
+  - then it refuses with a `done test` finding naming both lines, the exit line and the done-test line, with their numbers; with «within 30 s» in the exit lines it passes
+  - given a done-test number no exit line says at all, then it refuses naming the done-test line; given a done test with no number, or none at all, then it passes
+  - decision: a number is a duration, a count, a size or a percent; «30 seconds» and «0.5 min» are one number; a code span, an id, a date and a parenthetical in the done test (a re-sign note) are no number; a bare count matches any bare count (his o25, 3 Dec)
 
 ## probe
 
