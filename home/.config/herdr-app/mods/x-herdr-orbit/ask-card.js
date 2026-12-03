@@ -74,7 +74,10 @@ export function pickCommand(pick) {
  * @param {string} text @returns {({ kind: 'words', text: string } | { kind: 'code', lang: string, text: string })[]}
  */
 export function fencedParts(text) {
-    const cut = text.split(/^[ \t]*```([^\n]*)\n([\s\S]*?)^[ \t]*```[ \t]*$/mu);
+    // an info string holds no backtick, or «```a``` is code» would open a block
+    const cut = text
+        .replace(/\r\n?/gu, '\n')
+        .split(/^[ \t]*```([^`\n]*)\n([\s\S]*?)^[ \t]*```[ \t]*$/mu);
     /** @type {ReturnType<typeof fencedParts>} */
     const parts = [];
     for (let i = 0; i < cut.length; i += 3) {
@@ -101,11 +104,16 @@ export const copyTexts = (text) =>
         /** @returns {{ kind: 'block' | 'span', text: string }[]} */ (part) =>
             part.kind === 'code'
                 ? [{ kind: 'block', text: part.text }]
-                : [...part.text.matchAll(/`([^`\n]+)`/gu)]
-                      .map(([, span]) => span ?? '')
+                : [...part.text.matchAll(SPAN)]
+                      .map(([, , span = '']) =>
+                          /^ .*[^ ].* $/u.test(span) ? span.slice(1, -1) : span,
+                      )
                       .filter((span) => span.trim())
                       .map((span) => ({ kind: 'span', text: span })),
     );
+
+// a code span opens and closes on backtick runs of one length, so «`` a `b` c ``» is one span
+const SPAN = /(?<!`)(`+)(?!`)([^\n]*?[^`\n])\1(?!`)/gu;
 
 /** the room on a title's right that the pill takes, the card's padding counted @param {number} pillW */
 export const titleInset = (pillW) =>

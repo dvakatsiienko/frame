@@ -281,6 +281,25 @@ describe('what a copy press copies (FRM-654 slice A)', () => {
         expect(copyTexts('read /tmp/a.png and ` ` and a `` pair')).toEqual([]);
     });
 
+    test('a line with a span after its backticks opens no block', () => {
+        expect(copyTexts('```a``` is code\nfoo\n```sh\nls\n```')).toEqual([
+            { kind: 'span', text: 'a' },
+            { kind: 'block', text: 'ls' },
+        ]);
+    });
+
+    test('a double-backtick span copies whole, its padding space dropped', () => {
+        expect(copyTexts('run `` a `b` c `` now')).toEqual([
+            { kind: 'span', text: 'a `b` c' },
+        ]);
+    });
+
+    test('a block written with crlf copies with no carriage return', () => {
+        expect(copyTexts('```\r\nls\r\npwd\r\n```\r\n')).toEqual([
+            { kind: 'block', text: 'ls\npwd' },
+        ]);
+    });
+
     test('a span inside a block is the block’s, never its own', () => {
         expect(copyTexts('```\necho `date`\n```')).toEqual([
             { kind: 'block', text: 'echo `date`' },
