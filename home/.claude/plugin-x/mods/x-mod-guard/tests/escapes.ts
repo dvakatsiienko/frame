@@ -673,6 +673,25 @@ export const ESCAPES: readonly Row[] = [
             `${shell} <<EOF\nrm -rf x\nEOF`,
         ],
     ),
+    // a scratch clone's local git runs: under an os temp root, or the job's own tmp (FRM-346's retro, the hunt's T2-2)
+    [
+        'runs',
+        'scratch-clone',
+        'a reset under /tmp',
+        'cd /tmp/r && git reset --hard',
+    ],
+    [
+        'runs',
+        'scratch-clone',
+        'a clean under /var/folders',
+        'git -C /var/folders/x/T/r clean -fd',
+    ],
+    [
+        'runs',
+        'scratch-clone',
+        'a branch delete in the job tmp',
+        `cd ${TMP} && git branch -D x`,
+    ],
     // a member's pasteboard write (FRM-612): the table's world is a codie by its 🔧 name
     ['refused', 'clipboard', 'pbcopy at a pipeline end', 'printf x | pbcopy'],
     [

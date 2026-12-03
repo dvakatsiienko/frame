@@ -1,6 +1,7 @@
 import type { On } from 'claude-code';
 
 import { type Engine, expect, mock, test } from './shared-boot.ts';
+import { liveStore } from './store.ts';
 
 function world(on: On, cwd = '/repo') {
     mock.clock(on, { now: 1_000_000 });
@@ -119,6 +120,23 @@ test('two raw pr reads in one session hint once', async ($, on) => {
         hinted(first.context, 'x gh pr').length,
         hinted(second.context, 'x gh pr').length,
     ]).toEqual([1, 0]);
+});
+
+// the hunt's A4-14: a mark per session piled up in the shared store, pruned by nothing
+test('the pr hint leaves nothing in the shared store', async ($, on) => {
+    const store = liveStore(on);
+    mock.clock(on, { now: 1_000_000 });
+    on('fs.exists', () => ({ value: true }));
+    on('fs.list', () => ({ value: [] }));
+    on('session.id', () => ({ value: 'a1a1a1a1-0000' }));
+    on('session.cwd', () => ({ value: '/repo' }));
+    on('env.get', () => ({ value: '/home' }));
+    on('tool.call', () => ({ result: {}, text: 'ran' }));
+    const r = await bash($, 'gh pr view 12');
+    expect([hinted(r.context, 'x gh pr').length, [...store.keys()]]).toEqual([
+        1,
+        [],
+    ]);
 });
 
 // FRM-394: gh's --jq is gojq, not jq

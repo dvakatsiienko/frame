@@ -126,5 +126,11 @@ async function count(
     } satisfies DayCount);
     const oldest = `${DAY}${day(at - DAYS * 86_400_000)}`;
     for (const old of keys)
-        if (old.startsWith(DAY) && old < oldest) await $.store.delete(old);
+        if (
+            (old.startsWith(DAY) && old < oldest) ||
+            LEFTOVER.some((k) => old === k || old.startsWith(`${k}:`))
+        )
+            await $.store.delete(old);
 }
+// keys no code writes any more: the pr hint's old per-session mark, and rules the FRM-581 cut deleted (A4-14)
+const LEFTOVER = ['pr-hinted', 'slow', 'linear-milestones', 'origins'];

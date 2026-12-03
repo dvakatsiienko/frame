@@ -299,7 +299,10 @@ export const register: Register = (on) => {
                     : await tickFor(
                           $,
                           guardedOf(command),
-                          quotesCommand(command),
+                          // his tick quotes what the agent typed, which the rewrite may have quoted since
+                          (t) =>
+                              quotesCommand(command)(t) ||
+                              quotesCommand(typed)(t),
                           spends,
                       );
                 // his tick on one command of a longer line passes that one when the rest of the line meets no floor rule; a

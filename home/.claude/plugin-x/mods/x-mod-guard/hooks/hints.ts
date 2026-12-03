@@ -35,15 +35,18 @@ async function rememberHelps($: EngineInterface, clis: string[]) {
         await $.state.set(HELPED, [...value, ...fresh]).catch(() => undefined);
 }
 
-// the pr-read hint once a session: it fired 187 times in one (FRM-519 item 11); a /clear's new id hears it again
-const PR_HINTED = 'pr-hinted:';
+// the pr-read hint once a session: it fired 187 times in one (FRM-519 item 11); a /clear's new id hears it again. kept in
+// the session's own $.state, so nothing piles up in the shared store (A4-14)
+const PR_HINTED = { key: 'prHinted', plugin: 'x-mod-guard' } as const;
 async function oncePrHint($: EngineInterface, found: string[]) {
     if (!found.includes(PR_HINT)) return found;
     const sid = await $.session.id().catch(() => undefined);
     if (!sid) return found;
-    if (await $.store.get(PR_HINTED + sid).catch(() => undefined))
-        return found.filter((h) => h !== PR_HINT);
-    await $.store.set(PR_HINTED + sid, true).catch(() => undefined);
+    const { value } = await $.state
+        .get(PR_HINTED)
+        .catch(() => ({ value: undefined }));
+    if (value === sid) return found.filter((h) => h !== PR_HINT);
+    await $.state.set(PR_HINTED, sid).catch(() => undefined);
     return found;
 }
 
