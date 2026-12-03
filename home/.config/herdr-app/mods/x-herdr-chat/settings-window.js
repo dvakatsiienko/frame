@@ -1,7 +1,14 @@
 // x-herdr-settings, «settings» (FRM-638 slice 7), drawn by this chat, shaped like shepherdr's: a card in the middle of herdr, a page
 // list on the left, each row a title, one dim line and its control on the right. rows come from settings-model.js,
 // values from the one settings file through settings-io.js; colours only from theme(), so it follows herdr's theme
-import { Textarea, TextareaState, h_flex, v_flex } from 'gpui-base';
+import {
+    Input,
+    InputState,
+    Textarea,
+    TextareaState,
+    h_flex,
+    v_flex,
+} from 'gpui-base';
 import { div } from 'gpui-kit';
 import { closeOverlay, notify, theme, watchFolder } from 'herdr';
 
@@ -61,9 +68,32 @@ export function createSettingsWindow(at, cx) {
         values: /** @type {Record<string, unknown>} */ ({}),
         /** the window's own keys: Esc, wherever focus sits inside it */
         windowKeys: cx.focus_handle(),
+        /** a one-line box per word row: his word for a reaction, kept at Enter or when he leaves the box */
+        wordBoxes: /** @type {Map<string, any>} */ (new Map()),
     };
     // a box per note row, made here since a text state is never made while drawing
     for (const r of settingRows) {
+        if (r.control.kind === 'word') {
+            const box = InputState.new({ placeholder: String(r.default) });
+            /** @param {any} _e @param {any} cx */
+            const keep = (_e, cx) => {
+                const word = String(box.value()).trim();
+                if (word === s.values[r.key]) return;
+                writeSettings({ [r.key]: word || r.default }).catch((e) =>
+                    notify({
+                        body: String(e?.message ?? e),
+                        level: 'error',
+                        title: 'the word was not saved',
+                    }),
+                );
+                if (!word) box.set_value(String(r.default));
+                cx.notify();
+            };
+            box.on('submit', keep);
+            box.on('blur', keep);
+            s.wordBoxes.set(r.key, box);
+            continue;
+        }
         if (r.control.kind !== 'text') continue;
         const box = TextareaState.new({});
         box.set_auto_grow(3, 10);
@@ -87,6 +117,8 @@ export function createSettingsWindow(at, cx) {
         s.values = await readSettings();
         for (const [key, box] of s.noteBoxes)
             box.set_value(noteShown(s.values[key], s.noteDefaults[key] ?? ''));
+        for (const [key, box] of s.wordBoxes)
+            box.set_value(String(s.values[key] ?? ''));
         s.isNotesReady = true;
         cx.notify();
         // a change made elsewhere (the old chat's window, a shell) shows here too
@@ -225,7 +257,7 @@ export function createSettingsWindow(at, cx) {
 
 /**
  * @typedef {{ page: string, values: Record<string, unknown>, notes: Record<string, string>,
- *   noteBoxes: Map<string, any>, noteDefaults: Record<string, string>, isNotesReady: boolean,
+ *   noteBoxes: Map<string, any>, wordBoxes: Map<string, any>, noteDefaults: Record<string, string>, isNotesReady: boolean,
  *   keys: KeysShown, keysNote: string, keyCapture: any, recording: string | null,
  *   change: (key: string, value: unknown, cx: any) => void, close: () => void, pickPage: (id: string, cx: any) => void,
  *   recordKey: (keystroke: string, cx: any) => void, saveNote: (key: string, isReset: boolean, cx: any) => void,
@@ -486,6 +518,19 @@ function row(t, w, r) {
 function control(t, w, r) {
     const value = w.values[r.key] ?? r.default;
     const c = r.control;
+    const word = w.wordBoxes.get(r.key);
+    if (c.kind === 'word' && word)
+        return div()
+            .id(`chat-settings-${r.key}`)
+            .w(240)
+            .px(8)
+            .py(4)
+            .rounded(6)
+            .border_1()
+            .border_color(t.input)
+            .bg(t.background)
+            .text_size(TEXT.body)
+            .child(Input.new(word));
     if (c.kind === 'toggle') {
         const isOn = value === true;
         // shepherdr's switch: the accent track with the knob at the right when on

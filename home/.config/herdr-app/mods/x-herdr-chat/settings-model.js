@@ -2,10 +2,29 @@
 // mod's file, so this chat holds every page its window shows; settings-store.js keeps their values, settings-window.js
 // draws them. a row joins only once its mod acts on it
 
-/** @typedef {{ kind: 'toggle' } | { kind: 'choice', options: { value: unknown, label: string }[] } | { kind: 'checks', options: { value: string, label: string, isLocked?: boolean }[] } | { kind: 'stepper', min: number, max: number, step: number, unit: string } | { kind: 'text', needs: string[] }} Control */
+/** @typedef {{ kind: 'toggle' } | { kind: 'choice', options: { value: unknown, label: string }[] } | { kind: 'checks', options: { value: string, label: string, isLocked?: boolean }[] } | { kind: 'stepper', min: number, max: number, step: number, unit: string } | { kind: 'text', needs: string[] } | { kind: 'word' }} Control */
 /** @typedef {{ key: string, title: string, why: string, control: Control, default: unknown }} Row */
 /** @typedef {{ heading: string, rows: Row[] }} Group */
 /** @typedef {{ id: string, icon: string, title: string, about: string, groups: Group[] }} Page */
+
+// his words for the pinned seven (FRM-582 C), his drafts as the defaults; x-mod-stash shows each beside its kind, fixed
+// there (its reactions.ts `reactionKinds`): a word never changes what a reaction allows
+/** @type {[string, string, string][]} */
+const REACT_WORDS = [
+    ['🚄', 'go', 'yes'],
+    ['👍', 'good, go on', 'yes'],
+    ['👎', 'no, ask me why', 'replay'],
+    ['✅', 'agreed, nothing to answer', 'yes'],
+    ['👀', 'seen and moving', 'mood'],
+    ['🤔', 'unsure', 'mood'],
+    ['🎉', 'good news', 'mood'],
+];
+// what each kind lets an agent do, as the row says it
+const KIND_WHY = {
+    mood: 'a mood: an agent reads your word, nothing more',
+    replay: 'a no: the agent goes another round, asking why if you gave none',
+    yes: 'a yes to what that message proposed; a push, delete or merge still asks',
+};
 
 // the words a second wind note must keep, or a thread may never compact: the op's name and the handoff step
 const WIND_WORDS = ['second-wind', 'handoff'];
@@ -188,7 +207,7 @@ export const pages = [
         title: 'dock',
     },
     {
-        about: 'the chat view: how its replies read',
+        about: 'the chat view: how its replies read, and your word for each reaction',
         groups: [
             {
                 heading: 'replies',
@@ -201,6 +220,16 @@ export const pages = [
                         why: 'a long reply of an earlier turn shows its first lines and a Show more; off, every reply reads whole',
                     },
                 ],
+            },
+            {
+                heading: '🫟 reactions',
+                rows: REACT_WORDS.map(([emoji, word, kind]) => ({
+                    control: { kind: 'word' },
+                    default: word,
+                    key: `react.${emoji}.label`,
+                    title: emoji,
+                    why: KIND_WHY[/** @type {keyof typeof KIND_WHY} */ (kind)],
+                })),
             },
         ],
         icon: '💬',

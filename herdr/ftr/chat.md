@@ -101,6 +101,12 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - then the emoji shows on the dim line in his accent, no turn starts, and it is still there after a reload or a thread switch
   - and the same emoji again before a turn took it takes it away; once a turn took it, it stays and a second pick does nothing
   - decision: the dim line is a view of its own, the one place in a list row that hears a press ([herdr-app#894](https://github.com/herdrdev/herdr-app/issues/894))
+- ⬜ his word for each of the seven reactions (FRM-582 C)
+  - makes: `react.<emoji>.label` rows in `~/.claude/shelf/herdr-settings/settings.json`
+  - given settings, page chat, group 🫟 reactions
+  - then each of 🚄 👍 👎 ✅ 👀 🤔 🎉 shows his word in a one-line box, his drafts at first, and under it what the reaction allows
+  - when he edits a word and presses Enter or leaves the box, then it is saved; a box left empty reads as his draft again
+  - decision: the word reaches an agent beside the reaction; what the reaction allows stays fixed in x-mod-stash
 - ⬜ a code block copies its command
   - makes: the fence's exact text on the clipboard, no trailing newline
   - given a reply holds a closed fence
