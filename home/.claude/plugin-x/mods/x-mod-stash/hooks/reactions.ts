@@ -105,7 +105,10 @@ function itemsOf(emoji: string[], words: Record<string, unknown>) {
     const items = emoji
         .filter((e) => !isSplit || !['👍', '👎'].includes(emojiKey(e)))
         .sort((a, b) => rank(a) - rank(b))
-        .map((e) => `${e} «${wordOf(words, e)}» (${KIND_WORDS[kindOf(e)]})`);
+        .map((e) => {
+            const word = wordOf(words, e);
+            return `${e}${word ? ` «${word}»` : ''} (${KIND_WORDS[kindOf(e)]})`;
+        });
     return [
         ...(isSplit ? ['both 👍 and 👎: neither counts, ask him'] : []),
         ...items,

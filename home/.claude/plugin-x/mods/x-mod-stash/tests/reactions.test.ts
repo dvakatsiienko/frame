@@ -466,6 +466,16 @@ test("with no react rows in herdr's settings, react's legend and his reacted lin
     ]);
 });
 
+// sixth sense round 2 on 07cf9384: an emoji outside the seven has no word, and its line names none
+test('an emoji outside the seven joins with its kind alone, beside a worded one', async ($, on) => {
+    const s = await session($, on);
+    s.files.set(JOINS, react('r1', '🎈') + react('r2', '👍🏽'));
+    await say($);
+    expect(reacted(s)).toEqual([
+        `🫟 dima reacted 👍🏽 «good, go on» (${YES}), 🎈 (mood) to: «${golden.firstWords}»`,
+    ]);
+});
+
 test('an add this turn already joined joins no second time at its tool step', async ($, on) => {
     const s = await session($, on);
     s.files.set(JOINS, react('r1', '👍'));
