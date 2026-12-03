@@ -120,6 +120,14 @@ export function roundKeyFor(
     );
 }
 
+// a key last counted before the codie's dispatch is an earlier chunk's: a ticket that comes back opens its count fresh,
+// its shas kept so a resend still says nothing («final on 15e92d66 (FRM-727, …)» read «round 3» off FRM-727's 1 Dec
+// rounds, sixth sense round 1 on 15e92d66)
+export const roundsSince = (kept: LaneRounds, dispatchedAt?: number) =>
+    dispatchedAt !== undefined && (kept.at ?? 0) < dispatchedAt
+        ? { count: 0, shas: kept.shas }
+        : kept;
+
 // the key after one round, `severe` the P0 and P1 count its line named; undefined for a resend, its sha long or short
 export function roundTaken(
     kept: LaneRounds,
@@ -225,11 +233,15 @@ export async function laneRoundLine(
             self,
         );
         if (!lane) return NO_TICKET;
-        const kept =
+        const kept = roundsSince(
             rounds[lane] ??
-            roundsOf(
-                await $.store.get(LANE_ROUNDS + lane).catch(() => undefined),
-            );
+                roundsOf(
+                    await $.store
+                        .get(LANE_ROUNDS + lane)
+                        .catch(() => undefined),
+                ),
+            self.dispatchedAt,
+        );
         const after = roundTaken(kept, round, severe, now);
         if (!after) return undefined;
         await writeWhole(

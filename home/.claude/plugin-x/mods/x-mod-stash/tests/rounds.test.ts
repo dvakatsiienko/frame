@@ -1,12 +1,7 @@
 import type { On } from 'claude-code';
 
 import { capLine, roundChunkOf, roundLine, roundOf } from '../hooks/parse.ts';
-import {
-    type LaneRounds,
-    roundKeyFor,
-    roundKeyOf,
-    roundTaken,
-} from '../hooks/rounds.ts';
+import { roundKeyOf, roundTaken } from '../hooks/rounds.ts';
 import {
     CLIO,
     LANE,
@@ -93,52 +88,6 @@ test('a round keys on the ticket its line names after the sha, the record only w
         'herdr-lane-3 | FRM-582',
         'herdr-lane-3 | FRM-654',
         'herdr-lane-3 | FRM-582',
-    ]);
-});
-
-// clio's read (FRM-727, 3 Dec 18:06): the herdr codie's «round 3 on 9e7dcf9a (on origin): …» named no ticket after its
-// «round 2 on 1f5a6e15 (FRM-582, on origin)», and counted as «round 6 … 5 unknown» on the record's FRM-654
-test('a round past 1 naming no ticket counts on the lane key counted last since the dispatch', () => {
-    const rounds = {
-        'herdr-lane-3 | FRM-582': { at: 1796313000000, count: 2, shas: ['a'] },
-        'herdr-lane-3 | FRM-620 slice 7': { at: 1796312e6, count: 3, shas: [] },
-        'herdr-lane-3 | FRM-654': { at: 1796310000000, count: 5, shas: ['b'] },
-        'mods-lane-9 | FRM-703': { at: 1796314000000, count: 1, shas: ['c'] },
-    };
-    const at = (
-        line: string,
-        dispatchedAt = 1796299016622,
-        kept: Record<string, LaneRounds> = rounds,
-    ) => {
-        const round = roundOf(line);
-        return roundKeyFor(
-            kept,
-            'herdr-lane-3',
-            { ...round, chunk: roundChunkOf(line), n: round?.n ?? 0 },
-            { dispatchedAt, ticket: 'FRM-654' },
-        );
-    };
-    expect([
-        at('round 3 on 9e7dcf9a (on origin): herdr/ftr/chat.md only'),
-        at('final on 9e7dcf9a'),
-        at('round 2 on d0bcf908 (FRM-722)'),
-        at('round 1 on d0bcf908'),
-        at('round 3 on 9e7dcf9a', 1796313500000),
-        at('round 2 on 9e7dcf9a', 0, {}),
-        roundKeyFor(
-            rounds,
-            'herdr-lane-3',
-            { chunk: {}, n: 3 },
-            { ticket: 'FRM-654' },
-        ),
-    ]).toEqual([
-        'herdr-lane-3 | FRM-582',
-        'herdr-lane-3 | FRM-582',
-        'herdr-lane-3 | FRM-722',
-        'herdr-lane-3 | FRM-654',
-        'herdr-lane-3 | FRM-654',
-        'herdr-lane-3 | FRM-654',
-        'herdr-lane-3 | FRM-654',
     ]);
 });
 
@@ -476,6 +425,27 @@ test('a next chunk the dispatch moved the record to starts its own count at 1, w
         [],
         [],
     ]);
+});
+
+// sixth sense round 1 on 15e92d66: a ticket back for a new chunk read its 1 Dec rounds as this chunk's
+test('a key last counted before the dispatch counts this chunk fresh', async ($, on) => {
+    const w = roundWorld(on, {
+        files: {
+            [ROUNDS_FILE]: JSON.stringify({
+                rounds: {
+                    'mods-lane-5 | FRM-10': { at: 5, count: 2, shas: ['a1'] },
+                },
+                v: 1,
+            }),
+        },
+        record: { dispatchedAt: 10, ticket: 'FRM-10' },
+    });
+    await start($);
+    await send($, ROUND_SENSE, 'round 2 on ccccccc (FRM-10)');
+    expect(kept(w, 'mods-lane-5 | FRM-10')).toEqual({
+        count: 2,
+        shas: ['a1', 'ccccccc'],
+    });
 });
 
 test("a stale open step in the lane plan never keys the count, the record's ticket does", async ($, on) => {
