@@ -51,6 +51,7 @@ import { createPictureViewer } from './picture-viewer.js';
 import { MINI_STOP, createQuillMini } from './quill-mini.js';
 import { createQuill } from './quill-view.js';
 import { createReactPicks } from './react-picks.js';
+import { sevenView } from './react-seven.js';
 import { emojisOn } from './reactions.js';
 import { createRowModel } from './row-model.js';
 import { createSendPath } from './send-path.js';
@@ -388,6 +389,8 @@ export default class Chat extends View {
      * @param {import('gpui-kit').AsyncContext} cx
      */
     init(_props, cx) {
+        // the smiley's popup is drawn from its props alone
+        if (props()?.reactSeven) return;
         if (props()?.settingsWindow) {
             this.settingsWindow = createSettingsWindow(
                 {
@@ -431,6 +434,12 @@ export default class Chat extends View {
     /** @param {Context} _cx */
     render(_cx) {
         if (this.settingsWindow) return this.settingsWindow.render();
+        if (props()?.reactSeven)
+            return sevenView(
+                /** @type {Theme} */ (readableTheme(theme())),
+                props().reactSeven,
+                props().overlay,
+            );
         // a theme that paints the terminal in its text colour (win98) gives the chat a background he can read on
         const t = /** @type {Theme} */ (readableTheme(theme()));
         // the chat finds its own thread, as the old chat did; on screen it names it for the deck's ⌘⇧K, hidden it names none
@@ -845,6 +854,7 @@ export default class Chat extends View {
         this.audioApp = audioAppOf(values);
         this.band.applySettings(values);
         this.isShowMore = values['chatter.showMore'] === true;
+        this.picks.applySettings(values);
     }
 
     /** the quill-mini on words he selected @param {import('./selection.js').SelectedAt} selected @param {Context} cx */

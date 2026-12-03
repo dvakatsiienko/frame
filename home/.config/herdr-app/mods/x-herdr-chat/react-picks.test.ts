@@ -3,7 +3,14 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { reactionJoinRow as golden } from '../../../../.claude/plugin-x/mods/x-mod-stash/tests/fixtures/reaction-join-row.ts';
 
 const files = new Map<string, string>();
-const overlays: { props: { pane: string; mine: string[] } }[] = [];
+type Asked = { pane: string; mine: string[] };
+const overlays: {
+    mod: string;
+    props: Asked & { reactSeven?: Asked & { words: [string, string][] } };
+}[] = [];
+/** the picker's props, his seven's or the whole one's */
+const askedOf = (o: (typeof overlays)[number] | undefined) =>
+    o?.props.reactSeven ?? o?.props;
 const said: string[] = [];
 const lock = { isFree: true, now: 0 };
 
@@ -60,7 +67,7 @@ function chat(joined: string[] = [], isFeedRead = true) {
     /** opens the picker on a bubble and picks an emoji in it, its write awaited */
     const pick = async (row: { id: string }, emoji: string) => {
         picks.open(row as never, null);
-        const pane = overlays.at(-1)?.props.pane;
+        const pane = askedOf(overlays.at(-1))?.pane;
         let written: unknown = null;
         picks.heard(
             {
@@ -156,4 +163,22 @@ test('two chats keep both his picks on his own bubbles', async () => {
     const reloaded = chat().picks;
     await reloaded.load(cx as never);
     expect(reloaded.hisOn(mine as never)).toEqual(['🎉', '🚄']);
+});
+
+// FRM-582 follow-up, dima's tick 3 Dec: his seven alone, the whole picker behind one setting
+test('the smiley opens his seven with his words, the whole picker only with its setting on', () => {
+    const { picks } = chat();
+    picks.applySettings({ 'react.👍.label': 'good, go on' });
+    picks.open(reply as never, null);
+    const seven = overlays.at(-1);
+    expect([seven?.mod, seven?.props.reactSeven?.words.slice(0, 2)]).toEqual([
+        'x-herdr-chat',
+        [
+            ['🚄', '🚄'],
+            ['👍', 'good, go on'],
+        ],
+    ]);
+    picks.applySettings({ 'react.fullPicker': true });
+    picks.open(reply as never, null);
+    expect(overlays.at(-1)?.mod).toBe('chat-react');
 });

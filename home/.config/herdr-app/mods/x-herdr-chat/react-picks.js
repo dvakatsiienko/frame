@@ -1,10 +1,12 @@
-// his reactions from the chat (FRM-582 B): the react icon on a bubble's dim line opens herdr's own picker (the shipped
-// `chat-react` mod), whose pick comes back on shared `chat.reactreq`; on an agent's message the pick is one reaction
+// his reactions from the chat (FRM-582 B): the react icon on a bubble's dim line opens his seven (react-seven.js), or
+// herdr's own whole picker (the shipped `chat-react` mod) when his setting says so; either pick comes back on shared
+// `chat.reactreq`; on an agent's message the pick is one reaction
 // row in the thread's join file, on his own message it stays in the chat's data folder
 import { mkdir, readFile, writeFile } from 'fs/promises';
 import { appHome, home, notify, openOverlay } from 'herdr';
 
 import {
+    REACT_SEVEN,
     frequentOf,
     hisOn,
     ownReactionsOf,
@@ -23,6 +25,12 @@ const USES_FILE = 'react-uses.json';
 // the picker's size, as herdr's own chat opens it
 const PICKER_W = 360;
 const PICKER_H = 420;
+// his seven's popup (react-seven.js): one row of cells
+export const SEVEN_CELL = 36;
+export const SEVEN_PAD = 6;
+// a popup's 1 px border each side comes out of its width
+export const SEVEN_W = 7 * SEVEN_CELL + 2 * SEVEN_PAD + 2;
+export const SEVEN_H = SEVEN_CELL + 2 * SEVEN_PAD;
 // a pick older than this was meant for a chat that has since reloaded
 const PICK_FRESH_MS = 5000;
 
@@ -31,12 +39,12 @@ const PICK_FRESH_MS = 5000;
 
 /**
  * where the picker opens: its left edge at the press, above it when there is room, else below
- * @param {{ x: number, y: number } | null} press the press, in window px
+ * @param {{ x: number, y: number } | null} press the press, in window px @param {number} [height] the picker's
  * @returns {{ x: number, y: number } | 'pointer'}
  */
-export function pickerAt(press) {
+export function pickerAt(press, height = PICKER_H) {
     if (!press) return 'pointer';
-    const above = press.y - 14 - PICKER_H - 4;
+    const above = press.y - 14 - height - 4;
     return {
         x: Math.max(8, press.x - 12),
         y: above >= 8 ? above : press.y + 18,
@@ -59,6 +67,10 @@ export function createReactPicks(deps) {
     /** the bubble the open picker is for, and its thread @type {{ target: string, isMine: boolean, file: string, firstWords: string } | null} */
     let asked = null;
     let lastAt = 0;
+    /** his setting: the whole picker in place of his seven */
+    let isFull = false;
+    /** each of the seven with his word, from settings @type {[string, string][]} */
+    let words = REACT_SEVEN.map((e) => [e, e]);
 
     const pathOf = (/** @type {string} */ name) =>
         `${appHome()}/${DATA}/${name}`;
@@ -77,6 +89,14 @@ export function createReactPicks(deps) {
             : hisOn(deps.joinRows(), row.id);
 
     return {
+        /** his picker setting and his words for the seven @param {Record<string, unknown>} values */
+        applySettings(values) {
+            isFull = values['react.fullPicker'] === true;
+            words = REACT_SEVEN.map((e) => {
+                const word = values[`react.${e}.label`];
+                return [e, typeof word === 'string' ? word : e];
+            });
+        },
         /**
          * the picker's answer, read each draw: one pick acted on once
          * @param {unknown} shared what `chat.reactreq` holds @param {import('gpui-kit').Context} cx
@@ -189,6 +209,23 @@ export function createReactPicks(deps) {
                 isMine: row.kind === 'mine',
                 target: row.id,
             };
+            if (!isFull)
+                return openOverlay({
+                    at: pickerAt(press, SEVEN_H),
+                    height: SEVEN_H,
+                    kind: 'popup',
+                    mod: 'x-herdr-chat',
+                    props: {
+                        reactSeven: {
+                            mine: hisOnRow(row),
+                            pane,
+                            target: row.id,
+                            text: firstWords,
+                            words,
+                        },
+                    },
+                    width: SEVEN_W,
+                });
             openOverlay({
                 at: pickerAt(press),
                 height: PICKER_H,

@@ -97,11 +97,13 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ⬜ his reaction on a bubble (FRM-582 B)
   - makes: one reaction row in `~/.claude/shelf/herdr-joins/<sid>.jsonl` on an agent's message; on his own message an entry in `~/.config/herdr-app/data/x-herdr-chat/own-reactions.json`
   - given a bubble, his or an agent's
-  - when he presses the smiley at the end of its dim line and picks an emoji in herdr's picker (his seven first, his most used next, search for the rest)
+  - when he presses the smiley at the end of its dim line and picks one of his seven in its popup, his word for each on hover
   - then the emoji shows on the dim line in his accent, no turn starts, and it is still there after a reload or a thread switch
   - and the same emoji again before a turn took it takes it away; once a turn took it, it stays and a second pick does nothing
   - decision: the dim line is a view of its own, the one place in a list row that hears a press ([herdr-app#894](https://github.com/herdrdev/herdr-app/issues/894))
   - decision: the smiley is pointer-only, no Tab stop and no key, like the copy press: an exception to the Tab floor on his word (3 Dec: «no need for hotkey at all for emojis»)
+  - and with settings › chat › 🫟 reactions › «every emoji» on (off by default), the smiley opens herdr's whole picker instead: his seven first, his most used next, search for the rest
+  - decision: the popup holds only the seven, no search, categories or «frequently used»; the whole picker stays one setting away (dima's tick, 3 Dec)
 - ⬜ his word for each of the seven reactions (FRM-582 C)
   - makes: `react.<emoji>.label` rows in `~/.claude/shelf/herdr-settings/settings.json`
   - given settings, page chat, group 🫟 reactions

@@ -223,13 +223,24 @@ export const pages = [
             },
             {
                 heading: '🫟 reactions',
-                rows: REACT_WORDS.map(([emoji, word, kind]) => ({
-                    control: { kind: 'word' },
-                    default: word,
-                    key: `react.${emoji}.label`,
-                    title: emoji,
-                    why: KIND_WHY[/** @type {keyof typeof KIND_WHY} */ (kind)],
-                })),
+                rows: [
+                    ...REACT_WORDS.map(([emoji, word, kind]) => ({
+                        control: { kind: /** @type {const} */ ('word') },
+                        default: word,
+                        key: `react.${emoji}.label`,
+                        title: emoji,
+                        why: KIND_WHY[
+                            /** @type {keyof typeof KIND_WHY} */ (kind)
+                        ],
+                    })),
+                    {
+                        control: { kind: 'toggle' },
+                        default: false,
+                        key: 'react.fullPicker',
+                        title: 'every emoji',
+                        why: 'the smiley offers every emoji, with search; off, only these seven',
+                    },
+                ],
             },
         ],
         icon: '💬',
