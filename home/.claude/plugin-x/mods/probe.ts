@@ -274,6 +274,9 @@ if (import.meta.main) {
     const tmp = realpathSync(
         mkdtempSync(join(tmpdir(), `mods-probe-${name}-`)),
     );
+    // the run dir, a copy of the shelf in it, goes with the run: rmSync unlinks the sandbox's links, never what they
+    // point at (the hunt's B2-9: every run left one in $TMPDIR)
+    process.on('exit', () => rmSync(tmp, { force: true, recursive: true }));
     const scratch = join(tmp, 'scratch');
     mkdirSync(scratch);
     const rows: Row[] | undefined =

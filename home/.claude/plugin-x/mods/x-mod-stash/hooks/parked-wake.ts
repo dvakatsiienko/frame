@@ -138,7 +138,10 @@ async function stuckWind(
     };
 }
 
-type Ping = { at: number; tag: string };
+type Ping = { at: number; handedOver?: true; tag: string };
+// a [done] that handed its chunk to a review or a merge waits on someone else: no wake (dima's o2, 3 of 26 empty on 2 Dec)
+const isHandedOver = (ping: Ping | undefined) =>
+    ping?.tag === 'done' && ping.handedOver === true;
 const openPing = (m: Parked, ping: Ping, now: number) =>
     `${m.name} sent its [${ping.tag}] ${minutesOf(now - ping.at)} min ago, unanswered`;
 
@@ -169,6 +172,7 @@ function memberHold(
     isSettled: boolean,
     laneId: string,
 ): Hold | undefined {
+    if (isHandedOver(tag)) return undefined;
     const idle = now - m.at;
     // a reviewer's [done] is its clean, acted on and never answered; a turn of its own past the row after it: the member went on,
     // its [done] was no parking
@@ -414,6 +418,7 @@ async function wakeForUncarded(
         const ping = tagOf(t.sessionId);
         if (runner !== mine || !ping) continue;
         if (ping.tag === 'done' && t.role === 'sixth-sense') continue;
+        if (isHandedOver(ping)) continue;
         const m = await parkedOf($, row, t.role, home, now);
         // no other rule names a member on no card: a turn of its own or a resume after the ping answers nothing
         const isOpen = ping.tag === 'ask' || ping.tag === 'done';
@@ -581,16 +586,22 @@ export async function wakeForParkedLanes($: EngineInterface, view: ViewDoors) {
                 );
             if (hold) holds.push(hold);
         }
-        const ofLane = await laneHold(
-            $,
-            lane,
-            members,
-            now,
-            wakeAfter,
-            isParked,
-            (reason) => members.every((m) => isSaid(m, reason)),
-            (m) => settledAt(m) !== undefined && over.get(m.sid) === true,
+        // a lane whose codie handed its chunk over waits on a review or a merge: its own line says nothing either
+        const isHandedOverLane = members.some(
+            (m) => m.role === 'codie' && isHandedOver(tagOf(m.sid)),
         );
+        const ofLane = isHandedOverLane
+            ? undefined
+            : await laneHold(
+                  $,
+                  lane,
+                  members,
+                  now,
+                  wakeAfter,
+                  isParked,
+                  (reason) => members.every((m) => isSaid(m, reason)),
+                  (m) => settledAt(m) !== undefined && over.get(m.sid) === true,
+              );
         if (ofLane) holds.unshift(ofLane);
         const fresh = holds.filter((h) =>
             h.about.some((m) => !isSaid(m, h.reason)),

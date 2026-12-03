@@ -421,6 +421,53 @@ export function cpuCap(table: string, mod: string) {
     return row ? Number(row.split('\t')[1]) : undefined;
 }
 
+// each whole run of a committed tree, by mod: its head, cpu-seconds and whether its tests passed, so a cap reads main's
+// last green beside it; a run on a busy mac reads high on main's bytes too (dima's weekly retro o2)
+function cpuReadsPath() {
+    return join(
+        process.env.X_STATE ?? join(homedir(), '.local/state/x'),
+        'mods-test-cpu.tsv',
+    );
+}
+
+// main's newest whole read of a mod whose tests passed, newest first so `isOnMain` asks git once per row it passes over
+export function mainRead(
+    rows: string,
+    mod: string,
+    isOnMain: (head: string) => boolean,
+) {
+    const row = rows
+        .trim()
+        .split('\n')
+        .map((line) => line.split('\t'))
+        .reverse()
+        .find(
+            ([, head, m, cpu, tests]) =>
+                m === mod &&
+                tests === 'green' &&
+                Number.isFinite(Number(cpu)) &&
+                !!head &&
+                isOnMain(head),
+        );
+    return row ? { cpu: Number(row[3]), head: row[1] ?? '' } : undefined;
+}
+
+// a whole run past its cap passes when it costs no more than main's last green read, so a busy mac never forces a
+// retry loop; the refusal prints that read beside the cap
+export function cpuPast(
+    mod: string,
+    cpu: number,
+    cap: number | undefined,
+    main: { cpu: number; head: string } | undefined,
+) {
+    if (cap === undefined || cpu <= cap || (main && cpu <= main.cpu))
+        return undefined;
+    const read = main
+        ? `main's last green read ${main.cpu.toFixed(1)} at ${main.head.slice(0, 8)}`
+        : 'main has no green read yet';
+    return `${mod}: ${cpu.toFixed(1)} cpu-s, its cap in script/test-cpu-budget.tsv is ${cap}, ${read}; a loaded mac costs up to a third more, so one calm rerun decides`;
+}
+
 // one line per run, so a chain's count of whole runs reads from a file, never a memory (FRM-470); off under X_TEST
 function logRun(args: string, line: string) {
     if (process.env.X_TEST) return;
@@ -432,6 +479,40 @@ function logRun(args: string, line: string) {
     appendFileSync(
         join(state, 'mods-test.log'),
         `${new Date().toISOString()}\t${head || '-'}\t${args || 'all'}\t${line}\n`,
+    );
+}
+
+function mainReadOf(root: string, mod: string) {
+    const path = cpuReadsPath();
+    if (!existsSync(path)) return undefined;
+    return mainRead(
+        readFileSync(path, 'utf8'),
+        mod,
+        (head) =>
+            spawnSync('git', ['merge-base', '--is-ancestor', head, 'main'], {
+                cwd: root,
+            }).status === 0,
+    );
+}
+
+// only a run of a committed mod's bytes is a read of its head: an index or a dirty tree is not
+function keepCpuRead(
+    root: string,
+    mod: string,
+    cpu: number,
+    tests: 'green' | 'past' | 'red',
+    isIndex: boolean,
+) {
+    if (process.env.X_TEST || isIndex || !Number.isFinite(cpu)) return;
+    const git = (...args: string[]) =>
+        spawnSync('git', args, { cwd: root, encoding: 'utf8' }).stdout?.trim();
+    if (git('status', '--porcelain', '--', mod)) return;
+    const head = git('rev-parse', 'HEAD');
+    if (!head) return;
+    mkdirSync(dirname(cpuReadsPath()), { recursive: true });
+    appendFileSync(
+        cpuReadsPath(),
+        `${new Date().toISOString()}\t${head}\t${mod}\t${cpu.toFixed(1)}\t${tests}\n`,
     );
 }
 
@@ -567,22 +648,25 @@ if (import.meta.main) {
                 `${mod}: a clock read outside $.clock (date bomb), give it the $.clock fallback or a clock-ok line above:\n${clock.map((c) => `  ${c}`).join('\n')}\n`,
             );
         runs.push({ clockReads: clock, mod, output, status });
-        const cap = cpuCap(caps, mod);
-        const isPast = isWhole && cap !== undefined && !(cpu <= cap);
-        if (isPast)
-            past.push(
-                `${mod}: ${cpu.toFixed(1)} cpu-s, its cap in script/test-cpu-budget.tsv is ${cap}; a loaded mac costs up to a third more, so one calm rerun decides`,
-            );
         // a throwing hook exits 0 and reads failed; a file that cannot load exits red
         const { failed: red, passed } = outcome(output);
-        if (
-            commit &&
-            status === 0 &&
-            passed &&
-            !red.length &&
-            !clock.length &&
-            !isPast
-        )
+        const isGreen = status === 0 && passed > 0 && !red.length;
+        // main's read is taken before this run joins the reads, or a run at main's head would pass on itself
+        const pastLine = isWhole
+            ? cpuPast(mod, cpu, cpuCap(caps, mod), mainReadOf(root, mod))
+            : undefined;
+        const isPast = pastLine !== undefined;
+        // a green run past its cap is kept apart, never main's bar, or every busy run would raise it
+        if (isWhole)
+            keepCpuRead(
+                root,
+                mod,
+                cpu,
+                !isGreen ? 'red' : isPast ? 'past' : 'green',
+                !!commit,
+            );
+        if (pastLine) past.push(pastLine);
+        if (commit && isGreen && !clock.length && !isPast)
             recordGreen(mod, indexedTree(root, mod, commit.index));
         if (values.extra || only)
             rmSync(dirname(dir), { force: true, recursive: true });

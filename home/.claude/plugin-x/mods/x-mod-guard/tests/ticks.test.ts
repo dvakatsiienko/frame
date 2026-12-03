@@ -24,6 +24,14 @@ test('his tick quoting git branch -D foo runs it once; a second run is refused',
     expect(ran).toEqual(['git branch -D foo']);
 });
 
+// the agent asks for the line it typed; the rewrite quotes the glob before the tick is read (the hunt's A4-13)
+test('his tick quoting the typed spelling runs a rewritten floor line', async ($, on) => {
+    const typed = 'git clean -fd --exclude=*.env';
+    const { ran } = world(on, [tickOn(typed)]);
+    expect((await bash($, typed)).deny).toBeUndefined();
+    expect(ran).toEqual(["git clean -fd '--exclude=*.env'"]);
+});
+
 test('a ticked command that fails keeps the tick for the retry', async ($, on) => {
     const { fail, ran } = world(on, [tickOn('git branch -D foo')]);
     fail.add('git branch -D foo');

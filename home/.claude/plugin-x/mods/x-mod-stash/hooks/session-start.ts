@@ -65,7 +65,6 @@ import {
 const TURN = { key: 'turn', plugin: 'x-mod-stash' } as const;
 // a reload keeps `$.state` and resets the module: what must outlive a mod save lives there (FRM-320)
 // what the band and the board draw: renders read it, and a write redraws them, no invalidate
-const VIEW = { key: 'view', plugin: 'x-mod-stash' } as const;
 
 // 5 min past its last event, a session's bookkeeping jobs tick every 30 s; what dima pressed, typed or ticked, and the
 // wakes, keep 4 s (FRM-555, dima o58, o59)
@@ -98,7 +97,6 @@ export async function startSession(
         ended: (await $.state.get(ENDED)).value,
         orbit: (await $.state.get(ORBIT)).value,
         turn: (await $.state.get(TURN)).value,
-        view: (await $.state.get(VIEW)).value,
     };
     await startOrbit($, kept.orbit);
     // a start is where a reload lands: it always takes the kept boxes back

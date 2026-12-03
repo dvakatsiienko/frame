@@ -128,10 +128,8 @@ export function floor(c: Command): Refusal | undefined {
 
     const { configs, sub, subArgs } = gitParts(c.args);
     const subOps = operands(subArgs);
-    const config = configs.find(
-        (k) =>
-            /^commit\.gpgsign=(?:false|no|off|0)$/i.test(k) ||
-            /^user\.(name|email)=/i.test(k),
+    const config = configs.find((k) =>
+        /^commit\.gpgsign=(?:false|no|off|0)$/i.test(k),
     );
     if (config) {
         const key = config.split('=')[0] ?? config;
@@ -154,17 +152,6 @@ export function floor(c: Command): Refusal | undefined {
             rule: 'bypass',
             targets: ['-n'],
             why: 'git commit -n skips the commit hooks',
-        };
-    if (
-        sub === 'config' &&
-        /^user\.(name|email)$/i.test(subOps[0] ?? '') &&
-        subOps.length > 1
-    )
-        return {
-            door: NEVER,
-            rule: 'bypass',
-            targets: [subOps[0] ?? ''],
-            why: 'git config changes the commit identity',
         };
     if (sub === 'reset' && hasFlag(subArgs, ['--hard']))
         return discard(or(subOps, 'HEAD'), 'git reset --hard');

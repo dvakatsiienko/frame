@@ -1,6 +1,9 @@
 import type { EngineInterface, Register, ToolCallResult } from 'claude-code';
 
-import { herdrSafeOf, keepTabsMade } from './herdr-close.ts';
+import { record, registryEntry, sessionName } from './events.ts';
+import { keepTabsMade } from './herdr-close.ts';
+import { bashHints, isSilent, newTurn, registerHints } from './hints.ts';
+import { lookUp } from './lookups.ts';
 import {
     brakeOf,
     masterOverride,
@@ -10,13 +13,6 @@ import {
 import { CLIPBOARD, CLIPBOARD_TOOL, clipboardTool } from './rules/clipboard.ts';
 import type { Context, Refusal } from './rules/command.ts';
 import { TRASH, tickedRest } from './rules/command.ts';
-import {
-    PR_HINT,
-    bareHelps,
-    helpScripts,
-    hints,
-    verbHelps,
-} from './rules/hint.ts';
 import { overrideAsked } from './rules/operator-override.ts';
 import {
     RELEASE_BRAKE,
@@ -25,16 +21,7 @@ import {
     releasesBrake,
 } from './rules/raw-merge.ts';
 import { rewrite } from './rules/rewrite.ts';
-import {
-    branchDeletePlan,
-    branchKey,
-    checkoutKey,
-    message,
-    pathCheckout,
-    refusals,
-    removedTrees,
-    tmpDirs,
-} from './rules.ts';
+import { message, refusals } from './rules.ts';
 import {
     type Tick,
     guardedOf,
@@ -49,76 +36,12 @@ import {
 // tick on an ask quoting the whole command opens it once; plain rm never opens, trash is its door. each refusal and each
 // pass is kept in $.store as one `event:` key, with per-day counts x-mod-stash's band reads
 
-export type GuardEvent = {
-    at: number;
-    sid: string;
-    name?: string;
-    command: string;
-    // warned: the override let a floor command run
-    kind: 'refused' | 'escaped' | 'warned';
-    door: string;
-    target: string;
-    // why it was refused, the line x-mod-stash shows unfolded; an escape names every rule it stepped past
-    why: string;
-    // the rule that fired; an escape names every rule it stepped past, comma-joined
-    rule: string;
-};
-
-type Tally = { refused: number; escaped: number; warned?: number };
-// rules: the same tally split by the rule that fired
-export type DayCount = Tally & { rules?: Record<string, Tally> };
-
 const isUnder = (path: string, dir: string) =>
     path === dir || path.startsWith(`${dir}/`);
 const withContext = (result: ToolCallResult, lines: string[]) =>
     result.deny !== undefined || !lines.length
         ? result
         : { ...result, context: [...(result.context ?? []), ...lines] };
-
-const EVENT = 'event:';
-const KEEP = 50;
-const DAY = 'day:';
-const DAYS = 30;
-const SHOWN = 160;
-
-// whole code points, and no half pair left from an older cut: a lone surrogate leaves the store file unreadable to jq
-const points = (s: string) =>
-    [...s].filter((c) => c.length === 2 || !/[\ud800-\udfff]/.test(c));
-const cut = (s: string, n: number) => {
-    const all = points(s);
-    return all.length > n ? `${all.slice(0, n).join('')}…` : all.join('');
-};
-// a clio session's own code edits: the 8th gets one note that a bigger job belongs to a helper
-const CODE_FILE = /\.(ts|tsx|go|sh|py|swift)$/;
-const EDITS = { key: 'edits', plugin: 'x-mod-guard' } as const;
-const EDIT_LIMIT = 8;
-const DELEGATE_NOTE =
-    "x-mod-guard: 8 code edits in this clio session — a bigger job goes to a helper (~137k base) instead of this thread's context";
-
-// a session's entry in cc's registry: the name ListAgents shows, and `bg` for a background session
-async function registryEntry($: EngineInterface, sid: string) {
-    const dir = `${await $.env.get('HOME')}/.claude/sessions`;
-    for (const f of await $.fs.list(dir).catch(() => [])) {
-        if (!f.name.endsWith('.json')) continue;
-        const raw = await $.fs.read(`${dir}/${f.name}`).catch(() => '');
-        if (!raw.includes(sid)) continue;
-        try {
-            const v = JSON.parse(raw) as {
-                sessionId?: unknown;
-                name?: unknown;
-                kind?: unknown;
-                pid?: unknown;
-            };
-            if (v.sessionId === sid)
-                return {
-                    isBg: v.kind === 'bg',
-                    name: typeof v.name === 'string' ? v.name : undefined,
-                    pid: typeof v.pid === 'number' ? v.pid : undefined,
-                };
-        } catch {}
-    }
-    return undefined;
-}
 
 // a lane member by either sign: its thread record's role, or a member badge in its registry name; a record or a row
 // that does not read is no sign
@@ -144,267 +67,16 @@ async function isMemberSession($: EngineInterface, home: string | undefined) {
     return name !== undefined && MEMBER_NAME.test(name);
 }
 
-async function sessionName($: EngineInterface, sid: string) {
-    return (await registryEntry($, sid))?.name;
-}
-
-// one key per event, so parallel sessions never overwrite each other; the oldest past KEEP are dropped
-async function record(
-    $: EngineInterface,
-    event: Omit<GuardEvent, 'at' | 'sid' | 'name'>,
-) {
-    // the band's record only: a failure here never changes the verdict, either way
-    try {
-        const sid = await $.session.id();
-        const at = await $.clock.now();
-        // one line on the band, whatever the command's shape
-        const line = event.command.replace(/\s+/g, ' ').trim();
-        const value: GuardEvent = {
-            ...event,
-            at,
-            command: cut(line, SHOWN),
-            name: await sessionName($, sid),
-            sid,
-        };
-        await $.store.set(`${EVENT}${at}:${sid}`, value);
-        const keys = await $.store.keys();
-        const events = keys.filter((k) => k.startsWith(EVENT));
-        for (const old of events.slice(0, Math.max(0, events.length - KEEP)))
-            await $.store.delete(old);
-        await count($, keys, at, sid, event).catch(() => undefined);
-    } catch (err) {
-        $.ui.log(`x-mod-guard: the event was not kept: ${err}`);
-    }
-}
-
-const tally = (was: Tally | undefined, kind: GuardEvent['kind']): Tally => ({
-    escaped: (was?.escaped ?? 0) + (kind === 'escaped' ? 1 : 0),
-    refused: (was?.refused ?? 0) + (kind === 'refused' ? 1 : 0),
-    ...(kind === 'warned' || was?.warned
-        ? { warned: (was?.warned ?? 0) + (kind === 'warned' ? 1 : 0) }
-        : {}),
-});
-
-// the pr-read hint once a session: it fired 187 times in one (FRM-519 item 11); a /clear's new id hears it again
-const PR_HINTED = 'pr-hinted:';
-async function oncePrHint($: EngineInterface, found: string[]) {
-    if (!found.includes(PR_HINT)) return found;
-    const sid = await $.session.id().catch(() => undefined);
-    if (!sid) return found;
-    if (await $.store.get(PR_HINTED + sid).catch(() => undefined))
-        return found.filter((h) => h !== PR_HINT);
-    await $.store.set(PR_HINTED + sid, true).catch(() => undefined);
-    return found;
-}
-
-// the local day, `yyyy-mm-dd`
-function day(at: number) {
-    const d = new Date(at);
-    const two = (n: number) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
-}
-
-// one `day:<yyyy-mm-dd>:<session>` key per session a day, so a halt counts the whole day past the KEEP kept events; a count past DAYS is dropped
-async function count(
-    $: EngineInterface,
-    keys: string[],
-    at: number,
-    sid: string,
-    { kind, rule }: Pick<GuardEvent, 'kind' | 'rule'>,
-) {
-    const key = `${DAY}${day(at)}:${sid}`;
-    const was = (await $.store.get(key)) as DayCount | undefined;
-    const rules = { ...was?.rules };
-    for (const r of new Set(rule.split(', '))) rules[r] = tally(rules[r], kind);
-    await $.store.set(key, {
-        ...tally(was, kind),
-        rules,
-    } satisfies DayCount);
-    const oldest = `${DAY}${day(at - DAYS * 86_400_000)}`;
-    for (const old of keys)
-        if (old.startsWith(DAY) && old < oldest) await $.store.delete(old);
-}
-
-// stash's 🎛️ «guard verdicts» knob, as stash mirrors it into its $.state: silent drops the rewrite, hint and delegate notes,
-// never a refusal or a would-refuse (FRM-391 slice 06, dima's o11); one key, never stash's whole store file (FRM-703 H10)
-const GUARD_SILENT = { key: 'guard-silent', plugin: 'x-mod-stash' } as const;
-async function isSilent($: EngineInterface) {
-    return (
-        (await $.state.get(GUARD_SILENT).catch(() => undefined))?.value === true
-    );
-}
-const HELPED = { key: 'helped', plugin: 'x-mod-guard' } as const;
-const IMAGES = { key: 'images', plugin: 'x-mod-guard' } as const;
-
 // cc core refuses a worktree command naming git where it cannot prove the git stays in the tree — a heredoc body, a
 // `gh api` path — and no hook may override it (dima's o26); its refusal leaves with the door (fleet-hazards § the bash sandbox)
 const ISOLATED = /^This (session|agent) is isolated in the worktree /;
 const ISOLATED_DOOR =
     'x-mod-guard: write the command into a scratch script ($CLAUDE_JOB_DIR/tmp or the session scratchpad) and run that script by path; git itself goes through `x lane <verb>`';
-const IMAGE_FILE = /\.(png|jpe?g|gif|webp|heic|bmp|tiff?)$/i;
-const IMAGE_LIMIT = 3;
-// screenshots read for their data go to helper-lite (PK-148); clio reads them herself and pays for each
-const IMAGE_NOTE = `x-mod-guard: ${IMAGE_LIMIT} image Reads this turn — screenshots read for their data go to \`helper-lite\` cards, ≤20 a batch, transcribed to text (\`rules/fleet-tooling.md\`)`;
 
 const TYPED_BY_DIMA = new Set(['composer', 'bridge']);
 // a --bg session's spawn prompt arrives as `composer` and dima's typing there as `bridge` (measured 2026-10-09, FRM-358),
 // so in a bg session only the bridge is his
 const TYPED_BY_DIMA_IN_BG = new Set(['bridge']);
-
-// a lookup that fails counts as unclean, so the remove asks
-async function isCleanTree($: EngineInterface, tree: string) {
-    if (await $.fs.exists(`${tree}/.scratch`)) return false;
-    const orphans = await $.process
-        .run(
-            [
-                'git',
-                'rev-list',
-                '-n',
-                '1',
-                'HEAD',
-                '--not',
-                '--branches',
-                '--remotes',
-            ],
-            { cwd: tree },
-        )
-        .catch(() => null);
-    return !!orphans && orphans.exitCode === 0 && orphans.stdout.trim() === '';
-}
-
-// paths with no uncommitted change, untracked and ignored files counted (a checkout writes over a local `.env` git
-// ignores): `git status` exits 0, whole, and prints nothing. A lookup that
-// fails or is cut short counts as dirty, so the checkout asks
-async function isCleanPaths($: EngineInterface, dir: string, paths: string[]) {
-    const status = await $.process
-        .run([
-            'git',
-            '-C',
-            dir,
-            'status',
-            '--porcelain',
-            '--ignored',
-            '--',
-            ...paths,
-        ])
-        .catch(() => null);
-    return (
-        !!status &&
-        status.exitCode === 0 &&
-        !status.isStdoutTruncated &&
-        status.stdout.trim() === ''
-    );
-}
-
-// a local branch whose exact ref exists and whose every commit is on main by content: `git cherry` over the full ref names (a
-// tag or `heads/x` can shadow a short one) exits 0, is not cut short and prints no `+` line. A lookup that fails, times out, or
-// prints more than the read holds counts as not merged, so the delete asks
-async function isMergedBranch($: EngineInterface, dir: string, branch: string) {
-    const ref = `refs/heads/${branch}`;
-    // for-each-ref matches names exactly, where a case-insensitive disk would resolve `MAIN` to `main`
-    const named = await $.process
-        .run(['git', '-C', dir, 'for-each-ref', '--format=%(refname)', ref])
-        .catch(() => null);
-    if (!named?.stdout.split('\n').includes(ref)) return false;
-    const cherry = await $.process
-        .run(['git', '-C', dir, 'cherry', 'refs/heads/main', ref])
-        .catch(() => null);
-    return (
-        !!cherry &&
-        cherry.exitCode === 0 &&
-        !cherry.isStdoutTruncated &&
-        !cherry.stdout.split('\n').some((line) => line.startsWith('+'))
-    );
-}
-
-// a job-tmp dir whose real path, or whose repo's git dir, lies outside the real job tmp: a symlink at frame, a worktree
-// of frame. A dir not yet made is judged by its nearest ancestor; a lookup that fails counts as outside
-async function isTmpEscape($: EngineInterface, dir: string, jobDir: string) {
-    const real = async (p: string) =>
-        (await $.fs.stat(p, { resolve: true })).realPath ?? p;
-    const isInside = (p: string, root: string) =>
-        p === root || p.startsWith(`${root}/`);
-    try {
-        const root = await real(`${jobDir}/tmp`);
-        let at = dir;
-        while (at !== '/' && !(await $.fs.exists(at)))
-            at = at.slice(0, at.lastIndexOf('/')) || '/';
-        if (!isInside(await real(at), root)) return true;
-        const git = await $.process.run(
-            [
-                'git',
-                '-C',
-                at,
-                'rev-parse',
-                '--path-format=absolute',
-                '--git-common-dir',
-            ],
-            { cwd: at },
-        );
-        // no repo up from here yet: a `git init` in the tmp makes its own
-        return (
-            git.exitCode === 0 && !isInside(await real(git.stdout.trim()), root)
-        );
-    } catch {
-        return true;
-    }
-}
-
-async function rememberHelps($: EngineInterface, clis: string[]) {
-    if (!clis.length) return;
-    const { value = [] } = await $.state
-        .get(HELPED)
-        .catch(() => ({ value: [] }));
-    const fresh = clis.filter((c) => !value.includes(c));
-    if (fresh.length)
-        await $.state.set(HELPED, [...value, ...fresh]).catch(() => undefined);
-}
-
-// the disk facts the floor and the hints need, looked up in one round
-async function lookUp(
-    $: EngineInterface,
-    command: string,
-    cwd: string,
-    ctx: Context,
-): Promise<Context> {
-    const cleanTrees = new Set<string>();
-    for (const tree of removedTrees(command, cwd, ctx))
-        if (await isCleanTree($, tree)) cleanTrees.add(tree);
-    const mergedBranches = new Set<string>();
-    const plan = branchDeletePlan(command, cwd);
-    if (plan)
-        for (const branch of plan.branches)
-            if (await isMergedBranch($, plan.dir, branch))
-                mergedBranches.add(branchKey(plan.dir, branch));
-    const cleanCheckouts = new Set<string>();
-    const checkout = pathCheckout(command, cwd, ctx);
-    if (checkout && (await isCleanPaths($, checkout.dir, checkout.paths)))
-        cleanCheckouts.add(checkoutKey(checkout.dir, checkout.paths));
-    const helpless = new Set<string>();
-    for (const path of helpScripts(command, cwd, ctx)) {
-        const source = await $.fs.read(path).catch(() => undefined);
-        if (source !== undefined && !/--help|['"]-h['"]/.test(source))
-            helpless.add(path);
-    }
-    const unsafeTmp = new Set<string>();
-    if (ctx.jobDir)
-        for (const dir of new Set(tmpDirs(command, cwd, ctx)))
-            if (await isTmpEscape($, dir, ctx.jobDir)) unsafeTmp.add(dir);
-    const { value: helped = [] } = await $.state
-        .get(HELPED)
-        .catch(() => ({ value: [] }));
-    return {
-        cleanCheckouts,
-        cleanTrees,
-        helped: new Set(helped),
-        helpless,
-        herdrSafe: await herdrSafeOf($, command, cwd).catch(
-            () => new Set<string>(),
-        ),
-        mergedBranches,
-        unsafeTmp,
-    };
-}
 
 // what the floor says of one line, judged before anything runs
 async function judge($: EngineInterface, typed: string) {
@@ -627,7 +299,10 @@ export const register: Register = (on) => {
                     : await tickFor(
                           $,
                           guardedOf(command),
-                          quotesCommand(command),
+                          // his tick quotes what the agent typed, which the rewrite may have quoted since
+                          (t) =>
+                              quotesCommand(command)(t) ||
+                              quotesCommand(typed)(t),
                           spends,
                       );
                 // his tick on one command of a longer line passes that one when the rest of the line meets no floor rule; a
@@ -729,11 +404,6 @@ export const register: Register = (on) => {
                     () => undefined,
                 );
             const isQuiet = await isSilent($);
-            // a quiet session spends no verb hint it never showed
-            await rememberHelps($, [
-                ...bareHelps(command, cwd),
-                ...(isQuiet ? [] : verbHelps(command, cwd, ctx)),
-            ]);
             return withContext(result, [
                 ...(notes.length && !isQuiet
                     ? [
@@ -742,17 +412,12 @@ export const register: Register = (on) => {
                     : []),
                 ...warns,
                 ...(drift && result.isError ? [drift] : []),
-                ...(isQuiet
-                    ? []
-                    : await oncePrHint(
-                          $,
-                          hints(command, cwd, {
-                              ...ctx,
-                              isForeground:
-                                  e.tool === 'Bash' &&
-                                  e.run_in_background !== true,
-                          }),
-                      )),
+                ...(await bashHints(
+                    $,
+                    command,
+                    cwd,
+                    e.tool === 'Bash' && e.run_in_background !== true,
+                )),
             ]);
         } catch (err) {
             // the run beneath threw: its error is the call's, never a second run
@@ -767,7 +432,7 @@ export const register: Register = (on) => {
     });
 
     on('prompt.submit', async ($, e, next) => {
-        await $.state.set(IMAGES, 0).catch(() => undefined);
+        await newTurn($);
         const ask = overrideAsked(e.text);
         let note: string | undefined;
         if (ask && TYPED_BY_DIMA.has(e.origin.kind)) {
@@ -801,59 +466,5 @@ export const register: Register = (on) => {
             : { ...sent, context: [...(sent.context ?? []), note] };
     });
 
-    on(
-        'tool.call',
-        { tool: /^(Edit|Write|MultiEdit)$/ },
-        async ($, e, next) => {
-            const result = await next(e);
-            const path = 'file_path' in e ? e.file_path : undefined;
-            if (
-                result.deny !== undefined ||
-                typeof path !== 'string' ||
-                !CODE_FILE.test(path)
-            )
-                return result;
-            try {
-                const home = await $.env.get('HOME');
-                // the session's root, never its cwd: a clio cd'd into ~/frame is still clio, codie cd'd into clio is not
-                const root = await $.session.root().catch(() => '');
-                if (!isUnder(root, `${home}/frame/_clio`)) return result;
-                const n = ((await $.state.get(EDITS)).value ?? 0) + 1;
-                await $.state.set(EDITS, n);
-                if (n !== EDIT_LIMIT || (await isSilent($))) return result;
-                return {
-                    ...result,
-                    context: [...(result.context ?? []), DELEGATE_NOTE],
-                };
-            } catch {
-                return result;
-            }
-        },
-    );
-
-    on('tool.call', { tool: 'Read' }, async ($, e, next) => {
-        const result = await next(e);
-        const path = 'file_path' in e ? e.file_path : undefined;
-        if (
-            result.deny !== undefined ||
-            e.agentId !== undefined ||
-            typeof path !== 'string' ||
-            !IMAGE_FILE.test(path)
-        )
-            return result;
-        try {
-            const home = await $.env.get('HOME');
-            const root = await $.session.root().catch(() => '');
-            if (!isUnder(root, `${home}/frame/_clio`)) return result;
-            const n = ((await $.state.get(IMAGES)).value ?? 0) + 1;
-            await $.state.set(IMAGES, n);
-            if (n !== IMAGE_LIMIT || (await isSilent($))) return result;
-            return {
-                ...result,
-                context: [...(result.context ?? []), IMAGE_NOTE],
-            };
-        } catch {
-            return result;
-        }
-    });
+    registerHints(on);
 };

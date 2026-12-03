@@ -32,6 +32,8 @@ import {
 import { plantedCopy } from './live-plant.ts';
 import {
     type ServedMod,
+    claimSlot,
+    isHeld,
     loadCheck,
     modsOf,
     servedDirs,
@@ -72,21 +74,12 @@ if (!served) {
 const { mods, root } = served;
 const names = mods.map((m) => m.name);
 const slotDir = (slot: string) => join(tmpdir(), 'mods-live', slot);
-const isHeld = (slot: string) => {
-    const pid = join(slotDir(slot), 'server.pid');
-    if (!existsSync(pid)) return false;
-    try {
-        process.kill(Number(readFileSync(pid, 'utf8')), 0);
-        return true;
-    } catch {
-        return false;
-    }
-};
+const isSlotHeld = (slot: string) => isHeld(join(slotDir(slot), 'server.pid'));
 // a serve takes the first slot; a client verb given one mod also finds the root serve that holds it
 const slots = slotsOf(served);
 const name =
     (args.kind === 'act' || args.kind === 'status'
-        ? slots.find(isHeld)
+        ? slots.find(isSlotHeld)
         : undefined) ?? (slots[0] as string);
 const dir = slotDir(name);
 const pidFile = join(dir, 'server.pid');
@@ -95,7 +88,7 @@ const slotFile = join(dir, 'slot.json');
 const request = join(dir, 'hover.request');
 const response = join(dir, 'hover.response');
 
-const isServing = () => isHeld(name);
+const isServing = () => isSlotHeld(name);
 
 if (args.kind === 'act') await act(args.verb, args.text);
 else if (args.kind === 'status') status();
@@ -180,7 +173,7 @@ async function serve() {
     console.log(`mods:live: mods root ${root} — ${names.join(', ')}`);
     if (plantLine) console.log(plantLine);
     mkdirSync(dir, { recursive: true });
-    writeFileSync(pidFile, String(process.pid));
+    claimSlot(pidFile);
     // the engine logs each module load here; the screen cannot count them, the session draws on the alternate screen with no scrollback
     const debugLog = join(dir, 'debug.log');
     writeFileSync(debugLog, '');
@@ -260,6 +253,7 @@ async function serve() {
         session.kill();
         putBack();
         rmSync(pidFile, { force: true });
+        rmSync(`${pidFile}.start`, { force: true });
         rmSync(slotFile, { force: true });
         if (plantRoot) rmSync(plantRoot, { force: true, recursive: true });
         process.exit(code);
@@ -268,12 +262,19 @@ async function serve() {
         console.error('mods:live: the session ended');
         putBack();
         rmSync(pidFile, { force: true });
+        rmSync(`${pidFile}.start`, { force: true });
         rmSync(slotFile, { force: true });
         if (plantRoot) rmSync(plantRoot, { force: true, recursive: true });
         process.exit(1);
     });
     process.on('SIGINT', () => stop(0));
     process.on('SIGTERM', () => stop(0));
+    // a closed tab or a throw in a watch leaves no pid file behind for a stranger to reuse (the hunt's B2-10)
+    process.on('SIGHUP', () => stop(1));
+    process.on('uncaughtException', (err) => {
+        console.error(`mods:live: ${err.stack ?? err}`);
+        stop(1);
+    });
 
     const settle = async () => {
         const until = Date.now() + RELOAD_MS;

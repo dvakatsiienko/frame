@@ -3,8 +3,6 @@
 import type { QuietPing } from '../types/stash.d.ts';
 import { ORBIT_TOOL } from './orbit.ts';
 import { UNCOUNTED } from './parse.ts';
-import { type Registered, memberOf } from './roster.ts';
-import { memberKey } from './util.ts';
 
 // the one table of slipstream message kinds (FRM-583, FRM-564:W22, FRM-686:W8, FRM-712): every hold names a held message by
 // its kind from here, the tags, which of them push, and the sender's line are read from it, and a kind not on it is no kind. `who` may send
@@ -377,6 +375,10 @@ const FINAL = /(?<!\b(?:not|no|never)[ \t]+)(?<![\w/.-])final(?![\w/-]|\.\w)/iu;
 const isFinal = (tag: string, body: string) =>
     tag === 'done' &&
     FINAL.test(body.replace(FENCE, '').replace(CODE_SPAN, ''));
+const PR_LINK = /github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/u;
+// a [done] that hands its chunk over, to a review or a merge: it names «final» or links its pr (dima's o2, 2 Dec)
+export const isHandedOver = (tag: string, body: string) =>
+    isFinal(tag, body) || (tag === 'done' && PR_LINK.test(body));
 
 // why a message starts a turn by its own words; undefined holds it, unless it answers clio. a kind switched off holds like
 // an untagged line, «for dima» still pushes
@@ -563,17 +565,6 @@ export function peerPing(text: string) {
     return { body, from, tag, ...(deliveryTest ? { deliveryTest } : {}) };
 }
 
-export const bareTo = (to: string) => to.replace(/\s*\[[^\]]*\]$/, '');
-// the registry row a SendMessage `to` names: a name with or without its ref, a session id, a host id or a socket
-export function rowOfTo(rows: Registered[], to: string) {
-    const socket = to.match(/cc-socks\/(\d+)\.sock$/)?.[1];
-    if (socket) return rows.find((r) => r.isAlive && r.pid === Number(socket));
-    const key = memberKey(bareTo(to));
-    return (
-        rows.find((r) => r.isAlive && memberKey(r.base.name) === key) ??
-        memberOf(rows, bareTo(to))
-    );
-}
 // the held pings a session published, for its row; anything else reads as none
 export const heldOf = (v: unknown): QuietPing[] | undefined =>
     Array.isArray(v) && v.length
