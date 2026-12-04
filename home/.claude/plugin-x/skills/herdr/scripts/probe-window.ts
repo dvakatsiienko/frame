@@ -28,6 +28,8 @@ const HIS_HOME = join(homedir(), '.config/herdr-app');
 const HERE = import.meta.dirname;
 const FRAME = resolve(HERE, '../../../../../..');
 const POINTER = join(PROBE_HOME, 'probe-pointer');
+const HERDR_APP = '/Applications/Herdr.app';
+const SOCKET_WAIT_MS = 10_000;
 const RUN_FILE = join(PROBE_HOME, 'probe-run.json');
 
 const HELP = `probe-window — a second herdr on a scratch home, clicked by a script
@@ -181,19 +183,33 @@ const hisStatus = () => {
     return done.code === 0 ? JSON.parse(done.out) : null;
 };
 
-const hisPid = () =>
-    spawnRun('pgrep', ['-x', 'Herdr']).out.split('\n').filter(Boolean).at(0) ??
-    null;
+// the process that serves a home's socket: his window serves his, the probe the probe's; both run as `Herdr`, so a
+// process name never tells them apart
+const socketPid = (home = PROBE_HOME) =>
+    spawnRun('lsof', ['-t', join(home, 'herdr-app.sock')])
+        .out.split('\n')
+        .find((line) => /^\d+$/.test(line)) ?? null;
+
+const hisPid = () => socketPid(HIS_HOME);
 
 // the recorded pid while it is still the probe: a probe he quit leaves its pid behind, and macOS may hand it on, so it
-// counts only while its process runs `herdr-app` (his window runs `Herdr`, so never his)
+// counts only while it serves the probe home's socket
 const probePid = () => {
     const file = join(PROBE_HOME, 'probe.pid');
     const pid = existsSync(file) ? readFileSync(file, 'utf8').trim() : '';
-    if (!/^\d+$/.test(pid)) return null;
-    const command = spawnRun('ps', ['-o', 'comm=', '-p', pid]).out;
-    return command.endsWith('herdr-app') ? pid : null;
+    return /^\d+$/.test(pid) && socketPid() === pid ? pid : null;
 };
+
+/** the probe's pid once its socket is served, null past the wait */
+function waitForSocketPid() {
+    const end = Date.now() + SOCKET_WAIT_MS;
+    while (Date.now() < end) {
+        const pid = socketPid();
+        if (pid) return pid;
+        Bun.sleepSync(100);
+    }
+    return null;
+}
 
 function pointerBuilt() {
     const source = join(HERE, 'probe-pointer.swift');
@@ -404,12 +420,20 @@ function launch(
     }
     const before = { pid: hisPid(), status: hisStatus() };
     const front = pointer('front').out.trim();
-    const app = Bun.spawn(['herdr-app'], {
-        detached: true,
-        env: { ...process.env, HERDR_APP_HOME: PROBE_HOME },
-        stdio: ['ignore', 'ignore', 'ignore'],
-    });
-    app.unref();
+    // through Launch Services in the background: herdr 0.1.20 started from its binary forgets window.json's place and
+    // opened on his main screen in front of his work; `open -g` keeps the place and never takes his focus (4 Dec 18:59,
+    // the front app the same before and after)
+    const opened = spawnRun('open', [
+        '-n',
+        '-g',
+        '--env',
+        `HERDR_APP_HOME=${PROBE_HOME}`,
+        '-a',
+        HERDR_APP,
+    ]);
+    if (opened.code !== 0) throw new Error(`herdr did not open: ${opened.out}`);
+    const app = { pid: Number(waitForSocketPid()) };
+    if (!app.pid) throw new Error('the probe herdr never served its socket');
     writeFileSync(join(PROBE_HOME, 'probe.pid'), String(app.pid));
     writeRun({ dialogFor: null, made: [] });
     // the new window takes the front by itself; the app he had there gets it back at once (FRM-726:W4)
