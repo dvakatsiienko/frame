@@ -33,6 +33,7 @@ import {
     bandStatus,
     isIdleStatus,
     meterCells,
+    meterNumber,
     meterTip,
     overrideOf,
     pendingOf,
@@ -356,7 +357,7 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
                         .justify_end()
                         .text_size(12)
                         .text_color(t.dim)
-                        .child(pct == null ? '—' : `${Math.round(pct)}%`),
+                        .child(meterNumber(name, pct)),
                 );
         return nestedRow(
             'chat-band-row',

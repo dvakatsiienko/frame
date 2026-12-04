@@ -12,6 +12,7 @@ import {
     bandStatus,
     isIdleStatus,
     meterCells,
+    meterNumber,
     meterTip,
     overrideOf,
     pendingOf,
@@ -372,6 +373,15 @@ describe('the meters: no words, the numbers in a tooltip (PK-384)', () => {
 
     test('a little use still lights one cell', () => {
         expect(meterCells(1, 40)).toBe(1);
+    });
+
+    test('the week number rounds up as the usage page does, the context to nearest', () => {
+        expect([
+            meterNumber('week', 92.4),
+            meterNumber('week', 93),
+            meterNumber('ctx', 28.4),
+            meterNumber('week', null),
+        ]).toEqual(['93%', '93%', '28%', '—']);
     });
 
     test('the tooltip names the meter and its percent', () => {

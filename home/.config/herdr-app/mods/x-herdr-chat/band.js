@@ -97,6 +97,13 @@ export const meterCells = (pct, cells) =>
         ? 0
         : Math.min(cells, Math.max(1, Math.round((pct / 100) * cells)));
 
+// the number beside a meter: the week rounds up as the desktop app's usage page does (FRM-720), the context to nearest
+/** @param {string} name @param {number | null} pct */
+export const meterNumber = (name, pct) =>
+    pct == null
+        ? '—'
+        : `${name === 'week' ? Math.ceil(pct) : Math.round(pct)}%`;
+
 // the row shows the number; the tooltip names what the bar measures (his 17:18 shot: «remove % in tool tip»)
 /** @type {Record<string, string>} */
 const METER_WHAT = { ctx: 'context', week: 'weekly' };
