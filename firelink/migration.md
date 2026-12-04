@@ -27,7 +27,8 @@ dima's plan, 4 Dec 2026, a plan only: nothing is built before a short shaping ro
 
 ## open, for the shaping round
 
-- where the games data lives: about 3 MB of text fits a repo; `uploads/` (124 MB) stays outside git
+- where the games data lives: about 3 MB of text fits a repo
+- `uploads/` (124 MB of his pictures) is not kept (dima, 4 Dec 22:31): `helper-lite` cards read them in batches for any useful data, that data folds into the game's files, then the pictures go to the trash
 - frame is a public repo: his games data, taste and journal likely belong in a private home, not `firelink/` itself
 - the project instructions fold into a firelink `AGENTS.md`, rewritten for a local shell (no `/mnt/project-files`, no desktop commander, sessions in place of threads)
 - the 27 memory notes: which stay as files, which die now that the skills hold the rules
