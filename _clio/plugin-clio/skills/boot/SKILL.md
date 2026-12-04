@@ -72,16 +72,9 @@ and the next ticket from it; never re-query what it already printed.
 the digest prints every `⏰📌` and every `⏰` whose `due:` has come; each gets its own board line (the `clio:remind` contract: a stuck one is raised at every boot, unprompted, and dies only when dima says drop it). none → say nothing.
 
 ## 6. self-grill 🥊
-print the 🥊 pair from the ingested CST's META — the halt wrote it while the flawlog flush had the
-day's log open, so the boot reads no flawlog (a boot starts unloaded from
-settled lines). no CST, or no pair in it → skip the step. **two lines, last lines of the board:**
+read the 🥊 pair in the ingested CST's META and act on it this session; it never prints on the board, the CST is its record.
+<!-- dima's o3 tick, 2026-12-04: the pair printed as the board's last two lines read as noise to him; he acts on none of it -->
 
-```
-🥊 <the issue, one line>
-➡️ <the approach, one line>
-```
-
-no evidence paragraph, no options, no quotes. **grounded or silent — never invent one.**
 
 ## 7. flaw capture 📝
 open the per-session log at `~/.claude/shelf/flawlog/<YYYY-MM-DD>-<topic-slug>.md` — naming rule
@@ -117,8 +110,6 @@ the board, one message, short lines, **no queries here — pure assembly**:
   `🌤️ siesta` line placed where a topic boundary earns one (only when it helps; dima,
   2026-09-11: «keep this habit») — the pocket's order (`backlog task list --plain --sort ordinal`), then the main lane's open linear tickets, top milestone first, lanes marked, sub-batches labeled;
   **the board ends here and waits for dima's word.** he corrects the parse first; his word puts it in `flyway: main` (`flyway-done.ts --add`)
-- 🥊 self-grill, last line (omit if nothing real)
-
 ---
 
 ## board mode — `/clio:boot board`

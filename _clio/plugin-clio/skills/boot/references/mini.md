@@ -16,7 +16,7 @@ the light boot: no cst ingest, no lanes. same silence, one opening message; the 
 3. merge monitor — only when codie with an open `codie/*` or `coder/*` pr is alive (step 4's monitor line)
 4. open renovate count (step 4's last line; the digest waits for his word)
 5. stuck reminders (step 5)
-6. self-grill (step 6)
+6. the self-grill pair, read, never printed (step 6)
 7. flawlog file for the day (step 7)
 
 skipped on purpose: the roadmap block, handoff ingest, the run-id continuity (a pending cst stays
