@@ -158,6 +158,7 @@ export function createWindow(
                 if (isShown) frame.set(row.id, body !== null);
                 return gpui.make();
             },
+            sideKeys: { keep: () => {}, of: () => null },
             stampOf: (row: { id: string; version: number }, pre: string) =>
                 `${pre}${row.id}@${row.version}`,
             textsCount: () => bodies.texts,

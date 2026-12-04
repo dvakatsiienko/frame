@@ -67,6 +67,7 @@ import {
     openingKeys,
     shownThread,
 } from './shown.js';
+import { bindSideKeys, sideOfStop, sideStop } from './side-row.js';
 import { TAB_HELD, createTabMember, loopOf } from './tab-loop.js';
 import { START_ROW, createThreadFeed } from './thread-feed.js';
 import { NAMES_KEY } from './thread-keys.js';
@@ -81,6 +82,8 @@ import { NAMES_KEY } from './thread-keys.js';
 const SANS = '.AppleSystemUIFont';
 // the time of a click on a note's words, in this window's shared store
 const NOTE_CLICK = 'chat.note-click';
+// a note folded or opened by its keys: the chat draws again (FRM-717)
+const SIDE_TOGGLE = 'chat.side-toggle';
 
 // the terminals a pick is typing keys into, model, effort or permission: it outlives a thread switch, so a second pick
 // never types beside it
@@ -314,8 +317,10 @@ export default class Chat extends View {
         quillMini: (t) => this.quillMini.view(t),
         react: (row, press) => this.picks.open(row, press),
         reader: () => this.feed.reader(),
+        redraw: () => setShared(SIDE_TOGGLE, Date.now()),
         rows: this.rows,
         say: (note, cx) => this.say(note, cx),
+        tabAsk: (stop, isBack) => this.tab.ask(stop, isBack),
         threadName: () => this.threadName(),
         unsend: (queued, cx) => this.sendPath.unsend(queued, cx),
     });
@@ -419,6 +424,8 @@ export default class Chat extends View {
             }
         });
         this.chatKeys = cx.focus_handle();
+        bindSideKeys(cx);
+        this.rows.sideKeys.start(cx);
         this.quill.start(cx);
         this.quillMini.start(cx);
         this.pickers.start(cx);
@@ -559,17 +566,28 @@ export default class Chat extends View {
         }
         if (acts.isFind && !this.pictures.isOpen())
             _cx.timer.after(0, (later) => this.findBar.open(later));
-        // the quill is the chat's Tab stop while the chat shows, the quill-mini one more while open; the loop asks for one, or
-        // a reload hands it back
-        const stops = this.quillMini.isOpen()
-            ? ['quill', MINI_STOP]
-            : ['quill'];
+        // the chat's Tab stops while it shows: the notes near the view, the quill, the quill-mini while open; the notes
+        // stand first, so Tab from the quill still reaches orbit. the loop asks for one, or a reload hands it back
+        shared(SIDE_TOGGLE);
+        const stops = [
+            ...this.rows.sideKeys.stops(),
+            'quill',
+            ...(this.quillMini.isOpen() ? [MINI_STOP] : []),
+        ];
         const tabbed = this.tab.draw(isShown ? stops : [], (run) =>
             _cx.timer.after(0, run),
         );
         const isTabbed = tabbed === 'quill';
         if (tabbed === MINI_STOP)
             _cx.timer.after(0, () => this.quillMini.focus(this.tab.cameBack()));
+        const side = sideOfStop(tabbed);
+        // its ring is drawn from the handle's focus, so the chat draws again once it holds the keyboard
+        if (side)
+            _cx.timer.after(0, (later) => {
+                this.rows.sideKeys.of(side)?.focus();
+                this.tab.held(sideStop(side));
+                later.notify();
+            });
         const isAsked = isTabbed || (acts.isFocus && !this.pictures.isOpen());
         // a quill the next opening takes off the screen is no place for the keyboard
         if (isAsked && !this.isOpening())

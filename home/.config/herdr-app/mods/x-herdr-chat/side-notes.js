@@ -8,14 +8,6 @@ export const SIDE_NOTES_DIR = '.claude/shelf/you-should-know';
 /** @typedef {import('./row-model.js').Row} Row */
 /** @typedef {{ tag: string, line: string, explanation: string, shownAt: number }} SideNote */
 
-const SIDE_ROW = /#side-(\d+)$/;
-
-/** the moment a note showed, by its row's id; null for any other row @param {string} id */
-export const sideNoteAt = (id) => {
-    const at = SIDE_ROW.exec(id)?.[1];
-    return at ? Number(at) : null;
-};
-
 /**
  * the record's notes, each once by when it showed: a line missing its words or its time, or no json, is dropped
  * @param {string | null} text
@@ -82,7 +74,7 @@ export function sideNotesByRow(rows, notes) {
 }
 
 /**
- * a note's row under its reply: folded, its tag and line; open, the line and its explanation as markdown
+ * a note's row under its reply: folded, its line; open, the line and its explanation as markdown, its tag on the head
  * @param {Row} reply @param {SideNote} note @param {boolean} isOpen
  * @returns {Row}
  */
@@ -99,9 +91,7 @@ export const sideNoteRow = (reply, note, isOpen) => ({
     replyId: null,
     side: { tag: note.tag },
     text: isOpen
-        ? [`**${note.tag}** · ${note.line}`, note.explanation]
-              .filter(Boolean)
-              .join('\n\n')
+        ? [note.line, note.explanation].filter(Boolean).join('\n\n')
         : note.line,
     tools: [],
     version: isOpen ? 2 : 1,

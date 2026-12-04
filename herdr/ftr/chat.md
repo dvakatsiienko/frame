@@ -196,7 +196,10 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ⬜ a side note cc showed sits under the reply it followed (FRM-717:W1, W6, W7)
   - given cc's «You should know» shows a note in a thread where the plugin is on, copied by x-mod-stash to `~/.claude/shelf/you-should-know/<sid>.jsonl`
   - then one line sits under the reply it showed after, on the left: 💡, its tag («Heads up» or «You should know») in its hue, its line cut to one row, a bar and tint of that hue
-  - when he clicks it, then it opens to its explanation as markdown he can select, and stays open while the thread is shown
+  - when he clicks it, then it opens to its line and explanation as markdown he can select, under a head with 💡, its tag and ▴; it stays open while the thread is shown
+  - and every line of an open note wraps inside the bubble's right edge, at the Chat view's narrowest and widest (FRM-717:W8)
+  - when he clicks an open note's head, then it folds back; a click in its words selects them (FRM-717:W9)
+  - and each note near the view is a Tab stop before the quill, its head ringed in his accent; Enter or Space folds and opens it, Tab and shift-Tab go on round the loop
   - and two notes from two turns each sit under their own reply; a note that comes above what he reads moves nothing
   - decision: joined by time, the last reply written before it showed: the note carries no message id (the probe, 3 Dec)
   - decision: the chat only draws the stash's record, never cc's own store
