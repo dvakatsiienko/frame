@@ -14,6 +14,7 @@ const OWNERS = {
     'lane-rounds.json': 'rounds.ts',
     'lanes.json': 'lanes-store.ts',
     'operator-override.json': 'override.ts',
+    'parked-holds': 'parked-shelf.ts',
     'quiet-log': 'quiet-books.ts',
     'relay.json': 'crow-relay.ts',
     // syncWindStore writes it from wind-run.ts, the paths and parse are wind-store.ts's

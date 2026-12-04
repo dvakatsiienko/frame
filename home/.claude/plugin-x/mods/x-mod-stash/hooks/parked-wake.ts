@@ -12,6 +12,7 @@ import {
     prepareTurn,
 } from './keep-warm.ts';
 import { readLanes } from './lanes-store.ts';
+import { logAlarmShadow, writeParkedHolds } from './parked-shelf.ts';
 import { unbold } from './parse.ts';
 import {
     LEDGER_EVERY_MS,
@@ -327,14 +328,14 @@ async function sayLine(
     said: Pick<Hold, 'text'>[],
     view: ViewDoors,
 ) {
-    const outcome = await selfSubmit(
-        $,
-        'parked',
-        `🅿️ parked lane: ${said.map((h) => h.text).join('; ')}.`,
-        false,
-        () => prepareTurn(view),
+    const line = `🅿️ parked lane: ${said.map((h) => h.text).join('; ')}.`;
+    const outcome = await selfSubmit($, 'parked', line, false, () =>
+        prepareTurn(view),
     );
-    if (outcome === 'landed') return true;
+    if (outcome === 'landed') {
+        await logAlarmShadow($, 'turn', line);
+        return true;
+    }
     await armHot($, view);
     return false;
 }
@@ -435,8 +436,16 @@ async function wakeForUncarded(
             text: openPing(m, ping, now),
         });
     }
-    if (!holds.length || (await isTurnBusy($))) return;
-    await sayParked($, holds, members, await wokeOf($, members), view, mine);
+    if (holds.length && !(await isTurnBusy($)))
+        await sayParked(
+            $,
+            holds,
+            members,
+            await wokeOf($, members),
+            view,
+            mine,
+        );
+    return holds;
 }
 
 // the one idle alarm of a lane (PK-351:W44, FRM-692): its members are read one by one, and one turn of the clio running it
@@ -486,12 +495,14 @@ export async function wakeForParkedLanes($: EngineInterface, view: ViewDoors) {
             const { sid } = await laneMember($, rows, lane, role);
             if (sid) onCard.add(sid);
         }
-    await wakeForUncarded(
+    const found = await wakeForUncarded(
         $,
         { now, onCard, rows, self, tagOf, threads, wakeAfter },
         view,
         home,
     );
+    // a lane skipped for a busy turn leaves its holds unread, so the shelf keeps the last whole read
+    let isWhole = true;
     for (const lane of lanes) {
         // a dead wing's lane falls to main; a runner is the wing's display, drawn from its record
         const isRunnerLive = threads.some(
@@ -534,7 +545,10 @@ export async function wakeForParkedLanes($: EngineInterface, view: ViewDoors) {
                 `x-mod-stash: lane ${lane.id} reads no live session for ${unread.join(', ')}; counted as gone`,
             );
         }
-        if (await isTurnBusy($)) continue;
+        if (await isTurnBusy($)) {
+            isWhole = false;
+            continue;
+        }
         const woke = await wokeOf($, members);
         const isSaid = (m: Parked, reason: string) =>
             isSaidOf(woke.get(m.sid), m, reason);
@@ -603,6 +617,7 @@ export async function wakeForParkedLanes($: EngineInterface, view: ViewDoors) {
                   (m) => settledAt(m) !== undefined && over.get(m.sid) === true,
               );
         if (ofLane) holds.unshift(ofLane);
+        found.push(...holds);
         const fresh = holds.filter((h) =>
             h.about.some((m) => !isSaid(m, h.reason)),
         );
@@ -615,6 +630,17 @@ export async function wakeForParkedLanes($: EngineInterface, view: ViewDoors) {
                 if (settledAt(m) !== undefined)
                     await $.store.set(overKey(m.sid, lane), settledAt(m));
     }
+    if (isWhole)
+        await writeParkedHolds(
+            $,
+            ownerOf(self),
+            now,
+            found.map((h) => ({
+                reason: h.reason,
+                sids: h.about.map((m) => m.sid),
+                text: h.text,
+            })),
+        );
 }
 
 export function resetParkedWake() {

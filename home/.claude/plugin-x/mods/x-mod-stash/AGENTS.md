@@ -1,6 +1,6 @@
 # x-mod-stash — the module map
 
-dima's board, band and orbit in one cc mod; `FTR.md` lists each feature. To change one, read its file below.
+dima's board, band and orbit in one cc mod; `FTR.md` lists each feature; to change one, read its file below.
 
 ## the rules a move or a change keeps
 
@@ -15,10 +15,10 @@ dima's board, band and orbit in one cc mod; `FTR.md` lists each feature. To chan
 
 ## each file's one concern, by layer, top down
 
-a file per line, by layer; an owner holds one store or shelf file and its only writer. `../stash-map.test.ts` holds it
+a file per line, by layer; an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds it
 
 ### the wiring
-- `register.tsx` — each `on(...)` calls the modules in order; a long hook body is a function in its feature's module
+- `register.tsx` — each `on(...)` calls the modules in order; a long body lives in its feature's module
 - `session-reset.ts` — a quit resets every module variable
 
 ### the draws — one draw over the view each
@@ -49,7 +49,7 @@ a file per line, by layer; an owner holds one store or shelf file and its only w
 - `orbit-tool.ts` — the orbit tool's schema and ops, the fleet's ask counter
 - `crow-relay.ts` — crow's wake line from `relay.json`, sent from clio's thread
 - `dialog-wake.ts` — a member or a wing on a cc dialog, due to the clio it wakes
-- `parked-wake.ts` — a parked lane's wake: its members' silence, said once to the clio running it
+- `parked-wake.ts` — a parked lane's wake: its members' silence, said once to its clio
 - `quiet-commands.ts` — `/quiet on | off` and `/quiet-delivery-test`
 - `quiet-ledger.ts` — the books poll: the ledger once a minute, its alarms
 - `quiet-receive.ts` — a member's ping reaching clio, judged held, logged or passed; the answer slot
@@ -71,13 +71,14 @@ a file per line, by layer; an owner holds one store or shelf file and its only w
 - `lanes-store.ts` — 🛼 `lanes.json` and its lock, the lane steers, the held moves
 - `orbit-store.ts` — `$.state` orbit and ticks, dima's herdr marks
 - `override.ts` — the operator override file
+- `parked-shelf.ts` — `parked-holds/`, for hang-heal
 - `quiet-books.ts` — `quiet-log/<day>.jsonl`, the ledger, the alarms, a silent member
 - `reaction-record.ts` — `reactions/<sid>.jsonl`, the react tools
 - `roster.ts` — the registry rows, `memberOf`, `isOpen`, `openBoard`
 - `rounds.ts` — the round count and `lane-rounds.json`
 - `session-identity.ts` — who this session is, its thread record
 - `session-record.ts` — `herdr-state/<sid>.json` and `fleet.json`
-- `settings-store.ts` — every 🎛️ switch and number, `partsShown`, `readSwitch`, herdr's rows; a leaf
+- `settings-store.ts` — every 🎛️ switch and number, herdr's rows; a leaf
 - `speak.ts` — x-speak's play state
 - `store-keys.ts` — the keys more than one layer writes, each saying why
 - `tick-reads.ts` — one read a tick, a write forgets it

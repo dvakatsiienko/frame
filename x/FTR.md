@@ -892,6 +892,7 @@
   - given a thread seen alive, when its process ends with its registry entry left behind, then one `crash` event; an entry never seen alive is history
   - given a reboot, then crashes are not counted, nothing is resumed, and one `reboot` event names the members that were open
   - given a tick more than 3 min after the last (a sleep), then no age counts from before it
+  - given a hold x-mod-stash's parked wake found (`~/.claude/shelf/parked-holds/<owner>.json`), then one `parked` event with the mod's own text, to the clio that found it, told again only after the member's state moved
   - an event goes to the thread's coordinator; a thread with none (main clio, crow) goes to dima
   - the thresholds are `schedule/jobs/x-hang-heal/knobs.json`, read each tick; a second tick while one runs skips
 - ✅ `x hang-heal status` prints the last tick's rows and how many seconds old its stamp is

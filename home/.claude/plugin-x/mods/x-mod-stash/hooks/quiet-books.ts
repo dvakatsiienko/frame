@@ -18,6 +18,7 @@ import {
     prepareTurn,
 } from './keep-warm.ts';
 import { readLanes } from './lanes-store.ts';
+import { logAlarmShadow } from './parked-shelf.ts';
 import { QUIET_LOG_APPEND } from './parse.ts';
 import { QUIET_NOTICE } from './quiet.ts';
 import { laneMember, registry } from './roster.ts';
@@ -284,6 +285,7 @@ export async function quietAlarm(
         await $.ui.log(`x-mod-stash: quiet alarm in a test child: ${text}`);
         return;
     }
+    await logAlarmShadow($, 'quiet', text);
     const sent = await $.ui
         .notify(text, { title: QUIET_ALARM_TITLE })
         .catch((err: unknown) => ({
