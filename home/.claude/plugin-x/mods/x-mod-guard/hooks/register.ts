@@ -431,6 +431,48 @@ export const register: Register = (on) => {
         }
     });
 
+    // a command a skill runs as it loads meets the floor as a Bash call does: PreToolUse never fires for it (FRM-729). it
+    // cannot be rewritten, only blocked; his tick on the whole command or the switch opens it, a delete and the brake never
+    on('classic.PreSkillShellCommand', async ($, e, next) => {
+        const typed = e.tool_input.command;
+        if (e.tool_name !== 'Bash' || typeof typed !== 'string') return next(e);
+        const master = await masterOverride($).catch(() => undefined);
+        const verdict = await judge($, typed).catch(() => undefined);
+        const stops =
+            verdict?.stops ?? [unjudgedStop(typed)].filter((r) => !!r);
+        const hard = stops.find((r) => isRm(r) || isBrake(r));
+        const spends: string[] = [];
+        const tick =
+            hard || master || !stops.length
+                ? undefined
+                : await tickFor(
+                      $,
+                      guardedOf(typed),
+                      quotesCommand(typed),
+                      spends,
+                  ).catch(() => undefined);
+        const stop = hard ?? (master || tick ? undefined : stops[0]);
+        if (!stop) {
+            if (tick) await spend($, spends).catch(() => undefined);
+            if (master && stops.length)
+                await overrideLogPass($, master, `let through: ${typed}`).catch(
+                    () => undefined,
+                );
+            return next(e);
+        }
+        await record($, {
+            command: typed,
+            door: stop.door,
+            kind: 'refused',
+            rule: stop.rule,
+            target: stop.targets[0] ?? '',
+            why: stop.why,
+        }).catch(() => undefined);
+        return {
+            block: `${message(stop)} — a command the skill ${e.command_name} runs as it loads`,
+        };
+    });
+
     on('prompt.submit', async ($, e, next) => {
         await newTurn($);
         const ask = overrideAsked(e.text);

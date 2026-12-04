@@ -425,3 +425,28 @@ test('every pass lands in the log x writes', async ($, on) => {
         what: 'let through: git branch -D old',
     });
 });
+
+// FRM-729: a skill's load-time command meets the switch as a Bash call does, a delete aside
+const skillRuns = ($: Engine, command: string) =>
+    $.classic.PreSkillShellCommand({
+        command_name: 'probe-skill',
+        cwd: '/repo',
+        hook_event_name: 'PreSkillShellCommand',
+        invoked_by: 'user',
+        permission_mode: 'bypassPermissions',
+        session_id: SID,
+        tool_input: { command },
+        tool_name: 'Bash',
+        tool_use_id: 't1',
+        transcript_path: '/t.jsonl',
+    } as never) as Promise<{ block?: string }>;
+test("with the switch on a skill's load runs a floor command, and a delete stays blocked", async ($, on) => {
+    world(on, { files: { [REAL]: ALL_ON } });
+    on('classic.PreSkillShellCommand', () => ({}));
+    const reset = await skillRuns($, 'git reset --hard');
+    const rm = await skillRuns($, 'rm -rf build');
+    expect([reset.block, rm.block?.includes('trash')]).toEqual([
+        undefined,
+        true,
+    ]);
+});

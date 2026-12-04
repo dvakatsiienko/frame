@@ -405,3 +405,33 @@ test('a refusal whose record throws still refuses', async ($, on) => {
         [],
     ]);
 });
+
+// FRM-729: a command a skill runs as it loads meets the same floor; PreToolUse never fires for it
+const skillRuns = ($: Engine, command: string) =>
+    $.classic.PreSkillShellCommand({
+        command_name: 'probe-skill',
+        cwd: '/repo',
+        hook_event_name: 'PreSkillShellCommand',
+        invoked_by: 'user',
+        permission_mode: 'bypassPermissions',
+        session_id: SID,
+        tool_input: { command },
+        tool_name: 'Bash',
+        tool_use_id: 't1',
+        transcript_path: '/t.jsonl',
+    } as never) as Promise<{ block?: string }>;
+
+for (const [family, command, door] of FAMILIES)
+    test(`${family} in a skill's load is blocked with its door`, async ($, on) => {
+        mock.store(on);
+        world(on);
+        on('classic.PreSkillShellCommand', () => ({}));
+        expect((await skillRuns($, command)).block).toContain(door);
+    });
+
+test("a plain command in a skill's load runs", async ($, on) => {
+    mock.store(on);
+    world(on);
+    on('classic.PreSkillShellCommand', () => ({}));
+    expect((await skillRuns($, 'git status --short')).block).toBeUndefined();
+});

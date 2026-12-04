@@ -33,6 +33,12 @@
   - 📌 not read: a script piped into a shell from a file or the net, a script run by path, a name the shell builds at run time; the guard keeps out mistakes, never a determined script
   - 📌 known gap: a delete through a script language (`perl -e 'unlink …'`, `python3 -c 'os.remove(…)'`, `node -e 'fs.rmSync(…)'`) runs: the floor reads shell commands, never a program's calls (sixth sense on FRM-581, kept by clio's pick)
   - proof: tests/floor.test.ts, tests/escapes.test.ts, tests/doors.test.ts
+- ✅ a command a skill runs as it loads meets the same floor (FRM-729)
+  - given a skill or a command whose text runs a shell command as it loads (`` !`…` ``), which no PreToolUse sees, cc 2.1.332+ firing `PreSkillShellCommand` for it
+  - when the command is one the floor refuses in a Bash call, then it is blocked, the skill loading without its output, the reason the Bash refusal's with the skill's name after it, and kept as a guard event
+  - and his tick on an ask quoting the whole command or the operator override lets it run, a delete and the brake aside; it is never rewritten, since this hook can only block; every other command runs
+  - decision: the floor covers what the guard refuses today, never a wider list (FRM-729's decided line)
+  - proof: tests/floor.test.ts::<family> in a skill's load is blocked with its door (one per floor family); ::a plain command in a skill's load runs; tests/override.test.ts::with the switch on a skill's load runs a floor command, and a delete stays blocked
 - ✅ a shape with one right spelling is rewritten, never refused
   - given a Bash call holds `pnpm -s` (before the script's name: `pnpm build -s` hands it to the script), an unquoted word led by `=` (`===`, `==q`) outside `[[ … ]]`, or an unquoted option glob (`--include=*.ts`, `--glob=!*.md`) that zsh would abort on
   - then it runs as `pnpm --silent` / `'==='`, every rule reads the fixed command, and the model gets one context line: «x-mod-guard rewrote this call before it ran: `-s` → `--silent` (…). it ran: <command>»

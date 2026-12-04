@@ -20,6 +20,7 @@ const UNBOUNDED = Number.POSITIVE_INFINITY;
 // every event a row may hook: a host hook cannot be added once the mod runs, so each is hooked at the boot
 const DOORS = [
     'agent.spawn',
+    'classic.PreSkillShellCommand',
     'classic.Stop',
     'clock.after',
     'clock.every',
