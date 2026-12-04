@@ -92,6 +92,11 @@
             "example": "x trace record --exit 0 --duration 840 -- bun run x-go:test",
             "gist": "trace lines for commands x did not run",
             "name": "trace"
+        },
+        {
+            "example": "x hang-heal status",
+            "gist": "stuck threads, seen from outside every session",
+            "name": "hang-heal"
         }
     ],
     "verbs": [
@@ -1746,6 +1751,44 @@
             "touches": [
                 "the os tmp: the mutant, a go overlay or a copy of the tree the runs read",
                 "$X_STATE/verify/: a cut run's finished pairs, read back on the same inputs, gone once a run ends"
+            ]
+        },
+        {
+            "hidden": true,
+            "name": "hang-heal tick",
+            "needsApply": false,
+            "purpose": "one watcher tick, run each minute by its launchd job: read every recorded thread, write down what got stuck",
+            "touches": [
+                "~/.claude/sessions/ — the registry, read ($X_SESSIONS in tests)",
+                "~/.claude/shelf/threads.json — the records, read ($X_THREADS in tests)",
+                "~/.claude/projects/*/<sid>.jsonl — each transcript's end, read ($X_PROJECTS in tests)",
+                "~/.claude/shelf/hang-heal/status.json and events.jsonl — rewritten and appended ($X_HANG_HEAL in tests)",
+                "schedule/jobs/x-hang-heal/knobs.json — the thresholds, read"
+            ]
+        },
+        {
+            "hidden": true,
+            "name": "hang-heal status",
+            "needsApply": false,
+            "purpose": "every recorded thread as the last watcher tick saw it, and how old that tick is",
+            "touches": [
+                "~/.claude/shelf/hang-heal/status.json — read ($X_HANG_HEAL in tests)"
+            ]
+        },
+        {
+            "flags": {
+                "since": {
+                    "description": "only events after this id: the last id a reader already acted on",
+                    "type": "string",
+                    "value": "id"
+                }
+            },
+            "hidden": true,
+            "name": "hang-heal events",
+            "needsApply": false,
+            "purpose": "what the watcher saw stuck, a dialog, a hang, a crash or a hint, each with who hears it, from a cursor",
+            "touches": [
+                "~/.claude/shelf/hang-heal/events.jsonl — read ($X_HANG_HEAL in tests)"
             ]
         }
     ]

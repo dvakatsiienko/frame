@@ -51,6 +51,14 @@ thing is built lives in `AGENTS.md`, why it was chosen in `docs/adr/` (`X-nnnn`)
 - **empty wake** — a turn something other than dima started that did nothing: no tool, no join, an answer under 200 characters
 - **lost turn** — a turn whose process died before its row was written: an open stamp of a dead pid with no row of its start
 
+## hang-heal
+
+- **hang-heal** — the watcher outside every session that sees a recorded thread stuck and writes it down; `x hang-heal tick` is one look, run each minute by its launchd job
+- **stuck state** — what a tick reads a thread as when it alarms: `dialog` (a permission or question dialog), `hang` (busy, no transcript write, no call open) or `crash` (its process gone, its registry entry left); `working`, `tool` and `idle` are not stuck
+- **hint** — a line for a thread's coordinator that never alarms: one call open long (`tool`), or the same call over and over (`loop`)
+- **hang-heal event** — one line of `events.jsonl`: a stuck state or a hint told once, its id rising, naming who hears it. not a **trace**
+- **stamp** — the time of the last tick in `status.json`; an old stamp means the watcher itself stopped
+
 ## lanes and reviews
 
 - **lane** (the family) — the git door for one session's branch: commit, push, pr, merge main, unlock, seed, decamp, gate. 📌 not the fleet's lane, a working day with dima present (`fleet-vibe`)

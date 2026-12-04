@@ -1,0 +1,193 @@
+package main
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+)
+
+var testKnobs = hangKnobs{DialogMin: 3, HangMin: 10, LoopRepeat: 5, SleepGapMin: 3, ToolHintMin: 30}
+
+const t0 = int64(1_796_000_000_000)
+
+func member(status string) hangSeen {
+	return hangSeen{SID: "s1", Pid: 7, Status: status, StatusAt: t0, Alive: true,
+		Record: &thread{SessionID: "s1", Role: "codie", Coordinator: "clio-main", Display: "⚡ 🔧 mods | FRM-1", Ticket: "FRM-1"},
+		Tail:   hangTail{LastWrite: t0}}
+}
+
+// ticks the same sessions every minute from t0 to t0+minutes, the status carried between ticks, and returns every event
+func tickFor(t *testing.T, minutes int, seen func(now int64) []hangSeen) []hangEvent {
+	t.Helper()
+	status := hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}
+	var all []hangEvent
+	for m := 0; m <= minutes; m++ {
+		now := t0 + int64(m)*minuteMs
+		var events []hangEvent
+		status, events = hangStep(status, seen(now), nil, now, 1, testKnobs)
+		all = append(all, events...)
+	}
+	return all
+}
+
+func kinds(events []hangEvent) string {
+	var out []string
+	for _, e := range events {
+		out = append(out, e.Kind+"→"+e.To)
+	}
+	return strings.Join(out, " ")
+}
+
+func TestHangStepTellsEachStuckStateOnce(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		name    string
+		minutes int
+		seen    func(now int64) hangSeen
+		want    string
+	}{
+		{"a dialog past 3 min is told once, to the coordinator", 8, func(int64) hangSeen {
+			s := member("waiting")
+			s.WaitingFor = "permission prompt"
+			return s
+		}, "dialog→clio-main"},
+		{"a dialog answered inside 3 min tells nobody", 2, func(int64) hangSeen {
+			s := member("waiting")
+			s.WaitingFor = "permission prompt"
+			return s
+		}, ""},
+		{"a picker someone opened by hand is no dialog", 8, func(int64) hangSeen {
+			s := member("waiting")
+			s.WaitingFor = "dialog open"
+			return s
+		}, ""},
+		{"busy with no write for 10 min is a hang, told once", 20, func(int64) hangSeen { return member("busy") }, "hang→clio-main"},
+		{"busy and writing is no hang", 20, func(now int64) hangSeen {
+			s := member("busy")
+			s.Tail.LastWrite = now - minuteMs
+			return s
+		}, ""},
+		{"a background shell after the turn is no hang", 20, func(int64) hangSeen { return member("shell") }, ""},
+		{"one call open 30 min is a hint, never a hang", 40, func(int64) hangSeen {
+			s := member("busy")
+			s.Tail.OpenTool, s.Tail.OpenSince = "Bash", t0
+			return s
+		}, "tool→clio-main"},
+		{"five same calls in a row are one hint", 3, func(int64) hangSeen {
+			s := member("busy")
+			s.Tail.LastWrite = t0 + 4*minuteMs
+			s.Tail.LoopCall, s.Tail.LoopID, s.Tail.LoopCount = "Bash", "toolu_1", 5
+			return s
+		}, "loop→clio-main"},
+		{"main clio on a dialog is told to dima", 4, func(int64) hangSeen {
+			s := member("waiting")
+			s.WaitingFor = "input needed"
+			s.Record = &thread{SessionID: "s1", Role: "coordinator", Display: "🦉 clio"}
+			return s
+		}, "dialog→dima"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			got := kinds(tickFor(t, c.minutes, func(now int64) []hangSeen { return []hangSeen{c.seen(now)} }))
+			if got != c.want {
+				t.Fatalf("events %q, want %q", got, c.want)
+			}
+		})
+	}
+}
+
+func TestHangStepDialogNamesWhatItAsks(t *testing.T) {
+	t.Parallel()
+	events := tickFor(t, 3, func(int64) []hangSeen {
+		s := member("waiting")
+		s.WaitingFor = "permission prompt"
+		s.Words = func() string { return "approve Bash: touch x" }
+		return []hangSeen{s}
+	})
+	if len(events) != 1 || !strings.Contains(events[0].Text, "permission dialog for 3 min: «approve Bash: touch x»") {
+		t.Fatalf("events %+v", events)
+	}
+}
+
+func TestHangStepCrashIsAMemberSeenAliveThenGone(t *testing.T) {
+	t.Parallel()
+	got := kinds(tickFor(t, 5, func(now int64) []hangSeen {
+		s := member("idle")
+		s.Alive = now < t0+2*minuteMs
+		return []hangSeen{s}
+	}))
+	if got != "crash→clio-main" {
+		t.Fatalf("events %q, want one crash", got)
+	}
+	never := kinds(tickFor(t, 5, func(int64) []hangSeen {
+		s := member("idle")
+		s.Alive = false
+		return []hangSeen{s}
+	}))
+	if never != "" {
+		t.Fatalf("a registry entry never seen alive told %q", never)
+	}
+}
+
+func TestHangStepRebootResumesNothingAndTellsDimaOnce(t *testing.T) {
+	t.Parallel()
+	prev := hangStatus{Stamp: t0, Awake: t0, Boot: 1, Rows: []hangRow{{SID: "s1", Name: "⚡ 🔧 mods | FRM-1", Coordinator: "clio-main", Ticket: "FRM-1", State: "working"}}}
+	dead := member("busy")
+	dead.Alive = false
+	next, events := hangStep(prev, []hangSeen{dead}, nil, t0+30*minuteMs, 2, testKnobs)
+	if kinds(events) != "reboot→dima" || !strings.Contains(events[0].Text, "FRM-1") || len(next.Rows) != 0 {
+		t.Fatalf("events %+v, rows %+v", events, next.Rows)
+	}
+}
+
+func TestHangStepCountsNoAgeAcrossASleep(t *testing.T) {
+	t.Parallel()
+	prev := hangStatus{Stamp: t0, Awake: t0 - 60*minuteMs, Boot: 1, LastID: 4}
+	asleep := member("busy")
+	asleep.Tail.LastWrite = t0 - 30*minuteMs
+	next, events := hangStep(prev, []hangSeen{asleep}, nil, t0+40*minuteMs, 1, testKnobs)
+	if len(events) != 0 || next.Awake != t0+40*minuteMs || next.LastID != 4 {
+		t.Fatalf("after a sleep gap: events %+v, awake %d", events, next.Awake)
+	}
+}
+
+func TestHangStepTellsAParkedHoldOnceToTheClioThatFoundIt(t *testing.T) {
+	t.Parallel()
+	var file parkedHolds
+	if err := json.Unmarshal([]byte(`{"at":1,"owner":"clio-wing-1","holds":[{"reason":"l1:builder","sids":["s1"],"text":"⚡ 🔧 mods | FRM-1 idle 12 min with 2 steps left"}]}`), &file); err != nil {
+		t.Fatal(err)
+	}
+	status := hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}
+	var all []hangEvent
+	for m := range 3 {
+		var events []hangEvent
+		status, events = hangStep(status, []hangSeen{member("idle")}, []parkedHolds{file}, t0+int64(m)*minuteMs, 1, testKnobs)
+		all = append(all, events...)
+	}
+	if kinds(all) != "parked→clio-wing-1" || all[0].Text != file.Holds[0].Text {
+		t.Fatalf("events %+v", all)
+	}
+}
+
+func TestParseTranscriptTail(t *testing.T) {
+	t.Parallel()
+	use := func(id, input string) string {
+		return `{"type":"assistant","timestamp":"2026-12-04T15:29:44.957Z","message":{"content":[{"type":"tool_use","id":"` + id + `","name":"Bash","input":` + input + `}]}}`
+	}
+	result := func(id string) string {
+		return `{"type":"user","timestamp":"2026-12-04T15:29:45.084Z","message":{"content":[{"type":"tool_result","tool_use_id":"` + id + `","content":"ok"}]}}`
+	}
+	lines := []string{`ut":"a cut first line"}`, use("a", `{"command":"ls"}`), result("a")}
+	for _, id := range []string{"b", "c", "d"} {
+		lines = append(lines, use(id, `{"command":"x"}`), result(id))
+	}
+	lines = append(lines, `{"type":"user","message":{"content":"a plain prompt"}}`, use("e", `{"command":"x"}`))
+	tail := parseTranscriptTail(strings.NewReader(strings.Join(lines, "\n")), hangTail{})
+	if tail.OpenTool != "Bash" || tail.OpenSince != 1796398184957 {
+		t.Fatalf("open call %q since %d", tail.OpenTool, tail.OpenSince)
+	}
+	if tail.LoopCount != 4 || tail.LoopID != "b" {
+		t.Fatalf("loop %d from %q, want 4 from b", tail.LoopCount, tail.LoopID)
+	}
+}

@@ -882,6 +882,21 @@
   - given a default run, then it serves `~/.claude/shelf/fleet-stats.json` while it is under 30 s old (`isCached: true`), else rebuilds it under one lock, temp then rename: 40 runs at once on an old file rebuild it once; the same rows, clock and live pids give the same bytes twice
   - decision: x-mod-stash writes one row a turn and no process; the counting is here, in one fold (dima's W68–W73); `x events` and its kinds list died with it
 
+## hang-heal — a stuck thread seen from outside every session
+
+- ✅ `x hang-heal tick` reads every recorded thread and writes down what got stuck (FRM-696, slice 1: shadow, nothing delivered)
+  - makes: `~/.claude/shelf/hang-heal/status.json`, rewritten each tick (a row per recorded thread, the tick's stamp), and `events.jsonl`, appended, each event with a rising id and who hears it
+  - given a thread on a permission or question dialog (the registry's `waiting` with cc's dialog word), when it stands 3 min, then one `dialog` event, with herdr's words for what it asks when herdr shows it; a picker opened by hand is no dialog
+  - given a thread `busy` with no tool call open, when its transcript takes no write for 10 min, then one `hang` event; a background shell after the turn (`shell`) is no hang
+  - given one tool call open 30 min, then one `tool` hint, never a hang; given the transcript ends on the same call 5 times in a row, then one `loop` hint for that run
+  - given a thread seen alive, when its process ends with its registry entry left behind, then one `crash` event; an entry never seen alive is history
+  - given a reboot, then crashes are not counted, nothing is resumed, and one `reboot` event names the members that were open
+  - given a tick more than 3 min after the last (a sleep), then no age counts from before it
+  - an event goes to the thread's coordinator; a thread with none (main clio, crow) goes to dima
+  - the thresholds are `schedule/jobs/x-hang-heal/knobs.json`, read each tick; a second tick while one runs skips
+- ✅ `x hang-heal status` prints the last tick's rows and how many seconds old its stamp is
+- ✅ `x hang-heal events --since <id>` prints the events after a reader's cursor
+
 ## stats — telemetry
 
 - ✅ every `x` call leaves one trace line
