@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import {
     ORDER_CAP,
     PENDING_MS,
+    afterTabMove,
     heirs,
     inOrder,
     loadPins,
@@ -321,5 +322,33 @@ describe('his drag with the switch on', () => {
         expect(
             syncedOrder(['t2', 't1'], ['t1', 't2'], pending, 1001 + PENDING_MS),
         ).toEqual({ order: ['t1', 't2'], pending: null });
+    });
+});
+
+describe('the order his drag waits for', () => {
+    const spaces = [
+        { tabs: [{ id: 'tbA' }, { id: 'tbShell' }, { id: 'tbB' }] },
+    ];
+    // two threads split in one tab move as one block with it
+    const list = [
+        { address: 'a1', tab: 'tbA' },
+        { address: 'a2', tab: 'tbA' },
+        { address: 'b', tab: 'tbB' },
+    ];
+
+    test('a tab dragged up takes its threads before the target tab’s', () => {
+        expect(afterTabMove(list, spaces, { id: 'tbB', index: 1 })).toEqual([
+            'b',
+            'a1',
+            'a2',
+        ]);
+    });
+
+    test('a tab dragged down lands after the target tab, its two threads together', () => {
+        expect(afterTabMove(list, spaces, { id: 'tbA', index: 3 })).toEqual([
+            'b',
+            'a1',
+            'a2',
+        ]);
     });
 });

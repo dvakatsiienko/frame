@@ -29,6 +29,7 @@ import { rowDetails, rowFacts, waitRuns, windOf } from './details.js';
 import { createListDrag } from './drag-view.js';
 import { contextMeter } from './meter.js';
 import {
+    afterTabMove,
     heirs,
     loadPins,
     movedInGroup,
@@ -37,6 +38,7 @@ import {
     savePins,
     syncedOrder,
     tabMoveFor,
+    tabsFirst,
     toggledPin,
 } from './order.js';
 import { antennaRows, stopOf, tabStops } from './rows.js';
@@ -200,25 +202,31 @@ export default class Antenna extends View {
             onMove: (/** @type {Dragged} */ item, _from, to) => {
                 const target = item.members[to];
                 if (!target) return;
-                const next = movedInGroup(
-                    this.order,
-                    item.members,
-                    item.address,
-                    target,
-                );
                 if (settingsNow()['antenna.syncTabOrder'] !== true)
-                    return this.setOrder(next);
+                    return this.setOrder(
+                        movedInGroup(
+                            this.order,
+                            item.members,
+                            item.address,
+                            target,
+                        ),
+                    );
                 // the switch on: his drag moves the tab, and antenna draws the order herdr's tabs answer with
+                const list = agents();
                 const tabOf = (/** @type {string} */ address) =>
-                    agents().find((a) => a.address === address)?.tab ?? '';
+                    list.find((a) => a.address === address)?.tab ?? '';
                 const move = tabMoveFor(
                     spaces(),
                     tabOf(item.address),
                     tabOf(target),
                 );
                 if (!move) return;
-                this.pending = { at: Date.now(), order: next };
-                this.setOrder(next);
+                const order = tabsFirst(
+                    this.order,
+                    afterTabMove(list, spaces(), move),
+                );
+                this.pending = { at: Date.now(), order };
+                this.setOrder(order);
                 run('tab.move', move);
             },
         });

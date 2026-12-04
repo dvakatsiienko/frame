@@ -111,6 +111,29 @@ export function tabMoveFor(spaces, fromTab, toTab) {
     return at < 0 ? null : { id: fromTab, index: at + 1 };
 }
 
+/** the threads in the order herdr will list them once a tab move lands: the moved tab's threads go with it as one
+ * block, so two threads in one tab never split @param {{ address: string, tab: string }[]} list herdr's agents, in
+ * its order @param {{ tabs: { id: string }[] }[]} spaces @param {{ id: string, index: number }} move
+ * @returns {string[]} */
+export function afterTabMove(list, spaces, move) {
+    const tabs = spaces.flatMap((s) => {
+        const ids = s.tabs.map((c) => c.id);
+        if (!ids.includes(move.id)) return ids;
+        const rest = ids.filter((id) => id !== move.id);
+        rest.splice(move.index - 1, 0, move.id);
+        return rest;
+    });
+    const at = new Map(tabs.map((id, i) => [id, i]));
+    return list
+        .map((a, i) => ({ a, i }))
+        .sort(
+            (x, y) =>
+                (at.get(x.a.tab) ?? tabs.length) -
+                    (at.get(y.a.tab) ?? tabs.length) || x.i - y.i,
+        )
+        .map(({ a }) => a.address);
+}
+
 // his drag's tab move reaches herdr within a frame or two; one that never lands stops holding the dragged order
 export const PENDING_MS = 1000;
 
