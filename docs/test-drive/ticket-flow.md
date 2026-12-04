@@ -33,6 +33,8 @@ Ticket: FRM-700
 
 ## rounds
 
+- 2026-12-04, the five counts over 24 Nov – 4 Dec (a read-only run): parks from a missing seal 0, seals missed 0, coder gaps in a signed ticket 0 (lane plans not read), the critic's highs at a seal 11 (three critiques), parts over their limit with nobody told 8 (`x fleet growth`); the test card's «we're right if» holds
+
 ## verdict
 
 - adopted 2026-11-29 on dima's word (o3 steer): «in my mind, the new flow is better. ticking on signing a ticket from my side was just dumb, useless clicking.» clio grooms and signs; his part is the pick at dispatch
