@@ -48,7 +48,8 @@
     ]
   },
   "model": "opus[1m]",
-  "disableClaudeAiConnectors": true,
+  "disableClaudeAiConnectors": false,
+  "deniedMcpServers": [{ "serverName": "claude.ai Linear" }, { "serverName": "claude.ai Notion" }],
   "skillOverrides": {
     "anthropic-skills:web-artifacts-builder": "off"
   },
@@ -267,7 +268,9 @@
     "show-me@skills": true,
     "mattpocock-skills@mattpocock": true,
     "x-cloud-chat@x-com": false,
-    "neuroarxiv@neuroarxiv": true
+    "neuroarxiv@neuroarxiv": true,
+    "diagram-design@diagram-design": true,
+    "understand-anything@understand-anything": false
   },
   "extraKnownMarketplaces": {
     "x": {
@@ -314,6 +317,18 @@
       "source": {
         "source": "git",
         "url": "https://github.com/dvakatsiienko/frame.git"
+      }
+    },
+    "diagram-design": {
+      "source": {
+        "source": "github",
+        "repo": "cathrynlavery/diagram-design"
+      }
+    },
+    "understand-anything": {
+      "source": {
+        "source": "github",
+        "repo": "Egonex-AI/Understand-Anything"
       }
     }
   },
