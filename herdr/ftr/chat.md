@@ -400,6 +400,13 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - makes: the rows `stash.orbit.text.tick`, `stash.orbit.text.plan-stale`, `stash.orbit.text.lane-stale`, which x-mod-stash reads at each nudge
   - given a row empty, then its box shows the stash's built-in line; Save lands an edit, «Reset to default» empties it
   - 📌 the built-in line is a copy kept in `settings-model.js`; an empty row always means the mod's text
+- ✅ a «🪐 orbit cards» group on the claude Code mods page: emoji, colour and instructions for the look card and the test card (FRM-654 B)
+  - makes: the rows `stash.orbit.look.emoji`, `orbit.look.color`, `stash.orbit.look.how` and their `test` twins in `settings.json`; orbit draws the emoji and colour, x-mod-stash reads the emoji for each thread's board and the instructions into the prompt's orbit note
+  - given the settings window's claude Code mods page, then the group shows, for look then test, an emoji box, a colour row of the theme's six colours (each a swatch beside its name) and an instructions box; each at today's value: 👀 magenta, 🧪 cyan, the stash's own line in the box
+  - when he types one emoji (🐦‍🔥, 🧞‍♂️, ❤️, 👍🏽 and 🇺🇦 count as one) and presses Enter or leaves the box, then it is saved; an empty box brings the default back
+  - when he types letters or two emoji, then the row says «not saved: «abc» is not one emoji, so the card keeps 👀», the box takes the kept emoji back, and the file is unchanged
+  - and the colour and instructions titles lead with the emoji he set
+  - decision: the instructions ride the prompt's orbit note, told again only when they change, never the orbit tool's text, which a thread loads once (FRM-645; the probe the spec asked for answered by its code)
 - ⬜ a «lane idle alarm after» row on the claude Code mods page (FRM-605 rider)
   - makes: `stash.park.after` in `settings.json`, minutes, 10 by default, 5 to 60
 - ⬜ Apple's Metal HUD from x-herdr-settings' general page

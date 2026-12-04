@@ -355,3 +355,46 @@ describe('his words for the seven reactions', () => {
         expect(row && rowValue(row, '  ')).toBe('good, go on');
     });
 });
+
+// FRM-654 B: a card's emoji row takes one emoji; anything else says why and the stored one stays
+describe('a card emoji row', () => {
+    const key = 'stash.orbit.look.emoji';
+    const values = { [key]: '🔍' };
+
+    test.each(['abc', 'a', '👀👀'])(
+        '«%s» is refused, its row says why, nothing is written',
+        (typed) => {
+            expect(settingChange(values, {}, {}, key, typed)).toEqual({
+                notes: {
+                    [key]: `🛑 not saved: «${typed}» is not one emoji, so the card keeps 🔍`,
+                },
+                pending: {},
+                write: null,
+            });
+        },
+    );
+
+    test.each(['🐦‍🔥', '🧞‍♂️', '❤️', '👍🏽', '🇺🇦'])(
+        '%s is saved and clears an earlier refusal',
+        (typed) => {
+            expect(
+                settingChange(values, {}, { [key]: 'old refusal' }, key, typed),
+            ).toEqual({
+                notes: {},
+                pending: { [key]: typed },
+                write: { [key]: typed },
+            });
+        },
+    );
+
+    test('the file keeps the old emoji when a refused one reaches it', () => {
+        const text = settingsText(
+            settingRows,
+            settingsText(settingRows, null, values),
+            {
+                [key]: 'abc',
+            },
+        );
+        expect(storedRows(text)[key]).toBe('🔍');
+    });
+});

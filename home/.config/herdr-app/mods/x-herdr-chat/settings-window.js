@@ -73,6 +73,23 @@ export function createSettingsWindow(at, cx) {
     };
     // a box per note row, made here since a text state is never made while drawing
     for (const r of settingRows) {
+        if (r.control.kind === 'emoji') {
+            const box = InputState.new({ placeholder: String(r.default) });
+            // a refused emoji says why on its row and the box takes the kept one back; an empty box is the default
+            /** @param {any} _e @param {any} cx */
+            const keep = (_e, cx) => {
+                const typed = String(box.value()).trim() || r.default;
+                const was = s.values[r.key] ?? r.default;
+                if (!s.isNotesReady || typed === was) return;
+                change(r.key, typed, cx);
+                if (s.notes[r.key] || typed === r.default)
+                    box.set_value(String(s.notes[r.key] ? was : typed));
+            };
+            box.on('submit', keep);
+            box.on('blur', keep);
+            s.wordBoxes.set(r.key, box);
+            continue;
+        }
         if (r.control.kind === 'word') {
             const box = InputState.new({ placeholder: String(r.default) });
             /** @param {any} _e @param {any} cx */
@@ -536,6 +553,19 @@ function control(t, w, r) {
             .bg(t.background)
             .text_size(TEXT.body)
             .child(Input.new(word));
+    if (c.kind === 'emoji' && word)
+        return div()
+            .id(`chat-settings-${r.key}`)
+            .w(56)
+            .px(8)
+            .py(4)
+            .rounded(6)
+            .border_1()
+            .border_color(t.input)
+            .bg(t.background)
+            .text_size(TEXT.title)
+            .tooltip('one emoji; Enter keeps it, empty brings the default back')
+            .child(Input.new(word));
     if (c.kind === 'toggle') {
         const isOn = value === true;
         // shepherdr's switch: the accent track with the knob at the right when on
@@ -607,6 +637,14 @@ function control(t, w, r) {
                                         w.change(r.key, o.value, cx);
                                     },
                                 ),
+                        )
+                        .when(Boolean(o.swatch), (/** @type {any} */ el) =>
+                            el.gap(6).child(
+                                div()
+                                    .size(10)
+                                    .rounded(5)
+                                    .bg(t[/** @type {string} */ (o.swatch)]),
+                            ),
                         )
                         .child(o.label);
                 }),

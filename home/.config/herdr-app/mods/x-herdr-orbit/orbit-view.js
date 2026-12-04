@@ -60,6 +60,7 @@ const MONO = () => String(settings().font_family ?? 'JetBrains Mono');
 /**
  * @typedef {object} OrbitViewDeps
  * @property {(cx: Context, key: string, paths: string[]) => void} addSteerFiles files dropped on a card join its steer
+ * @property {() => import('./orbit-cards.js').CardLooks} cards each card kind's emoji and colour, from his settings
  * @property {(t: Theme, key: string, isLocked: boolean) => ReturnType<typeof import('./attach-row.js').attachRow>[]} chipsOf
  * @property {() => ReturnType<typeof import('./card-files.js').createCardFiles>} files
  * @property {() => string | null} hoverSid
@@ -146,6 +147,7 @@ export function createOrbitView(deps) {
         const failed =
             record?.phase === 'failed' ? (record.reason ?? '') : null;
         const isLocked = state === 'locked';
+        const kind = cardKind(ask.text);
         const labels = pressLabel(state, ask.mark);
         const copies = copiesOf(ask);
         /** @param {string} id @param {string} label @param {string} tip @param {(cx: Context) => void} onClick @param {boolean} [isPrimary] */
@@ -173,11 +175,8 @@ export function createOrbitView(deps) {
                         deps.addSteerFiles(cx, key, e?.paths ?? []),
                     ),
                 )
-                .when(Boolean(cardKind(ask.text)), (el) =>
-                    cardPaint(
-                        el,
-                        cardKind(ask.text) === 'look' ? t.ansi5 : t.ansi6,
-                    ),
+                .when(Boolean(kind), (el) =>
+                    cardPaint(el, t[deps.cards()[kind ?? 'look'].color]),
                 )
                 // the id sits outside the selectable text, so a double-click or a drag takes the ask alone (his F4 reads
                 // the selection aloud, dima 16:33); it lies over the text's first line, held free by leading em spaces,
@@ -323,10 +322,10 @@ export function createOrbitView(deps) {
      * @param {Theme} t @param {Row} s @param {Ask} ask @param {string} key
      */
     function askParts(t, s, ask, key) {
-        const title = askTitle({
-            ...ask,
-            title: askText(ask.title ?? '', home()),
-        });
+        const title = askTitle(
+            { ...ask, title: askText(ask.title ?? '', home()) },
+            deps.cards(),
+        );
         const tag = areaTag(ask);
         const inset = titleInset(
             pillWidth(key, pillLabel(s, ask)) +
@@ -552,7 +551,7 @@ export function createOrbitView(deps) {
         if (!ask.id)
             return prose(
                 id,
-                cardText(askText(ask.text, home())),
+                cardText(askText(ask.text, home()), deps.cards()),
                 t.foreground,
                 SIZE.main,
             );
@@ -565,7 +564,7 @@ export function createOrbitView(deps) {
             .child(
                 prose(
                     id,
-                    `${leadingRoom(width, SIZE.main)}${cardText(askText(ask.text, home()))}`,
+                    `${leadingRoom(width, SIZE.main)}${cardText(askText(ask.text, home()), deps.cards())}`,
                     t.foreground,
                     SIZE.main,
                 ),

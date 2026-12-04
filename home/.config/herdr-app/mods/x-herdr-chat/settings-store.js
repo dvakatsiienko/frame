@@ -1,6 +1,7 @@
 // the one settings store: `~/.claude/shelf/herdr-settings/settings.json`, `{v, rows: {key: value}}`, shared by name
 // with the old chat until it goes. each chat writes every value of its rows, defaults included, so any other reader
 // (x-mod-stash) takes values only and keeps no defaults of its own
+import { isOneEmoji } from './orbit-cards.js';
 import { settingRows } from './settings-model.js';
 
 export const SETTINGS_DIR = '.claude/shelf/herdr-settings';
@@ -17,6 +18,7 @@ export function rowValue(row, value) {
     if (c.kind === 'text') return typeof value === 'string' ? value : '';
     if (c.kind === 'word')
         return typeof value === 'string' && value.trim() ? value : row.default;
+    if (c.kind === 'emoji') return isOneEmoji(value) ? value : row.default;
     if (c.kind === 'choice')
         return c.options.some((o) => o.value === value) ? value : row.default;
     if (c.kind === 'stepper')
@@ -81,6 +83,14 @@ export function windRefusal(values, change) {
         : null;
 }
 
+/** why a card's emoji is not saved: its row takes one emoji, so a letter or two emoji leave the old one in place
+ * @param {Record<string, unknown>} values @param {string} key @param {unknown} value @returns {string | null} */
+export function emojiRefusal(values, key, value) {
+    const row = settingRows.find((r) => r.key === key);
+    if (row?.control.kind !== 'emoji' || isOneEmoji(value)) return null;
+    return `🛑 not saved: «${String(value)}» is not one emoji, so the card keeps ${String(rowValue(row, values[key]))}`;
+}
+
 /** one change to a row, judged: what to write (null when refused) and each row's «not saved» line after it; a saved
  * wind line clears the refusal on both lines, since the pair is valid again. `pending` holds the changes already
  * accepted whose write has not been read back yet, so a second press is judged against the first
@@ -88,7 +98,9 @@ export function windRefusal(values, change) {
  * @param {string} key @param {unknown} value
  * @returns {{ notes: Record<string, string>, pending: Record<string, unknown>, write: Record<string, unknown> | null }} */
 export function settingChange(values, pending, notes, key, value) {
-    const refusal = windRefusal({ ...values, ...pending }, { [key]: value });
+    const now = { ...values, ...pending };
+    const refusal =
+        windRefusal(now, { [key]: value }) ?? emojiRefusal(now, key, value);
     const isLine = key === NOTICE || key === MUST;
     const rest = Object.fromEntries(
         Object.entries(notes).filter(

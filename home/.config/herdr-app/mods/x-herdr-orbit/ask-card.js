@@ -1,7 +1,10 @@
 // an ask's card in three parts (FRM-620 slice 7), as pure steps: its title, its body as small markdown, the ➡️ line, and
 // the room the title has before the id pill
 
+import { CARD_DEFAULTS } from './orbit-cards.js';
 import { cardKind, wordsOf } from './orbit-order.js';
+
+/** @typedef {import('./orbit-cards.js').CardLooks} CardLooks */
 
 // the card's own padding, and where the id pill sits over its top right corner
 export const CARD_PAD = 12;
@@ -36,12 +39,13 @@ function withoutArea(title, emoji) {
     return rest.replace(/^[‍︎️]*\s*/u, '');
 }
 
-/** the title as drawn: its own emoji first, a look's or a test's 👀 or 🧪 before it, once; the area's emoji only in its tag @param {{ text: string, title: string | null, areaEmoji?: string | null }} ask */
-export function askTitle({ text, title, areaEmoji }) {
+/** the title as drawn: its own emoji first, a look's or a test's emoji before it, once; the area's emoji only in its tag
+ * @param {{ text: string, title: string | null, areaEmoji?: string | null }} ask @param {CardLooks} [looks] */
+export function askTitle({ text, title, areaEmoji }, looks = CARD_DEFAULTS) {
     const words = (title ?? '').replace(/\s+/g, ' ').trim();
     const kind = cardKind(text);
     if (!kind) return withoutArea(words, areaEmoji);
-    return `${kind === 'look' ? '👀' : '🧪'} ${withoutArea(wordsOf(words), areaEmoji)}`.trim();
+    return `${looks[kind].emoji} ${withoutArea(wordsOf(words), areaEmoji)}`.trim();
 }
 
 /** the pick as drawn: grey words behind one ➡️ @param {string} pick */

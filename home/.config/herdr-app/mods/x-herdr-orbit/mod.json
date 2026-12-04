@@ -15,6 +15,7 @@
         "legacy.js",
         "look.js",
         "open-path.js",
+        "orbit-cards.js",
         "orbit-order.js",
         "phase-rules.js",
         "press-button.js",

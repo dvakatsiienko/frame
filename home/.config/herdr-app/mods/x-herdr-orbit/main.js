@@ -60,6 +60,7 @@ import {
     tickAll,
     tickAllTakes,
 } from './orbit.js';
+import { CARD_DEFAULTS, cardLooks } from './orbit-cards.js';
 import { PIDS_KEY, focusedOf, inReadOrder } from './orbit-order.js';
 import { createOrbitView } from './orbit-view.js';
 import { isPictureName } from './pictures.js';
@@ -162,6 +163,7 @@ export default class Deck extends View {
     tab = createTabMember('x-herdr-orbit', { layout, setShared, shared });
     orbitView = createOrbitView({
         addSteerFiles: (cx, key, paths) => this.addSteerFiles(cx, key, paths),
+        cards: () => this.cards,
         chipsOf: (t, key, isLocked) => this.chipsOf(t, key, isLocked),
         files: () => this.files,
         hoverSid: () => this.hover?.sid ?? null,
@@ -250,6 +252,8 @@ export default class Deck extends View {
         this.week = null;
         /** @type {import('./orbit-order.js').OrbitPin} */
         this.pin = 'top';
+        /** @type {import('./orbit-cards.js').CardLooks} */
+        this.cards = CARD_DEFAULTS;
         cx.timer.every(THREADS_BEAT_MS, (cx) => this.reload(cx));
         // never in init itself: herdr runs what init queued inside the next call, another mod's, whose store and owner the
         // first read would then take for its steer boxes (kept.test.ts); a timer's call is this copy's own
@@ -418,6 +422,7 @@ export default class Deck extends View {
         const settings = await readTextFile(SETTINGS).catch(() => null);
         if (!isCurrent()) return;
         this.pin = orbitPinIn(settings);
+        this.cards = cardLooks(settingRowsIn(settings));
         this.audioApp = audioAppOf(settingRowsIn(settings));
         this.week = week;
         this.isStale = listed === null;

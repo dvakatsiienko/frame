@@ -197,7 +197,7 @@ describe('an area (FRM-670:W16)', () => {
     });
 
     test('its emoji shows once: a title opening with it draws without it', () => {
-        expect([speak, herdr, none].map(askTitle)).toEqual([
+        expect([speak, herdr, none].map((a) => askTitle(a))).toEqual([
             'mic',
             'tabs',
             '🐑 tabs',

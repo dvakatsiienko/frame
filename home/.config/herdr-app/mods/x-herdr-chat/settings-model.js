@@ -2,7 +2,15 @@
 // mod's file, so this chat holds every page its window shows; settings-store.js keeps their values, settings-window.js
 // draws them. a row joins only once its mod acts on it
 
-/** @typedef {{ kind: 'toggle' } | { kind: 'choice', options: { value: unknown, label: string }[] } | { kind: 'checks', options: { value: string, label: string, isLocked?: boolean }[] } | { kind: 'stepper', min: number, max: number, step: number, unit: string } | { kind: 'text', needs: string[] } | { kind: 'word' }} Control */
+import {
+    CARD_COLORS,
+    CARD_DEFAULTS,
+    CARD_KINDS,
+    cardColorRow,
+    cardEmojiRow,
+} from './orbit-cards.js';
+
+/** @typedef {{ kind: 'toggle' } | { kind: 'emoji' } | { kind: 'choice', options: { value: unknown, label: string, swatch?: string }[] } | { kind: 'checks', options: { value: string, label: string, isLocked?: boolean }[] } | { kind: 'stepper', min: number, max: number, step: number, unit: string } | { kind: 'text', needs: string[] } | { kind: 'word' }} Control */
 /** @typedef {{ key: string, title: string, why: string, control: Control, default: unknown }} Row */
 /** @typedef {{ heading: string, rows: Row[] }} Group */
 /** @typedef {{ id: string, icon: string, title: string, about: string, groups: Group[] }} Page */
@@ -25,6 +33,36 @@ const KIND_WHY = {
     replay: 'a no: the agent goes another round, asking why if you gave none',
     yes: 'a yes to what that message proposed; a push, delete or merge still asks',
 };
+
+// a look card and a test card (FRM-654 B): the emoji both orbit and every thread's board draw, the colour orbit tints
+// it with, and how a thread writes one, read from its next prompt on
+/** @param {import('./orbit-cards.js').CardKind} kind @returns {Row[]} */
+const cardRows = (kind) => [
+    {
+        control: { kind: 'emoji' },
+        default: CARD_DEFAULTS[kind].emoji,
+        key: cardEmojiRow(kind),
+        title: `${kind} card emoji`,
+        why: `leads every ${kind} card, in orbit and on each thread’s own board; one emoji`,
+    },
+    {
+        control: {
+            kind: 'choice',
+            options: CARD_COLORS.map((c) => ({ ...c, swatch: c.value })),
+        },
+        default: CARD_DEFAULTS[kind].color,
+        key: cardColorRow(kind),
+        title: `{at:${cardEmojiRow(kind)}} ${kind} card colour`,
+        why: 'its tint and border in orbit, from the theme',
+    },
+    {
+        control: { kind: 'text', needs: [] },
+        default: '',
+        key: `stash.orbit.${kind}.how`,
+        title: `{at:${cardEmojiRow(kind)}} how a ${kind} ask is written`,
+        why: 'what every thread reads about writing one, from its next prompt on',
+    },
+];
 
 // the words a second wind note must keep, or a thread may never compact: the op's name and the handoff step
 const WIND_WORDS = ['second-wind', 'handoff'];
@@ -356,6 +394,7 @@ export const pages = [
                     },
                 ],
             },
+            { heading: '🪐 orbit cards', rows: CARD_KINDS.flatMap(cardRows) },
             {
                 heading: 'lanes',
                 rows: [
@@ -389,9 +428,12 @@ export const pages = [
 ];
 
 // what an orbit note box shows while its row is empty: x-mod-stash's built-in line, copied here since that mod writes
-// no file of defaults for these three; an empty row always means the mod's own text, whatever this copy says
+// no file of defaults for these; an empty row always means the mod's own text, whatever this copy says
 /** @type {Record<string, string>} */
 export const orbitNoteDefaults = {
+    'stash.orbit.look.how': 'say where he looks and the one thing to judge',
+    'stash.orbit.test.how':
+        'say what he presses and what he should see, its link opening the place, ≤3 steps in the body, his answer typed in its box',
     'stash.orbit.text.lane-stale':
         'lane {id} «{title}» moved nothing for {n} of your turns, stale: step it or end it through {tool} op glide.',
     'stash.orbit.text.plan-stale': 'stale: set it again',

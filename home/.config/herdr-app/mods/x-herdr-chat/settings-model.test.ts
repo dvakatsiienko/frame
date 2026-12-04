@@ -78,3 +78,42 @@ test('every second wind note the stash keeps has its row on the Claude Code mods
         'stash.wind.text.press',
     ]);
 });
+
+// FRM-654 B: a look card and a test card, each its emoji, its colour and how a thread writes one
+describe('the orbit cards group', () => {
+    const group = pages
+        .find((page) => page.id === 'cc')
+        ?.groups.find((g) => g.heading === '🪐 orbit cards');
+
+    test('holds emoji, colour and instructions for look then test, each at today’s value', () => {
+        expect(
+            group?.rows.map((r) => [r.key, r.control.kind, r.default]),
+        ).toEqual([
+            ['stash.orbit.look.emoji', 'emoji', '👀'],
+            ['orbit.look.color', 'choice', 'ansi5'],
+            ['stash.orbit.look.how', 'text', ''],
+            ['stash.orbit.test.emoji', 'emoji', '🧪'],
+            ['orbit.test.color', 'choice', 'ansi6'],
+            ['stash.orbit.test.how', 'text', ''],
+        ]);
+    });
+
+    test('an instructions box shows the stash’s own line while its row is empty', () => {
+        expect(orbitNoteDefaults['stash.orbit.look.how']).toBe(
+            'say where he looks and the one thing to judge',
+        );
+        expect(orbitNoteDefaults['stash.orbit.test.how']).toMatch(
+            /^say what he presses/,
+        );
+    });
+
+    test('a colour or instructions title leads with the emoji he set', () => {
+        const values = { 'stash.orbit.look.emoji': '🔍' };
+        expect(rowWords(rowOf('orbit.look.color'), values).title).toBe(
+            '🔍 look card colour',
+        );
+        expect(rowWords(rowOf('stash.orbit.test.how'), {}).title).toBe(
+            '🧪 how a test ask is written',
+        );
+    });
+});

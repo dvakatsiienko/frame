@@ -88,6 +88,7 @@ vi.mock('herdr', () => ({
 const { createCardFiles } = await import('./card-files.js');
 const { createOrbitView } = await import('./orbit-view.js');
 const { asksOf } = await import('./session-state.js');
+const { CARD_DEFAULTS, cardLooks } = await import('./orbit-cards.js');
 
 const theme = new Proxy({}, { get: (_t, name) => name }) as never;
 // the stash's own rows: one sent in three parts, one the old way
@@ -111,7 +112,9 @@ const row = {
 } as never;
 const press = vi.fn();
 const files = createCardFiles({ audioApp: () => 'VLC' });
+let looks = CARD_DEFAULTS;
 const deps = {
+    cards: () => looks,
     chipsOf: () => [],
     files: () => files,
     keyNotes: () => new Map(),
@@ -607,5 +610,38 @@ describe('a file or link an ask names opens by the chat’s rule', () => {
         expect(
             ids(drawn(linked('shortcuts://run-shortcut?name=x'))),
         ).not.toContain('link-s1:o9');
+    });
+});
+
+// FRM-654 B: each card kind's emoji and colour are his settings rows, today's 👀, 🧪, ansi5 and ansi6 when untouched
+describe('a card drawn from his card rows', () => {
+    const [testAsk] = asksOf({
+        asks: [
+            {
+                id: 'o4',
+                kind: 'test',
+                text: 'test: the quill',
+                title: 'the quill',
+            },
+        ],
+    });
+    const set = cardLooks({
+        'orbit.test.color': 'ansi2',
+        'stash.orbit.look.emoji': '🔍',
+    });
+
+    test('an untouched file paints a look card magenta and a test card cyan', () => {
+        looks = cardLooks({});
+        expect(drawn(look).calls.get('border_color')).toEqual(['ansi5']);
+        expect(drawn(testAsk).calls.get('border_color')).toEqual(['ansi6']);
+    });
+
+    test('a look opens with his emoji, once, and a test takes his colour', () => {
+        looks = set;
+        expect(find(drawn(look), 'title-s1:o12').args[1]).toBe(
+            '**🔍 🐑 path links**',
+        );
+        expect(drawn(testAsk).calls.get('border_color')).toEqual(['ansi2']);
+        looks = CARD_DEFAULTS;
     });
 });

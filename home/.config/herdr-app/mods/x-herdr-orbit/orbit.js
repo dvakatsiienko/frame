@@ -4,8 +4,11 @@
 
 import { PENDING_MS } from './band-press.js';
 import { keep, kept } from './kept-store.js';
+import { CARD_DEFAULTS } from './orbit-cards.js';
 import { cardKind, isPinnedCard, wordsOf } from './orbit-order.js';
 import { pressOf, rewrite, withPress } from './ticks-file.js';
+
+/** @typedef {import('./orbit-cards.js').CardLooks} CardLooks */
 
 /** @typedef {import('./session-state.js').Ask} Ask */
 /** @typedef {import('./kept-store.js').KeptStore} KeptStore */
@@ -13,11 +16,12 @@ import { pressOf, rewrite, withPress } from './ticks-file.js';
 /** @typedef {import('./ticks-file.js').TicksIo} TicksIo */
 /** @typedef {ReturnType<typeof import('./press.js').pressState>} PressState */
 
-/** a card's text as drawn: a look card opens with 👀, a test card with 🧪, once (FRM-620:W25) @param {string} text */
-export const cardText = (text) => {
+/** a card's text as drawn: a look card opens with its emoji, 👀 by default, a test card with 🧪, once (FRM-620:W25)
+ * @param {string} text @param {CardLooks} [looks] */
+export const cardText = (text, looks = CARD_DEFAULTS) => {
     const kind = cardKind(text);
     if (!kind) return text;
-    return `${kind === 'look' ? '👀' : '🧪'} ${wordsOf(text)}`;
+    return `${looks[kind].emoji} ${wordsOf(text)}`;
 };
 
 // a look or 🧪 card's own paint: a soft tint of its kind's colour and a thin border of it, so the kind reads before
