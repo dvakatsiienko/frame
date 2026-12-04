@@ -35,7 +35,18 @@ dima's plan, 4 Dec 2026, a plan only: nothing is built before a short shaping ro
 - the skills' paths repointed from `/mnt/project-files` to the local folder
 - the day the cloud project retires, and what proves the new setup first (one full play session of a game, start to fold)
 
-## the check from the cloud side
+## the cloud side's answers (4 Dec 22:46)
+
+`~/projects/cw/stuff/answers-for-clio.md` holds them whole; what they settle:
+
+- the format matches: the docs stay as they are, only the files behind them move
+- every thread is folded except ✦ 11 (against the storm), still open; its viceroy win and the memory note `transition-export.md` came after the export, so a refresh export runs once ✦ 11 folds
+- no scheduled tasks, no other connector; his global preferences already live in frame
+- the memory notes split three ways: 15 are pointers to rules now in the skills (they die), 3 carry rules of their own (working-style, firelink-skill, game-skills), 8 are his working set of data (journal, verdicts, taste, queue, candidates)
+- the paths to rewrite live in 6 skills, the project instructions and `games/README.md`; plans and archives keep the old paths as history
+- the 119 pictures were not read by the cloud side: the `helper-lite` batch read stays the check
+
+## the questions asked of the cloud side
 
 dima asks the cloud thread that made the export to confirm the doc format here matches the one the project used, and to answer:
 
