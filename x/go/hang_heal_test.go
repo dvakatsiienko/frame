@@ -2,6 +2,9 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -244,5 +247,57 @@ func TestParseTranscriptTail(t *testing.T) {
 	}
 	if tail.LoopCount != 4 || tail.LoopID != "b" {
 		t.Fatalf("loop %d from %q, want 4 from b", tail.LoopCount, tail.LoopID)
+	}
+}
+
+// serial: t.Setenv points the registry, the records and the transcripts at fixtures
+func TestHangSeeAllReadsAReusedPidAsDeadWithOrWithoutItsRecord(t *testing.T) {
+	for _, hasRecord := range []bool{true, false} {
+		sessions, projects := t.TempDir(), t.TempDir()
+		store := filepath.Join(t.TempDir(), "threads.json")
+		threads := `{"v":1,"threads":[]}`
+		if hasRecord {
+			threads = `{"v":1,"threads":[{"sessionId":"s9","role":"codie","coordinator":"clio-main","display":"⚡ 🔧 mods | FRM-9"}]}`
+		}
+		reg := fmt.Sprintf(`{"pid":%d,"sessionId":"s9","procStart":"Mon Jan  1 00:00:00 2001","status":"busy"}`, os.Getpid())
+		for path, body := range map[string]string{store: threads, filepath.Join(sessions, "1.json"): reg} {
+			if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		t.Setenv("X_SESSIONS", sessions)
+		t.Setenv("X_THREADS", store)
+		t.Setenv("X_PROJECTS", projects)
+		seen, err := hangSeeAll()
+		if err != nil || len(seen) != 1 || seen[0].Alive {
+			t.Fatalf("record %v: seen %+v, err %v", hasRecord, seen, err)
+		}
+		prev := hangStatus{Stamp: t0 - minuteMs, Boot: 1, Rows: []hangRow{{SID: "s9", Name: "⚡ 🔧 mods | FRM-9", Role: "codie", Coordinator: "clio-main", State: "working"}}}
+		if _, events := hangStep(prev, seen, nil, t0, 1, testKnobs); kinds(events) != "crash→clio-main" {
+			t.Fatalf("record %v: events %+v", hasRecord, events)
+		}
+	}
+}
+
+func TestHangStepKeepsALongCallWithNoOpenTimeAsOneStretch(t *testing.T) {
+	t.Parallel()
+	got := kinds(tickFor(t, 35, func(int64) []hangSeen {
+		s := member("busy")
+		s.Tail.OpenTool = "Bash"
+		return []hangSeen{s}
+	}))
+	if got != "tool→clio-main" {
+		t.Fatalf("a call with no open time: %q", got)
+	}
+}
+
+func TestLastHangEventIDReadsTheLogsEnd(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	if err := appendHangEvents(dir, []hangEvent{{ID: 6, Kind: "hang"}, {ID: 7, Kind: "dialog"}}); err != nil {
+		t.Fatal(err)
+	}
+	if got := lastHangEventID(dir); got != 7 {
+		t.Fatalf("last id %d, want 7", got)
 	}
 }

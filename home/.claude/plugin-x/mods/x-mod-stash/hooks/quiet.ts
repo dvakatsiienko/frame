@@ -350,7 +350,8 @@ export function isOwnJob(command: string | undefined) {
 export const isGreenEnd = (text: string) =>
     text.split('<task-notification>').length === 2 &&
     text.includes('<status>completed</status>') &&
-    text.includes('(exit code 0)');
+    // the summary's own end: a job's description may name an exit of its own
+    /completed \(exit code 0\)<\/summary>/u.test(text);
 // a held message's kind: its quiet tag when quiet comms read one, else its words
 export function messageKind(body: string, tag?: string): MessageKind {
     const read = tag ?? quietTag(body);

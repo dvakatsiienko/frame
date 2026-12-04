@@ -188,7 +188,7 @@ func hangStep(prev hangStatus, seen []hangSeen, parked []parkedHolds, now, boot 
 		r.State, r.Since = hangState(s, now)
 		// a tool stretch is one call, known by when it opened; a dialog stretch outlives cc redrawing it, so a second dialog
 		// inside one tick reads as the first (x-mod-stash's dialog wake reads it the same way)
-		if had && old.State == r.State && (r.State != "tool" || old.Since == r.Since) {
+		if had && old.State == r.State && (r.State != "tool" || old.Since == r.Since || s.Tail.OpenSince == 0 && old.Tool == s.Tail.OpenTool) {
 			r.Since, r.Told = old.Since, old.Told
 		}
 		if r.State == "tool" {
@@ -459,19 +459,25 @@ func hangSeeAll() ([]hangSeen, error) {
 		}
 		s := hangSeen{SID: reg.SessionID, Pid: reg.Pid, Name: reg.Name, Status: reg.Status, WaitingFor: reg.WaitingFor,
 			StatusAt: reg.StatusUpdatedAt, Alive: pidAlive(reg.Pid), Record: bySID[reg.SessionID]}
-		if s.Alive && s.Record == nil {
-			continue
-		}
 		seen = append(seen, s)
 		pids, starts = append(pids, thread{Pid: reg.Pid}), append(starts, strings.Join(strings.Fields(reg.ProcStart), " "))
 	}
 	// a pid outlives its session as another process: a live pid whose start is not the entry's is a dead entry
 	running := procStarts(pids, starts)
-	for i := range seen {
-		s := &seen[i]
+	kept := seen[:0]
+	for i, s := range seen {
 		if s.Alive && starts[i] != "" && running != nil && running[s.Pid] != starts[i] {
 			s.Alive = false
 		}
+		// a live thread with no record is no fleet member; a dead one is named from the watcher's memory
+		if s.Alive && s.Record == nil {
+			continue
+		}
+		kept = append(kept, s)
+	}
+	seen = kept
+	for i := range seen {
+		s := &seen[i]
 		if !s.Alive {
 			continue
 		}
@@ -591,6 +597,8 @@ func hangHealTick(_ *Run, _ []string, _ Flags) (any, error) {
 	if err != nil {
 		return nil, &Fail{Msg: "status.json does not parse: " + err.Error(), Next: "x hang-heal status"}
 	}
+	// a tick cut between its events and its status leaves the log ahead of the count: an id is never given twice
+	prev.LastID = max(prev.LastID, lastHangEventID(dir))
 	seen, err := hangSeeAll()
 	if err != nil {
 		return nil, &Fail{Msg: "the thread records did not read, so this tick changes nothing: " + err.Error(), Next: "x thread list"}
@@ -604,6 +612,34 @@ func hangHealTick(_ *Run, _ []string, _ Flags) (any, error) {
 		return nil, err
 	}
 	return map[string]any{"rows": len(next.Rows), "events": events}, nil
+}
+
+// the last id in the event log, read from its end
+func lastHangEventID(dir string) int64 {
+	file, err := os.Open(filepath.Join(dir, "events.jsonl"))
+	if err != nil {
+		return 0
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		return 0
+	}
+	const tail = 16 * 1024
+	if info.Size() > tail {
+		if _, err := file.Seek(info.Size()-tail, io.SeekStart); err != nil {
+			return 0
+		}
+	}
+	raw, _ := io.ReadAll(file)
+	last := int64(0)
+	for line := range strings.Lines(string(raw)) {
+		var e hangEvent
+		if json.Unmarshal([]byte(line), &e) == nil {
+			last = max(last, e.ID)
+		}
+	}
+	return last
 }
 
 // the events land before the status that counts them, so a crash between the two repeats an event, never loses one

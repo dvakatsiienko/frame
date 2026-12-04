@@ -1,5 +1,6 @@
 import {
     MESSAGE_KINDS,
+    isGreenEnd,
     isOwnJob,
     messageKind,
     peerPing,
@@ -26,6 +27,18 @@ import {
     world,
 } from './quiet-helpers.ts';
 import { expect, test } from './shared-boot.ts';
+
+// a job's end notice, its shape copied from a real one (FRM-729): only the summary's own end says green
+const jobEnd = (description: string, end: string) =>
+    `<task-notification>\n<task-id>bynqhjocj</task-id>\n<status>completed</status>\n<summary>Background command "${description}" ${end}</summary>\n</task-notification>`;
+test('a green end is read from the summary, never from the job description', () => {
+    expect([
+        isGreenEnd(jobEnd('Commit the fix', 'completed (exit code 0)')),
+        isGreenEnd(
+            jobEnd('retry push (exit code 0)', 'completed (exit code 128)'),
+        ),
+    ]).toEqual([true, false]);
+});
 
 test('a desktop envelope names its sender with name=', () => {
     expect(
