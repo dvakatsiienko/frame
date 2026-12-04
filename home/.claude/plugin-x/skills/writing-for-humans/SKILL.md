@@ -25,7 +25,9 @@ record; detectors are directional signals only ([references/sources.md](referenc
 3. **Draft in Dima's voice, not «a human» voice.** Read
    [references/dima-voice.md](references/dima-voice.md) first — few-shot samples and the tell
    list. Rewriting an AI-shaped draft never fully escapes the footprint; drafting in-voice from
-   the start is the lever this skill exists for.
+   the start is the lever this skill exists for. A job message (an apply, a recruiter reply,
+   a founder note) also reads `~/projects/lookout/style.md` § outreach-message-style first: the
+   shape his own edits taught, which wins over the samples where they differ.
 4. **Check, then humanize — both, every draft, any length.** Load `humanize:ai-check` with the
    Skill tool and score the draft. Then load `humanize:humanize` and run its pass: repair every
    spot the check scored 1 or higher, targeted, not wholesale; nothing scored → the pass still
