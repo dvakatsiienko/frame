@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-04T12:38:58Z'
+updated_date: '2026-12-04T12:42:35Z'
 labels:
   - s
   - clio-main
@@ -51,4 +51,8 @@ PK-349:W2713 (2026-12-04 13:49, dima) ❓ instead we could reuse one lane: start
 PK-349:W2714 (2026-12-04 13:49, dima) I ask because I want to plan the taxonomy around my moves.
 PK-349:W2715 (2026-12-04 13:49, dima) I run cc on the $200 plan and it ends tomorrow; I will resubscribe to the $100 plan, so I will have less usage. that's why I ask about token optimization.
 PK-349:W2716 (2026-12-04 13:56, dima) ❓ lanes: what about the spawn place? the folder where you summon a cc matters. where should we summon it so it covers everything efficiently, or is that not so important?
+
+PK-349:W2717 (2026-12-04 14:41, dima) I asked about starry because I'm thinking in parallel about where to spend the leftover weekly usage: about 9 % is left, which is roomy for you alone.
+PK-349:W2718 (2026-12-04 14:41, dima) today with you we will spend up to about 97–98 %, so a few percent stay left at least this evening; I plan to finish with you at about 7 pm.
+PK-349:W2719 (2026-12-04 14:41, dima) I'm thinking about some useful parallel work. starry has nothing, so maybe a parallel lane, maybe speak; I'm still picking.
 <!-- SECTION:NOTES:END -->
