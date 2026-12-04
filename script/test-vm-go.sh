@@ -147,8 +147,12 @@ sync_tree() {
     else
         index=$(mktemp "${TMPDIR:-/tmp}/test-vm-go-index.XXXX")
         cp "$(git rev-parse --path-format=absolute --git-path index)" "$index" 2>/dev/null
-        # the whole working tree, as the mac run reads it: x/go's tests read files outside the module too (x-go-reads.txt)
-        tree=$(GIT_INDEX_FILE=$index git add -A -- :/ && GIT_INDEX_FILE=$index git write-tree)
+        # the whole working tree, as the mac run reads it: x/go's tests read files outside the module too (x-go-reads.txt);
+        # an untracked file under the shelf or a clio home is a session's produce, never source, and in the vm it would read
+        # as tracked to a test's git grep (an untracked flawlog line once redded every x/go commit, FRM-696)
+        tree=$(GIT_INDEX_FILE=$index git add -u -- :/ &&
+            GIT_INDEX_FILE=$index git add -A -- :/ ':(top,exclude)home/.claude/shelf' ':(top,exclude)_clio' ':(top,exclude)_crow' &&
+            GIT_INDEX_FILE=$index git write-tree)
         local code=$?
         rm -f "$index"
         [ "$code" -eq 0 ] || return "$code"
