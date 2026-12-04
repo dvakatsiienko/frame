@@ -52,7 +52,7 @@ import { mirrorGuardSilent } from './settings-store.ts';
 import { refreshSpeaking } from './speak.ts';
 import { tickBegin, tickEnd } from './tick-reads.ts';
 import { bookkeep, markActive, restoreTurn, turn } from './turn.ts';
-import { freshMeter } from './usage.ts';
+import { freshMeter, readWeek } from './usage.ts';
 import { errorText } from './util.ts';
 import {
     COMPACT_SETTLE_MS,
@@ -214,6 +214,8 @@ async function pollOnce($: EngineInterface, view: ViewDoors) {
     await step('view load', () => view.load());
     await step('keep-hot follow', () => followHot($, view));
     if (isBookkept) await step('meter', () => freshMeter($));
+    // the desktop app's weekly number, paced fleet-wide by its own store mark
+    if (isBookkept) await step('week', () => readWeek($));
     await step('marks', () => absorbMarks($, isTypedHere));
     if (isBookkept) await step('stranded', () => tellStranded($, view));
     await step('band presses', () => takeBandPresses($, view));

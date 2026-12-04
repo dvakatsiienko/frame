@@ -1,3 +1,4 @@
+// size: every usage-file row shares the meters world and its respond, weekly and usage helpers; a split copies them
 import type { On, SessionContextBreakdown } from 'claude-code';
 
 import { movedFile } from './moved-file.ts';
@@ -71,8 +72,22 @@ function meters(on: On, files: Record<string, string> = {}, override?: string) {
         files[e.path] = e.text;
         return { value: undefined };
     });
+    // the usage endpoint's answer to the weekly read, as cc's get_usage prints it; none, a child that failed
+    const endpoint: { answer?: string; asks: number } = { asks: 0 };
     // the usage file lands whole: written aside, then moved over its name
     on('process.run', (_$, e, next) => {
+        if (e.argv[0] === 'claude') {
+            endpoint.asks++;
+            return {
+                value: {
+                    exitCode: endpoint.answer === undefined ? 1 : 0,
+                    isStderrTruncated: false,
+                    isStdoutTruncated: false,
+                    stderr: '',
+                    stdout: endpoint.answer ?? '',
+                },
+            };
+        }
         if (e.argv[0] !== 'mv') return next(e);
         movedFile(files, e.argv);
         return {
@@ -85,7 +100,7 @@ function meters(on: On, files: Record<string, string> = {}, override?: string) {
             },
         };
     });
-    return { clock, during, files, store };
+    return { clock, during, endpoint, files, store };
 }
 
 const measure = (
@@ -1128,4 +1143,141 @@ test('each desktop bar is drawn wider than its slot and squeezed into it', async
                 t.includes('preserveAspectRatio="none"'),
         ),
     ).toEqual([true, true]);
+});
+
+// FRM-720: the desktop app's usage page draws the usage endpoint's `utilization`, a point over the responses' figure
+// while its precise one sits between two whole points; cc's get_usage reads it, as its stream-json answer prints it
+const endpointSays = (used: number | null, resetsInMs = 48 * HOUR) =>
+    `${JSON.stringify({ subtype: 'init', type: 'system' })}\n${JSON.stringify({
+        response: {
+            request_id: 'week',
+            response: {
+                rate_limits:
+                    used === null
+                        ? null
+                        : {
+                              seven_day: {
+                                  resets_at: new Date(
+                                      NOW + resetsInMs,
+                                  ).toISOString(),
+                                  utilization: used,
+                                  utilization_precise: used - 0.6,
+                              },
+                          },
+            },
+            subtype: 'success',
+        },
+        type: 'control_response',
+    })}\n`;
+
+test("the usage endpoint's weekly number reaches the usage file", async ($, on) => {
+    const { clock, endpoint, files } = meters(on);
+    endpoint.answer = endpointSays(93);
+    await band($);
+    await clock.advance(4000);
+    expect(JSON.parse(files[USAGE] ?? '{}').rate_limits?.seven_day).toEqual({
+        read_at: Math.round((NOW + 4000) / 1000),
+        resets_at: Math.round((NOW + 48 * HOUR) / 1000),
+        used_percentage: 93,
+    });
+});
+
+test("a response a point under the endpoint's reading leaves it standing", async ($, on) => {
+    const { clock, endpoint, files } = meters(on);
+    endpoint.answer = endpointSays(93);
+    await band($);
+    await clock.advance(4000);
+    await respond($, on);
+    await $.session.measure(weekly('rateLimits', 92));
+    expect(usage(files).week).toBe(93);
+});
+
+test("a response past the endpoint's reading is written", async ($, on) => {
+    const { clock, endpoint, files } = meters(on);
+    endpoint.answer = endpointSays(93);
+    await band($);
+    await clock.advance(4000);
+    await respond($, on);
+    await $.session.measure(weekly('rateLimits', 94));
+    expect(usage(files).week).toBe(94);
+});
+
+test("a week reset early: a response far under the endpoint's reading is written", async ($, on) => {
+    const { clock, endpoint, files } = meters(on);
+    endpoint.answer = endpointSays(93);
+    await band($);
+    await clock.advance(4000);
+    await respond($, on);
+    await $.session.measure(weekly('rateLimits', 3));
+    expect(usage(files).week).toBe(3);
+});
+
+test('the endpoint is asked every 3 min, and 20 s after a response moved the week', async ($, on) => {
+    const { clock, endpoint } = meters(on);
+    endpoint.answer = endpointSays(93);
+    await band($);
+    await clock.advance(4000);
+    await clock.advance(1000);
+    await respond($, on);
+    await $.session.measure(weekly('rateLimits', 92));
+    await respond($, on);
+    await $.session.measure(weekly('rateLimits', 94));
+    await clock.advance(7000);
+    const early = endpoint.asks;
+    await clock.advance(16_000);
+    const moved = endpoint.asks;
+    await clock.advance(60_000);
+    const idle = endpoint.asks;
+    await clock.advance(2 * 60_000);
+    expect([early, moved, idle, endpoint.asks]).toEqual([1, 2, 2, 3]);
+});
+
+test('a week a refused request marked spent keeps its figure over the endpoint', async ($, on) => {
+    const resets = Math.round((NOW + 48 * HOUR) / 1000);
+    const { clock, endpoint, files } = meters(on, {
+        [USAGE]: JSON.stringify({
+            rate_limits: {
+                five_hour: null,
+                seven_day: {
+                    read_at: Math.round(NOW / 1000) - 60,
+                    refused_at: Math.round(NOW / 1000) - 60,
+                    resets_at: resets,
+                    used_percentage: 100,
+                },
+            },
+            written_at: Math.round(NOW / 1000) - 60,
+        }),
+    });
+    endpoint.answer = endpointSays(99);
+    await band($);
+    await clock.advance(4000);
+    expect([endpoint.asks, usage(files).week]).toEqual([1, 100]);
+});
+
+test("a peer's response read after the ask, as high or higher, stands over the endpoint's answer", async ($, on) => {
+    const { clock, endpoint, files } = meters(on, {
+        [USAGE]: JSON.stringify({
+            rate_limits: {
+                five_hour: null,
+                seven_day: {
+                    read_at: Math.round(NOW / 1000) + 10,
+                    resets_at: Math.round((NOW + 48 * HOUR) / 1000),
+                    used_percentage: 94,
+                },
+            },
+            written_at: Math.round(NOW / 1000) + 10,
+        }),
+    });
+    endpoint.answer = endpointSays(93);
+    await band($);
+    await clock.advance(4000);
+    expect([endpoint.asks, usage(files).week]).toEqual([1, 94]);
+});
+
+test('an endpoint answer with no plan limits writes nothing', async ($, on) => {
+    const { clock, endpoint, files } = meters(on);
+    endpoint.answer = endpointSays(null);
+    await band($);
+    await clock.advance(4000);
+    expect([endpoint.asks, files[USAGE]]).toEqual([1, undefined]);
 });

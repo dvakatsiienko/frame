@@ -755,3 +755,75 @@ func TestFormatWindowPace(t *testing.T) {
 var ansi = regexp.MustCompile(`\x1b\[[0-9;]*m`)
 
 func stripANSI(s string) string { return ansi.ReplaceAllString(s, "") }
+
+func TestWeekDrawsTheDesktopAppsNumber(t *testing.T) {
+	// FRM-720: the desktop app's usage page draws the server's utilization, its precise figure rounded up
+	inTwoDays := time.Now().Unix() + 48*3600
+	cases := []struct {
+		name string
+		used float64
+		want string
+	}{
+		{"a half rounds up", 92.5, " 93%"},
+		{"a fraction under a half rounds up too", 92.3, " 93%"},
+		{"a whole figure stays", 92, " 92%"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got := stripANSI(formatWindow("week", &RateLimitWindow{UsedPercentage: c.used, ResetsAt: inTwoDays}))
+			if !strings.Contains(got, c.want) {
+				t.Errorf("got %q, want %q", got, c.want)
+			}
+		})
+	}
+}
+
+func TestSameWeekTakesTheShelfsReadingOfThisWindow(t *testing.T) {
+	payload := &RateLimitWindow{UsedPercentage: 92, ResetsAt: 1_000_000}
+	cases := []struct {
+		name  string
+		shelf *RateLimitWindow
+		want  float64
+	}{
+		{"the shelf's reading of the same week", &RateLimitWindow{UsedPercentage: 93, ResetsAt: 1_000_030}, 93},
+		{"a shelf of another week", &RateLimitWindow{UsedPercentage: 3, ResetsAt: 1_604_800}, 92},
+		{"no shelf file", nil, 92},
+		{"a shelf week with no reset", &RateLimitWindow{UsedPercentage: 93}, 92},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := sameWeek(payload, c.shelf).UsedPercentage; got != c.want {
+				t.Errorf("got %v, want %v", got, c.want)
+			}
+		})
+	}
+	if sameWeek(nil, &RateLimitWindow{UsedPercentage: 93, ResetsAt: 1}) != nil {
+		t.Error("a payload with no week draws none")
+	}
+}
+
+func TestShelfWeekReadsTheUsageFile(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	if shelfWeek() != nil {
+		t.Fatal("a missing file is no reading")
+	}
+	dir := filepath.Join(home, ".claude", "shelf")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, "cc-usage-window.json")
+	write := func(text string) {
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(`{"rate_limits":{"five_hour":null,"seven_day":{"read_at":5,"resets_at":1000,"used_percentage":93}},"written_at":5}`)
+	if w := shelfWeek(); w == nil || w.UsedPercentage != 93 || w.ResetsAt != 1000 {
+		t.Errorf("got %+v", w)
+	}
+	write(`{"rate_limits":`)
+	if shelfWeek() != nil {
+		t.Error("a torn file is no reading")
+	}
+}

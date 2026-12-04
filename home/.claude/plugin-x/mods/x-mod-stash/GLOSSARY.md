@@ -170,3 +170,7 @@ Who started a turn, on its turn log row: typed (dima), member, task, schedule, s
 _Avoid_: origin, source, trigger
 
 **Operator-override**: x's word, defined in `x/GLOSSARY.md`; the band's 🔓 shows it and its one press turns it off.
+
+**Usage endpoint**:
+The plan usage read cc's own `/usage` and `get_usage` answer from with this mac's cc login: each window's `utilization`, the whole number the desktop app's usage page draws, its precise figure rounded up; a response's weekly figure trails it by up to a point.
+_Avoid_: popup source, usage api

@@ -6,7 +6,7 @@ import { currentId, homeDir, identity, procNow } from './session-identity.ts';
 import { errorText, writeWhole } from './util.ts';
 
 // the 5h usage mirror every fleet reader takes, this session's context fill, and the band's meter: the one writer of
-// cc-usage-window.json, store `context:` and `$.state` meter
+// cc-usage-window.json, store `context:`, store `week-read:` and `$.state` meter
 
 export const CONTEXT = 'context:';
 // the band's meters, written on every session.measure
@@ -86,6 +86,7 @@ export async function saveUsage(
     asked: { answered?: number; refused?: number },
 ) {
     const file = await usageFile($).catch(() => undefined);
+    const weekRead = (await $.store.get(WEEK_READ)) as WeekRead | undefined;
     const secondsOf = (ms: number | undefined) =>
         ms === undefined ? undefined : Math.round(ms / 1000);
     const at = secondsOf(asked.answered);
@@ -121,6 +122,19 @@ export async function saveUsage(
                 used_percentage: w.percentUsed,
             };
         const isOlder = at === undefined || (Boolean(was) && readOf(was) > at);
+        // the response's weekly figure trails the usage endpoint's by up to a point (FRM-720): one within that point of
+        // the endpoint's reading leaves it standing
+        if (
+            kind === 'seven_day' &&
+            w &&
+            isSame &&
+            typeof weekRead?.used === 'number' &&
+            weekRead.resets === was?.resets_at &&
+            weekRead.used === was?.used_percentage &&
+            w.percentUsed <= weekRead.used &&
+            w.percentUsed >= weekRead.used - 1
+        )
+            return { ...was, read_at: readOf(was) };
         if (w && !isOver && !isOlder)
             return {
                 read_at: at,
@@ -163,6 +177,130 @@ export async function saveUsage(
         next,
     );
     return five_hour;
+}
+
+// the usage endpoint's weekly reading, the number the desktop app's usage page draws (FRM-720's research):
+// cc's own `get_usage` control request, read with this mac's cc login, never a
+// token of the desktop app's. one session of the fleet asks at a time: every 3 min, and 20 s after a response moved the
+// week, so spend outside cc (a desktop chat) reaches the shelf within 3 min and a poll tick
+const WEEK_READ = 'week-read:';
+const WEEK_READ_MS = 3 * 60_000;
+const WEEK_MOVED_MS = 20_000;
+const WEEK_ASK = `${JSON.stringify({ request: { skip_behaviors: true, subtype: 'get_usage' }, request_id: 'week', type: 'control_request' })}\n`;
+// when a response last moved this session's weekly figure, and the figure it moved to
+let weekMovedAt: number | undefined;
+let weekSeen: number | undefined;
+export async function readWeek($: EngineInterface) {
+    const now = await $.clock.now();
+    const was = (await $.store.get(WEEK_READ)) as WeekRead | undefined;
+    const isDue =
+        !was ||
+        now - was.at >= WEEK_READ_MS ||
+        (weekMovedAt !== undefined &&
+            weekMovedAt > was.at &&
+            now - was.at >= WEEK_MOVED_MS);
+    if (!isDue) return;
+    // claimed before the ask, so a peer's later poll skips it; two polls in the same instant may both ask, and write
+    // the same number
+    await $.store.set(WEEK_READ, { ...was, at: now });
+    // a desktop-born session's PATH may lack the cli; safe mode loads none of the mods, so the child never reads again
+    const home = await homeDir($);
+    const cli = (await $.fs
+        .exists(`${home}/.local/bin/claude`)
+        .catch(() => false))
+        ? `${home}/.local/bin/claude`
+        : 'claude';
+    const run = await $.process.run(
+        [
+            cli,
+            '-p',
+            '--safe-mode',
+            '--strict-mcp-config',
+            '--no-session-persistence',
+            '--input-format',
+            'stream-json',
+            '--output-format',
+            'stream-json',
+            '--verbose',
+        ],
+        // it answers in about 1 s; the poll waits on it
+        { stdin: WEEK_ASK, timeoutMs: 5000 },
+    );
+    const week = weekOf(run.stdout);
+    // off a plan, or no answer: the responses' figures stand
+    if (!week) return;
+    await $.store.set(WEEK_READ, { at: now, ...week });
+    await saveWeek($, week, Math.round(now / 1000));
+}
+
+// the endpoint's weekly window in the answer to WEEK_ASK: its `utilization`, the whole number the usage page draws
+export function weekOf(stdout: string) {
+    for (const line of stdout.split('\n')) {
+        if (!line.includes('"week"')) continue;
+        try {
+            const answer = JSON.parse(line) as {
+                response?: {
+                    request_id?: string;
+                    response?: {
+                        rate_limits?: {
+                            seven_day?: {
+                                resets_at?: unknown;
+                                utilization?: unknown;
+                            } | null;
+                        } | null;
+                    };
+                };
+            };
+            if (answer.response?.request_id !== 'week') continue;
+            const week = answer.response.response?.rate_limits?.seven_day;
+            const resets =
+                typeof week?.resets_at === 'string'
+                    ? Math.round(Date.parse(week.resets_at) / 1000)
+                    : Number.NaN;
+            return typeof week?.utilization === 'number' &&
+                Number.isFinite(resets)
+                ? { resets, used: week.utilization }
+                : undefined;
+        } catch {}
+    }
+    return undefined;
+}
+
+// the endpoint's reading into the usage file's weekly window; a window a refusal marked spent keeps it until its reset
+async function saveWeek(
+    $: EngineInterface,
+    week: { resets: number; used: number },
+    at: number,
+) {
+    const file = await usageFile($);
+    const was = file?.rate_limits?.seven_day;
+    // a refused window stays spent; a peer's response read after the ask with a figure as high stands
+    if (
+        (was?.refused_at !== undefined &&
+            typeof was.resets_at === 'number' &&
+            Math.abs(was.resets_at - week.resets) <= RESET_SLACK_S) ||
+        (typeof was?.read_at === 'number' &&
+            was.read_at > at &&
+            Number(was.used_percentage) >= week.used)
+    )
+        return;
+    const written = typeof file?.written_at === 'number' ? file.written_at : 0;
+    await writeWhole(
+        $,
+        identity.proc?.pid ?? 0,
+        `${await homeDir($)}/.claude/shelf/cc-usage-window.json`,
+        JSON.stringify({
+            rate_limits: {
+                five_hour: file?.rate_limits?.five_hour ?? null,
+                seven_day: {
+                    read_at: at,
+                    resets_at: week.resets,
+                    used_percentage: week.used,
+                },
+            },
+            written_at: Math.max(at, written),
+        }),
+    );
 }
 
 // an idle band stays live: every session shares one 5h window, so the usage file any busy session writes carries its
@@ -294,6 +432,11 @@ export async function measureUsage(
 ) {
     const w = e.rateLimits.find((r) => r.kind === 'five_hour');
     const resetsAt = w?.resetsAt ? Date.parse(w.resetsAt) : undefined;
+    const week = e.rateLimits.find((r) => r.kind === 'seven_day');
+    if (week && week.percentUsed !== weekSeen) {
+        if (weekSeen !== undefined) weekMovedAt = await $.clock.now();
+        weekSeen = week.percentUsed;
+    }
     const sid = await currentId($);
     if (sid && e.context.percent !== undefined)
         await $.store
@@ -349,6 +492,8 @@ export function resetUsage() {
     respondedAt = undefined;
     refusedAt = undefined;
     compactTrail = [];
+    weekMovedAt = undefined;
+    weekSeen = undefined;
 }
 
 type UsageWindow = {
@@ -357,6 +502,7 @@ type UsageWindow = {
     resets_at?: unknown;
     used_percentage?: unknown;
 } | null;
+type WeekRead = { at: number; resets?: number; used?: number };
 type UsageFile = {
     rate_limits?: { five_hour?: UsageWindow; seven_day?: UsageWindow };
     written_at?: unknown;

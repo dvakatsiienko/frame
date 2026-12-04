@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"os"
@@ -97,6 +98,9 @@ func formatWindow(label string, window *RateLimitWindow) string {
 	}
 
 	pct := window.UsedPercentage
+	if label == "week" {
+		pct = weekPercent(pct)
+	}
 	var resetIn int64
 	if window.ResetsAt > 0 {
 		resetIn = window.ResetsAt - time.Now().Unix()
@@ -123,6 +127,43 @@ func formatWindow(label string, window *RateLimitWindow) string {
 	}
 
 	return segment
+}
+
+// weekPercent is the one rounding rule for the weekly figure: the desktop app's usage page draws the server's
+// `utilization`, its precise figure rounded up (FRM-720's research)
+func weekPercent(pct float64) float64 { return math.Ceil(pct) }
+
+// resetSlack: two readings of one window name its reset within this, as x-mod-stash's writer reads them
+const resetSlack = 60
+
+// shelfWeek is the weekly window x-mod-stash keeps in the shelf usage file: the newest any session read, the usage
+// endpoint's exact number among them; nil when the file is missing or torn
+func shelfWeek() *RateLimitWindow {
+	data, err := os.ReadFile(claudeHome("shelf", "cc-usage-window.json"))
+	if err != nil {
+		return nil
+	}
+	var file struct {
+		RateLimits struct {
+			SevenDay *RateLimitWindow `json:"seven_day"`
+		} `json:"rate_limits"`
+	}
+	if json.Unmarshal(data, &file) != nil {
+		return nil
+	}
+	return file.RateLimits.SevenDay
+}
+
+// sameWeek takes the shelf's reading of the week this session's payload names, so sline draws the number herdr and
+// the desktop app do; a payload with no week, or a shelf of another window, keeps the payload's
+func sameWeek(payload, shelf *RateLimitWindow) *RateLimitWindow {
+	if payload == nil || shelf == nil || shelf.ResetsAt == 0 {
+		return payload
+	}
+	if d := shelf.ResetsAt - payload.ResetsAt; d > resetSlack || d < -resetSlack {
+		return payload
+	}
+	return shelf
 }
 
 // cacheTTL mirrors the subscription's extended prompt-cache TTL (1h). CC's own
@@ -185,7 +226,7 @@ func usageSegments(context *ClaudeContext) []string {
 		if segment := formatWindow("5h", limits.FiveHour); segment != "" {
 			segments = append(segments, segment)
 		}
-		if segment := formatWindow("week", limits.SevenDay); segment != "" {
+		if segment := formatWindow("week", sameWeek(limits.SevenDay, shelfWeek())); segment != "" {
 			segments = append(segments, segment)
 		}
 	}
