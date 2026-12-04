@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-04T13:51:42Z'
+updated_date: '2026-12-04T14:00:03Z'
 labels:
   - s
 dependencies: []
@@ -714,4 +714,7 @@ PK-475:W467 (2026-12-04 15:50, dima) Djinni: my experience there is 10 years, no
 PK-475:W468 (2026-12-04 15:50, dima) ❓ go look into the source: my first dev job started at Web-pal. is 10 years true, or 9, or 11? and the other numbers (Next.js, React, TypeScript years): are they correct, did I tell them to you in a source?
 PK-475:W469 (2026-12-04 15:50, dima) I first used TypeScript at Web-pal; Next.js first at Lectrum, about 5–6 months after Lectrum started; React started at Web-pal; Tailwind started at Anadea, on Rocky, in May, 3–4 months before I left Anadea.
 PK-475:W470 (2026-12-04 15:50, dima) Djinni: the title «Senior Product Engineer (React, TypeScript)»: yes; groom the about and the highlights in the new format, through writing-for-humans and an anti-AI check; fix the skill years.
+
+PK-475:W471 (2026-12-04 15:57, dima, o2 steer) ❓ do the numbers align with reality? did Next.js exist 9.5 years ago? I used Next.js from v6: when did v6 ship? did TypeScript exist 10 years ago? if all aligns, correct it everywhere, and put tech start dates in my career path as a base, so no more drifted numbers.
+PK-475:W472 (2026-12-04 15:57, dima) Djinni: groom my old Experience summary; Domain experience: anything to add, what domains had Rocky, Keystone for Equinor and Corva?; Accomplishments: worth grooming, dated texts; Expectations: fine I think, but propose a groom in the thread.
 <!-- SECTION:NOTES:END -->
