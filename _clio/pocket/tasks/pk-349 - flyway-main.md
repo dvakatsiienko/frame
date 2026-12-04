@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-04T13:25:28Z'
+updated_date: '2026-12-04T13:43:18Z'
 labels:
   - s
   - clio-main
@@ -59,4 +59,6 @@ PK-349:W2719 (2026-12-04 14:41, dima) I'm thinking about some useful parallel wo
 PK-349:W2720 (2026-12-04 14:50, dima) I would like speak to be fully finished today; let's see if we can make it.
 
 PK-349:W2721 (2026-12-04 15:09, dima) speak stats: the current day's breakdown popup is open by default and a day's popup opens on click; change it: 1. it works on hover instead; 2. it is not shown by default unless hovered.
+
+PK-349:W2722 (2026-12-04 15:37, dima, on the speak stats refresh) confirmed it updates on a page refresh but not when a read-aloud ends. can I have it more live, at least an auto refresh on each read-aloud end? it is based on react query? how do we make it update live in a good way?
 <!-- SECTION:NOTES:END -->

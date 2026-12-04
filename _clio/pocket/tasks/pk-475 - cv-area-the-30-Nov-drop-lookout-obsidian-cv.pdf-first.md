@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-04T13:37:11Z'
+updated_date: '2026-12-04T13:43:18Z'
 labels:
   - s
 dependencies: []
@@ -707,4 +707,6 @@ PK-475:W463 (2026-12-04 15:14, dima) ❓ LinkedIn: read my Experience list: any 
 PK-475:W464 (2026-12-04 15:23, dima) ❓ LinkedIn has all the entries you called missing (Lectrum, Web-pal, Ubisoft); their descriptions are a bit old but I am too lazy to refresh them now. why did you miss them? what else is off, beside the drifts I agreed to keep?
 
 PK-475:W465 (2026-12-04 15:21, dima, on LinkedIn's Corva and Boosta dates) I stretched these on purpose, a lie, but I wanted my job list to look like more experience; I agree to keep them like this.
+
+PK-475:W466 (2026-12-04 15:41, dima) finish the Featured cards; what's left? go.
 <!-- SECTION:NOTES:END -->
