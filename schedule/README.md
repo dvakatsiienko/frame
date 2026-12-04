@@ -26,7 +26,7 @@ the installer is idempotent, and it waits for a job to actually leave the domain
 rebootstrapping it. `bootout` returns before the teardown finishes, and a bootstrap that races
 it is refused.
 
-## the ten local jobs
+## the eleven local jobs
 
 - `x-monitor-hotkey-stats` — always on, counts chord presses, never keystrokes
 - `x-monitor-hotkey-live` — always on, keeps the hotkey map's data current
@@ -38,6 +38,7 @@ it is refused.
 - `x-cc-otel` — always on, takes every Claude Code session's OpenTelemetry export at 127.0.0.1:4318 into daily jsonl files; while the pm2 trial runs (`docs/test-drive/pm2.md`) pm2 runs it from `ecosystem.config.cjs` and the launchd job is disabled, so raycast shows it red
 - `x-n8n` — always on under pm2 (no plist, `ecosystem.config.cjs`), the local n8n at port 5678, the blueprints tool on trial (`docs/test-drive/blueprints.md`)
 - `x-renovate-wake` — every 6 h, starts renovate on bytes and frame through dima's gh login, since github fires its hourly schedule only about once a day
+- `x-hang-heal` — every minute, `x hang-heal tick`: sees a recorded thread stuck on a dialog, hung, crashed or parked with work left, and writes it to `~/.claude/shelf/hang-heal/`
 - `x-cpu-roast-culprit-log` — every 60 s, one `uptime` a poll; a 1-minute load of 20 or more for 5 minutes writes one line to `~/.local/state/x/x-cpu-roast-culprit-log.log` naming the lane that burned the cpu and the processes behind it (`read.ts` shows it at the siesta; trial: `docs/test-drive/x-cpu-roast-culprit-log.md`)
 
 each plist opens with a comment describing itself; the raycast `schedule` command renders it.

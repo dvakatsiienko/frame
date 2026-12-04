@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  🩹 x-hang-heal — one watcher outside every session sees a recorded thread stuck: a dialog, a hang, a crash (FRM-696).
+
+  - runs — `x hang-heal tick`, the pushed x the shim builds from origin/main; no model, no turn
+  - schedule — every 60 s (StartInterval) and once at load; a slept mac runs at the next wake, and the tick counts no age across the gap
+  - thresholds — knobs.json beside this file, read each tick
+  - output — ~/.claude/shelf/hang-heal/status.json (rewritten, its stamp the heartbeat) and events.jsonl (appended); read with `x hang-heal status` and `x hang-heal events --since <id>`
+  - launchd's own output — ~/.local/share/x-hang-heal/run.err.log, a failed tick's stderr; stdout is dropped
+  - setup — mkdir -p ~/.local/share/x-hang-heal; launchd will not create a missing log dir
+  - shadow — slice 1 delivers nothing: the events are only written down, beside today's alarms
+
+  PATH reaches `x`, `hc` and `ps`, which launchd's PATH lacks.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.dima.x-hang-heal</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/dima/.local/bin/x</string>
+        <string>hang-heal</string>
+        <string>tick</string>
+        <string>--json</string>
+    </array>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/Users/dima/.local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    </dict>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <key>StartInterval</key>
+    <integer>60</integer>
+
+    <key>ProcessType</key>
+    <string>Background</string>
+
+    <!-- each tick's envelope is the status file already: only stderr, a failed tick, is kept -->
+    <key>StandardOutPath</key>
+    <string>/dev/null</string>
+
+    <key>StandardErrorPath</key>
+    <string>/Users/dima/.local/share/x-hang-heal/run.err.log</string>
+</dict>
+</plist>
