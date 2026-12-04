@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-04T12:51:13Z'
+updated_date: '2026-12-04T13:15:35Z'
 labels:
   - s
 dependencies: []
@@ -698,4 +698,9 @@ PK-475:W457 (2026-12-04 14:38, dima) rename data.yaml too, to a clearer name tha
 
 PK-475:W458 (2026-12-04 14:50, dima) let's proceed with the profile refreshes: do them one by one, with look cards for me.
 PK-475:W459 (2026-12-04 14:50, dima) the profiles: github.com/dvakatsiienko, linkedin.com/in/dvakatsiienko, djinni.co/my/profile, workatastartup.com/application/personal; I opened all of them in your chrome.
+
+PK-475:W460 (2026-12-04 15:14, dima) the GitHub bio: «🔮 product engineer: TypeScript, React, agentic workflows and developer tools».
+PK-475:W461 (2026-12-04 15:14, dima) ❓ speak: we agreed the stop button in the admin header is useless and codie cuts it; is it planned or missed?
+PK-475:W462 (2026-12-04 15:14, dima) ❓ product engineer vs senior product engineer: is «senior» needed? a product engineer with 10 years and the skill list reads senior already; the junior, middle, senior split is vague; maybe drop «senior» everywhere: it unloads the headline, and «senior» beside 10 years sounds like boasting and overselling.
+PK-475:W463 (2026-12-04 15:14, dima) ❓ LinkedIn: read my Experience list: any mismatches with «my career path» (the source) and the cv dates, beyond the dates I asked to blur in the cv?
 <!-- SECTION:NOTES:END -->
