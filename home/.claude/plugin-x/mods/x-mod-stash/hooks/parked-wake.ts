@@ -407,6 +407,7 @@ async function wakeForUncarded(
     );
     const members: Parked[] = [];
     const holds: Hold[] = [];
+    const open: Hold[] = [];
     for (const t of threads) {
         if (!isMember(t.role)) continue;
         const row = rows.find((r) => r.isAlive && r.base.sid === t.sessionId);
@@ -425,16 +426,19 @@ async function wakeForUncarded(
         const isOpen = ping.tag === 'ask' || ping.tag === 'done';
         const quietFor = now - Math.max(ping.at, m.at);
         if (!m.isIdle || !isOpen || quietFor < wakeAfter) continue;
-        const told = (await $.store.get(pingKey(m.sid))) as Told | undefined;
-        if (told?.at === ping.at && [mine, MAIN_OWNER].includes(told.to))
-            continue;
-        members.push(m);
-        holds.push({
+        const hold = {
             about: [m],
             ping: ping.at,
             reason: ping.tag,
             text: openPing(m, ping, now),
-        });
+        };
+        // the shelf lists every open hold, told or not, as the lanes' holds are
+        open.push(hold);
+        const told = (await $.store.get(pingKey(m.sid))) as Told | undefined;
+        if (told?.at === ping.at && [mine, MAIN_OWNER].includes(told.to))
+            continue;
+        members.push(m);
+        holds.push(hold);
     }
     if (holds.length && !(await isTurnBusy($)))
         await sayParked(
@@ -445,7 +449,7 @@ async function wakeForUncarded(
             view,
             mine,
         );
-    return holds;
+    return open;
 }
 
 // the one idle alarm of a lane (PK-351:W44, FRM-692): its members are read one by one, and one turn of the clio running it

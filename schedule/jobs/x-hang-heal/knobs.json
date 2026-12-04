@@ -1,6 +1,7 @@
 {
     "dialogMin": 3,
     "hangMin": 10,
+    "holdsStaleMin": 5,
     "loopRepeat": 5,
     "sleepGapMin": 3,
     "toolHintMin": 30

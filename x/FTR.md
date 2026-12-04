@@ -888,13 +888,13 @@
   - makes: `~/.claude/shelf/hang-heal/status.json`, rewritten each tick (a row per recorded thread, the tick's stamp), and `events.jsonl`, appended, each event with a rising id and who hears it
   - given a thread on a permission or question dialog (the registry's `waiting` with cc's dialog word), when it stands 3 min, then one `dialog` event, with herdr's words for what it asks when herdr shows it; a picker opened by hand is no dialog
   - given a thread `busy` with no tool call open, when its transcript takes no write for 10 min, then one `hang` event; a background shell after the turn (`shell`) is no hang
-  - given one tool call open 30 min, then one `tool` hint, never a hang; given the transcript ends on the same call 5 times in a row, then one `loop` hint for that run
-  - given a thread seen alive, when its process ends with its registry entry left behind, then one `crash` event; an entry never seen alive is history
-  - given a reboot, then crashes are not counted, nothing is resumed, and one `reboot` event names the members that were open
+  - given one tool call open 30 min, then one `tool` hint, never a hang, and one more for the next long call; given the transcript ends on the same call 5 times in a row, then one `loop` hint for that run
+  - given a thread seen alive, when its process ends with its registry entry left behind, then one `crash` event, named from the watcher's memory when x's refresh already dropped its record; an entry never seen alive is history, a pid now running another process is dead, and an old entry beside its resumed session is no crash
+  - given a boot after the last tick, then crashes are not counted, nothing is resumed, and one `reboot` event names the members that were open
   - given a tick more than 3 min after the last (a sleep), then no age counts from before it
-  - given a hold x-mod-stash's parked wake found (`~/.claude/shelf/parked-holds/<owner>.json`), then one `parked` event with the mod's own text, to the clio that found it, told again only after the member's state moved
+  - given a hold x-mod-stash's parked wake found (`~/.claude/shelf/parked-holds/<owner>.json`), then one `parked` event with the mod's own text, to the clio that found it, told again only after the member's state moved; a file its clio stopped rewriting 5 min ago is skipped
   - an event goes to the thread's coordinator; a thread with none (main clio, crow) goes to dima
-  - the thresholds are `schedule/jobs/x-hang-heal/knobs.json`, read each tick; a second tick while one runs skips
+  - the thresholds are `schedule/jobs/x-hang-heal/knobs.json`, read each tick; a second tick while one runs skips; thread records that do not read stop the tick, the status file as it was
 - ✅ `x hang-heal status` prints the last tick's rows and how many seconds old its stamp is
 - ✅ `x hang-heal events --since <id>` prints the events after a reader's cursor
 

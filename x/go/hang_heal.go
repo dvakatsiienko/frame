@@ -23,11 +23,12 @@ import (
 
 // the thresholds, read each tick from the knob file, the one place they live
 type hangKnobs struct {
-	DialogMin   int `json:"dialogMin"`
-	HangMin     int `json:"hangMin"`
-	LoopRepeat  int `json:"loopRepeat"`
-	SleepGapMin int `json:"sleepGapMin"`
-	ToolHintMin int `json:"toolHintMin"`
+	DialogMin     int `json:"dialogMin"`
+	HangMin       int `json:"hangMin"`
+	HoldsStaleMin int `json:"holdsStaleMin"`
+	LoopRepeat    int `json:"loopRepeat"`
+	SleepGapMin   int `json:"sleepGapMin"`
+	ToolHintMin   int `json:"toolHintMin"`
 }
 
 // one recorded thread as the last tick saw it; the file is the watcher's memory between ticks
@@ -132,7 +133,8 @@ func hangStep(prev hangStatus, seen []hangSeen, parked []parkedHolds, now, boot 
 		next.LastID++
 		events = append(events, hangEvent{ID: next.LastID, At: now, Kind: kind, Hint: hint, SID: r.SID, Name: r.Name, Role: r.Role, To: hangTo(r), Text: text})
 	}
-	rebooted := prev.Boot != 0 && boot > prev.Boot
+	// a boot after the last tick, never a boot time that moved: the kernel shifts it when the clock is stepped
+	rebooted := prev.Stamp != 0 && boot > prev.Stamp
 	if prev.Stamp == 0 || rebooted || now-prev.Stamp > int64(k.SleepGapMin)*minuteMs {
 		next.Awake = now
 	}
@@ -151,11 +153,23 @@ func hangStep(prev hangStatus, seen []hangSeen, parked []parkedHolds, now, boot 
 	for _, r := range prev.Rows {
 		before[r.SID] = r
 	}
+	// a resumed session keeps its id under a new pid, its old entry left behind: the live one is the thread
+	isLive := map[string]bool{}
 	for _, s := range seen {
+		isLive[s.SID] = isLive[s.SID] || s.Alive
+	}
+	for _, s := range seen {
+		old, had := before[s.SID]
+		if !s.Alive && isLive[s.SID] {
+			continue
+		}
+		// x's refresh drops a dead thread's record, so a crash is named from the watcher's own memory of it
+		if s.Record == nil && had && !s.Alive {
+			s.Record = &thread{SessionID: s.SID, Display: old.Name, Role: old.Role, Coordinator: old.Coordinator, Lane: old.Lane, Ticket: old.Ticket}
+		}
 		if s.Record == nil {
 			continue
 		}
-		old, had := before[s.SID]
 		r := hangRow{SID: s.SID, Pid: s.Pid, Name: cmp.Or(s.Record.Display, s.Name), Role: s.Record.Role, Coordinator: s.Record.Coordinator,
 			Lane: s.Record.Lane, Ticket: s.Record.Ticket, LastWrite: s.Tail.LastWrite, LoopTold: old.LoopTold}
 		if !s.Alive {
@@ -172,51 +186,69 @@ func hangStep(prev hangStatus, seen []hangSeen, parked []parkedHolds, now, boot 
 			continue
 		}
 		r.State, r.Since = hangState(s, now)
-		if had && old.State == r.State && (r.State != "tool" || old.Tool == s.Tail.OpenTool) {
+		// a tool stretch is one call, known by when it opened; a dialog stretch outlives cc redrawing it, so a second dialog
+		// inside one tick reads as the first (x-mod-stash's dialog wake reads it the same way)
+		if had && old.State == r.State && (r.State != "tool" || old.Since == r.Since) {
 			r.Since, r.Told = old.Since, old.Told
 		}
 		if r.State == "tool" {
 			r.Tool = s.Tail.OpenTool
 		}
-		from := max(r.Since, next.Awake)
-		switch r.State {
-		case "dialog":
-			r.Dialog = hangDialogs[s.WaitingFor]
-			if now-from >= int64(k.DialogMin)*minuteMs && !slices.Contains(r.Told, "dialog") {
-				r.Told = append(r.Told, "dialog")
-				text := fmt.Sprintf("%s has stood on a %s dialog for %d min", r.Name, r.Dialog, (now-r.Since)/minuteMs)
-				if s.Words != nil {
-					if words := s.Words(); words != "" {
-						text += ": «" + words + "»"
-					}
-				}
-				say("dialog", false, r, text)
-			}
-		case "working":
-			quiet := now - max(s.Tail.LastWrite, next.Awake)
-			if s.Tail.LastWrite > 0 && quiet >= int64(k.HangMin)*minuteMs {
-				r.State, r.Since, r.Told = "hang", s.Tail.LastWrite, nil
-				if had && old.State == "hang" {
-					r.Since, r.Told = old.Since, old.Told
-				}
-				if !slices.Contains(r.Told, "hang") {
-					r.Told = append(r.Told, "hang")
-					say("hang", false, r, fmt.Sprintf("%s is busy with no transcript write for %d min and no tool call open", r.Name, quiet/minuteMs))
-				}
-			}
-		case "tool":
-			if now-from >= int64(k.ToolHintMin)*minuteMs && !slices.Contains(r.Told, "tool") {
-				r.Told = append(r.Told, "tool")
-				say("tool", true, r, fmt.Sprintf("%s has had one %s call open for %d min", r.Name, r.Tool, (now-r.Since)/minuteMs))
-			}
-		}
-		if s.Tail.LoopCount >= k.LoopRepeat && s.Tail.LoopID != r.LoopTold {
-			r.LoopTold = s.Tail.LoopID
-			say("loop", true, r, fmt.Sprintf("%s ran the same %s call %d times in a row", r.Name, s.Tail.LoopCall, s.Tail.LoopCount))
-		}
+		hangTellLive(&r, s, old, had, now, next.Awake, k, say)
 		next.Rows = append(next.Rows, r)
 	}
+	events = append(events, hangTellParked(&next, parked, now, k)...)
+	return next, events
+}
+
+// what a live thread's state tells this tick, each kind once a stretch; a loop is told once a run of calls
+func hangTellLive(r *hangRow, s hangSeen, old hangRow, had bool, now, awake int64, k hangKnobs, say func(string, bool, hangRow, string)) {
+	from := max(r.Since, awake)
+	switch r.State {
+	case "dialog":
+		r.Dialog = hangDialogs[s.WaitingFor]
+		if now-from >= int64(k.DialogMin)*minuteMs && !slices.Contains(r.Told, "dialog") {
+			r.Told = append(r.Told, "dialog")
+			text := fmt.Sprintf("%s has stood on a %s dialog for %d min", r.Name, r.Dialog, (now-r.Since)/minuteMs)
+			if s.Words != nil {
+				if words := s.Words(); words != "" {
+					text += ": «" + words + "»"
+				}
+			}
+			say("dialog", false, *r, text)
+		}
+	case "working":
+		quiet := now - max(s.Tail.LastWrite, awake)
+		if s.Tail.LastWrite > 0 && quiet >= int64(k.HangMin)*minuteMs {
+			r.State, r.Since, r.Told = "hang", s.Tail.LastWrite, nil
+			if had && old.State == "hang" {
+				r.Since, r.Told = old.Since, old.Told
+			}
+			if !slices.Contains(r.Told, "hang") {
+				r.Told = append(r.Told, "hang")
+				say("hang", false, *r, fmt.Sprintf("%s is busy with no transcript write for %d min and no tool call open", r.Name, quiet/minuteMs))
+			}
+		}
+	case "tool":
+		if now-from >= int64(k.ToolHintMin)*minuteMs && !slices.Contains(r.Told, "tool") {
+			r.Told = append(r.Told, "tool")
+			say("tool", true, *r, fmt.Sprintf("%s has had one %s call open for %d min", r.Name, r.Tool, (now-r.Since)/minuteMs))
+		}
+	}
+	if s.Tail.LoopCount >= k.LoopRepeat && s.Tail.LoopID != r.LoopTold {
+		r.LoopTold = s.Tail.LoopID
+		say("loop", true, *r, fmt.Sprintf("%s ran the same %s call %d times in a row", r.Name, s.Tail.LoopCall, s.Tail.LoopCount))
+	}
+}
+
+// each hold a clio's parked wake found, told once to that clio while its members' states stand
+func hangTellParked(next *hangStatus, parked []parkedHolds, now int64, k hangKnobs) []hangEvent {
+	var events []hangEvent
 	for _, file := range parked {
+		// a clio that stopped reading (gone, or its window spent) leaves its last file standing
+		if now-file.At > int64(k.HoldsStaleMin)*minuteMs {
+			continue
+		}
 		for _, h := range file.Holds {
 			key := "parked:" + h.Reason
 			var about []*hangRow
@@ -240,7 +272,7 @@ func hangStep(prev hangStatus, seen []hangSeen, parked []parkedHolds, now, boot 
 			events = append(events, hangEvent{ID: next.LastID, At: now, Kind: "parked", SID: r.SID, Name: r.Name, Role: r.Role, To: cmp.Or(file.Owner, hangTo(r)), Text: h.Text})
 		}
 	}
-	return next, events
+	return events
 }
 
 // the state a live session reads, and when it began as far as this tick can tell
@@ -377,7 +409,7 @@ func readHangKnobs() (hangKnobs, error) {
 	if err != nil {
 		return k, &Fail{Msg: "no knob file to read: " + err.Error(), Next: "git restore " + path}
 	}
-	if err := json.Unmarshal(raw, &k); err != nil || k.DialogMin < 1 || k.HangMin < 1 || k.LoopRepeat < 2 || k.SleepGapMin < 1 || k.ToolHintMin < 1 {
+	if err := json.Unmarshal(raw, &k); err != nil || k.DialogMin < 1 || k.HangMin < 1 || k.HoldsStaleMin < 1 || k.LoopRepeat < 2 || k.SleepGapMin < 1 || k.ToolHintMin < 1 {
 		return k, &Fail{Msg: path + " does not hold every threshold as a whole number", Next: "git diff " + path}
 	}
 	return k, nil
@@ -395,19 +427,26 @@ func readHangStatus(dir string) (hangStatus, error) {
 	return status, err
 }
 
-// the registry rows with a thread record, each with its liveness, its transcript's end and a way to ask herdr its
-// dialog words, spent only when a dialog is told
-func hangSeeAll() []hangSeen {
-	store, _ := readThreadStore(threadStorePath())
+// the registry rows with a thread record, live ones with their transcript's end and a way to ask herdr their dialog
+// words (spent only when a dialog is told); a dead row comes with no record needed, since x's refresh drops a dead
+// thread's, and the step names it from its own memory. a store that does not read stops the tick, so its memory stands
+func hangSeeAll() ([]hangSeen, error) {
+	store, err := readThreadStore(threadStorePath())
+	if err != nil {
+		return nil, err
+	}
 	bySID := map[string]*thread{}
 	for i := range store.Threads {
 		bySID[store.Threads[i].SessionID] = &store.Threads[i]
 	}
 	files, _ := filepath.Glob(filepath.Join(sessionsDir(), "*.json"))
 	var seen []hangSeen
+	var pids []thread
+	var starts []string
 	for _, file := range files {
 		var reg struct {
 			Pid             int    `json:"pid"`
+			ProcStart       string `json:"procStart"`
 			SessionID       string `json:"sessionId"`
 			Name            string `json:"name"`
 			Status          string `json:"status"`
@@ -415,19 +454,34 @@ func hangSeeAll() []hangSeen {
 			StatusUpdatedAt int64  `json:"statusUpdatedAt"`
 		}
 		raw, err := os.ReadFile(file)
-		if err != nil || json.Unmarshal(raw, &reg) != nil || bySID[reg.SessionID] == nil {
+		if err != nil || json.Unmarshal(raw, &reg) != nil || reg.SessionID == "" {
 			continue
 		}
 		s := hangSeen{SID: reg.SessionID, Pid: reg.Pid, Name: reg.Name, Status: reg.Status, WaitingFor: reg.WaitingFor,
 			StatusAt: reg.StatusUpdatedAt, Alive: pidAlive(reg.Pid), Record: bySID[reg.SessionID]}
-		if path := hangTranscript(reg.SessionID); path != "" {
+		if s.Alive && s.Record == nil {
+			continue
+		}
+		seen = append(seen, s)
+		pids, starts = append(pids, thread{Pid: reg.Pid}), append(starts, strings.Join(strings.Fields(reg.ProcStart), " "))
+	}
+	// a pid outlives its session as another process: a live pid whose start is not the entry's is a dead entry
+	running := procStarts(pids, starts)
+	for i := range seen {
+		s := &seen[i]
+		if s.Alive && starts[i] != "" && running != nil && running[s.Pid] != starts[i] {
+			s.Alive = false
+		}
+		if !s.Alive {
+			continue
+		}
+		if path := hangTranscript(s.SID); path != "" {
 			s.Tail = readTranscriptTail(path)
 		}
-		pid := reg.Pid
+		pid := s.Pid
 		s.Words = func() string { return herdrDialogWords(pid) }
-		seen = append(seen, s)
 	}
-	return seen
+	return seen, nil
 }
 
 // a session moved between trees can leave a transcript under two project dirs: the newest is where it sits
@@ -537,7 +591,11 @@ func hangHealTick(_ *Run, _ []string, _ Flags) (any, error) {
 	if err != nil {
 		return nil, &Fail{Msg: "status.json does not parse: " + err.Error(), Next: "x hang-heal status"}
 	}
-	next, events := hangStep(prev, hangSeeAll(), readParkedHolds(), hangNow(), bootTime(), knobs)
+	seen, err := hangSeeAll()
+	if err != nil {
+		return nil, &Fail{Msg: "the thread records did not read, so this tick changes nothing: " + err.Error(), Next: "x thread list"}
+	}
+	next, events := hangStep(prev, seen, readParkedHolds(), hangNow(), bootTime(), knobs)
 	if err := appendHangEvents(dir, events); err != nil {
 		return nil, err
 	}

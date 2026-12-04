@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-var testKnobs = hangKnobs{DialogMin: 3, HangMin: 10, LoopRepeat: 5, SleepGapMin: 3, ToolHintMin: 30}
+var testKnobs = hangKnobs{DialogMin: 3, HangMin: 10, HoldsStaleMin: 5, LoopRepeat: 5, SleepGapMin: 3, ToolHintMin: 30}
 
 const t0 = int64(1_796_000_000_000)
 
@@ -135,7 +135,7 @@ func TestHangStepRebootResumesNothingAndTellsDimaOnce(t *testing.T) {
 	prev := hangStatus{Stamp: t0, Awake: t0, Boot: 1, Rows: []hangRow{{SID: "s1", Name: "⚡ 🔧 mods | FRM-1", Coordinator: "clio-main", Ticket: "FRM-1", State: "working"}}}
 	dead := member("busy")
 	dead.Alive = false
-	next, events := hangStep(prev, []hangSeen{dead}, nil, t0+30*minuteMs, 2, testKnobs)
+	next, events := hangStep(prev, []hangSeen{dead}, nil, t0+30*minuteMs, t0+10*minuteMs, testKnobs)
 	if kinds(events) != "reboot→dima" || !strings.Contains(events[0].Text, "FRM-1") || len(next.Rows) != 0 {
 		t.Fatalf("events %+v, rows %+v", events, next.Rows)
 	}
@@ -155,7 +155,7 @@ func TestHangStepCountsNoAgeAcrossASleep(t *testing.T) {
 func TestHangStepTellsAParkedHoldOnceToTheClioThatFoundIt(t *testing.T) {
 	t.Parallel()
 	var file parkedHolds
-	if err := json.Unmarshal([]byte(`{"at":1,"owner":"clio-wing-1","holds":[{"reason":"l1:builder","sids":["s1"],"text":"⚡ 🔧 mods | FRM-1 idle 12 min with 2 steps left"}]}`), &file); err != nil {
+	if err := json.Unmarshal([]byte(`{"at":1796000000000,"owner":"clio-wing-1","holds":[{"reason":"l1:builder","sids":["s1"],"text":"⚡ 🔧 mods | FRM-1 idle 12 min with 2 steps left"}]}`), &file); err != nil {
 		t.Fatal(err)
 	}
 	status := hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}
@@ -167,6 +167,61 @@ func TestHangStepTellsAParkedHoldOnceToTheClioThatFoundIt(t *testing.T) {
 	}
 	if kinds(all) != "parked→clio-wing-1" || all[0].Text != file.Holds[0].Text {
 		t.Fatalf("events %+v", all)
+	}
+	stale := file
+	stale.At = t0 - 6*minuteMs
+	if _, events := hangStep(hangStatus{Stamp: t0 - minuteMs, Boot: 1}, []hangSeen{member("idle")}, []parkedHolds{stale}, t0, 1, testKnobs); len(events) != 0 {
+		t.Fatalf("a file its clio stopped writing told %+v", events)
+	}
+}
+
+func TestHangStepCrashOutlivesItsRecordAndItsResume(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		name string
+		seen func(now int64) []hangSeen
+		want string
+	}{
+		{"x's refresh drops the dead thread's record: the crash is still named", func(now int64) []hangSeen {
+			s := member("idle")
+			if now >= t0+2*minuteMs {
+				s.Alive, s.Record = false, nil
+			}
+			return []hangSeen{s}
+		}, "crash→clio-main"},
+		{"a resume under a new pid leaves the old entry: no crash, every tick", func(now int64) []hangSeen {
+			old := member("idle")
+			old.Alive = now < t0+2*minuteMs
+			if old.Alive {
+				return []hangSeen{old}
+			}
+			resumed := member("idle")
+			resumed.Pid = 8
+			return []hangSeen{resumed, old}
+		}, ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			if got := kinds(tickFor(t, 5, c.seen)); got != c.want {
+				t.Fatalf("events %q, want %q", got, c.want)
+			}
+		})
+	}
+}
+
+func TestHangStepHintsEachLongCallOnce(t *testing.T) {
+	t.Parallel()
+	got := kinds(tickFor(t, 70, func(now int64) []hangSeen {
+		s := member("busy")
+		s.Tail.OpenTool, s.Tail.OpenSince = "Bash", t0
+		if now >= t0+35*minuteMs {
+			s.Tail.OpenSince = t0 + 35*minuteMs
+		}
+		return []hangSeen{s}
+	}))
+	if got != "tool→clio-main tool→clio-main" {
+		t.Fatalf("two long calls, one after the other: %q", got)
 	}
 }
 
