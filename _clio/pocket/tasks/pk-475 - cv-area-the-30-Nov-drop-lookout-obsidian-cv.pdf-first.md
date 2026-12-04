@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-04T13:15:35Z'
+updated_date: '2026-12-04T13:36:58Z'
 labels:
   - s
 dependencies: []
@@ -703,4 +703,6 @@ PK-475:W460 (2026-12-04 15:14, dima) the GitHub bio: «🔮 product engineer: Ty
 PK-475:W461 (2026-12-04 15:14, dima) ❓ speak: we agreed the stop button in the admin header is useless and codie cuts it; is it planned or missed?
 PK-475:W462 (2026-12-04 15:14, dima) ❓ product engineer vs senior product engineer: is «senior» needed? a product engineer with 10 years and the skill list reads senior already; the junior, middle, senior split is vague; maybe drop «senior» everywhere: it unloads the headline, and «senior» beside 10 years sounds like boasting and overselling.
 PK-475:W463 (2026-12-04 15:14, dima) ❓ LinkedIn: read my Experience list: any mismatches with «my career path» (the source) and the cv dates, beyond the dates I asked to blur in the cv?
+
+PK-475:W464 (2026-12-04 15:23, dima) ❓ LinkedIn has all the entries you called missing (Lectrum, Web-pal, Ubisoft); their descriptions are a bit old but I am too lazy to refresh them now. why did you miss them? what else is off, beside the drifts I agreed to keep?
 <!-- SECTION:NOTES:END -->
