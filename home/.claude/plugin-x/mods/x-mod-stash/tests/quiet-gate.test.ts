@@ -1126,3 +1126,75 @@ test('an old held notice line leaves a refusal a refusal', async ($, on) => {
     const r = await send($, '🦉 clio', 'step 2 landed');
     expect(r.result).toEqual(REFUSED);
 });
+
+/* FRM-729: a clio's own commit or push job, its end notice copied from a real one */
+const jobEnd = (status: string, summary: string) =>
+    `<task-notification>\n<task-id>bynqhjocj</task-id>\n<tool-use-id>toolu_01D6Rg68Vaxaq5zMqVBCzxmE</tool-use-id>\n<status>${status}</status>\n<summary>Background command "Commit the research file alone" ${summary}</summary>\n</task-notification>`;
+const GREEN = jobEnd('completed', 'completed (exit code 0)');
+const COMMIT = 'x lane commit /tmp/msg.txt -- docs/a.md && x lane push';
+async function jobEnds(
+    $: Parameters<typeof start>[0],
+    { command = COMMIT, end = GREEN, isBusy = false, isQuietOff = false } = {},
+) {
+    await start($);
+    if (isQuietOff) await quiet($, 'off');
+    const task = { command, description: 'Commit', id: 'bynqhjocj' };
+    await $.classic.Stop({
+        background_tasks: [{ ...task, status: 'running', type: 'shell' }],
+        last_assistant_message: 'committing.',
+        session_id: SID,
+        stop_hook_active: false,
+    });
+    if (isBusy) await say($, 'next?');
+    return $.session.receive({
+        origin: { kind: 'task-notification' },
+        text: end,
+    });
+}
+
+for (const name of ['🦉 clio', '🦉🪽 clio: wing 2'])
+    test(`a green commit job of ${name} starts no turn and rides the next one`, async ($, on) => {
+        const w = world(on, { name });
+        const r = await jobEnds($);
+        await say($, 'status?');
+        expect([
+            r.consumed !== undefined,
+            w.queued,
+            logOf(w).map((l) => [l.tag, l.verdict]),
+            held(w)[0],
+        ]).toEqual([
+            true,
+            [],
+            [
+                ['job', 'held'],
+                ['job', 'flushed'],
+            ],
+            expect.stringContaining(
+                '(job): Background command "Commit the research file alone" completed (exit code 0)',
+            ),
+        ]);
+    });
+
+for (const [why, ends, name] of [
+    ['a failed job', { end: jobEnd('failed', 'failed with exit code 1') }],
+    ['a killed job', { end: jobEnd('killed', 'was stopped') }],
+    [
+        'a green watch',
+        {
+            command:
+                '~/frame/_clio/.claude/hooks/watch-once.sh ~/frame/_clio/.claude/hooks/watch-ci.sh',
+        },
+    ],
+    [
+        'a green push whose echo hides its exit',
+        { command: 'x lane push --apply; echo "exit $?"' },
+    ],
+    ['a green job inside a running turn', { isBusy: true }],
+    ['a green job with quiet off', { isQuietOff: true }],
+    ["a codie's green job", {}, '⚡ 🔧 codie: mods'],
+] as const)
+    test(`${why} reaches the session as before`, async ($, on) => {
+        const w = world(on, name ? { name } : {});
+        const r = await jobEnds($, ends);
+        expect([r.consumed, w.queued.length]).toEqual([undefined, 1]);
+    });

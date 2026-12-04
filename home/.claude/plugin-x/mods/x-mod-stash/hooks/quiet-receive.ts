@@ -9,10 +9,13 @@ import { holdAfterQuiet, holdSteer, isQuietHome, quietLocked } from './held.ts';
 import type { ViewDoors } from './keep-warm.ts';
 import { hasBuildStepsLeft } from './lanes-rules.ts';
 import { readLanes } from './lanes-store.ts';
+import { noticeOf } from './parse.ts';
 import {
     QUIET_DELIVERY_TEST,
     QUIET_NOTICE,
+    isGreenEnd,
     isHandedOver,
+    isOwnJob,
     isQuietAnswer,
     peerPing,
     quietGlued,
@@ -25,8 +28,14 @@ import { quietKeepTagged, quietLog, quietLogAll } from './quiet-books.ts';
 import { quietOf, saveQuiet } from './quiet-release.ts';
 import { settleTask } from './reply-fix.ts';
 import { bareTo, laneMember, memberOf, registry, rowOfTo } from './roster.ts';
-import { WING_ROLE, ownerOf, selfRecord } from './session-identity.ts';
+import {
+    MAIN_ROLE,
+    WING_ROLE,
+    ownerOf,
+    selfRecord,
+} from './session-identity.ts';
 import { quietKindsOff, readSwitch } from './settings-store.ts';
+import { REPLY, type Reply } from './store-keys.ts';
 import { isTurnBusy, markActive } from './turn.ts';
 import { errorText, memberKey } from './util.ts';
 
@@ -332,6 +341,56 @@ async function bookWingPing(
         ),
     );
 }
+// the green end of a clio's own commit or push job rides her next turn with the held pings; a red, killed or stopped end,
+// a watch, a busy turn or mobile mode wakes her as before (FRM-729: 139 such wakes in a week, none needed)
+const JOB_FROM = 'your background job';
+async function holdOwnJob($: EngineInterface, text: string) {
+    const notice = noticeOf(text);
+    if (notice?.state !== 'done' || !isGreenEnd(text)) return undefined;
+    const role = (await selfRecord($))?.role;
+    if (role !== MAIN_ROLE && role !== WING_ROLE) return undefined;
+    if (
+        !(await readSwitch($, 'quiet')) ||
+        (await isMobile($)) ||
+        (await isTurnBusy($))
+    )
+        return undefined;
+    const sid = await $.session.id();
+    const reply = (await $.store.get(REPLY + sid)) as Reply | undefined;
+    const task = reply?.tasks?.find((t) => t.id === notice.id);
+    if (!task || task.type === 'monitor' || !isOwnJob(task.command))
+        return undefined;
+    const summary =
+        text.match(/<summary>([^<]+)<\/summary>/)?.[1]?.trim() ??
+        task.description;
+    return quietLocked(async () => {
+        const q = await quietOf($);
+        const at = await $.clock.now();
+        const isSaved = await saveQuiet($, {
+            ...q,
+            held: [
+                ...q.held,
+                { at, from: JOB_FROM, tag: 'job', text: summary },
+            ],
+        });
+        if (!isSaved) return undefined;
+        const isLogged = await quietLog($, {
+            arm: 'on',
+            at,
+            from: JOB_FROM,
+            startedTurn: false,
+            tag: 'job',
+            verdict: 'held',
+        });
+        if (!isLogged) {
+            await saveQuiet($, q);
+            return undefined;
+        }
+        return {
+            consumed: `quiet comms held the end of «${task.description}»`,
+        };
+    });
+}
 // a message from outside the turn: a task's notice settles its wait, a steer is held, and in clio's thread quiet
 // comms holds a ping that does not push; every delivery is logged, and a broken hold fails open
 export async function receiveMessage(
@@ -344,7 +403,13 @@ export async function receiveMessage(
     const kind = e.origin.kind;
     if (kind === 'task-notification' && !e.agentId) {
         await settleTask($, e.text, view).catch(() => undefined);
-        return next(e);
+        const held = await holdOwnJob($, e.text).catch((err) => {
+            $.ui.log(
+                `x-mod-stash: a job's end passed unheld: ${errorText(err)}`,
+            );
+            return undefined;
+        });
+        return held ?? next(e);
     }
     if ((kind !== 'peer' && kind !== 'peer-send-message') || e.agentId)
         return next(e);

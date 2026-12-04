@@ -1,5 +1,6 @@
 import {
     MESSAGE_KINDS,
+    isOwnJob,
     messageKind,
     peerPing,
     quietLogged,
@@ -328,5 +329,35 @@ test('a meta idle notice let in never counts as his turn', async ($, on) => {
 
 // FRM-712 exit 6, the members' half: dima's kinds join the table and no member's row moves
 test("the members' rows read as main held them before dima's kinds joined", () => {
-    expect(MESSAGE_KINDS.filter((r) => r.who !== 'dima')).toEqual(MEMBER_KINDS);
+    expect(
+        MESSAGE_KINDS.filter((r) => r.who !== 'dima' && r.who !== 'cc'),
+    ).toEqual(MEMBER_KINDS);
 });
+
+// FRM-729: a clio's own job is a commit or a push whose exit code is the commit's; the shapes are her transcripts'
+for (const [command, isOwn] of [
+    [
+        'cd ~/frame && timeout 900 x lane commit /tmp/sh.txt -- _clio/memory/a.md > /tmp/out.txt',
+        true,
+    ],
+    [
+        'timeout 400 x lane commit .scratch/w/MSG -- a.ts b.ts > .scratch/w/c.log 2>&1',
+        true,
+    ],
+    ['x lane commit /tmp/m.txt -- a.md && x lane push', true],
+    ['git -C ~/frame add a.md && git -C ~/frame commit -F /tmp/m.txt', true],
+    ['timeout 600 x lane push --apply; echo "exit $?"', false],
+    ['timeout 600 x lane push --apply >> push.log 2>&1; echo "done"', false],
+    ['x lane commit /tmp/m.txt -- a.md 2>&1 | tail -2', false],
+    ['git push && gh run watch 1 --exit-status', false],
+    ['git commit -m x && gh pr merge --auto', false],
+    ["rg 'git push' docs", false],
+    ['x lane merge-auto 12 --apply', false],
+    ['x lane commit "$(cat m.txt)" -- a.md', false],
+    ['x lane push &', false],
+    ['cd ~/frame', false],
+    [undefined, false],
+] as const)
+    test(`${isOwn ? 'an own job' : 'no own job'}: ${command}`, () => {
+        expect(isOwnJob(command)).toBe(isOwn);
+    });

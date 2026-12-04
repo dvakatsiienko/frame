@@ -98,6 +98,14 @@ export const MESSAGE_KINDS = [
         who: 'any member',
     },
     {
+        does: "the green end of a coordinator's own commit or push job: it rides her next turn; any other end wakes her",
+        example: 'Background command "Commit the fix" completed (exit code 0)',
+        kind: 'job',
+        lands: 'waits',
+        reads: "a background job's end notice in a clio's thread: status completed, exit code 0, its command an `x lane` or `git` commit or push",
+        who: 'cc',
+    },
+    {
         does: "tells a sender its message waits for the receiver's next turn",
         example:
             'held: 🔧 codie is compacting; your message joins its next turn',
@@ -322,10 +330,33 @@ export const quietKindHeld = (kind: string) =>
     `${VERDICTS.slipstreamed} [${kind}] is switched off, so resending changes nothing`;
 const REPLY_MS = 30 * 60_000;
 
+// the coordinator's own job whose green end rides her next turn: a commit or a push, never a watch or a merge (FRM-729);
+// a line whose exit code may not be the commit's (`;`, a pipe, a background `&`, a subshell) is none, nor is one with any
+// step past `cd`, `git add` and the commits and pushes, chained by `&&`
+const OWN_STEP =
+    /^(?:cd\s+\S+|(?:timeout\s+\d+[smh]?\s+)?(?:x lane (?:commit|push)|git(?:\s+-C\s+\S+)?\s+(?:add|commit|push))(?:\s.*)?)$/s;
+const COMMIT_STEP = /\b(?:x lane|git(?:\s+-C\s+\S+)?)\s+(?:commit|push)\b/;
+const REDIRECT = /\s*\d*>>?\s*(?:&\d+|[^\s&;|]+)/g;
+export function isOwnJob(command: string | undefined) {
+    const bare = command?.replace(REDIRECT, '').trim();
+    if (!bare || /[;|\n`]|\$\(|(?<!&)&(?!&)/.test(bare)) return false;
+    const steps = bare.split('&&').map((t) => t.trim());
+    return (
+        steps.every((t) => OWN_STEP.test(t)) &&
+        steps.some((t) => COMMIT_STEP.test(t))
+    );
+}
+// a job's one end notice that reads green: completed, and its shell said exit code 0
+export const isGreenEnd = (text: string) =>
+    text.split('<task-notification>').length === 2 &&
+    text.includes('<status>completed</status>') &&
+    text.includes('(exit code 0)');
 // a held message's kind: its quiet tag when quiet comms read one, else its words
 export function messageKind(body: string, tag?: string): MessageKind {
     const read = tag ?? quietTag(body);
-    const tagged = ROWS.find((r) => r.isTag && r.kind === read);
+    const tagged = ROWS.find(
+        (r) => (r.isTag || r.who === 'cc') && r.kind === read,
+    );
     if (tagged) return tagged.kind as MessageKind;
     const words = quietPush(body);
     return words === 'for-dima' || words === 'decision'
@@ -536,7 +567,7 @@ export type MessageRow = {
     reads: string;
     // a tag's held line rides: past this many minutes, the quiet wait when unset, it is pushed once
     waitMin?: number;
-    who: 'any member' | 'dima' | 'x-mod-stash';
+    who: 'any member' | 'cc' | 'dima' | 'x-mod-stash';
 };
 
 type QuietNote = {
