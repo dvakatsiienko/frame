@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-04T12:38:57Z'
+updated_date: '2026-12-04T12:51:13Z'
 labels:
   - s
 dependencies: []
@@ -695,4 +695,7 @@ PK-475:W454 (2026-12-04 14:38, dima) the videos' new folder is CV/artifacts in m
 PK-475:W455 (2026-12-04 14:38, dima) I tested the live preview and the editing.
 PK-475:W456 (2026-12-04 14:38, dima) create a short cv-dev.sh next to build.sh, and rename build.sh to cv-build.sh; cv-dev starts the live preview.
 PK-475:W457 (2026-12-04 14:38, dima) rename data.yaml too, to a clearer name that says it is the cv source: cv-source.yaml?
+
+PK-475:W458 (2026-12-04 14:50, dima) let's proceed with the profile refreshes: do them one by one, with look cards for me.
+PK-475:W459 (2026-12-04 14:50, dima) the profiles: github.com/dvakatsiienko, linkedin.com/in/dvakatsiienko, djinni.co/my/profile, workatastartup.com/application/personal; I opened all of them in your chrome.
 <!-- SECTION:NOTES:END -->
