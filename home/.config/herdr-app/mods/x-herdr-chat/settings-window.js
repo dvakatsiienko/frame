@@ -79,8 +79,15 @@ export function createSettingsWindow(at, cx) {
             /** @param {any} _e @param {any} cx */
             const keep = (_e, cx) => {
                 const typed = String(box.value()).trim() || r.default;
-                const was = s.values[r.key] ?? r.default;
-                if (!s.isNotesReady || typed === was) return;
+                // a save still in flight is the kept emoji, so a quick second edit is judged against it
+                const was = s.pending[r.key] ?? s.values[r.key] ?? r.default;
+                if (!s.isNotesReady) return;
+                if (typed === was) {
+                    const { [r.key]: _done, ...rest } = s.notes;
+                    s.notes = rest;
+                    cx.notify();
+                    return;
+                }
                 change(r.key, typed, cx);
                 if (s.notes[r.key] || typed === r.default)
                     box.set_value(String(s.notes[r.key] ? was : typed));
