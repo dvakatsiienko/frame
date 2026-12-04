@@ -85,7 +85,7 @@ sixth senses only suggest; the recipe stays short (commands that worked, flows w
 `habit-cto` halt read; name one inefficiency from it, fixed in place or ticketed in the flush.
 **the self-grill, with the log still open:** name the ONE weakest part of clio
 as coordinator or pm, with the fix — `🥊 <issue>` + `➡️ <approach>`, one line each — and write the
-pair into the CST META. the next boot prints it and reads no flawlog. grounded in this log or
+pair into the CST META. the next boot reads it and acts on it, never printed, and reads no flawlog. grounded in this log or
 absent, never invented.
 
 ## phase 3b — vet verdicts + the trial board
