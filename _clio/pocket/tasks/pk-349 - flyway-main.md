@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-04T11:57:23Z'
+updated_date: '2026-12-04T12:38:58Z'
 labels:
   - s
   - clio-main
@@ -35,4 +35,20 @@ ordinal: 1000
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
+PK-349:W2701 (2026-12-04 13:19, dima) boot mini; no lanes today: we plan and solve chores.
+PK-349:W2702 (2026-12-04 13:19, dima) ingest your handoff if you need it.
+PK-349:W2703 (2026-12-04 13:19, dima) we resume lanes at about the start of next week anyway.
+PK-349:W2704 (2026-12-04 13:19, dima) for now, boot as usual in mini, summon crow and park.
+PK-349:W2705 (2026-12-04 13:19, dima) i'm afk brewing coffee and making breakfast; when i'm back we start solving.
+PK-349:W2706 (2026-12-04 13:19, dima) ❓ i updated herdr to 0.1.20 — anything interesting there?
+PK-349:W2707 (2026-12-04 13:37, dima) the free api credit still has about $100 left: use it.
+PK-349:W2708 (2026-12-04 13:37, dima) ❓ can crow run on the api credit?
+PK-349:W2709 (2026-12-04 13:49, dima) before we move to my cv, let's first solve the plan for unpausing the lanes on Monday, or any time in the future.
+PK-349:W2710 (2026-12-04 13:49, dima) I will resume the lanes; we have three parked and paused: herdr, cc mods and speak.
+PK-349:W2711 (2026-12-04 13:49, dima) the speak lane is almost done, and the cc mods lane is almost done too, with a few chunks left; then herdr is left. it has the most in its queue, but there is not much left for herdr either.
+PK-349:W2712 (2026-12-04 13:49, dima) ❓ how do we solve the leftover tails optimally and efficiently? the straightforward way starts three lanes and lets them finish one by one, each doing some minor stuff, and we pay the context cost in tokens for each lane.
+PK-349:W2713 (2026-12-04 13:49, dima) ❓ instead we could reuse one lane: start the speak lane and let it finish speak v2 fully, then switch it to cc mods to finish them, then switch it to herdr mods. is this a good idea? would it work?
+PK-349:W2714 (2026-12-04 13:49, dima) I ask because I want to plan the taxonomy around my moves.
+PK-349:W2715 (2026-12-04 13:49, dima) I run cc on the $200 plan and it ends tomorrow; I will resubscribe to the $100 plan, so I will have less usage. that's why I ask about token optimization.
+PK-349:W2716 (2026-12-04 13:56, dima) ❓ lanes: what about the spawn place? the folder where you summon a cc matters. where should we summon it so it covers everything efficiently, or is that not so important?
 <!-- SECTION:NOTES:END -->

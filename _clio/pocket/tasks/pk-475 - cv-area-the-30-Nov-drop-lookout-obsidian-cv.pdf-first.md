@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-04T12:22:40Z'
+updated_date: '2026-12-04T12:38:57Z'
 labels:
   - s
 dependencies: []
@@ -663,4 +663,36 @@ PK-475:W425 (2026-12-01 19:13, dima, on «tails on me»): do all of this today, 
 18:46 wing 1 halt: handed back to main; tomorrow's wing 1 resumes the cv full solve and the Deel roles (dima 18:42)
 
 14:22 nicknames (W441–W442): a Telegram nickname and a short LinkedIn address, his to invent first, then one careful change each (LinkedIn: 5 changes in 6 months, the old address may show Profile Not Found); the cv links follow, then wing 1's GitHub, LinkedIn and Djinni lines (f207)
+
+PK-475:W427 (2026-12-04 13:56, dima) now the cv: let's resume it. I was doing it two days ago with wing 1; we crafted a new cv with typst.
+PK-475:W428 (2026-12-04 13:56, dima) ❓ what's left, and where are we, to fully finish the cv? last time I left some notes on what I'd like to finish.
+PK-475:W429 (2026-12-04 14:03, dima) the Web-pal line («My first engineering role: internal tools with TypeScript, React, Redux and Electron.»): I built a React app too, beside the internal tools.
+PK-475:W430 (2026-12-04 14:03, dima) the GoIT line: «Where my frontend career started: frontend & QA courses, mentoring students.»
+PK-475:W431 (2026-12-04 14:03, dima) ❓ can you make the link logos yourself?
+PK-475:W432 (2026-12-04 14:03, dima) ❓ a shorter LinkedIn address: how do I get one, and how does a shorter LinkedIn link work? can it be changed only once per some period? if yes, it needs a careful change.
+PK-475:W433 (2026-12-04 14:03, dima) ❓ can you open the LinkedIn place where that is done? I signed into your browser.
+PK-475:W434 (2026-12-04 14:12, dima) nice. can you make the globe black? it reads off in red because the other icons are colourful. or make a colourful globe, or draw another icon that clearly means a generic website link.
+PK-475:W435 (2026-12-04 14:12, dima) corva: I think both lines are valid, but I truly don't like how they sound. let's revamp them.
+PK-475:W436 (2026-12-04 14:12, dima) «Joined to clear the tech debt a previous contractor left.»: can we rephrase «tech debt»? like «joined to optimize poor architectural decisions made by a previous contractor», described laconically.
+PK-475:W437 (2026-12-04 14:12, dima) «Reduced architectural complexity and streamlined delivery pace to align with MVP roadmap.»: I truly optimized. I joined 2–3 months before the MVP was due, and the app was in terrible shape. I groomed the flows, made it all TypeScript, upgraded, cleaned out and organized the source, and the app became much easier to ship. hard to measure.
+PK-475:W438 (2026-12-04 14:12, dima) ❓ «Website»: maybe change the word? «website» is too generic. the link leads to my web cv, which also holds the tech stack, the job list and a cover letter (it opens on the cover letter). propose the word: cover letter?
+PK-475:W439 (2026-12-04 14:12, dima) GoIT: «Where my engineering career started: frontend and QA courses, mentoring students.»
+PK-475:W440 (2026-12-04 14:12, dima) the frontend cv: let's finish grooming the current product one first.
+PK-475:W441 (2026-12-04 14:22, dima) ❓ so I need well-thought links and nicknames for two things, Telegram and LinkedIn? if yes, let's not rush: I invent them first, then make them without back and forths. I do that later.
+PK-475:W442 (2026-12-04 14:22, dima) ❓ where do I save these two small things so I won't forget: a ticket, the flyway, a note in lookout?
+PK-475:W443 (2026-12-04 14:22, dima) I think I am nearly fine with the cv. update that last line and let's see.
+PK-475:W444 (2026-12-04 14:22, dima) ❓ after it is fully refined, what's next? the frontend version?
+PK-475:W445 (2026-12-04 14:22, dima, o3 steer) the Website link reads «CV website».
+PK-475:W446 (2026-12-04 14:25, dima) ❓ the LinkedIn address: propose what would be ok. https://www.linkedin.com/in/dvakatsiienko ?
+PK-475:W447 (2026-12-04 14:25, dima) I have three videos that show how the Corva geosteer app works, in my Drive CV folder (Geosteer Visualization 1–3).
+PK-475:W448 (2026-12-04 14:25, dima) ❓ if I move them into a folder cv/artifacts/geosteer, do their shareable links break? I have them linked in the actual cv (the Corva entry).
+PK-475:W449 (2026-12-04 14:24, dima) ❓ where do you build the cv output to? I usually store them in my Drive CV folder.
+PK-475:W450 (2026-12-04 14:32, dima) https://www.linkedin.com/in/dvakatsiienko is my new LinkedIn address.
+PK-475:W451 (2026-12-04 14:32, dima) the Telegram nickname is still not decided.
+PK-475:W452 (2026-12-04 14:32, dima) ❓ the live preview: how do I start it myself?
+PK-475:W453 (2026-12-04 14:31, dima) I moved the three Geosteer videos into my Drive folder CV/arifacts/corva.
+PK-475:W454 (2026-12-04 14:38, dima) the videos' new folder is CV/artifacts in my Drive.
+PK-475:W455 (2026-12-04 14:38, dima) I tested the live preview and the editing.
+PK-475:W456 (2026-12-04 14:38, dima) create a short cv-dev.sh next to build.sh, and rename build.sh to cv-build.sh; cv-dev starts the live preview.
+PK-475:W457 (2026-12-04 14:38, dima) rename data.yaml too, to a clearer name that says it is the cv source: cv-source.yaml?
 <!-- SECTION:NOTES:END -->
