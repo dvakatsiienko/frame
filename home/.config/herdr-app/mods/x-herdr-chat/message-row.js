@@ -15,8 +15,7 @@ import { linkNotes } from './note-links.js';
 import { noteMarks, toneColor } from './note-marks.js';
 import { noteIdOf, noteRows } from './note-rows.js';
 import { clockOf, firstWords } from './relay.js';
-import { sideNoteRow, sideNotesByRow } from './side-notes.js';
-import { SIDE_FOLD, createSideKeys, sideFace, sideFrame } from './side-row.js';
+import { sideNoteAt, sideNoteRow, sideNotesByRow } from './side-notes.js';
 import { tint } from './tint.js';
 import {
     createToolFolds,
@@ -91,8 +90,6 @@ export function createMessageRows(deps) {
     const openReplies = new Set();
     /** the «You should know» notes he opened, by row id @type {Set<string>} */
     const openSides = new Set();
-    // the notes near the view, each a stop in the Tab ring
-    const sideKeys = createSideKeys();
     /** the relays he opened, by their key: a peer's `msg_id` or the call's id, so one stays open as pages load again
      * @type {Set<string>} */
     const openRelays = new Set();
@@ -323,22 +320,12 @@ export function createMessageRows(deps) {
      * what a row's body draws (message-body.js)
      * @param {Row} row @param {Theme} t @param {string} pre @param {import('./message-body.js').Handlers} handlers
      */
-    const drawBody = (row, t, pre, { keyed, pressing, reporting }) =>
+    const drawBody = (row, t, pre, { pressing, reporting }) =>
         row.kind === 'file'
             ? sentFiles(row, t, pressing)
             : row.kind === 'relay'
               ? relayOpen(row, t, pre, true, pressing, reporting)
-              : row.kind === 'side'
-                ? sideFace(
-                      row,
-                      t,
-                      row.look === 'fold'
-                          ? null
-                          : texts(row, t, pre, true, reporting),
-                      (head) => keyed(pressing(head, SIDE_FOLD)),
-                      Boolean(sideKeys.of(row.id)?.is_focused()),
-                  )
-                : texts(row, t, pre, true, reporting);
+              : texts(row, t, pre, true, reporting);
 
     /** what a row's body draws from: while it stays the same, so does what it draws @param {Row} row @param {Theme} t @param {string} pre */
     function bodyLook(row, t, pre) {
@@ -348,10 +335,6 @@ export function createMessageRows(deps) {
             stampOf(row, pre),
             // a message of his that turns into a note draws other words at the same version
             row.look ?? '',
-            // a note's head takes its keys once its focus handle is made
-            sideKeys.of(row.id)
-                ? `keyed${sideKeys.of(row.id)?.is_focused() ? '+' : ''}`
-                : '',
             foldOf(row)?.hidden ?? '',
             isHit ? find.state.q : '',
             JSON.stringify(marksOf(row)),
@@ -645,19 +628,37 @@ export function createMessageRows(deps) {
      * @param {import('gpui-kit').Entity | null} body
      */
     function sideRow(row, t, pre, isShown, body) {
-        const most = Math.max(240, Math.floor(deps.room() * BUBBLE_SHARE));
-        return sideFrame(
-            row,
-            t,
-            most,
-            body ??
-                sideFace(
-                    row,
-                    t,
-                    row.look === 'fold' ? null : texts(row, t, pre, isShown),
-                    (head) => head,
-                ),
-        );
+        const hue = t.working;
+        const isOpen = openSides.has(row.id);
+        const frame = h_flex()
+            .max_w(Math.max(240, Math.floor(deps.room() * BUBBLE_SHARE)))
+            .min_w(0)
+            .rounded(8)
+            .bg(tint(hue, '14'))
+            .border_l_3()
+            .border_color(tint(hue, 'b3'));
+        if (isOpen)
+            return frame
+                .px(12)
+                .py(8)
+                .child(body ?? texts(row, t, pre, isShown));
+        return frame
+            .gap(6)
+            .items_center()
+            .px(10)
+            .py(3)
+            .cursor_pointer()
+            .hover((st) => st.bg(tint(hue, '24')))
+            .text_size(12)
+            .text_color(t.muted)
+            .child('💡')
+            .child(
+                div()
+                    .flex_none()
+                    .text_color(hue)
+                    .child(row.side?.tag ?? 'Heads up'),
+            )
+            .child(div().min_w(0).truncate().child(`· ${row.text}`));
     }
 
     /**
@@ -903,7 +904,7 @@ export function createMessageRows(deps) {
     /** whether a row holds words he may copy from or squares he may press @param {Row} row */
     const hasBody = (row) =>
         row.kind === 'reply' ||
-        row.kind === 'side' ||
+        (row.kind === 'side' && openSides.has(row.id)) ||
         (row.kind === 'relay' && row.look !== 'fold') ||
         (row.kind === 'mine' && Boolean(row.text)) ||
         (row.kind === 'file' && row.pictures.length > 0);
@@ -925,7 +926,6 @@ export function createMessageRows(deps) {
         clearThread() {
             openReplies.clear();
             openSides.clear();
-            sideKeys.clear();
             drawnLinks.clear();
             fileRows.clear();
             toolFolds.clear();
@@ -975,11 +975,8 @@ export function createMessageRows(deps) {
                 else return null;
                 return { kind: 'redraw' };
             }
-            // a folded note opens on any press, an open one folds only from its head
-            if (pressed?.kind === 'side') {
-                if (pressed.look === 'fold') openSides.add(id);
-                else if (picture === SIDE_FOLD) openSides.delete(id);
-                else return null;
+            if (pressed && sideNoteAt(id) !== null && !openSides.has(id)) {
+                openSides.add(id);
                 return { kind: 'redraw' };
             }
             if (pressed && foldOf(pressed)) {
@@ -1028,13 +1025,8 @@ export function createMessageRows(deps) {
                 ),
                 toolFolds,
             ),
-        sideKeys,
         stampOf,
         texts,
         textsCount,
-        /** Enter or Space on a note's head: it folds or opens @param {string} id */
-        toggleSide(id) {
-            if (!openSides.delete(id)) openSides.add(id);
-        },
     };
 }

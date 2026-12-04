@@ -5,32 +5,24 @@ const gpui = vi.hoisted(() => {
     const words: string[] = [];
     /** the markdown each text view was handed */
     const sources: string[] = [];
-    type Made = { kind: string; calls: [string, unknown[]][]; kids: Made[] };
-    /** every element made, by its proxy */
-    const made = new WeakMap<object, Made>();
-    const make = (kind = 'div'): unknown => {
-        const it: Made = { calls: [], kids: [], kind };
-        const self: object = new Proxy(
+    const make = (): unknown => {
+        const self: unknown = new Proxy(
             {},
             {
                 get:
                     (_target, name) =>
                     (...args: unknown[]) => {
-                        it.calls.push([String(name), args]);
                         if (name === 'child' && typeof args[0] === 'string')
                             words.push(args[0]);
-                        if (name === 'child' && made.has(args[0] as object))
-                            it.kids.push(made.get(args[0] as object) as Made);
                         if (name === 'when' && args[0])
                             (args[1] as (el: unknown) => unknown)(self);
                         return self;
                     },
             },
         );
-        made.set(self, it);
         return self;
     };
-    return { made, make, sources, words };
+    return { make, sources, words };
 });
 vi.mock('herdr', () => ({ home: () => '/Users/me' }));
 vi.mock('gpui-kit', () => ({
@@ -41,20 +33,17 @@ vi.mock('gpui-base', () => ({
     TextView: {
         markdown: (_id: string, source: string) => {
             gpui.sources.push(source);
-            return gpui.make('text');
+            return gpui.make();
         },
     },
-    h_flex: () => gpui.make('h_flex'),
-    v_flex: () => gpui.make('v_flex'),
+    h_flex: () => gpui.make(),
+    v_flex: () => gpui.make(),
 }));
 
 const { createFind } = await import('./find.js');
 const { createMessageRows } = await import('./message-row.js');
 const { createRowModel } = await import('./row-model.js');
 const { sideNotesOf } = await import('./side-notes.js');
-const { SIDE_FOLD, bindSideKeys, createSideKeys, sideKeyed } = await import(
-    './side-row.js'
-);
 
 const PROBE_TRANSCRIPT = [
     '{"parentUuid":null,"type":"user","uuid":"27cd60e1-1ced-4f4e-915e-b3d691569c99","timestamp":"2026-12-03T16:14:06.161Z","promptId":"ba95877e-c95d-4fc3-9498-b2166e741611","origin":{"kind":"human"},"message":{"id":null,"role":"user","content":"The test fails. Find out why, fix money.js so splitBill always returns parts that add back to the to"}}',
@@ -79,7 +68,7 @@ const PROBE_NOTE = {
 const FIRST_REPLY = '5e2260cf-0601-4f12-a916-68b2e5115516';
 const SECOND_REPLY = '45759885-df64-41d3-a702-c9515f7c09ec';
 
-function shownWith(record: string, room = 700) {
+function shownWith(record: string) {
     const model = createRowModel();
     model.add(PROBE_TRANSCRIPT);
     const find = createFind();
@@ -93,7 +82,7 @@ function shownWith(record: string, room = 700) {
         noteOf: () => null,
         notesOn: () => [],
         reactionsOn: () => [],
-        room: () => room,
+        room: () => 700,
         sent: { pathOf: () => null, relOf: () => null },
         sideNotes: () => sideNotesOf(record),
     } as never);
@@ -140,7 +129,7 @@ describe('a «You should know» note stands under the reply it followed (FRM-717
         ).toBe(false);
     });
 
-    test('a press in an open note leaves it open, its words stay his to select', () => {
+    test('a press opens a folded note to its explanation, and it stays open', () => {
         const { shown, view } = shownWith(line(PROBE_NOTE));
         const id = `${FIRST_REPLY}#side-${PROBE_NOTE.shownAt}`;
         expect(view.press(shown(), id)).toEqual({ kind: 'redraw' });
@@ -204,123 +193,5 @@ describe('a turn begun just before a note showed is not the one it followed', ()
 
     test('a record line with no time is dropped, never read as 1970', () => {
         expect(sideNotesOf(line({ ...PROBE_NOTE, shownAt: null }))).toEqual([]);
-    });
-});
-
-const THEME = new Proxy({}, { get: () => '#336699' }) as never;
-const NOTE_ID = `${FIRST_REPLY}#side-${PROBE_NOTE.shownAt}`;
-type Made = { kind: string; calls: [string, unknown[]][]; kids: Made[] };
-const madeOf = (el: unknown) => gpui.made.get(el as object) as Made;
-const callOf = (el: Made, name: string) =>
-    el.calls.find(([n]) => n === name)?.[1];
-/** every element under one, itself first */
-const under = (el: Made): Made[] => [el, ...el.kids.flatMap(under)];
-/** the note's bubble: the element its tint and left bar were drawn on */
-const bubbleOf = (el: Made) =>
-    under(el).find((e) => callOf(e, 'border_l_3')) as Made;
-
-describe('an open note keeps its words inside its bubble (FRM-717:W8)', () => {
-    // the Chat view's narrowest room (a bubble's floor is 240 px) and a wide one
-    test.each([240, 1400])(
-        'at a room of %i px its lines wrap inside the bubble',
-        (room) => {
-            const { shown, view } = shownWith(line(PROBE_NOTE), room);
-            view.press(shown(), NOTE_ID);
-            const open = shown().find((r) => r.id === NOTE_ID);
-            const bubble = bubbleOf(madeOf(view.row(open as never, THEME, '')));
-            expect(bubble.kind).toBe('v_flex');
-            expect(callOf(bubble, 'max_w')).toEqual([
-                Math.max(240, Math.floor(room * 0.8)),
-            ]);
-            expect(callOf(bubble, 'min_w')).toEqual([0]);
-            const text = under(bubble).find((e) => e.kind === 'text') as Made;
-            const holder = under(bubble).find((e) =>
-                e.kids.includes(text),
-            ) as Made;
-            expect(callOf(holder, 'min_w')).toEqual([0]);
-            expect(callOf(holder, 'w_full')).toEqual([]);
-        },
-    );
-});
-
-describe('an open note folds back from its head, by press or by key (FRM-717:W9)', () => {
-    test('a press on its head folds it back', () => {
-        const { shown, view } = shownWith(line(PROBE_NOTE));
-        view.press(shown(), NOTE_ID);
-        expect(view.press(shown(), NOTE_ID, SIDE_FOLD)).toEqual({
-            kind: 'redraw',
-        });
-        expect(shown().find((r) => r.id === NOTE_ID)?.look).toBe('fold');
-    });
-
-    test('Enter and Space on its head fold it and open it again', () => {
-        const { shown, view } = shownWith(line(PROBE_NOTE));
-        const bound: { action: string; keystroke: string; context: string }[] =
-            [];
-        bindSideKeys({
-            bind_keys: (keys: typeof bound) => bound.push(...keys),
-        } as never);
-        const handle = { focus: () => {} };
-        const el = madeOf(
-            sideKeyed(gpui.make() as never, handle as never, {
-                tab: () => {},
-                toggle: () => view.toggleSide(NOTE_ID),
-            }),
-        );
-        const actions = new Map(
-            el.calls
-                .filter(([n]) => n === 'on_action')
-                .map(([, [action, run]]) => [action, run as () => void]),
-        );
-        const context = callOf(el, 'key_context')?.[0];
-        expect(callOf(el, 'track_focus')).toEqual([handle]);
-        const looks = () => shown().find((r) => r.id === NOTE_ID)?.look;
-        for (const keystroke of ['enter', 'space']) {
-            const press = bound.find(
-                (b) => b.keystroke === keystroke && b.context === context,
-            );
-            expect(looks()).toBe('fold');
-            actions.get(press?.action ?? '')?.();
-            expect(looks()).toBeUndefined();
-            actions.get(press?.action ?? '')?.();
-            expect(looks()).toBe('fold');
-        }
-    });
-});
-
-describe('a note keeps its own Tab stop while it stays near the view', () => {
-    test('a note scrolled away gives back its handle, and the others keep theirs', () => {
-        const keys = createSideKeys();
-        let made = 0;
-        keys.start({ focus_handle: () => ({ n: made++ }) } as never);
-        keys.keep(['a', 'b', 'c']);
-        const b = keys.of('b');
-        keys.keep(['b', 'c', 'd']);
-        expect(keys.of('b')).toBe(b);
-        expect(keys.of('a')).toBeNull();
-        expect(keys.stops()).toEqual(['side:b', 'side:c', 'side:d']);
-    });
-});
-
-describe("an open note's body hands its head to the fold press and the keys", () => {
-    test('the ▴ head carries the fold press and the keyed wrap', () => {
-        const { shown, view } = shownWith(line(PROBE_NOTE));
-        view.press(shown(), NOTE_ID);
-        const open = shown().find((r) => r.id === NOTE_ID);
-        const pressed: string[] = [];
-        let keyed = 0;
-        view.drawBody(open as never, THEME, '', {
-            keyed: (head: unknown) => {
-                keyed += 1;
-                return head;
-            },
-            pressing: (head: unknown, picture: string) => {
-                pressed.push(picture);
-                return head;
-            },
-            reporting: (el: unknown) => el,
-        } as never);
-        expect(pressed).toEqual([SIDE_FOLD]);
-        expect(keyed).toBe(1);
     });
 });
