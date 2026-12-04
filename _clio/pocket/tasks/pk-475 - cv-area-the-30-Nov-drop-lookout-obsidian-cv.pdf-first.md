@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-04T13:43:18Z'
+updated_date: '2026-12-04T13:51:42Z'
 labels:
   - s
 dependencies: []
@@ -709,4 +709,9 @@ PK-475:W464 (2026-12-04 15:23, dima) ❓ LinkedIn has all the entries you called
 PK-475:W465 (2026-12-04 15:21, dima, on LinkedIn's Corva and Boosta dates) I stretched these on purpose, a lie, but I wanted my job list to look like more experience; I agree to keep them like this.
 
 PK-475:W466 (2026-12-04 15:41, dima) finish the Featured cards; what's left? go.
+
+PK-475:W467 (2026-12-04 15:50, dima) Djinni: my experience there is 10 years, not 15.
+PK-475:W468 (2026-12-04 15:50, dima) ❓ go look into the source: my first dev job started at Web-pal. is 10 years true, or 9, or 11? and the other numbers (Next.js, React, TypeScript years): are they correct, did I tell them to you in a source?
+PK-475:W469 (2026-12-04 15:50, dima) I first used TypeScript at Web-pal; Next.js first at Lectrum, about 5–6 months after Lectrum started; React started at Web-pal; Tailwind started at Anadea, on Rocky, in May, 3–4 months before I left Anadea.
+PK-475:W470 (2026-12-04 15:50, dima) Djinni: the title «Senior Product Engineer (React, TypeScript)»: yes; groom the about and the highlights in the new format, through writing-for-humans and an anti-AI check; fix the skill years.
 <!-- SECTION:NOTES:END -->
