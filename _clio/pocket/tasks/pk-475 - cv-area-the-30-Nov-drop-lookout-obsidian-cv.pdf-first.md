@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-02T16:46:34Z'
+updated_date: '2026-12-04T12:22:40Z'
 labels:
   - s
 dependencies: []
@@ -661,4 +661,6 @@ PK-475:W425 (2026-12-01 19:13, dima, on «tails on me»): do all of this today, 
 16:08 PK-475:W426 (2026-12-02 16:08, dima): https://github.com/dvakatsiienko ← add to the cv.pdf scope: refresh my GitHub profile lines (the main role)? and the LinkedIn role? my LinkedIn now reads «Software Engineer, Agentic Tooling at Self Employed». and Djinni too: I have some stale lines there (when we get there). you can use the agents browser to read, and maybe even edit; I signed into both in your agents browser profile.
 
 18:46 wing 1 halt: handed back to main; tomorrow's wing 1 resumes the cv full solve and the Deel roles (dima 18:42)
+
+14:22 nicknames (W441–W442): a Telegram nickname and a short LinkedIn address, his to invent first, then one careful change each (LinkedIn: 5 changes in 6 months, the old address may show Profile Not Found); the cv links follow, then wing 1's GitHub, LinkedIn and Djinni lines (f207)
 <!-- SECTION:NOTES:END -->
