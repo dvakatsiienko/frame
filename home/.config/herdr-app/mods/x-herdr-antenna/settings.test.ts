@@ -17,6 +17,7 @@ describe('antenna settings', () => {
             'antenna.groupBySpace': true,
             'antenna.rowHeight': 'roomy',
             'antenna.showTabs': true,
+            'antenna.syncTabOrder': true,
         });
     });
 

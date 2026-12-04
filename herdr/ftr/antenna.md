@@ -10,7 +10,7 @@ wish: FRM-618 · legend and the other areas: [FTR.md](../FTR.md)
 - ⬜ the ⚙️ cog opens antenna's settings, a small popup beside it
   - given antenna's header
   - when he clicks ⚙️
-  - then a small popup opens (never the settings window) with Group by space, Show tabs, Idle time, Context fill, Wait line (on by default, his o2), Keep hot 🔥, Model and Row height; each flip redraws antenna while the popup stays open, and the values live in `~/.claude/shelf/herdr-settings/settings.json` (PK-349:W1270, PK-349:W1271)
+  - then a small popup opens (never the settings window) with Group by space, Show tabs, Sync order with tabs, Idle time, Context fill, Wait line (on by default, his o2), Keep hot 🔥, Model and Row height; each flip redraws antenna while the popup stays open, and the values live in `~/.claude/shelf/herdr-settings/settings.json` (PK-349:W1270, PK-349:W1271)
   - and with Group by space off the rows list ungrouped in his one order; each detail off leaves that detail alone (PK-349:W1267)
 - ⬜ antenna's head counts the threads, busy of all
   - given ten threads, four of them working
@@ -28,6 +28,13 @@ wish: FRM-618 · legend and the other areas: [FTR.md](../FTR.md)
   - when he drags one within its space
   - then it lands where dropped and stays after a restart; the header holds only the busy count and ⚙️ (PK-349:W1265, FRM-620:W86)
   - decision: a row moves within its own space, so a space header never sits between a row and its slot
+- ⬜ one order for antenna and the tabs, «Sync order with tabs» on by default
+  - given Sync order with tabs on and two orders that differ
+  - when the switch goes on, he drags a tab, or he drags an antenna row
+  - then antenna draws the tabs' order; a row's drag moves its tab to the dropped row's tab's place, a shell tab counted, and the tabs and antenna redraw in one order with no jump back (FRM-728:W1, FRM-728:W2)
+  - and a summon's thread lands as its tab does, right after the focused tab, and a stop takes the row with its tab, so both lists grow and shrink in one order; a restart keeps the order herdr restores (FRM-728:W3)
+  - and with the switch off nothing moves, each list keeps its own order from there
+  - decision: the tabs own the order while the switch is on, antenna storing it only so the flip off moves nothing; a drag onto a row of another space or of the same tab moves nothing
 - ⬜ Tab reaches the threads, Enter opens one
   - given the keyboard in the quill or orbit
   - when he presses Tab

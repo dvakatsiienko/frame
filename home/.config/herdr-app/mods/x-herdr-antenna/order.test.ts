@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import {
     ORDER_CAP,
+    PENDING_MS,
     heirs,
     inOrder,
     loadPins,
@@ -11,6 +12,9 @@ import {
     orderPids,
     pinHeirs,
     savePins,
+    syncedOrder,
+    tabMoveFor,
+    tabsFirst,
     toggledPin,
 } from './order.js';
 
@@ -244,5 +248,78 @@ describe('the pins in the store', () => {
         expect(loadPins(kept)).toEqual([]);
         kept.setItem('pins', '"t1"');
         expect(loadPins(kept)).toEqual([]);
+    });
+});
+
+describe('the switch on: the tabs own the order', () => {
+    test('the threads follow the tabs, a stored address with no tab keeps its place after them', () => {
+        expect(tabsFirst(['t1', 'gone', 't2'], ['t2', 't1'])).toEqual([
+            't2',
+            't1',
+            'gone',
+        ]);
+    });
+
+    // his tabs: clio, a plain shell, a thread, a thread; a --bg thread has no tab at all
+    const space = {
+        tabs: [
+            { id: 'tbClio' },
+            { id: 'tbShell' },
+            { id: 'tbA' },
+            { id: 'tbB' },
+        ],
+    };
+
+    test('a row dragged onto another row moves its tab to that tab’s place, a shell tab counted', () => {
+        expect(tabMoveFor([space], 'tbB', 'tbClio')).toEqual({
+            id: 'tbB',
+            index: 1,
+        });
+        expect(tabMoveFor([space], 'tbClio', 'tbA')).toEqual({
+            id: 'tbClio',
+            index: 3,
+        });
+    });
+
+    test('two rows of one tab move no tab', () => {
+        expect(tabMoveFor([space], 'tbA', 'tbA')).toBeNull();
+    });
+
+    test('a row dragged onto a row of another space moves no tab', () => {
+        expect(
+            tabMoveFor(
+                [space, { tabs: [{ id: 'tbOther' }] }],
+                'tbA',
+                'tbOther',
+            ),
+        ).toBeNull();
+    });
+
+    test('a row with no tab moves nothing', () => {
+        expect(tabMoveFor([space], '', 'tbA')).toBeNull();
+    });
+});
+
+describe('his drag with the switch on', () => {
+    const pending = { at: 1000, order: ['t2', 't1'] };
+
+    test('the dragged order stays drawn until the tabs show it', () => {
+        expect(syncedOrder(['t2', 't1'], ['t1', 't2'], pending, 1100)).toEqual({
+            order: ['t2', 't1'],
+            pending,
+        });
+    });
+
+    test('herdr’s answer ends the wait and draws the same order', () => {
+        expect(syncedOrder(['t2', 't1'], ['t2', 't1'], pending, 1100)).toEqual({
+            order: ['t2', 't1'],
+            pending: null,
+        });
+    });
+
+    test('a move that never lands lets the tabs’ order back', () => {
+        expect(
+            syncedOrder(['t2', 't1'], ['t1', 't2'], pending, 1001 + PENDING_MS),
+        ).toEqual({ order: ['t1', 't2'], pending: null });
     });
 });

@@ -17,6 +17,7 @@ import {
     setAgentOrder,
     setShared,
     shared,
+    spaces,
     terminals,
     theme,
     window,
@@ -34,6 +35,8 @@ import {
     nextOrder,
     pinHeirs,
     savePins,
+    syncedOrder,
+    tabMoveFor,
     toggledPin,
 } from './order.js';
 import { antennaRows, stopOf, tabStops } from './rows.js';
@@ -196,17 +199,31 @@ export default class Antenna extends View {
                 run('pane.focus', { pane: item.pane }),
             onMove: (/** @type {Dragged} */ item, _from, to) => {
                 const target = item.members[to];
-                if (target)
-                    this.setOrder(
-                        movedInGroup(
-                            this.order,
-                            item.members,
-                            item.address,
-                            target,
-                        ),
-                    );
+                if (!target) return;
+                const next = movedInGroup(
+                    this.order,
+                    item.members,
+                    item.address,
+                    target,
+                );
+                if (settingsNow()['antenna.syncTabOrder'] !== true)
+                    return this.setOrder(next);
+                // the switch on: his drag moves the tab, and antenna draws the order herdr's tabs answer with
+                const tabOf = (/** @type {string} */ address) =>
+                    agents().find((a) => a.address === address)?.tab ?? '';
+                const move = tabMoveFor(
+                    spaces(),
+                    tabOf(item.address),
+                    tabOf(target),
+                );
+                if (!move) return;
+                this.pending = { at: Date.now(), order: next };
+                this.setOrder(next);
+                run('tab.move', move);
             },
         });
+        /** @type {import('./order.js').PendingMove | null} his drag's order until herdr's tabs show it */
+        this.pending = null;
         cx.spawn(async (cx) => {
             const values = antennaSettings(await readTextFile(SETTINGS));
             if (JSON.stringify(shared(SETTINGS_KEY)) !== JSON.stringify(values))
@@ -254,8 +271,8 @@ export default class Antenna extends View {
         localStorage.setItem('order', JSON.stringify(order));
     }
 
-    /** @param {import('herdr').AgentInfo[]} list */
-    keepOrder(list) {
+    /** @param {import('herdr').AgentInfo[]} list @param {boolean} isSynced the switch «Sync order with tabs» */
+    keepOrder(list, isSynced) {
         const live = new Set(
             terminals()
                 .filter((t) => t.state === 'live')
@@ -270,7 +287,7 @@ export default class Antenna extends View {
         }
         if (isNamed)
             localStorage.setItem('orderNames', JSON.stringify(this.orderNames));
-        const order = heirs(
+        let order = heirs(
             nextOrder(
                 this.order,
                 list.map((a) => a.address),
@@ -279,6 +296,16 @@ export default class Antenna extends View {
             this.orderNames,
             live,
         );
+        if (isSynced) {
+            const synced = syncedOrder(
+                order,
+                list.map((a) => a.address),
+                this.pending,
+                Date.now(),
+            );
+            this.pending = synced.pending;
+            order = synced.order;
+        }
         if (JSON.stringify(order) !== JSON.stringify(this.order))
             this.setOrder(order);
         // a pin whose terminal left his order (past its cap) leaves too, or no row could ever unpin it
@@ -532,7 +559,10 @@ export default class Antenna extends View {
         const isNarrow = narrow();
         const list = agents();
         const now = Date.now();
-        const order = this.keepOrder(list);
+        const order = this.keepOrder(
+            list,
+            knobs['antenna.syncTabOrder'] === true,
+        );
         setAgentOrder(order.filter((a) => list.some((x) => x.address === a)));
         publishOrder(
             order,

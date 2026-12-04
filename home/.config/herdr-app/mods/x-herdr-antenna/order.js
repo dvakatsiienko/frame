@@ -93,6 +93,45 @@ export function movedInGroup(order, members, from, to) {
     return order.map((a) => (inGroup.has(a) ? next[i++] : a));
 }
 
+/** with the switch on the tabs own the order: the threads as herdr lists them (space, tab, pane), then the stored rest,
+ * so the order is already the tabs' the moment the switch goes off @param {string[]} order @param {string[]} tabOrder */
+export function tabsFirst(order, tabOrder) {
+    const inTabs = new Set(tabOrder);
+    return [...tabOrder, ...order.filter((a) => !inTabs.has(a))];
+}
+
+/** the tab move his drag of a row onto another row's place makes: the dragged row's tab takes the target row's tab's
+ * place, counted in herdr's tab list (a shell tab counts, a row with no tab has none), 1-based; null when both rows
+ * share a tab or sit in different spaces @param {{ tabs: { id: string }[] }[]} spaces @param {string} fromTab
+ * @param {string} toTab @returns {{ id: string, index: number } | null} */
+export function tabMoveFor(spaces, fromTab, toTab) {
+    if (fromTab === toTab) return null;
+    const space = spaces.find((s) => s.tabs.some((c) => c.id === fromTab));
+    const at = space?.tabs.findIndex((c) => c.id === toTab) ?? -1;
+    return at < 0 ? null : { id: fromTab, index: at + 1 };
+}
+
+// his drag's tab move reaches herdr within a frame or two; one that never lands stops holding the dragged order
+export const PENDING_MS = 1000;
+
+/** @typedef {{ at: number, order: string[] }} PendingMove the order his drag made, before herdr's tabs show it */
+
+/** the order drawn with the switch on: the tabs', except while his drag's move is on its way, when the dragged order
+ * stays, so the drop and herdr's answer draw one order, never the old one between @param {string[]} order
+ * @param {string[]} tabOrder @param {PendingMove | null} pending @param {number} now
+ * @returns {{ order: string[], pending: PendingMove | null }} */
+export function syncedOrder(order, tabOrder, pending, now) {
+    const synced = tabsFirst(order, tabOrder);
+    if (!pending || now - pending.at > PENDING_MS)
+        return { order: synced, pending: null };
+    const listed = new Set(tabOrder);
+    const isLanded =
+        pending.order.filter((a) => listed.has(a)).join() === tabOrder.join();
+    return isLanded
+        ? { order: synced, pending: null }
+        : { order: pending.order, pending };
+}
+
 /** his order as pids, or null until every listed thread was read once: after a restart the names arrive one by one,
  * and a partial order would move orbit's sections; a thread read with no pid (a plain probe) is skipped, never waited on
  * @param {string[]} order @param {string[]} listed

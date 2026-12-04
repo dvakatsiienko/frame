@@ -9,6 +9,11 @@
 export const ANTENNA_KNOBS = [
     { default: true, key: 'antenna.groupBySpace', label: 'Group by space' },
     { default: true, key: 'antenna.showTabs', label: 'Show tabs' },
+    {
+        default: true,
+        key: 'antenna.syncTabOrder',
+        label: 'Sync order with tabs',
+    },
     { default: true, key: 'antenna.details.idle', label: 'Idle time' },
     { default: false, key: 'antenna.details.context', label: 'Context fill' },
     {
