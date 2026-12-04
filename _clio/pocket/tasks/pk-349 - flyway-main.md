@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-04T12:51:14Z'
+updated_date: '2026-12-04T13:25:28Z'
 labels:
   - s
   - clio-main
@@ -57,4 +57,6 @@ PK-349:W2718 (2026-12-04 14:41, dima) today with you we will spend up to about 9
 PK-349:W2719 (2026-12-04 14:41, dima) I'm thinking about some useful parallel work. starry has nothing, so maybe a parallel lane, maybe speak; I'm still picking.
 
 PK-349:W2720 (2026-12-04 14:50, dima) I would like speak to be fully finished today; let's see if we can make it.
+
+PK-349:W2721 (2026-12-04 15:09, dima) speak stats: the current day's breakdown popup is open by default and a day's popup opens on click; change it: 1. it works on hover instead; 2. it is not shown by default unless hovered.
 <!-- SECTION:NOTES:END -->
