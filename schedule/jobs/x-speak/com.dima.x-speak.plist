@@ -5,7 +5,7 @@
 
   - schedule — always on: RunAtLoad plus KeepAlive, relaunch throttled to one start per 30s
   - config — ~/Library/Application Support/speak/config.json, outside every repo, handed in as --config: chain per language, voice, speed and gain per engine, the first-audio budget; re-read on the next F5 after a save, a bad edit keeps the last good one
-  - engines — elevenlabs (Sarah) leads; kokoro renders the first chunk in parallel so a cloud miss costs nothing; fish and gemini only with --engine
+  - engines — the chain per language lives in config.json (English leads with kokoro, Russian and Ukrainian with elevenlabs); the daemon walks it on a miss
   - keys — fetched once at start through frame's script/op-run.sh, handed in as --keys-run, held in memory only
   - kokoro — starts mlx_audio.server on 127.0.0.1:7385 and keeps it warm (~620 MB)
   - output — ~/.local/share/x-speak/daemon.err.log: a line per press and per spoken piece, the grabbed words in it
