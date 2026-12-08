@@ -35,14 +35,14 @@
             "field": "fleet.winds.byMod",
             "group": "winds",
             "lead": "🐣",
-            "tip": "🐣 {v} auto second winds",
+            "tip": "🐣 {v} auto",
             "unit": "length"
         },
         {
             "fields": ["fleet.winds.byDima", "fleet.winds.bySelf"],
             "group": "winds",
             "lead": "🐦‍🔥",
-            "tip": "🐦‍🔥 {v} by hand (yours or the thread's own)",
+            "tip": "🐦‍🔥 {v} by hand",
             "unit": "length"
         },
         {

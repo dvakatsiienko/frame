@@ -112,7 +112,7 @@ describe('the band (FRM-735)', () => {
     // dima, 8 Dec 16:53 and 16:55: the bar holds emoji and numbers, the hover names the area, then each number's words, lowercase
     test('the hover of each pill names its area, then one line a number', () => {
         expect(bandParts(list, answer.data).map((p) => p.tip)).toEqual([
-            "second winds\n🐣 3 auto second winds\n🐦‍🔥 5 by hand (yours or the thread's own)",
+            'second winds\n🐣 3 auto\n🐦‍🔥 5 by hand',
             'messages\n🍕 123 slipstreamed\n📣 57 pushed\n🪐 19 orbit asks\n🫟 4 reactions',
             'parking\n🅿️ total: 32 h 23 m\n🅿️ now: 2 m',
             'empty wakes\n🫥 33 turns a member, task or the mod started for nothing',
