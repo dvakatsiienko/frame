@@ -251,8 +251,8 @@ test('a first read herdr never answers is read again, and the thread opens', asy
     at.isWaitOver = true;
     const w = world();
     await open(w, 't1');
-    await new Promise((done) => setTimeout(done, 5));
-    await tick();
+    // each wait runs out a macrotask later: wait on the outcome, never a fixed sleep a busy runner outruns
+    await vi.waitFor(() => expect(w.feed.isRead()).toBe(true));
     expect([w.feed.error(), w.feed.isRead()]).toEqual([null, true]);
 });
 
@@ -261,9 +261,7 @@ test('a read lost twice says so, never a frozen «Reading»', async () => {
     at.isWaitOver = true;
     const w = world();
     await open(w, 't1');
-    await new Promise((done) => setTimeout(done, 5));
-    await tick();
-    expect(w.feed.error()).toMatch(/no answer/);
+    await vi.waitFor(() => expect(w.feed.error()).toMatch(/no answer/));
 });
 
 test('an answer that comes after the second wait ran out draws nothing', async () => {
@@ -271,8 +269,7 @@ test('an answer that comes after the second wait ran out draws nothing', async (
     at.isWaitOver = true;
     const w = world();
     await open(w, 't1');
-    await new Promise((done) => setTimeout(done, 5));
-    await tick();
+    await vi.waitFor(() => expect(w.feed.error()).toMatch(/no answer/));
     at.late[1]?.({ isRestart: false, lines: [{ id: 'z', text: 'late' }] });
     await tick();
     expect([w.feed.error(), w.feed.isRead(), w.said.arrived]).toEqual([
@@ -289,6 +286,7 @@ test('a thread shown while the first read waits keeps its own reader', async () 
     await open(w, 't1');
     expect(at.late).toHaveLength(1);
     w.feed.follow('t2', cx as never);
+    await vi.waitFor(() => expect(w.feed.isRead()).toBe(true));
     await new Promise((done) => setTimeout(done, 5));
     await tick();
     // t1's stalled read makes no retry reader once t2 is shown: one reader each
