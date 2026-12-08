@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-01T10:12:05Z'
-updated_date: '2026-12-03T11:57:56Z'
+updated_date: '2026-12-08T11:34:56Z'
 labels:
   - xs
 dependencies: []
@@ -29,4 +29,6 @@ raw drop (1 Dec inbox, dima): tilde va clio. if tilde will work out - it will be
 kept here, not FRM-368: a naming question answered at the boot, the pick his (x:top-seven)
 
 13:57 kept: 2026-12-03 — his naming question waits for tilde's cut grill (f214, his «in a few days»); asked then
+
+kept: 2026-12-08 — rides the tilde cut grill (main f214, later: dima)
 <!-- SECTION:NOTES:END -->

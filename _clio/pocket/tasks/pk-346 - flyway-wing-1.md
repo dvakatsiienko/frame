@@ -4,7 +4,7 @@ title: 'flyway: wing 1'
 status: open
 assignee: []
 created_date: '2026-11-07T12:03:00Z'
-updated_date: '2026-12-02T16:43:02Z'
+updated_date: '2026-12-08T11:34:52Z'
 labels:
   - s
   - clio-wing-1
@@ -20,7 +20,7 @@ ordinal: 1001
 - [ ] #2 f193 cv.pdf finish on 2 Dec: link logos, LinkedIn address, frontend variant, his own edits (PK-475:W415) — with: dima
 - [ ] #3 f207 cv.pdf full solve so dima can start applying, then the GitHub, LinkedIn and Djinni lines — with: dima
 - [ ] #4 f208 Deel open roles: read the JDs with dima as a probe for fit (deel.com/careers) — with: dima
-- [ ] #5 f190 📅 FRM-706 lost-ping alarm: 7 days after its land, a true gap since? none → the cut to dima — on: 2026-12-07
+- [ ] #5 f190 FRM-706 lost-ping alarm: 7 days after its land, a true gap since? none → the cut to dima — parked: 2026-12-08
 - [ ] #6 f200 📅 FRM-465 exit 5, frame half: a minors pr on frame next Wednesday — on: 2026-12-09
 - [ ] #7 f31 🦥 redraw the refresh-crew-coordinator board — later: dima 19:21
 - [ ] #8 f32 🦥 FRM-525 cpu overload: the sudo read first, then the stopped-sessions A/B — later: dima, after herdr and speak v2

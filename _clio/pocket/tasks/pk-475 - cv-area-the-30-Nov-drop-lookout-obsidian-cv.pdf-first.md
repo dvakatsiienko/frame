@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-04T14:00:03Z'
+updated_date: '2026-12-08T11:34:56Z'
 labels:
   - s
 dependencies: []
@@ -717,4 +717,6 @@ PK-475:W470 (2026-12-04 15:50, dima) Djinni: the title «Senior Product Engineer
 
 PK-475:W471 (2026-12-04 15:57, dima, o2 steer) ❓ do the numbers align with reality? did Next.js exist 9.5 years ago? I used Next.js from v6: when did v6 ship? did TypeScript exist 10 years ago? if all aligns, correct it everywhere, and put tech start dates in my career path as a base, so no more drifted numbers.
 PK-475:W472 (2026-12-04 15:57, dima) Djinni: groom my old Experience summary; Domain experience: anything to add, what domains had Rocky, Keystone for Equinor and Corva?; Accomplishments: worth grooming, dated texts; Expectations: fine I think, but propose a groom in the thread.
+
+kept: 2026-12-08 — the cv work waits on dima's own session (wing 1 f193, f207, with: dima); his raw drop lives here
 <!-- SECTION:NOTES:END -->
