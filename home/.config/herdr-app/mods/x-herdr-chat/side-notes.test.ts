@@ -243,6 +243,55 @@ describe('an open note keeps its words inside its bubble (FRM-717:W8)', () => {
     );
 });
 
+// a path or url with no space has no word break: it must still wrap inside the bubble, drawn as his chat draws it
+const LONG_TOKEN = `/Users/me/frame/${'deep-folder-name/'.repeat(10)}file-with-a-very-long-name.ts`;
+
+describe('an open note with a 200-char token keeps it inside its bubble (FRM-717:W10)', () => {
+    test.each([240, 1400])(
+        'at a room of %i px, through the body draw',
+        (room) => {
+            expect(LONG_TOKEN.length).toBeGreaterThanOrEqual(200);
+            expect(LONG_TOKEN).not.toMatch(/\s/);
+            const note = {
+                ...PROBE_NOTE,
+                explanation: `see ${LONG_TOKEN}`,
+                line: LONG_TOKEN,
+            };
+            const { shown, view } = shownWith(line(note), room);
+            view.press(shown(), NOTE_ID);
+            const open = shown().find((r) => r.id === NOTE_ID);
+            gpui.sources.length = 0;
+            const made = madeOf(
+                view.drawBody(open as never, THEME, '', {
+                    pressing: (head: unknown) => head,
+                    reporting: (el: unknown) => el,
+                } as never),
+            );
+            // the token reaches the text whole: never cut, never lost
+            expect(gpui.sources.some((s) => s.includes(LONG_TOKEN))).toBe(true);
+            const texts = under(made).filter((e) => e.kind === 'text');
+            expect(texts.length).toBeGreaterThan(0);
+            // every element from the body down to a text may shrink below its words and spans the bubble,
+            // so the text wraps at the bubble's edge
+            const pathTo = (from: Made, to: Made): Made[] | null =>
+                from.kids.includes(to)
+                    ? [from]
+                    : from.kids.reduce<Made[] | null>((found, kid) => {
+                          if (found) return found;
+                          const rest = pathTo(kid, to);
+                          return rest ? [from, ...rest] : null;
+                      }, null);
+            for (const text of texts) {
+                const path = pathTo(made, text);
+                for (const holder of path ?? []) {
+                    expect(callOf(holder, 'min_w')).toEqual([0]);
+                    expect(callOf(holder, 'w_full')).toEqual([]);
+                }
+            }
+        },
+    );
+});
+
 describe('an open note folds back from its head, by a press (FRM-717:W9)', () => {
     test('a press on its head folds it back', () => {
         const { shown, view } = shownWith(line(PROBE_NOTE));
