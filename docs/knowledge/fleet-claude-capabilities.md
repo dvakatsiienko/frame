@@ -11,7 +11,7 @@ when:
 
 ## core
 
-- the surfaces: `cc` (the mac cli, loads everything), clio (cc in ~/frame/_clio + her barrel), Code-tab sessions (cc from the desktop + desktop-only MCP servers injected once at creation, never for `--bg` or a resume; the desktop's bundled cc can lag the terminal's, 2.1.295 vs 2.1.296 on 2026-10-12), `cloud code` (no ~/.claude, no plugin-x, the repo's AGENTS.md only), `cloud-chat` (the Claude app: the x-cloud-chat plugin, no rules/, hooks or root CLAUDE.md)
+- the surfaces: `cc` (the mac cli, loads everything), clio (cc in ~/frame/_clio + her barrel), Code-tab sessions (cc from the desktop + desktop-only MCP servers injected once at creation, never for `--bg` or a resume), `cloud code` (no ~/.claude, no plugin-x, the repo's AGENTS.md only), `cloud-chat` (the Claude app: the x-cloud-chat plugin, no rules/, hooks or root CLAUDE.md)
 - memory per surface: cc files; cloud chat `memory_*` entries through `x-cloud-chat:memory-update`; cloud none; a Projects mount is read by cloud threads only
 - who reaches whom: SendMessage reaches local, `--bg` and Code-tab sessions both ways; a cloud session takes a steer only as `claude -p "<msg>" --cloud <id>` and never messages back; a Projects coordinator cannot reach the mac
 - «harness» is reserved for the FRM-43 thread; `CLAUDE_CONFIG_DIR` is rejected for isolation (it leaks four ways)
@@ -46,8 +46,7 @@ since.
   servers (Browser pane, Chrome bridge, scheduled-tasks, mcp-registry), injected **once at creation**,
   never for terminal-born, `--bg` or `--remote-control` sessions, not on resume **[verified
   2026-09-03]** ([docs](https://code.claude.com/docs/en/desktop.md),
-  [claude-code#37284](https://github.com/anthropics/claude-code/issues/37284)). A local thread follows
-  the desktop's bundled cc, which can lag the terminal's (2.1.286 vs 2.1.289 on 2026-10-05).
+  [claude-code#37284](https://github.com/anthropics/claude-code/issues/37284)).
 - **`cloud code`** — `claude --cloud` on an Anthropic VM: no `~/.claude`, no `plugin-x`, the repo's
   `AGENTS.md` only. Procedure: `x:crew-cloud`.
 - **Claude Code Projects** — a coordinator plus threads; see [Projects](#projects).

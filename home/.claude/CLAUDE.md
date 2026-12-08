@@ -171,4 +171,3 @@ on partly done, flatten an exact string into prose casing.
 - 📌 announce your model in the first line of every session — «hey <model> here», read from the env,
   never inherited from a handoff or a memfile. a session cannot detect a mid-thread switch, so this
   is the only honest label on which model did which work.
-- **two cc builds run side by side, by design**: a thread in the desktop app runs its bundled cc, which trails the cli by a few versions; herdr, a terminal and every `--bg` session run the cli's cc. a version is read from the running process (`ps -o command= -p $PPID`), never `claude --version`; the lag is normal, never a flaw <!-- cc -->
