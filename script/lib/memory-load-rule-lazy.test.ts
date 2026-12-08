@@ -492,14 +492,14 @@ describe('guide-load-before-edit', () => {
                     },
                 ],
             ],
-            ['a call before the boundary', [skillCall(typescript), boundary]],
+            ['a call before the boundary', [...loaded, boundary]],
             [
                 'a re-attach before the last boundary',
-                [boundary, reattached(typescript), boundary],
+                [boundary, reattached(typescript, 'x:guide-code'), boundary],
             ],
             [
                 'a re-attach of another guide',
-                [boundary, reattached('x:guide-go')],
+                [boundary, reattached('x:guide-go', 'x:guide-code')],
             ],
             ['another guide', [skillCall('x:guide-go')]],
             ['a longer name', [skillCall(`${typescript}-old`)]],
