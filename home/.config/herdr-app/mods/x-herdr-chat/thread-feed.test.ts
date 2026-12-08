@@ -6,6 +6,8 @@ const at = vi.hoisted(() => ({
     isWaitOver: false,
     joined: null as string | null,
     joinedText: '',
+    /** the lost reads' answers, given late by a test */
+    late: [] as ((answer: object) => void)[],
     lines: [] as { id: string; isWaiting?: boolean; text: string }[],
     /** transcript reads herdr drops: each never answers (FRM-717, a burst of mod reloads) */
     lost: 0,
@@ -16,6 +18,8 @@ const at = vi.hoisted(() => ({
     reactions: null as string | null,
     /** the text of the row he reads before an older page joins it, and after */
     readText: '',
+    /** readers made so far */
+    readers: 0,
     /** the paths a folder's watch names at its change, by folder; the folder itself when none is set */
     reported: new Map<string, string[]>(),
     /** the stash's «You should know» record of the open thread, null with none */
@@ -66,10 +70,12 @@ vi.mock('herdr', () => ({
 vi.stubGlobal('localStorage', { getItem: () => null });
 vi.mock('./reader.js', () => ({
     createReader: () => ({
+        made: ++at.readers,
         readNew: () => {
             if (at.lost > 0) {
                 at.lost -= 1;
-                return new Promise(() => {});
+                // held, so a test can answer it late
+                return new Promise((done) => at.late.push(done));
             }
             return Promise.resolve({
                 isRestart: false,
@@ -190,6 +196,8 @@ const open = async (w: ReturnType<typeof world>, address: string) => {
 
 beforeEach(() => {
     at.lost = 0;
+    at.late = [];
+    at.readers = 0;
     at.isWaitOver = false;
     at.joined = null;
     at.lines = [];
@@ -256,6 +264,39 @@ test('a read lost twice says so, never a frozen «Reading»', async () => {
     await new Promise((done) => setTimeout(done, 5));
     await tick();
     expect(w.feed.error()).toMatch(/no answer/);
+});
+
+test('an answer that comes after the second wait ran out draws nothing', async () => {
+    at.lost = 2;
+    at.isWaitOver = true;
+    const w = world();
+    await open(w, 't1');
+    await new Promise((done) => setTimeout(done, 5));
+    await tick();
+    at.late[1]?.({ isRestart: false, lines: [{ id: 'z', text: 'late' }] });
+    await tick();
+    expect([w.feed.error(), w.feed.isRead(), w.said.arrived]).toEqual([
+        expect.stringMatching(/no answer/),
+        false,
+        [],
+    ]);
+});
+
+test('a thread shown while the first read waits keeps its own reader', async () => {
+    at.lost = 1;
+    at.isWaitOver = true;
+    const w = world();
+    await open(w, 't1');
+    expect(at.late).toHaveLength(1);
+    w.feed.follow('t2', cx as never);
+    await new Promise((done) => setTimeout(done, 5));
+    await tick();
+    // t1's stalled read makes no retry reader once t2 is shown: one reader each
+    expect([w.feed.file(), w.feed.isRead(), at.readers]).toEqual([
+        expect.stringContaining('s-22'),
+        true,
+        2,
+    ]);
 });
 
 // a thread opened in the second before cc made its transcript folder, his wisp of 3 Dec

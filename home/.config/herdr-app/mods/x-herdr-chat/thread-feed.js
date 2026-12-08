@@ -365,11 +365,18 @@ export function createThreadFeed(deps) {
             // since the lost read holds the old one's turn for good, then the chat says so
             if (!(await isAnswered(cx, pull(reader, cx)))) {
                 if (feed.reader !== reader) return;
+                feed.pages?.close();
                 reader = createReader(doorTo(file));
                 feed.reader = reader;
                 feed.pages = createPages(reader);
-                if (!(await isAnswered(cx, pull(reader, cx))))
+                if (!(await isAnswered(cx, pull(reader, cx)))) {
+                    if (feed.reader !== reader) return;
+                    // a late answer to a dropped reader draws nothing: pull keeps only the shown reader's lines
+                    feed.pages?.close();
+                    feed.reader = null;
+                    feed.pages = null;
                     throw new Error('herdr gave no answer to the read, twice');
+                }
             }
             // a switch during the first read: the thread now shown is another opening's, never marked read from here
             if (feed.reader !== reader) return;
