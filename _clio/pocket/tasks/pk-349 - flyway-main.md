@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-08T14:19:37Z'
+updated_date: '2026-12-08T14:25:22Z'
 labels:
   - s
   - clio-main
@@ -76,4 +76,6 @@ PK-349:W2764 (2026-12-08 15:52, dima) the glide grill FRM-697: snooze it for now
 PK-349:W2765 (2026-12-08 15:52, dima) the stats screen look: what to look at? the stats are fine for now.
 PK-349:W2766 (2026-12-08 15:52, dima) frame has the wing-1 branch on its remote: still needed? prune everything not needed on the remotes.
 → homes: W2745–W2750 settled 15:25 (second wind 45/55, crow wakes kept, wishkeeper medium at boot, credit habit; the close verb not built); W2751–W2758 answered in the 15:43 lanes checkup; W2759–W2761 answered 15:52 (starry by the credit verdict, herdr first); W2762–W2765 done in linear 15:51 (FRM-735 next, FRM-685 last and related to FRM-591, FRM-697 snoozed, FRM-292 closed); W2766 origin/clio-wing-1 deleted 15:55
+
+16:25 the 15:35 groom redone whole (wishkeeper siesta 16:20: points dropped): W2767 (home: habit-ctx-load-balancing, the credit line), W2768–W2770 answered 15:25 in the thread, W2748 settled by his 15:25 tick at 45/55 (thresholds in 🎛️ settings), W2771 (home: x:crew-lead preflight, the summon word line), W2772 (home: FRM-729 slice D exit 12)
 <!-- SECTION:NOTES:END -->
