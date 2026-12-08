@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -175,6 +176,30 @@ func TestHangStepTellsAParkedHoldOnceToTheClioThatFoundIt(t *testing.T) {
 	stale.At = t0 - 6*minuteMs
 	if _, events := hangStep(hangStatus{Stamp: t0 - minuteMs, Boot: 1}, []hangSeen{member("idle")}, []parkedHolds{stale}, t0, 1, testKnobs); len(events) != 0 {
 		t.Fatalf("a file its clio stopped writing told %+v", events)
+	}
+}
+
+func TestHangStepKeepsAParkedHoldToldAcrossAStateFlip(t *testing.T) {
+	t.Parallel()
+	var file parkedHolds
+	if err := json.Unmarshal([]byte(`{"at":1796000000000,"owner":"clio-main","holds":[{"reason":"l1:reviewer","sids":["s1"],"text":"⚡ 🔎 mods | FRM-1 idle 93 min"}]}`), &file); err != nil {
+		t.Fatal(err)
+	}
+	status := hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}
+	var all []hangEvent
+	for m, state := range []string{"idle", "busy", "idle", "idle"} {
+		var events []hangEvent
+		file.At = t0 + int64(m)*minuteMs
+		status, events = hangStep(status, []hangSeen{member(state)}, []parkedHolds{file}, file.At, 1, testKnobs)
+		all = append(all, events...)
+	}
+	if kinds(all) != "parked→clio-main" {
+		t.Fatalf("a turn between ticks told the standing hold again: %+v", all)
+	}
+	file.Holds = nil
+	status, _ = hangStep(status, []hangSeen{member("idle")}, []parkedHolds{file}, t0+4*minuteMs, 1, testKnobs)
+	if slices.Contains(status.Rows[0].Told, "parked:l1:reviewer") {
+		t.Fatalf("a hold that left the file stays told: %+v", status.Rows[0].Told)
 	}
 }
 

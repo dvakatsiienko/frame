@@ -196,6 +196,12 @@ func hangStep(prev hangStatus, seen []hangSeen, parked []parkedHolds, now, boot 
 		if r.State == "tool" {
 			r.Tool = s.Tail.OpenTool
 		}
+		// a parked hold is the lane's, never the row's state: a turn between two ticks keeps it told while it stands
+		for _, key := range old.Told {
+			if strings.HasPrefix(key, "parked:") && !slices.Contains(r.Told, key) {
+				r.Told = append(r.Told, key)
+			}
+		}
 		hangTellLive(&r, s, old, had, now, next.Awake, k, say)
 		next.Rows = append(next.Rows, r)
 	}
@@ -291,7 +297,28 @@ func hangTellParked(next *hangStatus, parked []parkedHolds, now int64, k hangKno
 	if len(standing) == 0 {
 		next.ToldHolds = nil
 	}
+	// a hold that left its fresh file is told again when it comes back
+	for i := range next.Rows {
+		r := &next.Rows[i]
+		r.Told = slices.DeleteFunc(r.Told, func(key string) bool {
+			return strings.HasPrefix(key, "parked:") && !standsFor(parked, now, k, r.SID, key)
+		})
+	}
 	return events
+}
+
+func standsFor(parked []parkedHolds, now int64, k hangKnobs, sid, key string) bool {
+	for _, file := range parked {
+		if now-file.At > int64(k.HoldsStaleMin)*minuteMs {
+			continue
+		}
+		for _, h := range file.Holds {
+			if "parked:"+h.Reason == key && slices.Contains(h.Sids, sid) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // the state a live session reads, and when it began as far as this tick can tell
