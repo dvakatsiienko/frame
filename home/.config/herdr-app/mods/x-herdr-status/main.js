@@ -14,10 +14,9 @@ import {
 } from 'herdr';
 
 import { takeCommands } from './commands.js';
-import { fiveHourOf, fivePace } from './five-hour.js';
 import { WIN, gitStatus, prsFor, syncRepo } from './git.js';
 import { createRepoPage } from './repo-page.js';
-import { ago, createUsageView, resetText, usageWindows } from './usage.js';
+import { createUsageView } from './usage.js';
 
 /** @typedef {import('./status-types.js').Context} Context */
 /** @typedef {import('./status-types.js').AsyncContext} AsyncContext */
@@ -110,8 +109,7 @@ export default class WorkspaceStatus extends View {
                 cx,
             );
         }
-        if (p.usage) return this.usageView.initUsage(cx, false);
-        this.usageView.initUsage(cx, true);
+        if (p.usage) return this.usageView.initUsage(cx);
         // x-herdr keys (FRM-577) land here: the status bar is always placed, while the chat sits behind the Terminal
         // view half the time, and herdr calls a command of a mod that is not drawn «unknown»
         cx.spawn(takeCommands);
@@ -200,21 +198,8 @@ export default class WorkspaceStatus extends View {
     render() {
         const t = /** @type {Theme} */ (theme());
         if (props()?.repo) return this.page.repoPage(t);
+        // the plan usage popup, opened from the 5h pill on the fleet stats band
         if (props()?.usage) return this.usageView.usagePopup(t);
-        // the 5h pace: «🪫 -2%» red over it, «🔋 +4%» green under it, then ⏳ to the reset (click = the popup); the
-        // 5h % itself is the chat band's top bar (his 14:28 shot)
-        const uw = usageWindows(this.usage);
-        const five = fivePace(fiveHourOf(this.usage, Date.now()));
-        const usageTip = [
-            ...uw.map(
-                (w) =>
-                    `${w.name}: ${w.pct}% used${w.resets ? ` · ${resetText(w).toLowerCase()}` : ''}`,
-            ),
-            this.usage?.at ? `Updated ${ago(this.usage.at)}` : null,
-            'Click: details',
-        ]
-            .filter(Boolean)
-            .join('\n');
         const space = spaces().find((/** @type {SpaceInfo} */ s) => s.active);
         /** @param {string} icon @param {string} text */
         const label = (icon, text) =>
@@ -346,35 +331,6 @@ export default class WorkspaceStatus extends View {
                     ),
                 )
                 .child(div().flex_1())
-                .when(Boolean(five.pace || five.reset), (el) =>
-                    el.child(
-                        h_flex()
-                            .id('usage')
-                            .gap(10)
-                            .items_center()
-                            .cursor_pointer()
-                            .hover((s) => s.text_color(t.foreground))
-                            .tooltip(usageTip)
-                            .child(
-                                div()
-                                    .font_semibold()
-                                    .text_color(
-                                        five.isOver ? t.blocked : t.ansi2,
-                                    )
-                                    .child(five.pace ?? ''),
-                            )
-                            .child(div().child(five.reset ?? ''))
-                            .on_mouse_down('left', (e) =>
-                                this.usageView.openUsage({
-                                    x: e.position.x,
-                                    y:
-                                        e.position.y -
-                                        (e.local_position?.y ?? 8) -
-                                        8,
-                                }),
-                            ),
-                    ),
-                )
         );
     }
 }

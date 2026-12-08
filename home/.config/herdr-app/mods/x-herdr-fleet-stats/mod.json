@@ -1,5 +1,15 @@
 {
     "place": "none",
-    "shared": ["deck-commands.js", "orbit-order.js"],
+    "shared": [
+        "deck-commands.js",
+        "five-hour.js",
+        "joined.js",
+        "orbit-order.js",
+        "phase-rules.js",
+        "session-state.js",
+        "shelf.js",
+        "thread-facts.js",
+        "ticks-file.js"
+    ],
     "title": "x-herdr fleet stats"
 }

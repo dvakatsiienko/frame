@@ -2,10 +2,8 @@
 
 import { h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
-import { openOverlay } from 'herdr';
 
-import { fiveHourOf } from './five-hour.js';
-import { USAGE, json, onShelfWrite } from './shelf.js';
+import { USAGE, json } from './shelf.js';
 
 /** @typedef {import('./status-types.js').Context} Context */
 /** @typedef {import('./status-types.js').AsyncContext} AsyncContext */
@@ -133,69 +131,19 @@ export const resetText = (w) =>
 
 /** @param {UsageViewDeps} deps */
 export function createUsageView(deps) {
-    /** @type {string} */
-    let usageSig;
-
-    // The bar rereads at each write of the shelf's usage file and redraws only when a number
-    // changes (or a window resets: it then shows 0 with no new write); the popup rereads every
-    // 5 s so its "updated … ago" moves on.
-    /** @param {Context} cx @param {boolean} watch */
-    function initUsage(cx, watch) {
-        /** @type {Usage | null} */
+    // the popup (x-herdr-fleet-stats opens it from its 5h pill) rereads the shelf's usage file every 5 s, so its
+    // numbers and its "updated … ago" move on
+    /** @param {Context} cx */
+    function initUsage(cx) {
         deps.setUsage(null);
-        /** @type {string} */
-        usageSig = '';
-        /** @param {Context | AsyncContext} cx */
-        const check = (cx) => {
-            // the pace and ⏳ age by the minute with no write, so the bar draws again when they move
-            const s = JSON.stringify([
-                fiveHourOf(deps.usage(), Date.now()),
-                usageWindows(deps.usage()).map((w) => [
-                    w.key,
-                    w.pct,
-                    w.reset,
-                    w.resets,
-                    w.spend,
-                ]),
-            ]);
-            if (s !== usageSig) {
-                usageSig = s;
-                cx.notify();
-            }
-        };
         /** @param {Context | AsyncContext} cx */
         const read = (cx) =>
             cx.spawn(async (cx) => {
                 deps.setUsage(await readUsageFile());
-                check(cx);
-            });
-        if (watch) {
-            onShelfWrite(cx, USAGE, read);
-            cx.timer.every(30000, check);
-        } else {
-            read(cx);
-            cx.timer.every(5000, (cx) => {
-                read(cx);
                 cx.notify();
             });
-        }
-    }
-
-    /** @param {Anchor} anchor */
-    function openUsage(anchor) {
-        const n = Math.max(1, usageWindows(deps.usage()).length);
-        const height = 34 + n * 58 + 30 + 10;
-        openOverlay({
-            at: {
-                x: Math.max(4, anchor.x - USAGE_POPUP_W + 60),
-                y: Math.max(4, anchor.y - height),
-            },
-            height,
-            kind: 'popup',
-            mod: 'x-herdr-status',
-            props: { usage: true },
-            width: USAGE_POPUP_W,
-        });
+        read(cx);
+        cx.timer.every(5000, read);
     }
 
     // Each limit: name, % used, a bar, when it resets; then how fresh the numbers are.
@@ -315,6 +263,6 @@ export function createUsageView(deps) {
             );
     }
 
-    const view = { initUsage, openUsage, usagePopup };
+    const view = { initUsage, usagePopup };
     return view;
 }

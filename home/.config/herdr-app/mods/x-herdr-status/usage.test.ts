@@ -37,8 +37,8 @@ const SHELF_FILE = `${HOME}/.claude/shelf/cc-usage-window.json`;
 beforeAll(() => mkdir(`${HOME}/.claude/shelf`, { recursive: true }));
 afterAll(() => rm(HOME, { force: true, recursive: true }));
 
-// what the bar (watching the shelf) or the popup (`isBar` false) draws from the shelf file, as written
-async function readFromShelf(rateLimits: object, isBar = false) {
+// what the popup draws from the shelf file, as written
+async function readFromShelf(rateLimits: object) {
     await writeFile(
         SHELF_FILE,
         JSON.stringify({ rate_limits: rateLimits, written_at: NOW / 1000 }),
@@ -54,7 +54,7 @@ async function readFromShelf(rateLimits: object, isBar = false) {
             saved = u;
         },
         usage: () => saved as never,
-    }).initUsage(cx as never, isBar);
+    }).initUsage(cx as never);
     await vi.waitFor(() => expect(saved).not.toBeNull());
     return saved as never;
 }
@@ -65,19 +65,13 @@ const LIVE = {
 };
 
 describe('the windows read from the shelf usage file', () => {
-    test.each([
-        ['popup', false],
-        ['bar', true],
-    ])(
-        'the %s lists the 5-hour window first, then the weekly one',
-        async (_, isBar) => {
-            const read = await readFromShelf(LIVE, isBar);
-            expect(usageWindows(read).map((w) => [w.short, w.pct])).toEqual([
-                ['5h', 37],
-                ['wk', 2],
-            ]);
-        },
-    );
+    test('the popup lists the 5-hour window first, then the weekly one', async () => {
+        const read = await readFromShelf(LIVE);
+        expect(usageWindows(read).map((w) => [w.short, w.pct])).toEqual([
+            ['5h', 37],
+            ['wk', 2],
+        ]);
+    });
 
     test('the popup says when the file was written', async () => {
         expect(await readFromShelf(LIVE)).toMatchObject({ at: NOW });
