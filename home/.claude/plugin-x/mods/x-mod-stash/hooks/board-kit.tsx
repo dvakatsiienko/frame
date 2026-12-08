@@ -19,7 +19,7 @@ import { areaLine, originLine } from './orbit-ask-origin.ts';
 import { pressMark } from './orbit-presses.ts';
 import { orbitNow } from './orbit-store.ts';
 import { homeDir } from './session-identity.ts';
-import { isSpeakingNow, playPress, refreshSpeaking, speak } from './speak.ts';
+import { isSpeakingNow, playPress, speakPress } from './speak.ts';
 import { planAge } from './turn-notes.ts';
 import { expandHome, onOneLine } from './util.ts';
 import { viewDoors } from './view.ts';
@@ -168,12 +168,7 @@ export async function boardKit($: EngineInterface, e: RenderInput<'Pane'>) {
             : [
                   <Button
                       key={`orbit:read:${id}`}
-                      onPress={() =>
-                          void speak($, {
-                              op: 'read',
-                              text,
-                          }).then(() => refreshSpeaking($))
-                      }
+                      onPress={() => void speakPress($, { op: 'read', text })}
                       plain>
                       🔊
                   </Button>,
@@ -185,11 +180,7 @@ export async function boardKit($: EngineInterface, e: RenderInput<'Pane'>) {
                   </Button>,
                   <Button
                       key={`orbit:stop:${id}`}
-                      onPress={() =>
-                          void speak($, { op: 'stop' }).then(() =>
-                              refreshSpeaking($),
-                          )
-                      }
+                      onPress={() => void speakPress($, { op: 'stop' })}
                       plain>
                       ⏹️
                   </Button>,
