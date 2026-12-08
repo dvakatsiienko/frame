@@ -7,9 +7,9 @@ recipe's priority live per building inside the settlement save, so every new
 map starts blank. This tool keeps them in one growing profile.
 
   ats-recipes export                    merge the current settlement into the profile (read-only on the save)
-  ats-recipes import [--dry-run] [--all] seed the buildings not seeded yet in this settlement
+  ats-recipes import [--dry-run] [--all] seed the recipes not seeded yet in this settlement
                                         (--all: every building, overwriting your tweaks)
-  ats-recipes status                    which buildings are seeded, new, or have no profile yet
+  ats-recipes status                    which buildings are seeded, new, have a new recipe, or no profile yet
   ats-recipes show                      list what the profile holds
   ats-recipes restore                   put back the save from before the last import
 
@@ -20,12 +20,15 @@ Profile (version 2), filed by PRODUCT (coats, dye, pack of provisions), not by t
   - a version-1 profile (filed by tier) is migrated on first use; clashes between tiers
     are printed, the current map's settings win, then the higher tier
 
-Seeding: every building in a save has its own number (Clothier #702). import notes the
-numbers it seeded, per settlement (map seed + map name), and skips them next time, so
-your tweaks on older buildings stay. A demolished and rebuilt building has a new number.
+Seeding: every building in a save has its own number (Clothier #702). import notes each
+recipe it seeded as building number + recipe (`702/[Vanity] Coats`), per settlement (map seed
++ map name), and skips it next time, so your tweaks stay. A recipe a perk adds to a seeded
+building is new and gets seeded; a demolished and rebuilt building has a new number.
+A ledger of bare building numbers (before per-recipe seeding) counts every recipe those
+buildings hold at that read as seeded.
 
 Files:    ~/.local/share/ats-recipes/profile.json (+ history/ before every change)
-          ~/.local/share/ats-recipes/settlements/ (seeded building numbers per settlement)
+          ~/.local/share/ats-recipes/settlements/ (seeded recipes per settlement)
 Backups:  ~/.local/share/ats-recipes/backups/ (the save before every import)
 Env:      ATS_RECIPES_HOME overrides the profile folder (tests)
 
@@ -105,7 +108,19 @@ def map_name(save):
     return f'{c.get("mapName", "?")} ({c.get("biomeName", "?")}, {c.get("difficulty", "?")})'
 
 
-# ---------- settlement ledger: which building numbers import already seeded ----------
+# ---------- settlement ledger: which recipes import already seeded ----------
+
+def recipe_key(bid, recipe):
+    return f'{bid}/{recipe["model"]}'
+
+
+def per_recipe(save, keys):
+    """a bare building number from an older ledger stands for every recipe it holds now"""
+    held = {str(b.get("id")): [recipe_key(b.get("id"), r) for r in recs] for _, b, recs in recipe_holders(save)}
+    out = set()
+    for k in keys:
+        out |= {k} if "/" in k else set(held.get(k, []))
+    return sorted(out)
 
 def ledger_path(save):
     c = save.get("conditions") or {}
@@ -116,7 +131,10 @@ def ledger_path(save):
 def load_ledger(save):
     p = ledger_path(save)
     if os.path.exists(p):
-        return json.load(open(p, encoding="utf-8"))
+        led = json.load(open(p, encoding="utf-8"))
+        for k in ("seeded", "previous"):
+            led[k] = per_recipe(save, led.get(k, []))
+        return led
     return {"map": map_name(save), "seeded": [], "previous": []}
 
 
@@ -282,7 +300,7 @@ def export():
 
 def apply(save, prof, skip=()):
     """apply the profile to a parsed save in place.
-    returns (change lines, seeded building numbers, skipped building names, buildings with no profile)"""
+    returns (change lines, seeded recipe keys, skipped building names, buildings with no profile)"""
     log, seeded, skipped, unknown = [], set(), [], []
     for cat, b, recs in recipe_holders(save):
         bm, bid = b.get("model"), str(b.get("id"))
@@ -292,11 +310,12 @@ def apply(save, prof, skip=()):
             unknown.append(f"{bm} #{bid}: {', '.join(missing)}")
         if not known:
             continue
-        if bid in skip:
+        fresh = [r for r in known if recipe_key(bid, r) not in skip]
+        if not fresh:
             skipped.append(f"{bm} #{bid}")
             continue
-        seeded.add(bid)
-        for r in known:
+        seeded |= {recipe_key(bid, r) for r in fresh}
+        for r in fresh:
             entry = prof["products"][product(r["model"])]
             where = f'{bm} #{bid} · {r["model"]}'
             bset = (entry.get("buildings") or {}).get(bm)
@@ -360,7 +379,7 @@ def game_running():
 
 
 def report(seeded, skipped, unknown):
-    print(f"   seeded now: {len(seeded)} buildings")
+    print(f"   seeded now: {len(seeded)} recipes in {len({k.split('/')[0] for k in seeded})} buildings")
     if skipped:
         print(f"   left alone (seeded before, your tweaks stay; --all redoes them): {', '.join(skipped)}")
     if unknown:
@@ -387,7 +406,7 @@ def do_import(dry, path=None, everything=False):
 
     def remember():
         led["previous"] = list(led["seeded"])
-        led["seeded"] = sorted(set(led["seeded"]) | seeded, key=lambda x: (len(x), x))
+        led["seeded"] = sorted(set(led["seeded"]) | seeded)
         led["updated"] = time.strftime("%Y-%m-%d %H:%M:%S")
         write_ledger(save, led)
 
@@ -436,7 +455,7 @@ def status():
     prof = load_profile(map_name(save))
     led = load_ledger(save)
     done = set(led["seeded"])
-    seeded, new, unknown = [], [], []
+    seeded, new, partial, unknown = [], [], [], []
     for cat, b, recs in recipe_holders(save):
         bm, bid = b.get("model"), str(b.get("id"))
         missing = [short(product(r["model"])) for r in recs if product(r["model"]) not in prof["products"]]
@@ -444,10 +463,18 @@ def status():
             unknown.append(f"{bm} #{bid}: {', '.join(missing)}")
         if len(missing) == len(recs):
             continue
-        (seeded if bid in done else new).append(f"{bm} #{bid}")
+        todo = [short(product(r["model"])) for r in recs
+                if product(r["model"]) in prof["products"] and recipe_key(bid, r) not in done]
+        if not todo:
+            seeded.append(f"{bm} #{bid}")
+        elif len(todo) < len(recs) - len(missing):
+            partial.append(f"{bm} #{bid}: {', '.join(todo)}")
+        else:
+            new.append(f"{bm} #{bid}")
     print(f"{map_name(save)}")
     print(f"✅ seeded ({len(seeded)}): {', '.join(seeded) or '—'}")
     print(f"🆕 not seeded yet, next import sets them ({len(new)}): {', '.join(new) or '—'}")
+    print(f"➕ a new recipe in a seeded building, next import sets only it ({len(partial)}): {', '.join(partial) or '—'}")
     print(f"❔ no profile yet, set by hand then export ({len(unknown)}):")
     for u in unknown:
         print(f"   - {u}")

@@ -14,8 +14,8 @@ the tool: `scripts/firelink-against-the-storm-recipes.py` (mac alias `ats-recipe
 - max amount (local limit), recipe priority and recipe on/off stay per building type [his ask: crude workstation packs 6–12 early, provisioner ~60]
 - no per-building input exception: inputs are always shared [dima: «was a mistake»]
 - an export clash block when buildings on one map disagree: a good-by-good diff, the building that moved from the profile is kept (else the highest tier), and the fix is said [his ask: «maximum clear, and explain how to solve»]
-- `import` seeds each building once per settlement (ledger keyed by map seed + map name, building id); a rebuilt building has a new id and is seeded again; `--all` redoes every building on the map, overwriting his tweaks [his ask: import overwrote his per-map tweaks]
-- `status`: seeded / not seeded yet / no profile yet; every import ends with the same report [his ask]
+- `import` seeds each recipe once per settlement (ledger by map seed + map name, `<building id>/<recipe>`); a recipe a perk adds later and a rebuilt building are seeded next time; `--all` redoes the whole map, overwriting his tweaks [his ask]
+- `status`: seeded / new / new recipe / no profile yet; every import ends with the same report [his ask]
 - `import --dry-run` previews every change and writes nothing
 - `restore` puts back the save from before the last import (`backups/`)
 - a building model never exported (granary, cooperage) gets its inputs from the product and borrows max amount + recipe prio from another building making it: check those two after import
