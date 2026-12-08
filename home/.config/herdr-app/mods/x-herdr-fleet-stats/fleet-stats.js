@@ -1,10 +1,10 @@
 // the fleet's last hours as the band draws them, pure: the list file's rows read off `x fleet stats --json`, grouped and
 // worded; one row added to stats.json draws with no code edit (FRM-705, dima: «make it easy to change»)
 
-/** @typedef {{ field?: string, fields?: string[], lead?: string, label?: string, unit: 'count' | 'length' | 'duration', group?: string }} StatRow */
-/** @typedef {{ id: string, lead?: string, join?: string }} StatGroup */
+/** @typedef {{ field?: string, fields?: string[], lead?: string, label?: string, tip?: string, unit: 'count' | 'length' | 'duration', group?: string }} StatRow */
+/** @typedef {{ id: string, lead?: string, join?: string, tip?: string }} StatGroup */
 /** @typedef {{ hours: number, gapSeconds?: number, rows: StatRow[], groups?: StatGroup[] }} StatList `gapSeconds` the least time between two runs of x */
-/** @typedef {{ key: string, text: string }} BandPart */
+/** @typedef {{ key: string, text: string, tip: string }} BandPart `tip` its hover, empty with none */
 /** @typedef {{ ok: true, data: unknown } | { ok: false, reason: string }} StatsRead */
 
 /** a value at a dotted path, or undefined @param {unknown} data @param {string} path */
@@ -68,12 +68,19 @@ export function bandParts(list, data) {
     const order = [...groups.keys()];
     /** @type {Map<string, string[]>} */
     const texts = new Map();
+    /** @type {Map<string, string[]>} */
+    const tips = new Map();
     for (const [i, row] of list.rows.entries()) {
         const value = valueText(rawOf(data, row), row.unit);
         if (value === null) continue;
         const key = row.group ?? `row-${i}`;
         const words = [row.lead, value, row.label].filter(Boolean).join(' ');
         texts.set(key, [...(texts.get(key) ?? []), words]);
+        if (row.tip)
+            tips.set(key, [
+                ...(tips.get(key) ?? []),
+                row.tip.replace('{v}', value),
+            ]);
     }
     const rank = (/** @type {string} */ key) =>
         groups.has(key) ? order.indexOf(key) : order.length;
@@ -82,9 +89,14 @@ export function bandParts(list, data) {
         .map(([key, words]) => {
             const group = groups.get(key);
             const text = words.join(group?.join ?? ' ');
+            const lines = tips.get(key) ?? [];
             return {
                 key,
                 text: group?.lead ? `${group.lead} ${text}` : text,
+                // the area's name heads the lines, as the hover reads them (herdr's tooltip takes plain text: no bold)
+                tip: lines.length
+                    ? [group?.tip, ...lines].filter(Boolean).join('\n')
+                    : '',
             };
         });
 }

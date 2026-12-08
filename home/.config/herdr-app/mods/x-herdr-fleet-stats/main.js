@@ -207,6 +207,9 @@ export default class FleetStats extends View {
                     parts.map((part) =>
                         h_flex()
                             .id(`${MOD}-${part.key}`)
+                            .when(Boolean(part.tip), (el) =>
+                                el.tooltip(part.tip),
+                            )
                             .min_w(0)
                             .h(20)
                             .px(9)

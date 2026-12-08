@@ -104,8 +104,18 @@ describe('the band (FRM-735)', () => {
         expect(bandParts(list, answer.data).map((p) => p.text)).toEqual([
             '🐦‍🔥 3 auto · 5 by hand',
             '🍕 123 📣 57 🪐 19 🫟 4',
-            '🅿️ 32 h 23 m · 2 m now',
+            '🅿️ 32 h 23 m · 2 m',
             '🫥 33 empty wakes',
+        ]);
+    });
+
+    // dima, 8 Dec 16:53: the bar stays terse, the hover names the area, then each number's words
+    test('the hover of each pill names its area, then one line a number', () => {
+        expect(bandParts(list, answer.data).map((p) => p.tip)).toEqual([
+            "Second winds\n🐦‍🔥 3 auto second winds\n🐦‍🔥 5 by hand (yours or the thread's own)",
+            'Messages\n🍕 123 slipstreamed\n📣 57 pushed\n🪐 19 orbit asks\n🫟 4 reactions',
+            'Parked\n🅿️ total: 32 h 23 m\n🅿️ now: 2 m',
+            '',
         ]);
     });
 
