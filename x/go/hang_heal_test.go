@@ -178,6 +178,27 @@ func TestHangStepTellsAParkedHoldOnceToTheClioThatFoundIt(t *testing.T) {
 	}
 }
 
+func TestHangStepTellsAHoldOnSessionsWithNoRowOnce(t *testing.T) {
+	t.Parallel()
+	file := parkedHolds{At: t0, Owner: "clio-main"}
+	file.Holds = append(file.Holds, struct {
+		Reason string   `json:"reason"`
+		Sids   []string `json:"sids"`
+		Text   string   `json:"text"`
+	}{Reason: "l9:builder", Sids: []string{"gone"}, Text: "🌗 🔧 speak | FRM-281 idle 10 min with 1 step left"})
+	status := hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}
+	var all []hangEvent
+	for m := range 3 {
+		var events []hangEvent
+		file.At = t0 + int64(m)*minuteMs
+		status, events = hangStep(status, []hangSeen{member("idle")}, []parkedHolds{file}, file.At, 1, testKnobs)
+		all = append(all, events...)
+	}
+	if kinds(all) != "parked→clio-main" || all[0].Text != file.Holds[0].Text {
+		t.Fatalf("events %+v", all)
+	}
+}
+
 func TestHangStepCrashOutlivesItsRecordAndItsResume(t *testing.T) {
 	t.Parallel()
 	cases := []struct {

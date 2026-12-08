@@ -62,6 +62,8 @@ type hangStatus struct {
 	Boot   int64     `json:"boot"`
 	LastID int64     `json:"lastId"`
 	Rows   []hangRow `json:"rows"`
+	// the parked holds told whose sessions match no row, so each is told once while it stands
+	ToldHolds []string `json:"toldHolds,omitempty"`
 }
 
 type hangEvent struct {
@@ -127,7 +129,7 @@ type parkedHolds struct {
 
 // the tick's whole decision, no io: the last status and what this tick saw in, the new status and its events out
 func hangStep(prev hangStatus, seen []hangSeen, parked []parkedHolds, now, boot int64, k hangKnobs) (hangStatus, []hangEvent) {
-	next := hangStatus{V: 1, Stamp: now, Awake: prev.Awake, Boot: boot, LastID: prev.LastID}
+	next := hangStatus{V: 1, Stamp: now, Awake: prev.Awake, Boot: boot, LastID: prev.LastID, ToldHolds: prev.ToldHolds}
 	var events []hangEvent
 	say := func(kind string, hint bool, r hangRow, text string) {
 		next.LastID++
@@ -244,6 +246,7 @@ func hangTellLive(r *hangRow, s hangSeen, old hangRow, had bool, now, awake int6
 // each hold a clio's parked wake found, told once to that clio while its members' states stand
 func hangTellParked(next *hangStatus, parked []parkedHolds, now int64, k hangKnobs) []hangEvent {
 	var events []hangEvent
+	standing := []string{}
 	for _, file := range parked {
 		// a clio that stopped reading (gone, or its window spent) leaves its last file standing
 		if now-file.At > int64(k.HoldsStaleMin)*minuteMs {
@@ -259,6 +262,18 @@ func hangTellParked(next *hangStatus, parked []parkedHolds, now int64, k hangKno
 					isNew = isNew || !slices.Contains(r.Told, key)
 				}
 			}
+			// a hold on sessions the watcher keeps no row for (no record of x's, or not seen this tick) is still told once:
+			// the speak codie's park of 4 Dec 18:32 was missed this way
+			if len(about) == 0 {
+				rowless := key + "|" + strings.Join(h.Sids, ",")
+				standing = append(standing, rowless)
+				if slices.Contains(next.ToldHolds, rowless) {
+					continue
+				}
+				next.LastID++
+				events = append(events, hangEvent{ID: next.LastID, At: now, Kind: "parked", SID: strings.Join(h.Sids, ","), To: file.Owner, Text: h.Text})
+				continue
+			}
 			if !isNew {
 				continue
 			}
@@ -271,6 +286,10 @@ func hangTellParked(next *hangStatus, parked []parkedHolds, now int64, k hangKno
 			r := *about[0]
 			events = append(events, hangEvent{ID: next.LastID, At: now, Kind: "parked", SID: r.SID, Name: r.Name, Role: r.Role, To: cmp.Or(file.Owner, hangTo(r)), Text: h.Text})
 		}
+	}
+	next.ToldHolds = standing
+	if len(standing) == 0 {
+		next.ToldHolds = nil
 	}
 	return events
 }
