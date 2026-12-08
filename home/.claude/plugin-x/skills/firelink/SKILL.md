@@ -22,11 +22,11 @@ why it exists [dima 8 Dec 2026]: verified game data is hard to get and sources d
    - where he is, the next step → `index.md` `## ▶ next` rewritten, one dated `## 📜 log` line; a quirk paid for → `## 🔧 gotchas`
    - taste, verdicts, picks → the root `taste.md`, `verdicts.md`, `queue.md`, `journal.md`
    - his doc, when it changes what he reads (`references/docs.md` § when the doc changes)
-   - re-read a file right before patching the line; then `git -C <kb> add -A && git -C <kb> commit -m '<game>: <what>' && git -C <kb> push`
-4. **seed on first research**: a game with no folder gets `games/<slug>/index.md` the first time it is asked about; `status:` on line 3 (`researched`, `queued`, `playing`, `paused`, `finished`, `dropped`), `doc:` on line 4; a folder never moves
+   - re-read a file before patching; in `<kb>`, with P = `games/<slug>` plus the root files touched: `git add -- P && git commit -m '<game>: <what>' -- P && git push`; never `add -A`
+4. **seed on first research**: a game asked about with no folder gets `games/<slug>/index.md`; `status:` on line 3 (`researched`, `queued`, `playing`, `paused`, `finished`, `dropped`), `doc:` on line 4; a folder never moves
 5. **the marks**, one leading every fact line: ✅ verified (a primary source or two agreeing, with source and date), ⚖️ conflict decided (both sides dated, `→ pick, why`, safe play first), 🔎 unverified or inference, 👁 his report
 6. **ask what he sees** for a gap
-7. **the game is a source**: saves and logs read-only before guessing (§ 4 💾 🍸); private game scripts and mods in `<kb>/games/<slug>/code/`, generic ones in `<base>/scripts/`
+7. **the game is a source**: saves and logs read-only before guessing (§ 4 💾 🍸); private scripts, mods in `<kb>/games/<slug>/code/`, generic ones in `<base>/scripts/`
 
 his Claude Doc per game, kept fresh by cc, and the q&a ritual on «let's play»: `references/docs.md`. seed, finish, what next, platform, trophy answers: `references/companion.md`.
 
@@ -34,7 +34,7 @@ his Claude Doc per game, kept fresh by cc, and the q&a ritual on «let's play»:
 
 - the Claude Docs tools are deferred: `ToolSearch` `select:mcp__claude_ai_Claude_Docs__read,…` first
 - `<kb>/history/` is the old cloud project: the record, never a rule
-- frame is public: no score, review, taste or queue line of his lands there; game knowledge goes to `<kb>`, generic vm tuning to `~/frame/firelink/`
+- frame is public: his scores, reviews, taste and game notes go to `<kb>`; only generic vm tuning to `~/frame/firelink/`
 
 ## 1. trophy-sys — psn + steam, the only truth
 
