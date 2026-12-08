@@ -9,6 +9,11 @@ const HEADER_CURRENT = 'Current';
 const HEADER_LATEST = 'Latest';
 const HEADER_WORKSPACES = 'Workspaces';
 const CHANGE_COLOURS = [31, 33, 32] as const;
+// ⭐ draws two columns wide, so a starred version pads one less
+const WAIT_MARK = ' ⭐';
+const WAIT_HINT = '⭐ waits: under 3 days since its release';
+const widthOf = (text: string) =>
+    text.length + (text.endsWith(WAIT_MARK) ? 1 : 0);
 
 export function parseOutdated(text: string): OutdatedRow[] {
     const [header, ...body] = text
@@ -61,8 +66,16 @@ export function foldOutdated(rows: OutdatedRow[]): FoldedRow[] {
 // our repos pin exact (bunfig's install.exact), so Update always equals Current and the column is
 // dropped; with colour, the changed part of latest is red for a breaking change, yellow for a
 // minor, green for a patch; current is padded to its widest, so every arrow sits in one column
-export function formatOutdated(rows: FoldedRow[], isColor = false): string[] {
-    if (rows.length === 0) return ['all current'];
+export function formatOutdated(
+    rows: FoldedRow[],
+    isColor = false,
+    hiddenWaiting = 0,
+): string[] {
+    const waitingLine = `${hiddenWaiting} more wait out the release age: bno --all`;
+    if (rows.length === 0)
+        return hiddenWaiting
+            ? ['all current', '', waitingLine]
+            : ['all current'];
     const currentWidth = Math.max(
         HEADER_CURRENT.length,
         ...rows.map((row) => row.current.length),
@@ -72,7 +85,7 @@ export function formatOutdated(rows: FoldedRow[], isColor = false): string[] {
     const headerVersion = arrowed(HEADER_CURRENT, HEADER_LATEST);
     const versions = rows.map(
         (row) =>
-            `${arrowed(row.current, row.latest)}${row.isAgeHeld ? ' *' : ''}`,
+            `${arrowed(row.current, row.latest)}${row.isAgeHeld ? WAIT_MARK : ''}`,
     );
     const labelWidth = Math.max(
         HEADER_PACKAGE.length,
@@ -80,7 +93,7 @@ export function formatOutdated(rows: FoldedRow[], isColor = false): string[] {
     );
     const versionWidth = Math.max(
         headerVersion.length,
-        ...versions.map((text) => text.length),
+        ...versions.map(widthOf),
     );
     const line = (
         label: string,
@@ -90,7 +103,7 @@ export function formatOutdated(rows: FoldedRow[], isColor = false): string[] {
     ) =>
         [
             label.padEnd(labelWidth),
-            version + ' '.repeat(versionWidth - plainVersion.length),
+            version + ' '.repeat(versionWidth - widthOf(plainVersion)),
             workspaces,
         ]
             .join('  ')
@@ -106,17 +119,14 @@ export function formatOutdated(rows: FoldedRow[], isColor = false): string[] {
     rows.forEach((row, index) => {
         const version = versions[index] ?? '';
         const painted = isColor
-            ? `${arrowed(row.current, paintChange(row.current, row.latest))}${row.isAgeHeld ? ' *' : ''}`
+            ? `${arrowed(row.current, paintChange(row.current, row.latest))}${row.isAgeHeld ? WAIT_MARK : ''}`
             : version;
         lines.push(
             line(row.label, painted, version, row.workspaces.join(', ')),
         );
     });
-    if (rows.some((row) => row.isAgeHeld))
-        lines.push(
-            '',
-            '* a newer release exists, younger than the release age',
-        );
+    if (rows.some((row) => row.isAgeHeld)) lines.push('', WAIT_HINT);
+    if (hiddenWaiting) lines.push('', waitingLine);
     return lines;
 }
 

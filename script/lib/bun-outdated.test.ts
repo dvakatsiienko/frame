@@ -78,11 +78,11 @@ describe('bun-outdated', () => {
         expect(
             formatOutdated(foldOutdated(parseOutdated(BYTES_TABLE))),
         ).toEqual([
-            'Package       Current → Latest    Workspaces',
-            'lucide-react  1.77.0  → 1.82.0 *  atelier, cv',
-            'graphql       16.15.0 → 17.1.0    @space-explorer/api, @space-explorer/ui',
+            'Package       Current → Latest     Workspaces',
+            'lucide-react  1.77.0  → 1.82.0 ⭐  atelier, cv',
+            'graphql       16.15.0 → 17.1.0     @space-explorer/api, @space-explorer/ui',
             '',
-            '* a newer release exists, younger than the release age',
+            '⭐ waits: under 3 days since its release',
         ]);
     });
 
@@ -96,10 +96,10 @@ describe('bun-outdated', () => {
         expect(formatOutdated(foldOutdated(parseOutdated(ROOT_TABLE)))).toEqual(
             [
                 'Package        Current → Latest',
-                'knip (dev)     6.47.0  → 6.48.0 *',
+                'knip (dev)     6.47.0  → 6.48.0 ⭐',
                 'postcss (dev)  8.5.33  → 8.5.34',
                 '',
-                '* a newer release exists, younger than the release age',
+                '⭐ waits: under 3 days since its release',
             ],
         );
     });
@@ -112,8 +112,8 @@ describe('bun-outdated', () => {
     it('colours the changed part of latest by the kind of change', () => {
         const rows = foldOutdated(parseOutdated(BYTES_TABLE));
         expect(formatOutdated(rows, true).slice(1, 3)).toEqual([
-            'lucide-react  1.77.0  → 1.\x1b[33m82.0\x1b[0m *  atelier, cv',
-            'graphql       16.15.0 → \x1b[31m17.1.0\x1b[0m    @space-explorer/api, @space-explorer/ui',
+            'lucide-react  1.77.0  → 1.\x1b[33m82.0\x1b[0m ⭐  atelier, cv',
+            'graphql       16.15.0 → \x1b[31m17.1.0\x1b[0m     @space-explorer/api, @space-explorer/ui',
         ]);
         expect(
             formatOutdated(foldOutdated(parseOutdated(ROOT_TABLE)), true)[2],
@@ -162,6 +162,23 @@ describe('bun-outdated', () => {
             );
             expect(new Set(arrows).size).toBe(1);
         }
+    });
+
+    it('names how many waiting rows it hid and the flag that shows them', () => {
+        const ready = foldOutdated(parseOutdated(BYTES_TABLE)).filter(
+            (row) => !row.isAgeHeld,
+        );
+        expect(formatOutdated(ready, false, 1)).toEqual([
+            'Package  Current → Latest  Workspaces',
+            'graphql  16.15.0 → 17.1.0  @space-explorer/api, @space-explorer/ui',
+            '',
+            '1 more wait out the release age: bno --all',
+        ]);
+        expect(formatOutdated([], false, 2)).toEqual([
+            'all current',
+            '',
+            '2 more wait out the release age: bno --all',
+        ]);
     });
 
     it('says all current for an empty table or no table', () => {
