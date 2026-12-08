@@ -400,8 +400,8 @@
 - ✅ the board draws without reading a file
   - given the board is open
   - then the 4 s poll reads the registry, the replies and the colour switch into the `view`, once per tick, and the pane only draws it — a draw spawns no `ps` and reads no file
-  - and every pid read of the session (the registry rows, the second wind's sessions, a killed thread's state file) goes through one `sh` the session holds open (`$.process.open`, cc 2.1.336), answered by its own `kill -0`: a read starts no process, where the poll started one `ps` every few seconds; a read that fails calls nobody dead and drops its reader, so the next read opens a fresh one (FRM-729)
-  - proof: tests/board.test.ts::an answer that comes in two pieces reads whole; ::one reader serves every read of a session; ::a reader found gone is opened fresh at the next read
+  - and every pid read of the session (the registry rows, the second wind's sessions, a killed thread's state file) goes through one `sh` the session holds open (`$.process.open`, cc 2.1.336), answered by its own `kill -0`: a read starts no process, where the poll started one `ps` every few seconds; a read that fails, or waits past 2 s on a silent reader, calls nobody dead and drops its reader, so the next read opens a fresh one (FRM-729)
+  - proof: tests/board.test.ts::an answer that comes in two pieces reads whole; ::one reader serves every read of a session; ::a reader found gone is opened fresh at the next read; ::a reader that never answers is dropped at its deadline …
   - decision: the poll writes the tick's clock, the rows and the colour switch into a `board` value of their own while the board is open, so its `busy 3m` spans move on their own (FRM-348)
 - ✅ an open board never redraws the band
   - given the board is open

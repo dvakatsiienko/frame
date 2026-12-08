@@ -7,7 +7,7 @@ what a failure looks like in a mod diff, read beside the root `REVIEW.md` (the f
 - a guard rule that fails open on a branch no test row covers: a nested `bash -c`, a flag value before the verb, a quote, a heredoc or a fence
 - a new refusal outside the destructive floor, or one with no tick through it for dima: it ships as a hint, warn-only
 - a save under `hooks/` that leaves a mod red: it reloads into every session at the next turn end
-- a hook on an event the desktop's engine lacks: `pnpm mods:skew` red, or not run
+- a hook on an event the terminal's engine lacks: `pnpm mods:skew` red, or not run
 - init on `classic.SessionStart`, a role read from a session's name, a dir read from `$.session.cwd()`, or an id kept past `/clear` with no refresh
 - a `$`-using helper inside a closure, a `$.state` key built at runtime, or an import from outside the mod's folder
 - a twin copy edited on one side only (`twins.test.ts`)

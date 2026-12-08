@@ -8,11 +8,13 @@ import { serial } from './util.ts';
 const READER =
     'while IFS= read -r line; do for p in $line; do kill -0 "$p" 2>/dev/null && echo "$p"; done; echo .; done';
 const ANSWERED = /(^|\n)\.\n$/;
+// a reader alive but silent past this is dropped, so one stuck `sh` never holds every later read of the session
+const READ_MS = 2_000;
 
 let reader: Child | undefined;
 const oneAtATime = serial();
 
-// a set of the pids alive now; a failed read rejects and drops its reader, so the next read opens a fresh one
+// a set of the pids alive now; a failed or a silent read rejects and drops its reader, so the next read opens a fresh one
 export function alivePids($: EngineInterface, pids: readonly number[]) {
     const line = pids.filter((p) => Number.isInteger(p) && p > 0).join(' ');
     if (!line) return Promise.resolve(new Set<number>());
@@ -20,14 +22,26 @@ export function alivePids($: EngineInterface, pids: readonly number[]) {
 }
 
 async function readAlive($: EngineInterface, line: string) {
+    let token: Child | undefined;
     try {
-        reader ??= (await $.process.open({ argv: ['sh', '-c', READER] })).token;
-        return await ask($, reader, line);
+        token = reader ??= (
+            await $.process.open({ argv: ['sh', '-c', READER] })
+        ).token;
+        const answer = ask($, token, line);
+        // the losing read ends when its token closes below: its rejection has no reader
+        answer.catch(() => undefined);
+        return await Promise.race([
+            answer,
+            $.clock.sleep(READ_MS).then(() => {
+                throw new Error(
+                    `the pid reader gave no answer in ${READ_MS} ms`,
+                );
+            }),
+        ]);
     } catch (err) {
-        const failed = reader;
-        reader = undefined;
-        if (failed)
-            await $.process.close({ token: failed }).catch(() => undefined);
+        // the reader this read used, never one a quit put in its place meanwhile
+        if (reader === token) reader = undefined;
+        if (token) await $.process.close({ token }).catch(() => undefined);
         throw err;
     }
 }

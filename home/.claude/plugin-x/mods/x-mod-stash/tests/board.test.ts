@@ -1033,3 +1033,25 @@ test('a reader found gone is opened fresh at the next read', async ($, on) => {
         2,
     ]);
 });
+
+test('a reader that never answers is dropped at its deadline, and the next read answers', async ($, on) => {
+    const w = fleet(on, {}, { reader: { silent: 1 } });
+    const mounted = board($);
+    await w.clock.advance(3_000);
+    const ui = await mounted;
+    await w.clock.advance(60_000);
+    const rows = (await ui.findAll({ type: 'Box' })).flatMap((n) =>
+        n.key?.startsWith('m:') ? [n.key.slice(2)] : [],
+    );
+    expect([rows, w.pids.opens]).toEqual([[HERE, PEER], 2]);
+});
+
+test('ten minutes of polls start no ps child: every pid read goes through the reader', async ($, on) => {
+    const w = fleet(on);
+    await rowsBySid($);
+    await w.clock.advance(10 * 60_000);
+    expect([
+        w.runs.filter((argv) => argv[0] === 'ps'),
+        w.pids.sends > 1,
+    ]).toEqual([[], true]);
+});
