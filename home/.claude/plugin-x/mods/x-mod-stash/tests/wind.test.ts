@@ -7,6 +7,7 @@ import {
     POLL_MS,
     SID,
     SLUG,
+    TOOL,
     WIND_STORE,
     type World,
     band,
@@ -743,5 +744,26 @@ test("the coordinator's thread is 🍃 on by default: the notice at 55 %, the mo
     expect([noticesOf(w.lines).length, w.store.has(`wind:${SID}`)]).toEqual([
         1,
         true,
+    ]);
+});
+
+test('the ask past the wind line carries an orbit example its own op accepts', async ($, on) => {
+    const w = world(on, undefined, ['mods-lane-9-4']);
+    await start($);
+    await turnAt($, w, 56);
+    await turnAt($, w, 66);
+    await say($);
+    const ask =
+        w.lines.find((l) => l.includes('the mod asks you for it')) ?? '';
+    const example = JSON.parse(
+        ask.match(/filled like (\{.*?\}):/u)?.[1] ?? '{}',
+    );
+    const r = (await $.tool.call({ ...example, tool: TOOL } as never)) as {
+        deny?: string;
+        result?: unknown;
+    };
+    expect([r.deny, r.result]).toEqual([
+        undefined,
+        expect.stringContaining('ingests mods-lane-9-4'),
     ]);
 });
