@@ -20,7 +20,7 @@ vi.mock('herdr', () => ({
     home: () => HOME,
     openOverlay: vi.fn(),
     readTextFile: (path: string) => readFile(path, 'utf8').catch(() => null),
-    watchFolder: vi.fn(),
+    watchFolder: () => new Promise(() => {}),
 }));
 vi.mock('gpui-base', () => ({}));
 vi.mock('gpui-kit', () => ({}));
@@ -37,21 +37,16 @@ const SHELF_FILE = `${HOME}/.claude/shelf/cc-usage-window.json`;
 beforeAll(() => mkdir(`${HOME}/.claude/shelf`, { recursive: true }));
 afterAll(() => rm(HOME, { force: true, recursive: true }));
 
-// the popup's read: what the bar and the popup draw from the shelf file, as written
-async function readFromShelf(rateLimits: object) {
+// what the bar (watching the shelf) or the popup (`isBar` false) draws from the shelf file, as written
+async function readFromShelf(rateLimits: object, isBar = false) {
     await writeFile(
         SHELF_FILE,
         JSON.stringify({ rate_limits: rateLimits, written_at: NOW / 1000 }),
     );
     let saved: unknown = null;
-    const spawned: Promise<unknown>[] = [];
     const cx = {
         notify: () => {},
-        spawn: (run: (cx: unknown) => Promise<unknown>) => {
-            const done = run(cx);
-            spawned.push(done);
-            return done;
-        },
+        spawn: (run: (cx: unknown) => Promise<unknown>) => run(cx),
         timer: { after: () => {}, every: () => {} },
     };
     createUsageView({
@@ -59,25 +54,33 @@ async function readFromShelf(rateLimits: object) {
             saved = u;
         },
         usage: () => saved as never,
-    }).initUsage(cx as never, false);
-    await Promise.all(spawned);
+    }).initUsage(cx as never, isBar);
+    await vi.waitFor(() => expect(saved).not.toBeNull());
     return saved as never;
 }
 
+const LIVE = {
+    five_hour: { resets_at: (NOW + HOUR) / 1000, used_percentage: 37 },
+    seven_day: { resets_at: (NOW + 99 * HOUR) / 1000, used_percentage: 2 },
+};
+
 describe('the windows read from the shelf usage file', () => {
-    test('the 5-hour window first, then the weekly one, and when it was written', async () => {
-        const read = await readFromShelf({
-            five_hour: { resets_at: (NOW + HOUR) / 1000, used_percentage: 37 },
-            seven_day: {
-                resets_at: (NOW + 99 * HOUR) / 1000,
-                used_percentage: 2,
-            },
-        });
-        expect(usageWindows(read).map((w) => [w.short, w.pct])).toEqual([
-            ['5h', 37],
-            ['wk', 2],
-        ]);
-        expect(read).toMatchObject({ at: NOW });
+    test.each([
+        ['popup', false],
+        ['bar', true],
+    ])(
+        'the %s lists the 5-hour window first, then the weekly one',
+        async (_, isBar) => {
+            const read = await readFromShelf(LIVE, isBar);
+            expect(usageWindows(read).map((w) => [w.short, w.pct])).toEqual([
+                ['5h', 37],
+                ['wk', 2],
+            ]);
+        },
+    );
+
+    test('the popup says when the file was written', async () => {
+        expect(await readFromShelf(LIVE)).toMatchObject({ at: NOW });
     });
 
     test('a 5-hour window whose reset passed shows 0, marked reset', async () => {

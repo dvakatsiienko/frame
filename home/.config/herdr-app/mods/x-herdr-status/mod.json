@@ -12,7 +12,8 @@
         "phase-rules.js",
         "session-state.js",
         "shelf.js",
-        "thread-facts.js"
+        "thread-facts.js",
+        "ticks-file.js"
     ],
     "title": "x-herdr status"
 }
