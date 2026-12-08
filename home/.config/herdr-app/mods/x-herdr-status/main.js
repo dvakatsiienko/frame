@@ -194,20 +194,6 @@ export default class WorkspaceStatus extends View {
                 ? 'draft'
                 : pr.state.toLowerCase()
             : '';
-        // One git item: the bar's repo, its branch and how far ahead/behind. Click = this repo's page.
-        const counts = this.page.counts(g);
-        const text = branch ? `${branch}${counts ? ` ${counts}` : ''}` : '';
-        const tip = [
-            g?.upstream
-                ? `${g.upstream}${g.behind ? ` · ${g.behind} to pull` : ''}${g.ahead ? ` · ${g.ahead} to push` : ''}`
-                : null,
-            g?.dirty
-                ? `${g.dirty} uncommitted change${g.dirty === 1 ? '' : 's'}`
-                : null,
-            'Click: sync, switch branch, new branch',
-        ]
-            .filter(Boolean)
-            .join('\n');
         return (
             h_flex()
                 .size_full()
@@ -219,39 +205,7 @@ export default class WorkspaceStatus extends View {
                 .border_color(t.border)
                 .text_size(SIZE.small)
                 .text_color(t.muted)
-                // left-packed in his order: the machine, the branch (dima's o19, 3 Dec)
-                .child(
-                    label(
-                        space?.machine ? 'server' : 'monitor',
-                        space?.machine ?? 'This computer',
-                    ),
-                )
-                .when(Boolean(text), (el) =>
-                    el.child(
-                        label(branch ? 'branch' : 'layers', text)
-                            .id('git')
-                            .when((g?.behind ?? 0) > 0, (s) =>
-                                s.text_color(t.accent),
-                            )
-                            .when(Boolean(folder) && Boolean(g), (s) =>
-                                s
-                                    .cursor_pointer()
-                                    .hover((s) => s.text_color(t.foreground))
-                                    .tooltip(tip)
-                                    // mouse down, not click: it carries where (the popup goes above the bar)
-                                    .on_mouse_down('left', (e, cx) => {
-                                        const anchor = {
-                                            x: e.position.x - 16,
-                                            y:
-                                                e.position.y -
-                                                (e.local_position?.y ?? 8) -
-                                                8,
-                                        };
-                                        this.page.openPage(folder, anchor, cx);
-                                    }),
-                            ),
-                    ),
-                )
+                // the PR link alone: the machine and the branch went (dima, 8 Dec 23:33)
                 .when(Boolean(pr), (el) =>
                     el.child(
                         label('git-compare', `PR #${pr.number}`)

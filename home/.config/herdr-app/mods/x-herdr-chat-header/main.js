@@ -3,7 +3,7 @@
 // layout's { view: 'terminal', stack, other }) it shows that pane. `tabButtons: true` draws + Files Changes, for a
 // layout with no tab bar of its own. its rules live in header-model.js, drawn here
 import { h_flex } from 'gpui-base';
-import { View, div, image, svg } from 'gpui-kit';
+import { View, div, svg } from 'gpui-kit';
 import {
     home,
     layout,
@@ -121,26 +121,8 @@ export default class ChatHeader extends View {
                 .when(view === 'terminal' && Boolean(pane), (el) =>
                     el.on_click(() => run('pane.focus', { pane: pane?.pane })),
                 )
-                .when(Boolean(pane?.program?.icon), (el) =>
-                    el.child(programIcon(t, pane?.program)),
-                )
-                .child(
-                    div()
-                        .flex_none()
-                        .max_w(320)
-                        .truncate()
-                        .font_medium()
-                        .text_color(t.foreground)
-                        .child(head.name),
-                )
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w(0)
-                        .truncate()
-                        .text_color(t.dim)
-                        .child(head.place),
-                )
+                // no name or folder: the antenna and the tab already say both (dima, 8 Dec 23:32)
+                .child(div().flex_1())
                 .when(head.status !== null, (el) =>
                     el.child(statusMark(t, head.status)),
                 )
@@ -167,14 +149,6 @@ export default class ChatHeader extends View {
 function isTabLead(pane) {
     const tab = panes().filter((x) => x.tab === pane.tab);
     return (tab.find((x) => x.zoomed) ?? tab[0])?.pane === pane.pane;
-}
-
-/** @param {Theme} t @param {import('herdr').Program | undefined} program */
-function programIcon(t, program) {
-    const path = program?.icon ?? '';
-    return program?.tint
-        ? svg(path).size(14).flex_none().text_color(t.dim)
-        : image(path).w(14).h(14).flex_none();
 }
 
 /** blocked asks for him, done is a dot until he looks @param {Theme} t @param {'blocked' | 'done' | null} status */
