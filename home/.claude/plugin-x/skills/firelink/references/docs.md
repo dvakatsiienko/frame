@@ -87,7 +87,7 @@ his trigger is «let's play» at a session's start [dima 8 Dec 2026, his pick: f
 3. answer each: the files first, then the web (a WebSearch for a few, research lanes for many or hard ones, `references/companion.md` § research)
 4. write: 💬 indented right under its ❓, 🔎 on unverified bits, one `🔁 sources:` line, read-aloud; a comment gets a reply in its thread; a wish lands in the doc in place
 5. fold every answer into the game's files (`SKILL.md` § 0) and commit
-6. then stay parked and talk with him while he plays
+6. then stay parked and talk with him while he plays: game mode, from «let's play» until he asks for code work. he reads the thread beside his doc in the desktop app, where no board shows [dima 8 Dec 2026], so no orbit call at all (no asks, no phases): a pick or a question goes in the reply as one ➡️ line. a code ask ends game mode, he moves to herdr, orbit resumes
 7. answered q&a pairs are his to clear, never deleted by cc
 
 the shared `dima-games-inbox` doc (id in `<kb>/README.md`; `?` a question, `do:` an ask) is swept only on his own ask for it, never inside «let's play» [dima 8 Dec 2026]; swept items are deleted there once answered.
