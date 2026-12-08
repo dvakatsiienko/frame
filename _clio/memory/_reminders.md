@@ -59,4 +59,4 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 
 
 
-⏰ 🦉 firelink proven → the 120 stuff screenshots and the cloud project «stuff» cleaned up: after a week of good firelink sessions, ask dima to trash `~/projects/cw/stuff/stuff-live/project-files/uploads/` (their data already folded, FRM-738) scrape the cloud project, and give the firelink repo one dedupe pass: `history/` (18 old cloud files) kept or trashed, the two `/mnt/project-files` lines in finished games' index files (dima, 2026-12-08 20:15: «let few days passed with few good firelink sessions, after that - it is up to clean. set a 1w reminder») — due: 2026-12-15
+⏰ 🦉 firelink proven → the 120 stuff screenshots and the cloud project «stuff» cleaned up: after a week of good firelink sessions, ask dima to trash `~/projects/cw/stuff/stuff-live/project-files/uploads/` (their data already folded, FRM-738) and scrape the cloud project; the firelink dedupe already ran 8 Dec, f637b86, never again (dima, 2026-12-08 20:15: «let few days passed with few good firelink sessions, after that - it is up to clean. set a 1w reminder») — due: 2026-12-15
