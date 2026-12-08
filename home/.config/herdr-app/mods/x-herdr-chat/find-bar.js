@@ -4,7 +4,7 @@
 import { Input, InputState, h_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
 
-import { FIND_SETTLE_MS, createFind, findCount } from './find.js';
+import { FIND_SETTLE_MS, createFind, findCount, hitShare } from './find.js';
 import { tint } from './tint.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
@@ -12,8 +12,8 @@ import { tint } from './tint.js';
 /** @typedef {import('./row-model.js').Row} Row */
 
 /**
- * @param {{ rows: () => readonly Row[], show: (id: string) => void, isAllLoaded: () => boolean, focusQuill: () => void }}
- *   deps the rows shown, a hit's row brought to the view's top, whether the thread's first line is loaded, the quill
+ * @param {{ rows: () => readonly Row[], show: (id: string, share: number) => void, isAllLoaded: () => boolean, focusQuill: () => void }}
+ *   deps the rows shown, a hit's row brought in with how far down it the match sits (`hitShare`), whether the thread's first line is loaded, the quill
  *   taking the keyboard back
  */
 export function createFindBar({ rows, show, isAllLoaded, focusQuill }) {
@@ -23,9 +23,11 @@ export function createFindBar({ rows, show, isAllLoaded, focusQuill }) {
     /** made in the view's init, where herdr allows an input's state, and again at each reset @type {import('gpui-base').InputState | null} */
     let box = null;
 
-    /** a hit's row scrolls in at the view's top @param {string | null} id @param {Context} cx */
+    /** a hit's row scrolls in, a tall one at its match @param {string | null} id @param {Context} cx */
     function showHit(id, cx) {
-        if (id) show(id);
+        const hit = find.currentHit();
+        const row = rows().find((r) => r.id === id);
+        if (id) show(id, row && hit ? hitShare(row, find.state.q, hit.n) : 0);
         cx.notify();
     }
 

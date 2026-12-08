@@ -783,6 +783,11 @@ export function createMessageList(deps) {
 
     return {
         column,
+        /** a shown row's last measured height, and the view's, in px; 0 for a row not shown @param {string} id */
+        heightsOf: (id) => ({
+            row: sizes[shownRows.findIndex((r) => r.id === id)] ?? 0,
+            view: viewH,
+        }),
         /** @param {string} id */
         heldIn: frozenIn,
         /** a restored place lands unseen: its frames would show him other rows first @param {string} id @param {number} offset */

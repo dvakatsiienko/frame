@@ -210,6 +210,33 @@ export function hitsOf(rows, q) {
     });
 }
 
+/**
+ * how far down its row a match sits, 0 at the top to 1 at the end, by its place in the row's drawn words: a reply taller
+ * than the view lands at its match, never only at its top (FRM-655)
+ * @param {Row} row @param {string} q @param {number} n the match's place in the row
+ */
+export function hitShare(row, q, n) {
+    const blocks = drawnBlocks(row);
+    const range = findRanges(row, q)[n];
+    const total = blocks.reduce((sum, b) => sum + b.length, 0);
+    if (!range || !total) return 0;
+    const before = blocks
+        .slice(0, range.block)
+        .reduce((sum, b) => sum + b.length, 0);
+    return (before + range.start) / total;
+}
+
+/**
+ * the px of a row above the view that brings a match at `share` of it a third down the view; a row the view holds
+ * whole lands at its top
+ * @param {number} share @param {number} rowH @param {number} viewH
+ */
+export function hitOffset(share, rowH, viewH) {
+    if (!(rowH > viewH) || !(viewH > 0)) return 0;
+    const at = share * rowH - viewH / 3;
+    return Math.round(Math.min(rowH - viewH, Math.max(0, at)));
+}
+
 /** «2 / 5», «no match» or nothing before a query @param {FindState} state */
 export function findCount(state) {
     if (!state.q.trim()) return '';

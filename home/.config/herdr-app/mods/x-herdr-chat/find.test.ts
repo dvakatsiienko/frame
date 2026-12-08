@@ -1,7 +1,15 @@
 import { describe, expect, test } from 'vitest';
 
 import { drawnBlocks } from './drawn.js';
-import { createFind, findCount, findRanges, hitsOf, readOf } from './find.js';
+import {
+    createFind,
+    findCount,
+    findRanges,
+    hitOffset,
+    hitShare,
+    hitsOf,
+    readOf,
+} from './find.js';
 
 const row = (id: string, text: string, kind = 'reply') =>
     ({ id, kind, text }) as never;
@@ -348,5 +356,48 @@ describe('find over a page that joins a row (sixth sense, slice 6b round 1)', ()
         );
         expect(find.currentHit()).toEqual({ id: 'page-1', n: 1 });
         expect(findCount(find.state)).toBe('3 / 3');
+    });
+});
+
+// FRM-655: a match deep in a reply taller than the view lands on screen, not only the reply's top
+describe('a match in a tall reply', () => {
+    const tall = row(
+        't',
+        `${'filler words here. '.repeat(40)}the needle\n\n${'more words after. '.repeat(40)}`,
+    );
+
+    test('sits as far down its row as its words do', () => {
+        const share = hitShare(tall, 'needle', 0);
+        expect(share).toBeGreaterThan(0.45);
+        expect(share).toBeLessThan(0.55);
+    });
+
+    test('a later match in the same row sits lower', () => {
+        const two = row('u', `needle ${'x '.repeat(200)}needle`);
+        expect(hitShare(two, 'needle', 1)).toBeGreaterThan(
+            hitShare(two, 'needle', 0),
+        );
+    });
+
+    test.each([
+        ['a row the view holds whole lands at its top', 0.9, 300, 600, 0],
+        [
+            'a match half down a tall row lands a third down the view',
+            0.5,
+            3000,
+            600,
+            1300,
+        ],
+        ['a match at the very top stays at the top', 0, 3000, 600, 0],
+        [
+            "a match at the very end shows the row's last view",
+            1,
+            3000,
+            600,
+            2400,
+        ],
+        ['no view measured yet lands at the top', 0.5, 3000, 0, 0],
+    ])('%s', (_name, share, rowH, viewH, offset) => {
+        expect(hitOffset(share, rowH, viewH)).toBe(offset);
     });
 });

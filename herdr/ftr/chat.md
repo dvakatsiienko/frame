@@ -373,7 +373,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - then every match in a reply, his message or an open call's card is painted behind its words, its bold, code and links kept, the stepped one stronger; a tool line or a file is found by its row's tint alone
   - and it counts what the message draws: a link's address or definition, a fence line, a tag, a rule and a mark around words are no match, a list's dash and a table's pipe are; his own message and code match as typed; a match stays inside one line
   - and a step moves no row and redraws none another way; a folded reply unfolds once, when it becomes a match
-  - and a reply taller than the view comes in at its top, so its stepped match may stand below
+  - and a reply taller than the view comes in at its stepped match, about a third down the view, by how far down the reply's words the match sits; a reply the view holds whole comes in at its top (FRM-655)
 
 ## settings
 

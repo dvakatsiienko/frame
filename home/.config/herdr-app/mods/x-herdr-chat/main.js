@@ -33,6 +33,7 @@ import {
 } from './chat-asks.js';
 import { readableTheme } from './contrast.js';
 import { onDisk } from './disk.js';
+import { hitOffset } from './find.js';
 import { createFindBar } from './find-bar.js';
 import { createHeights } from './heights.js';
 import { takenIds } from './his-reactions.js';
@@ -260,7 +261,10 @@ export default class Chat extends View {
         focusQuill: () => this.quill.focus(),
         isAllLoaded: () => this.feed.isStart() ?? false,
         rows: () => this.list.shown(),
-        show: (id) => this.list.restore(id, 0),
+        show: (id, share) => {
+            const h = this.list.heightsOf(id);
+            this.list.restore(id, hitOffset(share, h.row, h.view));
+        },
     });
     /** a blocked thread's ask with the keys that answer it, over the quill */
     blocked = createBlockedPanel({
