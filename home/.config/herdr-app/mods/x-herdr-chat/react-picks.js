@@ -56,6 +56,7 @@ export function pickerAt(press, height = PICKER_H) {
  * @param {() => readonly import('./his-reactions.js').ReactionRow[]} deps.joinRows the reaction rows of the open thread's join file
  * @param {() => readonly string[] | null | undefined} deps.joined the join ids a turn of the open thread took or is taking
  * @param {() => string | null} deps.file the open thread's transcript
+ * @param {() => string | null} deps.latestReply the id of the open thread's newest reply, null with none
  */
 export function createReactPicks(deps) {
     /** one per chat, so herdr's own chat and another of ours never take this one's pick */
@@ -64,7 +65,7 @@ export function createReactPicks(deps) {
     let own = [];
     /** @type {Record<string, number>} */
     let uses = {};
-    /** the bubble the open picker is for, and its thread @type {{ target: string, isMine: boolean, file: string, firstWords: string } | null} */
+    /** the bubble the open picker is for, and its thread @type {{ target: string, isMine: boolean, isLatest: boolean, file: string, firstWords: string } | null} */
     let asked = null;
     let lastAt = 0;
     /** his setting: the whole picker in place of his seven */
@@ -153,6 +154,7 @@ export function createReactPicks(deps) {
                                 at: Date.now(),
                                 emoji,
                                 firstWords: it.firstWords,
+                                isLatest: it.isLatest,
                                 messageId: it.target,
                                 op,
                             },
@@ -206,6 +208,7 @@ export function createReactPicks(deps) {
             asked = {
                 file,
                 firstWords,
+                isLatest: row.id === deps.latestReply(),
                 isMine: row.kind === 'mine',
                 target: row.id,
             };

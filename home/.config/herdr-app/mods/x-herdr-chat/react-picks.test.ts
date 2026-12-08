@@ -57,12 +57,13 @@ const reply = { id: 'm1', kind: 'reply', text: 'I can push the riders now' };
 const mine = { id: 'm2', kind: 'mine', text: 'go on' };
 const cx = { notify: () => {} };
 
-function chat(joined: string[] = [], isFeedRead = true) {
+function chat(joined: string[] = [], isFeedRead = true, latest = 'm1') {
     const picks = createReactPicks({
         file: () => transcript,
         joinRows: () =>
             isFeedRead ? reactionRowsOf(files.get(joinFile) ?? null) : [],
         joined: () => joined,
+        latestReply: () => latest,
     });
     /** opens the picker on a bubble and picks an emoji in it, its write awaited */
     const pick = async (row: { id: string }, emoji: string) => {
@@ -101,11 +102,24 @@ beforeEach(() => {
     lock.isFree = true;
 });
 
+// a yes on a bubble a newer reply followed asks back, so the row says which it was at his press (FRM-729 wisp, 8 Dec)
+test.each([
+    ['the newest reply', 'm1', true],
+    ['an older reply', 'm9', false],
+])('a pick on %s marks the row so', async (_name, latest, isLatest) => {
+    await chat([], true, latest).pick(reply, '🚄');
+    expect(joinRows()[0]?.isLatest).toBe(isLatest);
+});
+
 test('a 👍 on an agent’s message writes one row in the golden row’s keys and kinds', async () => {
     await chat().pick(reply, '👍');
     const shape = (r: object) =>
-        Object.entries(r).map(([k, v]) => `${k}:${typeof v}`);
-    expect(joinRows().map(shape)).toEqual([shape(golden)]);
+        Object.entries(r)
+            .map(([k, v]) => `${k}:${typeof v}`)
+            .sort();
+    expect(joinRows().map(shape)).toEqual([
+        shape({ ...golden, isLatest: true }),
+    ]);
     expect(joinRows()[0]).toMatchObject({
         emoji: '👍',
         kind: 'reaction',

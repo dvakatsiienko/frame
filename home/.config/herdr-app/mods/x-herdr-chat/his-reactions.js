@@ -8,7 +8,7 @@ export const REACT_PRESS = 'react:icon';
 /** his pinned seven, first in the picker, in his order */
 export const REACT_SEVEN = ['🚄', '👍', '👎', '✅', '👀', '🤔', '🎉'];
 
-/** @typedef {{ id: string, op: 'add' | 'remove', emoji: string, messageId: string, firstWords: string, at: number }} ReactionRow */
+/** @typedef {{ id: string, op: 'add' | 'remove', emoji: string, messageId: string, firstWords: string, at: number, isLatest?: boolean }} ReactionRow */
 
 /**
  * one reaction row, keys as the stash's golden row has them
@@ -19,6 +19,8 @@ export const reactionRow = (it, id) => ({
     emoji: it.emoji,
     firstWords: it.firstWords,
     id,
+    // the bubble was the thread's newest reply at his press: a yes on an older one asks back (FRM-729 wisp, 8 Dec)
+    ...(it.isLatest === undefined ? {} : { isLatest: it.isLatest }),
     kind: 'reaction',
     messageId: it.messageId,
     op: it.op,

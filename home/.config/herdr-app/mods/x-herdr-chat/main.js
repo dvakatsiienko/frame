@@ -274,6 +274,9 @@ export default class Chat extends View {
         file: () => this.feed.file(),
         joinRows: () => this.feed.hisReactions(),
         joined: () => takenIds(this.sendPath.joins()),
+        latestReply: () =>
+            [...this.model.rows].reverse().find((r) => r.kind === 'reply')
+                ?.id ?? null,
     });
     /** each row as drawn, and the rows the list shows of the model's */
     rows = createMessageRows({
