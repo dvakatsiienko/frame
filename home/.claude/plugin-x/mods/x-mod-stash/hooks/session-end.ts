@@ -62,7 +62,7 @@ export async function forget($: EngineInterface, sid: string, isExit = false) {
     await forgetModel($, sid);
     await forgetWind($, sid);
     await forgetFill($, sid);
-    await forgetSeat($, sid);
+    await forgetSeat($, sid, isExit);
 }
 
 // a killed session ends with no session.end, so `forget` never runs for it: past this age its keys go at a start, once a day.

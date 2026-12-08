@@ -88,8 +88,14 @@ export async function followSeatName($: EngineInterface) {
     await $.command.run({ args: display, command: 'rename' });
 }
 
-// a conversation that ends leaves no seat key behind
-export async function forgetSeat($: EngineInterface, sid: string) {
+// a /clear leaves no seat key behind; a quit keeps both, so a thread resumed after a switch renames at its first turn end
+// and is never told an old note again (the start's prune takes them a week on)
+export async function forgetSeat(
+    $: EngineInterface,
+    sid: string,
+    isExit: boolean,
+) {
+    if (isExit) return;
     await $.store.delete(SEAT_TOLD + sid).catch(() => undefined);
     await $.store.delete(SEAT_SEEN + sid).catch(() => undefined);
 }
