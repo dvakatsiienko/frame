@@ -58,3 +58,5 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 ⏰ 🦉 FRM-727 round alarm's done test (closed 3 Dec on his o3): at the 14 Dec weekly crew comms run, the share of pushes that needed no turn is under 10 % (was 24.5 %) and no needed line waited over 10 min; one 🟢/🔴 line to dima, a red reopens it — set 2026-12-03 · due: 2026-12-14
 
 
+
+⏰ 🦉 firelink proven → the 120 stuff screenshots and the cloud project «stuff» cleaned up: after a week of good firelink sessions, ask dima to trash `~/projects/cw/stuff/stuff-live/project-files/uploads/` (their data already folded, FRM-738) scrape the cloud project, and give the firelink repo one dedupe pass: `history/` (18 old cloud files) kept or trashed, the two `/mnt/project-files` lines in finished games' index files (dima, 2026-12-08 20:15: «let few days passed with few good firelink sessions, after that - it is up to clean. set a 1w reminder») — due: 2026-12-15
