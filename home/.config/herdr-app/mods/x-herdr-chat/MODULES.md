@@ -9,13 +9,16 @@ read this before a change: find the one module that owns the state you touch, an
 ## views — each owns its state and binds its own keys in `start`
 
 - `thread-feed.js` — which thread shows (the focused tab's Claude), its transcript read and watched, its state file, both telling the notes, earlier pages, his place brought back after a reload
-- `message-list.js` — the list on screen, his reading place in it (scroll, sizes, width, the column), the measurer, the right-click menu
+- `message-list.js` — the list on screen, his reading place in it (scroll, sizes, width, the column), the text views near the view
+- `message-list-measurer.js` — the rows drawn out of sight at the list's width, so each one's real height reaches the height book
+- `message-list-menu.js` — the right-click menu over a message, drawn
 - `message-body.js` — a nested view for each message and row of pictures near the screen, the one place herdr takes a selection, link or press handler in a list (until herdr-app#942)
 - `quill-mini.js` — the box he writes a note in, over the list: which note is open, where it sits, its keys
 - `quill-mini-grade.js` — that box's grade row: 👍🏼 👎🏼 and «whole message», and the box's own Tab order
 - `mini-motion.js` — how that box comes and goes: its fade and slide, the shut box drawn as it goes
 - `note-links.js` — a note's words drawn as a link that opens it, and every offset moved between the markdown as written and as drawn
-- `message-row.js` — each row as drawn (his bubble, a reply and its fold, tool calls, files), the rows shown of the model's, which replies and tool calls he opened
+- `message-row.js` — each row as drawn (his bubble, a reply and its fold, tool calls, relays, notes), the rows shown of the model's, which replies and tool calls he opened
+- `message-row-files.js` — a message's pictures and files as rows draw them, a file row, and the dim line under a bubble
 - `quill-view.js` — the quill: the text box, each thread's draft, the files over it, the + picker, the / menu
 - `send-path.js` — a send: a note's own, the magic send's marks, the hold, a push, a send that did not go coming back
 - `send-retry.js` — what a send herdr stopped at 30 s did: landed, typed in Claude's box, or lost and sent again

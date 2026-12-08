@@ -1,11 +1,6 @@
 // the chat's message list: the rows on screen, his reading place in them, the width a row may take, and the
 // right-click menu over a message
-import {
-    VirtualListScrollHandle,
-    h_flex,
-    v_flex,
-    v_virtual_list,
-} from 'gpui-base';
+import { VirtualListScrollHandle, v_virtual_list } from 'gpui-base';
 import { div } from 'gpui-kit';
 import { exec, home, settings } from 'herdr';
 
@@ -14,8 +9,10 @@ import { isPicture } from './file-links.js';
 import { guessHeight } from './heights.js';
 import { REACT_PRESS } from './his-reactions.js';
 import { ICONS } from './icons.js';
-import { copiedFrom, createMessageMenu, menuPlace } from './menu.js';
+import { copiedFrom, createMessageMenu } from './menu.js';
 import { createMessageBodies } from './message-body.js';
+import { createMessageListMeasurer } from './message-list-measurer.js';
+import { createMessageListMenu } from './message-list-menu.js';
 import { noteOfUrl } from './note-links.js';
 import { isNoteRow, notesBefore } from './note-rows.js';
 import { openPath } from './open-path.js';
@@ -41,8 +38,6 @@ const SETTLE_MS = 120;
 const END_LOOK_MS = 50;
 // how often a hold over his press looks whether its reason is gone
 const HOLD_LOOK_MS = 200;
-// the right-click menu's width, its one row's height and one more's
-const MENU = { more: 26, one: 34, w: 200 };
 // the rows past the view whose text views stand ready, so a row he scrolls to can report his selection at once
 const BODIES_AHEAD = 10;
 // a bubble's dim line is a view of its own beside its text's, keyed after the row's item
@@ -155,6 +150,23 @@ export function createMessageList(deps) {
         lookWidth === 'narrow' ? NARROW : Math.max(width, NARROW);
     /** the width a row may take: the list's, at most the column */
     const room = () => Math.min(width || NARROW, column());
+
+    const menuView = createMessageListMenu({
+        annotate: deps.annotate,
+        bounds: () => ({ h: viewH, w: width || NARROW }),
+        menu: messageMenu,
+        threadName: deps.threadName,
+    });
+    const measurer = createMessageListMeasurer({
+        heights: deps.heights,
+        measured: (rows, index) => {
+            if (at.measured(rows, index, Date.now()))
+                settleUntil = Date.now() + SETTLE_MS;
+        },
+        readPlace: () => readPlace(),
+        rows: deps.rows,
+        width: () => width || NARROW,
+    });
 
     /**
      * @param {readonly Row[]} rows
@@ -419,9 +431,9 @@ export function createMessageList(deps) {
                     if (step.hadCut || step.isFollowChanged) cx.notify();
                 })
                 .child(list)
-                .child(measurer(booked, t, `m${widthGen}-`, plan.measured))
+                .child(measurer.view(booked, t, `m${widthGen}-`, plan.measured))
                 .when(Boolean(messageMenu.state), (el) =>
-                    el.child(messageMenuView(t)),
+                    el.child(menuView.view(t)),
                 )
                 .children([deps.quillMini(t)].filter(Boolean))
                 .when(isNewestShown, (el) =>
@@ -717,128 +729,6 @@ export function createMessageList(deps) {
             if (!(await openPath(path, deps.audioApp(), exec)))
                 deps.say(missingNote(path, false), cx);
         });
-    }
-
-    /** the right-click menu: what it copies, dim when the press was on no message @param {Theme} t */
-    function messageMenuView(t) {
-        const menu = messageMenu.state;
-        const copied = menu?.copied ?? null;
-        const selected = menu?.selected ?? null;
-        const place = menuPlace(
-            { x: menu?.x ?? 0, y: menu?.y ?? 0 },
-            { h: viewH, w: width || NARROW },
-            { h: MENU.one + (selected ? MENU.more : 0), w: MENU.w },
-        );
-        /** @param {Context} cx */
-        const close = (cx) => {
-            messageMenu.close();
-            cx.notify();
-        };
-        /** @param {string} id @param {string} label @param {(cx: Context) => void} act */
-        const item = (id, label, act) =>
-            h_flex()
-                .id(`chat-message-menu-${id}`)
-                .h(26)
-                .px(8)
-                .items_center()
-                .rounded(5)
-                .text_size(13)
-                .text_color(copied ? t.foreground : t.dim)
-                .when(Boolean(copied), (el) =>
-                    el
-                        .cursor_pointer()
-                        .hover((s) => s.bg(t.hover))
-                        .on_click((_event, cx) => {
-                            cx.stop_propagation();
-                            close(cx);
-                            act(cx);
-                        }),
-                )
-                .child(label);
-        return v_flex()
-            .id('chat-message-menu')
-            .absolute()
-            .left(place.x)
-            .top(place.y)
-            .w(MENU.w)
-            .p(4)
-            .rounded(8)
-            .bg(t.popover)
-            .border_1()
-            .border_color(t.border)
-            .shadow_md()
-            .on_mouse_down_out((_event, cx) => close(cx))
-            .child(
-                item(
-                    'copy',
-                    copied?.isSelection ? 'Copy text' : 'Copy message',
-                    (cx) => cx.write_to_clipboard(copied?.text ?? ''),
-                ),
-            )
-            .when(selected !== null, (el) =>
-                el.child(
-                    item(
-                        'annotate',
-                        `tell ${deps.threadName()}`.trimEnd(),
-                        (cx) => {
-                            if (selected) deps.annotate(selected, cx);
-                        },
-                    ),
-                ),
-            );
-    }
-
-    /**
-     * rows drawn out of sight at the list's width, so each one's real height reaches the height book
-     * @param {readonly (Row & { look?: string })[]} rows
-     * @param {Theme} t
-     * @param {string} pre
-     * @param {import('./follow.js').Range | null} range the rows to measure around
-     */
-    function measurer(rows, t, pre, range) {
-        return div()
-            .absolute()
-            .top(0)
-            .left(0)
-            .w(width || NARROW)
-            .h(0)
-            .overflow_hidden()
-            .opacity(0)
-            .child(
-                v_flex()
-                    .w_full()
-                    .children(
-                        deps.heights.toMeasure(rows, range).map((row) =>
-                            div()
-                                .id(
-                                    `${pre}${row.id}@${row.version}${row.look ?? ''}`,
-                                )
-                                .flex_none()
-                                .w_full()
-                                .on_size_change((size, cx) => {
-                                    const zoom = Number(settings().zoom) || 1;
-                                    readPlace();
-                                    if (
-                                        !deps.heights.record(
-                                            row,
-                                            size.height / zoom,
-                                        )
-                                    )
-                                        return;
-                                    if (
-                                        at.measured(
-                                            rows,
-                                            rows.indexOf(row),
-                                            Date.now(),
-                                        )
-                                    )
-                                        settleUntil = Date.now() + SETTLE_MS;
-                                    cx.notify();
-                                })
-                                .child(deps.rows.row(row, t, pre, false)),
-                        ),
-                    ),
-            );
     }
 
     /** the list's scroll handle as the place keeper reads it: in an event handler or a task after layout */

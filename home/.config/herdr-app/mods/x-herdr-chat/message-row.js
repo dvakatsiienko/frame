@@ -1,16 +1,14 @@
 // one message row as the chat draws it: his bubble, a reply with its fold, a run of tool calls, a file; and the rows
 // the list shows of the model's, with which replies he opened and which tool calls are open
 import { TextView, h_flex, v_flex } from 'gpui-base';
-import { div, image, svg } from 'gpui-kit';
+import { div } from 'gpui-kit';
 import { home } from 'herdr';
 
-import { fileName } from './attach.js';
-import { messageDetails } from './details.js';
 import { blockSource, drawnBlocks, replyBlocks } from './drawn.js';
-import { fileAt, isSentRow, isUnsendRow, withFileRows } from './files.js';
+import { fileAt, isUnsendRow, withFileRows } from './files.js';
 import { replyFold } from './fold.js';
-import { REACT_PRESS } from './his-reactions.js';
 import { ICONS } from './icons.js';
+import { createMessageRowFiles } from './message-row-files.js';
 import { linkNotes } from './note-links.js';
 import { noteMarks, toneColor } from './note-marks.js';
 import { noteIdOf, noteRows } from './note-rows.js';
@@ -32,10 +30,6 @@ import {
 const BUBBLE_SHARE = 0.8;
 // the room above and below each row, per spacing
 const ROW_PAD = { normal: 6, roomy: 10, tight: 3 };
-// a picture his message sent or a reply names, a square under the words
-const SENT_THUMB = 96;
-// the react icon's square on a dim line, no taller than the line's 12 px text
-const REACT_ICON = 16;
 // herdr's markdown puts 9.6 px between paragraphs at any size and 0.24 of the font size between list items: at 13, 14
 // and 15 the cut-off parts start every line on the very pixel one text view drew (probe shots of 1 Dec, FRM-723); a
 // code block keeps its 8
@@ -100,6 +94,8 @@ export function createMessageRows(deps) {
     const drawnLinks = new Map();
     /** the rows of the turn he reads now, which never fold @type {Set<string>} */
     let currentTurn = new Set();
+    const { detailsLine, fileRow, hasLine, lineLook, picturesAt, sentFiles } =
+        createMessageRowFiles(deps);
 
     /**
      * @param {Row} row
@@ -502,143 +498,6 @@ export function createMessageRows(deps) {
     }
 
     /**
-     * the pictures and files a message carries: a square per picture, a chip per file; his on the right, a reply's on
-     * the left. in a list row no press handler, one there blanks the whole list (herdr-app#894); its body hands one in
-     * @param {Row} row @param {Theme} t
-     * @param {import('./message-body.js').Pressing} [pressing]
-     */
-    function sentFiles(row, t, pressing = (el) => el) {
-        return h_flex()
-            .gap(6)
-            .flex_wrap()
-            .when(isSentRow(row.id), (el) => el.justify_end())
-            .max_w(deps.column())
-            .cursor_pointer()
-            .children(
-                row.pictures.map((picture) => {
-                    const rel = deps.sent.relOf(picture);
-                    const square = div()
-                        .size(SENT_THUMB)
-                        .flex_none()
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .rounded(8)
-                        .overflow_hidden()
-                        .bg(t.raised)
-                        .border(1)
-                        .border_color(t.border)
-                        .text_color(t.dim)
-                        .child(rel ? image(rel).size_full() : ICONS.picture);
-                    return pressing(square, picture.id);
-                }),
-            )
-            .children(
-                row.files.map((path) =>
-                    div()
-                        .px(8)
-                        .py(3)
-                        .rounded(6)
-                        .border(1)
-                        .border_color(t.border)
-                        .text_size(12)
-                        .text_color(t.muted)
-                        .child(`📎 ${fileName(path)}`),
-                ),
-            );
-    }
-
-    /**
-     * the dim line under a bubble, one state and its own time (FRM-594): always drawn, a tooltip in a list row never
-     * showed for him (herdr-app#598)
-     * @param {Row} row @param {Theme} t
-     * @param {import('./message-body.js').Pressing | null} [pressing] given, the line draws the react icon he presses
-     */
-    function detailsLine(row, t, pressing = null) {
-        const details = messageDetails(row, Date.now());
-        // ✓✓ draws as one double check, its second tick tucked under the first, read in the accent
-        const mark = details?.mark;
-        const reactions = deps.reactionsOn(row);
-        const his = deps.hisReactionsOn(row);
-        return (
-            h_flex()
-                .px(4)
-                .gap(4)
-                .items_center()
-                .text_size(12)
-                .text_color(t.muted)
-                .when(details !== null, (el) => el.child(details?.when ?? ''))
-                .when(Boolean(mark), (el) =>
-                    el.child(
-                        h_flex()
-                            .text_color(mark === '✓✓' ? t.accent : t.muted)
-                            .child('✓')
-                            .when(mark === '✓✓', (m) =>
-                                m.child(div().ml(-6).child('✓')),
-                            ),
-                    ),
-                )
-                // the agent's reactions on this message (FRM-582 A), after its time and mark
-                .when(reactions.length > 0, (el) =>
-                    el.child(
-                        // the line's own size: a reaction landing never moves the rows below
-                        div()
-                            .id(`reaction-${row.id}`)
-                            .child(reactions.join(' ')),
-                    ),
-                )
-                // his own reactions (FRM-582 B), marked in his accent
-                .children(
-                    his.map((emoji) =>
-                        div()
-                            .px(3)
-                            .rounded(4)
-                            .bg(tint(t.accent, '33'))
-                            .child(emoji),
-                    ),
-                )
-                // the react icon's room on every line, so the measured copy, which draws none, keeps the same height
-                .child(
-                    pressing
-                        ? pressing(
-                              div()
-                                  .id(`react-${row.id}`)
-                                  .size(REACT_ICON)
-                                  .flex()
-                                  .items_center()
-                                  .justify_center()
-                                  .rounded_full()
-                                  .cursor_pointer()
-                                  .text_color(t.muted)
-                                  .hover((st) => st.bg(t.border))
-                                  .child(svg(ICONS.react).size(12)),
-                              REACT_PRESS,
-                          )
-                        : div().size(REACT_ICON),
-                )
-        );
-    }
-
-    /** a bubble's dim line drawn in a view of its own, the one place a press is heard (herdr-app#894) @param {Row} row */
-    const hasLine = (row) =>
-        row.kind === 'reply' ||
-        (row.kind === 'mine' &&
-            Boolean(row.text) &&
-            !row.isWaiting &&
-            !row.pictures.length &&
-            !row.files.length);
-    /** what a dim line draws from: while it stays the same, so does the line @param {Row} row @param {Theme} t */
-    const lineLook = (row, t) =>
-        JSON.stringify([
-            t.accent,
-            t.muted,
-            t.border,
-            messageDetails(row, Date.now()),
-            deps.reactionsOn(row),
-            deps.hisReactionsOn(row),
-        ]);
-
-    /**
      * a note cc's «You should know» showed after this reply (FRM-717): the special bubbles' look, a bar in its own hue on
      * the left in the flow of the replies; folded, one line; open, its explanation
      * @param {Row} row @param {Theme} t @param {string} pre @param {boolean} isShown
@@ -806,78 +665,6 @@ export function createMessageRows(deps) {
                             .child(`· ${row.note?.word ?? ''}`),
                     ),
             );
-
-    /**
-     * a file a reply names, its own row under the reply (FRM-587): the list's item click opens it. no press or hover
-     * handler in here, one inside a list row blanks the whole list (herdr-app#894)
-     * @param {Row} row @param {Theme} t @param {import('gpui-kit').Entity | null} [body] the view that draws its squares
-     */
-    function fileRow(row, t, body = null) {
-        // a message still in Claude Code's queue: its × takes it back to the quill (FRM-563 b+c)
-        if (isUnsendRow(row.id))
-            return h_flex()
-                .w_full()
-                .justify_end()
-                .items_center()
-                .gap(2)
-                .child(
-                    // ↩️, his pick (20:40): a hover cannot recolour a glyph in herdr, so the emoji keeps its own colours and the hover
-                    // shows as a soft disc behind it
-                    div()
-                        .size(18)
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .rounded_full()
-                        .text_size(13)
-                        .text_color(t.muted)
-                        .cursor_pointer()
-                        .hover((st) => st.bg(t.border))
-                        .child('↩️'),
-                )
-                .child(detailsLine(row, t));
-        if (isSentRow(row.id))
-            return v_flex()
-                .w_full()
-                .items_end()
-                .gap(2)
-                .child(body ?? sentFiles(row, t))
-                .when(!row.isWaiting, (el) => el.child(detailsLine(row, t)));
-        if (row.pictures.length)
-            return body ? div().child(body) : sentFiles(row, t);
-        return h_flex()
-            .gap(6)
-            .items_center()
-            .self_start()
-            .px(8)
-            .py(3)
-            .rounded(6)
-            .border(1)
-            .border_color(t.border)
-            .cursor_pointer()
-            .text_size(12)
-            .text_color(t.muted)
-            .child(ICONS.file)
-            .child(div().truncate().child(row.text));
-    }
-    /**
-     * a click on a message's or a reply's pictures: the pictures it opens, whole, the one pressed shown, the first when the
-     * press was beside them; ← → reach the rest
-     * @param {readonly Row[]} rows @param {string} key @param {string | null} pressed a picture's id @returns {{ files: string[], at: number } | null}
-     */
-    function picturesAt(rows, key, pressed) {
-        const row = rows.find(
-            (r) => r.id === key.replace(/#(?:above|below)$/, ''),
-        );
-        // his words select on a click; only the squares' own row opens the viewer
-        if (row?.kind !== 'file') return null;
-        const pictures = row.pictures.filter((p) => deps.sent.pathOf(p));
-        const at = pressed ? pictures.findIndex((p) => p.id === pressed) : 0;
-        // the picture pressed opens, or nothing: never a sibling in its place
-        return pictures[at]
-            ? { at, files: pictures.flatMap((p) => deps.sent.pathOf(p) ?? []) }
-            : null;
-    }
 
     /**
      * how a reply folds now: only a long one of an earlier turn, while his switch is on and he has not opened it; a

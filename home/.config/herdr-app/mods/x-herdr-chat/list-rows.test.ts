@@ -8,7 +8,10 @@ import { noteRows } from './note-rows.js';
 import { createPlace } from './place.js';
 import type { Row } from './row-model.js';
 
-const rows = readFileSync(new URL('./message-row.js', import.meta.url), 'utf8');
+// every module that draws a list row: the rows and the file rows split out of them
+const rows = ['./message-row.js', './message-row-files.js']
+    .map((path) => readFileSync(new URL(path, import.meta.url), 'utf8'))
+    .join('\n');
 
 // herdr-app#894: a press or hover handler inside a virtual list's item blanks the whole list. FRM-587's file row
 // carried one, and a reply naming a file left clio's thread empty (dima, 14:15). a `.hover()` style is no handler: the
