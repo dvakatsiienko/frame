@@ -434,13 +434,18 @@ const stoppedTasks = new Set<string>();
 export function noteTaskStop(id: unknown) {
     if (typeof id === 'string') stoppedTasks.add(id);
 }
+const AUTO_ARMED_WATCH = /\(auto-armed on publish\)$/u;
 async function liveWatch($: EngineInterface, sid: string, calledAt?: number) {
     const reply = (await $.store.get(REPLY + sid)) as Reply | undefined;
     // a session that ended took its watches with it
     if (reply?.ended !== undefined) return undefined;
     const isOld = calledAt === undefined || (reply?.at ?? 0) < calledAt;
-    return reply?.watches?.find((w) => !(isOld && stoppedTasks.has(w.id ?? '')))
-        ?.name;
+    // cc arms an artifact's live-updates watch by itself and gives the session no id to stop it: it never holds a wind
+    return reply?.watches?.find(
+        (w) =>
+            !(isOld && stoppedTasks.has(w.id ?? '')) &&
+            !AUTO_ARMED_WATCH.test(w.name ?? ''),
+    )?.name;
 }
 async function hasHandoff($: EngineInterface, slug: string) {
     return (await peekHandoff($, slug)) === 'here';

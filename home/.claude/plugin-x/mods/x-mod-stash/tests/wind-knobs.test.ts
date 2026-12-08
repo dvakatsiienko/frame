@@ -703,6 +703,18 @@ test('a watch the last turn left running refuses the op at the call, naming it, 
     ]);
 });
 
+test("an artifact page's auto-armed watch never holds the op", async ($, on) => {
+    const w = world(on);
+    await start($);
+    await stopWith(
+        $,
+        'monitor',
+        'live updates for artifact https://claude.ai/artifact/Vgx13 (auto-armed on publish)',
+    );
+    const r = await ready($, SLUG);
+    expect([r.deny, w.store.has(`wind:${SID}`)]).toEqual([undefined, true]);
+});
+
 test('a watch stopped in the same turn lets the second call through, and the wind fires at its end', async ($, on) => {
     const w = world(on);
     await start($);
