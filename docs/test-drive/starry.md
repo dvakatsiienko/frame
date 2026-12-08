@@ -1,7 +1,7 @@
 ---
 status: live
-until: 2026-12-06
-kill-read: 2026-12-03 not fired: no starry rows since 30 Nov 17:55 (1–3 Dec ran no starry), none redone by clio, no starry edit in memory, rules or skills; next read at the verdict, 2026-12-06
+until: 2026-12-09
+kill-read: 2026-12-03 not fired: no starry rows since 30 Nov 17:55 (1–3 Dec ran no starry), none redone by clio, no starry edit in memory, rules or skills; next read at the verdict, 2026-12-09
 dies-when: the verdict line below is written
 ---
 

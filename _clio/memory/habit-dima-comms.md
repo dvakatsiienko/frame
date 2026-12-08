@@ -29,6 +29,8 @@ floods; no other member prints one.
 
 <!-- 2026-10-12: a 🔭 above the stamp drew «not waiting» -->
 
+**A decision report prints whole in the thread, past the 10-line cap, like a grill** (dima, 2026-12-08, after two clarification turns on a retro: «for key decisions like retro folds I want slightly more details expanded right in your thread»): a retro, an audit, a review, a research or an analysis result gives each item what happened with its number, why it is worth doing, how, who and when; orbit then holds only the pick, and he steers through its box.
+
 **A grill's shape lives in one home, `clio:shape-idea`'s `references/grill.md`**, read before every round; a grill is the one place the lean-reply lines below do not cut (dima, 2026-12-02, o2: «grill is not affected by comms-quieting habits»).
 
 <!-- 2026-10-20: clio's own 🔥 template (2026-10-13) beat the skill three times: 4 questions at once, mechanics asked, grill-me named and skipped. -->

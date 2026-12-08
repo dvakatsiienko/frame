@@ -388,6 +388,10 @@ echo "📌 this hook proves the FILE chain in a fresh process; the running sessi
 
 fi
 
+echo "-- wish-loss audit (wish-cover --audit-week, reds only; each red fixed today) --"
+audit=$(cd "$HOME/frame" && node "$HOME/frame/_clio/script/wish-cover.ts" --audit-week 2>&1 | grep -E $'\tred$')
+if [ -n "$audit" ]; then printf '%s\n' "$audit" | sed 's/^/🔴 /'; else echo "no reds"; fi
+
 echo "-- test drives (bun run test-drive:check; a red runs clio:shape-test-drive § 4) --"
 if out=$(node "$HOME/frame/script/test-drive-list.ts" --check 2>&1); then
   echo "$out"

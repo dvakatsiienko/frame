@@ -1,8 +1,8 @@
 ---
 status: live
-until: 2026-12-10
-kill-read: 2026-12-04
-dies-when: the verdict line below is written, by 2026-12-08
+until: 2026-12-13
+kill-read: 2026-12-07 not fired: no lane ran 5–7 Dec, so 0 rows means idle, not a miss; the rule moved +3 to 2026-12-11 (dima, 8 Dec: «bump the test drives +3 days»)
+dies-when: the verdict line below is written, by 2026-12-11
 ---
 
 # x-cpu-roast-culprit-log — a scheduled job names who roasted the mac
@@ -11,7 +11,7 @@ Ticket: FRM-691
 
 **test card:** we believe a once-a-minute job that writes one row when the load stays at 20 or more for 5 minutes, naming the lane and the processes behind it, ends the hours of `ps` hunting after a roast · we test it by reading each row it writes beside what the lanes were running · we are right if each row names the lane that ran the suite, and wrong if a roast passes with no row.
 
-**kill rule:** 0 rows that named a real culprit by 2026-12-08 → the job is deleted (its folder, its launchd label, its siesta section).
+**kill rule:** 0 rows that named a real culprit by 2026-12-11 → the job is deleted (its folder, its launchd label, its siesta section).
 
 ## the measurement (exit line 0, 24 Nov, 13:58 to 14:03, the mods and speak lanes running tests, 14 cores)
 

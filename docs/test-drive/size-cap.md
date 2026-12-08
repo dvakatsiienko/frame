@@ -1,7 +1,7 @@
 ---
 status: live
-until: 2026-12-23
-kill-read: 2026-12-09
+until: 2026-12-26
+kill-read: 2026-12-12
 dies-when: the verdict line below is written
 fits: codie sixth-sense
 ---
@@ -12,7 +12,7 @@ Ticket: FRM-629 (dima's words: W30, W31, W39, W40)
 
 born 2026-11-19 on dima's word (W40: «let's try the refuse and test drive it for a month and let's see how much the refusal will interfere with Codie's flows»); the numbers behind 1,200 (FRM-629): a default Read stops at 25k tokens, about 1,200 lines at ~18 tokens a line, and a compaction brings a file back only under 5,000 tokens.
 
-**test card:** we believe a commit refusal at 1,200 lines (a `size:` line to 2,000, today's giants capped at their size) keeps agents from growing giant files, at a cost codie barely feels · we test it by every frame commit that touches a code file until 2026-12-19 · we measure each refusal: the file, its lines, whether it was right (a real new concern the file should not hold) or wrong (a split that made the code worse, a cap that blocked an urgent fix), and the minutes it cost the codie · we're right if no giant grows past its cap, a new file past 1,200 carries its `size:` line, and refusals cost under 15 min each on average
+**test card:** we believe a commit refusal at 1,200 lines (a `size:` line to 2,000, today's giants capped at their size) keeps agents from growing giant files, at a cost codie barely feels · we test it by every frame commit that touches a code file until 2026-12-22 · we measure each refusal: the file, its lines, whether it was right (a real new concern the file should not hold) or wrong (a split that made the code worse, a cap that blocked an urgent fix), and the minutes it cost the codie · we're right if no giant grows past its cap, a new file past 1,200 carries its `size:` line, and refusals cost under 15 min each on average
 
 **kill rule:** two wrong refusals in one week, or one refusal that blocks dima → soften to a warning that logs the same count.
 

@@ -1,7 +1,7 @@
 ---
 status: live
-until: 2026-12-16
-kill-read: 2026-12-09
+until: 2026-12-19
+kill-read: 2026-12-12
 dies-when: the verdict line below is written
 ---
 
@@ -11,7 +11,7 @@ Ticket: none
 
 **test card:** we believe kiri gives docker in under a second from sleep and holds almost no memory at idle, where colima needs 9–13 s to start and ~1 GB left up · we test it by every real docker use for two weeks through the `kiri` context (docker's default since 2 Dec): compose stacks, image builds, a test container · we measure seconds from asleep to first container, idle memory after 5 min, failures or hangs, against colima's day-0 numbers · we're right if it runs every real use with no failure that needs colima, and stays under 1 s wake and under 100 MB idle
 
-**kill rule:** two failures in real use that colima would not have had (a build, a mount, a network or socket error), counted in the rounds; read 2026-12-09
+**kill rule:** two failures in real use that colima would not have had (a build, a mount, a network or socket error), counted in the rounds; read 2026-12-12
 
 ## stress list
 

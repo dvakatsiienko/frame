@@ -1,7 +1,7 @@
 ---
 status: live
-until: 2026-12-12
-kill-read: 2026-12-05
+until: 2026-12-15
+kill-read: 2026-12-08 not fired: every probe pass line held (install, ci, turbo twice with a full cache hit, six vercel previews READY); the task-hash line differs on all 34 tasks as a new lockfile must; one bytes CI red since 1 Dec (#187, ~20 min, a lucide pin mismatch, not bun); the verdict at the 15 Dec end
 dies-when: the verdict line below is written
 ---
 

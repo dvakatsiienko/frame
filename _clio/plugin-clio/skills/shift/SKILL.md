@@ -20,8 +20,6 @@ one shift, day or night; how it drives follows the band's afk switch (💨, x-mo
 
 ## the 5h ladder — no lane runs far ahead of pace
 
-⏸️ paused while he is on the $200 plan, which has no 5h window (`habit-ctx-load-balancing`): this section and the `mods:set pace` calls below do not run, and i read `stash.waker` on instead.
-
 pace = the elapsed share of the 5h window; over = used − pace. read after every step, in every mode, until he says «go» for a burn day; when two rungs hold, the higher wins: 97 % › ≤ 55 min › 90 % › +5 › resume; the first 10 % of a fresh window parks nobody:
 - **+5 over pace** (the band's -5 %) → everyone parks at a pit stop, 🔥 on for all, resumes at −2 (the band's +2 %); +10 is never meant to be reached
 - **90 % used** → everyone parks, 🔥 on for all
