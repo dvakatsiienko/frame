@@ -88,7 +88,7 @@
         {
             "field": "fleet.emptyWakes",
             "group": "wakes",
-            "tip": "🫥 {v} turns a member, task or the mod started for nothing",
+            "tip": "🫥 {v} turns",
             "unit": "count"
         }
     ]

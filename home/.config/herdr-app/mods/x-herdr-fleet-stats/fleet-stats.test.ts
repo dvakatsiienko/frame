@@ -115,7 +115,7 @@ describe('the band (FRM-735)', () => {
             'second winds\n🐣 3 auto\n🐦‍🔥 5 by hand',
             'messages\n🍕 123 slipstreamed\n📣 57 pushed\n🪐 19 orbit asks\n🫟 4 reactions',
             'parking\n🅿️ total: 32 h 23 m\n🅿️ now: 2 m',
-            'empty wakes\n🫥 33 turns a member, task or the mod started for nothing',
+            'empty wakes\n🫥 33 turns',
         ]);
     });
 
