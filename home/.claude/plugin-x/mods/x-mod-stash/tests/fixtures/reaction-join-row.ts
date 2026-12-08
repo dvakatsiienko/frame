@@ -5,6 +5,7 @@ export const reactionJoinRow = {
     emoji: '🚄',
     firstWords: 'I can push the two riders now and send round 2',
     id: 'rx-7f3a2c',
+    isLatest: true,
     kind: 'reaction',
     messageId: '9d2e6b14-3c1a-4f7e-8a55-2b7c1e0d4f96',
     op: 'add',

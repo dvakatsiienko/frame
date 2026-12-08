@@ -56,6 +56,30 @@ test('exit 1: the golden row and a typed row join his words first, the reaction 
     ]);
 });
 
+// his 🚄 on a proposal a newer reply dropped made the agent act on it (the herdr codie's probe, 8 Dec 16:24)
+test('a yes on a bubble that was not the newest reply at his press joins as ask him first', async ($, on) => {
+    const s = await session($, on);
+    s.files.set(
+        JOINS,
+        `${JSON.stringify({ ...golden, id: 'r1', isLatest: false })}\n${JSON.stringify({ ...golden, emoji: '🤔', id: 'r2', isLatest: false, messageId: 'other' })}\n`,
+    );
+    await say($);
+    expect(reacted(s)).toEqual([
+        `🫟 dima reacted 🚄 «go» (${YES}) to: «${golden.firstWords}» · on an older message, not your latest: ask him before acting`,
+        `🫟 dima reacted 🤔 «unsure» (mood) to: «${golden.firstWords}»`,
+    ]);
+});
+
+test('a yes row herdr wrote before it marked the newest reads as before', async ($, on) => {
+    const s = await session($, on);
+    const { isLatest: _isLatest, ...unmarked } = golden;
+    s.files.set(JOINS, `${JSON.stringify(unmarked)}\n`);
+    await say($);
+    expect(reacted(s)).toEqual([
+        `🫟 dima reacted 🚄 «go» (${YES}) to: «${golden.firstWords}»`,
+    ]);
+});
+
 test('exit 2: a 👍 and a 👎 on one message count for neither and ask him', async ($, on) => {
     const s = await session($, on);
     s.files.set(JOINS, react('r1', '👍') + react('r2', '👎'));

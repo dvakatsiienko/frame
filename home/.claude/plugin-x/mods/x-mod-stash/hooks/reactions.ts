@@ -29,6 +29,9 @@ const KIND_WORDS = {
     yes: 'yes: that proposal only; a push, delete, merge, post or payment still needs its orbit ask',
 } as const satisfies Record<ReactionKind, string>;
 
+export const OLDER_YES =
+    'on an older message, not your latest: ask him before acting';
+
 // text from another app's file, on one line and capped, so it never reads as a head of its own in a turn
 export const flat = (text: string, max: number) =>
     text.replace(/\s+/g, ' ').trim().slice(0, max);
@@ -81,10 +84,14 @@ export function reactionTake(
         const firstWords =
             hits.find((h) => h.row.firstWords)?.row.firstWords ?? '';
         const isBefore = hits.some((h) => h.at < typed);
+        // a yes on a bubble that was not the newest reply at his press is no go: the proposal there may be gone
+        const isOlderYes = hits.some(
+            (h) => h.row.isOlder && kindOf(h.row.emoji) === 'yes',
+        );
         return `🫟 dima reacted ${itemsOf(
             hits.map((h) => h.row.emoji),
             words,
-        )} to: «${firstWords}»${isBefore ? ' · reacted before your message' : ''}`;
+        )} to: «${firstWords}»${isOlderYes ? ` · ${OLDER_YES}` : ''}${isBefore ? ' · reacted before your message' : ''}`;
     });
     for (const r of tookBack)
         lines.push(`🫟 dima took back ${r.emoji} on: «${r.firstWords}»`);

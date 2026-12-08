@@ -164,6 +164,8 @@ export type JoinRow = {
 export type Reaction = {
     emoji: string;
     firstWords: string;
+    // herdr marked the bubble not the thread's newest reply at his press; a row with no mark reads as the newest
+    isOlder: boolean;
     messageId: string;
     op: 'add' | 'remove';
 };
@@ -181,6 +183,7 @@ const reactionOf = (row: Record<string, unknown>): Reaction | undefined =>
                   typeof row.firstWords === 'string'
                       ? row.firstWords.replace(/\s+/g, ' ').trim().slice(0, 80)
                       : '',
+              isOlder: row.isLatest === false,
               messageId: row.messageId,
               op: row.op,
           }
