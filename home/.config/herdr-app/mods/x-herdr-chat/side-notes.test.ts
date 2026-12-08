@@ -52,9 +52,7 @@ const { createFind } = await import('./find.js');
 const { createMessageRows } = await import('./message-row.js');
 const { createRowModel } = await import('./row-model.js');
 const { sideNotesOf } = await import('./side-notes.js');
-const { SIDE_FOLD, bindSideKeys, createSideKeys, sideKeyed } = await import(
-    './side-row.js'
-);
+const { SIDE_FOLD } = await import('./side-row.js');
 
 const PROBE_TRANSCRIPT = [
     '{"parentUuid":null,"type":"user","uuid":"27cd60e1-1ced-4f4e-915e-b3d691569c99","timestamp":"2026-12-03T16:14:06.161Z","promptId":"ba95877e-c95d-4fc3-9498-b2166e741611","origin":{"kind":"human"},"message":{"id":null,"role":"user","content":"The test fails. Find out why, fix money.js so splitBill always returns parts that add back to the to"}}',
@@ -245,7 +243,7 @@ describe('an open note keeps its words inside its bubble (FRM-717:W8)', () => {
     );
 });
 
-describe('an open note folds back from its head, by press or by key (FRM-717:W9)', () => {
+describe('an open note folds back from its head, by a press (FRM-717:W9)', () => {
     test('a press on its head folds it back', () => {
         const { shown, view } = shownWith(line(PROBE_NOTE));
         view.press(shown(), NOTE_ID);
@@ -254,75 +252,30 @@ describe('an open note folds back from its head, by press or by key (FRM-717:W9)
         });
         expect(shown().find((r) => r.id === NOTE_ID)?.look).toBe('fold');
     });
-
-    test('Enter and Space on its head fold it and open it again', () => {
-        const { shown, view } = shownWith(line(PROBE_NOTE));
-        const bound: { action: string; keystroke: string; context: string }[] =
-            [];
-        bindSideKeys({
-            bind_keys: (keys: typeof bound) => bound.push(...keys),
-        } as never);
-        const handle = { focus: () => {} };
-        const el = madeOf(
-            sideKeyed(gpui.make() as never, handle as never, {
-                tab: () => {},
-                toggle: () => view.toggleSide(NOTE_ID),
-            }),
-        );
-        const actions = new Map(
-            el.calls
-                .filter(([n]) => n === 'on_action')
-                .map(([, [action, run]]) => [action, run as () => void]),
-        );
-        const context = callOf(el, 'key_context')?.[0];
-        expect(callOf(el, 'track_focus')).toEqual([handle]);
-        const looks = () => shown().find((r) => r.id === NOTE_ID)?.look;
-        for (const keystroke of ['enter', 'space']) {
-            const press = bound.find(
-                (b) => b.keystroke === keystroke && b.context === context,
-            );
-            expect(looks()).toBe('fold');
-            actions.get(press?.action ?? '')?.();
-            expect(looks()).toBeUndefined();
-            actions.get(press?.action ?? '')?.();
-            expect(looks()).toBe('fold');
-        }
-    });
 });
 
-describe('a note keeps its own Tab stop while it stays near the view', () => {
-    test('a note scrolled away gives back its handle, and the others keep theirs', () => {
-        const keys = createSideKeys();
-        let made = 0;
-        keys.start({ focus_handle: () => ({ n: made++ }) } as never);
-        keys.keep(['a', 'b', 'c']);
-        const b = keys.of('b');
-        keys.keep(['b', 'c', 'd']);
-        expect(keys.of('b')).toBe(b);
-        expect(keys.of('a')).toBeNull();
-        expect(keys.stops()).toEqual(['side:b', 'side:c', 'side:d']);
-    });
-});
-
-describe("an open note's body hands its head to the fold press and the keys", () => {
-    test('the ▴ head carries the fold press and the keyed wrap', () => {
+describe("an open note's body hands its head to the fold press", () => {
+    test('the ▴ head carries the fold press, and the note takes no focus (dima, 8 Dec 14:54)', () => {
         const { shown, view } = shownWith(line(PROBE_NOTE));
         view.press(shown(), NOTE_ID);
         const open = shown().find((r) => r.id === NOTE_ID);
         const pressed: string[] = [];
-        let keyed = 0;
-        view.drawBody(open as never, THEME, '', {
-            keyed: (head: unknown) => {
-                keyed += 1;
-                return head;
-            },
-            pressing: (head: unknown, picture: string) => {
-                pressed.push(picture);
-                return head;
-            },
-            reporting: (el: unknown) => el,
-        } as never);
+        const made = madeOf(
+            view.drawBody(open as never, THEME, '', {
+                pressing: (head: unknown, picture: string) => {
+                    pressed.push(picture);
+                    return head;
+                },
+                reporting: (el: unknown) => el,
+            } as never),
+        );
         expect(pressed).toEqual([SIDE_FOLD]);
-        expect(keyed).toBe(1);
+        expect(
+            under(made).some((e) =>
+                e.calls.some(
+                    ([n]) => n === 'track_focus' || n === 'key_context',
+                ),
+            ),
+        ).toBe(false);
     });
 });

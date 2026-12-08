@@ -199,7 +199,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - when he clicks it, then it opens to its line and explanation as markdown he can select, under a head with 💡, its tag and ▴; it stays open while the thread is shown
   - and every line of an open note wraps inside the bubble's right edge, at the Chat view's narrowest and widest (FRM-717:W8)
   - when he clicks an open note's head, then it folds back; a click in its words selects them (FRM-717:W9)
-  - and each note near the view is a Tab stop before the quill, its head ringed in his accent; Enter or Space folds and opens it, Tab and shift-Tab go on round the loop
+  - and a note takes no keyboard focus: no Tab stop, no ring; a click folds and opens it (dima, 8 Dec 14:54)
   - and two notes from two turns each sit under their own reply; a note that comes above what he reads moves nothing
   - decision: joined by time, the last reply written before it showed: the note carries no message id (the probe, 3 Dec)
   - decision: the chat only draws the stash's record, never cc's own store
@@ -333,7 +333,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given a thread idle, then the bar reads «○ Idle» (shots 2026-11-18, the quill crops)
   - decision: whole minutes, never seconds: each redraw drops a text selection in progress
 - ⬜ the meters sit right above the quill (FRM-565)
-  - then 🧠 context and 🫙 week bars sit over the quill, from orbit's shared `x-herdr-orbit.threads`; facts older than 2 min 15 s draw dimmed
+  - then the ⛽ 5h window, 🧠 context and 🫙 week bars sit over the quill, in that order; the 5h from the shelf's usage file at each write, red over the pace and green under it, the other two from orbit's shared `x-herdr-orbit.threads`, dimmed when older than 2 min 15 s (FRM-736)
   - and each bar turns amber at his level, set in x-herdr-settings (60 % and 80 % by default)
 - ⬜ the band's buttons (FRM-565, FRM-568, FRM-625)
   - makes: one line `{at, button, on, sid?}` per press in `~/.claude/shelf/band-presses/band.jsonl`

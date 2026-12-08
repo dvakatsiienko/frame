@@ -14,7 +14,7 @@ import { noteMarks, toneColor } from './note-marks.js';
 import { noteIdOf, noteRows } from './note-rows.js';
 import { clockOf, firstWords } from './relay.js';
 import { sideNoteRow, sideNotesByRow } from './side-notes.js';
-import { SIDE_FOLD, createSideKeys, sideFace, sideFrame } from './side-row.js';
+import { SIDE_FOLD, sideFace, sideFrame } from './side-row.js';
 import { tint } from './tint.js';
 import {
     createToolFolds,
@@ -85,8 +85,6 @@ export function createMessageRows(deps) {
     const openReplies = new Set();
     /** the «You should know» notes he opened, by row id @type {Set<string>} */
     const openSides = new Set();
-    // the notes near the view, each a stop in the Tab ring
-    const sideKeys = createSideKeys();
     /** the relays he opened, by their key: a peer's `msg_id` or the call's id, so one stays open as pages load again
      * @type {Set<string>} */
     const openRelays = new Set();
@@ -319,7 +317,7 @@ export function createMessageRows(deps) {
      * what a row's body draws (message-body.js)
      * @param {Row} row @param {Theme} t @param {string} pre @param {import('./message-body.js').Handlers} handlers
      */
-    const drawBody = (row, t, pre, { keyed, pressing, reporting }) =>
+    const drawBody = (row, t, pre, { pressing, reporting }) =>
         row.kind === 'file'
             ? sentFiles(row, t, pressing)
             : row.kind === 'relay'
@@ -331,8 +329,7 @@ export function createMessageRows(deps) {
                       row.look === 'fold'
                           ? null
                           : texts(row, t, pre, true, reporting),
-                      (head) => keyed(pressing(head, SIDE_FOLD)),
-                      Boolean(sideKeys.of(row.id)?.is_focused()),
+                      (head) => pressing(head, SIDE_FOLD),
                   )
                 : texts(row, t, pre, true, reporting);
 
@@ -344,10 +341,6 @@ export function createMessageRows(deps) {
             stampOf(row, pre),
             // a message of his that turns into a note draws other words at the same version
             row.look ?? '',
-            // a note's head takes its keys once its focus handle is made
-            sideKeys.of(row.id)
-                ? `keyed${sideKeys.of(row.id)?.is_focused() ? '+' : ''}`
-                : '',
             foldOf(row)?.hidden ?? '',
             isHit ? find.state.q : '',
             JSON.stringify(marksOf(row)),
@@ -712,7 +705,6 @@ export function createMessageRows(deps) {
         clearThread() {
             openReplies.clear();
             openSides.clear();
-            sideKeys.clear();
             drawnLinks.clear();
             fileRows.clear();
             toolFolds.clear();
@@ -815,7 +807,6 @@ export function createMessageRows(deps) {
                 ),
                 toolFolds,
             ),
-        sideKeys,
         stampOf,
         texts,
         textsCount,

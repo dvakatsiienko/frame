@@ -12,13 +12,12 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - given the quill and orbit's steer boxes in his window
   - when dima presses Tab in the quill, then in each steer box
   - then focus walks quill → each steer box → quill, shift-Tab back, the mods in the layout's order, never one of herdr's own hidden stops
-  - and a «You should know» note near the chat's view is a stop before the quill (FRM-717:W9, clio's pick a, 4 Dec)
   - and a mod moved out of the layout, or renamed, drops out of the loop with no error
   - and a keys reload (`keys-change.ts`) leaves the keyboard in the stop that held it and a half-typed steer as it was; every hotkey a mod binds has its handler and is reloaded
   - decision: a mod joins by its own Tab member, no list of mods to edit (FRM-673:W2, W3: antenna threads join next)
 - ⬜ the bottom band shows the fleet's last 24 hours (FRM-705, FRM-639:W56 W74)
   - given herdr's bottom band in his layout
-  - then at its right end, beside the status bar and in its look: «24 h», 🐦‍🔥 second winds by him and by the mod apart, 💨 pushed against slipstreamed as one pair, 🅿️ parked, 🫥 empty wakes, ⏳ parked now
+  - then at its right end, beside the status bar and in its look: the ⛽ 5h pill first (the pace -N% red or +N% green, ⏳ to the reset; a click opens the usage popup), a thin rule, then 🐦‍🔥 second winds by him and by the mod apart, 💨 pushed against slipstreamed as one pair, 🅿️ parked, 🫥 empty wakes, ⏳ parked now
   - when a turn ends or a thread parks, then the numbers redraw within 30 s, x asked at most once in 20 s (`gapSeconds`, his o20) and always folding fresh (`--hours`, never its 30 s cache); with no change they are read again each minute; while the band is hidden nothing runs
   - and an absent or failing `x` leaves the numbers as they were
   - decision: the rows, their words, units and groups and the window live in `x-herdr-fleet-stats/stats.json` alone, so a new number is one row there (FRM-639:W75 W78)

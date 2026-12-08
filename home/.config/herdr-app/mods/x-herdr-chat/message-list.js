@@ -19,7 +19,6 @@ import { openPath } from './open-path.js';
 import { pathOf } from './path-links.js';
 import { END_GLIDE_MS, createPlace, isHoldOver } from './place.js';
 import { createSelections, passageOf, wordsOf } from './selection.js';
-import { sideKeyed, sideStop } from './side-row.js';
 import { createTripleCopy } from './triple-copy.js';
 import { missingNote } from './viewer.js';
 
@@ -64,8 +63,6 @@ export const placeKey = (file) => `place:${file}`;
  * @property {ReturnType<typeof import('./message-row.js').createMessageRows>} rows
  * @property {(note: string, cx: Context) => void} say a note under the quill
  * @property {(queued: string, cx: Context) => void} unsend a waiting message's ×: back out of Claude Code's queue
- * @property {(stop: string, isBack: boolean) => void} tabAsk Tab or shift-Tab from a stop: the ring's next
- * @property {() => void} redraw the chat draws again, from a handler in a row's own view
  */
 
 // how long after his press ends a let-go text view draws its note links again: past a double or a triple click's next
@@ -615,10 +612,6 @@ export function createMessageList(deps) {
             const { keys, preOf, range, rowOf, t } = items;
             const near = [];
             const end = Math.min(keys.length, range.end + BODIES_AHEAD);
-            const sides = [];
-            for (let i = Math.max(0, range.start - BODIES_AHEAD); i < end; i++)
-                if (rowOf(i)?.kind === 'side') sides.push(rowOf(i)?.id ?? '');
-            deps.rows.sideKeys.keep(sides);
             for (
                 let i = Math.max(0, range.start - BODIES_AHEAD);
                 i < end;
@@ -652,18 +645,6 @@ export function createMessageList(deps) {
                         /** @type {Context} */ cx,
                     ) => follow(url, row, cx),
                     key,
-                    keyed: (/** @type {import('gpui-kit').Element} */ head) =>
-                        sideKeyed(head, deps.rows.sideKeys.of(row.id), {
-                            // the ring leaves the head: the chat draws again so it goes dark
-                            tab: (isBack) => {
-                                deps.tabAsk(sideStop(row.id), isBack);
-                                deps.redraw();
-                            },
-                            toggle: () => {
-                                deps.rows.toggleSide(row.id);
-                                deps.redraw();
-                            },
-                        }),
                     look: deps.rows.bodyLook(row, t, pre),
                     press: (/** @type {string} */ picture) => {
                         pressing = picture;
