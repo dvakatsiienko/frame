@@ -129,7 +129,7 @@ jobs:
       # x spawns bun, and X_PACKAGE_MANAGER=pnpm switches it back; its verify red tests run a real pnpm on a fixture
       - uses: pnpm/action-setup@v6
         with:
-          version: 12
+          version: 12.26.0
 
       - uses: actions/setup-go@v7
         with:
