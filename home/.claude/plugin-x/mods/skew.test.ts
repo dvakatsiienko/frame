@@ -1,16 +1,13 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import {
-    bundleOf,
-    bundledVersion,
     byVersion,
+    cliVersionOf,
     eventsOf,
     floorOf,
     hookedByMod,
     hookedEvents,
+    terminalOf,
     verdict,
     versionOf,
 } from './skew.ts';
@@ -142,40 +139,21 @@ describe('verdict', () => {
     });
 });
 
-describe('the desktop app side', () => {
-    const asar = `x;function q_(){return JSON.parse('{"version":"2.1.309","manifest":{"version":"2.1.309"}}')}`;
-    const dir = mkdtempSync(join(tmpdir(), 'skew-'));
-    // frame's commit hook runs this file: its fixtures leave with it
-    afterAll(() => rmSync(dir, { force: true, recursive: true }));
-
-    it('reads the bundled cc version out of the app archive', () => {
-        expect(bundledVersion(asar)).toBe('2.1.309');
+describe('the terminal side', () => {
+    it('reads the cli cc version out of its --version line', () => {
+        expect(cliVersionOf('2.1.339 (Claude Code)\n')).toBe('2.1.339');
     });
 
-    it('names a bundle path that is not there', () => {
-        expect(bundleOf(join(dir, 'missing.asar'))).toEqual({
-            error: `no Claude.app archive at ${join(dir, 'missing.asar')}`,
+    it('names a --version run that failed', () => {
+        expect(terminalOf(false, 'command not found: claude\n')).toEqual({
+            error: 'claude --version failed: command not found: claude',
         });
     });
 
-    it('names an archive that holds no version', () => {
-        writeFileSync(join(dir, 'empty.asar'), 'nothing here');
-        expect(bundleOf(join(dir, 'empty.asar'))).toEqual({
-            error: `${join(dir, 'empty.asar')} names no bundled cc version`,
+    it('names a --version line that holds no version', () => {
+        expect(terminalOf(true, 'Claude Code\n')).toEqual({
+            error: 'claude --version printed no version: Claude Code',
         });
-    });
-
-    it('names a bundle path that is a folder, not an archive', () => {
-        expect(bundleOf(dir)).toEqual({
-            error: expect.stringMatching(
-                new RegExp(`^${dir} could not be read: EISDIR`),
-            ),
-        });
-    });
-
-    it('reads a real archive file', () => {
-        writeFileSync(join(dir, 'app.asar'), asar);
-        expect(bundleOf(join(dir, 'app.asar'))).toEqual({ version: '2.1.309' });
     });
 
     it('gives the oldest engine that knows every event a mod hooks', () => {
@@ -189,7 +167,7 @@ describe('the desktop app side', () => {
         ).toBe('2.1.299');
     });
 
-    it('is red, naming the floor and the bundle, when a mod needs a newer engine than the desktop ships', () => {
+    it('is red, naming the floor and the terminal cc, when a mod needs a newer engine than the terminal runs', () => {
         const r = verdict(
             { 'x-mod-a': new Set(['a', 'b']) },
             { '2.1.299': new Set(['a']), '2.1.300': new Set(['a', 'b']) },
@@ -198,14 +176,14 @@ describe('the desktop app side', () => {
         expect([r.isRed, r.lines.slice(0, 3)]).toEqual([
             true,
             [
-                'mods:skew: the desktop app bundles cc 2.1.299',
+                'mods:skew: the terminal runs cc 2.1.299',
                 'mods:skew: the mods need cc 2.1.300 or newer',
-                'mods:skew: x-mod-a needs cc 2.1.300 or newer, the desktop app bundles 2.1.299',
+                'mods:skew: x-mod-a needs cc 2.1.300 or newer, the terminal runs 2.1.299',
             ],
         ]);
     });
 
-    it('is green and names the desktop cc when every mod fits it', () => {
+    it('is green and names the terminal cc when every mod fits it', () => {
         const r = verdict(
             { 'x-mod-a': new Set(['a']) },
             { '2.1.299': new Set(['a']) },
@@ -213,24 +191,24 @@ describe('the desktop app side', () => {
         );
         expect([r.isRed, r.lines[0], r.lines[1]]).toEqual([
             false,
-            'mods:skew: the desktop app bundles cc 2.1.299',
+            'mods:skew: the terminal runs cc 2.1.299',
             'mods:skew: the mods need cc 2.1.299 or newer',
         ]);
     });
 
-    it('is red, with the reason, when the bundle cannot be read', () => {
+    it('is red, with the reason, when the terminal cc cannot be read', () => {
         const r = verdict(
             { 'x-mod-a': new Set(['a']) },
             { '2.1.299': new Set(['a']) },
-            { error: 'no Claude.app archive at /nowhere/app.asar' },
+            { error: 'claude --version failed: no output' },
         );
         expect([r.isRed, r.lines[0]]).toEqual([
             true,
-            'mods:skew: no Claude.app archive at /nowhere/app.asar, the desktop cc is unnamed',
+            'mods:skew: claude --version failed: no output, the terminal cc is unnamed',
         ]);
     });
 
-    it('is red when the desktop cc has no types on disk to check against', () => {
+    it('is red when the terminal cc has no types on disk to check against', () => {
         const r = verdict(
             { 'x-mod-a': new Set(['a']) },
             { '2.1.299': new Set(['a']), '2.1.309': undefined },
@@ -239,7 +217,7 @@ describe('the desktop app side', () => {
         expect([r.isRed, r.lines.join('\n')]).toEqual([
             true,
             expect.stringContaining(
-                'mods:skew: the desktop cc 2.1.309 has no types on disk, unchecked',
+                'mods:skew: the terminal cc 2.1.309 has no types on disk, unchecked',
             ),
         ]);
     });

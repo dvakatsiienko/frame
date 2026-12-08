@@ -69,27 +69,20 @@ export const byVersion = (a: string, b: string) => {
     return 0;
 };
 
-// the desktop app ships one cc, written into its app.asar as `JSON.parse('{"version":"2.1.309","manifest"…`: a session
-// born in the desktop app runs that engine, so a mod must fit it whether or not one is open now
-export const APP_ARCHIVE =
-    '/Applications/Claude.app/Contents/Resources/app.asar';
-export const bundledVersion = (archive: string) =>
-    archive.match(
-        /JSON\.parse\('\{"version":"(\d+\.\d+\.\d+)","manifest"/,
-    )?.[1];
+// the terminal's cc starts every new session (herdr, rex, a `--bg` member), so a mod must fit it whether or not a session
+// runs it now; `claude --version` prints «2.1.339 (Claude Code)»
+export const cliVersionOf = (printed: string) =>
+    printed.match(/^(\d+\.\d+\.\d+) \(Claude Code\)/)?.[1];
 
-export function bundleOf(path: string): Bundle {
-    if (!existsSync(path)) return { error: `no Claude.app archive at ${path}` };
-    try {
-        const version = bundledVersion(readFileSync(path, 'latin1'));
-        return version
-            ? { version }
-            : { error: `${path} names no bundled cc version` };
-    } catch (err) {
+export function terminalOf(isOk: boolean, printed: string): Terminal {
+    if (!isOk)
         return {
-            error: `${path} could not be read: ${err instanceof Error ? err.message : String(err)}`,
+            error: `claude --version failed: ${printed.trim() || 'no output'}`,
         };
-    }
+    const version = cliVersionOf(printed);
+    return version
+        ? { version }
+        : { error: `claude --version printed no version: ${printed.trim()}` };
 }
 
 // the oldest checked engine that knows every event a mod hooks
@@ -104,7 +97,7 @@ export const floorOf = (
 export function verdict(
     hooked: Record<string, Set<string>>,
     engines: Record<string, Set<string> | undefined>,
-    bundle?: Bundle,
+    terminal?: Terminal,
 ) {
     const lines: string[] = [];
     let isRed = false;
@@ -118,12 +111,12 @@ export function verdict(
                 `mods:skew: ${mod}: claude plugin validate named no hooked event, so nothing was checked`,
             );
         }
-    if (bundle && 'error' in bundle) {
+    if (terminal && 'error' in terminal) {
         isRed = true;
-        lines.push(`mods:skew: ${bundle.error}, the desktop cc is unnamed`);
-    } else if (bundle) {
-        lines.push(`mods:skew: the desktop app bundles cc ${bundle.version}`);
-        if (engines[bundle.version]) {
+        lines.push(`mods:skew: ${terminal.error}, the terminal cc is unnamed`);
+    } else if (terminal) {
+        lines.push(`mods:skew: the terminal runs cc ${terminal.version}`);
+        if (engines[terminal.version]) {
             const floors = Object.values(hooked)
                 .map((events) => floorOf(events, engines))
                 .filter((f): f is string => !!f)
@@ -132,17 +125,17 @@ export function verdict(
             if (top) lines.push(`mods:skew: the mods need cc ${top} or newer`);
             for (const [mod, events] of Object.entries(hooked)) {
                 const floor = floorOf(events, engines);
-                if (floor && byVersion(floor, bundle.version) > 0) {
+                if (floor && byVersion(floor, terminal.version) > 0) {
                     isRed = true;
                     lines.push(
-                        `mods:skew: ${mod} needs cc ${floor} or newer, the desktop app bundles ${bundle.version}`,
+                        `mods:skew: ${mod} needs cc ${floor} or newer, the terminal runs ${terminal.version}`,
                     );
                 }
             }
         } else {
             isRed = true;
             lines.push(
-                `mods:skew: the desktop cc ${bundle.version} has no types on disk, unchecked: open a session on it once`,
+                `mods:skew: the terminal cc ${terminal.version} has no types on disk, unchecked: open a session on it once`,
             );
         }
     }
@@ -233,8 +226,17 @@ if (import.meta.main) {
             .filter((v): v is string => !!v),
     );
     const engines: Record<string, Set<string> | undefined> = {};
-    const bundle = bundleOf(process.env.X_CLAUDE_APP || APP_ARCHIVE);
-    if ('version' in bundle) live.add(bundle.version);
+    const printed = await new Promise<{ isOk: boolean; text: string }>((done) =>
+        execFile(
+            'claude',
+            ['--version'],
+            { encoding: 'utf8' },
+            (err, stdout, stderr) =>
+                done({ isOk: !err, text: `${stdout}${stderr}` }),
+        ),
+    );
+    const terminal = terminalOf(printed.isOk, printed.text);
+    if ('version' in terminal) live.add(terminal.version);
     for (const v of live) {
         const f = join(cache, `${v}.json`);
         engines[v] = existsSync(f)
@@ -259,11 +261,11 @@ if (import.meta.main) {
                 ),
             ),
     );
-    const { isRed, lines } = verdict(hooked, engines, bundle);
+    const { isRed, lines } = verdict(hooked, engines, terminal);
     console.log(lines.join('\n'));
     process.exit(isRed ? 1 : 0);
 }
 
 /* Types */
 
-type Bundle = { version: string } | { error: string };
+type Terminal = { version: string } | { error: string };
