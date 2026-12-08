@@ -33,6 +33,25 @@ describe('the 5h pace beside the window', () => {
         });
     });
 
+    test('a window whose reset passed reads 0, with no pace and no reset time', () => {
+        const passed = usage({
+            resets_at: (NOW - HOUR) / 1000,
+            used_percentage: 64,
+        });
+        expect(fiveHourOf(passed, NOW)).toEqual({
+            gap: null,
+            pct: 0,
+            resetsIn: null,
+        });
+    });
+
+    test('right on the pace reads green «+0%», as the cc band does', () => {
+        expect(paceOfFile(oneHourIn(20))).toMatchObject({
+            isOver: false,
+            pace: '+0%',
+        });
+    });
+
     test('the time to reset reads in hours and minutes', () => {
         expect(paceOfFile(oneHourIn(24)).reset).toBe('⏳ 4h 0m');
     });
