@@ -48,12 +48,12 @@ const fiveTip = (five, pace) =>
 // «a little more space between emoji/number … so all stats look pretty»)
 /** @param {Theme} t */
 const pill = (t) =>
-    h_flex().h(20).px(10).gap(10).items_center().rounded(10).bg(t.hover);
+    h_flex().h(20).px(9).gap(7).items_center().rounded(10).bg(t.hover);
 /** @param {string} lead @param {string} value @param {import('gpui-kit').Color} color */
 const stat = (lead, value, color) =>
     h_flex()
         .flex_none()
-        .gap(4)
+        .gap(2)
         .items_center()
         .when(Boolean(lead), (el) => el.child(div().child(lead)))
         .child(div().text_color(color).whitespace_nowrap().child(value));
