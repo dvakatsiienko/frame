@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-08T15:03:33Z'
+updated_date: '2026-12-08T15:19:48Z'
 labels:
   - s
   - clio-main
@@ -121,4 +121,10 @@ PK-349:W2771 (2026-12-08 15:35, dima) no, the verifier should be a strong model:
 PK-349:W2785 (2026-12-08 16:51, dima) tomorrow I'll try out my plan; let's see when I boot you.
 PK-349:W2786 (2026-12-08 16:51, dima) now I go cook; you move the herdr lane, no parks; I peek into the window occasionally.
 → homes: W2784 FRM-718's comment (starry's batch, 16:52); W2785 the flyway line «next 9:00-waker boot»; W2786 the herdr lane ran on, no park (FRM-655 find, FRM-735, FRM-580 closed, then the mods morph)
+
+17:19 PK-349:W2787 (2026-12-08 17:03, dima) is the herdr scope fully solved now, nothing left on the herdr side but the redesign? the redesign is not today: not in the mood, no time for it. ❓
+PK-349:W2788 (2026-12-08 17:03, dima) so the herdr codie can move to cc mods instead? ❓
+PK-349:W2789 (2026-12-08 17:05, dima) I am done steering the herdr codie.
+PK-349:W2790 (2026-12-08 17:05, dima) move him on to the next work; I go cook, ping me if you want me.
+→ homes: W2787–W2788 answered 17:03 (herdr buildable scope done; the redesign FRM-591 not today; the codie on cc mods); W2789–W2790 the codie steered to FRM-729 slice D, then FRM-686 (17:04)
 <!-- SECTION:NOTES:END -->
