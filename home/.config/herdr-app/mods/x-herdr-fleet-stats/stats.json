@@ -2,31 +2,32 @@
     "// why": [
         "the one place a number, its label, its unit, its group or the window changes (FRM-705, dima: «make it easy to change»).",
         "a row: `field` a path into `x fleet stats --json`'s data, or `fields` several summed; `unit` count (a number), length (a list's size) or duration (seconds, drawn h and m); `lead` an emoji before the value, `label` words after it. `gapSeconds` is the least time between two runs of x.",
-        "each group draws as one pill, in the groups' order, its rows side by side after the group's `lead`, joined by its `join`; no word is said twice on the line (FRM-735). a group's `tip` heads its hover, each row's `tip` a line under it, `{v}` its value (dima, 8 Dec 16:53: the line is terse, the hover says what each number is)"
+        "each group draws as one pill, in the groups' order: its `lead`, then each row's emoji and number joined by its `join`, no words (dima, 8 Dec 16:55: «cut words, tooltip decyphers»). a group's `tip` heads its hover, each row's `tip` a line under it, `{v}` its value, all lowercase"
     ],
     "gapSeconds": 20,
     "groups": [
         {
             "id": "winds",
-            "join": " · ",
+            "join": " • ",
             "lead": "🐦‍🔥",
-            "tip": "Second winds"
+            "tip": "second winds"
         },
         {
             "id": "messages",
             "join": " ",
-            "tip": "Messages"
+            "tip": "messages"
         },
         {
             "id": "parked",
-            "join": " · ",
+            "join": " • ",
             "lead": "🅿️",
-            "tip": "Parked"
+            "tip": "parked"
         },
         {
             "id": "wakes",
             "join": " ",
-            "lead": "🫥"
+            "lead": "🫥",
+            "tip": "empty wakes"
         }
     ],
     "hours": 24,
@@ -34,14 +35,12 @@
         {
             "field": "fleet.winds.byMod",
             "group": "winds",
-            "label": "auto",
             "tip": "🐦‍🔥 {v} auto second winds",
             "unit": "length"
         },
         {
             "fields": ["fleet.winds.byDima", "fleet.winds.bySelf"],
             "group": "winds",
-            "label": "by hand",
             "tip": "🐦‍🔥 {v} by hand (yours or the thread's own)",
             "unit": "length"
         },
@@ -88,7 +87,7 @@
         {
             "field": "fleet.emptyWakes",
             "group": "wakes",
-            "label": "empty wakes",
+            "tip": "🫥 {v} turns a member, task or the mod started for nothing",
             "unit": "count"
         }
     ]

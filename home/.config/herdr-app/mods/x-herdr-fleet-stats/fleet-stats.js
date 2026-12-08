@@ -74,7 +74,10 @@ export function bandParts(list, data) {
         const value = valueText(rawOf(data, row), row.unit);
         if (value === null) continue;
         const key = row.group ?? `row-${i}`;
-        const words = [row.lead, value, row.label].filter(Boolean).join(' ');
+        // an emoji sits on its number, as he writes them: «🍕67» (dima, 8 Dec 16:55)
+        const words = [`${row.lead ?? ''}${value}`, row.label]
+            .filter(Boolean)
+            .join(' ');
         texts.set(key, [...(texts.get(key) ?? []), words]);
         if (row.tip)
             tips.set(key, [
@@ -92,7 +95,7 @@ export function bandParts(list, data) {
             const lines = tips.get(key) ?? [];
             return {
                 key,
-                text: group?.lead ? `${group.lead} ${text}` : text,
+                text: group?.lead ? `${group.lead}${text}` : text,
                 // the area's name heads the lines, as the hover reads them (herdr's tooltip takes plain text: no bold)
                 tip: lines.length
                     ? [group?.tip, ...lines].filter(Boolean).join('\n')

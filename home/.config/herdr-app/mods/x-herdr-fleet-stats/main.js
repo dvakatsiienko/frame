@@ -28,10 +28,20 @@ const POLL_MS = 60_000;
 // herdr's settings, where his «leave out of parked» row lives (x-herdr-chat's settings model)
 const SETTINGS = () => `${home()}/.claude/shelf/herdr-settings/settings.json`;
 
-/** @param {import('./five-hour.js').FiveHour | null} five @param {boolean} isOver */
-const fiveTip = (five, isOver) =>
+// the stats' hover shape: the area, then a line a number, lowercase (dima, 8 Dec 16:57)
+/** @param {import('./five-hour.js').FiveHour | null} five @param {ReturnType<typeof fivePace>} pace */
+const fiveTip = (five, pace) =>
     five
-        ? `usage: 5-hour window, ${Math.round(five.pct)}% used\n${isOver ? 'over' : 'under'} the pace of 20% an hour`
+        ? [
+              '5-hour window',
+              `⛽ ${Math.round(five.pct)}% used`,
+              five.gap === null
+                  ? null
+                  : `${pace.isOver ? '🪫' : '🔋'} ${Math.abs(five.gap)}% ${pace.isOver ? 'over' : 'under'} the pace of 20% an hour`,
+              pace.reset ? `⏳ resets in ${pace.reset}` : null,
+          ]
+              .filter(Boolean)
+              .join('\n')
         : '';
 
 export default class FleetStats extends View {
@@ -170,7 +180,7 @@ export default class FleetStats extends View {
                                 .rounded(10)
                                 .bg(t.hover)
                                 .cursor_pointer()
-                                .tooltip(fiveTip(five, pace.isOver))
+                                .tooltip(fiveTip(five, pace))
                                 .on_mouse_down('left', (e) =>
                                     this.usagePopup.press(
                                         this.usage,
