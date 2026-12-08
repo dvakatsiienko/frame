@@ -13,7 +13,7 @@ import sys
 WRAPPED = re.compile(r"(?:^|[\s;&|(])g?timeout\s+\d")
 DECLARED = re.compile(r"#\s*deadline:\s*\S")
 # a command past one plain program call needs a shell under `timeout`, or the wrap covers only its first part
-SHELL_SYNTAX = re.compile(r"[;&|<>()`$\n]|^\s*(?:cd|export|source|\.)\s")
+SHELL_SYNTAX = re.compile(r"[;&|<>()`$\n]|^\s*(?:cd|export|source|\.)\s|^\s*(?:\w+=|exec\s|\[\[)")
 GUESS_SECONDS = 300
 
 
@@ -37,7 +37,7 @@ if tool_input.get("run_in_background") and not (WRAPPED.search(command) or DECLA
                     "a background command needs a deadline, or a hang runs unseen. "
                     f"retry it as (2× an expected {expected} s; change the number to 2× your own guess):\n\n"
                     f"{wrapped(command, expected)}\n\n"
-                    "or add a `# deadline: <bound>` comment when the loop bounds itself."
+                    "an alias needs its real program there; or add a `# deadline: <bound>` comment when the loop bounds itself."
                 ),
             }
         },

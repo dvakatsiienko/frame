@@ -115,12 +115,14 @@ test('▶️ with speak paused resumes it, never reads anew', async ($, on) => {
 });
 
 test('⏹️ draws ▶️ at once, before the file catches up', async ($, on) => {
-    speakStub(on, { paused: false, speaking: true });
+    const speak = speakStub(on, { paused: false, speaking: true });
     await start($);
     const ui = await board($);
     await add($, ['name a bird', 'pelican']);
+    await speak.clock.advance(POLL_MS);
+    const reading = await playLabel(ui, 'o1');
     await ui.press({ key: 'orbit:stop:o1' });
-    expect(await playLabel(ui, 'o1')).toBe('▶️');
+    expect([reading, await playLabel(ui, 'o1')]).toEqual(['⏸️', '▶️']);
 });
 
 test('a speak press keeps mobile mode on', async ($, on) => {

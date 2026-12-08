@@ -21,6 +21,11 @@ describe('bg-deadline-guard', () => {
             "cd ~/frame && echo 'hi'",
             `\n\ntimeout 600 zsh -c 'cd ~/frame && echo '"'"'hi'"'"''\n\n`,
         ],
+        [
+            'a call led by an env assignment, inside a shell',
+            'FOO=1 bun test a.ts',
+            "\n\ntimeout 600 zsh -c 'FOO=1 bun test a.ts'\n\n",
+        ],
     ])('quotes %s wrapped, ready to copy', (_name, command, line) => {
         const out = guard({ command, run_in_background: true });
         expect(out?.permissionDecision).toBe('deny');

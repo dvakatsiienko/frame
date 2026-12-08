@@ -571,7 +571,7 @@ test('a /clear records the id the session goes on under', async ($, on) => {
     });
 });
 
-// FRM-643: a member's asks reach dima through its coordinator; the subcard only shows them
+// FRM-643: a member's asks sit on dima's orbit under its name; the subcard only shows them
 test("unfolded, a subcard draws the member's asks as a view: line and pick, no tick, replay, sound or steer", async ($, on) => {
     const w = world(on, {
         files: linked(),
