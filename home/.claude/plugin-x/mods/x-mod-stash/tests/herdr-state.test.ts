@@ -212,11 +212,16 @@ test("a state file whose pid is dead is pruned at the next poll's sweep", async 
     const s = await session($, on);
     s.files.set(`${DIR}/dead-0000.json`, JSON.stringify({ pid: 200, v: 1 }));
     s.files.set(`${DIR}/live-0000.json`, JSON.stringify({ pid: 100, v: 1 }));
+    const ps: string[][] = [];
+    s.taps.run = (argv) => {
+        if (argv[0] === 'ps') ps.push([...argv]);
+    };
     await s.clock.advance(4_000);
     expect([
         s.files.has(`${DIR}/dead-0000.json`),
         s.files.has(`${DIR}/live-0000.json`),
-    ]).toEqual([false, true]);
+        ps,
+    ]).toEqual([false, true, []]);
 });
 
 test('the fleet file holds afk and the waker, each with its time', async ($, on) => {

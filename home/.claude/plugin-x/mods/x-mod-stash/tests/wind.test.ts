@@ -444,10 +444,16 @@ test("a session whose pid is gone leaves the store at a session's first pass, a 
     const w = world(on);
     withSessions(w, OTHERS);
     await start($);
-    expect(storeFile(w).applied.sessions).toEqual({
-        'peer-1': { auto: false, pid: 1 },
-        [SID]: { auto: true, pid: PID },
-    });
+    expect([
+        storeFile(w).applied.sessions,
+        w.ran.filter((argv) => argv[0] === 'ps'),
+    ]).toEqual([
+        {
+            'peer-1': { auto: false, pid: 1 },
+            [SID]: { auto: true, pid: PID },
+        },
+        [],
+    ]);
 });
 
 test('a session whose pid goes later leaves the store within five polls, never at each one', async ($, on) => {

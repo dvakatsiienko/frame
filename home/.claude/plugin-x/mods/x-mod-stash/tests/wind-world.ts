@@ -99,7 +99,10 @@ export function world(
     on('session.id', () => ({ value: fake.sidNow }));
     on('env.get', (_$, e) => ({ value: ENV[e.name] ?? '/home' }));
     heldReader(on, () => [PID, ...PEERS.map((p) => p.pid)].join('\n'));
+    // every child the mod started, so a row can say a pid read never became a `ps`
+    const ran: string[][] = [];
     on('process.run', (_$, e) => {
+        ran.push([...e.argv]);
         const isPeek = e.argv[1] === 'handoff' && e.argv[2] === 'peek';
         // writeWhole's rename
         if (e.argv[0] === 'mv') {
@@ -248,6 +251,7 @@ export function world(
         logs,
         moves,
         prompts,
+        ran,
         store,
     };
 }
