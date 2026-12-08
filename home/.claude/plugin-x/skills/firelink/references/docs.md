@@ -84,11 +84,13 @@ his trigger is «let's play» at a session's start [dima 8 Dec 2026, his pick: f
 
 1. `read` the game's doc: the 📬 q&a tab, every ❓ with no 💬 under it
 2. `query` the comments of every tab, the rarely opened ones too (🏆 trophies), one call per tab body, in parallel; open = a root comment with no resolve and no Claude reply
-3. `dima-games-inbox`: this game's items and «any game» items (`?` a question, `do:` an ask); other games' stay
-4. answer each: the files first, then the web (a WebSearch for a few, research lanes for many or hard ones, `references/companion.md` § research)
-5. write: 💬 indented right under its ❓, 🔎 on unverified bits, one `🔁 sources:` line, read-aloud; a comment gets a reply in its thread; a wish lands in the doc in place; swept inbox items are deleted
-6. fold every answer into the game's files (`SKILL.md` § 0) and commit
+3. answer each: the files first, then the web (a WebSearch for a few, research lanes for many or hard ones, `references/companion.md` § research)
+4. write: 💬 indented right under its ❓, 🔎 on unverified bits, one `🔁 sources:` line, read-aloud; a comment gets a reply in its thread; a wish lands in the doc in place
+5. fold every answer into the game's files (`SKILL.md` § 0) and commit
+6. then stay parked and talk with him while he plays
 7. answered q&a pairs are his to clear, never deleted by cc
+
+the shared `dima-games-inbox` doc (id in `<kb>/README.md`; `?` a question, `do:` an ask) is swept only on his own ask for it, never inside «let's play» [dima 8 Dec 2026]; swept items are deleted there once answered.
 
 ## comments
 
