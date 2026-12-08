@@ -43,6 +43,13 @@ describe('the 5h row on the chat band', () => {
         expect(rowsOf(usage(five)).map((r) => r.name)).toEqual(['ctx', 'week']);
     });
 
+    test('the reading holds still within a minute, so the band draws no more than ⏳ moves', () => {
+        const file = oneHourIn(24);
+        expect(band.fiveHourOf(file, NOW + 1_000)).toEqual(
+            band.fiveHourOf(file, NOW + 30_000),
+        );
+    });
+
     test('the pace is x-mod-stash’s on the same inputs', () => {
         for (const left of [0.5, 1.75, 3, 4.9]) {
             const resetsAt = NOW + left * HOUR;

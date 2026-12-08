@@ -132,7 +132,11 @@ export function fiveHourOf(file, now) {
     return {
         gap: pace === null ? null : Math.round(w.used_percentage - pace),
         pct: w.used_percentage,
-        resetsIn: resetsAt === null ? null : resetsAt - now,
+        // whole minutes, the unit ⏳ shows: a raw ms count changes every tick and redraws the band each one
+        resetsIn:
+            resetsAt === null
+                ? null
+                : Math.ceil((resetsAt - now) / 60_000) * 60_000,
     };
 }
 
