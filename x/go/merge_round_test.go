@@ -86,6 +86,11 @@ func TestMergeAutoRefusesAGatedPrWithNoFinishedRound(t *testing.T) {
 			key := repoPath + "/actions/workflows/review.yml/runs"
 			w.hub.pages[key] = strings.Replace(w.hub.pages[key], `"status":"completed"`, `"status":"in_progress"`, 1)
 		}},
+		{"the round ran before this pr opened, an older pr's on the reused branch", func(w *mergeWorld) {
+			w.hub.mu.Lock()
+			defer w.hub.mu.Unlock()
+			w.hub.pages[repoPath+"/pulls/7"] = strings.Replace(w.hub.pages[repoPath+"/pulls/7"], `"title":"a pr"`, `"created_at":"2026-12-02T11:00:00Z","title":"a pr"`, 1)
+		}},
 		{"the run skipped", func(w *mergeWorld) { w.reviewRun("skipped", "skipped", "") }},
 		{"the run cancelled", func(w *mergeWorld) { w.reviewRun("cancelled", "cancelled", "") }},
 		{"a green run whose reviewer job skipped", func(w *mergeWorld) { w.reviewRun("success", "skipped", "") }},

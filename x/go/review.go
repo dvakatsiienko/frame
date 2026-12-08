@@ -26,6 +26,7 @@ var prNumber = regexp.MustCompile(`^\d+$`)
 
 type prHead struct {
 	Title       string  `json:"title"`
+	CreatedAt   string  `json:"createdAt"`
 	HeadRefName string  `json:"headRefName"`
 	HeadRefOid  string  `json:"headRefOid"`
 	BaseRefName string  `json:"baseRefName"`
@@ -73,6 +74,8 @@ func laneReview(r *Run, args []string, _ Flags) (any, error) {
 		}
 		for _, run := range all {
 			switch {
+			case !runOfPR(run.CreatedAt, pr.CreatedAt):
+				continue
 			// a new label cancels a round in flight, whichever commit it reviews
 			case run.Status != "completed":
 				running = true
@@ -221,7 +224,7 @@ func prBody(r *Run, _ []string, _ Flags, plan any) (any, error) {
 
 /* Github */
 func readPR(n string) (prHead, error) {
-	got, err := ghCodie("pr", "view", n, "--json", "title,headRefName,headRefOid,baseRefName,labels")
+	got, err := ghCodie("pr", "view", n, "--json", "title,createdAt,headRefName,headRefOid,baseRefName,labels")
 	if err != nil {
 		return prHead{}, err
 	}
@@ -230,6 +233,12 @@ func readPR(n string) (prHead, error) {
 		return prHead{}, &Fail{Msg: "gh pr view " + n + " answered no head", Next: "gh pr view " + n, Log: nonBlank(got.log)}
 	}
 	return pr, nil
+}
+
+// a run started before the pr opened belongs to an older pr on a reused branch (#222, #223): a run carries no pr number
+// on a labeled event, so its start time is the only tie; a pr read with no time keeps every run
+func runOfPR(runAt, prAt string) bool {
+	return prAt == "" || runAt >= prAt
 }
 
 // every run of review.yml, filtered on the client: the server's ?branch= answered 0 over a success (#116);

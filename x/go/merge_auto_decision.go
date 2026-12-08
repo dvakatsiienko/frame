@@ -44,11 +44,12 @@ type mergeDecision struct {
 }
 
 type pullHead struct {
-	Title  string `json:"title"`
-	Body   string `json:"body"`
-	State  string `json:"state"`
-	Merged bool   `json:"merged"`
-	User   struct {
+	Title     string `json:"title"`
+	Body      string `json:"body"`
+	CreatedAt string `json:"created_at"`
+	State     string `json:"state"`
+	Merged    bool   `json:"merged"`
+	User      struct {
 		Login string `json:"login"`
 	} `json:"user"`
 	Head struct {
@@ -137,7 +138,7 @@ func layerWait(repo, api, trunk, n string, d *mergeDecision) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	round, err := roundCheck(api, repo, n, pr.Base.Ref, pr.Head.Ref, pr.Head.Sha, pr.User.Login, d.dimaOK)
+	round, err := roundCheck(api, repo, n, pr.Base.Ref, pr.Head.Ref, pr.Head.Sha, pr.User.Login, pr.CreatedAt, d.dimaOK)
 	if err != nil {
 		return "", err
 	}

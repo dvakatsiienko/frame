@@ -179,6 +179,7 @@
   - then it adds `🤖 review:requested` as the codie app
   - given the last round judged the head, a round still running on the branch, or a repo with no `review.yml`, then it prints ok and touches no label
   - given a green run whose reviewer finished but posted no review, no inline thread and no summary comment with every box ticked since the run started (frame #197: the progress comment stopped at «review diff»), then it is no round: the verb requests one, and `lane merge-auto` reads the run as a stand-down (one rule, `reviewPost`)
+  - given a run on the branch that started before the pr opened, an older pr's on a reused branch (#222, #223), then it is no round of this pr, here and in `lane merge-auto` (one rule, `runOfPR`)
   - given the round already ran on an ancestor of the head, or a rebase kept its code, then it prints ok and touches no label; otherwise it requests nothing, exits 1 and names dima's label as the way to a second round
   - given the label came off and the add failed, then the failure says the pr now holds no review label
   - decision: no `--apply` — the verb's own checks (staleness, the cap) are the guard, and codie's «final» ping runs it as one call (FRM-355)

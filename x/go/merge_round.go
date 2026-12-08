@@ -65,7 +65,7 @@ func roundReaches(sha, head, base, ref string) bool {
 // a round is a run of review.yml whose reviewer job itself finished, reaching the head: a green run can hold a
 // skipped job, a branch name can be reused, and sixth sense's clean on the head covers the commits after it.
 // the server's ?branch= filter once answered 0 over a success (review.go, #116): filtered here instead
-func roundCheck(api, repo, n, base, ref, head, author string, dimaOK bool) (mergeCheck, error) {
+func roundCheck(api, repo, n, base, ref, head, author, prAt string, dimaOK bool) (mergeCheck, error) {
 	c := mergeCheck{Name: "round"}
 	switch {
 	case !roundGated(repo):
@@ -93,7 +93,7 @@ func roundCheck(api, repo, n, base, ref, head, author string, dimaOK bool) (merg
 	}
 	stoodDown := false
 	for _, r := range runs {
-		if r.HeadBranch != ref || r.Status != "completed" || (r.Conclusion != "success" && r.Conclusion != "failure") ||
+		if r.HeadBranch != ref || !runOfPR(r.CreatedAt, prAt) || r.Status != "completed" || (r.Conclusion != "success" && r.Conclusion != "failure") ||
 			!roundReaches(r.HeadSha, head, base, ref) {
 			continue
 		}

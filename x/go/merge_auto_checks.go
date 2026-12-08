@@ -81,7 +81,7 @@ func readMergeChecks(r *Run, d *mergeDecision, read mergeRead, trunk string) (me
 	}
 	if err := r.Step("round", "reading the reviewer's round on the branch", func() (string, error) {
 		var err error
-		if checks.round, err = roundCheck(api, d.Repo, d.PR, read.pr.Base.Ref, read.pr.Head.Ref, read.pr.Head.Sha, read.pr.User.Login, d.dimaOK); err != nil {
+		if checks.round, err = roundCheck(api, d.Repo, d.PR, read.pr.Base.Ref, read.pr.Head.Ref, read.pr.Head.Sha, read.pr.User.Login, read.pr.CreatedAt, d.dimaOK); err != nil {
 			return "", err
 		}
 		return checks.round.shown()

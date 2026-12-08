@@ -91,6 +91,18 @@ func TestReviewRequestsTheFirstRoundUnderTheCap(t *testing.T) {
 	}
 }
 
+func TestReviewCountsNoRoundAnOlderPrRanOnTheReusedBranch(t *testing.T) {
+	t.Parallel()
+	env, dir := fakeGh(t, []string{runCreated(1, oldSha, "2026-11-30T10:00:00Z")})
+	write(t, filepath.Join(dir, "pr.json"), `{"title":"a pr","createdAt":"2026-12-01T09:00:00Z","headRefName":"codie/x","headRefOid":"`+headSha+`","labels":[]}`)
+
+	got := xIn(t, t.TempDir(), env, "lane", "review", "7")
+
+	if got.code != 0 || got.data["rounds"] != float64(0) || got.data["judged"] != "" || got.data["review"] != "requested" {
+		t.Fatalf("exit %d, want no round counted and a first request: %s", got.code, got.stdout)
+	}
+}
+
 func TestReviewLeavesTheLabelAloneWhenNothingIsStale(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
