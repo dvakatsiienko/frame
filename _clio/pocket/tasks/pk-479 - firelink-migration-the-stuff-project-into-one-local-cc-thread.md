@@ -1,10 +1,10 @@
 ---
 id: PK-479
 title: 'firelink migration: the stuff project into one local cc thread'
-status: open
+status: done
 assignee: []
 created_date: '2026-12-08T17:34:39Z'
-updated_date: '2026-12-08T17:41:21Z'
+updated_date: '2026-12-08T18:33:29Z'
 labels:
   - s
 dependencies: []
@@ -50,4 +50,6 @@ PK-479:W30 (2026-12-08 19:33, dima): ❓ who solves it, you or the codie once it
 PK-479:W31 (2026-12-08 19:33, dima): use the free api credits.
 
 19:41 — the 120 screenshots read on the credit (~$3.6): Against the Storm ~49, No Man's Sky ~35, Beyond Two Souls 2, Claude-app shots ~26, unknown ~8; 83 «maybe» hold data. their per-shot reads: ~/frame/.scratch/firelink-migration/shots/shots-a?.md. the build checks each maybe against the game files, folds what is missing, then the pictures go to trash on dima's word (his 19:39: «i do not have any plans to store data as screenshots»).
+
+20:33 — close: ticket: FRM-738 owns it (W1–W31 in its wish block)
 <!-- SECTION:NOTES:END -->
