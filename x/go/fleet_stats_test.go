@@ -18,13 +18,14 @@ var statsNow = time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)
 const statsDead = 99_999_901
 
 type statsWorld struct {
-	t        *testing.T
-	dir      string
-	sessions string
+	t         *testing.T
+	dir       string
+	sessions  string
+	reactions string
 }
 
 func newStatsWorld(t *testing.T) statsWorld {
-	return statsWorld{t: t, dir: t.TempDir(), sessions: t.TempDir()}
+	return statsWorld{t: t, dir: t.TempDir(), reactions: t.TempDir(), sessions: t.TempDir()}
 }
 
 // the session registry's entry for a pid, naming the thread it runs, with the start time ps reads for that pid now
@@ -82,7 +83,7 @@ func (w statsWorld) fold(hours int, only ...string) *statsAnswer {
 	if len(only) > 0 {
 		o = only
 	}
-	return statsFoldAt(w.dir, w.sessions, statsNow, hours, o, nil)
+	return statsFoldAt(w.dir, w.sessions, w.reactions, statsNow, hours, o, nil)
 }
 
 // a live idle thread named by --skip adds nothing to the fleet's parked or parked-now; its own fold keeps both, and a
@@ -97,9 +98,9 @@ func TestFleetStatsSkip(t *testing.T) {
 		t.Fatal(err)
 	}
 	w.row("crow", os.Getpid(), 10, 4, "typed", nil)
-	all := statsFoldAt(w.dir, w.sessions, statsNow, 24, nil, nil)
-	skipped := statsFoldAt(w.dir, w.sessions, statsNow, 24, nil, []string{"crow"})
-	other := statsFoldAt(w.dir, w.sessions, statsNow, 24, nil, []string{"wing"})
+	all := statsFoldAt(w.dir, w.sessions, w.reactions, statsNow, 24, nil, nil)
+	skipped := statsFoldAt(w.dir, w.sessions, w.reactions, statsNow, 24, nil, []string{"crow"})
+	other := statsFoldAt(w.dir, w.sessions, w.reactions, statsNow, 24, nil, []string{"wing"})
 	if all.Fleet.ParkedNowS != 4*60 || other.Fleet.ParkedNowS != 4*60 {
 		t.Fatalf("crow counted: parked now %d, with another word skipped %d, want %d", all.Fleet.ParkedNowS, other.Fleet.ParkedNowS, 4*60)
 	}
@@ -278,6 +279,33 @@ func TestFleetStatsWindsByWhoAsked(t *testing.T) {
 	got := []int{len(f.Winds.ByMod), len(f.Winds.ByDima), len(f.Winds.BySelf)}
 	if !slices.Equal(got, []int{1, 1, 1}) {
 		t.Fatalf("winds by mod, dima, self: %v, want [1 1 1]", got)
+	}
+}
+
+// an agent's reactions on his messages count inside the window only, per thread and for the fleet (FRM-735 exit 4)
+func TestFleetStatsReactions(t *testing.T) {
+	t.Parallel()
+	w := newStatsWorld(t)
+	w.row("x", statsDead, 60, 59, "typed", nil)
+	at := func(min int) string {
+		return `{"messageId":"m","emoji":"👀","at":` + itoa64(statsNow.Add(-time.Duration(min)*time.Minute).UnixMilli()) + "}\n"
+	}
+	files := map[string]string{
+		"x.jsonl": at(10) + at(300) + at(25*60) + "not json\n" + `{"messageId":"m","emoji":"✅"}` + "\n",
+		"y.jsonl": at(5),
+	}
+	for name, text := range files {
+		if err := os.WriteFile(filepath.Join(w.reactions, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a := w.fold(24)
+	got := []int{a.Fleet.Reactions, a.Threads["x"].Reactions}
+	if !slices.Equal(got, []int{3, 2}) {
+		t.Fatalf("reactions fleet, x: %v, want [3 2]", got)
+	}
+	if only := w.fold(24, "x").Fleet.Reactions; only != 2 {
+		t.Fatalf("reactions with --thread x: %d, want 2", only)
 	}
 }
 

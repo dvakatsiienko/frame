@@ -78,6 +78,7 @@ type statsFold struct {
 	AsksOpened  int            `json:"asksOpened"`
 	Cards       map[string]int `json:"cards"`
 	EmptyWakes  int            `json:"emptyWakes"`
+	Reactions   int            `json:"reactions"`
 	WakesNotHis int            `json:"wakesNotHis"`
 	ParkedS     int64          `json:"parkedS"`
 	ParkedNowS  int64          `json:"parkedNowS"`
@@ -108,6 +109,35 @@ type statsAnswer struct {
 
 func statsDir() string { return storePath("X_EVENTS", ".claude/shelf/events") }
 
+// an agent's reactions on dima's messages, one `{messageId, emoji, at}` a line, written by x-mod-stash's react (FRM-582)
+func statsReactionsDir() string { return storePath("X_REACTIONS", ".claude/shelf/reactions") }
+
+// each thread's reactions made inside the window, read off its reactions file; a line with no time counts nowhere
+func statsReactions(dir string, from, now time.Time) map[string]int {
+	counts := map[string]int{}
+	if dir == "" {
+		return counts
+	}
+	files, _ := filepath.Glob(filepath.Join(dir, "*.jsonl"))
+	for _, file := range files {
+		raw, err := os.ReadFile(file)
+		if err != nil {
+			continue
+		}
+		sid := strings.TrimSuffix(filepath.Base(file), ".jsonl")
+		for line := range strings.SplitSeq(string(raw), "\n") {
+			var r struct {
+				At int64 `json:"at"`
+			}
+			if json.Unmarshal([]byte(line), &r) != nil || r.At < from.UnixMilli() || r.At > now.UnixMilli() {
+				continue
+			}
+			counts[sid]++
+		}
+	}
+	return counts
+}
+
 func statsCacheFile() string {
 	return storePath("X_FLEET_STATS", filepath.Join(".claude/shelf", statsCacheName))
 }
@@ -136,7 +166,7 @@ func fleetStats(r *Run, _ []string, flags Flags) (any, error) {
 	now := clock()
 	// a named window folds fresh, its default 24 too: the cache serves only the bare default run
 	if raw != "" || only != nil || skip != nil {
-		return statsFoldAt(dir, sessionsDir(), now, hours, only, skip), nil
+		return statsFoldAt(dir, sessionsDir(), statsReactionsDir(), now, hours, only, skip), nil
 	}
 	return statsCached(dir, now)
 }
@@ -145,7 +175,7 @@ func fleetStats(r *Run, _ []string, flags Flags) (any, error) {
 func statsCached(dir string, now time.Time) (any, error) {
 	file := statsCacheFile()
 	if file == "" {
-		return statsFoldAt(dir, sessionsDir(), now, statsHours, nil, nil), nil
+		return statsFoldAt(dir, sessionsDir(), statsReactionsDir(), now, statsHours, nil, nil), nil
 	}
 	if a, ok := statsFresh(file, now); ok {
 		return a, nil
@@ -162,7 +192,7 @@ func statsCached(dir string, now time.Time) (any, error) {
 	if a, ok := statsFresh(file, clock()); ok {
 		return a, nil
 	}
-	a := statsFoldAt(dir, sessionsDir(), now, statsHours, nil, nil)
+	a := statsFoldAt(dir, sessionsDir(), statsReactionsDir(), now, statsHours, nil, nil)
 	raw, err := json.Marshal(a)
 	if err != nil {
 		return nil, err
@@ -193,7 +223,7 @@ func statsFresh(file string, now time.Time) (*statsAnswer, bool) {
 
 // skip: a live thread whose name holds one of these words adds nothing to the fleet's parked and parked-now (a
 // thread that waits by design, crow); its own fold keeps them
-func statsFoldAt(dir, sessions string, now time.Time, hours int, only, skip []string) *statsAnswer {
+func statsFoldAt(dir, sessions, reactions string, now time.Time, hours int, only, skip []string) *statsAnswer {
 	live, names := statsLive(sessions)
 	from := now.Add(-time.Duration(hours) * time.Hour)
 	rows, torn, skipped := statsRows(dir, from, now)
@@ -233,6 +263,15 @@ func statsFoldAt(dir, sessions string, now time.Time, hours int, only, skip []st
 		}
 		fleet.Clamped += f.Clamped
 		a.Threads[sid] = f
+	}
+	for sid, n := range statsReactions(reactions, from, now) {
+		if only != nil && !slices.Contains(only, sid) {
+			continue
+		}
+		fleet.Reactions += n
+		if f := a.Threads[sid]; f != nil {
+			f.Reactions += n
+		}
 	}
 	slices.Sort(fleet.AskWaitS)
 	a.Fleet = *fleet
