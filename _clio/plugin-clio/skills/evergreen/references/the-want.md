@@ -39,6 +39,8 @@ easy to read, never a wall of text, 1–2 lines per item (i'll say if i want mor
 
 proposed only when they matter, are relevant and actually help, never a useless move: what to borrow, adopt or change.
 
+x-com-chat is frozen for now: no borrow for it is proposed (dima, 2026-12-08 19:16: «x-com-chat is frozen for now. no need to plan anything to it for now»).
+
 (dima, 2026-12-02 15:31) for each thing that potentially could be useful for us, propose your proposed actions about each item: how to borrow and who will do the borrowing or fixing, and when.
 
 ## the finish line (dima, 2026-11-18 18:45, 19:09, 19:14)
