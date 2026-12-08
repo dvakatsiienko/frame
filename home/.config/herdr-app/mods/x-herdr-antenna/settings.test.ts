@@ -16,6 +16,7 @@ describe('antenna settings', () => {
             'antenna.details.wait': true,
             'antenna.groupBySpace': true,
             'antenna.rowHeight': 'roomy',
+            'antenna.rowLook': 'signage',
             'antenna.showTabs': true,
             'antenna.syncTabOrder': true,
         });

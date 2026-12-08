@@ -24,11 +24,26 @@ export const rowHeightOf = (isCompact, hasWaitLine) =>
  *   more: { idle: string | null, model: string[] | null, wait: string | null },
  *   hasWaitLine: boolean,
  *   state: string,
+ *   look: string,
+ *   model: string | null,
+ *   effort: string | null,
  *   tail: (el: NativeElement) => NativeElement,
  * }} row `tail` adds the name line's right columns: the meter, keep hot, the dot
  * @returns {(el: NativeElement) => NativeElement}
  */
-export function rowBody({ t, name, isQuiet, more, hasWaitLine, state, tail }) {
+export function rowBody({
+    t,
+    name,
+    isQuiet,
+    more,
+    hasWaitLine,
+    state,
+    look,
+    model,
+    effort,
+    tail,
+}) {
+    const isSignage = look === 'signage';
     const nameLine = tail(
         h_flex()
             .h(22)
@@ -40,7 +55,10 @@ export function rowBody({ t, name, isQuiet, more, hasWaitLine, state, tail }) {
                     .min_w(0)
                     .truncate()
                     .text_size(14)
-                    .font_medium()
+                    .when(isSignage, (n) =>
+                        n.font_family('.AppleSystemUIFont').font_semibold(),
+                    )
+                    .when(!isSignage, (n) => n.font_medium())
                     .text_color(isQuiet ? t.muted : t.foreground)
                     .child(name),
             )
@@ -53,7 +71,7 @@ export function rowBody({ t, name, isQuiet, more, hasWaitLine, state, tail }) {
                         .child(more.idle ?? ''),
                 ),
             )
-            .when(Boolean(more.model), (el) =>
+            .when(Boolean(more.model) && !isSignage, (el) =>
                 el.child(
                     div()
                         .flex_none()
@@ -61,6 +79,9 @@ export function rowBody({ t, name, isQuiet, more, hasWaitLine, state, tail }) {
                         .text_color(t.dim)
                         .child((more.model ?? []).join(' ')),
                 ),
+            )
+            .when(Boolean(more.model) && isSignage && Boolean(model), (el) =>
+                el.child(modelPill(t, model ?? '', effort)),
             ),
     );
     // plain runs, a fleet name bold (W41), one line, clipped: a row is clicked and dragged, never selected, so no text
@@ -102,17 +123,88 @@ export function rowBody({ t, name, isQuiet, more, hasWaitLine, state, tail }) {
             el.child(
                 div()
                     .flex_none()
-                    .text_size(11)
-                    .child(more.idle ?? ''),
+                    .text_size(isSignage ? 10 : 11)
+                    .when(isSignage, (d) =>
+                        d
+                            .font_semibold()
+                            .text_color(stateColor(t, state))
+                            .child((more.idle ?? '').toUpperCase()),
+                    )
+                    .when(!isSignage, (d) => d.child(more.idle ?? '')),
             ),
         );
     return (el) =>
-        el.child(
-            v_flex()
-                .flex_1()
-                .min_w(0)
-                .justify_center()
-                .child(nameLine)
-                .when(hasWaitLine, (col) => col.child(waitLine)),
+        el
+            .when(isSignage, (row) =>
+                row.child(
+                    div()
+                        .w(3)
+                        .h(hasWaitLine ? 36 : 20)
+                        .flex_none()
+                        .rounded(2)
+                        .bg(stateColor(t, state))
+                        .when(state === 'working', (bar) =>
+                            bar.loop('opacity', {
+                                from: 0.35,
+                                period: 2000,
+                                to: 1,
+                            }),
+                        ),
+                ),
+            )
+            .child(
+                v_flex()
+                    .flex_1()
+                    .min_w(0)
+                    .justify_center()
+                    .child(nameLine)
+                    .when(hasWaitLine, (col) => col.child(waitLine)),
+            );
+}
+
+/** a state's colour: working blue, waiting on him green, blocked orange, idle dim, as the dot's @param {Record<string, any>} t
+ * @param {string} state */
+export const stateColor = (t, state) =>
+    (state === 'waiting' ? t.done : t[state]) ?? t.dim;
+
+// an effort level's place on a 5-step meter and its colour, calm green to hot red (dima, 8 Dec)
+const EFFORT_STEPS = ['low', 'medium', 'high', 'xhigh', 'max'];
+const EFFORT_COLORS = ['#3fb950', '#8cc63f', '#e3b341', '#f0883e', '#e5533d'];
+
+/** the model as a pill, its effort as five small steps inside it, filled to the level
+ * @param {Record<string, any>} t @param {string} model @param {string | null} effort */
+export function modelPill(t, model, effort) {
+    const level = effort ? EFFORT_STEPS.indexOf(effort) + 1 : 0;
+    const color = EFFORT_COLORS[Math.max(0, level - 1)];
+    return h_flex()
+        .flex_none()
+        .h(20)
+        .px(8)
+        .gap(6)
+        .items_center()
+        .rounded(10)
+        .border_1()
+        .border_color(t.border)
+        .bg(t.raised ?? t.chrome)
+        .font_family('.AppleSystemUIFont')
+        .text_size(11)
+        .text_color(t.muted)
+        .tooltip(effort ? `${model}, ${effort} effort` : model)
+        .child(model)
+        .when(level > 0, (pill) =>
+            pill.child(
+                h_flex()
+                    .gap(1.5)
+                    .items_end()
+                    .children(
+                        EFFORT_STEPS.map((_, i) =>
+                            div()
+                                .w(3)
+                                .h(4 + i * 1.5)
+                                .rounded(1)
+                                .bg(i < level ? color : t.border),
+                        ),
+                    ),
+            ),
         );
 }

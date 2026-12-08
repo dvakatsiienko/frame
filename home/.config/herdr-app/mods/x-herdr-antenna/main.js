@@ -692,8 +692,11 @@ export default class Antenna extends View {
             // the row's content, drawn the same in the row and in its drag ghost, so a lifted row never collapses to its
             // name (dima, 18:39; the tab pills' `look`)
             const body = rowBody({
+                effort: state?.effort ?? null,
                 hasWaitLine,
                 isQuiet,
+                look: String(knobs['antenna.rowLook'] ?? 'signage'),
+                model: state?.model ?? null,
                 more,
                 name: r.name,
                 state: shown.dot,
@@ -717,7 +720,9 @@ export default class Antenna extends View {
                                     : div().size(20).flex_none(),
                             ),
                         )
-                        .child(this.dot(t, shown.dot)),
+                        .when(knobs['antenna.rowLook'] === 'plain', (el) =>
+                            el.child(this.dot(t, shown.dot)),
+                        ),
             });
             return body(
                 this.drag

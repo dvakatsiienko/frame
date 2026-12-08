@@ -32,6 +32,15 @@ export const ANTENNA_KNOBS = [
     { default: false, key: 'antenna.details.model', label: 'Model' },
     {
         choices: [
+            { label: 'Plain', value: 'plain' },
+            { label: 'Signage', value: 'signage' },
+        ],
+        default: 'signage',
+        key: 'antenna.rowLook',
+        label: 'Row look',
+    },
+    {
+        choices: [
             { label: 'Compact', value: 'compact' },
             { label: 'Roomy', value: 'roomy' },
         ],
