@@ -57,18 +57,14 @@ the procedures behind `SKILL.md` § 0. contents: research · judging sources · 
 
 ## what next
 
-- both libraries through the tracker, then `taste.md` and `queue.md`: standing games jump the queue, every new pick switches genre AND setting from the game just finished, the complex-game slot
-- his own list: obsidian `games/play next.md` (`~/Library/Mobile Documents/iCloud~md~obsidian/Documents/Obsidian Dima's Vault/games/play next.md`), per platform, his order; add or reorder only, never delete; never `find` over `~` (a macOS Documents prompt)
+his taste and every rule of how he queues games live in `<kb>/taste.md` and `<kb>/queue.md`, private; read both first.
 
-- the procedure:
-  1. both libraries first; recommend from what he owns unless he asks for buying ideas; «in his library» only when the tracker output shows it, platform named
-  2. exclude cleared series, anything discarded or disliked, finished games (`scores.md`, `verdicts.md`); flag a 30fps-locked console build as a caution
-  3. rhythm big, small, big; ask which slot when unclear
-  4. franchises front to back: flag a pick that breaks the order
-  5. calm or relaxing asked → no game that needs a wiki on a second screen
-  6. per candidate: why it fits, roughly how long, the trophy shape; flag restriction-style trophies (speedrun, no-death, time trials), he dislikes them
-  7. owned on both platforms → say so and recommend the build
-- never pitch a game played by writing code, or automation-by-scripting
+1. both libraries through the tracker; recommend from what he owns unless he asks for buying ideas; «in his library» only when the tracker output shows it, platform named
+2. standing games in `queue.md` jump the queue
+3. exclude what `taste.md`, `scores.md` and `verdicts.md` rule out; apply `taste.md`'s queue rules and flag a pick that breaks one
+4. per candidate: why it fits, roughly how long, the trophy shape
+5. owned on both platforms → say so and recommend the build
+6. his own list: obsidian `games/play next.md` (`x:notes`), add or reorder only, never delete; never `find` over `~` (a macOS Documents prompt)
 
 ## which platform for game X
 
@@ -77,7 +73,7 @@ the procedures behind `SKILL.md` § 0. contents: research · judging sources · 
 3. PS5-native features (DualSense, Pro, 3D audio): nice, not decisive
 4. user feedback per platform (Steam reviews, Reddit, Digital Foundry), often the deciding factor
 5. mods, a mandatory block: where (Workshop, Nexus, in-game, none), quality, impact; he plays fully modded or fully clean, so say when console mods cost trophies
-6. his genre rule (`rigs/setup.md`), then a verdict with one line of why; owned on either platform checked first
+6. his platform split (`<kb>/rigs/setup.md`), then a verdict with one line of why; owned on either platform checked first
 
 ## trophy and achievement answers
 
@@ -88,7 +84,7 @@ the procedures behind `SKILL.md` § 0. contents: research · judging sources · 
 
 ## a psn purchase
 
-his buying order, the shape of any «should I buy X» answer: the remastered or updated version, then bundles, dlc or season pass, then deluxe or gold editions, then wishlist it, then wait for a sale.
+his buying order is in `<kb>/taste.md`: shape any «should I buy X» answer around it.
 
 ## his standing style
 
