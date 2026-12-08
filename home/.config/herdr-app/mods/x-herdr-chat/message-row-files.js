@@ -87,7 +87,7 @@ export function createMessageRowFiles(deps) {
                 .items_center()
                 .text_size(12)
                 .text_color(t.muted)
-                .when(details !== null, (el) => el.child(details?.when ?? ''))
+                // the mark leads its time, «✓✓ 19:53» (dima, 2026-12-08 20:04)
                 .when(Boolean(mark), (el) =>
                     el.child(
                         h_flex()
@@ -98,7 +98,8 @@ export function createMessageRowFiles(deps) {
                             ),
                     ),
                 )
-                // the agent's reactions on this message (FRM-582 A), after its time and mark
+                .when(details !== null, (el) => el.child(details?.when ?? ''))
+                // the agent's reactions on this message (FRM-582 A), after its mark and time
                 .when(reactions.length > 0, (el) =>
                     el.child(
                         // the line's own size: a reaction landing never moves the rows below
