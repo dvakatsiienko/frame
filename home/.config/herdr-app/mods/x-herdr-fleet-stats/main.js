@@ -31,7 +31,7 @@ const SETTINGS = () => `${home()}/.claude/shelf/herdr-settings/settings.json`;
 /** @param {import('./five-hour.js').FiveHour | null} five @param {boolean} isOver */
 const fiveTip = (five, isOver) =>
     five
-        ? `usage: 5-hour window, ${Math.round(five.pct)}% used\n${isOver ? 'over' : 'under'} the pace of 20% an hour\nClick: details`
+        ? `usage: 5-hour window, ${Math.round(five.pct)}% used\n${isOver ? 'over' : 'under'} the pace of 20% an hour`
         : '';
 
 export default class FleetStats extends View {
