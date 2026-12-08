@@ -68,6 +68,40 @@ test("a session's state file holds its asks, plan, wait, taken, ctx and model", 
     });
 });
 
+// FRM-729:W3: a member asks dima straight, on his board; herdr's deck draws the ask under the thread's name
+test("a codie's ask lands in its own state file, under its name, for dima's board", async ($, on) => {
+    const s = await session($, on);
+    const name = '⚡ 🔧 herdr | FRM-736';
+    s.files.set(
+        '/home/.claude/sessions/100.json',
+        JSON.stringify({ name, pid: 100 }),
+    );
+    s.files.set(
+        '/home/.claude/shelf/threads.json',
+        JSON.stringify({
+            threads: [{ display: name, role: 'codie', sessionId: A }],
+        }),
+    );
+    const r = (await orbit($, {
+        asks: [
+            {
+                area: 'herdr',
+                pick: 'press it',
+                text: 'your hands',
+                why: 'a member ask',
+            },
+        ],
+        op: 'add',
+    })) as { deny?: string };
+    expect([r.deny, s.read(A)]).toEqual([
+        undefined,
+        expect.objectContaining({
+            asks: [expect.objectContaining({ id: 'o1', text: 'your hands' })],
+            name,
+        }),
+    ]);
+});
+
 test("a hidden ask leaves the file's asks and stays named in hiddenAsks until it shows or is resolved", async ($, on) => {
     const s = await session($, on);
     const follow = (why: string) =>

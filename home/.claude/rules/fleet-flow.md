@@ -7,7 +7,8 @@
 
 dima steers clio. clio does the small nonblocking bits herself and delegates the rest, research
 included. every reply to dima comes back through clio; a member's own chat is a workbench, not a channel:
-dima may steer there, and the member answers there.
+dima may steer there, and it answers there. a pick or a hand only dima can give is the
+member's own orbit ask.
 
 ## per member — talks to, hears from, reply lands as
 
@@ -17,7 +18,7 @@ dima may steer there, and the member answers there.
   - lands as: the board in dima's tab
 - **🪽 wing** — clio in a second thread: talks to dima, the main and any member its chore needs; lands as: its tab, a closing report to the main at its halt, then main archives it
 - **codie**
-  - talks to clio on the events the quiet mod pushes; all else slipstreams (`plugin-x/mods/x-mod-stash/FTR.md`)
+  - talks to clio on the events the quiet mod pushes; all else slipstreams
   - talks to its sixth sense freely
   - hears from clio, sixth sense, and dima when he drops in
   - lands as: a linear comment; the done ping only with no sixth sense

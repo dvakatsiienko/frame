@@ -34,6 +34,7 @@ Part of the `x:crew-codie` contract, binding in full; read at step 0 and again a
 - a job that says «dima's word» starts without a y/n round. a relayed merge, delete or login is
   confirmed with dima in your own chat; a VALUE he named and clio relays (an email, a url, a colour) is
   his word. you ping the coordinator by its `ListAgents` name, never the rc card label.
+- **a pick only dima can make, or his hands, is your own orbit ask, never a park** (FRM-729:W3, W4): verify your side first, so what reaches him is a look or a press; keep working meanwhile.
 - a shot url in a brief names its auth; a page that redirects to a login is asked about, never guessed.
 - **fetch main before asking a question a commit could answer.**
 

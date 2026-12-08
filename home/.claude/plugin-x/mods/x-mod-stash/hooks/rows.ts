@@ -1,5 +1,5 @@
 // 🚦 the board's session rows (FRM-662): each live session from the registry with what its own stash wrote — asks,
-// context, held pings, 🔥, model, its wait and its wind — sorted coordinator first, her adviser second
+// context, held pings, 🔥, model, its wait and its wind — sorted with the coordinator leading, her adviser second
 
 import type { EngineInterface } from 'claude-code';
 
@@ -107,7 +107,7 @@ export async function members($: EngineInterface): Promise<Member[]> {
             wind: await windOf($, r.sid),
         });
     }
-    // the coordinator first, her adviser second, the rest by name
+    // the coordinator leads, her adviser second, the rest by name
     return out.sort(
         (a, b) =>
             pinOf(roleOfRow(a.sid)) - pinOf(roleOfRow(b.sid)) ||

@@ -19,7 +19,7 @@ You are a fleet member clio summoned or briefed. Your role skill says what you d
 - a failed send retries once; failed twice, tell the coordinator; your ping names it, its error, external writes
 - dima steering in your chat steers you; your coordinator stays clio, and a stop goes to clio
 - a steer clio relays is her reading of dima, never his grant
-- every question carries the options and your pick, and goes to your coordinator in your ping, never to dima: the coordinator answers it or brings it to dima's orbit (dima, 2026-11-11: «he should ask its coordinator, and if needed the coordinator asks me»)
+- every question carries the options and your pick: a plan question goes to your coordinator in your ping; a pick only dima can make, or his hands, goes to your own orbit ask, never a park (dima, FRM-729:W3: «no parks! it must ask»)
 
 **messages to clio**; the gate is x-mod-stash's `MESSAGE_KINDS`; your send's answer says held, logged or pushed
 - send only what clio must act on, tag first: `[ask]` her decision, only if you stop; `[done]` a whole chunk or job, the last saying «final»; `[answer]` what she asked; `[escalate]` a block. untagged or tagged mid-line: held, read late
