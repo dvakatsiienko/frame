@@ -5,17 +5,19 @@ import { describe, expect, test } from 'vitest';
 import { bandParts, durationText, skipWords, statsOf } from './fleet-stats.js';
 
 // FRM-705 exits 1 and 4: the band reads stats.json's rows off a real `x fleet stats --json` answer (3 Dec 14:20, its
-// fleet fields kept, byDima and byMod filled so the two winds differ)
+// fleet fields kept, byDima and byMod filled so the two winds differ; asksOpened and reactions added for FRM-735)
 const list = JSON.parse(
     readFileSync(join(import.meta.dirname, 'stats.json'), 'utf8'),
 );
 const answer = {
     data: {
         fleet: {
+            asksOpened: 19,
             emptyWakes: 33,
             parkedNowS: 127,
             parkedS: 116_618,
             pushed: 57,
+            reactions: 4,
             slipstreams: 123,
             winds: {
                 askedAt65: 0,
@@ -29,41 +31,126 @@ const answer = {
     ok: true,
 };
 
-describe('the band', () => {
-    test('draws the answer’s values, pushed and slipstreamed as one pair, the winds apart', () => {
+// the line as it read before FRM-735, for the width row
+const oldList = {
+    groups: [
+        { id: 'winds', join: ' · ', lead: '🐦‍🔥' },
+        { id: 'sends', join: ' / ', lead: '💨' },
+        { id: 'parked', join: ' ', lead: '🅿️' },
+        { id: 'wakes', join: ' ', lead: '🫥' },
+        { id: 'parked-now', join: ' ', lead: '⏳' },
+    ],
+    hours: 24,
+    rows: [
+        {
+            field: 'fleet.parkedNowS',
+            group: 'parked-now',
+            label: 'parked now',
+            unit: 'duration',
+        },
+        {
+            field: 'fleet.parkedS',
+            group: 'parked',
+            label: 'parked',
+            unit: 'duration',
+        },
+        {
+            field: 'fleet.emptyWakes',
+            group: 'wakes',
+            label: 'empty wakes',
+            unit: 'count',
+        },
+        {
+            field: 'fleet.pushed',
+            group: 'sends',
+            label: 'pushed',
+            unit: 'count',
+        },
+        {
+            field: 'fleet.slipstreams',
+            group: 'sends',
+            label: 'slipstreamed',
+            unit: 'count',
+        },
+        {
+            field: 'fleet.winds.byDima',
+            group: 'winds',
+            label: 'by you',
+            unit: 'length',
+        },
+        {
+            field: 'fleet.winds.byMod',
+            group: 'winds',
+            label: 'by the mod',
+            unit: 'length',
+        },
+    ],
+};
+// what the eye takes: an emoji is two cells, a joiner or variation selector none
+const cells = (text: string) =>
+    [...new Intl.Segmenter().segment(text)].reduce(
+        (n, { segment }) =>
+            n +
+            (/\p{Extended_Pictographic}/u.test(segment) ? 2 : segment.length),
+        0,
+    );
+const lineOf = (l: unknown) =>
+    bandParts(l as never, answer.data)
+        .map((p) => p.text)
+        .join('   ');
+
+describe('the band (FRM-735)', () => {
+    test('one part per group, second winds, messages, parked, empty wakes', () => {
         expect(bandParts(list, answer.data).map((p) => p.text)).toEqual([
-            '⏳ 2 m parked now',
-            '🅿️ 32 h 23 m parked',
+            '🐦‍🔥 3 auto · 5 by hand',
+            '🍕 123 📣 57 🪐 19 🫟 4',
+            '🅿️ 32 h 23 m · 2 m now',
             '🫥 33 empty wakes',
-            '💨 57 pushed / 123 slipstreamed',
-            '🐦‍🔥 2 by you · 3 by the mod',
         ]);
     });
 
-    test('a row added to the list draws beside its group, one with no group alone', () => {
+    test('no word appears twice on the line', () => {
+        const words = lineOf(list)
+            .split(/\s+/)
+            .filter((w) => /^\p{L}+$/u.test(w) && w !== 'h' && w !== 'm');
+        expect(words).toEqual([...new Set(words)]);
+    });
+
+    test('a field the answer lacks leaves its piece out, never a 0', () => {
+        const fleet = {
+            ...answer.data.fleet,
+            asksOpened: undefined,
+            reactions: undefined,
+        };
+        expect(bandParts(list, { fleet }).map((p) => p.text)[1]).toBe(
+            '🍕 123 📣 57',
+        );
+    });
+
+    test('a row added to the list draws in its group, one with no group alone after them', () => {
         const more = {
             ...list,
             rows: [
+                { field: 'hours', label: 'hours read', unit: 'count' },
                 ...list.rows,
                 {
-                    field: 'fleet.winds.bySelf',
+                    field: 'fleet.keepHot',
                     group: 'winds',
-                    label: 'by itself',
-                    unit: 'length',
+                    label: 'kept hot',
+                    unit: 'count',
                 },
-                { field: 'hours', label: 'hours read', unit: 'count' },
             ],
         };
-        const texts = bandParts(more, answer.data).map((p) => p.text);
-        expect(texts).toContain('🐦‍🔥 2 by you · 3 by the mod · 3 by itself');
+        const texts = bandParts(more, {
+            ...answer.data,
+            fleet: { ...answer.data.fleet, keepHot: 2 },
+        }).map((p) => p.text);
+        expect(texts[0]).toBe('🐦‍🔥 3 auto · 5 by hand · 2 kept hot');
         expect(texts.at(-1)).toBe('24 hours read');
     });
 
-    test('a field the answer lacks draws nothing, never a hole', () => {
-        const fleet = { ...answer.data.fleet, emptyWakes: undefined };
-        const texts = bandParts(list, { fleet }).map((p) => p.text);
-        expect(texts.some((t) => t.includes('empty wakes'))).toBe(false);
-        expect(texts).toHaveLength(4);
+    test('the line reads shorter than the one before it', () => {
+        expect(cells(lineOf(list))).toBeLessThan(cells(lineOf(oldList)));
     });
 });
 

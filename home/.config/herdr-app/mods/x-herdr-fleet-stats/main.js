@@ -147,7 +147,7 @@ export default class FleetStats extends View {
                 .size_full()
                 .overflow_hidden()
                 .px(14)
-                .gap(16)
+                .gap(8)
                 .items_center()
                 .justify_end()
                 // the status band's own look, so the two blocks read as one band
@@ -202,13 +202,18 @@ export default class FleetStats extends View {
                         ),
                 )
                 .children(
+                    // one pill a group, as the ⛽ one (FRM-735); a line wider than the block shrinks them, never the ⛽
+                    // pill (dima, 8 Dec 16:18)
                     parts.map((part) =>
-                        // a line wider than the block shrinks its stats, never the ⛽ pill (dima, 8 Dec 16:18)
-                        div()
+                        h_flex()
                             .id(`${MOD}-${part.key}`)
                             .min_w(0)
-                            .truncate()
-                            .child(part.text),
+                            .h(20)
+                            .px(9)
+                            .items_center()
+                            .rounded(10)
+                            .bg(t.hover)
+                            .child(div().min_w(0).truncate().child(part.text)),
                     ),
                 )
         );

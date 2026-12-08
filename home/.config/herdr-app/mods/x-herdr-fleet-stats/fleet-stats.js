@@ -1,7 +1,7 @@
 // the fleet's last hours as the band draws them, pure: the list file's rows read off `x fleet stats --json`, grouped and
 // worded; one row added to stats.json draws with no code edit (FRM-705, dima: «make it easy to change»)
 
-/** @typedef {{ field: string, label: string, unit: 'count' | 'length' | 'duration', group?: string }} StatRow */
+/** @typedef {{ field?: string, fields?: string[], lead?: string, label?: string, unit: 'count' | 'length' | 'duration', group?: string }} StatRow */
 /** @typedef {{ id: string, lead?: string, join?: string }} StatGroup */
 /** @typedef {{ hours: number, gapSeconds?: number, rows: StatRow[], groups?: StatGroup[] }} StatList `gapSeconds` the least time between two runs of x */
 /** @typedef {{ key: string, text: string }} BandPart */
@@ -36,29 +36,56 @@ export function valueText(raw, unit) {
 }
 
 /**
- * the band's parts in the list's order: a group draws where its first row stands, its rows side by side; a row with no
- * group, or one the answer lacks, draws alone or not at all
+ * a row's raw value: its field, or its fields summed (a list by its size, the sum a list of that length); null when the
+ * answer lacks every one
+ * @param {unknown} data @param {StatRow} row
+ */
+function rawOf(data, row) {
+    if (!row.fields) return fieldAt(data, row.field ?? '');
+    const found = row.fields
+        .map((f) => fieldAt(data, f))
+        .filter((v) =>
+            row.unit === 'length' ? Array.isArray(v) : typeof v === 'number',
+        );
+    if (!found.length) return null;
+    const total = found.reduce(
+        /** @param {number} sum @param {unknown} v */
+        (sum, v) => sum + (Array.isArray(v) ? v.length : Number(v)),
+        0,
+    );
+    return row.unit === 'length' ? Array.from({ length: total }) : total;
+}
+
+/**
+ * the band's parts, a group each in the groups' order, its rows side by side; a row with no group draws alone after
+ * them, and one the answer lacks draws not at all, never a 0 it did not read
  * @param {StatList} list @param {unknown} data `x fleet stats --json`'s `data`
  * @returns {BandPart[]}
  */
 export function bandParts(list, data) {
     const groups = new Map((list.groups ?? []).map((g) => [g.id, g]));
+    const order = [...groups.keys()];
     /** @type {Map<string, string[]>} */
     const texts = new Map();
     for (const [i, row] of list.rows.entries()) {
-        const value = valueText(fieldAt(data, row.field), row.unit);
+        const value = valueText(rawOf(data, row), row.unit);
         if (value === null) continue;
         const key = row.group ?? `row-${i}`;
-        texts.set(key, [...(texts.get(key) ?? []), `${value} ${row.label}`]);
+        const words = [row.lead, value, row.label].filter(Boolean).join(' ');
+        texts.set(key, [...(texts.get(key) ?? []), words]);
     }
-    return [...texts].map(([key, words]) => {
-        const group = groups.get(key);
-        const text = words.join(group?.join ?? ' ');
-        return {
-            key,
-            text: group?.lead ? `${group.lead} ${text}` : text,
-        };
-    });
+    const rank = (/** @type {string} */ key) =>
+        groups.has(key) ? order.indexOf(key) : order.length;
+    return [...texts]
+        .sort(([a], [b]) => rank(a) - rank(b))
+        .map(([key, words]) => {
+            const group = groups.get(key);
+            const text = words.join(group?.join ?? ' ');
+            return {
+                key,
+                text: group?.lead ? `${group.lead} ${text}` : text,
+            };
+        });
 }
 
 /**
