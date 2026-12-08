@@ -4,7 +4,7 @@ import { h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
 import { openOverlay } from 'herdr';
 
-import { USAGE, json, onShelfWrite } from '../_shared/shelf.js';
+import { USAGE, json, onShelfWrite } from './shelf.js';
 
 /** @typedef {import('./status-types.js').Context} Context */
 /** @typedef {import('./status-types.js').AsyncContext} AsyncContext */
