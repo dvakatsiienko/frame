@@ -81,7 +81,7 @@ You are a fleet member clio summoned or briefed. Your role skill says what you d
 - sixth sense's posts are `crew-sixth-sense/posting.md`; a side lane records its clean by `watch-pr.sh --verified` too; codie's done comment says «verified clean, round N»
 
 **proof**
-- a worktree: `EnterWorktree` (it seeds itself), or `git -c filter.git-crypt.smudge=cat -c filter.git-crypt.required=false worktree add -b <branch> .claude/worktrees/<ticket>-<slug> main` (frame needs the `-c`s); then `bun worktree:seed <path>` in bytes, `x lane seed <path>` in frame <!-- mac -->
+- a worktree: `git -c filter.git-crypt.smudge=cat -c filter.git-crypt.required=false worktree add -b <branch> .claude/worktrees/<ticket>-<slug> main`; then `bun worktree:seed <path>` in bytes, `x lane seed <path>` in frame; never `EnterWorktree` (it refuses heredocs, `cd`, `git -C`) <!-- mac -->
 - skill loads: `x:guide-code` before code, `x:browser-headless` before a ui check, `x:github-contrib` before a `gh` write
 - run the thing first: `agent-browser` at 390 and 1280 plus the failing path, and the essentials on every touched view
 - a tool the tests need is proven on the ci runner, not the mac
