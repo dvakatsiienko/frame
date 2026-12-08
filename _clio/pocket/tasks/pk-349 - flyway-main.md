@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-08T15:19:48Z'
+updated_date: '2026-12-08T15:40:33Z'
 labels:
   - s
   - clio-main
@@ -127,4 +127,12 @@ PK-349:W2788 (2026-12-08 17:03, dima) so the herdr codie can move to cc mods ins
 PK-349:W2789 (2026-12-08 17:05, dima) I am done steering the herdr codie.
 PK-349:W2790 (2026-12-08 17:05, dima) move him on to the next work; I go cook, ping me if you want me.
 → homes: W2787–W2788 answered 17:03 (herdr buildable scope done; the redesign FRM-591 not today; the codie on cc mods); W2789–W2790 the codie steered to FRM-729 slice D, then FRM-686 (17:04)
+
+17:40 the 3 Dec groom backlog, groomed by hand 8 Dec:
+PK-349:W2791 (2026-12-03 15:09, dima) the renovate wake from n8n: why is a new GitHub key needed? can we reuse the existing one by widening its scope or permissions? if truly not, create a new key yourself in the agent browser with the right settings, and propose a top-7 name that aligns with the existing keys. ❓
+PK-349:W2792 (2026-12-03 15:29, dima) I saw codie call the react tool with 👀: are emoji reactions in already? when will I see them in chat? ❓
+PK-349:W2793 (2026-12-03 15:29, dima) I plan to stop at ~90 % of the weekly usage, so we have ~16 % of the weekly budget for today.
+PK-349:W2794 (2026-12-03 15:29, dima) will the speak lane fully finish speak v2 today? can the mods lane solve everything planned for it today? herdr, I assume not. ❓
+PK-349:W2795 (2026-12-03 15:29, dima) once your tails are solved, after the second wind: peek the speak and mods lanes and see the order; if not all the scope is solvable today, I pick what I want most; after speak and cc mods are groomed, we peek herdr.
+→ homes: W2791 FRM-465's identity line (an own GitHub App, key renovate-golden), acted 3 Dec; W2792 FRM-582, reactions shipped and closed 8 Dec; W2793 that day's budget, spent (the week reset 7 Dec); W2794–W2795 answered by the 3 Dec peek and the 4 Dec park; nothing open
 <!-- SECTION:NOTES:END -->
