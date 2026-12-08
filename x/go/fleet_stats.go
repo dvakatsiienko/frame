@@ -269,9 +269,11 @@ func statsFoldAt(dir, sessions, reactions string, now time.Time, hours int, only
 			continue
 		}
 		fleet.Reactions += n
-		if f := a.Threads[sid]; f != nil {
-			f.Reactions += n
+		// a thread that ran no turn in the window still carries its reactions, so the threads add up to the fleet
+		if a.Threads[sid] == nil {
+			a.Threads[sid] = newStatsFold()
 		}
+		a.Threads[sid].Reactions += n
 	}
 	slices.Sort(fleet.AskWaitS)
 	a.Fleet = *fleet

@@ -97,7 +97,7 @@ const cells = (text: string) =>
 const lineOf = (l: unknown) =>
     bandParts(l as never, answer.data)
         .map((p) => p.text)
-        .join('   ');
+        .join(' ');
 
 describe('the band (FRM-735)', () => {
     test('one part per group, second winds, messages, parked, empty wakes', () => {
@@ -114,6 +114,14 @@ describe('the band (FRM-735)', () => {
             .split(/\s+/)
             .filter((w) => /^\p{L}+$/u.test(w) && w !== 'h' && w !== 'm');
         expect(words).toEqual([...new Set(words)]);
+    });
+
+    test('a summed piece missing one of its fields is left out, never a part sum', () => {
+        const winds = { ...answer.data.fleet.winds, bySelf: undefined };
+        const fleet = { ...answer.data.fleet, winds };
+        expect(bandParts(list, { fleet }).map((p) => p.text)[0]).toBe(
+            '🐦‍🔥 3 auto',
+        );
     });
 
     test('a field the answer lacks leaves its piece out, never a 0', () => {
@@ -149,8 +157,14 @@ describe('the band (FRM-735)', () => {
         expect(texts.at(-1)).toBe('24 hours read');
     });
 
-    test('the line reads shorter than the one before it', () => {
-        expect(cells(lineOf(list))).toBeLessThan(cells(lineOf(oldList)));
+    // in px at the band's 11.8 px text (a cell about 7 px): the old parts sat 16 px apart, each new pill adds 9 px a side
+    // and sits 8 px from the next (main.js)
+    test('the line reads shorter than the one before it, pill edges counted', () => {
+        const width = (l: unknown, edge: number, gap: number) => {
+            const n = bandParts(l as never, answer.data).length;
+            return cells(lineOf(l)) * 7 + n * edge + (n - 1) * gap;
+        };
+        expect(width(list, 18, 8)).toBeLessThan(width(oldList, 0, 16));
     });
 });
 

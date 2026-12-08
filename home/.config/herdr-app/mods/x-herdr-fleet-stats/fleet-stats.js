@@ -37,7 +37,7 @@ export function valueText(raw, unit) {
 
 /**
  * a row's raw value: its field, or its fields summed (a list by its size, the sum a list of that length); null when the
- * answer lacks every one
+ * answer lacks any one
  * @param {unknown} data @param {StatRow} row
  */
 function rawOf(data, row) {
@@ -47,7 +47,8 @@ function rawOf(data, row) {
         .filter((v) =>
             row.unit === 'length' ? Array.isArray(v) : typeof v === 'number',
         );
-    if (!found.length) return null;
+    // a sum short of one of its fields would read as the whole: drawn only when every field answered
+    if (found.length < row.fields.length) return null;
     const total = found.reduce(
         /** @param {number} sum @param {unknown} v */
         (sum, v) => sum + (Array.isArray(v) ? v.length : Number(v)),

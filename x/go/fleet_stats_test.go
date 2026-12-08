@@ -300,9 +300,9 @@ func TestFleetStatsReactions(t *testing.T) {
 		}
 	}
 	a := w.fold(24)
-	got := []int{a.Fleet.Reactions, a.Threads["x"].Reactions}
-	if !slices.Equal(got, []int{3, 2}) {
-		t.Fatalf("reactions fleet, x: %v, want [3 2]", got)
+	got := []int{a.Fleet.Reactions, a.Threads["x"].Reactions, a.Threads["y"].Reactions}
+	if !slices.Equal(got, []int{3, 2, 1}) {
+		t.Fatalf("reactions fleet, x, y: %v, want [3 2 1]", got)
 	}
 	if only := w.fold(24, "x").Fleet.Reactions; only != 2 {
 		t.Fatalf("reactions with --thread x: %d, want 2", only)
