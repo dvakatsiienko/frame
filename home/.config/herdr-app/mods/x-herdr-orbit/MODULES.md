@@ -16,7 +16,6 @@ read this before a change: find the one module that owns the state you touch, an
 
 - `orbit.js` — orbit's own: the keys it carries over, the cards' paint, the pin setting, the serial reads, ⌘⇧K's tick-all, the steer box's keys, 🔥, the rounds kept
 - `ask-card.js` — an ask's title, its body as small markdown, the ➡️ line, the room beside the id pill
-- `deck-parts.js` — orbit's header
 - `pictures.js` — the files an ask names
 
 ## shared — in `../_shared/`, landed beside the mod by `mod.json`'s `shared`

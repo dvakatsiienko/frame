@@ -47,6 +47,7 @@ vi.mock('herdr', () => ({
     home: () => '/Users/me',
     readTextFile: async () => JSON.stringify({ lanes: at.lanes }),
     run: vi.fn(),
+    settings: () => ({}),
     theme: () => ({}),
     watchFolder: () =>
         new Promise((done) => {

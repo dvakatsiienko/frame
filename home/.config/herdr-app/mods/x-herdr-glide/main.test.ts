@@ -44,6 +44,7 @@ vi.mock('herdr', () => ({
             ? JSON.stringify(LANES)
             : readFileSync(path, 'utf8'),
     run: vi.fn(),
+    settings: () => ({}),
     theme: () => ({}),
     watchFolder: () => new Promise(() => {}),
 }));

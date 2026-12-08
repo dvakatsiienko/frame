@@ -1,23 +1,12 @@
-import os from 'os';
 import { InputState, h_flex } from 'gpui-base';
 import { View, div, svg } from 'gpui-kit';
-import {
-    exec,
-    focused,
-    notify,
-    panes,
-    props,
-    run,
-    setShared,
-    spaces,
-    theme,
-    window,
-} from 'herdr';
+import { focused, notify, panes, props, setShared, spaces, theme } from 'herdr';
 
 import { takeCommands } from './commands.js';
 import { USAGE_CLOSED_AT } from './five-hour.js';
-import { WIN, gitStatus, prsFor, syncRepo } from './git.js';
+import { gitStatus, prsFor, syncRepo } from './git.js';
 import { createRepoPage } from './repo-page.js';
+import { SIZE } from './ui-type.js';
 import { createUsageView } from './usage.js';
 
 /** @typedef {import('./status-types.js').Context} Context */
@@ -35,43 +24,10 @@ import { createUsageView } from './usage.js';
 // x-herdr-status: the status bar, a clone of Herdr's workspace-status (0.1.10); changes: no agents count (the agents
 // list shows them; the "N sub-agents working" item went too, 2026-11-05: the chat's chips show them).
 // MODULES.md names the module that owns each part.
-// Also: "Folder" and "VS Code" open the focused terminal's folder (else the space's), on this
-// computer only (`open`).
 // The branch name opens a list of the repo's branches to `git switch` to; "PR #N" opens its PR.
 // The branch itself is read with git every 3 s (`readGit`): Herdr's own pane/space `branch` kept
 // the old name after a `git switch` typed in the terminal (0.1.11). "Sync" = fetch, then pull --ff-only.
 // PRs: GitHub through gh, Azure DevOps through its REST API (azure-prs.ps1, git's stored credential).
-
-/** @param {string} folder @param {'code' | 'folder'} what */
-function openFolder(folder, what) {
-    const [cmd, args] =
-        what === 'code'
-            ? WIN
-                ? ['cmd', ['/c', 'code', folder]]
-                : ['code', [folder]] // code is code.cmd on Windows
-            : // Not explorer itself: exec starts programs hidden, and so is the window explorer opens.
-              WIN
-              ? ['cmd', ['/c', 'start', '', folder.replace(/\//g, '\\')]]
-              : [os.platform() === 'darwin' ? 'open' : 'xdg-open', [folder]];
-    exec(cmd, args).then(
-        (/** @type {ExecResult} */ r) => {
-            if (what === 'code' && r.code)
-                notify({
-                    body:
-                        (r.stderr || r.stdout).trim() ||
-                        'Is `code` on the PATH?',
-                    level: 'error',
-                    title: "Couldn't open VS Code",
-                });
-        },
-        (/** @type {unknown} */ e) =>
-            notify({
-                body: String(e),
-                level: 'error',
-                title: `Couldn't run ${cmd}`,
-            }),
-    );
-}
 
 export default class WorkspaceStatus extends View {
     page = createRepoPage({
@@ -220,16 +176,6 @@ export default class WorkspaceStatus extends View {
                 .child(text);
         const folder =
             space && !space.machine ? focused()?.cwd || space.folder : '';
-        /** @param {string} id @param {string} icon @param {string} text @param {'code' | 'folder'} what */
-        const button = (id, icon, text, what) =>
-            label(icon, text)
-                .id(id)
-                .cursor_pointer()
-                .hover((s) => s.text_color(t.foreground))
-                .tooltip(
-                    `${what === 'code' ? 'Open in VS Code' : 'Open in Explorer'}: ${folder}`,
-                )
-                .on_click(() => openFolder(folder, what));
         const f = focused();
         const gitDir = folder;
         this.folder = gitDir; // what readGit reads on its next tick
@@ -271,9 +217,9 @@ export default class WorkspaceStatus extends View {
                 .bg(t.chrome)
                 .border_t(1)
                 .border_color(t.border)
-                .text_size(11.8)
+                .text_size(SIZE.small)
                 .text_color(t.muted)
-                // left-packed in his order: the machine, branch, folder, VS Code, the palette (dima's o19, 3 Dec)
+                // left-packed in his order: the machine, the branch (dima's o19, 3 Dec)
                 .child(
                     label(
                         space?.machine ? 'server' : 'monitor',
@@ -305,24 +251,6 @@ export default class WorkspaceStatus extends View {
                                     }),
                             ),
                     ),
-                )
-                .when(Boolean(folder), (el) =>
-                    el
-                        .child(
-                            button('open-folder', 'folder', 'Folder', 'folder'),
-                        )
-                        .child(
-                            button('open-code', 'file-text', 'VS Code', 'code'),
-                        ),
-                )
-                .child(
-                    div()
-                        .id('palette')
-                        .text_color(t.dim)
-                        .on_click(() => run('app.palette'))
-                        .child(
-                            `${window()?.platform === 'macos' ? '⌘' : 'Ctrl'} Shift P  commands`,
-                        ),
                 )
                 .when(Boolean(pr), (el) =>
                     el.child(

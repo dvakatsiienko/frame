@@ -71,6 +71,7 @@ import {
 import { TAB_HELD, createTabMember, loopOf } from './tab-loop.js';
 import { START_ROW, createThreadFeed } from './thread-feed.js';
 import { NAMES_KEY } from './thread-keys.js';
+import { sans } from './ui-type.js';
 
 /** @typedef {import('./chat-types.js').Color} Color */
 /** @typedef {import('./chat-types.js').Context} Context */
@@ -79,7 +80,6 @@ import { NAMES_KEY } from './thread-keys.js';
 /** @typedef {import('./chat-types.js').Theme} Theme */
 
 // the ui font, as the old chat drew it
-const SANS = '.AppleSystemUIFont';
 // the time of a click on a note's words, in this window's shared store
 const NOTE_CLICK = 'chat.note-click';
 
@@ -662,7 +662,7 @@ export default class Chat extends View {
             .font_family(
                 look.font === 'mono'
                     ? String(settings().font_family ?? 'JetBrains Mono')
-                    : SANS,
+                    : sans(),
             );
         const overlay = props()?.overlay;
         if (overlay)

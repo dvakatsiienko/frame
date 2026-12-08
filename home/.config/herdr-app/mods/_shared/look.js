@@ -7,11 +7,9 @@ import { settings } from 'herdr';
 /** @typedef {import('gpui-kit').Color} Color */
 /** @typedef {import('./deck-types.js').Theme} Theme */
 
-// the system font: herdr's own UI font (Geist) ships one face, so markdown's **bold** drew flat in it
-export const SANS = '.AppleSystemUIFont';
-// one type scale: names and ask text, secondary lines, the smallest anywhere; secondary text is `muted`, never `dim`,
-// which reads 2.95:1 on paper's white (muted 5.48:1, 5.07:1 on a card's `raised`)
-export const SIZE = { main: 15, secondary: 13, small: 12 };
+import { HEADER_HEIGHT, SIZE } from './ui-type.js';
+
+export { SIZE };
 
 /**
  * @param {Theme} t
@@ -41,6 +39,21 @@ export const line = (color, size) =>
         .text_size(size)
         .text_color(color);
 
+/** a column's first head: its emoji and name, a hairline under it at the height every column shares @param {Theme} t @param {string} text */
+export const panelHeader = (t, text) =>
+    div()
+        .h(HEADER_HEIGHT)
+        .flex_none()
+        .flex()
+        .items_center()
+        .px(14)
+        .border_b_1()
+        .border_color(t.border)
+        .text_size(SIZE.heading)
+        .font_bold()
+        .text_color(t.foreground)
+        .child(text);
+
 /** a block's head: a hairline above, its emoji, its name and its count in words @param {Theme} t @param {string} text */
 export const sectionHeader = (t, text) =>
     div()
@@ -50,8 +63,8 @@ export const sectionHeader = (t, text) =>
         .pt(8)
         .border_t_1()
         .border_color(t.border)
-        .text_size(SIZE.secondary)
-        .font_semibold()
+        .text_size(SIZE.heading)
+        .font_bold()
         .text_color(t.foreground)
         .child(text);
 

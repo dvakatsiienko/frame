@@ -24,6 +24,7 @@ import {
     pressOf,
     shownPanelIn,
 } from './header-model.js';
+import { SIZE } from './ui-type.js';
 
 /** @typedef {import('gpui-kit').Color} Color */
 /** @typedef {Record<'background' | 'blocked' | 'border' | 'dim' | 'done' | 'foreground' | 'hover' | 'selected' | 'surface', Color>} Theme */
@@ -76,7 +77,7 @@ export default class ChatHeader extends View {
             .bg(t.background)
             .border_b(1)
             .border_color(t.border)
-            .text_size(12);
+            .text_size(SIZE.small);
         const pane = this.thread();
         const tree = layout();
         const { isFindOpen } = chatShownOf(shared(CHAT_SHOWN));
@@ -187,7 +188,7 @@ function statusMark(t, status) {
             .items_center()
             .rounded(5)
             .bg(/** @type {Color} */ (`${t.blocked}26`))
-            .text_size(11)
+            .text_size(SIZE.label)
             .font_semibold()
             .text_color(t.blocked)
             .child('Needs you');
@@ -240,7 +241,7 @@ function viewSwitch(t, here, paneId, onFlip) {
             .flex()
             .items_center()
             .rounded(5)
-            .text_size(12)
+            .text_size(SIZE.small)
             .font_medium()
             .when(id === here, (el) =>
                 el.bg(t.selected).text_color(t.foreground),

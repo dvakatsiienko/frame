@@ -5,6 +5,8 @@
 import { h_flex } from 'gpui-base';
 import { div, image } from 'gpui-kit';
 
+import { SIZE } from './ui-type.js';
+
 const THUMB_SIZE = 56;
 
 /**
@@ -37,7 +39,7 @@ export function attachRow(
             .justify_center()
             .rounded_full()
             .bg(t.background)
-            .text_size(11)
+            .text_size(SIZE.label)
             .text_color(t.foreground)
             .cursor_pointer()
             .tooltip('Remove')
@@ -88,7 +90,7 @@ export function attachRow(
                           .rounded(8)
                           .border(1)
                           .border_color(t.border)
-                          .text_size(12)
+                          .text_size(SIZE.small)
                           .text_color(t.muted)
                           .tooltip(path)
                           .child(

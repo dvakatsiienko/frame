@@ -50,6 +50,7 @@ import {
 } from './tab-status.js';
 import { THREADS_KEY } from './thread-facts.js';
 import { NAMES_KEY } from './thread-keys.js';
+import { SIZE, sans } from './ui-type.js';
 
 // antenna's knobs as it saves them; «show tabs» off draws the focused thread in place of the pills
 const ANTENNA_SETTINGS = 'antenna.settings';
@@ -270,7 +271,7 @@ export default class TabPills extends View {
             .px(6)
             .gap(10)
             .items_center()
-            .text_size(13)
+            .text_size(SIZE.secondary)
             .when(Boolean(line), (el) =>
                 el
                     .child(
@@ -295,7 +296,7 @@ export default class TabPills extends View {
                                         'pills-wait',
                                         line?.wait ?? '',
                                     )
-                                        .font_family('.AppleSystemUIFont')
+                                        .font_family(sans())
                                         .text_color(t.dim),
                                 ),
                         ),
@@ -372,7 +373,7 @@ export default class TabPills extends View {
                                 .pr(6)
                                 .gap(9)
                                 .items_center()
-                                .text_size(13)
+                                .text_size(SIZE.secondary)
                                 .when(isStatusShown, (el) =>
                                     el.child(tile(t, p)),
                                 )
@@ -394,7 +395,7 @@ export default class TabPills extends View {
                 .rounded(13)
                 .border_1()
                 .cursor_pointer()
-                .text_size(13)
+                .text_size(SIZE.secondary)
                 .when(this.drag.isIdle(), (el) => el.tooltip(name.full))
                 .when(c.active, (el) => el.bg(t.selected).border_color(t.input))
                 .when(!c.active, (el) =>
@@ -481,7 +482,7 @@ export default class TabPills extends View {
                         .rounded_full()
                         .bg(t.raised)
                         .cursor_pointer()
-                        .text_size(13)
+                        .text_size(SIZE.secondary)
                         .text_color(t.dim)
                         .hover((s) => s.text_color(t.foreground))
                         .tooltip('Go to a tab in any space')

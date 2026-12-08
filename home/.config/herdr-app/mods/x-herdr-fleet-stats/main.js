@@ -11,6 +11,7 @@ import { fiveHourOf, fivePace } from './five-hour.js';
 import { bandParts, skipWords, statsOf } from './fleet-stats.js';
 import { createStatsRunner } from './runner.js';
 import { USAGE, json, onShelfWrite } from './shelf.js';
+import { SIZE } from './ui-type.js';
 import { createUsagePopup } from './usage-popup.js';
 
 /** @typedef {import('gpui-kit').Context} Context */
@@ -178,7 +179,7 @@ export default class FleetStats extends View {
                 .bg(t.chrome)
                 .border_t(1)
                 .border_color(t.border)
-                .text_size(11.8)
+                .text_size(SIZE.small)
                 .text_color(t.muted)
                 // the 5h window is the plan's, the rest the fleet's: its own pill, a rule between them (his 14:32 shot)
                 .when(Boolean(pace.pace || pace.reset), (el) =>

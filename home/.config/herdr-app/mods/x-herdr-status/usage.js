@@ -4,6 +4,7 @@ import { h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
 
 import { USAGE, json } from './shelf.js';
+import { SIZE } from './ui-type.js';
 
 /** @typedef {import('./status-types.js').Context} Context */
 /** @typedef {import('./status-types.js').AsyncContext} AsyncContext */
@@ -157,14 +158,14 @@ export function createUsageView(deps) {
             .w_full()
             .p(5)
             .bg(t.popover)
-            .text_size(12.8)
+            .text_size(SIZE.secondary)
             .child(
                 h_flex()
                     .h(30)
                     .flex_none()
                     .px(8)
                     .items_center()
-                    .text_size(11)
+                    .text_size(SIZE.label)
                     .text_color(t.dim)
                     .child(div().flex_1().child('Plan usage'))
                     .child(
@@ -236,7 +237,7 @@ export function createUsageView(deps) {
                         )
                         .child(
                             div()
-                                .text_size(11)
+                                .text_size(SIZE.label)
                                 .text_color(t.dim)
                                 .child(
                                     [resetText(w), w.spend]
@@ -253,7 +254,7 @@ export function createUsageView(deps) {
                     .px(8)
                     .flex()
                     .items_center()
-                    .text_size(11)
+                    .text_size(SIZE.label)
                     .text_color(t.dim)
                     .child(
                         deps.usage()?.at

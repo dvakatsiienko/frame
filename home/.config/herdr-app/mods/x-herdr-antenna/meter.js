@@ -5,6 +5,7 @@ import { h_flex } from 'gpui-base';
 import { PathBuilder, div } from 'gpui-kit';
 
 import { WIND, meterLevel } from './details.js';
+import { SIZE } from './ui-type.js';
 
 /** @typedef {Record<string, import('gpui-kit').Color>} Theme */
 
@@ -20,7 +21,7 @@ const label = (t, percent) =>
         .flex_none()
         .w(28)
         .text_right()
-        .text_size(11)
+        .text_size(SIZE.label)
         .text_color(t.dim)
         .child(`${percent}%`);
 
@@ -124,7 +125,7 @@ export function meterPill(t, percent, wind = WIND) {
         .flex()
         .items_center()
         .bg(/** @type {import('gpui-kit').Color} */ (`${color}24`))
-        .text_size(10.5)
+        .text_size(SIZE.label)
         .font_semibold()
         .text_color(color)
         .child(`${percent}%`);

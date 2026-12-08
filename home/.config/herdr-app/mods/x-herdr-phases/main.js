@@ -21,7 +21,7 @@ import {
 import { keep, kept } from './kept-store.js';
 import { createKeyPress } from './keypress.js';
 import { carryDeckValues } from './legacy.js';
-import { SANS, SIZE, sectionHeader } from './look.js';
+import { SIZE, sectionHeader } from './look.js';
 import { PIDS_KEY, focusedOf, inReadOrder } from './orbit-order.js';
 import { phasesShown } from './phases-shown.js';
 import { phasesResize } from './phases-size.js';
@@ -38,6 +38,7 @@ import { createTabMember } from './tab-loop.js';
 import { THREADS_BEAT_MS } from './thread-facts.js';
 import { ORDER_KEY } from './thread-keys.js';
 import { createTurns } from './ticks-file.js';
+import { sans } from './ui-type.js';
 
 /** @typedef {import('./deck-types.js').Context} Context */
 /** @typedef {import('./deck-types.js').Theme} Theme */
@@ -275,9 +276,9 @@ export default class Phases extends View {
         if (box) cx.timer.after(0, () => box.focus());
         return v_flex()
             .id('x-herdr-phases')
-            .font_family(SANS)
+            .font_family(sans())
             .size_full()
-            .bg(t.canvas)
+            .bg(t.chrome)
             .on_size_change((size) => {
                 this.blockPx = size.height;
                 this.fit();

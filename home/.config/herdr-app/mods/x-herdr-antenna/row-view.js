@@ -1,10 +1,11 @@
-// a thread row's content (8 Dec): the name's line carries the model, the meter, keep hot and the dot; the wait gets a
-// line of its own, so it is never cut by the columns, and its time sits at that line's right end
+// a thread row's content (8 Dec): the name's line carries the model, the meter and the dot; the wait gets a line of its
+// own, so it is never cut by the columns, its time and keep hot at that line's right end (dima, 23:32)
 
 import { h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
 
 import { waitRuns } from './details.js';
+import { SIZE, sans } from './ui-type.js';
 
 /** @typedef {import('gpui-kit').NativeElement} NativeElement */
 
@@ -28,8 +29,9 @@ export const rowHeightOf = (isCompact, hasWaitLine) =>
  *   model: string | null,
  *   effort: string | null,
  *   mark: NativeElement | null,
+ *   hot: NativeElement | null,
  *   tail: (el: NativeElement) => NativeElement,
- * }} row `tail` adds the name line's right columns: the meter, keep hot, the dot
+ * }} row `tail` adds the name line's right columns: the meter, the dot; `hot` ends the wait line, or the name line without one
  * @returns {(el: NativeElement) => NativeElement}
  */
 export function rowBody({
@@ -43,6 +45,7 @@ export function rowBody({
     model,
     effort,
     mark,
+    hot,
     tail,
 }) {
     const isSignage = look === 'signage';
@@ -62,11 +65,9 @@ export function rowBody({
                         div()
                             .min_w(0)
                             .truncate()
-                            .text_size(14)
+                            .text_size(SIZE.main)
                             .when(isSignage, (n) =>
-                                n
-                                    .font_family('.AppleSystemUIFont')
-                                    .font_semibold(),
+                                n.font_family(sans()).font_semibold(),
                             )
                             .when(!isSignage, (n) => n.font_medium())
                             .text_color(isQuiet ? t.muted : t.foreground)
@@ -78,7 +79,7 @@ export function rowBody({
                 el.child(
                     div()
                         .flex_none()
-                        .text_size(11)
+                        .text_size(SIZE.label)
                         .text_color(t.dim)
                         .child(more.idle ?? ''),
                 ),
@@ -87,14 +88,15 @@ export function rowBody({
                 el.child(
                     div()
                         .flex_none()
-                        .text_size(11)
+                        .text_size(SIZE.label)
                         .text_color(t.dim)
                         .child((more.model ?? []).join(' ')),
                 ),
             )
             .when(Boolean(more.model) && isSignage && Boolean(model), (el) =>
                 el.child(modelPill(t, model ?? '', effort)),
-            ),
+            )
+            .when(!hasWaitLine && Boolean(hot), (el) => el.child(hot)),
     );
     // plain runs, a fleet name bold (W41), one line, clipped: a row is clicked and dragged, never selected, so no text
     // view and no I-beam here (dima, 18:34 and 18:51)
@@ -103,8 +105,8 @@ export function rowBody({
         .gap(6)
         .items_center()
         // herdr's UI font ships one face, so bold drew flat in it
-        .font_family('.AppleSystemUIFont')
-        .text_size(11.5)
+        .font_family(sans())
+        .text_size(SIZE.small)
         .text_color(t.dim)
         .child(
             h_flex()
@@ -116,7 +118,9 @@ export function rowBody({
                 .whitespace_nowrap()
                 .when(Boolean(more.wait), (el) =>
                     el
-                        .child(div().flex_none().text_size(12).child('🔭'))
+                        .child(
+                            div().flex_none().text_size(SIZE.small).child('🔭'),
+                        )
                         .children(
                             waitRuns(more.wait ?? '').map((run) =>
                                 div()
@@ -135,7 +139,7 @@ export function rowBody({
             el.child(
                 div()
                     .flex_none()
-                    .text_size(isSignage ? 10 : 11)
+                    .text_size(SIZE.label)
                     .when(isSignage, (d) =>
                         d
                             .font_semibold()
@@ -144,7 +148,8 @@ export function rowBody({
                     )
                     .when(!isSignage, (d) => d.child(more.idle ?? '')),
             ),
-        );
+        )
+        .when(Boolean(hot), (el) => el.child(hot));
     return (el) =>
         el
             .when(isSignage, (row) =>
@@ -197,8 +202,8 @@ export function modelPill(t, model, effort) {
         .rounded(10)
         .border_1()
         .border_color(t.border)
-        .font_family('.AppleSystemUIFont')
-        .text_size(11)
+        .font_family(sans())
+        .text_size(SIZE.label)
         .text_color(t.muted)
         .tooltip(effort ? `${model}, ${effort} effort` : model)
         .child(model)

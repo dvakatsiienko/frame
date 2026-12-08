@@ -16,6 +16,7 @@ import {
 import { createForeground } from './foreground.js';
 import { LOOK_KEY, SIZE_MAX, SIZE_MIN, lookOf, withChange } from './look.js';
 import { ROWS } from './rows.js';
+import { SIZE } from './ui-type.js';
 
 /** @typedef {import('gpui-kit').Color} Color */
 /** @typedef {import('gpui-kit').Element} Element */
@@ -74,18 +75,23 @@ export default class ChatSettings extends View {
             .w_full()
             .p(5)
             .bg(t.popover)
-            .text_size(12.8)
+            .text_size(SIZE.secondary)
             .child(
                 h_flex()
                     .px(8)
                     .py(4)
                     .items_center()
                     .justify_between()
-                    .child(div().text_size(11).text_color(t.dim).child('Chat'))
+                    .child(
+                        div()
+                            .text_size(SIZE.label)
+                            .text_color(t.dim)
+                            .child('Chat'),
+                    )
                     .child(
                         div()
                             .id('look-reset')
-                            .text_size(11)
+                            .text_size(SIZE.label)
                             .text_color(t.dim)
                             .cursor_pointer()
                             .hover((style) => style.text_color(t.foreground))
@@ -146,7 +152,7 @@ export default class ChatSettings extends View {
                         .flex()
                         .items_center()
                         .rounded(5)
-                        .text_size(12)
+                        .text_size(SIZE.small)
                         .cursor_pointer()
                         .when(value === choice, (el) =>
                             el.bg(t.selected).text_color(t.foreground),
@@ -208,7 +214,7 @@ export default class ChatSettings extends View {
                         .border(1)
                         .border_color(t.border)
                         .bg(t.surface)
-                        .text_size(12)
+                        .text_size(SIZE.small)
                         .text_color(t.foreground)
                         .when(Boolean(box), (inner) =>
                             box ? inner.child(Input.new(box)) : inner,

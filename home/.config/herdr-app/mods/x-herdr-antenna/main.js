@@ -54,6 +54,7 @@ import {
     readNames,
     sessionName,
 } from './thread-names.js';
+import { HEADER_HEIGHT, SIZE, sans } from './ui-type.js';
 
 /** @typedef {Record<string, import('gpui-kit').Color> & import('./drag-view.js').DragTheme} Theme */
 /** @typedef {import('gpui-kit').Context} Context */
@@ -367,7 +368,7 @@ export default class Antenna extends View {
             .gap(6)
             .flex_none()
             .items_center()
-            .text_size(11)
+            .text_size(SIZE.label)
             .font_medium()
             .text_color(t.dim)
             .child(svg('mods/workspace-chrome/pin.svg').size(11).flex_none())
@@ -402,7 +403,7 @@ export default class Antenna extends View {
             .w_full()
             .p(5)
             .bg(t.popover)
-            .text_size(12.8)
+            .text_size(SIZE.secondary)
             .on_key_down((/** @type {{ key: string }} */ e) => {
                 if (e.key === 'enter') pick();
                 else if (e.key === 'escape') closeOverlay(overlay);
@@ -433,7 +434,12 @@ export default class Antenna extends View {
                             .flex_1()
                             .child(isPinned ? 'Unpin' : 'Pin'),
                     )
-                    .child(div().text_size(11).text_color(t.dim).child('⌘⌥P')),
+                    .child(
+                        div()
+                            .text_size(SIZE.label)
+                            .text_color(t.dim)
+                            .child('⌘⌥P'),
+                    ),
             );
     }
 
@@ -447,7 +453,7 @@ export default class Antenna extends View {
                 .h(18)
                 .rounded(5)
                 .bg(/** @type {import('gpui-kit').Color} */ (`${t.blocked}26`))
-                .text_size(10.5)
+                .text_size(SIZE.label)
                 .font_semibold()
                 .text_color(t.blocked)
                 .flex()
@@ -494,7 +500,7 @@ export default class Antenna extends View {
             .border_1()
             .border_color(isOn ? t.solid : t.border)
             .bg(isOn ? t.solid : t.surface)
-            .text_size(11)
+            .text_size(SIZE.label)
             .cursor_pointer()
             .hover((s) => s.opacity(0.85))
             .tooltip(isOn ? 'keep hot: on' : 'keep hot')
@@ -640,7 +646,7 @@ export default class Antenna extends View {
                     .h(30)
                     .flex_none()
                     .items_center()
-                    .text_size(11)
+                    .text_size(SIZE.label)
                     .font_medium()
                     .gap(6)
                     .text_color(t.dim)
@@ -695,6 +701,12 @@ export default class Antenna extends View {
             const body = rowBody({
                 effort: state?.effort ?? null,
                 hasWaitLine,
+                hot:
+                    knobs['antenna.details.hot'] === true
+                        ? state?.sid
+                            ? this.hotButton(t, state)
+                            : div().size(20).flex_none()
+                        : null,
                 isQuiet,
                 look: String(knobs['antenna.rowLook'] ?? 'signage'),
                 mark:
@@ -707,24 +719,16 @@ export default class Antenna extends View {
                 state: shown.dot,
                 t,
                 tail: (line) =>
-                    line
-                        .when(knobs['antenna.details.hot'] === true, (el) =>
-                            el.child(
-                                state?.sid
-                                    ? this.hotButton(t, state)
-                                    : div().size(20).flex_none(),
-                            ),
-                        )
-                        .when(knobs['antenna.details.context'] === true, (el) =>
-                            el.child(
-                                contextMeter(
-                                    t,
-                                    more.context ? state.context : null,
-                                    knobs['antenna.details.meter'],
-                                    windLines(),
-                                ),
+                    line.when(knobs['antenna.details.context'] === true, (el) =>
+                        el.child(
+                            contextMeter(
+                                t,
+                                more.context ? state.context : null,
+                                knobs['antenna.details.meter'],
+                                windLines(),
                             ),
                         ),
+                    ),
             });
             return body(
                 this.drag
@@ -792,16 +796,15 @@ export default class Antenna extends View {
             .size_full()
             .min_h(0)
             .bg(t.chrome)
-            .border_t(1)
-            .border_color(t.border)
-            .text_size(13)
+            .text_size(SIZE.secondary)
             .when(!isNarrow, (el) =>
                 el.child(
                     h_flex()
                         .px(16)
-                        .h(41)
-                        .pt(14)
-                        .pb(5)
+                        .h(HEADER_HEIGHT)
+                        .mb(6)
+                        .border_b_1()
+                        .border_color(t.border)
                         .flex_none()
                         .items_center()
                         .gap(8)
@@ -810,9 +813,9 @@ export default class Antenna extends View {
                                 .flex_1()
                                 .min_w(0)
                                 .truncate()
-                                .text_size(13)
-                                .font_family('.AppleSystemUIFont')
-                                .font_semibold()
+                                .text_size(SIZE.heading)
+                                .font_family(sans())
+                                .font_bold()
                                 .text_color(t.foreground)
                                 .child('📡 antenna'),
                         )
@@ -830,7 +833,7 @@ export default class Antenna extends View {
                                     .when(isSignage, (b) =>
                                         b.bg(t.foreground).font_semibold(),
                                     )
-                                    .text_size(12)
+                                    .text_size(SIZE.small)
                                     .line_height('17px')
                                     .whitespace_nowrap()
                                     .text_color(isSignage ? t.chrome : t.muted)
@@ -871,7 +874,7 @@ export default class Antenna extends View {
                 el.child(
                     div()
                         .px(16)
-                        .text_size(12)
+                        .text_size(SIZE.small)
                         .text_color(t.dim)
                         .child(
                             'No threads yet. A thread shows here once it reports its status.',
@@ -909,7 +912,7 @@ export default class Antenna extends View {
                         .child(
                             div()
                                 .id('an-widen')
-                                .text_size(13)
+                                .text_size(SIZE.secondary)
                                 .text_color(t.dim)
                                 .cursor_pointer()
                                 .hover((s) => s.text_color(t.foreground))

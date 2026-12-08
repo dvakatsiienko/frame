@@ -45,6 +45,7 @@ vi.mock('herdr', () => ({
     run: vi.fn(),
     setAgentOrder: vi.fn(),
     setShared: (key: string, value: unknown) => at.shared.set(key, value),
+    settings: () => ({}),
     shared: (key: string) => at.shared.get(key) ?? null,
     terminals: () => [],
     theme: () => ({}),

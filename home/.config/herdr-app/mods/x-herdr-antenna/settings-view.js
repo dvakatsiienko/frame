@@ -5,6 +5,7 @@ import { h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
 
 import { ANTENNA_KNOBS } from './settings.js';
+import { SIZE } from './ui-type.js';
 
 /** @typedef {import('./main.js').Theme} Theme */
 
@@ -37,13 +38,13 @@ export function settingsPopup(t, values, change) {
         .w_full()
         .p(6)
         .bg(t.popover)
-        .text_size(12.8)
+        .text_size(SIZE.secondary)
         .child(
             div()
                 .px(8)
                 .pt(4)
                 .pb(6)
-                .text_size(11)
+                .text_size(SIZE.label)
                 .text_color(t.dim)
                 .child('Antenna'),
         )
@@ -81,7 +82,7 @@ export function settingsPopup(t, values, change) {
                                     .rounded(5)
                                     .flex()
                                     .items_center()
-                                    .text_size(11.5)
+                                    .text_size(SIZE.small)
                                     .cursor_pointer()
                                     .when(c.value === value, (el) =>
                                         el

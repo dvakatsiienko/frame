@@ -1,0 +1,46 @@
+# STYLE.md: iTrout, the one look of dima's herdr
+
+draft, 8 Dec, waiting for dima's OK; no mod follows it yet. every panel we draw takes its fonts, sizes, colours and words from here, through `home/.config/herdr-app/mods/_shared/look.js`; a new mod starts from that module.
+
+## fonts
+
+- one ui family, **Barlow**, in four weights, shipped as files in a mod's `fonts/` (aperture's, OFL); herdr's own chrome gets it through the layout's `ui_font`, our panels through `look.js`'s `SANS`
+- terminal and code: `settings.font` (Hack Nerd Font), never touched here
+- open: chat prose in Barlow too, or the system font for long reading
+
+## type scale — five sizes, nothing between (`SIZE` in `_shared/ui-type.js`)
+
+- `heading` 17 — a column's or block's head, bold caps: bigger than any name under it
+- `main` 15 — a row's name, a block's main line
+- `secondary` 13 — secondary lines, ask text, phases
+- `small` 12 — times, counts, the band
+- `label` 11 — signage labels, caps, semibold
+
+## layout
+
+- every column opens with a head `HEADER_HEIGHT` (30) tall, its hairline under it, so the lines of all columns meet in one row (`panelHeader` in `look.js`)
+- the side columns share one colour, `chrome`; the chat between them is white
+
+## weights
+
+- regular for text, semibold for names and titles, bold only inside a count badge; no medium
+
+## colours
+
+- from `theme()` only, never a hex in a mod
+- the status colours are the theme's `working`, `blocked`, `done`, `idle`, the same in every panel
+- the palette is aperture's, crisp and neutral: white for the chat, light grey `chrome` for the side columns, ink for text and badges, orange for the accent; the light half lives in `themes/itrout-light.json`; pastel tints and salmon were tried and turned down
+
+## shapes
+
+- corners: 4 on a row and a pill, 6 on a card or window
+- a row's state is a 3 px bar at its left edge; `working` breathes
+- a count is an ink badge: dark fill, light text, bold, two digits
+- a hairline is 1 px `border`; sections split by a hairline, never a box
+
+## words
+
+- a block title: its emoji, then its name in caps signage (`📡 ANTENNA`)
+- one state word per state, shared by every panel: working, needs you, done, idle
+- times read `10m`, `2h 5m`; a clock reads `23:09`
+- text a thread wrote stays as written; our own labels are plain words a newcomer reads without a manual

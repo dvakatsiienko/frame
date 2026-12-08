@@ -11,7 +11,8 @@
         "tab-drops.js",
         "tab-status.js",
         "thread-facts.js",
-        "thread-keys.js"
+        "thread-keys.js",
+        "ui-type.js"
     ],
     "title": "Tab pills"
 }

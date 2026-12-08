@@ -1,5 +1,6 @@
 {
     "overlay": { "height": 352, "width": 360 },
     "place": "none",
+    "shared": ["ui-type.js"],
     "title": "Chat settings"
 }

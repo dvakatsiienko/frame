@@ -6,6 +6,7 @@ import { div, svg } from 'gpui-kit';
 import { closeOverlay, exec, notify, openOverlay, props } from 'herdr';
 
 import { baseName, branchInfo, gitStatus, prsFor } from './git.js';
+import { SIZE } from './ui-type.js';
 
 /** @typedef {import('./status-types.js').Context} Context */
 /** @typedef {import('./status-types.js').AsyncContext} AsyncContext */
@@ -281,7 +282,7 @@ export function createRepoPage(deps) {
                 .flex_none()
                 .flex()
                 .items_center()
-                .text_size(11.2)
+                .text_size(SIZE.label)
                 .text_color(color)
                 .child(text);
         /** @param {string} name @param {Context} cx */
@@ -314,7 +315,7 @@ export function createRepoPage(deps) {
             .w_full()
             .p(5)
             .bg(t.popover)
-            .text_size(12.8)
+            .text_size(SIZE.secondary)
             .child(
                 h_flex()
                     .h(30)
@@ -338,7 +339,7 @@ export function createRepoPage(deps) {
                                 div()
                                     .min_w(0)
                                     .truncate()
-                                    .text_size(11)
+                                    .text_size(SIZE.label)
                                     .text_color(t.dim)
                                     .child(g?.upstream ?? ''),
                             ),
@@ -388,7 +389,7 @@ export function createRepoPage(deps) {
                     div()
                         .px(8)
                         .py(5)
-                        .text_size(11.2)
+                        .text_size(SIZE.label)
                         .text_color(t.blocked)
                         .child(/** @type {string} */ (error)),
                 ),
@@ -439,7 +440,7 @@ export function createRepoPage(deps) {
                                 .child(
                                     div()
                                         .flex_none()
-                                        .text_size(11)
+                                        .text_size(SIZE.label)
                                         .text_color(t.dim)
                                         .child(
                                             switching === b.name
@@ -493,7 +494,7 @@ export function createRepoPage(deps) {
                                   el.child(
                                       div()
                                           .flex_none()
-                                          .text_size(11)
+                                          .text_size(SIZE.label)
                                           .text_color(t.dim)
                                           .child('creating…'),
                                   ),

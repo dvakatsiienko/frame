@@ -4,7 +4,7 @@
 
 import { readdir, unlink } from 'fs/promises';
 import { InputState, v_flex } from 'gpui-base';
-import { View, div } from 'gpui-kit';
+import { View, div, image } from 'gpui-kit';
 import {
     agents,
     appHome,
@@ -39,7 +39,6 @@ import {
     takeCommands,
     tickAsker,
 } from './deck-commands.js';
-import { orbitHeader } from './deck-parts.js';
 import { keep, kept } from './kept-store.js';
 import { createCmdEnter, createKeyPress } from './keypress.js';
 import {
@@ -47,7 +46,7 @@ import {
     LEGACY_PASTED_DIR,
     carryDeckValues,
 } from './legacy.js';
-import { SANS, SIZE, clockOf, sectionHeader } from './look.js';
+import { SIZE, clockOf, panelHeader } from './look.js';
 import { audioAppOf } from './open-path.js';
 import {
     createSerial,
@@ -101,6 +100,7 @@ import {
     savePress,
     withPending,
 } from './ticks-file.js';
+import { sans } from './ui-type.js';
 
 /** @typedef {import('./deck-types.js').Context} Context */
 /** @typedef {import('./deck-types.js').AsyncContext} AsyncContext */
@@ -868,14 +868,19 @@ export default class Deck extends View {
                         .child(`⚠️ ${this.pressError}`),
                 ),
             )
-            .child(sectionHeader(t, orbitHeader(asks)))
+            .child(panelHeader(t, '🪐 orbit'))
             .when(asks === 0, (el) =>
+                // nothing waits on him: a siesta picture instead of a «no asks» line (dima, 8 Dec)
                 el.child(
                     div()
-                        .px(12)
-                        .text_size(SIZE.secondary)
-                        .text_color(t.muted)
-                        .child('no asks'),
+                        .px(14)
+                        .pt(14)
+                        .child(
+                            image('mods/x-herdr-orbit/siesta.svg')
+                                .w_full()
+                                .h(180)
+                                .rounded(10),
+                        ),
                 ),
             )
             .children(orbitRows)
@@ -900,9 +905,9 @@ export default class Deck extends View {
             );
         return v_flex()
             .id('x-herdr-orbit')
-            .font_family(SANS)
+            .font_family(sans())
             .size_full()
-            .bg(t.canvas)
+            .bg(t.chrome)
             .child(scrolling);
     }
 }

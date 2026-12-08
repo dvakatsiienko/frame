@@ -14,7 +14,8 @@
         "session-state.js",
         "shelf.js",
         "thread-facts.js",
-        "ticks-file.js"
+        "ticks-file.js",
+        "ui-type.js"
     ],
     "title": "x-herdr status"
 }

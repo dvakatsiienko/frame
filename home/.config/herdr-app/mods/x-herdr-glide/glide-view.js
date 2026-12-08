@@ -15,9 +15,10 @@ import {
 } from './glide-order.js';
 import { glideResize } from './glide-size.js';
 import { laneTicket, lanesShown, stepMark } from './lanes.js';
-import { SANS, SIZE, bar, line } from './look.js';
+import { SIZE, bar, line } from './look.js';
 import { LANES, json, onShelfWrite } from './shelf.js';
 import { ticketUrl } from './ticket-link.js';
+import { sans } from './ui-type.js';
 
 /** @typedef {import('./deck-types.js').Theme} Theme */
 /** @typedef {import('./deck-types.js').Context} Context */
@@ -288,9 +289,9 @@ export function createGlide(block, store = localStorage) {
             return v_flex()
                 .id('x-herdr-glide')
                 .cursor_default()
-                .font_family(SANS)
+                .font_family(sans())
                 .size_full()
-                .bg(t.canvas)
+                .bg(t.chrome)
                 .on_size_change((size, cx) => {
                     const wasRail = isRail;
                     width = size.width;

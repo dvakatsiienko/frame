@@ -18,7 +18,8 @@
         "tab-loop.js",
         "thread-facts.js",
         "thread-keys.js",
-        "ticks-file.js"
+        "ticks-file.js",
+        "ui-type.js"
     ],
     "title": "x-herdr phases"
 }

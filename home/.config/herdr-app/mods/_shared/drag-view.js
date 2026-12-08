@@ -6,6 +6,7 @@ import { div } from 'gpui-kit';
 import { focused, run } from 'herdr';
 
 import { createDrag, placeAt, shiftOf } from './drag.js';
+import { SIZE } from './ui-type.js';
 
 const SETTLE_MS = 180;
 const SLIDE_MS = 120;
@@ -87,7 +88,7 @@ export function createListDrag({ axis, focus, gap = 0, onClick, onMove }) {
                 .border_color(t.border)
                 .bg(t.raised)
                 .shadow_md()
-                .text_size(12.8)
+                .text_size(SIZE.secondary)
                 .text_color(t.foreground)
                 .truncate()
                 .cursor_grabbing()

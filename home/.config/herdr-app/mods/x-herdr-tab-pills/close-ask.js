@@ -11,6 +11,7 @@ import {
     askButtonLook,
     askKeyStep,
 } from './pills.js';
+import { SIZE } from './ui-type.js';
 
 /** @typedef {{ tab: string, title: string, detail: string }} CloseAsk the dialog's props */
 
@@ -70,10 +71,10 @@ export function askDialog(t, ask, handle, act, focus) {
         .gap(12)
         .rounded(8)
         .bg(t.popover)
-        .text_size(13)
+        .text_size(SIZE.secondary)
         .child(
             div()
-                .text_size(15)
+                .text_size(SIZE.main)
                 .font_semibold()
                 .text_color(t.foreground)
                 .child(ask.title),
@@ -90,7 +91,7 @@ export function askDialog(t, ask, handle, act, focus) {
             h_flex()
                 .justify_end()
                 .gap(8)
-                .text_size(12)
+                .text_size(SIZE.small)
                 .child(button('close', 'Close tab'))
                 .child(button('keep', 'Keep')),
         );

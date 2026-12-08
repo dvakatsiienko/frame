@@ -15,7 +15,8 @@
         "shelf.js",
         "thread-facts.js",
         "ticket-link.js",
-        "ticks-file.js"
+        "ticks-file.js",
+        "ui-type.js"
     ],
     "title": "x-herdr glide"
 }

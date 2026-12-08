@@ -55,6 +55,7 @@ import { deckNode, toggleDeck } from './deck-block.js';
 import { fiveHourOf } from './five-hour.js';
 import { USAGE, json, onShelfWrite } from './shelf.js';
 import { THREADS_KEY } from './thread-facts.js';
+import { sans } from './ui-type.js';
 
 /** @typedef {import('./chat-types.js').Color} Color */
 /** @typedef {import('./chat-types.js').Context} Context */
@@ -511,9 +512,7 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
                                                       'chat-bar-wait',
                                                       line,
                                                   )
-                                                      .font_family(
-                                                          '.AppleSystemUIFont',
-                                                      )
+                                                      .font_family(sans())
                                                       .text_color(t.muted),
                                               ),
                                 ),

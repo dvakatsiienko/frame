@@ -71,6 +71,7 @@ vi.mock('herdr', () => ({
     readTextFile: async () => null,
     run: vi.fn(),
     setShared: vi.fn(),
+    settings: () => ({}),
     shared: (key: string) => herdr.shared.get(key) ?? null,
     theme: () => new Proxy({}, { get: () => '#101010' }),
     watchFolder: () => new Promise(() => {}),

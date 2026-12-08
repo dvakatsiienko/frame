@@ -1,5 +1,7 @@
 import { expect, test, vi } from 'vitest';
 
+vi.mock('herdr', () => ({ settings: () => ({}) }));
+
 // the close dialog drawn into a stand-in element tree: each element keeps its id, its colours and its key handlers,
 // so a row reads what the dialog draws and presses its keys (FRM-711:W5–W7)
 type El = {

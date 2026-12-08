@@ -14,7 +14,8 @@
         "joined.js",
         "tab-loop.js",
         "thread-facts.js",
-        "thread-keys.js"
+        "thread-keys.js",
+        "ui-type.js"
     ],
     "title": "Antenna"
 }

@@ -24,6 +24,8 @@ import {
     theme,
 } from 'herdr';
 
+import { SIZE } from './ui-type.js';
+
 const LABEL = 'x-herdr-terminal';
 const KINDS = 'quickterm.kind'; // { <space id>: "local" | "dev" }
 
@@ -239,7 +241,7 @@ export default class QuickTerm extends View {
             return div()
                 .size_full()
                 .p(10)
-                .text_size(12)
+                .text_size(SIZE.small)
                 .text_color(t.dim)
                 .child('Starting the terminal…');
         const space = spaces().find((s) => s.active);
@@ -253,7 +255,7 @@ export default class QuickTerm extends View {
                 .flex()
                 .items_center()
                 .rounded(5)
-                .text_size(11.5)
+                .text_size(SIZE.small)
                 .font_medium()
                 .when(id === kind, (el) =>
                     el.bg(t.selected).text_color(t.foreground),
@@ -276,7 +278,7 @@ export default class QuickTerm extends View {
             .child(svg('icons/shell.svg').size(13).text_color(t.dim))
             .child(
                 div()
-                    .text_size(12)
+                    .text_size(SIZE.small)
                     .font_medium()
                     .text_color(t.foreground)
                     .child('Terminal'),
@@ -300,7 +302,7 @@ export default class QuickTerm extends View {
                     .flex_1()
                     .min_w(0)
                     .truncate()
-                    .text_size(11.5)
+                    .text_size(SIZE.small)
                     .text_color(t.dim)
                     .child(this.starting ? 'Starting…' : (space?.name ?? '')),
             )
@@ -313,7 +315,7 @@ export default class QuickTerm extends View {
                     .items_center()
                     .justify_center()
                     .rounded(4)
-                    .text_size(14)
+                    .text_size(SIZE.main)
                     .text_color(t.dim)
                     .cursor_pointer()
                     .hover((s) => s.bg(t.hover).text_color(t.foreground))
