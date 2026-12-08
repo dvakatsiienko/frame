@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-08T18:05:09Z'
-updated_date: '2026-12-08T18:27:40Z'
+updated_date: '2026-12-08T18:38:16Z'
 labels:
   - s
 dependencies: []
@@ -25,4 +25,6 @@ PK-480:W3 (2026-12-08 20:04, dima): a lot of maintenance burden falls off with i
 PK-480:W4 (2026-12-08 20:04, dima): lookout and firelink: I like them private but don't like a zoo of private repos. ❓ do you remember my «home folder» ask? that approach could solve the zoo by colocating stuff like firelink and lookout in a home folder (we could start from these two). how do you think?
 
 20:27 — PK-480:W5 (2026-12-08 20:15, dima): the home folder is https://www.aihero.dev/the-home-repo-pattern in short; I drop more info when we get to build one (soon, I've wanted it for a while).
+
+20:38 — firelink dedupe: asked of the «🎮 firelink» thread 8 Dec 20:38 on the free credit (dima: «if deduped successfully, leave a note in your pocket so you won't dedupe again»); its [done] lands after this clio stopped: at the boot, read it in that thread; done → this line says «firelink deduped 8 Dec, never again», and the 15 Dec reminder drops its dedupe part
 <!-- SECTION:NOTES:END -->
