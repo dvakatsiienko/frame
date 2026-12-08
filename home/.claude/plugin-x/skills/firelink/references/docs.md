@@ -75,8 +75,7 @@ guides that read clearly: not too bare, not over-explained. the approved model i
 he plays text aloud (text-to-speech, F4); «steam 2021-10-02» in a source label «reads aloud badly».
 
 - dates as words, «2 Oct 2021», «Sep 2019», never ISO; ISO stays in paths, ids and the files he never reads
-- no sources line in his docs [dima 8 Dec 2026: «i do not need them»]: a label like «Steam, 2 Oct 2021» stays in the files; a link sits on the keyword itself, key items, npcs, locations and bosses on their best wiki (wiki.gg first, fextralife for souls)
-- applies to his docs, answer files and chat replies with sources
+- sources only in the files, where cc needs them; none for him in a doc or chat [dima 8 Dec 2026: «i do not need them», «me - no»]; a label like «Steam, 2 Oct 2021» stays in the files; a link sits on the keyword itself, key items, npcs, locations and bosses on their best wiki (wiki.gg first, fextralife for souls)
 
 ## the q&a ritual — «let's play»
 
