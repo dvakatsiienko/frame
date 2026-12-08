@@ -5,7 +5,7 @@ argument-hint: "[what to drop, comma-separated]"
 
 # /clio:checkpoint [drop …]
 
-**the trigger is his: his word, or a 🐦‍🔥 second wind press on my sessions row**, its note slipstreamed into my next turn; else the mod tells me at 55 % and asks the wind at 65 % (FRM-505), `clio:shift` § surviving a compaction. **a half-halt, no exit.** frees the thread of a finished topic while everything else survives —
+**the trigger is his: his word, or a 🐦‍🔥 second wind press on my sessions row**, its note slipstreamed into my next turn; else the mod tells me at 45 % and asks the wind at 55 % (FRM-505), `clio:shift` § surviving a compaction. **a half-halt, no exit.** frees the thread of a finished topic while everything else survives —
 the same guarantees as a halt, minus the goodbye. dima's spec: as few steps as possible; memory as precise as possible after the resume; only the unwanted absent. the drop list is mine to decide, no approval round: «when you run checkpoint, just print me a compact prompt upfront, saving a turn».
 
 📌 who runs the compact: me, always — his plain word or a 🐦‍🔥 press ends with the stash tool's `second-wind` op naming the CST slug, and the mod runs the compact + ingest at that turn's end; he clicks nothing (dima, 2026-11-11).

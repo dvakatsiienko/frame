@@ -14,7 +14,7 @@
   - a line leads with its subject; the mod's «no phases yet» nudge after 3 tool calls is the guard
 - **🛼 glide — a lane's progress, fleet-wide.** one card per running lane on every board, its steps in order with «← we are here»; only the coordinator and a wing, on a lane it runs, write it; any other session's call is refused. the card is drawn, never read into a session's context; its subcard shows a member's asks as a read-only view, the asks themselves going to its coordinator (dima's o67 tick, 2026-11-11)
 - **🫟 reactions — an emoji in place of a reply line.** `mcp__x-mod-stash__react` puts one on a message of dima's; the tool's own text holds when, and what his reaction grants
-- **🐦‍🔥 second wind runs itself** (FRM-505, dima's o175): at 55 % context the mod sends the notice, at 65 % it is a must; finish the step, write the handoff, and the mod compacts and ingests at the turn's end; the thresholds live in 🎛️ settings
+- **🐦‍🔥 second wind runs itself** (FRM-505, dima's o175): at 45 % context the mod sends the notice, at 55 % it is a must; finish the step, write the handoff, and the mod compacts and ingests at the turn's end; the thresholds live in 🎛️ settings
 
 <!-- why: subject-first asks, dima 2026-10-10: the board's long lines got cut. -->
 <!-- why: replies named asks by oN id; dima's o112 counted 65 unglossed-id reminders on 10-14. -->

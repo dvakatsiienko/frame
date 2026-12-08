@@ -158,7 +158,7 @@ A refresh asked of one session from a board's 🐦‍🔥 button: the session fi
 _Avoid_: wind defaults file
 
 **Second wind auto**:
-A session's 🍃 switch on the band: on, the session hears at 55 % that its wind is coming and the mod asks for the wind at 65 %; on for every thread, the coordinator's too; 💨 afk or a shift turn a coordinator's pressed-off one on while they last.
+A session's 🍃 switch on the band: on, the session hears at 45 % that its wind is coming and the mod asks for the wind at 55 %; on for every thread, the coordinator's too; 💨 afk or a shift turn a coordinator's pressed-off one on while they last.
 _Avoid_: refresh, graceful refresh, checkpoint request, molt
 
 **Turn log**:
