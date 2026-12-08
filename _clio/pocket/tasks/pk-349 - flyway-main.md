@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-08T12:18:34Z'
+updated_date: '2026-12-08T13:37:12Z'
 labels:
   - s
   - clio-main
@@ -17,8 +17,8 @@ ordinal: 1000
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 f226 seal FRM-717 (herdr slot 2) before the mods codie, morphed, reaches it — parked: 2026-12-08
-- [ ] #2 f224 FRM-696 hang-heal: read the 3-day shadow diff, then slice 2 with a sixth sense — parked: 2026-12-08
-- [ ] #3 f213 api credit ends: until then spend it (f211, f216 in notes), then re-read how it renews — parked: 2026-12-08
+- [ ] #2 f213 api credit ends: until then spend it (f211, f216 in notes), then re-read how it renews — parked: 2026-12-08
+- [ ] #3 f232 FRM-734 wish-audit red: its ticket has no wish block, fix at the speak seal tomorrow — parked: 2026-12-08
 - [ ] #4 f203 ⏳ names: read the herdr codie message name and the cli pane names at their next start — waits for: the summon
 - [ ] #5 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
 - [ ] #6 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
@@ -50,4 +50,6 @@ PK-349:W2743 (2026-12-08 13:56, dima): look at the handoffs: are they all still 
 homes: W2734 answered 14:08 (decision report); W2735 → herdr brief + sixth sense note, my reads on credit; W2736 answered 13:58; W2737–W2738 → habit-dima-comms decision report (o1 14:08); W2739–W2742 → flyway f(batch end); W2743 answered 13:58, handoffs passed to the sixth sense
 
 14:18 tails read on the api credit ($1.39, ~/.local/state/x/credit-reads/tails-0812.answer.md): f204 met (x-go cache-miss median 189.5 cpu-s < 190, 63 runs 1–4 Dec); f137 met on what is logged (11/11 ticked asks hold title, body, pick; no full ask log on disk); f132 folded into f137's read
+
+15:37 PK-349:W2744 (2026-12-08 15:25, dima) on «the boot plus my own busy steering are the expensive part»: propose how to cut the redundant activity that wastes usage. → settled 15:25: second wind 45/55, crow wakes kept, the building lane parks only at +10; measured in ~/.local/state/clio/pace/2026-12-08.md
 <!-- SECTION:NOTES:END -->
