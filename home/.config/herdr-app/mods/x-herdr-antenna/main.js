@@ -626,6 +626,7 @@ export default class Antenna extends View {
         const isCompact = knobs['antenna.rowHeight'] === 'compact';
         // with the wait line on every row is two lines tall, so a drag's slots match the rows
         const hasWaitLine = knobs['antenna.details.wait'] === true;
+        const isSignage = knobs['antenna.rowLook'] !== 'plain';
         const rowHeight = rowHeightOf(isCompact, hasWaitLine);
         let n = 0;
         const drawn = rows.map((r) => {
@@ -696,6 +697,10 @@ export default class Antenna extends View {
                 hasWaitLine,
                 isQuiet,
                 look: String(knobs['antenna.rowLook'] ?? 'signage'),
+                mark:
+                    knobs['antenna.rowLook'] === 'plain'
+                        ? this.dot(t, shown.dot)
+                        : null,
                 model: state?.model ?? null,
                 more,
                 name: r.name,
@@ -703,6 +708,13 @@ export default class Antenna extends View {
                 t,
                 tail: (line) =>
                     line
+                        .when(knobs['antenna.details.hot'] === true, (el) =>
+                            el.child(
+                                state?.sid
+                                    ? this.hotButton(t, state)
+                                    : div().size(20).flex_none(),
+                            ),
+                        )
                         .when(knobs['antenna.details.context'] === true, (el) =>
                             el.child(
                                 contextMeter(
@@ -712,16 +724,6 @@ export default class Antenna extends View {
                                     windLines(),
                                 ),
                             ),
-                        )
-                        .when(knobs['antenna.details.hot'] === true, (el) =>
-                            el.child(
-                                state?.sid
-                                    ? this.hotButton(t, state)
-                                    : div().size(20).flex_none(),
-                            ),
-                        )
-                        .when(knobs['antenna.rowLook'] === 'plain', (el) =>
-                            el.child(this.dot(t, shown.dot)),
                         ),
             });
             return body(
@@ -778,7 +780,7 @@ export default class Antenna extends View {
                     .h(rowHeight)
                     .px(8)
                     .gap(9)
-                    .rounded(8)
+                    .rounded(isSignage ? 4 : 8)
                     .when(a.focused, (el) => el.bg(t.selected)),
             );
         });
@@ -820,13 +822,18 @@ export default class Antenna extends View {
                                     .id('an-busy')
                                     .flex_none()
                                     .px(7)
-                                    .rounded(9)
+                                    .rounded(isSignage ? 3 : 9)
                                     .border_1()
-                                    .border_color(t.border)
+                                    .border_color(
+                                        isSignage ? t.foreground : t.border,
+                                    )
+                                    .when(isSignage, (b) =>
+                                        b.bg(t.foreground).font_semibold(),
+                                    )
                                     .text_size(12)
                                     .line_height('17px')
                                     .whitespace_nowrap()
-                                    .text_color(t.muted)
+                                    .text_color(isSignage ? t.chrome : t.muted)
                                     .tooltip(busyHint(busy.all ?? ''))
                                     .child(busy.all ?? ''),
                             ),

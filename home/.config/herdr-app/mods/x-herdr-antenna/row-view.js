@@ -27,6 +27,7 @@ export const rowHeightOf = (isCompact, hasWaitLine) =>
  *   look: string,
  *   model: string | null,
  *   effort: string | null,
+ *   mark: NativeElement | null,
  *   tail: (el: NativeElement) => NativeElement,
  * }} row `tail` adds the name line's right columns: the meter, keep hot, the dot
  * @returns {(el: NativeElement) => NativeElement}
@@ -41,6 +42,7 @@ export function rowBody({
     look,
     model,
     effort,
+    mark,
     tail,
 }) {
     const isSignage = look === 'signage';
@@ -49,18 +51,28 @@ export function rowBody({
             .h(22)
             .gap(9)
             .items_center()
+            // the name, its status dot right after it (dima, 22:53), then room: the columns right of it keep their place
             .child(
-                div()
+                h_flex()
                     .flex_1()
                     .min_w(0)
-                    .truncate()
-                    .text_size(14)
-                    .when(isSignage, (n) =>
-                        n.font_family('.AppleSystemUIFont').font_semibold(),
+                    .gap(7)
+                    .items_center()
+                    .child(
+                        div()
+                            .min_w(0)
+                            .truncate()
+                            .text_size(14)
+                            .when(isSignage, (n) =>
+                                n
+                                    .font_family('.AppleSystemUIFont')
+                                    .font_semibold(),
+                            )
+                            .when(!isSignage, (n) => n.font_medium())
+                            .text_color(isQuiet ? t.muted : t.foreground)
+                            .child(name),
                     )
-                    .when(!isSignage, (n) => n.font_medium())
-                    .text_color(isQuiet ? t.muted : t.foreground)
-                    .child(name),
+                    .when(Boolean(mark), (n) => n.child(mark)),
             )
             .when(!hasWaitLine && Boolean(more.idle), (el) =>
                 el.child(
@@ -185,7 +197,6 @@ export function modelPill(t, model, effort) {
         .rounded(10)
         .border_1()
         .border_color(t.border)
-        .bg(t.raised ?? t.chrome)
         .font_family('.AppleSystemUIFont')
         .text_size(11)
         .text_color(t.muted)
