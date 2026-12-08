@@ -51,7 +51,7 @@ the render chain: game dx9–11 → DXVK (Proton, x86 via FEX) → Venus → Kos
 6. a broken prefix: a fresh one is `compatdata/<appid>` moved aside — ask first, saves may live inside it (`pfx/drive_c/users/steamuser/Documents`, `AppData`)
 7. every try lands as one line in the game's home (§ 4) or the live pocket item, so the next session starts from it
 
-results so far: against the storm, manor lords, system shock, noita, dwarf fortress fine; satisfactory p50 20; gta iv: `~/frame/firelink/runs/gta4.md`; bully reaches its menu (11-02)
+results so far: against the storm, manor lords, system shock, noita, dwarf fortress fine; satisfactory p50 20; gta iv: `<kb>/rigs/runs/gta4.md`; bully reaches its menu (11-02)
 
 ## a perf run — dima drives, you trace
 

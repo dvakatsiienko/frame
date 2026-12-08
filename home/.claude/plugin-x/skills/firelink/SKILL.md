@@ -34,7 +34,7 @@ his Claude Doc per game, kept fresh by cc, and the q&a ritual on «let's play»:
 
 - the Claude Docs tools are deferred: `ToolSearch` `select:mcp__claude_ai_Claude_Docs__read,…` first
 - `<kb>/history/` is the old cloud project: the record, never a rule
-- frame is public: his scores, reviews, taste and game notes go to `<kb>`; only generic vm tuning to `~/frame/firelink/`
+- frame is public: nothing of his games lands there; all of it, vm tuning included, goes to `<kb>`
 
 ## 1. trophy-sys — psn + steam, the only truth
 
@@ -97,7 +97,7 @@ facts about a game go to its home below, never into this skill.
 - 📄 Claude Docs — `dima-<game>`, his per-game doc, id on the game's `doc:` line; `dima-games-scores`, `dima-games-inbox`, ids in `<kb>/README.md`
 - 🪨 obsidian vault (`x:notes`; writes on his ask) — `games/play next.md`, his by-hand pick list, add or reorder only; older game notes: `sv/`, `z_cotl/`, `z_rim/` (`z_` = finished), `gear/console.md`
 - 📓 notion `games` root (`31a63143-8240-808b-9a6f-e8d7e099ca48`, `x:notes`) — retired for games 2 Nov 2026, older pages read only
-- 🔥 `~/frame/firelink/` — what a side chore found: `runs/<game>.md` (vm tuning, numbers, open tries), routes and the rig in its `AGENTS.md`
+- 🔥 `<kb>/rigs/` — what a side chore found: `runs/<game>.md` (vm tuning, numbers, open tries), routes and the rig in `vm-routes.md`
 - 🏆 trophy-sys code — `~/projects/bytes/apps/trophy-sys` (its `AGENTS.md` before any edit); research `~/frame/docs/research/npsso-renewal.md`, `trophy-sys-notes-store.md`
 - 🌐 game pages — § 2; the cache `~/.local/share/web-bot-blocked-fetch/<game>/`
 - 💾 local saves — `~/Library/Application Support/HelloGames` (nms mac), `~/Library/Application Support/Steam` (mac steam), `~/.local/share/Hinterland` (the long dark), `~/.local/share/StardewValley`
