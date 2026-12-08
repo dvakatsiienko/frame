@@ -86,8 +86,7 @@
 - **the stash mod is found by its plugin name** (`stash` or `x-mod-stash`) in the user
   `CLAUDE_CODE_PLUGIN_DIRS`, never by its dir. its store is `~/.claude/plugins/store/<name>_inline-<hash>.json`,
   one file shared by every session running stash; the hash is cc's own, so the newest matching file wins.
-- **the registry stores the name with its zero-width joiner as a space** («🐦 ⬛ crow»), so
-  `findSession` matches the bare name, never a job id: a desktop tab has none, and a stored one outlived its session and sent the 10-09 16:18 wake to a stopped `--bg` crow.
+- **`findSession` matches the bare name, never a job id** (the registry keeps the zero-width joiner since cc 2.1.337, `~/.claude/sessions/<pid>.json`): a desktop tab has none, and a stored one outlived its session and sent the 10-09 16:18 wake to a stopped `--bg` crow.
 - **a desktop tab takes no socket line** (probed 10-09: a live tab with `crossSessionInbound: accept` let a line sit 60 s unseen); only the desktop's own `send_message` reaches it. so `wake.ts` sends to the socket only for a `--bg` crow (it has a job id); for a tab it parks the wake in `relay.json`; x-mod-stash in clio's thread sends the line to crow's session id within a poll (`$.session.send`, no model) and marks it `isSent`, and clio's `UserPromptSubmit` hook (`crow:relay`) then starts the harvester; an unsent wake stays parked and the next poll sends it
 - **the harvester polls the newest transcript in crow's project dir** (a `/clear` starts a new one) for the turn end after the wake line: `turn_duration` in a terminal, `stop_hook_summary` in a desktop tab, which writes no `turn_duration` (5 s,
   15 min deadline, a `timeout` note past it); `harvest.log` in the home records each run.
