@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-08T14:25:22Z'
+updated_date: '2026-12-08T14:46:25Z'
 labels:
   - s
   - clio-main
@@ -19,18 +19,20 @@ ordinal: 1000
 - [ ] #1 f213 api credit ends: until then spend it (f211, f216 in notes), then re-read how it renews — parked: 2026-12-08
 - [ ] #2 f232 FRM-734 wish-audit red: its ticket has no wish block, fix at the speak seal tomorrow — parked: 2026-12-08
 - [ ] #3 f235 evergreen after the 5h reset (18:20), its reads on the api credit (dima 15:55) — parked: 2026-12-08
-- [ ] #4 f203 ⏳ names: read the herdr codie message name and the cli pane names at their next start — waits for: the summon
-- [ ] #5 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
-- [ ] #6 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
-- [ ] #7 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
-- [ ] #8 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
-- [ ] #9 f218 ⏳ annotation door: W2664–W2665 join FRM-723's wish block at its next touch — waits for: FRM-723
-- [ ] #10 f230 ⏳ herdr orbit wisp: a ticked ask looks open until my next turn, so he ticks again — waits for: Monday herdr
-- [ ] #11 f221 📅 FRM-730 trial: thread resume a fortnight on, his verdict (adopt, shrink or delete) — on: 2026-12-15
-- [ ] #12 f217 📅 slice trial: at most two slices a pr (W2601), read its effect on merges at the halt — on: 2026-12-16
-- [ ] #13 f214 🦥 FRM-368 tilde: the retro over 26 Nov to 2 Dec, then the cut grill — later: dima 14:20 («in a few days»)
-- [ ] #14 f227 🦥 FRM-697 glide rethink: the shape-idea grill with dima — later: dima 18:10 («later, not in the mood right now»)
-- [ ] #15 f231 🦥 firelink migration: shape it from firelink/migration.md — later: dima 22:52, after the plan renews
+- [ ] #4 f236 next 9:00-waker boot: summon starry (FRM-572 cli wisps, speak FRM-734 reader + 600 board, the 3 Dec groom backlog) and the frame mods lane (dima 16:45) — parked: 2026-12-08
+- [ ] #5 f237 firelink migration with dima tonight, after evergreen: his prompt, from firelink/migration.md (dima 16:45) — parked: 2026-12-08
+- [ ] #6 f203 ⏳ names: read the herdr codie message name and the cli pane names at their next start — waits for: the summon
+- [ ] #7 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
+- [ ] #8 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
+- [ ] #9 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
+- [ ] #10 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
+- [ ] #11 f218 ⏳ annotation door: W2664–W2665 join FRM-723's wish block at its next touch — waits for: FRM-723
+- [ ] #12 f230 ⏳ herdr orbit wisp: a ticked ask looks open until my next turn, so he ticks again — waits for: Monday herdr
+- [ ] #13 f221 📅 FRM-730 trial: thread resume a fortnight on, his verdict (adopt, shrink or delete) — on: 2026-12-15
+- [ ] #14 f217 📅 slice trial: at most two slices a pr (W2601), read its effect on merges at the halt — on: 2026-12-16
+- [ ] #15 f214 🦥 FRM-368 tilde: the retro over 26 Nov to 2 Dec, then the cut grill — later: dima 14:20 («in a few days»)
+- [ ] #16 f227 🦥 FRM-697 glide rethink: the shape-idea grill with dima — later: dima 18:10 («later, not in the mood right now»)
+- [ ] #17 f231 🦥 firelink migration: shape it from firelink/migration.md — later: dima 22:52, after the plan renews
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -78,4 +80,17 @@ PK-349:W2766 (2026-12-08 15:52, dima) frame has the wing-1 branch on its remote:
 → homes: W2745–W2750 settled 15:25 (second wind 45/55, crow wakes kept, wishkeeper medium at boot, credit habit; the close verb not built); W2751–W2758 answered in the 15:43 lanes checkup; W2759–W2761 answered 15:52 (starry by the credit verdict, herdr first); W2762–W2765 done in linear 15:51 (FRM-735 next, FRM-685 last and related to FRM-591, FRM-697 snoozed, FRM-292 closed); W2766 origin/clio-wing-1 deleted 15:55
 
 16:25 the 15:35 groom redone whole (wishkeeper siesta 16:20: points dropped): W2767 (home: habit-ctx-load-balancing, the credit line), W2768–W2770 answered 15:25 in the thread, W2748 settled by his 15:25 tick at 45/55 (thresholds in 🎛️ settings), W2771 (home: x:crew-lead preflight, the summon word line), W2772 (home: FRM-729 slice D exit 12)
+
+16:46 PK-349:W2773 (2026-12-08 16:19, dima) cc mods or herdr first: herdr first, settled.
+PK-349:W2774 (2026-12-08 16:19, dima) I now keep you alone, partially afk, so herdr moves.
+PK-349:W2775 (2026-12-08 16:19, dima) let's do evergreen today with you after the 5h window resets, on the api credits.
+PK-349:W2776 (2026-12-08 16:32, dima) idea: start a frame lane (cc and herdr mods) with a verifier, send starry to finish speak, and let the lane's verifier check starry's work.
+PK-349:W2777 (2026-12-08 16:32, dima) aside from speak, what else is planned for starry in a batch, so a starry summon is efficient? ❓
+PK-349:W2778 (2026-12-08 16:45, dima) are you sure nothing is planned for starry? search harder: today I saw a few folds you planned for starry; are they no longer relevant? if starry is summoned at all, I want it to have a good chunk of pending work. ❓
+PK-349:W2779 (2026-12-08 16:45, dima) what is in the 3 Dec groom backlog? ❓
+PK-349:W2780 (2026-12-08 16:45, dima) starry is not today, maybe tomorrow.
+PK-349:W2781 (2026-12-08 16:45, dima) my partial 5h fix: a 5h window waker in the Claude desktop app, a haiku ping scheduled each day at 9:00; I summon you at 10–11 and we boot with the 5h window already started at 9:00, ~20–40 % behind the pace, so we have room to catch up.
+PK-349:W2782 (2026-12-08 16:45, dima) summon starry and the frame mods lane the next time this setup is on, so we have room to burn.
+PK-349:W2783 (2026-12-08 16:45, dima) settle the plan; I go afk ~40 min to cook while the current 5h window finishes; then evergreen, then I drop my firelink prompt on you: I'd like to finish the firelink migration with you today.
+→ homes: W2773 the herdr-first answer (15:52); W2774 the pace log; W2775 and W2783 flyway lines (evergreen after 18:20, then firelink tonight); W2776–W2780, W2782 the flyway line «starry + frame mods lane at the next 9:00-waker boot»; W2781 habit-ctx-load-balancing candidate, said back to dima 16:47
 <!-- SECTION:NOTES:END -->
