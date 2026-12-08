@@ -358,7 +358,7 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
                         .text_color(t.dim)
                         .child(
                             row.name === '5h'
-                                ? '🔥'
+                                ? '⛽'
                                 : row.name === 'ctx'
                                   ? '🧠'
                                   : '🫙',

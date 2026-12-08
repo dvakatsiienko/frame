@@ -202,6 +202,7 @@ export default class FleetStats extends View {
                                 .on_mouse_down('left', (e) =>
                                     openUsagePopup(this.usage, e.position),
                                 )
+                                .child(div().child('⛽'))
                                 .child(
                                     div()
                                         .font_semibold()

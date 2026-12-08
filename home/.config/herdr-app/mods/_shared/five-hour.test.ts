@@ -22,14 +22,14 @@ describe('the 5h pace beside the window', () => {
     test('24 % an hour in is 4 over the pace: red «-4%»', () => {
         expect(paceOfFile(oneHourIn(24))).toMatchObject({
             isOver: true,
-            pace: '🪫 -4%',
+            pace: '-4%',
         });
     });
 
     test('16 % an hour in is 4 under the pace: green «+4%»', () => {
         expect(paceOfFile(oneHourIn(16))).toMatchObject({
             isOver: false,
-            pace: '🔋 +4%',
+            pace: '+4%',
         });
     });
 
