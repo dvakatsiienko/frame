@@ -33,14 +33,13 @@ export function activityShown(status, activity, now) {
 }
 
 /**
- * the model with the session's own effort beside it, or under it on a two-line row, where the name needs the width
- * @param {string | null} model @param {string | null} effort @param {boolean} isTall
+ * the model with the session's own effort beside it, on the name's line: the wait has a line of its own
+ * @param {string | null} model @param {string | null} effort
  * @returns {string[] | null}
  */
-function modelLines(model, effort, isTall) {
+function modelLines(model, effort) {
     if (!model) return null;
-    if (!effort) return [model];
-    return isTall ? [model, effort] : [`${model} · ${effort}`];
+    return [effort ? `${model} · ${effort}` : model];
 }
 
 /** @typedef {{ activity: Activity | null, context: number | null, effort: string | null, isHot: boolean, model: string | null, sid: string | null, wait: string | null }} Facts */
@@ -88,11 +87,7 @@ export function rowDetails(settings, facts, time) {
                 : null,
         idle: (settings['antenna.details.idle'] && time) || null,
         model: settings['antenna.details.model']
-            ? modelLines(
-                  model,
-                  effort,
-                  Boolean(settings['antenna.details.wait']),
-              )
+            ? modelLines(model, effort)
             : null,
         wait:
             (settings['antenna.details.wait'] && wait && waitShown(wait)) ||

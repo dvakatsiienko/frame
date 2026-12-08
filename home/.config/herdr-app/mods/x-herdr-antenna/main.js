@@ -25,7 +25,7 @@ import {
 } from 'herdr';
 
 import { busyCounts, busyHint, dotsOf } from './busy.js';
-import { rowDetails, rowFacts, waitRuns, windOf } from './details.js';
+import { rowDetails, rowFacts, windOf } from './details.js';
 import { createListDrag } from './drag-view.js';
 import { contextMeter } from './meter.js';
 import {
@@ -41,6 +41,7 @@ import {
     tabsFirst,
     toggledPin,
 } from './order.js';
+import { rowBody, rowHeightOf } from './row-view.js';
 import { antennaRows, stopOf, tabStops } from './rows.js';
 import { antennaSettings, antennaSettingsText } from './settings.js';
 import { POPUP_HEIGHT, POPUP_WIDTH, settingsPopup } from './settings-view.js';
@@ -624,8 +625,8 @@ export default class Antenna extends View {
         const busy = busyCounts(list, dots);
         const isCompact = knobs['antenna.rowHeight'] === 'compact';
         // with the wait line on every row is two lines tall, so a drag's slots match the rows
-        const rowHeight =
-            (isCompact ? 26 : 30) + (knobs['antenna.details.wait'] ? 16 : 0);
+        const hasWaitLine = knobs['antenna.details.wait'] === true;
+        const rowHeight = rowHeightOf(isCompact, hasWaitLine);
         let n = 0;
         const drawn = rows.map((r) => {
             if (r.kind === 'pins') return isNarrow ? null : this.pinsHeader(t);
@@ -690,99 +691,34 @@ export default class Antenna extends View {
             const isHeld = key?.is_focused() ?? false;
             // the row's content, drawn the same in the row and in its drag ghost, so a lifted row never collapses to its
             // name (dima, 18:39; the tab pills' `look`)
-            /** @param {import('gpui-kit').NativeElement} el */
-            const body = (el) =>
-                el
-                    .child(
-                        v_flex()
-                            .flex_1()
-                            .min_w(0)
-                            .child(
-                                div()
-                                    .truncate()
-                                    .text_color(
-                                        isQuiet ? t.muted : t.foreground,
-                                    )
-                                    .child(r.name),
-                            )
-                            .when(Boolean(more.wait), (el) =>
-                                // plain runs, a fleet name bold (W41), one line, clipped: a row is clicked and dragged,
-                                // never selected, so no text view and no I-beam here (dima, 18:34 and 18:51); a
-                                // `selectable(false)` text view took the I-beam from the whole app (18:47)
-                                el.child(
-                                    h_flex()
-                                        .h(16)
-                                        .items_center()
-                                        .overflow_hidden()
-                                        .whitespace_nowrap()
-                                        // herdr's UI font ships one face, so bold drew flat in it
-                                        .font_family('.AppleSystemUIFont')
-                                        .text_size(11)
-                                        .text_color(t.dim)
-                                        // 🔭 leads the wait as in the chat and the band, at the row's emoji size (4f)
-                                        .gap(3)
-                                        .child(
-                                            div()
-                                                .flex_none()
-                                                .text_size(13)
-                                                .child('🔭'),
-                                        )
-                                        .children(
-                                            waitRuns(more.wait ?? '').map(
-                                                (run) =>
-                                                    div()
-                                                        .flex_none()
-                                                        .when(run.isBold, (b) =>
-                                                            b.font_semibold(),
-                                                        )
-                                                        .child(run.text),
-                                            ),
-                                        ),
+            const body = rowBody({
+                hasWaitLine,
+                isQuiet,
+                more,
+                name: r.name,
+                state: shown.dot,
+                t,
+                tail: (line) =>
+                    line
+                        .when(knobs['antenna.details.context'] === true, (el) =>
+                            el.child(
+                                contextMeter(
+                                    t,
+                                    more.context ? state.context : null,
+                                    knobs['antenna.details.meter'],
+                                    windLines(),
                                 ),
                             ),
-                    )
-                    // the time comes and goes, so it leads: the columns right of it keep their place in every row
-                    .when(Boolean(more.idle), (el) =>
-                        el.child(
-                            div()
-                                .flex_none()
-                                .text_size(11)
-                                .text_color(t.dim)
-                                .child(more.idle ?? ''),
-                        ),
-                    )
-                    .when(Boolean(more.model), (el) =>
-                        el.child(
-                            v_flex()
-                                .flex_none()
-                                .items_end()
-                                .text_size(11)
-                                .text_color(t.dim)
-                                .children(
-                                    (more.model ?? []).map((part) =>
-                                        div().h(16).child(part),
-                                    ),
-                                ),
-                        ),
-                    )
-                    .when(knobs['antenna.details.context'] === true, (el) =>
-                        el.child(
-                            contextMeter(
-                                t,
-                                more.context ? state.context : null,
-                                knobs['antenna.details.meter'],
-                                windLines(),
+                        )
+                        .when(knobs['antenna.details.hot'] === true, (el) =>
+                            el.child(
+                                state?.sid
+                                    ? this.hotButton(t, state)
+                                    : div().size(20).flex_none(),
                             ),
-                        ),
-                    )
-                    .when(knobs['antenna.details.hot'] === true, (el) =>
-                        el.child(
-                            state?.sid
-                                ? this.hotButton(t, state)
-                                : div().size(20).flex_none(),
-                        ),
-                    )
-                    .child(this.dot(t, shown.dot));
+                        )
+                        .child(this.dot(t, shown.dot)),
+            });
             return body(
                 this.drag
                     .item(
@@ -867,10 +803,11 @@ export default class Antenna extends View {
                                 .flex_1()
                                 .min_w(0)
                                 .truncate()
-                                .text_size(11.5)
-                                .font_medium()
-                                .text_color(t.dim)
-                                .child('Antenna'),
+                                .text_size(13)
+                                .font_family('.AppleSystemUIFont')
+                                .font_semibold()
+                                .text_color(t.foreground)
+                                .child('📡 antenna'),
                         )
                         .when(busy.all !== null, (head) =>
                             head.child(

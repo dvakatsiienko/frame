@@ -56,10 +56,10 @@ describe('a row details', () => {
         ).toEqual({ context: null, idle: null, model: null, wait: null });
     });
 
-    // FRM-620:W57: the session's own effort stands by its model; a two-line row stacks it, so the name keeps its width
+    // FRM-620:W57: the session's own effort stands by its model, on one line: the wait has its own line (8 Dec)
     test.each([
-        [true, 'medium', ['opus 5.5', 'medium']],
-        [true, 'xhigh', ['opus 5.5', 'xhigh']],
+        [true, 'medium', ['opus 5.5 · medium']],
+        [true, 'xhigh', ['opus 5.5 · xhigh']],
         [false, 'medium', ['opus 5.5 · medium']],
         [false, 'high', ['opus 5.5 · high']],
         [true, null, ['opus 5.5']],
@@ -104,8 +104,8 @@ describe('the effort from the deck to the row', () => {
     };
 
     test.each([
-        ['opus 5.5 · medium', ['opus 5.5', 'medium']],
-        ['haiku 5.5 · xhigh', ['haiku 5.5', 'xhigh']],
+        ['opus 5.5 · medium', ['opus 5.5 · medium']],
+        ['haiku 5.5 · xhigh', ['haiku 5.5 · xhigh']],
         ['opus 5.5', ['opus 5.5']],
         [null, null],
     ])('%j draws %j', (label, shown) => {
