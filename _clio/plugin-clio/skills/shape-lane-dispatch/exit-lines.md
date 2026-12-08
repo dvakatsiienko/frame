@@ -43,6 +43,8 @@ read at step 3 of `shape-lane-dispatch`, before the first line is drafted. each 
 - a line graded from a done comment reads «before final», since sixth sense's clean lands first
 - **one owner and one gradeable surface per line**: a hand-off to clio or dima goes to `out` or a pocket item, never an exit line — sixth sense cannot read the other half (FRM-355, 359, 372). a half only dima can grade (his eye, his evening) is split off at seal as its own line marked `pending: dima`, so sixth sense can still reach «clean» on the rest (FRM-382 exit 5)
 
+- **a line that keeps private data out of a public repo scans each commit it pushes, never only the net diff**: a commit that adds then removes a line still publishes it (FRM-738, 8 Dec: his game taste reached public frame history)
+
 ## once sealed, it changes in the open
 
 - a changed sealed line keeps the old text struck through, with the date and the reason, and the change counts as a miss in that lane's retro — FRM-366's line 2 was edited in place after Done, and FRM-380's line 2 was reworded in a pr body while the ticket held the original
