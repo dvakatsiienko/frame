@@ -44,6 +44,20 @@ const fiveTip = (five, pace) =>
               .join('\n')
         : '';
 
+// every pill of the band one shape: an emoji a little before its number, the numbers further apart (dima, 8 Dec 17:01:
+// «a little more space between emoji/number … so all stats look pretty»)
+/** @param {Theme} t */
+const pill = (t) =>
+    h_flex().h(20).px(10).gap(10).items_center().rounded(10).bg(t.hover);
+/** @param {string} lead @param {string} value @param {import('gpui-kit').Color} color */
+const stat = (lead, value, color) =>
+    h_flex()
+        .flex_none()
+        .gap(4)
+        .items_center()
+        .when(Boolean(lead), (el) => el.child(div().child(lead)))
+        .child(div().text_color(color).whitespace_nowrap().child(value));
+
 export default class FleetStats extends View {
     /** @type {StatList | null} */
     list = null;
@@ -170,15 +184,9 @@ export default class FleetStats extends View {
                 .when(Boolean(pace.pace || pace.reset), (el) =>
                     el
                         .child(
-                            h_flex()
+                            pill(t)
                                 .id(`${MOD}-five`)
                                 .flex_none()
-                                .h(20)
-                                .px(9)
-                                .gap(8)
-                                .items_center()
-                                .rounded(10)
-                                .bg(t.hover)
                                 .cursor_pointer()
                                 .tooltip(fiveTip(five, pace))
                                 .on_mouse_down('left', (e) =>
@@ -187,19 +195,26 @@ export default class FleetStats extends View {
                                         e.position,
                                     ),
                                 )
-                                .child(div().child('⛽'))
-                                .child(
-                                    div()
-                                        .font_semibold()
-                                        .text_color(
+                                .when(Boolean(pace.pace), (el) =>
+                                    el.child(
+                                        stat(
+                                            '⛽',
+                                            pace.pace ?? '',
                                             pace.isOver ? t.blocked : t.ansi2,
-                                        )
-                                        .child(pace.pace ?? ''),
+                                        ),
+                                    ),
                                 )
-                                .child(
-                                    div()
-                                        .text_color(t.foreground)
-                                        .child(pace.reset ?? ''),
+                                .when(Boolean(pace.reset), (el) =>
+                                    el.child(
+                                        stat(
+                                            '⏳',
+                                            (pace.reset ?? '').replace(
+                                                /^⏳ /,
+                                                '',
+                                            ),
+                                            t.foreground,
+                                        ),
+                                    ),
                                 ),
                         )
                         .child(
@@ -215,18 +230,21 @@ export default class FleetStats extends View {
                     // one pill a group, as the ⛽ one (FRM-735); a line wider than the block shrinks them, never the ⛽
                     // pill (dima, 8 Dec 16:18)
                     parts.map((part) =>
-                        h_flex()
+                        pill(t)
                             .id(`${MOD}-${part.key}`)
                             .when(Boolean(part.tip), (el) =>
                                 el.tooltip(part.tip),
                             )
                             .min_w(0)
-                            .h(20)
-                            .px(9)
-                            .items_center()
-                            .rounded(10)
-                            .bg(t.hover)
-                            .child(div().min_w(0).truncate().child(part.text)),
+                            .overflow_hidden()
+                            .children(
+                                part.pieces.flatMap((p, i) => [
+                                    ...(i && part.isDotted
+                                        ? [div().flex_none().child('•')]
+                                        : []),
+                                    stat(p.lead, p.value, t.foreground),
+                                ]),
+                            ),
                     ),
                 )
         );

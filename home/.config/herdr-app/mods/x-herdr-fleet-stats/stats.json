@@ -2,7 +2,7 @@
     "// why": [
         "the one place a number, its label, its unit, its group or the window changes (FRM-705, dima: «make it easy to change»).",
         "a row: `field` a path into `x fleet stats --json`'s data, or `fields` several summed; `unit` count (a number), length (a list's size) or duration (seconds, drawn h and m); `lead` an emoji before the value, `label` words after it. `gapSeconds` is the least time between two runs of x.",
-        "each group draws as one pill, in the groups' order: its `lead` (a trailing space kept), then each row's emoji and number joined by its `join`, no words (dima, 8 Dec 16:55: «cut words, tooltip decyphers»). a group's `tip` heads its hover, each row's `tip` a line under it, `{v}` its value, all lowercase"
+        "each group draws as one pill, in the groups' order: each number its emoji then its value, a little apart, the numbers further apart, a dim • between them where the group's `join` is one; a group's `lead` is the first number's emoji. a group's `tip` heads its hover, each row's `tip` a line under it, `{v}` its value, all lowercase (dima, 8 Dec 16:55 and 17:01)"
     ],
     "gapSeconds": 20,
     "groups": [
@@ -19,7 +19,7 @@
         {
             "id": "parked",
             "join": " • ",
-            "lead": "🅿️ ",
+            "lead": "🅿️",
             "tip": "parking"
         },
         {

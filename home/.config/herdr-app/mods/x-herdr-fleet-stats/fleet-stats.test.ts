@@ -104,7 +104,7 @@ describe('the band (FRM-735)', () => {
         expect(bandParts(list, answer.data).map((p) => p.text)).toEqual([
             '🐣3 🐦‍🔥5',
             '🍕123 📣57 🪐19 🫟4',
-            '🅿️ 32 h 23 m • 2 m',
+            '🅿️32h 23m • 2m',
             '🫥33',
         ]);
     });
@@ -114,7 +114,7 @@ describe('the band (FRM-735)', () => {
         expect(bandParts(list, answer.data).map((p) => p.tip)).toEqual([
             'second winds\n🐣 3 auto\n🐦‍🔥 5 by hand',
             'messages\n🍕 123 slipstreamed\n📣 57 pushed\n🪐 19 orbit asks\n🫟 4 reactions',
-            'parking\n🅿️ total: 32 h 23 m\n🅿️ now: 2 m',
+            'parking\n🅿️ total: 32h 23m\n🅿️ now: 2m',
             'empty wakes\n🫥 33 turns',
         ]);
     });
@@ -122,7 +122,7 @@ describe('the band (FRM-735)', () => {
     test('no word appears twice on the line', () => {
         const words = lineOf(list)
             .split(/\s+/)
-            .filter((w) => /^\p{L}+$/u.test(w) && w !== 'h' && w !== 'm');
+            .filter((w) => /^\p{L}+$/u.test(w));
         expect(words).toEqual([...new Set(words)]);
     });
 
@@ -177,12 +177,12 @@ describe('the band (FRM-735)', () => {
 });
 
 test.each([
-    [0, '<1 m'],
-    [59, '<1 m'],
-    [60, '1 m'],
-    [3599, '59 m'],
-    [3600, '1 h 0 m'],
-    [116_618, '32 h 23 m'],
+    [0, '<1m'],
+    [59, '<1m'],
+    [60, '1m'],
+    [3599, '59m'],
+    [3600, '1h 0m'],
+    [116_618, '32h 23m'],
 ])('%i s reads «%s»', (s, text) => {
     expect(durationText(s)).toBe(text);
 });

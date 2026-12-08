@@ -4,7 +4,8 @@
 /** @typedef {{ field?: string, fields?: string[], lead?: string, label?: string, tip?: string, unit: 'count' | 'length' | 'duration', group?: string }} StatRow */
 /** @typedef {{ id: string, lead?: string, join?: string, tip?: string }} StatGroup */
 /** @typedef {{ hours: number, gapSeconds?: number, rows: StatRow[], groups?: StatGroup[] }} StatList `gapSeconds` the least time between two runs of x */
-/** @typedef {{ key: string, text: string, tip: string }} BandPart `tip` its hover, empty with none */
+/** @typedef {{ lead: string, value: string }} BandPiece one number as drawn: its emoji, then its words */
+/** @typedef {{ key: string, pieces: BandPiece[], isDotted: boolean, text: string, tip: string }} BandPart `isDotted` a dim • between its pieces; `text` the pieces as read; `tip` its hover, empty with none */
 /** @typedef {{ ok: true, data: unknown } | { ok: false, reason: string }} StatsRead */
 
 /** a value at a dotted path, or undefined @param {unknown} data @param {string} path */
@@ -18,13 +19,13 @@ export function fieldAt(data, path) {
     return at;
 }
 
-/** seconds as he reads a wait: «32 h 40 m», «14 m», «<1 m» @param {number} s */
+/** seconds as he reads a wait, the way the ⛽ pill reads its reset: «32h 40m», «14m», «<1m» @param {number} s */
 export function durationText(s) {
     const minutes = Math.floor(s / 60);
-    if (minutes < 1) return '<1 m';
+    if (minutes < 1) return '<1m';
     const h = Math.floor(minutes / 60);
     const m = minutes % 60;
-    return h ? `${h} h ${m} m` : `${m} m`;
+    return h ? `${h}h ${m}m` : `${m}m`;
 }
 
 /** a row's value as drawn, or null when the answer lacks it @param {unknown} raw @param {StatRow['unit']} unit */
@@ -66,19 +67,19 @@ function rawOf(data, row) {
 export function bandParts(list, data) {
     const groups = new Map((list.groups ?? []).map((g) => [g.id, g]));
     const order = [...groups.keys()];
-    /** @type {Map<string, string[]>} */
-    const texts = new Map();
+    /** @type {Map<string, BandPiece[]>} */
+    const pieces = new Map();
     /** @type {Map<string, string[]>} */
     const tips = new Map();
     for (const [i, row] of list.rows.entries()) {
         const value = valueText(rawOf(data, row), row.unit);
         if (value === null) continue;
         const key = row.group ?? `row-${i}`;
-        // an emoji sits on its number, as he writes them: «🍕67» (dima, 8 Dec 16:55)
-        const words = [`${row.lead ?? ''}${value}`, row.label]
-            .filter(Boolean)
-            .join(' ');
-        texts.set(key, [...(texts.get(key) ?? []), words]);
+        const words = [value, row.label].filter(Boolean).join(' ');
+        pieces.set(key, [
+            ...(pieces.get(key) ?? []),
+            { lead: row.lead ?? '', value: words },
+        ]);
         if (row.tip)
             tips.set(key, [
                 ...(tips.get(key) ?? []),
@@ -87,15 +88,25 @@ export function bandParts(list, data) {
     }
     const rank = (/** @type {string} */ key) =>
         groups.has(key) ? order.indexOf(key) : order.length;
-    return [...texts]
+    return [...pieces]
         .sort(([a], [b]) => rank(a) - rank(b))
-        .map(([key, words]) => {
+        .map(([key, own]) => {
             const group = groups.get(key);
-            const text = words.join(group?.join ?? ' ');
+            // a group's emoji leads its first number, one with none of its own
+            const drawn = own.map((p, i) =>
+                i === 0 && !p.lead && group?.lead
+                    ? { ...p, lead: group.lead }
+                    : p,
+            );
+            const isDotted = group?.join?.trim() === '•';
             const lines = tips.get(key) ?? [];
             return {
+                isDotted,
                 key,
-                text: group?.lead ? `${group.lead}${text}` : text,
+                pieces: drawn,
+                text: drawn
+                    .map((p) => `${p.lead}${p.value}`)
+                    .join(isDotted ? ' • ' : ' '),
                 // the area's name heads the lines, as the hover reads them (herdr's tooltip takes plain text: no bold)
                 tip: lines.length
                     ? [group?.tip, ...lines].filter(Boolean).join('\n')
