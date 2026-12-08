@@ -4,22 +4,14 @@
 import { readFile } from 'fs/promises';
 import { h_flex } from 'gpui-base';
 import { View, div } from 'gpui-kit';
-import {
-    appHome,
-    exec,
-    home,
-    layout,
-    openOverlay,
-    theme,
-    watchFolder,
-    window,
-} from 'herdr';
+import { appHome, exec, home, layout, theme, watchFolder, window } from 'herdr';
 
 import { isBlockShown } from './deck-commands.js';
 import { fiveHourOf, fivePace } from './five-hour.js';
 import { bandParts, skipWords, statsOf } from './fleet-stats.js';
 import { createStatsRunner } from './runner.js';
 import { USAGE, json, onShelfWrite } from './shelf.js';
+import { createUsagePopup } from './usage-popup.js';
 
 /** @typedef {import('gpui-kit').Context} Context */
 /** @typedef {import('gpui-kit').AsyncContext} AsyncContext */
@@ -42,27 +34,6 @@ const fiveTip = (five, isOver) =>
         ? `usage: 5-hour window, ${Math.round(five.pct)}% used\n${isOver ? 'over' : 'under'} the pace of 20% an hour\nClick: details`
         : '';
 
-// the plan usage popup is x-herdr-status's; its height follows its rows (usage.js `openUsage`)
-const USAGE_POPUP_W = 320;
-/** @param {any} usage @param {{ x: number, y: number }} at */
-function openUsagePopup(usage, at) {
-    const rows = Object.values(usage?.rate_limits ?? {}).filter(
-        (w) => typeof w?.used_percentage === 'number',
-    ).length;
-    const height = 34 + Math.max(1, rows) * 58 + 30 + 10;
-    openOverlay({
-        at: {
-            x: Math.max(4, at.x - USAGE_POPUP_W + 60),
-            y: Math.max(4, at.y - height - 8),
-        },
-        height,
-        kind: 'popup',
-        mod: 'x-herdr-status',
-        props: { usage: true },
-        width: USAGE_POPUP_W,
-    });
-}
-
 export default class FleetStats extends View {
     /** @type {StatList | null} */
     list = null;
@@ -70,6 +41,7 @@ export default class FleetStats extends View {
     data = null;
     /** the shelf usage file x-mod-stash writes at each turn @type {unknown} */
     usage = null;
+    usagePopup = createUsagePopup();
     runner = createStatsRunner({
         after: () => {},
         isShown: () => false,
@@ -200,7 +172,10 @@ export default class FleetStats extends View {
                                 .cursor_pointer()
                                 .tooltip(fiveTip(five, pace.isOver))
                                 .on_mouse_down('left', (e) =>
-                                    openUsagePopup(this.usage, e.position),
+                                    this.usagePopup.press(
+                                        this.usage,
+                                        e.position,
+                                    ),
                                 )
                                 .child(div().child('⛽'))
                                 .child(
@@ -228,9 +203,11 @@ export default class FleetStats extends View {
                 )
                 .children(
                     parts.map((part) =>
+                        // a line wider than the block shrinks its stats, never the ⛽ pill (dima, 8 Dec 16:18)
                         div()
                             .id(`${MOD}-${part.key}`)
-                            .whitespace_nowrap()
+                            .min_w(0)
+                            .truncate()
                             .child(part.text),
                     ),
                 )

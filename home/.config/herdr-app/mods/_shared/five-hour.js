@@ -2,6 +2,8 @@
 // band's 5h bar and the status bar's pace number
 
 const FIVE_HOUR_MS = 5 * 3600 * 1000;
+// the shared key x-herdr-status's usage popup sets as it closes, for the ⛽ pill that opens it (x-herdr-fleet-stats)
+export const USAGE_CLOSED_AT = 'status.usage-closed-at';
 
 /** @typedef {{ pct: number, gap: number | null, resetsIn: number | null }} FiveHour */
 

@@ -8,12 +8,14 @@ import {
     panes,
     props,
     run,
+    setShared,
     spaces,
     theme,
     window,
 } from 'herdr';
 
 import { takeCommands } from './commands.js';
+import { USAGE_CLOSED_AT } from './five-hour.js';
 import { WIN, gitStatus, prsFor, syncRepo } from './git.js';
 import { createRepoPage } from './repo-page.js';
 import { createUsageView } from './usage.js';
@@ -109,7 +111,10 @@ export default class WorkspaceStatus extends View {
                 cx,
             );
         }
-        if (p.usage) return this.usageView.initUsage(cx);
+        if (p.usage) {
+            this.isUsagePopup = true;
+            return this.usageView.initUsage(cx);
+        }
         // x-herdr keys (FRM-577) land here: the status bar is always placed, while the chat sits behind the Terminal
         // view half the time, and herdr calls a command of a mod that is not drawn «unknown»
         cx.spawn(takeCommands);
@@ -119,6 +124,11 @@ export default class WorkspaceStatus extends View {
             this.readGit(cx);
             this.lookup(cx);
         });
+    }
+
+    // the usage popup says when it goes, by Esc, a click elsewhere or the ⛽ pill, so the pill's next press opens it
+    async close() {
+        if (this.isUsagePopup) setShared(USAGE_CLOSED_AT, Date.now());
     }
 
     // The bar's folder, read with git. Only redraws when something changed.
