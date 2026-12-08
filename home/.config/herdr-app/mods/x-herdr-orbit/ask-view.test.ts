@@ -614,13 +614,9 @@ describe('a file or link an ask names opens by the chat’s rule', () => {
 });
 
 // FRM-654 B: each card kind's emoji and colour are his settings rows, today's 👀, 🧪, ansi5 and ansi6 when untouched
-// a card's kind reads from the bar down its left edge, painted its kind's colour
-const barColor = (card: { kids: unknown[] }) =>
-    (
-        card.kids.find((k) =>
-            (k as { calls: Map<string, unknown[]> }).calls?.has('absolute'),
-        ) as { calls: Map<string, unknown[]> } | undefined
-    )?.calls.get('bg');
+// a card's kind reads from the strip around its left edge: the frame's own fill, its kind's colour
+const barColor = (card: { calls: Map<string, unknown[]> }) =>
+    card.calls.get('bg');
 
 describe('a card drawn from his card rows', () => {
     const [testAsk] = asksOf({

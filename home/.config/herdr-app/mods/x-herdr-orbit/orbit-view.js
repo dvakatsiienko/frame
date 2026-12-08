@@ -162,163 +162,154 @@ export function createOrbitView(deps) {
                 variant: isPrimary ? 'primary' : 'outline',
             });
         // an ask is a card: the section head carries the 🪐
-        return (
-            v_flex()
-                .relative()
-                .p(CARD_PAD)
-                .gap(8)
-                .rounded(8)
-                // clipped to the card's curve, so the kind bar ends inside the corners instead of past them
-                .overflow_hidden()
-                .bg(t.raised)
-                .border_1()
-                .border_color(t.border)
-                // a file dropped anywhere on the card joins its steer: the box's own text field swallows a drop (his 19:33 test)
-                .when(Boolean(steer) && !isLocked, (el) =>
-                    el.on_drop((e, cx) =>
-                        deps.addSteerFiles(cx, key, e?.paths ?? []),
-                    ),
-                )
-                // a white card, its kind read from a bar of its colour down the left edge, as antenna's rows (dima, 8 Dec)
-                .when(Boolean(kind), (el) =>
-                    el.child(
-                        div()
-                            .absolute()
-                            .left(0)
-                            .top(0)
-                            .bottom(0)
-                            .w(4)
-                            .bg(t[deps.cards()[kind ?? 'look'].color]),
-                    ),
-                )
-                // the id sits outside the selectable text, so a double-click or a drag takes the ask alone (his F4 reads
-                // the selection aloud, dima 16:33); it lies over the text's first line, held free by leading em spaces,
-                // so the next lines run the full width (16:35: no hanging gap under the id)
-                .children(
-                    ask.title
-                        ? view.askParts(t, s, ask, key)
-                        : [
-                              view.askLine(t, s, ask, `ask-${key}`),
-                              ...(ask.pick
-                                  ? [
-                                        prose(
-                                            `pick-${key}`,
-                                            ask.pick,
-                                            t.muted,
-                                            SIZE.secondary,
-                                        ),
-                                    ]
-                                  : []),
-                          ],
-                )
-                .when(copies.length > 0, (el) =>
-                    el.child(
-                        copyRow(t, {
-                            copiedId: copied?.key ?? null,
-                            font: MONO(),
-                            key,
-                            onCopy: copy,
-                            texts: copies,
-                        }),
-                    ),
-                )
-                // who relayed it, muted, one line, no tooltip (FRM-670:W5–W8, dima 18:22); a session's own ask adds no row
-                .when(Boolean(ask.origin), (el) =>
-                    el.child(
-                        h_flex()
-                            .w_full()
-                            .child(
-                                line(t.muted, SIZE.small)
-                                    .id(`origin-${key}`)
-                                    .child(ask.origin ?? ''),
-                            ),
-                    ),
-                )
-                .when(linkOf(ask.link)?.kind === 'web', (el) =>
-                    el.child(view.linkLine(t, ask, `link-${key}`)),
-                )
-                .children(deps.files().view(t, ask, key))
-                .children(deps.chipsOf(t, key, isLocked))
-                .when(Boolean(ask.id), (el) =>
-                    el.child(
-                        h_flex()
-                            .gap(8)
-                            .items_center()
-                            .child(
-                                button(
-                                    'tick',
-                                    labels.tick,
-                                    state === 'ticked'
-                                        ? 'queued for its next turn: click to take it back'
-                                        : 'tick: agree',
-                                    (cx) =>
-                                        cx.spawn((cx) =>
-                                            state === 'ticked'
-                                                ? deps.unpress(cx, s, ask)
-                                                : deps.press(
-                                                      cx,
-                                                      s,
-                                                      ask,
-                                                      'tick',
-                                                  ),
-                                        ),
-                                    true,
-                                ),
-                            )
-                            .child(
-                                button(
-                                    'replay',
-                                    labels.replay,
-                                    state === 'replayed'
-                                        ? 'queued for its next turn: click to take it back'
-                                        : 'replay: another round',
-                                    (cx) =>
-                                        cx.spawn((cx) =>
-                                            state === 'replayed'
-                                                ? deps.unpress(cx, s, ask)
-                                                : deps.press(
-                                                      cx,
-                                                      s,
-                                                      ask,
-                                                      'replay',
-                                                  ),
-                                        ),
-                                ),
-                            )
-                            .when(Boolean(steer), (row) =>
-                                row.child(
-                                    deps.steerOf(t, key, steerTab, isLocked),
-                                ),
-                            ),
-                    ),
-                )
-                .when(
-                    (deps.keyNotes().get(key)?.until ?? 0) > Date.now(),
-                    (el) =>
-                        el.child(
-                            div()
-                                .text_size(SIZE.secondary)
-                                .text_color(t.muted)
-                                .child(deps.keyNotes().get(key)?.text ?? ''),
+        const card = v_flex()
+            .relative()
+            .flex_1()
+            .min_w(0)
+            .p(CARD_PAD)
+            .gap(8)
+            .bg(t.raised)
+            .border_color(t.border)
+            .when(!kind, (el) => el.rounded(8).border_1())
+            // a kind's card leaves its left edge to the colour strip around it
+            .when(Boolean(kind), (el) =>
+                el
+                    .rounded_tr(8)
+                    .rounded_br(8)
+                    .border_t(1)
+                    .border_r(1)
+                    .border_b(1),
+            )
+            // a file dropped anywhere on the card joins its steer: the box's own text field swallows a drop (his 19:33 test)
+            .when(Boolean(steer) && !isLocked, (el) =>
+                el.on_drop((e, cx) =>
+                    deps.addSteerFiles(cx, key, e?.paths ?? []),
+                ),
+            )
+            // the id sits outside the selectable text, so a double-click or a drag takes the ask alone (his F4 reads
+            // the selection aloud, dima 16:33); it lies over the text's first line, held free by leading em spaces,
+            // so the next lines run the full width (16:35: no hanging gap under the id)
+            .children(
+                ask.title
+                    ? view.askParts(t, s, ask, key)
+                    : [
+                          view.askLine(t, s, ask, `ask-${key}`),
+                          ...(ask.pick
+                              ? [
+                                    prose(
+                                        `pick-${key}`,
+                                        ask.pick,
+                                        t.muted,
+                                        SIZE.secondary,
+                                    ),
+                                ]
+                              : []),
+                      ],
+            )
+            .when(copies.length > 0, (el) =>
+                el.child(
+                    copyRow(t, {
+                        copiedId: copied?.key ?? null,
+                        font: MONO(),
+                        key,
+                        onCopy: copy,
+                        texts: copies,
+                    }),
+                ),
+            )
+            // who relayed it, muted, one line, no tooltip (FRM-670:W5–W8, dima 18:22); a session's own ask adds no row
+            .when(Boolean(ask.origin), (el) =>
+                el.child(
+                    h_flex()
+                        .w_full()
+                        .child(
+                            line(t.muted, SIZE.small)
+                                .id(`origin-${key}`)
+                                .child(ask.origin ?? ''),
                         ),
-                )
-                // a write that failed says why under its box until his next press
-                .when(failed !== null, (el) =>
-                    el.child(
-                        div()
-                            .text_size(SIZE.secondary)
-                            .text_color(t.blocked)
-                            .child(`⚠️ ${failed}`),
-                    ),
-                )
-                // last, so they lie over the card
-                .when(Boolean(ask.title && ask.id), (el) =>
-                    el.child(view.idPill(t, s, ask)),
-                )
-                .when(Boolean(ask.title && areaTag(ask)), (el) =>
-                    el.child(areaPill(t, s, ask)),
-                )
-        );
+                ),
+            )
+            .when(linkOf(ask.link)?.kind === 'web', (el) =>
+                el.child(view.linkLine(t, ask, `link-${key}`)),
+            )
+            .children(deps.files().view(t, ask, key))
+            .children(deps.chipsOf(t, key, isLocked))
+            .when(Boolean(ask.id), (el) =>
+                el.child(
+                    h_flex()
+                        .gap(8)
+                        .items_center()
+                        .child(
+                            button(
+                                'tick',
+                                labels.tick,
+                                state === 'ticked'
+                                    ? 'queued for its next turn: click to take it back'
+                                    : 'tick: agree',
+                                (cx) =>
+                                    cx.spawn((cx) =>
+                                        state === 'ticked'
+                                            ? deps.unpress(cx, s, ask)
+                                            : deps.press(cx, s, ask, 'tick'),
+                                    ),
+                                true,
+                            ),
+                        )
+                        .child(
+                            button(
+                                'replay',
+                                labels.replay,
+                                state === 'replayed'
+                                    ? 'queued for its next turn: click to take it back'
+                                    : 'replay: another round',
+                                (cx) =>
+                                    cx.spawn((cx) =>
+                                        state === 'replayed'
+                                            ? deps.unpress(cx, s, ask)
+                                            : deps.press(cx, s, ask, 'replay'),
+                                    ),
+                            ),
+                        )
+                        .when(Boolean(steer), (row) =>
+                            row.child(deps.steerOf(t, key, steerTab, isLocked)),
+                        ),
+                ),
+            )
+            .when((deps.keyNotes().get(key)?.until ?? 0) > Date.now(), (el) =>
+                el.child(
+                    div()
+                        .text_size(SIZE.secondary)
+                        .text_color(t.muted)
+                        .child(deps.keyNotes().get(key)?.text ?? ''),
+                ),
+            )
+            // a write that failed says why under its box until his next press
+            .when(failed !== null, (el) =>
+                el.child(
+                    div()
+                        .text_size(SIZE.secondary)
+                        .text_color(t.blocked)
+                        .child(`⚠️ ${failed}`),
+                ),
+            )
+            // last, so they lie over the card
+            .when(Boolean(ask.title && ask.id), (el) =>
+                el.child(view.idPill(t, s, ask)),
+            )
+            .when(Boolean(ask.title && areaTag(ask)), (el) =>
+                el.child(areaPill(t, s, ask)),
+            );
+        // a white card, its kind read from a strip of its colour down the left edge, as antenna's rows (dima, 8 Dec):
+        // the strip is the frame's own rounded fill, so it follows the card's curve; a child bar stuck out of it
+        return kind
+            ? h_flex()
+                  .w_full()
+                  .min_w(0)
+                  .rounded(8)
+                  .pl(4)
+                  .bg(t[deps.cards()[kind].color])
+                  .child(card)
+            : card;
     }
 
     /** @param {Row} s @param {Ask} ask */
