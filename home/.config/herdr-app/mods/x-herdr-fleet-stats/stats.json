@@ -2,14 +2,13 @@
     "// why": [
         "the one place a number, its label, its unit, its group or the window changes (FRM-705, dima: «make it easy to change»).",
         "a row: `field` a path into `x fleet stats --json`'s data, or `fields` several summed; `unit` count (a number), length (a list's size) or duration (seconds, drawn h and m); `lead` an emoji before the value, `label` words after it. `gapSeconds` is the least time between two runs of x.",
-        "each group draws as one pill, in the groups' order: its `lead`, then each row's emoji and number joined by its `join`, no words (dima, 8 Dec 16:55: «cut words, tooltip decyphers»). a group's `tip` heads its hover, each row's `tip` a line under it, `{v}` its value, all lowercase"
+        "each group draws as one pill, in the groups' order: its `lead` (a trailing space kept), then each row's emoji and number joined by its `join`, no words (dima, 8 Dec 16:55: «cut words, tooltip decyphers»). a group's `tip` heads its hover, each row's `tip` a line under it, `{v}` its value, all lowercase"
     ],
     "gapSeconds": 20,
     "groups": [
         {
             "id": "winds",
-            "join": " • ",
-            "lead": "🐦‍🔥",
+            "join": " ",
             "tip": "second winds"
         },
         {
@@ -20,8 +19,8 @@
         {
             "id": "parked",
             "join": " • ",
-            "lead": "🅿️",
-            "tip": "parked"
+            "lead": "🅿️ ",
+            "tip": "parking"
         },
         {
             "id": "wakes",
@@ -35,12 +34,14 @@
         {
             "field": "fleet.winds.byMod",
             "group": "winds",
-            "tip": "🐦‍🔥 {v} auto second winds",
+            "lead": "🐣",
+            "tip": "🐣 {v} auto second winds",
             "unit": "length"
         },
         {
             "fields": ["fleet.winds.byDima", "fleet.winds.bySelf"],
             "group": "winds",
+            "lead": "🐦‍🔥",
             "tip": "🐦‍🔥 {v} by hand (yours or the thread's own)",
             "unit": "length"
         },
