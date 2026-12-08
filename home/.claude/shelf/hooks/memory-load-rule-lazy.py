@@ -112,6 +112,15 @@ def skills_called(entry):
     return [call["skill"] for call in calls if isinstance(call, dict) and isinstance(call.get("skill"), str)]
 
 
+def skills_reattached(entry):
+    # after a compaction cc writes the skills it carries over as one attachment entry, past the boundary
+    attachment = entry.get("attachment") if isinstance(entry, dict) and entry.get("type") == "attachment" else None
+    if not isinstance(attachment, dict) or attachment.get("type") != "invoked_skills":
+        return []
+    skills = attachment.get("skills")
+    return [s["name"] for s in skills if isinstance(s, dict) and isinstance(s.get("name"), str)] if isinstance(skills, list) else []
+
+
 def is_compact_boundary(entry):
     return isinstance(entry, dict) and entry.get("type") == "system" and entry.get("subtype") == "compact_boundary"
 
@@ -133,7 +142,7 @@ def skill_loaded(event, skill):
     try:
         with open(caller_transcript(event), encoding="utf-8", errors="replace") as transcript:
             for raw in transcript:
-                if '"Skill"' not in raw and "compact_boundary" not in raw:
+                if '"Skill"' not in raw and "compact_boundary" not in raw and "invoked_skills" not in raw:
                     continue
                 try:
                     entry = json.loads(raw)
@@ -141,7 +150,7 @@ def skill_loaded(event, skill):
                     continue
                 if is_compact_boundary(entry):
                     found = False
-                elif skill in skills_called(entry):
+                elif skill in skills_called(entry) or skill in skills_reattached(entry):
                     found = True
     except OSError:  # unreadable means unproven, so the rule fires
         return False

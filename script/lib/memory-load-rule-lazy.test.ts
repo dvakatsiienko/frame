@@ -445,6 +445,17 @@ describe('guide-load-before-edit', () => {
             expect(edit(s, [boundary, ...loaded])).toEqual({});
         });
 
+        it('passes a guide cc re-attached after the boundary', () => {
+            const s = session();
+            expect(
+                edit(s, [
+                    skillCall(typescript),
+                    boundary,
+                    reattached('x:guide-go', typescript, 'x:guide-code'),
+                ]),
+            ).toEqual({});
+        });
+
         it('passes through garbled lines', () => {
             const s = session();
             expect(edit(s, ['{broken "Skill"', '"Skill"', ...loaded])).toEqual(
@@ -482,6 +493,14 @@ describe('guide-load-before-edit', () => {
                 ],
             ],
             ['a call before the boundary', [skillCall(typescript), boundary]],
+            [
+                'a re-attach before the last boundary',
+                [boundary, reattached(typescript), boundary],
+            ],
+            [
+                'a re-attach of another guide',
+                [boundary, reattached('x:guide-go')],
+            ],
             ['another guide', [skillCall('x:guide-go')]],
             ['a longer name', [skillCall(`${typescript}-old`)]],
             ['a bare name', [skillCall('guide-typescript')]],
@@ -1017,6 +1036,14 @@ function toolCall(name: string, input: object, id = 'toolu_1') {
 
 function skillCall(skill: string) {
     return toolCall('Skill', { skill });
+}
+
+function reattached(...names: string[]) {
+    const skills = names.map((name) => ({ name, path: `plugin:${name}` }));
+    return {
+        attachment: { skills, type: 'invoked_skills' },
+        type: 'attachment',
+    };
 }
 
 /* Types */
