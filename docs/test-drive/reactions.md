@@ -19,3 +19,4 @@ dima, 2026-12-08 14:54: «I propose to see how current reactions work in combina
 ## rounds
 
 - 8 Dec: day 0; one 👀 from clio on the boot prompt (13:30)
+- 8 Dec: FRM-582 closed; the 🐢 slow-down nudge (PK-447:W3, W25) waits for this trial's verdict, never built before it
