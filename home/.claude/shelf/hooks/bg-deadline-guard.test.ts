@@ -8,6 +8,7 @@ function guard(toolInput: object) {
     const out = execFileSync('python3', ['-I', HOOK], {
         encoding: 'utf8',
         input: JSON.stringify({ tool_input: toolInput }),
+        timeout: 10_000,
     });
     return out ? (JSON.parse(out).hookSpecificOutput as HookOutput) : null;
 }
