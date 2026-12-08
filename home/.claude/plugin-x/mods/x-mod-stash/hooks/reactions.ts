@@ -219,9 +219,6 @@ export const myReactionsOf = (text: string): MyReaction[] =>
     });
 export const myReactionsText = (mine: readonly MyReaction[]) =>
     mine.map((r) => `${JSON.stringify(r)}\n`).join('');
-// 👀 is «started on it»: it leaves the record when the turn ends, whatever the end
-export const withoutLooks = (mine: readonly MyReaction[]) =>
-    mine.filter((r) => r.emoji !== '👀');
 
 // the book `join-reactions:<sid>` keeps: what landed turns delivered, what a failed turn's model may have read, and the
 // running turn's own take, settled at its end; anything else stored reads as empty

@@ -8,7 +8,6 @@ import {
     reactCall,
     reactionLegend,
     reactionsOn,
-    withoutLooks,
 } from './reactions.ts';
 import { currentId, homeDir, identity } from './session-identity.ts';
 import { herdrRows, partsShown } from './settings-store.ts';
@@ -90,24 +89,6 @@ async function reactWrite(
     return r;
 }
 
-// 👀 is «started on it»: a turn's end takes it off, whatever the end
-export async function clearLooks($: EngineInterface) {
-    const sid = await currentId($);
-    const home = await homeDir($).catch(() => undefined);
-    if (sid && home) await recordLocked(() => clearLooksOf($, home, sid));
-}
-// a killed or crashed session runs no turn end: the sweep takes its 👀 off once its pid is gone
-export async function clearLooksOf(
-    $: EngineInterface,
-    home: string,
-    sid: string,
-) {
-    const mine = await readMine($, home, sid);
-    const kept = withoutLooks(mine);
-    if (kept.length !== mine.length)
-        await writeMine($, home, sid, myReactionsText(kept));
-}
-
 const REACT_PROPS = {
     emoji: { description: 'one of the pinned seven', type: 'string' },
     firstWords: {
@@ -127,7 +108,7 @@ const reactAbout = (isOff: boolean, legend: string) =>
         : [
               "React to a message of dima's with an emoji, in place of a reply line: one reaction a message, a second swaps it. Returns that message's reactions now, his and yours.",
               `the pinned seven, each with his words for it and its kind: ${legend}.`,
-              "when: 👀 as you start on his message, in place of a «got it» reply (it leaves at your turn's end); ✅ on a line of his that needs no answer.",
+              'when: 👀 as you start on his message, in place of a «got it» reply; ✅ on a line of his that needs no answer.',
               'his yes on a bubble of yours that offered a step is go on that step; on any other bubble it is mood; unclear, ask him.',
               'a reaction never wakes him; his reaction reaches you at your next turn, a yes only on the proposal it names. a delete, push, merge, public post or payment keeps its own orbit ask quoting the target.',
           ].join('\n');

@@ -127,7 +127,7 @@ a message dima writes in herdr's chatter for a thread, a row `{id, text, kind?}`
 _Avoid_: queued message (herdr's word for a draft it types into the prompt), herdr ping
 
 **Reaction** 🫟:
-an emoji on a chat bubble, one of the pinned seven (🚄 👍 👎 ✅ 👀 🤔 🎉), its kind fixed by the mod: yes, replay or mood. dima's joins a thread's next turn as its own line, a yes only on the proposal it names and never a grant; an agent's own goes through `react` and `unreact` onto a message of his, one a message, its 👀 gone at the turn's end (FRM-582).
+an emoji on a chat bubble, one of the pinned seven (🚄 👍 👎 ✅ 👀 🤔 🎉), its kind fixed by the mod: yes, replay or mood. dima's joins a thread's next turn as its own line, a yes only on the proposal it names and never a grant; an agent's own goes through `react` and `unreact` onto a message of his, one a message, its 👀 kept until it swaps it or takes it off (FRM-582, FRM-729:W6).
 _Avoid_: like, emoji tick, vote
 
 **Glued prompt**:

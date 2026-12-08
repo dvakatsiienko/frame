@@ -259,15 +259,20 @@ test('exit 3: unreact takes off only its own, and the return shows his', async (
     ]);
 });
 
-test('exit 3: a turn that ends in an error takes the 👀 off the record', async ($, on) => {
-    const s = await thread($, on);
-    await react$($, { emoji: '✅', messageId: HIS_FIRST });
-    await react$($, { emoji: '👀' });
-    await failTurn($);
-    expect(record(s)).toEqual([`${HIS_FIRST} ✅`]);
-});
+// dima, 8 Dec 14:58: «why remove the eyes emoji at all?» (FRM-729:W6)
+for (const [ending, end] of [
+    ['lands', ($: Engine) => endTurn($)],
+    ['ends in an error', failTurn],
+] as const)
+    test(`exit 12: a turn that ${ending} keeps the 👀 on his message`, async ($, on) => {
+        const s = await thread($, on);
+        await react$($, { emoji: '✅', messageId: HIS_FIRST });
+        await react$($, { emoji: '👀' });
+        await end($);
+        expect(record(s)).toEqual([`${HIS_FIRST} ✅`, `${HIS_LATEST} 👀`]);
+    });
 
-test("exit 3: a dead session's 👀 leaves its record at the sweep", async ($, on) => {
+test("exit 12: a dead session's 👀 stays in its record through the sweep", async ($, on) => {
     const s = await session($, on);
     const dead = 'dead-0000';
     s.files.set(`${DIR}/${dead}.json`, JSON.stringify({ pid: 200, v: 1 }));
@@ -278,7 +283,7 @@ test("exit 3: a dead session's 👀 leaves its record at the sweep", async ($, o
     // the sweep runs every 5th shelf pass, a shelf pass every 3rd poll
     for (let i = 0; i < 15; i++) await s.clock.advance(4_000);
     expect(s.files.get(`/home/.claude/shelf/reactions/${dead}.jsonl`)).toBe(
-        `${JSON.stringify({ at: 1, emoji: '✅', messageId: HIS_FIRST })}\n`,
+        `${JSON.stringify({ at: 1, emoji: '👀', messageId: HIS_LATEST })}\n${JSON.stringify({ at: 1, emoji: '✅', messageId: HIS_FIRST })}\n`,
     );
 });
 

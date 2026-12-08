@@ -25,7 +25,6 @@ import {
 import { composePrompt } from './prompt-notes.ts';
 import { quietCommand, quietDeliveryTest } from './quiet-commands.ts';
 import { receiveMessage } from './quiet-receive.ts';
-import { clearLooks } from './reaction-record.ts';
 import {
     fixDrawnReply,
     fixStoredReply,
@@ -161,7 +160,6 @@ export const register: Register = (on) => {
         await joinsLocked(() => settleJoins($, isLanded)).catch(
             () => undefined,
         );
-        await clearLooks($).catch(() => undefined);
         // the herdr joins settle above, so the row counts what this turn kept
         await endRow($, e, await isLogOn($)).catch(() => undefined);
         await refreshThreads($);
