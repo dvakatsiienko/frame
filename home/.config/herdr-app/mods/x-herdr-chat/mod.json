@@ -17,10 +17,15 @@
         "keypress.js",
         "open-path.js",
         "orbit-cards.js",
+        "orbit-order.js",
+        "phase-rules.js",
         "press-button.js",
+        "session-state.js",
+        "shelf.js",
         "tab-loop.js",
         "thread-facts.js",
-        "thread-keys.js"
+        "thread-keys.js",
+        "ticks-file.js"
     ],
     "title": "Chat"
 }

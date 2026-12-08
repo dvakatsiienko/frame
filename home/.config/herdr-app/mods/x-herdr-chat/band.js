@@ -104,9 +104,80 @@ export const meterNumber = (name, pct) =>
         ? '—'
         : `${name === 'week' ? Math.ceil(pct) : Math.round(pct)}%`;
 
+const FIVE_HOUR_MS = 5 * 3600 * 1000;
+
+/** @typedef {{ pct: number, gap: number | null, resetsIn: number | null }} FiveHour */
+
+/**
+ * the 5h window from the shelf usage file, as x-mod-stash's band reads it (`hooks/band.tsx`): the pace is the share of the
+ * window gone (`paceOf`), the gap how far used runs ahead of it; a window whose reset passed reads 0, with no pace
+ * @param {any} file the parsed `cc-usage-window.json` @param {number} now @returns {FiveHour | null}
+ */
+export function fiveHourOf(file, now) {
+    const w = file?.rate_limits?.five_hour;
+    if (!w || typeof w.used_percentage !== 'number') return null;
+    const resetsAt =
+        typeof w.resets_at === 'number' ? w.resets_at * 1000 : null;
+    if (resetsAt !== null && resetsAt <= now)
+        return { gap: null, pct: 0, resetsIn: null };
+    const pace =
+        resetsAt === null
+            ? null
+            : Math.round(
+                  Math.min(
+                      100,
+                      Math.max(0, (1 - (resetsAt - now) / FIVE_HOUR_MS) * 100),
+                  ),
+              );
+    return {
+        gap: pace === null ? null : Math.round(w.used_percentage - pace),
+        pct: w.used_percentage,
+        resetsIn: resetsAt === null ? null : resetsAt - now,
+    };
+}
+
+// rounded up as cc's «resets in 1 min», so it never reads 0m
+/** @param {number} ms */
+const resetSpan = (ms) => {
+    const m = Math.ceil(ms / 60_000);
+    return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
+};
+
+/** @typedef {{ name: string, pct: number | null, isOver?: boolean, pace?: string | null, reset?: string | null }} MeterRow */
+
+/**
+ * the band's meters top to bottom: the 5h window (his W4: «on top as the third bar»), then context, then the week;
+ * over the pace reads 🪫 -N% red, room 🔋 +N% green, as the cc band draws them
+ * @param {{ context: number | null, week: number | null }} meters @param {FiveHour | null} five
+ * @returns {MeterRow[]}
+ */
+export function meterRows(meters, five) {
+    /** @type {MeterRow[]} */
+    const rows = [];
+    if (five)
+        rows.push({
+            isOver: five.gap !== null && five.gap > 0,
+            name: '5h',
+            pace:
+                five.gap === null
+                    ? null
+                    : five.gap > 0
+                      ? `🪫 -${five.gap}%`
+                      : `🔋 +${-five.gap}%`,
+            pct: five.pct,
+            reset:
+                five.resetsIn === null
+                    ? null
+                    : `⏳ ${resetSpan(five.resetsIn)}`,
+        });
+    rows.push({ name: 'ctx', pct: meters.context });
+    rows.push({ name: 'week', pct: meters.week });
+    return rows;
+}
+
 // the row shows the number; the tooltip names what the bar measures (his 17:18 shot: «remove % in tool tip»)
 /** @type {Record<string, string>} */
-const METER_WHAT = { ctx: 'context', week: 'weekly' };
+const METER_WHAT = { '5h': '5-hour window', ctx: 'context', week: 'weekly' };
 /** @param {string} name @param {number | null} pct */
 export const meterTip = (name, pct) =>
     pct == null

@@ -31,9 +31,11 @@ import {
     bandButtons,
     bandOf,
     bandStatus,
+    fiveHourOf,
     isIdleStatus,
     meterCells,
     meterNumber,
+    meterRows,
     meterTip,
     overrideOf,
     pendingOf,
@@ -51,6 +53,7 @@ import {
 } from './band-press.js';
 import { settingsOverlay } from './chat-asks.js';
 import { deckNode, toggleDeck } from './deck-block.js';
+import { USAGE, json, onShelfWrite } from './shelf.js';
 import { THREADS_KEY } from './thread-facts.js';
 
 /** @typedef {import('./chat-types.js').Color} Color */
@@ -105,6 +108,9 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
     /** the band as last drawn: a tick that finds it changed draws again */
     let bandKey = '';
     let isPressWatched = false;
+    /** the shelf usage file x-mod-stash writes at each turn, read at each of its writes @type {unknown} */
+    let usage = null;
+    let isUsageWatched = false;
     /** Stop was pressed and the turn still works: a background task Esc cannot stop */
     let isStuck = false;
     /** each thread's 🍃 as the stash's door last read it, by session @type {Map<string, import('./band.js').AutoWind>} */
@@ -195,6 +201,7 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
                 pending,
                 windNotice,
             }),
+            five: fiveHourOf(usage, now),
             meters: bandOf(shared(THREADS_KEY), pid(), now),
         };
     }
@@ -206,6 +213,15 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
      */
     function ageBand(cx) {
         watchPresses(cx);
+        if (!isUsageWatched) {
+            isUsageWatched = true;
+            onShelfWrite(cx, USAGE, (cx) =>
+                cx.spawn(async (cx) => {
+                    usage = await json(USAGE);
+                    cx.notify();
+                }),
+            );
+        }
         // 🍃 asks a program, so it runs beside the file reads and never holds them
         cx.spawn((cx) => readAutoWind(cx));
         pressed = pressesWaiting(
@@ -310,21 +326,29 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
     }
 
     /**
-     * the card over the quill: the context and week meters, their numbers beside them
+     * the card over the quill: the 5h, context and week meters, their numbers beside them; the 5h pace and reset
+     * ride the bar under the quill, where his layout has room (his 14:24 shot)
      * @param {ReturnType<typeof bandNow>} now
      * @param {Theme} t
      */
-    function band({ meters }, t) {
-        /** @param {string} name @param {number | null} pct @param {number} warnAt */
-        const meter = (name, pct, warnAt) =>
+    function band({ five, meters }, t) {
+        /** @param {import('./band.js').MeterRow} row */
+        const fill = (row) => {
+            if (row.name === '5h') return row.isOver ? t.blocked : t.ansi2;
+            if (meters.isStale) return t.dim;
+            const warnAt = row.name === 'ctx' ? meterWarn.ctx : meterWarn.week;
+            return row.pct != null && row.pct >= warnAt ? t.blocked : t.accent;
+        };
+        /** @param {import('./band.js').MeterRow} row */
+        const meter = (row) =>
             h_flex()
-                .id(`chat-meter-${name}`)
+                .id(`chat-meter-${row.name}`)
                 .gap(8)
                 .items_center()
                 .tooltip(
-                    meters.isStale
+                    row.name !== '5h' && meters.isStale
                         ? 'The deck has not read this thread for over 2 minutes'
-                        : meterTip(name, pct),
+                        : meterTip(row.name, row.pct),
                 )
                 .child(
                     div()
@@ -332,22 +356,18 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
                         .flex_none()
                         .text_size(12)
                         .text_color(t.dim)
-                        .child(name === 'ctx' ? '🧠' : '🫙'),
+                        .child(
+                            row.name === '5h'
+                                ? '🔥'
+                                : row.name === 'ctx'
+                                  ? '🧠'
+                                  : '🫙',
+                        ),
                 )
                 .child(
                     div()
                         .flex_1()
-                        .child(
-                            meterBar(
-                                t,
-                                pct,
-                                meters.isStale
-                                    ? t.dim
-                                    : pct != null && pct >= warnAt
-                                      ? t.blocked
-                                      : t.accent,
-                            ),
-                        ),
+                        .child(meterBar(t, row.pct, fill(row))),
                 )
                 .child(
                     div()
@@ -356,16 +376,15 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
                         .flex()
                         .justify_end()
                         .text_size(12)
-                        .text_color(t.dim)
-                        .child(meterNumber(name, pct)),
+                        .text_color(row.name === '5h' ? t.foreground : t.dim)
+                        .child(meterNumber(row.name, row.pct)),
                 );
         return nestedRow(
             'chat-band-row',
             nestedCard(t, 'top')
                 .gap(3)
-                // ctx above week (dima: «move ctx meter over the week»)
-                .child(meter('ctx', meters.context, meterWarn.ctx))
-                .child(meter('week', meters.week, meterWarn.week)),
+                // 5h on top (his W4), ctx above week (dima: «move ctx meter over the week»)
+                .children(meterRows(meters, five).map(meter)),
         );
     }
 
@@ -430,12 +449,17 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
 
     /**
      * the card under the quill: the thread's state, its turn clock and Stop, which stays pressable while the line
-     * truncates in a narrow window, then the band's buttons on the right
+     * truncates in a narrow window, then the 5h pace and its reset, then the band's buttons on the right
      * @param {ReturnType<typeof barNow>} now
-     * @param {ReturnType<typeof bandNow>['buttons']} buttons
+     * @param {ReturnType<typeof bandNow>} band
      * @param {Theme} t
      */
-    function bar({ clock, hasStop, isWorking, line, mark }, buttons, t) {
+    function bar(
+        { clock, hasStop, isWorking, line, mark },
+        { buttons, five, meters },
+        t,
+    ) {
+        const fiveRow = meterRows(meters, five).find((r) => r.name === '5h');
         return nestedRow(
             'chat-bar-row',
             nestedCard(t, 'bottom')
@@ -524,6 +548,36 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
                                     .on_click((_event, cx) => stop(cx)),
                             ),
                         ),
+                )
+                .when(Boolean(fiveRow?.pace || fiveRow?.reset), (el) =>
+                    el.child(
+                        h_flex()
+                            .id('chat-five-pace')
+                            .flex_none()
+                            .gap(10)
+                            .mr(10)
+                            .items_center()
+                            .tooltip(
+                                fiveRow?.isOver
+                                    ? 'Over the 5h pace: 20 % an hour keeps the window to its reset'
+                                    : 'Under the 5h pace: room to spend before the reset',
+                            )
+                            .child(
+                                div()
+                                    .text_size(13)
+                                    .font_semibold()
+                                    .text_color(
+                                        fiveRow?.isOver ? t.blocked : t.ansi2,
+                                    )
+                                    .child(fiveRow?.pace ?? ''),
+                            )
+                            .child(
+                                div()
+                                    .text_size(12)
+                                    .text_color(t.dim)
+                                    .child(fiveRow?.reset ?? ''),
+                            ),
+                    ),
                 )
                 .child(
                     h_flex()
