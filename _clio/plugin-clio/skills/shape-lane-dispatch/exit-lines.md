@@ -23,6 +23,7 @@ read at step 3 of `shape-lane-dispatch`, before the first line is drafted. each 
 - a line for a **must-hold rule** names the class it holds, never a list of shapes: FRM-511's exit 3 and 8 passed every listed one while siblings broke; a guard lift, next line, goes further
 - a line for a **guard lift** names the shape it lifts as an allowlist of the whole command, never the escapes it refuses: FRM-467's round 1 passed its five named forms and fell to 27 others
 - a line that **proves a fix** says it goes red with the fix reverted: FRM-422's race line passed without proving the lock alone
+- a **«still refuses» line** has its refusal rows meet every other precondition of a pass, so one cause decides: FRM-729 D's exit 7 rows refused for a missing guide, and removing the boundary stayed green
 - a line **proves what its run can show**: a done test that needs five runs goes to the test drive, never one exit line that reads green at the first (FRM-496's exit 4)
 - a **baseline names its repo pairing and its filter**; a time window says today-inclusive and local
 - a line **built on a data field carries its one-command live count** in the ticket, and a parser line is tried against shapes counted from real data: «-dirty build» held literally while 665 of 665 trace lines were dirty
