@@ -15,7 +15,7 @@ const STATE_WORDS = { blocked: '✋ needs your answer', working: '⚙️ working
 /** the row's height: two lines with the wait line on, half again taller than the old one-line row (8 Dec)
  * @param {boolean} isCompact @param {boolean} hasWaitLine */
 export const rowHeightOf = (isCompact, hasWaitLine) =>
-    (isCompact ? 32 : 40) + (hasWaitLine ? 22 : 0);
+    (isCompact ? 34 : 46) + (hasWaitLine ? 26 : 0);
 
 /**
  * @param {{
@@ -156,7 +156,7 @@ export function rowBody({
                 row.child(
                     div()
                         .w(3)
-                        .h(hasWaitLine ? 36 : 20)
+                        .h(hasWaitLine ? 42 : 20)
                         .flex_none()
                         .rounded(2)
                         .bg(stateColor(t, state))
@@ -174,6 +174,7 @@ export function rowBody({
                     .flex_1()
                     .min_w(0)
                     .justify_center()
+                    .gap(3)
                     .child(nameLine)
                     .when(hasWaitLine, (col) => col.child(waitLine)),
             );
@@ -186,13 +187,14 @@ export const stateColor = (t, state) =>
 
 // an effort level's place on a 5-step meter and its colour, calm green to hot red (dima, 8 Dec)
 const EFFORT_STEPS = ['low', 'medium', 'high', 'xhigh', 'max'];
-const EFFORT_COLORS = ['#3fb950', '#8cc63f', '#e3b341', '#f0883e', '#e5533d'];
+// the theme's own colours, so a palette change reaches the meter too
+const EFFORT_COLORS = ['ansi2', 'done', 'ansi3', 'blocked', 'ansi1'];
 
 /** the model as a pill, its effort as five small steps inside it, filled to the level
  * @param {Record<string, any>} t @param {string} model @param {string | null} effort */
 export function modelPill(t, model, effort) {
     const level = effort ? EFFORT_STEPS.indexOf(effort) + 1 : 0;
-    const color = EFFORT_COLORS[Math.max(0, level - 1)];
+    const color = t[EFFORT_COLORS[Math.max(0, level - 1)]];
     return h_flex()
         .flex_none()
         .h(20)

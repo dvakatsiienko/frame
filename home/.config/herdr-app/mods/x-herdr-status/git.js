@@ -1,13 +1,11 @@
-// git and the forges, pure of the view: a repo's status, its sync, its branches, the PR of a branch
+// git and the forges, pure of the view: a repo's status and the PR of a branch
 
 import os from 'os';
-import { appHome, exec, panes } from 'herdr';
+import { appHome, exec } from 'herdr';
 
 /** @typedef {import('./status-types.js').ExecResult} ExecResult */
-/** @typedef {import('./status-types.js').PaneInfo} PaneInfo */
 /** @typedef {import('./status-types.js').GitInfo} GitInfo */
 /** @typedef {import('./status-types.js').PrEntry} PrEntry */
-/** @typedef {import('./status-types.js').BranchInfo} BranchInfo */
 /** @typedef {import('./status-types.js').PrQuery} PrQuery */
 /** @typedef {import('./status-types.js').AzureQuery} AzureQuery */
 /** @typedef {import('./status-types.js').Forge} Forge */
@@ -24,14 +22,6 @@ function resolvePath(p) {
     }
     return WIN ? parts.join('\\') : '/' + parts.join('/');
 }
-/** @param {string} p */
-const pathKey = (p) => resolvePath(p).toLowerCase();
-/** @param {string} child @param {string} parent */
-const inside = (child, parent) => {
-    const c = pathKey(child),
-        p = pathKey(parent);
-    return c === p || c.startsWith(p + (WIN ? '\\' : '/'));
-};
 /** @param {string} p */
 export const baseName = (p) =>
     /** @type {string} */ (resolvePath(p).split(/[\\/]/).pop());
@@ -85,61 +75,6 @@ export async function gitStatus(folder) {
     } catch {
         return null;
     } // no git
-}
-
-// Fetch, then pull --ff-only when there's an upstream. Anything git refuses (diverged, changes in
-// the way) comes back as the note; the terminal is where that gets sorted.
-/** @param {string} folder */
-export async function syncRepo(folder) {
-    /** @param {...string} args */
-    const git = (...args) =>
-        exec('git', args, { cwd: folder }).catch(
-            (/** @type {unknown} */ e) => ({
-                code: 1,
-                stderr: String(e),
-                stdout: '',
-            }),
-        );
-    /** @param {ExecResult} r */
-    const tail = (r) =>
-        (r.stderr || r.stdout).trim().split('\n').slice(-3).join('\n');
-    const repo = baseName(folder);
-    const before = (await git('rev-parse', 'HEAD')).stdout.trim();
-    const fetched = await git('fetch', '--prune');
-    if (fetched.code)
-        return {
-            body: tail(fetched) || repo,
-            ok: false,
-            title: "Couldn't fetch",
-        };
-    const upstream = await git('rev-parse', '--abbrev-ref', '@{u}');
-    if (upstream.code)
-        return {
-            body: `${repo}: no upstream branch to pull from`,
-            ok: true,
-            title: 'Fetched',
-        };
-    const pulled = await git('pull', '--ff-only');
-    if (pulled.code)
-        return {
-            body: tail(pulled),
-            ok: false,
-            title: "Couldn't pull",
-        };
-    const after = (await git('rev-parse', 'HEAD')).stdout.trim();
-    const n =
-        before === after
-            ? 0
-            : parseInt(
-                  (await git('rev-list', '--count', `${before}..${after}`))
-                      .stdout,
-                  10,
-              ) || 0;
-    return {
-        body: `${repo} · ${upstream.stdout.trim()}`,
-        ok: true,
-        title: n ? `Pulled ${n} commit${n === 1 ? '' : 's'}` : 'Up to date',
-    };
 }
 
 // Where a repo's PRs live, from its origin's URL (read once per folder).
@@ -275,44 +210,4 @@ export async function prsFor(list) {
             res.pr = null;
     }
     return out;
-}
-
-// A repo's page: its top folder, local branches (most recent first), uncommitted changes and
-// how many agents work in it. null when it isn't a repo.
-/** @param {string} folder @returns {Promise<BranchInfo | null>} */
-export async function branchInfo(folder) {
-    /** @param {...string} args */
-    const git = (...args) =>
-        exec('git', args, { cwd: folder }).catch(() => ({
-            code: 1,
-            stderr: '',
-            stdout: '',
-        }));
-    const [top, refs, status] = await Promise.all([
-        git('rev-parse', '--show-toplevel'),
-        git(
-            'for-each-ref',
-            '--sort=-committerdate',
-            '--format=%(HEAD)|%(refname:short)|%(committerdate:relative)',
-            'refs/heads',
-        ),
-        git('-c', 'core.filemode=false', 'status', '--porcelain'),
-    ]);
-    if (top.code) return null;
-    const root = resolvePath(top.stdout.trim()); // git says C:/x; the bar's folders are C:\x
-    const branches = refs.stdout
-        .trim()
-        .split('\n')
-        .filter(Boolean)
-        .map((/** @type {string} */ l) => {
-            const [head, name, when] = /** @type {[string, string, string]} */ (
-                l.split('|')
-            );
-            return { current: head === '*', name, when };
-        });
-    const agentsHere = panes().filter(
-        (/** @type {PaneInfo} */ p) => p.status && p.cwd && inside(p.cwd, root),
-    ).length;
-    const dirty = status.stdout.trim().split('\n').filter(Boolean).length;
-    return { agentsHere, branches, dirty, root };
 }

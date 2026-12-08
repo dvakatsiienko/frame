@@ -8,7 +8,6 @@ read this before a change: find the one module that owns the state you touch, an
 
 ## views — each owns its state
 
-- `repo-page.js` — a repo's page, the popup above the git item: its status, PR and Sync, its branches, «New branch…»; owns the statuses it reads, the branch being switched to, git's refusal, whether a name is being typed
 - `usage.js` — plan usage: the shelf's usage file x-mod-stash writes, each limit's words, the popup; owns the last drawn numbers, so a redraw waits for a change
 
 ## rules and reads, no view

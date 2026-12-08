@@ -614,6 +614,14 @@ describe('a file or link an ask names opens by the chat’s rule', () => {
 });
 
 // FRM-654 B: each card kind's emoji and colour are his settings rows, today's 👀, 🧪, ansi5 and ansi6 when untouched
+// a card's kind reads from the bar down its left edge, painted its kind's colour
+const barColor = (card: { kids: unknown[] }) =>
+    (
+        card.kids.find((k) =>
+            (k as { calls: Map<string, unknown[]> }).calls?.has('absolute'),
+        ) as { calls: Map<string, unknown[]> } | undefined
+    )?.calls.get('bg');
+
 describe('a card drawn from his card rows', () => {
     const [testAsk] = asksOf({
         asks: [
@@ -632,8 +640,8 @@ describe('a card drawn from his card rows', () => {
 
     test('an untouched file paints a look card magenta and a test card cyan', () => {
         looks = cardLooks({});
-        expect(drawn(look).calls.get('border_color')).toEqual(['ansi5']);
-        expect(drawn(testAsk).calls.get('border_color')).toEqual(['ansi6']);
+        expect(barColor(drawn(look))).toEqual(['ansi5']);
+        expect(barColor(drawn(testAsk))).toEqual(['ansi6']);
     });
 
     test('a look opens with his emoji, once, and a test takes his colour', () => {
@@ -641,7 +649,7 @@ describe('a card drawn from his card rows', () => {
         expect(find(drawn(look), 'title-s1:o12').args[1]).toBe(
             '**🔍 🐑 path links**',
         );
-        expect(drawn(testAsk).calls.get('border_color')).toEqual(['ansi2']);
+        expect(barColor(drawn(testAsk))).toEqual(['ansi2']);
         looks = CARD_DEFAULTS;
     });
 });

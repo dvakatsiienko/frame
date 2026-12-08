@@ -24,23 +24,6 @@ export const cardText = (text, looks = CARD_DEFAULTS) => {
     return `${looks[kind].emoji} ${wordsOf(text)}`;
 };
 
-// a look or 🧪 card's own paint: a soft tint of its kind's colour and a thin border of it, so the kind reads before
-// the words (FRM-620:W22, W23, W28); a card's bg takes a colour, never a gradient (gpui-kit.d.ts `bg(value: Color)`)
-/** @template {{ bg: (c: `#${string}`) => T, border_1: () => T, border_color: (c: `#${string}`) => T }} T @param {T} el @param {`#${string}`} c */
-export const cardPaint = (el, c) =>
-    el.bg(tint(c, 0.12)).border_1().border_color(tint(c, 0.45));
-
-/**
- * a theme colour at `alpha` (0–1); a colour that already carries alpha, or is not `#rrggbb`, stays as it is
- * @param {`#${string}`} color @param {number} alpha @returns {`#${string}`}
- */
-export const tint = (color, alpha) =>
-    /^#[0-9a-f]{6}$/i.test(color)
-        ? `${color}${Math.round(alpha * 255)
-              .toString(16)
-              .padStart(2, '0')}`
-        : color;
-
 // his «orbit › pinned cards» row in x-herdr-settings (x-herdr-chat settings-model.js)
 export const ORBIT_PIN_ROW = 'orbit.pin';
 

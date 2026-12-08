@@ -30,7 +30,7 @@ import {
     prose,
 } from './look.js';
 import { openWebLink } from './open-path.js';
-import { cardPaint, cardText, tickAllTakes } from './orbit.js';
+import { cardText, tickAllTakes } from './orbit.js';
 import { cardKind, orbitSections, orbitTabOrder } from './orbit-order.js';
 import { askText } from './pictures.js';
 import { pressLabel } from './press.js';
@@ -168,15 +168,28 @@ export function createOrbitView(deps) {
                 .p(CARD_PAD)
                 .gap(8)
                 .rounded(8)
+                // clipped to the card's curve, so the kind bar ends inside the corners instead of past them
+                .overflow_hidden()
                 .bg(t.raised)
+                .border_1()
+                .border_color(t.border)
                 // a file dropped anywhere on the card joins its steer: the box's own text field swallows a drop (his 19:33 test)
                 .when(Boolean(steer) && !isLocked, (el) =>
                     el.on_drop((e, cx) =>
                         deps.addSteerFiles(cx, key, e?.paths ?? []),
                     ),
                 )
+                // a white card, its kind read from a bar of its colour down the left edge, as antenna's rows (dima, 8 Dec)
                 .when(Boolean(kind), (el) =>
-                    cardPaint(el, t[deps.cards()[kind ?? 'look'].color]),
+                    el.child(
+                        div()
+                            .absolute()
+                            .left(0)
+                            .top(0)
+                            .bottom(0)
+                            .w(4)
+                            .bg(t[deps.cards()[kind ?? 'look'].color]),
+                    ),
                 )
                 // the id sits outside the selectable text, so a double-click or a drag takes the ask alone (his F4 reads
                 // the selection aloud, dima 16:33); it lies over the text's first line, held free by leading em spaces,

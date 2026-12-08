@@ -1,11 +1,10 @@
-import { InputState, h_flex } from 'gpui-base';
+import { h_flex } from 'gpui-base';
 import { View, div, svg } from 'gpui-kit';
-import { focused, notify, panes, props, setShared, spaces, theme } from 'herdr';
+import { focused, panes, props, setShared, spaces, theme } from 'herdr';
 
 import { takeCommands } from './commands.js';
 import { USAGE_CLOSED_AT } from './five-hour.js';
-import { gitStatus, prsFor, syncRepo } from './git.js';
-import { createRepoPage } from './repo-page.js';
+import { gitStatus, prsFor } from './git.js';
 import { SIZE } from './ui-type.js';
 import { createUsageView } from './usage.js';
 
@@ -24,22 +23,11 @@ import { createUsageView } from './usage.js';
 // x-herdr-status: the status bar, a clone of Herdr's workspace-status (0.1.10); changes: no agents count (the agents
 // list shows them; the "N sub-agents working" item went too, 2026-11-05: the chat's chips show them).
 // MODULES.md names the module that owns each part.
-// The branch name opens a list of the repo's branches to `git switch` to; "PR #N" opens its PR.
-// The branch itself is read with git every 3 s (`readGit`): Herdr's own pane/space `branch` kept
-// the old name after a `git switch` typed in the terminal (0.1.11). "Sync" = fetch, then pull --ff-only.
+// "PR #N" opens the PR of the bar's branch. The branch itself is read with git every 3 s (`readGit`): Herdr's own
+// pane/space `branch` kept the old name after a `git switch` typed in the terminal (0.1.11).
 // PRs: GitHub through gh, Azure DevOps through its REST API (azure-prs.ps1, git's stored credential).
 
 export default class WorkspaceStatus extends View {
-    page = createRepoPage({
-        git: () => this.git,
-        newBox: () => this.newBox,
-        prs: () => this.prs,
-        setPrs: (prs) => {
-            this.prs = prs;
-        },
-        sync: (folder, cx, after) => this.sync(folder, cx, after),
-        syncing: () => this.syncing,
-    });
     /** @type {Usage | null} */
     usage = null;
     usageView = createUsageView({
@@ -52,21 +40,7 @@ export default class WorkspaceStatus extends View {
     init(_props, cx) {
         /** @type {Record<string, PrEntry>} */
         this.prs = {}; // "<folder>|<branch>" → { pr, error?, at }
-        /** @type {Set<string>} */
-        this.syncing = new Set(); // folders being synced
         const p = props() ?? {};
-        if (p.repo) {
-            // "+ New branch": a name box (shown on click), Enter = `git switch -c <name>` from the current branch.
-            /** @type {InputState} */
-            this.newBox = InputState.new({
-                placeholder: 'New branch name, Enter to create',
-            });
-            this.newBox.on('submit', (_e, cx) => this.page.createBranch(cx));
-            return this.page.initRepos(
-                { dirs: [p.repo.dir], prs: p.repo.prs, status: p.repo.status },
-                cx,
-            );
-        }
         if (p.usage) {
             this.isUsagePopup = true;
             return this.usageView.initUsage(cx);
@@ -106,30 +80,6 @@ export default class WorkspaceStatus extends View {
         });
     }
 
-    // Sync one repo, its result as a toast.
-    /** @param {string} folder @param {Context} cx @param {(cx: AsyncContext) => void} [after] */
-    sync(folder, cx, after) {
-        if (this.syncing.has(folder)) return;
-        this.syncing.add(folder);
-        cx.notify();
-        cx.spawn(async (cx) => {
-            const r = await syncRepo(folder);
-            this.syncing.delete(folder);
-            notify({
-                body: r.body,
-                level: r.ok
-                    ? r.title === 'Fetched'
-                        ? 'info'
-                        : 'success'
-                    : 'error',
-                title: r.title,
-                ...(r.ok ? { timeout: 4000 } : {}),
-            });
-            after?.(cx);
-            cx.notify();
-        });
-    }
-
     /** @param {Context} cx */
     lookup(cx) {
         const key = this.key;
@@ -163,7 +113,6 @@ export default class WorkspaceStatus extends View {
 
     render() {
         const t = /** @type {Theme} */ (theme());
-        if (props()?.repo) return this.page.repoPage(t);
         // the plan usage popup, opened from the 5h pill on the fleet stats band
         if (props()?.usage) return this.usageView.usagePopup(t);
         const space = spaces().find((/** @type {SpaceInfo} */ s) => s.active);

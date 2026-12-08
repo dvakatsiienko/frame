@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { cardText, tint } from './orbit.js';
+import { cardText } from './orbit.js';
 import { cardKind } from './orbit-order.js';
 
 // FRM-620 slice 3b (W21–W28): a look card reads as a look at a glance, 👀 first, a 🧪 card with 🧪, never «pinned»
@@ -37,16 +37,5 @@ describe('a card opens with its kind', () => {
             'test',
             null,
         ]);
-    });
-});
-
-describe('a tint of a theme colour', () => {
-    test('a six-digit colour takes the alpha', () => {
-        expect(tint('#3b82f6', 0.2)).toBe('#3b82f633');
-    });
-
-    test('a colour already carrying alpha, or another form, stays as it is', () => {
-        expect(tint('#3b82f680', 0.2)).toBe('#3b82f680');
-        expect(tint('#fff', 0.2)).toBe('#fff');
     });
 });
