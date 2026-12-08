@@ -14,7 +14,7 @@ script `~/frame/script/web-bot-blocked-fetch.ts`, data dir `~/.local/share/web-b
 
 ## habits
 
-- a long page goes to `--out` and gets `rg`'d, never read whole; `WebFetch` raises an approval card, so pages go through the mac
+- a long page goes to `--out <absolute path>` and gets `rg`'d, never read whole; `WebFetch` raises an approval card, so pages go through the mac
 - a trophy answer: psnprofiles guide + comments first; powerpyx fills gaps and cross-checks; platget, trueachievements and steam guides as extra checks. name every disagreement, the safe play first. he finds powerpyx ugly and ad-heavy
 - a thin fandom (cloudpunk) has no item pages at all
 - an answer no page states is an inference from absence, said as one

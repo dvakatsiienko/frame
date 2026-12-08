@@ -1,6 +1,6 @@
 # his docs — Claude Docs, the look, the sync, the q&a ritual
 
-his view of a game is a Claude Doc; the repo is cc's side. contents: the two sides · the tools · when the doc changes · tabs · the look · the layout · read-aloud · the q&a ritual · comments
+his view of a game is a Claude Doc; the repo is cc's side.
 
 ## the two sides
 
@@ -17,7 +17,8 @@ his view of a game is a Claude Doc; the repo is cc's side. contents: the two sid
 - `guide` `topic.editing` and `topic.comments` before the first edit or reply of a session
 - he edits between sessions: read the tab fresh right before every edit
 - a tab link for him: `https://claude.ai/artifact/<id>#<tab file id>`
-- an export (the finish): `export` per tab, markdown, written byte-exact; a line starting `: ` is escaped `\: ` on a rebuild
+- an export (the finish): `export` per tab, markdown, written byte-exact, tab order in `doc/manifest.md`; images export as a placeholder, so save their blobs beside it
+- a rebuild: one `batch` birth with each tab's markdown; a line starting `: ` is escaped `\: `
 
 ## when the doc changes
 
@@ -74,8 +75,7 @@ guides that read clearly: not too bare, not over-explained. the approved model i
 he plays text aloud (text-to-speech, F4); «steam 2021-10-02» in a source label «reads aloud badly».
 
 - dates as words, «2 Oct 2021», «Sep 2019», never ISO; ISO stays in paths, ids and the files he never reads
-- source labels as spoken names, «Steam, 2 Oct 2021», gathered in one `🔁 sources:` line at the end of a tab or an answer
-- links: on the keyword itself (the wiki article on the item); key items, npcs, locations and bosses link to their best wiki (wiki.gg first, fextralife for souls)
+- no sources line in his docs [dima 8 Dec 2026: «i do not need them»]: a label like «Steam, 2 Oct 2021» stays in the files; a link sits on the keyword itself, key items, npcs, locations and bosses on their best wiki (wiki.gg first, fextralife for souls)
 - applies to his docs, answer files and chat replies with sources
 
 ## the q&a ritual — «let's play»
@@ -85,7 +85,7 @@ his trigger is «let's play» at a session's start [dima 8 Dec 2026, his pick: f
 1. `read` the game's doc: the 📬 q&a tab, every ❓ with no 💬 under it
 2. `query` the comments of every tab, the rarely opened ones too (🏆 trophies), one call per tab body, in parallel; open = a root comment with no resolve and no Claude reply
 3. answer each: the files first, then the web (a WebSearch for a few, research lanes for many or hard ones, `references/companion.md` § research)
-4. write: 💬 indented right under its ❓, 🔎 on unverified bits, one `🔁 sources:` line, read-aloud; a comment gets a reply in its thread; a wish lands in the doc in place
+4. write: 💬 indented right under its ❓, 🔎 on unverified bits, read-aloud; a comment gets a reply in its thread; a wish lands in the doc in place
 5. fold every answer into the game's files (`SKILL.md` § 0) and commit
 6. then stay parked and talk with him while he plays: game mode, from «let's play» until he asks for code work. he reads the thread beside his doc in the desktop app, where no board shows [dima 8 Dec 2026], so no orbit call at all (no asks, no phases): a pick or a question goes in the reply as one ➡️ line, and his own questions get full answers there, never slimmed. a code ask ends game mode, he moves to herdr, orbit resumes
 7. answered q&a pairs are his to clear, never deleted by cc

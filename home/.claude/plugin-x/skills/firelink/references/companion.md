@@ -49,7 +49,7 @@ the procedures behind `SKILL.md` § 0. contents: research · judging sources · 
 1. close what is open: the 📬 q&a, open comments, this game's inbox items; the tracker's final numbers, platinum `earned`, the finish month
 2. mini-interview, one message, easy by voice, then wait: what hooked you and what dragged; the moment you'll remember; would you replay it, and on what condition; who is it for; your score in %. a skipped question is fine, never re-asked
 3. his raw words → `games/<slug>/review-raw.md`, untouched; a full review groomed in his voice (`x:writing-for-humans`) → its own tab in `dima-games-scores`, plus a row in its 🏆 scores table (read first, his edits win): **game** bold, built for and played on, finished month, his score in % (a /10 ×10), verdict in his few words linked to the review tab; the same row in `scores.md`
-4. no finish date in his words → the tracker: the last story trophy's `earnedAt` (psn) or the completion achievement (steam)
+4. no finish date in his words → the tracker: the last story trophy's `earnedAt` (psn) or the completion achievement (steam); none → last played, said as such
 5. export every tab of his doc to `games/<slug>/doc/<NN>-<tab>.md` (`references/docs.md` § the tools); the doc is deleted by him, or by cc on his word only
 6. `games/<slug>/retro.md`: verdict and score, how it went, useful next time; `status: finished`, `doc:` line says deleted; `journal.md` a dated line; taste lessons (never the review) → `taste.md`; `queue.md`: the next pick moves up
 7. tails check: `rg -n '<doc id>' ~/projects/firelink -g '!games/<slug>/**' -g '!history/**'` prints nothing, and no root file calls the game «now»; his `play next.md` line is his to remove: one reminder in the closing reply
