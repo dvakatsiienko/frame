@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-08T14:46:34Z'
+updated_date: '2026-12-08T14:46:41Z'
 labels:
   - s
   - clio-main
@@ -94,4 +94,6 @@ PK-349:W2783 (2026-12-08 16:45, dima) settle the plan; I go afk ~40 min to cook 
 → homes: W2773 the herdr-first answer (15:52); W2774 the pace log; W2775 and W2783 flyway lines (evergreen after 18:20, then firelink tonight); W2776–W2780, W2782 the flyway line «starry + frame mods lane at the next 9:00-waker boot»; W2781 habit-ctx-load-balancing candidate, said back to dima 16:47
 
 16:46 starry batch for the next 9:00-waker boot: FRM-572 cli wisps (its handoff starry-fixes-stash-2: the reused-branch round, the dispatch joint-section row, ~10 open lines), speak FRM-734 state.json reader in x-mod-stash plus the 600 px board and FTR tick (the herdr sixth sense verifies FRM-734), the 3 Dec groom backlog (6 raws 15:09–15:39). PK-349:W2772 (2026-12-08 15:35, dima) on keeping 👀: yes, keep it then → home FRM-729 slice D exit 12, landed fe0dfece 16:34
+
+PK-349:W2772 (2026-12-08 15:35, dima) on keeping 👀: yes, keep it then. → FRM-729 slice D exit 12, landed fe0dfece
 <!-- SECTION:NOTES:END -->
