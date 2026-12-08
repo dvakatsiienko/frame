@@ -93,5 +93,5 @@ the shared `dima-games-inbox` doc (id in `<kb>/README.md`; `?` a question, `do:`
 
 ## comments
 
-- a doc comment never wakes cc; his comments are read in the q&a ritual above, on his word [dima 8 Dec 2026: manual for now, automated later only for what he finds himself repeating]
+- a doc comment never wakes cc: every read or edit of his doc also runs `query` with `afterSeq` (the last seq seen) [dima 8 Dec 2026: «maybe check at each doc peek/edit?»]
 - a read shows `<highlight>` around text he highlighted: «this matters to me»
