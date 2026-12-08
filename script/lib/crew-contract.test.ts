@@ -1,8 +1,23 @@
+import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
-import { CREW_DNA, contractRefusals, isContractFile } from './crew-contract.ts';
+import {
+    CONTRACT_HOME,
+    CREW_DNA,
+    contractRefusals,
+    isContractFile,
+} from './crew-contract.ts';
 
-const TAGS = ['ask', 'done', 'escalate'];
+// the table read as the hook reads it, through its path: a static import would pull the mod's engine types in
+const { MESSAGE_KINDS } = (await import(resolve(CONTRACT_HOME))) as {
+    MESSAGE_KINDS: readonly { isTag?: true; kind: string; lands: string }[];
+};
+
+// the hook's own list: a tag the table adds is a tag here too
+const TAGS = MESSAGE_KINDS.flatMap((row) => (row.isTag ? [row.kind] : []));
+const PUSHING = MESSAGE_KINDS.flatMap((row) =>
+    row.isTag && row.lands === 'pushes' ? [row.kind] : [],
+);
 const SKILL = 'home/.claude/plugin-x/skills/crew-codie/SKILL.md';
 const read = (line: string, path = SKILL) =>
     contractRefusals(path, `# a skill\n\n${line}\n`, TAGS).map(
@@ -24,8 +39,7 @@ describe('a planted line is red, naming its line', () => {
         ['at every commit send the sha to clio', STEP],
         ['after each step, you send clio a line', STEP],
         ['a chore brief asks: reply with a receipt', RECEIPT],
-        ['open it with `[progress]`', '[progress] is no tag of the contract'],
-        ['a landed step is [progress]', '[progress] is no tag of the contract'],
+        ['open it with `[status]`', '[status] is no tag of the contract'],
         ['send `[blocked]` when stuck', '[blocked] is no tag of the contract'],
         ['send clio [final] then', '[final] is no tag of the contract'],
         ['send `[🪜 climb] x`', '[climb] is no tag of the contract'],
@@ -82,6 +96,7 @@ describe('what the skills say today is green', () => {
         'see [the table](quiet.ts) and **[bench]**',
         '`/fork [prompt]` copies the conversation',
         'clio’s replies, each block headed, then `## receipts`',
+        'a status line may open with `[progress]`',
     ])('%s', (line) => {
         expect(read(line)).toEqual([]);
     });
@@ -92,6 +107,7 @@ const dna = (tags: string) =>
         CREW_DNA,
         `# dna\n\n**messages to clio**, the home\n- send ${tags}\n\n**heavy runs**\n- \`[escalate]\` elsewhere\n`,
         TAGS,
+        PUSHING,
     ).map(({ line, reason }) => [line, reason]);
 
 test('crew-dna’s section holds every pushing tag', () => {
@@ -109,8 +125,8 @@ test('crew-dna’s section may leave out a riding tag', () => {
         contractRefusals(
             CREW_DNA,
             '# dna\n\n**messages to clio**, the home\n- send `[ask]`, `[done]`, `[escalate]`\n',
-            [...TAGS, 'answer'],
             TAGS,
+            PUSHING,
         ),
     ).toEqual([]);
 });

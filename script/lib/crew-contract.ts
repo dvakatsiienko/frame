@@ -9,7 +9,6 @@ const ABOUT =
 // «open with [x]» is an order to a sender, unless the line names what else opens so
 const OPENS =
     /\bopen(?: it| them)? with\b(?!.*\b(?:pr|title|commit|branch|file|page|section)\b)/iu;
-const PROGRESS = /\[(progress)\]/gu;
 // «message», «report», «reply» and «answer» are nouns too, so they count only with someone after them
 const SEND = String.raw`\b(?:(?:send|sends|ping|pings|tell|tells)\b(?!,)|(?:message|report|reply|answer)s? (?:to )?(?:me|us|clio|the coordinator|back|with)\b|\b(?:write|give|update|notify)s? (?:me|us|clio|the coordinator)\b|\blets? (?:me|us|clio|the coordinator) know\b|\bkeeps? (?:me|us|clio|the coordinator) (?:posted|updated|informed)\b)`;
 const STEP = String.raw`(?:per|each|every) (?:step|commit|push|slice|edit)\b`;
@@ -49,9 +48,7 @@ export function contractRefusals(
     const found: ContractRefusal[] = [];
     for (const [i, text] of body.split('\n').entries()) {
         const shapes =
-            ABOUT.test(text) || OPENS.test(text)
-                ? [NAMED_TAG, SENT_TAG, PROGRESS]
-                : [PROGRESS];
+            ABOUT.test(text) || OPENS.test(text) ? [NAMED_TAG, SENT_TAG] : [];
         const named = shapes.flatMap((re) =>
             [...text.matchAll(re)].map((m) => m[1]?.toLowerCase() ?? ''),
         );
