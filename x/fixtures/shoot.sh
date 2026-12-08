@@ -106,12 +106,10 @@ while IFS= read -r call; do
             else
                 printf 'Screenshot %s\n' "\"${out}/${id}-key${i}.png\""
             fi
-            # vhs takes the still on a later frame; a key sent at once lands in it
-            printf 'Sleep 600ms\n'
             vhs_key "${key}"
             printf 'Sleep 700ms\n'
         done < <(jq -r '(.keys // [])[] | gsub("\\{world\\}"; "..")' <<<"${call}")
-        printf 'Sleep 2s\nScreenshot %s\nSleep 1s\n' "\"${out}/${id}-vhs.png\""
+        printf 'Screenshot %s\nSleep 1s\n' "\"${out}/${id}-vhs.png\""
     } >"${tape}"
     timeout 180 vhs "${tape}" >"${out}/${id}.vhs.log" 2>&1 || echo "shoot.sh: vhs failed on ${id}, see ${id}.vhs.log" >&2
 

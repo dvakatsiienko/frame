@@ -94,7 +94,7 @@ Measured on this mac (M-series, macOS 27), median of 30–50 runs, stdin closed,
 - **no reuse with the TS lib**: the handoff store's rules are TS, so go reaches them through a node
   bridge — correct (one store, no fork), but 60 ms and a permanent ts/go seam
 - **the evidence pipeline**: `freeze --execute` cannot replay cursor-moving output (bubbletea, ink)
-  and shot blank; vhs never overwrites a Screenshot and takes its still a frame late; freeze needs
+  and shot blank; vhs never overwrites a Screenshot, and before 2.0 took its still a frame late; freeze needs
   the font file, not the family name. `x/fixtures/shoot.sh` + `vtreplay` now hold all of it for every arm
 - **the frame cannot see emoji widths**: `🔧` and `☕️` count 2 in lipgloss and render 2 in vhs, but
   a variation-selector emoji can still shift a right border by one cell (`handoffs-peek`)
@@ -107,4 +107,4 @@ Measured on this mac (M-series, macOS 27), median of 30–50 runs, stdin closed,
 
 - the registry names no family purpose; go keeps the four family gists in `boards.go`
 - `parseRunId` in the store lib reads `**run marker** — run id: **x**` as `— run id:` (both arms show it)
-- a terminal round trip for OSC 11 was not measured in iTerm; vhs (xterm.js) answers it
+- a terminal round trip for OSC 11 was not measured in iTerm; vhs answers it (xterm.js before 2.0; 2.0's own terminal answers `rgb:1717/1717/1717`, probed 8 Dec)

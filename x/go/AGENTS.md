@@ -54,6 +54,5 @@ go test runs fill the mac's kernel with spawned git, about 377 git/s beside any 
 - a wait gets a `bubbles/spinner` in the family colour, with the elapsed time after 1 s; the
   spinner's view goes empty on done and the still line takes its place.
 - `lipgloss.HasDarkBackground` is a terminal round trip — compute the theme in the human view only.
-- vhs never overwrites a `Screenshot` (shoot into a fresh dir), takes it a frame late (`Sleep 600ms`
-  after it), and inherits `CLAUDECODE` (unset it in the hidden init). freeze needs
+- vhs never overwrites a `Screenshot` (shoot into a fresh dir) and inherits `CLAUDECODE` (unset it in the hidden init). freeze needs
   `--font.file=…` and `--flag=value` forms; a spaced value hangs it on stdin.
