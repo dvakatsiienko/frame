@@ -33,14 +33,14 @@ dima's values are standing rules here (PRODUCT.md § the values quotes them). a 
 ## the loop after every change
 
 - `pnpm herdr-mods:land <mod> --dry` (a staged check: a bare `herdr-app check` writes herdr's types in), `herdr-app status`, `herdr-app shot`, read it
-- edit in frame; `pnpm herdr-mods:land --watch` lands each save whose staged check passes, live
+- edit in frame; `pnpm herdr-mods:land --watch` lands each save whose staged check passes, live; a link never does
 - a change he can see lands live under `--watch` while he watches (dima 2026-11-17: «the cost of doing the wrong thing is higher»); one that only fixes code lands once at its job's end; «landing now» in the ping
-- a landing restarts the mod and stalls his chats: land yourself, then one look ask once live: what he sees, where, a shot; a land is never an ask; a chat land waits for afk or an empty quill, at most a minute (one already live is never asked), then an orbit ask for his quill through your coordinator, and you take the next step, never parked
+- a landing restarts the mod and stalls his chats: land yourself, then one look ask once live: what he sees, where, a shot; a land is never an ask (dima, 19 Nov 19:55); a chat land waits for afk or an empty quill, at most a minute (one already live is never asked), then an orbit ask for his quill through your coordinator, and you take the next step, never parked (dima, 2026-11-25)
 - a herdr restart is his hand alone: it may lose his prompt
 - a change he would otherwise click is driven by automated clicks in a probe window first (x:herdr's probe kit); his look or test card only for what a script cannot judge; real-pointer clicks run only while he is away, asked through the coordinator; his window status is read before and after a launch (dima, 2026-11-30: «before look cards or even test cards, ask the herdr codie to do automated testing this way as much as possible»)
 - a layout experiment: `x:herdr` § recipes «move a part»; one to try is a copy at `layouts/<name>.json`, moved with `--layout <name>`, picked in the picker, left by picking the old; a save to his shown layout asks him
 - commit through `x lane commit` in the background; a new mod's `landedByCopy` line (`script/lib/manifest.ts`) rides its first commit
-- a speed change (scrolling, a redraw) is measured on Apple's Metal HUD: `defaults write dev.herdr.app MetalForceHudEnabled -bool YES` (`NO` hides); herdr's `show_fps_monitor()` is refused in his window
+- a speed change (scrolling, a redraw) is measured on Apple's Metal HUD over herdr: `defaults write dev.herdr.app MetalForceHudEnabled -bool YES` shows it (`NO` hides it), proven 2026-11-12; herdr's own `show_fps_monitor()` is refused in his window
 
 ## never
 
