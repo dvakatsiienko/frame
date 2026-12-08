@@ -20,6 +20,8 @@ export const SEAT_TOLD = 'seat-told:';
 // `seat-seen:<sid>`: the record name this session saw at its start or its last turn end; only a change of it renames,
 // so a hand /rename that leaves the record as it was stays, and a rename that did not take is never retried
 export const SEAT_SEEN = 'seat-seen:';
+// both outlive every leave (a quit, a /clear, a /resume away): a conversation resumed after a switch renames at its first
+// turn end and is never told an old note again; the start's prune takes them a week after the session is gone
 // x's note for a session (`seatNotePath`, x/go/thread_role.go), read here and never removed: clio's prompt hook stays its
 // reader at the next prompt
 const seatNoteFile = (home: string, sid: string) =>
@@ -86,16 +88,4 @@ export async function followSeatName($: EngineInterface) {
     )
         return;
     await $.command.run({ args: display, command: 'rename' });
-}
-
-// a /clear leaves no seat key behind; a quit keeps both, so a thread resumed after a switch renames at its first turn end
-// and is never told an old note again (the start's prune takes them a week on)
-export async function forgetSeat(
-    $: EngineInterface,
-    sid: string,
-    isExit: boolean,
-) {
-    if (isExit) return;
-    await $.store.delete(SEAT_TOLD + sid).catch(() => undefined);
-    await $.store.delete(SEAT_SEEN + sid).catch(() => undefined);
 }

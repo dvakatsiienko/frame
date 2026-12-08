@@ -452,25 +452,42 @@ test("a switch in a seat thread's first turn renames it at that turn's end", asy
     expect(w.renames).toEqual(['🦉🪽 clio: wing 1']);
 });
 
-test('a seat thread quit through a switch renames at its resumed first turn, its told note not told again', async ($, on) => {
-    const w = seatWorld(on, '🦉 clio', 'coordinator', '🦉 clio');
-    on('session.end', (_$, e) => ({ sessionId: e.sessionId }));
-    await start($);
-    await say($, 'go');
-    w.writeNote('you are main now');
-    await $.tool.call({ command: 'ls', tool: 'Bash' });
-    await endTurn($);
-    await $.session.end({
-        reason: 'prompt_input_exit',
-        sessionId: SID,
-    } as never);
-    w.files[THREADS_FILE] = recordFile('wing', '🦉🪽 clio: wing 1');
-    await start($);
-    await say($, 'back');
-    const r = await $.tool.call({ command: 'ls', tool: 'Bash' });
-    await endTurn($);
-    expect([w.renames, seatLines(r)]).toEqual([['🦉🪽 clio: wing 1'], []]);
-});
+// a quit, a /clear and a /resume away each leave the seat keys, so the conversation resumed after a switch renames
+const leaves: [string, ($: Engine) => Promise<unknown>][] = [
+    [
+        'a quit',
+        ($) =>
+            $.session.end({
+                reason: 'prompt_input_exit',
+                sessionId: SID,
+            } as never),
+    ],
+    [
+        'a /clear',
+        ($) => $.session.end({ reason: 'clear', sessionId: SID } as never),
+    ],
+    [
+        'a /resume away',
+        ($) => $.command.run({ args: '', command: 'resume' } as never),
+    ],
+];
+for (const [leave, end] of leaves)
+    test(`a seat thread left by ${leave} through a switch renames at its resumed first turn, its told note not told again`, async ($, on) => {
+        const w = seatWorld(on, '🦉 clio', 'coordinator', '🦉 clio');
+        on('session.end', (_$, e) => ({ sessionId: e.sessionId }));
+        await start($);
+        await say($, 'go');
+        w.writeNote('you are main now');
+        await $.tool.call({ command: 'ls', tool: 'Bash' });
+        await endTurn($);
+        await end($);
+        w.files[THREADS_FILE] = recordFile('wing', '🦉🪽 clio: wing 1');
+        await start($);
+        await say($, 'back');
+        const r = await $.tool.call({ command: 'ls', tool: 'Bash' });
+        await endTurn($);
+        expect([w.renames, seatLines(r)]).toEqual([['🦉🪽 clio: wing 1'], []]);
+    });
 
 test('a moved record the live name already reads renames nothing', async ($, on) => {
     const w = seatWorld(on, '🦉 clio', 'wing', '🦉🪽 clio: wing 1');

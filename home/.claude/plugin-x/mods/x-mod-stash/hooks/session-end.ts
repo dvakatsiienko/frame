@@ -34,7 +34,7 @@ import {
 import { PARKED_PING, PARKED_WOKE } from './parked-wake.ts';
 import { forgetReply, pruneReplies } from './reply-fix.ts';
 import { registry } from './roster.ts';
-import { SEAT_SEEN, SEAT_TOLD, forgetSeat } from './seat.ts';
+import { SEAT_SEEN, SEAT_TOLD } from './seat.ts';
 import {
     endIdentity,
     homeDir,
@@ -50,7 +50,7 @@ import { COMPACTING, WIND, forgetWind } from './wind.ts';
 import { FILL, forgetFill } from './wind-run.ts';
 
 // everything this mod keeps for one conversation, each through its owner; a new per-session key joins this list, or a
-// /clear leaves it behind for good (marks did, FRM-400)
+// /clear leaves it behind for good (marks did, FRM-400); the seat keys alone stay for a resume, till the start's prune
 export async function forget($: EngineInterface, sid: string, isExit = false) {
     await leaveJoins($, sid);
     await dropState($, sid).catch(() => undefined);
@@ -62,7 +62,6 @@ export async function forget($: EngineInterface, sid: string, isExit = false) {
     await forgetModel($, sid);
     await forgetWind($, sid);
     await forgetFill($, sid);
-    await forgetSeat($, sid, isExit);
 }
 
 // a killed session ends with no session.end, so `forget` never runs for it: past this age its keys go at a start, once a day.
