@@ -32,7 +32,6 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 
   (dima, 2026-11-04, o85: «keep opus for now»; ask again before a real start)
 
-⏰ 🦉🔬 rename asks recount: did «a name says what the thing does» (landed 2026-11-05) cut dima's renames? baseline 2026-09-07 → 11-05, 60 days: about 45 asks, 13 of them an unclear name, 12 naming something new, 13 other, 6 family order, 1 collision, 11 ambiguous lines left out; a keyword floor, so unclear runs at least 0.22 a day. 📌 sorted from an older 124-hit scan; the script now prints 321 there, so the card re-sorts that window too. how: `/usr/bin/python3 ~/frame/_clio/script/count-rename-asks.py 2026-11-06 <out>`, also grep the pocket's dated W-lines for the same words, then a `helper` card sorts real asks into those five causes. one line to dima: unclear per day against 0.22, and all asks per day against 0.75. a name old enough to predate the rule counts apart. then ask him whether the script stays or goes to `trash` — set 2026-11-05 · due: 2026-12-07
 
 
 

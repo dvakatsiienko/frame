@@ -84,6 +84,8 @@ x handoff write --audience <a> --slug <topic> --lane <l> --author <this session'
 CST
 ```
 
+`--slug` names the work handed off now, `<lane>-<ticket or chunk>`, never a copy of the previous handoff's stem: a stem that outlives its scope reads stale to dima.
+
 Add `--replaces <slug>` when the sibling check found this thread's own pending file. Tell the
 user in one line: file written; any frontend ingests it (`handoff-ingest` skill on cc, the
 `/handoff-ingest` prompt on cloud chat) and deletes on ingest (`-shared`: kept).

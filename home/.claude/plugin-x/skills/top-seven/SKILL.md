@@ -14,6 +14,8 @@ he answers with a number. the kind follows his words: «emoji» → emojis; «na
   - **⚙️ a cog** — a script, a verb, a hook, a job, a file family, read in a list of siblings: family-first, each word narrowing, verbose is fine — `memory-trace-append`, never `trace-append`
   - **a character** — a member, a mod, an app, a skill called by name, when dima asks for a character name: short and evocative, no area prefix — `crow`, never `clio-crow`; he did not ask → a cog
 - **a cog's `<why>` reads «reads as: <what a newcomer says it does>»**, judged from the name alone; a candidate that reads wrong is dropped, a metaphor included (root `CLAUDE.md`: a name says what the thing does)
+- **a ui part's name holds the noun of what it shows** (terminal, sessions, chat), never a bare position or kind word (`my-`, `quick-`, `pane`, `panel`, `header`, `board`, `new`); a cropped shot of the part sits beside the seven (7 of 13 unclear renames, 6 Nov – 8 Dec, were parts named by place)
+- **a cog's stem never reads as a bare generic word** (`data`, `config`, `notes`, `settings`, `utils`) or a word the fleet glossary already holds for another thing
 - seven distinct names; `rg --hidden -n '<name>'` over `~/frame` and `~/projects/bytes` before printing, so none clashes with a live name
 - naming rules: root `CLAUDE.md` § global naming conventions (family-first, one name on every layer)
 - his own words lead: a verb or noun he used for the thing is candidate 1
