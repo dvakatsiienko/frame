@@ -15,6 +15,7 @@ one short message, then straight into phase 1:
   `↩️ back to Todo <YYYY-MM-DD> — <why> · left: <the open asks>`; the boot digest lists it until it moves again; its way back is a re-sign (`shape-lane-dispatch` § 6)
 - **the close sweep**: today's closes, W-lines against the closing word; one unanswered reopens or is homed
 - **the stop list holds the `--bg` members and the lane codies' desktop threads**; a 👤 session is dima's and stays, and so does a member he said to keep (its lane's vm too), named kept in the CST with his quote.
+- **a firelink thread always stays alive at the halt**, unless he asks to stop it by name (dima, 2026-12-08 20:27: «during the halt, unless i ask explicitly, always leave firelink thread alive … when I ask you to leave me a firelink thread at some day and then ask you to halt, during halt you keep the firelink thread alive always»).
 - **the codie roster, two questions per codie: retro filed in `~/.local/state/x/lanes/<feature>/`? stopped?** (`claude stop <id>`; on the desktop its thread is also archived by the leaf's door once its lane ends)
   `claude agents --json` is the check, never memory. **a codie the CST
   calls «warm» is verified alive** (`kill -0` on its registry pid) and written as dead when dead. **crow is on the roster too** — its stop is phase 5's last line, named in this
