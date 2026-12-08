@@ -86,7 +86,7 @@ reviews from wishkeeper and crow, only then print a plan»; the boot is the sess
 - write the draft board to `~/frame/_clio/.scratch/boot-<YYYY-MM-DD>/board-proposal.md` — the write
   fires crow's `proposal` decision wake (`x:crew-adviser/scripts/decision.ts`), the whole thread in her packet: she
   checks the parse, the plan, and how clio read his prompt
-- in the same step, `wishkeeper` 🐬 in boot mode at `effort: high`, with the raw inbox text, his
+- in the same step, `wishkeeper` 🐬 in boot mode at its medium default, on the api credit while it lasts (dima, 2026-12-08), with the raw inbox text, his
   boot prompt and each item's landing spot (pocket id, ticket, or answer): data loss of his drops is
   the worst outcome. its brief also asks three checks: every CST first-act sits in the board's plan; every question of his is
   answered on the board, never only routed to a pocket item; the board carries the stuck reminders and the
