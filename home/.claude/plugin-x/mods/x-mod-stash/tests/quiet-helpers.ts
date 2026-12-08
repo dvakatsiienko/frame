@@ -2,6 +2,7 @@ import type { On } from 'claude-code';
 import { type Engine, mock } from 'claude-code/testing';
 
 import { QUIET_LOG_APPEND } from '../hooks/parse.ts';
+import { heldReader } from './held-reader.ts';
 import { movedFile } from './moved-file.ts';
 import { pollSkip } from './poll-skip.ts';
 import { THREADS_FILE, recordOf, threadsFile } from './threads.ts';
@@ -105,6 +106,13 @@ export function world(
     on('session.id', () => ({ value: SID }));
     on('session.cwd', () => ({ value: cwd }));
     const logged: string[] = [];
+    heldReader(on, (argv) => {
+        const answered = run(argv);
+        const own = typeof answered === 'object' ? answered.stdout : answered;
+        if (own === undefined)
+            return [PID, ...peers.map((p) => p.pid)].join('\n');
+        return typeof own === 'string' ? own : '';
+    });
     on('process.run', (_$, e) => {
         if (e.argv[2] === QUIET_LOG_APPEND && isLogBroken())
             return {

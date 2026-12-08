@@ -1,6 +1,7 @@
 import type { EngineInterface } from 'claude-code';
 
 import type { LaneRole, StashLane, StashMember } from '../types/stash.d.ts';
+import { alivePids } from './pids.ts';
 import {
     ADVISER_ROLE,
     MAIN_ROLE,
@@ -148,19 +149,9 @@ async function readRegistry($: EngineInterface): Promise<Registered[]> {
         } catch {}
     }
     if (!rows.length) return [];
-    // ps prints the pids still alive and skips the rest
-    const ps = await $.process.run([
-        'ps',
-        '-o',
-        'pid=',
-        '-p',
-        rows.map((r) => r.pid).join(','),
-    ]);
-    const alive = new Set(
-        ps.stdout
-            .split('\n')
-            .map((s) => Number(s.trim()))
-            .filter(Boolean),
+    const alive = await alivePids(
+        $,
+        rows.map((r) => r.pid),
     );
     return rows.map((r) => ({ ...r, isAlive: alive.has(r.pid) }));
 }

@@ -1,6 +1,7 @@
 import type { On } from 'claude-code';
 
 import { HIS_LINES } from '../hooks/reaction-record.ts';
+import { heldReader } from './held-reader.ts';
 import { type Engine, mock } from './shared-boot.ts';
 
 // one thread's world for herdr's shelf files: its state file, its join file, its turns (FRM-568, FRM-584)
@@ -119,6 +120,12 @@ export async function session($: Engine, on: On) {
     }));
     // a test's tap before each command, to land a peer's move between two of this session's
     const taps: { run?: (argv: readonly string[]) => void } = {};
+    heldReader(on, (argv) =>
+        (argv.at(-1) ?? '')
+            .split(',')
+            .filter((p) => alive.has(Number(p)))
+            .join('\n'),
+    );
     on('process.run', (_$, e) => {
         taps.run?.(e.argv);
         const [cmd, ...args] = e.argv;

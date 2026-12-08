@@ -400,6 +400,8 @@
 - ✅ the board draws without reading a file
   - given the board is open
   - then the 4 s poll reads the registry, the replies and the colour switch into the `view`, once per tick, and the pane only draws it — a draw spawns no `ps` and reads no file
+  - and every pid read of the session (the registry rows, the second wind's sessions, a killed thread's state file) goes through one `sh` the session holds open (`$.process.open`, cc 2.1.336), answered by its own `kill -0`: a read starts no process, where the poll started one `ps` every few seconds; a read that fails calls nobody dead and drops its reader, so the next read opens a fresh one (FRM-729)
+  - proof: tests/board.test.ts::an answer that comes in two pieces reads whole; ::one reader serves every read of a session; ::a reader found gone is opened fresh at the next read
   - decision: the poll writes the tick's clock, the rows and the colour switch into a `board` value of their own while the board is open, so its `busy 3m` spans move on their own (FRM-348)
 - ✅ an open board never redraws the band
   - given the board is open
@@ -516,7 +518,7 @@
   - given the mod starts, a poll runs or a band 🍃 is pressed, then the file holds `v` (1), `cap` (4,000, the chars one text may hold), `rows` and `applied`
   - and `rows` is the five text rows by name, each `{ default, text }`: `stash.wind.text.press` (a 🐦‍🔥 press), `stash.wind.text.notice` (the notice line), `stash.wind.text.at` (the wind line), `stash.wind.text.at.coordinator` (the coordinator's own wind line note), `stash.wind.text.propose` (the line a 🍃-off coordinator reads at the wind line); `default` is this code's note with `{fill}` and `{wind}` kept, `text` is dima's own, empty for the default
   - and `applied` is what is in force: `second-wind` and `second-wind-auto` (the 🎛️ switches), `wind-notice` and `wind-at` (the lines), and `sessions`, one `{ auto, pid }` per live session by session id, `auto` its 🍃 as it is read (a coordinator's under 💨 afk or a shift reads on)
-  - and a session whose pid is gone leaves `sessions` at a session's first pass and then at every 5th (about 20 s), one `ps`, never at each poll; a `ps` that fails drops nobody; this process's pid under an older session id (left by a `/clear`) leaves too, and so does an entry whose pid is no whole positive number
+  - and a session whose pid is gone leaves `sessions` at a session's first pass and then at every 5th (about 20 s), one pid read, never at each poll; a pid read that fails drops nobody; this process's pid under an older session id (left by a `/clear`) leaves too, and so does an entry whose pid is no whole positive number
   - and every session writes through a temp file named with its own pid, so one session's rename never moves another's half-written file into place
   - and a row name or a field this mod does not know stays in the file as found; a file that is no JSON reads as empty and is written whole again
   - and the double poll: a switch, a line or a text set in herdr is taken at one poll and shows in this file at that poll's write, so with herdr's own read a change can take up to two polls to show

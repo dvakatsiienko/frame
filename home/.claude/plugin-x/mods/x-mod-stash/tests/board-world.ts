@@ -1,6 +1,7 @@
 import type { FsEntry, On } from 'claude-code';
 import { type Engine, mock } from 'claude-code/testing';
 
+import { heldReader } from './held-reader.ts';
 import { logFile, logText } from './quiet-helpers.ts';
 import {
     THREADS_FILE,
@@ -60,6 +61,8 @@ export function fleet(
         born = {} as Record<string, number>,
         // the day's quiet log
         log = [] as unknown[],
+        // the held pid reader's faults (held-reader.ts)
+        reader = {} as Parameters<typeof heldReader>[2],
     } = {},
 ) {
     const runs: string[][] = [];
@@ -138,6 +141,11 @@ export function fleet(
             }),
         };
     });
+    const pids = heldReader(
+        on,
+        () => alive.map((p) => `    ${p}\n`).join(''),
+        reader,
+    );
     on('process.run', (_$, e) => {
         runs.push([...e.argv]);
         return {
@@ -160,7 +168,7 @@ export function fleet(
             },
         };
     });
-    return { clock, runs, store: kept };
+    return { clock, pids, runs, store: kept };
 }
 
 // the board as the poll leaves it: a session start reads the registry into the view, then the pane draws it

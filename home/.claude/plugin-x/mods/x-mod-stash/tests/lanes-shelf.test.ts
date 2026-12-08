@@ -1,5 +1,6 @@
 import type { On } from 'claude-code';
 
+import { heldReader } from './held-reader.ts';
 import { LANES_SHELF } from './lanes-shelf.ts';
 import { movedFile } from './moved-file.ts';
 import { type Engine, expect, mock, test } from './shared-boot.ts';
@@ -53,6 +54,7 @@ function world(on: On, peer: Peer = {}) {
     on('session.repo', () => ({
         value: { internal: false, name: null, remote: null, root: '/tmp' },
     }));
+    heldReader(on, () => `${PID}`);
     on('process.run', (_$, e) => {
         const [cmd, , , to] = e.argv;
         const dir = String(e.argv.at(-1));

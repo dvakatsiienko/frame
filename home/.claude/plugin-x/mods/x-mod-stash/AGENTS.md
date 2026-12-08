@@ -15,7 +15,7 @@ dima's board, band and orbit in one cc mod; `FTR.md` lists each feature; to chan
 
 ## each file's one concern, by layer, top down
 
-a file per line, by layer; an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds it
+an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds it
 
 ### the wiring
 - `register.tsx` — each `on(...)` calls the modules in order; a long body lives in its feature's module
@@ -64,7 +64,7 @@ a file per line, by layer; an owner is one store or shelf file's only writer. `.
 ### the owners
 - `board-state.ts` — the board's folds and mobile mode
 - `boot.ts` — clio's `boot:` key
-- `held.ts` — `held:<sid>`, every message held for a later turn
+- `held.ts` — `held:<sid>`, every message held for later
 - `joins.ts` — dima's herdr rows joined into a turn; shelf locks
 - `keep-warm.ts` — 💨 afk, ⏰ waker, 🔥 keep-hot, 🍃 auto wind's read, the pace poll
 - `lanes-reads.ts` — 🛼 x's read of a plan's steps and a lane record, cached
@@ -72,6 +72,7 @@ a file per line, by layer; an owner is one store or shelf file's only writer. `.
 - `orbit-store.ts` — `$.state` orbit and ticks, dima's herdr marks
 - `override.ts` — the operator override file
 - `parked-shelf.ts` — `parked-holds/`, for hang-heal
+- `pids.ts` — live pids, one held `sh`
 - `quiet-books.ts` — `quiet-log/<day>.jsonl`, the ledger, the alarms, a silent member
 - `reaction-record.ts` — `reactions/<sid>.jsonl`, the react tools
 - `roster.ts` — the registry rows, `memberOf`, `isOpen`, `openBoard`
@@ -87,7 +88,7 @@ a file per line, by layer; an owner is one store or shelf file's only writer. `.
 - `usage.ts` — the 5h usage mirror, the context fill, the word count
 - `wind-store.ts` — `second-wind.json`, its paths and parse
 - `wind.ts` — `wind:`, its one transition and writer
-- `you-should-know.ts` — cc's «you should know» notes, copied for herdr
+- `you-should-know.ts` — cc's «you should know» notes, for herdr
 
 ### the pure rules — no `$`
 - `fields-rules.ts` — ✍️ a steer box's target, what a typed field draws, what an ask's box mounts with
@@ -104,7 +105,7 @@ a file per line, by layer; an owner is one store or shelf file's only writer. `.
 - `reactions.ts` — dima's reactions' weight and joined lines
 - `slipstream.ts` — the one door dima's channels join a turn through
 - `tree.ts` — `cleanTree`, a tree the engine takes
-- `util.ts` — small shared helpers, `serial()`
+- `util.ts` — shared helpers, `serial()`
 
 ### the x door
 - `ticket-chunk.ts` — a lane's next chunk as its linear ticket says, cached

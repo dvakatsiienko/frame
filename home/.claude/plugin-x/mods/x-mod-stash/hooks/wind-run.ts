@@ -17,6 +17,7 @@ import {
     isAutoWind,
 } from './keep-warm.ts';
 import { ORBIT_TOOL } from './orbit.ts';
+import { alivePids } from './pids.ts';
 import {
     MAIN_ROLE,
     currentId,
@@ -562,15 +563,14 @@ async function toldLead($: EngineInterface, sid: string, line: string) {
     if (lead?.sessionId)
         await $.session.send({ text: line, to: { sessionId: lead.sessionId } });
 }
-// the pids ps no longer prints; ps exits 1 when none is alive, so only its output is read
+// the pids no longer alive; a read that failed says nothing, so none is called dead
 async function deadPids($: EngineInterface, pids: number[]) {
-    const ps = await $.process.run(['ps', '-o', 'pid=', '-p', pids.join(',')]);
-    // a ps that failed to run says nothing: only a quiet exit with no pid printed means none is alive
-    if (ps.exitCode !== 0 && ps.stderr.trim()) return new Set<number>();
-    const alive = new Set(ps.stdout.split('\n').map((s) => Number(s.trim())));
-    return new Set(pids.filter((pid) => !alive.has(pid)));
+    const alive = await alivePids($, pids).catch(() => undefined);
+    return alive
+        ? new Set(pids.filter((pid) => !alive.has(pid)))
+        : new Set<number>();
 }
-// a session that died fires no end: its 🍃 entry goes at the first pass and then every WIND_PRUNE_POLLS-th, one ps
+// a session that died fires no end: its 🍃 entry goes at the first pass and then every WIND_PRUNE_POLLS-th, one pid read
 const WIND_PRUNE_POLLS = 5;
 let windPolls = 0;
 // the second-wind store is written here alone, whole, at a start, at each poll and at a 🍃 press, only when it

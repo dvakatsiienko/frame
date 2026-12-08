@@ -1,5 +1,6 @@
 import type { On } from 'claude-code';
 
+import { heldReader } from './held-reader.ts';
 import { type Engine, expect, mock, test } from './shared-boot.ts';
 import { THREADS_FILE, threadsFile } from './threads.ts';
 
@@ -39,6 +40,7 @@ function world(on: On, compactMs = 0) {
             { display: NAME, pid: PID, role: 'codie', sessionId: SID },
         ]),
     };
+    heldReader(on, () => `${PID}\n`);
     on('process.run', (_$, e) => ({
         value: {
             exitCode: 0,

@@ -6,6 +6,7 @@ import { AFK_KEY, HOT, WAKER_KEY, hotOf } from './keep-warm.ts';
 import { isShown } from './orbit-ask-kind.ts';
 import { PREFIX, currentOrbit, orbitSaves } from './orbit-store.ts';
 import { backgroundWaits } from './parse.ts';
+import { alivePids } from './pids.ts';
 import { modelLabel } from './roster.ts';
 import {
     currentId,
@@ -182,24 +183,29 @@ async function pruneStates($: EngineInterface) {
     const home = await homeDir($).catch(() => undefined);
     if (!home) return;
     const dir = stateDir(home);
+    const kept: { name: string; pid: number }[] = [];
     for (const f of await $.fs.list(dir).catch(() => [])) {
         if (!f.name.endsWith('.json') || f.name === FLEET_FILE) continue;
-        const kept = await $.fs
+        const pid = await $.fs
             .read(`${dir}/${f.name}`)
-            .then((t) => JSON.parse(t) as { pid?: unknown })
+            .then((t) => (JSON.parse(t) as { pid?: unknown }).pid)
             .catch(() => undefined);
-        if (typeof kept?.pid !== 'number') continue;
-        const ps = await $.process.run(['ps', '-p', String(kept.pid)]);
+        if (typeof pid === 'number') kept.push({ name: f.name, pid });
+    }
+    // a read that failed calls no thread dead
+    const alive = await alivePids(
+        $,
+        kept.map((k) => k.pid),
+    ).catch(() => undefined);
+    for (const { name, pid } of alive ? kept : []) {
         // a killed thread fires no end: its waiting joins go back first, and its file stays until they could
         if (
-            ps.exitCode !== 0 &&
-            (await handBackJoins(
-                $,
-                home,
-                f.name.slice(0, -'.json'.length),
-            ).catch(() => false))
+            !alive?.has(pid) &&
+            (await handBackJoins($, home, name.slice(0, -'.json'.length)).catch(
+                () => false,
+            ))
         )
-            await $.process.run(['rm', '-f', `${dir}/${f.name}`]);
+            await $.process.run(['rm', '-f', `${dir}/${name}`]);
     }
     // an ended thread whose hand-back a held lock refused at its end
     for (const key of await $.store.keys().catch(() => [] as string[])) {

@@ -1,5 +1,6 @@
 import type { On } from 'claude-code';
 
+import { heldReader } from './held-reader.ts';
 import { type Engine, expect, mock, test } from './shared-boot.ts';
 
 const props = {
@@ -418,6 +419,7 @@ async function rcSession(
               }
             : { deny: 'no such file' },
     );
+    heldReader(on, () => `${PID}\n`);
     on('process.run', () => ({
         value: {
             exitCode: 0,

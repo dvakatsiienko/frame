@@ -1,6 +1,7 @@
 import type { On } from 'claude-code';
 import { type Engine, mock } from 'claude-code/testing';
 
+import { heldReader } from './held-reader.ts';
 import { THREADS_FILE, recordOf, threadsFile } from './threads.ts';
 
 // 🐦‍🔥 second wind, the asked session's side (todo 16): the note rides its next turn, a cancel takes it back, and the
@@ -97,6 +98,7 @@ export function world(
     });
     on('session.id', () => ({ value: fake.sidNow }));
     on('env.get', (_$, e) => ({ value: ENV[e.name] ?? '/home' }));
+    heldReader(on, () => [PID, ...PEERS.map((p) => p.pid)].join('\n'));
     on('process.run', (_$, e) => {
         const isPeek = e.argv[1] === 'handoff' && e.argv[2] === 'peek';
         // writeWhole's rename

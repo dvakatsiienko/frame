@@ -12,6 +12,7 @@ import { resetLanesStore } from './lanes-store.ts';
 import { resetOrbitStore } from './orbit-store.ts';
 import { resetOverride } from './override.ts';
 import { resetParkedWake } from './parked-wake.ts';
+import { resetPids } from './pids.ts';
 import { resetQuietLedger } from './quiet-ledger.ts';
 import { resetReactionRecord } from './reaction-record.ts';
 import { resetRows } from './rows.ts';
@@ -40,6 +41,7 @@ export function resetModules() {
     resetOverride();
     resetDialogWake();
     resetParkedWake();
+    resetPids();
     resetTicketChunk();
     resetQuietLedger();
     resetRows();

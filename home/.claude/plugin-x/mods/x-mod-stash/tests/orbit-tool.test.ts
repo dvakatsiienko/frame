@@ -8,6 +8,7 @@ import {
 } from '../hooks/orbit.ts';
 import { strandedLine } from '../hooks/orbit-ask-kind.ts';
 import type { OrbitAsk, StashOrbit } from '../types/stash.d.ts';
+import { heldReader } from './held-reader.ts';
 import {
     AREAS,
     TITLED,
@@ -989,6 +990,7 @@ const lockDirs = (
     const dirs = new Set<string>(
         isHeld ? ['/home/.claude/shelf/ask-counter.lock'] : [],
     );
+    heldReader(on, () => alive.join('\n'));
     on('process.run', (_$, e) => {
         const [cmd, path = ''] = e.argv;
         if (cmd === 'ps')

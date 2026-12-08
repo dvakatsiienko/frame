@@ -1,6 +1,7 @@
 import type { On } from 'claude-code';
 import { type Engine, mock } from 'claude-code/testing';
 
+import { heldReader } from './held-reader.ts';
 import { movedFile } from './moved-file.ts';
 import {
     THREADS_FILE,
@@ -77,6 +78,7 @@ export function world(
     on('session.repo', () => ({
         value: { internal: false, name: null, remote: null, root: '/tmp' },
     }));
+    heldReader(on, () => [PID, ...peers.map((p) => p.pid)].join('\n'));
     on('process.run', (_$, e) => {
         if (e.argv[0] === 'mv' && shelfReads.isMoveRefused)
             return {

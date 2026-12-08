@@ -1010,3 +1010,26 @@ test("the cold helga sidecar shows ❄️, not ⚠ (dima's 10-15 screenshot)", a
     const text = await row($, PEER);
     expect([text.includes('❄️'), text.includes('⚠')]).toEqual([true, false]);
 });
+
+// the registry's live sessions read through one held reader (hooks/pids.ts): pid 1 is HERE, 2 is PEER, 3 is gone
+
+test('an answer that comes in two pieces reads whole', async ($, on) => {
+    fleet(on, {}, { reader: { isSplit: true } });
+    expect(Object.keys(await rowsBySid($))).toEqual([HERE, PEER]);
+});
+
+test('one reader serves every read of a session', async ($, on) => {
+    const w = fleet(on);
+    await rowsBySid($);
+    const sends = w.pids.sends;
+    await w.clock.advance(5 * 60_000);
+    expect([w.pids.opens, w.pids.sends > sends]).toEqual([1, true]);
+});
+
+test('a reader found gone is opened fresh at the next read', async ($, on) => {
+    const w = fleet(on, {}, { reader: { exits: 1 } });
+    expect([Object.keys(await rowsBySid($)), w.pids.opens]).toEqual([
+        [HERE, PEER],
+        2,
+    ]);
+});
