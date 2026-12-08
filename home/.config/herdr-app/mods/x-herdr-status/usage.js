@@ -1,9 +1,10 @@
-// plan usage: the saved file and its words, and its popup. the last read stays on the bar (main.js), which draws it too
+// plan usage: the shelf usage file, its words and its popup. the last read stays on the bar (main.js), which draws it too
 
-import { mkdir, readFile } from 'fs/promises';
 import { h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
-import { appHome, openOverlay, watchFolder } from 'herdr';
+import { openOverlay } from 'herdr';
+
+import { USAGE, json, onShelfWrite } from '../_shared/shelf.js';
 
 /** @typedef {import('./status-types.js').Context} Context */
 /** @typedef {import('./status-types.js').AsyncContext} AsyncContext */
@@ -12,20 +13,21 @@ import { appHome, openOverlay, watchFolder } from 'herdr';
 /** @typedef {import('./status-types.js').UsageWindow} UsageWindow */
 /** @typedef {import('./status-types.js').Usage} Usage */
 
-// Plan usage (the 5-hour and weekly limits, as /usage shows them). Claude Code hands them to its
-// status line command, and statusline.cjs (set up in ~/.claude/settings.json) saves them here,
-// so they're as fresh as the last running Claude's status line.
-const USAGE_DIR = () => `${appHome()}/data/x-herdr-status`;
+// Plan usage (the 5-hour and weekly limits, as /usage shows them): x-mod-stash writes the newest
+// figures any Claude session read to the shelf's usage file, `written_at` in Unix seconds.
 const USAGE_POPUP_W = 320;
 
-// { at, rate_limits: { five_hour: { used_percentage, resets_at (Unix s) }, seven_day: … } } | null
 /** @returns {Promise<Usage | null>} */
 async function readUsageFile() {
-    try {
-        return JSON.parse(await readFile(`${USAGE_DIR()}/usage.json`, 'utf8'));
-    } catch {
-        return null;
-    }
+    const file = await json(USAGE);
+    if (!file?.rate_limits) return null;
+    return {
+        at:
+            typeof file.written_at === 'number'
+                ? file.written_at * 1000
+                : undefined,
+        rate_limits: file.rate_limits,
+    };
 }
 
 /** @param {string} key */
@@ -133,9 +135,9 @@ export function createUsageView(deps) {
     /** @type {string} */
     let usageSig;
 
-    // Plan usage from statusline.cjs's file. The bar watches the folder and redraws only when a
-    // number changes (or a window resets: it then shows 0 with no new payload); the popup rereads
-    // every 5 s so its "updated … ago" moves on.
+    // The bar rereads at each write of the shelf's usage file and redraws only when a number
+    // changes (or a window resets: it then shows 0 with no new write); the popup rereads every
+    // 5 s so its "updated … ago" moves on.
     /** @param {Context} cx @param {boolean} watch */
     function initUsage(cx, watch) {
         /** @type {Usage | null} */
@@ -164,25 +166,16 @@ export function createUsageView(deps) {
                 deps.setUsage(await readUsageFile());
                 check(cx);
             });
-        read(cx);
         if (watch) {
-            cx.spawn(async (cx) => {
-                await mkdir(USAGE_DIR(), { recursive: true }).catch(() => {});
-                for (;;) {
-                    try {
-                        await watchFolder(USAGE_DIR());
-                    } catch {
-                        await cx.sleep(60000);
-                    }
-                    read(cx);
-                }
-            });
+            onShelfWrite(cx, USAGE, read);
             cx.timer.every(30000, check);
-        } else
+        } else {
+            read(cx);
             cx.timer.every(5000, (cx) => {
                 read(cx);
                 cx.notify();
             });
+        }
     }
 
     /** @param {Anchor} anchor */
@@ -244,7 +237,7 @@ export function createUsageView(deps) {
                         .items_center()
                         .text_color(t.muted)
                         .child(
-                            "No usage yet: it comes from a running Claude's status line.",
+                            "No usage yet: it arrives with a Claude session's next turn.",
                         ),
                 ),
             )
@@ -313,7 +306,7 @@ export function createUsageView(deps) {
                     .text_color(t.dim)
                     .child(
                         deps.usage()?.at
-                            ? `Updated ${ago(/** @type {Usage & { at: number }} */ (deps.usage()).at)}, from Claude's status line`
+                            ? `Updated ${ago(/** @type {Usage & { at: number }} */ (deps.usage()).at)}, by the last Claude turn`
                             : '',
                     ),
             );

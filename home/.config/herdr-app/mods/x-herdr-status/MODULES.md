@@ -9,10 +9,10 @@ read this before a change: find the one module that owns the state you touch, an
 ## views — each owns its state
 
 - `repo-page.js` — a repo's page, the popup above the git item: its status, PR and Sync, its branches, «New branch…»; owns the statuses it reads, the branch being switched to, git's refusal, whether a name is being typed
-- `usage.js` — plan usage: the saved file, each limit's words, the popup; owns the last drawn numbers, so a redraw waits for a change
+- `usage.js` — plan usage: the shelf's usage file x-mod-stash writes, each limit's words, the popup; owns the last drawn numbers, so a redraw waits for a change
 
 ## rules and reads, no view
 
 - `git.js` — a repo's status, its sync, its branches, its forge and the PR of a branch; keeps each folder's origin, read once
 - `commands.js` — the x-herdr keys that land here
-- `statusline.cjs` — claude's status line command: it saves the usage file `usage.js` reads; `azure-prs.ps1` — Azure's PRs
+- `azure-prs.ps1` — Azure's PRs
