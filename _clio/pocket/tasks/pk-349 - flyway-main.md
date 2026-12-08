@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-08T15:40:33Z'
+updated_date: '2026-12-08T15:55:04Z'
 labels:
   - s
   - clio-main
@@ -135,4 +135,8 @@ PK-349:W2793 (2026-12-03 15:29, dima) I plan to stop at ~90 % of the weekly usag
 PK-349:W2794 (2026-12-03 15:29, dima) will the speak lane fully finish speak v2 today? can the mods lane solve everything planned for it today? herdr, I assume not. ❓
 PK-349:W2795 (2026-12-03 15:29, dima) once your tails are solved, after the second wind: peek the speak and mods lanes and see the order; if not all the scope is solvable today, I pick what I want most; after speak and cc mods are groomed, we peek herdr.
 → homes: W2791 FRM-465's identity line (an own GitHub App, key renovate-golden), acted 3 Dec; W2792 FRM-582, reactions shipped and closed 8 Dec; W2793 that day's budget, spent (the week reset 7 Dec); W2794–W2795 answered by the 3 Dec peek and the 4 Dec park; nothing open
+
+17:55 PK-349:W2796 (2026-12-08 17:40, dima) let the herdr codie finish everything possible, and tell me when nothing is pending anywhere in frame.
+PK-349:W2797 (2026-12-08 17:40, dima) after that, propose what else useful the codie could solve; maybe it could solve what is planned for starry instead? ❓
+→ homes: W2796 the codie's 17:43 [done] (nothing buildable left but FRM-696's prep), told to dima 17:44; W2797 his orbit pick «the frame codie takes FRM-572» (17:41) and FRM-718's batch comments
 <!-- SECTION:NOTES:END -->
