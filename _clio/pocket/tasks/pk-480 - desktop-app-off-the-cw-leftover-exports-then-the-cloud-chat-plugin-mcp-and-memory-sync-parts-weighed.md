@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-08T18:05:09Z'
-updated_date: '2026-12-08T18:05:24Z'
+updated_date: '2026-12-08T18:27:40Z'
 labels:
   - s
 dependencies: []
@@ -23,4 +23,6 @@ PK-480:W1 (2026-12-08 20:04, dima): after firelink is proven, only a few remaini
 PK-480:W2 (2026-12-08 20:04, dima): when all is migrated, I'll move off the Claude desktop app for chatting nearly completely: kept only for quick one-offs and for cc threads in its Code tab, still useful sometimes through RC mode; I no longer summon native Code-tab threads there.
 PK-480:W3 (2026-12-08 20:04, dima): a lot of maintenance burden falls off with it: the memory syncing flows and splits, maybe some memory lines; the cloud chat plugin and its mcp also come under question.
 PK-480:W4 (2026-12-08 20:04, dima): lookout and firelink: I like them private but don't like a zoo of private repos. ❓ do you remember my «home folder» ask? that approach could solve the zoo by colocating stuff like firelink and lookout in a home folder (we could start from these two). how do you think?
+
+20:27 — PK-480:W5 (2026-12-08 20:15, dima): the home folder is https://www.aihero.dev/the-home-repo-pattern in short; I drop more info when we get to build one (soon, I've wanted it for a while).
 <!-- SECTION:NOTES:END -->
