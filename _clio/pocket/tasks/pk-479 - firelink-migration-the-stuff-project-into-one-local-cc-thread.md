@@ -4,7 +4,7 @@ title: 'firelink migration: the stuff project into one local cc thread'
 status: open
 assignee: []
 created_date: '2026-12-08T17:34:39Z'
-updated_date: '2026-12-08T17:35:09Z'
+updated_date: '2026-12-08T17:41:21Z'
 labels:
   - s
 dependencies: []
@@ -48,4 +48,6 @@ PK-479:W28 (2026-12-08 19:33, dima): ❓ did I miss anything? look into the expo
 PK-479:W29 (2026-12-08 19:33, dima): ❓ can we migrate fully today, so I reuse the herdr codie as the firelink cc after we halt?
 PK-479:W30 (2026-12-08 19:33, dima): ❓ who solves it, you or the codie once it finishes its stuff? what is the codie doing now, and what's left for it to fully solve everything solvable so far (cc mods, herdr mods and the cli)?
 PK-479:W31 (2026-12-08 19:33, dima): use the free api credits.
+
+19:41 — the 120 screenshots read on the credit (~$3.6): Against the Storm ~49, No Man's Sky ~35, Beyond Two Souls 2, Claude-app shots ~26, unknown ~8; 83 «maybe» hold data. their per-shot reads: ~/frame/.scratch/firelink-migration/shots/shots-a?.md. the build checks each maybe against the game files, folds what is missing, then the pictures go to trash on dima's word (his 19:39: «i do not have any plans to store data as screenshots»).
 <!-- SECTION:NOTES:END -->
