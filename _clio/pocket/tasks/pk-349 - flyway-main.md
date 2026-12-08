@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-08T13:37:12Z'
+updated_date: '2026-12-08T14:19:32Z'
 labels:
   - s
   - clio-main
@@ -16,16 +16,16 @@ ordinal: 1000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 f226 seal FRM-717 (herdr slot 2) before the mods codie, morphed, reaches it — parked: 2026-12-08
-- [ ] #2 f213 api credit ends: until then spend it (f211, f216 in notes), then re-read how it renews — parked: 2026-12-08
-- [ ] #3 f232 FRM-734 wish-audit red: its ticket has no wish block, fix at the speak seal tomorrow — parked: 2026-12-08
-- [ ] #4 f203 ⏳ names: read the herdr codie message name and the cli pane names at their next start — waits for: the summon
-- [ ] #5 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
-- [ ] #6 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
-- [ ] #7 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
-- [ ] #8 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
-- [ ] #9 f218 ⏳ annotation door: W2664–W2665 join FRM-723's wish block at its next touch — waits for: FRM-723
-- [ ] #10 f230 ⏳ herdr orbit wisp: a ticked ask looks open until my next turn, so he ticks again — waits for: Monday herdr
+- [ ] #1 f213 api credit ends: until then spend it (f211, f216 in notes), then re-read how it renews — parked: 2026-12-08
+- [ ] #2 f232 FRM-734 wish-audit red: its ticket has no wish block, fix at the speak seal tomorrow — parked: 2026-12-08
+- [ ] #3 f203 ⏳ names: read the herdr codie message name and the cli pane names at their next start — waits for: the summon
+- [ ] #4 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
+- [ ] #5 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
+- [ ] #6 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
+- [ ] #7 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
+- [ ] #8 f218 ⏳ annotation door: W2664–W2665 join FRM-723's wish block at its next touch — waits for: FRM-723
+- [ ] #9 f230 ⏳ herdr orbit wisp: a ticked ask looks open until my next turn, so he ticks again — waits for: Monday herdr
+- [ ] #10 f234 📅 evergreen today after the 5h reset (18:20), its reads on the api credit (dima 15:55) — on: 2026-12-08
 - [ ] #11 f221 📅 FRM-730 trial: thread resume a fortnight on, his verdict (adopt, shrink or delete) — on: 2026-12-15
 - [ ] #12 f217 📅 slice trial: at most two slices a pr (W2601), read its effect on merges at the halt — on: 2026-12-16
 - [ ] #13 f214 🦥 FRM-368 tilde: the retro over 26 Nov to 2 Dec, then the cut grill — later: dima 14:20 («in a few days»)
@@ -52,4 +52,28 @@ homes: W2734 answered 14:08 (decision report); W2735 → herdr brief + sixth sen
 14:18 tails read on the api credit ($1.39, ~/.local/state/x/credit-reads/tails-0812.answer.md): f204 met (x-go cache-miss median 189.5 cpu-s < 190, 63 runs 1–4 Dec); f137 met on what is logged (11/11 ticked asks hold title, body, pick; no full ask log on disk); f132 folded into f137's read
 
 15:37 PK-349:W2744 (2026-12-08 15:25, dima) on «the boot plus my own busy steering are the expensive part»: propose how to cut the redundant activity that wastes usage. → settled 15:25: second wind 45/55, crow wakes kept, the building lane parks only at +10; measured in ~/.local/state/clio/pace/2026-12-08.md
+
+16:19 PK-349:W2745 (2026-12-08 15:35, dima) the free credit route works only while the credit lasts: it runs out after today, and the next amount on the $100 plan is unknown (likely $100, to check).
+PK-349:W2746 (2026-12-08 15:35, dima) maybe switch wishkeeper from high to medium. ❓
+PK-349:W2747 (2026-12-08 15:35, dima) crow's whole job is to back me up: remove a crow wake only if it is useless and redundant on that activity.
+PK-349:W2748 (2026-12-08 15:35, dima) a second wind at 35 % would compact endlessly, since a boot already fills ~120–140k; anthropic moved the default autocompact to 40 %, so move our second wind to 45 % notice, 55 % must, globally, and see how it goes.
+PK-349:W2749 (2026-12-08 15:35, dima) fewer wakes per lane step: let's try it, I thought we had already fixed this.
+PK-349:W2750 (2026-12-08 15:35, dima) a one-call `x linear close` verb: is it worth it? on the $100 plan we won't build it soon, even if it is useful. ❓
+PK-349:W2751 (2026-12-08 15:41, dima) the mods scope: is anything left? does tomorrow's quick lane start on mods and move to herdr once it is solved? ❓
+PK-349:W2752 (2026-12-08 15:41, dima) speak: what's left, and can it finish its plan in one summon, today or the day after, at today's pace? ❓
+PK-349:W2753 (2026-12-08 15:41, dima) herdr: what is actually left of what I wanted from it? peek all three lanes so we plan tomorrow's boot properly.
+PK-349:W2754 (2026-12-08 15:41, dima) speak is the part I'm unsure about: one lane at most at a time, and a frame codie cannot morph into bytes.
+PK-349:W2755 (2026-12-08 15:41, dima) running clio alone actively may itself keep us on pace; clio's tails plus a side lane at once bottleneck the 5h window.
+PK-349:W2756 (2026-12-08 15:41, dima) a possible plan for tomorrow: summon only clio, no side lane; hunt her tails and my side wants; summon a lane only once she is tail-free and my most important questions are solved, and she maintains it. two at once looks like a bottleneck recipe.
+PK-349:W2757 (2026-12-08 15:43, dima) for now act as we do, no changes; I'll think about the execution model and update you later.
+PK-349:W2758 (2026-12-08 15:43, dima) a quick lanes checkup, proposing an efficient way to solve everything pending on speak, cc mods and herdr mods; I leave the 5h window to cool down.
+PK-349:W2759 (2026-12-08 15:50, dima) can starry finish off speak? ❓
+PK-349:W2760 (2026-12-08 15:50, dima) herdr today: the lane does as much of the herdr scope as possible.
+PK-349:W2761 (2026-12-08 15:50, dima) cc mods first or herdr first, which is smarter? ❓
+PK-349:W2762 (2026-12-08 15:52, dima) FRM-685, the herdr capability sheet: move to the very last spot in the queue, right next to the herdr redesign FRM-591, and link the two.
+PK-349:W2763 (2026-12-08 15:52, dima) FRM-735, the fleet stats pills cleanup: the next item.
+PK-349:W2764 (2026-12-08 15:52, dima) the glide grill FRM-697: snooze it for now.
+PK-349:W2765 (2026-12-08 15:52, dima) the stats screen look: what to look at? the stats are fine for now.
+PK-349:W2766 (2026-12-08 15:52, dima) frame has the wing-1 branch on its remote: still needed? prune everything not needed on the remotes.
+→ homes: W2745–W2750 settled 15:25 (second wind 45/55, crow wakes kept, wishkeeper medium at boot, credit habit; the close verb not built); W2751–W2758 answered in the 15:43 lanes checkup; W2759–W2761 answered 15:52 (starry by the credit verdict, herdr first); W2762–W2765 done in linear 15:51 (FRM-735 next, FRM-685 last and related to FRM-591, FRM-697 snoozed, FRM-292 closed); W2766 origin/clio-wing-1 deleted 15:55
 <!-- SECTION:NOTES:END -->
