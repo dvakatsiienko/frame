@@ -81,6 +81,8 @@ const cx = {
     notify: () => {
         at.notified += 1;
     },
+    // a read's wait for its answer never runs out here
+    sleep: () => new Promise(() => {}),
     spawn: (job: (c: unknown) => unknown) => job(cx),
     timer: {
         after: (_ms: number, run: (c: unknown) => void) => run(cx),

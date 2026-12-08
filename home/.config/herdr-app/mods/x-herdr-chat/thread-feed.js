@@ -21,6 +21,7 @@ import { loadableSkills } from './skills.js';
 import { sidOf, transcriptPath } from './thread.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
+/** @typedef {import('gpui-kit').AsyncContext} AsyncContext */
 /** @typedef {import('./row-model.js').Row} Row */
 
 // earlier pages read at most this many times while looking for the message he was reading
@@ -91,6 +92,19 @@ function watchMade(dir) {
 /** @param {unknown} error */
 const readError = (error) =>
     `This thread's transcript could not be read: ${error instanceof Error ? error.message : String(error)}`;
+
+const READ_WAIT_MS = 10_000;
+
+/**
+ * whether a read finished within its wait; a failed read still throws
+ * @param {AsyncContext} cx @param {Promise<unknown>} read
+ */
+const isAnswered = (cx, read) => {
+    const done = read.then(() => true);
+    // a read that fails after its wait ran out has no one left to tell
+    done.catch(() => {});
+    return Promise.race([done, cx.sleep(READ_WAIT_MS).then(() => false)]);
+};
 
 /** @param {string} program @param {string[]} args */
 async function run(program, args) {
@@ -339,7 +353,7 @@ export function createThreadFeed(deps) {
                         feed.hisReactions = reactionRowsOf(text);
                 }),
             );
-            const reader = createReader(doorTo(file));
+            let reader = createReader(doorTo(file));
             feed.reader = reader;
             feed.pages = createPages(reader);
             const dir = file.slice(0, file.lastIndexOf('/'));
@@ -347,7 +361,16 @@ export function createThreadFeed(deps) {
             // the wait is armed before each read, so a line written while one runs is never missed
             let watch = watchMade(dir);
             feed.watch = watch;
-            await pull(reader, cx);
+            // after a burst of mod reloads herdr may never answer a read (FRM-717): a fresh reader tries once more,
+            // since the lost read holds the old one's turn for good, then the chat says so
+            if (!(await isAnswered(cx, pull(reader, cx)))) {
+                if (feed.reader !== reader) return;
+                reader = createReader(doorTo(file));
+                feed.reader = reader;
+                feed.pages = createPages(reader);
+                if (!(await isAnswered(cx, pull(reader, cx))))
+                    throw new Error('herdr gave no answer to the read, twice');
+            }
             // a switch during the first read: the thread now shown is another opening's, never marked read from here
             if (feed.reader !== reader) return;
             feed.isRead = true;

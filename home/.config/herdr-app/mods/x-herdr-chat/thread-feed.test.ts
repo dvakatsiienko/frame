@@ -2,9 +2,13 @@ import { beforeEach, expect, test, vi } from 'vitest';
 
 // FRM-585 A2: a note of the thread shown hears of its thread's state and of its line landing, and of no other thread's
 const at = vi.hoisted(() => ({
+    /** a wait for the read's answer runs out at once; otherwise it never does */
+    isWaitOver: false,
     joined: null as string | null,
     joinedText: '',
     lines: [] as { id: string; isWaiting?: boolean; text: string }[],
+    /** transcript reads herdr drops: each never answers (FRM-717, a burst of mod reloads) */
+    lost: 0,
     /** folders not made yet: herdr's watch of one rejects */
     missing: new Set<string>(),
     place: null as { id: string; offset: number } | null,
@@ -62,10 +66,16 @@ vi.mock('herdr', () => ({
 vi.stubGlobal('localStorage', { getItem: () => null });
 vi.mock('./reader.js', () => ({
     createReader: () => ({
-        readNew: async () => ({
-            isRestart: false,
-            lines: at.lines.splice(0),
-        }),
+        readNew: () => {
+            if (at.lost > 0) {
+                at.lost -= 1;
+                return new Promise(() => {});
+            }
+            return Promise.resolve({
+                isRestart: false,
+                lines: at.lines.splice(0),
+            });
+        },
     }),
 }));
 vi.mock('./pages.js', () => ({
@@ -83,6 +93,11 @@ const tick = async () => {
 };
 const cx = {
     notify: () => {},
+    // the wait runs out a macrotask later, past every read that answers
+    sleep: () =>
+        new Promise((done) => {
+            if (at.isWaitOver) setTimeout(done, 0);
+        }),
     spawn: (job: (c: unknown) => unknown) => job(cx),
     timer: {
         after: (_ms: number, run: (c: unknown) => void) => run(cx),
@@ -174,6 +189,8 @@ const open = async (w: ReturnType<typeof world>, address: string) => {
 };
 
 beforeEach(() => {
+    at.lost = 0;
+    at.isWaitOver = false;
     at.joined = null;
     at.lines = [];
     at.state = { joins: { joined: [], taken: ['j1'] } };
@@ -218,6 +235,27 @@ test.each([
     expect(w.feed.reactions()).toEqual(shown);
     // no transcript line landed: the notes saw nothing
     expect(w.said.changed).toBe(changed);
+});
+
+// FRM-717: after a burst of mod reloads herdr may drop a read's answer, and the chat sat on «Reading the thread…»
+test('a first read herdr never answers is read again, and the thread opens', async () => {
+    at.lost = 1;
+    at.isWaitOver = true;
+    const w = world();
+    await open(w, 't1');
+    await new Promise((done) => setTimeout(done, 5));
+    await tick();
+    expect([w.feed.error(), w.feed.isRead()]).toEqual([null, true]);
+});
+
+test('a read lost twice says so, never a frozen «Reading»', async () => {
+    at.lost = 2;
+    at.isWaitOver = true;
+    const w = world();
+    await open(w, 't1');
+    await new Promise((done) => setTimeout(done, 5));
+    await tick();
+    expect(w.feed.error()).toMatch(/no answer/);
 });
 
 // a thread opened in the second before cc made its transcript folder, his wisp of 3 Dec
