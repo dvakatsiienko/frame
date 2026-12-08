@@ -1,6 +1,25 @@
 # steamac — the vm in depth
 
-read from `firelink/SKILL.md` § 3 before any vm work: what the vm holds, what clio can do in it, the tweak ladder for a game that will not run, and the rockstar launcher.
+read from `firelink/SKILL.md` § 3 before any vm work: the scripts and first traps, what the vm holds, what a thread can do in it, the tweak ladder for a game that will not run, and the rockstar launcher.
+
+## the scripts
+
+- `scripts/steamac-play.sh` — launch with the caps the app can't save: gpu 10 GiB, `MESA_KK_COMPILE_THREADS=4`, control fifo `~/.local/share/steamac/control.fifo`; dima starts it from `~/Desktop/steam-fx-safe.app`, a Finder alias of `~/Applications/FX Steam (safe).app` — an applescript applet that runs this script (adhoc-signed: `codesign --force -s -` after an edit)
+- `scripts/steamac-ssh.sh [cmd]` — shell into the vm, `steamos@127.0.0.1:2222`, key `~/.ssh/steamac_ed25519`; «connection refused» = vm off; first run `--install-key`
+- `scripts/steamac-askpass.sh` — the SteamOS password from the keychain (`es.fxgam.steamac.guest-password`), for `--install-key` only; never echo it
+- `scripts/steamac-update.sh` — swaps in the latest github release (sha256, gatekeeper, team-id `V25VKGTW55`), quits the vm first; settings and the disk stay
+- `scripts/swap-watch.sh` — read-only mac swap / memory pressure every 5 s, for a stutter
+- `scripts/steamac-trace.sh [seconds] [--perf]`, `scripts/steamac-stall.py` — a perf run's tracer and stall catcher: `references/steamac.md` § a perf run
+- `~/Library/Application Support/es.fxgam.steamac/game-stats.json` — per-session fps (avg, p50, 1 % low), hitches/min, per appid: read it before calling a game «runs well»
+
+### the traps that bite first
+
+- each game has its own proton prefix (`steamapps/compatdata/<appid>/pfx`): nothing is shared, a launcher or a sign-in included
+- gaming mode hides any window steam did not start
+- a launch stuck on «Running install script» = a vcredist waiting on an invisible dialog: end its two installer pids, named to dima first
+- a remote path with spaces goes in as a script: `steamac-ssh.sh 'bash -s' < script.sh`
+- a rockstar game signs in to whatever rockstar account steam is linked to, server-side; never «Resend code» in a loop
+- a freeze is a first-time Metal shader compile until `MESA_KK_DEBUG=compiles` says otherwise
 
 ## the vm, as probed 2026-11-05
 

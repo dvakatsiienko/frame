@@ -1,0 +1,99 @@
+# the game companion — research, seed, finish, what next
+
+the procedures behind `SKILL.md` § 0. contents: research · judging sources · seed · finish · what next · a psn purchase · his standing style
+
+## research
+
+- before any search: `rg -il '<game>' ~/projects/firelink` and the game's `index.md`; a fresh file answers, with its date
+- owned, played, earned → the tracker only (`SKILL.md` § 1)
+- one fact → `WebSearch` standard, one confirming page through the fetch (`SKILL.md` § 2)
+- anything bigger (a state, a «why», a comparison, several games) → the `x:research` skill: exa + parallel through `bun run --cwd ~/frame research:lanes <brief> <out>`, plus a `researcher` card as the source lane on the primary pages; the brief carries his context (`taste.md`, `rigs/setup.md`), the synthesis is cc's; out dir `~/.local/share/research-lanes/games/<date>-<slug>/`
+- a game he might play: the brief asks by name for trophies the game gives no way to track (🕵️ below)
+- firecrawl caps at about 15 fetches a research
+- the result: one game → `games/<slug>/sources/<date>-<topic>.md` plus its `index.md` ▶ next; several games → `research/<date>-<topic>.md`; each game touched gets an `index.md` at least (seed on first research)
+- the reply: verdict, three to five reasons, the file named; read-aloud shape (`references/docs.md`)
+
+## judging sources
+
+- label each claim official, insider or rumour; an «official» article with no studio post behind it is a rumour
+- a conflict names both sides with their dates; decidable → ⚖️ with the pick and why, safe play first; not decidable → 🔎
+- wikis: wiki.gg first, fextralife for souls, fandom last; his in-game report beats every wiki
+- console mods and jailbreaks prove the hardware can; they are never his path
+- 🏠 [dima 4 Oct 2026] every game named: the platform it was built for first and whether the others are ports, one line «🏠 native: ps4 → pc port», sourced or an inference, kept in its `index.md`; a strong signal, never a verdict
+- a «why hasn't X happened» answer ranks the reasons and marks each fact or inference
+- a number he will repeat (sales, a date, a version) gets one confirming page, else 🔎
+- 🕵️ a game he might play: scan the whole trophy list for one the game gives no way to track (visit all, talk to all, collect all with no counter); signals are a guide saying «note down» or «keep track», and a rarity far below the story trophies
+
+## seed — before he presses start
+
+[dima 16 Oct 2026, 8 Nov 2026] every seed runs this, any thread. every missable and run-shaped requirement is verified by two sources before it reaches his doc: a miss costs him a full replay.
+
+- his rules, any size:
+  - one playthrough: batch trophies, never plan replays when a single run carries them
+  - run-shaped requirements (modes, duo, difficulty, new-game-only) at the very top, before he starts; weigh a replay's cost against how much he enjoys the gameplay
+  - grindy, tricky and time-gated trophies first in the route; natural-progression ones left to him, listed briefly
+  - «chill» = no sweat, no needless replays; trophies are a side chore
+  - L games: «smooth, not turned off»: cut friction, keep the economy and progression; qol and grind-skipping moves welcome, never early overpowered builds or free-crafting presets
+  - 🕵️ surprise trophies: flag each, warn him before he starts, a checklist from day one, named in 🚀 main and in the seed reply, or «none found» said plainly [dima 8 Nov 2026: «warn me upfront that some stuff have to be tracked right away»]
+- steps:
+  1. the tracker: owned, platform, ps4 vs ps5 list (a never-launched psn game is a bare `CUSA` id with no list)
+  2. the trophy truth: the psnprofiles guide with comments through the fetch (`WebSearch site:psnprofiles.com/guide <game>`), parsed into `trophies.md`; powerpyx for gaps; two lists (ps4, ps5) → name both and which one he earns
+  3. size, proposed, he confirms in a word: S (linear): `index.md` + `trophies.md`, doc = 🚀 main + 🏆 trophies + 📬 q&a; L (sandbox, long): adds `platform.md`, `mechanics.md`, `economy.md` as needed and a doc tab per topic
+  4. his doc: 🚀 main (run-shaped requirements and settings first, then «🕵️ track from the start», missables in order, tips), 🏆 trophies, 📬 q&a; its id onto the game's `doc:` line; remind him once to switch to serif
+  5. `status: queued` or `playing`, `queue.md` updated, the reply: his doc link and a short pre-start brief
+
+## finish — nothing lost
+
+[dima 2 Nov 2026] a deleted doc must not take his review or his tabs with it; the finish is done when the tails check is clean.
+
+1. close what is open: the 📬 q&a, open comments, this game's inbox items; the tracker's final numbers, platinum `earned`, the finish month
+2. mini-interview, one message, easy by voice, then wait: what hooked you and what dragged; the moment you'll remember; would you replay it, and on what condition; who is it for; your score in %. a skipped question is fine, never re-asked
+3. his raw words → `games/<slug>/review-raw.md`, untouched; a full review groomed in his voice (`x:writing-for-humans`) → its own tab in `dima-games-scores`, plus a row in its 🏆 scores table (read first, his edits win): **game** bold, built for and played on, finished month, his score in % (a /10 ×10), verdict in his few words linked to the review tab; the same row in `scores.md`
+4. no finish date in his words → the tracker: the last story trophy's `earnedAt` (psn) or the completion achievement (steam)
+5. export every tab of his doc to `games/<slug>/doc/<NN>-<tab>.md` (`references/docs.md` § the tools); the doc is deleted by him, or by cc on his word only
+6. `games/<slug>/retro.md`: verdict and score, how it went, useful next time; `status: finished`, `doc:` line says deleted; `journal.md` a dated line; taste lessons (never the review) → `taste.md`; `queue.md`: the next pick moves up
+7. tails check: `rg -n '<doc id>' ~/projects/firelink -g '!games/<slug>/**' -g '!history/**'` prints nothing, and no root file calls the game «now»; his `play next.md` line is his to remove: one reminder in the closing reply
+8. the next pick: a landed standing game first (`queue.md`), else the what-next below
+
+## what next
+
+- both libraries through the tracker, then `taste.md` and `queue.md`: standing games jump the queue, every new pick switches genre AND setting from the game just finished, the complex-game slot
+- his own list: obsidian `games/play next.md` (`~/Library/Mobile Documents/iCloud~md~obsidian/Documents/Obsidian Dima's Vault/games/play next.md`), per platform, his order; add or reorder only, never delete; never `find` over `~` (a macOS Documents prompt)
+
+- the procedure:
+  1. both libraries first; recommend from what he owns unless he asks for buying ideas; «in his library» only when the tracker output shows it, platform named
+  2. exclude cleared series, anything discarded or disliked, finished games (`scores.md`, `verdicts.md`); flag a 30fps-locked console build as a caution
+  3. rhythm big, small, big; ask which slot when unclear
+  4. franchises front to back: flag a pick that breaks the order
+  5. calm or relaxing asked → no game that needs a wiki on a second screen
+  6. per candidate: why it fits, roughly how long, the trophy shape; flag restriction-style trophies (speedrun, no-death, time trials), he dislikes them
+  7. owned on both platforms → say so and recommend the build
+- never pitch a game played by writing code, or automation-by-scripting
+
+## which platform for game X
+
+1. native platform, stated (🏠 above); ports suspect until proven good
+2. port quality on PS5 (Pro-enhanced?), PC, Mac: modes, patches, known issues; he prefers 60fps and notices 30, a caution, never a veto
+3. PS5-native features (DualSense, Pro, 3D audio): nice, not decisive
+4. user feedback per platform (Steam reviews, Reddit, Digital Foundry), often the deciding factor
+5. mods, a mandatory block: where (Workshop, Nexus, in-game, none), quality, impact; he plays fully modded or fully clean, so say when console mods cost trophies
+6. his genre rule (`rigs/setup.md`), then a verdict with one line of why; owned on either platform checked first
+
+## trophy and achievement answers
+
+- open with the live numbers from the tracker: earned/total, %, last played, platform; that is his proof the data is fresh
+- never restate trophy names and descriptions; «which ones to tackle?» means only missable, hard or condition-specific ones
+- per suggestion: a short how-to (where, when, setup, the common pitfall, a hard prerequisite), rarity % from the tracker
+- live numbers are never stored as state, only as a dated log line
+
+## a psn purchase
+
+his buying order, the shape of any «should I buy X» answer: the remastered or updated version, then bundles, dlc or season pass, then deluxe or gold editions, then wishlist it, then wait for a sale.
+
+## his standing style
+
+- answers short-to-mid unless he asks for depth; deep games (elden ring, bg2, rimworld) get wide and deep research
+- name the button for any move he should make [dima 17 Oct 2026]: he often returns to games after years
+- metric units
+- no numbered headings, even when his question is numbered
+- surface a game quirk he would want, unasked

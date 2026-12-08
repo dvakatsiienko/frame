@@ -1,16 +1,40 @@
 ---
 name: firelink
-description: Load BEFORE any question about Dima's games — what he owns, played, earned or wishlisted on psn or steam (trophies, achievements, platinum, rarity, «what's left», «what to play next»), any item, quest, mechanic or tip question about a game he plays, a wiki, psnprofiles or guide page to read, or where a game's notes live — and before launching, updating, debugging or shelling into the steamac vm (FX Steam Launcher, SteamOS, proton, the rockstar launcher in it).
-argument-hint: "<trophy-sys verb> [arg] | vm play | vm ssh [cmd] | vm update"
+description: Load BEFORE any question about Dima's games, named or not, misheard or not — a game's mechanic, item, quest, build, trophy, achievement, platinum, «what's left», «what to play next», «which platform», «should I buy», what he owns, played, earned or wishlisted on psn or steam; «let's play», «q&a», his game doc, seeding or finishing a game, his scores; a wiki, psnprofiles or guide page to read; and before launching, updating, debugging or shelling into the steamac vm (FX Steam Launcher, SteamOS, proton, the rockstar launcher in it).
+argument-hint: "<game> [question] | let's play | <trophy-sys verb> [arg] | vm play | vm ssh [cmd] | vm update"
 ---
 
-# firelink — every door into dima's games
+# firelink — dima's games companion, and every door into his games
 
-four doors, one skill: **psn** and **steam** through trophy-sys, **game pages** (wikis, psnprofiles, guides) through the mac's fetch, and **steamac**, the vm that plays his windows steam games on the mac. § 4 maps where every other game piece lives.
+any Claude Code thread is his games companion once this loads, on any surface, a codie moved off its lane included: one thread answers while he plays, researches, preps, picks what next, tunes the vm and writes game scripts.
 
-**lane** — `cc`: Bash, the scripts below · `cloud-chat` desktop: the `x-cloud-chat__firelink_tracker` and `x-cloud-chat__firelink_steamac` mcp tools (the same scripts, read-only, no `snapshot`) · `cloud-chat` / project thread: the mac's desktop commander, `mcp__remote-devices__plugin_desktop-commander_desktop-commander__start_process` (the unprefixed one runs in the cloud vm, never count it).
+`<base>` = `~/frame/home/.claude/plugin-x/skills/firelink`. `<kb>` = `~/projects/firelink`, the knowledge base, a private git repo: its `README.md` is the map.
 
-`<base>` = `~/frame/home/.claude/plugin-x/skills/firelink`.
+## 0. the knowledge base comes first
+
+why it exists [dima 8 Dec 2026]: verified game data is hard to get and sources drift apart, so the most reliable source is a local one holding the most verified data possible, his own reports included.
+
+1. **local first**: `rg -il '<name or key word>' <kb>/games/*/index.md` (slug = full kebab name; a dictated name, try its key word), then its `index.md` (status, doc, ▶ next), `observations.md`, the topic file the question touches. no game named → the `status: playing` one
+2. **then the web**, for what the files lack or what is stale (`references/companion.md` § research); owned, played, earned and trophies only through the tracker (§ 1), never stored as state, only as a dated log line
+3. **fold every answer, unasked**, the same turn, so a thread closed at any moment loses nothing; no fold word, no handoff:
+   - facts → the topic file (`trophies.md`, `mechanics.md`, `tips.md`, …), a mark first
+   - his words and what he sees → `observations.md`, dated, newest first, 👁; his report wins: the line it beats is struck through with the date, never silently overwritten
+   - where he is, the next step → `index.md` `## ▶ next` rewritten, one dated `## 📜 log` line; a quirk paid for → `## 🔧 gotchas`
+   - taste, verdicts, picks → the root `taste.md`, `verdicts.md`, `queue.md`, `journal.md`
+   - his doc, when it changes what he reads (`references/docs.md` § when the doc changes)
+   - re-read a file right before patching the line; then `git -C <kb> add -A && git -C <kb> commit -m '<game>: <what>' && git -C <kb> push`
+4. **seed on first research**: a game with no folder gets `games/<slug>/index.md` the first time it is asked about; `status:` on line 3 (`researched`, `queued`, `playing`, `paused`, `finished`, `dropped`), `doc:` on line 4; a folder never moves
+5. **the marks**, one leading every fact line: ✅ verified (a primary source or two agreeing, with source and date), ⚖️ conflict decided (both sides dated, `→ pick, why`, safe play first), 🔎 unverified or inference, 👁 his report
+6. **ask what he sees** for a gap
+7. **the game is a source**: saves and logs read-only before guessing (§ 4 💾 🍸); private game scripts and mods in `<kb>/games/<slug>/code/`, generic ones in `<base>/scripts/`
+
+his Claude Doc per game, kept fresh by cc, and the q&a ritual on «let's play»: `references/docs.md`. seed, finish, what next, platform, trophy answers: `references/companion.md`.
+
+### gotchas that bit
+
+- the Claude Docs tools are deferred: `ToolSearch` `select:mcp__claude_ai_Claude_Docs__read,…` first
+- `<kb>/history/` is the old cloud project: the record, never a rule
+- frame is public: no score, review, taste or queue line of his lands there; game knowledge goes to `<kb>`, generic vm tuning to `~/frame/firelink/`
 
 ## 1. trophy-sys — psn + steam, the only truth
 
@@ -40,7 +64,7 @@ parse the file with a short `python3`, never read it whole.
 
 ## 2. game pages — wikis, psnprofiles, guides
 
-the cloud refuses psnprofiles, fandom, miraheze, wikipedia and steam; the mac reaches them:
+psnprofiles, fandom, miraheze, wikipedia and steam refuse plain fetches; this verb reaches them:
 
 ```zsh
 ls ~/.local/share/web-bot-blocked-fetch/<game>/   # cache first: a seed leaves the psnp guide and comments here
@@ -48,7 +72,7 @@ bun run --cwd ~/frame web-bot-blocked:fetch "<url>" --out ~/.local/share/web-bot
 ```
 
 - 📌 the verb only: a raw `curl` through the mac is blocked as bot-check circumvention; `WebSearch` finds urls
-- trophies: the psnprofiles guide and its comments first (dima 2 Nov 2026: «use psn profiles as your primary source of info for trophies… until a better resource is found», then «use both, psnprofiles primary»); powerpyx fills gaps and cross-checks, never his main read (ugly, dated, ad-heavy to him); platget, trueachievements, steam guides as extra checks; name every disagreement. a better source → propose it, the ranking changes on his word. his survey: project file `games/_research/trophy-guide-sites-2026-11-02.md`
+- trophies: the psnprofiles guide and its comments first (dima 2 Nov 2026: «use psn profiles as your primary source of info for trophies… until a better resource is found», then «use both, psnprofiles primary»); powerpyx fills gaps and cross-checks, never his main read (ugly, dated, ad-heavy to him); platget, trueachievements, steam guides as extra checks; name every disagreement. a better source → propose it, the ranking changes on his word. his survey: `<kb>/research/2026-11-02-trophy-guide-sites.md`
 - a mediawiki takes an article url; a search url or a missing title fails with «no wiki page», then `--index <wiki host>`
 - a value, price or stat question reads the infobox (`== Infobox ==`), which the plain extract drops
 - an answer no page states is an inference from absence, said as one
@@ -62,33 +86,17 @@ bun run --cwd ~/frame web-bot-blocked:fetch "<url>" --out ~/.local/share/web-bot
 
 📌 **quit the vm when done; wake it only with lanes quiet; one game app at a time**; a dark screen after a restart may be a working boot: wait about 5 min before the power button (inference; 11-05 was still dark at 336 s; the 11-06 freeze: `firelink/AGENTS.md`).
 
-- `scripts/steamac-play.sh` — launch with the caps the app can't save: gpu 10 GiB, `MESA_KK_COMPILE_THREADS=4`, control fifo `~/.local/share/steamac/control.fifo`; dima starts it from `~/Desktop/steam-fx-safe.app`, a Finder alias of `~/Applications/FX Steam (safe).app` — an applescript applet that runs this script (adhoc-signed: `codesign --force -s -` after an edit)
-- `scripts/steamac-ssh.sh [cmd]` — shell into the vm, `steamos@127.0.0.1:2222`, key `~/.ssh/steamac_ed25519`; «connection refused» = vm off; first run `--install-key`
-- `scripts/steamac-askpass.sh` — the SteamOS password from the keychain (`es.fxgam.steamac.guest-password`), for `--install-key` only; never echo it
-- `scripts/steamac-update.sh` — swaps in the latest github release (sha256, gatekeeper, team-id `V25VKGTW55`), quits the vm first; settings and the disk stay
-- `scripts/swap-watch.sh` — read-only mac swap / memory pressure every 5 s, for a stutter
-- `scripts/steamac-trace.sh [seconds] [--perf]`, `scripts/steamac-stall.py` — a perf run's tracer and stall catcher: `references/steamac.md` § a perf run
+- the scripts (play, ssh, update, trace, swap watch) and the traps that bite before any vm work: [references/steamac.md](references/steamac.md) § the scripts, read before the first vm step
 - `~/Library/Application Support/es.fxgam.steamac/game-stats.json` — per-session fps (avg, p50, 1 % low), hitches/min, per appid: read it before calling a game «runs well»
-
-### before any vm work — read [references/steamac.md](references/steamac.md)
-
-it holds the probed vm (proton versions, paths, steamac's own config), what i can do over ssh, the tweak ladder for a game that won't run, and the rockstar launcher. the traps that bite before you open it:
-- each game has its own proton prefix (`steamapps/compatdata/<appid>/pfx`): nothing is shared, a launcher or a sign-in included
-- gaming mode hides any window steam did not start
-- a launch stuck on «Running install script» = a vcredist waiting on an invisible dialog: end its two installer pids, named to dima first
-- a remote path with spaces goes in as a script: `steamac-ssh.sh 'bash -s' < script.sh`
-- a rockstar game signs in to whatever rockstar account steam is linked to, server-side; never «Resend code» in a loop
-- a freeze is a first-time Metal shader compile until `MESA_KK_DEBUG=compiles` says otherwise
 
 ## 4. where every game piece lives
 
-facts about a game go to its home below, never into this skill. check the notion and obsidian lines too before saying «no notes».
+facts about a game go to its home below, never into this skill.
 
-- 🗂 claude project «stuff» files (`/mnt/project-files/`, cloud only, an rclone drive with no history) — `games/<game>/index.md` + topic files, `games/README.md`, `games/_finished/`, `tools/trophy-sys.md` (id cache), `games/_finished/_archive/<game>/doc/` (finished docs, one .md per tab); no mac copy (`~/projects/cw/stuff/psn-trophy-tracker-local.md` is a stale 19 Sep 2026 export of one old file)
-- 🧠 project memory (same project, `team/silo`) — his taste, queue, verdicts. cloud only; the rules of how game threads work live in the `x-cloud-chat` `game-*` skills (`~/frame/home/.claude/plugin-x-cloud-chat/skills/`)
-- 📄 claude docs `dima-<game>` — his pinned per-game doc, url in that game's `index.md`; `dima-games-inbox`
-- 📓 notion `games` root (`31a63143-8240-808b-9a6f-e8d7e099ca48`, `ntn` through `~/frame/script/op-run.sh`, `x:notes`) — every game page sits under it, sub-pages included (builds, quests); list them: `ntn api v1/blocks/<root id>/children`
-- 🪨 obsidian vault (`~/Library/Mobile Documents/iCloud~md~obsidian/Documents/Obsidian Dima's Vault/`, `x:notes`; icloud last-writer-wins, writes on his ask) — `games/play next.md` (the owned-games pick list, the only file in `games/`), `sv/` stardew valley, `z_cotl/` cult of the lamb, `z_rim/` rimworld, `gear/console.md` (ps5 pro + dualsense edge); the `z_` prefix marks a finished game
+- 🗂 `<kb>` (`~/projects/firelink`, private git, github `dvakatsiienko/firelink`) — `games/<slug>/` one folder per game, the root files (`taste`, `queue`, `journal`, `verdicts`, `scores`, `ids`), `rigs/`, `research/`; its `README.md` is the map
+- 📄 Claude Docs — `dima-<game>`, his per-game doc, id on the game's `doc:` line; `dima-games-scores`, `dima-games-inbox`, ids in `<kb>/README.md`
+- 🪨 obsidian vault (`x:notes`; writes on his ask) — `games/play next.md`, his by-hand pick list, add or reorder only; older game notes: `sv/`, `z_cotl/`, `z_rim/` (`z_` = finished), `gear/console.md`
+- 📓 notion `games` root (`31a63143-8240-808b-9a6f-e8d7e099ca48`, `x:notes`) — retired for games 2 Nov 2026, older pages read only
 - 🔥 `~/frame/firelink/` — what a side chore found: `runs/<game>.md` (vm tuning, numbers, open tries), routes and the rig in its `AGENTS.md`
 - 🏆 trophy-sys code — `~/projects/bytes/apps/trophy-sys` (its `AGENTS.md` before any edit); research `~/frame/docs/research/npsso-renewal.md`, `trophy-sys-notes-store.md`
 - 🌐 game pages — § 2; the cache `~/.local/share/web-bot-blocked-fetch/<game>/`
