@@ -732,7 +732,7 @@ export default class Chat extends View {
                 )
                 .child(this.band.view(drawn.band, t))
                 .child(this.quill.view(t) ?? div())
-                .child(this.band.bar(drawn.bar, drawn.band, t))
+                .child(this.band.bar(drawn.bar, drawn.band.buttons, t))
                 // find floats over the list, so opening it moves no message (dima, 18:39)
                 .when(this.findBar.find.state.isOpen, (el) =>
                     el.child(this.findBar.view(t)),

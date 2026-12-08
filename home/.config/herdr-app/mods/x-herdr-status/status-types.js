@@ -3,7 +3,7 @@
 /** @typedef {import('gpui-kit').Context} Context */
 /** @typedef {import('gpui-kit').AsyncContext} AsyncContext */
 /** @typedef {import('gpui-kit').Color} Color */
-/** @typedef {Record<'accent' | 'ansi5' | 'background' | 'blocked' | 'border' | 'chrome' | 'dim' | 'foreground' | 'hover' | 'input' | 'muted' | 'popover', Color>} Theme */
+/** @typedef {Record<'accent' | 'ansi2' | 'ansi5' | 'background' | 'blocked' | 'border' | 'chrome' | 'dim' | 'foreground' | 'hover' | 'input' | 'muted' | 'popover', Color>} Theme */
 /** @typedef {import('herdr').ExecResult} ExecResult */
 /** @typedef {import('herdr').PaneInfo} PaneInfo */
 /** @typedef {import('herdr').SpaceInfo} SpaceInfo */

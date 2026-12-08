@@ -1,0 +1,57 @@
+// the 5h window from the shelf usage file, read the way x-mod-stash's band reads it (`hooks/band.tsx`), for the chat
+// band's 5h bar and the status bar's pace number
+
+const FIVE_HOUR_MS = 5 * 3600 * 1000;
+
+/** @typedef {{ pct: number, gap: number | null, resetsIn: number | null }} FiveHour */
+
+/**
+ * the pace is the share of the window gone (x-mod-stash's `paceOf`), the gap how far used runs ahead of it; a window
+ * whose reset passed reads 0, with no pace
+ * @param {any} file the parsed `cc-usage-window.json` @param {number} now @returns {FiveHour | null}
+ */
+export function fiveHourOf(file, now) {
+    const w = file?.rate_limits?.five_hour;
+    if (!w || typeof w.used_percentage !== 'number') return null;
+    const resetsAt =
+        typeof w.resets_at === 'number' ? w.resets_at * 1000 : null;
+    if (resetsAt !== null && resetsAt <= now)
+        return { gap: null, pct: 0, resetsIn: null };
+    const pace =
+        resetsAt === null
+            ? null
+            : Math.round(
+                  Math.min(
+                      100,
+                      Math.max(0, (1 - (resetsAt - now) / FIVE_HOUR_MS) * 100),
+                  ),
+              );
+    return {
+        gap: pace === null ? null : Math.round(w.used_percentage - pace),
+        pct: w.used_percentage,
+        // whole minutes, the unit ⏳ shows: a raw ms count changes every tick and redraws each one
+        resetsIn:
+            resetsAt === null
+                ? null
+                : Math.ceil((resetsAt - now) / 60_000) * 60_000,
+    };
+}
+
+/**
+ * the words beside the window: over the pace 🪫 -N% red, room 🔋 +N% green, as the cc band draws them, and ⏳ to the
+ * reset, rounded up as cc's «resets in 1 min» so it never reads 0m
+ * @param {FiveHour | null} five
+ * @returns {{ isOver: boolean, pace: string | null, reset: string | null }}
+ */
+export function fivePace(five) {
+    const gap = five?.gap ?? null;
+    const m = five?.resetsIn == null ? null : Math.ceil(five.resetsIn / 60_000);
+    return {
+        isOver: gap !== null && gap > 0,
+        pace: gap === null ? null : gap > 0 ? `🪫 -${gap}%` : `🔋 +${-gap}%`,
+        reset:
+            m === null
+                ? null
+                : `⏳ ${m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`}`,
+    };
+}

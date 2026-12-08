@@ -384,9 +384,10 @@ describe('the meters: no words, the numbers in a tooltip (PK-384)', () => {
         ]).toEqual(['93%', '93%', '28%', '—']);
     });
 
-    test('the tooltip names the meter and its percent', () => {
-        expect(meterTip('ctx', 28.4)).toBe('context');
-        expect(meterTip('week', null)).toBe('weekly: not read yet');
+    test('the tooltip names what the meter measures, in his words', () => {
+        expect(meterTip('ctx', 28.4)).toBe('thread context');
+        expect(meterTip('5h', 24)).toBe('usage: 5-hour window');
+        expect(meterTip('week', null)).toBe('usage: weekly: not read yet');
     });
 });
 

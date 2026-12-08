@@ -31,7 +31,6 @@ import {
     bandButtons,
     bandOf,
     bandStatus,
-    fiveHourOf,
     isIdleStatus,
     meterCells,
     meterNumber,
@@ -53,6 +52,7 @@ import {
 } from './band-press.js';
 import { settingsOverlay } from './chat-asks.js';
 import { deckNode, toggleDeck } from './deck-block.js';
+import { fiveHourOf } from './five-hour.js';
 import { USAGE, json, onShelfWrite } from './shelf.js';
 import { THREADS_KEY } from './thread-facts.js';
 
@@ -327,7 +327,7 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
 
     /**
      * the card over the quill: the 5h, context and week meters, their numbers beside them; the 5h pace and reset
-     * ride the bar under the quill, where his layout has room (his 14:24 shot)
+     * ride the status bar (his 14:28 shot)
      * @param {ReturnType<typeof bandNow>} now
      * @param {Theme} t
      */
@@ -449,17 +449,12 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
 
     /**
      * the card under the quill: the thread's state, its turn clock and Stop, which stays pressable while the line
-     * truncates in a narrow window, then the 5h pace and its reset, then the band's buttons on the right
+     * truncates in a narrow window, then the band's buttons on the right
      * @param {ReturnType<typeof barNow>} now
-     * @param {ReturnType<typeof bandNow>} band
+     * @param {ReturnType<typeof bandNow>['buttons']} buttons
      * @param {Theme} t
      */
-    function bar(
-        { clock, hasStop, isWorking, line, mark },
-        { buttons, five, meters },
-        t,
-    ) {
-        const fiveRow = meterRows(meters, five).find((r) => r.name === '5h');
+    function bar({ clock, hasStop, isWorking, line, mark }, buttons, t) {
         return nestedRow(
             'chat-bar-row',
             nestedCard(t, 'bottom')
@@ -548,36 +543,6 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
                                     .on_click((_event, cx) => stop(cx)),
                             ),
                         ),
-                )
-                .when(Boolean(fiveRow?.pace || fiveRow?.reset), (el) =>
-                    el.child(
-                        h_flex()
-                            .id('chat-five-pace')
-                            .flex_none()
-                            .gap(10)
-                            .mr(10)
-                            .items_center()
-                            .tooltip(
-                                fiveRow?.isOver
-                                    ? 'Over the 5h pace: 20 % an hour keeps the window to its reset'
-                                    : 'Under the 5h pace: room to spend before the reset',
-                            )
-                            .child(
-                                div()
-                                    .text_size(13)
-                                    .font_semibold()
-                                    .text_color(
-                                        fiveRow?.isOver ? t.blocked : t.ansi2,
-                                    )
-                                    .child(fiveRow?.pace ?? ''),
-                            )
-                            .child(
-                                div()
-                                    .text_size(12)
-                                    .text_color(t.dim)
-                                    .child(fiveRow?.reset ?? ''),
-                            ),
-                    ),
                 )
                 .child(
                     h_flex()

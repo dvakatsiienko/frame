@@ -4,6 +4,7 @@ import { h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
 import { openOverlay } from 'herdr';
 
+import { fiveHourOf } from './five-hour.js';
 import { USAGE, json, onShelfWrite } from './shelf.js';
 
 /** @typedef {import('./status-types.js').Context} Context */
@@ -146,7 +147,9 @@ export function createUsageView(deps) {
         usageSig = '';
         /** @param {Context | AsyncContext} cx */
         const check = (cx) => {
-            const s = JSON.stringify(
+            // the pace and ⏳ age by the minute with no write, so the bar draws again when they move
+            const s = JSON.stringify([
+                fiveHourOf(deps.usage(), Date.now()),
                 usageWindows(deps.usage()).map((w) => [
                     w.key,
                     w.pct,
@@ -154,7 +157,7 @@ export function createUsageView(deps) {
                     w.resets,
                     w.spend,
                 ]),
-            );
+            ]);
             if (s !== usageSig) {
                 usageSig = s;
                 cx.notify();

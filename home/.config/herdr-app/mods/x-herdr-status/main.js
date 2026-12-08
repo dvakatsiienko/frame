@@ -14,6 +14,7 @@ import {
 } from 'herdr';
 
 import { takeCommands } from './commands.js';
+import { fiveHourOf, fivePace } from './five-hour.js';
 import { WIN, gitStatus, prsFor, syncRepo } from './git.js';
 import { createRepoPage } from './repo-page.js';
 import { ago, createUsageView, resetText, usageWindows } from './usage.js';
@@ -200,16 +201,10 @@ export default class WorkspaceStatus extends View {
         const t = /** @type {Theme} */ (theme());
         if (props()?.repo) return this.page.repoPage(t);
         if (props()?.usage) return this.usageView.usagePopup(t);
-        // Plan usage: "5h 17% · wk 37%" (click = the popup); amber from 90%.
+        // the 5h pace: «🪫 -2%» red over it, «🔋 +4%» green under it, then ⏳ to the reset (click = the popup); the
+        // 5h % itself is the chat band's top bar (his 14:28 shot)
         const uw = usageWindows(this.usage);
-        const usageText = uw.some((w) => w.short)
-            ? uw
-                  .filter((w) => w.short)
-                  .map((w) => `${w.short} ${w.pct}%`)
-                  .join(' · ')
-            : uw.length
-              ? `${/** @type {UsageWindow} */ (uw[0]).pct}%`
-              : '';
+        const five = fivePace(fiveHourOf(this.usage, Date.now()));
         const usageTip = [
             ...uw.map(
                 (w) =>
@@ -351,17 +346,24 @@ export default class WorkspaceStatus extends View {
                     ),
                 )
                 .child(div().flex_1())
-                .when(Boolean(usageText), (el) =>
+                .when(Boolean(five.pace || five.reset), (el) =>
                     el.child(
-                        label('clock', usageText)
+                        h_flex()
                             .id('usage')
+                            .gap(10)
+                            .items_center()
                             .cursor_pointer()
-                            .when(
-                                uw.some((w) => w.pct >= 90),
-                                (s) => s.text_color(t.blocked),
-                            )
                             .hover((s) => s.text_color(t.foreground))
                             .tooltip(usageTip)
+                            .child(
+                                div()
+                                    .font_semibold()
+                                    .text_color(
+                                        five.isOver ? t.blocked : t.ansi2,
+                                    )
+                                    .child(five.pace ?? ''),
+                            )
+                            .child(div().child(five.reset ?? ''))
                             .on_mouse_down('left', (e) =>
                                 this.usageView.openUsage({
                                     x: e.position.x,
