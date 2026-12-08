@@ -7,7 +7,8 @@ import { View, div } from 'gpui-kit';
 /** @typedef {(view: TextViewElement, block: number, source: string, back: (range: { start: number, end: number }) => { start: number, end: number }) => Element} Reporting a text view that reports his selection, his click on a link and his triple click; `back` puts a range of what it draws in `source` */
 
 /** @typedef {(square: Element, picture: string) => Element} Pressing a picture's square that says it was pressed */
-/** @typedef {{ pressing: Pressing, reporting: Reporting }} Handlers */
+/** @typedef {(head: Element) => Element} Keyed a note's head with its keys and focus (side-row.js) */
+/** @typedef {{ keyed: Keyed, pressing: Pressing, reporting: Reporting }} Handlers */
 
 /**
  * one list item's text views, or its squares
@@ -19,6 +20,7 @@ import { View, div } from 'gpui-kit';
  * @property {(picture: string) => void} press a left press on one of its squares, by the picture's id
  * @property {(block: number, part: import('./selection.js').Reported | null, cx: import('gpui-kit').Context) => void} report his selection in one of them
  * @property {(block: number, source: string) => void} triple his triple click in one of them, by its place and markdown (triple-copy.js)
+ * @property {Keyed} [keyed] a note's head, its keys on it
  */
 
 class MessageBody extends View {
@@ -42,6 +44,7 @@ class MessageBody extends View {
 /** @param {BodyAt} at */
 const drawBody = (at) =>
     at.draw({
+        keyed: (head) => (at.keyed ? at.keyed(head) : head),
         pressing: (square, picture) =>
             square.on_mouse_down('left', () => at.press(picture)),
         reporting: (view, block, source, back) =>
