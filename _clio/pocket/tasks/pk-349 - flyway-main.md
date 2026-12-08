@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-08T14:46:41Z'
+updated_date: '2026-12-08T14:46:49Z'
 labels:
   - s
   - clio-main
@@ -96,4 +96,20 @@ PK-349:W2783 (2026-12-08 16:45, dima) settle the plan; I go afk ~40 min to cook 
 16:46 starry batch for the next 9:00-waker boot: FRM-572 cli wisps (its handoff starry-fixes-stash-2: the reused-branch round, the dispatch joint-section row, ~10 open lines), speak FRM-734 state.json reader in x-mod-stash plus the 600 px board and FTR tick (the herdr sixth sense verifies FRM-734), the 3 Dec groom backlog (6 raws 15:09–15:39). PK-349:W2772 (2026-12-08 15:35, dima) on keeping 👀: yes, keep it then → home FRM-729 slice D exit 12, landed fe0dfece 16:34
 
 PK-349:W2772 (2026-12-08 15:35, dima) on keeping 👀: yes, keep it then. → FRM-729 slice D exit 12, landed fe0dfece
+
+PK-349:W2747 (2026-12-08 15:35, dima) crow's whole job is to back me up: remove a crow wake only if it is useless and redundant on that activity. is crow not needed on these activities? ❓ → home named in the 16:47 homes note
+
+PK-349:W2748 (2026-12-08 15:35, dima) anthropic moved the default autocompact to 40 % and ours is 55–65 %: maybe move to 45–55 % globally, and see how it goes? ❓ → home named in the 16:47 homes note
+
+PK-349:W2750 (2026-12-08 15:35, dima) a one-call `x linear close` verb: is it worth it? on the $100 plan we won't build it soon, even if it is genuinely useful for you. ❓ → home named in the 16:47 homes note
+
+PK-349:W2767 (2026-12-08 15:35, dima) the default habit: use the free credits whenever they are present; once they are used up, run the cards on the plan directly. → home named in the 16:47 homes note
+
+PK-349:W2768 (2026-12-08 15:35, dima) why would an earlier second wind be a better number for you? I think you'd compact endlessly, since a boot already fills ~120–140k of context. ❓ → home named in the 16:47 homes note
+
+PK-349:W2769 (2026-12-08 15:35, dima) can we measure whether it actually helps the context taxonomy? ❓ → home named in the 16:47 homes note
+
+PK-349:W2770 (2026-12-08 15:35, dima) explain why 35 %, not another number. ❓ → home named in the 16:47 homes note
+
+PK-349:W2771 (2026-12-08 15:35, dima) no, the verifier should be a strong model: maybe summon sixth sense more deliberately, and really skip verification of very simple changes; otherwise keep it as it is. a careless change to the verifier's model can defeat its whole purpose: why have a verifier at all if it runs on a weak model? → home named in the 16:47 homes note
 <!-- SECTION:NOTES:END -->
