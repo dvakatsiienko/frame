@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-08T14:46:49Z'
+updated_date: '2026-12-08T14:50:57Z'
 labels:
   - s
   - clio-main
@@ -112,4 +112,6 @@ PK-349:W2769 (2026-12-08 15:35, dima) can we measure whether it actually helps t
 PK-349:W2770 (2026-12-08 15:35, dima) explain why 35 %, not another number. ❓ → home named in the 16:47 homes note
 
 PK-349:W2771 (2026-12-08 15:35, dima) no, the verifier should be a strong model: maybe summon sixth sense more deliberately, and really skip verification of very simple changes; otherwise keep it as it is. a careless change to the verifier's model can defeat its whole purpose: why have a verifier at all if it runs on a weak model? → home named in the 16:47 homes note
+
+16:50 starry's batch folded into FRM-718 as a comment (its standing list until the summon)
 <!-- SECTION:NOTES:END -->
