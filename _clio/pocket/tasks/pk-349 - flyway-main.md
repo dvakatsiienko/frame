@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-08T14:50:57Z'
+updated_date: '2026-12-08T15:03:33Z'
 labels:
   - s
   - clio-main
@@ -114,4 +114,11 @@ PK-349:W2770 (2026-12-08 15:35, dima) explain why 35 %, not another number. ❓ 
 PK-349:W2771 (2026-12-08 15:35, dima) no, the verifier should be a strong model: maybe summon sixth sense more deliberately, and really skip verification of very simple changes; otherwise keep it as it is. a careless change to the verifier's model can defeat its whole purpose: why have a verifier at all if it runs on a weak model? → home named in the 16:47 homes note
 
 16:50 starry's batch folded into FRM-718 as a comment (its standing list until the summon)
+
+17:03 correction (wishkeeper siesta 16:55): the 16:25 copies of W2747, W2748 and W2750 are superseded by the verbatim lines of the 16:46 note; W2748 stays a question («maybe … and let's see», his 15:25 tick set 45/55 live); «the 16:47 homes note» means the 16:25 and 16:46 notes
+
+17:03 PK-349:W2784 (2026-12-08 16:51, dima) fold starry's scope somewhere so it is not lost, and keep folding into it meanwhile, so the next starry summon is efficient.
+PK-349:W2785 (2026-12-08 16:51, dima) tomorrow I'll try out my plan; let's see when I boot you.
+PK-349:W2786 (2026-12-08 16:51, dima) now I go cook; you move the herdr lane, no parks; I peek into the window occasionally.
+→ homes: W2784 FRM-718's comment (starry's batch, 16:52); W2785 the flyway line «next 9:00-waker boot»; W2786 the herdr lane ran on, no park (FRM-655 find, FRM-735, FRM-580 closed, then the mods morph)
 <!-- SECTION:NOTES:END -->
