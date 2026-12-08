@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -389,5 +390,60 @@ func TestDispatchRefusesALaneOfMoreThanOneWord(t *testing.T) {
 		if got.code != 2 || !strings.Contains(got.stdout, "a lane is one word") || len(mutations(server)) != 0 {
 			t.Errorf("%q: exit %d, want a usage refusal and no write:\n%s", lane, got.code, got.stdout)
 		}
+	}
+}
+
+// FRM-572: a joint section seals each ticket by its own hash, so the refusal names the one whose text moved
+func TestDispatchOfAJointSectionNamesTheTicketWhoseTextMoved(t *testing.T) {
+	t.Parallel()
+	// a ticket signed on its text, now holding another; each ticket its own text, so a hash read off the wrong one shows
+	body := func(now, signed string) string { return signedBody(now, "", signed) + "\n⸻ 🪪 stamp" }
+	second := dispatchAbove + "the second\n\n"
+	kept1, kept2 := body(dispatchAbove, dispatchAbove), body(second, second)
+	moved1, moved2 := body(dispatchAbove+"and more\n\n", dispatchAbove), body(second+"and more\n\n", second)
+	for _, c := range []struct {
+		name          string
+		first, second string
+		named, spared []string
+	}{
+		{"none moved", kept1, kept2, nil, nil},
+		{"one moved", kept1, moved2, []string{"FRM-2's text"}, []string{"FRM-1's text"}},
+		{"both moved", moved1, moved2, []string{"FRM-1's text", "FRM-2's text"}, nil},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			server := newFakeLinear(t, func(call gqlCall) string {
+				if strings.Contains(call.Query, "mutation") {
+					return `{"data":{"issueUpdate":{"success":true}}}`
+				}
+				id, text := "FRM-1", c.first
+				if call.Variables["id"] == "FRM-2" {
+					id, text = "FRM-2", c.second
+				}
+				description, _ := json.Marshal(text)
+				return `{"data":{"issue":{"id":"uuid-` + id + `","identifier":"` + id + `","description":` + string(description) + `,"state":{"name":"Todo","type":"unstarted"},"delegate":null,` +
+					`"labels":{"nodes":[{"id":"l-signed","name":"signed"}]},"team":{"states":{"nodes":[{"id":"s-ip","name":"In Progress"}]}}},"users":{"nodes":[{"id":"u-codie","name":"codie"}]}}}`
+			})
+			frame, _ := frameAtBase(t)
+			seal := "wish: FRM-1 · body " + bodySignHash(kept1) + " · FRM-2 · body " + bodySignHash(kept2)
+			write(t, filepath.Join(frame, ".scratch/feat/spec.md"), "# feat\n\n## FRM-1 + FRM-2 — both\n\n"+sealedSection(seal))
+
+			envelope, got := runDispatchUnsealed(t, server, frame, append([]string{"FRM-1", "FRM-2"}, sealLane...)...)
+
+			said := jsonOf(envelope["error"])
+			if (len(c.named) > 0) != (got.code == 1) {
+				t.Fatalf("exit %d, want a refusal %v:\n%s", got.code, len(c.named) > 0, got.stdout)
+			}
+			for _, want := range c.named {
+				if !strings.Contains(said, want) {
+					t.Errorf("the refusal does not name %q:\n%s", want, said)
+				}
+			}
+			for _, spared := range c.spared {
+				if got.code == 1 && strings.Contains(said, spared) {
+					t.Errorf("the refusal names %q, whose text held:\n%s", spared, said)
+				}
+			}
+		})
 	}
 }
