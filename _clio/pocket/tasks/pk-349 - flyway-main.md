@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-08T12:10:22Z'
+updated_date: '2026-12-08T12:18:34Z'
 labels:
   - s
   - clio-main
@@ -16,24 +16,21 @@ ordinal: 1000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 f132 read the first week's typed look and test asks (mods spec after-merge) — parked: 2026-12-08
-- [ ] #2 f137 orbit asks: 7 days of real ones hold a title, a body and a pick (FRM-695 exit 10) — parked: 2026-12-08
-- [ ] #3 f226 seal FRM-717 (herdr slot 2) before the mods codie, morphed, reaches it — parked: 2026-12-08
-- [ ] #4 f224 FRM-696 hang-heal: read the 3-day shadow diff, then slice 2 with a sixth sense — parked: 2026-12-08
-- [ ] #5 f204 cli wisps exit 5: cold x-go runs a week under 190 (from 227), read from the budget log — parked: 2026-12-08
-- [ ] #6 f213 api credit ends: until then spend it (f211, f216 in notes), then re-read how it renews — parked: 2026-12-08
-- [ ] #7 f203 ⏳ names: read the herdr codie message name and the cli pane names at their next start — waits for: the summon
-- [ ] #8 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
-- [ ] #9 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
-- [ ] #10 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
-- [ ] #11 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
-- [ ] #12 f218 ⏳ annotation door: W2664–W2665 join FRM-723's wish block at its next touch — waits for: FRM-723
-- [ ] #13 f230 ⏳ herdr orbit wisp: a ticked ask looks open until my next turn, so he ticks again — waits for: Monday herdr
-- [ ] #14 f221 📅 FRM-730 trial: thread resume a fortnight on, his verdict (adopt, shrink or delete) — on: 2026-12-15
-- [ ] #15 f217 📅 slice trial: at most two slices a pr (W2601), read its effect on merges at the halt — on: 2026-12-16
-- [ ] #16 f214 🦥 FRM-368 tilde: the retro over 26 Nov to 2 Dec, then the cut grill — later: dima 14:20 («in a few days»)
-- [ ] #17 f227 🦥 FRM-697 glide rethink: the shape-idea grill with dima — later: dima 18:10 («later, not in the mood right now»)
-- [ ] #18 f231 🦥 firelink migration: shape it from firelink/migration.md — later: dima 22:52, after the plan renews
+- [ ] #1 f226 seal FRM-717 (herdr slot 2) before the mods codie, morphed, reaches it — parked: 2026-12-08
+- [ ] #2 f224 FRM-696 hang-heal: read the 3-day shadow diff, then slice 2 with a sixth sense — parked: 2026-12-08
+- [ ] #3 f213 api credit ends: until then spend it (f211, f216 in notes), then re-read how it renews — parked: 2026-12-08
+- [ ] #4 f203 ⏳ names: read the herdr codie message name and the cli pane names at their next start — waits for: the summon
+- [ ] #5 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
+- [ ] #6 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
+- [ ] #7 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
+- [ ] #8 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
+- [ ] #9 f218 ⏳ annotation door: W2664–W2665 join FRM-723's wish block at its next touch — waits for: FRM-723
+- [ ] #10 f230 ⏳ herdr orbit wisp: a ticked ask looks open until my next turn, so he ticks again — waits for: Monday herdr
+- [ ] #11 f221 📅 FRM-730 trial: thread resume a fortnight on, his verdict (adopt, shrink or delete) — on: 2026-12-15
+- [ ] #12 f217 📅 slice trial: at most two slices a pr (W2601), read its effect on merges at the halt — on: 2026-12-16
+- [ ] #13 f214 🦥 FRM-368 tilde: the retro over 26 Nov to 2 Dec, then the cut grill — later: dima 14:20 («in a few days»)
+- [ ] #14 f227 🦥 FRM-697 glide rethink: the shape-idea grill with dima — later: dima 18:10 («later, not in the mood right now»)
+- [ ] #15 f231 🦥 firelink migration: shape it from firelink/migration.md — later: dima 22:52, after the plan renews
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -51,4 +48,6 @@ PK-349:W2741 (2026-12-08 13:56, dima): still run them so I see what they search 
 PK-349:W2742 (2026-12-08 13:56, dima): the crew-comms run, fish.audio, the rename recount, the starry numbers and the lane-init walk: tell about these afterwards, remind me what they are about, and do we still want to run them? ❓
 PK-349:W2743 (2026-12-08 13:56, dima): look at the handoffs: are they all still relevant (lots of them)? ❓ if yes, tell the fresh lanes (whichever you summon, mods or herdr) to pick them up.
 homes: W2734 answered 14:08 (decision report); W2735 → herdr brief + sixth sense note, my reads on credit; W2736 answered 13:58; W2737–W2738 → habit-dima-comms decision report (o1 14:08); W2739–W2742 → flyway f(batch end); W2743 answered 13:58, handoffs passed to the sixth sense
+
+14:18 tails read on the api credit ($1.39, ~/.local/state/x/credit-reads/tails-0812.answer.md): f204 met (x-go cache-miss median 189.5 cpu-s < 190, 63 runs 1–4 Dec); f137 met on what is logged (11/11 ticked asks hold title, body, pick; no full ask log on disk); f132 folded into f137's read
 <!-- SECTION:NOTES:END -->
