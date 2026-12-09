@@ -125,6 +125,8 @@ echo "-- fleet: live sessions · worktrees · codie prs --"
 # the rest of the fleet (codies, sixth senses, probes) is summoned with --bg; crow is a desktop tab the halt stops, matched by name
 live=$(jq -r '"\(.cwd // "?") · \(.name // "unnamed") · \(.entrypoint // .kind // "?")\(if (.name // "") | test("crow") then " · the fleet'"'"'s — the halt stops her" elif (.name // "") | test("^(⚡️?|🌗|🌘) .* (codie|code):") and (.entrypoint // "") == "claude-desktop" then " · a lane codie clio started — archived at its lane'"'"'s end" elif .kind == "interactive" and ((.name // "") | test("clio") | not) then " · 👤 dima'"'"'s — never stop" else "" end)"' "$HOME"/.claude/sessions/*.json 2>/dev/null | sort)
 [ -n "$live" ] && echo "$live" || echo "no live sessions registered"
+# a full boot starts crow (clio:boot step 4); a whole day ran without her once (9 Dec)
+printf '%s\n' "$live" | grep -q 'crow' || echo "🐦‍⬛ crow: not running — a full boot starts her now (bun --cwd ~/frame crow:start opus --pane); a mini boot skips"
 wt=$(git -C "$HOME/projects/bytes" worktree list 2>/dev/null | grep -v '^/Users/dima/projects/bytes ' )
 [ -n "$wt" ] && echo "$wt" || echo "no bytes worktrees"
 # a compact skips the two gh reads (~1 s): the pr watch holds what they would say
