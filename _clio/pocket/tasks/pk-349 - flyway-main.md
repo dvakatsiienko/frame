@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-09T12:57:49Z'
+updated_date: '2026-12-09T13:03:27Z'
 labels:
   - s
   - clio-main
@@ -49,4 +49,6 @@ PK-349:W2805 (2026-12-09 14:29, dima, o1 steer): postpone today's plan; we may r
 PK-349:W2806 (2026-12-09 14:29, dima, o1 steer): I'll ask about properly optimized lanes later today.
 
 14:57 f244 shot: ~/frame/.scratch/herdr-shots/orbit-copy-buttons-2026-12-09.jpg; clio's half: an ask names a file by its full path, so it opens
+
+15:03 PK-349:W2807 (2026-12-09 15:01, dima, o7 steer): I signed in. each time this happens, you should already have opened what you want to access, so my sign-in is one click instead of me opening it myself. → home: x:browser-headless § the fleet Chrome
 <!-- SECTION:NOTES:END -->
