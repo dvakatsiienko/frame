@@ -69,7 +69,7 @@ PK-349:W2818 (2026-12-09 17:19, dima): ❓ notion has my air fryer info: where d
 PK-349:W2819 (2026-12-09 17:19, dima): I want you, and any cc, to always know what gear I have, so I never repeat versions and names of my gear; this applies to the ps5 and gaming gear too.
 PK-349:W2820 (2026-12-09 17:19, dima): ❓ that info is strayed in firelink; better to colocate it in gear, so my gear folder is the source of truth for all gear I have?
 PK-349:W2821 (2026-12-09 17:20, dima): ensure every recipe has its obsidian emoji too.
-PK-349:W2822 (2026-12-09 17:20, dima): groom in obsidian: lavash and home-made sausage.
+PK-349:W2822 (2026-12-09 17:21, dima): groom in obsidian: lavash and home-made sausage.
 
 PK-349:W2823 (2026-12-09 17:26, dima): remove the gear dupe in firelink; the obsidian gear folder is the source of truth.
 PK-349:W2824 (2026-12-09 17:26, dima): whenever I ask for an air fryer recipe, any thread must know what my air fryer is; the same for any other gear, like today when we configured the ps5 video settings against my monitor.
