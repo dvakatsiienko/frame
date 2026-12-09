@@ -1,6 +1,6 @@
 # STYLE.md: iTrout, the one look of dima's herdr
 
-the live look since 8 Dec (dima: «much better»), every herdr mod of ours follows it. every panel we draw takes its fonts, sizes, colours and words from here, through `home/.config/herdr-app/mods/_shared/look.js`; a new mod starts from that module.
+the live look since 8 Dec; six mods still draw without `look.js` and drift (x-herdr-status, tab-pills, fleet-stats, chat-header, terminal-header, antenna), so a touch to one of them moves it onto this guide. every panel we draw takes its fonts, sizes, colours and words from here, through `home/.config/herdr-app/mods/_shared/look.js`; a new mod starts from that module.
 
 ## fonts
 
