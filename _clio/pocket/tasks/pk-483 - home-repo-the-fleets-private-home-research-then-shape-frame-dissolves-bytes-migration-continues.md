@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-09T16:26:09Z'
-updated_date: '2026-12-09T17:03:15Z'
+updated_date: '2026-12-09T17:11:13Z'
 labels:
   - m
 dependencies: []
@@ -87,4 +87,8 @@ PK-483:W51 (2026-12-09 19:02, dima): enable the «show private contributions» s
 PK-483:W52 (2026-12-09 19:02, dima): go grill then; and propose the order to solve this migration, as a grill part.
 
 19:04 note (W45): frame ran ~4,160 CI runs in 30 days; a private repo on GitHub Free gets $12/month of Actions compute (~2,000 Linux min), blocked once spent with no card; CI must shrink or move before frame turns private; research in .scratch/home-repo/ci.md
+
+19:12 wish fold:
+PK-483:W53 (2026-12-09 19:10, dima): ❓ can we prioritize the turbo integration sooner? I think this is a piece we could start even right now.
+PK-483:W54 (2026-12-09 19:10, dima): ❓ can we try out and adopt turbo sooner? if yes, when, and who codes: can you wire it, or do you want a codie?
 <!-- SECTION:NOTES:END -->
