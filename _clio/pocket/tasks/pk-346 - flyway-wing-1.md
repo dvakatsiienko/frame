@@ -20,8 +20,8 @@ ordinal: 1001
 - [ ] #2 f193 cv.pdf finish on 2 Dec: link logos, LinkedIn address, frontend variant, his own edits (PK-475:W415) — with: dima
 - [ ] #3 f207 cv.pdf full solve so dima can start applying, then the GitHub, LinkedIn and Djinni lines — with: dima
 - [ ] #4 f208 Deel open roles: read the JDs with dima as a probe for fit (deel.com/careers) — with: dima
-- [ ] #5 f190 FRM-706 lost-ping alarm: 7 days after its land, a true gap since? none → the cut to dima — parked: 2026-12-08
-- [ ] #6 f200 📅 FRM-465 exit 5, frame half: a minors pr on frame next Wednesday — on: 2026-12-09
+- [ ] #5 f190 FRM-706 lost-ping alarm: 7 days after its land, a true gap since? none → the cut to dima (main takes it today)
+- [ ] #6 f200 FRM-465 exit 5, frame half: today's frame renovate pr (#227 pnpm) read against it (main, evergreen turn)
 - [ ] #7 f31 🦥 redraw the refresh-crew-coordinator board — later: dima 19:21
 - [ ] #8 f32 🦥 FRM-525 cpu overload: the sudo read first, then the stopped-sessions A/B — later: dima, after herdr and speak v2
 - [ ] #9 f33 🦥 FRM-537 perf probes: a menu to run when usage is spare — later: dima, after herdr and speak v2
