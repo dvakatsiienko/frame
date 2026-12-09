@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-09T15:07:31Z'
+updated_date: '2026-12-09T15:20:13Z'
 labels:
   - s
   - clio-main
@@ -60,4 +60,14 @@ PK-349:W2811 (2026-12-09 16:41, dima): ❓ how expensive is building my part in 
 PK-349:W2812 (2026-12-09 16:53, dima): cloud chat is off-topic for now; I plan to get rid of it once we migrate to cc fully and all is good.
 PK-349:W2813 (2026-12-09 16:53, dima): ❓ can you trace the cpu? I saw a few red 100 % cpu spikes just now; what were you doing?
 ↳ answered 16:53, the 16:53 cpu question: my own commit gates and a build; the probes run as FRM-537
+
+PK-349:W2814 (2026-12-09 17:19, dima): colocate, organize and groom all my recipes: the notion cooking page (https://app.notion.com/p/cooking-32563143824080d89e9be2f9ca015834) moves into the obsidian cooking folder, merged; I am mid notion → obsidian migration.
+PK-349:W2815 (2026-12-09 17:19, dima): while migrating, groom the recipes: keep the actual ingredient ratios and steps, they are fine; what I mostly don't need are the notes. the obsidian template has a notes section, so recipes got flooded with redundant notes (some are useful). most recipes should be more compact than they are.
+PK-349:W2816 (2026-12-09 17:19, dima): all recipes must be well formatted and pretty; groom the obsidian recipes not groomed yet.
+PK-349:W2817 (2026-12-09 17:19, dima): ❓ how did you know what my monitor is? where did you read it?
+PK-349:W2818 (2026-12-09 17:19, dima): ❓ notion has my air fryer info: where does it move, recipes or gear in obsidian?
+PK-349:W2819 (2026-12-09 17:19, dima): I want you, and any cc, to always know what gear I have, so I never repeat versions and names of my gear; this applies to the ps5 and gaming gear too.
+PK-349:W2820 (2026-12-09 17:19, dima): ❓ that info is strayed in firelink; better to colocate it in gear, so my gear folder is the source of truth for all gear I have?
+PK-349:W2821 (2026-12-09 17:20, dima): ensure every recipe has its obsidian emoji too.
+PK-349:W2822 (2026-12-09 17:21, dima): groom in obsidian: lavash and home-made sausage.
 <!-- SECTION:NOTES:END -->
