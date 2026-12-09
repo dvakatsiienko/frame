@@ -26,11 +26,11 @@ the step-by-step plan our next summons run (PK-349:W2849, PK-483:W52); turbo's p
 5. meanwhile the designer draws the cv website
 
 ## the frame codie, after herdr
-1. turbo test drive: frame as a bun workspace with turbo, gates as cached tasks first (his o2, o5)
+1. turbo test drive: frame as a bun workspace with turbo, gates as cached tasks first (his o2, o5); the commit diet per Q10
 2. mods: FRM-729 open lines
 3. mods: FRM-696 slice 2, the hang-heal cutover (unblocked by his 18:30 word), rider FRM-739 cut the lost-ping ledger
 4. one lane anywhere: meta + x verbs (pr per repo, safe cleanup); done test: one task, frame + bytes, two PRs, both gates ran
-5. CI cut (his o7, o9): frame keeps only renovate and the checks on its prs; the cc review bot goes in frame and bytes, merge-auto stops waiting on it; bytes' cuts per his Q8 pick
+5. CI cut (his o7, o9): frame keeps only renovate and the checks on its prs; the cc review bot goes in frame and bytes, merge-auto stops waiting on it; bytes drops the @claude comment bot, the skip-marker check and the badge (his Q8); the codeberg mirror stays in both repos, his backup (W66), its schedule per Q9
 6. frame goes private; branch protection read after the flip
 7. firelink and lookout move in with their history, top-level folders, old repos archived
 8. product slices out to bytes, the logo store first

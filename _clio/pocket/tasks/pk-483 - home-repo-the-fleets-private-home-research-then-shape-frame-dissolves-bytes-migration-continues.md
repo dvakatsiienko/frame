@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-09T16:26:09Z'
-updated_date: '2026-12-09T17:24:52Z'
+updated_date: '2026-12-09T17:28:47Z'
 labels:
   - m
 dependencies: []
@@ -106,4 +106,11 @@ PK-483:W63 (2026-12-09 19:19, dima): ❓ is the CI alternatives researcher still
 19:26 wish fold:
 PK-483:W64 (2026-12-09 19:24, dima): ❓ do the CI cuts apply to bytes too? what could we sacrifice that gives little value, could be done locally, or is just dead weight and upkeep?
 PK-483:W65 (2026-12-09 19:24, dima): who does the CI cuts, and when? put it in the plan too, so the codie moves through one big plan that solves everything we discussed today.
+
+19:30 wish fold:
+PK-483:W66 (2026-12-09 19:28, dima): Codeberg is needed: it is my backup of the source code in case GitHub dies or another emergency happens; the Codeberg mirror stays alive for both bytes and frame.
+PK-483:W67 (2026-12-09 19:28, dima): the way our fleet commits still bugs me: even after optimization, commits are slow, and I don't like that lots of checks run on each commit.
+PK-483:W68 (2026-12-09 19:28, dima): ❓ after all this simplification, can we simplify the automatic commit hook checks too? are you sure we still need checks running on every commit?
+PK-483:W69 (2026-12-09 19:28, dima): the fleet commits a lot, so committing is very frequent; overloaded commits add load on lanes exponentially, and every second of commit time matters, as seen when the $200 plan ran up to 16 lanes.
+PK-483:W70 (2026-12-09 19:28, dima): at scale it was very visible: the fleet bottlenecked badly, including the CPU roasting; ❓ how can we simplify the commit process and make it faster?
 <!-- SECTION:NOTES:END -->
