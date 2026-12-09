@@ -67,7 +67,9 @@ alias gbD='git branch -D'
 alias grh='git reset --hard' # destructive: throws away every uncommitted change
 alias gwl='git worktree list'
 
-# pnpm
+# package managers
+alias tb='turbo'
+
 alias pn='pnpm'
 alias pna='pnpm add'
 alias pnar='pnpm add -r'
@@ -81,7 +83,19 @@ alias pnt='pnpm typecheck'
 alias pnd='pnpm dev'
 alias pns='pnpm start'
 alias pnb='pnpm build'
-alias tb='turbo'
+
+alias bn='bun'
+alias bna='bun add'
+alias bni='bun install'
+alias bno='bun ~/frame/script/bun-outdated.ts'   # every workspace, folded; `bno -g` for globals
+alias bnup='bun update --latest'
+alias bnun='bun remove'
+alias bnx='bun x'
+alias bnt='bun typecheck'
+alias bnd='bun dev'
+alias bns='bun start'
+alias bnb='bun run build'                          # `bun build` is bun's bundler, so build needs `run`
+# no twin: pnar (bun add has no -r; add in the app's dir), pnor (bno is already every workspace)
 
 # llms
 alias cc='claude --remote-control "💻 cc"'
@@ -90,7 +104,7 @@ cc-herdr() {
   local t
   t=$(hc run --bg --no-parent --no-notify --json --name "cc-$(date +%H%M%S)" --cwd "${1:-$HOME/frame}" -- \
     claude -n "💻 cc" --remote-control "💻 cc" | jq -er .address) || { echo "cc-herdr: hc run gave no terminal" >&2; return 1; }
-  node ~/frame/home/.claude/plugin-x/skills/herdr/scripts/thread-tab.ts "$t" '💻 cc' >/dev/null \
+  bun ~/frame/home/.claude/plugin-x/skills/herdr/scripts/thread-tab.ts "$t" '💻 cc' >/dev/null \
     || { echo "cc-herdr: $t runs but got no herdr tab" >&2; return 1; }
   echo "💻 cc is open in herdr as $t"
 }
@@ -103,4 +117,5 @@ alias hk='bun --cwd ~/frame --silent hotkeys:top'   # which chords + apps i actu
 alias pk='BACKLOG_CWD=~/frame/_clio backlog'   # clio's pocket (Backlog.md): pk board, pk search <word>
 
 # games
-alias fl-ats-peek-save='~/frame/home/.claude/plugin-x/skills/firelink/scripts/firelink-against-the-storm-peek-save.sh'  # against the storm: last autosave, clock + in-game time
+alias fl-ats-peek-save='~/frame/home/.claude/plugin-x/skills/firelink/scripts/fl-ats-peek-save.sh'  # against the storm: last autosave, clock + in-game time
+alias fl-ats-recipes='~/frame/home/.claude/plugin-x/skills/firelink/scripts/fl-ats-recipes.py'  # against the storm: carry recipe inputs + priorities map to map (export, import, show, restore)
