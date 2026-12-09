@@ -1,6 +1,6 @@
 # STYLE.md: iTrout, the one look of dima's herdr
 
-draft, 8 Dec, waiting for dima's OK; no mod follows it yet. every panel we draw takes its fonts, sizes, colours and words from here, through `home/.config/herdr-app/mods/_shared/look.js`; a new mod starts from that module.
+the live look since 8 Dec (dima: «much better»), every herdr mod of ours follows it. every panel we draw takes its fonts, sizes, colours and words from here, through `home/.config/herdr-app/mods/_shared/look.js`; a new mod starts from that module.
 
 ## fonts
 

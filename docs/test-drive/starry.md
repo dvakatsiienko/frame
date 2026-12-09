@@ -1,5 +1,5 @@
 ---
-status: live
+status: adopted
 until: 2026-12-09
 kill-read: 2026-12-03 not fired: no starry rows since 30 Nov 17:55 (1–3 Dec ran no starry), none redone by clio, no starry edit in memory, rules or skills; next read at the verdict, 2026-12-09
 dies-when: the verdict line below is written
@@ -48,3 +48,5 @@ Ticket: FRM-718
 - not measured: tails clio kept that starry could have taken, the card's own «we're right if» line
 
 ## verdict
+
+- 2026-12-09 · **adopted** (dima, 14:44: «starry is very useful, although it needs proper coordination and properly formulated batches»): 39 rows over 6 working days (26 in week 1, 13 since), ~0.5 review rounds a row, 1 P1 in its work, no chore redone by clio after its `[done]`, the kill rule never fired; a batch costs ≈ $2–15 at the Sonnet 5.5 card. the card's «tails clio kept» count was never measured. the open lesson is clio's side: a brief that misread its premise is the most common miss (×5), so a batch is groomed before it is handed over.

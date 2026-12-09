@@ -256,3 +256,4 @@ born 2026-10-22 on dima's word (PK-103, the review-policy round): the round cap 
 - 2026-12-03 · FRM-730 (frame #212, herdr lane) · sixth sense clean at round 3 (fb3af90f); round 2 refuted a cut of the recipe's «a new id after /clear», restored; the real reboot test passed 2 Dec 19:41, ~95 % warm
 - 2026-12-03 · FRM-654 A + FRM-705 (herdr lane, frame main 188b5baf..9006eb3e) · clean at round 2; round 1 refuted on 3 P2s (x's 30 s cache made the band 41 s late, fixed by `--fresh`)
 - 2026-12-08 · FRM-736 the 5h window on herdr's status bar (herdr lane, frame main eca67146..2277c194) · sixth sense clean at round 1; one P2 on exit 1 (red for the path only) called met by clio; the exit 3 probe wrote the live usage file and tripped the pace stop, a spec lesson
+- 2026-12-09 · FRM-738 firelink moves into one local cc thread (quick lane, frame 387d16f1 · firelink c651440) · sixth sense clean at round 2; exit 8 was dima's first live play, «good» 9 Dec 14:44
