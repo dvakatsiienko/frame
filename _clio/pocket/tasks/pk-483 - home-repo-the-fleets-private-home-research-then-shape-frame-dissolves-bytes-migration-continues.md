@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-09T16:26:09Z'
-updated_date: '2026-12-09T17:28:47Z'
+updated_date: '2026-12-09T17:32:11Z'
 labels:
   - m
 dependencies: []
@@ -113,4 +113,11 @@ PK-483:W67 (2026-12-09 19:28, dima): the way our fleet commits still bugs me: ev
 PK-483:W68 (2026-12-09 19:28, dima): ❓ after all this simplification, can we simplify the automatic commit hook checks too? are you sure we still need checks running on every commit?
 PK-483:W69 (2026-12-09 19:28, dima): the fleet commits a lot, so committing is very frequent; overloaded commits add load on lanes exponentially, and every second of commit time matters, as seen when the $200 plan ran up to 16 lanes.
 PK-483:W70 (2026-12-09 19:28, dima): at scale it was very visible: the fleet bottlenecked badly, including the CPU roasting; ❓ how can we simplify the commit process and make it faster?
+
+19:33 wish fold:
+PK-483:W71 (2026-12-09 19:31, dima): ❓ how will you remember properly why I have Codeberg wired, so you know exactly why and never mix it up later?
+PK-483:W72 (2026-12-09 19:31, dima): I'm surprised how fast you agreed: earlier I raised this and you objected a lot, saying we still need the commit habit (lanes run in worktrees, etc.).
+PK-483:W73 (2026-12-09 19:31, dima): I still want simpler commits: even with all your objections, commits are too fat; they should be lightning fast, or we get a bottleneck that scales exponentially.
+PK-483:W74 (2026-12-09 19:31, dima): let's move toward simpler commits, but carefully: probe and measure everything so we don't mess it up; I want our builds meaningful, no redundant work.
+PK-483:W75 (2026-12-09 19:31, dima): go (the halt with the wire).
 <!-- SECTION:NOTES:END -->
