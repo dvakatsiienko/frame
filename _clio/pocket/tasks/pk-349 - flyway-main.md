@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-09T15:28:21Z'
+updated_date: '2026-12-09T15:42:37Z'
 labels:
   - s
   - clio-main
@@ -79,4 +79,10 @@ PK-349:W2827 (2026-12-09 17:27, dima): then only «cool names» and «games» ar
 PK-349:W2828 (2026-12-09 17:27, dima): my notion games side is older, made before firelink, so it should be adapted to firelink.
 PK-349:W2829 (2026-12-09 17:27, dima): I'm least likely to revisit the games I have in notion, but it is possible: migrate them as they are, each marked «not optimized», so whenever I resume one it is properly reformatted to firelink (an idea); or propose a better migration strategy.
 PK-349:W2830 (2026-12-09 17:27, dima): cool names: migrate them into obsidian fully, and clean up notion once all notes are migrated.
+
+PK-349:W2831 (2026-12-09 17:40, dima): ❓ tell me when all is done and clear; is FRM-537 solved? when can I drop more stuff on you?
+PK-349:W2832 (2026-12-09 17:40, dima): cooking: create a new recipe for млинці, written in English, from klopotenko's two videos (https://youtu.be/cWpQlLCZCKI, https://www.youtube.com/watch?v=k5tPjkk162I) and his page (https://klopotenko.com/zustrichaemo-maslyanu-abo-yak-prigotuvatu-mlunci/), transcripts in transit mode.
+PK-349:W2833 (2026-12-09 17:40, dima): run a quick web search to confirm the ideal млинці ratio; klopotenko's amount is roughly right, I don't need a bigger batch.
+PK-349:W2834 (2026-12-09 17:40, dima): ❓ in Ukrainian млинці and оладки are fully different, though both are milk, flour and eggs; I already have oladki in obsidian: how do I separate them in English? in my mind both are kind of pancakes, slightly different.
+PK-349:W2835 (2026-12-09 17:40, dima): dev advocate: add it as one of the optional job roles I'm interested in; product engineering interests me more now, dev advocate is possible in the future.
 <!-- SECTION:NOTES:END -->
