@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-09T14:42:12Z'
+updated_date: '2026-12-09T15:07:31Z'
 labels:
   - s
   - clio-main
@@ -56,4 +56,8 @@ PK-349:W2806 (2026-12-09 14:29, dima, o1 steer): I'll ask about properly optimiz
 PK-349:W2809 (2026-12-09 16:41, dima): let's continue solving chores. are you clean? is the flyway ok, no solvable items? does the pocket have nothing to solve?
 PK-349:W2810 (2026-12-09 16:41, dima): ❓ my aliases (clio-herdr, clio-revive, the game one ats-recipes) are zsh aliases; I use clio-herdr every day and clio-revive on incidents. our system has «your stuff» (the x cli, your scripts) and «my part» (my aliases, my scripts), and it feels scattered. we built x to unify repeatable operations for the fleet, and the missing part there is me: is it worth having my scripts in x too, a dedicated verb for my operations, or groom the simpler setup, or leave it?
 PK-349:W2811 (2026-12-09 16:41, dima): ❓ how expensive is building my part in x? x work took longer than I expected; does x always need a lane, while anyone, you included, can wire a quick sh or ts script? propose a better shape. → homes: W2808–W2809 answered 16:44; W2810–W2811 answered 16:44, his pick in orbit o1
+
+PK-349:W2812 (2026-12-09 16:53, dima): cloud chat is off-topic for now; I plan to get rid of it once we migrate to cc fully and all is good.
+PK-349:W2813 (2026-12-09 16:53, dima): ❓ can you trace the cpu? I saw a few red 100 % cpu spikes just now; what were you doing?
+↳ answered 16:53, the 16:53 cpu question: my own commit gates and a build; the probes run as FRM-537
 <!-- SECTION:NOTES:END -->
