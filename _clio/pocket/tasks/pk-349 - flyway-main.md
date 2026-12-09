@@ -25,7 +25,7 @@ ordinal: 1000
 - [ ] #7 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
 - [ ] #8 f218 ⏳ annotation door: W2664–W2665 join FRM-723's wish block at its next touch — waits for: FRM-723
 - [ ] #9 f230 ⏳ herdr orbit wisp: a ticked ask looks open until my next turn, so he ticks again — waits for: Monday herdr
-- [ ] #10 f242 ⏳ summon starry + the frame mods lane (W2782) — waits for: dima's summon word (today: none, W2798)
+- [ ] #10 f242 ⏳ summon starry + the frame mods lane (W2782) — waits for: dima o1
 - [ ] #11 f221 📅 FRM-730 trial: thread resume a fortnight on, his verdict (adopt, shrink or delete) — on: 2026-12-15
 - [ ] #12 f217 📅 slice trial: at most two slices a pr (W2601), read its effect on merges at the halt — on: 2026-12-16
 - [ ] #13 f214 🦥 FRM-368 tilde: the retro over 26 Nov to 2 Dec, then the cut grill — later: dima 14:20 («in a few days»)
