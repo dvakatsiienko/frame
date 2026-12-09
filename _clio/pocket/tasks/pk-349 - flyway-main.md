@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-09T12:32:21Z'
+updated_date: '2026-12-09T12:56:03Z'
 labels:
   - s
   - clio-main
@@ -17,14 +17,14 @@ ordinal: 1000
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 f240 herdr redesign earlier: once the codie clears its tails, start it so frame lanes end — with: dima (19:35)
-- [ ] #2 f241 api credit (ended 8 Dec?): read its balance and renewal in Console, then route read-only cards by it — parked: 2026-12-09
+- [ ] #2 f241 api credit still there: use it proactively today (his 14:44), «cost: $X, left: $Y» per run; read its balance in Console — parked: 2026-12-09
 - [ ] #3 f203 ⏳ names: read the herdr codie message name and the cli pane names at their next start — waits for: the summon
 - [ ] #4 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
 - [ ] #5 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
 - [ ] #6 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
 - [ ] #7 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
-- [ ] #8 f218 ⏳ annotation door: W2664–W2665 join FRM-723's wish block at its next touch — waits for: FRM-723
-- [ ] #9 f230 ⏳ herdr orbit wisp: a ticked ask looks open until my next turn, so he ticks again — waits for: Monday herdr
+- [ ] #8 f230 ⏳ herdr orbit wisp: a ticked ask looks open until my next turn, so he ticks again — waits for: Monday herdr
+- [ ] #9 f243 ⏳ lane plan: the 8 Dec 16:45 batch (starry + mods lane), postponed, maybe reshaped (W2805–W2806) — waits for: dima, later 9 Dec
 - [ ] #10 f221 📅 FRM-730 trial: thread resume a fortnight on, his verdict (adopt, shrink or delete) — on: 2026-12-15
 - [ ] #11 f217 📅 slice trial: at most two slices a pr (W2601), read its effect on merges at the halt — on: 2026-12-16
 - [ ] #12 f214 🦥 FRM-368 tilde: the retro over 26 Nov to 2 Dec, then the cut grill — later: dima 14:20 («in a few days»)
