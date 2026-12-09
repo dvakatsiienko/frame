@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-09T16:26:09Z'
-updated_date: '2026-12-09T16:26:32Z'
+updated_date: '2026-12-09T16:49:48Z'
 labels:
   - m
 dependencies: []
@@ -47,4 +47,24 @@ PK-483:W19 (2026-12-09 18:20, dima): ❓ I asked for research: should we shape t
 PK-483:W20 (2026-12-09 18:20, dima): propose yourself what else would be good to research for a properly built home folder; it matters because it is the fleet's home, and moves are not cheap: a large amount of stuff gets rewired and repointed, so we should be sure about a good design before we build.
 PK-483:W21 (2026-12-09 18:20, dima): based on what we groom and decide now, it most likely joins PK-482 (the next summon plan).
 PK-483:W22 (2026-12-09 18:20, dima): open with the designer interviews tomorrow.
+
+18:46 wish fold:
+PK-483:W23 (2026-12-09 18:44, dima): ❓ we have the env flag and AGENTS.md support enabled, I guess?
+PK-483:W24 (2026-12-09 18:44, dima): ❓ so we should adopt some tool then? ivar vs wsp, which is better? any other tools to adopt, like Google's «repo»?
+PK-483:W25 (2026-12-09 18:44, dima): I actually like monorepos; we have bytes, and it is active. but I still need a private stash, at least for firelink and lookout, maybe more.
+PK-483:W26 (2026-12-09 18:44, dima): ❓ where to keep the fleet? an open question; I lean towards private, I feel that way is better.
+PK-483:W27 (2026-12-09 18:44, dima): the mods could go in bytes, but since they are part of the cc system, is the home folder the better place? and then why separate the herdr mods? so the home folder already receives lots of stuff, while bytes also has enough.
+PK-483:W28 (2026-12-09 18:44, dima): the name is an important pick: it must be very pretty, easy to vibe-languagify, short.
+PK-483:W29 (2026-12-09 18:44, dima): ❓ repos cloned inside home is an interesting idea too, but it creates lots of nesting; is nesting bytes inside the home repo overkill?
+PK-483:W30 (2026-12-09 18:44, dima): ❓ I think the cli could go to bytes; why do you think the x cli is better in the home folder?
+PK-483:W31 (2026-12-09 18:44, dima): no: with a home folder, all of frame moves into it; I don't need another «home type» repo once the home folder is born.
+PK-483:W32 (2026-12-09 18:44, dima): probe what loads from added repos; go read ivar and wsp and tell which is better.
+PK-483:W33 (2026-12-09 18:44, dima): idea: instead of creating a new home folder, turn frame into the home folder by making it private right away; move out to bytes what should go to bytes; firelink and lookout travel into frame; the frame name is already good for a home folder, I like it.
+PK-483:W34 (2026-12-09 18:44, dima): what concerns me: with all these home repo ideas, your folder (clio) stays parked outside bytes; I initially wanted it inside bytes, so you get the turbo cli and can use it a lot in your scripts, flows and automations.
+PK-483:W35 (2026-12-09 18:44, dima): turbo is a powerful task runner; as the coordinator and fleet runner you could get a lot out of it; none of the structures we discuss puts your folder in bytes, so your turbo access is restricted, right?
+PK-483:W36 (2026-12-09 18:44, dima): ❓ would turbo access let you do more useful stuff, or is my assumption wrong and turbo gives few gains?
+
+18:50 wish fold:
+PK-483:W37 (2026-12-09 18:49, dima): ❓ is our setup suboptimal: do we hand-wire through a hook what we could get natively through the env flag? which is better? propose a fix.
+PK-483:W38 (2026-12-09 18:49, dima): use the api credits; I'd like a ready tool instead of rebuilding something custom, we have enough in the x cli; the x cli stays a complementary tool.
 <!-- SECTION:NOTES:END -->
