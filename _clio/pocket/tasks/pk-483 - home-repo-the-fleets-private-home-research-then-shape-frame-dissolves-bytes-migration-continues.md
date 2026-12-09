@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-09T16:26:09Z'
-updated_date: '2026-12-09T16:52:26Z'
+updated_date: '2026-12-09T17:03:15Z'
 labels:
   - m
 dependencies: []
@@ -72,4 +72,19 @@ PK-483:W38 (2026-12-09 18:49, dima): use the api credits; I'd like a ready tool 
 PK-483:W39 (2026-12-09 18:52, dima): ❓ can frame become a private repo right now? private and public repos behave differently on GitHub, with restrictions on private ones; what do we lose by moving frame to private?
 PK-483:W40 (2026-12-09 18:52, dima): ❓ curious, not critical: frame has many commits; when it goes private, what happens to my public GitHub commit history, does it shrink? how are commits in private repos shown?
 PK-483:W41 (2026-12-09 18:52, dima): I accept that the public dotfiles readme stops being a portfolio piece (FRM-26, FRM-257).
+
+19:04 wish fold:
+PK-483:W42 (2026-12-09 19:02, dima): if my plan to get off the Claude desktop app fully goes green, the marketplace-on-a-private-repo problem dies.
+PK-483:W43 (2026-12-09 19:02, dima): maybe revive the idea to turbo-ify frame: turn frame into a turbo workspace and test drive it for 2–4 weeks, while you proactively try to get the most gains from turbo access and steer and build up scripts to use the turbo cli.
+PK-483:W44 (2026-12-09 19:02, dima): ❓ the hook vs the env flag: tell which is better and why.
+PK-483:W45 (2026-12-09 19:02, dima): fold a note about the CI budget (frame's ~4,160 runs a month against the private plan's limit), it matters.
+PK-483:W46 (2026-12-09 19:02, dima): ❓ does our x cli cover the gap of repo hooks not loading in a home-started lane? does it need tweaking?
+PK-483:W47 (2026-12-09 19:02, dima): ❓ does meta cover the gaps you mentioned, like non-loading hooks, no format-on-save and commit gates?
+PK-483:W48 (2026-12-09 19:02, dima): ❓ who created meta?
+PK-483:W49 (2026-12-09 19:02, dima): send a researcher (api credits) to find out how to cover the CI gap: how do people usually solve it, what alternatives can you propose; run CI in a local VM instead, maybe even faster (colima, kiri, docker)?
+PK-483:W50 (2026-12-09 19:02, dima): branch protection stopping on a private repo also matters, but is not critical, I think.
+PK-483:W51 (2026-12-09 19:02, dima): enable the «show private contributions» setting, now.
+PK-483:W52 (2026-12-09 19:02, dima): go grill then; and propose the order to solve this migration, as a grill part.
+
+19:04 note (W45): frame ran ~4,160 CI runs in 30 days; a private repo on GitHub Free gets $12/month of Actions compute (~2,000 Linux min), blocked once spent with no card; CI must shrink or move before frame turns private; research in .scratch/home-repo/ci.md
 <!-- SECTION:NOTES:END -->
