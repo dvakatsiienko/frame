@@ -193,15 +193,15 @@ export const swallow = (_e, cx) => cx.stop_propagation();
 
 /**
  * the confirm dialog's words for a tab that asks
- * @param {string} name @param {string} spaceName @param {number} agentCount
+ * @param {string} name @param {number} agentCount
  */
-export const closeWords = (name, spaceName, agentCount) => ({
-    detail: `${spaceName} · ${name}. Closing the tab ends ${
+export const closeWords = (name, agentCount) => ({
+    detail: `Closing the tab ends ${
         agentCount > 1
             ? `${agentCount} agents`
             : agentCount === 1
               ? 'its agent'
               : 'the program running in it'
-    } and it can't be reopened here.`,
+    }.`,
     title: `Close ${name}?`,
 });

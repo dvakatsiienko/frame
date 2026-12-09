@@ -92,7 +92,7 @@ export function askDialog(t, ask, handle, act, focus) {
                 .justify_end()
                 .gap(8)
                 .text_size(SIZE.small)
-                .child(button('close', 'Close tab'))
+                .child(button('close', 'Close'))
                 .child(button('keep', 'Keep')),
         );
 }

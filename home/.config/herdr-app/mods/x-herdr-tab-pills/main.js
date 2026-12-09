@@ -208,14 +208,14 @@ export default class TabPills extends View {
             [lead?.terminal, ...others],
             /** @type {Record<string, string> | null} */ (shared(NAMES_KEY)),
         );
-        this.closeTab(tab, name.label, space.name, cx);
+        this.closeTab(tab, name.label, cx);
     }
 
     // The × and ⌘W: a tab that would end an agent or a running program asks first in the keep-first dialog; an idle
     // shell's tab closes at once. A read that fails asks: the safe side. One ask at a time: a press while one is
     // checked or shown does nothing.
-    /** @param {{ id: string }} tab @param {string} name @param {string} spaceName @param {import('gpui-kit').Context} cx */
-    closeTab(tab, name, spaceName, cx) {
+    /** @param {{ id: string }} tab @param {string} name @param {import('gpui-kit').Context} cx */
+    closeTab(tab, name, cx) {
         if (!askBegin()) return;
         // a copy that closes mid-read (a layout switch) gives the ask back in close(), and its check then opens nothing
         this.isChecking = true;
@@ -232,7 +232,7 @@ export default class TabPills extends View {
                         props: {
                             closeAsk: {
                                 tab: tab.id,
-                                ...closeWords(name, spaceName, agentCount),
+                                ...closeWords(name, agentCount),
                             },
                         },
                         width: 440,
@@ -442,12 +442,7 @@ export default class TabPills extends View {
                                 .on_mouse_down('left', swallow)
                                 .on_click((_e, cx) => {
                                     cx.stop_propagation();
-                                    this.closeTab(
-                                        c,
-                                        name.label,
-                                        space.name,
-                                        cx,
-                                    );
+                                    this.closeTab(c, name.label, cx);
                                 }),
                         )
                         .child(

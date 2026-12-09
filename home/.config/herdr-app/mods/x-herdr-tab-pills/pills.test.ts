@@ -157,11 +157,11 @@ describe('the × asks before it closes', () => {
     });
 
     test('the dialog names what ends', () => {
-        expect(closeWords('logs', 'frame', 0).detail).toContain(
+        expect(closeWords('logs', 0).detail).toContain(
             'the program running in it',
         );
-        expect(closeWords('🦉 clio', 'frame', 1).detail).toContain('its agent');
-        expect(closeWords('pair', 'frame', 2).detail).toContain('2 agents');
+        expect(closeWords('🦉 clio', 1).detail).toContain('its agent');
+        expect(closeWords('pair', 2).detail).toContain('2 agents');
     });
 });
 
