@@ -62,7 +62,7 @@ export function registerFirelinkTools(server: McpServer) {
         },
         async ({ arg, match, verb }) => {
             const out = `/tmp/firelink-mcp-${verb}.json`;
-            const args = [join(SCRIPTS, 'trophy-sys-cli.sh'), verb];
+            const args = [join(SCRIPTS, 'fl-trophy-sys-cli.sh'), verb];
             if (arg) args.push(arg);
             args.push('--out', out);
             const log = run('zsh', args).trim();
@@ -114,7 +114,7 @@ export function registerFirelinkTools(server: McpServer) {
         async ({ appid }) => {
             const up =
                 run('zsh', [
-                    join(SCRIPTS, 'steamac-ssh.sh'),
+                    join(SCRIPTS, 'fl-steamac-ssh.sh'),
                     'echo up',
                 ]).trim() === 'up';
             const stats = readOrNull(STEAMAC_STATS);

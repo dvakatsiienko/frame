@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # tags every steam game dima owns with its store platforms (mac / windows / linux)
-# usage: steam-platforms.py [--mac | --windows-only]   default: print the summary only
-# pulls the library through trophy-sys-cli.sh, then one store appdetails call per new appid.
+# usage: fl-steam-platforms.py [--mac | --windows-only]   default: print the summary only
+# pulls the library through fl-trophy-sys-cli.sh, then one store appdetails call per new appid.
 # resumable: results cache in ~/.local/share/firelink/steam-platforms.json, so a rerun only asks
 # for games added since. a full first run is ~15 min (1.6 s per call keeps the store from throttling).
 # a mac flag means a macOS build exists, not that it is apple-silicon native.
@@ -12,7 +12,7 @@ data = os.path.expanduser('~/.local/share/firelink')
 os.makedirs(data, exist_ok=True)
 lib_path, cache_path = f'{data}/steam-games.json', f'{data}/steam-platforms.json'
 
-subprocess.run([f'{here}/trophy-sys-cli.sh', 'steam-games', '--out', lib_path], check=True, stdout=subprocess.DEVNULL)
+subprocess.run([f'{here}/fl-trophy-sys-cli.sh', 'steam-games', '--out', lib_path], check=True, stdout=subprocess.DEVNULL)
 games = json.load(open(lib_path))
 cache = json.load(open(cache_path)) if os.path.exists(cache_path) else {}
 

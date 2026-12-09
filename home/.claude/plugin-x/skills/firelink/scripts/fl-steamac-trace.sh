@@ -1,5 +1,5 @@
 #!/bin/zsh
-# traces a steamac game session, read-only: steamac-trace.sh [seconds=900] [--perf]; --perf costs one vCPU
+# traces a steamac game session, read-only: fl-steamac-trace.sh [seconds=900] [--perf]; --perf costs one vCPU
 set -uo pipefail
 seconds=900
 perf=
@@ -7,12 +7,12 @@ for arg in "$@"; do
   case $arg in
     --perf) perf=--perf ;;
     <->) seconds=$arg ;;
-    *) print -u2 "usage: steamac-trace.sh [seconds=900] [--perf]"; exit 2 ;;
+    *) print -u2 "usage: fl-steamac-trace.sh [seconds=900] [--perf]"; exit 2 ;;
   esac
 done
 out=~/.local/share/steamac/trace-$(date +%m%d-%H%M)
 mkdir -p "$out"
-ssh_vm=${0:A:h}/steamac-ssh.sh
+ssh_vm=${0:A:h}/fl-steamac-ssh.sh
 
 timeout $((seconds + 30)) vm_stat 1 |
   awk '{ "date +%T" | getline t; close("date +%T"); print t, $0; fflush() }' > "$out/mac-memory.log" &

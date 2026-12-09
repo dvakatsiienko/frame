@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""ats-recipes — carry Against the Storm recipe input settings from map to map.
+"""fl-ats-recipes — carry Against the Storm recipe input settings from map to map.
 
 The game's own preset (Recipes panel, save/load) keeps only production ceilings
 and minimum reserves. Which inputs a recipe may use, their priorities and the
 recipe's priority live per building inside the settlement save, so every new
 map starts blank. This tool keeps them in one growing profile.
 
-  ats-recipes export                    merge the current settlement into the profile (read-only on the save)
-  ats-recipes import [--dry-run] [--all] seed the recipes not seeded yet in this settlement
+  fl-ats-recipes export                    merge the current settlement into the profile (read-only on the save)
+  fl-ats-recipes import [--dry-run] [--all] seed the recipes not seeded yet in this settlement
                                         (--all: every building, overwriting your tweaks)
-  ats-recipes status                    which buildings are seeded, new, have a new recipe, or no profile yet
-  ats-recipes show                      list what the profile holds
-  ats-recipes restore                   put back the save from before the last import
+  fl-ats-recipes status                    which buildings are seeded, new, have a new recipe, or no profile yet
+  fl-ats-recipes show                      list what the profile holds
+  fl-ats-recipes restore                   put back the save from before the last import
 
 Profile (version 2), filed by PRODUCT (coats, dye, pack of provisions), not by tier:
   - inputs (allowed + priority per ingredient) are shared by every building that makes the product
@@ -27,10 +27,10 @@ building is new and gets seeded; a demolished and rebuilt building has a new num
 A ledger of bare building numbers (before per-recipe seeding) counts every recipe those
 buildings hold at that read as seeded.
 
-Files:    ~/.local/share/ats-recipes/profile.json (+ history/ before every change)
-          ~/.local/share/ats-recipes/settlements/ (seeded recipes per settlement)
-Backups:  ~/.local/share/ats-recipes/backups/ (the save before every import)
-Env:      ATS_RECIPES_HOME overrides the profile folder (tests)
+Files:    ~/.local/share/fl-ats-recipes/profile.json (+ history/ before every change)
+          ~/.local/share/fl-ats-recipes/settlements/ (seeded recipes per settlement)
+Backups:  ~/.local/share/fl-ats-recipes/backups/ (the save before every import)
+Env:      FL_ATS_RECIPES_HOME overrides the profile folder (tests)
 
 Safety (import):
   - the save must round-trip byte-identical through this tool before any change (checked every run)
@@ -53,11 +53,11 @@ SAVE_DIR = os.path.expanduser(
     "LocalLow/Eremite Games/Against the Storm/"
 )
 SAVE = os.path.join(SAVE_DIR, "Save.save")
-HOME = os.environ.get("ATS_RECIPES_HOME") or os.path.expanduser("~/.local/share/ats-recipes")
+HOME = os.environ.get("FL_ATS_RECIPES_HOME") or os.path.expanduser("~/.local/share/fl-ats-recipes")
 PROFILE = os.path.join(HOME, "profile.json")
 HISTORY = os.path.join(HOME, "history")
 SETTLEMENTS = os.path.join(HOME, "settlements")
-BACKUPS = os.path.expanduser("~/.local/share/ats-recipes/backups")
+BACKUPS = os.path.expanduser("~/.local/share/fl-ats-recipes/backups")
 
 FIELDS = ("prio", "limit", "isLimitLocal", "active")
 TIER = re.compile(r"\s*\bT(\d)\b\s*")
@@ -273,7 +273,7 @@ def export():
                 if len({json.dumps(v, sort_keys=True) for v in vals.values()}) > 1:
                     print(f"     {short(g)}: " + " | ".join(f"{bm} {say(v) if v else '—'}" for bm, v in sorted(vals.items())))
             print(f"     kept {keep}'s inputs: {why}")
-            print(f"     the profile now says what {keep} has; the others get it on `ats-recipes import --all` or when rebuilt")
+            print(f"     the profile now says what {keep} has; the others get it on `fl-ats-recipes import --all` or when rebuilt")
             print(f"     wrong pick? set {keep} like the others in game, quit to the menu, and export again\n")
         if old is None:
             new += 1
@@ -394,7 +394,7 @@ def do_import(dry, path=None, everything=False):
     raw, save = load_save(path)
     prof = load_profile(map_name(save))
     if not prof["products"]:
-        sys.exit("profile is empty: run `ats-recipes export` on a map you configured first")
+        sys.exit("profile is empty: run `fl-ats-recipes export` on a map you configured first")
     if dump_save(save) != raw:
         sys.exit("🚫 the save does not round-trip byte-identical through this tool: nothing written")
     led = load_ledger(save)
@@ -434,7 +434,7 @@ def do_import(dry, path=None, everything=False):
     shutil.copy2(path, bak)
     if os.path.getmtime(path) != mtime0:
         sys.exit("🚫 the game wrote the save during this run: nothing written, try again from the main menu")
-    tmp = os.path.join(os.path.dirname(path), ".Save.save.ats-recipes.tmp")
+    tmp = os.path.join(os.path.dirname(path), ".Save.save.fl-ats-recipes.tmp")
     with open(tmp, "wb") as f:
         f.write(out)
         f.flush()

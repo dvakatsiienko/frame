@@ -1,6 +1,6 @@
 #!/bin/zsh
 # runs one trophy-sys cli verb and writes clean json (preamble stripped) to the out file
-# usage: trophy-sys-cli.sh <verb> [arg] [--out <file>]   default out: /tmp/ts-<verb>.json
+# usage: fl-trophy-sys-cli.sh <verb> [arg] [--out <file>]   default out: /tmp/ts-<verb>.json
 # prints the out path and the top-level shape on success; exit 1 when no json came back
 set -uo pipefail
 source ~/.zshrc 2>/dev/null

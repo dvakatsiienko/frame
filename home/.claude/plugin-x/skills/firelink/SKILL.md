@@ -41,14 +41,14 @@ his Claude Doc per game, kept fresh by cc, and the q&a ritual on «let's play»:
 `~/projects/bytes/apps/trophy-sys`: psn through the unofficial `psn-api` (NPSSO), steam through the Steam Web API (key). call it BEFORE answering; never answer from memory, a note or a guide site. tracker down or mac unreachable → say so and stop.
 
 ```zsh
-<base>/scripts/trophy-sys-cli.sh <verb> [arg] [--out <file>]   # clean json to a file, prints path + shape
+<base>/scripts/fl-trophy-sys-cli.sh <verb> [arg] [--out <file>]   # clean json to a file, prints path + shape
 ```
 
 parse the file with a short `python3`, never read it whole.
 
 - psn: `profile` · `games` (whole library, takes no number) · `game <npCommId>` (full list, rarity %) · `news` (earned since the last baseline) · `stats` · `stats-sync` and `snapshot` write state: only on his explicit ask
 - steam: `steam-profile` · `steam-games` · `steam-game <appid>` (achievements + global rarity %) · `steam-wishlist` (`priority: 0` = unset)
-- mac build or windows-only, per game: `<base>/scripts/steam-platforms.py [--mac | --windows-only]` (store api, cached; first run ~15 min)
+- mac build or windows-only, per game: `<base>/scripts/fl-steam-platforms.py [--mac | --windows-only]` (store api, cached; first run ~15 min)
 
 ### gotchas that bit
 
@@ -82,7 +82,7 @@ bun run --cwd ~/frame web-bot-blocked:fetch "<url>" --out ~/.local/share/web-bot
 
 `/Applications/FX Steam Launcher.app` ([fxgl/steamac](https://github.com/fxgl/steamac), on trial: a no-name open-source project, kept only if games run well): valve's arm64 SteamOS in a libkrun vm.
 
-📌 **the vm starts only through `scripts/steamac-play.sh`, never the app or a bare `open`**: those skip the memory caps, which rebooted a 48 GB mac ([fxgl/steamac#50](https://github.com/fxgl/steamac/issues/50)). a running vm keeps the gpu cap it started with (compile threads too: inference). the one exception: a perf run's traced launch, `references/steamac.md`, sets the same caps itself.
+📌 **the vm starts only through `scripts/fl-steamac-play.sh`, never the app or a bare `open`**: those skip the memory caps, which rebooted a 48 GB mac ([fxgl/steamac#50](https://github.com/fxgl/steamac/issues/50)). a running vm keeps the gpu cap it started with (compile threads too: inference). the one exception: a perf run's traced launch, `references/steamac.md`, sets the same caps itself.
 
 📌 **quit the vm when done; wake it only with lanes quiet; one game app at a time**; a dark screen after a restart may be a working boot: wait about 5 min before the power button (inference; 11-05 was still dark at 336 s; the 11-06 freeze: `firelink/AGENTS.md`).
 
@@ -101,4 +101,4 @@ facts about a game go to its home below, never into this skill.
 - 🏆 trophy-sys code — `~/projects/bytes/apps/trophy-sys` (its `AGENTS.md` before any edit); research `~/frame/docs/research/npsso-renewal.md`, `trophy-sys-notes-store.md`
 - 🌐 game pages — § 2; the cache `~/.local/share/web-bot-blocked-fetch/<game>/`
 - 💾 local saves — `~/Library/Application Support/HelloGames` (nms mac), `~/Library/Application Support/Steam` (mac steam), `~/.local/share/Hinterland` (the long dark), `~/.local/share/StardewValley`
-- 🍸 highball — the mac launcher that runs some windows steam games natively fast (against the storm, 60–120 fps), not the steamac vm. each game keeps its windows saves and unity `Player.log` in the bottle: `~/Library/Application Support/Highball/bottles/Games/drive_c/users/dima/AppData/LocalLow/<studio>/<game>/`. read them read-only before guessing a mechanic (live state, timers, standing, what the log says happened); never write a save. a game's file layout goes to its `index.md`. against the storm: `scripts/firelink-against-the-storm-peek-save.sh` (alias `fl-ats-peek-save`) prints the last two saves in clock and in-game time; `scripts/firelink-against-the-storm-recipes.py` (alias `ats-recipes`, data `~/.local/share/ats-recipes/`) carries recipe inputs and priorities map to map: `export`, `import [--dry-run] [--all]`, `status`, `show`, `restore`, run from the game's main menu only, never writing a save while the game runs: [references/against-the-storm-recipes.md](references/against-the-storm-recipes.md)
+- 🍸 highball — the mac launcher that runs some windows steam games natively fast (against the storm, 60–120 fps), not the steamac vm. each game keeps its windows saves and unity `Player.log` in the bottle: `~/Library/Application Support/Highball/bottles/Games/drive_c/users/dima/AppData/LocalLow/<studio>/<game>/`. read them read-only before guessing a mechanic (live state, timers, standing, what the log says happened); never write a save. a game's file layout goes to its `index.md`. against the storm: `scripts/fl-ats-peek-save.sh` (alias `fl-ats-peek-save`) prints the last two saves in clock and in-game time; `scripts/fl-ats-recipes.py` (alias `fl-ats-recipes`, data `~/.local/share/fl-ats-recipes/`) carries recipe inputs and priorities map to map: `export`, `import [--dry-run] [--all]`, `status`, `show`, `restore`, run from the game's main menu only, never writing a save while the game runs: [references/against-the-storm-recipes.md](references/against-the-storm-recipes.md)
