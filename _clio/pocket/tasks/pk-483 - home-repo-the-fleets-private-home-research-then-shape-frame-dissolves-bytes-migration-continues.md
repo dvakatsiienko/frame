@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-09T16:26:09Z'
-updated_date: '2026-12-09T17:11:13Z'
+updated_date: '2026-12-09T17:19:46Z'
 labels:
   - m
 dependencies: []
@@ -91,4 +91,15 @@ PK-483:W52 (2026-12-09 19:02, dima): go grill then; and propose the order to sol
 19:12 wish fold:
 PK-483:W53 (2026-12-09 19:10, dima): ❓ can we prioritize the turbo integration sooner? I think this is a piece we could start even right now.
 PK-483:W54 (2026-12-09 19:10, dima): ❓ can we try out and adopt turbo sooner? if yes, when, and who codes: can you wire it, or do you want a codie?
+
+19:21 wish fold:
+PK-483:W55 (2026-12-09 19:19, dima): the solve order must be meaningful and efficient.
+PK-483:W56 (2026-12-09 19:19, dima): prep the cv website design.
+PK-483:W57 (2026-12-09 19:19, dima): tomorrow, better: first do both interviews, then summon (otherwise I'm too distracted); a designer draws the herdr design while the herdr codie stays parked to answer the designer's questions and verify that what it draws can actually be built in herdr's UI.
+PK-483:W58 (2026-12-09 19:19, dima): then we settle the design: I review, we iterate, the design is ready, and the herdr codie implements it; I approve or steer.
+PK-483:W59 (2026-12-09 19:19, dima): when herdr is fully done, the herdr codie finishes everything pending on herdr's side and moves to the next things, while we draw the cv website design.
+PK-483:W60 (2026-12-09 19:19, dima): ❓ do we really need our CI? what does it do: builds and tests on GitHub Actions? is it very important, do we lose too much if we cancel it entirely?
+PK-483:W61 (2026-12-09 19:19, dima): most of it can be solved locally, all builds can run locally; maybe we don't even need CI in a VM, why overcomplicate? I want only what truly helps; dead weight and needless upkeep go away.
+PK-483:W62 (2026-12-09 19:19, dima): the cc code reviewer on CI is not critical to lose: a codie runs the same review locally, faster; maybe not needed even in bytes. I created it only to probe how the cc reviewer works on GitHub, for exploration; functionally it isn't needed at all.
+PK-483:W63 (2026-12-09 19:19, dima): ❓ is the CI alternatives researcher still running? did it check alternative tools like Blacksmith, that could take over what GitHub Actions do?
 <!-- SECTION:NOTES:END -->
