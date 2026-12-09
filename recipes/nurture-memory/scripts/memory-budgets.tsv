@@ -158,7 +158,7 @@ home/.claude/rules/authoring-trigger.md	800	seed 2026-10-16, today's size + 15 %
 home/.claude/rules/biome-config.md	1800	seed 2026-10-28, its size + 15 %
 home/.claude/rules/code.md	3800	seed 2026-10-16, today's size + 15 %
 home/.claude/rules/dima-signals.md	2000	seed 2026-10-16, today's size + 15 %
-home/.claude/rules/fleet-doors.md	2500	seed 2026-10-16, today's size + 15 %
+home/.claude/rules/fleet-doors.md	2800	+174 2026-12-09: the gear door (dima 2026-12-09 17:26: «obs gear is source of truth … any thread must know what my air fryer is, same for any other gear», his o1 tick); seed 2026-10-16, today's size + 15 %
 home/.claude/rules/fleet-flow.md	2700	+50 2026-11-23: the one clean report, codie's ping only with no sixth sense (dima's contract regroom); +50 2026-11-07: his 3 wing lines, PK-351. seed 2026-10-16, today's size + 15 %
 home/.claude/rules/fleet-hazards-files.md	1600	seed 2026-10-16, today's size + 15 %
 home/.claude/rules/fleet-hazards.md	8100	raised 2026-11-23: the bypass-prompt hazard (FRM-684, his tick), no line to cut for it
