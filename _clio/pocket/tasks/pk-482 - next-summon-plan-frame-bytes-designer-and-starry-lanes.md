@@ -16,14 +16,14 @@ ordinal: 2100
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-the step-by-step plan our next summons run (PK-349:W2849, PK-483:W52); turbo's place and who builds it wait on grill round 2 (his o2, o5), CI on o7. herdr redesign stays the frame prio (his 19:11).
+the step-by-step plan our next summons run (PK-349:W2849, PK-483:W52); grill rounds 1–2 settled the order, turbo, CI and the commit diet (his o1–o9, Q1–Q10). herdr redesign stays the frame prio (his 19:11).
 
 ## Thu 10 Dec — his flow (PK-483:W57–W59)
 1. boot: both designer interviews first, herdr (FRM-591) then the cv website (BYT-36), no summon before them; then the home repo grill, the rest (PK-483)
 2. summon the frame codie: FRM-685 herdr capability sheet, then it parks to answer the designer and check each take can be built in herdr's UI
 3. summon the designer: herdr; dima reviews, we iterate until the design is ready
 4. the codie builds the herdr redesign (FRM-591), dima approves or steers; it finishes every herdr tail (FRM-723, orbit wisps f230, f244)
-5. meanwhile the designer draws the cv website
+5. once herdr is fully done, the designer draws the cv website while the codie moves on (W59)
 
 ## the frame codie, after herdr
 1. turbo test drive: frame as a bun workspace with turbo, gates as cached tasks first (his o2, o5); the commit diet, FRM-551 folded in: the go vm runs the push-time go run (his o2 19:37; his Q10, W73–W74): each hook check timed first as a baseline, commit keeps format + fast text checks, typecheck, tests and mods tests move to one turbo-cached run at push; timed again after, a check moves only with its number

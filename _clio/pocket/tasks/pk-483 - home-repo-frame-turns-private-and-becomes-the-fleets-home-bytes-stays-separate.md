@@ -1,12 +1,12 @@
 ---
 id: PK-483
 title: >-
-  home repo: the fleet's private home, research then shape (frame dissolves,
-  bytes migration continues)
+  home repo: frame turns private and becomes the fleet's home (bytes stays
+  separate)
 status: open
 assignee: []
 created_date: '2026-12-09T16:26:09Z'
-updated_date: '2026-12-09T17:32:11Z'
+updated_date: '2026-12-09T17:41:07Z'
 labels:
   - m
 dependencies: []
