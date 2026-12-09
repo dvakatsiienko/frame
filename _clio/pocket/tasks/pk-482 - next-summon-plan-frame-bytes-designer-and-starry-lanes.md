@@ -18,24 +18,25 @@ ordinal: 2100
 <!-- SECTION:DESCRIPTION:BEGIN -->
 the step-by-step plan our next summons run (PK-349:W2849, PK-483:W52); turbo's place and who builds it wait on grill round 2 (his o2, o5), CI on o7. herdr redesign stays the frame prio (his 19:11).
 
-## Thu 10 Dec — boot
-1. designer interviews with dima: herdr (FRM-591), then the cv website (BYT-36)
-2. home repo grill, the rest (PK-483)
+## Thu 10 Dec — his flow (PK-483:W57–W59)
+1. boot: both designer interviews first, herdr (FRM-591) then the cv website (BYT-36), no summon before them; then the home repo grill, the rest (PK-483)
+2. summon the frame codie: FRM-685 herdr capability sheet, then it parks to answer the designer and check each take can be built in herdr's UI
+3. summon the designer: herdr; dima reviews, we iterate until the design is ready
+4. the codie builds the herdr redesign (FRM-591), dima approves or steers; it finishes every herdr tail (FRM-723, orbit wisps f230, f244)
+5. meanwhile the designer draws the cv website
 
-## the frame codie, from Thu 10 Dec
-1. herdr: FRM-685 capability sheet, the design inventory the designer reads; unblocks the designer
-2. turbo test drive: frame as a bun workspace with turbo, gates as cached tasks first (if o2 a)
-3. mods: FRM-729 open lines
-4. mods: FRM-696 slice 2, the hang-heal cutover (unblocked by his 18:30 word), rider FRM-739 cut the lost-ping ledger
-5. herdr redesign build (FRM-591) once he picks on the boards; tails FRM-723, orbit wisps (main flyway f230, f244)
-6. one lane anywhere: meta + x verbs (pr per repo, safe cleanup); done test: one task, frame + bytes, two PRs, both gates ran
-7. CI: trimmed triggers + a throwaway runner in the local VM (if o7 a)
-8. frame goes private; branch protection read after the flip
-9. firelink and lookout move in with their history, top-level folders, old repos archived
-10. product slices out to bytes, the logo store first
+## the frame codie, after herdr
+1. turbo test drive: frame as a bun workspace with turbo, gates as cached tasks first (his o2, o5)
+2. mods: FRM-729 open lines
+3. mods: FRM-696 slice 2, the hang-heal cutover (unblocked by his 18:30 word), rider FRM-739 cut the lost-ping ledger
+4. one lane anywhere: meta + x verbs (pr per repo, safe cleanup); done test: one task, frame + bytes, two PRs, both gates ran
+5. CI cut (his o7, o9): frame keeps only renovate and the checks on its prs; the cc review bot goes in frame and bytes, merge-auto stops waiting on it; bytes' cuts per his Q8 pick
+6. frame goes private; branch protection read after the flip
+7. firelink and lookout move in with their history, top-level folders, old repos archived
+8. product slices out to bytes, the logo store first
 
 ## the designer — one summon, two designs
-- summon once FRM-685 lands: herdr first, then the cv website; runs beside the codie (two lanes; the weekly window is under pace)
+- herdr first, the codie parked beside it to check what can be built; then the cv website while the codie builds
 - a later summon: trophy-sys after its peek, vellum's first design
 
 ## bytes — after step 6 the same lane reaches bytes too

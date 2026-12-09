@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-09T16:26:09Z'
-updated_date: '2026-12-09T17:19:46Z'
+updated_date: '2026-12-09T17:24:52Z'
 labels:
   - m
 dependencies: []
@@ -102,4 +102,8 @@ PK-483:W60 (2026-12-09 19:19, dima): ❓ do we really need our CI? what does it 
 PK-483:W61 (2026-12-09 19:19, dima): most of it can be solved locally, all builds can run locally; maybe we don't even need CI in a VM, why overcomplicate? I want only what truly helps; dead weight and needless upkeep go away.
 PK-483:W62 (2026-12-09 19:19, dima): the cc code reviewer on CI is not critical to lose: a codie runs the same review locally, faster; maybe not needed even in bytes. I created it only to probe how the cc reviewer works on GitHub, for exploration; functionally it isn't needed at all.
 PK-483:W63 (2026-12-09 19:19, dima): ❓ is the CI alternatives researcher still running? did it check alternative tools like Blacksmith, that could take over what GitHub Actions do?
+
+19:26 wish fold:
+PK-483:W64 (2026-12-09 19:24, dima): ❓ do the CI cuts apply to bytes too? what could we sacrifice that gives little value, could be done locally, or is just dead weight and upkeep?
+PK-483:W65 (2026-12-09 19:24, dima): who does the CI cuts, and when? put it in the plan too, so the codie moves through one big plan that solves everything we discussed today.
 <!-- SECTION:NOTES:END -->
