@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-09T13:03:27Z'
+updated_date: '2026-12-09T14:42:12Z'
 labels:
   - s
   - clio-main
@@ -51,4 +51,9 @@ PK-349:W2806 (2026-12-09 14:29, dima, o1 steer): I'll ask about properly optimiz
 14:57 f244 shot: ~/frame/.scratch/herdr-shots/orbit-copy-buttons-2026-12-09.jpg; clio's half: an ask names a file by its full path, so it opens
 
 15:03 PK-349:W2807 (2026-12-09 15:01, dima, o7 steer): I signed in. each time this happens, you should already have opened what you want to access, so my sign-in is one click instead of me opening it myself. → home: x:browser-headless § the fleet Chrome
+
+16:42 PK-349:W2808 (2026-12-09 16:41, dima): the PS5 reset is done and the console is prepped to sell later; the topic is solved (not fun, a lot of time wasted).
+PK-349:W2809 (2026-12-09 16:41, dima): let's continue solving chores. are you clean? is the flyway ok, no solvable items? does the pocket have nothing to solve?
+PK-349:W2810 (2026-12-09 16:41, dima): ❓ my aliases (clio-herdr, clio-revive, the game one ats-recipes) are zsh aliases; I use clio-herdr every day and clio-revive on incidents. our system has «your stuff» (the x cli, your scripts) and «my part» (my aliases, my scripts), and it feels scattered. we built x to unify repeatable operations for the fleet, and the missing part there is me: is it worth having my scripts in x too, a dedicated verb for my operations, or groom the simpler setup, or leave it?
+PK-349:W2811 (2026-12-09 16:41, dima): ❓ how expensive is building my part in x? x work took longer than I expected; does x always need a lane, while anyone, you included, can wire a quick sh or ts script? propose a better shape. → homes: W2808–W2809 answered 16:44; W2810–W2811 answered 16:44, his pick in orbit o1
 <!-- SECTION:NOTES:END -->
