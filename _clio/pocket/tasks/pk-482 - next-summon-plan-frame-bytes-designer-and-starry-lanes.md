@@ -4,6 +4,7 @@ title: 'next summon plan: frame, bytes, designer and starry lanes'
 status: open
 assignee: []
 created_date: '2026-12-09T16:06:42Z'
+updated_date: '2026-12-09T16:06:49Z'
 labels:
   - s
 dependencies: []
@@ -38,3 +39,9 @@ the lanes our next summons start from (PK-349:W2849). one lane at a time beside 
 - FRM-739 cut the lost-ping ledger
 - FRM-737 biome React Query lint rules, their 28 flags fixed
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+18:06 kept: the main lane's planning scope, his W2849 asked for it here so a reboot or a lost handoff can't lose it; linear's BYT-124 match is unrelated
+<!-- SECTION:NOTES:END -->

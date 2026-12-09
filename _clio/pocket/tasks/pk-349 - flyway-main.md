@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-09T16:05:25Z'
+updated_date: '2026-12-09T16:06:50Z'
 labels:
   - s
   - clio-main
@@ -18,7 +18,7 @@ ordinal: 1000
 <!-- AC:BEGIN -->
 - [ ] #1 f240 herdr redesign earlier: once the codie clears its tails, start it so frame lanes end — with: dima (19:35)
 - [ ] #2 f241 api credit: use it proactively today (his 14:44), «cost: $X, left: $Y» per run; its balance in Console — parked: 2026-12-09
-- [ ] #3 f245 next summon plan: frame, bytes and starry lanes, one designer summon for two designs — with: dima
+- [ ] #3 f246 next summon plan (PK-482): his steer on the order, then the two designer interviews — with: dima
 - [ ] #4 f203 ⏳ names: read the herdr codie message name and the cli pane names at their next start — waits for: the summon
 - [ ] #5 f35 ⏳ designer interview for herdr (FRM-591) — waits for: FRM-591
 - [ ] #6 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
