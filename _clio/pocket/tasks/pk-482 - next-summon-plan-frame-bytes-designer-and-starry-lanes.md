@@ -19,8 +19,8 @@ ordinal: 2100
 the lanes our next summons start from (PK-349:W2849). one lane at a time beside clio on the $100 plan; the designer counts as that lane.
 
 ## frame — one codie, from Thu 10 Dec
-1. mods: FRM-729 open lines (no gate), rider FRM-739 cut the lost-ping ledger
-2. herdr: FRM-685 capability sheet, the design inventory the designer reads (no gate); FRM-696 slice 2 slots in once its 3-day shadow ends, Fri 11 Dec 18:30
+1. mods: FRM-729 open lines (no gate)
+2. herdr: FRM-685 capability sheet, the design inventory the designer reads (no gate); FRM-696 slice 2 (the cutover, real coding) with rider FRM-739 (its ticket: cut the ledger with slice 2, never before); no wait, unblocked by his 18:30 word
 3. park; after his pick on the boards: the herdr redesign build (FRM-591)
 4. herdr tails beside the build: FRM-723 (snoozed), the orbit wisps (main flyway f230, f244)
 
