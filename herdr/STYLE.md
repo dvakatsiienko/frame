@@ -4,7 +4,7 @@ the live look since 8 Dec; six mods still draw without `look.js` and drift (x-he
 
 ## fonts
 
-- one ui family, **Barlow**, in four weights, shipped as files in a mod's `fonts/` (aperture's, OFL); herdr's own chrome gets it through the layout's `ui_font`, our panels through `look.js`'s `SANS`
+- one ui family, **Barlow**, in four weights, its files ours in `home/.config/herdr-app/fonts/` (OFL, linked to herdr's home `fonts/`), so no mod's removal takes it; herdr's own chrome gets it through the layout's `ui_font`, our panels through `look.js`'s `SANS`
 - terminal and code: `settings.font` (Hack Nerd Font), never touched here
 - open: chat prose in Barlow too, or the system font for long reading
 
