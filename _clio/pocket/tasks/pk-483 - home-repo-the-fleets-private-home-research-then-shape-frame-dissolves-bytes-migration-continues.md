@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-09T16:26:09Z'
-updated_date: '2026-12-09T16:49:48Z'
+updated_date: '2026-12-09T16:52:26Z'
 labels:
   - m
 dependencies: []
@@ -67,4 +67,9 @@ PK-483:W36 (2026-12-09 18:44, dima): ❓ would turbo access let you do more usef
 18:50 wish fold:
 PK-483:W37 (2026-12-09 18:49, dima): ❓ is our setup suboptimal: do we hand-wire through a hook what we could get natively through the env flag? which is better? propose a fix.
 PK-483:W38 (2026-12-09 18:49, dima): use the api credits; I'd like a ready tool instead of rebuilding something custom, we have enough in the x cli; the x cli stays a complementary tool.
+
+18:55 wish fold:
+PK-483:W39 (2026-12-09 18:52, dima): ❓ can frame become a private repo right now? private and public repos behave differently on GitHub, with restrictions on private ones; what do we lose by moving frame to private?
+PK-483:W40 (2026-12-09 18:52, dima): ❓ curious, not critical: frame has many commits; when it goes private, what happens to my public GitHub commit history, does it shrink? how are commits in private repos shown?
+PK-483:W41 (2026-12-09 18:52, dima): I accept that the public dotfiles readme stops being a portfolio piece (FRM-26, FRM-257).
 <!-- SECTION:NOTES:END -->
