@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-09T12:27:31Z'
+updated_date: '2026-12-09T12:31:49Z'
 labels:
   - s
   - clio-main
@@ -25,11 +25,10 @@ ordinal: 1000
 - [ ] #7 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
 - [ ] #8 f218 ⏳ annotation door: W2664–W2665 join FRM-723's wish block at its next touch — waits for: FRM-723
 - [ ] #9 f230 ⏳ herdr orbit wisp: a ticked ask looks open until my next turn, so he ticks again — waits for: Monday herdr
-- [ ] #10 f242 ⏳ summon starry + the frame mods lane (W2782) — waits for: dima o1
-- [ ] #11 f221 📅 FRM-730 trial: thread resume a fortnight on, his verdict (adopt, shrink or delete) — on: 2026-12-15
-- [ ] #12 f217 📅 slice trial: at most two slices a pr (W2601), read its effect on merges at the halt — on: 2026-12-16
-- [ ] #13 f214 🦥 FRM-368 tilde: the retro over 26 Nov to 2 Dec, then the cut grill — later: dima 14:20 («in a few days»)
-- [ ] #14 f227 🦥 FRM-697 glide rethink: the shape-idea grill with dima — later: dima 18:10 («later, not in the mood right now»)
+- [ ] #10 f221 📅 FRM-730 trial: thread resume a fortnight on, his verdict (adopt, shrink or delete) — on: 2026-12-15
+- [ ] #11 f217 📅 slice trial: at most two slices a pr (W2601), read its effect on merges at the halt — on: 2026-12-16
+- [ ] #12 f214 🦥 FRM-368 tilde: the retro over 26 Nov to 2 Dec, then the cut grill — later: dima 14:20 («in a few days»)
+- [ ] #13 f227 🦥 FRM-697 glide rethink: the shape-idea grill with dima — later: dima 18:10 («later, not in the mood right now»)
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -40,4 +39,6 @@ PK-349:W2799 (2026-12-09 14:23, dima): yesterday the firelink codie left you a h
 PK-349:W2800 (2026-12-09 14:23, dima): tell me what's on your side to solve.
 PK-349:W2801 (2026-12-09 14:23, dima): today we do planning and chores.
 PK-349:W2802 (2026-12-09 14:23, dima): first solve everything on your side, then I start dropping my new asks.
+
+14:31 o1 steer (dima): no lanes today, started too late; chores today and plan properly; the 9:00-waker lane plan is postponed and may be reshaped, since herdr and cc mods were mostly completed yesterday; he asks about optimized lanes later today
 <!-- SECTION:NOTES:END -->
