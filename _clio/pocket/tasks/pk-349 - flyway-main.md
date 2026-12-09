@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-09T15:20:13Z'
+updated_date: '2026-12-09T15:28:21Z'
 labels:
   - s
   - clio-main
@@ -70,4 +70,13 @@ PK-349:W2819 (2026-12-09 17:19, dima): I want you, and any cc, to always know wh
 PK-349:W2820 (2026-12-09 17:19, dima): ❓ that info is strayed in firelink; better to colocate it in gear, so my gear folder is the source of truth for all gear I have?
 PK-349:W2821 (2026-12-09 17:20, dima): ensure every recipe has its obsidian emoji too.
 PK-349:W2822 (2026-12-09 17:21, dima): groom in obsidian: lavash and home-made sausage.
+
+PK-349:W2823 (2026-12-09 17:26, dima): remove the gear dupe in firelink; the obsidian gear folder is the source of truth.
+PK-349:W2824 (2026-12-09 17:26, dima): whenever I ask for an air fryer recipe, any thread must know what my air fryer is; the same for any other gear, like today when we configured the ps5 video settings against my monitor.
+PK-349:W2825 (2026-12-09 17:26, dima): I left steer notes in some recipes, like olivier («careful with onion»): apply them somehow. for the onion I mean not too much: it can be very spicy or not, it depends; worst case, too much spicy onion ruins the olivier. maybe use backlinks?
+PK-349:W2826 (2026-12-09 17:26, dima): ❓ the notion dev page (https://app.notion.com/p/dev-32163143824080b5aab2e7e16b9b11ae): anything useful to fold, then delete from notion?
+PK-349:W2827 (2026-12-09 17:27, dima): then only «cool names» and «games» are left in notion; games should migrate to firelink, I think.
+PK-349:W2828 (2026-12-09 17:27, dima): my notion games side is older, made before firelink, so it should be adapted to firelink.
+PK-349:W2829 (2026-12-09 17:27, dima): I'm least likely to revisit the games I have in notion, but it is possible: migrate them as they are, each marked «not optimized», so whenever I resume one it is properly reformatted to firelink (an idea); or propose a better migration strategy.
+PK-349:W2830 (2026-12-09 17:27, dima): cool names: migrate them into obsidian fully, and clean up notion once all notes are migrated.
 <!-- SECTION:NOTES:END -->
