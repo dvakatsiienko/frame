@@ -28,6 +28,8 @@ export default defineConfig({
         exclude: [
             '**/node_modules/**',
             '.claude/worktrees/**',
+            // gitignored lane scratch: 210 red files there turned a whole main-checkout run red, ~18 % of its cpu (FRM-537, 2026-12-09)
+            '.scratch/**',
             '**/plugin-x/mods/*/**',
             // `cc` is a symlink to home/.claude: through it its 17 tests ran twice (332 listed → 315, 2026-10-08)
             'cc/**',
