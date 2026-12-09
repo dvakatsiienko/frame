@@ -151,7 +151,8 @@ done
 apps_line=$(jq -r --arg today "$(date +%Y-%m-%d)" '(map(.markedAt) | max) as $m
   | ($today | strptime("%Y-%m-%d") | mktime) as $t
   | ((10 - ($t | strftime("%u") | tonumber)) % 7) as $days
-  | "apps lane: \(length) apps · last marked \($m) · " + (if $days == 0 and $m < $today then "DUE today" else "next run wednesday \($t + (if $days == 0 then 7 else $days end) * 86400 | strftime("%Y-%m-%d"))" end)' \
+  | ($t - 6 * 86400 | strftime("%Y-%m-%d")) as $weekAgo
+  | "apps lane: \(length) apps · last marked \($m) · " + (if $days == 0 and $m < $weekAgo then "DUE today" else "next run wednesday \($t + (if $days == 0 then 7 else $days end) * 86400 | strftime("%Y-%m-%d"))" end)' \
   "$HOME/frame/_clio/evergreen/sources.json") || fail "apps lane index unreadable"
 echo "$apps_line"
 security=$(gh pr list -R dvakatsiienko/frame --search 'author:app/x-renovate SECURITY in:title' --json number --jq length 2>/dev/null)
