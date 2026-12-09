@@ -27,8 +27,8 @@ building is new and gets seeded; a demolished and rebuilt building has a new num
 A ledger of bare building numbers (before per-recipe seeding) counts every recipe those
 buildings hold at that read as seeded.
 
-Files:    ~/.local/share/fl-ats-recipes/profile.json (+ history/ before every change)
-          ~/.local/share/fl-ats-recipes/settlements/ (seeded recipes per settlement)
+Files:    ~/projects/firelink/games/against-the-storm/recipes/profile.json (+ history/ before every change)
+          ~/projects/firelink/games/against-the-storm/recipes/settlements/ (seeded recipes per settlement)
 Backups:  ~/.local/share/fl-ats-recipes/backups/ (the save before every import)
 Env:      FL_ATS_RECIPES_HOME overrides the profile folder (tests)
 
@@ -53,7 +53,7 @@ SAVE_DIR = os.path.expanduser(
     "LocalLow/Eremite Games/Against the Storm/"
 )
 SAVE = os.path.join(SAVE_DIR, "Save.save")
-HOME = os.environ.get("FL_ATS_RECIPES_HOME") or os.path.expanduser("~/.local/share/fl-ats-recipes")
+HOME = os.environ.get("FL_ATS_RECIPES_HOME") or os.path.expanduser("~/projects/firelink/games/against-the-storm/recipes")
 PROFILE = os.path.join(HOME, "profile.json")
 HISTORY = os.path.join(HOME, "history")
 SETTLEMENTS = os.path.join(HOME, "settlements")

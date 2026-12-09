@@ -1,6 +1,6 @@
 # fl-ats-recipes — against the storm recipe settings, map to map
 
-the tool: `scripts/fl-ats-recipes.py` (mac alias `fl-ats-recipes`); `--help` prints the verbs and the safety list. data: `~/.local/share/fl-ats-recipes/` (`profile.json`, `history/`, `settlements/`, `backups/`, `script-backups/`). built in the «stuff» project's ats threads, 26–28 Nov 2026; his per-game notes stay in project file `games/against-the-storm/`.
+the tool: `scripts/fl-ats-recipes.py` (mac alias `fl-ats-recipes`); `--help` lists verbs and safety. data: firelink `games/against-the-storm/recipes/` (`profile.json`, `history/`, `settlements/`), local `~/.local/share/fl-ats-recipes/` (`backups/`, `script-backups/`). built in the «stuff» project's ats threads, 26–28 Nov 2026; his per-game notes stay in project file `games/against-the-storm/`.
 
 ## why it exists
 
