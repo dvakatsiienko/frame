@@ -19,7 +19,6 @@
 ### 🧭 toc
 
 - [fleet](#-fleet) — skills, memory, sline, hotkeys
-- [chords](#-chords) — the keyboard map, live
 - [mirror](#-mirror) — `home/` is `~`
 - [machine](#-machine) — brew, defaults, launchd
 - [link it](#-link-it) — a fresh mac install
@@ -37,13 +36,6 @@
 rewriting ids, versions, paths and code into something a voice can say; its voice admin is served at 127.0.0.1:7386.
 
 <img src="home/.claude/sline/showcase/sline.svg" width="100%" alt="sline, the statusline, as a session climbs from fresh to heavy">
-
-## 🎹 chords
-
-chords is a keyboard map app: every key binding on every modifier layer, how often each one
-fires, and which keys are still free. powered by launchd daemon that counts key presses.
-
-<img src="hotkeys/showcase.png" width="100%" alt="chords: the hyper layer on a NuPhy Air75, each bound key with its app and press count">
 
 ## 🪞 mirror
 

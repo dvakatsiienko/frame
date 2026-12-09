@@ -83,8 +83,7 @@ it in that home; `script/`, `docs/` and `lib/` are not homes, they are where sca
 `README.md` shows live facts: the badge row, the sections, the clips. **A change to what it shows
 lands with its README update in the same commit** — a toolchain move (pnpm → bun), a renamed
 command, a new top-level feature. `bun badges:sync` redraws `assets/badges/` from the repo; the
-sline clip re-renders via `home/.claude/sline/showcase/` (`show.sh`, then `render-svg.ts`); the
-chords shot is `hotkeys/showcase.png`, retaken with agent-browser on `localhost:7373`.
+sline clip re-renders via `home/.claude/sline/showcase/` (`show.sh`, then `render-svg.ts`).
 
 ## docs and tracker
 
