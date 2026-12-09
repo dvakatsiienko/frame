@@ -66,7 +66,8 @@ lane_brief=$brief
   */recipes/*/last/*) ;;
   *)
     bun "$log" check || exit 2
-    lane_brief="$out/brief.md"
+    # its own name: an out dir beside the brief would truncate the brief before cat reads it
+    lane_brief="$out/lane-brief.md"
     { cat "$brief"; bun "$log" prior "$brief"; } > "$lane_brief" || exit 2
     entry=$(bun "$log" stub "$brief") || exit 2
     echo "research-log: $entry — fill its summary and verdict when the research lands"
