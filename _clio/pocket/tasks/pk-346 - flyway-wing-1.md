@@ -4,7 +4,7 @@ title: 'flyway: wing 1'
 status: open
 assignee: []
 created_date: '2026-11-07T12:03:00Z'
-updated_date: '2026-12-09T14:47:16Z'
+updated_date: '2026-12-09T16:01:38Z'
 labels:
   - s
   - clio-wing-1
@@ -22,10 +22,9 @@ ordinal: 1001
 - [ ] #4 f208 Deel open roles: read the JDs with dima as a probe for fit (deel.com/careers) — with: dima
 - [ ] #5 f31 🦥 redraw the refresh-crew-coordinator board — later: dima 19:21
 - [ ] #6 f32 🦥 FRM-525 cpu overload: the sudo read first, then the stopped-sessions A/B — later: dima, after herdr and speak v2
-- [ ] #7 f33 🦥 FRM-537 perf probes: a menu to run when usage is spare — later: dima, after herdr and speak v2
-- [ ] #8 f35 🦥 FRM-650 measuring, one solution: the shape-idea grill — later: dima 20:47 («later, more important grills first»)
-- [ ] #9 f99 🦥 the guard, an emoji may allow anything (FRM-582:W94): a grill on his time — later: dima 16:55
-- [ ] #10 f197 🦥 shape-idea: one shared writer for the shelf files (5–9 fixes) — later: dima o11, after the mods lane
+- [ ] #7 f35 🦥 FRM-650 measuring, one solution: the shape-idea grill — later: dima 20:47 («later, more important grills first»)
+- [ ] #8 f99 🦥 the guard, an emoji may allow anything (FRM-582:W94): a grill on his time — later: dima 16:55
+- [ ] #9 f197 🦥 shape-idea: one shared writer for the shelf files (5–9 fixes) — later: dima o11, after the mods lane
 <!-- AC:END -->
 
 ## Implementation Notes

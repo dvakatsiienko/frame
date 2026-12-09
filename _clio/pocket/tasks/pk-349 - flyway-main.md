@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-09T15:48:54Z'
+updated_date: '2026-12-09T16:04:09Z'
 labels:
   - s
   - clio-main
@@ -90,4 +90,16 @@ PK-349:W2836 (2026-12-09 17:47, dima): Toggle Bartender: fully delete the raycas
 PK-349:W2837 (2026-12-09 17:47, dima): create a new recipe, shepherd's pie, from tasty's video (https://www.youtube.com/watch?v=yL4DGG5CoJk) and page (https://tasty.co/recipe/shepherds-pie).
 PK-349:W2838 (2026-12-09 17:47, dima): groom it, drop fluff and make it very easy to follow; for now include every ingredient the source has, and see if any cuts are needed: I prefer simpler recipes.
 PK-349:W2839 (2026-12-09 17:47, dima): from your side, propose how to keep it good and tasty but simpler to cook: I usually don't have much cooking gear or ingredients.
+
+PK-349:W2840 (2026-12-09 18:03, dima): do the second wind; no wing 1 flyway plan now, later; other stuff after the wind.
+PK-349:W2841 (2026-12-09 18:03, dima): properly plan the lanes so that when we summon, we solve things efficiently; connect the designer so one designer summon draws at least two designs.
+PK-349:W2842 (2026-12-09 18:03, dima): pending designs: the herdr redesign, my cv website redesign, the trophy-sys redesign, vellum's initial design.
+PK-349:W2843 (2026-12-09 18:03, dima): frame, as I recall: herdr has only the design inventory translation, the actual design drawing and the redesign implementation left? that is the thing to solve.
+PK-349:W2844 (2026-12-09 18:03, dima): cc mods: two things pending, after a Monday date gate? ideally frame activity resumes after Monday: the frame codie solves cc mods first, then goes to herdr and does the inventory, while we summon the designer in parallel.
+PK-349:W2845 (2026-12-09 18:03, dima): bytes: the speak tail plus minor chores in bytes.
+PK-349:W2846 (2026-12-09 18:03, dima): bytes: a lane can start building vellum, but it isn't started so it isn't a quick build; once started I'd like to finish it fully.
+PK-349:W2847 (2026-12-09 18:03, dima): bytes: the cv website.
+PK-349:W2848 (2026-12-09 18:03, dima): trophy-sys needs a peek first, untouched for a while: a complete review of its structure, its docs' state (we changed flows a lot since the last sys touch), an ftr revisit (we planned to revisit what sys is about and what I want there), and only after the redesign happens.
+PK-349:W2849 (2026-12-09 18:03, dima): create a mini plan somewhere close (the pocket?) with the next summon plan, to have it by hand, so our next summoned lanes start from it: a frame plan, a bytes plan and a starry plan; or a better organization if you have one. it must not get lost between reboots or a lost handoff. seed it with everything already planned, FRM-739 on the frame side for example.
+PK-349:W2850 (2026-12-09 18:03, dima): ❓ how do we run lanes properly while the designer combines at least two designs at once? I think herdr and the cv website (sys and vellum can go after). remind me of the date-gated cc mods items and when they unblock (the date)?
 <!-- SECTION:NOTES:END -->
