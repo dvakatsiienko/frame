@@ -16,28 +16,27 @@ ordinal: 2100
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-the lanes our next summons start from (PK-349:W2849). one lane at a time beside clio on the $100 plan; the designer counts as that lane, starry rides beside it.
+the lanes our next summons start from (PK-349:W2849). one lane at a time beside clio on the $100 plan; the designer counts as that lane.
 
-## frame — one codie, from Thu 11 Dec 18:30
-1. mods: FRM-729 open lines, then FRM-696 slice 2 (its 3-day shadow ends Thu 11 Dec 18:30)
-2. herdr: FRM-685 capability sheet, the design inventory the designer reads
+## frame — one codie, from Thu 10 Dec
+1. mods: FRM-729 open lines (no gate), rider FRM-739 cut the lost-ping ledger
+2. herdr: FRM-685 capability sheet, the design inventory the designer reads (no gate); FRM-696 slice 2 slots in once its 3-day shadow ends, Fri 11 Dec 18:30
 3. park; after his pick on the boards: the herdr redesign build (FRM-591)
 4. herdr tails beside the build: FRM-723 (snoozed), the orbit wisps (main flyway f230, f244)
 
 ## designer — one summon, two designs
-- before: two interviews with dima (x:crew-designer-interview), herdr (FRM-591) and the cv website (BYT-36)
+- before: two interviews with dima at the 10 Dec boot, neither needs the inventory (x:crew-designer-interview), herdr (FRM-591) and the cv website (BYT-36)
 - summon once FRM-685 lands: herdr first, then the cv website
 - a later summon: trophy-sys after its peek, vellum's first design
 
 ## bytes — one codie
-1. speak tail: FRM-281 wisps, the stale speak worktrees decamped
+1. speak tail: FRM-281 wisps, the stale speak worktrees decamped, rider FRM-737 biome React Query lint rules
 2. cv website build, after his design pick
 3. vellum FRM-614: starts only once fully planned, then runs to the finish
 4. trophy-sys: the peek first (BYT-86: structure, docs state, ftr revisit), the redesign after
 
-## starry — beside the designer
-- FRM-739 cut the lost-ping ledger
-- FRM-737 biome React Query lint rules, their 28 flags fixed
+## starry
+- nothing of its own: FRM-739 and FRM-737 ride the frame and bytes lanes (his 18:13 «lane riders, preferable»)
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Implementation Notes
