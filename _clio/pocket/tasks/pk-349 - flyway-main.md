@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-09T15:42:37Z'
+updated_date: '2026-12-09T15:48:54Z'
 labels:
   - s
   - clio-main
@@ -85,4 +85,9 @@ PK-349:W2832 (2026-12-09 17:40, dima): cooking: create a new recipe for млин
 PK-349:W2833 (2026-12-09 17:40, dima): run a quick web search to confirm the ideal млинці ratio; klopotenko's amount is roughly right, I don't need a bigger batch.
 PK-349:W2834 (2026-12-09 17:40, dima): ❓ in Ukrainian млинці and оладки are fully different, though both are milk, flour and eggs; I already have oladki in obsidian: how do I separate them in English? in my mind both are kind of pancakes, slightly different.
 PK-349:W2835 (2026-12-09 17:40, dima): dev advocate: add it as one of the optional job roles I'm interested in; product engineering interests me more now, dev advocate is possible in the future.
+
+PK-349:W2836 (2026-12-09 17:47, dima): Toggle Bartender: fully delete the raycast script command everywhere; I deleted it from raycast.
+PK-349:W2837 (2026-12-09 17:47, dima): create a new recipe, shepherd's pie, from tasty's video (https://www.youtube.com/watch?v=yL4DGG5CoJk) and page (https://tasty.co/recipe/shepherds-pie).
+PK-349:W2838 (2026-12-09 17:47, dima): groom it, drop fluff and make it very easy to follow; for now include every ingredient the source has, and see if any cuts are needed: I prefer simpler recipes.
+PK-349:W2839 (2026-12-09 17:47, dima): from your side, propose how to keep it good and tasty but simpler to cook: I usually don't have much cooking gear or ingredients.
 <!-- SECTION:NOTES:END -->
