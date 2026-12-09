@@ -25,5 +25,5 @@ door live in `rules/fleet-tooling.md` (cc) and the cloud chat leaf named on the 
 - api keys → 1password vault `dev`, never a literal value · cloud chat: `/areas/tooling.md`
 - deletes → `trash`, never `rm` · cloud chat: `/areas/tooling.md`
 - obsidian vault → raw files, `obsidian` cli for rename/move · cloud chat: `/topics/obsidian.md`
-- his gear (any device he owns, its model, version or settings: the mac, the monitor, the ps5, the air fryer) → the obsidian vault's `gear/` folder, read before naming one
+- his gear (any device he owns, its model, version or settings: the mac, the monitor, the ps5, the air fryer) → the obsidian vault's `gear/` folder, read before naming one; a recipe or a setting is fitted to that model
 - art (any picture, icon, avatar, gif, terminal clip) → the `x:art-kit` skill; illustration is made in atelier (`bytes/apps/atelier`) · cc only, cloud chat hands art asks to the mac
