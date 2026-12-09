@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-09T12:31:49Z'
+updated_date: '2026-12-09T12:32:21Z'
 labels:
   - s
   - clio-main
@@ -41,4 +41,9 @@ PK-349:W2801 (2026-12-09 14:23, dima): today we do planning and chores.
 PK-349:W2802 (2026-12-09 14:23, dima): first solve everything on your side, then I start dropping my new asks.
 
 14:31 o1 steer (dima): no lanes today, started too late; chores today and plan properly; the 9:00-waker lane plan is postponed and may be reshaped, since herdr and cc mods were mostly completed yesterday; he asks about optimized lanes later today
+
+14:32 PK-349:W2803 (2026-12-09 14:29, dima, o1 steer): no; you were started too late, no time for the lanes today.
+PK-349:W2804 (2026-12-09 14:29, dima, o1 steer): let's do chores today instead, and plan more properly.
+PK-349:W2805 (2026-12-09 14:29, dima, o1 steer): postpone today's plan; we may reshape it too, since yesterday herdr and cc mods were mostly completed.
+PK-349:W2806 (2026-12-09 14:29, dima, o1 steer): I'll ask about properly optimized lanes later today.
 <!-- SECTION:NOTES:END -->
