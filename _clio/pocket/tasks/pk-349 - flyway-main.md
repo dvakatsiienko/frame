@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-10T07:43:09Z'
+updated_date: '2026-12-10T09:52:16Z'
 labels:
   - s
   - clio-main
@@ -17,17 +17,15 @@ ordinal: 1000
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 f240 herdr redesign earlier: once the codie clears its tails, start it so frame lanes end — with: dima (19:35)
-- [ ] #2 f247 designer interviews at the 10 Dec boot: herdr (FRM-591), then the cv website (BYT-36) — with: dima
-- [ ] #3 f203 ⏳ names: read the herdr codie message name and the cli pane names at their next start — waits for: the summon
-- [ ] #4 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
-- [ ] #5 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
-- [ ] #6 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
-- [ ] #7 f248 ⏳ 21 clean frame review trees: `x lane decamp --apply` each — waits for: 10:45, the 2 h touch guard
-- [ ] #8 f249 ⏳ Barlow renders from our own fonts folder, unproven (9 Dec) — waits for: the next herdr restart
-- [ ] #9 f221 📅 FRM-730 trial: thread resume a fortnight on, his verdict (adopt, shrink or delete) — on: 2026-12-15
-- [ ] #10 f217 📅 slice trial: at most two slices a pr (W2601), read its effect on merges at the halt — on: 2026-12-16
-- [ ] #11 f214 🦥 FRM-368 tilde: the retro over 26 Nov to 2 Dec, then the cut grill — later: dima 14:20 («in a few days»)
-- [ ] #12 f227 🦥 FRM-697 glide rethink: the shape-idea grill with dima — later: dima 18:10 («later, not in the mood right now»)
+- [ ] #2 f203 ⏳ names: read the herdr codie message name and the cli pane names at their next start — waits for: the summon
+- [ ] #3 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
+- [ ] #4 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
+- [ ] #5 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
+- [ ] #6 f249 ⏳ Barlow renders from our own fonts folder, unproven (9 Dec) — waits for: the next herdr restart
+- [ ] #7 f221 📅 FRM-730 trial: thread resume a fortnight on, his verdict (adopt, shrink or delete) — on: 2026-12-15
+- [ ] #8 f217 📅 slice trial: at most two slices a pr (W2601), read its effect on merges at the halt — on: 2026-12-16
+- [ ] #9 f214 🦥 FRM-368 tilde: the retro over 26 Nov to 2 Dec, then the cut grill — later: dima 14:20 («in a few days»)
+- [ ] #10 f227 🦥 FRM-697 glide rethink: the shape-idea grill with dima — later: dima 18:10 («later, not in the mood right now»)
 <!-- AC:END -->
 
 ## Implementation Notes
