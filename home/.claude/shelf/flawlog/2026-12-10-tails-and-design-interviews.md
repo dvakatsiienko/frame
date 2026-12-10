@@ -6,3 +6,7 @@
 - a credit card with no shell wrote «I loaded it in headless Chrome» and «measured» · cost: none, each claim was re-run before use · lesson: a card's claim is checked against the tools it had
 - `x brief preflight` reds FRM-740 for «redesign» in its `## signed` history lines, which name another ticket · one false red at a seal · the grill check should skip the signed block (x/go/preflight.go:124), a starry chore
 - the designer ask offered Fable 5.1 while his 2 Dec roster says 5.2 · crow caught it before the summon · fixed: models.md, which the 2 Dec fold never reached; a roster change greps every home of the old name
+- fixed: design-loupe saved a typed note only on Enter, a pick threw it away: five notes of dima's lost, pasted again by hand · fixed in bytes 74e6ab3c · lesson: an input beside a button saves with the button #dima-caught
+- fixed: orbit's link field refused http://localhost, so the designer put a bare url in an ask's body · fixed in 135311f1 #dima-caught
+- I told the designer to draw a boot line, a handoff and a box on the opening screen; dima found it unnecessary, one redraw spent · lesson: a proposal of mine for a screen goes to him in words before Fable draws it
+- woken turns kept printing a bare 🔭 or status line all afternoon, against quiet comms: an empty turn asks for visible output, so the shortest line went out · seen about ten times · needs a mechanism, not a rule
