@@ -4,7 +4,7 @@ title: 'next summon plan: frame, bytes, designer and starry lanes'
 status: open
 assignee: []
 created_date: '2026-12-09T16:06:42Z'
-updated_date: '2026-12-10T07:48:16Z'
+updated_date: '2026-12-10T18:03:29Z'
 labels:
   - s
 dependencies: []
@@ -55,4 +55,6 @@ the step-by-step plan our next summons run (PK-349:W2849, PK-483:W52); grill rou
 08:55 proposed to dima, not agreed yet: the codie does not wait beside the designer; first the herdr sheet + playground (FRM-685), then frame on turbo (FRM-740) after a refresh-monorepo run, answering the designer between steps (PK-349:W2855–W2857)
 
 09:48 agreed: his o3 tick at 09:00 settled the 08:55 proposal
+
+10 Dec 20:03, his yes on the retro: mods, the same lane: the parked-lane alarm stays quiet while the pace park holds (parked-wake.ts returns early on isPaceHeld), and an orbit refusal for length quotes the field cut at the cap; both retros: ~/.local/state/clio/retros/2026-12-10-*.md
 <!-- SECTION:NOTES:END -->

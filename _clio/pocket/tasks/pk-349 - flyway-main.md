@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-10T17:23:10Z'
+updated_date: '2026-12-10T17:53:36Z'
 labels:
   - s
   - clio-main
@@ -22,13 +22,15 @@ ordinal: 1000
 - [ ] #4 f257 ⏳ Mac overload: measure the repo copies again once commits make one — waits for: FRM-741
 - [ ] #5 f258 📅 Mac widgets: NotificationCenter cpu read again after his clean-up (FRM-525) — on: 2026-12-11
 - [ ] #6 f261 📅 linear news for dima: the 2026 releases, free, paid, useful for us (PK-484) — on: 2026-12-11
-- [ ] #7 f221 📅 FRM-730 trial: thread resume a fortnight on, his verdict (adopt, shrink or delete) — on: 2026-12-15
-- [ ] #8 f217 📅 slice trial: at most two slices a pr (W2601), read its effect on merges at the halt — on: 2026-12-16
-- [ ] #9 f227 🦥 FRM-697 glide rethink: the shape-idea grill with dima — later: dima 18:10 («later, not in the mood right now»)
-- [ ] #10 f253 🦥 vellum (FRM-614): after the cv website, or after trophy-sys — later: dima 12:45
-- [ ] #11 f254 🦥 board redraws: frozen until vellum draws them (FRM-614) — later: dima 12:46
-- [ ] #12 f259 🦥 tilde: the look back at 26 Nov to 2 Dec, then what to cut (FRM-368) — later: dima 12:48 (11 or 12 Dec)
-- [ ] #13 f260 🦥 Mac overload hunt: Spotlight under real load, then the paused-sessions test (FRM-525) — later: dima 12:46
+- [ ] #7 f262 📅 faster commits timed right at the boot, while dima brews coffee, off the mac (FRM-741) — on: 2026-12-11
+- [ ] #8 f263 📅 dima hears all eight unprepared tickets, right after the boot, while the timing runs — on: 2026-12-11
+- [ ] #9 f221 📅 FRM-730 trial: thread resume a fortnight on, his verdict (adopt, shrink or delete) — on: 2026-12-15
+- [ ] #10 f217 📅 slice trial: at most two slices a pr (W2601), read its effect on merges at the halt — on: 2026-12-16
+- [ ] #11 f227 🦥 FRM-697 glide rethink: the shape-idea grill with dima — later: dima 18:10 («later, not in the mood right now»)
+- [ ] #12 f253 🦥 vellum (FRM-614): after the cv website, or after trophy-sys — later: dima 12:45
+- [ ] #13 f254 🦥 board redraws: frozen until vellum draws them (FRM-614) — later: dima 12:46
+- [ ] #14 f259 🦥 tilde: the look back at 26 Nov to 2 Dec, then what to cut (FRM-368) — later: dima 12:48 (11 or 12 Dec)
+- [ ] #15 f260 🦥 Mac overload hunt: Spotlight under real load, then the paused-sessions test (FRM-525) — later: dima 12:46
 <!-- AC:END -->
 
 ## Implementation Notes
