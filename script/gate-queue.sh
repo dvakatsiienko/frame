@@ -74,7 +74,8 @@ poll=2
 if [ "$slot" = checkout ]; then
     git_dir=$(git rev-parse --absolute-git-dir) || exit 2
     mark=checkout:$(printf %s "$git_dir" | git hash-object --stdin | cut -c1-12)
-    hold_cap=$((wait_max + 600))
+    # a commit on main may wait for the gate turn twice, in x's ci step and in its hook
+    hold_cap=$((2 * wait_max + 900))
     poll=0.5
 fi
 is_held() { case " $held " in *" $mark "*) ;; *) return 1 ;; esac; }
@@ -218,6 +219,8 @@ holder() {
     fi
 }
 [ "$slot" != none ] && is_held && exec "$@"
+# the lock order kept by force: an x from before --checkout pushes with the gate turn held, and its mirror check must not wait here
+case "$slot $held " in "checkout "*" gate "* | "checkout gate "*) exec "$@" ;; esac
 [ "$slot" = none ] && [ -n "$held" ] && exec "$@"
 
 state=${X_STATE:-$HOME/.local/state/x}

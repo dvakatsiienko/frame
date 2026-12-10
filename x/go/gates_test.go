@@ -15,7 +15,7 @@ import (
 const modAgents = modsDir + "m/AGENTS.md"
 
 // every path outside x/go its tests read, one list the commit hook reads too
-const xGoReadsFile = "script/lib/x-go-reads.txt"
+const xGoReadsFile = goReadsList
 
 func xGoReads(t *testing.T) []string {
 	t.Helper()

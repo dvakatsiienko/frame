@@ -28,7 +28,8 @@ if [ -z "$stage" ]; then
     for left in "$temp"/index-run.*.*; do
         pid=${left##*/index-run.} pid=${pid%%.*}
         case $pid in '' | *[!0-9]*) continue ;; esac
-        kill -0 "$pid" 2>/dev/null || rm -rf "$left" || true
+        # a sandboxed session may signal no peer, so a pid is dead only when ps finds none either
+        kill -0 "$pid" 2>/dev/null || ps -p "$pid" >/dev/null 2>&1 || rm -rf "$left" || true
     done
 fi
 tmp=

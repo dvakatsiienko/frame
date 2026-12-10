@@ -134,7 +134,7 @@
   - decision: the verb never deletes a lock — a stale one is a crashed git, the caller's to check (PK-97)
 - ⬜ a frame `x lane commit` and its `--dry` wait only for their own checkout (FRM-741)
   - given a push, a suite or a commit in another checkout or repo holds the gate turn or the long one, when a frame commit starts, then it does not wait; `gate-queue.log` has its row in the `checkout` slot
-  - given two commits in one checkout, then the second waits for the first, however long it holds, and both land
+  - given two commits in one checkout, then the second waits for the first, up to the queue's deadline (25 min), and both land
   - given a commit whose checks run the go suite, in the hook or in the ci step on main, then that suite alone waits for the gate turn, one suite at a time on this mac; a commit inside a long round waits for neither; past the wait's deadline the commit stops and says so, never «red»
   - decision: the repo that keeps `script/gate-queue.sh` is the one with this rule: its own hook puts its heavy checks in the gate turn. another repo's commit (bytes, a long swift suite in its hook) keeps the gate turn whole
 - ⬜ `x lane push` reads the checkout only between commits (FRM-741)

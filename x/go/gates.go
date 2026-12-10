@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	yaml "go.yaml.in/yaml/v3"
@@ -31,9 +32,10 @@ const (
 	cannotRun   = "cannot run: "
 
 	gateCopyRun = "script/index-run.sh"
+	goReadsList = "script/lib/x-go-reads.txt"
 	// the suite a green overlay leaves to the commit, tagged in lefthook.yaml
 	commitOnlyTag = "commit-only"
-	// what a green overlay already proved: a lost line costs one rerun, so it needs no lock
+	// what a green overlay already proved
 	gatesGreenFile = "gates-green.tsv"
 	gatesGreenKept = 200
 	gatesGreenFor  = time.Hour
@@ -321,19 +323,28 @@ func runCommitMsg(tree string, gates []hookGate, staged, env []string, message s
 	return verdicts, nil
 }
 
-// a gate that reads only what the commit holds: all of it in the index copy, or a question asked of the index that ends the gate, then the copy, in the gate turn when it is heavy
-func (g hookGate) readsOnlyTheCommit() bool {
+// a gate that makes its own index copy: at once, or after a question to the index that ends it, in the gate turn when it is heavy
+func (g hookGate) copiesTheIndex() bool {
 	asked, then, _ := strings.Cut(g.run, "exit 0; ")
-	inCopy := strings.HasPrefix(strings.TrimPrefix(then, gateQueueScript+" --gate "), gateCopyRun+" ")
-	return strings.HasPrefix(g.run, gateCopyRun+" ") ||
-		inCopy && (strings.HasPrefix(asked, "git diff --cached ") || strings.HasPrefix(asked, "{ git show :"))
+	return g.provesItsTree() || strings.HasPrefix(asked, "git diff --cached ") && inGateCopy(then)
+}
+
+// a green dry run proves a gate for the commit after it: one that runs whole in the copy, and the go suite, whose question reads the index
+// alone. the others that ask first stay out: mods-boots reads dima's ticks and mods-test the green record, which move without the tree
+func (g hookGate) provesItsTree() bool {
+	asked, then, _ := strings.Cut(g.run, "exit 0; ")
+	return strings.HasPrefix(g.run, gateCopyRun+" ") || strings.HasPrefix(asked, "{ git show :"+goReadsList+" ") && inGateCopy(then)
+}
+
+func inGateCopy(then string) bool {
+	return strings.HasPrefix(strings.TrimPrefix(then, gateQueueScript+" --gate "), gateCopyRun+" ")
 }
 
 // a gate that reads only the commit and went green on a tree over a HEAD: a gate may diff against HEAD, so both key it
 func recordTree(repo string, treeOf func() (string, error), gates []hookGate, verdicts []gateVerdict) {
 	var proven []string
 	for i, g := range gates {
-		if verdicts[i].Verdict == gateGreen && g.readsOnlyTheCommit() {
+		if verdicts[i].Verdict == gateGreen && g.provesItsTree() {
 			proven = append(proven, g.name+"="+runHash(g))
 		}
 	}
@@ -404,12 +415,17 @@ func provenOnThisTree(tree string, paths []string) []string {
 // real commit; a failed write costs one rerun
 func recordGreen(subject, sha string, gates []string) {
 	path := filepath.Join(stateDir(), gatesGreenFile)
-	old, _ := os.ReadFile(path)
-	lines := append(nonBlank(string(old)), fmt.Sprintf("%d\t%s\t%s\t%s", time.Now().Add(gatesGreenFor).Unix(), subject, sha, strings.Join(gates, ",")))
-	lines = lines[max(0, len(lines)-gatesGreenKept):]
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return
 	}
+	// commits in two trees write it at once, and a lost `mod` line refuses the commit that needed it
+	if lock, err := os.OpenFile(path+".lock", os.O_CREATE|os.O_RDWR, 0o644); err == nil {
+		defer lock.Close()
+		_ = syscall.Flock(int(lock.Fd()), syscall.LOCK_EX)
+	}
+	old, _ := os.ReadFile(path)
+	lines := append(nonBlank(string(old)), fmt.Sprintf("%d\t%s\t%s\t%s", time.Now().Add(gatesGreenFor).Unix(), subject, sha, strings.Join(gates, ",")))
+	lines = lines[max(0, len(lines)-gatesGreenKept):]
 	temp := fmt.Sprintf("%s.%d", path, os.Getpid())
 	if os.WriteFile(temp, []byte(strings.Join(lines, "\n")+"\n"), 0o644) == nil {
 		_ = os.Rename(temp, path)
@@ -518,7 +534,7 @@ func runPreCommit(repo string, gates []hookGate, staged, env []string, skip func
 		}
 		wait.Go(func() {
 			command := strings.ReplaceAll(g.run, "{staged_files}", shellJoin(paths))
-			if !g.readsOnlyTheCommit() {
+			if !g.copiesTheIndex() {
 				command = gateCopyRun + " sh -c " + quote(command)
 			}
 			got, _ := run(repo, env, "", "sh", "-c", command)

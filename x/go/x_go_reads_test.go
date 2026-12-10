@@ -3,6 +3,7 @@ package main
 import (
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -234,5 +235,62 @@ func TestCommitAfterAGreenDryRunsNoSecondXGoSuite(t *testing.T) {
 	}
 	if got := goCalls(); !uncachedWholeRun(got) {
 		t.Errorf("go ran %q, want the dry run's one suite", got)
+	}
+}
+
+// a list saved with no last newline once ran into the separator, and every staged path read as a listed one
+func TestCommitRunsXGoTestsWhenTheListEndsWithNoNewline(t *testing.T) {
+	t.Parallel()
+	dir, env, goCalls := xGoReadsWorld(t, "0")
+	write(t, filepath.Join(dir, xGoReadsFile), strings.TrimSpace(readFile(t, filepath.Join(dir, xGoReadsFile))))
+	gitT(t, dir, "add", xGoReadsFile)
+	gitT(t, dir, "commit", "-q", "--no-verify", "-m", "list")
+	write(t, filepath.Join(dir, "script/research-lanes.sh"), "# a change\n")
+
+	if code := commitThrough(t, "lane commit", dir, env, "script/research-lanes.sh"); code != 0 {
+		t.Fatalf("exit %d, want a green go run to let it land", code)
+	}
+	if got := goCalls(); !uncachedWholeRun(got) {
+		t.Errorf("go ran %q, want one run", got)
+	}
+}
+
+// of frame's own hook, a dry run proves only the gates that read nothing but the commit
+func TestOnlyGatesThatReadTheCommitAloneAreProven(t *testing.T) {
+	t.Parallel()
+	gates, err := readHookGates("../..", "pre-commit")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var proven []string
+	for _, g := range gates {
+		if g.provesItsTree() {
+			proven = append(proven, g.name)
+		}
+		if strings.Contains(g.run, gateCopyRun) && !g.copiesTheIndex() {
+			t.Errorf("%s makes a copy x does not see, so a dry run would copy the repo inside a copy", g.name)
+		}
+	}
+	if want := "typecheck test x-go-reads mods mods-vitest"; strings.Join(proven, " ") != want {
+		t.Errorf("proven by a dry run: %q, want %q", strings.Join(proven, " "), want)
+	}
+}
+
+func TestTwoGreensAtOnceKeepBothLines(t *testing.T) {
+	// serial: t.Setenv gives the record its own state dir
+	t.Setenv("X_STATE", t.TempDir())
+	done := make(chan struct{})
+	const writers = 40
+	for i := range writers {
+		go func() {
+			recordGreen("mod "+strconv.Itoa(i), "sha", nil)
+			done <- struct{}{}
+		}()
+	}
+	for range writers {
+		<-done
+	}
+	if lines := nonBlank(readFile(t, filepath.Join(stateDir(), gatesGreenFile))); len(lines) != writers {
+		t.Errorf("%d lines kept of %d", len(lines), writers)
 	}
 }
