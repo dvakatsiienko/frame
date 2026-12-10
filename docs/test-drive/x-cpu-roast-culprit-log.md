@@ -34,5 +34,6 @@ four runs of one probe: `ps -Ao pid,ppid,time,%cpu,command` twice 5 s apart (pla
 ## rounds
 - 2026-11-24 · exit line 0 measured, four probe runs under the mods and speak lanes' suites
 - 2026-11-24 · wishkeeper's read: a worker that exits between the baseline and the row ranks 0 s; `-S` measured a no-op, so each row ends with `seen N of M busy core-s`
+- 2026-12-10 · read of all 13 rows, 25 Nov to 2 Dec: no row's top five holds a lane's process, so it never did what the card promised. its processes are real: Spotlight's indexer (`mds_stores`) is in the top five of all 13 rows, the Go vm of 9, the window server of all 13; NotificationCenter led two on 30 Nov. no row since 2 Dec, the fleet was small
 
 ## verdict
