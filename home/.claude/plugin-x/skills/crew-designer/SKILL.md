@@ -55,26 +55,21 @@ in the ledger (what, why): for a component with strong user conventions (a scrub
 for the fix pass's detail polish, or when dima rejected every take twice. they come from public galleries
 through `x:browser-headless` (godly, land-book, dribbble search) — a reference, never a copy.
 
-## the four phases — a job runs in rounds of rising fidelity
+## start small, then grow the pick
 
-each phase is a fresh session and ends in one design-loupe round (his answers, handed back to you):
+dima, 2026-12-10: «start small and first pick the correct direction that I like and then evolve it».
 
-1. **outline** — greyscale wireframes of the structure only: the page's layout, where each block lives,
-   the rows of a component. no colour, no type choices. he picks a structure.
-2. **direction** — 4 styled takes at the corners of the axes (step 2), on the picked structure: palette, type, the feel of the key piece. he
-   picks a look. steps 2–4 below run here.
-3. **states** — the pick across every state and window shape the brief names. each board's root
-   names the states it shows (`data-states="paused, stuck"`); every state on the app's `FTR.md`
-   `> states:` lines appears on at least one board — never every layout in every state. the check:
-   `bun --cwd ~/frame design:states <app> --ftr <FTR.md>` lists each state's boards, exit 1 on a gap.
-4. **polish** — detail rounds, as many as the tweaks need; then the handoff (step 7).
+1. **direction**: one key screen in the brief's spread (three by default), styled; he picks or steers, nothing else is drawn before
+2. **coverage**, right after the pick: `jobs/<app>/coverage.md` lists every want, state and build need (hover, pressed, keyboard, dark on
+   every board, pop-ups, settings, narrow), read by clio and the codie who builds it; one ask to him.
+   `bun --cwd ~/frame design:states <app> --ftr <FTR.md>` finds a state no board names (`data-states="paused"` on a board's root)
+3. **growth**: quick rounds over that list, ~7 asks each
+4. **the QA round**, before you are stopped: clio and the codie each walk the final boards for gaps, you fix them, dima sees every fix;
+   the design is done only when no side finds one
 
-an outline is a good wireframe, never a rough one.
+## 2. frames — takes that cover the axes
 
-## 2. frames — four takes that cover the axes
-
-The spread is **4 takes at the four corners of the two axes** (low-low, low-high, high-low,
-high-high). Choose them as a set, never one at a time:
+The takes sit at different corners of the two axes. Choose them as a set, never one at a time:
 
 - list ~8 candidate frames, each a one-line thesis with your honest probability that a designer
   would draw it. keep one per corner, and at least one with a low probability that still fits
@@ -118,27 +113,21 @@ Only then render.
 Print the canvas link, then one line per take: its axis position and thesis. Say out loud that a
 middle take tends to win because it is in the middle, so dima picks the corner he wants.
 
-- **dima picks by commenting on the canvas, never by describing boards in text**:
-  a «best …» comment on the part he likes, a steer comment on what to change. clio collects the
-  comments and writes the merge brief (her side lives in `x:crew-lead`); you draw ONE merged take from it.
 - **the designer asks dima only through design-loupe** (`~/projects/bytes/apps/design-loupe`, read its
   `GLOSSARY.md`): a round of asks in `jobs/<app>/asks.json`, each pinned with `id="ask-N"` on the element
   it is about, a recommendation and why on every ask, ~7 asks a round at most. the round's page is a clickable
   link, never a bare url: the orbit ask's `link` and the reply. he answers in place and hands the round over; act once
-  per handover — mark each seen, then applied, its id off then. read his canvas comments only with
-  `read_comments`: it shows those he sent by Send to Claude; `read_all_comments` blocks you on cc's
-  permission ask, so ask him to send them. batch: on «round» or 3 quiet minutes, publish once,
-  resolve together. a question you cannot answer from the board goes into the next loupe round.
+  per handover — mark each seen, then applied, its id off then. at every handover, or his «round», read all his open canvas
+  comments unasked, a «best …» one marking what he likes (`read_all_comments`; cc asks him once a read, so tell him first), publish once, resolve together.
+  a look word of his (pearl, crisp) comes back as three small samples before a redraw; a part rejected twice, as a sheet of 3–5 ways.
   one channel per question — clio never relays a pick for a question an ask already carries.
 - **every applied pick is logged the moment it is applied**, one line in `jobs/<app>/decision.md`: the ask
   id, his words verbatim, the picked option, the board's exact title, and a tag: `→ ftr` when it changes what
   the app does (one given/then sentence, naming the FTR line it replaces), `→ look` otherwise. the file ends
   with `sent to clio through ask-N, <date>`; a new or resumed session reads it first and logs below that
   marker (dima, 2026-11-23: «everything we decide here should be handed over to clio»).
-- **comment rounds on a long session cost most**: a fresh session per batch, reading the brief and the files, beats one at 700k
+- **a long session costs most**: past half your context, a second wind onto your handoff at a round's end
 - a mash-up across takes is expected; name which two choices the axes bundled, for the next brief.
-- after the pick: **2–3 variants** of it, now covering the brief's states.
-- **three iteration rounds at most per phase, polish excepted.** a fourth means the brief is wrong: back to the interview.
 
 ## 6. critique before the handoff
 
@@ -175,4 +164,3 @@ end («↓68.4k tokens»); never write «not measurable».
 The takes sit on the canvas and in `takes/`, each labelled by axis position; the ledger has its
 line; and either `decision.md` + `contract.md` are written after dima's pick, or the job stopped
 at a named step with the reason.
-

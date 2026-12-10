@@ -45,8 +45,10 @@ if (open.length > 0) {
     writeFileSync(FLAGGED_PATH, `${[...flagged, ...open].join('\n')}\n`);
     console.log(
         JSON.stringify({
-            decision: 'block',
-            reason: `${open.length === 1 ? 'a crow note' : 'crow notes'} (a sent note or a plan finding) with no verdict: ${open.join(', ')}. vet each with \`bun run --cwd ~/frame crow:note-vet ok|miss <id> <why> --changed file|reply|ask|ticket|none --ref <path|id>\` — every one is counted; dima already sees the reply above, so print nothing new unless the verdict changes it.`,
+            hookSpecificOutput: {
+                additionalContext: `${open.length === 1 ? 'a crow note' : 'crow notes'} (a sent note or a plan finding) with no verdict: ${open.join(', ')}. vet each with \`bun run --cwd ~/frame crow:note-vet ok|miss <id> <why> --changed file|reply|ask|ticket|none --ref <path|id>\` — every one is counted, in your next turn.`,
+                hookEventName: 'Stop',
+            },
         }),
     );
 }

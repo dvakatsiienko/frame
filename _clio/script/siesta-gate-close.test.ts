@@ -92,7 +92,7 @@ describe('the siesta closes on dima’s word', () => {
         expect(siesta(home).open).toBe(false);
     });
 
-    test('the 11-02 shape: three member turns, one block, closed only by him', () => {
+    test('the 11-02 shape: three member turns, one hint, closed only by him', () => {
         const home = fixtureHome();
         commit(home, 40, 'clio');
         const outs = [0, 1, 2].map(() => {
@@ -100,7 +100,7 @@ describe('the siesta closes on dima’s word', () => {
             return stop(home, stopInput(home));
         });
         expect(said(outs[0])).toContain('siesta due');
-        expect(outs.map((o) => o && 'decision' in o)).toEqual([
+        expect(outs.map((o) => o && 'hookSpecificOutput' in o)).toEqual([
             true,
             undefined,
             undefined,

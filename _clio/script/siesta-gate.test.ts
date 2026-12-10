@@ -72,6 +72,8 @@ describe('the cli', () => {
         commit(home, 40, 'clio');
         const out = run(home, ['stop'], JSON.stringify(stopInput(home)));
         expect(out.status).toBe(0);
-        expect(JSON.parse(out.stdout)).toMatchObject({ decision: 'block' });
+        expect(JSON.parse(out.stdout)).toMatchObject({
+            hookSpecificOutput: { hookEventName: 'Stop' },
+        });
     });
 });

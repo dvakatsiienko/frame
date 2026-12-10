@@ -52,7 +52,7 @@ Print this block at the top of the questions message, every job:
 Two question kinds, never mixed in one question:
 
 - **character** — a fixed lean every take shares (quiet or expressive). dima picks a side.
-- **axes** — what the 4 takes vary. dima picks a *pair*, never a side; say so in the question
+- **axes** — what the takes vary. dima picks a *pair*, never a side; say so in the question
   («the 4 takes differ on this — pick which difference you want to see»).
 
 The shape, in plain markdown (never inside a code fence):
@@ -85,7 +85,7 @@ The questions, drop any the prep settled:
    states now
    - the window shapes too: the key view at the app's real sizes (wide, tall, narrow — and for a
      piece that does not fill the screen, what the empty bands hold)
-10. the spread — 4 takes, blind, files only, or his changes
+10. the spread — 3 takes, blind, files only, or his changes
 
 ## 5. the gate — before the brief is written
 
@@ -105,7 +105,7 @@ headings, so the build later reads the same words:
 ```md
 # <app> — brief v1
 
-mode: full | quick · blind: yes | no · spread: 4 · share: files | artifact
+mode: full | quick · blind: yes | no · spread: 3 · share: files | artifact
 map: jobs/<app>/map.md   ← blind only
 
 ## Users

@@ -17,11 +17,13 @@ import {
 } from './siesta-gate-world.ts';
 
 describe('the siesta comes due', () => {
-    test('40 files of clio’s block the first stop of the epoch, then stay quiet', () => {
+    test('40 files of clio’s hint at the first stop of the epoch, then stay quiet', () => {
         const home = fixtureHome();
         commit(home, 40, 'clio');
         const first = stop(home, stopInput(home));
-        expect(first).toMatchObject({ decision: 'block' });
+        expect(first).toMatchObject({
+            hookSpecificOutput: { hookEventName: 'Stop' },
+        });
         expect(said(first)).toContain('siesta due');
         expect(stop(home, stopInput(home))).toBeUndefined();
     });
@@ -46,7 +48,7 @@ describe('the siesta comes due', () => {
             new Date(Date.now() + 5000),
         );
         expect(stop(home, stopInput(home))).toMatchObject({
-            decision: 'block',
+            hookSpecificOutput: { hookEventName: 'Stop' },
         });
     });
 
@@ -92,17 +94,17 @@ describe('the siesta comes due', () => {
         const active = { ...stopInput(home), stop_hook_active: true };
         expect(stop(home, active)).toBeUndefined();
         expect(stop(home, stopInput(home))).toMatchObject({
-            decision: 'block',
+            hookSpecificOutput: { hookEventName: 'Stop' },
         });
     });
 });
 
 describe('an ignored siesta comes back', () => {
-    test('after the epoch’s block, his own prompts carry the reminder until it opens', () => {
+    test('after the epoch’s hint, his own prompts carry the reminder until it opens', () => {
         const home = fixtureHome();
         commit(home, 40, 'clio');
         expect(stop(home, stopInput(home))).toMatchObject({
-            decision: 'block',
+            hookSpecificOutput: { hookEventName: 'Stop' },
         });
         expect(stop(home, stopInput(home))).toBeUndefined();
         expect(prompt(home, { prompt: 'next thing' })).toContain('siesta due');
@@ -116,7 +118,7 @@ describe('an ignored siesta comes back', () => {
         writeSiesta(home, { card_printed: false, highs: [], open: true });
         commit(home, 40, 'clio');
         expect(stop(home, stopInput(home))).toMatchObject({
-            decision: 'block',
+            hookSpecificOutput: { hookEventName: 'Stop' },
         });
         expect(prompt(home, { prompt: 'next thing' })).toContain('siesta due');
     });
@@ -154,7 +156,7 @@ describe('the warn-only undo', () => {
 });
 
 describe('every clio on its own stamp', () => {
-    test('an ignored nudge blocks again after an hour, not before', () => {
+    test('an ignored nudge hints again after an hour, not before', () => {
         const home = fixtureHome();
         commit(home, 40, 'clio');
         expect(said(stop(home, stopInput(home)))).toContain('siesta due');
@@ -164,7 +166,7 @@ describe('every clio on its own stamp', () => {
             nudged_at: new Date(Date.now() - 2 * HOUR).toISOString(),
         });
         expect(stop(home, stopInput(home))).toMatchObject({
-            decision: 'block',
+            hookSpecificOutput: { hookEventName: 'Stop' },
         });
     });
 

@@ -134,7 +134,8 @@ export function stop(home: string, input: StopInput) {
             '📬 the halt stopped crow and no CST followed — write it now (`clio:halt` phase 5, `x handoff write`)',
         );
     // FRM-495: his `?` lines left unanswered · FRM-494: a member-woken turn that printed
-    const isBlock = gate.isBlocking && (isSiestaNudged || isCstOwed);
+    // a due siesta waits for the next prompt: the block buried his reports, 21 forced turns in a day (his yes, 10 Dec)
+    const isBlock = gate.isBlocking && isCstOwed;
     writeSiesta(home, state, thread);
     if (!checks.length) return undefined;
     const line = checks.join('; ');

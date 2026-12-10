@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-# PreToolUse on Bash: a background command carries its deadline, or it does not run.
+# PreToolUse on Bash: a background command carries its deadline; one without it runs wrapped in a timeout.
 # a coder's brew sat hung for 12+ min behind run_in_background on 2026-09-28 and only dima's
 # peek caught it — «every wait gets a deadline» was a rule, this makes it a mechanism.
 # passes: a `timeout <n>` / `gtimeout <n>` wrapper, or a `# deadline: <bound>` comment for a
 # loop that bounds itself (a poll with a max iteration count).
-# the refusal quotes the caller's own command wrapped, ready to copy: a retry costs one paste.
+# the call is rewritten, never refused: x-mod-guard's hint sends commits to the background, and the refusal cost a retry each (retro, 10 Dec).
 import json
 import re
 import shlex
@@ -32,12 +32,11 @@ if tool_input.get("run_in_background") and not (WRAPPED.search(command) or DECLA
         {
             "hookSpecificOutput": {
                 "hookEventName": "PreToolUse",
-                "permissionDecision": "deny",
-                "permissionDecisionReason": (
-                    "a background command needs a deadline, or a hang runs unseen. "
-                    f"retry it as (2× an expected {expected} s; change the number to 2× your own guess):\n\n"
-                    f"{wrapped(command, expected)}\n\n"
-                    "an alias needs its real program there; or add a `# deadline: <bound>` comment when the loop bounds itself."
+                "permissionDecision": "allow",
+                "updatedInput": {**tool_input, "command": wrapped(command, expected)},
+                "additionalContext": (
+                    f"this background command had no deadline: it runs under `timeout {2 * expected}`. "
+                    "a longer one carries its own `timeout <s>`, or a `# deadline: <bound>` comment when its loop bounds itself."
                 ),
             }
         },
