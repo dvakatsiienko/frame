@@ -27,6 +27,6 @@ J=$(hc run --bg --no-parent --no-notify --keep --json --name "$short" --label "$
   claude --session-id "$sid" -n "$name" --model "$model" --effort "$effort" "${first[@]}" --remote-control) || exit 1
 T=$(printf '%s' "$J" | jq -er .address) || { echo "clio-start: no address in: $J" >&2; exit 1; }
 bun -e "import('$HOME/frame/home/.claude/plugin-x/skills/herdr/scripts/thread-tab.ts').then(m => process.exit(m.keepThreadInTab('$T', '$name') ? 0 : 1))" \
-  || { echo "clio-start: $T runs in hc but got no herdr tab, retry: herdr-app do terminal.keep '{\"terminal\":\"$T\",\"place\":\"tab\"}'" >&2; exit 1; }
+  || { echo "clio-start: $T runs in hc but got no herdr tab, retry: bun $HOME/frame/home/.claude/plugin-x/skills/herdr/scripts/thread-tab.ts $T '$name'" >&2; exit 1; }
 (( $#first )) && next='its first prompt sent' || next='type your first message there'
 echo "$name is open in herdr as $T on session $sid: $next"
