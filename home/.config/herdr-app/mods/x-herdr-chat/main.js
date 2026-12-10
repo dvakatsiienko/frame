@@ -316,6 +316,7 @@ export default class Chat extends View {
             this.noteAsk = { at, id };
             setShared(NOTE_CLICK, Date.now());
         },
+        noteShutBy: (at) => this.quillMini.shutBy(at),
         openNote: (id, at, cx) => this.quillMini.openNote(id, at, cx),
         pictures: this.pictures,
         quillMini: (t) => this.quillMini.view(t),

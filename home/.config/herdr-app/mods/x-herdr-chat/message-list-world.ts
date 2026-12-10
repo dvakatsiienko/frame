@@ -38,6 +38,7 @@ export function createWindow(
     first: (px: number) => number,
     shortFrames = 1,
     frameMs = FRAME_MS,
+    doors: Record<string, unknown> = {},
 ) {
     let rows = real.map((_, i) => ({
         id: `r${i}`,
@@ -73,6 +74,8 @@ export function createWindow(
         opened: [] as (string | null)[],
         /** a drawn body's selection handler, by row */
         reports: new Map<string, Handler>(),
+        /** the note whose row under a message is `r4` */
+        rowNote: 'n1',
         source: 'the written source',
         /** selections told to the popup */
         /** a drawn square's press, by row */
@@ -92,6 +95,7 @@ export function createWindow(
         heights: createHeights(),
         loadEarlier: () => earlier.push(1),
         noteClicked: (id: string, at: unknown) => bodies.noted.push([id, at]),
+        noteShutBy: () => null,
         openNote: (id: string, at: unknown) => annotated.push([id, at]),
         pictures: {
             isOpen: () => bodies.isViewerOpen,
@@ -143,7 +147,7 @@ export function createWindow(
             markTurn: () => {},
             press: (_rows: unknown, key: string, picture: string | null) => {
                 bodies.opened.push(picture);
-                if (key === 'r4') return { id: 'n1', kind: 'note' };
+                if (key === 'r4') return { id: bodies.rowNote, kind: 'note' };
                 return key === 'r2'
                     ? { kind: 'file', path: '/tmp/x.command' }
                     : null;
@@ -165,6 +169,7 @@ export function createWindow(
         say: (note: string) => gpui.opened.push([note]),
         threadName: () => '🦉 clio',
         unsend: () => {},
+        ...doors,
     } as never);
     let isDirty = true;
     const timers: { at: number; run: () => void }[] = [];

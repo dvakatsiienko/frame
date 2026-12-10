@@ -129,6 +129,8 @@ export function createQuillMini(deps) {
     const sending = new Set();
     /** the ⌘ of a ⌘Enter is down */
     let isCmdDown = false;
+    /** the note whose box his last left press outside it shut, and where that press was @type {{ id: string, at: Point } | null} */
+    let shut = null;
     /** why the last press did nothing, while the note stands where it stood; `isKept`: past his next key too @type {{ words: string, at: string, isKept: boolean } | null} */
     let said = null;
     const enter = createKeyPress();
@@ -590,7 +592,13 @@ export function createQuillMini(deps) {
                                 box?.focus();
                         })
                         .on_mouse_up('right', (_e, cx) => cx.stop_propagation())
-                        .on_mouse_down_out((_e, cx) => close(cx))
+                        .on_mouse_down_out((e, cx) => {
+                            shut =
+                                open && e?.button === 'left'
+                                    ? { at: e.position, id: open.id }
+                                    : null;
+                            close(cx);
+                        })
                         .on_action(ENTER, (_e, cx) => {
                             if (enter.pressed() === 'act') join(cx);
                         })
@@ -752,6 +760,17 @@ export function createQuillMini(deps) {
             return drop();
         },
         show,
+        /**
+         * the note whose box this very press shut, so its click on the note's words leaves it shut (FRM-723:W15); asked
+         * once a press @param {Point} at the press's place in the window @returns {string | null}
+         */
+        shutBy(at) {
+            const last = shut;
+            shut = null;
+            return last && last.at.x === at.x && last.at.y === at.y
+                ? last.id
+                : null;
+        },
         start,
         toggle,
         view,

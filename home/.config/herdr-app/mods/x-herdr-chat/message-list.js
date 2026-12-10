@@ -54,6 +54,7 @@ export const placeKey = (file) => `place:${file}`;
  * @property {ReturnType<typeof import('./heights.js').createHeights>} heights
  * @property {(t: Theme) => any} quillMini the quill-mini over the list, null while it is shut
  * @property {() => string} threadName the shown thread as antenna names it, for the menu's «tell <thread>»
+ * @property {(at: { x: number, y: number }) => string | null} noteShutBy the note whose box the press at this place shut
  * @property {(id: string, at: { x: number, y: number } | null) => void} noteClicked a click on a note's words: the chat opens it at
  *   its own next draw, under the press
  * @property {(cx: Context) => void} loadEarlier the next older page, asked near the first row
@@ -116,6 +117,8 @@ export function createMessageList(deps) {
     let pressedAt = null;
     /** the last left press, in the window's px, where the reaction picker opens @type {{ x: number, y: number } | null} */
     let pressedWin = null;
+    /** the note whose box his last press shut: its click does not open it again @type {string | null} */
+    let shutNote = null;
     /** the items on screen @type {string[]} */
     let drawnKeys = [];
     /**
@@ -324,7 +327,7 @@ export function createMessageList(deps) {
                 else if (press?.kind === 'unsend')
                     deps.unsend(press.queued, cx);
                 else if (press?.kind === 'file') openFile(press.path, cx);
-                else if (press?.kind === 'note')
+                else if (press?.kind === 'note' && press.id !== shutNote)
                     deps.openNote(press.id, pressedAt, cx);
             })
             .size_full();
@@ -362,6 +365,7 @@ export function createMessageList(deps) {
                         ? { x: local.x / zoom, y: local.y / zoom }
                         : null;
                     pressedWin = event.position ?? null;
+                    shutNote = pressedWin ? deps.noteShutBy(pressedWin) : null;
                     pressed = pressing;
                     pressing = null;
                     cx.stop_propagation();
@@ -694,7 +698,10 @@ export function createMessageList(deps) {
         // herdr follows a link on any button's mouse-up, one under an open menu or the viewer too
         if (messageMenu.state || deps.pictures.isOpen()) return;
         const note = noteOfUrl(url);
-        if (note) return deps.noteClicked(note, pressedAt);
+        if (note) {
+            if (note !== shutNote) deps.noteClicked(note, pressedAt);
+            return;
+        }
         const path = pathOf(url, row, home());
         if (!path) {
             if (/^https?:/.test(url)) cx.open_url(url);
