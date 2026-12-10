@@ -1,7 +1,7 @@
 ---
 status: live
 until: 2026-12-17
-kill-read: 2026-12-10
+kill-read: 2026-12-10 fired: the last two logged slices (FRM-291 G and H) each read a guide and built nothing differently; 5 slices, 4 guides read, 2 small changes; no search or retrieve call found in the 3–4 Dec speak worktree transcripts, so those UI steps skipped it; the drop waits on dima's tick
 fits: codie:ts
 dies-when: the verdict line below is written
 ---
