@@ -741,6 +741,10 @@ test.each([
         join(s.repo, 'script/lib/x-go-reads.txt'),
         'script/index-run.sh\n',
     );
+    copyFileSync(
+        join(root, 'script/gate-queue.sh'),
+        join(s.repo, 'script/gate-queue.sh'),
+    );
     git('add', 'script/lib/x-go-reads.txt');
     const tree = execFileSync('git', ['write-tree'], {
         cwd: s.repo,
@@ -755,7 +759,11 @@ test.each([
     const run = spawnSync('sh', ['-c', hookLine('x-go-reads')], {
         cwd: s.repo,
         encoding: 'utf8',
-        env: s.stageEnv,
+        env: {
+            ...s.stageEnv,
+            GATE_QUEUE_HELD: '',
+            X_STATE: mkdtempSync(join(tmpdir(), 'index-run-state-')),
+        },
         timeout: 20_000,
     });
 
