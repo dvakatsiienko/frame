@@ -3,6 +3,7 @@ import type { On } from 'claude-code';
 import {
     allAsksTicks,
     isAllAsksMarkable,
+    linkLabel,
     orbitOp,
     tickLines,
 } from '../hooks/orbit.ts';
@@ -488,7 +489,7 @@ for (const [what, line, words] of [
     [
         'a file for dima goes in link, named in the body',
         'add',
-        'a file or page in link (https/obsidian:// url or path), named in words in body; pictures to compare: one in link, the rest as paths in body.',
+        'a file or page in link (https, localhost, obsidian or path), named in words in body; pictures to compare: one in link, the rest as paths in body.',
     ],
     [
         'an ask is a title, its topic, and a body, the fact that decides',
@@ -565,7 +566,7 @@ test('a link that is neither an https url nor a file path is refused, and no ask
     await start($);
     const r = await addLinked($, 'javascript:alert(1)');
     expect([r.deny, w.store.has('asks:o1o1o1o1-orbit')]).toEqual([
-        'orbit add: «the proposal for the catch kinds»: link «javascript:alert(1)» is neither an https url, an obsidian://open url nor a file path (/… or ~/…)',
+        'orbit add: «the proposal for the catch kinds»: link «javascript:alert(1)» is neither an https url, a local page (http://localhost:…), an obsidian://open url nor a file path (/… or ~/…)',
         false,
     ]);
 });
@@ -578,7 +579,7 @@ test('an obsidian:// link that writes (new, overwrite) is refused, and no ask la
         'obsidian://new?vault=v&file=_hq%2Finbox&overwrite=true',
     );
     expect([r.deny, w.store.has('asks:o1o1o1o1-orbit')]).toEqual([
-        'orbit add: «the proposal for the catch kinds»: link «obsidian://new?vault=v&file=_hq%2Finbox&» is neither an https url, an obsidian://open url nor a file path (/… or ~/…)',
+        'orbit add: «the proposal for the catch kinds»: link «obsidian://new?vault=v&file=_hq%2Finbox&» is neither an https url, a local page (http://localhost:…), an obsidian://open url nor a file path (/… or ~/…)',
         false,
     ]);
 });
@@ -586,10 +587,29 @@ test('an obsidian:// link that writes (new, overwrite) is refused, and no ask la
 test('an http url, a file:// url and a bare word are still refused as links', async ($, on) => {
     world(on);
     await start($);
-    for (const link of ['http://x.test/a', 'file:///etc/passwd', 'inbox.md'])
+    for (const link of [
+        'http://x.test/a',
+        'http://localhost.x.test/a',
+        'http://localhost:80@x.test/a',
+        'file:///etc/passwd',
+        'inbox.md',
+    ])
         expect((await addLinked($, link)).deny).toContain(
             'is neither an https url',
         );
+});
+
+test('a page this mac serves is a link, named by its host', async ($, on) => {
+    world(on);
+    await start($);
+    for (const link of [
+        'http://localhost:5181/herdr/ask/1',
+        'http://127.0.0.1:7390',
+    ])
+        expect((await addLinked($, link)).deny).toBeUndefined();
+    expect(linkLabel('http://localhost:5181/herdr/ask/1')).toBe(
+        'localhost:5181',
+    );
 });
 
 test('orbit registers loaded up front, never behind ToolSearch', async ($, on) => {

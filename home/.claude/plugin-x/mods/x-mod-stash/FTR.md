@@ -582,9 +582,9 @@
   - proof: tests/orbit.test.ts::open asks come back when the session is resumed in a new process (+ phases, folded card, mobile mode, held member pings, week-old drop, ids keep counting, /clear empty)
 
 - ✅ an ask carries one link dima opens in a click (brief 8)
-  - given clio adds an ask with `link` — an https url, an `obsidian://open` url (a writing `new` or `overwrite` url is refused), or a file path from `/` or `~/`, spaces allowed in the path (an iCloud vault path, FRM-426)
-  - then its row draws `🔗 <host>` as a link to the url, or `🔗 <file name>` (an obsidian url: its note), a press opening it through `open`; any other link (`http://`, `file://`, a bare word) is refused and no ask lands
-  - proof: tests/orbit.test.ts::an ask's https link draws as a link to that url / an ask's file link opens through open / file link may hold spaces / obsidian:// link / an obsidian:// link that writes (new, overwrite) is refused / an http url, a file:// url and a bare word are still refused
+  - given clio adds an ask with `link` — an https url, a page this mac serves (`http://localhost:…`, `http://127.0.0.1:…`: design-loupe; dima, 2026-12-10: «i expected link to design loupe would be a clickable link»), an `obsidian://open` url (a writing `new` or `overwrite` url is refused), or a file path from `/` or `~/`, spaces allowed in the path (an iCloud vault path, FRM-426)
+  - then its row draws `🔗 <host>` as a link to the url, or `🔗 <file name>` (an obsidian url: its note, a local page: its host), a press opening it through `open`; any other link (an outside `http://`, `file://`, a bare word) is refused and no ask lands
+  - proof: tests/orbit.test.ts::an ask's https link draws as a link to that url / an ask's file link opens through open / file link may hold spaces / obsidian:// link / an obsidian:// link that writes (new, overwrite) is refused / an http url, a file:// url and a bare word are still refused / a page this mac serves is a link
 - ✅ ask origin: every ask names its area and why it exists, and who started it when the poster did not (FRM-670)
   - makes: `area`, `areaEmoji`, `why` and `from` on the ask, and on its item under `asks:<sid>` in the store, `from.line` there the starter as drawn («🔧 mods | FRM-662»), so herdr's twin (FRM-620) copies no badge table
   - given `~/.claude/shelf/orbit-areas.txt`, one «word emoji» a line, `#` a comment, when an ask is added, then its `area` is a word of that list as it stands at the call: an edit is live with no reload; none or an unknown one refuses the whole add, the refusal printing the list
