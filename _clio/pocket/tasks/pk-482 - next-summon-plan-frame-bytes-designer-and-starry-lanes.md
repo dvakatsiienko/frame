@@ -26,7 +26,7 @@ the step-by-step plan our next summons run (PK-349:W2849, PK-483:W52); grill rou
 5. once herdr is fully done, the designer draws the cv website while the codie moves on (W59)
 
 ## the frame codie, after herdr
-1. turbo test drive: frame as a bun workspace with turbo, gates as cached tasks first (his o2, o5); the commit diet, FRM-551 folded in: the go vm runs the push-time go run (his o2 19:37; his Q10, W73–W74): each hook check timed first as a baseline, commit keeps format + fast text checks, typecheck, tests and mods tests move to one turbo-cached run at push; timed again after, a check moves only with its number
+1. frame commits in seconds (FRM-741), then frame on turbo at push, remote cache from day one (FRM-740): both shaped and signed 10 Dec, FRM-551 folded in; a side lane with a sixth sense, the herdr codie runs them after FRM-685
 2. mods: FRM-729 open lines
 3. mods: FRM-696 slice 2, the hang-heal cutover (unblocked by his 18:30 word), rider FRM-739 cut the lost-ping ledger
 4. one lane anywhere: meta + x verbs (pr per repo, safe cleanup); done test: one task, frame + bytes, two PRs, both gates ran

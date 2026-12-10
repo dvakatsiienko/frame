@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-10T07:05:25Z'
+updated_date: '2026-12-10T07:43:09Z'
 labels:
   - s
   - clio-main
@@ -55,4 +55,12 @@ PK-349:W2866 (2026-12-10 09:00, dima, o6 steer): the main point why I want turbo
 PK-349:W2867 (2026-12-10 09:00, dima, o6 steer): more specifically, my idea is that you, as a coordinator, would use turbo a lot, since you have lots of knobs and scripts.
 PK-349:W2868 (2026-12-10 09:00, dima, o6 steer): so the research should also investigate what we have in frame and propose the best candidates to turbo-ify, based on the freshest knowledge of turbo's capabilities, so we already know what and how to move to turbo, and use it from day one.
 ↳ homes: W2863 → the roadmap initiative, done 09:02; W2864 → FRM-723:W23; W2865 → habit-ctx-load-balancing; W2866–W2868 → recipes/refresh-monorepo/recipe.md, then FRM-740 at its re-groom
+
+09:43 PK-349:W2869 (2026-12-10 09:40, dima): as for commits, we discussed yesterday the way to simplify them and unload them. ❓ where is that ticket, and when could codie do that part? ❓ maybe it's worth doing before turbo?
+PK-349:W2870 (2026-12-10 09:40, dima): turbo: interesting data. let's wire proper remote caching right away, from day 1, and utilize it.
+PK-349:W2871 (2026-12-10 09:40, dima): yes, I agree to start off with the push optimization.
+PK-349:W2872 (2026-12-10 09:40, dima): make sure very good, solid caching defaults are set from day 1, and good baseline turbo settings overall here in frame.
+PK-349:W2873 (2026-12-10 09:40, dima): make sure codie also reads the research data and actually consults the turborepo docs while he implements turbo support in frame.
+PK-349:W2874 (2026-12-10 09:40, dima): let's fully shape turbo so the herdr codie has planned work, then interview me.
+↳ homes: W2869 → FRM-741; W2870–W2874 → FRM-740; his herdr words → FRM-591:W23–W43 and ~/projects/studio/jobs/herdr/wants.md
 <!-- SECTION:NOTES:END -->
