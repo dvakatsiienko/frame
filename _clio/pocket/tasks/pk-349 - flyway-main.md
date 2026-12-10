@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-10T12:25:50Z'
+updated_date: '2026-12-10T13:23:02Z'
 labels:
   - s
   - clio-main
@@ -74,4 +74,8 @@ PK-349:W2876 (2026-12-10 14:21, dima): the designer was just blocked by cc. what
 PK-349:W2877 (2026-12-10 14:21, dima): side question: which ps5 is my backup one, and where did i buy it, from my emails? ❓
 dropped by him at 14:24: «no actions needed, i figured out the version»
 → the block, answered 14:25: read_all_comments always asks; the designer reads with read_comments, in crew-designer
+
+PK-349:W2878 (2026-12-10 15:21, dima): ❓ the block on the designer's comment read cannot be fixed, so the designer's actions with artifacts are always allowed and not blocked?
+PK-349:W2879 (2026-12-10 15:21, dima): ps5: the saves and the unlink and wipe were done yesterday; the OLX listing later.
+→ the block, answered 15:22: cc marks that read «always ask», no setting skips it; at 15:05 it asked again and he allowed it
 <!-- SECTION:NOTES:END -->
