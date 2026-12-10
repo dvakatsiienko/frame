@@ -38,3 +38,24 @@ the last two days were quiet already, so a fall against them alone proves nothin
 - today's copy script with nothing to run: 0.93 to 0.98 s; six at once, about what a commit starts: 1.92 s and 8.15 s of system cpu
 - the file tree alone from git: 0.37 to 0.79 s
 - a clone of a finished copy: 0.04 s and 0.02 s of system cpu; six at once 0.19 s; deleting one 0.15 s
+
+### many at once and one beside a push, 10 Dec 13:00 to 13:34
+
+one-file ts commits in separate worktrees of a throwaway clone, each beside a real `x lane push` that runs its suite; one run each, the load at the start in brackets. «old» is main at 149fa6ab, «new» is 2747bdbd, «new, own tests only» is a9a40db5.
+
+- one commit alone, no push, five each: old median 6.6 s, new 5.3 s
+- eight at once:
+  - old: median 76.8 s, worst 105.3 s, none refused, push green (4.8)
+  - new: 29.9 s, 30.2 s, one refused, push red (7.9)
+  - new, own tests only: 24.3 s, 24.7 s, none refused, push green (21.1); with a file 17 test files read: 25.7 s, 26.2 s, none refused, push green (33.6)
+- sixteen at once:
+  - old: 157.4 s, 220.1 s, none refused, push green (33.9)
+  - new: 66.0 s, 66.4 s, one refused, push red (11.4)
+  - new, own tests only: 43.4 s, 44.6 s, none refused, push green (38.8); with a file 17 test files read: 44.6 s, 45.7 s, one refused, push green (59.3)
+- one commit beside a push, ten rounds, the line is every one under 10 s: **not met**
+  - new: 10.2 to 15.8 s, 9 of 10 at 10 s or more (27.6 to 91.0)
+  - new, own tests only: 7.7 to 20.5 s, 4 of 10 at 10 s or more (11.1 to 46.2)
+
+the loads carry over from the run before, so the rows are not of like load.
+
+where a lone commit's seconds still go: the test step took 3 to 12 s in these ten rounds and ran no test at all, only to learn that none is related; the typecheck beside it 2 to 6 s.
