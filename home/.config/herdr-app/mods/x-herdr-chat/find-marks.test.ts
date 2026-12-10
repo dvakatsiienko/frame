@@ -381,8 +381,10 @@ test('a waiting message leaves at its ↩️, and shows again when the pull ends
         queued: 'and the dark one',
     } as never;
     const shown = () => view.shown([waiting], { tools: 'show' } as never);
-    const press = view.press(shown(), 'waiting-1#unsend');
+    const drawn = shown();
+    const press = view.press(drawn, 'waiting-1#unsend');
     expect(shown()).toEqual([]);
+    expect(view.press(drawn, 'waiting-1#unsend')).toBeNull();
     if (press?.kind === 'unsend') press.done();
     expect(shown().map((r) => r.id)).toEqual(['waiting-1', 'waiting-1#unsend']);
 });

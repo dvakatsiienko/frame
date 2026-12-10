@@ -320,7 +320,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - when dima clicks ↩️, beside its time, on one before it joins
   - then the thread never receives it and its text is back in his quill, before anything he had typed there
   - and the others queued with it are sent again in their order
-  - and the bubble goes at the press and the cursor sits in the quill; one a turn took first says «It joined the turn first»; one still queued when the pull ends shows again (FRM-723, 10 Dec)
+  - and the bubble goes at the press and the cursor sits in the quill; one a turn took first says «It joined the turn first»; one still queued when the pull ends shows again, and a double click is one press (FRM-723, 10 Dec)
   - and when a message cannot be sent again, or Claude's box cannot be emptied, what was pulled comes back to the quill and the line over the meters says so
   - decision: FRM-563 builds the undo on his waiting row, after his 01:39 «looks ugly, and half baked»
   - decision: Claude Code's vim normal mode: the chat presses `i` before ↑ (probed 2026-11-12)

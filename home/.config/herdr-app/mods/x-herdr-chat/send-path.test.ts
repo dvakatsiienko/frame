@@ -148,7 +148,7 @@ describe('a note sent now', () => {
         spawn: (run: (cx: unknown) => unknown) => run(CX),
         timer: { after: () => {} },
     } as never;
-    async function waiting() {
+    async function waiting(address: string | null = 't1') {
         const files = new Map<string, string>();
         const on = { joined: [], push: [], taken: [], waiting: [] };
         const kept = new Map<string, string>();
@@ -199,7 +199,7 @@ describe('a note sent now', () => {
             sending: () => {
                 told.sendings += 1;
             },
-            shownAddress: () => 't1',
+            shownAddress: () => address,
             shownFile: () => THREAD,
             typingInto,
         });
@@ -432,6 +432,15 @@ describe('a note sent now', () => {
         if (!isBroken) return;
         fail();
         await vi.waitFor(() => expect(first).toHaveBeenCalledTimes(1));
+    });
+    test('a ↩️ in a thread outside herdr says so', async () => {
+        const w = await waiting(null);
+        const done = vi.fn();
+        w.path.unsend('else', {} as never, done);
+        expect([done.mock.calls.length, w.said]).toEqual([
+            1,
+            ['Not taken back: this thread does not run in herdr'],
+        ]);
     });
     test('another’s × re-sent and stopped at 30 s goes once more, never «Not sent again»', async () => {
         const w = await waiting();

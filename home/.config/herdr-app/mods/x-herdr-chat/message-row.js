@@ -735,6 +735,8 @@ export function createMessageRows(deps) {
                 if (!pressed.queued) return null;
                 // the bubble leaves at the press, before the pull: his words are on their way back (his 20:24 «clunky»)
                 const waiting = id.slice(0, -'#unsend'.length);
+                // a double click's second press: the pull of the first still runs
+                if (takenBack.has(waiting)) return null;
                 takenBack.add(waiting);
                 return {
                     // a pull that took it removed its row: one still queued shows again

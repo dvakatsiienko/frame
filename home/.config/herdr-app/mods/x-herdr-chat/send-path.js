@@ -322,7 +322,9 @@ export function createSendPath({
         if (!address || !file || typingInto.has(address)) {
             done();
             return say(
-                'Not taken back: the chat is typing into this thread',
+                address && file
+                    ? 'Not taken back: the chat is typing into this thread'
+                    : 'Not taken back: this thread does not run in herdr',
                 cx,
             );
         }
