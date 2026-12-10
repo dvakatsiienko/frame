@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-10T13:23:02Z'
+updated_date: '2026-12-10T14:51:19Z'
 labels:
   - s
   - clio-main
@@ -78,4 +78,7 @@ dropped by him at 14:24: «no actions needed, i figured out the version»
 PK-349:W2878 (2026-12-10 15:21, dima): ❓ the block on the designer's comment read cannot be fixed, so the designer's actions with artifacts are always allowed and not blocked?
 PK-349:W2879 (2026-12-10 15:21, dima): ps5: the saves and the unlink and wipe were done yesterday; the OLX listing later.
 → the block, answered 15:22: cc marks that read «always ask», no setting skips it; at 15:05 it asked again and he allowed it
+
+PK-349:W2880 (2026-12-10 16:32, dima): fold the hondashi cooking ideas into obsidian as one note, with quick steps for each proposed use.
+→ done 16:32: cooking/hondashi – quick ideas.md in his vault
 <!-- SECTION:NOTES:END -->
