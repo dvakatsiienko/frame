@@ -24,11 +24,14 @@ describe('the context meter', () => {
         ]);
     });
 
-    test("his chat settings give the lines; a missing one is the stash's default", () => {
-        expect(
-            windOf({ 'stash.wind.must': 80, 'stash.wind.notice': 70 }),
-        ).toEqual({ must: 80, notice: 70 });
-        expect(windOf({ 'stash.wind.must': 'x' })).toEqual(WIND);
-        expect(windOf(undefined)).toEqual(WIND);
+    test('the lines are the pair the stash applies; a missing or unfit one is its default', () => {
+        const store = (applied: object) => JSON.stringify({ applied, v: 1 });
+        expect(windOf(store({ 'wind-at': 80, 'wind-notice': 70 }))).toEqual({
+            must: 80,
+            notice: 70,
+        });
+        expect(windOf(store({ 'wind-at': 'x' }))).toEqual(WIND);
+        expect(windOf('{oops')).toEqual(WIND);
+        expect(windOf(null)).toEqual(WIND);
     });
 });

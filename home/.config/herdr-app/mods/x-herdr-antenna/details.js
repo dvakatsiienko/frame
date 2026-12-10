@@ -120,9 +120,9 @@ export function waitShown(wait) {
     return words.length < 3 ? 'waiting on a background task' : kept;
 }
 
-/** @typedef {{ notice: number, must: number }} Wind the second wind's lines, his own in chat settings */
+/** @typedef {{ notice: number, must: number }} Wind the second wind's lines, in % context */
 
-/** the second wind's defaults, while his chat settings were never read */
+/** the second wind's defaults, while the stash wrote no line of its own */
 export const WIND = { must: 65, notice: 55 };
 
 /** the context meter's level: warm where his second wind notices, hot where it must
@@ -132,14 +132,23 @@ export function meterLevel(percent, wind = WIND) {
     return percent >= wind.notice ? 'warm' : 'calm';
 }
 
-/** his wind lines from the chat settings, the defaults for any missing or unfit one @param {unknown} settings
- * @returns {Wind} */
-export function windOf(settings) {
-    const s = /** @type {Record<string, unknown>} */ (settings ?? {});
+// herdr's settings and cc's 🎛️ pane both edit the two lines, the last edit wins: x-mod-stash writes the pair it applies here
+export const WIND_STORE = '.claude/shelf/second-wind.json';
+
+/** the wind lines as the stash applies them, the default for any missing or unfit one
+ * @param {string | null} text the store's text @returns {Wind} */
+export function windOf(text) {
+    /** @type {Record<string, unknown>} */
+    let applied = {};
+    try {
+        applied = JSON.parse(text ?? '')?.applied ?? {};
+    } catch {}
     const at = (/** @type {string} */ key, /** @type {number} */ fallback) =>
-        typeof s[key] === 'number' ? /** @type {number} */ (s[key]) : fallback;
+        typeof applied[key] === 'number'
+            ? /** @type {number} */ (applied[key])
+            : fallback;
     return {
-        must: at('stash.wind.must', WIND.must),
-        notice: at('stash.wind.notice', WIND.notice),
+        must: at('wind-at', WIND.must),
+        notice: at('wind-notice', WIND.notice),
     };
 }

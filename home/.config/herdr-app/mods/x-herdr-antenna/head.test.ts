@@ -4,7 +4,9 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 type El = { id: string | null; kids: unknown[]; tooltip: string | null };
 const at = vi.hoisted(() => ({
     agents: [] as object[],
+    files: new Map<string, string>(),
     shared: new Map<string, unknown>(),
+    winds: [] as unknown[],
 }));
 const { make } = vi.hoisted(() => ({
     make: (): unknown => {
@@ -30,18 +32,29 @@ const { make } = vi.hoisted(() => ({
 }));
 vi.mock('gpui-kit', () => ({ View: class {}, div: make, svg: make }));
 vi.mock('gpui-base', () => ({ h_flex: make, v_flex: make }));
+vi.mock('./meter.js', () => ({
+    contextMeter: (
+        _t: unknown,
+        _percent: unknown,
+        _look: unknown,
+        wind: unknown,
+    ) => {
+        at.winds.push(wind);
+        return make();
+    },
+}));
 vi.mock('fs/promises', () => ({ readdir: async () => [] }));
 vi.mock('herdr', () => ({
     agents: () => at.agents,
     closeOverlay: vi.fn(),
     exec: vi.fn(),
-    hc: vi.fn(),
+    hc: async () => null,
     home: () => '/Users/me',
     layout: () => ({}),
     nextCommand: () => new Promise(() => {}),
     openOverlay: vi.fn(),
     props: () => null,
-    readTextFile: async () => null,
+    readTextFile: async (path: string) => at.files.get(path) ?? null,
     run: vi.fn(),
     setAgentOrder: vi.fn(),
     setShared: (key: string, value: unknown) => at.shared.set(key, value),
@@ -143,5 +156,29 @@ describe("antenna's head and its spaces as drawn (FRM-620:W86, W87)", () => {
         const { pill, space } = drawn([]);
         expect(pill?.kids).toEqual(['0/10']);
         expect(space('sA')).toEqual([]);
+    });
+});
+
+test('the context meter turns on the lines the stash applies, whichever editor set them', async () => {
+    at.shared.clear();
+    at.files.set(
+        '/Users/me/.claude/shelf/second-wind.json',
+        JSON.stringify({ applied: { 'wind-at': 55, 'wind-notice': 45 } }),
+    );
+    at.files.set(
+        '/Users/me/.claude/shelf/herdr-settings/settings.json',
+        JSON.stringify({ rows: { 'antenna.details.context': true } }),
+    );
+    drawn([]);
+    const view = new Antenna();
+    const running = {
+        ...cx,
+        spawn: (job: (later: unknown) => unknown) => job(running),
+    };
+    view.init(null, running as never);
+    await vi.waitFor(() => {
+        at.winds.length = 0;
+        view.render(running as never);
+        expect(at.winds[0]).toEqual({ must: 55, notice: 45 });
     });
 });

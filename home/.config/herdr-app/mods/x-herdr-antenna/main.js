@@ -25,7 +25,7 @@ import {
 } from 'herdr';
 
 import { busyCounts, busyHint, dotsOf } from './busy.js';
-import { rowDetails, rowFacts, windOf } from './details.js';
+import { WIND, WIND_STORE, rowDetails, rowFacts, windOf } from './details.js';
 import { createListDrag } from './drag-view.js';
 import { contextMeter } from './meter.js';
 import {
@@ -77,9 +77,6 @@ const SETTINGS = `${home()}/.claude/shelf/herdr-settings/settings.json`;
 export const SETTINGS_KEY = 'antenna.settings';
 
 /** antenna's knobs as last saved, the defaults before the first read */
-// the second wind's lines, his own from the chat settings the stash reads, so the meter turns where the wind fires
-const windLines = () => windOf(shared('chat.settings'));
-
 const settingsNow = () =>
     /** @type {Record<string, unknown>} */ (
         shared(SETTINGS_KEY) ?? antennaSettings(null)
@@ -259,8 +256,15 @@ export default class Antenna extends View {
         this.orderNames = stored('orderNames', {});
         // the flag, not an empty order, marks a first run: an order he holds is never started over
         if (stored('seeded', false) !== true) this.seed();
+        // the second wind's two lines, so the context meter turns where the wind fires
+        this.wind = WIND;
         const names = (/** @type {import('gpui-kit').Context} */ cx) =>
             cx.spawn(async (cx) => {
+                this.wind = windOf(
+                    await readTextFile(`${home()}/${WIND_STORE}`).catch(
+                        () => /** @type {string | null} */ (null),
+                    ),
+                );
                 await readNames(agents());
                 publishNames();
                 cx.notify();
@@ -730,7 +734,7 @@ export default class Antenna extends View {
                                 t,
                                 more.context ? state.context : null,
                                 knobs['antenna.details.meter'],
-                                windLines(),
+                                this.wind,
                             ),
                         ),
                     ),

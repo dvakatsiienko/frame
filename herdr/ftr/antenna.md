@@ -23,6 +23,11 @@ wish: FRM-618 · legend and the other areas: [FTR.md](../FTR.md)
   - when antenna draws
   - then each row shows its 🔥, filled while kept hot, and a press keeps that thread hot as orbit's did; with Model on, each row shows its model and the session's own effort, under it on a two-line row (Wait line on), «opus 5.5 · medium» on one line otherwise, the model alone while no effort was named (FRM-618:W1292, FRM-620:W57)
   - and the time («waiting 2m», «idle 4m») stands left of the model, the model, the meter, 🔥 and the dot keep one column each in every row, a fact not read leaving its column empty (dima, 2026-11-25 13:01: «ui looks like a ladder»)
+- ⬜ a row's context meter turns where the second wind fires
+  - given Context fill on and a thread whose context was read
+  - when antenna draws
+  - then its row shows how full the context is as a ring, bars, a pill or a line («Context meter»): green, amber from the second wind's heads-up line, red from its must line
+  - and the two lines are the pair the stash applies (`~/.claude/shelf/second-wind.json`), so an edit in herdr's settings or in cc's 🎛️ pane moves the colours within seconds; none written yet reads 55 and 65
 - ⬜ a drag orders the rows, no sort and no sound button
   - given antenna's rows
   - when he drags one within its space
