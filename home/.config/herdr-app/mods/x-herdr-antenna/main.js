@@ -562,6 +562,11 @@ export default class Antenna extends View {
 
     /** @param {Context} cx */
     render(cx) {
+        return this.draw(cx).font_family(sans());
+    }
+
+    /** @param {Context} cx */
+    draw(cx) {
         const t = /** @type {Theme} */ (theme());
         const knobs = settingsNow();
         if (this.isPopup) return settingsPopup(t, knobs, saveSetting);

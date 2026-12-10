@@ -71,7 +71,7 @@ import {
 import { TAB_HELD, createTabMember, loopOf } from './tab-loop.js';
 import { START_ROW, createThreadFeed } from './thread-feed.js';
 import { NAMES_KEY } from './thread-keys.js';
-import { sans } from './ui-type.js';
+import { UI_FONT, sans } from './ui-type.js';
 
 /** @typedef {import('./chat-types.js').Color} Color */
 /** @typedef {import('./chat-types.js').Context} Context */
@@ -443,13 +443,14 @@ export default class Chat extends View {
 
     /** @param {Context} _cx */
     render(_cx) {
-        if (this.settingsWindow) return this.settingsWindow.render();
+        if (this.settingsWindow)
+            return this.settingsWindow.render().font_family(sans());
         if (props()?.reactSeven)
             return sevenView(
                 /** @type {Theme} */ (readableTheme(theme())),
                 props().reactSeven,
                 props().overlay,
-            );
+            ).font_family(sans());
         // a theme that paints the terminal in its text colour (win98) gives the chat a background he can read on
         const t = /** @type {Theme} */ (readableTheme(theme()));
         // the chat finds its own thread, as the old chat did; on screen it names it for the deck's ⌘⇧K, hidden it names none
@@ -865,6 +866,8 @@ export default class Chat extends View {
         this.band.applySettings(values);
         this.isShowMore = values['chatter.showMore'] === true;
         this.picks.applySettings(values);
+        if (shared(UI_FONT) !== values[UI_FONT])
+            setShared(UI_FONT, values[UI_FONT]);
     }
 
     /** the quill-mini on words he selected @param {import('./selection.js').SelectedAt} selected @param {Context} cx */

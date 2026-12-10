@@ -11,7 +11,7 @@ import { fiveHourOf, fivePace } from './five-hour.js';
 import { bandParts, skipWords, statsOf } from './fleet-stats.js';
 import { createStatsRunner } from './runner.js';
 import { USAGE, json, onShelfWrite } from './shelf.js';
-import { SIZE } from './ui-type.js';
+import { SIZE, sans } from './ui-type.js';
 import { createUsagePopup } from './usage-popup.js';
 
 /** @typedef {import('gpui-kit').Context} Context */
@@ -160,6 +160,10 @@ export default class FleetStats extends View {
     }
 
     render() {
+        return this.draw().font_family(sans());
+    }
+
+    draw() {
         const t = /** @type {Theme} */ (theme());
         this.runner.shown();
         const parts =

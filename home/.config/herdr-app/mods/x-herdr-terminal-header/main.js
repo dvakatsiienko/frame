@@ -24,7 +24,7 @@ import {
     theme,
 } from 'herdr';
 
-import { SIZE } from './ui-type.js';
+import { SIZE, sans } from './ui-type.js';
 
 const LABEL = 'x-herdr-terminal';
 const KINDS = 'quickterm.kind'; // { <space id>: "local" | "dev" }
@@ -236,6 +236,10 @@ export default class QuickTerm extends View {
     }
 
     render() {
+        return this.draw().font_family(sans());
+    }
+
+    draw() {
         const t = theme();
         if (props()?.empty)
             return div()

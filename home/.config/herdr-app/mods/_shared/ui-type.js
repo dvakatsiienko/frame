@@ -1,10 +1,12 @@
-import { settings } from 'herdr';
+import { settings, shared } from 'herdr';
 
-// the layout's ui font; herdr's bundled Geist ships one face, so markdown's **bold** drew flat in it: the system font stands in
-export const sans = () => {
-    const font = String(settings().ui_font_family ?? 'Geist');
-    return font === 'Geist' ? '.AppleSystemUIFont' : font;
-};
+// his «general › font» pick (FRM-723:W28), published by the chat from the settings file; herdr keeps it over a restart
+export const UI_FONT = 'ui.font';
+
+// the one font of every panel of ours: his pick, else the layout's. a font's bold is real only with its own files: Geist's
+// sit in herdr's fonts folder, since herdr's bundled one has a single face and drew **bold** flat
+export const sans = () =>
+    String(shared(UI_FONT) ?? settings().ui_font_family ?? 'Geist');
 
 // every column opens with a head this tall, its hairline under it, so the three columns' lines meet in one row
 export const HEADER_HEIGHT = 40;

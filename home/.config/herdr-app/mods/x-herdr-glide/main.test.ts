@@ -45,6 +45,7 @@ vi.mock('herdr', () => ({
             : readFileSync(path, 'utf8'),
     run: vi.fn(),
     settings: () => ({}),
+    shared: () => null,
     theme: () => ({}),
     watchFolder: () => new Promise(() => {}),
 }));

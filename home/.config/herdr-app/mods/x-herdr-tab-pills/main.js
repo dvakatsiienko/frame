@@ -305,6 +305,10 @@ export default class TabPills extends View {
     }
 
     render() {
+        return this.draw().font_family(sans());
+    }
+
+    draw() {
         // herdr's theme colours are hex strings; gpui-kit's style setters want its Color
         const t = /** @type {Theme} */ (theme());
         if (this.ask)

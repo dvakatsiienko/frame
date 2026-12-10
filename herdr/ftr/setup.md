@@ -31,3 +31,12 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - then a live thread whose name holds one of its words adds nothing to the band's 🅿️ parked and ⏳ parked now; every other number counts it
   - when he edits the row, then the next run of x reads it, no lane
   - not checked: his edit through the settings window, by his hand
+- ✅ «font» on herdr's settings (⚙️ general, look) changes the font of the chat and every panel of ours (FRM-723:W28)
+  - makes: `ui.font` in `~/.claude/shelf/herdr-settings/settings.json`, `Barlow` by default
+  - given his settings window
+  - when he picks barlow, geist, inter, work sans or ia quattro
+  - then the chat, every panel, popup and the settings window draw in it at once, bold as real bold, and it stays after a restart; barlow brings today's look back
+  - and code, the terminal and herdr's own menus and dialogs keep theirs: those follow the layout file's `ui_font`, which no mod writes
+  - decision: geist, inter and work sans sit in `home/.config/herdr-app/fonts/` with their OFL licenses, ia quattro comes from its brew cask; its variable file is used, since the static bold calls itself regular and all text drew bold
+  - decision: a font file added while herdr runs shows after the next layout switch, no restart (probe, 10 Dec)
+  - not checked: the press in the settings window, by his hand

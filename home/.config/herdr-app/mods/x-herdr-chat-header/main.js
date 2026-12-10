@@ -24,7 +24,7 @@ import {
     pressOf,
     shownPanelIn,
 } from './header-model.js';
-import { SIZE } from './ui-type.js';
+import { SIZE, sans } from './ui-type.js';
 
 /** @typedef {import('gpui-kit').Color} Color */
 /** @typedef {Record<'background' | 'blocked' | 'border' | 'dim' | 'done' | 'foreground' | 'hover' | 'selected' | 'surface', Color>} Theme */
@@ -66,6 +66,10 @@ export default class ChatHeader extends View {
     }
 
     render() {
+        return this.draw().font_family(sans());
+    }
+
+    draw() {
         const t = /** @type {Theme} */ (theme());
         const { view = 'terminal', stack, tabButtons } = props() ?? {};
         const row = h_flex()

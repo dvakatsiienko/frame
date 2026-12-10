@@ -5,7 +5,7 @@ import { focused, panes, props, setShared, spaces, theme } from 'herdr';
 import { takeCommands } from './commands.js';
 import { USAGE_CLOSED_AT } from './five-hour.js';
 import { gitStatus, prsFor } from './git.js';
-import { SIZE } from './ui-type.js';
+import { SIZE, sans } from './ui-type.js';
 import { createUsageView } from './usage.js';
 
 /** @typedef {import('./status-types.js').Context} Context */
@@ -112,6 +112,10 @@ export default class WorkspaceStatus extends View {
     }
 
     render() {
+        return this.draw().font_family(sans());
+    }
+
+    draw() {
         const t = /** @type {Theme} */ (theme());
         // the plan usage popup, opened from the 5h pill on the fleet stats band
         if (props()?.usage) return this.usageView.usagePopup(t);

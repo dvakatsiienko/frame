@@ -34,7 +34,10 @@ const { element } = vi.hoisted(() => ({
 }));
 vi.mock('gpui-base', () => ({ h_flex: element, v_flex: element }));
 vi.mock('gpui-kit', () => ({ div: element }));
-vi.mock('herdr', () => ({ settings: () => ({}) }));
+vi.mock('herdr', () => ({
+    settings: () => ({}),
+    shared: () => null,
+}));
 
 const { rowBody } = await import('./row-view.js');
 

@@ -16,7 +16,7 @@ import {
 import { createForeground } from './foreground.js';
 import { LOOK_KEY, SIZE_MAX, SIZE_MIN, lookOf, withChange } from './look.js';
 import { ROWS } from './rows.js';
-import { SIZE } from './ui-type.js';
+import { SIZE, sans } from './ui-type.js';
 
 /** @typedef {import('gpui-kit').Color} Color */
 /** @typedef {import('gpui-kit').Element} Element */
@@ -67,8 +67,13 @@ export default class ChatSettings extends View {
         }
     }
 
+    /** @param {import('gpui-kit').Context} cx */
+    render(cx) {
+        return this.draw(cx).font_family(sans());
+    }
+
     /** @param {import('gpui-kit').Context} _cx */
-    render(_cx) {
+    draw(_cx) {
         const t = /** @type {Theme} */ (theme());
         const look = lookOf(shared(LOOK_KEY));
         return v_flex()

@@ -73,6 +73,31 @@ export const pages = [
         about: 'herdr as a whole, outside any one chat',
         groups: [
             {
+                heading: 'look',
+                rows: [
+                    {
+                        control: {
+                            kind: 'choice',
+                            options: [
+                                { label: 'barlow', value: 'Barlow' },
+                                { label: 'geist', value: 'Geist' },
+                                { label: 'inter', value: 'Inter' },
+                                { label: 'work sans', value: 'Work Sans' },
+                                // the brew cask's variable file: the static bold calls itself regular, so all text drew bold
+                                {
+                                    label: 'ia quattro',
+                                    value: 'iA Writer Quattro V',
+                                },
+                            ],
+                        },
+                        default: 'Barlow',
+                        key: 'ui.font',
+                        title: 'font',
+                        why: 'the chat and every panel, narrowest first; code and the terminal keep theirs, and so do herdr’s own menus and dialogs, which follow the layout file',
+                    },
+                ],
+            },
+            {
                 heading: 'tabs',
                 rows: [
                     {
