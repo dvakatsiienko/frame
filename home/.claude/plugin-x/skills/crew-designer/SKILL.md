@@ -126,10 +126,10 @@ middle take tends to win because it is in the middle, so dima picks the corner h
   `GLOSSARY.md`): a round of asks in `jobs/<app>/asks.json`, each pinned with `id="ask-N"` on the element
   it is about, a recommendation and why on every ask, ~7 asks a round at most. the round's page is a clickable
   link, never a bare url: the orbit ask's `link` and the reply. he answers in place and hands the round over; act once
-  per handover — mark each seen, then applied, its id off then. his own canvas comments still reach you
-  natively (Send to Claude). batch them the same way: a comment that arrives starts a batch, read
-  every open thread when he says «round» or after 3 quiet minutes, then publish once and resolve
-  them together. a question you cannot answer from the board goes into the next loupe round.
+  per handover — mark each seen, then applied, its id off then. read his canvas comments only with
+  `read_comments`: it shows those he sent by Send to Claude; `read_all_comments` blocks you on cc's
+  permission ask, so ask him to send them. batch: on «round» or 3 quiet minutes, publish once,
+  resolve together. a question you cannot answer from the board goes into the next loupe round.
   one channel per question — clio never relays a pick for a question an ask already carries.
 - **every applied pick is logged the moment it is applied**, one line in `jobs/<app>/decision.md`: the ask
   id, his words verbatim, the picked option, the board's exact title, and a tag: `→ ftr` when it changes what
