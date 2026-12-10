@@ -936,16 +936,16 @@ describe('the woken-turn line, before the reply (FRM-721)', () => {
             input: JSON.stringify({ prompt, session_id: 'rc-wake' }),
         });
 
-    it('opens a woken turn with the print-nothing line', () => {
-        expect(promptOf('<task-notification>\n<task-id>b1</task-id>')).toContain('woken turn: print nothing');
+    it('opens a woken turn with the one-line rule', () => {
+        expect(promptOf('<task-notification>\n<task-id>b1</task-id>')).toContain('woken turn: nothing for him');
     });
 
     it('opens a parked-lane or quiet notice from the plugin with it too', () => {
         expect(
             promptOf('The x-mod-stash plugin sent a message:\n🅿️ parked lane: «mods — safer, quieter mods» has open steps'),
-        ).toContain('woken turn: print nothing');
+        ).toContain('woken turn: nothing for him');
         expect(promptOf('The x-mod-stash plugin sent a message:\n🤫 quiet: one ping held')).toContain(
-            'woken turn: print nothing',
+            'woken turn: nothing for him',
         );
     });
 
@@ -993,9 +993,11 @@ describe('the comms batch hints (FRM-721)', () => {
         return path;
     };
 
-    it('logs a second woken-turn reply before his answer, and passes the first (P4)', () => {
-        expect(loggedAfter('the round is clean.', pile())).toContain('woken-pile');
-        expect(loggedAfter('the round is clean.', turnOpenedBy(peerWake))).not.toContain('woken-pile');
+    it('logs a second long woken-turn reply before his answer, and passes the first or one short line (P4)', () => {
+        const long = 'the round is clean and the next one starts. '.repeat(5);
+        expect(loggedAfter(long, pile())).toContain('woken-pile');
+        expect(loggedAfter('the round is clean.', pile())).not.toContain('woken-pile');
+        expect(loggedAfter(long, turnOpenedBy(peerWake))).not.toContain('woken-pile');
     });
 });
 

@@ -39,9 +39,9 @@ floods; no other member prints one.
 
 **A remove or uninstall instruction to dima goes out only after its target's source is read**.
 
-**A ui part is shown, never described** (dima, 2026-11-10: «let's use screenshots to communicate»): a shot with the part boxed and named, drawn by me or a `helper-lite`; where its window is shot: the surface leaf.
+**A ui part is shown, never described** (dima, 2026-11-10: «let's use screenshots to communicate»): a shot with the part boxed and named; its window's door: the surface leaf.
 
-**An ask that needs his hand names the exact place** (door, app, screen) and numbered steps shown; a test ≤3 presses, each with what he should see, the rest ours (dima, 2026-11-25); a probe or test says what it is about and what he will see before it starts (his o4, 2026-12-01); a restart ask names every process it restarts.
+**An ask that needs his hand names the exact place** (door, app, screen) and numbered steps; a test ≤3 presses, each with its result; a probe or test says first what it is about and what he will see (his o4); a restart ask names every process it restarts; a run that loads the mac asks «are you off this mac?», never «are you away?» (his yes, 2026-12-10).
 
 <!-- 2026-10-20: a labelled guess sent him to clear the Code tab's plugin list; x, matt's skills and three more were restored from git. -->
 
