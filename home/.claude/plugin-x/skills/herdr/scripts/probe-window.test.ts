@@ -7,6 +7,7 @@ import {
     isInside,
     parseProbeArgs,
     probePlace,
+    sendDo,
     shotPoint,
     sideScreen,
 } from './probe-window.ts';
@@ -280,5 +281,44 @@ describe('the end of a hold', () => {
     it('kills a hold whose line never came', () => {
         const { line, steps } = run([]);
         expect([line, steps.at(-1)]).toEqual(['', 'kill']);
+    });
+});
+
+describe('a tab the probe makes goes last, behind his threads', () => {
+    const sent = (command: string, args: Record<string, unknown>) => {
+        const calls: unknown[] = [];
+        const done = sendDo(
+            (...call) => {
+                calls.push(call);
+                return { code: 0, out: '{"tab":"tbNew"}' };
+            },
+            command,
+            args,
+        );
+        return { calls, done };
+    };
+
+    it.each([[{ name: 'p' }], [{ focus: true, name: 'p' }]])(
+        'makes it unfocused for %j, then shows it in the probe',
+        (args) => {
+            const { calls, done } = sent('tab.new', args);
+            expect(calls).toEqual([
+                ['tab.new', { focus: false, name: 'p' }],
+                ['tab.select', { id: 'tbNew' }],
+            ]);
+            expect(done).toMatchObject({ isShown: true });
+        },
+    );
+
+    it('leaves it unshown when asked', () => {
+        expect(sent('tab.new', { focus: false }).calls).toEqual([
+            ['tab.new', { focus: false }],
+        ]);
+    });
+
+    it('passes every other command as it came', () => {
+        expect(sent('tab.close', { id: 'tbA' }).calls).toEqual([
+            ['tab.close', { id: 'tbA' }],
+        ]);
     });
 });

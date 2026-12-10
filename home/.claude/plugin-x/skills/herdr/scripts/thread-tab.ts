@@ -1,13 +1,16 @@
-// a `hc run --no-parent` thread starts paneless, and herdr's agents list skips it until it has a tab. the window learns
-// of a new terminal ~0.2 s after hc run returns, and the tab keep makes stays unknown to a rename for a moment more
-// (probe 2026-11-10: keep ok on its 2nd try, a rename right after it «no tab»), so both steps retry for up to 4 s
-// the keep selects the new tab; dima's focus goes back to the tab he was on
+// a `hc run --no-parent` thread starts paneless, and herdr's agents list skips it until it has a tab. herdr puts a terminal
+// in the tab its labels name, and a tab id it does not know becomes a new tab, last in its space, with his focus untouched
+// (herdr's guide § labels; live on 0.1.21, 2026-12-10). `terminal.keep` is never used: it selects its new tab and puts it
+// right after his focused one, so ⌘2 stopped reaching his second thread (FRM-723:W25)
 export function keepThreadInTab(terminal: string, name: string) {
-    const was = focusedTab();
-    const tab = retry(['terminal.keep', { place: 'tab', terminal }])?.tab;
-    if (tab) retry(['tab.rename', { id: tab, name }]);
-    if (tab && was && was !== tab) retry(['tab.select', { id: was }]);
-    return tab ?? null;
+    const spaces = windowSpaces();
+    const tab =
+        spaces
+            .flatMap((s) => s.tabs)
+            .find((t) => t.terminals.some((p) => p.terminal === terminal))
+            ?.id ?? newLastTab(terminal, spaces);
+    // the window learns of a new tab ~0.2 s after the label, so the rename that lands is also the proof it is there
+    return tab && isRenamed(tab, name) ? tab : null;
 }
 
 export function parseThreadTabArgs(argv: string[]) {
@@ -16,23 +19,38 @@ export function parseThreadTabArgs(argv: string[]) {
     return { name, terminal };
 }
 
-function focusedTab(): string | null {
-    const done = Bun.spawnSync(['herdr-app', 'status'], { stderr: 'ignore' });
-    return done.success
-        ? (JSON.parse(done.stdout.toString()).tab ?? null)
-        : null;
+function windowSpaces(): WindowSpace[] {
+    const done = Bun.spawnSync(['herdr-app', 'ls'], { stderr: 'ignore' });
+    return done.success ? JSON.parse(done.stdout.toString()).spaces : [];
 }
 
-function retry([command, args]: [string, Record<string, string>]) {
+function newLastTab(terminal: string, spaces: WindowSpace[]) {
+    const space = spaces.find((s) => s.active) ?? spaces[0];
+    if (!space) return null;
+    const tab = `tb${crypto.randomUUID().replaceAll('-', '')}`;
+    const done = Bun.spawnSync(
+        [
+            'hc',
+            'label',
+            terminal,
+            `herdr.space=${space.id}`,
+            `herdr.tab=${tab}`,
+        ],
+        { stderr: 'ignore' },
+    );
+    return done.success ? tab : null;
+}
+
+function isRenamed(id: string, name: string) {
     for (let tries = 20; tries > 0; tries--) {
         const done = Bun.spawnSync(
-            ['herdr-app', 'do', command, JSON.stringify(args)],
+            ['herdr-app', 'do', 'tab.rename', JSON.stringify({ id, name })],
             { stderr: 'ignore' },
         );
-        if (done.success) return JSON.parse(done.stdout.toString());
+        if (done.success) return true;
         Bun.sleepSync(200);
     }
-    return null;
+    return false;
 }
 
 if (import.meta.main) {
@@ -48,3 +66,11 @@ if (import.meta.main) {
     }
     console.log(tab);
 }
+
+/* Types */
+
+type WindowSpace = {
+    active: boolean;
+    id: string;
+    tabs: { id: string; terminals: { terminal: string }[] }[];
+};

@@ -2,6 +2,7 @@ package main
 
 import (
 	"cmp"
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -39,8 +40,9 @@ func herdrAppBin() string {
 	return "herdr-app"
 }
 
-// renameTab gives the herdr tab holding a terminal its name: the tab id from `herdr-app ls`, one made by terminal.keep
-// when the terminal sits in none; the row says whether it took, with the exact commands left when it did not
+// renameTab gives the herdr tab holding a terminal its name: the tab id from `herdr-app ls`, a new last one
+// when the terminal sits in none (herdr makes a tab from a label naming an id it does not know, last in its space and with
+// dima's focus untouched; terminal.keep took both, FRM-723:W25); the row says whether it took, with the exact commands left when it did not
 func renameTab(terminal, name string) ordered {
 	row := ordered{{"place", "herdr tab"}}
 	bin := herdrAppBin()
@@ -56,7 +58,9 @@ func renameTab(terminal, name string) ordered {
 	listed, err := exec.Command(bin, "ls").Output()
 	var window struct {
 		Spaces []struct {
-			Tabs []struct {
+			ID     string `json:"id"`
+			Active bool   `json:"active"`
+			Tabs   []struct {
 				ID        string `json:"id"`
 				Terminals []struct {
 					Terminal string `json:"terminal"`
@@ -67,9 +71,12 @@ func renameTab(terminal, name string) ordered {
 	if err != nil || json.Unmarshal(listed, &window) != nil {
 		return append(row, kv{"renamed", false}, kv{"command", rename("<tab>")}, kv{"error", "herdr-app ls did not answer"})
 	}
-	tab, isKept := "", false
-	for _, space := range window.Spaces {
-		for _, candidate := range space.Tabs {
+	tab, space, isNew := "", "", false
+	for _, s := range window.Spaces {
+		if space == "" || s.Active {
+			space = s.ID
+		}
+		for _, candidate := range s.Tabs {
 			if slices.ContainsFunc(candidate.Terminals, func(t struct {
 				Terminal string `json:"terminal"`
 			}) bool {
@@ -80,20 +87,18 @@ func renameTab(terminal, name string) ordered {
 		}
 	}
 	if tab == "" {
-		keep := `{"terminal":"` + terminal + `","place":"tab"}`
-		out, err := exec.Command(bin, "do", "terminal.keep", keep).Output()
-		var kept struct {
-			Tab string `json:"tab"`
+		id := make([]byte, 16)
+		rand.Read(id)
+		tab, isNew = fmt.Sprintf("tb%x", id), true
+		label := []string{"label", terminal, "herdr.space=" + space, "herdr.tab=" + tab}
+		if hc := hcBin(); space == "" || hc == "" || exec.Command(hc, label...).Run() != nil {
+			return append(row, kv{"renamed", false}, kv{"command", "hc " + strings.Join(label, " ") + ", then " + rename(tab)}, kv{"error", "the terminal got no tab"})
 		}
-		if err != nil || json.Unmarshal(out, &kept) != nil || kept.Tab == "" {
-			return append(row, kv{"renamed", false}, kv{"command", "herdr-app do terminal.keep " + quote(keep) + ", then " + rename("<tab>")}, kv{"error", "the terminal got no tab"})
-		}
-		tab, isKept = kept.Tab, true
 	}
-	// a tab terminal.keep just made stays unknown to a rename for a moment (probe 2026-11-10, thread-tab.ts): retry up to 4 s
+	// the window learns of a new tab a moment after its label (live 2026-12-10, thread-tab.ts): retry up to 4 s
 	var out []byte
 	tries := 1
-	if isKept {
+	if isNew {
 		tries = 20
 	}
 	for ; tries > 0; tries-- {

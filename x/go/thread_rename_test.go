@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -65,9 +66,9 @@ func TestThreadRenameMovesTheRecordTheTabAndTheCcName(t *testing.T) {
 			}
 			wantTab := `rename {"id":"tbA","name":"⚡ ⭐ starry | renamed"}` + "\n"
 			if c.noTab {
-				wantTab = `keep {"terminal":"t9","place":"tab"}` + "\n" + `rename {"id":"tbNew","name":"⚡ ⭐ starry | renamed"}` + "\n"
+				wantTab = "label t9 herdr.space=spShown herdr.tab=tbNew\n" + `rename {"id":"tbNew","name":"⚡ ⭐ starry | renamed"}` + "\n"
 			}
-			if string(tabs) != wantTab {
+			if madeTab.ReplaceAllString(string(tabs), "tbNew") != wantTab {
 				t.Errorf("herdr-app was told %q, want %q", tabs, wantTab)
 			}
 		})
@@ -199,21 +200,25 @@ func TestThreadRenameResumesANudgedThreadWhateverBecameOfTheRename(t *testing.T)
 	}
 }
 
-// the tab terminal.keep just made may not take its first rename: it retries, never leaving the tab unnamed
-func TestThreadRenameRetriesATabRenameRightAfterAKeep(t *testing.T) {
+// the id a rename makes for a new tab
+var madeTab = regexp.MustCompile(`tb[0-9a-f]{32}`)
+
+// a thread in no tab gets a new last one in the shown space by its labels, dima's focus untouched; the new tab may not take its
+// first rename: it retries, never leaving the tab unnamed
+func TestThreadRenameGivesANewLastTabAndRetriesItsRename(t *testing.T) {
 	t.Parallel()
 	w := renameFixture(t, `{"v":1,"threads":[`+quickCodie+`]}`, false, true, 0)
 
 	got := xIn(t, t.TempDir(), asCaller(t, append(w.env, "TAB_FAILS=2"), "coordinator"), "thread", "rename", "s1", "⚡ ⭐ starry | renamed")
 
 	tabs, _ := os.ReadFile(w.tabs)
-	renames := strings.Count(string(tabs), "rename {")
-	if got.code != 0 || renames != 3 || strings.Count(string(tabs), "keep {") != 1 {
-		t.Errorf("exit %d, herdr-app was told %q, want one keep and the rename on its third try:\n%s", got.code, tabs, got.stdout)
+	made := madeTab.FindString(string(tabs))
+	if got.code != 0 || made == "" || strings.Count(string(tabs), "label ") != 1 || strings.Count(string(tabs), `rename {"id":"`+made) != 3 {
+		t.Errorf("exit %d, herdr was told %q, want one label and that tab's rename on its third try:\n%s", got.code, tabs, got.stdout)
 	}
 }
 
-// the rename retries only a tab terminal.keep just made; a tab that was there refuses once and the verb says so
+// the rename retries only a tab it just made; a tab that was there refuses once and the verb says so
 func TestThreadRenameDoesNotRetryATabThatWasAlreadyThere(t *testing.T) {
 	t.Parallel()
 	w := renameFixture(t, `{"v":1,"threads":[`+quickCodie+`]}`, false, false, 0)

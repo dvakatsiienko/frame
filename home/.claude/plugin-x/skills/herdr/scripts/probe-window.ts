@@ -59,6 +59,7 @@ its three parts:
      every do holds the app he had in front while it runs and 1.5 s after, so a command that raises the probe never
      takes his typing; its «focus» says how often and for how long the probe had the front
      📌 the scratch home shares herdr-core with his window: every tab and terminal it lists is his too. so tab.new
+     goes last in its space, is selected in the probe unless focus is false, and
      records the tab it made; do passes only layout.switch {name} between the planted layouts, tab.new, tab.select, tab.close, pane.split, overlay.close and
      x-herdr-tab-pills.close, each but the first two on a tab this run made, named by --expect and matching what herdr
      reports; every other command is refused. a key or click waits for his hands still 30 s, and a click on a dialog
@@ -641,6 +642,27 @@ function humanIdle(run: ProbeRun) {
     return { hid, sinceKit };
 }
 
+/**
+ * a probe's tab is his window's tab too: made with no focus it goes last in its space, so ⌘1 to ⌘9 keep reaching his
+ * threads; a focused one lands right after the probe's focused tab (FRM-723:W25). the probe alone then shows it, unless
+ * asked not to @returns the command's own answer; isShown only for a tab.new, false when its tab stayed unshown
+ */
+export function sendDo(
+    send: (
+        command: string,
+        args: Record<string, unknown>,
+    ) => { code: number; out: string },
+    command: string,
+    args: Record<string, unknown>,
+) {
+    if (command !== 'tab.new') return send(command, args);
+    const done = send(command, { ...args, focus: false });
+    if (done.code !== 0 || args.focus === false)
+        return { ...done, isShown: false };
+    const shown = send('tab.select', { id: JSON.parse(done.out).tab });
+    return { ...done, isShown: shown.code === 0 };
+}
+
 function probeDo(
     opts: Extract<ReturnType<typeof parseProbeArgs>, { verb: 'do' }>,
 ) {
@@ -662,10 +684,15 @@ function probeDo(
                 ? holdFront(front, probe)
                 : { read: () => '0 0' },
         () =>
-            spawnRun(
-                'herdr-app',
-                ['do', opts.command, JSON.stringify(opts.args)],
-                PROBE_ENV,
+            sendDo(
+                (command, args) =>
+                    spawnRun(
+                        'herdr-app',
+                        ['do', command, JSON.stringify(args)],
+                        PROBE_ENV,
+                    ),
+                opts.command,
+                opts.args,
             ),
     );
     const [taken = 0, longestMs = 0] = held.split(' ').map(Number);
@@ -677,6 +704,7 @@ function probeDo(
     writeRun(run);
     return {
         focus: { longestMs, taken },
+        ...('isShown' in done && { isShown: done.isShown }),
         out: JSON.parse(done.out || 'null'),
         sentAt,
         tab: made,

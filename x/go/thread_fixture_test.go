@@ -54,17 +54,17 @@ case "$1" in
 ls) echo '{"terminals":[{"address":"t9","agent":"claude-code"}]}' ;;
 get) n=$(cat %s 2>/dev/null || echo 0); echo $((n+1)) > %s; state=done; [ "$n" -lt %d ] && state=working; echo '{"pid":%d,"status":{"state":"'$state'"}}' ;;
 read) r=$(cat %s 2>/dev/null || echo 0); echo $((r+1)) > %s; if [ -n "$DRAFT" ] && [ "$r" -ge "${DRAFT_AFTER:-0}" ]; then cat %s; else cat %s; fi ;;
+label) echo "label $2 $3 $4" >> %s ;;
 send) echo "send $2 $3" >> %s; case "$3" in /rename*) [ -z "$FAIL_RENAME" ] || exit 1 ;; esac ;;
 esac
-`, filepath.Join(bin, "gets"), filepath.Join(bin, "gets"), busy, os.Getpid(), filepath.Join(bin, "reads"), filepath.Join(bin, "reads"), filepath.Join(bin, "draft.txt"), filepath.Join(bin, "screen.txt"), w.hcLog))
+`, filepath.Join(bin, "gets"), filepath.Join(bin, "gets"), busy, os.Getpid(), filepath.Join(bin, "reads"), filepath.Join(bin, "reads"), filepath.Join(bin, "draft.txt"), filepath.Join(bin, "screen.txt"), w.tabs, w.hcLog))
 	tab := `[{"id":"tbA","terminals":[{"terminal":"t9"}]}]`
 	if noTab {
 		tab = `[]`
 	}
 	write(t, filepath.Join(bin, "herdr-app"), fmt.Sprintf(`#!/bin/sh
 case "$1 $2" in
-"ls ") echo '{"spaces":[{"tabs":%s}]}' ;;
-"do terminal.keep") echo "keep $3" >> %s; echo '{"tab":"tbNew"}' ;;
+"ls ") echo '{"spaces":[{"id":"spOther","tabs":[]},{"id":"spShown","active":true,"tabs":%s}]}' ;;
 "do tab.rename") python3 -c 'import fcntl,sys
 f=open(sys.argv[1]+".lock","a")
 try:
@@ -72,7 +72,7 @@ try:
 except OSError:
     print("held")' "$X_THREADS" >> %s; echo "rename $3" >> %s; n=$(cat %s 2>/dev/null || echo 0); echo $((n+1)) > %s; [ "%t" = true ] && { echo window refused >&2; exit 1; }; [ "$n" -ge "${TAB_FAILS:-0}" ] || { echo not yet >&2; exit 1; }; echo '{}' ;;
 esac
-`, tab, w.tabs, w.lockLog, w.tabs, filepath.Join(bin, "tabs.n"), filepath.Join(bin, "tabs.n"), herdrFails))
+`, tab, w.lockLog, w.tabs, filepath.Join(bin, "tabs.n"), filepath.Join(bin, "tabs.n"), herdrFails))
 	for _, name := range []string{"hc", "herdr-app"} {
 		if err := os.Chmod(filepath.Join(bin, name), 0o755); err != nil {
 			t.Fatal(err)

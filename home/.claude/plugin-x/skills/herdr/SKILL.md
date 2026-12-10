@@ -36,7 +36,7 @@ hc run --bg --no-parent --no-notify --keep --name <short> --cwd <dir> -- env -u 
 ```
 
 - every member's summon door; a wing starts by `~/frame/_clio/script/clio-start.sh wing <N> '<first prompt>'`; a lane member's brief, argv and preflight (`x brief summon`) are `x:crew-lead`'s
-- 📌 then its tab, the same turn (a `--no-parent` thread has none: herdr's agents list skips it): `bun scripts/thread-tab.ts <t> '<registry name>'` prints the tab id; done when `herdr-app ls` shows the tab by its registry name
+- 📌 then its tab, the same turn (without one herdr lists it nowhere): `bun scripts/thread-tab.ts <t> '<registry name>'`, last and his focus kept, never `terminal.keep` (it takes his ⌘2); done when `herdr-app ls` shows it by that name
 - 📌 the cc `-n` is its name for `ListAgents` and `threadOf` (`🦉🪽 clio: wing <N>` makes a wing; `SendMessage` by it); herdr's `--name` and `--label` only tag the pane; `hc ls --json` lists the live threads
 - a plain `hc run` probe stays out of `x thread list`, known by its `-n` alone
 - its session id: `~/.claude/sessions/<pid>.json`, the pid from `hc get <t> --json`; its idle notice lands when your own turn ends

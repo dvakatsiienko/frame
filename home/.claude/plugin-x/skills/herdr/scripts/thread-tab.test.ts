@@ -1,9 +1,15 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+    existsSync,
+    mkdtempSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { parseThreadTabArgs } from './thread-tab.ts';
 
@@ -33,33 +39,53 @@ describe('thread-tab.ts as a command', () => {
     writeFileSync(
         join(dir, 'herdr-app'),
         `#!/bin/sh
-echo "$@" >> "${calls}"
-case "$1" in
-    status) echo '{"tab":"tbwas"}' ;;
-    do) case "$2" in
-        terminal.keep) [ "$STUB_KEEP" = fail ] && exit 1; echo '{"tab":"tbnew"}' ;;
-        *) echo '{}' ;;
-    esac ;;
-esac
+echo "herdr-app $@" >> "${calls}"
+[ "$1" = ls ] && echo '{"spaces":[{"id":"spOther","active":false,"tabs":[]},{"id":"spShown","active":true,"tabs":[{"id":"tbClio","terminals":[{"terminal":"t1"}]}]}]}'
+exit 0
 `,
         { mode: 0o755 },
     );
-    const run = (args: string[], keep = 'ok') =>
+    writeFileSync(
+        join(dir, 'hc'),
+        `#!/bin/sh
+echo "hc $@" >> "${calls}"
+[ "$STUB_LABEL" != fail ]
+`,
+        { mode: 0o755 },
+    );
+    const told = () => readFileSync(calls, 'utf8').trim().split('\n');
+    beforeEach(() => rmSync(calls, { force: true }));
+    const run = (args: string[], label = 'ok') =>
         spawnSync(process.execPath, args, {
             encoding: 'utf8',
             env: {
                 ...process.env,
                 PATH: `${dir}:${process.env.PATH}`,
-                STUB_KEEP: keep,
+                STUB_LABEL: label,
             },
             timeout: 10_000,
         });
     afterAll(() => rmSync(dir, { force: true, recursive: true }));
 
-    it('prints the tab id and exits 0', () => {
+    it('gives the thread a new last tab in the shown space and never touches his focus', () => {
         const done = run([file, 't7b', 'a name']);
+        const tab = done.stdout.trim();
         expect(done.status).toBe(0);
-        expect(done.stdout.trim()).toBe('tbnew');
+        expect(tab).toMatch(/^tb[0-9a-f]{32}$/);
+        expect(told()).toEqual([
+            'herdr-app ls',
+            `hc label t7b herdr.space=spShown herdr.tab=${tab}`,
+            `herdr-app do tab.rename {"id":"${tab}","name":"a name"}`,
+        ]);
+    });
+
+    it('only renames the tab of a thread that has one', () => {
+        const done = run([file, 't1', 'a name']);
+        expect(done.stdout.trim()).toBe('tbClio');
+        expect(told()).toEqual([
+            'herdr-app ls',
+            'herdr-app do tab.rename {"id":"tbClio","name":"a name"}',
+        ]);
     });
 
     it('exits 1 with one line when no tab came back', () => {
@@ -76,7 +102,6 @@ esac
     });
 
     it('runs nothing when imported, extra arguments included', () => {
-        rmSync(calls, { force: true });
         const done = run([
             '--input-type=module',
             '-e',

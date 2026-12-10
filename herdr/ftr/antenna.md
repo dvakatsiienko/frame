@@ -33,7 +33,7 @@ wish: FRM-618 · legend and the other areas: [FTR.md](../FTR.md)
   - given Sync order with tabs on and two orders that differ
   - when the switch goes on, he drags a tab, or he drags an antenna row
   - then antenna draws the tabs' order; a row's drag moves its tab to the dropped row's tab's place, a shell tab counted, and the tabs and antenna redraw in one order with no jump back (FRM-728:W1, FRM-728:W2)
-  - and a summon's thread lands as its tab does, right after the focused tab, and a stop takes the row with its tab, so both lists grow and shrink in one order; a restart keeps the order herdr restores (FRM-728:W3)
+  - and a thread he did not open (a summon, a probe, a throwaway) comes last in both, his focused thread keeps focus and ⌘1 to ⌘9 reach the threads they did: `thread-tab.ts`, the probe kit and `x thread rename` make its tab; a plain `hc run` gets no tab and no row (herdr's `agents()` lists only a terminal with a pane) (FRM-723:W25); a stop takes the row with its tab, so both lists grow and shrink in one order; a restart keeps the order herdr restores (FRM-728:W3)
   - and with the switch off nothing moves, each list keeps its own order from there
   - decision: the tabs own the order while the switch is on, antenna storing it only so the flip off moves nothing; a drag onto a row of another space or of the same tab moves nothing
 - ⬜ Tab reaches the threads, Enter opens one
