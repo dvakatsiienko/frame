@@ -73,5 +73,5 @@ answered 13:29: kokoro gave no sound for 3 s at 13:24 under the timed runs, the 
 PK-349:W2876 (2026-12-10 14:21, dima): the designer was just blocked by cc. what happened? how to fix it and prevent it in future? ❓
 PK-349:W2877 (2026-12-10 14:21, dima): side question: which ps5 is my backup one, and where did i buy it, from my emails? ❓
 dropped by him at 14:24: «no actions needed, i figured out the version»
-W2876 answered 14:2x: read_all_comments always asks; the designer reads with read_comments, in crew-designer
+→ the block, answered 14:25: read_all_comments always asks; the designer reads with read_comments, in crew-designer
 <!-- SECTION:NOTES:END -->
