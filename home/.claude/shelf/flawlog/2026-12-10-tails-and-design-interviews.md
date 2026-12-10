@@ -14,3 +14,4 @@
 - fixed: herdr's permission card drew four numbers for any ask and hid their words · 378af8ec #dima-caught
 - fixed: the codie waited 30 min in silence for a minute of dima's rest · crew-dna: a hands-off run is an orbit ask at once #dima-caught
 - I planned the heavy timing for «he plays», and only a side question showed he plays on this mac; it ran a minute and was stopped · lesson: a run that loads the mac asks «are you off this mac?», never «are you away?»
+- I stopped the designer with eight picks of its own dima had not seen; he wanted to settle them with it · cost: tomorrow I draw or word the leftovers · lesson: a member whose work waits on his look is stopped after the look, or the halt asks him first #dima-caught
