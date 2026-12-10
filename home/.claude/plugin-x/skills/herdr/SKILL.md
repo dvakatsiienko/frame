@@ -60,7 +60,7 @@ hc run --bg --no-parent --no-notify --keep --name <short> --cwd <dir> -- env -u 
 printf '\e]7501;id=%s:state=%s:msg=%s\e\\' build working "$(printf %s 'building' | base64)"
 ```
 
-**click a change before he does** — `bun scripts/probe-window.ts --help`: a second herdr on a scratch home holds the mods you name; 📌 it shares herdr-core, so its tabs are his: a tab command or key goes via `do`/`key --expect` a tab the run made; `click` drives the real pointer, so only while he is away, asked through your coordinator; a proof uses his layout and chat look, a selection a still thread
+**click a change before he does** — `bun scripts/probe-window.ts --help`: a second herdr on a scratch home holds the mods you name; 📌 it shares herdr-core, so its tabs are his: a tab command or key goes via `do`/`key --expect` a tab the run made; `click` drives the real pointer, so only with his hands off, by your orbit ask; a proof uses his layout and chat look, a selection a still thread
 
 **map his window** — `uv run -q --with pillow python -I scripts/window-map.py <out.png>`: shoots it, boxes from its layout (`window-map.json`), a hidden panel listed, never drawn
 
