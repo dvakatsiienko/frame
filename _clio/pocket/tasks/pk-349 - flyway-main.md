@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-10T10:58:58Z'
+updated_date: '2026-12-10T11:06:17Z'
 labels:
   - s
   - clio-main
@@ -27,6 +27,7 @@ ordinal: 1000
 - [ ] #9 f253 🦥 vellum (FRM-614): after the cv website, or after trophy-sys — later: dima 12:45
 - [ ] #10 f254 🦥 board redraws: frozen until vellum draws them (FRM-614) — later: dima 12:46
 - [ ] #11 f259 🦥 tilde: the look back at 26 Nov to 2 Dec, then what to cut (FRM-368) — later: dima 12:48 (11 or 12 Dec)
+- [ ] #12 f260 🦥 Mac overload hunt: Spotlight under real load, then the paused-sessions test (FRM-525) — later: dima 12:46
 <!-- AC:END -->
 
 ## Implementation Notes
