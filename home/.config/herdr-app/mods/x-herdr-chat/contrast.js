@@ -47,3 +47,11 @@ export function readableTheme(t) {
     );
     return readable === background ? t : { ...t, background: readable };
 }
+
+/**
+ * the edge of a reply's bubble: a theme whose bubble is the page's own colour (his light one, white on white) draws the
+ * edge, or the reply reads as bare words; elsewhere the fill alone shows it. a grey fill there would read the annotated
+ * words worse than the floor of FRM-723 @param {{ background: `#${string}`, border: `#${string}`, raised: `#${string}` }} t
+ */
+export const replyEdge = (t) =>
+    t.raised === t.background ? t.border : t.raised;

@@ -4,6 +4,7 @@ import {
     contrastRatio,
     readableBackground,
     readableTheme,
+    replyEdge,
 } from './contrast.js';
 
 describe('contrastRatio', () => {
@@ -60,5 +61,26 @@ describe('the chat reads its theme through a readable background (FRM-659 wisp: 
             surface: '#1e1e1e',
         };
         expect(readableTheme(dark)).toEqual(dark);
+    });
+});
+
+// dima, 10 Dec 09:41: in itrout-light his messages are bubbles and the replies are not
+describe('replyEdge', () => {
+    test('a bubble the colour of the page has a drawn edge', () => {
+        const light = {
+            background: '#ffffff',
+            border: '#c9cbc6',
+            raised: '#ffffff',
+        } as const;
+        expect(replyEdge(light)).toBe('#c9cbc6');
+    });
+
+    test('a bubble that stands out has none', () => {
+        const dark = {
+            background: '#131619',
+            border: '#25282c',
+            raised: '#202225',
+        } as const;
+        expect(replyEdge(dark)).toBe('#202225');
     });
 });

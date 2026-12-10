@@ -4,6 +4,7 @@ import { TextView, h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
 import { home } from 'herdr';
 
+import { replyEdge } from './contrast.js';
 import { blockSource, drawnBlocks, replyBlocks } from './drawn.js';
 import { fileAt, isUnsendRow, withFileRows } from './files.js';
 import { replyFold } from './fold.js';
@@ -188,11 +189,14 @@ export function createMessageRows(deps) {
                 .child(
                     v_flex()
                         .max_w(most)
-                        .px(12)
-                        .py(8)
+                        // the edge's 1 px comes off the room inside, so a theme moves no word
+                        .px(11)
+                        .py(7)
                         .gap(8)
                         .rounded(12)
                         .bg(t.raised)
+                        .border(1)
+                        .border_color(replyEdge(t))
                         .child(words)
                         // the line he clicks to open it: the list's item click does, herdr-app#894 keeps a press
                         // handler out of a row

@@ -50,6 +50,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - decision: read on his ask, never all on open: the read of every slice, not the parse or the draw, took the time (2.1 s of 2.3 s, clio's 56 MB thread)
 - ⬜ his messages sit in bubbles on the right, Claude's on the left (FRM-562)
   - then his words sit in an accent-tinted bubble on the right, Claude's in a quiet bubble on the left
+  - and in a theme whose bubble is the page's own colour, his light one, a reply's bubble has a thin outline (dima, 10 Dec 09:41)
   - decision: their bubbles, after shepherdr's chat (dima, 21:13)
   - missing in the new chat: «Your messages» Box, Tint and Bar; the row left the chat settings until the chat draws them (dima's o5, 2026-11-18)
 - ⬜ **bold** and *italic* in replies draw bold and italic
