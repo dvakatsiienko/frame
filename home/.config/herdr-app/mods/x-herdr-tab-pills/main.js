@@ -327,7 +327,8 @@ export default class TabPills extends View {
         const press = this.isBar() ? closePressAfter(this.closeSeen) : null;
         if (press) {
             this.closeSeen = press.at;
-            this.closeById(press.tab, cx);
+            // the question opens an overlay, so it waits for this draw to end
+            cx.timer.after(0, (cx) => this.closeById(press.tab, cx));
         }
         return this.draw().font_family(sans());
     }

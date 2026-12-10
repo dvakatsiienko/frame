@@ -109,11 +109,12 @@ test("the menu's third row, reached by ↓ ↓ Enter, leaves its tab for the que
 test('⌃D in the picker leaves the chosen tab for the question and ends nothing', () => {
     const picker = new Picker();
     picker.init(null, cx);
+    // it opens on the shown tab; ↑ chooses the one before it
+    keysOf(picker.render())({ key: 'up' }, cx);
     keysOf(picker.render())({ key: 'd', modifiers: { control: true } }, cx);
     expect(did.filter(([what]) => what !== 'run')).toEqual(asked);
     expect(did.filter(([what]) => what === 'run')).toEqual([]);
-    // it opens on the shown tab
-    expect(closePressAfter(0)?.tab).toBe('tbB');
+    expect(closePressAfter(0)?.tab).toBe('tbA');
 });
 
 test('a press is taken up once, and one from before a reload never', () => {
