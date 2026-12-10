@@ -5,7 +5,9 @@ import {
     awayRefusal,
     clickRefusal,
     doRefusal,
+    dragRefusal,
     keyRefusal,
+    restRefusal,
 } from './probe-guard.ts';
 
 const run: ProbeRun = { dialogFor: null, made: ['tbProbe'] };
@@ -192,5 +194,41 @@ describe('his hands', () => {
 
     it('let it go after half a minute away', () => {
         expect(awayRefusal({ hid: 31, sinceKit: null })).toBeNull();
+    });
+});
+
+describe('a drag', () => {
+    const block = (mod: string) => ({ content: { mod }, type: 'block' });
+    const layout = (...mods: string[]) => ({
+        children: [{ children: mods.map(block), type: 'row' }],
+        type: 'column',
+    });
+    it('passes on the playground and the kit’s own mods', () => {
+        expect(
+            dragRefusal(layout('x-herdr-playground', 'probe-aim')),
+        ).toBeNull();
+    });
+    it('is refused where a tab or a thread could move', () => {
+        for (const mod of ['x-herdr-tab-pills', 'x-herdr-antenna', 'tabs'])
+            expect(dragRefusal(layout('x-herdr-playground', mod))).toMatch(
+                `holds ${mod}`,
+            );
+    });
+    it('is refused on a terminal block and on no planted layout', () => {
+        expect(
+            dragRefusal({ children: [{ content: 'tabs', type: 'block' }] }),
+        ).toMatch('a block with no mod');
+        expect(dragRefusal(null)).toMatch('not one this run planted');
+    });
+});
+
+describe('a hover’s rest', () => {
+    it('is the kit’s own while nothing moved since its move', () => {
+        expect(restRefusal({ hid: 1.5, sinceMove: 1.6 })).toBeNull();
+    });
+    it('is refused when his hand came in the middle of it', () => {
+        expect(restRefusal({ hid: 1.1, sinceMove: 1.6 })).toMatch(
+            'his hands moved 1.1 s ago',
+        );
     });
 });

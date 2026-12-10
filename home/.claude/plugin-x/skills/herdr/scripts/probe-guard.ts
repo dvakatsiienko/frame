@@ -28,6 +28,42 @@ export function awayRefusal(o: { hid: number; sinceKit: number | null }) {
 }
 
 /**
+ * why a hover that just rested is no longer the kit's alone, or null: nothing but the kit's own move may have reset the
+ * HID idle time, so an idle shorter than the rest is his hand
+ * @param hid seconds since the last HID input @param sinceMove seconds since the kit's move ended
+ */
+export const restRefusal = (o: { hid: number; sinceMove: number }) =>
+    o.hid < o.sinceMove - 0.3
+        ? `his hands moved ${o.hid.toFixed(1)} s ago, while the pointer rested: his pointer is left where it is`
+        : null;
+
+/** the blocks a drag may move things in: any other may hold a tab or a thread, and the probe's core is his */
+const DRAG_MODS = /^(x-herdr-playground|probe-[a-z-]+)$/;
+
+/** why a drag is refused on the shown layout, or null @param layout the planted layout's parsed file, null for none */
+export function dragRefusal(layout: unknown) {
+    const mods: string[] = [];
+    const walk = (node: unknown) => {
+        if (!node || typeof node !== 'object') return;
+        if ('type' in node && node.type === 'block') {
+            const content = 'content' in node ? node.content : null;
+            const mod =
+                content && typeof content === 'object' && 'mod' in content
+                    ? content.mod
+                    : null;
+            mods.push(typeof mod === 'string' ? mod : 'a block with no mod');
+        }
+        for (const child of Object.values(node)) walk(child);
+    };
+    walk(layout);
+    const other = mods.find((mod) => !DRAG_MODS.test(mod));
+    if (!mods.length) return 'the shown layout is not one this run planted';
+    return other
+        ? `the shown layout holds ${other}: a drag there can move his own tabs`
+        : null;
+}
+
+/**
  * the commands the kit passes, where each acts (`none` makes a new tab, `id` the tab named by its id argument, `focus`
  * the focused tab, `layout` the probe home's own shown layout) and the arguments it may carry: an argument that names a pane, overlay or space would aim it past
  * its tab. anything unlisted (a rename, settle, move, resize, a layout or app command) is refused

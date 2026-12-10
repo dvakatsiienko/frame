@@ -82,6 +82,7 @@ export const pages = [
                         default: 'Barlow',
                         key: 'ui.font',
                         title: 'font',
+                        why: 'herdr’s own menus keep the layout’s font',
                     },
                     {
                         control: {

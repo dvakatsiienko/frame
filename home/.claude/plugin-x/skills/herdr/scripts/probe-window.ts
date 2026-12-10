@@ -17,7 +17,9 @@ import {
     awayRefusal,
     clickRefusal,
     doRefusal,
+    dragRefusal,
     keyRefusal,
+    restRefusal,
 } from './probe-guard.ts';
 
 // a second herdr on its own scratch home, so a change is clicked by a script before dima's hands: his window kept its
@@ -50,9 +52,10 @@ its three parts:
      scroll <x> <y> <lines> [--shot <file.png>]: one wheel step at that point, under the same guards as a click;
      on his mac a positive count goes down the page, a negative one up
      drag <x> <y> <to x> <to y> [--shot <file.png>]: a press held from one point to the other, both inside the window,
-     under the same guards as a click
+     under the same guards as a click, and only on a layout of the playground or the kit's own mods: a tab or a
+     thread row dragged in the probe moves his
      hover <x> <y> <out.png> [--shot <file.png>]: the pointer rests at that point 1.2 s, the window is shot into
-     out.png with it there, then it goes back; the same guards as a click
+     out.png with it there, then it goes back; the same guards as a click, and his hand during the rest keeps the pointer
      aim <file.png> <x> <y>: one left click on the probe-aim block at that shot pixel, then its log must name the same
      point within 2: exit 1 means every later click would miss, so a run stops there
      the real pointer: only in a minute dima is away. the probe comes to the front, then his pointer and the app
@@ -596,8 +599,12 @@ function hover(at: Point, out: string) {
     const movedAt = Date.now();
     Bun.sleepSync(HOVER_MS);
     const shot = spawnRun('herdr-app', ['shot', out], PROBE_ENV);
-    const refused = awayRefusal(humanIdle({ ...readRun(), inputAt: movedAt }));
-    return refused ? { code: 1, out: refused } : shot;
+    const { hid } = humanIdle(readRun());
+    const refused = restRefusal({
+        hid,
+        sinceMove: (Date.now() - movedAt) / 1000,
+    });
+    return refused ? { code: 1, isHis: true, out: refused } : shot;
 }
 
 function click(opts: Pointer) {
@@ -624,17 +631,25 @@ function click(opts: Pointer) {
     // the focus and his hands are read at the press, never before the raise
     const run = readRun();
     const refused =
-        awayRefusal(humanIdle(run)) ?? clickRefusal({ ...probeNow(run), run });
+        awayRefusal(humanIdle(run)) ??
+        clickRefusal({ ...probeNow(run), run }) ??
+        ('to' in opts ? dragRefusal(shownLayout()) : null);
     if (refused) {
         pointer('raise', front);
         throw new Error(`refused: ${refused}`);
     }
     run.inputAt = Date.now();
     writeRun(run);
-    const sent =
+    const sent: { code: number; isHis?: boolean; out: string } =
         'out' in opts
             ? hover(at, opts.out)
             : pointer(...pointerArgs(opts, at, to));
+    // his hand is on the pointer: it stays his, and no later press reads that input as the kit's
+    if (sent.isHis) {
+        run.inputAt = undefined;
+        writeRun(run);
+        throw new Error(`refused: ${sent.out}`);
+    }
     pointer('raise', front);
     pointer('move', was[0] ?? '0', was[1] ?? '0');
     // the way back is the kit's input too: a hover's comes 2 s after its first, which the next press read as his
@@ -685,6 +700,18 @@ function writeRun(run: ProbeRun) {
 const PROBE_ENV = { HERDR_APP_HOME: PROBE_HOME };
 
 /** the probe's focused tab and open overlays; a dialog that went clears the run's dialogFor */
+/** the planted layout the probe shows, null when its file is not there */
+function shownLayout(): unknown {
+    const done = spawnRun('herdr-app', ['status'], PROBE_ENV);
+    if (done.code !== 0) return null;
+    const file = join(
+        PROBE_HOME,
+        'layouts',
+        `${basename(String(JSON.parse(done.out).layout))}.json`,
+    );
+    return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
+}
+
 function probeNow(run: ProbeRun) {
     const done = spawnRun('herdr-app', ['status'], PROBE_ENV);
     if (done.code !== 0) throw new Error(`no probe status: ${done.out}`);
