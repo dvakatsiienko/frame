@@ -353,18 +353,16 @@ export function createMenus(cx) {
                         .open(open === 'date')
                         .on_open_change(opens('date'))
                         .child(
-                            Popup.new(
-                                'date-month',
-                                pressed(t, Button.new('date-press'))
-                                    .on_click((_e, c) => flip('date', c))
-                                    .child(
+                            // a date picker shuts on no outside press of its own: the popover around its month does
+                            Popover.new('date-month')
+                                .open(open === 'date')
+                                .on_open_change(opens('date'))
+                                .trigger(
+                                    pressed(t, Button.new('date-press')).child(
                                         `📅 ${calendar.value() ?? 'pick a day'}`,
                                     ),
-                            )
-                                .anchor('top_left')
-                                .when(open === 'date', (el) =>
-                                    el.content(month(t)),
-                                ),
+                                )
+                                .content(month(t)),
                         ),
                 ],
                 name: 'Date picker',
