@@ -4,7 +4,7 @@ title: 'flyway: wing 1'
 status: open
 assignee: []
 created_date: '2026-11-07T12:03:00Z'
-updated_date: '2026-12-10T10:42:20Z'
+updated_date: '2026-12-10T10:46:32Z'
 labels:
   - s
   - clio-wing-1
@@ -16,12 +16,7 @@ ordinal: 1001
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 f113 vellum lane (FRM-614): after the bun lane, its shape on dima's word — with: dima
-- [ ] #2 f31 🦥 redraw the refresh-crew-coordinator board — later: dima 19:21
-- [ ] #3 f32 🦥 FRM-525 cpu overload: the sudo read first, then the stopped-sessions A/B — later: dima, after herdr and speak v2
-- [ ] #4 f35 🦥 FRM-650 measuring, one solution: the shape-idea grill — later: dima 20:47 («later, more important grills first»)
-- [ ] #5 f99 🦥 the guard, an emoji may allow anything (FRM-582:W94): a grill on his time — later: dima 16:55
-- [ ] #6 f197 🦥 shape-idea: one shared writer for the shelf files (5–9 fixes) — later: dima o11, after the mods lane
+- [ ] #1 f35 🦥 FRM-650 measuring, one solution: the shape-idea grill — later: dima 20:47 («later, more important grills first»)
 <!-- AC:END -->
 
 ## Implementation Notes
