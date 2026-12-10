@@ -50,7 +50,8 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and a Claude started later in the tab, or a `/resume` in the same pane, shows by itself within a few seconds
 - ✅ older history loads as he scrolls up (FRM-638 slice 6b)
   - given a thread longer than its first 4 MiB
-  - when he scrolls to within a screen of the top, then the next older page draws above, and the row he reads stays at its spot on screen, no jump, no blank frame (dima, 19:19: pages loaded back to the boot prompt, his line held)
+  - then it opens with about three screens of messages or more, however much of its file is pictures and Claude Code's own records (FRM-723:W37: 4 MiB of those once opened a thread on one message, or none)
+  - when he scrolls to within a screen of the top, then about three more screens of older messages draw above, pages that show nothing passed over, and the row he reads stays at its spot on screen, no jump, no blank frame (dima, 19:19: pages loaded back to the boot prompt, his line held)
   - and scrolling on loads page after page, one read at a time however fast he scrolls, until the thread's start
   - and once the first line is read a quiet «Start of thread» row sits at the top and no more is asked; a thread shorter than one page shows it at once
   - and a page still read when he switches threads is dropped, never drawn into the other thread

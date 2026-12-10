@@ -8,6 +8,7 @@ import { STATE_DIR } from './band.js';
 import { fileLinks } from './file-links.js';
 import { replyIdOf } from './files.js';
 import { placeOf } from './follow.js';
+import { guessHeight } from './heights.js';
 import { reactionRowsOf } from './his-reactions.js';
 import { JOINS_DIR } from './joins.js';
 import { placeKey } from './message-list.js';
@@ -25,7 +26,10 @@ import { sidOf, transcriptPath } from './thread.js';
 /** @typedef {import('./row-model.js').Row} Row */
 
 // earlier pages read at most this many times while looking for the message he was reading
-const PLACE_PAGES = 8;
+const PLACE_PAGES = 16;
+// one ask for older history reads on until this many screens of it show: a page can be all pictures and records a thread
+// keeps for itself, and draw nothing (FRM-723:W37)
+const SCREENS_READ = 3;
 // how often the shown thread's session is looked up again, as the old chat's tick did
 const SHOWN_LOOK_MS = 2000;
 /** @type {Row} over a thread read back to its first line: no older page is left to ask for */
@@ -133,12 +137,13 @@ const doorTo = (file) => ({
                 ])
             ).trim(),
         ),
+    // dd only moves the place head reads from: macOS's tail hands a 4 MiB page over byte by byte, 0.1 s each
     read: (from, max) =>
         run('sh', [
             '-c',
-            'tail -c +"$1" "$2" | head -c "$3"',
+            '{ dd bs=1 skip="$1" count=0 2>/dev/null; head -c "$3"; } < "$2"',
             'sh',
-            String(from + 1),
+            String(from),
             file,
             String(max),
         ]),
@@ -390,6 +395,8 @@ export function createThreadFeed(deps) {
             feed.isRead = true;
             cx.notify();
             await restorePlace(reader, cx);
+            if (feed.reader !== reader) return;
+            readUp(0, cx);
             while (feed.reader === reader) {
                 const changed = await watch;
                 if (feed.reader !== reader) return;
@@ -645,52 +652,74 @@ export function createThreadFeed(deps) {
         return `#file-${Number(file[1]) + added}`;
     }
 
+    /** about how tall the rows he sees are, in px */
+    const shownHeight = () =>
+        deps.rows
+            .booked(deps.rows.shown(deps.model.rows, deps.look()))
+            .reduce((sum, row) => sum + guessHeight(row, deps.list.room()), 0);
+
     /**
-     * the next older page drawn above, the row he reads kept at its spot on screen; nothing while one is read or at
-     * the thread's start, and a page for a thread he left is dropped
+     * older pages drawn above, the row he reads kept at its spot on screen, until `SCREENS_READ` screens show past `from`
+     * or the thread's start; nothing while one is read, and a page for a thread he left is dropped
+     * @param {number} from the height already counted, in px
      * @param {Context} cx
      */
-    function loadEarlier(cx) {
-        const pages = feed.pages;
-        const read = pages?.next();
-        if (!read) return;
+    function readUp(from, cx) {
+        const { pages } = feed;
+        const isEnough = () =>
+            shownHeight() - from >= SCREENS_READ * deps.list.size().height;
         cx.spawn(async (cx) => {
-            const lines = await read.catch(() => null);
-            if (feed.pages !== pages || !lines?.length) return;
-            const { height, place } = deps.list.placeNow();
-            const firstId = deps.model.rows[0]?.id ?? '';
-            // a file row under the row he reads counts its files from the row's top, which the page may grow
-            const readText =
-                deps.model.rows[deps.model.indexOf(replyIdOf(place?.id ?? ''))]
-                    ?.text ?? '';
-            deps.model.addEarlier(lines);
-            // the page's last reply may join the first row: it keeps its lines and takes the page's id
-            const first = deps.model.rows[deps.model.indexOf(firstId)];
-            deps.quill.learnSkills(lines);
-            makePictures(cx);
-            linkPaths(cx);
-            // the page's last reply joined the row he reads: that row took the page's id and grew above him
-            const lineId = replyIdOf(place?.id ?? '');
-            const joined = deps.model.rows[deps.model.indexOf(lineId)];
-            const under = place?.id.slice(lineId.length);
-            if (place && joined && joined.id !== lineId && under)
-                // a file or a note under that row goes by its new id
-                deps.list.restore(
-                    `${joined.id}${underNow(under, readText, joined.text)}`,
-                    place.offset,
-                );
-            else if (place && joined && joined.id !== lineId && height)
-                deps.list.restore(joined.id, 0, height - place.offset);
-            else if (place) deps.list.restore(place.id, place.offset);
-            if (deps.findBar.find.state.isOpen)
-                deps.findBar.find.recount(
-                    deps.rows.shown(deps.model.rows, deps.look()),
-                    first && first.id !== firstId
-                        ? { from: firstId, to: first.id }
-                        : null,
-                );
-            cx.notify();
+            while (feed.pages === pages && !isEnough()) {
+                const read = pages?.next();
+                if (!read) return;
+                const lines = await read.catch(() => null);
+                if (feed.pages !== pages || !lines) return;
+                landPage(lines, cx);
+            }
         });
+    }
+
+    /** @param {string[]} lines an older page @param {Context} cx */
+    function landPage(lines, cx) {
+        const { height, place } = deps.list.placeNow();
+        const firstId = deps.model.rows[0]?.id ?? '';
+        // a file row under the row he reads counts its files from the row's top, which the page may grow
+        const readText =
+            deps.model.rows[deps.model.indexOf(replyIdOf(place?.id ?? ''))]
+                ?.text ?? '';
+        deps.model.addEarlier(lines);
+        // the page's last reply may join the first row: it keeps its lines and takes the page's id
+        const first = deps.model.rows[deps.model.indexOf(firstId)];
+        deps.quill.learnSkills(lines);
+        // a page that drew nothing moves nothing: his scroll goes on under it
+        if (
+            (deps.model.rows[0]?.id ?? '') === firstId &&
+            !feed.pages?.isStart()
+        )
+            return;
+        makePictures(cx);
+        linkPaths(cx);
+        // the page's last reply joined the row he reads: that row took the page's id and grew above him
+        const lineId = replyIdOf(place?.id ?? '');
+        const joined = deps.model.rows[deps.model.indexOf(lineId)];
+        const under = place?.id.slice(lineId.length);
+        if (place && joined && joined.id !== lineId && under)
+            // a file or a note under that row goes by its new id
+            deps.list.restore(
+                `${joined.id}${underNow(under, readText, joined.text)}`,
+                place.offset,
+            );
+        else if (place && joined && joined.id !== lineId && height)
+            deps.list.restore(joined.id, 0, height - place.offset);
+        else if (place) deps.list.restore(place.id, place.offset);
+        if (deps.findBar.find.state.isOpen)
+            deps.findBar.find.recount(
+                deps.rows.shown(deps.model.rows, deps.look()),
+                first && first.id !== firstId
+                    ? { from: firstId, to: first.id }
+                    : null,
+            );
+        cx.notify();
     }
 
     return {
@@ -718,7 +747,8 @@ export function createThreadFeed(deps) {
             file === feed.file && feed.isStateRead
                 ? deps.sendPath.joins()
                 : undefined,
-        loadEarlier,
+        /** older history above what he sees, asked as he nears its top @param {Context} cx */
+        loadEarlier: (cx) => readUp(shownHeight(), cx),
         pid: () => feed.pid,
         /** the agent's reactions on the open thread's messages */
         reactions: () => feed.reactions,

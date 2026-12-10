@@ -13,6 +13,8 @@ const at = vi.hoisted(() => ({
     lost: 0,
     /** folders not made yet: herdr's watch of one rejects */
     missing: new Set<string>(),
+    /** the older pages left, next first: the rows each draws above */
+    pages: [] as { id: string; kind: string; text: string }[][],
     place: null as { id: string; offset: number } | null,
     /** the stash's reactions record of the open thread, null with none */
     reactions: null as string | null,
@@ -87,7 +89,11 @@ vi.mock('./reader.js', () => ({
 vi.mock('./pages.js', () => ({
     createPages: () => ({
         close: () => {},
-        next: async () => ['a page'],
+        isStart: () => at.pages.length === 0,
+        next: () => {
+            const page = at.pages.shift();
+            return page ? Promise.resolve(page) : null;
+        },
     }),
 }));
 const { createThreadFeed } = await import('./thread-feed.js');
@@ -112,6 +118,9 @@ const cx = {
 };
 const STATE_DIR = '/h/.claude/shelf/herdr-state';
 
+/** a page whose last reply joins the first row shown */
+const JOINING = [{ id: 'page', kind: 'reply', text: '' }];
+
 function world() {
     const said = {
         arrived: [] as [string, readonly { text: string }[]][],
@@ -131,7 +140,6 @@ function world() {
                 'links',
                 'pickers',
                 'quill',
-                'rows',
                 'sent',
             ].map((k) => [k, quiet()]),
         ) as object),
@@ -143,6 +151,8 @@ function world() {
             placeNow: () => ({ height: 300, place: at.place }),
             reset: () => {},
             restore: (...to: unknown[]) => said.restored.push(to),
+            room: () => 900,
+            size: () => ({ height: 100, width: 900 }),
         },
         look: () => undefined,
         model: {
@@ -153,9 +163,10 @@ function world() {
                     removed: 0,
                 };
             },
-            // the page's last reply takes the first row in
-            addEarlier: () => {
-                at.joined = 'page';
+            addEarlier: (page: object[]) => {
+                // the page's last reply takes the first row in
+                if (page === JOINING) at.joined = 'page';
+                else rows.unshift(...page);
             },
             indexOf: (id: string) => (id === 'l2' ? 0 : -1),
             get rows() {
@@ -175,6 +186,12 @@ function world() {
         },
         notesChanged: () => {
             said.changed += 1;
+        },
+        rows: {
+            booked: (shown: object[]) => shown,
+            clearFiles: () => {},
+            shown: (all: { kind: string }[]) =>
+                all.filter((row) => row.kind !== 'tool'),
         },
         sendPath: {
             joins: () => joins,
@@ -201,6 +218,8 @@ beforeEach(() => {
     at.isWaitOver = false;
     at.joined = null;
     at.lines = [];
+    at.pages = [];
+    at.place = null;
     at.state = { joins: { joined: [], taken: ['j1'] } };
     at.touch.clear();
     at.missing.clear();
@@ -460,6 +479,7 @@ test.each([
         const w = world();
         await open(w, 't1');
         at.place = { id, offset: 40 };
+        at.pages = [JOINING];
         w.feed.loadEarlier(cx as never);
         await tick();
         expect(w.said.restored).toEqual([to]);
@@ -473,9 +493,41 @@ test('an older page that brings a file above the row he reads keeps his place on
     at.readText = 'see [a](file:///tmp/a.md)';
     at.joinedText = `see [b](file:///tmp/b.md)\n\n${at.readText}`;
     at.place = { id: 'l2#file-0', offset: 40 };
+    at.pages = [JOINING];
     w.feed.loadEarlier(cx as never);
     await tick();
     expect(w.said.restored).toEqual([['page#file-1', 40]]);
     at.readText = '';
     at.joinedText = '';
+});
+
+// FRM-723:W37: a 4 MiB page can be all pictures and Claude Code's own records, so a thread opened on one message or none
+const message = (id: string) => ({ id, kind: 'mine', text: 'a line' });
+const call = (id: string) => ({ id, kind: 'tool', text: 'Read' });
+
+test('a thread whose newest page shows nothing opens on the messages above it', async () => {
+    at.lines = [{ id: 'call', kind: 'tool', text: 'Read' } as never];
+    at.pages = [
+        [],
+        [call('c1')],
+        [],
+        ...'abcdefgh'.split('').map((id) => [message(id)]),
+    ];
+    const w = world();
+    await open(w, 't1');
+    // three screens of 100 px, a one-line message 69 px: five messages, the rest left for his scroll
+    expect(at.pages).toHaveLength(3);
+    expect(w.feed.isRead()).toBe(true);
+});
+
+test('one ask near the top reads past the pages that show nothing, and stops at the start', async () => {
+    const w = world();
+    await open(w, 't1');
+    at.place = { id: 'x', offset: 4 };
+    at.pages = [[], [], [message('a')]];
+    w.feed.loadEarlier(cx as never);
+    await tick();
+    expect(at.pages).toEqual([]);
+    // the two blank pages leave his scroll alone
+    expect(w.said.restored).toEqual([['x', 4]]);
 });
