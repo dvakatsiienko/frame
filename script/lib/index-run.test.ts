@@ -21,7 +21,7 @@ const env = gitEnv();
 function hookLine(job: string) {
     const lefthook = readFileSync(join(root, 'lefthook.yaml'), 'utf8');
     const line = new RegExp(
-        `\\n    ${job}:\\n(?:      #.*\\n)*      run: (.+)\\n`,
+        `\\n    ${job}:\\n(?:      #.*\\n)*      run: (?:>-\\n {8})?(.+)\\n`,
     ).exec(lefthook)?.[1];
     if (!line)
         throw new Error(`no pre-commit ${job} run line in lefthook.yaml`);
@@ -723,3 +723,54 @@ test("a plain git commit's hook runs under one owner, its exit kept", () => {
     const landed = commit();
     expect([landed.status, s.checkouts()], landed.stderr).toEqual([0, 2]);
 });
+
+test.each([
+    ['no path the go tests read', 'mine.txt', 0],
+    ['a path they read', 'script/lib/new.sh', 1],
+])('the go check on %s: %s makes %i copies', (_name, path, copies) => {
+    const s = stageRepo();
+    const git = (...args: string[]) =>
+        execFileSync('git', args, {
+            cwd: s.repo,
+            env: s.stageEnv,
+            timeout: 10_000,
+        });
+    // the commit holds one path beside the list: the fixture's own script/lib file would be a hit
+    git('read-tree', 'HEAD');
+    writeFileSync(
+        join(s.repo, 'script/lib/x-go-reads.txt'),
+        'script/index-run.sh\n',
+    );
+    git('add', 'script/lib/x-go-reads.txt');
+    const tree = execFileSync('git', ['write-tree'], {
+        cwd: s.repo,
+        encoding: 'utf8',
+        env: s.stageEnv,
+        timeout: 10_000,
+    }).trim();
+    git('update-ref', 'HEAD', commitOf(s.repo, tree));
+    writeFileSync(join(s.repo, path), 'new\n');
+    git('add', path);
+
+    const run = spawnSync('sh', ['-c', hookLine('x-go-reads')], {
+        cwd: s.repo,
+        encoding: 'utf8',
+        env: s.stageEnv,
+        timeout: 20_000,
+    });
+
+    // the fixture holds no x/go, so a run that reached the tests is red there
+    expect([run.status === 0, s.checkouts()], run.stderr).toEqual([
+        copies === 0,
+        copies,
+    ]);
+});
+
+function commitOf(repo: string, tree: string) {
+    return execFileSync('git', ['commit-tree', tree, '-m', 'list'], {
+        cwd: repo,
+        encoding: 'utf8',
+        env: gitEnv(),
+        timeout: 10_000,
+    }).trim();
+}

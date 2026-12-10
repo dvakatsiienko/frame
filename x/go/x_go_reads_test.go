@@ -132,6 +132,9 @@ func TestCommitRunsNoXGoTestsForAPathOffTheList(t *testing.T) {
 			if got := goCalls(); got != "" {
 				t.Errorf("go ran %q, want none", got)
 			}
+			if rows := readOr(filepath.Join(envValue(env, "X_STATE"), "gate-steps.log"), ""); rows != "" {
+				t.Errorf("the check ran on a copy it never needed: %s", rows)
+			}
 		})
 	}
 }
@@ -190,5 +193,45 @@ func TestCommitRunsXGoTestsWhenTheListItselfIsDeleted(t *testing.T) {
 	}
 	if got := goCalls(); !uncachedWholeRun(got) {
 		t.Errorf("go ran %q, want a list awk cannot read to run the tests", got)
+	}
+}
+
+func TestCommitRunsXGoTestsWhenAListedPathGoes(t *testing.T) {
+	t.Parallel()
+	for name, args := range map[string][]string{
+		"deleted": {"rm", "-q", "script/gate-queue.sh"},
+		"renamed": {"mv", "script/gate-queue.sh", "docs-queue.sh"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			dir, env, goCalls := xGoReadsWorld(t, "1")
+			gitT(t, dir, args...)
+			c := exec.Command("git", "commit", "-q", "-m", "fixture commit")
+			c.Dir, c.Env = dir, append(cleanEnv(), env...)
+
+			if out, err := c.CombinedOutput(); err == nil {
+				t.Errorf("the commit landed, want a red go run to refuse it:\n%s", out)
+			}
+			if got := goCalls(); !uncachedWholeRun(got) {
+				t.Errorf("go ran %q, want one run", got)
+			}
+		})
+	}
+}
+
+// the check asks the index first, and still proves its tree: the commit after a green dry run starts no second suite
+func TestCommitAfterAGreenDryRunsNoSecondXGoSuite(t *testing.T) {
+	t.Parallel()
+	dir, env, goCalls := xGoReadsWorld(t, "0")
+	write(t, filepath.Join(dir, "script/lib/a.sh"), "# a change x/go's tests read\n")
+	msg := message(t)
+
+	for _, args := range [][]string{{"lane", "commit", "--dry", msg}, {"lane", "commit", msg}} {
+		if got := xIn(t, dir, env, append(args, "--", "script/lib/a.sh")...); got.code != 0 {
+			t.Fatalf("%v: exit %d\n%s", args, got.code, got.stdout)
+		}
+	}
+	if got := goCalls(); !uncachedWholeRun(got) {
+		t.Errorf("go ran %q, want the dry run's one suite", got)
 	}
 }

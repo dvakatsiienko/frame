@@ -321,11 +321,18 @@ func runCommitMsg(tree string, gates []hookGate, staged, env []string, message s
 	return verdicts, nil
 }
 
-// a gate that reads only the index copy and went green on a tree over a HEAD: a gate may diff against HEAD, so both key it
+// a gate that reads only what the commit holds: all of it in the index copy, or a question asked of the index that ends the gate, then the copy
+func (g hookGate) readsOnlyTheCommit() bool {
+	asked, _, asks := strings.Cut(g.run, "exit 0; "+gateCopyRun+" ")
+	return strings.HasPrefix(g.run, gateCopyRun+" ") ||
+		asks && (strings.HasPrefix(asked, "git diff --cached ") || strings.HasPrefix(asked, "{ git show :"))
+}
+
+// a gate that reads only the commit and went green on a tree over a HEAD: a gate may diff against HEAD, so both key it
 func recordTree(repo string, treeOf func() (string, error), gates []hookGate, verdicts []gateVerdict) {
 	var proven []string
 	for i, g := range gates {
-		if verdicts[i].Verdict == gateGreen && strings.HasPrefix(g.run, gateCopyRun+" ") {
+		if verdicts[i].Verdict == gateGreen && g.readsOnlyTheCommit() {
 			proven = append(proven, g.name+"="+runHash(g))
 		}
 	}
@@ -510,7 +517,7 @@ func runPreCommit(repo string, gates []hookGate, staged, env []string, skip func
 		}
 		wait.Go(func() {
 			command := strings.ReplaceAll(g.run, "{staged_files}", shellJoin(paths))
-			if !strings.HasPrefix(command, gateCopyRun+" ") {
+			if !g.readsOnlyTheCommit() {
 				command = gateCopyRun + " sh -c " + quote(command)
 			}
 			got, _ := run(repo, env, "", "sh", "-c", command)
