@@ -704,14 +704,14 @@ export default class Antenna extends View {
                 hot:
                     knobs['antenna.details.hot'] === true
                         ? state?.sid
-                            ? this.hotButton(t, state)
-                            : div().size(20).flex_none()
+                            ? () => this.hotButton(t, state)
+                            : () => div().size(20).flex_none()
                         : null,
                 isQuiet,
                 look: String(knobs['antenna.rowLook'] ?? 'signage'),
                 mark:
                     knobs['antenna.rowLook'] === 'plain'
-                        ? this.dot(t, shown.dot)
+                        ? () => this.dot(t, shown.dot)
                         : null,
                 model: state?.model ?? null,
                 more,

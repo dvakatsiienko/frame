@@ -28,11 +28,12 @@ export const rowHeightOf = (isCompact, hasWaitLine) =>
  *   look: string,
  *   model: string | null,
  *   effort: string | null,
- *   mark: NativeElement | null,
- *   hot: NativeElement | null,
+ *   mark: (() => NativeElement) | null,
+ *   hot: (() => NativeElement) | null,
  *   tail: (el: NativeElement) => NativeElement,
  * }} row `tail` adds the name line's right columns: the meter, the dot; `hot` ends the wait line, or the name line without one
- * @returns {(el: NativeElement) => NativeElement}
+ * @returns {(el: NativeElement) => NativeElement} fills a row, or the ghost of a drag: each call draws its parts anew,
+ *   since herdr takes an element once
  */
 export function rowBody({
     t,
@@ -49,107 +50,117 @@ export function rowBody({
     tail,
 }) {
     const isSignage = look === 'signage';
-    const nameLine = tail(
+    const nameLine = () =>
+        tail(
+            h_flex()
+                .h(22)
+                .gap(9)
+                .items_center()
+                // the name, its status dot right after it (dima, 22:53), then room: the columns right of it keep their place
+                .child(
+                    h_flex()
+                        .flex_1()
+                        .min_w(0)
+                        .gap(7)
+                        .items_center()
+                        .child(
+                            div()
+                                .min_w(0)
+                                .truncate()
+                                .text_size(SIZE.main)
+                                .when(isSignage, (n) =>
+                                    n.font_family(sans()).font_semibold(),
+                                )
+                                .when(!isSignage, (n) => n.font_medium())
+                                .text_color(isQuiet ? t.muted : t.foreground)
+                                .child(name),
+                        )
+                        .when(mark !== null, (n) => n.child(mark?.() ?? '')),
+                )
+                .when(!hasWaitLine && Boolean(more.idle), (el) =>
+                    el.child(
+                        div()
+                            .flex_none()
+                            .text_size(SIZE.label)
+                            .text_color(t.dim)
+                            .child(more.idle ?? ''),
+                    ),
+                )
+                .when(Boolean(more.model) && !isSignage, (el) =>
+                    el.child(
+                        div()
+                            .flex_none()
+                            .text_size(SIZE.label)
+                            .text_color(t.dim)
+                            .child((more.model ?? []).join(' ')),
+                    ),
+                )
+                .when(
+                    Boolean(more.model) && isSignage && Boolean(model),
+                    (el) => el.child(modelPill(t, model ?? '', effort)),
+                )
+                .when(!hasWaitLine && hot !== null, (el) =>
+                    el.child(hot?.() ?? ''),
+                ),
+        );
+    // plain runs, a fleet name bold (W41), one line, clipped: a row is clicked and dragged, never selected, so no text
+    // view and no I-beam here (dima, 18:34 and 18:51)
+    const waitLine = () =>
         h_flex()
-            .h(22)
-            .gap(9)
+            .h(18)
+            .gap(6)
             .items_center()
-            // the name, its status dot right after it (dima, 22:53), then room: the columns right of it keep their place
+            // herdr's UI font ships one face, so bold drew flat in it
+            .font_family(sans())
+            .text_size(SIZE.small)
+            .text_color(t.dim)
             .child(
                 h_flex()
                     .flex_1()
                     .min_w(0)
-                    .gap(7)
+                    .gap(3)
                     .items_center()
-                    .child(
-                        div()
-                            .min_w(0)
-                            .truncate()
-                            .text_size(SIZE.main)
-                            .when(isSignage, (n) =>
-                                n.font_family(sans()).font_semibold(),
-                            )
-                            .when(!isSignage, (n) => n.font_medium())
-                            .text_color(isQuiet ? t.muted : t.foreground)
-                            .child(name),
-                    )
-                    .when(Boolean(mark), (n) => n.child(mark)),
-            )
-            .when(!hasWaitLine && Boolean(more.idle), (el) =>
-                el.child(
-                    div()
-                        .flex_none()
-                        .text_size(SIZE.label)
-                        .text_color(t.dim)
-                        .child(more.idle ?? ''),
-                ),
-            )
-            .when(Boolean(more.model) && !isSignage, (el) =>
-                el.child(
-                    div()
-                        .flex_none()
-                        .text_size(SIZE.label)
-                        .text_color(t.dim)
-                        .child((more.model ?? []).join(' ')),
-                ),
-            )
-            .when(Boolean(more.model) && isSignage && Boolean(model), (el) =>
-                el.child(modelPill(t, model ?? '', effort)),
-            )
-            .when(!hasWaitLine && Boolean(hot), (el) => el.child(hot)),
-    );
-    // plain runs, a fleet name bold (W41), one line, clipped: a row is clicked and dragged, never selected, so no text
-    // view and no I-beam here (dima, 18:34 and 18:51)
-    const waitLine = h_flex()
-        .h(18)
-        .gap(6)
-        .items_center()
-        // herdr's UI font ships one face, so bold drew flat in it
-        .font_family(sans())
-        .text_size(SIZE.small)
-        .text_color(t.dim)
-        .child(
-            h_flex()
-                .flex_1()
-                .min_w(0)
-                .gap(3)
-                .items_center()
-                .overflow_hidden()
-                .whitespace_nowrap()
-                .when(Boolean(more.wait), (el) =>
-                    el
-                        .child(
-                            div().flex_none().text_size(SIZE.small).child('🔭'),
-                        )
-                        .children(
-                            waitRuns(more.wait ?? '').map((run) =>
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .when(Boolean(more.wait), (el) =>
+                        el
+                            .child(
                                 div()
                                     .flex_none()
-                                    .when(run.isBold, (b) => b.font_semibold())
-                                    .child(run.text),
+                                    .text_size(SIZE.small)
+                                    .child('🔭'),
+                            )
+                            .children(
+                                waitRuns(more.wait ?? '').map((run) =>
+                                    div()
+                                        .flex_none()
+                                        .when(run.isBold, (b) =>
+                                            b.font_semibold(),
+                                        )
+                                        .child(run.text),
+                                ),
                             ),
-                        ),
-                )
-                // no wait line: the line still says what the thread does, so every row reads the same height
-                .when(!more.wait && Boolean(STATE_WORDS[state]), (el) =>
-                    el.child(div().child(STATE_WORDS[state] ?? '')),
-                ),
-        )
-        .when(Boolean(more.idle), (el) =>
-            el.child(
-                div()
-                    .flex_none()
-                    .text_size(SIZE.label)
-                    .when(isSignage, (d) =>
-                        d
-                            .font_semibold()
-                            .text_color(stateColor(t, state))
-                            .child((more.idle ?? '').toUpperCase()),
                     )
-                    .when(!isSignage, (d) => d.child(more.idle ?? '')),
-            ),
-        )
-        .when(Boolean(hot), (el) => el.child(hot));
+                    // no wait line: the line still says what the thread does, so every row reads the same height
+                    .when(!more.wait && Boolean(STATE_WORDS[state]), (el) =>
+                        el.child(div().child(STATE_WORDS[state] ?? '')),
+                    ),
+            )
+            .when(Boolean(more.idle), (el) =>
+                el.child(
+                    div()
+                        .flex_none()
+                        .text_size(SIZE.label)
+                        .when(isSignage, (d) =>
+                            d
+                                .font_semibold()
+                                .text_color(stateColor(t, state))
+                                .child((more.idle ?? '').toUpperCase()),
+                        )
+                        .when(!isSignage, (d) => d.child(more.idle ?? '')),
+                ),
+            )
+            .when(hot !== null, (el) => el.child(hot?.() ?? ''));
     return (el) =>
         el
             .when(isSignage, (row) =>
@@ -175,8 +186,8 @@ export function rowBody({
                     .min_w(0)
                     .justify_center()
                     .gap(3)
-                    .child(nameLine)
-                    .when(hasWaitLine, (col) => col.child(waitLine)),
+                    .child(nameLine())
+                    .when(hasWaitLine, (col) => col.child(waitLine())),
             );
 }
 

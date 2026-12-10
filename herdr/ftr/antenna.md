@@ -27,6 +27,7 @@ wish: FRM-618 · legend and the other areas: [FTR.md](../FTR.md)
   - given antenna's rows
   - when he drags one within its space
   - then it lands where dropped and stays after a restart; the header holds only the busy count and ⚙️ (PK-349:W1265, FRM-620:W86)
+  - and the row under the pointer keeps its whole look at every step of the drag, with no herdr warning over the list (dima, 10 Dec 09:42)
   - decision: a row moves within its own space, so a space header never sits between a row and its slot
 - ⬜ one order for antenna and the tabs, «Sync order with tabs» on by default
   - given Sync order with tabs on and two orders that differ
