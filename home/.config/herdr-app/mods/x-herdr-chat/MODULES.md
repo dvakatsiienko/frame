@@ -26,7 +26,7 @@ read this before a change: find the one module that owns the state you touch, an
 - `pickers.js` — the model, effort and permission pickers under the quill
 - `picture-viewer.js` — the full-window picture viewer
 - `find-bar.js` — the ⌘F bar
-- `blocked-panel.js` — a blocked thread's ask and the keys that answer it
+- `blocked-panel.js` — a blocked thread's ask, one button per answer; `blocked-state.js` holds what was read and his one press
 - `settings-window.js` — x-herdr-settings, which the band's 🎛️ and ⌘⇧, open; `settings-page.js` keeps its page through the reload a Keys save starts
 
 ## rules — pure steps, each with its test, no herdr
@@ -37,5 +37,5 @@ read this before a change: find the one module that owns the state you touch, an
 - reactions: `reactions.js` (the agent's, read from the stash's record), `his-reactions.js` (his rows in the join file, a pick's add or remove, his own bubble's list), `react-picks.js` (the picker on a bubble's react icon, where his pick is kept)
 - side notes: `side-notes.js` (cc's «You should know» notes from the stash's record, each placed under the reply it followed, by time), `side-row.js` (a note's bubble: its fold, its head as a Tab stop)
 - notes: `notes.js` (every note, its join row and its record), `note-states.js` (a note's states, what each event makes of it), `join-io.js` (the join files' doors in herdr), `note-marks.js` (where a note's words stand in its message as drawn now, and the hue of where it stands), `note-rows.js` (the row a message has for each), `note-text.js` (the one line a thread gets of a note: the quote cut short, the message's id, the note; a reply-grade's line), `grades.js` (a reply-grade's raw line in the grades file)
-- the rest: `band.js`, `blocked.js`, `picker.js`, `effort.js`, `find.js`, `menu.js`, `selection.js` (the words he selected and when, read at a right press and at F6), `viewer.js`, `look.js`, `hotkeys.js`, `settings-model.js`, `settings-store.js`, `settings-io.js`, `icons.js`, `contrast.js` (a background he can read on, whatever the theme), `chat-types.js`
+- the rest: `band.js`, `blocked.js` (claude code's permission frame, read off the screen into its parts and answers), `picker.js`, `effort.js`, `find.js`, `menu.js`, `selection.js` (the words he selected and when, read at a right press and at F6), `viewer.js`, `look.js`, `hotkeys.js`, `settings-model.js`, `settings-store.js`, `settings-io.js`, `icons.js`, `contrast.js` (a background he can read on, whatever the theme), `chat-types.js`
 - shared with the other mods: each file in `mod.json`'s `shared` (`band-press.js`, `chat-asks.js`, `joined.js`, …) lives in `../_shared/` and lands beside the mod; vitest resolves the same import through `vitest.config.ts`'s `herdr-shared` resolver
