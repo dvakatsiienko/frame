@@ -39,7 +39,6 @@ it is refused.
 - `x-n8n` — always on under pm2 (no plist, `ecosystem.config.cjs`), the local n8n at port 5678, the blueprints tool on trial (`docs/test-drive/blueprints.md`)
 - `x-renovate-wake` — every 6 h, starts renovate on bytes and frame through dima's gh login, since github fires its hourly schedule only about once a day
 - `x-hang-heal` — every minute, `x hang-heal tick`: sees a recorded thread stuck on a dialog, hung, crashed or parked with work left, and writes it to `~/.claude/shelf/hang-heal/`
-- `x-cpu-roast-culprit-log` — every 60 s, one `uptime` a poll; a 1-minute load of 20 or more for 5 minutes writes one line to `~/.local/state/x/x-cpu-roast-culprit-log.log` naming the lane that burned the cpu and the processes behind it (`read.ts` shows it at the siesta; trial: `docs/test-drive/x-cpu-roast-culprit-log.md`)
 
 each plist opens with a comment describing itself; the raycast `schedule` command renders it.
 

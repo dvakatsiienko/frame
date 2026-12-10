@@ -1,5 +1,5 @@
 ---
-status: live
+status: adopted
 until: 2026-12-10
 kill-read: 2026-12-02 past 90 % weekly, cause not the raised cards (three lanes at once); no drop
 dies-when: the verdict line below is written
@@ -38,3 +38,5 @@ wish: PK-457:W43, PK-457:W44 (dima's o24)
 - 2026-12-02 · rounds 1 and 2, measured in one pass from the transcripts (a bare cc on the Console credit, $0.94; method and scripts in `_clio/.scratch/credit-reads/effort-raise-measure.md`, its numbers not re-derived by clio) · `helper`'s median tokens per spawn rose ~37 % at the raise (67.6k → 92.5k), +58 % in round 1 and +28 % in round 2 against the week before; helga ~+16 % per brief in round 1 (her brief count approximate), retired 29 Nov; the stray lane's tokens per session barely moved on Sonnet 5.5 high; `fresh-eyes` ran no spawn in any window · seats that were not raised rose as much in round 1 (wisphunter +84 %, researcher +74 %), so the rise is not shown to come from the effort setting · the raised seats' share of the fleet's tokens: 13.5 % of 176.5M before, 12.7 % of 231.8M in round 1, 8.7 % of ~132.5M in round 2 (week still open); Opus 5.5 is 74–80 % of all tokens · kill rule: not met, the raised cards are not what took the week past 90 % · quality: one helper redo before, at most one after, too few for a rate; helga's receipt misses and `#dima-caught` not read in this pass
 
 ## verdict
+
+adopted, 10 Dec (dima's tick): the cards stay at the efforts of 19 Nov; their share of the fleet's tokens fell, a gain in quality is not proven
