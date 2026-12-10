@@ -22,7 +22,7 @@ ordinal: 1000
 - [ ] #4 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
 - [ ] #5 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
 - [ ] #6 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
-- [ ] #7 f248 ⏳ 21 clean frame review trees: `x lane landed FRM-465 --apply` again — waits for: 10:45, the 2 h touch guard
+- [ ] #7 f248 ⏳ 21 clean frame review trees: `x lane decamp --apply` each — waits for: 10:45, the 2 h touch guard
 - [ ] #8 f249 ⏳ Barlow renders from our own fonts folder, unproven (9 Dec) — waits for: the next herdr restart
 - [ ] #9 f221 📅 FRM-730 trial: thread resume a fortnight on, his verdict (adopt, shrink or delete) — on: 2026-12-15
 - [ ] #10 f217 📅 slice trial: at most two slices a pr (W2601), read its effect on merges at the halt — on: 2026-12-16
