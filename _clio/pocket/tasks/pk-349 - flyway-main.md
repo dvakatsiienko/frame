@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-10T11:41:06Z'
+updated_date: '2026-12-10T12:25:50Z'
 labels:
   - s
   - clio-main
@@ -69,4 +69,9 @@ PK-349:W2874 (2026-12-10 09:40, dima): let's fully shape turbo so the herdr codi
 
 PK-349:W2875 (2026-12-10 13:29, dima): ❓ speak: sometimes, just right now, the voice provider gets switched to some other, like Fish or ElevenLabs. why is it like this, maybe because of high cpu load?
 answered 13:29: kokoro gave no sound for 3 s at 13:24 under the timed runs, the chain took over for a minute; speak stays as it is
+
+PK-349:W2876 (2026-12-10 14:21, dima): the designer was just blocked by cc. what happened? how to fix it and prevent it in future? ❓
+PK-349:W2877 (2026-12-10 14:21, dima): side question: which ps5 is my backup one, and where did i buy it, from my emails? ❓
+dropped by him at 14:24: «no actions needed, i figured out the version»
+W2876 answered 14:2x: read_all_comments always asks; the designer reads with read_comments, in crew-designer
 <!-- SECTION:NOTES:END -->
