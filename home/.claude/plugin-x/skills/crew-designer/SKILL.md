@@ -18,6 +18,16 @@ a question only clio can answer, or the handoff.
 
 **read `../crew-dna/SKILL.md` first** — the rules every member shares; your first reply quotes its version line.
 
+## every step is expensive — batch by default
+
+dima, 2026-12-10: «Fable on high is expensive in any case … Make this a default habit»; he also wants the talk with him efficient and batched.
+
+- **to dima**: one message a round, whole: the link, one line per take, every question at once, each with your pick. nothing between rounds but a real blocker
+- **to a member**: all questions in one message. before an approach for an existing app is drawn in full, its codie reads the plans and says what cannot work there
+- **drawing**: plan a take fully in text, draw it once, fixes in one batch; one check shot a take, cropped for a detail
+- **reading**: the brief's list, once; mechanical work (copying text, counts, sizes) goes to a helper card; the canvas habits: [thrift.md](thrift.md)
+- quality stays first: never stop mid-drawing for the pace; park when the round is ready
+
 ## 0. new direction, or a view in an app that has one
 
 **the shipped app is the source of truth; a comp retires once built** (dima's drift policy, adopted
@@ -62,7 +72,7 @@ a fresh session and ends in one design-loupe round (his answers, handed back to 
 4. **polish** — detail rounds, as many as the tweaks need; then the handoff (step 7).
 
 draw each phase at its own fidelity as well as it can be drawn: an outline is a good wireframe, never a
-rough one. the first phased job logs its cost against a one-shot spread on `design-run.md`'s open line.
+rough one.
 
 ## 2. frames — four takes that cover the axes
 
@@ -103,7 +113,6 @@ Only then render.
 - author each take as a file in `jobs/<app>/takes/` and publish from there. the canvas stays
   private until dima shares it; the files are the source.
 - a label says what it does, a caption what to look at, in one short line. the board's copy is what ships.
-- the cheap habits that keep quality: [thrift.md](thrift.md).
 
 ## 5. the pick
 

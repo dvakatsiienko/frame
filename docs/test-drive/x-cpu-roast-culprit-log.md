@@ -38,4 +38,4 @@ four runs of one probe: `ps -Ao pid,ppid,time,%cpu,command` twice 5 s apart (pla
 
 ## verdict
 
-dropped, 10 Dec (dima's tick): no row's top five named a lane; the job, its schedule entry and its siesta check are gone. its one finding, Spotlight and fseventsd under every overload, lives in FRM-525
+dropped, 10 Dec (dima's tick): no row's top five named a lane; the job, its schedule entry and its siesta check are gone. its one finding, Spotlight in the top five of every overload and fseventsd in about half, lives in FRM-525
