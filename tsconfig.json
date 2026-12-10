@@ -28,6 +28,7 @@
         "schedule/*.ts",
         "schedule/jobs/*/*.ts",
         "design/**/*.ts",
+        "herdr/design/*.ts",
         "brand/profile/*.ts",
         "_clio/script/*.ts",
         "recipes/*/scripts/*.ts",

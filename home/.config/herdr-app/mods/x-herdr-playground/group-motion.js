@@ -57,7 +57,7 @@ export function createMotion() {
                     lane(
                         t,
                         'spring',
-                        div().spring('left', { damping: 0.5, response: 0.4 }),
+                        div().spring('left', { damping: 0.5, response: 400 }),
                     ),
                 ],
                 name: 'Spring',

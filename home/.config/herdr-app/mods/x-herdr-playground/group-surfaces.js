@@ -177,7 +177,7 @@ export function createSurfaces() {
                     ),
                 ],
                 name: 'Shadow',
-                what: 'six ready sizes; its colour and place are fixed',
+                what: 'seven ready sizes; its colour and place are fixed',
             },
             {
                 live: [1, 0.6, 0.3].map((o) =>
