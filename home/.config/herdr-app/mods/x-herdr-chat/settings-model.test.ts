@@ -24,7 +24,7 @@ describe('a second wind note is titled by when its thread reads it', () => {
         const values = { 'stash.wind.must': 70, 'stash.wind.notice': 45 };
         expect(rowWords(rowOf('stash.wind.text.notice'), values)).toEqual({
             title: 'at 45 % context: the heads-up',
-            why: 'what the thread reads then. {fill} = its context now, {wind} = the 70 % line.',
+            why: '{fill} = context now, {wind} = the 70 % line',
         });
     });
 
@@ -116,4 +116,12 @@ describe('the orbit cards group', () => {
             '🧪 how a test ask is written',
         );
     });
+});
+
+// dima, 10 Dec 10:37: «ideally a setting description is not longer than one line»; 80 characters fit beside a control
+test('every description fits one line', () => {
+    const long = pages
+        .flatMap((page) => page.groups.flatMap((group) => group.rows))
+        .filter((row) => (rowWords(row, {}).why ?? '').length > 80);
+    expect(long.map((row) => row.key)).toEqual([]);
 });

@@ -14,43 +14,43 @@ export const OUR_KEYS = [
     {
         action: 'x-herdr-status.quill',
         key: 'cmd-k',
-        title: 'Write in the quill',
+        title: 'write in the quill',
     },
     {
         action: 'x-herdr-status.deck',
         key: 'cmd-e',
-        title: 'Show or hide the deck',
+        title: 'show or hide the deck',
     },
     {
         action: 'x-herdr-status.effort',
         key: 'cmd-shift-e',
-        title: 'Pick the effort',
+        title: 'pick the effort',
     },
     {
         action: 'x-herdr-status.find',
         key: 'cmd-f',
-        title: 'Find in the chat',
+        title: 'find in the chat',
     },
     {
         action: 'x-herdr-status.annotate',
         key: 'f6',
-        title: 'Write a note on the selected words',
+        title: 'write a note on the selected words',
     },
     {
         action: 'x-herdr-status.settings',
         key: 'cmd-shift-,',
-        title: 'Open the settings',
+        title: 'open the settings',
     },
     {
         action: 'x-herdr-orbit.tickall',
         key: 'cmd-shift-k',
-        title: "Tick all of the shown thread's asks",
+        title: "tick all of the shown thread's asks",
     },
     {
         action: 'x-herdr-chat.send',
         isLocal: true,
         key: 'cmd-enter',
-        title: 'Send now: a turn starts',
+        title: 'send now: a turn starts',
     },
 ];
 /** @typedef {OurKey & { takenBy: string }} Refused */

@@ -96,5 +96,5 @@ export const settingsOverlay = (page) => ({
     kind: /** @type {const} */ ('window'),
     mod: 'x-herdr-chat',
     props: { settingsWindow: page },
-    width: 860,
+    width: 980,
 });

@@ -1,5 +1,6 @@
 // x-herdr-settings, «settings» (FRM-638 slice 7), drawn by this chat, shaped like shepherdr's: a card in the middle of herdr, a page
-// list on the left, each row a title, one dim line and its control on the right. rows come from settings-model.js,
+// list on the left, each row a title, a short line where it needs one, and its control on the right; one head over both
+// columns stays while the rows scroll. rows come from settings-model.js,
 // values from the one settings file through settings-io.js; colours only from theme(), so it follows herdr's theme
 import {
     Input,
@@ -39,11 +40,19 @@ import {
     settingChange,
     settledPending,
 } from './settings-store.js';
+import { SIZE } from './ui-type.js';
 
-// shepherdr's sizes: 13 body and titles, 12 second lines, 15 the nav's title; a group's heading 18 and a page title
-// 22, well above a row's 13, on his word (20:27: «the headings mix up with the options»)
-const TEXT = { body: 13, heading: 18, label: 12, page: 22, title: 15 };
+// the panels' own scale: both words of the head alike, a group's heading a step over its rows, so the two never mix up
+const TEXT = {
+    body: SIZE.secondary,
+    head: SIZE.heading,
+    heading: SIZE.main,
+    label: SIZE.small,
+};
 const CARD_MAX_H = 760;
+const HEAD_H = 52;
+const NAV_W = 200;
+const PAGE_X = 28;
 
 /** @typedef {import('./settings-model.js').Row} Row */
 /** @typedef {import('./settings-model.js').Page} Page */
@@ -297,13 +306,12 @@ export function createSettingsWindow(at, cx) {
 function settingsWindow(t, w) {
     const page =
         pages.find((p) => p.id === w.page) ?? /** @type {Page} */ (pages[0]);
-    const card = h_flex()
+    const card = v_flex()
         .id('chat-settings')
         .w_full()
         .h_full()
         .max_h(CARD_MAX_H)
         .min_h(0)
-        .items_start()
         .rounded(12)
         .border_1()
         .border_color(t.border)
@@ -314,8 +322,16 @@ function settingsWindow(t, w) {
         .on_click((/** @type {any} */ _e, /** @type {any} */ cx) =>
             cx.stop_propagation(),
         )
-        .child(nav(t, w, page.id))
-        .child(content(t, w, page));
+        .child(head(t, w, page))
+        .child(
+            h_flex()
+                .w_full()
+                .flex_1()
+                .min_h(0)
+                .items_start()
+                .child(nav(t, w, page.id))
+                .child(content(t, w, page)),
+        );
     return (
         div()
             .id('chat-settings-root')
@@ -341,26 +357,66 @@ function settingsWindow(t, w) {
     );
 }
 
+/** the one head over both columns: it never scrolls, so ✕ is always in reach @param {any} t @param {WindowState} w @param {Page} page */
+function head(t, w, page) {
+    /** @param {string} text */
+    const word = (text) =>
+        div()
+            .text_size(TEXT.head)
+            .font_semibold()
+            .text_color(t.foreground)
+            .child(text);
+    return h_flex()
+        .w_full()
+        .h(HEAD_H)
+        .flex_none()
+        .items_center()
+        .border_b(1)
+        .border_color(t.border)
+        .child(
+            h_flex()
+                .w(NAV_W)
+                .h_full()
+                .flex_none()
+                .items_center()
+                .px(20)
+                .border_r(1)
+                .border_color(t.border)
+                .child(word('settings')),
+        )
+        .child(div().flex_1().min_w(0).px(PAGE_X).child(word(page.title)))
+        .child(
+            div()
+                .id('chat-settings-close')
+                .size(28)
+                .mr(12)
+                .text_size(TEXT.heading)
+                .flex_none()
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(6)
+                .text_color(t.muted)
+                .cursor_pointer()
+                .hover((/** @type {any} */ x) =>
+                    x.bg(t.hover).text_color(t.foreground),
+                )
+                .tooltip('close · esc')
+                .on_click(() => w.close())
+                .child('✕'),
+        );
+}
+
 /** @param {any} t @param {WindowState} w @param {string} at */
 function nav(t, w, at) {
     return v_flex()
         .flex_none()
-        .w(190)
+        .w(NAV_W)
         .h_full()
         .p(10)
         .gap(2)
         .border_r(1)
         .border_color(t.border)
-        .child(
-            div()
-                .px(10)
-                .pt(6)
-                .pb(12)
-                .text_size(TEXT.title)
-                .font_semibold()
-                .text_color(t.foreground)
-                .child('settings'),
-        )
         .children(
             pages.map((p) => {
                 const isOn = p.id === at;
@@ -372,7 +428,7 @@ function nav(t, w, at) {
                     .flex_none()
                     .items_center()
                     .rounded(8)
-                    .bg(isOn ? t.raised : '#00000000')
+                    .bg(isOn ? t.selected : '#00000000')
                     .when(!isOn, (/** @type {any} */ el) =>
                         el
                             .cursor_pointer()
@@ -393,64 +449,17 @@ function nav(t, w, at) {
                             .flex_1()
                             .text_size(TEXT.body)
                             .text_color(isOn ? t.foreground : t.muted)
+                            .when(isOn, (/** @type {any} */ el) =>
+                                el.font_semibold(),
+                            )
                             .child(p.title),
                     );
             }),
-        )
-        .child(div().flex_1())
-        .child(
-            div()
-                .px(10)
-                .pb(4)
-                .text_size(TEXT.label)
-                .text_color(t.dim)
-                .child('colours follow herdr’s theme'),
         );
 }
 
 /** @param {any} t @param {WindowState} w @param {Page} page */
 function content(t, w, page) {
-    const head = h_flex()
-        .w_full()
-        .items_start()
-        .gap(12)
-        .child(
-            v_flex()
-                .flex_1()
-                .min_w(0)
-                .gap(3)
-                .child(
-                    div()
-                        .text_size(TEXT.page)
-                        .font_semibold()
-                        .text_color(t.foreground)
-                        .child(page.title),
-                )
-                .child(
-                    div()
-                        .text_size(TEXT.label)
-                        .text_color(t.dim)
-                        .child(page.about),
-                ),
-        )
-        .child(
-            div()
-                .id('chat-settings-close')
-                .size(24)
-                .flex_none()
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded(6)
-                .text_color(t.dim)
-                .cursor_pointer()
-                .hover((/** @type {any} */ x) =>
-                    x.bg(t.hover).text_color(t.foreground),
-                )
-                .tooltip('close · esc')
-                .on_click(() => w.close())
-                .child('✕'),
-        );
     const body =
         page.id === 'keys'
             ? keysPage(t, w)
@@ -465,31 +474,32 @@ function content(t, w, page) {
         .h_full()
         .child(
             v_flex()
-                .id('chat-settings-body')
+                .id(`chat-settings-body-${page.id}`)
                 .size_full()
                 .overflow_y_scroll()
-                .px(28)
-                .py(22)
-                .child(head)
+                .px(PAGE_X)
+                .pb(22)
                 .children(body),
         );
 }
 
-/** a small dim heading over a group of rows, sentence case @param {any} t @param {string} text */
+/** a heading over a group of rows @param {any} t @param {string} text */
 const heading = (t, text) =>
     div()
-        .pt(32)
-        .pb(6)
+        .pt(24)
+        .pb(4)
         .text_size(TEXT.heading)
         .font_semibold()
         .text_color(t.foreground)
         .child(text);
 
-/** one setting: its name and one line on the left, the control on the right; a note box under all of it
+/** one setting: its name and its line, when it has one, on the left, the control on the right; a note box under all of it
  * @param {any} t @param {WindowState} w @param {Row} r */
 function row(t, w, r) {
     const words = rowWords(r, w.values);
+    // a change that was not saved says why, in place of the row's line
     const note = w.notes[r.key];
+    const line = note ?? words.why;
     const isText = r.control.kind === 'text';
     return v_flex()
         .w_full()
@@ -514,13 +524,14 @@ function row(t, w, r) {
                                 .text_color(t.foreground)
                                 .child(words.title),
                         )
-                        .child(
-                            // a change that was not saved says why, in place of its line
-                            div()
-                                .text_size(TEXT.label)
-                                .line_height('17px')
-                                .text_color(note ? t.blocked : t.dim)
-                                .child(note ?? words.why),
+                        .when(Boolean(line), (/** @type {any} */ el) =>
+                            el.child(
+                                div()
+                                    .text_size(TEXT.label)
+                                    .line_height('17px')
+                                    .text_color(note ? t.blocked : t.muted)
+                                    .child(line ?? ''),
+                            ),
                         ),
                 )
                 .when(!isText, (/** @type {any} */ el) =>
@@ -570,7 +581,7 @@ function control(t, w, r) {
             .border_1()
             .border_color(t.input)
             .bg(t.background)
-            .text_size(TEXT.title)
+            .text_size(TEXT.heading)
             .tooltip('one emoji; Enter keeps it, empty brings the default back')
             .child(Input.new(word));
     if (c.kind === 'toggle') {
@@ -584,7 +595,7 @@ function control(t, w, r) {
             .rounded(10)
             .p(2)
             .flex()
-            .bg(isOn ? t.accent : t.hover)
+            .bg(isOn ? t.accent : t.selected)
             .when(isOn, (/** @type {any} */ el) => el.justify_end())
             .cursor_pointer()
             .tooltip(isOn ? 'on · press to turn off' : 'off · press to turn on')
@@ -608,7 +619,7 @@ function control(t, w, r) {
             .p(2)
             .gap(2)
             .rounded(6)
-            .bg(t.raised)
+            .bg(t.hover)
             .children(
                 c.options.map((o) => {
                     const isOn = o.value === value;
@@ -624,7 +635,7 @@ function control(t, w, r) {
                         .text_size(TEXT.label)
                         .when(isOn, (/** @type {any} */ el) =>
                             el
-                                .bg(t.background)
+                                .bg(t.selected)
                                 .text_color(t.foreground)
                                 .font_medium(),
                         )
@@ -676,7 +687,7 @@ function control(t, w, r) {
                 el
                     .cursor_pointer()
                     .hover((/** @type {any} */ x) =>
-                        x.bg(t.background).text_color(t.foreground),
+                        x.bg(t.selected).text_color(t.foreground),
                     )
                     .on_click(
                         (/** @type {any} */ _e, /** @type {any} */ cx) => {
@@ -695,7 +706,7 @@ function control(t, w, r) {
         .gap(2)
         .items_center()
         .rounded(6)
-        .bg(t.raised)
+        .bg(t.hover)
         .tooltip(`${c.min}–${c.max} ${c.unit}, default ${r.default} ${c.unit}`)
         .child(step(-1, `chat-settings-${r.key}-down`, '−'))
         .child(
@@ -719,7 +730,7 @@ function noteBox(t, w, r, needs) {
     if (!box || !w.isNotesReady)
         return div()
             .text_size(TEXT.label)
-            .text_color(t.dim)
+            .text_color(t.muted)
             .child('reading the note…');
     const fallback = w.noteDefaults[r.key] ?? '';
     const text = String(box.value());
@@ -794,7 +805,7 @@ function noteBox(t, w, r, needs) {
                 .child(
                     div()
                         .text_size(TEXT.label)
-                        .text_color(t.dim)
+                        .text_color(t.muted)
                         .child(
                             !isSaved
                                 ? 'not saved yet'

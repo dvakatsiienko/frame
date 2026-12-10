@@ -389,7 +389,8 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ⬜ x-herdr-settings, «settings» (FRM-638 slice 7, W42, FRM-566)
   - makes: `~/.claude/shelf/herdr-settings/settings.json`, `{v, rows}`
   - when he presses 🎛️ on the band, or ⌘⇧, anywhere (⌘, stays herdr's own settings)
-  - then x-herdr-settings opens in herdr's middle, shaped like shepherdr's: a page list on the left (general, dock, chat, claude code mods, keys; the band opens dock, ⌘⇧, general), each row a title, one dim line and its control
+  - then x-herdr-settings opens in herdr's middle, shaped like shepherdr's: a page list on the left (general, dock, chat, claude code mods, keys; the band opens dock, ⌘⇧, general), the open page highlighted, each row a title and its control, with one short line only where the title leaves a question (dima, 10 Dec 10:37: «most of them tooooo wordy»)
+  - and one head over both columns, «settings» and the page's name at one size, stays with its ✕ while the rows scroll (dima, 10 Dec 10:37)
   - and a change lands in the file at once and the chat applies it; a value off its row's range reads as the default; a key no row reads is kept through every write
   - and Esc, ✕ or a click beside the card closes it; while a key records on the keys page, Esc gives the rebind up and leaves the window open, and the next Esc closes it (dima, 19 Nov 19:11)
   - and ⌘⇧, opens it right after a herdr restart, with nothing opened first (dima, 19 Nov 19:11)
