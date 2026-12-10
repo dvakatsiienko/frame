@@ -6,6 +6,8 @@ the words `herdr/FTR.md` and our herdr mods use, each defined once (dima settled
 - **cc native mod** — a Claude Code mod of plugin `x`; ours are named `x-mod-*`; always said in full
 - **herdr layout** — the file that places herdr mods in the window and sets the look (`layouts/*.json`)
 - **playground** — the herdr layout that shows every part herdr can draw, live, to look at and press (`layouts/playground.json`, x-herdr-playground)
+- **capabilities sheet** — the designer's first read: every part herdr can draw, its shot and its limit, then what herdr cannot (`herdr/design/capabilities.md`)
+- **states list** — every state a part of his window can be in and how it is told today, with a shot a part (`herdr/design/states.md`)
 - **herdr layout block** — one spot in a herdr layout where a herdr mod sits
 - **x-herdr** — our setup inside herdr: its layout and our mods, each mod under its own name; `x-herdr-*` names a mod alone, a part inside a mod is a plain word with its mod named
 - **block** — short for herdr layout block; one block holds one mod, and where a part sits is the layout's alone (HRD-0001)

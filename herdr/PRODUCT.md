@@ -74,6 +74,9 @@ dima's words:
 - his setup stays flexible from day 1: changing a layout, a theme or an experiment is easy and fluent (his theming wish of 2026-11-10)
 - herdr has themes: four built in, custom `themes/<name>.json`, a light and dark pair, and `theme()` for mods. every mod of ours takes its colours from `theme()`, so a theme change reaches it for free
 - the first solid theme comes after the functions are stable
+- **before any drawing or restyle, read [design/capabilities.md](design/capabilities.md)**: every part herdr can draw with its shot and its limit, then what it cannot; [design/states.md](design/states.md) is every state of his window and how it is told today
+- the same parts are live in the **playground**, a herdr layout picked in the layout picker or with ⌘⇧L; one press in its bar goes back to his own
+- a herdr update that adds a part reds `bun run test herdr/design`: the part joins the playground, gets its shot and its line
 
 ## facts every thread must know
 
