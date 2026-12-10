@@ -132,7 +132,15 @@
   - then it waits until the lock goes, up to 30 s, and the commit lands with one «index lock held, waited n s» line
   - given the lock outlives the wait, then the verb fails naming the lock's path and age, and the lock stays
   - decision: the verb never deletes a lock — a stale one is a crashed git, the caller's to check (PK-97)
-- ⬜ `x lane commit`, its `--dry` and `x lane push` wait for the gate turn, alone in it (FRM-521)
+- ⬜ a frame `x lane commit` and its `--dry` wait only for their own checkout (FRM-741)
+  - given a push, a suite or a commit in another checkout or repo holds the gate turn or the long one, when a frame commit starts, then it does not wait; `gate-queue.log` has its row in the `checkout` slot
+  - given two commits in one checkout, then the second waits for the first, however long it holds, and both land
+  - given a commit whose checks run the go suite, in the hook or in the ci step on main, then that suite alone waits for the gate turn, one suite at a time on this mac; a commit inside a long round waits for neither; past the wait's deadline the commit stops and says so, never «red»
+  - decision: the repo that keeps `script/gate-queue.sh` is the one with this rule: its own hook puts its heavy checks in the gate turn. another repo's commit (bytes, a long swift suite in its hook) keeps the gate turn whole
+- ⬜ `x lane push` reads the checkout only between commits (FRM-741)
+  - given a commit is under way in the checkout a push leaves from, then the pre-push gate that reads the live tree (frame's `mirror`) waits for it, before the push takes the gate turn; the push still sends the sha it planned
+  - given that gate is red, then nothing is sent and the verb names it; the push's own hook does not run it again, a plain `git push` runs it in the hook
+- ⬜ another repo's `x lane commit`, its `--dry`, and every `x lane push` wait for the gate turn, alone in it (FRM-521)
   - given another session holds the gate turn, when one runs, then it waits first come and runs its hook alone; `gate-queue.log` has its row, wait and run seconds, session and exit
   - given the wait passes its deadline, then nothing ran, it exits 1 and the holder stays
   - given a peer's commit lands in the wait, then the tested-bytes proof is read after it, so a moved HEAD runs the gates again; the turn opens right after the tree check, and on main the ci jobs run inside it

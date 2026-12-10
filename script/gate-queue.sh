@@ -1,8 +1,14 @@
 #!/bin/bash
-# gate-queue [--long | --hold | --hold-long] <command…> — one heavy run at a time per slot on this mac.
+# gate-queue [--long | --gate | --checkout | --hold | --hold-long | --hold-checkout] <command…> — one heavy run at a time per slot on this mac.
 # --long: a long round (mutants, an x verify red round, a whole suite by hand), so a commit never waits behind one. a batch (any run
 # but a whole suite) ends at its 3 min line, exit 124, with every process it started.
-# --hold <label…>: the gate slot, x's own door: x lane commit and push hold it around their hook. once it has the turn it prints
+# --gate: the gate slot for one command: the go suite inside a frame commit, which holds only its checkout's turn (FRM-741).
+# --checkout: the turn of the checkout it runs in, keyed by its git dir: one commit at a time there, and a reader of the live tree (the
+# push's mirror check) never meets one half done. it says nothing about the machine, so a light commit waits for no push or suite.
+# 📌 the order is checkout, then gate: a run that holds the gate turn and waits for a checkout deadlocks with a commit there that waits
+# for the gate.
+# --hold-checkout <label…>: --hold on that turn, x lane commit's door in frame; its cap outlasts a commit's own wait for the gate turn.
+# --hold <label…>: the gate slot, x's own door: x lane push and another repo's x lane commit hold it around their hook. once it has the turn it prints
 # one line and holds until its stdin gives an exit code or closes, so a dead x frees the turn; a hung hook frees it at the cap, 600 s, exit 124.
 # --hold-long <label…>: the same door on the long turn, for a batch that gives it back between its groups; its cap is an hour, past
 # any one pair.
@@ -30,6 +36,19 @@ case ${1-} in
     slot=long
     shift
     ;;
+--gate)
+    slot=gate
+    shift
+    ;;
+--checkout)
+    slot=checkout
+    shift
+    ;;
+--hold-checkout)
+    slot=checkout
+    is_hold=1
+    shift
+    ;;
 --hold)
     slot=gate
     is_hold=1
@@ -44,13 +63,25 @@ case ${1-} in
     ;;
 esac
 if [ $# -eq 0 ]; then
-    echo "usage: gate-queue [--long] <command…>, or --hold or --hold-long <label…>, x's own doors" >&2
+    echo "usage: gate-queue [--long | --gate | --checkout] <command…>, or --hold, --hold-long or --hold-checkout <label…>, x's own doors" >&2
     exit 2
 fi
+wait_max=${GATE_QUEUE_WAIT:-1500}
+# the turns this run's parents hold, by name: an inner turn joins an outer one, so nothing under both waits for either
 held=${GATE_QUEUE_HELD:-}
+mark=$slot
+poll=2
+if [ "$slot" = checkout ]; then
+    git_dir=$(git rev-parse --absolute-git-dir) || exit 2
+    mark=checkout:$(printf %s "$git_dir" | git hash-object --stdin | cut -c1-12)
+    hold_cap=$((wait_max + 600))
+    poll=0.5
+fi
+is_held() { case " $held " in *" $mark "*) ;; *) return 1 ;; esac; }
 hold_until_told() {
     local code= cap=${GATE_QUEUE_HOLD_CAP:-$hold_cap} from=$SECONDS
-    echo turn
+    # x marks the turn as held; a checkout's mark is worked out here alone
+    echo "turn${git_dir:+ $mark}"
     read -r -t "$cap" code
     if [ -z "$code" ] && [ $((SECONDS - from)) -ge "$cap" ]; then
         say "a hold passed its ${cap}s cap, the turn is free and its run goes on: $*"
@@ -59,7 +90,7 @@ hold_until_told() {
     exit "${code:-1}"
 }
 # a queued run calling another queued run of its slot keeps its turn; a commit inside a long round still takes the gate slot
-[ -n "$is_hold" ] && [ "$held" = "$slot" ] && hold_until_told "$@"
+[ -n "$is_hold" ] && is_held && hold_until_told "$@"
 load_now() { uptime | sed -E 's/.*load averages?: *([0-9.]+).*/\1/'; }
 is_mods_suite=
 case "$slot$is_hold $*" in "long "*"plugin test"* | "long "*mods:test* | "long "*mods/test.ts*) is_mods_suite=1 ;; esac
@@ -186,15 +217,15 @@ holder() {
         echo "a run ahead in line takes the free turn"
     fi
 }
-[ "$slot" = long ] && [ "$held" = long ] && [ -z "$is_hold" ] && exec "$@"
+[ "$slot" != none ] && is_held && exec "$@"
 [ "$slot" = none ] && [ -n "$held" ] && exec "$@"
 
 state=${X_STATE:-$HOME/.local/state/x}
 turn=$state/gate-queue.turn
 [ "$slot" = long ] && turn=$state/gate-queue.long.turn
+[ "$slot" = checkout ] && turn=$state/gate-queue.checkout.${mark#*:}.turn
 tickets=$turn.tickets
 log=$state/gate-queue.log
-wait_max=${GATE_QUEUE_WAIT:-1500}
 mkdir -p "$tickets"
 
 # one space between words: ps pads this field, and the holder file's read would trim it
@@ -240,6 +271,7 @@ children_cpu() {
 }
 # one row to the sibling log, then the sample is done with
 log_cpu() {
+    [ "$slot" != checkout ] || { drop_sample && return; }
     local idle=- spawn=- cpu=-
     # a held turn's work runs under x, never as this shell's child
     [ -z "$is_hold" ] && [ -e "$sample.times-after" ] && cpu=$(children_cpu)
@@ -284,7 +316,10 @@ if [ "$slot" = none ]; then
     GATE_QUEUE_HELD=none "$@"
     exit $?
 fi
-(take_sample) </dev/null >/dev/null 2>&1 &
+# a commit's own turn is no heavy run: sampling each one would be the cost it is here to cut
+if [ "$slot" != checkout ]; then
+    (take_sample) </dev/null >/dev/null 2>&1 &
+fi
 ticket=$tickets/${is_suite:+0.}$began.$$
 started_at $$ >"$tickets/.new.$$"
 mv "$tickets/.new.$$" "$ticket"
@@ -314,7 +349,7 @@ until first_in_line && mkdir "$turn" 2>/dev/null; do
         say "waiting ${waited}s, $(holder)"
         next_say=$((next_say + 30))
     fi
-    sleep "${GATE_QUEUE_POLL:-2}"
+    sleep "${GATE_QUEUE_POLL:-$poll}"
     waited=$(($(date +%s) - began))
 done
 
@@ -369,7 +404,7 @@ trap release EXIT
 printf '%s\n%s\n%s\n%s\n%s\n' "$$" "$(started_at $$)" "$(printf %s "$*" | tr '\n\t' '  ')" "$took" "${CLAUDE_CODE_SESSION_ID:-}" >"$turn/holder"
 [ "$waited" -gt 0 ] && say "took the turn after ${waited}s"
 [ -n "$is_hold" ] && hold_until_told "$@"
-[ -n "$is_cut" ] || { GATE_QUEUE_HELD=$slot "$@"; exit $?; }
+[ -n "$is_cut" ] || { GATE_QUEUE_HELD="${held:+$held }$mark" "$@"; exit $?; }
 # a batch run whole kept every suite behind it: two held the turn 21 min each while four suites stood 7 to 16 (2026-11-24). so a
 # batch ends at its line, in its own process group so every process it started goes; a terminal's stdin stays with this shell, since
 # a group outside the terminal's foreground that reads it stops
@@ -381,9 +416,9 @@ trap 'deferred=130' INT
 trap 'deferred=143' TERM
 set -m
 if [ -t 0 ]; then
-    GATE_QUEUE_HELD=$slot "$@" </dev/null &
+    GATE_QUEUE_HELD="${held:+$held }$mark" "$@" </dev/null &
 else
-    GATE_QUEUE_HELD=$slot "$@" &
+    GATE_QUEUE_HELD="${held:+$held }$mark" "$@" &
 fi
 batch=$!
 # the line marks a batch still alive, before its TERM, so the mark is there when the wait returns; it sends the KILL itself, since

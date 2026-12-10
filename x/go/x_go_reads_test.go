@@ -77,8 +77,8 @@ func TestCommitRunsXGoTestsUncachedWhenAPathTheyReadIsStaged(t *testing.T) {
 	t.Parallel()
 	// x lane commit on main runs its own ci job for a staged .ts, so the .ts row rides the plain door
 	doors := map[string][]string{
-		"lane commit": {"script/gate-queue.sh", "script/lib/a.sh"},
-		"git commit":  {"script/gate-queue.sh", "script/lib/a.sh", modsDir + "test.ts"},
+		"lane commit": {"script/research-lanes.sh", "script/lib/a.sh"},
+		"git commit":  {"script/research-lanes.sh", "script/lib/a.sh", modsDir + "test.ts"},
 	}
 	for door, paths := range doors {
 		for _, path := range paths {
@@ -145,6 +145,7 @@ func TestXGoReadsJobRunsTheTestsWhenTheStagedReadFails(t *testing.T) {
 	t.Parallel()
 	dir, bin, calls := t.TempDir(), t.TempDir(), filepath.Join(t.TempDir(), "go-calls")
 	write(t, filepath.Join(dir, "script/index-run.sh"), "#!/bin/sh\nexec \"$@\"\n")
+	write(t, filepath.Join(dir, gateQueueScript), "#!/bin/sh\nshift\nexec \"$@\"\n")
 	write(t, filepath.Join(dir, "script/test-cpu-budget.sh"), "#!/bin/sh\nshift 2\nexec \"$@\"\n")
 	write(t, filepath.Join(dir, xGoReadsFile), readFile(t, filepath.Join("../..", xGoReadsFile)))
 	write(t, filepath.Join(dir, "x/go/go.mod"), "module x\n\ngo 1.21\n")
@@ -199,8 +200,8 @@ func TestCommitRunsXGoTestsWhenTheListItselfIsDeleted(t *testing.T) {
 func TestCommitRunsXGoTestsWhenAListedPathGoes(t *testing.T) {
 	t.Parallel()
 	for name, args := range map[string][]string{
-		"deleted": {"rm", "-q", "script/gate-queue.sh"},
-		"renamed": {"mv", "script/gate-queue.sh", "docs-queue.sh"},
+		"deleted": {"rm", "-q", "script/research-lanes.sh"},
+		"renamed": {"mv", "script/research-lanes.sh", "lanes.sh"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

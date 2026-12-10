@@ -171,6 +171,7 @@ func TestGateTurnWaitsBehindALiveHolder(t *testing.T) {
 		}},
 		{"a dry commit", "x lane commit --dry " + dryNamed, func(t *testing.T) (string, []string) {
 			dir, _, msg := dryFixture(t, "pre-commit:\n  commands:\n    fine:\n      run: exit 0\n")
+			gitT(t, dir, "rm", "-q", gateQueueScript)
 			return dir, []string{"lane", "commit", "--dry", msg, "--", dryNamed}
 		}},
 		{"a push", "x lane push codie/turn", func(t *testing.T) (string, []string) {
@@ -228,7 +229,8 @@ func TestHeldCommitLeavesOtherFilesInTheTreeWhileItWaits(t *testing.T) {
 	}
 }
 
-func TestGateTurnRunsEachHookAlone(t *testing.T) {
+// a repo without the queue script (bytes) holds the gate turn through its whole commit; frame's own rule is gate_checkout_test.go's
+func TestAnotherReposCommitsRunEachHookAlone(t *testing.T) {
 	t.Parallel()
 	state, env := turnOn(t)
 	scratch := t.TempDir()
@@ -429,7 +431,7 @@ func TestDryReadsTheHeadAfterTheWait(t *testing.T) {
 	dir, env, msg := dryFixture(t, "pre-commit:\n  commands:\n    sees-the-peer:\n      run: script/index-run.sh test -f peer.txt\n")
 	state, on := turnOn(t)
 	env = append(env, on...)
-	turn := plantLiveHolder(t, state)
+	turn := plantLiveCheckoutHolder(t, state, dir)
 	waiting := exec.Command(xbin, "lane", "commit", "--dry", msg, "--", dryNamed)
 	waiting.Dir = dir
 	waiting.Env = append(append(cleanEnv(), "X_TEST=1"), env...)
@@ -619,7 +621,7 @@ func TestCommitReadsItsProofAfterTheWait(t *testing.T) {
 			if got := xIn(t, dir, env, "lane", "commit", "--dry", msg, "--", dryNamed); got.code != 0 {
 				t.Fatalf("dry: exit %d\n%s", got.code, got.stdout)
 			}
-			turn := plantLiveHolder(t, state)
+			turn := plantLiveCheckoutHolder(t, state, dir)
 			waiting := exec.Command(xbin, "lane", "commit", msg, "--", dryNamed)
 			waiting.Dir = dir
 			waiting.Env = append(append(cleanEnv(), "X_TEST=1"), env...)

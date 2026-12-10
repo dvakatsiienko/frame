@@ -321,11 +321,12 @@ func runCommitMsg(tree string, gates []hookGate, staged, env []string, message s
 	return verdicts, nil
 }
 
-// a gate that reads only what the commit holds: all of it in the index copy, or a question asked of the index that ends the gate, then the copy
+// a gate that reads only what the commit holds: all of it in the index copy, or a question asked of the index that ends the gate, then the copy, in the gate turn when it is heavy
 func (g hookGate) readsOnlyTheCommit() bool {
-	asked, _, asks := strings.Cut(g.run, "exit 0; "+gateCopyRun+" ")
+	asked, then, _ := strings.Cut(g.run, "exit 0; ")
+	inCopy := strings.HasPrefix(strings.TrimPrefix(then, gateQueueScript+" --gate "), gateCopyRun+" ")
 	return strings.HasPrefix(g.run, gateCopyRun+" ") ||
-		asks && (strings.HasPrefix(asked, "git diff --cached ") || strings.HasPrefix(asked, "{ git show :"))
+		inCopy && (strings.HasPrefix(asked, "git diff --cached ") || strings.HasPrefix(asked, "{ git show :"))
 }
 
 // a gate that reads only the commit and went green on a tree over a HEAD: a gate may diff against HEAD, so both key it

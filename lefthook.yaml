@@ -36,9 +36,10 @@ pre-commit:
       # a staged script x/go's tests read (script/lib/x-go-reads.txt, or anything under script/lib/) runs those tests here,
       # uncached: go's test cache cannot see a file outside the module, and ci was the first to see it (11-06, FRM-520).
       # asked of the index before any copy is made (FRM-741). only awk's «no hit» skips the run: a list or a staged read that fails
-      # hands awk a path under script/lib/, a hit, so it runs them
+      # hands awk a path under script/lib/, a hit, so it runs them. the suite alone takes the machine's gate turn: the commit holds only
+      # its checkout's
       run: >-
-        { git show :script/lib/x-go-reads.txt && echo // && git diff --cached --name-only --no-renames || printf '//\nscript/lib/read-failed\n'; } | awk '$0 == "//" { staged = 1; next } !staged { if (/\/$/) under[$0]; else listed[$0]; next } $0 in listed || index($0, "script/lib/") == 1 { hit = 1 } { for (dir in under) if (index($0, dir) == 1) hit = 1 } END { exit !hit }'; [ $? -ne 1 ] || exit 0; script/index-run.sh sh -c 'cd x/go && GIT_CONFIG_GLOBAL=/dev/null GOFLAGS=-buildvcs=false ../../script/test-cpu-budget.sh --log-only x-go go test -count=1 ./...'
+        { git show :script/lib/x-go-reads.txt && echo // && git diff --cached --name-only --no-renames || printf '//\nscript/lib/read-failed\n'; } | awk '$0 == "//" { staged = 1; next } !staged { if (/\/$/) under[$0]; else listed[$0]; next } $0 in listed || index($0, "script/lib/") == 1 { hit = 1 } { for (dir in under) if (index($0, dir) == 1) hit = 1 } END { exit !hit }'; [ $? -ne 1 ] || exit 0; script/gate-queue.sh --gate script/index-run.sh sh -c 'cd x/go && GIT_CONFIG_GLOBAL=/dev/null GOFLAGS=-buildvcs=false ../../script/test-cpu-budget.sh --log-only x-go go test -count=1 ./...'
     cited-docs:
       # a memory file that cites a doc the review tiers read as light reds main after the push (9 runs, 11-11 and 11-18, FRM-704).
       # only an added cite can, so a commit with none pays nothing; the test runs alone, uncached, and x-go-reads keeps the suite.
@@ -120,8 +121,9 @@ pre-push:
       run: node home/.claude/plugin-x/mods/boots.ts --raises
     mirror:
       # The engine's own dogfood: if the manifest stops deriving, catch it here
-      # rather than on the next machine.
-      run: bun run frame:link
+      # rather than on the next machine. it reads the live checkout, so it waits out a commit there: x lane push runs it by this
+      # prefix before it takes the gate turn, and this hook then skips it (FRM-741)
+      run: script/gate-queue.sh --checkout bun run frame:link
 
 commit-msg:
   commands:

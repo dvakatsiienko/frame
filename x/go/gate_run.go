@@ -68,7 +68,7 @@ func gateRun(r *Run, args []string, flags Flags) (any, error) {
 // unless it asks, as takeGateTurn does
 func queuedGateRun(command []string) []string {
 	script := filepath.Join(frameRoot(), gateQueueScript)
-	if (os.Getenv("X_TEST") != "" && os.Getenv("X_GATE_TURN") == "") || !exists(script) {
+	if turnsOff() || !exists(script) {
 		return command
 	}
 	return append([]string{script, "--long"}, command...)

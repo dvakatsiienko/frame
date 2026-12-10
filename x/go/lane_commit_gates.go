@@ -87,8 +87,16 @@ func runCI(tree string, paths, indexEnv []string) (string, error) {
 			argv = append([]string{indexRun, "sh", "-c", `cd "$1" && shift && exec "$@"`, "sh", rel}, argv...)
 			env = append(slices.Clone(job.env), indexEnv...)
 		}
+		// two go suites at once fill this mac; a typecheck is light
+		if job.argv[0] == "go" {
+			argv = inGateTurn(argv)
+		}
 		if done, _ := run(job.dir, env, "", argv[0], argv[1:]...); !done.ok {
 			lines := nonBlank(done.log)
+			if strings.Contains(done.log, gateQueueLate) {
+				return "", &Fail{Msg: command + " waited for the gate turn past its deadline, nothing ran and nothing was committed; the holder is named above",
+					Next: "the same x lane commit, once the holder is done", Log: lines[max(0, len(lines)-3):]}
+			}
 			return "", &Fail{Refused: true, Msg: command + " is red — its output is above; nothing was committed",
 				Next: command, Log: lines[max(0, len(lines)-40):]}
 		}
