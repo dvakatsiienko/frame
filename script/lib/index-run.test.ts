@@ -557,6 +557,19 @@ test("a stage's gates read one checkout, and a gate that writes changes no other
     expect([s.checkouts(), s.left()]).toEqual([1, []]);
 });
 
+test("a gate's copy links no vitest cache of the tree", () => {
+    const s = stageRepo();
+    for (const name of ['.vite', '.vite-temp', '.vitest-cache', '.kept'])
+        mkdirSync(join(s.repo, 'node_modules', name));
+
+    const run = s.stage(gateRun('ls -A node_modules'));
+
+    expect(run.stdout.split('\n').filter(Boolean), run.stderr).toEqual([
+        '.kept',
+        '@fixture',
+    ]);
+});
+
 test("a workspace package resolves inside the gate's own clone", () => {
     const s = stageRepo();
 

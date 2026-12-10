@@ -419,6 +419,8 @@ describe('test-commit', () => {
                 PATH: `${context.bin}:${process.env.PATH}`,
                 // past vitest's boot under load, so the hung test has started when the cap fires
                 TEST_COMMIT_CAP: '8',
+                // the fixture has no lockfile, and a vitest that finds another lockfile's cache wipes it: this tree's, through the link
+                VITEST_FS_MODULE_CACHE_PATH: join(context.dir, 'vitest-cache'),
                 X_STATE: join(context.dir, 'state'),
             },
             timeout: 25_000,

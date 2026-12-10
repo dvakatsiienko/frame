@@ -78,6 +78,9 @@ checkout_copy() {
         for entry in "$repo/$dir/node_modules"/* "$repo/$dir/node_modules"/.[!.]*; do
             name=${entry##*/}
             [ -e "$entry" ] || continue
+            # vitest's caches stay out: a vitest with another lockfile wipes the tree's, and a commit that read it through a link was
+            # refused, ENOENT on a module (2026-12-10). with none to link, each copy makes its own
+            case $name in .vite | .vite-temp | .vitest-cache) continue ;; esac
             if [[ $name == @* ]] && [ -d "$entry" ] && [ ! -L "$entry" ]; then
                 mkdir "$copy/$dir/node_modules/$name"
                 for scoped in "$entry"/*; do link "$scoped" "$copy/$dir/node_modules/$name/"; done
