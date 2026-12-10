@@ -10,6 +10,9 @@
 # holding your unstaged changes aside can fail to put them back — it cost a file
 # once already. Hooks report; you fix.
 
+# the pre-commit gates share one checkout of the commit, and this file gives a plain `git commit` its owner (script/index-run.sh)
+rc: ./script/lib/lefthook-rc.sh
+
 pre-commit:
   parallel: true
   commands:

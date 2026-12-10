@@ -2,15 +2,25 @@ package main
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 )
 
 // the ci jobs, the hooks and the commit, once more on a red of timeouts alone; stopped is what ended it, ci or the hooks
 func commitHooked(r *Run, tree, branch, message, retryLine string, paths []string) (sha string, waited time.Duration, stopped error) {
+	// one copy for the ci jobs and the hook; a merge's hook reads the real index, so its copy is the hook's own
+	var indexEnv []string
+	if exists(filepath.Join(tree, gateCopyRun)) && !midMerge("") {
+		if env, done, err := pathsIndex(tree, paths); err == nil {
+			defer done()
+			defer holdGateCopy(tree, env)()
+			indexEnv = env
+		}
+	}
 	if branch == "main" {
 		stopped = r.Step("ci", "the ci jobs for the touched paths", func() (string, error) {
-			return runCI(tree, paths)
+			return runCI(tree, paths, indexEnv)
 		})
 	} else {
 		r.skip("ci")

@@ -478,6 +478,7 @@ func overlayGates(repo, scratch string, copies *formattedCopies, changed []strin
 	if err != nil {
 		return nil, err
 	}
+	defer holdGateCopy(repo, env)()
 	verdicts := runPreCommit(repo, gates, staged, env, func(g hookGate) string {
 		if g.commitOnly {
 			return gateCommits

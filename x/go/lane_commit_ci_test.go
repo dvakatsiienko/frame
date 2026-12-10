@@ -45,7 +45,7 @@ func TestRunCIReadsHeadPlusThePathsNeverAPeersEdit(t *testing.T) {
 	// serial: index-run.sh logs a row to $X_STATE, kept off the real state
 	t.Setenv("X_STATE", t.TempDir())
 	dir := ciCopyWorld(t)
-	got, err := runCI(dir, []string{"m/mine.go"})
+	got, err := runCI(dir, []string{"m/mine.go"}, nil)
 	if err != nil {
 		t.Fatalf("the ci step went red on a peer's unstaged edit: %v", err)
 	}
@@ -61,7 +61,7 @@ func TestRunCIRedsOnTheCommitsOwnBreak(t *testing.T) {
 	// serial: index-run.sh logs a row to $X_STATE, kept off the real state
 	t.Setenv("X_STATE", t.TempDir())
 	dir := ciCopyWorld(t)
-	if _, err := runCI(dir, []string{"m/peer.txt"}); err == nil {
+	if _, err := runCI(dir, []string{"m/peer.txt"}, nil); err == nil {
 		t.Error("the commit's own broken path went through the ci step")
 	}
 }

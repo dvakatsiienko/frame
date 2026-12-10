@@ -278,6 +278,7 @@ func dryCommit(r *Run, tree, message string, env []string, treeOf func() (string
 		if err != nil {
 			return "", err
 		}
+		defer holdGateCopy(tree, env)()
 		verdicts = runPreCommit(tree, pre, staged, env, nil)
 		onMessage, err := runCommitMsg(tree, msg, staged, env, message)
 		if err != nil {

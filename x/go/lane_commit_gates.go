@@ -58,24 +58,20 @@ type ciJob struct {
 
 // a direct commit on main reaches ci only after the push, so the jobs ci.yml runs for the
 // touched paths run here first: main went red twice on 10-07 from commits ci never saw
-func runCI(tree string, paths []string) (string, error) {
+func runCI(tree string, paths, indexEnv []string) (string, error) {
 	jobs := ciJobs(tree, paths)
 	if len(jobs) == 0 {
 		return "no go or ts among the paths", nil
 	}
 	// the jobs read HEAD plus the paths, never the live tree: a peer's half edit in the shared checkout redded
 	// another session's commit on main (starry, 30 Nov, FRM-572); a repo with no index copy runs them in place
-	indexRun := filepath.Join(tree, "script/index-run.sh")
-	var indexEnv []string
-	if exists(indexRun) {
-		env, _, done, err := headIndex(tree)
+	indexRun := filepath.Join(tree, gateCopyRun)
+	if indexEnv == nil && exists(indexRun) {
+		env, done, err := pathsIndex(tree, paths)
 		if err != nil {
 			return "", err
 		}
 		defer done()
-		if added, _ := run(tree, env, "", "git", append([]string{"add", "-A", "--"}, paths...)...); !added.ok {
-			return "", &Fail{Msg: "staging the paths into the ci copy's index failed: " + added.log, Next: "git status"}
-		}
 		indexEnv = env
 	}
 	var ran []string

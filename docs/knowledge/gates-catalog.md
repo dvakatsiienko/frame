@@ -13,6 +13,7 @@ Ticket: FRM-530. A ⛩️ gate is a check that refuses: it stops a commit, a pus
 
 - a commit waits for its slowest gate, since they run side by side: a 0.27 s memory-lint red still waits for a 32 s test run
 - the costly gates are the tests: the push twin, the commit tests and the mods tests are about 1 h 33 min a day of wall time on this mac (11-07 → 11-09); every other gate takes a few seconds
+- frame's gates read what the commit holds, never the live tree: one checkout per commit, a clone of it for each gate (`script/index-run.sh`, FRM-741)
 - times below: p50 seconds from `~/.local/state/x/gate-steps.log`, 11-06 → 11-09, where measured
 
 ## frame — when you commit, the files

@@ -5,6 +5,7 @@ import {
     mkdtempSync,
     readFileSync,
     readdirSync,
+    symlinkSync,
     writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -477,4 +478,248 @@ test('the gate copy never shows in git worktree list, and its temp dir is gone a
         run.stdout.trim().split('\n').length,
         readdirSync(scratch),
     ]).toEqual([1, []]);
+});
+
+// a repo with a workspace package and git's own trace, which shows each checkout: a hook puts git's exec path first, so a stub git is never met
+function stageRepo() {
+    const { commitIndex, repo } = peerStaged();
+    mkdirSync(join(repo, 'pkg'));
+    writeFileSync(join(repo, 'pkg/index.js'), 'staged\n');
+    writeFileSync(
+        join(repo, 'package.json'),
+        JSON.stringify({ name: 'fixture', private: true, workspaces: ['pkg'] }),
+    );
+    mkdirSync(join(repo, 'node_modules/@fixture'), { recursive: true });
+    symlinkSync('../../pkg', join(repo, 'node_modules/@fixture/pkg'));
+    mkdirSync(join(repo, 'script/lib'));
+    copyFileSync(
+        join(root, 'script/lib/lefthook-rc.sh'),
+        join(repo, 'script/lib/lefthook-rc.sh'),
+    );
+    const bin = mkdtempSync(join(tmpdir(), 'index-run-stage-bin-'));
+    const calls = join(bin, 'trace');
+    writeFileSync(calls, '');
+    const temp = mkdtempSync(join(tmpdir(), 'index-run-stage-tmp-'));
+    const stageEnv: NodeJS.ProcessEnv = {
+        ...gitEnv(),
+        GIT_INDEX_FILE: commitIndex,
+        GIT_TRACE: calls,
+        PATH: `${bin}:${process.env.PATH}`,
+        TMPDIR: temp,
+    };
+    delete stageEnv.INDEX_RUN_STAGE;
+    execFileSync(
+        'git',
+        ['add', 'pkg', 'package.json', 'script/lib/lefthook-rc.sh'],
+        { cwd: repo, env: stageEnv, timeout: 10_000 },
+    );
+    return {
+        bin,
+        checkouts: () =>
+            readFileSync(calls, 'utf8').split('built-in: git checkout-index')
+                .length - 1,
+        left: () => readdirSync(temp),
+        repo,
+        stage: (script: string, extra: NodeJS.ProcessEnv = {}) =>
+            spawnSync('script/index-run.sh', ['--stage', 'sh', '-c', script], {
+                cwd: repo,
+                encoding: 'utf8',
+                env: { ...stageEnv, ...extra },
+                timeout: 20_000,
+            }),
+        stageEnv,
+    };
+}
+
+const gateRun = (command: string) => `script/index-run.sh sh -c '${command}'`;
+
+test("a stage's gates read one checkout, and a gate that writes changes no other's tree", () => {
+    const s = stageRepo();
+
+    const run = s.stage(
+        [
+            gateRun(
+                'echo mine >a.txt; echo mine >>pkg/index.js; git rm -q --cached a.txt',
+            ),
+            gateRun('cat a.txt node_modules/@fixture/pkg/index.js'),
+            gateRun('git ls-files a.txt mine.txt peer.test.ts'),
+        ].join(' && '),
+    );
+
+    expect([run.status, run.stdout], run.stderr).toEqual([
+        0,
+        'a\nstaged\na.txt\nmine.txt\n',
+    ]);
+    expect([s.checkouts(), s.left()]).toEqual([1, []]);
+});
+
+test("a workspace package resolves inside the gate's own clone", () => {
+    const s = stageRepo();
+
+    const run = s.stage(gateRun('pwd -P; realpath node_modules/@fixture/pkg'));
+
+    const [tree, pkg] = run.stdout.split('\n');
+    expect(pkg, run.stderr).toBe(`${tree}/pkg`);
+});
+
+// a stub that fails as the tool would; the clone falls to `cp -cR`, then to a plain copy, and the gate still runs
+test.each([
+    ['clonefile', { perl: 'exit 1' }],
+    [
+        'clonefile and cp -cR',
+        {
+            cp: 'case $1 in -cR) mkdir -p "$3/half"; exit 1 ;; esac\nexec /bin/cp "$@"',
+            perl: 'exit 1',
+        },
+    ],
+])('a failed %s falls back and the gate still runs', (_name, stubs) => {
+    const s = stageRepo();
+    for (const [name, body] of Object.entries(stubs))
+        writeFileSync(join(s.bin, name), `#!/bin/sh\n${body}\n`, {
+            mode: 0o755,
+        });
+
+    const run = s.stage(gateRun('cat a.txt; ls -d half 2>/dev/null; true'));
+
+    expect([run.status, run.stdout], run.stderr).toEqual([0, 'a\n']);
+    expect([s.checkouts(), s.left()]).toEqual([1, []]);
+});
+
+test('no clone at all: the gate checks out its own copy', () => {
+    const s = stageRepo();
+    writeFileSync(join(s.bin, 'perl'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+    writeFileSync(
+        join(s.bin, 'cp'),
+        '#!/bin/sh\ncase $1 in -*R) exit 1 ;; esac\nexec /bin/cp "$@"\n',
+        { mode: 0o755 },
+    );
+
+    const run = s.stage(gateRun('cat a.txt'));
+
+    expect([run.status, run.stdout], run.stderr).toEqual([0, 'a\n']);
+    expect(s.checkouts()).toBe(2);
+});
+
+test("a gate whose index holds another tree never reads the stage's copy", () => {
+    const s = stageRepo();
+
+    const run = s.stage(
+        `echo later >a.txt && git add a.txt && ${gateRun('cat a.txt')}`,
+    );
+
+    expect([run.status, run.stdout], run.stderr).toEqual([0, 'later\n']);
+    expect(s.checkouts()).toBe(2);
+});
+
+test('a stage that ends while a gate clones it: the gate drops that clone', () => {
+    const s = stageRepo();
+    // the owner's rename lands before the clone is done, so what was cloned may be half gone; every copy door does it here
+    const halfGone =
+        'for last; do :; done\nmkdir "$last"\nmv "$INDEX_RUN_TEST_STAGE/tree" "$INDEX_RUN_TEST_STAGE/gone"\nexit 0';
+    const tool = process.platform === 'darwin' ? 'perl' : 'cp';
+    writeFileSync(
+        join(s.bin, tool),
+        `#!/bin/sh\n${tool === 'cp' ? 'case $1 in -R) ;; *) exec /bin/cp "$@" ;; esac\n' : ''}${halfGone}\n`,
+        { mode: 0o755 },
+    );
+
+    const run = s.stage(
+        `INDEX_RUN_TEST_STAGE=$INDEX_RUN_STAGE ${gateRun('cat a.txt')}`,
+    );
+
+    expect([run.status, run.stdout], run.stderr).toEqual([0, 'a\n']);
+    expect(s.checkouts()).toBe(2);
+});
+
+test.each([
+    ['fails', gateRun('exit 7'), 7],
+    ['times out', `timeout 1 ${gateRun('exec sleep 20')}`, 124],
+    [
+        'gets a TERM',
+        `${gateRun('kill -TERM $PPID; sleep 0.2')}; [ $? -ne 0 ] && exit 9`,
+        9,
+    ],
+])('a gate that %s leaves no copy behind', (_name, script, code) => {
+    const s = stageRepo();
+
+    const run = s.stage(script);
+
+    expect(run.status, run.stderr).toBe(code);
+    expect(s.left()).toEqual([]);
+});
+
+test('a stage that gets a TERM leaves no copy behind', () => {
+    const s = stageRepo();
+
+    const run = s.stage('kill -TERM $PPID; sleep 0.2');
+
+    expect(run.status, run.stderr).not.toBe(0);
+    expect(s.left()).toEqual([]);
+});
+
+test("a killed stage's copy is gone after the next commit, a live one's stays", () => {
+    const s = stageRepo();
+    s.stage('kill -KILL $PPID');
+    expect(s.left()).toHaveLength(1);
+    const live = `index-run.${process.pid}.abcdef`;
+    mkdirSync(join(s.stageEnv.TMPDIR ?? '', live));
+
+    const run = s.stage('true');
+
+    expect(run.status, run.stderr).toBe(0);
+    expect(s.left()).toEqual([live]);
+});
+
+test('an index with a conflict has no stage copy, and the command still runs', () => {
+    const s = stageRepo();
+    const blob = execFileSync('git', ['rev-parse', ':a.txt'], {
+        cwd: s.repo,
+        encoding: 'utf8',
+        env: s.stageEnv,
+        timeout: 10_000,
+    }).trim();
+    execFileSync('git', ['update-index', '--index-info'], {
+        cwd: s.repo,
+        env: s.stageEnv,
+        input: `0 ${'0'.repeat(40)}\ta.txt\n100644 ${blob} 1\ta.txt\n100644 ${blob} 2\ta.txt\n`,
+        timeout: 10_000,
+    });
+
+    const run = s.stage('echo "$INDEX_RUN_STAGE"');
+
+    expect([run.status, run.stdout], run.stderr).toEqual([0, 'none\n']);
+});
+
+test("a plain git commit's hook runs under one owner, its exit kept", () => {
+    const s = stageRepo();
+    const hook = join(s.repo, '.git/hooks/pre-commit');
+    const body = (last: string) =>
+        `#!/bin/sh\n[ -f ./script/lib/lefthook-rc.sh ] && . ./script/lib/lefthook-rc.sh\n${gateRun('test -f mine.txt')} && ${gateRun('test ! -f peer.test.ts')} && ${last}\n`;
+    const commit = () => {
+        const commitEnv = { ...s.stageEnv };
+        delete commitEnv.GIT_INDEX_FILE;
+        return spawnSync(
+            'git',
+            ['commit', '-q', '-m', 'mine', '--', 'mine.txt'],
+            {
+                cwd: s.repo,
+                encoding: 'utf8',
+                env: commitEnv,
+                timeout: 20_000,
+            },
+        );
+    };
+    execFileSync('git', ['add', 'mine.txt'], {
+        cwd: s.repo,
+        env: gitEnv(),
+        timeout: 10_000,
+    });
+    writeFileSync(hook, body('exit 3'), { mode: 0o755 });
+
+    const refused = commit();
+    expect([refused.status, s.checkouts(), s.left()]).toEqual([1, 1, []]);
+
+    writeFileSync(hook, body('exit 0'), { mode: 0o755 });
+    const landed = commit();
+    expect([landed.status, s.checkouts()], landed.stderr).toEqual([0, 2]);
 });
