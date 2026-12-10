@@ -11,6 +11,12 @@ import { join } from 'node:path';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { macExec } from '../_shared/mac-exec.ts';
+import {
+    type PressEvent,
+    type PressRecord,
+    next,
+    pressState,
+} from '../_shared/press.js';
 
 // FRM-620 slice 7: the card as it draws, on a stand-in for herdr's elements that keeps each call and child
 type Drawn = {
@@ -538,6 +544,93 @@ describe('a file in a code span opens', () => {
         expect(view.copyFirst(c as never, thread as never, said as never)).toBe(
             'git status',
         );
+    });
+});
+
+// FRM-723:W23: he ticked an ask that still read as open
+describe('an ask his press is on', () => {
+    const colors = new Proxy(
+        {},
+        {
+            get: (_t, name) =>
+                ({ ansi2: '#22803c', ansi4: '#2563eb' })[String(name)] ??
+                '#ffffff',
+        },
+    ) as never;
+    /** what tells a card from an open one, as his presses and each read of the shelf leave it */
+    const look = (events: PressEvent[], mark: string | null = null) => {
+        const record = events.reduce<PressRecord | null>(next, null);
+        const unpress = vi.fn();
+        const own = createOrbitView({
+            ...deps,
+            pressStateOf: () => pressState(record),
+            unpress,
+        } as never);
+        const card = own.ask(colors, row, { ...plain, mark } as never);
+        return {
+            bg: (card as never as Drawn).calls.get('bg')?.[0],
+            label: ['tick', 'replay'].map((id) =>
+                find(card, `${id}-s1:o3`).kids.join(''),
+            ),
+            press: () =>
+                fire(
+                    find(card, 'tick-s1:o3'),
+                    'on_click',
+                    {},
+                    {
+                        ...cx(),
+                        spawn: (job: (c: unknown) => unknown) => job(cx()),
+                    },
+                ),
+            unpress,
+        };
+    };
+    const read = (over: object) =>
+        ({
+            isGone: false,
+            isLocked: false,
+            mark: null,
+            pending: null,
+            type: 'shelfRead',
+            ...over,
+        }) as PressEvent;
+    const pressed = (verdict: 'tick' | 'replay'): PressEvent[] => [
+        read({}),
+        { at: 1, type: 'pressed', verdict },
+    ];
+
+    test('reads ticked from the press on, through every step until a turn took it', () => {
+        const steps = [
+            { at: 1, type: 'writeOk' } as PressEvent,
+            // a read that began before the write
+            read({}),
+            read({ pending: 'tick' }),
+            read({ mark: 'accepted' }),
+        ];
+        const open = look([read({})]);
+        expect(open.label).toEqual(['🛎️', '🔁']);
+        for (let i = 0; i <= steps.length; i++) {
+            const now = look([...pressed('tick'), ...steps.slice(0, i)]);
+            expect(now.label).toEqual(['🍕 ticked', '🔁']);
+            expect(now.bg).not.toBe(open.bg);
+        }
+        const taken = look(
+            [...pressed('tick'), read({ isLocked: true, mark: 'accepted' })],
+            'accepted',
+        );
+        expect(taken.label).toEqual(['😋 ticked', '🔁']);
+    });
+
+    test('a replayed one reads so in a hue of its own', () => {
+        const replayed = look(pressed('replay'));
+        expect(replayed.label).toEqual(['🛎️', '🍕 replay']);
+        expect(replayed.bg).not.toBe(look(pressed('tick')).bg);
+    });
+
+    test('his second press takes a tick back', () => {
+        const ticked = look(pressed('tick'));
+        ticked.press();
+        expect(ticked.unpress).toHaveBeenCalledTimes(1);
     });
 });
 

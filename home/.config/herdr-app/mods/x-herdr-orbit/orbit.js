@@ -16,6 +16,21 @@ import { pressOf, rewrite, withPress } from './ticks-file.js';
 /** @typedef {import('./ticks-file.js').TicksIo} TicksIo */
 /** @typedef {ReturnType<typeof import('./press.js').pressState>} PressState */
 
+/**
+ * how a card his press is on draws, so it is told from an open one at a glance (FRM-723:W23: he ticked an ask twice):
+ * its verdict's hue, and the word beside the pressed button's mark; null while it is open
+ * @param {PressState} state @param {string | null} [mark] the stash's mark, which says what a turn took
+ * @returns {{ color: 'ansi2' | 'ansi4', tick: string, replay: string } | null}
+ */
+export function pressedLook(state, mark) {
+    if (state === 'open') return null;
+    const isTick =
+        state === 'ticked' || (state === 'locked' && mark === 'accepted');
+    return isTick
+        ? { color: 'ansi2', replay: '', tick: ' ticked' }
+        : { color: 'ansi4', replay: ' replay', tick: '' };
+}
+
 /** a card's text as drawn: a look card opens with its emoji, 👀 by default, a test card with 🧪, once (FRM-620:W25)
  * @param {string} text @param {CardLooks} [looks] */
 export const cardText = (text, looks = CARD_DEFAULTS) => {

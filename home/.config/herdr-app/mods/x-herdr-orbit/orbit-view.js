@@ -30,7 +30,7 @@ import {
     prose,
 } from './look.js';
 import { openWebLink } from './open-path.js';
-import { cardText, tickAllTakes } from './orbit.js';
+import { cardText, pressedLook, tickAllTakes } from './orbit.js';
 import { cardKind, orbitSections, orbitTabOrder } from './orbit-order.js';
 import { askText } from './pictures.js';
 import { pressLabel } from './press.js';
@@ -48,6 +48,10 @@ const LOOKS = {
 const LOOK = LOOKS.a;
 // the room between the area pill and the id pill
 const TAG_GAP = 6;
+// a pressed card: its verdict's hue behind it and on its edge, its words a step back
+const PRESSED = { bg: '1f', border: 'b3', words: 0.7 };
+/** a theme colour made see-through @param {import('./deck-types.js').Color} color @param {string} alpha @returns {import('./deck-types.js').Color} */
+const tint = (color, alpha) => `#${color.slice(1, 7)}${alpha}`;
 // a quoted command's font: his terminal's, as the chat's mono look reads it
 const MONO = () => String(settings().font_family ?? 'JetBrains Mono');
 
@@ -155,6 +159,7 @@ export function createOrbitView(deps) {
         const isLocked = state === 'locked';
         const kind = cardKind(ask.text);
         const labels = pressLabel(state, ask.mark);
+        const pressed = pressedLook(state, ask.mark);
         const copies = copiesOf(s, ask);
         /** @param {string} id @param {string} label @param {string} tip @param {(cx: Context) => void} onClick @param {boolean} [isPrimary] */
         const button = (id, label, tip, onClick, isPrimary = false) =>
@@ -174,8 +179,10 @@ export function createOrbitView(deps) {
             .min_w(0)
             .p(CARD_PAD)
             .gap(8)
-            .bg(t.raised)
-            .border_color(t.border)
+            .bg(pressed ? tint(t[pressed.color], PRESSED.bg) : t.raised)
+            .border_color(
+                pressed ? tint(t[pressed.color], PRESSED.border) : t.border,
+            )
             .when(!kind, (el) => el.rounded(8).border_1())
             // a kind's card leaves its left edge to the colour strip around it
             .when(Boolean(kind), (el) =>
@@ -195,22 +202,29 @@ export function createOrbitView(deps) {
             // the id sits outside the selectable text, so a double-click or a drag takes the ask alone (his F4 reads
             // the selection aloud, dima 16:33); it lies over the text's first line, held free by leading em spaces,
             // so the next lines run the full width (16:35: no hanging gap under the id)
-            .children(
-                ask.title
-                    ? view.askParts(t, s, ask, key)
-                    : [
-                          view.askLine(t, s, ask, `ask-${key}`),
-                          ...(ask.pick
-                              ? [
-                                    prose(
-                                        `pick-${key}`,
-                                        ask.pick,
-                                        t.muted,
-                                        SIZE.secondary,
-                                    ),
-                                ]
-                              : []),
-                      ],
+            .child(
+                v_flex()
+                    .id(`words-${key}`)
+                    .w_full()
+                    .gap(8)
+                    .when(Boolean(pressed), (el) => el.opacity(PRESSED.words))
+                    .children(
+                        ask.title
+                            ? view.askParts(t, s, ask, key)
+                            : [
+                                  view.askLine(t, s, ask, `ask-${key}`),
+                                  ...(ask.pick
+                                      ? [
+                                            prose(
+                                                `pick-${key}`,
+                                                ask.pick,
+                                                t.muted,
+                                                SIZE.secondary,
+                                            ),
+                                        ]
+                                      : []),
+                              ],
+                    ),
             )
             .when(copies.length > 0, (el) =>
                 el.child(
@@ -248,7 +262,7 @@ export function createOrbitView(deps) {
                         .child(
                             button(
                                 'tick',
-                                labels.tick,
+                                `${labels.tick}${pressed?.tick ?? ''}`,
                                 state === 'ticked'
                                     ? 'queued for its next turn: click to take it back'
                                     : 'tick: agree',
@@ -258,13 +272,14 @@ export function createOrbitView(deps) {
                                             ? deps.unpress(cx, s, ask)
                                             : deps.press(cx, s, ask, 'tick'),
                                     ),
-                                true,
+                                // the solid button asks for his press: a pressed card asks for none
+                                !pressed,
                             ),
                         )
                         .child(
                             button(
                                 'replay',
-                                labels.replay,
+                                `${labels.replay}${pressed?.replay ?? ''}`,
                                 state === 'replayed'
                                     ? 'queued for its next turn: click to take it back'
                                     : 'replay: another round',
@@ -314,7 +329,16 @@ export function createOrbitView(deps) {
                   .rounded(8)
                   .pl(4)
                   .bg(t[deps.cards()[kind].color])
-                  .child(card)
+                  // a pressed card is see-through: the strip's colour stays behind its own edge alone
+                  .child(
+                      v_flex()
+                          .flex_1()
+                          .min_w(0)
+                          .rounded_tr(8)
+                          .rounded_br(8)
+                          .bg(t.chrome)
+                          .child(card),
+                  )
             : card;
     }
 
