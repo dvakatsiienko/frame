@@ -18,12 +18,13 @@ const SIZES = /** @type {const} */ ({
 /**
  * @param {PressTheme} t
  * @param {{ id: string, label: string, onClick: (cx: import('gpui-kit').Context) => void, tip?: string, lockedTip?: string,
- *   variant?: 'primary' | 'outline', size?: keyof typeof SIZES, isLocked?: boolean, isFocused?: boolean, name?: string }} it `tip` none: no
- *   tooltip, `name` what a screen reader says when the label is an emoji
+ *   variant?: 'primary' | 'outline', size?: keyof typeof SIZES, isLocked?: boolean, isFocused?: boolean, name?: string, fadesLocked?: boolean }} it
+ *   `tip` none: no tooltip, `name` what a screen reader says when the label is an emoji
  */
 export function pressButton(
     t,
     {
+        fadesLocked = true,
         id,
         isFocused = false,
         isLocked = false,
@@ -60,7 +61,7 @@ export function pressButton(
             // delivered: it stays, still (dima, 21:03)
             .when(isLocked, (el) =>
                 el
-                    .opacity(0.6)
+                    .when(fadesLocked, (e) => e.opacity(0.6))
                     .when(Boolean(lockedTip), (e) =>
                         e.tooltip(lockedTip ?? ''),
                     ),

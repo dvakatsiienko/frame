@@ -628,7 +628,10 @@ describe('an ask his press is on', () => {
         const card = own.ask(colors, row, { ...plain, mark } as never);
         return {
             bg: (card as never as Drawn).calls.get('bg')?.[0],
-            button: find(card, 'tick-s1:o3').calls.get('bg')?.[0],
+            buttons: ['tick', 'replay'].map((id) => {
+                const { calls } = find(card, `${id}-s1:o3`);
+                return [calls.get('bg')?.[0], calls.get('opacity')?.[0]];
+            }),
             edge: (card as never as Drawn).calls.get('border_color')?.[0],
             label: ['tick', 'replay'].map((id) =>
                 find(card, `${id}-s1:o3`).kids.join(''),
@@ -675,8 +678,7 @@ describe('an ask his press is on', () => {
             expect(now.label).toEqual(['🍕', '🔁']);
             expect(now.edge).not.toBe(open.edge);
             expect(now.bg).toBe(open.bg);
-            // only an open ask has the solid button
-            expect(now.button).not.toBe(open.button);
+            expect(now.buttons).toEqual(open.buttons);
         }
         const taken = look(
             [...pressed('tick'), read({ isLocked: true, mark: 'accepted' })],
@@ -684,12 +686,19 @@ describe('an ask his press is on', () => {
         );
         expect(taken.label).toEqual(['😋', '🔁']);
         expect(taken.edge).toBe(look(pressed('tick')).edge);
+        // black and white, unfaded, in every state (dima, 10 Dec)
+        expect(taken.buttons).toEqual(open.buttons);
+        expect(open.buttons).toEqual([
+            ['#111111', undefined],
+            ['#ffffff', undefined],
+        ]);
     });
 
     test('a replayed one reads so in a hue of its own', () => {
         const replayed = look(pressed('replay'));
         expect(replayed.label).toEqual(['🛎️', '🍕']);
         expect(replayed.edge).not.toBe(look(pressed('tick')).edge);
+        expect(replayed.buttons).toEqual(look([read({})]).buttons);
     });
 
     test('his second press takes a tick back', () => {

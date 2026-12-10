@@ -8,7 +8,8 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - then the press leaves the ticks file and 🛎️ tick shows again; once the thread takes it, the button reads 😋
   - and a press waiting on an idle thread stays 🍕 however long it waits; 😋 shows only once the published ask is locked, which a turn does, never the stash's 4 s read of the press (his hand-test, 20:52)
   - and his second click takes a tick back until a turn takes it: a press the stash has not read leaves the ticks file, one it has read gets an untick line (`{id, verdict: "untick", at}`) the stash answers by dropping the mark; the card reads open at once, with no word in between (dima: «ticked and able to untick until you actually receive them»)
-  - and from the press until the turn that took it ends, the card reads as pressed, with no moment back to open; an ask that turn left unanswered is open again: a green edge and 🍕 on a plain button, no fill and no word; a replayed one's edge is blue; once a turn took it, 😋 (dima, 10 Dec 09:56: the fill was «too aggressive»); only an open ask has the solid button (FRM-723:W23: he ticked one twice)
+  - and from the press until the turn that took it ends, the card reads as pressed, with no moment back to open; an ask that turn left unanswered is open again: a green edge and 🍕, no fill and no word; a replayed one's edge is blue; once a turn took it, 😋 (dima, 10 Dec 09:56: the fill was «too aggressive») (FRM-723:W23: he ticked one twice)
+  - and the tick button is black and the replay button white in every state (dima, 10 Dec 11:54)
   - not checked: the stash's side of the untick line, in his window
   - not checked: the click itself, by his hand
 - 🔎 an ask reads as a card in three parts (FRM-620 slice 7, W64–W76)
@@ -83,7 +84,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - and a click on the other button of a pressed ask swaps the press, tick to replay or replay to tick, until a turn takes it
 - ⬜ a delivered ask keeps its buttons and its steer
   - given a turn took dima's 🛎️ or 🔁 press
-  - then both buttons stay, still and faded, the taken one reading 😋, and the steer box stays with his words, no longer editable, until the ask leaves orbit, or opens again when that turn ends without answering it
+  - then both buttons stay, still and in their own colours, the taken one reading 😋, and the steer box stays with his words, no longer editable, until the ask leaves orbit, or opens again when that turn ends without answering it
   - decision: dima, 21:03
 - ✅ an ask its thread updates under the same id shows 🆕 and starts clean (FRM-620 slice 1)
   - given an ask in orbit, with or without his steer typed or his tick on it

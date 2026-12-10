@@ -682,11 +682,11 @@ shot: [orbit-kinds](states/orbit-kinds.png)
 ### ask card press
 shot: [orbit-presses](states/orbit-presses.png)
 - **open** — not pressed: light grey edge, 🛎️ filled near-black (solid) and semibold, 🔁 outlined (white with a light grey edge)
-- **ticked** — he ticked and no turn took it yet: dark green edge (ansi2 at 70 %), the tick button becomes 🍕 and outlined, 🔁 stays
-- **replayed** — he asked for another round: blue edge (ansi4 at 70 %), the replay button becomes 🍕, 🛎️ stays but outlined
+- **ticked** — he ticked and no turn took it yet: dark green edge (ansi2 at 70 %), the tick button becomes 🍕, still near-black, 🔁 stays
+- **replayed** — he asked for another round: blue edge (ansi4 at 70 %), the replay button becomes 🍕, still white, 🛎️ stays near-black
 - **being saved, saved, seen by the read** — the steps after a press: 🍕 and the edge in all three. they look the same
-- **taken, after a tick** — the thread took it: green edge, 😋 on tick, both buttons and the box at 0.6, hint «joined: the session took it»
-- **taken, after a replay** — the thread took it: blue edge, 😋 on replay, the same 0.6
+- **taken, after a tick** — the thread took it: green edge, 😋 on tick, both buttons in their own colours, the box at 0.6, hint «joined: the session took it»
+- **taken, after a replay** — the thread took it: blue edge, 😋 on replay, the rest the same
 - **failed** — the save was refused: buttons as before the press, plus «⚠️ not sent: …» in orange, 13, until his next press
 - **given up** — 2 min with no sign of the press: buttons as before the press, plus «No answer in 2 min: press again» in dark grey for 30 s. after that it looks the same as open
 - **file dragged over it** — he holds a file above the card: no look
@@ -751,7 +751,7 @@ shot: [orbit-presses](states/orbit-presses.png)
 
 ### plain buttons
 no shot: the pointer makes it, so a still shot has nothing to show
-- **tick button hover** — open ask: a filled one drops to 0.85, an outlined one gets the hover wash
+- **tick button hover** — not taken: drops to 0.85
 - **replay button hover** — not taken: the hover wash
 
 ## phases
@@ -778,7 +778,7 @@ shot: [phases](states/phases.png)
 ### tick button
 shot: [phases](states/phases.png)
 - **open** — plan not ticked: 🛎️, filled near-black (solid), semibold
-- **ticked** — pressed, not read yet: 🍕, still filled. only the emoji changes. there is no green edge and no outline as in orbit
+- **ticked** — pressed, not read yet: 🍕, still filled. only the emoji changes. there is no green edge as in orbit
 - **being saved** — the write runs: looks the same as ticked (or as open, on a take-back), and further presses are ignored
 - **read by the thread** — its turn took it: 🛎️ and an empty box, with no 😋 (looks the same as open)
 - **hover** — pointer on it: opacity 0.85

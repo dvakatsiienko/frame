@@ -163,6 +163,8 @@ export function createOrbitView(deps) {
         /** @param {string} id @param {string} label @param {string} tip @param {(cx: Context) => void} onClick @param {boolean} [isPrimary] */
         const button = (id, label, tip, onClick, isPrimary = false) =>
             pressButton(t, {
+                // tick is black and replay white in every state: the emoji and the card's edge tell it (dima, 10 Dec)
+                fadesLocked: false,
                 id: `${id}-${key}`,
                 isLocked,
                 label,
@@ -262,8 +264,7 @@ export function createOrbitView(deps) {
                                             ? deps.unpress(cx, s, ask)
                                             : deps.press(cx, s, ask, 'tick'),
                                     ),
-                                // the solid button asks for his press: a pressed card asks for none
-                                !pressed,
+                                true,
                             ),
                         )
                         .child(
