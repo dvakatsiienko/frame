@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-10T10:52:42Z'
+updated_date: '2026-12-10T10:58:48Z'
 labels:
   - s
   - clio-main
@@ -16,11 +16,11 @@ ordinal: 1000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 f240 herdr redesign earlier: once the codie clears its tails, start it so frame lanes end — with: dima (19:35)
-- [ ] #2 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
-- [ ] #3 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
-- [ ] #4 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
-- [ ] #5 f257 ⏳ Mac overload: measure the repo copies again once commits make one — waits for: FRM-741
+- [ ] #1 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
+- [ ] #2 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
+- [ ] #3 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
+- [ ] #4 f257 ⏳ Mac overload: measure the repo copies again once commits make one — waits for: FRM-741
+- [ ] #5 f258 📅 Mac widgets: NotificationCenter cpu read again after his clean-up (FRM-525) — on: 2026-12-11
 - [ ] #6 f221 📅 FRM-730 trial: thread resume a fortnight on, his verdict (adopt, shrink or delete) — on: 2026-12-15
 - [ ] #7 f217 📅 slice trial: at most two slices a pr (W2601), read its effect on merges at the halt — on: 2026-12-16
 - [ ] #8 f227 🦥 FRM-697 glide rethink: the shape-idea grill with dima — later: dima 18:10 («later, not in the mood right now»)
@@ -62,4 +62,7 @@ PK-349:W2872 (2026-12-10 09:40, dima): make sure very good, solid caching defaul
 PK-349:W2873 (2026-12-10 09:40, dima): make sure codie also reads the research data and actually consults the turborepo docs while he implements turbo support in frame.
 PK-349:W2874 (2026-12-10 09:40, dima): let's fully shape turbo so the herdr codie has planned work, then interview me.
 ↳ homes: W2869 → FRM-741; W2870–W2874 → FRM-740; his herdr words → FRM-591:W23–W43 and ~/projects/studio/jobs/herdr/wants.md
+
+12:58 widgets baseline for the 11 Dec read: NotificationCenter pid, cpu time: 862 278:34.74
+12009 0:01.93
 <!-- SECTION:NOTES:END -->
