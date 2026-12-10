@@ -4,7 +4,7 @@ title: 'next summon plan: frame, bytes, designer and starry lanes'
 status: open
 assignee: []
 created_date: '2026-12-09T16:06:42Z'
-updated_date: '2026-12-09T16:06:49Z'
+updated_date: '2026-12-10T06:55:12Z'
 labels:
   - s
 dependencies: []
@@ -50,4 +50,6 @@ the step-by-step plan our next summons run (PK-349:W2849, PK-483:W52); grill rou
 
 <!-- SECTION:NOTES:BEGIN -->
 18:06 kept: the main lane's planning scope, his W2849 asked for it here so a reboot or a lost handoff can't lose it; linear's BYT-124 match is unrelated
+
+08:55 proposed to dima, not agreed yet: the codie does not wait beside the designer; first the herdr sheet + playground (FRM-685), then frame on turbo (FRM-740) after a refresh-monorepo run, answering the designer between steps (PK-349:W2855–W2857)
 <!-- SECTION:NOTES:END -->

@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-10T06:46:16Z'
+updated_date: '2026-12-10T06:55:12Z'
 labels:
   - s
   - clio-main
@@ -38,4 +38,15 @@ ordinal: 1000
 08:39 PK-349:W2851 (2026-12-10 08:34, dima): just boot for now, no summon yet.
 PK-349:W2852 (2026-12-10 08:34, dima): let's solve all tails first.
 PK-349:W2853 (2026-12-10 08:34, dima): tell me when you are ready to design interview me, herdr first.
+
+08:55 PK-349:W2854 (2026-12-10 08:54, dima): I expected the boot message. ❓ why didn't you print one?
+PK-349:W2855 (2026-12-10 08:54, dima): before a summon, let's first plan why we summon a codie. ❓ how do you think he helps us in the interview?
+PK-349:W2856 (2026-12-10 08:54, dima): ❓ does the codie have to stay on the herdr side and wait while we interview, or can he do other stuff meanwhile? I think that would be good.
+PK-349:W2857 (2026-12-10 08:54, dima): ❓ if so, what would that be: turbo in frame, then the rest of the PK-482 plan? I'm good with that, except: before turbo I think we should research the current best practices, refresh our turbo knowledge and think better about what we actually want out of turbo, so the codie builds the right thing.
+PK-349:W2858 (2026-12-10 08:54, dima): ❓ do we have a recipe for that?
+PK-349:W2859 (2026-12-10 08:54, dima): side question: I have a zoo of wake-up alarms on iOS and iPadOS, all with an ugly sound. ❓ how do I change all alarms at once to a specific sound and make it the default for any new alarm?
+PK-349:W2860 (2026-12-10 08:54, dima, on the herdr interview): ❓ which questions would you ask me, and what should I prep?
+PK-349:W2861 (2026-12-10 08:54, dima): what I already have: a few selected herdr gallery items I liked the most, and a few notes about what I want out of the redesigned herdr.
+PK-349:W2862 (2026-12-10 08:54, dima, o1 steer, on the Chrome web guides trial): let's keep it until the next frontend work, like maybe the cv website, or any other frontend we get to, maybe vellum.
+↳ homes: W2854, W2858–W2860 answered 08:54; W2855–W2857 → PK-482, asked in orbit; W2861 → ~/projects/studio/jobs/herdr/prep.md question 3; W2862 → docs/test-drive/modern-web-guidance.md, BYT-36, FRM-614
 <!-- SECTION:NOTES:END -->
