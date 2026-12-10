@@ -56,7 +56,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ⬜ **bold** and *italic* in replies draw bold and italic
   - given the chat's font is Sans
   - then a reply's markdown bold reads bold; seen only in the old chat (shot 1928), not yet in the new one
-  - decision: Sans is the system font: herdr's own UI font, Geist, ships one face and drew bold flat
+  - decision: Sans is his pick in settings › general › font, Barlow by default, bold from that font's own files ([setup.md](setup.md))
 - 🐞 a triple click selects a reply's whole paragraph
   - given a reply's paragraph holds inline code and wraps
   - when he triple clicks a word in it

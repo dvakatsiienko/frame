@@ -500,7 +500,7 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
                                 .truncate()
                                 .text_color(isWorking ? t.foreground : t.muted)
                                 .tooltip(line.replaceAll('**', ''))
-                                // a wait is markdown, its fleet names bold (FRM-618:W41); the system font has the bold face
+                                // a wait is markdown, its fleet names bold (FRM-618:W41)
                                 .child(
                                     isWorking
                                         ? line

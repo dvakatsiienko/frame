@@ -291,7 +291,7 @@ export default class TabPills extends View {
                                 .h(18)
                                 .overflow_hidden()
                                 .child(
-                                    // markdown, its fleet names bold (FRM-618:W41); the system font has the bold face
+                                    // markdown, its fleet names bold (FRM-618:W41)
                                     TextView.markdown(
                                         'pills-wait',
                                         line?.wait ?? '',

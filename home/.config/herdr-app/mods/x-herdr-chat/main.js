@@ -79,7 +79,6 @@ import { UI_FONT, sans } from './ui-type.js';
 /** @typedef {import('./row-model.js').Row} Row */
 /** @typedef {import('./chat-types.js').Theme} Theme */
 
-// the ui font, as the old chat drew it
 // the time of a click on a note's words, in this window's shared store
 const NOTE_CLICK = 'chat.note-click';
 

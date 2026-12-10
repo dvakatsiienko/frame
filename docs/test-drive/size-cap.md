@@ -31,4 +31,6 @@ born 2026-11-19 on dima's word (W40: «let's try the refuse and test drive it fo
 
 ## rounds
 
+- 10 Dec · FRM-723 (herdr codie, herdr-lane-4): no refusal; the biggest file touched is the chat's `notes.test.ts`, 1,067 lines
+
 ## verdict

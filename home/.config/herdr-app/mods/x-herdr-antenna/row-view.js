@@ -110,7 +110,6 @@ export function rowBody({
             .h(18)
             .gap(6)
             .items_center()
-            // herdr's UI font ships one face, so bold drew flat in it
             .font_family(sans())
             .text_size(SIZE.small)
             .text_color(t.dim)
