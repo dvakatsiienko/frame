@@ -23,6 +23,7 @@ a question only clio can answer, or the handoff.
 dima, 2026-12-10: «Fable on high is expensive in any case … Make this a default habit»; he also wants the talk with him efficient and batched.
 
 - **to dima**: one message a round, whole: the link, one line per take, every question at once, each with your pick. nothing between rounds but a real blocker
+- **a round handed back names the boards to look at** (dima, 2026-12-10), in the reply and its orbit ask: each changed or new one by title (`T7 …`), what changed, which comment it settles; the rest «untouched»
 - **to a member**: all questions in one message. before an approach for an existing app is drawn in full, its codie reads the plans and says what cannot work there
 - **drawing**: plan a take fully in text, draw it once, fixes in one batch; one check shot a take, cropped for a detail
 - **reading**: the brief's list, once; mechanical work (copying text, counts, sizes) goes to a helper card; the canvas habits: [thrift.md](thrift.md)
@@ -58,8 +59,7 @@ through `x:browser-headless` (godly, land-book, dribbble search) — a reference
 
 ## the four phases — a job runs in rounds of rising fidelity
 
-a full job never draws everything at once. each phase is
-a fresh session and ends in one design-loupe round (his answers, handed back to you):
+each phase is a fresh session and ends in one design-loupe round (his answers, handed back to you):
 
 1. **outline** — greyscale wireframes of the structure only: the page's layout, where each block lives,
    the rows of a component. no colour, no type choices. he picks a structure.
@@ -71,8 +71,7 @@ a fresh session and ends in one design-loupe round (his answers, handed back to 
    `bun --cwd ~/frame design:states <app> --ftr <FTR.md>` lists each state's boards, exit 1 on a gap.
 4. **polish** — detail rounds, as many as the tweaks need; then the handoff (step 7).
 
-draw each phase at its own fidelity as well as it can be drawn: an outline is a good wireframe, never a
-rough one.
+an outline is a good wireframe, never a rough one.
 
 ## 2. frames — four takes that cover the axes
 
@@ -108,8 +107,7 @@ Only then render.
   axis position. states come later, on the pick.
 - **board titles follow one scheme, the brief's own words**: `T<n> <take> · <view> · <state>`, the
   view and state names copied from the brief's View and States lines — `T1 columns-sound · admin ·
-  1440 ideal`. dima reviews several canvases side by side and names a board by its title; when every
-  arm names the same board the same way, he can point at it.
+  1440 ideal`. dima points at a board by its title.
 - author each take as a file in `jobs/<app>/takes/` and publish from there. the canvas stays
   private until dima shares it; the files are the source.
 - a label says what it does, a caption what to look at, in one short line. the board's copy is what ships.
