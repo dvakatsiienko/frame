@@ -1,8 +1,7 @@
 {
   "deniedMcpServers": [{ "serverName": "claude.ai Claude Docs" }],
   "env": {
-    "CLAUDE_CODE_ENABLE_FUNCTION_HOOKS": "1",
-    "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "70"
+    "CLAUDE_CODE_ENABLE_FUNCTION_HOOKS": "1"
   },
   "permissions": {
     "additionalDirectories": [
