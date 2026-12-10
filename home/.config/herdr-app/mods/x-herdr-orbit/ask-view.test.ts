@@ -676,7 +676,7 @@ describe('an ask his press is on', () => {
             [...pressed('tick'), read({ isLocked: true, mark: 'accepted' })],
             'accepted',
         );
-        expect(taken.label).toEqual(['😋 ticked', '🔁']);
+        expect(taken.label).toEqual(['😋', '🔁']);
     });
 
     test('a replayed one reads so in a hue of its own', () => {

@@ -18,7 +18,8 @@ import { pressOf, rewrite, withPress } from './ticks-file.js';
 
 /**
  * how a card his press is on draws, so it is told from an open one at a glance (FRM-723:W23: he ticked an ask twice):
- * its verdict's hue, and the word beside the pressed button's mark; null while it is open
+ * its verdict's hue, and the word beside the pressed button's mark until a turn took it, then the mark alone (dima,
+ * 10 Dec 09:47); null while it is open
  * @param {PressState} state @param {string | null} [mark] the stash's mark, which says what a turn took
  * @returns {{ color: 'ansi2' | 'ansi4', tick: string, replay: string } | null}
  */
@@ -26,9 +27,10 @@ export function pressedLook(state, mark) {
     if (state === 'open') return null;
     const isTick =
         state === 'ticked' || (state === 'locked' && mark === 'accepted');
+    const isTaken = state === 'locked';
     return isTick
-        ? { color: 'ansi2', replay: '', tick: ' ticked' }
-        : { color: 'ansi4', replay: ' replay', tick: '' };
+        ? { color: 'ansi2', replay: '', tick: isTaken ? '' : ' ticked' }
+        : { color: 'ansi4', replay: isTaken ? '' : ' replay', tick: '' };
 }
 
 /** a card's text as drawn: a look card opens with its emoji, 👀 by default, a test card with 🧪, once (FRM-620:W25)
