@@ -21,13 +21,13 @@ how a line reads: the part, its shot, what can be changed, its limit, the versio
 ## colours and surfaces
 
 - **theme colours** ([shot](parts/theme-colours.png)) — the names every panel takes its colours from, in a light and a dark set; a new look changes them in one place. limit: herdr's own panels know only these names; a new name of ours lives in our panels alone (0.1.21)
-- **gradient** ([shot](parts/gradient.png)) — two colours in a straight line at any angle, each see-through or not. limit: two colours, never round, and it is a drawn shape laid inside a box, so its corners are square unless the shape itself is drawn round (0.1.21)
+- **gradient** ([shot](parts/gradient.png)) — two colours in a straight line at any angle, each see-through or not. limit: two colours, never round, and it is a drawn shape laid inside a box, so its corners are square unless the shape itself is drawn round; the layout's own background of a block or of the whole window takes a gradient too, round corners included (0.1.21)
 - **pattern** ([shot](parts/pattern.png)) — slanted stripes or a checkerboard, their size and one colour. limit: the same as a gradient; any other texture is a picture (0.1.21)
 - **corners** ([shot](parts/corners.png)) — any radius, each corner on its own. limit: a round box does not round a picture inside it, the picture takes the radius itself (0.1.21)
 - **border** ([shot](parts/border.png)) — any width and colour, solid or dashed, on all sides or some. limit: one colour for all sides of a box; a second colour is a second box (0.1.21)
 - **shadow** ([shot](parts/shadow.png)) — seven ready sizes. limit: its colour, blur and direction are fixed, so no glow and no inner shadow (0.1.21)
 - **see-through** ([shot](parts/see-through.png)) — a fill can be see-through alone, or a whole part fades with its words. limit: what shows through is sharp, never blurred (0.1.21)
-- **picture behind** ([shot](parts/picture-behind.png)) — a picture as a surface, anything laid over it. limit: the picture keeps its shape, there is no «fill and crop» (0.1.21)
+- **picture behind** ([shot](parts/picture-behind.png)) — a picture as a surface, anything laid over it. limit: inside a block the picture keeps its shape, there is no «fill and crop»; behind a whole block or the whole window it fills and crops by itself, one layer with no seams (0.1.21)
 
 ## buttons and toggles
 
@@ -129,10 +129,10 @@ what a designer may take for granted and herdr lacks. the source stands after ea
 - a link inside rich text takes no colour of its own, its letters stay the accent (types, 0.1.21)
 - no letter spacing, no shadow on letters, no gradient in letters (types, 0.1.21)
 - no shadow with a colour or a direction of our own, so no glow and no inner shadow (types, 0.1.21)
-- no gradient or pattern as a box's own fill: it is a drawn shape laid inside the box (seen, 0.1.21)
+- no gradient or pattern as a box's own fill inside a block: it is a drawn shape laid inside the box; only a block's or the window's background in the layout takes a gradient (seen, 0.1.21)
 - no turning, growing or skewing of a part; only an icon spins (types, 0.1.21)
 - no animated colour, corner or shadow (types, 0.1.21)
-- no «fill and crop» for a picture: crop the file itself (types, 0.1.21)
+- no «fill and crop» for a picture inside a block: crop the file itself; only a block's or the window's background in the layout does it (seen, 0.1.21)
 - no chart part (types, 0.1.21)
 - a scroll bar takes only the theme's colours, no shape of our own (types, 0.1.21)
 
