@@ -1,4 +1,5 @@
 {
+  "deniedMcpServers": [{ "serverName": "claude.ai Claude Docs" }],
   "env": {
     "CLAUDE_CODE_ENABLE_FUNCTION_HOOKS": "1",
     "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "70"
@@ -259,7 +260,7 @@
   "enabledPlugins": {
     "clio@clio": true,
     "neuroarxiv@neuroarxiv": true,
-    "cc-plugin-you-should-know@builtin": false,
+    "cc-plugin-you-should-know@builtin": true,
     "x-cloud-chat@x-com": false
   },
   "extraKnownMarketplaces": {

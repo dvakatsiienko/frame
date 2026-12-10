@@ -90,3 +90,19 @@
 ## 2026-11-25 16:00 · second wind, softer (relayed by clio, his words)
 - dima: «do not rush sw. it is not-immediately-required by design … when nothing is planned at all, a thread should auto-second-wind right away if nothing is pending at 55%»; with work in hand, a good point up to 65 % (clio's words).
 - so: at 55 % with nothing pending, crow winds right away; with a note in hand, after it, unrushed, up to 65 %. this replaces the 15:28 line.
+
+## 2026-12-01 17:57 · self-lesson, logged (not a dima steer)
+- my 17:18 pace note sent main to ask him about the weekly meter; he had a standing plan (the fable reset at 100 %, the boot board's fable-weeks reminder) and waved it off at 17:29: «I already told you to not worry about this».
+- so: a pace note reads his standing fable/reset plan and the per-model meters first; when his plan covers the wall, the note is `none`.
+
+## 2026-12-02 16:52 · self-lesson, logged (not a dima steer)
+- my 16:50 wing 1 note said FRM-731 was built before his word; his herdr note at 16:25 («let's solve either via any active lane if it close to this area or do yourself now») was in wing 1's transcript as a joined 💨 line, absent from my packet. a miss.
+- so: before a «before his word» note, grep the thread's transcript for his lines the packet may not carry (herdr-typed notes joined to a turn); the packet gap goes to clio as a `packet:` line in the next note.
+
+## 2026-12-02 17:19 · self-lesson, logged (not a dima steer)
+- on the 17:08 hang-heal proposal wake I sent the note by SendMessage and ended the turn with no reply text; the harvester read that as `none` and posted «crow: none on …» into wing 1, which reached dima as a held-message dialog («wtf that was? i pressed «deliver»»).
+- so: a sent note is also my reply text, whole, every wake; an empty turn end is never left behind a SendMessage.
+
+## 2026-12-04 19:56 · self-lesson, logged (not a dima steer)
+- my 19:55 note said dima never okayed the live kokoro restart; he had reacted 👍 «good, go on» at 19:37 on clio's 19:36 bubble offering it, and the reaction tool counts that as go on the step. a miss.
+- so: before a «no yes of his» note, check his reactions on her bubbles; the packet carries no reactions, a gap that goes to clio as a `packet:` line.

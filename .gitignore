@@ -46,6 +46,11 @@ home/.claude/shelf/herdr-joins/
 home/.claude/shelf/herdr-settings/
 home/.claude/shelf/threads.json
 home/.claude/shelf/threads.json.lock
+home/.claude/shelf/threads.json.*.sync
+home/.claude/shelf/hang-heal/
+home/.claude/shelf/parked-holds/
+home/.claude/shelf/reactions/
+home/.claude/shelf/you-should-know/
 home/.claude/shelf/lane-rounds.json
 # the bypass-allow hook's count of what it let through (FRM-684), one line an allow
 home/.claude/shelf/permission-request-allows.jsonl
