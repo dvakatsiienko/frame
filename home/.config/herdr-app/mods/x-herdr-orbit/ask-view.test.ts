@@ -627,6 +627,7 @@ describe('an ask his press is on', () => {
         const card = own.ask(colors, row, { ...plain, mark } as never);
         return {
             bg: (card as never as Drawn).calls.get('bg')?.[0],
+            edge: (card as never as Drawn).calls.get('border_color')?.[0],
             label: ['tick', 'replay'].map((id) =>
                 find(card, `${id}-s1:o3`).kids.join(''),
             ),
@@ -669,8 +670,9 @@ describe('an ask his press is on', () => {
         expect(open.label).toEqual(['🛎️', '🔁']);
         for (let i = 0; i <= steps.length; i++) {
             const now = look([...pressed('tick'), ...steps.slice(0, i)]);
-            expect(now.label).toEqual(['🍕 ticked', '🔁']);
-            expect(now.bg).not.toBe(open.bg);
+            expect(now.label).toEqual(['🍕', '🔁']);
+            expect(now.edge).not.toBe(open.edge);
+            expect(now.bg).toBe(open.bg);
         }
         const taken = look(
             [...pressed('tick'), read({ isLocked: true, mark: 'accepted' })],
@@ -681,8 +683,8 @@ describe('an ask his press is on', () => {
 
     test('a replayed one reads so in a hue of its own', () => {
         const replayed = look(pressed('replay'));
-        expect(replayed.label).toEqual(['🛎️', '🍕 replay']);
-        expect(replayed.bg).not.toBe(look(pressed('tick')).bg);
+        expect(replayed.label).toEqual(['🛎️', '🍕']);
+        expect(replayed.edge).not.toBe(look(pressed('tick')).edge);
     });
 
     test('his second press takes a tick back', () => {

@@ -30,7 +30,7 @@ import {
     prose,
 } from './look.js';
 import { openWebLink } from './open-path.js';
-import { cardText, pressedLook, tickAllTakes } from './orbit.js';
+import { cardText, pressedEdge, tickAllTakes } from './orbit.js';
 import { cardKind, orbitSections, orbitTabOrder } from './orbit-order.js';
 import { askText } from './pictures.js';
 import { pressLabel } from './press.js';
@@ -49,8 +49,8 @@ const LOOKS = {
 const LOOK = LOOKS.a;
 // the room between the area pill and the id pill
 const TAG_GAP = 6;
-// a pressed card: its verdict's hue behind it and on its edge, its words a step back
-const PRESSED = { bg: '1f', border: 'b3', words: 0.7 };
+// how strong a pressed card's edge is, in its verdict's hue
+const PRESSED_EDGE = 'b3';
 // a quoted command's font: his terminal's, as the chat's mono look reads it
 const MONO = () => String(settings().font_family ?? 'JetBrains Mono');
 
@@ -158,7 +158,7 @@ export function createOrbitView(deps) {
         const isLocked = state === 'locked';
         const kind = cardKind(ask.text);
         const labels = pressLabel(state, ask.mark);
-        const pressed = pressedLook(state, ask.mark);
+        const pressed = pressedEdge(state, ask.mark);
         const copies = copiesOf(s, ask);
         /** @param {string} id @param {string} label @param {string} tip @param {(cx: Context) => void} onClick @param {boolean} [isPrimary] */
         const button = (id, label, tip, onClick, isPrimary = false) =>
@@ -178,10 +178,8 @@ export function createOrbitView(deps) {
             .min_w(0)
             .p(CARD_PAD)
             .gap(8)
-            .bg(pressed ? tint(t[pressed.color], PRESSED.bg) : t.raised)
-            .border_color(
-                pressed ? tint(t[pressed.color], PRESSED.border) : t.border,
-            )
+            .bg(t.raised)
+            .border_color(pressed ? tint(t[pressed], PRESSED_EDGE) : t.border)
             .when(!kind, (el) => el.rounded(8).border_1())
             // a kind's card leaves its left edge to the colour strip around it
             .when(Boolean(kind), (el) =>
@@ -206,7 +204,6 @@ export function createOrbitView(deps) {
                     .id(`words-${key}`)
                     .w_full()
                     .gap(8)
-                    .when(Boolean(pressed), (el) => el.opacity(PRESSED.words))
                     .children(
                         ask.title
                             ? view.askParts(t, s, ask, key)
@@ -261,7 +258,7 @@ export function createOrbitView(deps) {
                         .child(
                             button(
                                 'tick',
-                                `${labels.tick}${pressed?.tick ?? ''}`,
+                                labels.tick,
                                 state === 'ticked'
                                     ? 'queued for its next turn: click to take it back'
                                     : 'tick: agree',
@@ -278,7 +275,7 @@ export function createOrbitView(deps) {
                         .child(
                             button(
                                 'replay',
-                                `${labels.replay}${pressed?.replay ?? ''}`,
+                                labels.replay,
                                 state === 'replayed'
                                     ? 'queued for its next turn: click to take it back'
                                     : 'replay: another round',
