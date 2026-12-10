@@ -70,6 +70,57 @@ export function settingsText(rows, text, change = {}) {
 const NOTICE = 'stash.wind.notice';
 const MUST = 'stash.wind.must';
 
+/** the values with the second wind lines as they fire: cc's 🎛️ edits them too, so a row can hold an older pair than the
+ * one x-mod-stash applies. a store with no number leaves the row's own
+ * @param {Record<string, unknown>} values @param {string | null} store the second-wind store's text */
+export function withWindInForce(values, store) {
+    /** @type {Record<string, unknown>} */
+    let applied = {};
+    try {
+        applied = JSON.parse(store ?? '')?.applied ?? {};
+    } catch {}
+    const next = { ...values };
+    if (typeof applied['wind-notice'] === 'number')
+        next[NOTICE] = applied['wind-notice'];
+    if (typeof applied['wind-at'] === 'number') next[MUST] = applied['wind-at'];
+    return next;
+}
+
+/** the second wind lines of shown or stored values @param {Record<string, unknown>} values */
+export const windPairOf = (values) => ({
+    must: Number(values[MUST]),
+    notice: Number(values[NOTICE]),
+});
+
+/** the pair as a change to the rows; null when a row cannot hold its number @param {{ must: number, notice: number }} pair */
+export function windRowsOf({ must, notice }) {
+    /** @type {Record<string, unknown>} */
+    const change = { [MUST]: must, [NOTICE]: notice };
+    return settingRows.every(
+        (r) =>
+            !(r.key in change) || rowValue(r, change[r.key]) === change[r.key],
+    )
+        ? change
+        : null;
+}
+
+/** the changes still waiting, without a line whose row was set back to the pair in force
+ * @param {Record<string, unknown>} pending @param {Record<string, unknown>} stored */
+export const withoutLostLines = (pending, stored) =>
+    Object.fromEntries(
+        Object.entries(pending).filter(
+            ([key, value]) =>
+                (key !== NOTICE && key !== MUST) || stored[key] === value,
+        ),
+    );
+
+/** a stepper's next number: cc's 🎛️ takes any number, so one between two steps goes to the nearer step that way
+ * @param {{ min: number, step: number }} control @param {number} n @param {1 | -1} way */
+export const nextStep = ({ min, step }, n, way) =>
+    way > 0
+        ? min + (Math.floor((n - min) / step) + 1) * step
+        : min + (Math.ceil((n - min) / step) - 1) * step;
+
 /** why a change to the second wind lines is not saved: x-mod-stash never takes a notice line at or above the wind
  * line, so the pair is refused here, in words, before it is written
  * @param {Record<string, unknown>} values @param {Record<string, unknown>} change @returns {string | null} */

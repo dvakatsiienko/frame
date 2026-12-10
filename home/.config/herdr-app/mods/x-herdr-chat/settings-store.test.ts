@@ -4,6 +4,7 @@ import { reactionSettings } from '../../../../.claude/plugin-x/mods/x-mod-stash/
 import type { Row } from './settings-model.js';
 import { settingRows } from './settings-model.js';
 import {
+    nextStep,
     noteHint,
     noteShown,
     noteStored,
@@ -16,6 +17,9 @@ import {
     settledPending,
     storedRows,
     windRefusal,
+    windRowsOf,
+    withWindInForce,
+    withoutLostLines,
 } from './settings-store.js';
 
 const toggle: Row = {
@@ -206,6 +210,56 @@ describe('the 🐦‍🔥 second wind group (FRM-625)', () => {
     test('a notice line below the wind line, or a change to another row, is not refused', () => {
         expect(windRefusal(lines, { 'stash.wind.notice': 60 })).toBeNull();
         expect(windRefusal(lines, { 'chatter.showMore': false })).toBeNull();
+    });
+
+    test('the lines shown are the pair in force, the rows alone where none is known', () => {
+        const store = JSON.stringify({
+            applied: { 'wind-at': 55, 'wind-notice': 45 },
+        });
+        expect(withWindInForce(lines, store)).toEqual({
+            'stash.wind.must': 55,
+            'stash.wind.notice': 45,
+        });
+        expect(withWindInForce(lines, null)).toEqual(lines);
+        expect(withWindInForce(lines, '{"applied":')).toEqual(lines);
+        expect(withWindInForce(lines, '{"applied":{"wind-at":55}}')).toEqual({
+            'stash.wind.must': 55,
+            'stash.wind.notice': 55,
+        });
+    });
+
+    test('a pressed line stays shown until it fires', () => {
+        const store = (at: number) =>
+            JSON.stringify({ applied: { 'wind-at': at, 'wind-notice': 45 } });
+        const pressed = { 'stash.wind.must': 60 };
+        const before = withWindInForce({ ...lines, ...pressed }, store(55));
+        expect(settledPending(pressed, before)).toEqual(pressed);
+        const after = withWindInForce({ ...lines, ...pressed }, store(60));
+        expect(settledPending(pressed, after)).toEqual({});
+    });
+
+    test('a line set back to the pair in force is no longer waiting', () => {
+        const pending = { 'chatter.showMore': false, 'stash.wind.must': 65 };
+        expect(withoutLostLines(pending, lines)).toEqual(pending);
+        expect(
+            withoutLostLines(pending, { ...lines, 'stash.wind.must': 55 }),
+        ).toEqual({ 'chatter.showMore': false });
+    });
+
+    test('a pair the rows cannot hold is not written', () => {
+        expect(windRowsOf({ must: 55, notice: 45 })).toEqual({
+            'stash.wind.must': 55,
+            'stash.wind.notice': 45,
+        });
+        expect(windRowsOf({ must: 57, notice: 45 })).toBeNull();
+    });
+
+    test('a step from a number between two steps lands on one the row can save', () => {
+        const control = { min: 45, step: 5 };
+        expect(nextStep(control, 55, 1)).toBe(60);
+        expect(nextStep(control, 55, -1)).toBe(50);
+        expect(nextStep(control, 57, 1)).toBe(60);
+        expect(nextStep(control, 57, -1)).toBe(55);
     });
 
     test('a note box shows its row, else the default the stash wrote', () => {

@@ -458,6 +458,8 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ⬜ a «🐦‍🔥 second wind» group on the claude Code mods page (FRM-625)
   - makes: the rows `stash.second-wind`, `stash.second-wind-auto`, `stash.wind.notice`, `stash.wind.must` and the five note rows `stash.wind.text.notice`, `.at`, `.at.coordinator`, `.propose`, `.press`, which x-mod-stash reads
   - given the group, then it holds the two switches, «heads-up at» and «second wind at» as steppers, and five note boxes titled by when a thread reads them, with the live number of its line
+  - given cc's 🎛️ moved a line, then the two steppers show the pair that fires, and herdr's rows follow it once both stand still for 15 s; opening settings changes nothing that fires
+  - when he presses a line here, also to the number its row held before, then that pair fires within seconds and antenna's meter turns there; a press no thread took goes back after 15 s, and waits while no thread runs
   - when he sets the heads-up at or above the wind line, then the row says it was not saved
   - when he edits a note and presses Save, then the text lands in its row; «Reset to default» empties it; a note that lost `second-wind` or `handoff` gets a red line and still saves
   - decision: a note saves on its button, never per key: a half-typed note must not reach a thread

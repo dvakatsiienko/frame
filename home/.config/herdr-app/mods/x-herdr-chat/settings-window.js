@@ -18,7 +18,7 @@ import {
     keysView,
     metalHudNow,
     readKeys,
-    readSettings,
+    readShownSettings,
     saveKeys,
     setMetalHud,
     settingsDir,
@@ -33,12 +33,14 @@ import {
 } from './settings-model.js';
 import { escapeAct, keepPage, pageOnOpen } from './settings-page.js';
 import {
+    nextStep,
     noteHint,
     noteShown,
     noteStored,
     noteWrite,
     settingChange,
     settledPending,
+    withoutLostLines,
 } from './settings-store.js';
 import { SIZE } from './ui-type.js';
 
@@ -50,6 +52,8 @@ const TEXT = {
     label: SIZE.small,
 };
 const CARD_MAX_H = 760;
+// how often an open window looks at the second wind lines in force
+const WIND_LOOK_MS = 2000;
 const HEAD_H = 52;
 const NAV_W = 200;
 const PAGE_X = 28;
@@ -152,21 +156,40 @@ export function createSettingsWindow(at, cx) {
             hud == null ? {} : { 'chatter.metalHud': hud },
         ).catch((e) => console.log(`settings: ${e?.message ?? e}`));
         s.noteDefaults = { ...orbitNoteDefaults, ...(await windDefaults()) };
-        s.values = await readSettings();
+        s.values = (await readShownSettings()).shown;
         for (const [key, box] of s.noteBoxes)
             box.set_value(noteShown(s.values[key], s.noteDefaults[key] ?? ''));
         for (const [key, box] of s.wordBoxes)
             box.set_value(String(s.values[key] ?? ''));
         s.isNotesReady = true;
         cx.notify();
+        // the stash takes a pressed line seconds later and writes it outside the watched folder
+        const look = () =>
+            cx.timer.after(WIND_LOOK_MS, async () => {
+                await show(cx);
+                look();
+            });
+        look();
         // a change made elsewhere (the old chat's window, a shell) shows here too
         for (;;) {
             await watchFolder(settingsDir());
-            s.values = await readSettings();
-            s.pending = settledPending(s.pending, s.values);
-            cx.notify();
+            await show(cx);
         }
     });
+
+    /** what is stored and in force now, drawn only when it moved @param {any} cx */
+    async function show(cx) {
+        const { shown, stored } = await readShownSettings();
+        const pending = withoutLostLines(
+            settledPending(s.pending, shown),
+            stored,
+        );
+        const was = JSON.stringify([s.values, s.pending]);
+        if (JSON.stringify([shown, pending]) === was) return;
+        s.values = shown;
+        s.pending = pending;
+        cx.notify();
+    }
 
     const close = () => closeOverlay(at.overlay);
 
@@ -669,9 +692,9 @@ function control(t, w, r) {
             );
     if (c.kind !== 'stepper') return div();
     const n = Number(value);
-    /** @param {number} d @param {string} id @param {string} label */
-    const step = (d, id, label) => {
-        const next = n + d * c.step;
+    /** @param {1 | -1} way @param {string} id @param {string} label */
+    const step = (way, id, label) => {
+        const next = nextStep(c, n, way);
         const isOff = next < c.min || next > c.max;
         return div()
             .id(id)

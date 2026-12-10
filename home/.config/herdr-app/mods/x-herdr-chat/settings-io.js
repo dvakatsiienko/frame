@@ -9,7 +9,11 @@ import {
     SETTINGS_FILE,
     settingsOf,
     settingsText,
+    windPairOf,
+    windRowsOf,
+    withWindInForce,
 } from './settings-store.js';
+import { windSync } from './wind-sync.js';
 
 export const settingsPath = () => `${home()}/${SETTINGS_FILE}`;
 export const settingsDir = () => `${home()}/${SETTINGS_DIR}`;
@@ -21,6 +25,33 @@ export const readSettings = async () =>
             () => /** @type {string | null} */ (null),
         ),
     );
+
+/** the file's values, and the ones the settings window shows: the same with the second wind lines as they fire now */
+export async function readShownSettings() {
+    const stored = await readSettings();
+    const store = await readTextFile(`${home()}/${WIND_STORE}`).catch(
+        () => /** @type {string | null} */ (null),
+    );
+    return { shown: withWindInForce(stored, store), stored };
+}
+
+/** the sync of the two second wind rows, one look a call; the chat owns it @returns {(isStashUp: boolean) => Promise<void>} */
+export function createWindSync() {
+    /** @type {import('./wind-sync.js').Seen | null} */
+    let seen = null;
+    return async (isStashUp) => {
+        const { shown, stored } = await readShownSettings();
+        const step = windSync(seen, {
+            inForce: windPairOf(shown),
+            isStashUp,
+            now: Date.now(),
+            rows: windPairOf(stored),
+        });
+        seen = step.seen;
+        const change = step.write && windRowsOf(step.write);
+        if (change) await writeSettings(change);
+    };
+}
 
 // every value lands in the file, defaults included, so no other reader keeps defaults of its own; writeTextFile
 // refuses a file changed since its read, so a change made meanwhile is read again, never lost
