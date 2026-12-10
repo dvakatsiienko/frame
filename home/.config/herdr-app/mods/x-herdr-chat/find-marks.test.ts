@@ -270,7 +270,7 @@ test('his notes’ words are painted under find’s hits, the stepped one last, 
         {},
         {
             get: (_t, k) =>
-                k === 'working'
+                k === 'ansi4'
                     ? '#cc8800'
                     : k === 'ansi2'
                       ? '#22aa55'
@@ -284,8 +284,8 @@ test('his notes’ words are painted under find’s hits, the stepped one last, 
     };
     // drawn inside the newer note's link: «one [viewer](note:b)»
     const mine = [
-        ['#22aa552e', 5, 11],
-        ['#cc88002e', 5, 11],
+        ['#22aa5540', 5, 11],
+        ['#cc880040', 5, 11],
     ];
     gpui.sources.length = 0;
     expect(paint()).toEqual(mine);
@@ -328,7 +328,7 @@ test.each([
             get: (_t, k) =>
                 k === 'ansi2'
                     ? '#22aa55'
-                    : k === 'working'
+                    : k === 'ansi4'
                       ? '#cc8800'
                       : '#336699',
         },

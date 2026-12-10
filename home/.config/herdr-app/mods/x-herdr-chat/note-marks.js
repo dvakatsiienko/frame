@@ -3,6 +3,7 @@
 
 import { toneOf } from './note-states.js';
 import { withoutPathLinks } from './path-links.js';
+import { tint } from './tint.js';
 
 /** @typedef {import('./note-states.js').Note} Note */
 /** @typedef {import('./note-states.js').Part} Part */
@@ -13,9 +14,21 @@ import { withoutPathLinks } from './path-links.js';
 // the quieter first, so a stronger one paints over it
 const TONES = /** @type {const} */ (['joined', 'ready', 'parked']);
 
-/** a state's hue in the theme: the theme names no warning tone, so ready takes its working amber @param {NoteTone} tone @param {import('./chat-types.js').Theme} t */
+// a quarter of the hue: the words over a mark are a link in the theme's accent, which herdr lets no mod change, and a
+// stronger mark reads them worse (FRM-723, measured 10 Dec: the only strength that keeps them readable and tells the three
+// apart in both of his themes)
+const MARK_ALPHA = '40';
+
+/**
+ * a state's hue: red while only he has it, blue once it waits to join, green once the thread has it. the theme's plain
+ * colours, never its status ones: in his light theme `blocked` is the accent itself, so a parked note read as a link
+ * (FRM-723:W19) @param {NoteTone} tone @param {import('./chat-types.js').Theme} t
+ */
 export const toneColor = (tone, t) =>
-    ({ joined: t.ansi2, parked: t.blocked, ready: t.working })[tone];
+    ({ joined: t.ansi2, parked: t.ansi1, ready: t.ansi4 })[tone];
+
+/** the mark behind a note's words @param {NoteTone} tone @param {import('./chat-types.js').Theme} t */
+export const markColor = (tone, t) => tint(toneColor(tone, t), MARK_ALPHA);
 
 /** @param {Part} part @param {readonly string[]} sources the markdown of each text view of the row @returns {PartRange | null} */
 function partRange(part, sources) {

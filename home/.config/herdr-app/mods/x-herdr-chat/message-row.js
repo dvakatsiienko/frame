@@ -8,9 +8,9 @@ import { blockSource, drawnBlocks, replyBlocks } from './drawn.js';
 import { fileAt, isUnsendRow, withFileRows } from './files.js';
 import { replyFold } from './fold.js';
 import { ICONS } from './icons.js';
-import { createMessageRowFiles } from './message-row-files.js';
+import { createMessageRowFiles, hisColumn } from './message-row-files.js';
 import { linkNotes } from './note-links.js';
-import { noteMarks, toneColor } from './note-marks.js';
+import { markColor, noteMarks, toneColor } from './note-marks.js';
 import { noteIdOf, noteRows } from './note-rows.js';
 import { clockOf, firstWords } from './relay.js';
 import { sideNoteRow, sideNotesByRow } from './side-notes.js';
@@ -46,10 +46,6 @@ const gapOf = (block, size) => {
 const CHAR_PX = 7.5;
 // how strong find paints a match, and the one it stepped to
 const HIT_ALPHA = '4d';
-// a note's words in its state's hue, told apart at a glance: parked red, ready amber, joined green (dima, 30 Nov,
-// FRM-725:W3 W4). one quiet alpha for all three: the words are a link in the theme's accent over the mark, and a
-// stronger mark reads it worse (his pick 16:54: «quiet marks for all three states»)
-const NOTE_ALPHA = '2e';
 const STEPPED_ALPHA = 'b3';
 
 /**
@@ -156,40 +152,33 @@ export function createMessageRows(deps) {
         const words = body ?? texts(row, t, pre, isShown);
         if (row.kind === 'mine')
             return column(
-                v_flex()
-                    .w_full()
-                    .items_end()
-                    .gap(2)
-                    .when(Boolean(row.text) || row.isWaiting, (el) =>
-                        el.child(
-                            div()
-                                .max_w(most)
-                                .px(12)
-                                .py(8)
-                                .rounded(12)
-                                // a waiting message is a dashed outline of his bubble until a turn takes it (FRM-563:W9, W10;
-                                // his pick, 20:41)
-                                .bg(
-                                    row.isWaiting
-                                        ? t.background
-                                        : tint(t.accent, '33'),
-                                )
-                                .border(1)
-                                .when(row.isWaiting, (el) => el.border_dashed())
-                                .border_color(
-                                    tint(t.accent, row.isWaiting ? '99' : '4d'),
-                                )
-                                .when(row.isWaiting, (el) => el.opacity(0.75))
-                                .child(words),
-                        ),
-                    )
+                hisColumn(
+                    row.text || row.isWaiting
+                        ? div()
+                              .max_w(most)
+                              .px(12)
+                              .py(8)
+                              .rounded(12)
+                              // a waiting message is a dashed outline of his bubble until a turn takes it (FRM-563:W9, W10;
+                              // his pick, 20:41)
+                              .bg(
+                                  row.isWaiting
+                                      ? t.background
+                                      : tint(t.accent, '33'),
+                              )
+                              .border(1)
+                              .when(row.isWaiting, (el) => el.border_dashed())
+                              .border_color(
+                                  tint(t.accent, row.isWaiting ? '99' : '4d'),
+                              )
+                              .when(row.isWaiting, (el) => el.opacity(0.75))
+                              .child(words)
+                        : null,
                     // a waiting message's time line is drawn by its × row, the × beside the time (his 20:24 steer)
-                    .when(
-                        !row.isWaiting &&
-                            !row.pictures.length &&
-                            !row.files.length,
-                        (el) => el.child(line ?? detailsLine(row, t)),
-                    ),
+                    !row.isWaiting && !row.pictures.length && !row.files.length
+                        ? (line ?? detailsLine(row, t))
+                        : null,
+                ),
             );
         return column(
             v_flex()
@@ -348,6 +337,7 @@ export function createMessageRows(deps) {
             find.current() === row.id ? find.currentHit()?.n : '',
             ...row.pictures.map((p) => deps.sent.relOf(p) ?? ''),
             t.accent,
+            t.ansi1,
             t.ansi2,
             t.ansi4,
             t.ansi5,
@@ -421,7 +411,7 @@ export function createMessageRows(deps) {
                 el.highlight_range(
                     linked.at(start),
                     linked.at(end),
-                    tint(toneColor(tone, t), NOTE_ALPHA),
+                    markColor(tone, t),
                 ),
             plain,
         );

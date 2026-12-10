@@ -18,6 +18,26 @@ import { tint } from './tint.js';
 const SENT_THUMB = 96;
 // the react icon's square on a dim line, no taller than the line's 12 px text
 const REACT_ICON = 16;
+// the least width of the line under his message: its time, its mark, the icon and two reactions, so under a one-word
+// message too a reaction moves nothing
+const HIS_LINE_MIN = 140;
+
+/**
+ * his message on the right, the line under it as wide as the message
+ * @param {import('gpui-kit').Element | import('gpui-kit').Entity | null} message
+ * @param {import('gpui-kit').Element | import('gpui-kit').Entity | null} line
+ */
+export const hisColumn = (message, line) =>
+    v_flex()
+        .w_full()
+        .items_end()
+        .child(
+            v_flex()
+                .max_w_full()
+                .items_end()
+                .gap(2)
+                .children([message, line].filter((el) => el !== null)),
+        );
 
 /** @param {MessageRowFilesDeps} deps */
 export function createMessageRowFiles(deps) {
@@ -80,64 +100,68 @@ export function createMessageRowFiles(deps) {
         const mark = details?.mark;
         const reactions = deps.reactionsOn(row);
         const his = deps.hisReactionsOn(row);
-        return (
-            h_flex()
-                .px(4)
-                .gap(4)
-                .items_center()
-                .text_size(12)
-                .text_color(t.muted)
-                // the mark leads its time, «✓✓ 19:53» (dima, 2026-12-08 20:04)
-                .when(Boolean(mark), (el) =>
-                    el.child(
-                        h_flex()
-                            .text_color(mark === '✓✓' ? t.accent : t.muted)
-                            .child('✓')
-                            .when(mark === '✓✓', (m) =>
-                                m.child(div().ml(-6).child('✓')),
-                            ),
-                    ),
-                )
-                .when(details !== null, (el) => el.child(details?.when ?? ''))
-                // the agent's reactions on this message (FRM-582 A), after its mark and time
-                .when(reactions.length > 0, (el) =>
-                    el.child(
-                        // the line's own size: a reaction landing never moves the rows below
-                        div()
-                            .id(`reaction-${row.id}`)
-                            .child(reactions.join(' ')),
-                    ),
-                )
-                // his own reactions (FRM-582 B), marked in his accent
-                .children(
-                    his.map((emoji) =>
-                        div()
-                            .px(3)
-                            .rounded(4)
-                            .bg(tint(t.accent, '33'))
-                            .child(emoji),
-                    ),
-                )
-                // the react icon's room on every line, so the measured copy, which draws none, keeps the same height
-                .child(
-                    pressing
-                        ? pressing(
-                              div()
-                                  .id(`react-${row.id}`)
-                                  .size(REACT_ICON)
-                                  .flex()
-                                  .items_center()
-                                  .justify_center()
-                                  .rounded_full()
-                                  .cursor_pointer()
-                                  .text_color(t.muted)
-                                  .hover((st) => st.bg(t.border))
-                                  .child(svg(ICONS.react).size(12)),
-                              REACT_PRESS,
-                          )
-                        : div().size(REACT_ICON),
-                )
-        );
+        // the mark leads its time, «✓✓ 19:53» (dima, 2026-12-08 20:04)
+        const state = [
+            ...(mark
+                ? [
+                      h_flex()
+                          .text_color(mark === '✓✓' ? t.accent : t.muted)
+                          .child('✓')
+                          .when(mark === '✓✓', (m) =>
+                              m.child(div().ml(-6).child('✓')),
+                          ),
+                  ]
+                : []),
+            ...(details ? [details.when] : []),
+        ];
+        const given = [
+            // the agent's reactions on this message (FRM-582 A), at the line's own size: one landing never moves the rows
+            // below
+            ...(reactions.length
+                ? [div().id(`reaction-${row.id}`).child(reactions.join(' '))]
+                : []),
+            // his own reactions (FRM-582 B), marked in his accent
+            ...his.map((emoji) =>
+                div().px(3).rounded(4).bg(tint(t.accent, '33')).child(emoji),
+            ),
+        ];
+        // the react icon's room on every line, so the measured copy, which draws none, keeps the same height
+        const react = pressing
+            ? pressing(
+                  div()
+                      .id(`react-${row.id}`)
+                      .size(REACT_ICON)
+                      .flex()
+                      .items_center()
+                      .justify_center()
+                      .rounded_full()
+                      .cursor_pointer()
+                      .text_color(t.muted)
+                      .hover((st) => st.bg(t.border))
+                      .child(svg(ICONS.react).size(12)),
+                  REACT_PRESS,
+              )
+            : div().size(REACT_ICON);
+        const line = h_flex()
+            .px(4)
+            .gap(4)
+            .items_center()
+            .text_size(12)
+            .text_color(t.muted);
+        // a waiting message has no reactions yet, and its ↩️ stands beside its time
+        if (isUnsendRow(row.id)) return line.children(state);
+        if (row.kind !== 'mine' && !isSentRow(row.id))
+            return line.children([...state, ...given, react]);
+        // under his own message a reaction comes and goes at the left edge, so its state at the right one stands still
+        // (FRM-723:W22); the icon leads, so it stands still too
+        const side = () => h_flex().flex_none().gap(4).items_center();
+        return line
+            .w_full()
+            .min_w(HIS_LINE_MIN)
+            .gap(12)
+            .justify_between()
+            .child(side().children([react, ...given]))
+            .child(side().children(state));
     }
 
     /** a bubble's dim line drawn in a view of its own, the one place a press is heard (herdr-app#894) @param {Row} row */
@@ -189,12 +213,10 @@ export function createMessageRowFiles(deps) {
                 )
                 .child(detailsLine(row, t));
         if (isSentRow(row.id))
-            return v_flex()
-                .w_full()
-                .items_end()
-                .gap(2)
-                .child(body ?? sentFiles(row, t))
-                .when(!row.isWaiting, (el) => el.child(detailsLine(row, t)));
+            return hisColumn(
+                body ?? sentFiles(row, t),
+                row.isWaiting ? null : detailsLine(row, t),
+            );
         if (row.pictures.length)
             return body ? div().child(body) : sentFiles(row, t);
         return h_flex()

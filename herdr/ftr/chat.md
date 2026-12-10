@@ -86,18 +86,19 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - missing in the new chat: the one tinted folding line with a click to open, which the zoo chat drew
 - ✅ a message tells when it was sent and when Claude read it
   - given a message in the chat
-  - then a small dim line under it holds one state and its own time, on his clock: his own message reads «14:45 ✓» while Claude Code holds it, «14:46 ✓✓» once it took it off its queue, the double check in the accent (FRM-563:W13); a reply reads its time alone
+  - then a small dim line under it holds one state and its own time, on his clock: his own message reads «✓ 14:45» while Claude Code holds it, «✓✓ 14:46» once it took it off its queue, the double check in the accent (FRM-563:W13); a reply reads its time alone
+  - and under his own message the line is as wide as the bubble, wider under a one-word one: the smiley and the reactions at its left edge, the mark and the time at its right, so a reaction that comes or goes moves neither; under a reply the time, the reactions and the smiley follow one another (FRM-723:W21, W22)
   - decision: one state, one time (his 17:16 shot: «only one state — sent or read. sent turns to read once reached an agent»)
   - decision: always shown, not on hover: a row's renderer takes no handlers ([herdr-app#598](https://github.com/herdrdev/herdr-app/issues/598))
 - ✅ an agent's reaction shows on his message (FRM-582 A)
   - given an agent reacts on a message of his (cc's `react` tool, kept by x-mod-stash in `~/.claude/shelf/reactions/<sid>.jsonl`)
-  - then its emoji sits at the end of that bubble's dim line, after the time and the mark, within 3 s on a still thread, at the line's own size so nothing below moves
+  - then its emoji sits at the left of that bubble's dim line, after the smiley, within 3 s on a still thread, at the line's own size so nothing below moves
   - and a swap shows only the newest, an unreact takes it away, a reaction on any part of a joined bubble shows on that bubble
   - decision: the chat only draws the stash's record, never writes it
 - ⬜ his reaction on a bubble (FRM-582 B)
   - makes: one reaction row in `~/.claude/shelf/herdr-joins/<sid>.jsonl` on an agent's message; on his own message an entry in `~/.config/herdr-app/data/x-herdr-chat/own-reactions.json`
   - given a bubble, his or an agent's
-  - when he presses the smiley at the end of its dim line and picks one of his seven in its popup, his word for each on hover
+  - when he presses the smiley on its dim line and picks one of his seven in its popup, his word for each on hover
   - then the emoji shows on the dim line in his accent, no turn starts, and it is still there after a reload or a thread switch
   - and the same emoji again before a turn took it takes it away; once a turn took it, it stays and a second pick does nothing
   - decision: the dim line is a view of its own, the one place in a list row that hears a press ([herdr-app#894](https://github.com/herdrdev/herdr-app/issues/894))
@@ -179,9 +180,9 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and Copy on it gives what the bubble shows: the «on» line, then his words
   - and a note that joined a turn draws no bubble at all: its quiet row under the message it is on is the one place it shows (dima's o1, 26 Nov 15:20)
 - ✅ the words he wrote a note on stay highlighted in their message (FRM-585:W2, W50, W51)
-  - given notes on a message, then each one's words are painted behind in where the note stands, three hues told apart at a glance: red while it is typed and parked, amber once marked «Ready to send», green once the thread has it or is getting it (FRM-725:W3, W4); opening the box paints them at once
-  - when he marks a parked note ready, or takes a ready one back, then its words turn amber or red in the same redraw; a joined note's never change
-  - decision: one quiet mark for all three; the words are a link in the theme's accent over it, read no worse than before and still under the 4.5 bar, a known gap — dima, 30 Nov 16:54: «quiet marks for all three states; accept link contrast at today's level»
+  - given notes on a message, then each one's words are painted behind in where the note stands, three hues told apart at a glance in his light theme and his dark one, none the accent a plain link has: red while it is typed and parked, blue once marked «Ready to send», green once the thread has it or is getting it (FRM-725:W3, W4; FRM-723:W19, W20); opening the box paints them at once
+  - when he marks a parked note ready, or takes a ready one back, then its words turn blue or red in the same redraw; a joined note's never change
+  - decision: each state its own colour, from the theme's plain colours and never its status ones, at a quarter strength — dima, 9 Dec 14:49: «every annotation state gets its own consistent, distinguishable style and colour»; it replaces the one quiet mark of 30 Nov. the words over a mark are a link, whose colour herdr lets no mod set, so a stronger mark would read them worse
   - and they are found again after the reply grew or an older page landed above it; words that are gone, or stand twice and moved, show none and the note stays
   - and find's hits are painted over them, and leave them as they were
   - and a path in them that became a link later is still found; a folded reply paints none past the lines it shows

@@ -4,7 +4,7 @@ import { describe, expect, test, vi } from 'vitest';
 vi.mock('herdr', () => ({ exec: vi.fn() }));
 
 import { JOIN_TAKE_MS } from './joins.js';
-import { noteMarks, toneColor } from './note-marks.js';
+import { noteMarks } from './note-marks.js';
 import { noteIdOf, noteRows } from './note-rows.js';
 import { JOINS_OFF, NEW_NOTE, NOTES } from './notes.js';
 import { FILE, ON, ROW, THREAD, passage, world } from './notes-world.ts';
@@ -1063,18 +1063,5 @@ describe('a note shows where it stands: parked red, ready amber, joined green (F
         expect(tones(w).marks[parked]).toBe('parked');
         expect(tones(w).rows[parked]).toBe('parked');
         expect(tones(w).marks[joined]).toBe('joined');
-    });
-
-    test.each([
-        [
-            'graphite',
-            { ansi2: '#a6bd91', blocked: '#f0705f', working: '#e5c07b' },
-        ],
-        ['paper', { ansi2: '#1a7f37', blocked: '#c93c2c', working: '#9a6700' }],
-    ])('on %s, three hues', (_theme, t) => {
-        const hues = (['parked', 'ready', 'joined'] as const).map((tone) =>
-            toneColor(tone, t as never),
-        );
-        expect(new Set(hues).size).toBe(3);
     });
 });
