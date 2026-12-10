@@ -21,6 +21,12 @@ export function rowValue(row, value) {
     if (c.kind === 'emoji') return isOneEmoji(value) ? value : row.default;
     if (c.kind === 'choice')
         return c.options.some((o) => o.value === value) ? value : row.default;
+    if (c.kind === 'stepper' && c.holds)
+        return typeof value === 'number' &&
+            value >= c.holds.min &&
+            value <= c.holds.max
+            ? value
+            : row.default;
     if (c.kind === 'stepper')
         return typeof value === 'number' &&
             value >= c.min &&

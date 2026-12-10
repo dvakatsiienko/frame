@@ -251,7 +251,12 @@ describe('the 🐦‍🔥 second wind group (FRM-625)', () => {
             'stash.wind.must': 55,
             'stash.wind.notice': 45,
         });
-        expect(windRowsOf({ must: 57, notice: 45 })).toBeNull();
+        // a number between two steps, set by cc's 🎛️, or the rows would stay behind it for good
+        expect(windRowsOf({ must: 57, notice: 42.5 })).toEqual({
+            'stash.wind.must': 57,
+            'stash.wind.notice': 42.5,
+        });
+        expect(windRowsOf({ must: 95, notice: 45 })).toBeNull();
     });
 
     test('a step from a number between two steps lands on one the row can save', () => {

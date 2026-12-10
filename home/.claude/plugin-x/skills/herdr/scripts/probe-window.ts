@@ -644,8 +644,10 @@ function click(opts: Pointer) {
         'out' in opts
             ? hover(at, opts.out)
             : pointer(...pointerArgs(opts, at, to));
-    // his hand is on the pointer: it stays his, and no later press reads that input as the kit's
+    // his hand is on the pointer: it stays his, his window gets the keys back, and no later press reads that input as
+    // the kit's
     if (sent.isHis) {
+        pointer('raise', front);
         run.inputAt = undefined;
         writeRun(run);
         throw new Error(`refused: ${sent.out}`);

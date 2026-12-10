@@ -11,7 +11,7 @@ import {
     cardEmojiRow,
 } from './orbit-cards.js';
 
-/** @typedef {{ kind: 'toggle' } | { kind: 'emoji' } | { kind: 'choice', options: { value: unknown, label: string, swatch?: string }[] } | { kind: 'checks', options: { value: string, label: string, isLocked?: boolean }[] } | { kind: 'stepper', min: number, max: number, step: number, unit: string } | { kind: 'text', needs: string[] } | { kind: 'word' }} Control */
+/** @typedef {{ kind: 'toggle' } | { kind: 'emoji' } | { kind: 'choice', options: { value: unknown, label: string, swatch?: string }[] } | { kind: 'checks', options: { value: string, label: string, isLocked?: boolean }[] } | { kind: 'stepper', min: number, max: number, step: number, unit: string, holds?: { min: number, max: number } } | { kind: 'text', needs: string[] } | { kind: 'word' }} Control */
 /** @typedef {{ key: string, title: string, why?: string, control: Control, default: unknown }} Row */
 /** @typedef {{ heading: string, rows: Row[] }} Group */
 /** @typedef {{ id: string, icon: string, title: string, groups: Group[] }} Page */
@@ -55,6 +55,8 @@ const cardRows = (kind) => [
     },
 ];
 
+// cc's 🎛️ takes any number here (x-mod-stash `PACE_SETTINGS`): the rows hold it, so they can equal the pair that fires
+const WIND_HOLDS = { max: 90, min: 40 };
 // the words a second wind note must keep, or a thread may never compact: the op's name and the handoff step
 const WIND_WORDS = ['second-wind', 'handoff'];
 
@@ -296,6 +298,7 @@ export const pages = [
                     },
                     {
                         control: {
+                            holds: WIND_HOLDS,
                             kind: 'stepper',
                             max: 85,
                             min: 40,
@@ -308,6 +311,7 @@ export const pages = [
                     },
                     {
                         control: {
+                            holds: WIND_HOLDS,
                             kind: 'stepper',
                             max: 90,
                             min: 45,
