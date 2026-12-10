@@ -61,7 +61,6 @@ function plantDeck() {
     );
 }
 
-const settle = () => new Promise((done) => setTimeout(done, 0));
 const cx = (): unknown => ({
     focus_handle: () => ({ focus: vi.fn() }),
     notify: vi.fn(),
@@ -84,11 +83,10 @@ test('a first start of x-herdr-glide shows the card order the deck saved', async
     const { default: Glide } = await import('./main.js');
     const view = new Glide();
     view.init(undefined, cx() as never);
-    await settle();
-    await settle();
-    const drawn = all(view.render())
-        .map((e) => e.id)
-        .filter((id) => id?.startsWith('lane-'))
-        .map((id) => id?.slice('lane-'.length));
-    expect(drawn).toEqual(ORDER);
+    const drawn = () =>
+        all(view.render())
+            .map((e) => e.id)
+            .filter((id) => id?.startsWith('lane-'))
+            .map((id) => id?.slice('lane-'.length));
+    await vi.waitFor(() => expect(drawn()).toEqual(ORDER));
 });
