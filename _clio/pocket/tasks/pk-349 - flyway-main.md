@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-10T11:06:17Z'
+updated_date: '2026-12-10T11:41:06Z'
 labels:
   - s
   - clio-main
@@ -66,4 +66,7 @@ PK-349:W2874 (2026-12-10 09:40, dima): let's fully shape turbo so the herdr codi
 
 12:58 widgets baseline for the 11 Dec read: NotificationCenter pid, cpu time: 862 278:34.74
 12009 0:01.93
+
+PK-349:W2875 (2026-12-10 13:29, dima): ❓ speak: sometimes, just right now, the voice provider gets switched to some other, like Fish or ElevenLabs. why is it like this, maybe because of high cpu load?
+answered 13:29: kokoro gave no sound for 3 s at 13:24 under the timed runs, the chain took over for a minute; speak stays as it is
 <!-- SECTION:NOTES:END -->
