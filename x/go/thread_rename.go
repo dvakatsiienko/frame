@@ -91,8 +91,12 @@ func renameTab(terminal, name string) ordered {
 		rand.Read(id)
 		tab, isNew = fmt.Sprintf("tb%x", id), true
 		label := []string{"label", terminal, "herdr.space=" + space, "herdr.tab=" + tab}
-		if hc := hcBin(); space == "" || hc == "" || exec.Command(hc, label...).Run() != nil {
-			return append(row, kv{"renamed", false}, kv{"command", "hc " + strings.Join(label, " ") + ", then " + rename(tab)}, kv{"error", "the terminal got no tab"})
+		hc := hcBin()
+		if space == "" || hc == "" {
+			return append(row, kv{"renamed", false}, kv{"command", rename("<tab>")}, kv{"error", "the terminal is in no tab, and no herdr space or hc answered to make one"})
+		}
+		if out, err := exec.Command(hc, label...).CombinedOutput(); err != nil {
+			return append(row, kv{"renamed", false}, kv{"command", "hc " + strings.Join(label, " ") + ", then " + rename(tab)}, kv{"error", "the terminal got no tab: " + cmp.Or(strings.TrimSpace(string(out)), err.Error())})
 		}
 	}
 	// the window learns of a new tab a moment after its label (live 2026-12-10, thread-tab.ts): retry up to 4 s

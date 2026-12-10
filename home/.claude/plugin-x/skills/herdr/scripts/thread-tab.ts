@@ -9,8 +9,12 @@ export function keepThreadInTab(terminal: string, name: string) {
             .flatMap((s) => s.tabs)
             .find((t) => t.terminals.some((p) => p.terminal === terminal))
             ?.id ?? newLastTab(terminal, spaces);
-    // the window learns of a new tab ~0.2 s after the label, so the rename that lands is also the proof it is there
-    return tab && isRenamed(tab, name) ? tab : null;
+    // the window learns of a new tab ~0.2 s after the label, so a rename is retried for up to 4 s
+    const isNamed =
+        tab && retry(['do', 'tab.rename', JSON.stringify({ id: tab, name })]);
+    if (tab && !isNamed)
+        console.error(`tab ${tab} is ${terminal}'s, but it took no name`);
+    return tab;
 }
 
 export function parseThreadTabArgs(argv: string[]) {
@@ -20,8 +24,8 @@ export function parseThreadTabArgs(argv: string[]) {
 }
 
 function windowSpaces(): WindowSpace[] {
-    const done = Bun.spawnSync(['herdr-app', 'ls'], { stderr: 'ignore' });
-    return done.success ? JSON.parse(done.stdout.toString()).spaces : [];
+    const listed = retry(['ls']);
+    return listed ? JSON.parse(listed.stdout.toString()).spaces : [];
 }
 
 function newLastTab(terminal: string, spaces: WindowSpace[]) {
@@ -41,16 +45,15 @@ function newLastTab(terminal: string, spaces: WindowSpace[]) {
     return done.success ? tab : null;
 }
 
-function isRenamed(id: string, name: string) {
+function retry(args: string[]) {
     for (let tries = 20; tries > 0; tries--) {
-        const done = Bun.spawnSync(
-            ['herdr-app', 'do', 'tab.rename', JSON.stringify({ id, name })],
-            { stderr: 'ignore' },
-        );
-        if (done.success) return true;
+        const done = Bun.spawnSync(['herdr-app', ...args], {
+            stderr: 'ignore',
+        });
+        if (done.success) return done;
         Bun.sleepSync(200);
     }
-    return false;
+    return null;
 }
 
 if (import.meta.main) {

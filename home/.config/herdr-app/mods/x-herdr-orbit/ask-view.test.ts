@@ -611,8 +611,9 @@ describe('an ask his press is on', () => {
         {},
         {
             get: (_t, name) =>
-                ({ ansi2: '#22803c', ansi4: '#2563eb' })[String(name)] ??
-                '#ffffff',
+                ({ ansi2: '#22803c', ansi4: '#2563eb', solid: '#111111' })[
+                    String(name)
+                ] ?? '#ffffff',
         },
     ) as never;
     /** what tells a card from an open one, as his presses and each read of the shelf leave it */
@@ -627,6 +628,7 @@ describe('an ask his press is on', () => {
         const card = own.ask(colors, row, { ...plain, mark } as never);
         return {
             bg: (card as never as Drawn).calls.get('bg')?.[0],
+            button: find(card, 'tick-s1:o3').calls.get('bg')?.[0],
             edge: (card as never as Drawn).calls.get('border_color')?.[0],
             label: ['tick', 'replay'].map((id) =>
                 find(card, `${id}-s1:o3`).kids.join(''),
@@ -673,12 +675,15 @@ describe('an ask his press is on', () => {
             expect(now.label).toEqual(['🍕', '🔁']);
             expect(now.edge).not.toBe(open.edge);
             expect(now.bg).toBe(open.bg);
+            // only an open ask has the solid button
+            expect(now.button).not.toBe(open.button);
         }
         const taken = look(
             [...pressed('tick'), read({ isLocked: true, mark: 'accepted' })],
             'accepted',
         );
         expect(taken.label).toEqual(['😋', '🔁']);
+        expect(taken.edge).toBe(look(pressed('tick')).edge);
     });
 
     test('a replayed one reads so in a hue of its own', () => {

@@ -199,28 +199,22 @@ export function createOrbitView(deps) {
             // the id sits outside the selectable text, so a double-click or a drag takes the ask alone (his F4 reads
             // the selection aloud, dima 16:33); it lies over the text's first line, held free by leading em spaces,
             // so the next lines run the full width (16:35: no hanging gap under the id)
-            .child(
-                v_flex()
-                    .id(`words-${key}`)
-                    .w_full()
-                    .gap(8)
-                    .children(
-                        ask.title
-                            ? view.askParts(t, s, ask, key)
-                            : [
-                                  view.askLine(t, s, ask, `ask-${key}`),
-                                  ...(ask.pick
-                                      ? [
-                                            prose(
-                                                `pick-${key}`,
-                                                ask.pick,
-                                                t.muted,
-                                                SIZE.secondary,
-                                            ),
-                                        ]
-                                      : []),
-                              ],
-                    ),
+            .children(
+                ask.title
+                    ? view.askParts(t, s, ask, key)
+                    : [
+                          view.askLine(t, s, ask, `ask-${key}`),
+                          ...(ask.pick
+                              ? [
+                                    prose(
+                                        `pick-${key}`,
+                                        ask.pick,
+                                        t.muted,
+                                        SIZE.secondary,
+                                    ),
+                                ]
+                              : []),
+                      ],
             )
             .when(copies.length > 0, (el) =>
                 el.child(
@@ -325,16 +319,7 @@ export function createOrbitView(deps) {
                   .rounded(8)
                   .pl(4)
                   .bg(t[deps.cards()[kind].color])
-                  // a pressed card is see-through: the strip's colour stays behind its own edge alone
-                  .child(
-                      v_flex()
-                          .flex_1()
-                          .min_w(0)
-                          .rounded_tr(8)
-                          .rounded_br(8)
-                          .bg(t.chrome)
-                          .child(card),
-                  )
+                  .child(card)
             : card;
     }
 
