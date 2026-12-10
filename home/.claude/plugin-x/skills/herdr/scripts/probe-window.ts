@@ -62,7 +62,7 @@ its three parts:
      he had in front go back
      a click is refused unless the probe's focused tab is one this run made, or the open dialog is one a guarded close
      opened for such a tab
-  3. the commands and keys: do <command> [--expect <tab>] ['<json args>'] | key <cmd-w|escape|enter> --expect <tab>
+  3. the commands and keys: do <command> [--expect <tab>] ['<json args>'] | key <cmd-w|ctrl-d|escape|enter> --expect <tab>
      | type <text> --expect <tab>: up to 60 plain characters into the part that holds the keyboard, guarded as a key
      every do holds the app he had in front while it runs and 1.5 s after, so a command that raises the probe never
      takes his typing; its «focus» says how often and for how long the probe had the front
@@ -75,6 +75,13 @@ its three parts:
   4. the look: shot <file.png> | status | close (the probe's own pid, never his)
      a selection proof: one throwaway click on empty chat, then the aiming shot, then the presses and a shot before
      the right press; probe-shot-changed.py on that shot says «invalid» when the press drew no selection`;
+
+const KEYS = {
+    'cmd-w': 'keystroke "w" using command down',
+    'ctrl-d': 'keystroke "d" using control down',
+    enter: 'key code 36',
+    escape: 'key code 53',
+} as const;
 
 export function parseProbeArgs(argv: string[]) {
     const [verb, ...rest] = argv;
@@ -183,8 +190,12 @@ export function parseProbeArgs(argv: string[]) {
     }
     if (verb === 'key') {
         const [key] = rest;
-        if (key !== 'cmd-w' && key !== 'escape' && key !== 'enter') return null;
-        return { expect: flag('expect'), key, verb } as const;
+        if (!key || !Object.hasOwn(KEYS, key)) return null;
+        return {
+            expect: flag('expect'),
+            key: key as keyof typeof KEYS,
+            verb,
+        } as const;
     }
     if (verb === 'type') {
         const [text] = rest;
@@ -809,12 +820,6 @@ function probeDo(
     };
 }
 
-const KEYS = {
-    'cmd-w': 'keystroke "w" using command down',
-    enter: 'key code 36',
-    escape: 'key code 53',
-} as const;
-
 function probeKey(
     opts: Extract<ReturnType<typeof parseProbeArgs>, { verb: 'key' | 'type' }>,
 ) {
@@ -849,7 +854,11 @@ function probeKey(
         }`,
     ]);
     pointer('raise', front);
-    if (opts.verb === 'key' && opts.key === 'cmd-w') {
+    // ⌘W, and ⌃D in the picker, ask about the focused tab: the picker opens on it
+    if (
+        opts.verb === 'key' &&
+        (opts.key === 'cmd-w' || opts.key === 'ctrl-d')
+    ) {
         run.dialogFor = opts.expect;
         writeRun(run);
     }

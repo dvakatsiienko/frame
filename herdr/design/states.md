@@ -997,7 +997,7 @@ no shot: herdr's own, opened by his hand alone; its look is the theme's colours 
 - **committed** — it worked: the box empties and the list refreshes, with no word
 
 ### right-click menu
-no shot: herdr's own, opened by his hand alone; its look is the theme's colours and nothing more
+no shot: a terminal's is herdr's own, opened by his hand alone; its look is the theme's colours and nothing more. a pill's is ours (x-herdr-tab-pills `tab-menu.js`), drawn the same, but one line is lit at a time, by keys or pointer, in the hover wash
 - **chosen by keys** — the first line at the start: the selected wash
 - **hover** — pointer on a line: the hover wash. the keys' choice stays lit, so two lines can be lit, almost the same grey
 - **key hint** — bound or not: the key in grey, 11 px, or blank
@@ -1035,7 +1035,7 @@ no shot: herdr's own, opened by his hand alone; its look is the theme's colours 
 - **save with an empty box** — nothing typed: the same look, and it works, giving an automatic name
 
 ### picker
-no shot: herdr's own, opened by his hand alone; its look is the theme's colours and nothing more
+no shot: a copy of herdr's own (x-herdr-tab-pills `picker.js`), opened by the space chip, and herdr's own on ⌘P; both look the same
 - **working tab** — the agent works: a turning sky-blue ring (900 ms), no word
 - **needs him** — blocked: an orange ● and «needs you» in orange
 - **finished** — done: a leaf-green ● and «finished» in green

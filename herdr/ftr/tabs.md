@@ -16,11 +16,11 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
 - ⬜ the tab bar draws each tab as a pill (x-herdr-tab-pills, FRM-635)
   - given x-herdr-tab-pills is placed in a layout's top bar (iTrout)
   - then every tab is a pill with its program's tile, a dot on the tile while its thread works, is blocked or is done, and its name: a thread's own name with its emoji, the member word dropped, whole on hover; any other tab's name and folder
-  - and the shown pill stands out, a hovered one only hints; the space chip at the left, a stack icon and the shown space's name, opens herdr's picker
+  - and the shown pill stands out, a hovered one only hints; the space chip at the left, a stack icon and the shown space's name, opens our picker
   - and a pill is at most 260 px wide; when they don't fit all shrink together and cut their names, with no scroll and no «more» menu
   - and a split tab's pill speaks for one pane, the focused one, else its agent, else the first: its icon, dot and folder are that pane's, so another pane's «blocked» shows no dot
   - and the × always shows on the shown pill, on another only under the pointer
-  - and a right-click on a pill opens herdr's menu: Rename, New tab, Close; that Close is herdr's own: it ends a running thread unasked, and asks only for a space's last tab ([herdr-own.md](herdr-own.md))
+  - and a right-click on a pill opens our menu: Rename, New tab, Close, each with its key; one row is lit, moved by ↑ ↓ or the pointer, Enter or a click picks it, Esc closes; its Close follows the ×'s rule (FRM-723)
   - and a wheel scroll or a swipe over the bar switches no tab, and a press and drag on a pill never moves the window
   - and the × on a pill asks first when the tab holds anything but an idle shell (an agent, a program started as the tab's own, a shell with a program running in it, or a terminal herdr could not read), and closes an idle shell's tab at once; the × takes a click only while it shows
   - and the ask is tab-pills' own keep-first dialog: «Keep» green and focused as it opens, «Close» in the theme's `blocked`, orange in his light theme, as the focus ring is; Tab and Shift-Tab move the focus ring between them, Enter or Space presses the focused one, Esc and a click beside it keep the tab (FRM-711:W5–W7, after a wrong button closed clio's tab; herdr's `confirm` closed on Enter)
@@ -37,6 +37,14 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - decision: the tab's close button is our own × in x-herdr-tab-pills, so it follows the same rule; herdr's native tab bar is not drawn in his layouts
   - decision: a layout without x-herdr-tab-pills has no copy listening, so ⌘W there does nothing: a dead key, never an unasked close
   - not checked: the real ⌘W, Esc and Enter by his hand in his window
+- ⬜ the picker, «Go to…», over every space and tab (FRM-723)
+  - given a press on the space chip, then it drops from the top, 640 px wide, its search box holding the keyboard, the shown tab chosen
+  - and each space heads its tabs: a state mark (a turning ring while one works), herdr's own tab name, never the thread's name the pill shows, «needs you» or «finished», its agents
+  - and busy spaces come first, the quiet ones fold under «earlier: N quiet spaces»; the last rows make a new tab or a new space
+  - and typing filters, ↑ ↓ and Enter or a click go there; Esc or a click beside it closes it
+  - and ⌃D closes the chosen tab by the ×'s rule: the picker goes, then the keep-first dialog asks about a tab that runs something
+  - decision: herdr's own `picker` copied into x-herdr-tab-pills (`picker.js`), since herdr loads no file from outside a mod's folder and its ⌃D ends a thread unasked; each herdr update is diffed against it
+  - decision: a close pressed in the picker or a pill's menu is asked by the shown tab bar; a layout without x-herdr-tab-pills closes nothing there
 - ⬜ the top tabs reorder by drag (FRM-664)
   - given more than one pill in the tray
   - when he presses a pill, it lifts at once; past 4 px a copy of the pill (tile, dot, name) follows the pointer and the pills between slide one slot
