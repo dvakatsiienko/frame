@@ -127,7 +127,7 @@ export const copyTexts = (text) =>
     );
 
 // a code span opens and closes on backtick runs of one length, so «`` a `b` c ``» is one span
-const SPAN = /(?<!`)(`+)(?!`)([^\n]*?[^`\n])\1(?!`)/gu;
+export const SPAN = /(?<!`)(`+)(?!`)([^\n]*?[^`\n])\1(?!`)/gu;
 
 /** the room on a title's right that the pill takes, the card's padding counted @param {number} pillW */
 export const titleInset = (pillW) =>

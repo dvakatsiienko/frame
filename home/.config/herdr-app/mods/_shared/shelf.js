@@ -16,7 +16,7 @@ import { activityIn, waitOf } from './thread-facts.js';
 
 /** @typedef {import('./session-state.js').Ask} Ask */
 
-/** @typedef {{ activity: import('./thread-facts.js').Activity | null, asks: Ask[], context: number | null, hot: { since: number } | null, model: string | null, name: string, pending: Map<string, import('./ticks-file.js').Press['verdict']>, phases: string[], pid: number, sid: string, status: string, taken: number, wait: string | null }} Row */
+/** @typedef {{ activity: import('./thread-facts.js').Activity | null, asks: Ask[], context: number | null, cwd: string | null, hot: { since: number } | null, model: string | null, name: string, pending: Map<string, import('./ticks-file.js').Press['verdict']>, phases: string[], pid: number, sid: string, status: string, taken: number, wait: string | null }} Row */
 
 const CLAUDE = `${home()}/.claude`;
 export const STATES = `${CLAUDE}/shelf/herdr-state`;
@@ -132,7 +132,7 @@ export async function sessions(shelf, last) {
     const rows = await Promise.all(
         running.map(async (/** @type {any} */ t) => ({
             ...t,
-            status: (await json(`${SESSIONS}/${t.pid}.json`))?.status,
+            registered: await json(`${SESSIONS}/${t.pid}.json`),
         })),
     );
     return rows.map(
@@ -142,7 +142,7 @@ export async function sessions(shelf, last) {
                 return {
                     ...was,
                     name: rejoin(s.name),
-                    status: s.status ?? 'unknown',
+                    status: s.registered?.status ?? 'unknown',
                 };
             const state = stateOfPid(shelf.read, s.pid);
             const sid = state?.sid ?? s.sessionId;
@@ -150,6 +150,7 @@ export async function sessions(shelf, last) {
                 activity: activityIn(state),
                 asks: asksOf(state),
                 context: state?.ctx ?? null,
+                cwd: s.registered?.cwd ?? null,
                 hot: state?.hot ?? null,
                 model: state?.model ?? null,
                 name: rejoin(s.name),
@@ -157,7 +158,7 @@ export async function sessions(shelf, last) {
                 phases: phasesOf(state),
                 pid: s.pid,
                 sid,
-                status: s.status ?? 'unknown',
+                status: s.registered?.status ?? 'unknown',
                 taken: state?.taken ?? 0,
                 wait: waitOf(activityIn(state)?.state, state?.wait),
             };

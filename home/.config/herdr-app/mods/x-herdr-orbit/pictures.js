@@ -1,8 +1,11 @@
 // the files an orbit ask carries (FRM-676): its link when it is a path, then each path its text names; a picture
-// previews in the card and opens the chat's viewer, any other file is a row, a missing one says «not found»
+// previews in the card and opens the chat's viewer, any other file is a row, a missing one says «not found». a file a
+// code span names has its row in place of its copy press; a span that names none keeps the press and has no row
 
+import { SPAN, copyTexts } from './ask-card.js';
 import { fileLinks } from './file-links.js';
 import { linkPath } from './open-path.js';
+import { spanPlace } from './span-files.js';
 
 // the pictures Claude Code reads from a path, the ones a card previews
 const PICTURE = /\.(?:png|jpe?g|gif|webp)$/i;
@@ -16,20 +19,39 @@ export const isPictureName = (name) => PICTURE.test(name);
 const nameOf = (path) => path.split('/').filter(Boolean).pop() ?? path;
 
 /**
- * an ask's files, each once: the link first, then the text's paths in the order the chat's rows find them
- * @param {{ text: string, link: string | null }} ask @param {string} home his home, for a `~` path
+ * the code spans of an ask that may name a file, each with the path it would be at
+ * @param {{ text: string, pick?: string | null }} ask @param {Where} where
+ * @returns {{ span: string, path: string, bare: string | null }[]}
+ */
+export const spanFiles = (ask, { cwd, home, inRepo }) =>
+    [ask.text, ask.pick ?? ''].flatMap(copyTexts).flatMap((copy) => {
+        const place =
+            copy.kind === 'span' ? spanPlace(copy.text, home, cwd) : null;
+        if (!place) return [];
+        const found = place.bare && cwd ? inRepo(cwd, place.bare) : null;
+        return [{ ...place, path: found ?? place.path, span: copy.text }];
+    });
+
+/**
+ * an ask's files, each once: the link first, then the paths its words name, then the ones its code spans may
+ * @param {{ text: string, link: string | null, pick?: string | null }} ask @param {Where} where
  * @returns {Attachment[]}
  */
-export function attachmentsOf(ask, home) {
-    const link = linkPath(ask.link ?? '', home);
+export function attachmentsOf(ask, where) {
+    const link = linkPath(ask.link ?? '', where.home);
     const linked = link ? [link] : [];
+    const worded = [ask.text, ask.pick ?? ''].flatMap((text) =>
+        fileLinks(text.replace(SPAN, ' '), where.home).map((f) => f.path),
+    );
+    const named = [...linked, ...worded];
     const paths = [
-        ...linked,
-        ...fileLinks(ask.text, home).map((f) => f.path),
+        ...named,
+        ...spanFiles(ask, where).map((f) => f.path),
     ].filter((p, i, all) => all.indexOf(p) === i);
     return paths.map((path) => ({
         isLink: linked.includes(path),
         isPicture: isPictureName(path),
+        isSpan: !named.includes(path),
         name: nameOf(path),
         path,
     }));
@@ -54,15 +76,18 @@ export function askText(text, home) {
 
 /**
  * what the card draws for each file, from what the view found on disk: a picture's preview copy, `true` for a file
- * that exists, `false` for one that does not; a file not looked at yet reads
+ * that exists, 'folder' for a folder, `false` for none; a file not looked at yet reads. a code span's draws only once it
+ * is there
  * @param {Attachment[]} files @param {Map<string, unknown>} found
  * @returns {CardFile[]}
  */
 export function cardFiles(files, found) {
-    return files.map(({ isLink, isPicture, name, path }) => {
+    const drawn = files.filter((f) => !f.isSpan || found.get(f.path));
+    return drawn.map(({ isLink, isPicture, name, path }) => {
         const got = found.get(path);
         if (got === undefined) return { isLink, kind: 'reading', name, path };
         if (got === false) return { isLink, kind: 'missing', name, path };
+        if (got === 'folder') return { isLink, kind: 'folder', name, path };
         const copy =
             /** @type {{ rel?: unknown, w?: unknown, h?: unknown }} */ (got);
         if (
@@ -117,9 +142,10 @@ export function pressPicture(shown, path, isCmd, now, doors) {
 
 /* Types */
 
-/** @typedef {{ path: string, name: string, isLink: boolean, isPicture: boolean }} Attachment */
+/** @typedef {{ home: string, cwd: string | null, inRepo: (cwd: string, name: string) => string | null }} Where his home, for a `~` path; the asking thread's folder; the one file of a name in its repo, null until looked for and for none or several */
+/** @typedef {{ path: string, name: string, isLink: boolean, isPicture: boolean, isSpan: boolean }} Attachment `isSpan`: only a code span names it */
 /**
  * @typedef {{ kind: 'picture', path: string, name: string, isLink: boolean, rel: string, w: number, h: number }
- *   | { kind: 'file' | 'missing' | 'reading', path: string, name: string, isLink: boolean }} CardFile
+ *   | { kind: 'file' | 'folder' | 'missing' | 'reading', path: string, name: string, isLink: boolean }} CardFile
  */
 /** @typedef {{ files: string[], at: number, isDesktop: boolean }} ViewerAsk */

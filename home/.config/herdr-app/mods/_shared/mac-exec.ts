@@ -19,7 +19,9 @@ export function macExec(program: string, args: string[]) {
                     if (!at) return [];
                     const kind = at.isSymbolicLink()
                         ? 'Symbolic Link'
-                        : 'Regular File';
+                        : at.isDirectory()
+                          ? 'Directory'
+                          : 'Regular File';
                     return [`1\t${kind}\t${path}`];
                 })
                 .join('\n'),

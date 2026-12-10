@@ -22,14 +22,14 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - then its title ends before the pill, which reads `o12` in every thread (dima, 25 Nov 16:44), 🆕 first on a new round, its hover word «copy» (dima, 25 Nov 16:33)
   - when dima clicks the pill
   - then `o12` is on his clipboard, the pill shows ✓ in its place, the same width, for a moment, and the card is not pressed
-- ⬜ each code span and code block in an ask is one copy press (FRM-654 slice A, W1 W2 W4)
+- ⬜ each code span and code block in an ask is one copy press, a file's span aside (FRM-654 slice A, W1 W2 W4)
   - makes: the span's or the block's exact text on his clipboard, no backticks
   - given an ask whose title, body or pick holds a code span or a code block
   - then a row of copy presses draws under the pick, one per text in the ask's order, a text named twice once: «📋 copy», then the text in his terminal's monospace on one line, a block's first line with «+N lines», hover word «copy»
   - when dima clicks a press, or presses ⌘⇧C in the ask's steer box
   - then the text is on his clipboard (⌘⇧C takes the first), that press reads «✓ copied» for a moment, and the card is not ticked, opened or folded
   - and the steer box's hover words name ⌘⇧C when the ask holds code; Tab still goes box to box
-  - and a path in the ask keeps its own file row; an ask with no code span or block draws no row
+  - and a span that names a file or a folder that is there has its file row in place of the press; an ask with nothing to copy draws no row
   - decision: the row sits under the pick, never inside the words: herdr's text view takes no button inside a line
   - decision: the keyboard route is ⌘⇧C in the steer box, never a Tab stop (dima's o6 pick, 3 Dec 14:11)
   - not checked: the click and ⌘⇧C on his clipboard, by his hand
@@ -50,6 +50,11 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - and a session's own ask has no line and no room for one; the why never shows
   - and a long one is cut with «…» on one line, with no tooltip; an ask updated in place takes its new starter
   - decision: only who relayed it, never the why — dima, 26 Nov 18:22, of a why under wing 1's own ask: «not needed»
+- ⬜ a file named in an ask's code span opens on a press (FRM-723:W23)
+  - given an ask whose title, body or pick holds a code span with a whole path, a `~/` path, one with a line number, a file with no extension, a folder, a path from the asking thread's folder, or a bare file name exactly one file in that thread's repo has
+  - then one row under the ask opens it, 📄 for a file and 📁 for a folder, and it has no copy press
+  - and a bare name several files have, a command, a plain word and a path to nothing keep their copy press and have no row; ⌘⇧C copies the first text that still has a press
+  - decision: what opens and what Finder only shows stays the chat's rule: a file with no extension is shown in Finder, so a click never runs one
 - 🔎 a file or a link an ask names opens by the chat's rule (FRM-620 step 138)
   - given an ask naming an app, or a symlink to one, however its path is written, `file://` too
   - when dima clicks it

@@ -107,15 +107,21 @@ export function createOrbitView(deps) {
             cx.notify();
         });
     }
-    /** what in an ask he copies, each text once, in its order @param {Ask} ask */
-    const copiesOf = (ask) => [
-        ...new Set(
-            (ask.title
-                ? [ask.title, ask.body ?? '', ask.pick ?? '']
-                : [ask.text, ask.pick ?? '']
-            ).flatMap((part) => copyTexts(part).map((c) => c.text)),
-        ),
-    ];
+    /** what in an ask he copies, each text once, in its order; a span its file row opens is none @param {Row} s @param {Ask} ask */
+    const copiesOf = (s, ask) => {
+        const opened = deps.files().openedSpans(ask, s.cwd);
+        return [
+            ...new Set(
+                (ask.title
+                    ? [ask.title, ask.body ?? '', ask.pick ?? '']
+                    : [ask.text, ask.pick ?? '']
+                )
+                    .flatMap(copyTexts)
+                    .filter((c) => c.kind === 'block' || !opened.has(c.text))
+                    .map((c) => c.text),
+            ),
+        ];
+    };
     /** the title row's height and the id pill's, every card's the same; 0 until drawn */
     const heights = { pill: 0, title: 0 };
     /** a height herdr reports, kept as drawn @param {'pill' | 'title'} of */
@@ -149,7 +155,7 @@ export function createOrbitView(deps) {
         const isLocked = state === 'locked';
         const kind = cardKind(ask.text);
         const labels = pressLabel(state, ask.mark);
-        const copies = copiesOf(ask);
+        const copies = copiesOf(s, ask);
         /** @param {string} id @param {string} label @param {string} tip @param {(cx: Context) => void} onClick @param {boolean} [isPrimary] */
         const button = (id, label, tip, onClick, isPrimary = false) =>
             pressButton(t, {
@@ -232,7 +238,7 @@ export function createOrbitView(deps) {
             .when(linkOf(ask.link)?.kind === 'web', (el) =>
                 el.child(view.linkLine(t, ask, `link-${key}`)),
             )
-            .children(deps.files().view(t, ask, key))
+            .children(deps.files().view(t, ask, key, s.cwd))
             .children(deps.chipsOf(t, key, isLocked))
             .when(Boolean(ask.id), (el) =>
                 el.child(
@@ -690,7 +696,7 @@ export function createOrbitView(deps) {
      * @param {Context} cx @param {Row} s @param {Ask} ask
      */
     function copyFirst(cx, s, ask) {
-        const [text] = copiesOf(ask);
+        const [text] = copiesOf(s, ask);
         if (text === undefined) return null;
         copy(cx, `copy-${s.sid}:${ask.id}-0`, text);
         return text;

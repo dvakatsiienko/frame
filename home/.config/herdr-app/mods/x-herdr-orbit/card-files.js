@@ -16,7 +16,9 @@ import {
     isPictureName,
     pressPicture,
     previewSize,
+    spanFiles,
 } from './pictures.js';
+import { onlyFile, repoFilesArgs } from './span-files.js';
 
 const PREVIEW_DIR = 'data/x-herdr-orbit/previews';
 // a preview is drawn at most 104 points tall: three pixels a point keep it sharp on a retina screen
@@ -76,9 +78,15 @@ async function dropCopy(got) {
         await unlink(`${appHome()}/${rel}`).catch(() => {});
 }
 
+/** what git answers, nothing when it refuses @param {string[]} args */
+const git = async (args) => {
+    const r = await exec('git', args).catch(/** @returns {null} */ () => null);
+    return r?.code === 0 ? r.stdout : '';
+};
+
 /**
- * each path's change time, by path; a path that does not exist, or a link to none, is absent
- * @param {string[]} paths @returns {Promise<Map<string, string>>}
+ * each path's change time and whether it is a folder, by path; a path that does not exist, or a link to none, is absent
+ * @param {string[]} paths @returns {Promise<Map<string, { time: string, isFolder: boolean }>>}
  */
 async function changeTimes(paths) {
     const r = await exec('stat', ['-L', '-f', '%m\t%HT\t%N', ...paths]).catch(
@@ -88,7 +96,8 @@ async function changeTimes(paths) {
     for (const line of (r?.stdout ?? '').split('\n')) {
         const [, time, kind, path] = /^(\d+)\t([^\t]+)\t(.+)$/.exec(line) ?? [];
         // -L reads a link's target; a link to none it reads as the link itself
-        if (time && path && kind !== 'Symbolic Link') times.set(path, time);
+        if (time && path && kind !== 'Symbolic Link')
+            times.set(path, { isFolder: kind === 'Directory', time });
     }
     return times;
 }
@@ -107,19 +116,59 @@ export function createCardFiles(deps) {
     const found = new Map();
     /** each path's change time when it was looked at @type {Map<string, string>} */
     const seen = new Map();
+    /** the one file of a name in a thread's repo, by `<cwd>\0<name>`, null for none or several: asked of git once @type {Map<string, string | null>} */
+    const inRepo = new Map();
     let room = ROOM_GUESS;
     /** a look runs alone: one asked meanwhile runs after it, with the newest rows */
     let isLooking = false;
     /** @type {[Rows, string[]] | null} */
     let queued = null;
 
+    /** where an ask's paths are read from @param {string | null | undefined} cwd its thread's folder */
+    const where = (cwd) => ({
+        cwd: cwd ?? null,
+        home: home(),
+        inRepo: (/** @type {string} */ cwd, /** @type {string} */ name) =>
+            inRepo.get(`${cwd}\0${name}`) ?? null,
+    });
+
+    /**
+     * each bare file name a code span holds, looked for in its thread's repo when it is not in the thread's own folder
+     * @param {Rows} rows
+     */
+    async function lookInRepos(rows) {
+        for (const { asks, cwd } of rows) {
+            if (!cwd) continue;
+            for (const { bare, path } of asks.flatMap((a) =>
+                spanFiles(a, where(cwd)),
+            )) {
+                const key = `${cwd}\0${bare}`;
+                if (!bare || inRepo.has(key)) continue;
+                if ((await changeTimes([path])).has(path)) {
+                    inRepo.set(key, path);
+                    continue;
+                }
+                const top = await git([
+                    '-C',
+                    cwd,
+                    'rev-parse',
+                    '--show-toplevel',
+                ]);
+                const file = onlyFile(await git(repoFilesArgs(cwd, bare)));
+                inRepo.set(key, top && file ? `${top.trim()}/${file}` : null);
+            }
+        }
+    }
+
     /** @param {Rows} rows @param {string[]} steered the files waiting in steer boxes, a picture's thumb drawn from its copy */
     async function lookOnce(rows, steered) {
+        await lookInRepos(rows);
         /** @type {Map<string, boolean>} each path, and whether it is a picture */
         const named = new Map([
             ...rows
-                .flatMap((r) => r.asks)
-                .flatMap((a) => attachmentsOf(a, home()))
+                .flatMap((r) =>
+                    r.asks.flatMap((a) => attachmentsOf(a, where(r.cwd))),
+                )
                 .map(
                     (f) =>
                         /** @type {[string, boolean]} */ ([
@@ -135,13 +184,15 @@ export function createCardFiles(deps) {
         const times = await changeTimes([...named.keys()]);
         let isChanged = false;
         for (const [path, isPicture] of named) {
-            const time = times.get(path);
+            const { isFolder = false, time } = times.get(path) ?? {};
             if (found.has(path) && seen.get(path) === time) continue;
             const got = !time
                 ? false
-                : isPicture
-                  ? await previewCopy(path, time)
-                  : true;
+                : isFolder
+                  ? 'folder'
+                  : isPicture
+                    ? await previewCopy(path, time)
+                    : true;
             await dropCopy(found.get(path));
             found.set(path, got);
             if (time) seen.set(path, time);
@@ -177,10 +228,11 @@ export function createCardFiles(deps) {
 
     /**
      * the card's file lines, or none
-     * @param {import('./deck-types.js').Theme} t @param {{ text: string, link: string | null }} ask @param {string} key
+     * @param {import('./deck-types.js').Theme} t @param {Asked} ask @param {string} key
+     * @param {string | null} [cwd] its thread's folder
      */
-    function view(t, ask, key) {
-        const shown = cardFiles(attachmentsOf(ask, home()), found);
+    function view(t, ask, key, cwd) {
+        const shown = cardFiles(attachmentsOf(ask, where(cwd)), found);
         if (!shown.length) return [];
         const pictures = shown.filter(
             (f) =>
@@ -236,13 +288,13 @@ export function createCardFiles(deps) {
                 .border_color(t.border)
                 .bg(t.background)
                 .text_size(SIZE.secondary);
-            if (f.kind === 'file')
+            if (f.kind === 'file' || f.kind === 'folder')
                 return base
                     .text_color(t.foreground)
                     .cursor_pointer()
                     .hover((st) => st.border_color(t.accent))
                     .on_click((_e, cx) => openFile(f.path, cx))
-                    .child('📄')
+                    .child(f.kind === 'folder' ? '📁' : '📄')
                     .child(f.name);
             return base
                 .text_color(t.dim)
@@ -308,9 +360,18 @@ export function createCardFiles(deps) {
         });
     }
 
-    return { look, openPicture, previewOf, view };
+    /** the code spans of an ask a file row opens, so they need no copy press @param {Asked} ask @param {string | null} [cwd] its thread's folder */
+    const openedSpans = (ask, cwd) =>
+        new Set(
+            spanFiles(ask, where(cwd))
+                .filter((f) => found.get(f.path))
+                .map((f) => f.span),
+        );
+
+    return { look, openPicture, openedSpans, previewOf, view };
 }
 
 /* Types */
 
-/** @typedef {{ asks: { text: string, link: string | null }[] }[]} Rows */
+/** @typedef {{ text: string, link: string | null, pick?: string | null }} Asked */
+/** @typedef {{ asks: Asked[], cwd?: string | null }[]} Rows */

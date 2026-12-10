@@ -449,6 +449,98 @@ describe('the copy presses', () => {
     });
 });
 
+// FRM-723:W23, dima's shot of 9 Dec: two files an ask named in code spans offered only a copy
+describe('a file in a code span opens', () => {
+    const repo = realpathSync(mkdtempSync(join(tmpdir(), 'ask-span-')));
+    const cwd = join(repo, '_clio');
+    for (const dir of ['_clio/notes', 'rules', 'a', 'b'])
+        mkdirSync(join(repo, dir), { recursive: true });
+    for (const file of [
+        '_clio/notes/today.md',
+        'rules/fleet-identity.md',
+        'rules/brief.md',
+        'rules/Brewfile',
+        'a/twice.md',
+        'b/twice.md',
+    ])
+        writeFileSync(join(repo, file), '');
+    for (const args of [
+        ['init', '-q'],
+        ['add', '.'],
+    ])
+        macExec('git', ['-C', repo, ...args]);
+    /** the openers and the copy presses a card draws for one code span, in the part of the ask it stands in */
+    const doors = async (span: string, part: 'title' | 'body' | 'pick') => {
+        const said = { body: 'words', pick: 'go', title: 'a title' };
+        said[part] = `see \`${span}\` first`;
+        const ask = {
+            ...(look as object),
+            ...said,
+            id: 'o8',
+            text: `${said.title}\n\n${said.body}`,
+        };
+        const thread = { asks: [ask], cwd, name: 'clio', sid: 's1' };
+        await files.look([thread] as never);
+        const card = view.ask(theme, thread as never, ask as never);
+        const drawnIds = ids(card).map(String);
+        return {
+            copies: drawnIds.filter((id) => id.startsWith('copy-')).length,
+            rows: drawnIds
+                .filter((id) => id.startsWith('chip-'))
+                .map((id) => find(card, id).kids.join(' ')),
+        };
+    };
+
+    describe.each(['title', 'body', 'pick'] as const)('in the %s', (part) => {
+        test.each([
+            ['an absolute path', `${repo}/rules/brief.md`, '📄 brief.md'],
+            ['a path with a line', `${repo}/rules/brief.md:12`, '📄 brief.md'],
+            [
+                'a file with no extension',
+                `${repo}/rules/Brewfile`,
+                '📄 Brewfile',
+            ],
+            [
+                'a path from the thread’s folder',
+                'notes/today.md',
+                '📄 today.md',
+            ],
+            ['a folder', `${repo}/rules/`, '📁 rules'],
+            [
+                'a name one file in its repo has',
+                'fleet-identity.md',
+                '📄 fleet-identity.md',
+            ],
+        ])('%s has one opener and no copy press', async (_what, span, row) => {
+            expect(await doors(span, part)).toEqual({ copies: 0, rows: [row] });
+        });
+
+        test.each([
+            ['a name several files have', 'twice.md'],
+            ['a command', 'bun test rules/brief.md'],
+            ['a command on a whole path', `cat ${repo}/rules/brief.md`],
+            ['a word a folder shares', 'notes'],
+            ['a path to no file', `${repo}/rules/gone.md`],
+        ])('%s has one copy press and no row', async (_what, span) => {
+            expect(await doors(span, part)).toEqual({ copies: 1, rows: [] });
+        });
+    });
+
+    test('⌘⇧C copies the first text that still has a press', () => {
+        const ask = {
+            ...(look as object),
+            body: `\`${repo}/rules/brief.md\` then \`git status\``,
+            id: 'o8',
+        };
+        const thread = { asks: [ask], cwd, name: 'clio', sid: 's1' };
+        const c = cx();
+        const said = { ...ask, text: ask.body };
+        expect(view.copyFirst(c as never, thread as never, said as never)).toBe(
+            'git status',
+        );
+    });
+});
+
 test('three threads with an o1 each read o1, and a press reaches its own thread', () => {
     const open = { ...(look as object), id: 'o1' };
     for (const [sid, name] of [

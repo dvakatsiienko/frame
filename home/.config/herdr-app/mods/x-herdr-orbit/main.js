@@ -639,7 +639,7 @@ export default class Deck extends View {
         const [sid] = key.split(':');
         const s = this.rows.find((r) => r.sid === sid);
         const ask = s?.asks.find((a) => `${sid}:${a.id}` === key);
-        const copies = ask ? this.orbitView.copiesOf(ask) : [];
+        const copies = s && ask ? this.orbitView.copiesOf(s, ask) : [];
         return steerBox(t, {
             box: /** @type {InputState} */ (this.steers.get(key)),
             id: `steer-${key}`,

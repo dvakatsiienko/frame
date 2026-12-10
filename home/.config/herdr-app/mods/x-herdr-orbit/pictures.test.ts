@@ -9,7 +9,8 @@ import {
     viewerOf,
 } from './pictures.js';
 
-const HOME = '/Users/dima';
+const WHERE = { cwd: null, home: '/Users/dima', inRepo: () => null };
+const HOME = WHERE.home;
 const ask = (text: string, link: string | null = null) => ({ link, text });
 
 describe("an ask's files: its link first, then the paths its text names (FRM-676)", () => {
@@ -20,24 +21,27 @@ describe("an ask's files: its link first, then the paths its text names (FRM-676
                     'compare with /tmp/b.jpg, notes in /tmp/c.pdf',
                     '/tmp/a.png',
                 ),
-                HOME,
+                WHERE,
             ),
         ).toEqual([
             {
                 isLink: true,
                 isPicture: true,
+                isSpan: false,
                 name: 'a.png',
                 path: '/tmp/a.png',
             },
             {
                 isLink: false,
                 isPicture: true,
+                isSpan: false,
                 name: 'b.jpg',
                 path: '/tmp/b.jpg',
             },
             {
                 isLink: false,
                 isPicture: false,
+                isSpan: false,
                 name: 'c.pdf',
                 path: '/tmp/c.pdf',
             },
@@ -46,11 +50,12 @@ describe("an ask's files: its link first, then the paths its text names (FRM-676
 
     test('a ~ link opens under his home, and the text naming it again adds nothing', () => {
         expect(
-            attachmentsOf(ask('the shot ~/s/a.png', '~/s/a.png'), HOME),
+            attachmentsOf(ask('the shot ~/s/a.png', '~/s/a.png'), WHERE),
         ).toEqual([
             {
                 isLink: true,
                 isPicture: true,
+                isSpan: false,
                 name: 'a.png',
                 path: '/Users/dima/s/a.png',
             },
@@ -59,14 +64,14 @@ describe("an ask's files: its link first, then the paths its text names (FRM-676
 
     test('a web link is no file, and an ask with no path has none', () => {
         expect(
-            attachmentsOf(ask('see it', 'https://x.dev/a.png'), HOME),
+            attachmentsOf(ask('see it', 'https://x.dev/a.png'), WHERE),
         ).toEqual([]);
-        expect(attachmentsOf(ask('pick one'), HOME)).toEqual([]);
+        expect(attachmentsOf(ask('pick one'), WHERE)).toEqual([]);
     });
 
     test('jpeg, gif and webp are pictures too, any case', () => {
         expect(
-            attachmentsOf(ask('/tmp/a.JPEG /tmp/b.gif /tmp/c.webp'), HOME).map(
+            attachmentsOf(ask('/tmp/a.JPEG /tmp/b.gif /tmp/c.webp'), WHERE).map(
                 (a) => a.isPicture,
             ),
         ).toEqual([true, true, true]);
@@ -76,7 +81,7 @@ describe("an ask's files: its link first, then the paths its text names (FRM-676
 describe('what the card draws for each file', () => {
     const files = attachmentsOf(
         ask('/tmp/b.jpg and /tmp/c.pdf and /tmp/gone.md', '/tmp/a.png'),
-        HOME,
+        WHERE,
     );
 
     test('a found picture previews from its copy, a found file is a row, a missing one says so', () => {
@@ -118,7 +123,7 @@ describe('what the card draws for each file', () => {
     test('a link that names a missing file is «not found», never an error', () => {
         expect(
             cardFiles(
-                attachmentsOf(ask('look', '/tmp/nope.png'), HOME),
+                attachmentsOf(ask('look', '/tmp/nope.png'), WHERE),
                 new Map([['/tmp/nope.png', false]]),
             ),
         ).toEqual([
@@ -163,7 +168,7 @@ describe('a preview shows the whole picture at one height, never taller than 120
 
 describe("a click opens the viewer on that picture, ← → through the ask's others", () => {
     const shown = cardFiles(
-        attachmentsOf(ask('/tmp/c.pdf /tmp/b.jpg', '/tmp/a.png'), HOME),
+        attachmentsOf(ask('/tmp/c.pdf /tmp/b.jpg', '/tmp/a.png'), WHERE),
         new Map<string, unknown>([
             ['/tmp/a.png', { h: 1, rel: 'r/a', w: 1 }],
             ['/tmp/b.jpg', { h: 1, rel: 'r/b', w: 1 }],
@@ -190,7 +195,7 @@ describe("a click opens the viewer on that picture, ← → through the ask's ot
 
 describe("a preview's press brings the chat into view, then asks its viewer", () => {
     const shown = cardFiles(
-        attachmentsOf(ask('/tmp/b.jpg', '/tmp/a.png'), HOME),
+        attachmentsOf(ask('/tmp/b.jpg', '/tmp/a.png'), WHERE),
         new Map<string, unknown>([
             ['/tmp/a.png', { h: 1, rel: 'r/a', w: 1 }],
             ['/tmp/b.jpg', { h: 1, rel: 'r/b', w: 1 }],
