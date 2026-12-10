@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-10T06:39:18Z'
+updated_date: '2026-12-10T06:39:28Z'
 labels:
   - s
   - clio-main
@@ -33,4 +33,7 @@ ordinal: 1000
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
+08:39 PK-349:W2851 (2026-12-10 08:34, dima): just boot for now, no summon yet.
+PK-349:W2852 (2026-12-10 08:34, dima): let's solve all tails first.
+PK-349:W2853 (2026-12-10 08:34, dima): tell me when you are ready to design interview me, herdr first.
 <!-- SECTION:NOTES:END -->
