@@ -20,7 +20,7 @@ the step-by-step plan our next summons run (PK-349:W2849, PK-483:W52); grill rou
 
 ## Thu 10 Dec — his flow (PK-483:W57–W59)
 1. boot: both designer interviews first, herdr (FRM-591) then the cv website (BYT-36), no summon before them; then the home repo grill, the rest (PK-483)
-2. summon the frame codie: FRM-685 herdr capability sheet, then it parks to answer the designer and check each take can be built in herdr's UI
+2. summon the frame codie now, beside the interviews (his o3 tick 10 Dec 09:00): his small herdr asks (FRM-723), then what herdr can draw with a playground (FRM-685), then frame on turbo; it answers the designer between steps, never parked
 3. summon the designer: herdr; dima reviews, we iterate until the design is ready
 4. the codie builds the herdr redesign (FRM-591), dima approves or steers; it finishes every herdr tail (FRM-723, orbit wisps f230, f244)
 5. once herdr is fully done, the designer draws the cv website while the codie moves on (W59)
