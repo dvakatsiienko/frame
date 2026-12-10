@@ -10,3 +10,7 @@
 - fixed: orbit's link field refused http://localhost, so the designer put a bare url in an ask's body · fixed in 135311f1 #dima-caught
 - I told the designer to draw a boot line, a handoff and a box on the opening screen; dima found it unnecessary, one redraw spent · lesson: a proposal of mine for a screen goes to him in words before Fable draws it
 - woken turns kept printing a bare 🔭 or status line all afternoon, against quiet comms: an empty turn asks for visible output, so the shortest line went out · seen about ten times · needs a mechanism, not a rule
+- fixed: cc 2.1.334 compacts 1M models near 400K by default, under our 45 % second-wind notice: the designer was cut five times today, bytes codies and crow since 2 Dec, unseen by any check · fixed in ec6890bd and 668b22d7, one 600K setting for every thread, proven on a live probe · lesson: a default cc changes is read against our own thresholds at the evergreen read #dima-caught
+- fixed: herdr's permission card drew four numbers for any ask and hid their words · 378af8ec #dima-caught
+- fixed: the codie waited 30 min in silence for a minute of dima's rest · crew-dna: a hands-off run is an orbit ask at once #dima-caught
+- I planned the heavy timing for «he plays», and only a side question showed he plays on this mac; it ran a minute and was stopped · lesson: a run that loads the mac asks «are you off this mac?», never «are you away?»
