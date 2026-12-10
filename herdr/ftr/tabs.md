@@ -74,6 +74,6 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - then a new shell opens to the right or below, 8 px apart, each pane under its own 40 px header
   - and ⌥⌘ with an arrow moves to the pane that side, ⌥⇧⌘ with an arrow swaps with it, ⇧⌘Enter zooms the pane and back; a grip at a pane's top edge drags it to another place in the tab
   - and the header's × closes that pane by the tab ×'s rule: a running program or an agent asks first, «closing the pane ends its agent.», an idle shell goes at once; a tab's only pane is asked about as the tab (FRM-723)
-  - and ⇧⌘W is herdr's own `pane.close`, with no question of ours; `x-herdr-tab-pills.closepane` is the one that asks, bound on his tick
+  - and ⇧⌘W closes the focused pane by the same rule (`x-herdr-tab-pills.closepane`)
   - and a right-click in a pane opens herdr's menu ([herdr-own.md](herdr-own.md)); ours, x-herdr-terminal-menu, is the same menu with a «Close pane» that asks, shown once a layout names it in `terminal_menu`
   - and no border or tint marks the focused pane
