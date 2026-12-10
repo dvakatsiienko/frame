@@ -26,16 +26,16 @@ the words `herdr/FTR.md` and our herdr mods use, each defined once (dima settled
 - **reading place** — where he reads in the chat: the first message on screen and the px of it above the view, or following the newest; read from the message list's scroll handle (offset, content size, viewport size) and saved per thread (FRM-724)
 - **chat look** — his choices for how the chat reads (text size, font, width, spacing, tool calls, his messages, colours, accent), kept in herdr's shared store under `chat.look`; the chat reads it
 - **x-herdr-chat-settings** — the chat settings popover, a herdr mod of its own the header's ⚙ opens; it edits the chat look
-- **x-herdr-chat-header** — the whole top row of a thread, in the Chat view and the Terminal view alike: the thread's name and folder, + Files Changes, search, the chat look's ⚙ and the Chat | Terminal switch; one mod placed twice by the layout
+- **x-herdr-chat-header** — the whole top row of a thread, in the Chat view and the Terminal view alike: + Files Changes, search, the chat look's ⚙ and the Chat | Terminal switch; one mod placed twice by the layout
 - **x-herdr-terminal-header** — the head row of the tray (the bottom quick terminal), part of x-herdr-terminal
-- **x-herdr-status** — the status bar along the bottom of the middle column, under the tray: the machine and the branch
+- **x-herdr-status** — the status bar along the bottom of the middle column, under the tray: the branch's PR link
 - **fleet stats** — the fleet's last 24 hours at the right end of the bottom band, drawn by x-herdr-fleet-stats from `x fleet stats`: second winds, pushed against slipstreamed, parked, empty wakes, parked now; its rows live in the mod's `stats.json`
 - **sidebar** — the window's left column: antenna today; settled to hold glide at its bottom
 - **right column** — the window's right column: orbit on top, drawn by x-herdr-orbit, phases under it, drawn by x-herdr-phases; ⌘E and the band's 🚦 show and hide it; no thread list, antenna holds it
-- **antenna** — the sidebar's list of every thread, once each, in his order, grouped by space or not, a still dot per row; drawn by `x-herdr-antenna`, its knobs in its ⚙️ popup; it replaced the agents list (FRM-618)
+- **antenna** — the sidebar's list of every thread, once each, in his order, grouped by space or not, its state marked on its row; drawn by `x-herdr-antenna`, its knobs in its ⚙️ popup; it replaced the agents list (FRM-618)
 - **space** — herdr's group of threads, one per repo (frame, bytes, studio) plus one for clio's sidecar (crow); antenna groups by it (dima's o13, 2026-11-26)
 - **orbit** — the asks threads put to dima, in the right column; one ask is **ticked** or **replayed**
-- **phases** — each thread's next moves, the lines it keeps with orbit's plan op; one block pinned under orbit, a group per thread in antenna's order
+- **phases** — each thread's next moves, the lines it keeps with orbit's plan op; one block pinned under orbit: the focused thread's, or a group per thread in antenna's order with none focused
 - **glide** — one card per running lane, its steps and «we are here»; drawn by its own mod, x-herdr-glide, settled at the sidebar's bottom, stuck there and growing upward
 - **x-herdr-orbit** — our orbit mod: the orbit block; it publishes each thread's facts for antenna, tab-pills and the chat
 - **x-herdr-phases** — our phases mod: the phases block under orbit, its own mod since FRM-709
@@ -43,7 +43,7 @@ the words `herdr/FTR.md` and our herdr mods use, each defined once (dima settled
 - **draft** — what dima has typed in the quill and not yet sent; kept per thread across a reload
 - **mark** — the quill's words marked to join a thread's turn (🍕), kept with the draft by one owner (`quill.js`) until a turn takes them or he takes the mark off
 - **note** — what dima writes on words he selected in a message (FRM-585), one per passage, kept by `notes.js` until a turn takes it or it goes by itself
-  - **parked**, **ready**, **joined** — where a note stands, its words and its row in one hue: parked (red) he typed it and left it, ready (blue) he pressed «Ready to send», joined (green) the thread has it or is getting it (FRM-725)
+  - **parked**, **ready**, **joined** — where a note stands, its words and its row in one hue: parked (red) he typed it and left it, ready (blue) he pressed 🛎️, joined (green) the thread has it or is getting it (FRM-725)
 - **reaction** — an emoji on a message's dim line (FRM-582): an agent's on his message, from x-mod-stash's record; his on any bubble, picked through the smiley there, a reaction row in the thread's join file (his own bubble's kept by the chat); one of his seven carries a fixed kind (yes, replay, mood) and his word for it from settings
 - **side note** — a note cc's builtin «You should know» plugin showed in a thread (FRM-717): a tag, «Heads up» or «You should know», one line and an explanation; the chat draws it under the reply it followed, from x-mod-stash's copy, never from cc's store
 - **relay bubble** — a message between threads (FRM-580), in from another thread or out by this one's `SendMessage`, drawn as one folded line in its direction's hue that opens to the whole message; told from his words and a reply by Claude Code's own record, never by its text
@@ -58,7 +58,7 @@ the words `herdr/FTR.md` and our herdr mods use, each defined once (dima settled
 - **pinned group** — orbit's look and test cards from every thread, drawn together at the top or the bottom by his settings row
 - **Tab loop** — the one ring Tab and shift-Tab walk across our mods (`_shared/tab-loop.js`): each mod's **Tab stops** (the quill, orbit's steer boxes) in the order the layout places the mods, never herdr's own hidden stops
 - **Tab member** — a mod's seat in the Tab loop: it publishes its Tab stops, asks for the next stop, and focuses its own when asked, or when its mod reloads under the keyboard; a mod joins the loop by making one, with no list to edit
-- **code block** — a fenced block in a reply, drawn with a ⧉ copy button that copies its text, or in an orbit ask's body
+- **code block** — a fenced block in a reply, drawn in a bordered box, or in an orbit ask's body
 - **copy press** — orbit's button under an ask's words, one per code span and code block in it, but a span that names a file that is there, which has a file row: a click copies that text exactly
 - **chip** — inline code in the quill drawn as one monospace token; the caret skips it, one delete removes it
 - **land** — copy a mod from frame into herdr's real mods folder (`bun run herdr-mods:land`); the **watcher** lands each save that passes `herdr-app check`

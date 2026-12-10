@@ -4,11 +4,11 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
 
 - ⬜ orbit reads at one type scale, each section under one head
   - given orbit draws
-  - then names and ask text are 15 px, secondary lines 13 px, nothing under 12 px, and no secondary text is the theme's `dim` (2.95:1 on white; `muted` is 5.48:1, 5.07:1 on a card)
-  - and the three heads read «🪐 orbit: N asks», «🛼 glide: N lanes», «🌔 phases», semibold 13 px under a hairline
+  - then thread names and ask titles are 15 px, an ask's body, its pick and secondary lines 13 px, nothing under 12 px but the × on a file he added (11 px), and no secondary text is the theme's `dim` (2.95:1 on white; `muted` is 5.48:1, 5.07:1 on a card) but a file's «reading …» and «not found: …»
+  - and the three heads read «🪐 orbit», bold 17 px over a hairline in a 40 px row; «🌔 phases», bold 17 px under a hairline; «🛼 glide: N lanes», semibold 13 px under a hairline
   - and orbit's threads are x's thread store's live threads (`~/.claude/shelf/threads.json`, FRM-570 rule 8), each status from cc's registry file; an unreadable store or a `ps` with no answer keeps the last rows
   - and a row stays only while its own process runs: a thread whose process ended, or whose pid came back as another process (its start time no longer the store's `procStart`), leaves at the next read, its phases with it (FRM-601; shots `~/.local/state/looks/FRM-601/`)
-  - and each ask is a card led by its bold id, its tick a filled button and replay a quiet one, each 28 px tall; past 60 % a thread's ctx turns red and semibold (shot 1953, before and after)
+  - and each ask is a card led by its bold title, its id a pill at the right ([orbit.md](orbit.md)), an open one's tick a filled button and its replay a quiet one, each 28 px tall; no context shows in orbit, antenna's rows have it ([antenna.md](antenna.md))
   - not checked: the glide cards (below the fold in the shot), the focus ring by keyboard, the dark theme
 - ⬜ orbit's sections and phases follow antenna's order
   - given dima drags a thread in antenna
@@ -18,18 +18,33 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - not checked: a drag by his hand
 - ⬜ orbit leaves the thread list to antenna
   - given orbit draws
-  - then orbit is its one scrolling section over the pinned phases; the threads are antenna's alone (FRM-618:W1290, FRM-618:W1292)
-- 🧭 glide sits under antenna, growing up as lanes join
+  - then orbit is its one scrolling section over the pinned phases, its head scrolling with it; the threads are antenna's alone (FRM-618:W1290, FRM-618:W1292)
+- ⬜ glide sits under antenna, growing up as lanes join
   - given his window with lanes running
   - when it draws
   - then glide's cards sit at the sidebar's bottom under antenna, the block as tall as its cards up to 480 px, past that they scroll; with no lane the block takes no room and antenna fills the sidebar (FRM-618:W10)
   - decision: glide is its own mod, x-herdr-glide, in the sidebar column of `layouts/itrout.json` (FRM-709); herdr sizes a block by px or weight only, so glide measures its cards and asks `layout.resize` for its own block
   - decision: orbit publishes each thread's facts by pid (context, wait line, model, keep hot, sid) under shared `x-herdr-orbit.threads`; antenna draws them, and its 🔥 asks orbit through `x-herdr-orbit.hot`, so orbit stays the press file's one writer
-- ⬜ every thread's phases pinned under orbit
+- ⬜ the focused thread's phases pinned under orbit, every thread's with none focused
   - given threads with phases
   - when phases draws, and when orbit scrolls
-  - then one block at the bottom holds a group per thread under its name, in antenna's order, a thread with none left out; it stays pinned while orbit scrolls, and scrolls on its own past 320 px (FRM-618:W1291)
+  - then one block at the bottom holds the plan of the thread focused in antenna and changes with the focus; a focused thread with no plan leaves the block empty, taking no room
+  - and with no known thread focused (a shell) it holds a group per thread under its name, in antenna's order, a thread with none left out; a plan shown alone has no name over it (dima, 19:26)
+  - and it stays pinned while orbit scrolls, is as tall as its lines, and scrolls on its own past 320 px, its head too (FRM-618:W1291)
   - decision: phases is its own mod, x-herdr-phases, a block right under orbit in the right column of `layouts/itrout.json` (FRM-709); it reads the threads and their plans itself, sizes its own block to the plan through `layout.resize`, and its steer box is the Tab stop after orbit's because the layout places it there
+- ⬜ a phases line reads by its moon, the nearest step brightest
+  - given a thread's plan in phases
+  - then each step is one line: a moon by its place, 🌕 🌔 🌓 🌒, then 🌑 for all the rest, a «siesta:» step 🌤️; then its first word («now:») semibold, then its text
+  - and the first step's first word is green, the first two steps' text is in the main colour, the later ones grey
+  - and a step too long for the line ends in «…», the whole line on hover only then; its text can be selected
+- ⬜ one plan is ticked and steered from the phases head
+  - makes: one press line for the whole plan, with his steer, in the thread's ticks file
+  - given one plan shown
+  - when he clicks 🛎️ in the head, hover words «tick: agree with the plan», or presses Enter in the «steer…» box beside it
+  - then the button reads 🍕, still filled, and a second click or Enter takes it back; once the thread read it the box empties and 🛎️ is back, no 😋
+  - and a plan its thread changes after his tick reads open again; a tick still waiting reads open after a restart
+  - and there is no replay, so ⌘Enter does nothing, and the box takes no files; with several plans shown there is no button and no box
+  - and what he typed stays over a restart until the thread has no plan; a press that fails says «⚠️ phases not ticked: …» in red over the head until the next good one
 - ⬜ orbit draws from the state files on the shelf, never the stash's private store
   - given x-mod-stash writes each thread's `~/.claude/shelf/herdr-state/<sid>.json`
   - then every thread's asks, phases, waiting-on line, context, model and keep hot draw from it, a thread after `/clear` included, and `rg x-mod-stash_inline` over x-herdr-orbit prints nothing
@@ -42,6 +57,8 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - and a step ticked in its lane's plan moves the card within 5 s, no restart, a rename of the file included; the week meter over the quill follows its usage file the same way (FRM-620:W58)
   - and a lane has one card: of two live cards with one codie and one first word («mods»), the one not finished is drawn, else the one that follows its plan, else the newest; the other comes when that one ends (FRM-527:W140)
   - and each card's ticket is a pill at the top right: its own, else its step's, a step that names none taking the one before it (FRM-527:W137; shot `~/.local/state/looks/FRM-527/1810-glide-pills.png`)
+  - and folded, a card shows its title, its pill, its count «done/all», a thin bar of the share done and the one step it is on; a lane with every step done has a full bar and no other mark
+  - and in a sidebar narrower than 160 px the cards go and only «🛼 N» stays
   - and nothing in glide shows a tooltip, its ticket pill included (dima, 25 Nov 18:31)
   - and a file that would not read keeps the cards and is read again 2 s later, with no write to wake it (FRM-527:W136)
   - decision: `~/.claude/shelf` is a link into frame and herdr names a change by the real path, so `onShelfWrite` (shelf.js) matches a path's end, one reader for glide and the usage file

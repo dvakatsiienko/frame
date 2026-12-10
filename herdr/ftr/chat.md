@@ -26,6 +26,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given the Chat view shows a thread
   - then its transcript is drawn from its tail: his messages as bubbles on the right, replies as bubbles on the left with rich text and code blocks, a run of tool calls as one line that counts them by name (shot `~/.local/state/looks/FRM-638/1901-new-chat-overlay.png`)
   - and it opens at the newest and follows it only while he sits at the end; a wheel step up stops following, and a small «↓» at the bottom right goes back
+  - and the «↓» says «Go to the newest» on hover, and looks the same with new messages below it or none
   - and his reading place is read from herdr's own scroll handle (its offset, content size and viewport size), never counted from his wheel (FRM-724): a step down that reaches the list's last line follows again once the list rests there, under a newest reply taller than the view too; a step that stops above it keeps him reading
   - and at the very end the «↓» is gone with no further step, however he got there (one big step, small ones, a flick's glide, the cards under the list shrinking, a thread that fits the view); two px up and it is back, herdr's own end test leaving one px of slack (dima, 25 Nov 16:26; two px his tick, 3 Dec)
   - and the end counts once the list has stood still a quarter second; a place held for him there (a find hit, a new width) loses the «↓» and stays his: a new reply scrolls nothing and brings the «↓» back
@@ -38,9 +39,15 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and a thread reopened mid-thread comes to rest at his place, its list shown, never blinking while long replies lay out their text (dima, 2026-11-25 13:15: «chat goes crazy»)
   - and a resize while following (the tray or a panel opening) keeps the newest message in view
   - and while it finds the thread it says «Opening the thread…», then «Reading the thread…»; a transcript it cannot read shows why
+  - and a tab with no Claude says «No thread is shown here yet», a Claude with no session file «This thread has no session file yet», a thread with no message «Nothing to show in this thread yet», each one dim line in the middle; a read that fails over messages already drawn is a thin strip above them
+  - and until the thread's transcript is found there is no quill, no meters and no bar
   - decision: herdr's lazy list with each row's height measured out of sight (after shepherdr's chat): the zoo chat drew all 60 rows every frame; a list row may hold no handler (a link handler inside one blanks the whole list), so a press acts by the row it landed on
   - decision: a row's height comes from the measurer, never from the row drawn in the list: drawing far rows as empty boxes once looped a long message between 12 px and 1285 px and nearly froze herdr (15:26 probe)
   - not checked: a fling by his hand
+- ⬜ the chat shows the Claude of the focused tab
+  - given a tab with more than one Claude, then it is the focused pane's, else the one shown before, else the tab's first
+  - when he switches tab, then the chat switches by itself; the old thread's viewer, find, note box and picker close, its opened replies, tool calls and side notes fold again
+  - and a Claude started later in the tab, or a `/resume` in the same pane, shows by itself within a few seconds
 - ✅ older history loads as he scrolls up (FRM-638 slice 6b)
   - given a thread longer than its first 4 MiB
   - when he scrolls to within a screen of the top, then the next older page draws above, and the row he reads stays at its spot on screen, no jump, no blank frame (dima, 19:19: pages loaded back to the boot prompt, his line held)
@@ -51,6 +58,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ⬜ his messages sit in bubbles on the right, Claude's on the left (FRM-562)
   - then his words sit in an accent-tinted bubble on the right, Claude's in a quiet bubble on the left
   - and in a theme whose bubble is the page's own colour, his light one, a reply's bubble has a thin outline (dima, 10 Dec 09:41)
+  - and a bubble takes at most 80 % of the list's width; his words are drawn exactly as he typed them, no markdown, every line break kept
   - decision: their bubbles, after shepherdr's chat (dima, 21:13)
   - missing in the new chat: «Your messages» Box, Tint and Bar; the row left the chat settings until the chat draws them (dima's o5, 2026-11-18)
 - ⬜ **bold** and *italic* in replies draw bold and italic
@@ -67,6 +75,8 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - then one row reads «▸ 🛠️ N tool calls: Read 2, Bash 1», folded
   - when he clicks it, then one row a call follows, its name and what it did (a path, a command, a pattern)
   - and a click on one call opens it alone to its input, a second click closes it; every fold opens, whatever its count
+  - ⬜ and a lone call's row reads its name alone, «▸ 🛠️ Bash»; an open call's card shows its input up to 4,000 characters, and a click in the card closes nothing, so its words can be selected
+  - ⬜ and a call looks the same while it runs, once it is done and when it failed
 - ⬜ a long reply of an earlier turn folds behind «Show more» (FRM-638 slice 7, FRM-607)
   - given «show more» on in x-herdr-settings, then a reply past ~40 lines in an earlier turn shows its first ~24 and «▾ Show more · N more lines»; a click on it opens it whole where it is
   - and the turn he reads now never folds, nor a search hit; off, every reply reads whole, and on again the same reply folds at once
@@ -78,30 +88,33 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - then each draws as one dim line that opens to its whole text on a click, and «System lines: Folded / Hidden / Shown» picks the look, Folded by default
   - and a prompt a plugin sends in his place, or a command it runs for him, draws no bubble of his (dima, 18:28)
   - and a message he pasted reads as his own words, the wrapper Claude Code puts around a paste gone; a tag he typed, or one inside what he pasted, stays (FRM-628)
+  - and until the dim fold is built none of these is drawn at all, nor Claude's thinking or a subagent's own lines; only the synthetic «No response requested.» shows, as a reply
   - decision: told apart by the entry (its `origin.kind`, a `<synthetic>` model, a `compact_boundary` row), never by a tag found inside his text
   - missing in the new chat: the dim fold and its «System lines» pick; the row left the chat settings until the chat draws them (dima's o5, 2026-11-18)
-- ⬜ a message between threads reads as who sent it (FRM-562)
-  - given another thread sends this one a message
-  - then it reads «↪ who: words», the sender's name whole (🐦‍⬛ crow, never «🐦 ⬛»)
+- ⬜ a message typed in from another terminal reads as who sent it (FRM-562)
+  - given another terminal types a message into this thread with `hc send`
+  - then it is a bubble on his side reading «↪ who: words», the sender's name whole (🐦‍⬛ crow, never «🐦 ⬛»), «↪ another terminal: words» with no name; a message between threads is the relay bubble below
   - decision: read from Claude Code's own record of the sender (`origin.kind: peer`), never from the message's text
-  - missing in the new chat: the one tinted folding line with a click to open, which the zoo chat drew
 - ✅ a message tells when it was sent and when Claude read it
   - given a message in the chat
   - then a small dim line under it holds one state and its own time, on his clock: his own message reads «✓ 14:45» while Claude Code holds it, «✓✓ 14:46» once it took it off its queue, the double check in the accent (FRM-563:W13); a reply reads its time alone
   - and under his own message the line is as wide as the bubble, wider under a one-word one: the smiley and the reactions at its left edge, the mark and the time at its right, so a reaction that comes or goes moves neither; under a reply the time, the reactions and the smiley follow one another (FRM-723:W21, W22)
+  - ⬜ and a message of another day leads its time with the date, «Dec 8, 19:53»
   - decision: one state, one time (his 17:16 shot: «only one state — sent or read. sent turns to read once reached an agent»)
   - decision: always shown, not on hover: a row's renderer takes no handlers ([herdr-app#598](https://github.com/herdrdev/herdr-app/issues/598))
 - ✅ an agent's reaction shows on his message (FRM-582 A)
   - given an agent reacts on a message of his (cc's `react` tool, kept by x-mod-stash in `~/.claude/shelf/reactions/<sid>.jsonl`)
   - then its emoji sits at the left of that bubble's dim line, after the smiley, within 3 s on a still thread, at the line's own size so nothing below moves
   - and a swap shows only the newest, an unreact takes it away, a reaction on any part of a joined bubble shows on that bubble
+  - ⬜ and his message with pictures or files shows none of an agent's reactions today
   - decision: the chat only draws the stash's record, never writes it
 - ⬜ his reaction on a bubble (FRM-582 B)
   - makes: one reaction row in `~/.claude/shelf/herdr-joins/<sid>.jsonl` on an agent's message; on his own message an entry in `~/.config/herdr-app/data/x-herdr-chat/own-reactions.json`
-  - given a bubble, his or an agent's
+  - given a bubble, his or an agent's; his message still waiting, or one with pictures or files, has no smiley
   - when he presses the smiley on its dim line and picks one of his seven in its popup, his word for each on hover
   - then the emoji shows on the dim line in his accent, no turn starts, and it is still there after a reload or a thread switch
   - and the same emoji again before a turn took it takes it away; once a turn took it, it stays and a second pick does nothing
+  - and the popup opens above his press, below it with no room, the ones he gave filled; a pick that could not be saved raises herdr's error notice, «the reaction was not saved»
   - decision: the dim line is a view of its own, the one place in a list row that hears a press ([herdr-app#894](https://github.com/herdrdev/herdr-app/issues/894))
   - decision: the smiley is pointer-only, no Tab stop and no key, like the copy press: an exception to the Tab floor on his word (3 Dec: «no need for hotkey at all for emojis»)
   - and with settings › chat › 🫟 reactions › «every emoji» on (off by default), the smiley opens herdr's whole picker instead: his seven first, his most used next, search for the rest
@@ -117,10 +130,13 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given a reply holds a closed fence
   - when dima clicks copy at the code block's top right
   - then a paste gives the command; a fence under a 📋 ribbon is a copy block too
+  - given any fence, then it is drawn in a bordered box of its own inside the bubble; the «📋 copy → …» and «✂️ end» lines around it are never drawn
+  - missing in the new chat: the copy button itself; he selects the words and copies them
   - decision: the prompt card that filled his quill is gone; a copy block carries anything he moves elsewhere (his o147 tick, 22:22)
 - ⬜ a right-click on a message copies it (FRM-638 slice 7)
   - when he right-clicks a message, then a menu opens at the pointer with «Copy message» (or «Copy text», below); a row with no message shows it dim; a click beside it or a scroll closes it
   - when he picks it, then the message as written is on the clipboard, with no note (dima, 25 Nov 15:15: «remove it»)
+  - and on a tool line, a file, a message between threads and a side note it is dim, words selected there or not; near the bottom the menu opens above the pointer
 - ⬜ a right-click copies only the words he selected, the whole message when none (FRM-699:W1, dima, 20:35)
   - given he selected words in a message: a drag, a double or a triple click
   - and a triple click herdr tells nothing of (a window of ten panes or more, herdr-app#1640) still offers «Copy text» for the paragraph or list item it lit: a reply draws each paragraph and each list item as its own text view, spaced as one view drew them; an item holding a nested list, a quote, a heading, a table or code keep «Copy message», and so does a numbered list reaching «10.», drawn as one view so its markers line up, and so does a double click there; herdr's own report wins when it comes after the click (FRM-723:W9, his failed look of 1 Dec 13:16)
@@ -131,10 +147,12 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and a reply that grows under his selection loses it, and then copies whole
   - and a second right-click on the open menu opens it again with «Copy text» and «tell …», never an empty «Copy message» (FRM-723:W2)
 - ✅ F6, or «tell <thread>» in the right-click menu, opens the quill-mini: a small box for a note on the words he selected (FRM-585:W3, W12, W35, W67)
+  - makes: one line per note the thread got, graded or not, in `~/.local/state/x/herdr-notes/trial.jsonl`
   - given words selected in a reply, or in a message of his the thread has
   - when he presses F6 from anywhere in the window, then the box opens under the words' end with the cursor in it, the words over it cut as the thread will get them, the thread's name beside; F6 again, Esc or a press outside closes it and keeps the note as his draft, and the same words bring the draft back (W5, W6)
   - and words he selected stay selected while the box opens and shuts: a message keeps its text as drawn while words stand selected in it, its note links coming at his next press; meanwhile a click on a note's words in that message opens nothing (W77)
   - and any selection opens it, a whole paragraph with bold in it too, by F6 or the menu; one the note cannot link across still opens it, with no link (W79, W80)
+  - ⬜ and words that overlap a note the thread has not got open that note, never a second one
   - and a triple click herdr tells nothing of (a window of ten panes or more, herdr-app#1640) still opens it by F6 on the paragraph or list item it lit, until his next left press or the message is drawn anew; herdr's own report wins when it comes after the click (FRM-723:W14)
   - and the words are those that stood selected at the press; with none, in a message still waiting, in one scrolled away, or with the picture viewer open, F6 does nothing, and no view moves (W4)
   - and the menu shows «tell <thread>», the thread as antenna names it, only on the message that holds the words
@@ -143,14 +161,16 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - 🐞 and a double or triple click on the words he typed selects only those: in a window of ten panes or more, the reply's paragraph under the box lights as well, herdr's bug, herdr-app#1640 (FRM-726)
     - decision: no workaround, we wait for herdr's fix — dima, 2 Dec, o1
   - and Enter joins the note, again takes it back; ⌘Enter sends it now and the box goes; Shift+Enter breaks the line; Tab walks the loop, where the box has a stop while open; an empty note does neither
-  - and the box reads «joined» once the thread has the note, with what the thread got, read-only; words he typed past that are a new note on the same words, and a box he types in moves onto it, the cursor where it was, saying so; on a note a turn took, his next word starts one too
-  - and a note waits while its thread is idle, for its next turn; one its thread's state no longer lists a minute after it joined is his draft again, saying so; a × on a sent one still in the queue makes it his draft too, whichever message's × pulled it (FRM-585:W2, W14, W42)
-  - and a send or join refused with the box shut says why under the quill; a reload as one was sent makes it his draft, saying so, until its line is in the transcript; joined again meanwhile, that line landing before a turn takes the row reads sent, and the row leaves, so it goes once
+  - ⬜ and the join button shows 😋, with no word, once the thread has the note, with what the thread got, read-only; words he typed past that are a new note on the same words, and a box he types in moves onto it, the cursor where it was, saying so; on a note a turn took, his next word starts one too
+  - and a note waits while its thread is idle, for its next turn; one its thread's state no longer lists a minute after it joined is his draft again, saying so; the ↩️ on a sent one still in the queue makes it his draft too, whichever message's ↩️ pulled it (FRM-585:W2, W14, W42)
+  - ⬜ and a send or join refused with the box shut says why in the line over the meters; a reload as one was sent makes it his draft, saying so, until its line is in the transcript; joined again meanwhile, that line landing before a turn takes the row reads sent, and the row leaves, so it goes once
+  - ⬜ and the empty box reads «A note on these words» and grows to six lines; with nothing to send, or a send on its way, its two buttons are dimmed
+  - ⬜ and one dim line beside the buttons says why a note came back or did not go: «Not taken, still yours», «It joined the turn first», «Its file was held, try again», «Joins are off for this thread: ⌘Enter sends it now»
   - and Esc closes the viewer first, then the box, then find; a thread switch closes the box, its draft kept in its own thread; an emptied draft leaves no record
   - and the box fades in sliding up and fades out sliding down, about 120 ms each way; a second F6 sooner than that leaves no box, and his presses toggle it however fast they come, only a held key's repeats counting as one (W81); with reduce motion on in macOS it neither moves nor fades (C2)
   - decision: F6 opens on words selected and shuts an open box, nothing more; it never brings back a note it shut (dima, 26 Nov 15:00, W68); his want, the words staying selected across the toggle, waits on herdr letting a mod set a selection
   - decision: two doors to the box, F6 and the menu; the «tell <thread>» pill beside selected words is gone — dima, 26 Nov 14:53: three doors to one box is too many (W65, W66)
-- 🧭 a 👍🏼 or 👎🏼 in the quill-mini makes the note a reply-grade, its words the why (FRM-630:W45, W58, W59)
+- ⬜ a 👍🏼 or 👎🏼 in the quill-mini makes the note a reply-grade, its words the why (FRM-630:W45, W58, W59)
   - makes: one line per grade in `~/.local/state/x/herdr-notes/grades.jsonl`, for clio to fold into the comms log
   - given the box open on words of a reply
   - when he lights 👎🏼, types why and joins, then the thread gets «🎚️ grade: dima graded 👎🏼 "<the words>" (reply <id> <time>): <why>», a case to log, never a request; a thumb with no words joins as «no why»
@@ -181,15 +201,15 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and Copy on it gives what the bubble shows: the «on» line, then his words
   - and a note that joined a turn draws no bubble at all: its quiet row under the message it is on is the one place it shows (dima's o1, 26 Nov 15:20)
 - ✅ the words he wrote a note on stay highlighted in their message (FRM-585:W2, W50, W51)
-  - given notes on a message, then each one's words are painted behind in where the note stands, three hues told apart at a glance in his light theme and his dark one, none the accent a plain link has: red while it is typed and parked, blue once marked «Ready to send», green once the thread has it or is getting it (FRM-725:W3, W4; FRM-723:W19, W20); opening the box paints them at once
+  - ⬜ given notes on a message, then each one's words are painted behind in where the note stands, three hues told apart at a glance in his light theme and his dark one, none the accent a plain link has: red while it is typed and parked, blue once he pressed 🛎️ and it waits to join, green once the thread has it or is getting it (FRM-725:W3, W4; FRM-723:W19, W20); opening the box paints them at once
   - when he marks a parked note ready, or takes a ready one back, then its words turn blue or red in the same redraw; a joined note's never change
   - decision: each state its own colour, from the theme's plain colours and never its status ones, at a quarter strength — dima, 9 Dec 14:49: «every annotation state gets its own consistent, distinguishable style and colour»; it replaces the one quiet mark of 30 Nov. the words over a mark are a link, whose colour herdr lets no mod set, so a stronger mark would read them worse
   - and they are found again after the reply grew or an older page landed above it; words that are gone, or stand twice and moved, show none and the note stays
   - and find's hits are painted over them, and leave them as they were
   - and a path in them that became a link later is still found; a folded reply paints none past the lines it shows
-  - when he clicks them with nothing selected, then the box opens on that note under the words he clicked, over them when there is no room below (dima, 26 Nov 14:39); a second click on them closes it, a third opens it with what he typed, and a note's row under its message toggles the same way (FRM-723:W15); a drag or a double click on them selects as anywhere else; of two notes on the same words the click opens the newer, the other by its row; words across bold or a line break open it run by run; in a code block, a code span, a link or a table they are painted but open nothing, and its row is the door (B5, dima 26 Nov 16:23)
+  - ⬜ when he clicks them with nothing selected, then the box opens on that note under the words he clicked, over them when there is no room below (dima, 26 Nov 14:39); a second click on them closes it, a third opens it with what he typed, and a note's row under its message toggles the same way (FRM-723:W15); a drag or a double click on them selects as anywhere else; of two notes on the same words the click opens the newer, the other by its row; words across bold or a line break open it run by run; in a code block, a code span, a link or a table they are painted but open nothing: once the thread has the note its row is the door, until then the same words selected again (B5, dima 26 Nov 16:23)
 - ⬜ each note the thread has is one quiet row under its message (FRM-585:W2, W10, W73)
-  - given notes on a message, then under it and its files comes a row for each the thread has or is getting, in the order he made them: 📝, its words on one line, and where it stands (joined, sending, sent); a draft or a waiting note has none, its highlighted words are its door (dima, 26 Nov 15:37: «i do not need this»)
+  - given notes on a message, then under it and its files comes a row for each the thread has or is getting, in the order he made them: 📝, its words on one line, and where it stands (joined, sending, sent); a draft or a waiting note has none, its highlighted words are its door, unless those words can no longer be found in the message: then its row shows, reading «draft» or «waiting» (dima, 26 Nov 15:37: «i do not need this»)
   - and where it stands is drawn in its words' hue, so a row and its words never disagree (FRM-725)
   - when he clicks one, then the box opens on that note where he clicked: to edit while the thread has not got it, to read after
   - and a row that comes or goes above what he reads moves nothing; a reading place saved on one finds its message
@@ -226,8 +246,10 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and its × takes it at once, mid-turn too, and the next send carries no image
   - and a send puts its path after his text, and Claude reads it
   - and files copied in Finder paste as their paths, the way a drop does, never as the file's icon; a text paste stays text
+  - and a paste with no text, picture or file says «No image on the clipboard» for 6 s
   - and a picture waiting over the quill is still there after the chat reloads
-  - and a click on a picture's square, over the quill, under his message or in a reply's file row, opens the viewer over the chat on the whole picture: zoom out, its level (a click fits), zoom in, copy, open, Show in Finder, ← → with «n / N» among its siblings, ✕; keys ← → + − 0 ⌘C Esc (FRM-638 slice 5, W33/W35); Esc closes it wherever in the chat the keyboard sits, and with neither it nor find open does nothing (dima, 25 Nov 16:31)
+  - and a click on a picture's square, over the quill, under his message or in a reply's file row, opens the viewer over the chat on the whole picture: zoom out, its level (a click fits), zoom in, copy, open, Show in Finder, ← → with «n / N» among its siblings, ✕; keys ← → + − 0 ⌘C Esc (FRM-638 slice 5, W33/W35); Esc closes it wherever in the chat the keyboard sits, and with nothing open closes nothing (dima, 25 Nov 16:31)
+  - and each picture opens fitted to the room, never past its real size, and zooms from 25 % to 400 % of that, a larger one scrolling; ← → stop at the first and the last; a click beside the picture closes nothing; each tool names itself and its key on hover
   - and a picture whose file is gone shows from the copy an earlier opening left, marked «earlier copy», its tools on that copy, and a ⌘-click opens it there too; else a note says which file is no longer where, or cannot be read (FRM-620)
   - and the viewer's open, or a ⌘-click on any picture square, starts CleanShot X annotate on the file, or Preview, as «open pictures in» says in x-herdr-settings (FRM-587 W1, dima 16:59)
   - and with the viewer open, a click into another pane or mod (orbit's steer box, phases' steer box, a terminal) keeps its focus: the viewer takes the keyboard back only from the chat's own list or quill, and ← → + − 0 ⌘C Esc work while it holds it (dima 18:14, a click into orbit's steer box lost its focus at once)
@@ -237,16 +259,17 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - decision: the clipboard is read, never written (FRM-612)
   - decision: the preview row holds the previews alone, no caption and no Remove: each × takes its own (FRM-609, his 16:40 shot: «delete description, i know what it does»)
 - ⬜ files attach to the next message
-  - when dima presses + at the left of the lower card and picks files, or drops files anywhere on the chat: its header, a message, the space between, the meters, the quill, the bottom bar (dima, 25 Nov 16:27)
-  - then each shows as a «📎 name» chip above the quill, its path on hover, × takes it off; a picture shows in the preview row instead
+  - when dima presses + at the bottom left of the text card and picks files, or drops files anywhere on the chat: its header, a message, the space between, the meters, the quill, the bottom bar (dima, 25 Nov 16:27)
+  - then each shows as a «📎 name» chip above the quill, its path on hover, × takes it off; a picture (png, jpg, gif, webp) shows in the preview row instead, a heic as a chip
   - and a send puts each path on its own line after the text, spaces escaped the way a terminal drop types them
   - and a drop joins the quill once, the draft's words staying; over the Terminal view or a steer box it goes where it went
+  - and the same file added twice waits once; what waits is kept per thread and is back after a reload or a restart
   - and + opens herdr's own file picker, several files at once; a cancel or a failed picker attaches nothing (FRM-713)
   - decision: no sign while a file is over the chat: herdr gives a mod a drop, never a drag on its way
   - decision: a drop looks like a paste, one preview row (dima, 14:09: «dnd does not shows preview»)
 - ⬜ a reply's files open in one click from rows under it (FRM-587)
   - given a reply names a file by a bare path, a `~` path, a quoted or backslash-escaped path, a `file://` link or a markdown link to one
-  - then each file gets one row under the reply, «🖼️ <name>» for a picture and «📂 <name>» for any other file, its whole path on hover, and a click opens it in its app (a png in Preview, a folder in Finder)
+  - then each file but a picture gets one row under the reply, «📂 <name>», nothing on hover, and a click opens it in its app, a folder in Finder; one gone by then says so in the line over the meters
   - and only what he reads, looks at or hears opens (text, code, pictures, audio, video, pdf and documents, a folder with no suffix); anything else is shown in Finder, judged by what the path resolves to, a symlink, «..» or a closing slash included (clio, 25 Nov)
   - ✅ and a click on an audio file (mp3, m4a, wav, flac, …) opens it in the app «open audio in» names in x-herdr-settings › general: IINA by default, QuickTime, VLC or the macOS default (dima, 19 Nov 17:53: «they open in apple music»)
   - and a path inside a fenced block gets no row, a sentence's period or comma is not part of the path, and the same file twice is one row
@@ -255,24 +278,30 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ⬜ a path a reply names opens in one click, in its words (FRM-620, his o6 24 Nov)
   - given a reply names a `~/` path or an absolute one, in ticks or plain, or links to one, and it is on disk
   - then it draws as a link, and a click opens a file as its row does (a picture in the viewer), a folder in Finder; one gone since says so
+  - and a web link opens in his browser
   - and a path that is not there, one in a code block, a command in ticks, a relative one and one on a network volume draw as their words; a path the newest replies name links once its file is written
 
 ## the quill and send
 
 - ✅ the quill: he types, sends and joins a turn from it (FRM-638 slice 2, FRM-564)
   - given the chat open on a thread, then the quill, a text box, sits under the list in its column and grows with his lines up to eight
-  - when he types, then his draft is kept for that thread: it is back after a reload of the chat and after a switch to another thread and back, the caret at its end (his look, 22:42)
+  - ⬜ when he types, then his draft is kept for that thread: it is back after a reload of the chat and after a switch to another thread and back, the caret where he left it, at its end after a reload (his look, 22:42)
   - when he presses Enter or clicks the send button, then his words are marked to join the thread's turn and stay in the quill, the caret where it was, the button reading 🍕; a second press takes the mark off; once a turn took them they leave the quill and the button reads 😋 for a moment, then 🛎️ again
   - and each thread keeps its own mark, settled from its thread's state whether that thread is open or not
+  - ⬜ and words typed on, or a file added or taken off, under 🍕 join with it; an emptied quill takes the mark off at once; a mark no turn took in a minute comes off, «Not taken, still in the box»
   - when he holds the send button or Enter, then after a 100 ms pause a disc fills the button over 1 s and the words go now: a turn starts; a release after the disc shows sends nothing; x-herdr-settings sets both timings
+  - ⬜ and a let-go before the disc is 15 % full still counts as a press; the hold is cut and nothing goes when the pointer leaves the button, herdr loses focus or the quill loses the keyboard
   - when he presses cmd+Enter in the focused quill, then the words go now, no disc (dima, 20:41: «cmd+enter — sends immediately»)
   - and a thread that takes no joins is sent that way on a plain press, and a line over the quill says why; a slash command marks 🍕 and joins like any words (dima's a) tick, 19 Nov 17:37)
   - when a send is refused, or the thread does not run in herdr, then his words are back in the quill and a line over it says so
-  - and a send herdr stops at 30 s (a dialog holding the thread) goes once more after the stopped call ends, but only into an empty box and only when its transcript took no prompt of those words since the send; words waiting typed in Claude's box get Enter; a box it cannot read, or holding other words, says «Not sent» and keeps his draft; a note's send and a × re-send follow the same rule, and once a × re-send is stopped the messages after it come back to his quill at once, never held 30 s each (FRM-713:W3)
-  - and a message waiting in Claude Code's queue is his last row, an outline of his bubble with dim words, reading «sent HH:MM» under it, until the turn takes it; words that joined a turn are drawn as his messages
+  - and a send herdr stops at 30 s (a dialog holding the thread) goes once more after the stopped call ends, but only into an empty box and only when its transcript took no prompt of those words since the send; words waiting typed in Claude's box get Enter; a box it cannot read, or holding other words, says «Not sent» and keeps his draft; a note's send and a ↩️ re-send follow the same rule, and once a ↩️ re-send is stopped the messages after it come back to his quill at once, never held 30 s each (FRM-713:W3)
+  - ⬜ and a message waiting in Claude Code's queue is his last row, an outline of his bubble with dim words, dashed, with ↩️ and «✓ HH:MM» under it, until the turn takes it; words that joined a turn are drawn as his messages
   - and a picture waiting over the quill joins as its path and stays, as the words do, until a turn takes it
   - and with the quill empty the button keeps its face: a click, Enter or a hold there does nothing, no disc (dima, 20:30)
   - Shift+Enter breaks the line
+  - ⬜ and the send button says on hover «Join the turn (Enter), hold to send now (⌘Enter)», and «Take it back (Enter), hold to send now» under 🍕
+  - ⬜ and the text card's border is the accent while the quill has the keyboard; a press outside it, or Esc with nothing open to close, takes the keyboard out
+  - ⬜ and what became of a send is one dim line between the list and the meters, a refusal and a success alike, until the next send or a thread switch
   - and one press of Enter acts once: a held Enter, or one press herdr reports twice, marks once (FRM-628)
   - 🧭 and Enter never scrolls the quill: with the caret past the quill's view, Enter marks and the view stays where he left it (dima, 13:14: «enter only does 🍕 and does not scroll quill»)
   - and while a model, effort or permission pick types into the thread, a push or a send waits: a line over the quill says «A switch is typing into this thread: send again in a moment» (FRM-628 step 93)
@@ -284,24 +313,30 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - when the thread ends before any turn took them
   - then they are back in the quill, in the order he sent them
   - missing in the new chat: `joins.js` `backTexts` has no caller, so the hand-back is not wired (FRM-638 slice 12c round 1)
-- 🧭 a queued message comes back to the quill with its × (FRM-563)
+- ⬜ a queued message comes back to the quill with its ↩️ (FRM-563)
   - given a thread mid-turn holds his queued messages
-  - when dima clicks × on one before it joins
+  - when dima clicks ↩️, beside its time, on one before it joins
   - then the thread never receives it and its text is back in his quill, before anything he had typed there
   - and the others queued with it are sent again in their order
+  - and the bubble goes at the press and the cursor sits in the quill; one a turn took first says «It joined the turn first»
+  - and when a message cannot be sent again, or Claude's box cannot be emptied, what was pulled comes back to the quill and the line over the meters says so
   - decision: FRM-563 builds the undo on his waiting row, after his 01:39 «looks ugly, and half baked»
   - decision: Claude Code's vim normal mode: the chat presses `i` before ↑ (probed 2026-11-12)
 - ✅ the quill is a stacked card with send in its corner
-  - then the text card rests on a narrower card holding + and the band's buttons; a round 🛎️ send sits in the text card's bottom right, the model and effort picker just left of it (shots 2026-11-18, the quill crops)
+  - ⬜ then the text card, + at its bottom left, rests on a narrower card holding the thread's status and the band's buttons, the meters' card as narrow on top of it; a round 🛎️ send sits in the text card's bottom right, the model and effort picker just left of it (shots 2026-11-18, the quill crops)
   - and the quill shows no placeholder
 - 🔎 the / menu lists commands and every skill (FRM-638 slice 6, FRM-593)
   - given the quill holds «/» at its start, or after a space or a line break, and part of a name
   - then a list over the quill shows Claude Code's commands, the thread's skills and its plugins' skills, filtered as he types, a match on the part after the colon too
   - and ↑ ↓ move the pick, Enter or Tab fills «/name » with the caret after it, Esc closes it for this word, a click on a row fills it too
+  - ⬜ and it shows eight at most, each name with what it does, his own skills too, a name that starts with his letters first; ↑ ↓ wrap, and with no match the list is gone
 - ⬜ a slash command he sends is his message (FRM-638 slice 6)
   - given he sends «/name args» from the quill
   - then it shows as his bubble, as he typed it, waiting while the thread works and in history once it ran; no «Sent:» note (dima, 18:00, 18:01)
-  - and Enter marks it 🍕 and it joins the turn as his words, like any message; a hold or cmd+Enter sends it now, its row reading «sent HH:MM» with no note under the quill (dima, 19 Nov 17:28: «make it work like any other message from a quill», his a) tick 17:37)
+  - and Enter marks it 🍕 and it joins the turn as his words, like any message; a hold or cmd+Enter sends it now, its row reading «✓ HH:MM» with no note under the quill (dima, 19 Nov 17:28: «make it work like any other message from a quill», his a) tick 17:37)
+- ⬜ text pasted in the quill reads plain, its lists kept
+  - when he pastes text with markdown in it, then bold, italic, strike, code ticks and link addresses are gone, and a fenced block stays as it was
+  - and a list of two lines or more copied from this chat gets its bullets or numbers back
 - ⬜ inline code in the quill turns into a chip
   - given dima types «use `ls` here»
   - then `ls` draws as one monospace chip the caret skips and one delete removes, and the sent message reads «use `ls` here»
@@ -316,32 +351,45 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ⬜ ⌘⇧E picks the effort, the picker switches model and effort
   - given the Chat view shows a thread
   - when dima presses ⌘⇧E, or clicks «Opus 5.5 · Medium ⌄» left of send
-  - then the picker opens: the «Model» list over the «Effort» slider, one thumb on five stops, Low to Max, resting on the thread's live level
-  - and ⌘⇧E again, Enter or a click on a stop applies; ← → slide the thumb; Esc closes with nothing changed
-  - and a pick mid-turn applies for this session at once and reads in the accent until a reply runs at it, then flashes solid for 2 s (FRM-588:W7)
+  - then the picker opens: the «Model» list (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5, ✓ on the thread's own) over «Reasoning», one strip of five words, Low, Medium, High, Xhigh, Max, the thread's live level raised, over «Permissions»
+  - and ⌘⇧E again, Enter or a click on a stop applies; ← → move the raised one; Esc closes with nothing changed
+  - and a pick mid-turn applies for this session at once; the button reads it in the accent with «…» until it lands, an effort until a reply runs at it, which then flashes solid for 2 s (FRM-588:W7)
   - and a thread asking him something gets no picker, a note says to answer first
+  - and a pick that did not go says why in an accent line over the meters: «One switch at a time: wait for this one to land», «No change seen: look at the Terminal» after 12 s
+  - and a model or effort not read yet reads «Model · Effort»
   - decision: a popover, not a cycle: one press to look, arrows to pick, the key again to apply (dima's sketch, 2026-11-13 14:01)
+- ⬜ the permission mode switches from the same picker
+  - given the picker open, then its last row reads «Permissions» and the thread's mode, read off its screen, «…» until it is
+  - when he clicks it, then five modes unfold under it, Bypass permissions, Auto, Default, Accept edits, Plan, ✓ on the current one
+  - when he picks one, then it applies live, mid-turn too, in the accent until it lands, the picker staying open; a mode the thread cannot reach says «<mode> is not in this thread's Shift+Tab cycle»
 - ⬜ a model switch mid-conversation asks first
   - when dima picks another model in a thread whose chat holds messages
-  - then a card above the quill says the cache is lost, with «Switch to <model>» and «Keep the cache»; a new thread switches at once
+  - then a card above the quill says the cache is lost, with «Switch to <model>» and «Keep»; a new thread switches at once
 - ⬜ Claude asking for a permission, answered in the chat (FRM-638 slice 7)
   - given the thread blocked on a permission prompt, then a «Claude is asking» panel over the band shows its screen with 1 2 3 4, Enter, Esc and Open terminal
+  - and the ask is read again each second, can be selected and scrolls when long; all four numbers show however many answers it has, and only a click on the panel answers; Open terminal shows the Terminal view on that thread
   - decision: no question card: AskUserQuestion is denied in his settings.json, so none ever shows (the probe, 20:28)
 
 ## the band and the status bar
 
 - ✅ a thread's status sits in the quill's bottom bar (FRM-610)
-  - given a thread working, then between + and the band's buttons a calm breathing dot (FRM-618, his o6 steer), what it does, its turn clock in whole minutes («<1 min», «4 min») and Stop
-  - given a thread idle, then the bar reads «○ Idle» (shots 2026-11-18, the quill crops)
+  - ⬜ given a thread working, then left of the band's buttons a calm breathing dot (FRM-618, his o6 steer), what it does, its turn clock in whole minutes («<1 min», «4 min») and Stop
+  - ⬜ given a thread idle, then the bar reads ○ and what it waits on, «○ Idle» with nothing (shots 2026-11-18, the quill crops)
+  - ⬜ given a thread asking him, then it reads «○ Waiting on you»; a line cut short is whole on hover
+  - ⬜ when he presses Stop, then Claude's turn gets Esc; a turn still working 3 s later says for 8 s, with no Stop, that Esc only stops Claude's own turn and a background task is stopped in the terminal
   - decision: whole minutes, never seconds: each redraw drops a text selection in progress
 - ⬜ the meters sit right above the quill (FRM-565)
   - then the ⛽ 5h window, 🧠 context and 🫙 week bars sit over the quill, in that order; the 5h from the shelf's usage file at each write, red over the pace and green under it, the other two from orbit's shared `x-herdr-orbit.threads`, dimmed when older than 2 min 15 s (FRM-736)
-  - and each bar turns amber at his level, set in x-herdr-settings (60 % and 80 % by default)
+  - and the 🧠 and 🫙 bars turn from the accent to the theme's alert colour at his levels, set in x-herdr-settings (60 % and 80 % by default), whose rows say «turns amber»; in the iTrout light theme that colour is the accent itself, so nothing is seen to change
+  - and each bar ends in its number, «—» while it is not read; a hover says what it measures, «usage: 5-hour window», «thread context», «usage: weekly», or that it is old; the 5h bar is missing until its file is read
 - ⬜ the band's buttons (FRM-565, FRM-568, FRM-625)
   - makes: one line `{at, button, on, sid?}` per press in `~/.claude/shelf/band-presses/band.jsonl`
-  - then 🐦‍🔥 🍃 🔥 ⏰ 💨 🔓 🎛️ 🚦 sit on the lower card, emoji only, each word leading its tooltip; filled when on, 🔓 red when on
-  - and 🐦‍🔥 or 🔥 is taken by that thread alone; ⏰ and 💨 set every thread; the button draws the state the stash wrote back, never its last press
+  - then 🐦‍🔥 🍃 🔥 ⏰ 💨 🔓 🎛️ 🚦 sit on the lower card, emoji only, each named in its tooltip, a lit 🔥 with «on since HH:MM»; filled when on, 🔓 red when on
+  - and 🐦‍🔥 or 🔥 is taken by that thread alone; ⏰, 💨 and 🔓 set every thread; a press draws the state it asked for at once and goes back when the stash has not answered in 20 s, 🍃 alone waits for what was read back
   - and 🍃 flips the thread's `second-wind-auto` through x-mod-stash's own door, and is gone with «auto second wind» off
+  - and the 🐦‍🔥 becomes 🥚 once asked, ✍️ while the thread writes its handoff, 🌀 while it compacts, ↩️ when cancelled, 🛑 when refused, its tooltip saying the same; a press while 🥚 or ✍️ takes it back
+  - and a button whose state is not read yet is faded and takes no press; a press that could not be written raises herdr's error notice
+  - and 🎛️ opens x-herdr-settings on its dock page
   - and 🚦 shows and hides the right column by herdr's `layout.toggle`
 - ✅ the 🐦‍🔥 glows before its second wind (FRM-620:W47)
   - given the shown thread at or past the auto second wind's heads-up line (`applied.wind-notice` in `~/.claude/shelf/second-wind.json`, 55 % today) with its 🍃 on
@@ -351,20 +399,24 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 ## the header row
 
 - ✅ the thread's top row (x-herdr-chat-header, FRM-638:W134–W137)
-  - given the Chat view or a Terminal pane, then one row reads the thread's name and folder on the left, then + (new tab), Files, Changes, search, ⚙ and the Chat | Terminal switch (shot `~/.local/state/looks/FRM-638/2110-chat-header.png`)
-  - and the ⚙ opens the chat settings; search opens find, and a press anywhere outside an open find closes it
+  - ⬜ given the Chat view or a Terminal pane, then one row, its left empty, holds at the right + (new tab), Files, Changes, search, ⚙ and the Chat | Terminal switch (shot `~/.local/state/looks/FRM-638/2110-chat-header.png`)
+  - ⬜ and the Chat view's row alone has search, and only a Claude Code thread has ⚙; on another program's pane the switch is gone too
+  - and the ⚙ opens the chat settings; search opens find, a second press closes it, and a press anywhere outside an open find closes it
   - and on a Terminal pane, hover adds split right, split down, zoom and close for that pane (his o2 tick)
   - and a blocked thread shows «Needs you»; a working one shows no spinner (dima, 20:56: «i already have enough spinners»)
-  - and a chat with no thread yet keeps + Files Changes and the way to Terminal
+  - ⬜ and a thread that is done, until he looks, shows a small dot with no word
+  - ⬜ and a chat with no thread yet keeps + Files Changes, search and the way to Terminal
+  - decision: no name or folder in the row: antenna and the tab already say both (dima, 8 Dec 23:32)
   - decision: built new, never copied from zoo's header (dima, 20:45); forking left out (dima: «forking … out of scope»)
 
 ## find
 
 - 🔎 find in the chat (FRM-638 slice 6)
   - given the chat shows a thread
-  - when he presses ⌘F anywhere in the window, or the header's search, then a find bar floats at the chat's top right with the keyboard in it, and no message moves (dima, 17:58, 18:39)
+  - ⬜ when he presses ⌘F anywhere in the window but a terminal, which keeps its own ⌘F, or the header's search, then a find bar floats at the chat's top right with the keyboard in it, and no message moves (dima, 17:58, 18:39)
   - and ⌘F over open x-herdr-settings, a dialog or a popup does nothing (dima, 18:28)
   - and his query settles 150 ms, then «n / N» counts each match, any case, and the newest hit's row scrolls to the view's top
+  - ⬜ and the empty box reads «Find in this chat», a query with no hit «No match»; each opening starts blank
   - and Enter or ↓ steps to the next older match, ⇧Enter or ↑ to the newer, wrapping
   - and Esc, ✕ or a press anywhere outside the bar closes it and gives the keyboard back to the quill; a thread switch closes it (dima, 18:11, 18:18, 21:04)
   - and an open find re-counts when an older page lands or a reply grows, and its «n / N» says on hover that it counts the history loaded so far
@@ -382,6 +434,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ✅ the chat settings (x-herdr-chat-settings, FRM-641)
   - makes: the chat look in herdr's shared store, `chat.look`; «Text (all of herdr)» also writes `colors.foreground` in herdr's `settings.json`
   - given the header's ⚙ pressed, then a popover opens over the chat: a «Chat» heading with Reset, then text size, font, width, tool calls, «Text (all of herdr)» and spacing
+  - ⬜ and its rows offer: text size 10 to 22 by A− and A+ (13), font Sans or Mono (Sans), width Full or Narrow (Full), tool calls Show or Hide (Show), «Text (all of herdr)» as six round colours, Theme's, Soft white, Gray, Cream, Ink, Black, and a «#hex» box that acts once six digits are in (Theme's), spacing Tight, Normal or Roomy (Normal); Mono is the terminal's font
   - when he changes a row, then the chat redraws in it at once: Narrow keeps rows and the quill in an 820 px column; tool calls hidden leave the list; the message he was reading stays on the same line
   - when he picks a colour for «Text (all of herdr)», then herdr's whole text takes it; Reset puts back the colour herdr had before his first pick
   - decision: only the rows the chat acts on show (dima's o5, 2026-11-18); accent, his messages, background, system lines and earlier replies come back with their slices
@@ -392,6 +445,12 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - then x-herdr-settings opens in herdr's middle, shaped like shepherdr's: a page list on the left (general, dock, chat, claude code mods, keys; the band opens dock, ⌘⇧, general), the open page highlighted, each row a title and its control, with one short line only where the title leaves a question (dima, 10 Dec 10:37: «most of them tooooo wordy»)
   - and one head over both columns, «settings» and the page's name at one size, stays with its ✕ while the rows scroll (dima, 10 Dec 10:37)
   - and a change lands in the file at once and the chat applies it; a value off its row's range reads as the default; a key no row reads is kept through every write
+  - and ⚙️ general holds font, tab status, look and test cards (top or bottom of orbit, top by default), open pictures in (cleanshot or macos preview), open audio in (iina, quicktime, vlc, macos default), metal hud, leave out of parked
+  - and ⚓ dock holds «🧠 ctx turns amber at» and «🫙 week turns amber at» (30 to 95 %, 60 and 80 by default), «hold starts after» (50 to 500 ms, 100) and «hold to send» (500 to 3000 ms, 1000)
+  - and 💬 chat holds show more (on), his word for each of the seven reactions and every emoji (off); 🧩 claude code mods holds the groups below; ⌨️ keys is told under «keys»
+  - and a number row has − and +, its range and default on hover, the one at its end dim; a one-line box keeps his word on Enter or on leaving it, empty bringing the default back
+  - and a note box says where it stands beside its buttons, «the default», «your text» or «not saved yet», save and reset fading when there is nothing to do
+  - and a change refused says why in the alert colour in place of the row's dim line; one that could not be written raises herdr's error notice, a switch or a number going back
   - and Esc, ✕ or a click beside the card closes it; while a key records on the keys page, Esc gives the rebind up and leaves the window open, and the next Esc closes it (dima, 19 Nov 19:11)
   - and ⌘⇧, opens it right after a herdr restart, with nothing opened first (dima, 19 Nov 19:11)
   - decision: the window lives in the chat: a herdr mod cannot import a sibling mod's file (clio, 19:28)
@@ -424,13 +483,16 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ✅ x-herdr's keys (FRM-577)
   - makes: our entries in herdr's `keys.json` `global`, told apart by an `x-herdr-*` action; the file before each change kept in `data/x-herdr-chat/keys-before/`
   - given herdr focused, when dima presses ⌘K, then the Chat view comes forward and the caret sits in the quill
+  - ⬜ and the rest of ours: ⌘⇧E the effort, ⌘F find, F6 a note on the selected words, ⌘⇧, the settings, ⌘⇧K tick all of the shown thread's asks, ⌘Enter send now
   - 🔎 and any way he goes to a thread (⌘1–9, a tab, antenna, a jump) leaves the cursor in its quill, its draft and caret as he left them; keys pressed while it opens reach nothing (FRM-620:W84 W85)
   - and a box he clicked meanwhile, a steer box while the thread stays, or through a reload of the chat, keeps the cursor; Terminal view is as before
   - and a program that brings its own tab forward counts as his switch: herdr tells a mod nothing of who switched (clio, 25 Nov 17:39)
   - given herdr focused, when he presses ⌘E, then the right column shows or hides
   - and with antenna and glide moved into the right column (`itrout-deck`), they show and hide with it, its whole column (FRM-618 slice F)
   - given a key of ours that herdr already binds, then the keys page marks ours refused and herdr's key keeps working
-  - and x-herdr-settings' keys page lists ours, then herdr's own, each rebindable: a click on a key's cap takes the next chord, Esc gives up; cmd-enter is listed, never written into his keys.json
+  - ⬜ and x-herdr-settings' keys page lists these eight of ours, then herdr's own by their action names, each rebindable but ⌘Enter: a click on a key's cap reads «press keys…» and takes the next chord, Esc gives up; ⌘Enter is listed, never written into his keys.json, and a new chord for it is refused
+  - ⬜ and one line at the page's top says why a chord was not taken: what holds it, or that it types into a terminal
+  - ⬜ and ⌘W (tabs) and ⌘⌥P (antenna's pin), bound to our mods too, are on neither list
   - and a rebind reloads every x-herdr mod through `keys-change.ts reload`, so no mod's keys go dead, and the window stays on the keys page (FRM-569; dima, 19 Nov 18:53: «after rebind tab switches to dock tab»)
   - decision: our keys go to x-herdr-status, always placed: herdr calls a command of a mod it does not draw «unknown»
 
@@ -440,8 +502,10 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given dima has typed into an ask's steer field
   - when x-herdr-orbit reloads
   - then the field shows his text again
-- ⬜ a sent steer stays in sight until the thread takes it
+  - and after a herdr restart too; the text goes when the ask leaves orbit or its thread changes it
+- ⬜ a sent steer stays in sight until the ask leaves
   - given dima typed a steer on an ask
   - when he presses 🛎️ tick or 🔁 replay
-  - then the steer stays under the ask as «↳ his text», selectable, and leaves once the thread's turn takes the press
+  - then his words stay in the ask's steer box; once the thread's turn takes the press they are grey and still, cut with «…» when long ([orbit.md](orbit.md))
+  - and until then he can still type there; words added after the press go only when he takes it back and presses again
   - decision: his word, 22:54: «when i tick my steer text is hidden. do not hide it. instead, hide it when it slipstreamed»

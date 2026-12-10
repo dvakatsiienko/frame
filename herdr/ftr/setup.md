@@ -8,27 +8,50 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - decision: the name is his pick, «it is plain but clean» (17:17); each mod keeps its own name (x-herdr-deck, x-herdr-chat, x-herdr-antenna)
   - decision: the right column is `x-herdr-deck` (his tick, 17:46), renamed on every layer: the herdr mod, its folder, data dir and press path, the layout, the manifest and the docs; the cc board pane is `x-cc-deck`. `fleet-board` stays only in dated history, the stash's `OLD_BOARD` that closes a pane opened under the old id, and a trigger word in `x:herdr-customize`
   - decision: the layout rename lands last, as its own ⚠️ ask, after a throwaway herdr home shows what a rename restarts (W416)
+- ⬜ the window's regions, in his light layout (`layouts/itrout-light.json`)
+  - then from the top: the tab bar (38 px), the body, the bottom band (28 px); the body from the left: the sidebar (antenna over glide), the work area, the right column (orbit over phases); 8 px between them, 6 px round the edge, the sidebar, the view and the right column with 11 px round corners
+  - and the work area shows one view at a time, Chat first or Terminal; the side panel (Files or Changes) at its right and the tray under both start hidden
+  - and he drags a boundary to resize: the sidebar from 44 to 480 px (279 at first; under 160 antenna turns into a rail, with » to widen it), the side panel from 280 to 900 (368 at first), the right column with no limit set (517 at first), the tray from 120 px up (300 at first)
+  - and glide and phases size themselves to what they hold, up to 480 and 360 px: a drag of their edge springs back
+  - and his sizes, what is hidden and the panel shown last survive a restart
+  - and there is no system title bar: macOS's three buttons sit at the tab bar's left, a drag on an empty place of the bar moves the window, a double-click maximizes it
+- ⬜ keys show, hide and scale the window's parts
+  - then ⌘B shows or hides the sidebar, ⌘E the right column, ctrl-j the tray; a hidden part leaves no mark behind
+  - and ⌥⌘N shows the Chat view, ⌥⌘T the Terminal view
+  - and ⌘= and ⌘- scale the whole window from 0.5 to 3, ⌘0 brings it back; ⇧⌘L goes to the next layout
+  - and ⌃⌥⇧Esc, which nothing can rebind, sets his layout and keys aside and brings herdr's default window
 - ⬜ Tab walks one loop across our mods, each joining by itself
-  - given the quill and orbit's steer boxes in his window
-  - when dima presses Tab in the quill, then in each steer box
-  - then focus walks quill → each steer box → quill, shift-Tab back, the mods in the layout's order, never one of herdr's own hidden stops
+  - given antenna's threads, the quill, and the steer boxes of orbit and phases in his window
+  - when dima presses Tab in the quill, then in each stop after it
+  - then focus walks quill → the quill-mini while it is open → each orbit steer box → phases' steer box, when it shows one thread's plan → each antenna thread → quill, shift-Tab back, the mods in the layout's order, never one of herdr's own hidden stops
+  - and the quill is a stop only while the Chat view shows, antenna's threads only while it is no rail
   - and a mod moved out of the layout, or renamed, drops out of the loop with no error
   - and a keys reload (`keys-change.ts`) leaves the keyboard in the stop that held it and a half-typed steer as it was; every hotkey a mod binds has its handler and is reloaded
   - decision: a mod joins by its own Tab member, no list of mods to edit (FRM-673:W2, W3: antenna threads join next)
 - ⬜ the bottom band shows the fleet's last 24 hours (FRM-705, FRM-639:W56 W74)
   - given herdr's bottom band in his layout
-  - then at its right end, beside the status bar and in its look: the ⛽ 5h pill first (the pace -N% red or +N% green, ⏳ to the reset; a click opens the usage popup, the next one closes it), a thin rule, then one pill a group, emoji and numbers only (FRM-735; dima, 8 Dec 16:55: «cut words, tooltip decyphers»): 🐣 auto and 🐦‍🔥 by hand, the messages «🍕 slipstreamed 📣 pushed 🪐 orbit asks 🫟 reactions», 🅿️ parking «total • now», 🫥 empty wakes; a hover on a pill names its area, then a line a number in words, all lowercase; a number the answer lacks is left out of its pill, never drawn as 0; a line wider than the block shrinks its pills with «…», never the ⛽ pill
+  - then at its right end, beside the status bar and in its look: the ⛽ 5h pill first (the pace -N% in the theme's `blocked`, orange in his light theme, or +N% green, ⏳ to the reset; a click opens the usage popup, the next one closes it), a thin rule, then one pill a group, emoji and numbers only (FRM-735; dima, 8 Dec 16:55: «cut words, tooltip decyphers»): 🐣 auto and 🐦‍🔥 by hand, the messages «🍕 slipstreamed 📣 pushed 🪐 orbit asks 🫟 reactions», 🅿️ parking «total • now», 🫥 empty wakes; a hover on a pill names its area, then a line a number in words, all lowercase; a number the answer lacks is left out of its pill, never drawn as 0; a line wider than the block shrinks its pills and cuts them with no «…», never the ⛽ pill
+  - and with no usage read yet, or once the 5-hour window's reset passed with no turn since, the ⛽ pill and its rule are gone
   - when a turn ends or a thread parks, then the numbers redraw within 30 s, x asked at most once in 20 s (`gapSeconds`, his o20) and always folding fresh (`--hours`, never its 30 s cache); with no change they are read again each minute; while the band is hidden nothing runs
-  - and an absent or failing `x` leaves the numbers as they were
+  - and an absent or failing `x` leaves the numbers as they were, with no mark that they are old; before a first answer no number pill shows
   - decision: the rows, their words, units and groups and the window live in `x-herdr-fleet-stats/stats.json` alone, so a new number is one row there (FRM-639:W75 W78)
   - decision: the block sits at the band's right end in `itrout.json`, saved on his o19 (3 Dec 14:29)
   - not checked: a push redrawing the pair within 30 s since the fresh fold (the sixth sense saw 41 s before it, x's cache ~25 s of that), his look after the land
-- ⬜ the status bar reads left to right in his order (dima's o19, 3 Dec)
-  - given the bottom band
-  - then its left end reads «This computer» and the branch, packed left; a PR link follows them, the plan usage stays at the right before the fleet stats
+- ⬜ the ⛽ pill's popup shows the plan's limits (x-herdr-status)
+  - given the ⛽ pill pressed
+  - then a 320 px popup opens above it: «Plan usage», «claude.ai ›» that opens the usage page in the browser, then a row per limit, the 5-hour one first: its name, «N% used», a bar, «Resets at Mon 9:00 AM», and a spend limit's dollars
+  - and from 90 % on the bar and «N% used» take the theme's `blocked`; in his light theme that is the bar's own orange, so only the words change
+  - and a limit whose reset passed reads 0% and «Reset at …»; its foot says how old the numbers are, «Updated 3 min ago, by the last Claude turn»; with none it reads «No usage yet: it arrives with a Claude session's next turn.»
+  - and the pill again, Esc or a click elsewhere closes it
+- ⬜ the status bar holds the PR link alone (dima, 8 Dec 23:33)
+  - given the bottom band and the focused terminal's folder on a branch with a pull request
+  - then its left end reads «PR #N» after a compare icon, and nothing else: the machine and the branch went
+  - and a hover reads its title and state, «(draft)» told only there; a click opens it in the browser; merged is violet, closed dim
+  - and a merged or closed one shows only while the branch still stands at its last commit
+  - and no pull request, no repo, a space on another machine or a failed read all leave the left end empty
 - ⬜ threads that wait by design stay out of parked (dima's o2, 3 Dec)
   - given his «leave out of parked» row in herdr's settings (⚙️ general, numbers), crow when empty
-  - then a live thread whose name holds one of its words adds nothing to the band's 🅿️ parked and ⏳ parked now; every other number counts it
+  - then a live thread whose name holds one of its words adds nothing to the band's 🅿️ parking, total and now; every other number counts it
   - when he edits the row, then the next run of x reads it, no lane
   - not checked: his edit through the settings window, by his hand
 - ✅ «font» on herdr's settings (⚙️ general, look) changes the font of the chat and every panel of ours (FRM-723:W28)

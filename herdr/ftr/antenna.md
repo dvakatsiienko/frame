@@ -2,42 +2,74 @@
 
 wish: FRM-618 · legend and the other areas: [FTR.md](../FTR.md)
 
-- ⬜ antenna lists every thread once, in his order, a still dot per row
+- ⬜ antenna lists every thread once, in his order, its state marked on its row
   - given threads in two spaces and his saved order
   - when antenna draws
-  - then each thread shows once, grouped under its space name in his order, each row its name and a still status dot, never a spinner (PK-349:W1266)
+  - then each thread shows once, grouped under its space name in his order, the spaces in the order of their first thread, the pinned ones in a group of their own on top, each row its name and its state's mark, never a spinner (PK-349:W1266)
+  - and a click on a row opens its thread; the open thread's row is filled, a hovered one lit, an idle one's name muted unless it is open; a long name is cut with «…», no hover gives it whole
+  - and a thread he renames shows its new name by itself, within about half a minute
+  - and no state change moves a row: a new thread joins at the end, or at its tab's place with Sync order with tabs on; one restarted in a new terminal takes its old place by name; a herdr start that reads no threads yet changes nothing
+  - and the list scrolls under a head that stays («📡 antenna»); with no thread it reads «No threads yet. A thread shows here once it reports its status.»
+  - and no row names its space: the «· frame» suffix is gone, a second space included (shot `looks/PK-363/2001-agents-list-no-space.png`)
+  - decision: dima, 00:13 «currently not needed and wastes space»; the 20:03 rule (hide only with one space) brought it back when the «test» space appeared
+  - decision: the order is never trimmed on a read; past 200 addresses the oldest gone ones leave (dima, 19:59: «do not break or change under any circumstances»)
   - decision: antenna replaces the old agents list in the sidebar, its mod is deleted with its ♪ sounds, zoo's (dima, 2026-11-24: «if zoo-delete it»); the shared keys are `x-herdr-antenna.order` and `.names`, antenna their one writer (dima's tick, 16:15; renamed 2026-11-25, FRM-620:W56)
+- ⬜ «Row look» draws a row as Signage (the default) or Plain
+  - given threads working, waiting, idle and stopped at a permission prompt
+  - when antenna draws
+  - then Signage marks each row with a thin bar at its left edge, Plain with a small dot right after the name: working in its own colour, breathing slowly over 2 s (FRM-618, his o1); waiting and blocked still, each in its own colour; idle grey, in Plain a hollow ring
+  - and in Plain a blocked thread shows the pill «Needs you» in place of its dot
+  - and a thread whose state was not read looks idle, with no time
+  - and Signage has the bolder name, squarer corners and a filled count pill in the head, Plain an outlined one
+- ⬜ a row's second line says what the thread waits on, and for how long
+  - given Wait line and Idle time on (their defaults)
+  - when antenna draws
+  - then every row is two lines tall: a waiting thread's second line reads 🔭 and what it waits on, a thread's name in it bold, clipped at the row's end; a working one «⚙️ working», a blocked one «✋ needs your answer» (its 🔭 wait instead, while one is still on record), an idle one no words
+  - and at that line's right end stands how long it has waited or sat idle, «waiting 2m», «idle 54m», then hours, then days, in capitals and the state's colour in Signage; a working or blocked thread shows none (FRM-618 W22)
+  - and a wait on a background command shows its first words, never the raw command, or «waiting on a background task» when almost nothing is left
+  - and with Wait line off the row is one line, the time on the name's line
+- ⬜ a pinned thread sits in one group on top
+  - given threads in two spaces
+  - when he right-clicks a row and picks «Pin» from the small menu at the pointer (a click or Enter; Esc closes it), or presses ⌘⌥P for the row that holds the keyboard, else the open thread
+  - then the thread moves to the group «Pinned» above every space, under a small pin icon, a thin line closing the group when other threads follow
+  - and the pinned rows keep his one order, not the order he pinned them in; «Unpin» or ⌘⌥P again puts the row back in its old place
+  - and the pins stay after a restart, and a thread restarted in a new terminal keeps its pin by name
 - ⬜ the ⚙️ cog opens antenna's settings, a small popup beside it
   - given antenna's header
   - when he clicks ⚙️
-  - then a small popup opens (never the settings window) with Group by space, Show tabs, Sync order with tabs, Idle time, Context fill, Wait line (on by default, his o2), Keep hot 🔥, Model and Row height; each flip redraws antenna while the popup stays open, and the values live in `~/.claude/shelf/herdr-settings/settings.json` (PK-349:W1270, PK-349:W1271)
-  - and with Group by space off the rows list ungrouped in his one order; each detail off leaves that detail alone (PK-349:W1267)
+  - then a small popup opens (never the settings window) with Group by space, Show tabs, Sync order with tabs, Idle time, Context fill, Context meter (Ring, Bars, Pill or Line), Wait line (on by default, his o2), Keep hot 🔥, Model, Row look (Plain or Signage) and Row height (Compact or Roomy, the default); each flip redraws antenna while the popup stays open, and the values live in `~/.claude/shelf/herdr-settings/settings.json` (PK-349:W1270, PK-349:W1271)
+  - and with Group by space off the rows list ungrouped in his one order, the pinned ones still on top; each detail off leaves that detail alone (PK-349:W1267)
+  - and all switches start on but Context fill and Model; Context meter can be picked while Context fill is off, and shows nothing until it is on
 - ⬜ antenna's head counts the threads, busy of all
   - given ten threads, four of them working
   - when antenna draws
   - then a pill left of ⚙️ reads «4/10», every thread listed counted once, a pinned one too; a hover says «4 working of 10 threads»; nothing running reads «0/10», no thread draws no pill (FRM-620:W86; shots `~/.local/state/looks/FRM-620/1809-antenna-busy-wide.png` and the two `1815-antenna-busy-*.png`)
   - and grouped by space, each space's name carries its own «2/5», pinned threads in their own space; a space whose threads are all pinned has no name to carry one (FRM-620:W87)
-  - and a thread that stops working moves its dot and the counts in one redraw: `busy.js` reads each dot once; a thread that asks him, «Needs you», is not counted as working
+  - and a thread that stops working moves its mark and the counts in one redraw: `busy.js` reads each state once; a thread that asks him (blocked) is not counted as working
 - ⬜ a row carries keep hot 🔥 and the model, once orbit's
   - given Keep hot 🔥 on (its default) and Model off (its default)
   - when antenna draws
-  - then each row shows its 🔥, filled while kept hot, and a press keeps that thread hot as orbit's did; with Model on, each row shows its model and the session's own effort, under it on a two-line row (Wait line on), «opus 5.5 · medium» on one line otherwise, the model alone while no effort was named (FRM-618:W1292, FRM-620:W57)
-  - and the time («waiting 2m», «idle 4m») stands left of the model, the model, the meter, 🔥 and the dot keep one column each in every row, a fact not read leaving its column empty (dima, 2026-11-25 13:01: «ui looks like a ladder»)
+  - then each row shows its 🔥, filled while kept hot, and a press keeps that thread hot as orbit's did; with Model on, each row shows its model and the session's own effort on the name's line: in Signage a pill with the model and five small rising steps, filled to the effort from a calm to a hot colour, a hover saying «opus 5.5, medium effort»; in Plain the words «opus 5.5 · medium»; the model alone while no effort was named (FRM-618:W1292, FRM-620:W57)
+  - and a press on 🔥 shows at once and does not open the thread; one the thread never confirms goes back by itself after about 20 s, with no message; a hover says «keep hot» or «keep hot: on»
+  - and the meter ends the name's line, the model left of it; 🔥 ends the second line, the time left of it; with Wait line off one line holds the time, the model, 🔥 and the meter, in that order; the meter and 🔥 keep one column each in every row, a fact not read leaving its column empty; a model not read keeps no room (dima, 2026-11-25 13:01: «ui looks like a ladder»)
 - ⬜ a row's context meter turns where the second wind fires
   - given Context fill on and a thread whose context was read
   - when antenna draws
   - then its row shows how full the context is as a ring, bars, a pill or a line («Context meter»): green, amber from the second wind's heads-up line, red from its must line
+  - and the percent stands beside the ring, the five bars and the line; the pill is the percent itself, on a tint of its colour
   - and the two lines are the pair the stash applies (`~/.claude/shelf/second-wind.json`), so an edit in herdr's settings or in cc's 🎛️ pane moves the colours within seconds; none written yet reads 55 and 65
 - ⬜ a drag orders the rows, no sort and no sound button
   - given antenna's rows
-  - when he drags one within its space
-  - then it lands where dropped and stays after a restart; the header holds only the busy count and ⚙️ (PK-349:W1265, FRM-620:W86)
+  - when he drags one within its space, or a pinned one within the pinned group
+  - then it lands where dropped and stays after a restart; the header holds only its title, the busy count and ⚙️ (PK-349:W1265, FRM-620:W86)
+  - and a press lifts the row, past 4 px a copy follows the pointer up and down, the row itself faded in the slot it would take, and the rows between slide one slot; a drop springs the copy into its slot, leaving the list or Esc springs it home (FRM-664)
   - and the row under the pointer keeps its whole look at every step of the drag, with no herdr warning over the list (dima, 10 Dec 09:42)
   - decision: a row moves within its own space, so a space header never sits between a row and its slot
 - ⬜ one order for antenna and the tabs, «Sync order with tabs» on by default
   - given Sync order with tabs on and two orders that differ
   - when the switch goes on, he drags a tab, or he drags an antenna row
   - then antenna draws the tabs' order; a row's drag moves its tab to the dropped row's tab's place, a shell tab counted, and the tabs and antenna redraw in one order with no jump back (FRM-728:W1, FRM-728:W2)
+  - and threads that share a tab move together
   - and a thread he did not open (a summon, a probe, a throwaway) comes last in both, his focused thread keeps focus and ⌘1 to ⌘9 reach the threads they did: `thread-tab.ts`, the probe kit and `x thread rename` make its tab; a plain `hc run` gets no tab and no row (herdr's `agents()` lists only a terminal with a pane) (FRM-723:W25); a stop takes the row with its tab, so both lists grow and shrink in one order; a restart keeps the order herdr restores (FRM-728:W3)
   - and with the switch off nothing moves, each list keeps its own order from there
   - decision: the tabs own the order while the switch is on, antenna storing it only so the flip off moves nothing; a drag onto a row of another space or of the same tab moves nothing
@@ -45,6 +77,13 @@ wish: FRM-618 · legend and the other areas: [FTR.md](../FTR.md)
   - given the keyboard in the quill or orbit
   - when he presses Tab
   - then focus walks into antenna's rows, each outlined in the accent, and Enter focuses that thread (FRM-618:W1288)
+  - and ⌘] and ⌘[ open the next and the previous thread in his one order, which counts no pins and no space groups
+- ⬜ a narrow sidebar turns antenna into a rail of numbers
+  - given the sidebar's edge dragged under 160 px
+  - when antenna draws
+  - then each thread is its number in the list and a small state dot, whatever Row look says, a blocked one a still dot in its own colour; the open thread's row is filled; the pinned ones come first, closed by the thin line
+  - and a click opens the thread, a right-click the pin menu; the rail has no head, no ⚙️, no names, no space names, no details, no drag and no Tab stops
+  - and «»» at the bottom («Widen the sidebar» on hover) brings the wide list back; with no thread the rail shows only that
 - ⬜ with tabs hidden the top bar names the focused thread
   - given Show tabs off
   - when the window draws

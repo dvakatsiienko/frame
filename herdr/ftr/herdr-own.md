@@ -1,0 +1,74 @@
+# herdr — herdr's own panels he reaches
+
+wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
+
+herdr replaces its own mods at every start, so no edit of ours in them holds: they take the theme's colours and the layout's `ui_font`, and a designer restyles around them. A layout can name a mod of ours in place of two, the notices (`toast`) and the terminal's right-click menu (`terminal_menu`); his names neither.
+
+- ⬜ Files, the focused pane's folder as a tree
+  - given Files pressed in the thread header, then it shows in the side panel; a second press hides it; no key opens it
+  - and a click opens or folds a folder; a click on a file shows it there, coloured and read-only, with ← to go back
+  - and a changed file carries a letter at the right, A, M, D or U; a folder carries none
+  - and an empty folder, a load and an error read as one dim line («No files», «Loading files…», the error's words)
+  - and it is a white card of its own, a 1 px border, 10 px corners and a 42 px head, beside our 11 px corners and 40 px head
+- ⬜ Changes, the repo's uncommitted files and their diffs
+  - given Changes pressed in the thread header, then it shows in the side panel, in Files' card; no key opens it
+  - and its head counts the files and the lines, +N −N; each row reads a letter, the folder dim, the name, +N −N
+  - and the first file's diff is open under the list; a click on another shows that one, a click on the open one closes it
+  - and a message box and «Commit» sit at the foot: Enter or the button commits every change, not only the open file's; a refusal shows in red over the box, the message kept
+- ⬜ the picker, «Go to…», over every space and tab
+  - given ⌘P, or a press on the space chip, then it drops from the top, 640 px wide, its search box holding the keyboard
+  - and each space heads its tabs: a state mark (a turning ring while one works), herdr's own tab name, never the thread's name the pill shows, «needs you» or «finished», its agents
+  - and busy spaces come first, the quiet ones fold under «earlier: N quiet spaces»; the last rows make a new tab or a new space
+  - and typing filters, ↑ ↓ and Enter or a click go there; ⌃D closes the chosen tab with no question of ours
+  - and Esc, ⌘P again or a click beside it closes it
+- ⬜ the right-click menu, on a pill and in a terminal
+  - given a right-click on a pill, then: Rename, New tab, Close, each with its key where it has one
+  - given a right-click in a Terminal pane, then: Rename, Split right, Split down, Zoom, «Send right-clicks to pane», «Send back to …» for a helper, Close pane; in the tray only where right-clicks go
+  - and once right-clicks go to the program, ⇧right-click still opens it
+  - and ↑ ↓ and Enter or a click pick, Esc closes; the keys' row and the hovered row can both be lit
+- ⬜ the new-tab menu
+  - given + pressed in the thread header, then a 250 px menu opens: «Terminal», «Start an agent» with the installed ones numbered 1 to 9, «New space», «New worktree…», «Open worktree…»
+  - and a click or an agent's number starts it in a new tab; ↑ ↓ do nothing here
+  - and up to two agents he has not installed show dim, «not installed», and take no click
+- ⬜ the worktree dialog
+  - given «New worktree…» in the new-tab menu, then it asks for a branch; Enter makes the checkout and opens a space on it
+  - given «Open worktree…», then it lists the repo's checkouts with a filter box, each its branch, path and «open» or its age; ↑ ↓ and Enter or a click go there
+  - and it has no buttons: its keys are written at the foot; an error shows in the theme's `blocked`
+- ⬜ the confirm dialog
+  - given a space's last tab closed, then herdr asks before the space goes: a title, a line, Cancel and Confirm
+  - and Enter confirms at once and Esc cancels, the reverse of our own close question, where Enter keeps
+- ⬜ the name dialog
+  - given F2, ⇧F2, or Rename in the right-click menu, then it opens with the old name selected, Cancel and Save
+  - and Enter saves, Esc cancels; an empty name brings herdr's automatic one back
+- ⬜ the notices
+  - given an agent that needs him or finishes while he looks elsewhere, a key or command that fails, or a choice our chat could not save, then a notice shows: a dot or an icon, a bold title, a line under it
+  - and a click does what it offers (goes to the agent) and closes it; it has no ×
+  - and in his light theme an error's dot and a plain one's are the same orange
+  - and no sound plays: sounds are off in his herdr settings
+- ⬜ the key list, «Keybinds»
+  - given ⌘/ or ⇧⌘/, then every key shows in groups with a filter box; the same key or Esc closes it
+  - and it only reads: our keys stand there by their command's raw name, and are changed on the keys page of x-herdr-settings
+- ⬜ the command palette
+  - given ⇧⌘P, then a search box opens over herdr's commands, each with its key, the last five used first
+  - and typing finds by loose letters, the hits marked in the accent; ↑ ↓ and Enter or a click run one; Esc closes it
+  - and it reaches what has no key of his: Close space, a layout or a light theme by name, Reset and Duplicate layout, Welcome, What's new
+  - and its «Close tab» is herdr's own, with no question of ours
+- ⬜ herdr's settings
+  - given ⌘, then a dialog opens with its pages at the left: Look, Keyboard, Machines, Alerts, Updates, Privacy; ours are on ⇧⌘,
+  - and Look picks the layout, light or dark, a theme for each, the zoom and the fonts; a row the layout sets itself says so
+  - and a change applies at once; Esc closes it
+- ⬜ «Add a machine»
+  - given «Add a machine» on the Machines page or in the Welcome, then a dialog lists the hosts of his ssh config, each with Add, over a «user@host» box
+  - and a host shows «Connecting», then «Added»; one that needs an answer says what to run, with Copy
+- ⬜ the Welcome, What's new and Send feedback
+  - given the palette, then it opens the Welcome and What's new; What's new is also on the Updates page, «Send feedback» at the foot of herdr's settings
+  - and the Welcome's «Choose your panels» decides whether Files and Changes have their buttons in the thread header
+- ⬜ a terminal's own find bar
+  - given the keyboard in a terminal, the Terminal view's or the tray's, when he presses ⌘F, then a find bar opens inside it, over the screen and its history
+  - and Enter and ⇧Enter walk the matches, Esc closes it while the box holds the keyboard
+- ⬜ the peek at a helper's terminal
+  - given a ⌘-click on a live terminal's address in terminal text, then that terminal shows over the tab, under a bar with its state, its name and who started it
+  - and «↗ go to» opens its pane, or «↗ keep» gives it a tab; ✕ closes it
+- ⬜ the whole emoji picker, Shepherdr's `chat-react`, not herdr's
+  - given «every emoji» on in x-herdr-settings, when he presses a bubble's smiley, then it opens, 360 by 420 px: category icons, a search box, his most used first, a skin tone at the foot ([chat.md](chat.md))
+- ⬜ not reached in his layout, so nothing to draw around: the right-click menu's space and window forms, the worktree dialog's Remove, herdr's own pane header (`pane`), and Shepherdr's `toasts`, `newspace`, `jump` and `keybinds`

@@ -7,9 +7,9 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - when he clicks its 🍕
   - then the press leaves the ticks file and 🛎️ tick shows again; once the thread takes it, the button reads 😋
   - and a press waiting on an idle thread stays 🍕 however long it waits; 😋 shows only once the published ask is locked, which a turn does, never the stash's 4 s read of the press (his hand-test, 20:52)
-  - and his second click takes a tick back until a turn takes it: a press the stash has not read leaves the ticks file, one it has read gets an untick line (`{id, verdict: "untick", at}`) the stash answers by dropping the mark; «↩︎ unticking» shows until it has (dima: «ticked and able to untick until you actually receive them»)
+  - and his second click takes a tick back until a turn takes it: a press the stash has not read leaves the ticks file, one it has read gets an untick line (`{id, verdict: "untick", at}`) the stash answers by dropping the mark; the card reads open at once, with no word in between (dima: «ticked and able to untick until you actually receive them»)
   - and from the press until the turn that took it ends, the card reads as pressed, with no moment back to open; an ask that turn left unanswered is open again: a green edge and 🍕 on a plain button, no fill and no word; a replayed one's edge is blue; once a turn took it, 😋 (dima, 10 Dec 09:56: the fill was «too aggressive»); only an open ask has the solid button (FRM-723:W23: he ticked one twice)
-  - not checked: the stash's side of the untick line, the mods codie's, not landed yet
+  - not checked: the stash's side of the untick line, in his window
   - not checked: the click itself, by his hand
 - 🔎 an ask reads as a card in three parts (FRM-620 slice 7, W64–W76)
   - given a thread's ask sent with a title and a body
@@ -61,10 +61,12 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - when dima clicks it
   - then Finder shows it, it never runs; a file he reads, looks at or hears opens, a folder too, audio in the app his settings name; one gone since reads «not found»
   - and an https, linear or obsidian note link opens; a link of any other scheme draws nothing
+  - and such a link is one line under the words, «🔗 » and its host or its app in the accent colour, underlined under the pointer, no tooltip
   - decision: one shared rule, `_shared/open-path.js`, no copy (the sixth sense's find, 25 Nov)
-- ✅ an ask sent the old way leads with its id, so dima can name it
+- ⬜ an ask sent the old way leads with its id, so dima can name it
   - given a thread has an open ask with an id and no title
-  - then orbit reads «🪐 **o36**: <text>», under a head «🪐 orbit: N asks» (dima, 2026-11-16 18:26: «quiter»), each asker's name bold at the name size (shot 1929)
+  - then the ask reads «**o36** <text>», no 🪐 and no colon, each asker's name semibold at the name size; the 🪐 is in orbit's head alone, «🪐 orbit» with no count, once «🪐 orbit: N asks» (dima, 2026-11-16 18:26: «quiter»)
+  - and it has no id pill and no area pill, so a click copies no id; its pick is grey with no ➡️
   - and the asker's suggestion sits under the ask in its own words, with no «pick:» before it (dima, 2026-11-16 20:17: «remove the pick: part everywhere. just print what you suggest: yes: …»)
 - ⬜ a plain ask ticks from orbit
   - makes: one press line in `~/.claude/shelf/orbit-ticks/<session id>.jsonl`, carrying the ask's text and, when it has one, its pick (FRM-661)
@@ -78,27 +80,30 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - when dima types in its steer field and clicks 🔁 replay
   - then the thread's next turn reads another round with his steer
   - and the button reads 🍕, and his second click takes it back until a turn takes it, the ask open again with its steer box, the same door as a tick's; once a turn took it, 😋 (PK-386, dima 14:54: «it locks and i cannot undo»)
+  - and a click on the other button of a pressed ask swaps the press, tick to replay or replay to tick, until a turn takes it
 - ⬜ a delivered ask keeps its buttons and its steer
   - given a turn took dima's 🛎️ or 🔁 press
-  - then both buttons stay, still and faded, the taken one reading 😋, and the steer box stays with his words, no longer editable, until the ask leaves orbit
+  - then both buttons stay, still and faded, the taken one reading 😋, and the steer box stays with his words, no longer editable, until the ask leaves orbit, or opens again when that turn ends without answering it
   - decision: dima, 21:03
 - ✅ an ask its thread updates under the same id shows 🆕 and starts clean (FRM-620 slice 1)
   - given an ask in orbit, with or without his steer typed or his tick on it
   - when its thread follows it up: a new text or pick under the same id
   - then 🆕 leads its label, its steer box is empty, and it reads open, his old tick gone; 🆕 stays until he presses it or the ask leaves (W1, W2, W13)
-- ✅ look and 🧪 test cards from every thread draw first, as one pinned group (FRM-620 slices 2, 3)
+- ⬜ look and 🧪 test cards from every thread draw first, as one pinned group (FRM-620 slices 2, 3)
   - given asks in orbit from clio main and wing 1: plain asks, a look card («look: …»), a 🧪 test card («test: …»), «try a) or b)?» staying plain, and a ⚠️ ask
-  - then the pinned group leads, every thread's look and test cards in the agents list's order, under its thread's one heading, the same as a section's (W63); then clio main's section, its ⚠️ asks first, then its plain asks; then wing 1's (W16, W17, W18)
-  - and an arriving ask or a tick moves no other row: a section's place follows the agents list, a thread the list does not show goes last by name, never by its status
+  - then the pinned group leads, every thread's look and test cards in antenna's order, under its thread's one heading, the same as a section's (W63); then clio main's section, its ⚠️ asks first, then its plain asks; then wing 1's (W16, W17, W18)
+  - and a thread with a pinned card and a plain ask has its name twice, once in each part; a ⚠️ ask's card looks like a plain one
+  - and an arriving ask or a tick moves no other row: a section's place follows antenna, a thread antenna does not show goes last by name, never by its status
   - given his «general › orbit › look and test cards» row in settings set to bottom
   - then the same pinned group sits last, the threads' sections above in their order
   - decision: the pinned group holds look and 🧪 cards only; a ⚠️ ask leads its own thread's section (clio, 13:14)
-  - and a look card opens with 👀 and wears a soft purple tint with a thin purple border, a 🧪 card opens with 🧪 in teal; no word in orbit says «pinned» (FRM-620 slice 3b, W21–W28)
-  - given his «🪐 orbit cards» rows in settings set (the look emoji 🔍, the test colour green), then a look card opens with 🔍 once, an ask stored before the change included, and a test card's tint and border are green; a row empty or unfit draws today's emoji and colour (FRM-654 B)
+  - and a look card opens with 👀, a 🧪 card with 🧪, each a card like any other with a 4 px strip of its colour down its left edge, purple for a look, teal for a test, no tint; his press colours the other three edges, the strip stays; no word in orbit says «pinned» (FRM-620 slice 3b, W21–W28)
+  - given his «🪐 orbit cards» rows in settings set (the look emoji 🔍, the test colour green), then a look card opens with 🔍 once, an ask stored before the change included, and a test card's strip is green; a row empty or unfit draws today's emoji and colour (FRM-654 B)
   - decision: tint plus border, picked over a tint alone and a border alone (shots `~/.local/state/looks/FRM-620/1344-a|b|c.png`); look purple (his 13:44 swap), 🧪 teal (his 13:47 pick, beside the flask's green); no gradient: a card's background takes one colour (`gpui-kit.d.ts` `bg(value: Color)`)
+  - decision: a strip down the left edge, as antenna's rows have, in place of that tint and border (dima, 8 Dec)
   - decision: the draw sorts, the store's order stays untouched; a pinned ask leaves the group when it leaves orbit, as any ask
-- ✅ ask text keeps a literal `<word>`
-  - given an ask, a pick or a waiting-on line holds `<target>` outside a code span
+- ⬜ ask text keeps a literal `<word>`
+  - given an ask or a pick holds `<target>` outside a code span
   - then orbit draws it as written, never dropped as html
 - ⬜ «🛎️ tick all» on a thread's asks, and ⌘⇧K
   - makes: one tick line per ask it takes in that thread's ticks file, the same as a plain tick
@@ -107,6 +112,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - decision: hover first, then the thread open on screen; a click picks nothing (dima, 25 Nov 13:37, over his 21:42 pick by click); a hovered asker with nothing left to take ticks nobody else's, and a hover ends with ⌘E
   - decision: ⌘⇧K is orbit's own key command (`x-herdr-orbit.tickall`), from any focus, with no relay through the status bar; with the right column hidden it does nothing (FRM-618 slice C)
   - then every open plain ask of that thread reads 🍕 with its pick, each taken back by its own second click; another thread's asks stay open
+  - and each tick carries the steer and the files in its ask's box; a look or a test card is never taken, and the pointer over one is over no asker
   - and a thread with nothing to take draws no button
   - decision: no ask is guarded any more: the stash dropped its gated mark, so every ask ticks alike, by click, key or «tick all» (26 Nov)
 - 🧭 a standing override button on orbit, behind slice 2 of FRM-544
@@ -123,9 +129,9 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
 - ⬜ keys in a steer box tick and replay
   - given dima's focus in an ask's steer box
   - when he presses Enter, or cmd-enter
-  - then Enter acts as 🛎️ and cmd-enter as 🔁, his steer riding the press; the same key again takes that press back, the button changing in the same frame; a held key acts once, two taps act twice
+  - then Enter acts as 🛎️ and cmd-enter as 🔁, his steer riding the press; the same key again takes that press back, the button changing in the same frame; two taps act twice; a held Enter acts once, a ⌘Enter held past its first repeat acts twice
   - and Enter then ⌘Enter takes the replay over the tick at once, with no read of the shelf between; ⌘Enter again takes it back (FRM-628:W1, a fake-clock test)
-  - and a press the thread never answers in 2 min says «No answer in 2 min: press again» under its box, never a silent flip back (FRM-628 step 96)
+  - and a press that no read shows back in 2 min goes back to what it was and says «No answer in 2 min: press again» under its box for 30 s, never a silent flip back; one saved and waiting on an idle thread stays 🍕 (FRM-628 step 96)
   - decision: dima, 20:34 (FRM-564:W75)
 - 🔎 an ask's id reads plain in every thread (FRM-620:W82)
   - given main clio, wing 1 and a codie each have an o1 open
@@ -136,17 +142,36 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - then focus walks each ask's steer box in the drawn order, the one he is in wearing an accent border; Enter ticks, ⌘Enter replays
   - and no button, asker head or link takes a Tab, so one Tab moves him from one steer box to the next
   - decision: tick and replay take no focus, the steer box's keys press them (his 14:12 steer)
-- ⬜ no ring on a pressed button, and no tooltip on a steer box
+- ⬜ no ring on a pressed button, and no tooltip on a steer box but ⌘⇧C's
   - and the tick's tooltip reads «tick: agree», the replay's «replay: another round», no key hint in either: herdr's tooltip takes text alone, so no key icon can be drawn there (dima, 2026-11-16 18:26: «if no cool good-looking icons are possible in tooltips, then remove hotkey suggestions and keep tooltips clean»)
+  - and a 🍕 reads «queued for its next turn: click to take it back», a 😋 and the still button beside it «joined: the session took it»
   - given dima presses 🛎️ tick, 🔁 replay or a 🔥 keep-hot button, or hovers a steer box
-  - then no blue border flashes while he holds the click, and no tooltip shows over the steer field
+  - then no blue border flashes while he holds the click, and no tooltip shows over the steer field, but the ⌘⇧C words on an ask that holds code
   - decision: his word, 14:57: «remove this border entirely for all buttons»; 16:09: the steer boxes lose their tooltips
 - ⬜ a picture an ask names previews in its card, a click opens the chat's viewer (FRM-676 slice A)
   - given an ask whose link, or a path in its text, ends in png, jpg, jpeg, gif or webp
   - then the card shows the pictures as a strip, each whole at one height under 120 px and never wider than the card, the link first, then the text's paths
   - and the ask's text names each path by its file name alone; any other file, the link's too, is a 📄 button under the text that opens it in his app (a text file in MacVim)
   - and a file that does not exist reads «not found: <name>», the rest of the card as ever
+  - and until it is looked at, a picture is an empty square and a file reads «reading <name>…»; a picture that cannot be previewed is a 📄 button; one changed on disk gets a new preview
   - when he clicks a preview
   - then the chat comes into view and its picture viewer opens on it, ← → through the ask's other pictures; with ⌘ held his desktop app opens it, CleanShot annotate when that setting is on
   - decision: his «looks ugly» (20:54) and «ugly text» (20:59): a strip of whole pictures over stacked previews, a path in the text shrunk to its name, its button under the text (herdr's text view takes no button inside a sentence)
   - decision: orbit asks the chat's own viewer through the shared value `chat.view`, one viewer for both, nothing moved to `_shared/` but the path finder (clio's spec, 20 Nov)
+- ⬜ files join an ask's steer, dropped or pasted (FRM-676 slice B)
+  - makes: a pasted picture saved as a png in `data/x-herdr-orbit/pasted` under herdr's app folder; each file's path on its own line under his words in the press
+  - given an open ask, its box reading «steer, or drop a file…» while empty
+  - when he drops files from Finder on its card, or pastes a screenshot or files copied in Finder into its box
+  - then they sit in a row over the buttons, each once: a picture as a 56 px square, a click opening it in the chat's viewer with the box's other pictures a step away; any other file as «📎 name», its whole path on hover, no click
+  - and an × on each, always in sight, takes it off; the files stay over a restart and go when the ask leaves or its thread changes it
+  - and a paste with no picture or file says «no picture or file on the clipboard» under the box for 3 s; a file added to a ticked or replayed ask is refused with «already sent: take the tick back to add a file»
+  - and once a turn took the press the row fades, with no ×; nothing lights up while a file is held over the card
+- ⬜ with no ask waiting, orbit shows a siesta picture
+  - given no thread has an ask
+  - then under the head is a drawn hammock between two palms at sunset, 180 px tall, no words, nothing to press (dima, 8 Dec)
+  - and the same picture shows before the first read ends, and when that read fails
+- ⬜ orbit says when a press or a read failed
+  - given a press that could not be saved
+  - then its buttons go back to what they were and a red line under its box says why until his next press: «⚠️ not sent: …», «⚠️ not unticked: …» or «⚠️ tick all not sent: …»
+  - and a 🔥 pressed in antenna that could not be saved says «⚠️ keep hot not written: …» over orbit's head until a 🔥 press succeeds; a steer box that could not be made says «⚠️ steer box not made: …» there
+  - and a read that hangs 30 s leaves the asks as they were, with «no read since HH:MM, reading again» in grey under the last one until the next good read; a fresh read says nothing (dima, 18:06: «"updated…" i do not need that — hide it»)

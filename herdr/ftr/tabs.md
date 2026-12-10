@@ -2,21 +2,9 @@
 
 wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
 
-- ⬜ the agents list is one flat list in dima's own order
-  - given threads come, go and change state
-  - then no Unread or Working section shows, a new thread joins at the end, and a row never moves when its state changes; the dots and the tick stay (shot 1932)
-  - ✅ and the time beside a thread reads how long it has sat idle, «idle 54m», a finished turn counted as idle; a working or blocked thread shows none (FRM-618 W22)
-  - ✅ and a working thread shows a calm breathing dot, muted, its opacity swinging over 2 s, never a spinning arc (FRM-618, his o1)
-  - and dima drags a row to set its place, the order kept across restarts
-  - and a press lifts the row, past 4 px a copy follows the pointer and the rows between slide one slot; a drop settles at once, leaving the list or Esc springs it home; pins, tab rows and space headers drag the same way (FRM-664)
-  - and nothing but his drag changes it: a herdr start that reads no agents yet, a thread that goes, or one restarted in a new terminal (it takes its old place by name)
-  - and no row names its space: the «· frame» suffix is gone, a second space included (shot `looks/PK-363/2001-agents-list-no-space.png`)
-  - decision: dima, 00:13 «currently not needed and wastes space»; the 20:03 rule (hide only with one space) brought it back when the «test» space appeared
-  - decision: the order is never trimmed on a read; past 200 addresses the oldest gone ones leave (dima, 19:59: «do not break or change under any circumstances»)
-  - not checked: the drag itself, by his hand; a herdr restart with the new code
 - ✅ a sidecar thread starts in its own named tab
   - given crow starts in herdr
-  - then it shows in the agents list in a tab named after it, never a number
+  - then it shows in antenna in a tab named after it, never a number
 
 - ✅ a layout switch closes no tab
   - given a layout is switched or the tab mod reloads
@@ -24,27 +12,28 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - decision: our tab mod's own close() took herdr's cleanup call for a tab close and ended the focused tab (herdr-app#861); renamed closeTab
 - ✅ crow's 🐦‍⬛ draws whole
   - given a session name holds an emoji with a zero-width joiner (cc's registry keeps it since 2.1.337)
-  - then the agents list and orbit draw 🐦‍⬛, 🐦‍🔥 and 🙋‍♂️ as one glyph (shot 1416)
-- ⬜ a pane's header prints its folder once (x-herdr-chat-header, FRM-635)
-  - given a pane whose title already holds its folder, as a shell's does
-  - then the folder is not printed a second time after the title; an agent's pane still shows its folder
-  - and a click anywhere on the row focuses the pane, as before
+  - then antenna and orbit draw 🐦‍⬛, 🐦‍🔥 and 🙋‍♂️ as one glyph (shot 1416)
 - ⬜ the tab bar draws each tab as a pill (x-herdr-tab-pills, FRM-635)
   - given x-herdr-tab-pills is placed in a layout's top bar (iTrout)
   - then every tab is a pill with its program's tile, a dot on the tile while its thread works, is blocked or is done, and its name: a thread's own name with its emoji, the member word dropped, whole on hover; any other tab's name and folder
-  - and the shown pill stands out, a hovered one only hints; the space chip at the left opens herdr's picker
+  - and the shown pill stands out, a hovered one only hints; the space chip at the left, a stack icon and the shown space's name, opens herdr's picker
+  - and a pill is at most 260 px wide; when they don't fit all shrink together and cut their names, with no scroll and no «more» menu
+  - and a split tab's pill speaks for one pane, the focused one, else its agent, else the first: its icon, dot and folder are that pane's, so another pane's «blocked» shows no dot
+  - and the × always shows on the shown pill, on another only under the pointer
+  - and a right-click on a pill opens herdr's menu: Rename, New tab, Close; that Close is herdr's own: it ends a running thread unasked, and asks only for a space's last tab ([herdr-own.md](herdr-own.md))
   - and a wheel scroll or a swipe over the bar switches no tab, and a press and drag on a pill never moves the window
   - and the × on a pill asks first when the tab holds anything but an idle shell (an agent, a program started as the tab's own, a shell with a program running in it, or a terminal herdr could not read), and closes an idle shell's tab at once; the × takes a click only while it shows
-  - and the ask is tab-pills' own keep-first dialog: «Keep» green and focused as it opens, «Close tab» red; Tab and Shift-Tab move the focus ring between them, Enter or Space presses the focused one, Esc and a click beside it keep the tab (FRM-711:W5–W7, after a wrong button closed clio's tab; herdr's `confirm` closed on Enter)
-  - and every colour comes from the theme: the layout's `colors` block sets `chrome`, `selected` and `input` for the tray, the shown pill and its edge
+  - and the ask is tab-pills' own keep-first dialog: «Keep» green and focused as it opens, «Close» in the theme's `blocked`, orange in his light theme, as the focus ring is; Tab and Shift-Tab move the focus ring between them, Enter or Space presses the focused one, Esc and a click beside it keep the tab (FRM-711:W5–W7, after a wrong button closed clio's tab; herdr's `confirm` closed on Enter)
+  - and it reads «Close <name>?» over what would end: «Closing the tab ends its agent.», «… ends 3 agents.» or «… ends the program running in it.»; a space's last tab gets herdr's own question too
+  - and every colour comes from the theme: its `chrome`, `selected` and `input` draw the tray, the shown pill and its edge, set in `themes/itrout-light.json` for his light layout
   - and a thread with a record shows its pretty name, `🌗 🔧 cli | FRM-436`, drawn by x from the record in `~/.claude/shelf/threads.json`; a thread with none («unknown») keeps its registry name, which a live session can never change (`x-herdr-antenna/thread-names.js`, dima 01:02 «why i see old names in herdr's agent list?»)
-  - decision: the agents list reads each session name once and publishes it (`x-herdr-antenna.names`); the tab bar reads that, never a second naming rule
+  - decision: antenna reads each session name once and publishes it (`x-herdr-antenna.names`); the tab bar reads that, never a second naming rule
   - decision: a clone of herdr's shipped `terminals-bar`, his pick after an A/B (dima, 2026-11-16: «tabs look better in the Terminals layout»); at his swap word it takes the old tab bar's name; that bar's folder went on his tick, 2026-11-25
 - ⬜ ⌘W asks before closing a tab that runs a live thread (FRM-711)
   - given ⌘W is bound to `x-herdr-tab-pills.close` in `~/.config/herdr-app/keys.json`, through the `x:herdr` skill's `keys-change.ts`
   - when he presses ⌘W, then the focused tab, captured at the press, goes through the ×'s rule: an agent anywhere in it, a split's unfocused pane too, or a shell running a program asks in the keep-first dialog; an idle shell's tab and a tab with no terminal close at once
   - and a second ⌘W while the dialog is open, or while the tab is still being read, opens no second dialog
-  - and «Close tab» closes the tab captured at the press, even when focus moved to another tab meanwhile
+  - and «Close» closes the tab captured at the press, even when focus moved to another tab meanwhile
   - decision: the tab's close button is our own × in x-herdr-tab-pills, so it follows the same rule; herdr's native tab bar is not drawn in his layouts
   - decision: a layout without x-herdr-tab-pills has no copy listening, so ⌘W there does nothing: a dead key, never an unasked close
   - not checked: the real ⌘W, Esc and Enter by his hand in his window
@@ -60,9 +49,21 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - not checked: in a shown window; its first look is his own open of the playground
 - ⬜ the thread header holds +, Files and Changes where the layout asks for them (FRM-635)
   - given a layout block that sets `tabButtons` on the thread header (iTrout does, in both views)
-  - then the row ends in + (the new-tab menu), Files and Changes; a press on the shown panel hides it, a press on the other shows it
-  - and a panel he switched off in herdr's settings gets no button
-  - and a split tab draws them once, in its first pane's row
+  - then the row holds + (the new-tab menu), Files and Changes, before search, ⚙ and the Chat | Terminal switch; a press on the shown panel hides it, a press on the other shows it
+  - and a panel he switched off in herdr's Welcome («Choose your panels») gets no button
+  - and a split tab draws them once, in its first pane's row, or in the zoomed pane's
+  - and on a Terminal pane a click anywhere else on the row focuses that pane
   - decision: the buttons moved out of the tab bar so the tab bar can be herdr's pills (dima, 2026-11-16: «Files and Changes buttons, and + moves to x-herdr-chatter-header», the header since rebuilt as x-herdr-chat-header)
   - and both rows draw them: x-herdr-chat-header, above the chat and on each Terminal pane
   - not checked: in a shown window; its first look is his own open of the playground
+- ⬜ keys walk the tabs, the spaces and the threads
+  - then ⌃Tab or ⇧⌘] goes to the next tab, ⌃⇧Tab or ⇧⌘[ to the previous, ⌘1 to ⌘9 to that tab of the space
+  - and ⌥⌘] and ⌥⌘[ walk the spaces, ⌃1 to ⌃9 go to that space; ⌘] and ⌘[ walk the threads in antenna's order
+  - and ⌘T opens a new tab with a shell in the focused pane's folder, ⌘N a new space at once, F2 renames the tab, ⇧F2 the space, ⌘P opens herdr's picker
+- ⬜ a tab splits into panes, seen in the Terminal view
+  - given the Terminal view
+  - when he presses ⌘D or ⇧⌘D, or a split button a hover brings to a pane's header
+  - then a new shell opens to the right or below, 8 px apart, each pane under its own 40 px header
+  - and ⌥⌘ with an arrow moves to the pane that side, ⌥⇧⌘ with an arrow swaps with it, ⇧⌘Enter zooms the pane and back; a grip at a pane's top edge drags it to another place in the tab
+  - and ⇧⌘W or the header's × closes the pane and ends what runs in it, with no question of ours
+  - and no border or tint marks the focused pane
