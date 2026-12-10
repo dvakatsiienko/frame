@@ -4,11 +4,12 @@
 
 /**
  * what this run made, kept in the probe home and emptied at each launch; dialogFor is the tab a guarded close asked
- * about, inputAt when the kit last sent a key or click (epoch ms)
+ * about, inputAt when the kit last sent a key or click (epoch ms), layouts the names of the layouts the launch planted
  */
 export type ProbeRun = {
     dialogFor: string | null;
     inputAt?: number;
+    layouts?: string[];
     made: string[];
 };
 
@@ -28,10 +29,11 @@ export function awayRefusal(o: { hid: number; sinceKit: number | null }) {
 
 /**
  * the commands the kit passes, where each acts (`none` makes a new tab, `id` the tab named by its id argument, `focus`
- * the focused tab) and the arguments it may carry: an argument that names a pane, overlay or space would aim it past
+ * the focused tab, `layout` the probe home's own shown layout) and the arguments it may carry: an argument that names a pane, overlay or space would aim it past
  * its tab. anything unlisted (a rename, settle, move, resize, a layout or app command) is refused
  */
 const ALLOWED = {
+    'layout.switch': { acts: 'layout', args: ['name'] },
     'overlay.close': { acts: 'focus', args: [] },
     'pane.split': { acts: 'focus', args: ['argv', 'direction'] },
     'tab.close': { acts: 'id', args: ['id'] },
@@ -40,7 +42,7 @@ const ALLOWED = {
     'x-herdr-tab-pills.close': { acts: 'focus', args: [] },
 } as const satisfies Record<
     string,
-    { acts: 'focus' | 'id' | 'none'; args: readonly string[] }
+    { acts: 'focus' | 'id' | 'layout' | 'none'; args: readonly string[] }
 >;
 
 const isMade = (run: ProbeRun, tab: string | null | undefined) =>
@@ -63,6 +65,10 @@ export function doRefusal(o: {
     if (stray.length > 0)
         return `${o.command} takes no ${stray.join(', ')} in the probe: it could aim past the tab`;
     if (acts === 'none') return null;
+    if (acts === 'layout')
+        return o.run.layouts?.includes(String(o.args.name))
+            ? null
+            : `layout.switch goes only between the layouts this launch planted (${o.run.layouts?.join(', ') ?? 'none'}), not «${o.args.name ?? 'the next one'}»`;
     if (!isMade(o.run, o.expect))
         return `${o.command} needs --expect <a tab this run made>; «${o.expect ?? ''}» is not one (an empty lookup stops the run)`;
     const target =

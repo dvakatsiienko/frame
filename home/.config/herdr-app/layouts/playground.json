@@ -1,0 +1,29 @@
+{
+    "background": "canvas",
+    "children": [
+        {
+            "content": {
+                "mod": "x-herdr-playground",
+                "props": { "view": "bar" }
+            },
+            "id": "playground-bar",
+            "size": { "px": 40 },
+            "type": "block",
+            "window_drag": true
+        },
+        {
+            "content": { "mod": "x-herdr-playground" },
+            "id": "playground",
+            "size": { "weight": 1 },
+            "type": "block"
+        }
+    ],
+    "font_size": 15,
+    "id": "root",
+    "theme": { "dark": "egg-basket", "light": "itrout-light" },
+    "title": "Playground",
+    "titlebar": "none",
+    "traffic_lights": [16, 13],
+    "type": "column",
+    "ui_font": "Barlow"
+}

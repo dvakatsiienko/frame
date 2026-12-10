@@ -112,6 +112,8 @@ describe('parseProbeArgs', () => {
                 'launch',
                 '--layout',
                 'probe.json',
+                '--also',
+                'a/playground.json',
                 '--mods',
                 'x-herdr-chat',
                 '--kit',
@@ -122,6 +124,7 @@ describe('parseProbeArgs', () => {
                 'look.json',
             ]),
         ).toEqual({
+            also: ['a/playground.json'],
             at: [100, 100, 1600, 900],
             kit: ['probe-grow', 'probe-aim'],
             layout: 'probe.json',

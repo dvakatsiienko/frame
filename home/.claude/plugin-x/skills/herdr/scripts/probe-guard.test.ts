@@ -56,6 +56,28 @@ describe('an argument a named command does not take', () => {
     });
 });
 
+describe('a layout switch', () => {
+    const planted = { ...run, layouts: ['probe', 'playground'] };
+    const to = (args: object, over = planted as ProbeRun) =>
+        send({ args: { ...args }, command: 'layout.switch', run: over });
+
+    it('goes between the layouts this launch planted', () => {
+        expect(to({ name: 'playground' })).toBeNull();
+        expect(to({ name: 'probe' })).toBeNull();
+    });
+
+    it.each([[{ name: 'main' }], [{}], [{ name: ['probe', 'main'] }]])(
+        'to %o is refused',
+        (args) => {
+            expect(to(args)).toMatch(/only between the layouts/);
+        },
+    );
+
+    it('is refused when a run recorded none', () => {
+        expect(to({ name: 'probe' }, run)).toMatch(/only between/);
+    });
+});
+
 describe('a command the kit names', () => {
     it('refuses a tab of his', () => {
         expect(send({ args: { id: 'tbWing' }, expect: 'tbWing' })).toMatch(

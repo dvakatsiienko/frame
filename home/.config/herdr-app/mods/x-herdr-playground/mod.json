@@ -1,0 +1,5 @@
+{
+    "place": "none",
+    "shared": ["deck-types.js", "look.js", "ui-type.js"],
+    "title": "x-herdr playground"
+}

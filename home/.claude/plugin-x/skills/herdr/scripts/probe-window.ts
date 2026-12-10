@@ -9,7 +9,7 @@ import {
     writeFileSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import {
@@ -35,9 +35,10 @@ const RUN_FILE = join(PROBE_HOME, 'probe-run.json');
 const HELP = `probe-window — a second herdr on a scratch home, clicked by a script
 
 its three parts:
-  1. the launch: launch --layout <file.json> [--mods a,b] [--kit a,b] [--at x,y,w,h] [--shared <file.json>]
+  1. the launch: launch --layout <file.json> [--also <file.json,…>] [--mods a,b] [--kit a,b] [--at x,y,w,h] [--shared <file.json>]
      the window opens on his side screen only, never on his main one: with one screen the launch refuses; --at is
      a place on the side screen, from its own corner, and a window that lands elsewhere is closed with an error
+     --also plants more layouts under their own file names; layout.switch goes between them and «probe», the first one
      --shared plants its keys in the probe's shared store (a chat look: {"chat.look": {...}}), the launch's own
      keys on top
      lands each named chat-side mod from frame's source into ${PROBE_HOME}; --kit adds this kit's own probe mods
@@ -58,8 +59,8 @@ its three parts:
      every do holds the app he had in front while it runs and 1.5 s after, so a command that raises the probe never
      takes his typing; its «focus» says how often and for how long the probe had the front
      📌 the scratch home shares herdr-core with his window: every tab and terminal it lists is his too. so tab.new
-     records the tab it made; do passes only tab.new, tab.select, tab.close, pane.split, overlay.close and
-     x-herdr-tab-pills.close, each but tab.new on a tab this run made, named by --expect and matching what herdr
+     records the tab it made; do passes only layout.switch {name} between the planted layouts, tab.new, tab.select, tab.close, pane.split, overlay.close and
+     x-herdr-tab-pills.close, each but the first two on a tab this run made, named by --expect and matching what herdr
      reports; every other command is refused. a key or click waits for his hands still 30 s, and a click on a dialog
      needs the focus still on the tab its close asked about; a refusal exits 1, so a script under set -e stops there
   4. the look: shot <file.png> | status | close (the probe's own pid, never his)
@@ -79,6 +80,7 @@ export function parseProbeArgs(argv: string[]) {
         const at = flag('at')?.split(',').map(Number) ?? null;
         if (at && (at.length !== 4 || at.some(Number.isNaN))) return null;
         return {
+            also: flag('also')?.split(',').filter(Boolean) ?? [],
             at,
             kit: flag('kit')?.split(',').filter(Boolean) ?? [],
             layout,
@@ -378,7 +380,12 @@ function launch(
     cpSync(join(HIS_HOME, 'themes'), join(PROBE_HOME, 'themes'), {
         recursive: true,
     });
-    copyFileSync(opts.layout, join(PROBE_HOME, 'layouts/probe.json'));
+    const planted = [
+        { file: opts.layout, name: 'probe' },
+        ...opts.also.map((file) => ({ file, name: basename(file, '.json') })),
+    ];
+    for (const { file, name } of planted)
+        copyFileSync(file, join(PROBE_HOME, 'layouts', `${name}.json`));
     writeFileSync(
         join(PROBE_HOME, 'shared.json'),
         JSON.stringify({
@@ -435,7 +442,11 @@ function launch(
     const app = { pid: Number(waitForSocketPid()) };
     if (!app.pid) throw new Error('the probe herdr never served its socket');
     writeFileSync(join(PROBE_HOME, 'probe.pid'), String(app.pid));
-    writeRun({ dialogFor: null, made: [] });
+    writeRun({
+        dialogFor: null,
+        layouts: planted.map((l) => l.name),
+        made: [],
+    });
     // the new window takes the front by itself; the app he had there gets it back at once (FRM-726:W4)
     const [taken = 0, longestMs = 0] = pointer(
         'hold-front',

@@ -59,6 +59,7 @@ export const noLinkReasons = {
 export const noLink = new Map<string, keyof typeof noLinkReasons>([
     ['.claude/plugin-x', 'absolutePath'],
     ['.claude/mcp-x-cloud-chat', 'absolutePath'],
+    ['.config/herdr-app/layouts', 'landedByCopy'],
     ['.config/herdr-app/mods/AGENTS.md', 'readInRepo'],
     ['.config/herdr-app/mods/_shared', 'landedByCopy'],
     ['.config/herdr-app/mods/x-herdr-antenna', 'landedByCopy'],
@@ -69,6 +70,7 @@ export const noLink = new Map<string, keyof typeof noLinkReasons>([
     ['.config/herdr-app/mods/x-herdr-glide', 'landedByCopy'],
     ['.config/herdr-app/mods/x-herdr-orbit', 'landedByCopy'],
     ['.config/herdr-app/mods/x-herdr-phases', 'landedByCopy'],
+    ['.config/herdr-app/mods/x-herdr-playground', 'landedByCopy'],
     ['.config/herdr-app/mods/x-herdr-status', 'landedByCopy'],
     ['.config/herdr-app/mods/x-herdr-terminal-header', 'landedByCopy'],
     ['.config/herdr-app/mods/x-herdr-tab-pills', 'landedByCopy'],

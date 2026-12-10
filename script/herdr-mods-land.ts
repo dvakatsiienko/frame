@@ -1,6 +1,6 @@
 // Lands our herdr mods from frame into herdr's mods folder as real folders: herdr reloads a real folder on save and
 // never a link, so frame stays the source and one landing write reaches dima's window.
-// Usage: bun run herdr-mods:land <mod> [--dry] · bun run herdr-mods:land --watch [mod…]
+// Usage: bun run herdr-mods:land <mod> [--dry] · bun run herdr-mods:land --watch [mod…] · bun run herdr-mods:land --layout playground
 import { spawnSync } from 'node:child_process';
 import {
     copyFileSync,
@@ -28,6 +28,8 @@ const targetRoot = join(
     process.env.HERDR_APP_HOME ?? join(homedir(), '.config/herdr-app'),
     'mods',
 );
+// the layouts that are frame's to write; every other one in herdr's home is his, or herdr's own
+const LAYOUTS = ['playground'];
 // a save settles this long before it lands, so an editor's burst of writes reaches his window as one
 const SETTLE_MS = 400;
 const SWEEP_MS = 1000;
@@ -42,12 +44,18 @@ if (args.includes('--help') || (!named.length && !args.includes('--watch'))) {
     );
     console.log('       bun run herdr-mods:land --watch [mod…]');
     console.log(
+        `       bun run herdr-mods:land --layout <${LAYOUTS.join('|')}> [--dry]   (a new layout file; one that stands there with other content is left alone)`,
+    );
+    console.log(
         `  copies ${sourceRoot}/<mod> into ${targetRoot}/<mod>, changed files only; --watch lands each save that passes herdr-app check`,
     );
     process.exit(args.includes('--help') ? 0 : 2);
 }
 
-if (args.includes('--watch')) watchMods(named.length ? named : ourMods());
+if (args.includes('--layout')) {
+    if (!landLayout(named[0] ?? '', args.includes('--dry'))) process.exit(1);
+} else if (args.includes('--watch'))
+    watchMods(named.length ? named : ourMods());
 else {
     warnWhenMainIsBehind();
     if (!land(named[0] ?? '', args.includes('--dry'))) process.exit(1);
@@ -277,6 +285,36 @@ function land(mod: string, isDry: boolean, isChecked = false) {
     console.log(
         `herdr-mods:land: ${stamp()} ${mod} landed, ${changed.length} file(s)`,
     );
+    return true;
+}
+
+/** a layout file of ours into herdr's layouts; a file already there is never written over, since he may have changed it */
+function landLayout(name: string, isDry: boolean) {
+    const refuse = (why: string) => {
+        console.error(`herdr-mods:land: ${why}`);
+        return false;
+    };
+    if (!LAYOUTS.includes(name))
+        return refuse(
+            `«${name}» is not a layout frame lands (${LAYOUTS.join(', ')}): his own layouts are his`,
+        );
+    const source = join(sourceRoot, '../layouts', `${name}.json`);
+    const target = join(targetRoot, '../layouts', `${name}.json`);
+    if (existsSync(target)) {
+        if (!readFileSync(target).equals(readFileSync(source)))
+            return refuse(
+                `${target} stands there with other content, left as it is`,
+            );
+        console.log(
+            `herdr-mods:land: ${name} is already landed, nothing to write`,
+        );
+        return true;
+    }
+    console.log(`herdr-mods:land: ${isDry ? 'would ' : ''}copy ${target}`);
+    if (isDry) return true;
+    const temp = join(targetRoot, '../layouts', `.${name}.landing`);
+    copyFileSync(source, temp);
+    renameSync(temp, target);
     return true;
 }
 

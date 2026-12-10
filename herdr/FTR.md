@@ -17,4 +17,5 @@ claims: `home/.config/herdr-app/mods/`
 - [threads — tabs](ftr/tabs.md) — 10 features
 - [tray — quick terminal](ftr/tray.md) — 1 feature
 - [chat view — x-herdr-chat](ftr/chat.md) — 54 features
-- [scripts](ftr/scripts.md) — 3 features
+- [the playground — x-herdr-playground](ftr/playground.md) — 2 features
+- [scripts](ftr/scripts.md) — 4 features

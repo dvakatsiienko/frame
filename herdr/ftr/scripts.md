@@ -10,6 +10,9 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - and it first runs `herdr-app check` on a staged copy: a failed check lands nothing and says why; `--dry` checks and copies nothing
   - decision: a real folder, not a link: herdr reloads a real folder on save and never a link
   - decision: the check never runs on the frame folder: it writes herdr's `gpui-kit.d.ts` and a `jsconfig.json` into the folder it checks (FRM-659)
+- ✅ `bun run herdr-mods:land --layout playground` lands frame's one layout
+  - given no `playground.json` in herdr's layouts, then it is copied there; the same file there already writes nothing
+  - and one there with other content, or any other layout's name, is refused and left as it is
 - ✅ `bun run herdr-mods:land --watch` lands every save in frame
   - given the watcher runs (it prints its pid; stop it by that pid)
   - when a mod file in frame is saved and `herdr-app check` passes on it

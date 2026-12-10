@@ -4,6 +4,7 @@ import {
     mkdirSync,
     mkdtempSync,
     readFileSync,
+    readdirSync,
     renameSync,
     writeFileSync,
 } from 'node:fs';
@@ -237,5 +238,41 @@ describe('a mod takes its shared files from _shared/', () => {
         const out = run(env, 'probe');
         expect(out.status).toBe(1);
         expect(out.stderr).toContain('keypress.js');
+    });
+});
+
+describe('a land of a layout writes one new file', () => {
+    const layouts = () => {
+        const { env, source } = fixture();
+        const his = join(env.HERDR_APP_HOME ?? '', 'layouts');
+        for (const dir of [join(source, '../layouts'), his]) mkdirSync(dir);
+        for (const name of ['playground', 'itrout-light'])
+            writeFileSync(join(source, `../layouts/${name}.json`), '{"a":1}');
+        return { env, his };
+    };
+
+    test('the playground lands once, and again writes nothing', () => {
+        const { env, his } = layouts();
+        expect(run(env, '--layout', 'playground').status).toBe(0);
+        const landed = join(his, 'playground.json');
+        expect(readFileSync(landed, 'utf8')).toBe('{"a":1}');
+        const again = run(env, '--layout', 'playground');
+        expect(again.stdout).toContain('already landed');
+    });
+
+    test('a file there with other content is left as it is', () => {
+        const { env, his } = layouts();
+        const landed = join(his, 'playground.json');
+        writeFileSync(landed, '{"his":1}');
+        expect(run(env, '--layout', 'playground').status).toBe(1);
+        expect(readFileSync(landed, 'utf8')).toBe('{"his":1}');
+    });
+
+    test('a dry land and any other name write nothing', () => {
+        const { env, his } = layouts();
+        expect(run(env, '--layout', 'playground', '--dry').status).toBe(0);
+        expect(run(env, '--layout', 'itrout-light').status).toBe(1);
+        expect(run(env, '--layout', '../mods/x').status).toBe(1);
+        expect(readdirSync(his)).toEqual([]);
     });
 });
