@@ -511,7 +511,7 @@
   - then a `quiz` finding names the skill on its line; with a skip line the brief passes
   - decision: a coder parked on four asks under `to-tickets`' quiz while dima was away (FRM-392, 2026-10-11 12:03)
 - ✅ `x brief preflight <ticket>` reads a ticket against main before a lane
-  - given a ticket with no exit lines, an exit line without a number, an exit line with no surface and no «post-merge», an exit line with two owners (clio's half beside a backticked surface outside `_clio/`), a simplify / redesign / rework outside quotes, an `x` verb origin/main already has on a line that claims to add it («adds», «new verb», «introduces» within 40 characters; a verb named as a tool passes), or a path a main commit for this ticket already changed
+  - given a ticket with no exit lines, an exit line without a number, an exit line with no surface and no «post-merge», an exit line with two owners (clio's half beside a backticked surface outside `_clio/`), a simplify / redesign / rework outside quotes and above the ticket's `## signed`, an `x` verb origin/main already has on a line that claims to add it («adds», «new verb», «introduces» within 40 characters; a verb named as a tool passes), or a path a main commit for this ticket already changed
   - when `x brief preflight <ticket>` runs
   - then it fails naming each one with its line, and lists every main commit whose body carries `ticket: <id>`
   - given a clean ticket, then it prints ok

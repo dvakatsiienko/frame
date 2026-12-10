@@ -109,7 +109,12 @@ func preflightFindings(repo, id, body string, paths []string, section string, st
 	exits := 0
 	if err := step("lint", "the exit lines, the done test's numbers and the grill words", func() (string, error) {
 		// the raw lines, headings included: a heading is the likeliest place for «redesign»; the spec's section too
-		sources := []struct{ text, where string }{{body, ""}}
+		// the ticket's closing ## signed block is its history, which may name another ticket's redesign
+		plan := body
+		if above, _, ok := signedBlock(body); ok {
+			plan = above
+		}
+		sources := []struct{ text, where string }{{plan, ""}}
 		if exitText != body {
 			sources = append(sources, struct{ text, where string }{exitText, " (spec)"})
 			sources[0].where = " (ticket)"
