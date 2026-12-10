@@ -4,6 +4,7 @@ title: 'linear news: explain the 2026 releases to dima, free, paid, useful'
 status: open
 assignee: []
 created_date: '2026-12-10T17:22:58Z'
+updated_date: '2026-12-10T17:23:10Z'
 due_date: '2026-12-11'
 labels:
   - s
@@ -18,3 +19,10 @@ ordinal: 4100
 <!-- SECTION:DESCRIPTION:BEGIN -->
 answer dima on 11 Dec, from https://linear.app/releases/2026
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+PK-484:W1 (2026-12-10 19:22, dima): something happened to linear, it appears to have received a major update: https://linear.app/releases/2026. it has a bunch of new features, and from what i see most of them are most likely paid. ❓ explain them to me tomorrow: workbench, linear code, review agent, signals, autopilot, documents.
+PK-484:W2 (2026-12-10 19:22, dima): ❓ tell which are free, which are paid and what the cost is, and which ones would be useful for us. not now, i am busy with the designer.
+<!-- SECTION:NOTES:END -->
