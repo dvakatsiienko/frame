@@ -38,10 +38,10 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - decision: a layout without x-herdr-tab-pills has no copy listening, so ⌘W there does nothing: a dead key, never an unasked close
   - not checked: the real ⌘W, Esc and Enter by his hand in his window
 - ⬜ the picker, «Go to…», over every space and tab (FRM-723)
-  - given a press on the space chip, then it drops from the top, 640 px wide, its search box holding the keyboard, the shown tab chosen
+  - given ⌘P, or a press on the space chip, then it drops from the top, 640 px wide, its search box holding the keyboard, the shown tab chosen
   - and each space heads its tabs: a state mark (a turning ring while one works), herdr's own tab name, never the thread's name the pill shows, «needs you» or «finished», its agents
   - and busy spaces come first, the quiet ones fold under «earlier: N quiet spaces»; the last rows make a new tab or a new space
-  - and typing filters, ↑ ↓ and Enter or a click go there; Esc or a click beside it closes it
+  - and typing filters, ↑ ↓ and Enter or a click go there; Esc, ⌘P again or a click beside it closes it
   - and ⌃D closes the chosen tab by the ×'s rule: the picker goes, then the keep-first dialog asks about a tab that runs something
   - decision: herdr's own `picker` copied into x-herdr-tab-pills (`picker.js`), since herdr loads no file from outside a mod's folder and its ⌃D ends a thread unasked; each herdr update is diffed against it
   - decision: a close pressed in the picker or a pill's menu is asked by the shown tab bar; a layout without x-herdr-tab-pills closes nothing there
@@ -67,7 +67,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
 - ⬜ keys walk the tabs, the spaces and the threads
   - then ⌃Tab or ⇧⌘] goes to the next tab, ⌃⇧Tab or ⇧⌘[ to the previous, ⌘1 to ⌘9 to that tab of the space
   - and ⌥⌘] and ⌥⌘[ walk the spaces, ⌃1 to ⌃9 go to that space; ⌘] and ⌘[ walk the threads in antenna's order
-  - and ⌘T opens a new tab with a shell in the focused pane's folder, ⌘N a new space at once, F2 renames the tab, ⇧F2 the space, ⌘P opens herdr's picker
+  - and ⌘T opens a new tab with a shell in the focused pane's folder, ⌘N a new space at once, F2 renames the tab, ⇧F2 the space, ⌘P opens our picker
 - ⬜ a tab splits into panes, seen in the Terminal view
   - given the Terminal view
   - when he presses ⌘D or ⇧⌘D, or a split button a hover brings to a pane's header

@@ -1035,7 +1035,7 @@ no shot: herdr's own, opened by his hand alone; its look is the theme's colours 
 - **save with an empty box** — nothing typed: the same look, and it works, giving an automatic name
 
 ### picker
-no shot: a copy of herdr's own (x-herdr-tab-pills `picker.js`), opened by the space chip, and herdr's own on ⌘P; both look the same
+no shot: a copy of herdr's own (x-herdr-tab-pills `picker.js`), opened by ⌘P or the space chip; it looks the same
 - **working tab** — the agent works: a turning sky-blue ring (900 ms), no word
 - **needs him** — blocked: an orange ● and «needs you» in orange
 - **finished** — done: a leaf-green ● and «finished» in green

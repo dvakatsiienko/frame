@@ -15,8 +15,6 @@ herdr replaces its own mods at every start, so no edit of ours in them holds: th
   - and its head counts the files and the lines, +N −N; each row reads a letter, the folder dim, the name, +N −N
   - and the first file's diff is open under the list; a click on another shows that one, a click on the open one closes it
   - and a message box and «Commit» sit at the foot: Enter or the button commits every change, not only the open file's; a refusal shows in red over the box, the message kept
-- ⬜ herdr's own picker, on ⌘P
-  - given ⌘P, then herdr's «Go to…» opens, the one our picker is copied from ([tabs.md](tabs.md)); there ⌃D closes the chosen tab with no question of ours
 - ⬜ the right-click menu in a terminal; a pill's is ours ([tabs.md](tabs.md))
   - given a right-click in a Terminal pane, then: Rename, Split right, Split down, Zoom, «Send right-clicks to pane», «Send back to …» for a helper, Close pane; in the tray only where right-clicks go
   - and once right-clicks go to the program, ⇧right-click still opens it
@@ -44,10 +42,11 @@ herdr replaces its own mods at every start, so no edit of ours in them holds: th
   - given ⌘/ or ⇧⌘/, then every key shows in groups with a filter box; the same key or Esc closes it
   - and it only reads: our keys stand there by their command's raw name, and are changed on the keys page of x-herdr-settings
 - ⬜ the command palette
-  - given ⇧⌘P, then a search box opens over herdr's commands, each with its key, the last five used first
+  - given its command, `app.palette`, on no key of his, then a search box opens over herdr's commands, each with its key, the last five used first
   - and typing finds by loose letters, the hits marked in the accent; ↑ ↓ and Enter or a click run one; Esc closes it
   - and it reaches what has no key of his: Close space, a layout or a light theme by name, Reset and Duplicate layout, Welcome, What's new
   - and its «Close tab» is herdr's own, with no question of ours
+  - decision: ⇧⌘P went on his tick (10 Dec, FRM-723), since the palette is in herdr's binary and its close can't be made to ask
 - ⬜ herdr's settings
   - given ⌘, then a dialog opens with its pages at the left: Look, Keyboard, Machines, Alerts, Updates, Privacy; ours are on ⇧⌘,
   - and Look picks the layout, light or dark, a theme for each, the zoom and the fonts; a row the layout sets itself says so
@@ -66,4 +65,4 @@ herdr replaces its own mods at every start, so no edit of ours in them holds: th
   - and «↗ go to» opens its pane, or «↗ keep» gives it a tab; ✕ closes it
 - ⬜ the whole emoji picker, Shepherdr's `chat-react`, not herdr's
   - given «every emoji» on in x-herdr-settings, when he presses a bubble's smiley, then it opens, 360 by 420 px: category icons, a search box, his most used first, a skin tone at the foot ([chat.md](chat.md))
-- ⬜ not reached in his layout, so nothing to draw around: the right-click menu's tab, space and window forms, the worktree dialog's Remove, herdr's own pane header (`pane`), and Shepherdr's `toasts`, `newspace`, `jump` and `keybinds`
+- ⬜ not reached in his layout, so nothing to draw around: herdr's own picker, the right-click menu's tab, space and window forms, the worktree dialog's Remove, herdr's own pane header (`pane`), and Shepherdr's `toasts`, `newspace`, `jump` and `keybinds`
