@@ -1,6 +1,7 @@
 // the system pointer and windows for probe-window.ts: macOS drops clicks posted to an app that is not in front
 // (30 Nov: none reached the probe), so a click goes through the real pointer
-//   where | move <x> <y> | click <x> <y> <left|right> <count> | scroll <x> <y> <lines> | front | raise <pid> | bounds <pid>
+//   where | move <x> <y> | click <x> <y> <left|right> <count> | scroll <x> <y> <lines>
+//   | drag <x> <y> <to x> <to y> | front | raise <pid> | bounds <pid>
 //   | screens | hold-front <front pid> <probe pid> <ms>
 import AppKit
 import CoreGraphics
@@ -42,13 +43,26 @@ case "click":
         if n < count { usleep(90_000) }
     }
 case "scroll":
-    // lines up (positive) or down (negative), at a point
+    // whole lines, at a point; which way a sign goes is the mac's own scroll setting
     let at = CGPoint(x: number(1), y: number(2))
     post(.mouseMoved, at, .left)
     usleep(60_000)
     let wheel = CGEvent(scrollWheelEvent2Source: source, units: .line, wheelCount: 1, wheel1: Int32(number(3)), wheel2: 0, wheel3: 0)
     wheel?.location = at
     wheel?.post(tap: .cghidEventTap)
+case "drag":
+    // pressed at one point, moved in small steps, let go at the other: a single jump is read as a click
+    let from = CGPoint(x: number(1), y: number(2)), to = CGPoint(x: number(3), y: number(4))
+    post(.mouseMoved, from, .left)
+    usleep(60_000)
+    post(.leftMouseDown, from, .left)
+    for n in 1...20 {
+        usleep(15_000)
+        let share = Double(n) / 20
+        post(.leftMouseDragged, CGPoint(x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share), .left)
+    }
+    usleep(150_000)
+    post(.leftMouseUp, to, .left)
 case "front":
     print(NSWorkspace.shared.frontmostApplication?.processIdentifier ?? 0)
 case "raise":
@@ -113,6 +127,6 @@ case "screens":
         print("\(i == 0 ? "main" : "side") \(Int(f.origin.x)) \(Int(top - f.origin.y - f.height)) \(Int(f.width)) \(Int(f.height)) \(uuid.lowercased()) \(kind)")
     }
 default:
-    print("usage: where | move <x> <y> | click <x> <y> <left|right> <count> | front | raise <pid> | bounds <pid> | screens | hold-front <front> <probe> <ms>")
+    print("usage: where | move <x> <y> | click <x> <y> <left|right> <count> | scroll <x> <y> <lines> | drag <x> <y> <to x> <to y> | front | raise <pid> | bounds <pid> | screens | hold-front <front> <probe> <ms>")
     exit(2)
 }

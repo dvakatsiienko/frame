@@ -47,8 +47,12 @@ its three parts:
      app he had there gets it back at once, and «focus» says how often and for how long it was taken
   2. the clicks: click <x> <y> <left|right> [count] [--shot <file.png>], in the probe window's own points, or in that
      shot's pixels with --shot (the window's scale is read from the shot, never guessed)
-     scroll <x> <y> <lines> [--shot <file.png>]: one wheel step at that point, lines up when positive, under the
-     same guards as a click
+     scroll <x> <y> <lines> [--shot <file.png>]: one wheel step at that point, under the same guards as a click;
+     on his mac a positive count goes down the page, a negative one up
+     drag <x> <y> <to x> <to y> [--shot <file.png>]: a press held from one point to the other, both inside the window,
+     under the same guards as a click
+     hover <x> <y> <out.png> [--shot <file.png>]: the pointer rests at that point 1.2 s, the window is shot into
+     out.png with it there, then it goes back; the same guards as a click
      aim <file.png> <x> <y>: one left click on the probe-aim block at that shot pixel, then its log must name the same
      point within 2: exit 1 means every later click would miss, so a run stops there
      the real pointer: only in a minute dima is away. the probe comes to the front, then his pointer and the app
@@ -56,6 +60,7 @@ its three parts:
      a click is refused unless the probe's focused tab is one this run made, or the open dialog is one a guarded close
      opened for such a tab
   3. the commands and keys: do <command> [--expect <tab>] ['<json args>'] | key <cmd-w|escape|enter> --expect <tab>
+     | type <text> --expect <tab>: up to 60 plain characters into the part that holds the keyboard, guarded as a key
      every do holds the app he had in front while it runs and 1.5 s after, so a command that raises the probe never
      takes his typing; its «focus» says how often and for how long the probe had the front
      📌 the scratch home shares herdr-core with his window: every tab and terminal it lists is his too. so tab.new
@@ -116,6 +121,30 @@ export function parseProbeArgs(argv: string[]) {
             y: Number(y),
         } as const;
     }
+    if (verb === 'drag') {
+        const shot = flag('shot');
+        const at = rest.indexOf('--shot');
+        if (at >= 0 && !shot) return null;
+        const points = (at < 0 ? rest : rest.toSpliced(at, 2)).map(Number);
+        const [x, y, toX, toY] = points;
+        if (points.length !== 4 || points.some(Number.isNaN)) return null;
+        return {
+            shot,
+            to: { x: Number(toX), y: Number(toY) },
+            verb,
+            x: Number(x),
+            y: Number(y),
+        } as const;
+    }
+    if (verb === 'hover') {
+        const shot = flag('shot');
+        const at = rest.indexOf('--shot');
+        if (at >= 0 && !shot) return null;
+        const [x, y, out] = at < 0 ? rest : rest.toSpliced(at, 2);
+        if (!out || Number.isNaN(Number(x)) || Number.isNaN(Number(y)))
+            return null;
+        return { out, shot, verb, x: Number(x), y: Number(y) } as const;
+    }
     if (verb === 'scroll') {
         const shot = flag('shot');
         const at = rest.indexOf('--shot');
@@ -153,6 +182,13 @@ export function parseProbeArgs(argv: string[]) {
         const [key] = rest;
         if (key !== 'cmd-w' && key !== 'escape' && key !== 'enter') return null;
         return { expect: flag('expect'), key, verb } as const;
+    }
+    if (verb === 'type') {
+        const [text] = rest;
+        // no Enter, no Tab and no escape code: a typed line is never sent by its own text
+        if (!text || text.startsWith('--') || !/^[ -~]{1,60}$/.test(text))
+            return null;
+        return { expect: flag('expect'), text, verb } as const;
     }
     if (verb === 'shot')
         return rest[0] ? ({ file: rest[0], verb } as const) : null;
@@ -529,18 +565,54 @@ type Click = {
 
 type Pointer =
     | Click
-    | { lines: number; shot: string | null; x: number; y: number };
+    | { lines: number; shot: string | null; x: number; y: number }
+    | { out: string; shot: string | null; x: number; y: number }
+    | {
+          shot: string | null;
+          to: { x: number; y: number };
+          x: number;
+          y: number;
+      };
+
+type Point = { x: number; y: number };
+
+function pointerArgs(
+    opts: Exclude<Pointer, { out: string }>,
+    at: Point,
+    to: Point,
+) {
+    const from = [String(at.x), String(at.y)];
+    if ('lines' in opts) return ['scroll', ...from, String(opts.lines)];
+    if ('to' in opts) return ['drag', ...from, String(to.x), String(to.y)];
+    return ['click', ...from, opts.button, String(opts.count)];
+}
+
+// a hint opens after about half a second of rest
+const HOVER_MS = 1200;
+
+function hover(at: Point, out: string) {
+    const moved = pointer('move', String(at.x), String(at.y));
+    if (moved.code !== 0) return moved;
+    const movedAt = Date.now();
+    Bun.sleepSync(HOVER_MS);
+    const shot = spawnRun('herdr-app', ['shot', out], PROBE_ENV);
+    const refused = awayRefusal(humanIdle({ ...readRun(), inputAt: movedAt }));
+    return refused ? { code: 1, out: refused } : shot;
+}
 
 function click(opts: Pointer) {
     const pid = probePid();
     if (!pid) throw new Error('no probe runs: launch one first');
     const bounds = pointer('bounds', pid).out.split(' ').slice(1).map(Number);
     if (bounds.length < 4) throw new Error('the probe window is not on screen');
-    const local = opts.shot
-        ? shotPoint(pngWidth(opts.shot), bounds, opts.x, opts.y)
-        : { x: opts.x, y: opts.y };
+    const { shot } = opts;
+    const inWindow = (p: { x: number; y: number }) =>
+        shot ? shotPoint(pngWidth(shot), bounds, p.x, p.y) : { x: p.x, y: p.y };
+    const local = inWindow(opts);
     const at = clickPoint(bounds, local.x, local.y);
-    if (!at)
+    const end = 'to' in opts ? inWindow(opts.to) : local;
+    const to = clickPoint(bounds, end.x, end.y);
+    if (!at || !to)
         throw new Error(
             `(${opts.x}, ${opts.y}) is outside the probe window (${bounds.join(' ')}): no click sent`,
         );
@@ -560,17 +632,14 @@ function click(opts: Pointer) {
     run.inputAt = Date.now();
     writeRun(run);
     const sent =
-        'lines' in opts
-            ? pointer('scroll', String(at.x), String(at.y), String(opts.lines))
-            : pointer(
-                  'click',
-                  String(at.x),
-                  String(at.y),
-                  opts.button,
-                  String(opts.count),
-              );
+        'out' in opts
+            ? hover(at, opts.out)
+            : pointer(...pointerArgs(opts, at, to));
     pointer('raise', front);
     pointer('move', was[0] ?? '0', was[1] ?? '0');
+    // the way back is the kit's input too: a hover's comes 2 s after its first, which the next press read as his
+    run.inputAt = Date.now();
+    writeRun(run);
     if (sent.code !== 0) throw new Error(`the click was refused: ${sent.out}`);
     return { at, back: front, local };
 }
@@ -718,7 +787,7 @@ const KEYS = {
 } as const;
 
 function probeKey(
-    opts: Extract<ReturnType<typeof parseProbeArgs>, { verb: 'key' }>,
+    opts: Extract<ReturnType<typeof parseProbeArgs>, { verb: 'key' | 'type' }>,
 ) {
     const pid = probePid();
     if (!pid) throw new Error('no probe runs: launch one first');
@@ -743,15 +812,23 @@ function probeKey(
     writeRun(run);
     const sent = spawnRun('osascript', [
         '-e',
-        `tell application "System Events" to ${KEYS[opts.key]}`,
+        `tell application "System Events" to ${
+            opts.verb === 'key'
+                ? KEYS[opts.key]
+                : // a json string of plain ascii is an AppleScript string too
+                  `keystroke ${JSON.stringify(opts.text)}`
+        }`,
     ]);
     pointer('raise', front);
-    if (opts.key === 'cmd-w') {
+    if (opts.verb === 'key' && opts.key === 'cmd-w') {
         run.dialogFor = opts.expect;
         writeRun(run);
     }
     if (sent.code !== 0) throw new Error(`the key was refused: ${sent.out}`);
-    return { key: opts.key, tab: opts.expect };
+    return {
+        ...(opts.verb === 'key' ? { key: opts.key } : { text: opts.text }),
+        tab: opts.expect,
+    };
 }
 
 function main(argv: string[]) {
@@ -762,14 +839,20 @@ function main(argv: string[]) {
     }
     const probe = { HERDR_APP_HOME: PROBE_HOME };
     if (opts.verb === 'launch') console.log(JSON.stringify(launch(opts)));
-    else if (opts.verb === 'click' || opts.verb === 'scroll')
+    else if (
+        opts.verb === 'click' ||
+        opts.verb === 'scroll' ||
+        opts.verb === 'hover' ||
+        opts.verb === 'drag'
+    )
         console.log(JSON.stringify(click(opts)));
     else if (opts.verb === 'aim') {
         const read = aim(opts);
         console.log(JSON.stringify(read));
         if (!read.isAimed) return 1;
     } else if (opts.verb === 'do') console.log(JSON.stringify(probeDo(opts)));
-    else if (opts.verb === 'key') console.log(JSON.stringify(probeKey(opts)));
+    else if (opts.verb === 'key' || opts.verb === 'type')
+        console.log(JSON.stringify(probeKey(opts)));
     else if (opts.verb === 'shot')
         console.log(spawnRun('herdr-app', ['shot', opts.file], probe).out);
     else if (opts.verb === 'status')

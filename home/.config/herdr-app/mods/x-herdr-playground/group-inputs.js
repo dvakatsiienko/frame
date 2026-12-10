@@ -31,14 +31,14 @@ export function greet(name) {
     return \`hello, \${name}\`;
 }`;
 
-/** @param {Theme} t @param {NativeElement} el */
-const field = (t, el) =>
+/** @param {Theme} t @param {NativeElement} el @param {boolean} hasKeyboard */
+const field = (t, el, hasKeyboard) =>
     el
         .w_full()
         .px(10)
         .rounded(6)
         .border_1()
-        .border_color(t.input)
+        .border_color(hasKeyboard ? t.accent : t.input)
         .bg(t.background)
         .text_size(SIZE.main);
 
@@ -112,6 +112,18 @@ export function createInputs() {
         typed = text.value();
         cx.notify();
     });
+    /** the field that holds the keyboard, drawn with the accent's edge @type {unknown} */
+    let held = null;
+    for (const state of [text, secret, area]) {
+        state.on('focus', (_e, cx) => {
+            held = state;
+            cx.notify();
+        });
+        state.on('blur', (_e, cx) => {
+            if (held === state) held = null;
+            cx.notify();
+        });
+    }
     volume.on('change', (_v, cx) => cx.notify());
     range.on('change', (_v, cx) => cx.notify());
 
@@ -133,7 +145,7 @@ export function createInputs() {
         parts: (t) => [
             {
                 live: [
-                    field(t, Input.new(text)).h(34),
+                    field(t, Input.new(text), held === text).h(34),
                     stateWords(
                         t,
                         typed ? `it holds «${typed}»` : 'nothing typed yet',
@@ -143,7 +155,7 @@ export function createInputs() {
                 what: 'one line of text',
             },
             {
-                live: [field(t, Input.new(secret)).h(34)],
+                live: [field(t, Input.new(secret), held === secret).h(34)],
                 name: 'Secret field',
                 what: 'the same field, its letters hidden',
             },
@@ -171,7 +183,7 @@ export function createInputs() {
                 what: 'a number with its steps and limits',
             },
             {
-                live: [field(t, Textarea.new(area)).py(6)],
+                live: [field(t, Textarea.new(area), held === area).py(6)],
                 name: 'Text box',
                 what: 'several lines, growing with the words',
             },

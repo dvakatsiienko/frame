@@ -77,6 +77,15 @@ export function createMenus(cx) {
     let action = 'nothing picked yet';
     const calendar = calendarState();
     const search = InputState.new({ placeholder: 'type a city' });
+    const matches = () =>
+        CITIES.filter((name) =>
+            name.toLowerCase().includes(search.value().toLowerCase()),
+        );
+    search.on('submit', (_e, c) => {
+        found = matches()[0] ?? found;
+        open = null;
+        c.notify();
+    });
     search.on('change', (_e, c) => {
         open = 'combobox';
         c.notify();
@@ -318,15 +327,7 @@ export function createMenus(cx) {
                                             .w(200)
                                             .track_focus(handles.found)
                                             .children(
-                                                CITIES.filter((name) =>
-                                                    name
-                                                        .toLowerCase()
-                                                        .includes(
-                                                            search
-                                                                .value()
-                                                                .toLowerCase(),
-                                                        ),
-                                                ).map((name) =>
+                                                matches().map((name) =>
                                                     item(
                                                         t,
                                                         `found-${name}`,
@@ -388,7 +389,7 @@ export function createMenus(cx) {
                                 key: 'playground-window',
                                 kind: 'window',
                                 mod: 'x-herdr-playground',
-                                props: { view: 'dialog' },
+                                props: { view: 'window' },
                                 width: 380,
                             }),
                         )
@@ -417,8 +418,9 @@ export function createMenus(cx) {
     };
 }
 
-/** what the playground's own dialog and window hold @param {Theme} t @param {string} overlay */
-export const dialogBody = (t, overlay) =>
+/** what the playground's own dialog and window hold: herdr shuts a dialog on Esc, a window never
+ * @param {Theme} t @param {string} overlay @param {boolean} isWindow */
+export const dialogBody = (t, overlay, isWindow) =>
     v_flex()
         .size_full()
         .p(16)
@@ -430,7 +432,14 @@ export const dialogBody = (t, overlay) =>
                 .font_semibold()
                 .child('A surface of its own'),
         )
-        .child(stateWords(t, 'Esc or the button shuts it.'))
+        .child(
+            stateWords(
+                t,
+                isWindow
+                    ? 'Only the button shuts it.'
+                    : 'Esc or the button shuts it.',
+            ),
+        )
         .child(
             h_flex().child(
                 pressed(t, Button.new('shut'))

@@ -167,10 +167,38 @@ describe('parseProbeArgs', () => {
         });
     });
 
-    it('takes a wheel step up in a shot’s pixels', () => {
+    it('takes a wheel step in a shot’s pixels', () => {
         expect(
             parseProbeArgs(['scroll', '--shot', 'a.png', '900', '500', '5']),
         ).toEqual({ lines: 5, shot: 'a.png', verb: 'scroll', x: 900, y: 500 });
+    });
+
+    it('takes a hover and where its shot goes', () => {
+        expect(
+            parseProbeArgs(['hover', '--shot', 'a.png', '900', '500', 'h.png']),
+        ).toEqual({
+            out: 'h.png',
+            shot: 'a.png',
+            verb: 'hover',
+            x: 900,
+            y: 500,
+        });
+    });
+
+    it('takes a drag from one point to another', () => {
+        expect(parseProbeArgs(['drag', '10', '20', '30', '40'])).toEqual({
+            shot: null,
+            to: { x: 30, y: 40 },
+            verb: 'drag',
+            x: 10,
+            y: 20,
+        });
+    });
+
+    it('takes words to type and the tab they are for', () => {
+        expect(
+            parseProbeArgs(['type', 'say "hi" \\o/', '--expect', 'tbA']),
+        ).toEqual({ expect: 'tbA', text: 'say "hi" \\o/', verb: 'type' });
     });
 
     it('takes an aim at a shot’s pixel', () => {
@@ -200,6 +228,15 @@ describe('parseProbeArgs', () => {
         [['scroll', '1', '2', '0']],
         [['scroll', '1', '2', '1.5']],
         [['scroll', '1', '2', '3', '--shot']],
+        [['drag', '1', '2', '3']],
+        [['drag', '1', '2', '3', 'x']],
+        [['hover', '1', '2']],
+        [['hover', '1', 'x', 'h.png']],
+        [['type']],
+        [['type', '--expect', 'tbA']],
+        [['type', 'ls\n', '--expect', 'tbA']],
+        [['type', 'a\tb', '--expect', 'tbA']],
+        [['type', 'x'.repeat(61), '--expect', 'tbA']],
         [['kill']],
     ])('refuses %j', (argv) => {
         expect(parseProbeArgs(argv)).toBeNull();

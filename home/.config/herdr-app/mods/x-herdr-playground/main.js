@@ -54,7 +54,8 @@ export default class Playground extends View {
     render() {
         const t = /** @type {Theme} */ (theme());
         const { overlay, view } = props() ?? {};
-        if (view === 'dialog') return dialogBody(t, String(overlay));
+        if (view === 'dialog' || view === 'window')
+            return dialogBody(t, String(overlay), view === 'window');
         return view === 'bar' ? this.bar(t) : this.page(t);
     }
 
