@@ -358,8 +358,7 @@ shot: [chat-messages](states/chat-messages.png)
 
 ### reactions shown
 shot: [chat-messages](states/chat-messages.png)
-- **agent's reaction** — it lands on his message: the bare emoji, no fill
-- **agent's reaction on a message with files** — it lands: never shown, with no look of any kind
+- **agent's reaction** — it lands on his message: the bare emoji, no fill; on a message with files, in the line under them
 - **his reaction** — he picked one: the emoji on a pale orange chip (accent at 20 %), radius 4
 - **can be taken off** — not yet read by a turn: the same chip (looks the same as read by a turn)
 - **read by a turn** — the thread read it, so taking it off does nothing: the same chip
@@ -1119,7 +1118,7 @@ no shot: herdr's own, opened by his hand alone; its look is the theme's colours 
 19. phases tick button: read by the thread and open. being saved and ticked.
 20. tab pill status dot: idle agent and plain shell. a blocked pane in a split tab is not shown.
 21. slash menu: the picked row and the other rows, white on white.
-22. his reaction: can be taken off, and read by a turn. an agent's reaction on a message with files is never shown.
+22. his reaction: can be taken off, and read by a turn.
 23. picture squares: being made, gone and unreadable. waiting picture in the quill: preview being made and preview failed.
 24. file in a reply: there and gone.
 25. ↓ pill: with new messages below and without.

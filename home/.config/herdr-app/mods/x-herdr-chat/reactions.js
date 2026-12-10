@@ -2,6 +2,8 @@
 // rewritten whole, one `{at, emoji, messageId}` a line, an unreact the line gone (its hooks/reactions.ts
 // `myReactionsText`); the chat draws them and writes nothing there
 
+import { lineOwnerId } from './files.js';
+
 export const REACTIONS_DIR = '.claude/shelf/reactions';
 
 /** @typedef {{ at: number, emoji: string, messageId: string }} Reaction */
@@ -28,15 +30,16 @@ export function reactionsOf(text) {
 
 /**
  * the emojis a bubble shows, oldest first and each once: a reaction names any transcript line of the message, so the
- * caller says which lines fold into this bubble
- * @param {readonly Reaction[]} reactions
- * @param {(messageId: string) => boolean} isOn
+ * caller says which row a line folds into
+ * @param {readonly Reaction[]} reactions @param {string} rowId
+ * @param {(messageId: string) => string | undefined} rowIdOf
  */
-export function emojisOn(reactions, isOn) {
+export function emojisOn(reactions, rowId, rowIdOf) {
+    const id = lineOwnerId(rowId);
     return [
         ...new Set(
             reactions
-                .filter((r) => isOn(r.messageId))
+                .filter((r) => rowIdOf(r.messageId) === id)
                 .sort((a, b) => a.at - b.at)
                 .map((r) => r.emoji),
         ),

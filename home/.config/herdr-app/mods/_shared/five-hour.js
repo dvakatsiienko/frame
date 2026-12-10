@@ -41,7 +41,7 @@ export function fiveHourOf(file, now) {
 
 /**
  * the words beside the window: over the pace -N%, room +N%, its colour alone telling red from green (his 14:36 pick: ⛽
- * marks the window, 🔥 stays keep-hot's), and ⏳ to the
+ * marks the window, 🔥 stays keep-hot's), and the time to the
  * reset, rounded up as cc's «resets in 1 min» so it never reads 0m
  * @param {FiveHour | null} five
  * @returns {{ isOver: boolean, pace: string | null, reset: string | null }}
@@ -55,6 +55,6 @@ export function fivePace(five) {
         reset:
             m === null
                 ? null
-                : `⏳ ${m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`}`,
+                : `${m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`}`,
     };
 }

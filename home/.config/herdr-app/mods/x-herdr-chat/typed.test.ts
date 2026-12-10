@@ -9,6 +9,22 @@ describe('his message is shown as he typed it', () => {
         );
     });
 
+    test.each([
+        [
+            'see https://a-b.app/cover.\nNext',
+            'see <https://a-b.app/cover>\\.\\\nNext',
+        ],
+        ['(https://a.b/x_y?q=1&r=*2*)', '\\(<https://a.b/x_y?q=1&r=*2>\\*\\)'],
+        ['https://a.b/Foo_(bar), then', '<https://a.b/Foo_(bar)>, then'],
+        ['https://a.b/', '<https://a.b/>'],
+        ['https://', 'https://'],
+    ])(
+        'an address in %j is a link to itself, with no escape in it',
+        (typed, drawn) => {
+            expect(typedMarkdown(typed)).toBe(drawn);
+        },
+    );
+
     test('a single line break is kept as a break', () => {
         expect(typedMarkdown('one\ntwo')).toBe('one\\\ntwo');
     });

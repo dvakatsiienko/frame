@@ -213,10 +213,7 @@ export default class FleetStats extends View {
                                     el.child(
                                         stat(
                                             '⏳',
-                                            (pace.reset ?? '').replace(
-                                                /^⏳ /,
-                                                '',
-                                            ),
+                                            pace.reset ?? '',
                                             t.foreground,
                                         ),
                                     ),

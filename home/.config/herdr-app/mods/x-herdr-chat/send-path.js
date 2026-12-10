@@ -314,11 +314,18 @@ export function createSendPath({
      * pulls every queued message of his into its input; the chat empties that input, puts the crossed one back in his
      * quill and sends the others again in their order. offered only while its screen says ↑ edits the queue
      * @param {string} queued the crossed message as Claude Code queued it @param {Context} cx
+     * @param {() => void} done told once it is over, taken back or not
      */
-    function unsend(queued, cx) {
+    function unsend(queued, cx, done) {
         const address = shownAddress();
         const file = shownFile();
-        if (!address || !file || typingInto.has(address)) return;
+        if (!address || !file || typingInto.has(address)) {
+            done();
+            return say(
+                'Not taken back: the chat is typing into this thread',
+                cx,
+            );
+        }
         typingInto.add(address);
         cx.spawn(async (cx) => {
             try {
@@ -412,6 +419,7 @@ export function createSendPath({
             } catch (error) {
                 say(`Not taken back: ${String(error)}`, cx);
             } finally {
+                done();
                 typingInto.delete(address);
                 cx.notify();
             }

@@ -7,6 +7,9 @@ import { fileLinks, isPicture } from './file-links.js';
 /** the files his message sent, a row of their own under it @param {string} id */
 export const isSentRow = (id) => id.endsWith(SENT_ROW);
 const SENT_ROW = '#sent';
+/** the message a row's dim line speaks for: his files' row carries his message's @param {string} id */
+export const lineOwnerId = (id) =>
+    isSentRow(id) ? id.slice(0, -SENT_ROW.length) : id;
 
 /** the × under a message still in Claude Code's queue, its own row so the list's item click takes it back @param {string} id */
 export const isUnsendRow = (id) => id.endsWith(UNSEND_ROW);

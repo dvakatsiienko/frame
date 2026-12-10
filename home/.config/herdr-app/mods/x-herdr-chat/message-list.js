@@ -63,7 +63,7 @@ export const placeKey = (file) => `place:${file}`;
  * @property {(row: Row, press: { x: number, y: number } | null, cx: Context) => void} react the reaction picker on a bubble, at his press in window px
  * @property {ReturnType<typeof import('./message-row.js').createMessageRows>} rows
  * @property {(note: string, cx: Context) => void} say a note under the quill
- * @property {(queued: string, cx: Context) => void} unsend a waiting message's ×: back out of Claude Code's queue
+ * @property {(queued: string, cx: Context, done: () => void) => void} unsend a waiting message's ×: back out of Claude Code's queue, `done` once that worked or failed
  */
 
 // how long after his press ends a let-go text view draws its note links again: past a double or a triple click's next
@@ -325,7 +325,7 @@ export function createMessageList(deps) {
                 else if (press?.kind === 'pictures')
                     deps.pictures.show(press.files, press.at, cx);
                 else if (press?.kind === 'unsend')
-                    deps.unsend(press.queued, cx);
+                    deps.unsend(press.queued, cx, press.done);
                 else if (press?.kind === 'file') openFile(press.path, cx);
                 else if (press?.kind === 'note' && press.id !== shutNote)
                     deps.openNote(press.id, pressedAt, cx);

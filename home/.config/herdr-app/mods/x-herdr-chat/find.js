@@ -74,15 +74,16 @@ function readLine(line, from) {
             at.push(from + i);
         }
     };
-    // an escaped char and a code span are read as written, an entity as its char; a `\` that ends the line breaks it
+    // an escaped char, a code span and an autolink's address are read as written, an entity as its char; a `\` that ends the line breaks it
     let done = 0;
     for (const m of line.matchAll(
-        /\\([!-/:-@[-`{-~])|(?<!(?<!\\)`)(`+)(?!`)(.+?)(?<!`)\2(?!`)|\\$|&(amp|lt|gt|quot|nbsp|#39);/g,
+        /\\([!-/:-@[-`{-~])|(?<!(?<!\\)`)(`+)(?!`)(.+?)(?<!`)\2(?!`)|\\$|&(amp|lt|gt|quot|nbsp|#39);|<(https?:\/\/[^\s<>]+)>/g,
     )) {
         add(done, m.index, false);
         done = m.index + m[0].length;
         if (m[1]) add(done - 1, done);
         else if (m[2]) add(m.index + m[2].length, done - m[2].length);
+        else if (m[5]) add(m.index + 1, done - 1);
         else if (m[4]) {
             mask += LITERAL;
             text += ENTITIES[m[4]] ?? '';

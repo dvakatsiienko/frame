@@ -28,6 +28,8 @@ test('a bubble shows the reactions on any of its lines, oldest first, each once'
             { at: 3, emoji: '🤔', messageId: 'other' },
         ]),
     );
-    const isOn = (id: string) => id.startsWith('part-');
-    expect(emojisOn(reactions, isOn)).toEqual(['✅', '🎉']);
+    const rowIdOf = (id: string) => (id.startsWith('part-') ? 'm1' : id);
+    // a message with files draws its line on the files' row
+    for (const id of ['m1', 'm1#sent'])
+        expect(emojisOn(reactions, id, rowIdOf)).toEqual(['✅', '🎉']);
 });

@@ -53,7 +53,7 @@ describe('the 5h pace beside the window', () => {
     });
 
     test('the time to reset reads in hours and minutes', () => {
-        expect(paceOfFile(oneHourIn(24)).reset).toBe('⏳ 4h 0m');
+        expect(paceOfFile(oneHourIn(24)).reset).toBe('4h 0m');
     });
 
     test.each([

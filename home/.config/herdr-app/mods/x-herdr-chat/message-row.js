@@ -724,7 +724,7 @@ export function createMessageRows(deps) {
          * a click on a row: a tool call opens or closes, a folded reply opens whole, pictures open in the viewer,
          * a file in its app, a note in its box
          * @param {readonly Row[]} rows @param {string} key @param {string | null} [picture] the square pressed, by its id
-         * @returns {{ kind: 'redraw' } | { kind: 'pictures', files: string[], at: number } | { kind: 'file', path: string } | { kind: 'unsend', queued: string } | { kind: 'note', id: string } | null}
+         * @returns {{ kind: 'redraw' } | { kind: 'pictures', files: string[], at: number } | { kind: 'file', path: string } | { kind: 'unsend', queued: string, done: () => void } | { kind: 'note', id: string } | null}
          */
         press(rows, key, picture = null) {
             const id = key.replace(/#(?:above|below)$/, '');
@@ -734,8 +734,14 @@ export function createMessageRows(deps) {
             if (pressed && isUnsendRow(id)) {
                 if (!pressed.queued) return null;
                 // the bubble leaves at the press, before the pull: his words are on their way back (his 20:24 «clunky»)
-                takenBack.add(id.slice(0, -'#unsend'.length));
-                return { kind: 'unsend', queued: pressed.queued };
+                const waiting = id.slice(0, -'#unsend'.length);
+                takenBack.add(waiting);
+                return {
+                    // a pull that took it removed its row: one still queued shows again
+                    done: () => takenBack.delete(waiting),
+                    kind: 'unsend',
+                    queued: pressed.queued,
+                };
             }
             // a click in a tool call's card moves no fold and asks no redraw, so his selection there stays
             if (pressed?.kind === 'tool')

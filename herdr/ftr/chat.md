@@ -58,6 +58,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - decision: read on his ask, never all on open: the read of every slice, not the parse or the draw, took the time (2.1 s of 2.3 s, clio's 56 MB thread)
 - ⬜ his messages sit in bubbles on the right, Claude's on the left (FRM-562)
   - then his words sit in an accent-tinted bubble on the right, Claude's in a quiet bubble on the left
+  - and an address he typed is a link that reads as typed, the full stop after it left out (FRM-723, 10 Dec)
   - and in a theme whose bubble is the page's own colour, his light one, a reply's bubble has a thin outline (dima, 10 Dec 09:41)
   - and a bubble takes at most 80 % of the list's width; his words are drawn exactly as he typed them, no markdown, every line break kept
   - decision: their bubbles, after shepherdr's chat (dima, 21:13)
@@ -107,7 +108,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given an agent reacts on a message of his (cc's `react` tool, kept by x-mod-stash in `~/.claude/shelf/reactions/<sid>.jsonl`)
   - then its emoji sits at the left of that bubble's dim line, after the smiley, within 3 s on a still thread, at the line's own size so nothing below moves
   - and a swap shows only the newest, an unreact takes it away, a reaction on any part of a joined bubble shows on that bubble
-  - ⬜ and his message with pictures or files shows none of an agent's reactions today
+  - ⬜ and on his message with pictures or files it shows in the line under them (FRM-723, 10 Dec)
   - decision: the chat only draws the stash's record, never writes it
 - ⬜ his reaction on a bubble (FRM-582 B)
   - makes: one reaction row in `~/.claude/shelf/herdr-joins/<sid>.jsonl` on an agent's message; on his own message an entry in `~/.config/herdr-app/data/x-herdr-chat/own-reactions.json`
@@ -319,7 +320,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - when dima clicks ↩️, beside its time, on one before it joins
   - then the thread never receives it and its text is back in his quill, before anything he had typed there
   - and the others queued with it are sent again in their order
-  - and the bubble goes at the press and the cursor sits in the quill; one a turn took first says «It joined the turn first»
+  - and the bubble goes at the press and the cursor sits in the quill; one a turn took first says «It joined the turn first»; one still queued when the pull ends shows again (FRM-723, 10 Dec)
   - and when a message cannot be sent again, or Claude's box cannot be emptied, what was pulled comes back to the quill and the line over the meters says so
   - decision: FRM-563 builds the undo on his waiting row, after his 01:39 «looks ugly, and half baked»
   - decision: Claude Code's vim normal mode: the chat presses `i` before ↑ (probed 2026-11-12)

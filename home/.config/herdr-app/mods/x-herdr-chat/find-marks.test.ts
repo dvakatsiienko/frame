@@ -372,6 +372,21 @@ test('a note that joined a turn draws no bubble of its own', () => {
     expect(view.shown([mine], { tools: 'show' } as never)).toEqual([]);
 });
 
+test('a waiting message leaves at its ↩️, and shows again when the pull ends with it still queued', () => {
+    const { view } = createRows();
+    const waiting = {
+        ...reply('waiting-1', 'and the dark one'),
+        isWaiting: true,
+        kind: 'mine',
+        queued: 'and the dark one',
+    } as never;
+    const shown = () => view.shown([waiting], { tools: 'show' } as never);
+    const press = view.press(shown(), 'waiting-1#unsend');
+    expect(shown()).toEqual([]);
+    if (press?.kind === 'unsend') press.done();
+    expect(shown().map((r) => r.id)).toEqual(['waiting-1', 'waiting-1#unsend']);
+});
+
 test('a folded reply paints no mark past its first lines', () => {
     const { notes, view } = createRows();
     view.markTurn([]);

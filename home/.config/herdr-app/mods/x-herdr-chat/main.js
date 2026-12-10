@@ -300,7 +300,8 @@ export default class Chat extends View {
         reactionsOn: (row) =>
             emojisOn(
                 this.feed.reactions(),
-                (id) => this.model.rows[this.model.indexOf(id)]?.id === row.id,
+                row.id,
+                (id) => this.model.rows[this.model.indexOf(id)]?.id,
             ),
         room: () => this.list.room(),
         sent: this.sent,
@@ -326,7 +327,7 @@ export default class Chat extends View {
         rows: this.rows,
         say: (note, cx) => this.say(note, cx),
         threadName: () => this.threadName(),
-        unsend: (queued, cx) => this.sendPath.unsend(queued, cx),
+        unsend: (queued, cx, done) => this.sendPath.unsend(queued, cx, done),
     });
     /** the thread shown: its Claude, its transcript read and watched, its earlier pages */
     feed = createThreadFeed({

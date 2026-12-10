@@ -318,12 +318,16 @@ describe('a note sent now', () => {
                     }) as never,
             );
             w.popped.push(queued);
-            w.path.unsend(queued, {
-                notify: () => {},
-                sleep: async () => {},
-                spawn: (run: (cx: unknown) => unknown) =>
-                    run({ notify: () => {}, sleep: async () => {} }),
-            } as never);
+            w.path.unsend(
+                queued,
+                {
+                    notify: () => {},
+                    sleep: async () => {},
+                    spawn: (run: (cx: unknown) => unknown) =>
+                        run({ notify: () => {}, sleep: async () => {} }),
+                } as never,
+                () => {},
+            );
             await vi.waitFor(() => expect(w.said.length).toBeGreaterThan(0));
             expect([w.note()?.state, w.note()?.text, w.said]).toEqual([
                 state,
@@ -373,12 +377,16 @@ describe('a note sent now', () => {
                 } as never;
             });
             w.popped.push('else', line);
-            w.path.unsend('else', {
-                notify: () => {},
-                sleep: async () => {},
-                spawn: (run: (cx: unknown) => unknown) =>
-                    run({ notify: () => {}, sleep: async () => {} }),
-            } as never);
+            w.path.unsend(
+                'else',
+                {
+                    notify: () => {},
+                    sleep: async () => {},
+                    spawn: (run: (cx: unknown) => unknown) =>
+                        run({ notify: () => {}, sleep: async () => {} }),
+                } as never,
+                () => {},
+            );
             await vi.waitFor(() => expect(w.said.length).toBeGreaterThan(0));
             expect([w.note()?.state, w.note()?.text, w.said]).toEqual([
                 'draft',
@@ -393,6 +401,38 @@ describe('a note sent now', () => {
             ).toBe(code ? `else\n\n${quill}` : quill);
         },
     );
+    test.each([
+        ['a pull that breaks', true],
+        ['a press while the chat types into the thread', false],
+    ])('%s ends with the message shown again', async (_what, isBroken) => {
+        const w = await waiting();
+        let fail = () => {};
+        vi.mocked(hc).mockImplementation(
+            () =>
+                new Promise((_done, no) => {
+                    fail = () => no(new Error('gone'));
+                }),
+        );
+        const run = { notify: () => {}, sleep: async () => {} };
+        const press = (done: () => void) =>
+            w.path.unsend(
+                'else',
+                {
+                    ...run,
+                    spawn: (job: (cx: unknown) => unknown) => job(run),
+                } as never,
+                done,
+            );
+        const first = vi.fn();
+        const second = vi.fn();
+        press(first);
+        expect(first).not.toHaveBeenCalled();
+        press(second);
+        expect(second).toHaveBeenCalledTimes(1);
+        if (!isBroken) return;
+        fail();
+        await vi.waitFor(() => expect(first).toHaveBeenCalledTimes(1));
+    });
     test('another’s × re-sent and stopped at 30 s goes once more, never «Not sent again»', async () => {
         const w = await waiting();
         await w.path.sendNote(w.notes, w.id, 2, CX);
@@ -401,12 +441,16 @@ describe('a note sent now', () => {
             screen: 'Press up to edit queued messages\n───\n❯ \n───',
         });
         w.popped.push('else', line);
-        w.path.unsend('else', {
-            notify: () => {},
-            sleep: async () => {},
-            spawn: (run: (cx: unknown) => unknown) =>
-                run({ notify: () => {}, sleep: async () => {} }),
-        } as never);
+        w.path.unsend(
+            'else',
+            {
+                notify: () => {},
+                sleep: async () => {},
+                spawn: (run: (cx: unknown) => unknown) =>
+                    run({ notify: () => {}, sleep: async () => {} }),
+            } as never,
+            () => {},
+        );
         await vi.waitFor(() => expect(w.said.length).toBeGreaterThan(0));
         expect([t.sends(), w.said]).toEqual([2, [null]]);
     });
@@ -416,12 +460,16 @@ describe('a note sent now', () => {
             screen: 'Press up to edit queued messages\n───\n❯ \n───',
         });
         w.popped.push('else', 'first', 'second');
-        w.path.unsend('else', {
-            notify: () => {},
-            sleep: async () => {},
-            spawn: (run: (cx: unknown) => unknown) =>
-                run({ notify: () => {}, sleep: async () => {} }),
-        } as never);
+        w.path.unsend(
+            'else',
+            {
+                notify: () => {},
+                sleep: async () => {},
+                spawn: (run: (cx: unknown) => unknown) =>
+                    run({ notify: () => {}, sleep: async () => {} }),
+            } as never,
+            () => {},
+        );
         await vi.waitFor(() => expect(w.said.length).toBeGreaterThan(0));
         expect([
             t.sends(),

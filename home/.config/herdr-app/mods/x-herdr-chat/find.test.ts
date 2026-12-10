@@ -138,11 +138,11 @@ describe('each match placed in the markdown drawn (FRM-699)', () => {
     test('his message is read as typed: every mark he typed is there to find', () => {
         const at = row(
             'm',
-            'a **bold** <b>tag</b> and `code`\nsecond line\n\nC:\\dir',
+            'a **bold** <b>tag</b> and `code`\nsecond https://a.b/_x_. line\n\nC:\\dir',
             'mine',
         );
         expect(plainOf(drawnBlocks(at)[0] ?? '')).toBe(
-            'a **bold** <b>tag</b> and `code`\nsecond line\n\nC:\\dir',
+            'a **bold** <b>tag</b> and `code`\nsecond https://a.b/_x_. line\n\nC:\\dir',
         );
         expect(hitsOf([at], '**bold**')).toEqual([{ id: 'm', n: 0 }]);
         expect(sliced(at, '<b>tag')).toEqual(['<b\\>tag']);
@@ -181,7 +181,7 @@ describe('each match placed in the markdown drawn (FRM-699)', () => {
             plainOf(
                 'a <span class="x">b</span> <!-- c --> 1 < 2 > 0 <https://x.y>',
             ),
-        ).toBe('a b  1 < 2 > 0 <https://x.y>');
+        ).toBe('a b  1 < 2 > 0 https://x.y');
     });
 
     test('code in a fence is read as written, the fence lines left out', () => {

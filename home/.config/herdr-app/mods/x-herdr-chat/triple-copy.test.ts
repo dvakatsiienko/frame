@@ -163,6 +163,7 @@ test.each([
         'fix foo.ts (now) - *really*',
     ],
     ['his line breaks', 'first line\nsecond line', 'first line\nsecond line'],
+    ['an address', 'see https://a-b.app/x_y.', 'see https://a-b.app/x_y.'],
 ])('his own message with %s copies as he typed it', (_what, typed, words) => {
     expect(paragraphText(typedMarkdown(typed))).toBe(words);
 });
