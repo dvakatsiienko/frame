@@ -5,6 +5,14 @@ import { View, div } from 'gpui-kit';
 import { layouts, props, run, theme } from 'herdr';
 
 import { createButtons } from './group-buttons.js';
+import { createCharts } from './group-charts.js';
+import { createInputs } from './group-inputs.js';
+import { createLists } from './group-lists.js';
+import { createMenus, dialogBody } from './group-menus.js';
+import { createMotion } from './group-motion.js';
+import { createPictures } from './group-pictures.js';
+import { createSurfaces } from './group-surfaces.js';
+import { createText } from './group-text.js';
 import { SIZE } from './look.js';
 import { partCard } from './part-card.js';
 import { HEADER_HEIGHT, sans } from './ui-type.js';
@@ -19,12 +27,33 @@ const WINDOW_BUTTONS = 88;
 
 export default class Playground extends View {
     /** @type {Group[]} */
-    groups = [createButtons()];
-    shown = 'buttons';
+    groups = [];
+    shown = 'text';
+
+    /** @param {unknown} _props @param {import('gpui-kit').AsyncContext} cx */
+    init(_props, cx) {
+        // a layout block's props come through herdr's props(), never the argument
+        const own = props();
+        if (own?.view) return;
+        this.groups = [
+            createText(),
+            createSurfaces(),
+            createButtons(),
+            createInputs(),
+            createLists(cx),
+            createMenus(cx),
+            createCharts(),
+            createPictures(),
+            createMotion(),
+        ];
+        this.shown = String(own?.group ?? this.shown);
+    }
 
     render() {
         const t = /** @type {Theme} */ (theme());
-        return props()?.view === 'bar' ? this.bar(t) : this.page(t);
+        const { overlay, view } = props() ?? {};
+        if (view === 'dialog') return dialogBody(t, String(overlay));
+        return view === 'bar' ? this.bar(t) : this.page(t);
     }
 
     /** the way out stands in the bar: one press shows another layout @param {Theme} t */

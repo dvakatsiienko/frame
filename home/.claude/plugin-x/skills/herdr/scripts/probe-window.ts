@@ -377,9 +377,12 @@ function launch(
         join(HIS_HOME, 'settings.json'),
         join(PROBE_HOME, 'settings.json'),
     );
-    cpSync(join(HIS_HOME, 'themes'), join(PROBE_HOME, 'themes'), {
-        recursive: true,
-    });
+    // his themes and fonts, so a shot has his colours and his weights
+    for (const dir of ['themes', 'fonts'])
+        cpSync(join(HIS_HOME, dir), join(PROBE_HOME, dir), {
+            dereference: true,
+            recursive: true,
+        });
     const planted = [
         { file: opts.layout, name: 'probe' },
         ...opts.also.map((file) => ({ file, name: basename(file, '.json') })),
