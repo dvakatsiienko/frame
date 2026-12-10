@@ -11,3 +11,8 @@ wish: FRM-685 · legend and the other areas: [FTR.md](../FTR.md)
   - when he presses a group's name at the left
   - then its parts show as cards: the part's name, what it does in plain words, the part itself in its states
   - decision: a plain look from the shared look module: it is a catalogue, the designer draws the look
+- ✅ its «Looks» group answers whether herdr can draw the looks he likes
+  - given the playground shown
+  - when he presses «Looks»
+  - then a glass card over a soft and over a sharp picture, an aperture panel, a hairline table and an LCARS-like free shape stand there, each saying «yes» or «yes, with one limit» and the limit
+  - decision: each sample keeps its own colours, never the theme's, so it reads the same in his light and dark layouts

@@ -8,6 +8,7 @@ import { createButtons } from './group-buttons.js';
 import { createCharts } from './group-charts.js';
 import { createInputs } from './group-inputs.js';
 import { createLists } from './group-lists.js';
+import { createLooks } from './group-looks.js';
 import { createMenus, dialogBody } from './group-menus.js';
 import { createMotion } from './group-motion.js';
 import { createPictures } from './group-pictures.js';
@@ -45,6 +46,7 @@ export default class Playground extends View {
             createCharts(),
             createPictures(),
             createMotion(),
+            createLooks(),
         ];
         this.shown = String(own?.group ?? this.shown);
     }
