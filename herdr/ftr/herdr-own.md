@@ -19,6 +19,9 @@ herdr replaces its own mods at every start, so no edit of ours in them holds: th
   - given a right-click in a Terminal pane, then: Rename, Split right, Split down, Zoom, «Send right-clicks to pane», «Send back to …» for a helper, Close pane; in the tray only where right-clicks go
   - and once right-clicks go to the program, ⇧right-click still opens it
   - and ↑ ↓ and Enter or a click pick, Esc closes; the keys' row and the hovered row can both be lit
+- ⬜ the mac's menu bar
+  - given a press on File, then Close Pane, Close Tab and Close Space run herdr's own commands with no question of ours; View holds Command Palette…, Window holds Go to Tab…, herdr's own picker
+  - decision: these stay: herdr's guide names no setting that changes or hides a menu item (0.1.21), and each shows the key bound to its command
 - ⬜ the new-tab menu
   - given + pressed in the thread header, then a 250 px menu opens: «Terminal», «Start an agent» with the installed ones numbered 1 to 9, «New space», «New worktree…», «Open worktree…»
   - and a click or an agent's number starts it in a new tab; ↑ ↓ do nothing here

@@ -3,7 +3,9 @@ import { beforeEach, expect, test, vi } from 'vitest';
 // the bar takes up a close pressed in one of this mod's popups: it asks about the tab pressed, never the one focused
 // now, once, and after its draw (FRM-723)
 const at = vi.hoisted(() => ({
-    opened: [] as { props: { closeAsk: { tab: string; title: string } } }[],
+    commands: [] as ((command: string) => void)[],
+    focused: { pane: 'p-tbB' as string | null, tab: 'tbB' },
+    opened: [] as { props: { closeAsk: Record<string, string> } }[],
     ran: [] as unknown[][],
     shared: new Map<string, unknown>(),
     waiting: [] as ((cx: unknown) => void)[],
@@ -18,18 +20,24 @@ vi.mock('gpui-kit', () => {
 vi.mock('gpui-base', () => ({}));
 vi.mock('herdr', () => ({
     closeOverlay: vi.fn(),
-    focused: () => ({ tab: 'tbB' }),
+    focused: () => at.focused,
     hc: async () => null,
     home: () => '/Users/me',
-    nextCommand: () => new Promise(() => {}),
+    nextCommand: () => new Promise((take) => at.commands.push(take)),
     openOverlay: (spec: (typeof at.opened)[number]) => at.opened.push(spec),
+    // clio alone in her tab, codie beside a second agent in a split
     panes: () =>
-        ['tbA', 'tbB'].map((tab) => ({
-            focused: tab === 'tbB',
-            pane: `p-${tab}`,
-            program: { agent: true },
+        [
+            ['p-tbA', 'tbA'],
+            ['p-tbB', 'tbB'],
+            ['p-split', 'tbB'],
+        ].map(([pane, tab]) => ({
+            focused: pane === 'p-tbB',
+            name: null,
+            pane,
+            program: { agent: true, name: 'Claude Code' },
             tab,
-            terminal: `t-${tab}`,
+            terminal: `t-${pane}`,
         })),
     props: () => null,
     readTextFile: async () => null,
@@ -78,6 +86,8 @@ const settle = () => {
 beforeEach(() => {
     at.opened.length = 0;
     at.ran.length = 0;
+    at.commands.length = 0;
+    at.focused = { pane: 'p-tbB', tab: 'tbB' };
     at.shared.clear();
     askEnd();
 });
@@ -90,7 +100,7 @@ test('a popup’s close asks about the tab pressed, not the focused one, and onl
     expect(at.opened).toEqual([]);
     settle();
     expect(at.opened.map((o) => o.props.closeAsk.tab)).toEqual(['tbA']);
-    expect(at.opened[0]?.props.closeAsk.title).toBe('Close clio?');
+    expect(at.opened[0]?.props.closeAsk.title).toBe('close clio?');
     // the ask answered, a later draw does not ask again
     askEnd();
     view.render(cx as never);
@@ -105,4 +115,42 @@ test('a press from before the bar started asks nothing', () => {
     view.render(cx as never);
     settle();
     expect(at.opened).toEqual([]);
+});
+
+test('one pane of a split asks about that pane alone', () => {
+    const view = bar();
+    at.shared.set(CLOSE_PRESS, { at: 10, pane: 'p-split' });
+    view.render(cx as never);
+    settle();
+    expect(at.opened.map((o) => o.props.closeAsk)).toEqual([
+        {
+            detail: 'closing the pane ends its agent.',
+            pane: 'p-split',
+            title: 'close Claude Code?',
+        },
+    ]);
+    expect(at.ran).toEqual([]);
+});
+
+test("a tab's only pane asks about the tab", () => {
+    const view = bar();
+    at.shared.set(CLOSE_PRESS, { at: 10, pane: 'p-tbA' });
+    view.render(cx as never);
+    settle();
+    expect(at.opened.map((o) => o.props.closeAsk.tab)).toEqual(['tbA']);
+});
+
+test('⇧⌘W asks about the focused pane, and does nothing while the tray holds the keyboard', async () => {
+    bar();
+    at.commands[0]?.('closepane');
+    await Promise.resolve();
+    expect(at.opened.map((o) => o.props.closeAsk.pane)).toEqual(['p-tbB']);
+    askEnd();
+    at.focused = { pane: null, tab: 'tbB' };
+    await Promise.resolve();
+    at.commands[1]?.('closepane');
+    await Promise.resolve();
+    expect(at.commands.length).toBeGreaterThan(1);
+    expect(at.opened).toHaveLength(1);
+    expect(at.ran).toEqual([]);
 });

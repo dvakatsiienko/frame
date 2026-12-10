@@ -76,6 +76,7 @@ const ALLOWED = {
     'tab.new': { acts: 'none', args: ['argv', 'focus', 'name'] },
     'tab.select': { acts: 'id', args: ['id'] },
     'x-herdr-tab-pills.close': { acts: 'focus', args: [] },
+    'x-herdr-tab-pills.closepane': { acts: 'focus', args: [] },
 } as const satisfies Record<
     string,
     { acts: 'focus' | 'id' | 'layout' | 'none'; args: readonly string[] }

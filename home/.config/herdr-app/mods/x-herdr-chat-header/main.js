@@ -17,6 +17,7 @@ import {
 } from 'herdr';
 
 import { CHAT_ASK, CHAT_DROP, CHAT_SHOWN, chatShownOf } from './chat-asks.js';
+import { pressClose } from './close-press.js';
 import {
     hasNode,
     headerOf,
@@ -61,6 +62,7 @@ export default class ChatHeader extends View {
         for (const e of effects) {
             if ('run' in e) run(...e.run);
             else if ('overlay' in e) openOverlay(e.overlay);
+            else if ('closePane' in e) pressClose({ pane: e.closePane });
             else setShared(CHAT_ASK[e.ask], Date.now());
         }
     }

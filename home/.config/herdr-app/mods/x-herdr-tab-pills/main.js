@@ -28,6 +28,7 @@ import { askDialog } from './close-ask.js';
 import { closePressAfter, closePressedAt } from './close-press.js';
 import { createListDrag } from './drag-view.js';
 import { focusedLine } from './focused-line.js';
+import { itemMenu, menuHeight } from './item-menu.js';
 import { Picker } from './picker.js';
 import {
     ASK_CONTEXT,
@@ -36,6 +37,7 @@ import {
     askBegin,
     askEnd,
     askFocusFirst,
+    closeCommand,
     closeOrAsk,
     closeWords,
     dialogActs,
@@ -44,7 +46,7 @@ import {
     swallow,
 } from './pills.js';
 import { tabDrops } from './tab-drops.js';
-import { MENU_SIZE, menuItems, tabMenu } from './tab-menu.js';
+import { tabItems } from './tab-menu.js';
 import {
     SETTINGS_DIR,
     SETTINGS_FILE,
@@ -153,7 +155,7 @@ export default class TabPills extends View {
         }
         const { overlay, tabMenu: target } = props() ?? {};
         if (target) {
-            this.menu = menuItems(target, overlay);
+            this.menu = tabItems(target, overlay);
             this.menuAt = 0;
             this.handle = cx.focus_handle();
             this.handle.focus();
@@ -165,13 +167,15 @@ export default class TabPills extends View {
             this.picker.init(null, cx);
             return;
         }
-        /** @type {number} the last popup close this bar took up */
+        /** @type {number} the last close pressed elsewhere that this bar took up */
         this.closeSeen = closePressedAt();
-        // ⌘W's command: the focused tab closes by the ×'s rule
+        // ⌘W's command and ⇧⌘W's: the focused tab, or the focused pane alone, closes by the ×'s rule
         cx.spawn(async (cx) => {
             for (;;) {
-                if ((await nextCommand()) === 'close')
-                    this.closeById(focused()?.tab, cx);
+                const command = await nextCommand();
+                const at = focused();
+                if (command === 'close') this.closeTab(at?.tab, cx);
+                if (command === 'closepane') this.closePane(at?.pane, cx);
             }
         });
         // a press lifts a pill, a drag reorders the tabs, a click selects (FRM-664)
@@ -209,36 +213,52 @@ export default class TabPills extends View {
         this.hovered = null;
     }
 
-    // a tab named by its id, captured at the press (⌘W, a pill's menu, the picker), called in the ask as its pill is
+    // a tab named by its id, captured at the press, called in the ask as its pill is
     /** @param {string | null | undefined} id @param {import('gpui-kit').Context} cx */
-    closeById(id, cx) {
+    closeTab(id, cx) {
         const tab = spaces()
             .flatMap((s) => s.tabs)
             .find((c) => c.id === id);
         if (!tab) return;
-        const all = panes();
-        const lead = leadPane(all, tab.id);
-        const others = all
-            .filter((p) => p.tab === tab.id && p !== lead)
-            .map((p) => p.terminal);
-        const name = pillName(
-            tab,
-            [lead?.terminal, ...others],
-            /** @type {Record<string, string> | null} */ (shared(NAMES_KEY)),
-        );
-        this.closeTab(tab, name.label, cx);
+        const mine = panes().filter((p) => p.tab === id);
+        const lead = leadPane(mine, id);
+        const others = mine.filter((p) => p !== lead).map((p) => p.terminal);
+        const name = this.nameOf(tab.name, [lead?.terminal, ...others]);
+        this.closeAsking({ tab: id }, mine, name, cx);
     }
 
-    // Every close of ours: a tab that would end an agent or a running program asks first in the keep-first dialog; an idle
-    // shell's tab closes at once. A read that fails asks: the safe side. One ask at a time: a press while one is
-    // checked or shown does nothing.
-    /** @param {{ id: string }} tab @param {string} name @param {import('gpui-kit').Context} cx */
-    closeTab(tab, name, cx) {
+    // one pane of a split; a tab's only pane is the tab. with no pane (the tray's terminal holds the keyboard) nothing closes
+    /** @param {string | null | undefined} id @param {import('gpui-kit').Context} cx */
+    closePane(id, cx) {
+        const all = panes();
+        const pane = all.find((p) => p.pane === id);
+        if (!pane) return;
+        if (all.filter((p) => p.tab === pane.tab).length === 1)
+            return this.closeTab(pane.tab, cx);
+        const own = pane.name ?? pane.program?.name ?? pane.title;
+        const name = this.nameOf(own, [pane.terminal]);
+        this.closeAsking({ pane: id }, [pane], name, cx);
+    }
+
+    /** @param {string} name @param {(string | null | undefined)[]} terminals */
+    nameOf(name, terminals) {
+        const names = /** @type {Record<string, string> | null} */ (
+            shared(NAMES_KEY)
+        );
+        return pillName({ name }, terminals, names).label;
+    }
+
+    // Every close of ours: what would end an agent or a running program asks first in the keep-first dialog; an idle
+    // shell closes at once. A read that fails asks: the safe side. One ask at a time: a press while one is checked or
+    // shown does nothing.
+    /** @param {import('./close-press.js').CloseTarget} target @param {PaneInfo[]} mine @param {string} name
+     * @param {import('gpui-kit').Context} cx */
+    closeAsking(target, mine, name, cx) {
         if (!askBegin()) return;
         // a copy that closes mid-read (a layout switch) gives the ask back in close(), and its check then opens nothing
         this.isChecking = true;
-        const mine = panes().filter((p) => p.tab === tab.id);
         const agentCount = mine.filter((p) => p.program?.agent).length;
+        const what = 'pane' in target ? 'pane' : 'tab';
         this.hovered = null;
         cx.spawn(async () => {
             await closeOrAsk({
@@ -249,13 +269,13 @@ export default class TabPills extends View {
                         mod: 'x-herdr-tab-pills',
                         props: {
                             closeAsk: {
-                                tab: tab.id,
-                                ...closeWords(name, agentCount),
+                                ...target,
+                                ...closeWords(name, agentCount, what),
                             },
                         },
                         width: 440,
                     }),
-                close: () => run('tab.close', { id: tab.id }),
+                close: () => run(...closeCommand(target)),
                 isGone: () => this.isClosed,
                 panes: mine,
                 read: (terminal) => hc(['get', terminal, '--json']),
@@ -328,7 +348,11 @@ export default class TabPills extends View {
         if (press) {
             this.closeSeen = press.at;
             // the question opens an overlay, so it waits for this draw to end
-            cx.timer.after(0, (cx) => this.closeById(press.tab, cx));
+            cx.timer.after(0, (cx) =>
+                'pane' in press
+                    ? this.closePane(press.pane, cx)
+                    : this.closeTab(press.tab, cx),
+            );
         }
         return this.draw().font_family(sans());
     }
@@ -348,7 +372,7 @@ export default class TabPills extends View {
                 },
             });
         if (this.menu)
-            return tabMenu(
+            return itemMenu(
                 t,
                 this.menu,
                 this.handle,
@@ -453,15 +477,17 @@ export default class TabPills extends View {
                     else if (this.hovered === c.id) this.hovered = null;
                     cx.notify();
                 })
-                .on_mouse_down('right', () =>
+                .on_mouse_down('right', () => {
+                    const tabMenu = { id: c.id, space: space.id };
                     openOverlay({
-                        ...MENU_SIZE,
                         at: 'pointer',
+                        height: menuHeight(tabItems(tabMenu)),
                         kind: 'popup',
                         mod: 'x-herdr-tab-pills',
-                        props: { tabMenu: { id: c.id, space: space.id } },
-                    }),
-                )
+                        props: { tabMenu },
+                        width: 200,
+                    });
+                })
                 .when(isStatusShown, (el) => el.child(tile(t, p)))
                 .child(words())
                 .child(
@@ -487,7 +513,7 @@ export default class TabPills extends View {
                                 .on_mouse_down('left', swallow)
                                 .on_click((_e, cx) => {
                                     cx.stop_propagation();
-                                    this.closeTab(c, name.label, cx);
+                                    this.closeTab(c.id, cx);
                                 }),
                         )
                         .child(

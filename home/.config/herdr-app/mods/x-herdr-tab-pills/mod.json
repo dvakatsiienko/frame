@@ -12,9 +12,11 @@
     },
     "place": "none",
     "shared": [
+        "close-press.js",
         "drag-view.js",
         "drag.js",
         "focus-ring.js",
+        "item-menu.js",
         "tab-drops.js",
         "tab-status.js",
         "thread-facts.js",

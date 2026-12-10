@@ -123,10 +123,19 @@ export async function closeOrAsk({ panes, read, isGone, ask, close }) {
 }
 
 /**
- * the dialog's two choices: Close ends the tab captured at the press, never the one focused now (focus may have moved
+ * herdr's command for a close
+ * @param {import('./close-press.js').CloseTarget} target @returns {[string, Record<string, string>]}
+ */
+export const closeCommand = (target) =>
+    'pane' in target
+        ? ['pane.close', { pane: target.pane }]
+        : ['tab.close', { id: target.tab }];
+
+/**
+ * the dialog's two choices: Close ends the tab or pane captured at the press, never the one focused now (focus may have moved
  * while the dialog was open: the wing killed on 1 Dec was a close that read the focus); Keep only shuts the dialog.
  * the dialog answers once: a held Enter's repeats, or a click after a key, do nothing more
- * @param {{ tab: string }} ask @param {unknown} overlay
+ * @param {import('./close-press.js').CloseTarget} ask @param {unknown} overlay
  * @param {{ closeOverlay: (overlay: any) => unknown, run: (command: string, args: any) => unknown }} herdr
  */
 export function dialogActs(ask, overlay, { closeOverlay, run }) {
@@ -140,7 +149,7 @@ export function dialogActs(ask, overlay, { closeOverlay, run }) {
     return {
         close: once(() => {
             closeOverlay(overlay);
-            run('tab.close', { id: ask.tab });
+            run(...closeCommand(ask));
         }),
         keep: once(() => closeOverlay(overlay)),
     };
@@ -192,16 +201,16 @@ export function askKeyStep(focus, key) {
 export const swallow = (_e, cx) => cx.stop_propagation();
 
 /**
- * the confirm dialog's words for a tab that asks
- * @param {string} name @param {number} agentCount
+ * the confirm dialog's words for a tab or a pane that asks, lowercase as all his ui text (FRM-591:W36)
+ * @param {string} name @param {number} agentCount @param {'tab' | 'pane'} [what]
  */
-export const closeWords = (name, agentCount) => ({
-    detail: `Closing the tab ends ${
+export const closeWords = (name, agentCount, what = 'tab') => ({
+    detail: `closing the ${what} ends ${
         agentCount > 1
             ? `${agentCount} agents`
             : agentCount === 1
               ? 'its agent'
               : 'the program running in it'
     }.`,
-    title: `Close ${name}?`,
+    title: `close ${name}?`,
 });

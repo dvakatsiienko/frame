@@ -31,6 +31,11 @@ const { did, herdr, make, store } = vi.hoisted(() => {
         keys: () => [
             { action: 'tab.rename', keys: 'f2', section: 'global' },
             {
+                action: 'pane.zoom',
+                keys: 'cmd-shift-enter',
+                section: 'global',
+            },
+            {
                 action: 'x-herdr-tab-pills.close',
                 keys: 'cmd-w',
                 section: 'global',
@@ -65,7 +70,8 @@ const { CLOSE_PRESS, closePressAfter, closePressedAt } = await import(
     './close-press.js'
 );
 const { Picker } = await import('./picker.js');
-const { keyHint, menuItems, tabMenu } = await import('./tab-menu.js');
+const { itemMenu, keyHint } = await import('./item-menu.js');
+const { tabItems } = await import('./tab-menu.js');
 
 const cx = {
     focus_handle: () => ({}),
@@ -88,9 +94,9 @@ beforeEach(() => {
 test("the menu's third row, reached by ↓ ↓ Enter, leaves its tab for the question and ends nothing", () => {
     let at = 0;
     const press = keysOf(
-        tabMenu(
+        itemMenu(
             {},
-            menuItems({ id: 'tbA', space: 'sp1' }, 'ov1'),
+            tabItems({ id: 'tbA', space: 'sp1' }, 'ov1'),
             {} as never,
             () => {},
             {
@@ -103,7 +109,7 @@ test("the menu's third row, reached by ↓ ↓ Enter, leaves its tab for the que
     );
     for (const key of ['down', 'down', 'enter']) press({ key }, cx);
     expect(did).toEqual(asked);
-    expect(closePressAfter(0)?.tab).toBe('tbA');
+    expect(closePressAfter(0)).toMatchObject({ tab: 'tbA' });
 });
 
 test('⌃D in the picker leaves the chosen tab for the question and ends nothing', () => {
@@ -114,7 +120,7 @@ test('⌃D in the picker leaves the chosen tab for the question and ends nothing
     keysOf(picker.render())({ key: 'd', modifiers: { control: true } }, cx);
     expect(did.filter(([what]) => what !== 'run')).toEqual(asked);
     expect(did.filter(([what]) => what === 'run')).toEqual([]);
-    expect(closePressAfter(0)?.tab).toBe('tbA');
+    expect(closePressAfter(0)).toMatchObject({ tab: 'tbA' });
 });
 
 test('a press is taken up once, and one from before a reload never', () => {
@@ -127,5 +133,6 @@ test('a press is taken up once, and one from before a reload never', () => {
 test('a row shows the key its command is on, or none', () => {
     expect(keyHint('x-herdr-tab-pills.close')).toBe('⌘W');
     expect(keyHint('tab.rename')).toBe('F2');
+    expect(keyHint('pane.zoom')).toBe('⇧⌘Enter');
     expect(keyHint('tab.new')).toBe('');
 });

@@ -240,10 +240,8 @@ describe('what a press does', () => {
         expect(pressOf('close', { ...at, pane: null })).toEqual([]);
     });
 
-    test('close names this pane', () => {
-        expect(pressOf('close', at)).toEqual([
-            { run: ['pane.close', { pane: 'p1' }] },
-        ]);
+    test('close leaves this pane to the question, and ends nothing itself', () => {
+        expect(pressOf('close', at)).toEqual([{ closePane: 'p1' }]);
     });
 
     test('a hidden panel shows on its press', () => {

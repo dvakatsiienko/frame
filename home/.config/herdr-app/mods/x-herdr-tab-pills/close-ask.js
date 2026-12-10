@@ -1,5 +1,5 @@
-// the keep-first dialog a tab close asks with, for the × and ⌘W alike: Keep green and focused first, Close red; Tab
-// moves the focus, Enter or Space presses the focused button, Esc keeps; the tab is the one captured at the press
+// the keep-first dialog every close of ours asks with: Keep green and focused first, Close red; Tab
+// moves the focus, Enter or Space presses the focused button, Esc keeps; the tab or pane is the one captured at the press
 
 import { h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
@@ -13,7 +13,7 @@ import {
 } from './pills.js';
 import { SIZE } from './ui-type.js';
 
-/** @typedef {{ tab: string, title: string, detail: string }} CloseAsk the dialog's props */
+/** @typedef {import('./close-press.js').CloseTarget & { title: string, detail: string }} CloseAsk the dialog's props */
 
 /**
  * the dialog's view
@@ -92,7 +92,7 @@ export function askDialog(t, ask, handle, act, focus) {
                 .justify_end()
                 .gap(8)
                 .text_size(SIZE.small)
-                .child(button('close', 'Close'))
-                .child(button('keep', 'Keep')),
+                .child(button('close', 'close'))
+                .child(button('keep', 'keep')),
         );
 }

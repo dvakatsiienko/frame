@@ -253,7 +253,7 @@ export class Picker {
         if (k === "down") this.at = (this.at + 1) % pickable.length;
         else if (k === "up") this.at = (this.at + pickable.length - 1) % pickable.length;
         else if (k === "d" && e.modifiers.control) {
-          if (sel?.kind === "ctx") pressClose(sel.ctx.id, props().overlay);
+          if (sel?.kind === "ctx") pressClose({ tab: sel.ctx.id }, props().overlay);
         } else return;
         cx.stop_propagation();
         cx.notify();

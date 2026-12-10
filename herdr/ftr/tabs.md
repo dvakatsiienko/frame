@@ -23,8 +23,8 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - and a right-click on a pill opens our menu: Rename, New tab, Close, each with its key; one row is lit, moved by ↑ ↓ or the pointer, Enter or a click picks it, Esc closes; its Close follows the ×'s rule (FRM-723)
   - and a wheel scroll or a swipe over the bar switches no tab, and a press and drag on a pill never moves the window
   - and the × on a pill asks first when the tab holds anything but an idle shell (an agent, a program started as the tab's own, a shell with a program running in it, or a terminal herdr could not read), and closes an idle shell's tab at once; the × takes a click only while it shows
-  - and the ask is tab-pills' own keep-first dialog: «Keep» green and focused as it opens, «Close» in the theme's `blocked`, orange in his light theme, as the focus ring is; Tab and Shift-Tab move the focus ring between them, Enter or Space presses the focused one, Esc and a click beside it keep the tab (FRM-711:W5–W7, after a wrong button closed clio's tab; herdr's `confirm` closed on Enter)
-  - and it reads «Close <name>?» over what would end: «Closing the tab ends its agent.», «… ends 3 agents.» or «… ends the program running in it.»; a space's last tab gets herdr's own question too
+  - and the ask is tab-pills' own keep-first dialog: «keep» green and focused as it opens, «close» in the theme's `blocked`, orange in his light theme, as the focus ring is; Tab and Shift-Tab move the focus ring between them, Enter or Space presses the focused one, Esc and a click beside it keep the tab (FRM-711:W5–W7, after a wrong button closed clio's tab; herdr's `confirm` closed on Enter)
+  - and it reads «close <name>?» over what would end: «closing the tab ends its agent.», «… ends 3 agents.» or «… ends the program running in it.», all lowercase (FRM-591:W36); a space's last tab gets herdr's own question too
   - and every colour comes from the theme: its `chrome`, `selected` and `input` draw the tray, the shown pill and its edge, set in `themes/itrout-light.json` for his light layout
   - and a thread with a record shows its pretty name, `🌗 🔧 cli | FRM-436`, drawn by x from the record in `~/.claude/shelf/threads.json`; a thread with none («unknown») keeps its registry name, which a live session can never change (`x-herdr-antenna/thread-names.js`, dima 01:02 «why i see old names in herdr's agent list?»)
   - decision: antenna reads each session name once and publishes it (`x-herdr-antenna.names`); the tab bar reads that, never a second naming rule
@@ -33,7 +33,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - given ⌘W is bound to `x-herdr-tab-pills.close` in `~/.config/herdr-app/keys.json`, through the `x:herdr` skill's `keys-change.ts`
   - when he presses ⌘W, then the focused tab, captured at the press, goes through the ×'s rule: an agent anywhere in it, a split's unfocused pane too, or a shell running a program asks in the keep-first dialog; an idle shell's tab and a tab with no terminal close at once
   - and a second ⌘W while the dialog is open, or while the tab is still being read, opens no second dialog
-  - and «Close» closes the tab captured at the press, even when focus moved to another tab meanwhile
+  - and «close» closes the tab captured at the press, even when focus moved to another tab meanwhile
   - decision: the tab's close button is our own × in x-herdr-tab-pills, so it follows the same rule; herdr's native tab bar is not drawn in his layouts
   - decision: a layout without x-herdr-tab-pills has no copy listening, so ⌘W there does nothing: a dead key, never an unasked close
   - not checked: the real ⌘W, Esc and Enter by his hand in his window
@@ -73,5 +73,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - when he presses ⌘D or ⇧⌘D, or a split button a hover brings to a pane's header
   - then a new shell opens to the right or below, 8 px apart, each pane under its own 40 px header
   - and ⌥⌘ with an arrow moves to the pane that side, ⌥⇧⌘ with an arrow swaps with it, ⇧⌘Enter zooms the pane and back; a grip at a pane's top edge drags it to another place in the tab
-  - and ⇧⌘W or the header's × closes the pane and ends what runs in it, with no question of ours
+  - and the header's × closes that pane by the tab ×'s rule: a running program or an agent asks first, «closing the pane ends its agent.», an idle shell goes at once; a tab's only pane is asked about as the tab (FRM-723)
+  - and ⇧⌘W is herdr's own `pane.close`, with no question of ours; `x-herdr-tab-pills.closepane` is the one that asks, bound on his tick
+  - and a right-click in a pane opens herdr's menu ([herdr-own.md](herdr-own.md)); ours, x-herdr-terminal-menu, is the same menu with a «Close pane» that asks, shown once a layout names it in `terminal_menu`
   - and no border or tint marks the focused pane

@@ -1,5 +1,5 @@
 {
     "place": "none",
-    "shared": ["chat-asks.js", "ui-type.js"],
+    "shared": ["chat-asks.js", "close-press.js", "ui-type.js"],
     "title": "x-herdr chat header"
 }

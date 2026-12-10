@@ -273,6 +273,15 @@ describe("the close dialog's choices", () => {
         ]);
     });
 
+    test('Close on one pane of a split ends that pane, not its tab', () => {
+        const calls: unknown[][] = [];
+        dialogActs({ pane: 'p2' }, 'ov1', {
+            closeOverlay: () => {},
+            run: (...args: unknown[]) => calls.push(args),
+        }).close();
+        expect(calls).toEqual([['pane.close', { pane: 'p2' }]]);
+    });
+
     test('a held Enter’s repeat answers nothing more', () => {
         const { acts, calls } = made();
         acts.close();

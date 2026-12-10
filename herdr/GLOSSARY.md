@@ -29,6 +29,7 @@ the words `herdr/FTR.md` and our herdr mods use, each defined once (dima settled
 - **chat look** — his choices for how the chat reads (text size, font, width, spacing, tool calls, his messages, colours, accent), kept in herdr's shared store under `chat.look`; the chat reads it
 - **x-herdr-chat-settings** — the chat settings popover, a herdr mod of its own the header's ⚙ opens; it edits the chat look
 - **x-herdr-chat-header** — the whole top row of a thread, in the Chat view and the Terminal view alike: + Files Changes, search, the chat look's ⚙ and the Chat | Terminal switch; one mod placed twice by the layout
+- **x-herdr-terminal-menu** — our right-click menu of a terminal, herdr's own rows with a «Close pane» that asks
 - **x-herdr-terminal-header** — the head row of the tray (the bottom quick terminal), part of x-herdr-terminal
 - **x-herdr-status** — the status bar along the bottom of the middle column, under the tray: the branch's PR link
 - **fleet stats** — the fleet's last 24 hours at the right end of the bottom band, drawn by x-herdr-fleet-stats from `x fleet stats`: second winds, pushed against slipstreamed, parked, empty wakes, parked now; its rows live in the mod's `stats.json`
