@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-10T06:39:28Z'
+updated_date: '2026-12-10T06:46:16Z'
 labels:
   - s
   - clio-main
@@ -24,10 +24,12 @@ ordinal: 1000
 - [ ] #6 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
 - [ ] #7 f230 ⏳ herdr orbit wisp: a ticked ask looks open until my next turn, so he ticks again — waits for: Monday herdr
 - [ ] #8 f244 ⏳ herdr orbit wisp: a file in an ask's code span shows «copy», should open (14:55 shot) — waits for: the herdr lane
-- [ ] #9 f221 📅 FRM-730 trial: thread resume a fortnight on, his verdict (adopt, shrink or delete) — on: 2026-12-15
-- [ ] #10 f217 📅 slice trial: at most two slices a pr (W2601), read its effect on merges at the halt — on: 2026-12-16
-- [ ] #11 f214 🦥 FRM-368 tilde: the retro over 26 Nov to 2 Dec, then the cut grill — later: dima 14:20 («in a few days»)
-- [ ] #12 f227 🦥 FRM-697 glide rethink: the shape-idea grill with dima — later: dima 18:10 («later, not in the mood right now»)
+- [ ] #9 f248 ⏳ 21 clean frame review trees: `x lane landed FRM-465 --apply` again — waits for: 10:45, the 2 h touch guard
+- [ ] #10 f249 ⏳ Barlow renders from our own fonts folder, unproven (9 Dec) — waits for: the next herdr restart
+- [ ] #11 f221 📅 FRM-730 trial: thread resume a fortnight on, his verdict (adopt, shrink or delete) — on: 2026-12-15
+- [ ] #12 f217 📅 slice trial: at most two slices a pr (W2601), read its effect on merges at the halt — on: 2026-12-16
+- [ ] #13 f214 🦥 FRM-368 tilde: the retro over 26 Nov to 2 Dec, then the cut grill — later: dima 14:20 («in a few days»)
+- [ ] #14 f227 🦥 FRM-697 glide rethink: the shape-idea grill with dima — later: dima 18:10 («later, not in the mood right now»)
 <!-- AC:END -->
 
 ## Implementation Notes
