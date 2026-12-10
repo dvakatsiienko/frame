@@ -511,7 +511,7 @@ function stageRepo() {
     execFileSync(
         'git',
         ['add', 'pkg', 'package.json', 'script/lib/lefthook-rc.sh'],
-        { cwd: repo, env: stageEnv, timeout: 10_000 },
+        { cwd: repo, env: { ...gitEnv(), ...stageEnv }, timeout: 10_000 },
     );
     return {
         bin,
@@ -521,12 +521,16 @@ function stageRepo() {
         left: () => readdirSync(temp),
         repo,
         stage: (script: string, extra: NodeJS.ProcessEnv = {}) =>
-            spawnSync('script/index-run.sh', ['--stage', 'sh', '-c', script], {
-                cwd: repo,
-                encoding: 'utf8',
-                env: { ...stageEnv, ...extra },
-                timeout: 20_000,
-            }),
+            spawnSync(
+                'bash',
+                ['script/index-run.sh', '--stage', 'sh', '-c', script],
+                {
+                    cwd: repo,
+                    encoding: 'utf8',
+                    env: { ...stageEnv, ...extra },
+                    timeout: 20_000,
+                },
+            ),
         stageEnv,
     };
 }
@@ -675,12 +679,12 @@ test('an index with a conflict has no stage copy, and the command still runs', (
     const blob = execFileSync('git', ['rev-parse', ':a.txt'], {
         cwd: s.repo,
         encoding: 'utf8',
-        env: s.stageEnv,
+        env: { ...gitEnv(), ...s.stageEnv },
         timeout: 10_000,
     }).trim();
     execFileSync('git', ['update-index', '--index-info'], {
         cwd: s.repo,
-        env: s.stageEnv,
+        env: { ...gitEnv(), ...s.stageEnv },
         input: `0 ${'0'.repeat(40)}\ta.txt\n100644 ${blob} 1\ta.txt\n100644 ${blob} 2\ta.txt\n`,
         timeout: 10_000,
     });
@@ -704,7 +708,7 @@ test("a plain git commit's hook runs under one owner, its exit kept", () => {
             {
                 cwd: s.repo,
                 encoding: 'utf8',
-                env: commitEnv,
+                env: { ...gitEnv(), ...commitEnv },
                 timeout: 20_000,
             },
         );
@@ -732,7 +736,7 @@ test.each([
     const git = (...args: string[]) =>
         execFileSync('git', args, {
             cwd: s.repo,
-            env: s.stageEnv,
+            env: { ...gitEnv(), ...s.stageEnv },
             timeout: 10_000,
         });
     // the commit holds one path beside the list: the fixture's own script/lib file would be a hit
@@ -749,7 +753,7 @@ test.each([
     const tree = execFileSync('git', ['write-tree'], {
         cwd: s.repo,
         encoding: 'utf8',
-        env: s.stageEnv,
+        env: { ...gitEnv(), ...s.stageEnv },
         timeout: 10_000,
     }).trim();
     git('update-ref', 'HEAD', commitOf(s.repo, tree));
@@ -760,6 +764,7 @@ test.each([
         cwd: s.repo,
         encoding: 'utf8',
         env: {
+            ...gitEnv(),
             ...s.stageEnv,
             GATE_QUEUE_HELD: '',
             X_STATE: mkdtempSync(join(tmpdir(), 'index-run-state-')),
