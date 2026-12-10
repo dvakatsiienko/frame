@@ -5,6 +5,7 @@ import {
     isDropAsked,
     isFreshAsk,
     isShownIn,
+    isThreadSession,
     isViewAsked,
     openingKeys,
     pidFor,
@@ -98,7 +99,29 @@ describe('a terminal’s Claude, by the terminal id in its environment', () => {
             ' 5100       00:20 claude -n clio HC_TERMINAL_ID=t93',
             ' 5200       09:00 claude --print hi HC_TERMINAL_ID=t93',
         ].join('\n');
-        expect(pidFor('t93', both, [2210, 5100, 5200])).toBe(5100);
+        const files = {
+            2210: '{"entrypoint":"sdk-cli","pid":2210}',
+            5100: '{"entrypoint":"cli","pid":5100}',
+            5200: '{"entrypoint":"sdk-cli","pid":5200}',
+        };
+        const threads = Object.entries(files)
+            .filter(([, text]) => isThreadSession(text))
+            .map(([pid]) => Number(pid));
+        expect(pidFor('t93', both, threads)).toBe(5100);
+    });
+
+    // 10 Dec 11:32, his shot: crow's chat said «No thread is shown here yet»
+    test('a thread whose start text holds the words «claude -p» is still its terminal’s', () => {
+        const crow =
+            '36413 03:00:46 claude -n crow --append-system-prompt run `claude -p --json-schema` or --print here HC_TERMINAL_ID=t1gf';
+        expect(isThreadSession('{"entrypoint":"cli"}')).toBe(true);
+        expect(pidFor('t1gf', crow, [36413])).toBe(36413);
+    });
+
+    test('a session file caught mid-write, or one that names no start, counts as a thread’s', () => {
+        expect(isThreadSession('{"entry')).toBe(true);
+        expect(isThreadSession(null)).toBe(true);
+        expect(isThreadSession('{"pid":1}')).toBe(true);
     });
 
     test('a thread up for days outranks one up for hours', () => {

@@ -15,7 +15,7 @@ import { createPages } from './pages.js';
 import { REACTIONS_DIR, reactionsOf } from './reactions.js';
 import { createReader } from './reader.js';
 import { addressIn } from './send.js';
-import { pidFor } from './shown.js';
+import { isThreadSession, pidFor } from './shown.js';
 import { SIDE_NOTES_DIR, sideNotesOf } from './side-notes.js';
 import { loadableSkills } from './skills.js';
 import { sidOf, transcriptPath } from './thread.js';
@@ -225,10 +225,17 @@ export function createThreadFeed(deps) {
             let pid = null;
             if (address)
                 try {
-                    const sessions = (
-                        await readdir(`${home()}/.claude/sessions`)
-                    )
-                        .filter((name) => name.endsWith('.json'))
+                    const dir = `${home()}/.claude/sessions`;
+                    const files = (await readdir(dir)).filter((name) =>
+                        name.endsWith('.json'),
+                    );
+                    const texts = await Promise.all(
+                        files.map((name) =>
+                            readTextFile(`${dir}/${name}`).catch(() => null),
+                        ),
+                    );
+                    const sessions = files
+                        .filter((_name, i) => isThreadSession(texts[i] ?? null))
                         .map((name) => Number(name.slice(0, -5)));
                     const ps = await exec('ps', [
                         'eww',

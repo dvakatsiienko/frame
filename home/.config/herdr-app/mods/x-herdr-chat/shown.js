@@ -26,8 +26,8 @@ export function shownThread(agents, focus, shown) {
 /**
  * the session pid of the Claude in a terminal: the process whose environment names it (`ps eww -o
  * pid=,etime=,command=` over the session pids), never a process with no session file. a Claude its hooks start (crow's
- * `claude -p`) inherits the terminal id and writes a session file too: a print-mode Claude is never the terminal's own,
- * and of the rest the one up longest is
+ * `claude -p`) inherits the terminal id and writes a session file too: `sessions` holds none of those (isThreadSession), and
+ * of the rest the one up longest is the terminal's own
  * @param {string} address @param {string} ps @param {number[]} sessions
  * @returns {number | null}
  */
@@ -35,13 +35,11 @@ export function pidFor(address, ps, sessions) {
     let found = null;
     let longest = -1;
     for (const line of ps.split('\n')) {
-        const [, pid, etime, command = ''] =
-            /^\s*(\d+)\s+(\S+)\s+(.*)$/.exec(line) ?? [];
+        const [, pid, etime] = /^\s*(\d+)\s+(\S+)\s/.exec(line) ?? [];
         const up = secondsUp(etime ?? '');
         if (
             sessions.includes(Number(pid)) &&
             addressIn(line) === address &&
-            !isPrintMode(command) &&
             up > longest
         ) {
             found = Number(pid);
@@ -52,11 +50,18 @@ export function pidFor(address, ps, sessions) {
 }
 
 /**
- * a Claude run for one answer (`-p`, `--print`): its flags stand before the environment ps prints after the command
- * @param {string} command
+ * whether a session file is a thread's, never a Claude run for one answer (`claude -p`): Claude Code writes how it was
+ * started into the file. the process line can't tell: ps prints no quotes, and crow's carries her whole rules, «claude
+ * -p» among their words. a file caught mid-write counts as a thread's: the one up longest still wins
+ * @param {string | null} text
  */
-const isPrintMode = (command) =>
-    /\s(?:-p|--print)(?:\s|$)/.test(` ${command.split(/\s\w+=/)[0]}`);
+export function isThreadSession(text) {
+    try {
+        return !String(JSON.parse(text ?? '')?.entrypoint).startsWith('sdk');
+    } catch {
+        return true;
+    }
+}
 
 /** ps's `etime`, `[[dd-]hh:]mm:ss`, in seconds @param {string} etime */
 function secondsUp(etime) {
