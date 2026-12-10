@@ -77,7 +77,7 @@ wish: FRM-618 · legend and the other areas: [FTR.md](../FTR.md)
   - given the keyboard in the quill or orbit
   - when he presses Tab
   - then focus walks into antenna's rows, each outlined in the accent, and Enter focuses that thread (FRM-618:W1288)
-  - and ⌘] and ⌘[ open the next and the previous thread in his one order, which counts no pins and no space groups
+  - and ⌘] and ⌘[ open the next and the previous thread in the order antenna draws, the pins first, then each space's group when he groups (his tick, 10 Dec 13:10)
 - ⬜ a narrow sidebar turns antenna into a rail of numbers
   - given the sidebar's edge dragged under 160 px
   - when antenna draws
