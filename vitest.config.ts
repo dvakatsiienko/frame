@@ -17,11 +17,25 @@ const herdrShared = {
     },
 };
 
+// herdr gives its mods these modules, and no package here has them. vitest counts a test with an import it can't resolve as
+// related to every file, so 48 herdr tests ran in each commit of any code (FRM-741); a test mocks them, an unmocked one throws
+const HERDR_MODULES = new Set(['gpui-base', 'gpui-kit', 'herdr']);
+const HERDR_MODULE = '\0herdr-module:';
+const herdrModules = {
+    load: (id: string) =>
+        id.startsWith(HERDR_MODULE)
+            ? `throw new Error("${id.slice(HERDR_MODULE.length)} exists only inside herdr: mock it")`
+            : null,
+    name: 'herdr-modules',
+    resolveId: (source: string) =>
+        HERDR_MODULES.has(source) ? HERDR_MODULE + source : null,
+};
+
 // a bg codie's worktree under .claude/worktrees carries a full copy of the tests;
 // without this exclude every count doubles (measured 2026-09-03: 166 = 2 × 83)
 // cc mods (plugin-x/mods/<mod>) import the engine-only `claude-code/testing`; `bun run mods:test` runs them — the scripts beside them stay vitest's
 export default defineConfig({
-    plugins: [herdrShared],
+    plugins: [herdrShared, herdrModules],
     test: {
         // in every worker's start env, so a bun spawn that drops a later process.env write still carries it to x (FRM-148)
         env: { X_TEST: '1' },
