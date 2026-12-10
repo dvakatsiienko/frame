@@ -8,7 +8,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - then the press leaves the ticks file and 🛎️ tick shows again; once the thread takes it, the button reads 😋
   - and a press waiting on an idle thread stays 🍕 however long it waits; 😋 shows only once the published ask is locked, which a turn does, never the stash's 4 s read of the press (his hand-test, 20:52)
   - and his second click takes a tick back until a turn takes it: a press the stash has not read leaves the ticks file, one it has read gets an untick line (`{id, verdict: "untick", at}`) the stash answers by dropping the mark; «↩︎ unticking» shows until it has (dima: «ticked and able to untick until you actually receive them»)
-  - and from the press until the ask leaves, the whole card reads as pressed, with no moment back to open: a green card, its words a step back, «🍕 ticked» on a plain button; a replayed one is blue, «🍕 replay»; only an open ask has the solid button (FRM-723:W23: he ticked one twice)
+  - and from the press until the turn that took it ends, the whole card reads as pressed, with no moment back to open; an ask that turn left unanswered is open again: a green card, its words a step back, «🍕 ticked» on a plain button; a replayed one is blue, «🍕 replay»; only an open ask has the solid button (FRM-723:W23: he ticked one twice)
   - not checked: the stash's side of the untick line, the mods codie's, not landed yet
   - not checked: the click itself, by his hand
 - 🔎 an ask reads as a card in three parts (FRM-620 slice 7, W64–W76)
@@ -52,7 +52,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - and a long one is cut with «…» on one line, with no tooltip; an ask updated in place takes its new starter
   - decision: only who relayed it, never the why — dima, 26 Nov 18:22, of a why under wing 1's own ask: «not needed»
 - ⬜ a file named in an ask's code span opens on a press (FRM-723:W23)
-  - given an ask whose title, body or pick holds a code span with a whole path, a `~/` path, one with a line number, a file with no extension, a folder, a path from the asking thread's folder, or a bare file name exactly one file in that thread's repo has
+  - given an ask whose title, body or pick holds a code span with a whole path, a `~/` path, one with a line number, a file with no extension, a folder, a path from the asking thread's folder, or a bare file name exactly one file in that thread's repo has, one just written too
   - then one row under the ask opens it, 📄 for a file and 📁 for a folder, and it has no copy press
   - and a bare name several files have, a command, a plain word and a path to nothing keep their copy press and have no row; ⌘⇧C copies the first text that still has a press
   - decision: what opens and what Finder only shows stays the chat's rule: a file with no extension is shown in Finder, so a click never runs one

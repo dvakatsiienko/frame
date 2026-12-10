@@ -999,7 +999,7 @@ describe('where a note’s words are painted (FRM-585 B1)', () => {
     });
 });
 
-describe('a note shows where it stands: parked red, ready amber, joined green (FRM-725)', () => {
+describe('a note shows where it stands: parked red, ready blue, joined green (FRM-725)', () => {
     const TEXT = 'parked here, ready there, joined at last';
     const at = (words: string) =>
         passage(words, TEXT.indexOf(words), ROW, TEXT);
@@ -1053,7 +1053,7 @@ describe('a note shows where it stands: parked red, ready amber, joined green (F
         expect(row?.note).toMatchObject({ tone: 'joined', word: 'joined' });
     });
 
-    test('marked ready and back: amber, then red, the joined one never moves', async () => {
+    test('marked ready and back: blue, then red, the joined one never moves', async () => {
         const { joined, parked, w } = await three();
         await w.notes.join(THREAD, parked, 0);
         expect(tones(w).marks[parked]).toBe('ready');

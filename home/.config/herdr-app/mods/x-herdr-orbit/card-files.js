@@ -18,7 +18,7 @@ import {
     previewSize,
     spanFiles,
 } from './pictures.js';
-import { onlyFile, repoFilesArgs } from './span-files.js';
+import { filesListed, repoFilesArgs } from './span-files.js';
 
 const PREVIEW_DIR = 'data/x-herdr-orbit/previews';
 // a preview is drawn at most 104 points tall: three pixels a point keep it sharp on a retina screen
@@ -78,10 +78,10 @@ async function dropCopy(got) {
         await unlink(`${appHome()}/${rel}`).catch(() => {});
 }
 
-/** what git answers, nothing when it refuses @param {string[]} args */
+/** what git answers, null when it refuses @param {string[]} args */
 const git = async (args) => {
     const r = await exec('git', args).catch(/** @returns {null} */ () => null);
-    return r?.code === 0 ? r.stdout : '';
+    return r?.code === 0 ? r.stdout : null;
 };
 
 /**
@@ -116,7 +116,7 @@ export function createCardFiles(deps) {
     const found = new Map();
     /** each path's change time when it was looked at @type {Map<string, string>} */
     const seen = new Map();
-    /** the one file of a name in a thread's repo, by `<cwd>\0<name>`, null for none or several: asked of git once @type {Map<string, string | null>} */
+    /** the one file of a name in a thread's repo, by `<cwd>\0<name>`, null for several: asked of git at each look, so a new file or a moved one counts @type {Map<string, string | null>} */
     const inRepo = new Map();
     let room = ROOM_GUESS;
     /** a look runs alone: one asked meanwhile runs after it, with the newest rows */
@@ -133,36 +133,47 @@ export function createCardFiles(deps) {
     });
 
     /**
-     * each bare file name a code span holds, looked for in its thread's repo when it is not in the thread's own folder
-     * @param {Rows} rows
+     * each bare file name a code span holds, looked for in its thread's repo; one no repo has may stand in the thread's
+     * own folder
+     * @param {Rows} rows @returns {Promise<boolean>} whether any name's file changed
      */
     async function lookInRepos(rows) {
+        /** @type {Map<string, { cwd: string, bare: string, own: string }>} */
+        const names = new Map();
         for (const { asks, cwd } of rows) {
             if (!cwd) continue;
+            const here = {
+                ...where(cwd),
+                inRepo: (/** @type {string} */ dir, /** @type {string} */ n) =>
+                    `${dir}/${n}`,
+            };
             for (const { bare, path } of asks.flatMap((a) =>
-                spanFiles(a, where(cwd)),
-            )) {
-                const key = `${cwd}\0${bare}`;
-                if (!bare || inRepo.has(key)) continue;
-                if ((await changeTimes([path])).has(path)) {
-                    inRepo.set(key, path);
-                    continue;
-                }
-                const top = await git([
-                    '-C',
-                    cwd,
-                    'rev-parse',
-                    '--show-toplevel',
-                ]);
-                const file = onlyFile(await git(repoFilesArgs(cwd, bare)));
-                inRepo.set(key, top && file ? `${top.trim()}/${file}` : null);
-            }
+                spanFiles(a, here),
+            ))
+                if (bare)
+                    names.set(`${cwd}\0${bare}`, { bare, cwd, own: path });
         }
+        let isChanged = false;
+        for (const [key, { bare, cwd, own }] of names) {
+            const top = await git(['-C', cwd, 'rev-parse', '--show-toplevel']);
+            const listed = top && (await git(repoFilesArgs(cwd, bare)));
+            const files = filesListed(listed || '');
+            const file =
+                files.length > 1
+                    ? null
+                    : top && files[0]
+                      ? `${top.trim()}/${files[0]}`
+                      : own;
+            if (inRepo.get(key) === file) continue;
+            inRepo.set(key, file);
+            isChanged = true;
+        }
+        return isChanged;
     }
 
     /** @param {Rows} rows @param {string[]} steered the files waiting in steer boxes, a picture's thumb drawn from its copy */
     async function lookOnce(rows, steered) {
-        await lookInRepos(rows);
+        let isChanged = await lookInRepos(rows);
         /** @type {Map<string, boolean>} each path, and whether it is a picture */
         const named = new Map([
             ...rows
@@ -180,9 +191,8 @@ export function createCardFiles(deps) {
                 (p) => /** @type {[string, boolean]} */ ([p, isPictureName(p)]),
             ),
         ]);
-        if (!named.size) return false;
+        if (!named.size) return isChanged;
         const times = await changeTimes([...named.keys()]);
-        let isChanged = false;
         for (const [path, isPicture] of named) {
             const { isFolder = false, time } = times.get(path) ?? {};
             if (found.has(path) && seen.get(path) === time) continue;

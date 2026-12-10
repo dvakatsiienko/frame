@@ -38,6 +38,7 @@ import { pressButton } from './press-button.js';
 import { LOCKED_TIP } from './steer-kit.js';
 import { ORDER_KEY } from './thread-keys.js';
 import { linkOf } from './ticket-link.js';
+import { tint } from './tint.js';
 
 // an ask's title and body sizes, two looks for his pick: A the title at today's size, the body a step under it; B the
 // title a step larger, the body at today's size
@@ -50,8 +51,6 @@ const LOOK = LOOKS.a;
 const TAG_GAP = 6;
 // a pressed card: its verdict's hue behind it and on its edge, its words a step back
 const PRESSED = { bg: '1f', border: 'b3', words: 0.7 };
-/** a theme colour made see-through @param {import('./deck-types.js').Color} color @param {string} alpha @returns {import('./deck-types.js').Color} */
-const tint = (color, alpha) => `#${color.slice(1, 7)}${alpha}`;
 // a quoted command's font: his terminal's, as the chat's mono look reads it
 const MONO = () => String(settings().font_family ?? 'JetBrains Mono');
 

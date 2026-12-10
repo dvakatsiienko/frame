@@ -8,7 +8,15 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import {
+    afterAll,
+    beforeAll,
+    beforeEach,
+    describe,
+    expect,
+    test,
+    vi,
+} from 'vitest';
 
 import { macExec } from '../_shared/mac-exec.ts';
 import {
@@ -26,6 +34,7 @@ type Drawn = {
     kind: string;
 };
 const at = vi.hoisted(() => ({
+    home: '/Users/me',
     opened: [] as string[][],
     urls: [] as string[],
     zoom: 1,
@@ -82,7 +91,7 @@ vi.mock('herdr', () => ({
         }
         return macExec(program, args);
     },
-    home: () => '/Users/me',
+    home: () => at.home,
     layout: () => null,
     run: vi.fn(),
     setShared: vi.fn(),
@@ -459,6 +468,12 @@ describe('the copy presses', () => {
 describe('a file in a code span opens', () => {
     const repo = realpathSync(mkdtempSync(join(tmpdir(), 'ask-span-')));
     const cwd = join(repo, '_clio');
+    beforeAll(() => {
+        at.home = repo;
+    });
+    afterAll(() => {
+        at.home = '/Users/me';
+    });
     for (const dir of ['_clio/notes', 'rules', 'a', 'b'])
         mkdirSync(join(repo, dir), { recursive: true });
     for (const file of [
@@ -475,6 +490,14 @@ describe('a file in a code span opens', () => {
         ['add', '.'],
     ])
         macExec('git', ['-C', repo, ...args]);
+    // written since, in no commit
+    for (const file of [
+        '_clio/here-too.md',
+        'a/here-too.md',
+        'a/My File.md',
+        'b/fresh.md',
+    ])
+        writeFileSync(join(repo, file), '');
     /** the openers and the copy presses a card draws for one code span, in the part of the ask it stands in */
     const doors = async (span: string, part: 'title' | 'body' | 'pick') => {
         const said = { body: 'words', pick: 'go', title: 'a title' };
@@ -512,6 +535,13 @@ describe('a file in a code span opens', () => {
                 '📄 today.md',
             ],
             ['a folder', `${repo}/rules/`, '📁 rules'],
+            ['a path from his home', '~/rules/brief.md', '📄 brief.md'],
+            [
+                'a path with an escaped space',
+                `${repo}/a/My\\ File.md`,
+                '📄 My File.md',
+            ],
+            ['a name one new file has', 'fresh.md', '📄 fresh.md'],
             [
                 'a name one file in its repo has',
                 'fleet-identity.md',
@@ -523,6 +553,10 @@ describe('a file in a code span opens', () => {
 
         test.each([
             ['a name several files have', 'twice.md'],
+            [
+                'a name several files have, one in the thread’s folder',
+                'here-too.md',
+            ],
             ['a command', 'bun test rules/brief.md'],
             ['a command on a whole path', `cat ${repo}/rules/brief.md`],
             ['a word a folder shares', 'notes'],
@@ -532,7 +566,30 @@ describe('a file in a code span opens', () => {
         });
     });
 
-    test('⌘⇧C copies the first text that still has a press', () => {
+    test('a name is looked for again as its files change, and a new answer is drawn', async () => {
+        const named = 'later.md';
+        const thread = {
+            asks: [
+                {
+                    ...(look as object),
+                    text: `see \`${named}\` and \`${repo}/rules/${named}\``,
+                },
+            ],
+            cwd,
+            name: 'clio',
+            sid: 's1',
+        };
+        expect((await doors(named, 'body')).rows).toEqual([]);
+        writeFileSync(join(repo, 'rules', named), '');
+        expect(await files.look([thread] as never)).toBe(true);
+        expect((await doors(named, 'body')).rows).toEqual([`📄 ${named}`]);
+        writeFileSync(join(repo, 'a', named), '');
+        // the paths are the same as before: the name's own answer is what changed
+        expect(await files.look([thread] as never)).toBe(true);
+        expect((await doors(named, 'body')).rows).toEqual([]);
+    });
+
+    test('⌘⇧C copies the first text that still has a press', async () => {
         const ask = {
             ...(look as object),
             body: `\`${repo}/rules/brief.md\` then \`git status\``,
@@ -541,6 +598,7 @@ describe('a file in a code span opens', () => {
         const thread = { asks: [ask], cwd, name: 'clio', sid: 's1' };
         const c = cx();
         const said = { ...ask, text: ask.body };
+        await files.look([{ ...thread, asks: [said] }] as never);
         expect(view.copyFirst(c as never, thread as never, said as never)).toBe(
             'git status',
         );

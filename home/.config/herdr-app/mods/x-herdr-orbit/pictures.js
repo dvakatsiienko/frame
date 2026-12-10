@@ -28,8 +28,8 @@ export const spanFiles = (ask, { cwd, home, inRepo }) =>
         const place =
             copy.kind === 'span' ? spanPlace(copy.text, home, cwd) : null;
         if (!place) return [];
-        const found = place.bare && cwd ? inRepo(cwd, place.bare) : null;
-        return [{ ...place, path: found ?? place.path, span: copy.text }];
+        const path = place.bare && cwd ? inRepo(cwd, place.bare) : place.path;
+        return path ? [{ ...place, path, span: copy.text }] : [];
     });
 
 /**
@@ -142,7 +142,7 @@ export function pressPicture(shown, path, isCmd, now, doors) {
 
 /* Types */
 
-/** @typedef {{ home: string, cwd: string | null, inRepo: (cwd: string, name: string) => string | null }} Where his home, for a `~` path; the asking thread's folder; the one file of a name in its repo, null until looked for and for none or several */
+/** @typedef {{ home: string, cwd: string | null, inRepo: (cwd: string, name: string) => string | null }} Where his home, for a `~` path; the asking thread's folder; the one file of a name in its repo, null until looked for and for several */
 /** @typedef {{ path: string, name: string, isLink: boolean, isPicture: boolean, isSpan: boolean }} Attachment `isSpan`: only a code span names it */
 /**
  * @typedef {{ kind: 'picture', path: string, name: string, isLink: boolean, rel: string, w: number, h: number }

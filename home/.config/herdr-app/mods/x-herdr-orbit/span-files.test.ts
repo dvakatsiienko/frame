@@ -11,7 +11,9 @@ test.each([
     ['/a/b.ts:12:3', '/a/b.ts'],
     ['/a/b.ts:12-40', '/a/b.ts'],
     ['./b.ts', '/repo/app/b.ts'],
-    ['../b.ts', '/repo/app/../b.ts'],
+    ['../b.ts', '/repo/b.ts'],
+    ['/a/x/../b.ts', '/a/b.ts'],
+    ['/a/My\\ File.md', '/a/My File.md'],
     ['.zshrc', '/repo/app/.zshrc'],
 ])('%s may be a file', (span, path) => {
     expect(at(span)).toBe(path);
