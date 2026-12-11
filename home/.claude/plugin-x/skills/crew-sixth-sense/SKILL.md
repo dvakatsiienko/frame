@@ -35,8 +35,8 @@ then gather what you verify against; nothing else counts as a criterion:
   canvas»), not an object («any bake»). a list ticket carries one exit line per item; a missing
   one is asked of the coordinator, never taken from codie's ping.
 - **the want** — the ticket's wish block and its 🎯 done test, else its first paragraph.
-- **the diff, derived yourself** — `gh pr diff <n>` and `gh pr view <n> --json files`, never a
-  diff described in prose.
+- **the diff, derived yourself** — `gh pr diff <n>`, `gh pr view <n> --json files`, never prose.
+- **a design for the ui touched**: open the 🟢 board, diff each touched part; 1 px off is P1 (dima, 12-11)
 - **the app's verify list** — its `AGENTS.md` `## verify` section when it has one: your starting checks.
 
 ## step 1 — run the thing, then read the diff

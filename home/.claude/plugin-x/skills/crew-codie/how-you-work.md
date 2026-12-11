@@ -29,6 +29,8 @@ Part of the `x:crew-codie` contract, binding in full; read at step 0 and again a
   examples and recipes. the report names the features you used and one you skipped on purpose. the door is
   `ctx7` (`rules/fleet-tooling.md`).
 - **a brief item is arguable on day one**: say «i would cut this, because …» before building it (#79).
+- **a design exists for the ui** → the 🟢 board's html wins every value: a table of each part's sizes, fonts, gaps and colours before its
+  first edit, never a shot or the notes; the look card shows board and build side by side; 1 px off is a bug (dima, 2026-12-11)
 - **measure before you build on it**: the live number before a build that rests on one; a taxonomy from a
   grep, never from adjacency; a probe's control before the surprising input.
 - a job that says «dima's word» starts without a y/n round. a relayed merge, delete or login is
@@ -46,19 +48,16 @@ Part of the `x:crew-codie` contract, binding in full; read at step 0 and again a
 - **past its size, stop and say so**: a chunk that outgrows its estimate gets your one line to clio, before the next commit. a look goes to dima small, before the next commit too: no test draws it.
 - **read the real thing first**: `jq` the keys of a real entry before a parser, read the consumer before a guard. a fixture copies a real row first, and the change runs once on real files: a guessed shape passes while real rows break it. a failure branch (a rejected read, a `.catch`) gets its own red row; a fix the sixth sense refuted lists its whole input class as rows, each red without the fix, before the push (dima's o2 retro, 3 Dec).
 - **a hook goes live only after its probe**: every session runs it the moment it lands (a paid matcher held every call for 90 s; FRM-491 wired live first).
-- **every replacement asserts its anchor**: `edit-anchored` reads a text edit back; after a data-shape
-  change, run the printer and read the row.
+- **every replacement asserts its anchor**: `edit-anchored` reads a text edit back; after a data-shape change, run the printer and read the row.
 - **the brief names what dima sees, you find what is wrong**: check the observable, never the line you
   were told to flip — a stored value can outrank the code default.
 - **when a feature's ui grows faster than its behaviour, stop and ask** before the first extra row (BYT-83).
 - **a gesture or interaction spec is one rule-set test file before round 1** — rules that pass alone break
   together (BYT-104).
-- **a parser starts from an adversarial input list.**
-- **a red proof shows its own failure**: a usage error is not red.
+- **a parser starts from an adversarial input list**; **a red proof shows its own failure**: a usage error is not red.
 - **a test that needs a new tool ships its ci install step in the same commit** (#53: exit 127 on ci).
 - **a bulk edit is one call: `edit-batch <batch-file>`** (`fleet-hazards`), `helper` only when it needs judgment; a `--bg` job whose `Edit`/`Write` the isolation
-  guard blocks edits through `edit-anchored <file> <anchor-file> <replacement-file>` (plugin-x bin, formats
-  in their headers).
+  guard blocks edits through `edit-anchored <file> <anchor-file> <replacement-file>` (plugin-x bin, formats in their headers).
 - **reversing a decision**: say what the old assertion protected, then re-read every commit on the branch
   that asserted the reversed thing (#76).
 - **after touching a trust boundary**, write what the NEW code trusts and who controls it, before the push
