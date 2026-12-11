@@ -206,7 +206,7 @@ describe('a message has a quiet row for each note on it (FRM-585 B2)', () => {
         note('n2', 'two', 'sent'),
         note('n3', '  '),
         note('n4', 'four', 'sending'),
-        // still his: their words are highlighted, a click opens them (dima, 26 Nov 15:37, FRM-585:W73)
+        // still his: a card each too, as T7 draws them (dima, 11 Dec 16:26, reversing 26 Nov's FRM-585:W73)
         note('n5', 'five', 'draft'),
         note('n6', 'six', 'waiting'),
         note('n7', 'seven', 'taken'),
@@ -219,13 +219,16 @@ describe('a message has a quiet row for each note on it (FRM-585 B2)', () => {
             (r) => (r.id === 'r1' ? noteRows(r, notes) : []),
         );
 
-    test('after its files, in the order he made them; one not typed yet or still his has none', () => {
+    test('after its files, in the order he made them, whatever its state; one not typed yet has none', () => {
         expect(drawn().map((r) => r.id)).toEqual([
             'r1',
             'r1#file-0',
             'r1#note-n1',
             'r1#note-n2',
             'r1#note-n4',
+            'r1#note-n5',
+            'r1#note-n6',
+            'r1#note-n7',
             'tool',
             'r2',
             'r2#file-0',
@@ -238,6 +241,9 @@ describe('a message has a quiet row for each note on it (FRM-585 B2)', () => {
             ['one line', 'joined'],
             ['two', 'sent'],
             ['four', 'sending'],
+            ['five', 'parked'],
+            ['six', 'ready'],
+            ['seven', 'joined'],
         ]);
     });
 
@@ -246,7 +252,7 @@ describe('a message has a quiet row for each note on it (FRM-585 B2)', () => {
             drawn()
                 .map((r) => noteIdOf(r.id))
                 .filter(Boolean),
-        ).toEqual(['n1', 'n2', 'n4']);
+        ).toEqual(['n1', 'n2', 'n4', 'n5', 'n6', 'n7']);
         expect(replyIdOf('r1#note-0b5c-4d')).toBe('r1');
     });
 
@@ -259,14 +265,17 @@ describe('a message has a quiet row for each note on it (FRM-585 B2)', () => {
         ]);
     });
 
-    // the 🔎's round 1 on 574c7f3c: a waiting note whose words show no mark had no door left
-    test('one still his keeps its row while its words show no mark', () => {
-        const rows = noteRows(row('r1'), notes, (n) => n.id !== 'n6');
-        expect(rows.map((r) => noteIdOf(r.id))).toEqual([
-            'n1',
-            'n2',
-            'n4',
-            'n6',
+    test('the first and the last card know it, so the reply strip ends on the last', () => {
+        const rows = noteRows(row('r1'), notes);
+        expect(
+            rows.map((r) => [r.note?.isFirst, r.note?.isLast, r.note?.number]),
+        ).toEqual([
+            [true, false, 1],
+            [false, false, 2],
+            [false, false, 4],
+            [false, false, 5],
+            [false, false, 6],
+            [false, true, 7],
         ]);
     });
 
@@ -275,7 +284,7 @@ describe('a message has a quiet row for each note on it (FRM-585 B2)', () => {
             notesBefore(drawn(), 'r1'),
             notesBefore(drawn(), 'r2'),
             notesBefore(drawn(), 'gone'),
-        ]).toEqual([0, 3, -1]);
+        ]).toEqual([0, 6, -1]);
     });
 });
 

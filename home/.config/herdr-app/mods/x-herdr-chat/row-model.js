@@ -28,7 +28,7 @@ import {
  *   `side`: a note cc's «You should know» showed after the reply (side-notes.js); `relay`: a message between threads (relay.js);
  *   `start`: the quiet row over a thread read back to its first line
  * @property {string} [path] a file row's file
- * @property {{ isMine: boolean, mark: string, number: number, tone: import('./note-states.js').NoteTone, word: string }} [note] a note row's: whether it is on a message of his, its 📝 or a
+ * @property {{ isFirst: boolean, isLast: boolean, isMine: boolean, mark: string, number: number, tone: import('./note-states.js').NoteTone, word: string }} [note] a note row's: whether it is on a message of his, its 📝 or a
  *   grade's thumb, its state's colour, and where it stands
  * @property {string} text his words, the reply's markdown, or the line naming a run of tool calls
  * @property {string | null} at when its line was written, as the transcript stamps it

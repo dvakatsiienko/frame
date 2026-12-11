@@ -13,6 +13,7 @@ import { createMessageRowFiles, hisColumn } from './message-row-files.js';
 import { linkNotes } from './note-links.js';
 import { markColor, noteMarks, toneColor } from './note-marks.js';
 import { noteIdOf, noteRows } from './note-rows.js';
+import { isEmpty } from './note-states.js';
 import { pearlLayers } from './pearl.js';
 import { clockOf, firstWords } from './relay.js';
 import { sideNoteRow, sideNotesByRow } from './side-notes.js';
@@ -90,6 +91,8 @@ export const RELAY_FOLD = 'relay-fold';
 export function createMessageRows(deps) {
     /** a row's padding above and below, by his spacing pick */
     const rowPad = () => ROW_PAD[deps.look().space] ?? ROW_PAD.normal;
+    /** a reply's left strip: the theme's own, else one the edge rule picks @param {Theme} t */
+    const stripOf = (t) => t.reply_strip ?? replyEdge(t);
     // a reply's file rows, made once per reply version (files.js)
     /** @type {Map<string, { version: number, files: Row[] }>} */
     const fileRows = new Map();
@@ -216,28 +219,32 @@ export function createMessageRows(deps) {
                 .cursor_pointer()
                 .child(`▾ Show more · ${fold?.hidden ?? 0} more lines`);
         // T7 and his pick (FRM-591:W66): a reply is bare text with a thin trout-rose strip at its left, or a bubble
-        if (deps.look().replyLook !== 'bubble')
+        if (deps.look().replyLook !== 'bubble') {
+            // T7: the strip runs down the words and the line under them, and on down his notes' cards when they follow,
+            // to the row's edge, where the first card's row takes it up
+            const hasCards = deps.notesOn(row).some((n) => !isEmpty(n));
             return column(
                 v_flex()
+                    .relative()
                     .w_full()
                     .items_start()
                     .gap(3)
                     .child(
+                        div()
+                            .absolute()
+                            .left('0px')
+                            .top('3px')
+                            .bottom(hasCards ? `${-(rowPad() + 2)}px` : '3px')
+                            .w(3)
+                            .when(hasCards, (el) => el.rounded_t(3))
+                            .when(!hasCards, (el) => el.rounded(3))
+                            .bg(stripOf(t)),
+                    )
+                    .child(
                         v_flex()
-                            .relative()
                             .max_w(Math.min(most, 672))
                             .pl(17)
                             .gap(8)
-                            .child(
-                                div()
-                                    .absolute()
-                                    .left('0px')
-                                    .top('3px')
-                                    .bottom('3px')
-                                    .w(3)
-                                    .rounded(3)
-                                    .bg(t.reply_strip ?? replyEdge(t)),
-                            )
                             .child(words)
                             .when(Boolean(fold), (el) => el.child(showMore())),
                     )
@@ -247,6 +254,7 @@ export function createMessageRows(deps) {
                             .child(line ?? detailsLine(row, t)),
                     ),
             );
+        }
         return column(
             v_flex()
                 .w_full()
@@ -702,58 +710,75 @@ export function createMessageRows(deps) {
         const ink = /** @type {import('gpui-kit').Color} */ (
             `${t.foreground}0b`
         );
-        return (
-            h_flex()
-                .w_full()
-                // T7: the first card 4 px under its message's 22 px line, which stands 3 under the words, so 6.5 below
-                // the line's icons; the next ones 5 apart. a row's own padding and its 2 px find edges stand between
-                .mt(row.note?.number === 1 ? 6.5 - rowPad() - 4 : 5 - 4)
-                .when(Boolean(row.note?.isMine), (el) => el.justify_end())
-                .child(
-                    h_flex()
-                        .max_w(672)
-                        .flex_1()
-                        .min_w(0)
-                        .gap(8)
-                        .items_start()
-                        // T7's 3 px strip clipped by the card's round corners: a left border follows the curve, where a
-                        // painted strip under a clip stays square; the 14 px in counts it
-                        .border_l_3()
-                        .border_color(noteStripColor(tone, t))
-                        .pl(11)
-                        .pr(10)
-                        .py(6)
-                        .rounded(8)
-                        .bg(ink)
-                        .cursor_pointer()
-                        .hover((st) => st.bg(t.hover))
-                        .text_size(13)
-                        .line_height('20px')
-                        .text_color(t.muted)
-                        .child(
-                            div()
-                                .flex_none()
-                                .font_semibold()
-                                .text_color(t.foreground)
-                                .child(String(row.note?.number ?? '')),
-                        )
-                        .child(div().flex_1().min_w(0).child(row.text))
-                        // T7: the emoji at the text's own 12 px glyph, a space's 6.6 px before the word
-                        .child(
-                            h_flex()
-                                .flex_none()
-                                .gap(6)
-                                .items_center()
-                                .whitespace_nowrap()
-                                .font_semibold()
-                                .text_color(t.foreground)
-                                .child(
-                                    div().text_size(11).child(NOTE_EMOJI[tone]),
-                                )
-                                .child(row.note?.word ?? ''),
-                        ),
-                )
-        );
+        const isMine = Boolean(row.note?.isMine);
+        // T7: under a reply's strip the cards stand at its words' left edge, the strip running on beside them
+        const isUnderStrip = !isMine && deps.look().replyLook !== 'bubble';
+        const card = h_flex()
+            .w_full()
+            // T7: the first card 4 px under its message's 22 px line, which stands 3 under the words, so 6.5 below the
+            // line's icons; the next ones 5 apart. a row's own padding and its 2 px find edges stand between
+            .mt(row.note?.isFirst ? 6.5 - rowPad() - 4 : 5 - 4)
+            .when(isMine, (el) => el.justify_end())
+            .child(
+                h_flex()
+                    .max_w(672)
+                    .flex_1()
+                    .min_w(0)
+                    .gap(8)
+                    .items_start()
+                    // T7's 3 px strip clipped by the card's round corners: a left border follows the curve, where a
+                    // painted strip under a clip stays square; the 14 px in counts it
+                    .border_l_3()
+                    .border_color(noteStripColor(tone, t))
+                    .pl(11)
+                    .pr(10)
+                    .py(6)
+                    .rounded(8)
+                    .bg(ink)
+                    .cursor_pointer()
+                    .hover((st) => st.bg(t.hover))
+                    .text_size(13)
+                    .line_height('20px')
+                    .text_color(t.muted)
+                    .child(
+                        div()
+                            .flex_none()
+                            .font_semibold()
+                            .text_color(t.foreground)
+                            .child(String(row.note?.number ?? '')),
+                    )
+                    .child(div().flex_1().min_w(0).child(row.text))
+                    // T7: the emoji at the text's own 12 px glyph, a space's 6.6 px before the word
+                    .child(
+                        h_flex()
+                            .flex_none()
+                            .gap(6)
+                            .items_center()
+                            .whitespace_nowrap()
+                            .font_semibold()
+                            .text_color(t.foreground)
+                            .child(div().text_size(11).child(NOTE_EMOJI[tone]))
+                            .child(row.note?.word ?? ''),
+                    ),
+            );
+        if (!isUnderStrip) return card;
+        // the strip from the row's top edge, where the reply's or the card above's ends, to 3 px above the last card's
+        // foot, as T7's column ends it
+        return div()
+            .relative()
+            .w_full()
+            .pl(17)
+            .child(
+                div()
+                    .absolute()
+                    .left('0px')
+                    .top('-2px')
+                    .bottom(row.note?.isLast ? '3px' : '-2px')
+                    .w(3)
+                    .when(Boolean(row.note?.isLast), (el) => el.rounded_b(3))
+                    .bg(stripOf(t)),
+            )
+            .child(card);
     };
 
     /**
@@ -894,11 +919,8 @@ export function createMessageRows(deps) {
                     home(),
                     fileRows,
                     (row) => {
-                        const marked = new Set(marksOf(row).map((m) => m.id));
                         return [
-                            ...noteRows(row, deps.notesOn(row), (n) =>
-                                marked.has(n.id),
-                            ),
+                            ...noteRows(row, deps.notesOn(row)),
                             ...(sides.get(row.id) ?? []).map((note) => {
                                 const id = `${row.id}#side-${note.shownAt}`;
                                 return sideNoteRow(
