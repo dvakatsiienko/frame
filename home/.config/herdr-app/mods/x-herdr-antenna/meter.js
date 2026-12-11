@@ -2,10 +2,31 @@
 // second wind notices and hot where it must
 
 import { h_flex } from 'gpui-base';
-import { div } from 'gpui-kit';
+import { Background, PathBuilder, div } from 'gpui-kit';
 
 import { WIND, meterLevel } from './details.js';
 import { SIZE } from './ui-type.js';
+
+// herdr fills a box with one plain colour only: a gradient is painted as a path over the whole box
+const WHOLE = () =>
+    PathBuilder.fill()
+        .move_to('0%', '0%')
+        .line_to('100%', '0%')
+        .line_to('100%', '100%')
+        .line_to('0%', '100%')
+        .close()
+        .build();
+
+// the first segment's left end is a half circle, as the track's 6 px round end cuts T7's fill; herdr clips a box square
+const ROUND_LEFT = () =>
+    PathBuilder.fill()
+        .move_to(3, '0%')
+        .line_to('100%', '0%')
+        .line_to('100%', '100%')
+        .line_to(3, '100%')
+        .arc_to(3, 3, 0, false, true, 3, '0%')
+        .close()
+        .build();
 
 /** @typedef {Record<string, import('gpui-kit').Color>} Theme */
 
@@ -19,18 +40,60 @@ import { SIZE } from './ui-type.js';
 export function contextBar(t, percent, wind = WIND) {
     const share = Math.max(0, Math.min(percent ?? 0, 100));
     const isHot = percent !== null && meterLevel(percent, wind) === 'hot';
+    // a segment as T7 draws it: a left-to-right gradient from its soft tone, a 1 px ink edge at 30 %, a 1.5 px white
+    // light along its top at 38 %; a later segment tucks 1 px under the one before, so their edges share a line
     const part = (
         /** @type {number} */ from,
         /** @type {number} */ to,
         /** @type {string} */ hue,
-    ) =>
-        div()
+    ) => {
+        const main = t[`meter_${hue}`] ?? t.dim;
+        return div()
             .absolute()
             .top('0px')
             .h_full()
             .left(`${from}%`)
             .w(`${Math.max(0, to - from)}%`)
-            .bg(t[`meter_${hue}`] ?? t.dim);
+            .when(from > 0, (el) => el.ml(-1))
+            .child(
+                window
+                    .paint_path(
+                        from > 0 ? WHOLE() : ROUND_LEFT(),
+                        Background.linear_gradient(
+                            90,
+                            t[`meter_${hue}_soft`] ?? main,
+                            main,
+                        ),
+                    )
+                    .absolute()
+                    .top(0)
+                    .left(0)
+                    .size_full(),
+            )
+            .child(
+                div()
+                    .absolute()
+                    .top(0)
+                    .left(from > 0 ? 0 : 3)
+                    .right(0)
+                    .h(1.5)
+                    .bg(/** @type {import('gpui-kit').Color} */ ('#ffffff61')),
+            )
+            .child(
+                div()
+                    .absolute()
+                    .top(0)
+                    .left(0)
+                    .size_full()
+                    .when(from === 0, (edge) => edge.rounded_l(3))
+                    .border_1()
+                    .border_color(
+                        /** @type {import('gpui-kit').Color} */ (
+                            `${t.foreground}4d`
+                        ),
+                    ),
+            );
+    };
     const notch = (/** @type {number} */ at) =>
         div()
             .absolute()
@@ -62,11 +125,21 @@ export function contextBar(t, percent, wind = WIND) {
                                 `${t.foreground}12`
                             ),
                         )
-                        .border_1()
-                        .border_color(
-                            /** @type {import('gpui-kit').Color} */ (
-                                `${t.foreground}21`
-                            ),
+                        // the track's 13 % edge lies under the fill, as T7's inset edge does: a border on this box would
+                        // clip the fill 1 px inside it
+                        .child(
+                            div()
+                                .absolute()
+                                .top(0)
+                                .left(0)
+                                .size_full()
+                                .rounded(6)
+                                .border_1()
+                                .border_color(
+                                    /** @type {import('gpui-kit').Color} */ (
+                                        `${t.foreground}21`
+                                    ),
+                                ),
                         )
                         .child(part(0, Math.min(share, wind.notice), 'lilac'))
                         .when(share > wind.notice, (el) =>

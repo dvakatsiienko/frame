@@ -31,7 +31,14 @@ const { make } = vi.hoisted(() => ({
         return self;
     },
 }));
-vi.mock('gpui-kit', () => ({ View: class {}, div: make, svg: make }));
+vi.mock('gpui-kit', () => ({
+    PathBuilder: { fill: make, stroke: make },
+    View: class {},
+    div: make,
+    svg: make,
+}));
+// herdr's paint door is a global of its runtime
+(globalThis as unknown as { window: unknown }).window = { paint_path: make };
 vi.mock('gpui-base', () => ({ h_flex: make, v_flex: make }));
 vi.mock('./meter.js', () => ({
     contextBar: (_t: unknown, _percent: unknown, wind: unknown) => {

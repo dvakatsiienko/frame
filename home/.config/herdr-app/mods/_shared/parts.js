@@ -99,15 +99,18 @@ export const stateColor = (t, state) =>
  */
 export function stateStrip(t, state, { height = '100%' } = {}) {
     const isIdle = !state || state === 'idle';
-    return div()
-        .flex_none()
-        .w(isIdle ? 2 : 4)
-        .h(height)
-        .rounded(2)
-        .bg(stateColor(t, state))
-        .when(state === 'working', (bar) =>
-            bar.loop('opacity', { from: 0.35, period: 2000, to: 1 }),
-        );
+    return (
+        div()
+            .flex_none()
+            .w(isIdle ? 2 : 4)
+            .h(height)
+            // a full-height strip is square, cut only by its row's or card's corners, as T7 draws it
+            .when(height !== '100%', (bar) => bar.rounded(2))
+            .bg(stateColor(t, state))
+            .when(state === 'working', (bar) =>
+                bar.loop('opacity', { from: 0.35, period: 2000, to: 1 }),
+            )
+    );
 }
 
 /**

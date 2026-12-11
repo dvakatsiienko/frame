@@ -87,6 +87,8 @@ export function rowBody({
                 .items_center()
                 .child(
                     div()
+                        // herdr sets a line 1 px higher than the browser T7 is drawn in: the margin centres it 1 px lower
+                        .mt(2)
                         .flex_1()
                         .min_w(0)
                         .truncate()
@@ -112,6 +114,8 @@ export function rowBody({
     const waitLine = () =>
         h_flex()
             .h(20)
+            // 1 px lower, as the name: herdr sets text 1 px higher than T7's browser
+            .pt(2)
             .gap(8)
             .items_center()
             .font_family(sans())
@@ -164,7 +168,7 @@ export function rowBody({
                     .absolute()
                     .left('0px')
                     .top('0px')
-                    .h_full()
+                    .bottom('0px')
                     .child(stateStrip(t, state)),
             )
             .child(

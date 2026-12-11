@@ -520,7 +520,7 @@ export default class TabPills extends View {
                             .text_size(SIZE.secondary),
                     )
                     .items_center()
-                    .border_1()
+                    .when(!(isCards && !c.active), (el) => el.border_1())
                     .cursor_pointer()
                     .when(isCards && c.active, (el) => el.font_semibold())
                     .when(this.drag.isIdle(), (el) => el.tooltip(name.full))
@@ -529,14 +529,28 @@ export default class TabPills extends View {
                             ? el.border(1.5).border_color(t.foreground)
                             : el.bg(t.selected).border_color(t.input),
                     )
-                    .when(!c.active, (el) =>
+                    .when(!c.active && !isCards, (el) =>
+                        el.border_color(t.chrome).hover((s) => s.bg(t.hover)),
+                    )
+                    // a closed card's 18 % edge is its first child, so the strip lies over it and the words count 18 px
+                    // from the card's own edge, as T7's inset edge does: a border would clip the strip 1 px inside
+                    .when(!c.active && isCards, (el) =>
                         el
-                            .border_color(
-                                isCards
-                                    ? /** @type {Color} */ (`${t.foreground}2e`)
-                                    : t.chrome,
-                            )
-                            .hover((s) => s.bg(t.hover)),
+                            .hover((s) => s.bg(t.hover))
+                            .child(
+                                div()
+                                    .absolute()
+                                    .top(0)
+                                    .left(0)
+                                    .size_full()
+                                    .rounded(9)
+                                    .border_1()
+                                    .border_color(
+                                        /** @type {Color} */ (
+                                            `${t.foreground}2e`
+                                        ),
+                                    ),
+                            ),
                     )
                     .on_hover((isHovered, cx) => {
                         if (isHovered) this.hovered = c.id;

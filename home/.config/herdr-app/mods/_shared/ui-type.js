@@ -8,8 +8,9 @@ export const UI_FONT = 'ui.font';
 export const sans = () =>
     String(shared(UI_FONT) ?? settings().ui_font_family ?? 'Geist');
 
-// every column opens with a head this tall, its hairline under it, so the three columns' lines meet in one row
-export const HEADER_HEIGHT = 40;
+// every column opens with a head this tall, its hairline under it, so the three columns' lines meet in one row: T7's
+// 40 px head plus its 1 px line, which herdr draws inside the box
+export const HEADER_HEIGHT = 41;
 
 // the one type scale: a block's heading, a name or title, secondary lines, times and counts, caps labels; no size between them
 export const SIZE = {

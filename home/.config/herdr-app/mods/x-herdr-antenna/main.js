@@ -2,7 +2,7 @@
 // still status dot; the look is herdr's own agents list, calmer: no spinner, no sort, no sound
 
 import { h_flex, v_flex } from 'gpui-base';
-import { View, div, svg } from 'gpui-kit';
+import { PathBuilder, View, div, svg } from 'gpui-kit';
 import {
     agents,
     closeOverlay,
@@ -162,6 +162,42 @@ function stored(key, fallback) {
     } catch {
         return fallback;
     }
+}
+
+/**
+ * keep hot before the thread's state is read, as T7 draws it: a dashed 24 px square, a faint 🔥, struck through
+ * @param {Record<string, any>} t
+ */
+function unreadHot(t) {
+    return div()
+        .relative()
+        .size(24)
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(8)
+        .border_1()
+        .border_dashed()
+        .border_color(t.input)
+        .text_size(SIZE.small + 1)
+        .tooltip('keep hot: not read yet')
+        .child(div().opacity(0.25).child('🔥'))
+        .child(
+            // herdr's paint door is the runtime's global window; this file's `window` is herdr's window facts
+            globalThis.window
+                .paint_path(
+                    PathBuilder.stroke(1.6)
+                        .move_to('0%', '100%')
+                        .line_to('100%', '0%')
+                        .build(),
+                    t.input,
+                )
+                .absolute()
+                .top(0)
+                .left(0)
+                .size_full(),
+        );
 }
 
 export default class Antenna extends View {
@@ -732,7 +768,7 @@ export default class Antenna extends View {
                           knobs['antenna.details.hot'] === true
                               ? state?.sid
                                   ? () => this.hotButton(t, state)
-                                  : () => div().size(20).flex_none()
+                                  : () => unreadHot(t)
                               : null,
                       isQuiet,
                       model: state?.model ?? null,
@@ -798,16 +834,26 @@ export default class Antenna extends View {
                     .on_mouse_down('right', (_e, cx) =>
                         this.openPinMenu(r.address, cx),
                     )
-                    // T7: the open thread's row is lifted, white with a faint ink edge; the keyboard's row an ink edge
-                    .border_1()
-                    .border_color(
-                        isHeld
-                            ? t.accent
-                            : a.focused
-                              ? /** @type {import('gpui-kit').Color} */ (
-                                    `${t.foreground}3d`
-                                )
-                              : '#00000000',
+                    // T7: the open thread's row is lifted, white with a faint ink edge; the keyboard's row an ink edge.
+                    // the edge is the row's first child, so the strip lies over it and the padding counts from the row's
+                    // own edge, as T7's inset edge does: a border would clip the strip and push the words 1 px in
+                    .when(isHeld || a.focused, (el) =>
+                        el.relative().child(
+                            div()
+                                .absolute()
+                                .top(0)
+                                .left(0)
+                                .size_full()
+                                .rounded(8)
+                                .border_1()
+                                .border_color(
+                                    isHeld
+                                        ? t.accent
+                                        : /** @type {import('gpui-kit').Color} */ (
+                                              `${t.foreground}3d`
+                                          ),
+                                ),
+                        ),
                     )
                     .h(isMini ? MINI_HEIGHT : rowHeight)
                     .when(isMini, (el) => el.px(8).gap(9))
