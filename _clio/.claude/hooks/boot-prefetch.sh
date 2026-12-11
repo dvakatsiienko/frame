@@ -160,18 +160,22 @@ echo "$apps_line"
 security=$(gh pr list -R dvakatsiienko/frame --search 'author:app/x-renovate SECURITY in:title' --json number --jq length 2>/dev/null)
 security=$((security + $(gh pr list -R dvakatsiienko/bytes --search 'author:app/x-renovate SECURITY in:title' --json number --jq length 2>/dev/null || echo 0)))
 # the board's order is the pocket's, so an evergreen day is the first pocket item under the flyways or it gets dropped (10-07, 10-14, 10-21)
-# a security pr between weekly runs is merged alone, never a whole evergreen turn: one re-ran a done week on 9 and 11 Dec (dima, 11 Dec)
-if [[ "$security" -gt 0 && "$apps_line" != *"DUE today"* ]]; then
-  last_run=$(find "$HOME/.local/state/clio/evergreen" -maxdepth 1 -name '20*' -type d 2>/dev/null | sort | tail -1)
-  echo "🛡️ $security renovate security pr(s): merged alone, no evergreen turn; the last full run: ${last_run##*/}"
+# one evergreen run a week, whatever its day: a run dir from the last 6 days means the week is done; a security pr between runs is merged alone (dima, 11 Dec: «never propose it again in a redundant way»)
+last_run=$(find "$HOME/.local/state/clio/evergreen" -maxdepth 1 -name '20*' -type d 2>/dev/null | sort | tail -1)
+last_run=${last_run##*/}
+week_done=$([[ "$last_run" > "$(date -v-6d +%Y-%m-%d)" ]] && echo yes)
+if [[ "$security" -gt 0 ]]; then
+  echo "🛡️ $security renovate security pr(s): merged alone, never an evergreen turn"
 fi
-if [[ "$apps_line" == *"DUE today"* ]]; then
+if [[ -n "$week_done" ]]; then
+  echo "🧬 evergreen: this week's run is done ($last_run), none proposed"
+elif [[ "$apps_line" == *"DUE today"* ]]; then
   seeded() { BACKLOG_CWD="$HOME/frame/_clio" backlog task list --plain -s open 2>/dev/null | grep -q '🧬 evergreen turn'; }
   if seeded; then
     echo "🧬 evergreen turn: first under the flyways — turn 2 is evergreen (clio:evergreen)"
   else
     # pocket-add exits 1 when its trailing pocket-check is red for any item, so the seed is judged by the pocket
-    node "$HOME/frame/_clio/script/pocket-add.ts" "🧬 evergreen turn — $(date +%Y-%m-%d)" --priority now --top --size xs --due "$(date +%Y-%m-%d)" -d "seeded by the boot digest: apps lane due or $security security PR(s). run clio:evergreen; done when its § the day completes." >/dev/null 2>&1
+    node "$HOME/frame/_clio/script/pocket-add.ts" "🧬 evergreen turn — $(date +%Y-%m-%d)" --priority now --top --size xs --due "$(date +%Y-%m-%d)" -d "seeded by the boot digest: the apps lane due. run clio:evergreen; done when its § the day completes." >/dev/null 2>&1
     seeded && echo "🧬 evergreen turn: seeded first under the flyways — turn 2 is evergreen (clio:evergreen)" || fail "evergreen turn: pocket-add wrote nothing"
   fi
 fi
