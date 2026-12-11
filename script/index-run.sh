@@ -146,8 +146,8 @@ link_vitest_cache() {
     local resolves held=
     [ -d "$copy/node_modules" ] || return 0
     resolves=$({
-        git ls-files -- '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.cjs' '*.json'
-        git ls-files -s -- '*package.json' '*tsconfig*.json' '*bun.lock'
+        git ls-files -- '*.ts' '*.tsx' '*.mts' '*.cts' '*.js' '*.jsx' '*.mjs' '*.cjs' '*.json'
+        git ls-files -s -- '*package.json' '*tsconfig*.json' '*bun.lock' '*vitest.config.*' '*vite.config.*'
     } | git hash-object --stdin)
     [ ! -r "$same_path/resolves" ] || read -r held <"$same_path/resolves" || true
     if [ "$held" != "$resolves" ]; then
