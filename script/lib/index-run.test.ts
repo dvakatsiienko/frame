@@ -621,7 +621,7 @@ test.each([
     writeFileSync(join(s.repo, path), '{ "name": "changed" }\n');
     execFileSync('git', ['add', path], {
         cwd: s.repo,
-        env: s.stageEnv,
+        env: { ...gitEnv(), ...s.stageEnv },
         timeout: 10_000,
     });
 
