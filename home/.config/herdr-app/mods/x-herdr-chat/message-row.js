@@ -68,6 +68,22 @@ const STEPPED_ALPHA = 'b3';
  */
 
 // a press on an open relay's head, the one place that folds it: a press in its words selects them
+
+// a note card's state as T7 says it: the bell's emoji for where it stands, and its strip's colour
+/** @type {Record<'joined' | 'parked' | 'ready', string>} */
+const NOTE_EMOJI = { joined: '😋', parked: '🛎️', ready: '🍕' };
+/** @param {'joined' | 'parked' | 'ready'} tone @param {Theme} t @returns {import('gpui-kit').Color} */
+const noteStripColor = (tone, t) => {
+    const theme = /** @type {Record<string, any>} */ (t);
+    return (
+        {
+            joined: theme.done,
+            parked: theme.note_parked,
+            ready: theme.note_waits,
+        }[tone] ?? toneColor(tone, t)
+    );
+};
+
 export const RELAY_FOLD = 'relay-fold';
 
 /** @param {MessageRowsDeps} deps */
@@ -664,37 +680,71 @@ export function createMessageRows(deps) {
         };
     }
 
-    /** a note of his under its message: the list's item click opens it @param {Row} row @param {Theme} t */
-    const noteRow = (row, t) =>
-        h_flex()
-            .w_full()
-            .when(Boolean(row.note?.isMine), (el) => el.justify_end())
-            .child(
-                h_flex()
-                    .max_w(
-                        Math.max(240, Math.floor(deps.room() * BUBBLE_SHARE)),
-                    )
-                    .min_w(0)
-                    .gap(6)
-                    .items_center()
-                    .px(8)
-                    .py(3)
-                    .rounded(6)
-                    .cursor_pointer()
-                    .hover((st) => st.bg(t.hover))
-                    .text_size(12)
-                    .text_color(t.muted)
-                    .child(row.note?.mark ?? '📝')
-                    .child(div().min_w(0).truncate().child(row.text))
-                    .child(
-                        div()
-                            .flex_none()
-                            .text_color(
-                                row.note ? toneColor(row.note.tone, t) : t.dim,
-                            )
-                            .child(`· ${row.note?.word ?? ''}`),
-                    ),
-            );
+    /**
+     * a note of his under its message, a card as T7 draws it: an ink 4.5 % ground, a 3 px strip in its state's colour,
+     * its number, its words whole at 13 px, its state's emoji and word at the right; the list's item click opens it
+     * @param {Row} row @param {Theme} t
+     */
+    const noteRow = (row, t) => {
+        const tone = row.note?.tone ?? 'joined';
+        const ink = /** @type {import('gpui-kit').Color} */ (
+            `${t.foreground}0b`
+        );
+        return (
+            h_flex()
+                .w_full()
+                // the first card 4 px under its message, the next ones 5 apart
+                .pt(row.note?.number === 1 ? 4 : 5)
+                .when(Boolean(row.note?.isMine), (el) => el.justify_end())
+                .child(
+                    h_flex()
+                        .relative()
+                        .overflow_hidden()
+                        .max_w(672)
+                        .flex_1()
+                        .min_w(0)
+                        .gap(8)
+                        .items_start()
+                        .pl(14)
+                        .pr(10)
+                        .py(6)
+                        .rounded(8)
+                        .bg(ink)
+                        .cursor_pointer()
+                        .hover((st) => st.bg(t.hover))
+                        .text_size(13)
+                        .line_height('20px')
+                        .text_color(t.muted)
+                        .child(
+                            div()
+                                .absolute()
+                                .left(0)
+                                .top(0)
+                                .bottom(0)
+                                .w(3)
+                                .bg(noteStripColor(tone, t)),
+                        )
+                        .child(
+                            div()
+                                .flex_none()
+                                .font_semibold()
+                                .text_color(t.foreground)
+                                .child(String(row.note?.number ?? '')),
+                        )
+                        .child(div().flex_1().min_w(0).child(row.text))
+                        .child(
+                            div()
+                                .flex_none()
+                                .whitespace_nowrap()
+                                .font_semibold()
+                                .text_color(t.foreground)
+                                .child(
+                                    `${NOTE_EMOJI[tone]} ${row.note?.word ?? ''}`,
+                                ),
+                        ),
+                )
+        );
+    };
 
     /**
      * how a reply folds now: only a long one of an earlier turn, while his switch is on and he has not opened it; a

@@ -310,11 +310,11 @@ test('the list draws a note’s row under its message', () => {
     expect(ids.slice(-2)).toEqual(['new', 'new#note-n1']);
 });
 
-// FRM-725: the row says where the note stands in its words' hue
+// FRM-591 E: a note's card says where it stands as T7 does: its state's emoji and word in ink (the strip takes the hue)
 test.each([
-    ['joined', '#22aa55'],
-    ['sending', '#22aa55'],
-])('a %s note’s row draws its state word in its hue', (state, hue) => {
+    ['joined', '#336699'],
+    ['sending', '#336699'],
+])('a %s note’s card says 😋 and its state word in ink', (state, hue) => {
     const { notes, view } = createRows();
     notes.set('new', [
         { id: 'n1', passage: { parts: [] }, state, text: 'why?' },
@@ -335,9 +335,9 @@ test.each([
     ) as never;
     gpui.colored.length = 0;
     view.row(note as never, hues, 'p');
-    expect(gpui.colored.find((w) => w.text.startsWith('·'))).toEqual({
+    expect(gpui.colored.find((w) => w.text.startsWith('😋'))).toEqual({
         color: hue,
-        text: `· ${state}`,
+        text: `😋 ${state}`,
     });
 });
 
