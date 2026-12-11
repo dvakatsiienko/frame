@@ -6,7 +6,7 @@ import { div } from 'gpui-kit';
 
 import { waitRuns } from './details.js';
 import { contextBar } from './meter.js';
-import { modelPill, stateColor, stateStrip } from './parts.js';
+import { cornerStrip, modelPill, stateColor, stateStrip } from './parts.js';
 import { SIZE, sans } from './ui-type.js';
 
 /** @typedef {import('gpui-kit').NativeElement} NativeElement */
@@ -168,8 +168,14 @@ export function rowBody({
                     .absolute()
                     .left('0px')
                     .top('0px')
-                    .bottom('0px')
-                    .child(stateStrip(t, state)),
+                    .child(
+                        cornerStrip(
+                            t,
+                            state,
+                            rowHeightOf(hasWaitLine, foot !== null),
+                            8,
+                        ),
+                    ),
             )
             .child(
                 v_flex()

@@ -1,7 +1,7 @@
 // the small parts every herdr block draws the same way (FRM-591 B): the model with its effort as five dots, and a
 // hotkey as key caps, a chord joined by «+» (dima, 11 Dec); colours come from theme(), sizes from ui-type
 import { h_flex } from 'gpui-base';
-import { div } from 'gpui-kit';
+import { PathBuilder, div } from 'gpui-kit';
 
 import { SIZE, sans } from './ui-type.js';
 
@@ -13,36 +13,47 @@ const EFFORT_STEPS = ['low', 'medium', 'high', 'xhigh', 'max'];
  */
 export function modelPill(t, model, effort) {
     const level = effort ? EFFORT_STEPS.indexOf(effort) + 1 : 0;
-    return h_flex()
-        .flex_none()
-        .h(20)
-        .px(8)
-        .gap(6)
-        .items_center()
-        .rounded(10)
-        .border_1()
-        .border_color(t.border)
-        .bg(t.raised)
-        .font_family(sans())
-        .text_size(SIZE.label)
-        .text_color(t.muted)
-        .tooltip(effort ? `${model}, ${effort} effort` : model)
-        .child(model)
-        .when(level > 0, (pill) =>
-            pill.child(
-                h_flex()
-                    .gap(2)
-                    .items_center()
-                    .children(
-                        EFFORT_STEPS.map((_, i) =>
-                            div()
-                                .size(5)
-                                .rounded_full()
-                                .bg(i < level ? t.foreground : t.border),
+    return (
+        h_flex()
+            .flex_none()
+            // T7: 22 px, 8 in, 6 between the name and the dots, an ink 16 % edge on white at 72 %, 12 px muted words
+            .h(22)
+            .px(8)
+            .gap(6)
+            .items_center()
+            .rounded(11)
+            .border_1()
+            .border_color(
+                /** @type {import('gpui-kit').Color} */ (`${t.foreground}29`),
+            )
+            .bg(/** @type {import('gpui-kit').Color} */ ('#ffffffb8'))
+            .font_family(sans())
+            .text_size(SIZE.small)
+            .text_color(t.muted)
+            .tooltip(effort ? `${model}, ${effort} effort` : model)
+            .child(model)
+            .when(level > 0, (pill) =>
+                pill.child(
+                    h_flex()
+                        .gap(2.5)
+                        .items_center()
+                        .children(
+                            EFFORT_STEPS.map((_, i) =>
+                                div()
+                                    .size(5)
+                                    .rounded_full()
+                                    .bg(
+                                        i < level
+                                            ? t.foreground
+                                            : /** @type {import('gpui-kit').Color} */ (
+                                                  `${t.foreground}33`
+                                              ),
+                                    ),
+                            ),
                         ),
-                    ),
-            ),
-        );
+                ),
+            )
+    );
 }
 
 /**
@@ -111,6 +122,45 @@ export function stateStrip(t, state, { height = '100%' } = {}) {
                 bar.loop('opacity', { from: 0.35, period: 2000, to: 1 }),
             )
     );
+}
+
+/**
+ * a full-height strip cut by its box's round corners, as T7's strip is clipped by its card or row (overflow hidden):
+ * herdr clips a box square, so the strip is painted as the box's own left edge
+ * @param {Record<string, any>} t @param {string | null | undefined} state @param {number} height the box's, px
+ * @param {number} radius the box's corner, px
+ */
+export function cornerStrip(t, state, height, radius) {
+    const width = !state || state === 'idle' ? 2 : 4;
+    // the corner's curve at each x across the strip: how far down from the top it starts
+    const xs = Array.from({ length: width * 2 + 1 }, (_, i) => i / 2);
+    const inset = (/** @type {number} */ x) =>
+        radius - Math.sqrt(Math.max(0, radius ** 2 - (radius - x) ** 2));
+    /** @type {[number, number][]} */
+    const points = [
+        ...xs.map((x) => /** @type {[number, number]} */ ([x, inset(x)])),
+        ...xs
+            .slice()
+            .reverse()
+            .map(
+                (x) => /** @type {[number, number]} */ ([x, height - inset(x)]),
+            ),
+    ];
+    return div()
+        .flex_none()
+        .w(width)
+        .h(height)
+        .when(state === 'working', (bar) =>
+            bar.loop('opacity', { from: 0.35, period: 2000, to: 1 }),
+        )
+        .child(
+            globalThis.window
+                .paint_path(
+                    PathBuilder.fill().add_polygon(points, true).build(),
+                    stateColor(t, state),
+                )
+                .size_full(),
+        );
 }
 
 /**

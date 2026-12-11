@@ -29,7 +29,7 @@ import { closePressAfter, closePressedAt } from './close-press.js';
 import { createListDrag } from './drag-view.js';
 import { focusedLine } from './focused-line.js';
 import { itemMenu, menuHeight } from './item-menu.js';
-import { stateStrip } from './parts.js';
+import { cornerStrip, stateStrip } from './parts.js';
 import { Picker } from './picker.js';
 import {
     ASK_CONTEXT,
@@ -495,6 +495,7 @@ export default class TabPills extends View {
                     // edge, 9 px between its parts; the strip lies over the left edge, never pushing the words
                     // the open card's 1.5 px ring sits outside its 36 px, as T7's box-shadow does: the box grows by the
                     // ring and gives it back in its margins, so no neighbour moves
+                    // its corners 10.5 outside, so the inside of the ring keeps the 9 px curve of a 36 px card
                     .when(isCards && c.active, (el) => el.h(39).mx(-1.5))
                     .when(isCards, (el) =>
                         el
@@ -502,7 +503,7 @@ export default class TabPills extends View {
                             .pl(c.active ? 19.5 : 18)
                             .pr(c.active ? 16.5 : 15)
                             .gap(9)
-                            .rounded(9)
+                            .rounded(c.active ? 10.5 : 9)
                             .overflow_hidden()
                             .bg(
                                 c.active
@@ -574,8 +575,7 @@ export default class TabPills extends View {
                                 .absolute()
                                 .left(0)
                                 .top(0)
-                                .bottom(0)
-                                .child(stateStrip(t, p?.status)),
+                                .child(cornerStrip(t, p?.status, 36, 9)),
                         ),
                     )
                     .when(!isCards && isStatusShown, (el) =>

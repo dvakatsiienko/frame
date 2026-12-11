@@ -876,7 +876,8 @@ export default class Antenna extends View {
                     h_flex()
                         .px(12)
                         .h(HEADER_HEIGHT)
-                        .mb(6)
+                        // T7: the list opens 8 px under the head's line
+                        .mb(8)
                         .border_b_1()
                         .border_color(t.border)
                         .flex_none()

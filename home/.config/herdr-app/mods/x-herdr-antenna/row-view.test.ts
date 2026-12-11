@@ -33,7 +33,9 @@ const { element } = vi.hoisted(() => ({
     },
 }));
 vi.mock('gpui-base', () => ({ h_flex: element, v_flex: element }));
-vi.mock('gpui-kit', () => ({ div: element }));
+vi.mock('gpui-kit', () => ({ PathBuilder: { fill: element }, div: element }));
+// herdr's paint door is a global of its runtime
+(globalThis as unknown as { window: unknown }).window = { paint_path: element };
 vi.mock('herdr', () => ({
     settings: () => ({}),
     shared: () => null,
