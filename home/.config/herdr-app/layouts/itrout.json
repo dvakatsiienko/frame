@@ -45,6 +45,10 @@
                                         {
                                             "children": [
                                                 {
+                                                    "border": {
+                                                        "color": "panel_edge",
+                                                        "width": 1
+                                                    },
                                                     "children": [
                                                         {
                                                             "content": {
@@ -79,6 +83,7 @@
                                                     "id": "sidebar",
                                                     "max": 480,
                                                     "min": 44,
+                                                    "radius": 12,
                                                     "size": {
                                                         "px": 279
                                                     },
@@ -90,6 +95,10 @@
                                                             "children": [
                                                                 {
                                                                     "active": "chat",
+                                                                    "border": {
+                                                                        "color": "panel_edge",
+                                                                        "width": 1
+                                                                    },
                                                                     "children": [
                                                                         {
                                                                             "children": [
@@ -175,6 +184,7 @@
                                                                         ]
                                                                     },
                                                                     "id": "views",
+                                                                    "radius": 12,
                                                                     "type": "stack"
                                                                 },
                                                                 {
@@ -263,6 +273,10 @@
                                                     "type": "column"
                                                 },
                                                 {
+                                                    "border": {
+                                                        "color": "panel_edge",
+                                                        "width": 1
+                                                    },
                                                     "children": [
                                                         {
                                                             "content": {
@@ -295,6 +309,7 @@
                                                         ]
                                                     },
                                                     "id": "deck",
+                                                    "radius": 12,
                                                     "size": {
                                                         "px": 517
                                                     },

@@ -66,6 +66,7 @@
         "needs_you": "#f0a04b",
         "note_parked": "#d0a93a",
         "note_waits": "#8d90e8",
+        "panel_edge": "#ffffff17",
         "popover": "#2a3036",
         "raised": "#2a3036",
         "reply_strip": "#d88078",
