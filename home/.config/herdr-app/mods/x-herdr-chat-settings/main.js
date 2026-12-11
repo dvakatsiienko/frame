@@ -15,6 +15,7 @@ import {
 
 import { createForeground } from './foreground.js';
 import { LOOK_KEY, SIZE_MAX, SIZE_MIN, lookOf, withChange } from './look.js';
+import { segmented } from './parts.js';
 import { popupClosed } from './popup-toggle.js';
 import { ROWS } from './rows.js';
 import { SIZE, sans } from './ui-type.js';
@@ -118,13 +119,16 @@ export default class ChatSettings extends View {
             .children(
                 ROWS.map((row) =>
                     h_flex()
-                        .h(34)
-                        .px(8)
-                        .gap(8)
+                        // a row of choices as T11's small pop-ups draw it: the label, then their switch filling the row
+                        .h(row.kind === 'pills' ? 40 : 34)
+                        .pl(10)
+                        .pr(row.kind === 'pills' ? 4 : 8)
+                        .gap(10)
                         .items_center()
                         .child(
                             div()
-                                .flex_1()
+                                .flex_none()
+                                .when(row.kind !== 'pills', (el) => el.flex_1())
                                 .text_color(t.foreground)
                                 .child(row.label),
                         )
@@ -153,36 +157,11 @@ export default class ChatSettings extends View {
                 this.step('look-bigger', 'A+', look.size + 1, t),
             ]);
         if (row.kind === 'pills')
-            return this.pills(
-                t,
-                choices.map(([choice, label]) =>
-                    div()
-                        .id(`look-${row.key}-${choice}`)
-                        .px(8)
-                        .h(22)
-                        .flex()
-                        .items_center()
-                        .rounded(5)
-                        .text_size(SIZE.small)
-                        .cursor_pointer()
-                        .when(value === choice, (el) =>
-                            el.bg(t.selected).text_color(t.foreground),
-                        )
-                        .when(value !== choice, (el) =>
-                            el
-                                .text_color(t.dim)
-                                .hover((style) =>
-                                    style.text_color(t.foreground),
-                                ),
-                        )
-                        .on_click(() => {
-                            setLook({ [row.key]: choice });
-                            // a surface picked here leaves no hex of his own in the colour box
-                            this.hex.get(row.key)?.set_value('');
-                        })
-                        .child(label),
-                ),
-            );
+            return segmented(t, `look-${row.key}`, choices, value, (choice) => {
+                setLook({ [row.key]: choice });
+                // a surface picked here leaves no hex of his own in the colour box
+                this.hex.get(row.key)?.set_value('');
+            });
         const box = this.hex.get(row.key);
         return h_flex()
             .flex_none()

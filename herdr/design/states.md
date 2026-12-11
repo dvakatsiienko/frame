@@ -922,9 +922,9 @@ shot: [settings-general](states/settings-general.png)
 
 ### chat look popup
 shot: [chat-look](states/chat-look.png)
-- **pill picked** — the current one: near-black on the selected wash
-- **pill other** — not picked: grey
-- **pill hover** — pointer on it: near-black
+- **choice picked** — the current one, in T11's switch: a white chip (popover), near-black at weight 500, a small shadow, on an ink 6 % track filling the row
+- **choice other** — not picked: dark grey (muted)
+- **choice hover** — pointer on it: near-black
 - **a− and a+ at 10 or 22** — at the end of the range: they look and hover as live, and a press does nothing
 - **colour dot picked** — the current colour: 2 px ink ring (accent)
 - **colour dot other** — not picked: 2 px light grey ring, no hover
@@ -939,8 +939,8 @@ shot: [antenna-settings](states/antenna-settings.png)
 - **switch on** — the setting is on: ink track (accent), white knob at the right
 - **switch off** — the setting is off: mid-grey track (input), white knob at the left
 - **switch row hover** — pointer on it: the hover wash
-- **choice picked** — the setting's value: white (raised) on the mid-grey track, near-black
-- **choice other** — another value: dark grey
+- **choice picked** — the setting's value, in T11's switch: a white chip (popover), near-black at weight 500, a small shadow, on an ink 6 % track filling the row
+- **choice other** — another value: dark grey (muted)
 - **choice hover** — pointer on it: near-black
 - **save failed** — a broken settings file or two failed writes: the switch just does not move, with no word
 

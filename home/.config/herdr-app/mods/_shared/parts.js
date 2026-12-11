@@ -97,6 +97,53 @@ export function keyCaps(t, keys, { isSequence = false } = {}) {
         );
 }
 
+/**
+ * a switch of a few choices as T11's small pop-ups draw it: an ink 6 % track, radius 9, 3 px in; each choice 28 px tall
+ * at 12 px, the picked one a white chip in ink, weight 500, lifted by a small shadow (herdr's nearest to the board's
+ * 0 1 2 ink 18 %); a press picks it
+ * @param {Record<string, any>} t @param {string} id
+ * @param {readonly (readonly [string, string])[]} choices value and label, in order
+ * @param {string} value the picked one @param {(value: string) => void} pick
+ */
+export function segmented(t, id, choices, value, pick) {
+    return h_flex()
+        .flex_1()
+        .min_w(0)
+        .gap(4)
+        .p(3)
+        .rounded(9)
+        .bg(/** @type {import('gpui-kit').Color} */ (`${t.foreground}0f`))
+        .children(
+            choices.map(([choice, label]) =>
+                div()
+                    .id(`${id}-${choice}`)
+                    .flex_auto()
+                    .h(28)
+                    .px(10)
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded(6)
+                    .text_size(SIZE.small)
+                    .cursor_pointer()
+                    .when(choice === value, (el) =>
+                        el
+                            .bg(t.popover)
+                            .text_color(t.foreground)
+                            .font_weight(500)
+                            .shadow_sm(),
+                    )
+                    .when(choice !== value, (el) =>
+                        el
+                            .text_color(t.muted ?? t.dim)
+                            .hover((st) => st.text_color(t.foreground)),
+                    )
+                    .on_click(() => pick(choice))
+                    .child(label),
+            ),
+        );
+}
+
 /** a state's colour: «waiting» reads as done, an unknown state as idle
  * @param {Record<string, any>} t @param {string | null | undefined} state */
 export const stateColor = (t, state) =>

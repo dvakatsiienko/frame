@@ -4,6 +4,7 @@
 import { h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
 
+import { segmented } from './parts.js';
 import { ANTENNA_KNOBS } from './settings.js';
 import { SIZE } from './ui-type.js';
 
@@ -11,8 +12,17 @@ import { SIZE } from './ui-type.js';
 
 // «Context meter» and its four choices on one row
 export const POPUP_WIDTH = 300;
+// a switch's row, and a choice's row: T11's switch 34 px tall, 2 px over it and 4 under, the row's own 2 above and below
+const SWITCH_ROW = 32;
+const CHOICE_ROW = 44;
 // the title, every knob's row and the padding: the popup fits its rows exactly
-export const POPUP_HEIGHT = 30 + ANTENNA_KNOBS.length * 32 + 12;
+export const POPUP_HEIGHT =
+    30 +
+    ANTENNA_KNOBS.reduce(
+        (sum, k) => sum + (k.choices ? CHOICE_ROW : SWITCH_ROW),
+        0,
+    ) +
+    12;
 
 /** @param {Theme} t @param {boolean} isOn */
 const knobSwitch = (t, isOn) =>
@@ -41,7 +51,7 @@ export function settingsPopup(t, values, change) {
         .text_size(SIZE.secondary)
         .child(
             div()
-                .px(8)
+                .px(10)
                 .pt(4)
                 .pb(6)
                 .text_size(SIZE.label)
@@ -53,54 +63,43 @@ export function settingsPopup(t, values, change) {
                 const value = values[k.key];
                 const row = h_flex()
                     .id(`knob-${k.key}`)
-                    .h(32)
-                    .px(8)
-                    .gap(9)
+                    .pl(10)
+                    .gap(10)
                     .rounded(7)
                     .items_center()
                     .text_color(t.foreground)
-                    .child(div().flex_1().truncate().child(k.label));
+                    .child(div().flex_none().child(k.label));
                 if (!k.choices)
                     return row
+                        .h(SWITCH_ROW)
+                        .pr(8)
                         .cursor_pointer()
                         .hover((el) => el.bg(t.hover))
                         .on_click(() => change(k.key, !value))
+                        .child(div().flex_1())
                         .child(knobSwitch(t, value === true));
-                return row.child(
-                    h_flex()
-                        .flex_none()
-                        .p(2)
-                        .gap(2)
-                        .rounded(7)
-                        .bg(t.input)
-                        .children(
-                            k.choices.map((c) =>
-                                div()
-                                    .id(`knob-${k.key}-${c.value}`)
-                                    .px(8)
-                                    .h(20)
-                                    .rounded(5)
-                                    .flex()
-                                    .items_center()
-                                    .text_size(SIZE.small)
-                                    .cursor_pointer()
-                                    .when(c.value === value, (el) =>
-                                        el
-                                            .bg(t.raised)
-                                            .text_color(t.foreground),
-                                    )
-                                    .when(c.value !== value, (el) =>
-                                        el
-                                            .text_color(t.muted)
-                                            .hover((s) =>
-                                                s.text_color(t.foreground),
-                                            ),
-                                    )
-                                    .on_click(() => change(k.key, c.value))
-                                    .child(c.label),
+                // T11's antenna settings: the label, then the switch of its choices filling the row
+                return row
+                    .h(CHOICE_ROW)
+                    .pr(4)
+                    .py(2)
+                    .child(
+                        h_flex()
+                            .flex_1()
+                            .min_w(0)
+                            .mt(2)
+                            .mb(4)
+                            .mx(4)
+                            .child(
+                                segmented(
+                                    t,
+                                    `knob-${k.key}`,
+                                    k.choices.map((c) => [c.value, c.label]),
+                                    String(value),
+                                    (picked) => change(k.key, picked),
+                                ),
                             ),
-                        ),
-                );
+                    );
             }),
         );
 }
