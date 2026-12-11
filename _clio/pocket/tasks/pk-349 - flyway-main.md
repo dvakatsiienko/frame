@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-11T11:42:26Z'
+updated_date: '2026-12-11T11:42:53Z'
 labels:
   - s
   - clio-main
@@ -88,4 +88,7 @@ PK-349:W2917 (2026-12-11 13:07, dima): ask me if some data is unclear to validat
 13:42 PK-349:W2919 (2026-12-11 13:29, dima): when I said move starry to Monday, I meant move everything to Monday; when I changed my mind, I meant starry solves the full batch planned for it, never only a part.
 PK-349:W2920 (2026-12-11 13:29, dima): there is no good reason to start a stray and solve only small parts of it: why would stray stay parked while unsolved work is parked beside it? tell stray to solve everything planned for it, so no tails are left.
 ↳ homes: W2919–W2920 → starry batch 3 briefed 13:38 (FRM-743, FRM-742, FRM-716); f264 done
+
+13:42 PK-349:W2918 (2026-12-11 13:00, dima): if you need more resources to fully validate the Deel tax request, like my actual taxes in my Ukrainian PE account, tell me; I can sign in to other places for you, like https://cabinet.tax.gov.ua/
+↳ homes: W2918 → answered: Deel done from the tax cabinet read, nothing more needed
 <!-- SECTION:NOTES:END -->
