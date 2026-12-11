@@ -59,3 +59,14 @@ one-file ts commits in separate worktrees of a throwaway clone, each beside a re
 the loads carry over from the run before, so the rows are not of like load.
 
 where a lone commit's seconds still go: the test step took 3 to 12 s in these ten rounds and ran no test at all, only to learn that none is related; the typecheck beside it 2 to 6 s.
+
+### at the two fixes, 11 Dec 12:07 to 12:20
+
+the same rounds at a2b0819b («fixes»: a commit's copy keeps its own vitest cache, the related-test ask runs warm), dima off the mac. every push beside them went red at about 41 s on one test the branch broke (`git-fixture.test.ts` flagging `index-run.test.ts:622`, fixed after), so each ran its suite to that red and was still running when the commits ended.
+
+- one commit beside a push, ten rounds: 4.1 to 4.9 s, 0 of 10 at 10 s or more, the load at the start 2.2 to 18.5: **met** (exit 9)
+- eight at once: median 18.5 s, worst 18.8 s, none refused (11.4); with a file 17 test files read: 20.6 s, 20.8 s (29.4)
+- sixteen at once: median 39.9 s, worst 41.1 s, none refused (12.0); with a file 17 test files read: 37.5 s, 37.9 s (43.9)
+- against old main (8: 76.8 s, 105.3 s; 16: 157.4 s, 220.1 s): both lower, **met** (exit 7); the median about four times faster at 8 and at 16, the worst five to six times
+
+a lone commit beside a push went from 10.2 to 15.8 s at 2747bdbd to 4.1 to 4.9 s, the two fixes together; which one gave how much was not timed apart.
