@@ -238,11 +238,11 @@ test('words selected in a text view keep its markdown as drawn, painted still; t
     expect(draw()).toEqual(['one viewer', [[4, 10]]]);
     const look = view.bodyLook(rows[2] as never, t, 'p');
     held.delete('new');
-    expect(draw()).toEqual(['one [viewer](note:n)', [[5, 11]]]);
+    expect(draw()).toEqual(['one [viewer](note:n)¹', [[5, 11]]]);
     expect(view.bodyLook(rows[2] as never, t, 'p')).not.toBe(look);
     // words selected where a note's link already stands keep that link: dropping it rewrites the markdown too (the 🔎's P1)
     held.set('new', [0]);
-    expect(draw()).toEqual(['one [viewer](note:n)', [[5, 11]]]);
+    expect(draw()).toEqual(['one [viewer](note:n)¹', [[5, 11]]]);
 });
 
 test('his notes’ words are painted under find’s hits, the stepped one last, and stay once find shuts', () => {
@@ -265,15 +265,15 @@ test('his notes’ words are painted under find’s hits, the stepped one last, 
     const before = view.bodyLook(rows[2] as never, t, 'p');
     notes.set('new', [note('a', 'waiting'), note('b', 'joined')]);
     expect(view.bodyLook(rows[2] as never, t, 'p')).not.toBe(before);
-    // a ready note in the theme's blue, a joined one in its green (FRM-725:W4)
+    // a ready note on T7's waiting mark, a joined one on its taken mark (FRM-725:W4)
     const hues = new Proxy(
         {},
         {
             get: (_t, k) =>
-                k === 'ansi4'
-                    ? '#cc8800'
-                    : k === 'ansi2'
-                      ? '#22aa55'
+                k === 'mark_waits'
+                    ? '#e4e5f9'
+                    : k === 'mark_taken'
+                      ? '#cfe8d5'
                       : '#336699',
         },
     ) as never;
@@ -282,15 +282,15 @@ test('his notes’ words are painted under find’s hits, the stepped one last, 
         view.texts(rows[2] as never, hues, 'p', true, (drawn) => drawn);
         return gpui.painted.map(({ color, range }) => [color, ...range]);
     };
-    // drawn inside the newer note's link: «one [viewer](note:b)»
+    // drawn inside the newer note's link: «one [viewer](note:b)²»
     const mine = [
-        ['#22aa5540', 5, 11],
-        ['#cc880040', 5, 11],
+        ['#cfe8d5', 5, 11],
+        ['#e4e5f9', 5, 11],
     ];
     gpui.sources.length = 0;
     expect(paint()).toEqual(mine);
     // of two on the same words the newer is the link, whatever each one's state
-    expect(gpui.sources).toEqual(['one [viewer](note:b)']);
+    expect(gpui.sources).toEqual(['one [viewer](note:b)²']);
     find.open();
     find.search(rows, 'viewer');
     expect(paint()).toEqual([...mine, ['#336699b3', 5, 11]]);
@@ -492,7 +492,7 @@ test('a note’s words are a link to it in what the text view draws, its mark on
         true,
         (drawn) => drawn,
     );
-    expect(gpui.sources).toEqual(['the [retry](note:n) is cheap']);
+    expect(gpui.sources).toEqual(['the [retry](note:n)¹ is cheap']);
     expect(gpui.painted.map((p) => p.range)).toEqual([[5, 10]]);
 });
 
@@ -509,8 +509,8 @@ test('a selection over a note’s link is reported back in the markdown as writt
         backs.push(back);
         return drawn;
     }) as never);
-    // «the [retry](note:n) is» selected from «retry» to «is»
-    expect(backs[0]?.({ end: 22, start: 5 })).toEqual({ end: 12, start: 4 });
+    // «the [retry](note:n)¹ is» selected from «retry» to «is»
+    expect(backs[0]?.({ end: 23, start: 5 })).toEqual({ end: 12, start: 4 });
 });
 
 test('a press on a note’s row names its note', () => {

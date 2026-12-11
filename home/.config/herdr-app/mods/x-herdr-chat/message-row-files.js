@@ -15,10 +15,14 @@ import { ICONS } from './icons.js';
 
 // a picture his message sent or a reply names, a square under the words
 const SENT_THUMB = 96;
-// the react icon's square on a dim line, no taller than the line's 12 px text
+// the add-a-reaction button's square on a dim line, as tall as the line
 const REACT_ICON = 22;
-/** a reaction as T7 draws it: the emoji on an ink tint, 22 px, radius 6 @param {Theme} t @param {string} emoji */
-const chip = (t, emoji) =>
+/**
+ * a reaction as T7 draws it: the emoji at 14 px in a 22 px chip, radius 6; under a reply on an ink tint, under his own
+ * message on none
+ * @param {Theme} t @param {string} emoji @param {boolean} isGround
+ */
+const chip = (t, emoji, isGround) =>
     div()
         .h(22)
         .min_w(22)
@@ -27,7 +31,11 @@ const chip = (t, emoji) =>
         .items_center()
         .justify_center()
         .rounded(6)
-        .bg(/** @type {import('gpui-kit').Color} */ (`${t.foreground}17`))
+        .when(isGround, (el) =>
+            el.bg(
+                /** @type {import('gpui-kit').Color} */ (`${t.foreground}17`),
+            ),
+        )
         .text_size(14)
         .child(emoji);
 
@@ -105,22 +113,25 @@ export function createMessageRowFiles(deps) {
      */
     function detailsLine(row, t, pressing = null) {
         const details = messageDetails(row, Date.now());
-        // ✓✓ draws as one double check, its second tick tucked under the first, read in the accent
         const mark = details?.mark;
         const reactions = deps.reactionsOn(row);
         const his = deps.hisReactionsOn(row);
+        const isReply = row.kind !== 'mine' && !isSentRow(row.id);
         // the mark leads its time, «✓✓ 19:53» (dima, 2026-12-08 20:04)
         const state = [
             ...(mark
                 ? [
-                      // T7: a taken message's ✓✓ in the taken green, a sent one's ✓ in grey, 18 px wide
+                      // T7: a taken message's double check in the taken green, a sent one's check in grey, 15 px in 18
                       h_flex()
                           .w(18)
                           .justify_center()
                           .text_color(mark === '✓✓' ? t.done : t.dim)
-                          .child('✓')
-                          .when(mark === '✓✓', (m) =>
-                              m.child(div().ml(-6).child('✓')),
+                          .child(
+                              svg(
+                                  mark === '✓✓'
+                                      ? ICONS.checkTaken
+                                      : ICONS.checkSent,
+                              ).size(15),
                           ),
                   ]
                 : []),
@@ -130,10 +141,10 @@ export function createMessageRowFiles(deps) {
             // the agent's reactions on this message (FRM-582 A), at the line's own size: one landing never moves the rows
             // below
             ...reactions.map((emoji, i) =>
-                chip(t, emoji).id(`reaction-${row.id}-${i}`),
+                chip(t, emoji, isReply).id(`reaction-${row.id}-${i}`),
             ),
             // his own reactions (FRM-582 B): the same chip, T7 draws no difference
-            ...his.map((emoji) => chip(t, emoji)),
+            ...his.map((emoji) => chip(t, emoji, isReply)),
         ];
         // the react icon's room on every line, so the measured copy, which draws none, keeps the same height
         const react = pressing
@@ -148,7 +159,7 @@ export function createMessageRowFiles(deps) {
                       .cursor_pointer()
                       .text_color(t.muted)
                       .hover((st) => st.bg(t.hover))
-                      .child(svg(ICONS.react).size(12)),
+                      .child(svg(ICONS.react).size(15)),
                   REACT_PRESS,
               )
             : div().size(REACT_ICON);
@@ -161,8 +172,8 @@ export function createMessageRowFiles(deps) {
             .text_color(t.dim);
         // a waiting message has no reactions yet, and its ↩️ stands beside its time
         if (isUnsendRow(row.id)) return line.children(state);
-        if (row.kind !== 'mine' && !isSentRow(row.id))
-            return line.children([...state, ...given, react]);
+        // under a reply T7 draws the time, the button, then the reactions: one landing goes at the end, nothing moves
+        if (isReply) return line.children([...state, react, ...given]);
         // under his own message the line sits at the right as T7 draws it, reactions, the icon, then the state: a reaction
         // comes and goes on the left, so the state at the right edge stands still (FRM-723:W22, W53)
         return line.justify_end().children([...given, react, ...state]);

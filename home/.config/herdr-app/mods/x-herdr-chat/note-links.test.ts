@@ -22,6 +22,22 @@ describe('a note’s words drawn as a link (FRM-585 B5)', () => {
         expect(linked.back({ end, start })).toEqual({ end: 12, start: 6 });
     });
 
+    test('its number stands raised after its last run, outside its mark, and stands back at the words’ end', () => {
+        const linked = linkNotes('the **retry** is cheap and 12 more', [
+            { end: 16, id: 'n1', number: 2, start: 4 },
+            { end: 34, id: 'n2', number: 12, start: 23 },
+        ]);
+        expect(linked.source).toBe(
+            'the **[retry](note:n1)** [is](note:n1)² cheap [and 12 more](note:n2)¹²',
+        );
+        expect(linked.source.slice(linked.at(14), linked.at(16))).toBe('is');
+        const sup = linked.source.indexOf('²');
+        expect(linked.back({ end: sup + 1, start: sup })).toEqual({
+            end: 16,
+            start: 16,
+        });
+    });
+
     test('of two that overlap, the newer is the link', () => {
         const linked = linkNotes('the retry is cheap', [
             { end: 9, id: 'old', start: 4 },

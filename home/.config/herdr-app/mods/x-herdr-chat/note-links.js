@@ -6,7 +6,12 @@
 // span, a link, a table row) the mark stays and the note's row is its door
 
 /** @typedef {{ start: number, end: number }} Range */
-/** @typedef {{ start: number, end: number, id: string }} NoteSpan one note's words in one text view's markdown */
+/** @typedef {{ start: number, end: number, id: string, number?: number }} NoteSpan one note's words in one text view's markdown, its number drawn after them */
+
+const SUPERSCRIPT = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+/** a note's number as T7's small raised digits: herdr draws no `<sup>`, the font's own superscripts it does @param {number} n */
+const raised = (n) =>
+    [...String(n)].map((d) => SUPERSCRIPT[Number(d)]).join('');
 
 const NOTE_LINK = /^note:(.+)$/;
 // a code span, a link (its url may hold one pair of brackets), a reference link or an autolink: no link goes inside
@@ -86,15 +91,22 @@ export function linkNotes(source, spans) {
             if (isFree) kept.push(piece);
         }
     kept.sort((a, b) => a.start - b.start);
-    /** what each link adds: its `[` before the words, its `](note:<id>)` after @type {{ at: number, size: number }[]} */
+    // the number stands once, after the note's last linked run
+    const last = new Map(kept.map((span) => [span.id, span]));
+    /** a link's close, and the note's number after its last run @param {NoteSpan} span */
+    const closeOf = (span) => {
+        const number = spans.find((s) => s.id === span.id)?.number;
+        return `](note:${span.id})${number && last.get(span.id) === span ? raised(number) : ''}`;
+    };
+    /** what each link adds: its `[` before the words, its close after @type {{ at: number, size: number }[]} */
     const adds = kept.flatMap((span) => [
         { at: span.start, size: 1 },
-        { at: span.end, size: `](note:${span.id})`.length },
+        { at: span.end, size: closeOf(span).length },
     ]);
     let linked = '';
     let from = 0;
     for (const span of kept) {
-        linked += `${source.slice(from, span.start)}[${source.slice(span.start, span.end)}](note:${span.id})`;
+        linked += `${source.slice(from, span.start)}[${source.slice(span.start, span.end)}${closeOf(span)}`;
         from = span.end;
     }
     linked += source.slice(from);

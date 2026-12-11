@@ -296,8 +296,8 @@ shot: [chat-messages](states/chat-messages.png)
 
 ### sent and read mark
 shot: [chat-messages](states/chat-messages.png)
-- **sent** — waiting, or taken with no record yet: «✓» in dark grey before the time
-- **read** — a turn took it: «✓✓» tucked together, in ink (accent)
+- **sent** — waiting, or taken with no record yet: T7's 15 px check in dim grey before the time
+- **read** — a turn took it: T7's 15 px double check in the taken green (done)
 - **no stamp** — the line has no time: no mark and no time
 
 ### take back ↩️
@@ -425,13 +425,12 @@ shot: [chat-notes](states/chat-notes.png)
 - **beyond a fold** — the reply is folded before them: not painted until it is opened
 - **words no longer there** — the text changed, or the words appear twice: not painted, and a draft then gets a note row
 
-### note row
-shot: [chat-notes](states/chat-notes.png)
-- **joined** — the thread has it: 📝 (or a grade, 👍🏼 or 👎🏼), his words in dark grey, «· joined» in green (ansi2)
-- **sending** — on its way: the same, with «· sending» in the same green
-- **sent** — it went: the same, with «· sent» in the same green
-- **draft** — only when its words are not painted: «· draft» in red (ansi1)
-- **waiting** — only when its words are not painted: «· waiting» in blue (ansi4)
+### note card
+shot: [chat-notes](states/chat-notes.png) (before T7's cards)
+- **joined** — the thread has it: an ink 4.5 % card, radius 8, a 3 px green strip (done), its number, his words whole in dark grey, «😋 joined» in ink
+- **sending, sent** — on its way: the same, with its word
+- **parked** — only when its words are not painted: the strip in yellow (note_parked), «🛎️ draft»
+- **ready** — only when its words are not painted: the strip in blue (note_waits), «🍕 waiting»
 - **hover** — pointer on it: the hover wash
 - **side** — on his message or on a reply: right or left
 

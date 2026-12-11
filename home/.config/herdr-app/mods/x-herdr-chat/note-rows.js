@@ -27,10 +27,12 @@ export const noteIdOf = (id) => NOTE_ROW.exec(id)?.[1] ?? null;
  */
 export const noteRows = (row, notes, isMarked = () => true) =>
     notes
+        .map((note, i) => ({ i, note }))
         .filter(
-            (note) => (isOnItsWay(note) || !isMarked(note)) && !isEmpty(note),
+            ({ note }) =>
+                (isOnItsWay(note) || !isMarked(note)) && !isEmpty(note),
         )
-        .map((note, i) => ({
+        .map(({ i, note }) => ({
             at: row.at,
             delivery: null,
             files: [],
@@ -42,7 +44,7 @@ export const noteRows = (row, notes, isMarked = () => true) =>
                 isMine: row.kind === 'mine',
                 // a reply-grade says so by its thumb (FRM-630)
                 mark: note.grade ? THUMBS[note.grade] : '📝',
-                // T7 numbers a message's notes in the order he made them
+                // T7 numbers a message's notes in the order he made them, the same number its words carry
                 number: i + 1,
                 tone: toneOf(note),
                 word: stateWord(note),

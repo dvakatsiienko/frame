@@ -450,9 +450,10 @@ export function createMessageRows(deps) {
                   };
         // in the order he made them, so of two on the same words the newer is the link
         const made = deps.notesOn(row).map((n) => n.id);
-        const marks = marksIn(row, block, source).sort(
-            (a, b) => made.indexOf(a.id) - made.indexOf(b.id),
-        );
+        const marks = marksIn(row, block, source)
+            .sort((a, b) => made.indexOf(a.id) - made.indexOf(b.id))
+            // T7's number after the words, the one its card carries
+            .map((m) => ({ ...m, number: made.indexOf(m.id) + 1 }));
         const linked = linkNotes(source, marks);
         drawnLinks.set(key, { linked, source });
         return linked;
@@ -465,8 +466,12 @@ export function createMessageRows(deps) {
      * @param {{ block?: number, id: string, isShown: boolean, source: string }} at `block` its place in the row
      */
     function textView(row, t, { block = 0, id, isShown, source }) {
-        // the measured copy draws no link: a link's markup takes no room
-        if (!isShown) return TextView.markdown(id, source).selectable(false);
+        // the measured copy draws the notes' numbers, which take room, and their links, which take none
+        if (!isShown)
+            return TextView.markdown(
+                id,
+                linkedOf(row, block, source).source,
+            ).selectable(false);
         const linked = linkedOf(row, block, source);
         const plain = TextView.markdown(id, linked.source).selectable(true);
         const view = marksIn(row, block, source).reduce(

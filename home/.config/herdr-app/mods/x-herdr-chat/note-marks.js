@@ -14,11 +14,6 @@ import { tint } from './tint.js';
 // the quieter first, so a stronger one paints over it
 const TONES = /** @type {const} */ (['joined', 'ready', 'parked']);
 
-// a quarter of the hue: the words over a mark are a link in the theme's accent, which herdr lets no mod change, and a
-// stronger mark reads them worse (FRM-723, measured 10 Dec: the only strength that keeps them readable and tells the three
-// apart in both of his themes)
-const MARK_ALPHA = '40';
-
 /**
  * a state's hue: red while only he has it, blue once it waits to join, green once the thread has it. the theme's plain
  * colours, never its status ones: in his light theme `blocked` is the accent itself, so a parked note read as a link
@@ -27,8 +22,15 @@ const MARK_ALPHA = '40';
 export const toneColor = (tone, t) =>
     ({ joined: t.ansi2, parked: t.ansi1, ready: t.ansi4 })[tone];
 
-/** the mark behind a note's words @param {NoteTone} tone @param {import('./chat-types.js').Theme} t */
-export const markColor = (tone, t) => tint(toneColor(tone, t), MARK_ALPHA);
+/**
+ * the mark behind a note's words: T7's own pale ground per state; a theme without one tints the state's hue a quarter,
+ * the strength that keeps the linked words over it readable (FRM-723, 10 Dec)
+ * @param {NoteTone} tone @param {import('./chat-types.js').Theme} t
+ */
+export const markColor = (tone, t) =>
+    ({ joined: t.mark_taken, parked: t.mark_parked, ready: t.mark_waits })[
+        tone
+    ] ?? tint(toneColor(tone, t), '40');
 
 /** @param {Part} part @param {readonly string[]} sources the markdown of each text view of the row @returns {PartRange | null} */
 function partRange(part, sources) {

@@ -9,20 +9,36 @@ import { describe, expect, test } from 'vitest';
 
 import { markColor } from './note-marks.js';
 
-// his two themes' own values, from `~/.config/herdr-app/themes/itrout-light.json` and `egg-basket.json`, 10 Dec
+// his themes' own values, from `~/.config/herdr-app/themes/itrout-light.json`, `itrout-dark.json` (11 Dec, T7's marks)
+// and `egg-basket.json` (10 Dec, no marks of its own)
 const THEMES = [
     [
         'itrout-light',
         {
-            accent: '#ff8a00',
+            accent: '#1b2024',
             ansi1: '#c0392f',
             ansi2: '#22803c',
             ansi4: '#2563eb',
-            blocked: '#ff8a00',
+            mark_parked: '#fbe38a',
+            mark_taken: '#cfe8d5',
+            mark_waits: '#e4e5f9',
             raised: '#ffffff',
-            working: '#2fa8e0',
         },
-        1.6,
+        4.5,
+    ],
+    [
+        'itrout-dark',
+        {
+            accent: '#e8eaec',
+            ansi1: '#c0392f',
+            ansi2: '#22803c',
+            ansi4: '#2563eb',
+            mark_parked: '#4a3f12',
+            mark_taken: '#1f3a2a',
+            mark_waits: '#2c2e55',
+            raised: '#2a3036',
+        },
+        4.5,
     ],
     [
         'egg-basket',
@@ -51,7 +67,9 @@ describe.each(THEMES)(
             const pairs = all.flatMap((a, i) =>
                 all.slice(i + 1).map((b) => apart(a, b)),
             );
-            expect(Math.min(...pairs)).toBeGreaterThanOrEqual(12);
+            // T7's palest mark, the waiting blue, stands 10.2 from the white bubble: plainly seen, a 2.3 is the eye's
+            // first notice
+            expect(Math.min(...pairs)).toBeGreaterThanOrEqual(10);
         });
 
         test('no state is painted in the accent, a link’s own colour', () => {
