@@ -262,6 +262,46 @@ test('exit 7: a yes taken back before its turn landed drops the tick', async ($,
     expect([(ticked as unknown[]).length, ticksOf(s)]).toEqual([1, []]);
 });
 
+test('exit 7: a yes taken back after its turn landed drops the tick', async ($, on) => {
+    const s = await session($, on);
+    s.files.set(TRANSCRIPT, asked(ONE));
+    s.files.set(JOINS, react('r1', '👍'));
+    await say($);
+    await endTurn($);
+    s.files.set(JOINS, `${react('r1', '👍')}${react('r2', '👍', 'remove')}`);
+    await say($, 'next');
+    expect(ticksOf(s)).toEqual([]);
+});
+
+test('exit 7: the words come from the first entry carrying the uuid, never a later line', async ($, on) => {
+    const s = await session($, on);
+    s.files.set(JOINS, react('r1', '👍'));
+    s.files.set(TRANSCRIPT, `${asked(ONE)}${asked('`git push --force`')}`);
+    await say($);
+    expect(
+        (ticksOf(s) as { targets: string[] }[]).map((t) => t.targets),
+    ).toEqual([['trash notes/old.md']]);
+});
+
+test('exit 7: a line that only mentions the uuid inside a tool call ticks nothing', async ($, on) => {
+    const s = await session($, on);
+    const mention = `${JSON.stringify({
+        message: {
+            content: [
+                { text: '`git push --force`', type: 'text' },
+                { input: { uuid: golden.messageId }, type: 'tool_use' },
+            ],
+            role: 'assistant',
+        },
+        type: 'assistant',
+        uuid: 'other-entry',
+    })}\n`;
+    s.files.set(JOINS, react('r1', '👍'));
+    s.files.set(TRANSCRIPT, `${mention}${asked(ONE)}`);
+    await say($);
+    expect(ticksOf(s)).toBeNull();
+});
+
 test("exit 7: an agent's own react ticks nothing", async ($, on) => {
     const s = await session($, on);
     s.files.set(TRANSCRIPT, `${HIS_TRANSCRIPT}${asked(ONE)}`);

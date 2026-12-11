@@ -10,6 +10,7 @@ import {
     settleReactions,
     tookInto,
     yesPresses,
+    yesTakenBack,
 } from './reactions.ts';
 import { currentId, homeDir, identity } from './session-identity.ts';
 import { herdrRows, partsShown } from './settings-store.ts';
@@ -69,11 +70,11 @@ export async function takeJoins($: EngineInterface) {
     );
     const grants = await tickYes($, home, sid, yesPresses(fresh, book));
     const take = reactionTake(fresh, book, await herdrRows($, home), grants);
-    // a yes he took back before its command ran takes the tick with it
-    for (const key of take.off)
-        await inMarking(() =>
-            dropTicks($, reactionTickId(key.split(' ')[0] ?? '')),
-        ).catch(() => undefined);
+    // a yes he took back takes the tick with it, even after its turn landed
+    for (const messageId of yesTakenBack(fresh))
+        await inMarking(() => dropTicks($, reactionTickId(messageId))).catch(
+            () => undefined,
+        );
     // a book that cannot be kept never costs the turn his rows, which are already held as taken
     await $.store
         .set(JOIN_REACTIONS + sid, tookInto(book, take))
@@ -102,7 +103,7 @@ async function tickYes(
         if (!MESSAGE_ID.test(messageId)) continue;
         const said = await $.process
             .run(['sh', '-c', AGENT_LINE, 'sh', home, sid, messageId])
-            .then((r) => agentText(r.stdout.trim()))
+            .then((r) => agentText(r.stdout.trim(), messageId))
             .catch(() => '');
         const command = grantOf(said);
         if (!command) continue;

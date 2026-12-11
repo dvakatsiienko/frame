@@ -101,10 +101,11 @@ function attached(id: string, attachment: unknown): HisMessage[] {
 export const AGENT_LINE = [
     'f=$(ls -t "$1"/.claude/projects/*/"$2".jsonl 2>/dev/null | head -n 1)',
     '[ -n "$f" ] || exit 0',
-    'grep -F "\\"uuid\\":\\"$3\\"" "$f" | grep \'"type":"assistant"\' | tail -n 1',
+    'grep -F "\\"uuid\\":\\"$3\\"" "$f" | grep \'"type":"assistant"\' | head -n 1',
 ].join('\n');
-// the words of that entry: its text blocks in order; a thought, a tool call or a sidechain entry has none
-export function agentText(line: string) {
+// the words of that entry: its text blocks in order; a thought, a tool call or a sidechain entry has none, and so has a line
+// whose own uuid is not the one asked for (a nested mention matches the shell's plain-string search)
+export function agentText(line: string, uuid: string) {
     let entry: unknown;
     try {
         entry = JSON.parse(line);
@@ -113,7 +114,12 @@ export function agentText(line: string) {
     }
     const e = (entry ?? {}) as Record<string, unknown>;
     const content = (e.message as { content?: unknown } | undefined)?.content;
-    if (e.type !== 'assistant' || e.isSidechain || !Array.isArray(content))
+    if (
+        e.type !== 'assistant' ||
+        e.uuid !== uuid ||
+        e.isSidechain ||
+        !Array.isArray(content)
+    )
         return '';
     return content
         .flatMap((b: unknown) => {

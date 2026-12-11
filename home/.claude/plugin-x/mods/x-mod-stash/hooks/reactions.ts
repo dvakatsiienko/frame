@@ -64,6 +64,16 @@ export function yesPresses(rows: readonly JoinRow[], book: ReactionBook) {
     return presses;
 }
 
+// the messages whose yes his newest row in this take removes, delivered or not: its tick goes
+export function yesTakenBack(rows: readonly JoinRow[]) {
+    const last = new Map<string, Reaction>();
+    for (const { reaction } of rows)
+        if (reaction) last.set(reactionKey(reaction), reaction);
+    return [...last.values()]
+        .filter((r) => r.op === 'remove' && kindOf(r.emoji) === 'yes')
+        .map((r) => r.messageId);
+}
+
 export const OLDER_YES =
     'on an older message, not your latest: ask him before acting';
 

@@ -163,7 +163,7 @@ export async function session($: Engine, on: On) {
                         l.includes(`"uuid":"${uuid}"`) &&
                         l.includes('"type":"assistant"'),
                 );
-            return out(lines.at(-1) ?? '');
+            return out(lines[0] ?? '');
         }
         if (cmd === 'sh') return out(`100\n${START}\n`);
         if (cmd === 'id')
