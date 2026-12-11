@@ -301,7 +301,7 @@
                                                     "type": "column"
                                                 }
                                             ],
-                                            "gap": 8,
+                                            "gap": 10,
                                             "id": "body",
                                             "size": {
                                                 "weight": 1
@@ -338,9 +338,9 @@
                                             "type": "row"
                                         }
                                     ],
-                                    "gap": 8,
+                                    "gap": 10,
                                     "id": "ground-green",
-                                    "padding": [6, 6],
+                                    "padding": [10, 10],
                                     "size": {
                                         "weight": 1
                                     },
