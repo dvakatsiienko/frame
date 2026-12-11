@@ -9,10 +9,12 @@ colours are named as they look in his light theme, itrout-light, with the theme'
 ## tab bar
 
 ### banner
+shot: [tab-cards](states/tab-cards.png)
 - **at rest** — always: the itrout banner at the bar's start, its left end rounded, the window buttons over it; day art in light, night art in dark
 - **click** — opens the picker over every space and tab, our copy of herdr's «Go to…»
 
 ### tab card
+shot: [tab-cards](states/tab-cards.png)
 the bar's default since 11 Dec (FRM-591); the older pills below sit behind settings › general › tabs
 - **shown tab** — its tab is the space's active one: white card (raised), 1 px ink edge (foreground), name near-black, × shown, 260 to 360 px wide, never shrunk
 - **other tab** — any other tab: white card, 1 px light grey edge (border), name dark grey (muted), × hidden, at most 260 px, shrinks first
@@ -23,6 +25,7 @@ the bar's default since 11 Dec (FRM-591); the older pills below sit behind setti
 - **name too long** — little room: cut with «…», the whole name in the hover hint
 
 ### tab pill (behind settings › general › tabs)
+shot: [tab-bar](states/tab-bar.png)
 - **shown tab** — faint grey wash (selected), 1 px mid-grey edge (input), name near-black, × shown
 - **other tab** — no ground, an edge in the bar's glass (chrome) so it can't be seen, name dark grey (muted), × hidden
 - **hover on another tab** — pointer on it: a fainter grey wash (hover), the × appears
@@ -30,6 +33,7 @@ the bar's default since 11 Dec (FRM-591); the older pills below sit behind setti
 - **tray** — a glass (chrome) ground behind the pills, rounded 16; each pill at most 260 px
 
 ### a tab while dragged (cards and pills alike)
+no shot: every state here lasts only while the pointer moves
 - **pressed** — mouse down, moved less than 4 px: a large shadow. ground, edge and pointer stay as they are under the pointer
 - **place a drag left** — moved past 4 px: the tab fades to 0.3 and slides to the target's place in 120 ms
 - **dragged copy** — under the pointer: white, light grey edge (border), radius 13, a shadow, the tab's mark and name, no ×, grabbing hand
