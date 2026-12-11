@@ -203,6 +203,7 @@ export default class Antenna extends View {
         this.drag = createListDrag({
             axis: 'y',
             focus: () => this.listKeys,
+            gap: 4,
             onClick: (/** @type {Dragged} */ item) =>
                 run('pane.focus', { pane: item.pane }),
             onMove: (/** @type {Dragged} */ item, _from, to) => {
@@ -463,20 +464,27 @@ export default class Antenna extends View {
             own.on !== f.isHot &&
             Date.now() - own.at < HOT_PENDING_MS;
         const isOn = isPending ? own.on : f.isHot;
+        // T7: a 24 px square, an ink edge and white ground while on, a faint edge and a faded 🔥 while off
         return div()
             .id(`hot-${f.sid}`)
-            .size(20)
+            .size(24)
             .flex_none()
             .flex()
             .items_center()
             .justify_center()
-            .rounded(10)
-            .border_1()
-            .border_color(isOn ? t.solid : t.border)
-            .bg(isOn ? t.solid : t.surface)
-            .text_size(SIZE.label)
+            .rounded(8)
+            .border(isOn ? 1.5 : 1)
+            .border_color(
+                isOn
+                    ? t.foreground
+                    : /** @type {import('gpui-kit').Color} */ (
+                          `${t.foreground}29`
+                      ),
+            )
+            .when(isOn, (el) => el.bg(t.raised))
+            .text_size(SIZE.small + 1)
             .cursor_pointer()
-            .hover((s) => s.opacity(0.85))
+            .hover((s) => s.bg(t.hover))
             .tooltip(isOn ? 'keep hot: on' : 'keep hot')
             .on_mouse_down('left', (_e, cx) => cx.stop_propagation())
             .on_click((_e, cx) => {
@@ -485,7 +493,11 @@ export default class Antenna extends View {
                 this.hotPressed.set(f.sid, { at, on: !isOn });
                 setShared(HOT_ASK, { at, on: !isOn, sid: f.sid });
             })
-            .child('🔥');
+            .child(
+                div()
+                    .opacity(isOn ? 1 : 0.45)
+                    .child('🔥'),
+            );
     }
 
     /** @param {string} address @returns {import('gpui-kit').FocusHandle | null} */
@@ -714,10 +726,7 @@ export default class Antenna extends View {
                   })
                 : rowBody({
                       effort: state?.effort ?? null,
-                      foot:
-                          context === null
-                              ? null
-                              : () => contextBar(t, context, this.wind),
+                      foot: () => contextBar(t, context, this.wind),
                       hasWaitLine,
                       hot:
                           knobs['antenna.details.hot'] === true
@@ -789,13 +798,22 @@ export default class Antenna extends View {
                     .on_mouse_down('right', (_e, cx) =>
                         this.openPinMenu(r.address, cx),
                     )
+                    // T7: the open thread's row is lifted, white with a faint ink edge; the keyboard's row an ink edge
                     .border_1()
-                    .border_color(isHeld ? t.accent : '#00000000')
+                    .border_color(
+                        isHeld
+                            ? t.accent
+                            : a.focused
+                              ? /** @type {import('gpui-kit').Color} */ (
+                                    `${t.foreground}3d`
+                                )
+                              : '#00000000',
+                    )
                     .h(isMini ? MINI_HEIGHT : rowHeight)
-                    .px(8)
-                    .gap(9)
-                    .rounded(4)
-                    .when(a.focused, (el) => el.bg(t.selected)),
+                    .when(isMini, (el) => el.px(8).gap(9))
+                    .when(!isMini, (el) => el.pl(14).pr(10).pt(7).pb(8))
+                    .rounded(8)
+                    .when(a.focused, (el) => el.bg(t.raised)),
             );
         });
         // empty space keeps the arrow: with no cursor of its own the block showed the I-beam (dima, 17:57); a row's
@@ -823,9 +841,9 @@ export default class Antenna extends View {
                                 .flex_1()
                                 .min_w(0)
                                 .truncate()
-                                .text_size(SIZE.heading)
+                                .text_size(SIZE.heading - 1)
                                 .font_family(sans())
-                                .font_bold()
+                                .font_semibold()
                                 .text_color(t.foreground)
                                 .child('📡 antenna'),
                         )
@@ -905,6 +923,7 @@ export default class Antenna extends View {
                             .flex_1()
                             .min_h(0)
                             .px(isNarrow ? 0 : 8)
+                            .when(!isNarrow, (el) => el.gap(4))
                             .overflow_y_scrollbar()
                             .children(drawn.filter(Boolean)),
                     )

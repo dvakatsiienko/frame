@@ -110,8 +110,8 @@ shot: [antenna](states/antenna.png)
 ### row ground
 shot: [antenna](states/antenna.png)
 - **at rest** — none of the states below: no ground, an edge that can't be seen
-- **open thread** — its pane is the focused one: faint grey wash (selected)
-- **hover** — pointer on it: a fainter grey wash (hover) and a hand pointer. this also covers the open row, so with the pointer on it the open row drops to the hover wash
+- **open thread** — its pane is the focused one: lifted, a white card (raised) with a faint ink edge, radius 8
+- **hover** — pointer on it: a fainter grey wash (hover) and a hand pointer
 - **holds the keyboard** — reached by tab: 1 px ink edge (accent)
 - **pressed** — mouse down, moved less than 4 px: a large shadow. the fill is the hover wash, the hand pointer stays, and no edge is added
 - **drag source** — while dragged and settling: fades to 0.3 over 120 ms and stands in the target slot
@@ -119,8 +119,8 @@ shot: [antenna](states/antenna.png)
 - **dragged copy** — while dragging or settling: white ground, 1 px light grey edge (border), medium shadow, corners 8, grabbing hand, springs up and down
 - **drop refused** — sync on with another space, or the same tab: on release the copy springs into the target slot as after a good drop, then the row is back in its old place. there is no look of its own (looks the same as a good drop)
 - **pinned** — he pinned it: no mark on the row, only its place in the top group
-- **corners** — 4 px
-- **height** — a whole row is 64 px, 90 px with the wait line; a mini row 28 px
+- **corners** — 8 px, 4 px between rows
+- **height** — a whole row is 57 px, 79 px with the wait line; a mini row 28 px
 
 ### mini row
 no shot: «rows: mini», or «auto» past 8 threads, a setting he keeps the other way
@@ -137,33 +137,33 @@ shot: [antenna-rail](states/antenna-rail.png)
 
 ### second line
 shot: [antenna](states/antenna.png)
-- **waiting, with a text** — state waiting and a wait text read: 🔭 and the text in grey, a fleet name in it semibold
-- **blocked** — permission prompt and no wait text: the «needs you» chip
-- **blocked, with a wait text** — prompt while the state file still says waiting: the chip, then the 🔭 text
-- **working** — working: «⚙️ working» in grey
-- **no words** — idle, unknown, or waiting with no text: empty on the left. all three look the same here, and only the strip and the time tell them apart
+- **waiting, with a text** — state waiting and a wait text read: the text in grey, a fleet name in it semibold and near-black
+- **blocked** — permission prompt: the «needs you» chip, then its wait text in semibold near-black
+- **working, idle, waiting** — no wait text: the word, «working», «idle», «waiting», in grey; no emoji
+- **unknown** — no facts read: empty on the left
 
 ### idle time
 shot: [antenna](states/antenna.png)
-- **on the second line** — waiting or idle: capitals «IDLE 25M», semibold, in the state's colour
+- **on the second line** — waiting or idle: «25m» in grey at its right end, the state said by the word on the left
 - **wait line off** — waiting or idle: the same, on the name's line
 - **none** — working, blocked, unknown, or the idle time setting off: nothing
 
 ### 🔥 keep hot
 shot: [antenna](states/antenna.png)
-- **off** — keep hot is off: white ground (surface), light grey edge
-- **on** — keep hot is on: near-black ground and edge (solid)
-- **hover** — pointer on it: opacity 0.85 and a hand
+- **off** — keep hot is off: a 24 px square, radius 8, a faint ink edge, no ground, 🔥 at 45 %
+- **on** — keep hot is on: the square white (raised) with a 1.5 px ink edge, 🔥 whole
+- **hover** — pointer on it: the hover wash and a hand
 - **pressed, not confirmed** — up to 21 s after his click: already drawn as the new state (looks the same as the confirmed state)
 - **no session known** — the thread's facts were not read: an empty 20 px space
 
 ### context bar
 shot: [antenna](states/antenna.png)
-- **calm** — below the second wind's heads-up line (45 % today): lilac
-- **warm** — from the heads-up line to the second wind's own line (55 % today): amber
-- **hot** — at or past the second wind's line: coral, its number red (ansi1)
+- **track** — always: 6 px, radius 6, ink at 7 % with a faint ink edge, a dark notch at each of the second wind's two lines
+- **calm** — up to the heads-up line (55 % today): lilac
+- **warm** — from the heads-up line to the second wind's own line (65 % today): amber after the lilac
+- **hot** — past the second wind's line: coral after the amber, its number red (ansi1)
 - **at 0 %** — the context reads zero: only the notched track, with «0%»
-- **never read** — no context fact: no bar, and the row keeps no room for it
+- **never read** — no context fact: the bare track with no notches, «—» for the number
 
 ### model
 shot: [antenna](states/antenna.png)

@@ -12,12 +12,17 @@ import { SIZE, sans } from './ui-type.js';
 /** @typedef {import('gpui-kit').NativeElement} NativeElement */
 
 /** what a row's second line says when the thread names no wait @type {Record<string, string>} */
-const STATE_WORDS = { working: '⚙️ working' };
+const STATE_WORDS = {
+    idle: 'idle',
+    unread: 'not read yet',
+    waiting: 'waiting',
+    working: 'working',
+};
 
 /** the row's height: two lines with the wait line on, half again taller than the old one-line row (8 Dec)
  * @param {boolean} hasWaitLine @param {boolean} hasFoot */
 export const rowHeightOf = (hasWaitLine, hasFoot = false) =>
-    46 + (hasWaitLine ? 26 : 0) + (hasFoot ? 18 : 0);
+    39 + (hasWaitLine ? 22 : 0) + (hasFoot ? 18 : 0);
 
 /**
  * @param {{
@@ -50,129 +55,133 @@ export function rowBody({
     foot = null,
 }) {
     // «needs you» lights only on claude code's own permission question: the blocked dot (FRM-591 C); it sits on the wait
-    // line, or on the name line when that is off
+    // line, or on the name line when that is off. T7: an orange pill with ink words
     const needsYou = () =>
         div()
             .flex_none()
-            .px(7)
-            .h(18)
+            .px(6)
+            .h(20)
             .flex()
             .items_center()
-            .rounded_full()
-            .bg(t.blocked)
-            .text_size(SIZE.small)
+            .rounded(10)
+            .bg(t.needs_you ?? t.blocked)
+            .border_1()
+            .border_color(t.blocked)
+            .text_size(SIZE.label + 1)
             .font_family(sans())
-            .text_color(t.solid_foreground)
             .font_semibold()
+            .text_color(t.foreground)
             .child('needs you');
+    const time = () =>
+        div()
+            .flex_none()
+            .text_size(SIZE.small)
+            .text_color(t.dim)
+            // the state is said on the left: the time alone, «idle 25m» → «25m»
+            .child((more.idle ?? '').replace(/^[a-z]+ /, ''));
     const nameLine = () =>
         tail(
             h_flex()
-                .h(22)
-                .gap(9)
+                .h(24)
+                .gap(8)
                 .items_center()
-                // the name, its status dot right after it (dima, 22:53), then room: the columns right of it keep their place
                 .child(
-                    h_flex()
+                    div()
                         .flex_1()
                         .min_w(0)
-                        .gap(7)
-                        .items_center()
-                        .child(
-                            div()
-                                .min_w(0)
-                                .truncate()
-                                .text_size(SIZE.main)
-                                .font_family(sans())
-                                .font_semibold()
-                                .text_color(isQuiet ? t.muted : t.foreground)
-                                .child(name),
-                        ),
-                )
-                .when(!hasWaitLine && Boolean(more.idle), (el) =>
-                    el.child(
-                        div()
-                            .flex_none()
-                            .text_size(SIZE.label)
-                            .text_color(t.dim)
-                            .child(more.idle ?? ''),
-                    ),
+                        .truncate()
+                        .text_size(SIZE.main - 1)
+                        .font_family(sans())
+                        .font_semibold()
+                        .text_color(isQuiet ? t.muted : t.foreground)
+                        .child(name),
                 )
                 .when(!hasWaitLine && state === 'blocked', (el) =>
                     el.child(needsYou()),
                 )
+                .when(!hasWaitLine && Boolean(more.idle), (el) =>
+                    el.child(time()),
+                )
                 .when(Boolean(model), (el) =>
                     el.child(modelPill(t, model ?? '', effort)),
                 )
-                .when(!hasWaitLine && hot !== null, (el) =>
-                    el.child(hot?.() ?? ''),
-                ),
+                .when(hot !== null, (el) => el.child(hot?.() ?? '')),
         );
     // plain runs, a fleet name bold (W41), one line, clipped: a row is clicked and dragged, never selected, so no text
-    // view and no I-beam here (dima, 18:34 and 18:51)
+    // view and no I-beam here (dima, 18:34 and 18:51); T7 says what the thread does in plain words, no emoji
     const waitLine = () =>
         h_flex()
-            .h(18)
-            .gap(6)
+            .h(20)
+            .gap(8)
             .items_center()
             .font_family(sans())
-            .text_size(SIZE.small)
-            .text_color(t.dim)
+            .text_size(SIZE.secondary)
+            .text_color(state === 'blocked' ? t.foreground : t.dim)
             .child(
                 h_flex()
                     .flex_1()
                     .min_w(0)
-                    .gap(3)
+                    .gap(8)
                     .items_center()
                     .overflow_hidden()
                     .whitespace_nowrap()
                     .when(state === 'blocked', (el) => el.child(needsYou()))
-                    .when(Boolean(more.wait), (el) =>
-                        el
-                            .child(
-                                div()
-                                    .flex_none()
-                                    .text_size(SIZE.small)
-                                    .child('🔭'),
-                            )
-                            .children(
-                                waitRuns(more.wait ?? '').map((run) =>
-                                    div()
-                                        .flex_none()
-                                        .when(run.isBold, (b) =>
-                                            b.font_semibold(),
-                                        )
-                                        .child(run.text),
+                    .child(
+                        h_flex()
+                            .flex_1()
+                            .min_w(0)
+                            .gap(3)
+                            .items_center()
+                            .overflow_hidden()
+                            .when(state === 'blocked', (w) => w.font_semibold())
+                            .when(Boolean(more.wait), (w) =>
+                                w.children(
+                                    waitRuns(more.wait ?? '').map((run) =>
+                                        div()
+                                            .flex_none()
+                                            .when(run.isBold, (b) =>
+                                                b
+                                                    .font_semibold()
+                                                    .text_color(t.foreground),
+                                            )
+                                            .child(run.text),
+                                    ),
                                 ),
+                            )
+                            .when(
+                                !more.wait && Boolean(STATE_WORDS[state]),
+                                (w) => w.child(STATE_WORDS[state] ?? ''),
                             ),
-                    )
-                    // no wait line: the line still says what the thread does, so every row reads the same height
-                    .when(!more.wait && Boolean(STATE_WORDS[state]), (el) =>
-                        el.child(div().child(STATE_WORDS[state] ?? '')),
                     ),
             )
-            .when(Boolean(more.idle), (el) =>
-                el.child(
-                    div()
-                        .flex_none()
-                        .text_size(SIZE.label)
-                        .font_semibold()
-                        .text_color(stateColor(t, state))
-                        .child((more.idle ?? '').toUpperCase()),
-                ),
-            )
-            .when(hot !== null, (el) => el.child(hot?.() ?? ''));
+            .when(Boolean(more.idle), (el) => el.child(time()));
     return (el) =>
-        el.child(stateStrip(t, state)).child(
-            v_flex()
-                .flex_1()
-                .min_w(0)
-                .justify_center()
-                .gap(3)
-                .child(nameLine())
-                .when(hasWaitLine, (col) => col.child(waitLine()))
-                .when(foot !== null, (col) => col.child(foot?.() ?? '')),
-        );
+        el
+            .relative()
+            .overflow_hidden()
+            .child(
+                div()
+                    .absolute()
+                    .left('0px')
+                    .top('0px')
+                    .h_full()
+                    .child(stateStrip(t, state)),
+            )
+            .child(
+                v_flex()
+                    .flex_1()
+                    .min_w(0)
+                    .gap(2)
+                    .child(nameLine())
+                    .when(hasWaitLine, (col) => col.child(waitLine()))
+                    .when(foot !== null, (col) =>
+                        col.child(
+                            div()
+                                .mt(2)
+                                .child(foot?.() ?? ''),
+                        ),
+                    ),
+            );
 }
 
 // «rows: auto» folds to mini past this many threads: about what whole rows fill in his antenna column
