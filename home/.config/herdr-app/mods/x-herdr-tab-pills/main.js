@@ -29,6 +29,7 @@ import { closePressAfter, closePressedAt } from './close-press.js';
 import { createListDrag } from './drag-view.js';
 import { focusedLine } from './focused-line.js';
 import { itemMenu, menuHeight } from './item-menu.js';
+import { stateStrip } from './parts.js';
 import { Picker } from './picker.js';
 import {
     ASK_CONTEXT,
@@ -79,20 +80,6 @@ function folder(cwd) {
 
 // The program's tile from the app's table: its color, its glyph (or logo) on it; the dot says working, blocked or done.
 /** @param {Theme} t @param {PaneInfo | undefined} p */
-/**
- * a card's state strip at its left edge: the thread's state colour, a thin grey line when it idles
- * @param {Record<string, Color>} t @param {any} p
- */
-function strip(t, p) {
-    const isIdle = !p?.status || p.status === 'idle';
-    return div()
-        .flex_none()
-        .w(isIdle ? 2 : 4)
-        .h(20)
-        .rounded(2)
-        .bg(isIdle ? t.idle : (t[p.status] ?? t.idle));
-}
-
 function tile(t, p) {
     const g = p?.program;
     const dot = p?.status && p.status !== 'idle' ? t[p.status] : null;
@@ -466,8 +453,12 @@ export default class TabPills extends View {
                                     .gap(9)
                                     .items_center()
                                     .text_size(SIZE.secondary)
-                                    .when(isCards, (el) =>
-                                        el.child(strip(t, p)),
+                                    .when(isCards && isStatusShown, (el) =>
+                                        el.child(
+                                            stateStrip(t, p?.status, {
+                                                height: 20,
+                                            }),
+                                        ),
                                     )
                                     .when(!isCards && isStatusShown, (el) =>
                                         el.child(tile(t, p)),
@@ -481,7 +472,7 @@ export default class TabPills extends View {
                     .id(`pill-${c.id}`)
                     // the open tab shows whole; the others give way and cut their names
                     .when(isCards && c.active, (el) =>
-                        el.flex_none().min_w(260),
+                        el.flex_none().min_w(260).max_w(360),
                     )
                     .when(isCards && !c.active, (el) =>
                         el.flex_shrink(1).w(260).min_w(0),
@@ -524,7 +515,9 @@ export default class TabPills extends View {
                             width: 200,
                         });
                     })
-                    .when(isCards, (el) => el.child(strip(t, p)))
+                    .when(isCards && isStatusShown, (el) =>
+                        el.child(stateStrip(t, p?.status, { height: 20 })),
+                    )
                     .when(!isCards && isStatusShown, (el) =>
                         el.child(tile(t, p)),
                     )

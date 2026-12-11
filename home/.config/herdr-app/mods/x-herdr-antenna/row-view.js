@@ -6,7 +6,7 @@ import { div } from 'gpui-kit';
 
 import { waitRuns } from './details.js';
 import { contextBar } from './meter.js';
-import { modelPill } from './parts.js';
+import { modelPill, stateColor, stateStrip } from './parts.js';
 import { SIZE, sans } from './ui-type.js';
 
 /** @typedef {import('gpui-kit').NativeElement} NativeElement */
@@ -182,23 +182,7 @@ export function rowBody({
             .when(hot !== null, (el) => el.child(hot?.() ?? ''));
     return (el) =>
         el
-            .when(isSignage, (row) =>
-                row.child(
-                    div()
-                        .w(state === 'idle' ? 2 : 4)
-                        .h_full()
-                        .flex_none()
-                        .rounded(2)
-                        .bg(stateColor(t, state))
-                        .when(state === 'working', (bar) =>
-                            bar.loop('opacity', {
-                                from: 0.35,
-                                period: 2000,
-                                to: 1,
-                            }),
-                        ),
-                ),
-            )
+            .when(isSignage, (row) => row.child(stateStrip(t, state)))
             .child(
                 v_flex()
                     .flex_1()
@@ -210,11 +194,6 @@ export function rowBody({
                     .when(foot !== null, (col) => col.child(foot?.() ?? '')),
             );
 }
-
-/** a state's colour: working blue, waiting on him green, blocked orange, idle dim, as the dot's @param {Record<string, any>} t
- * @param {string} state */
-export const stateColor = (t, state) =>
-    (state === 'waiting' ? t.done : t[state]) ?? t.dim;
 
 /** a mini row's height: one line (FRM-591 C) */
 export const MINI_HEIGHT = 28;
@@ -228,14 +207,7 @@ export const MINI_HEIGHT = 28;
 export function miniBody({ t, name, isQuiet, state, idle, context }) {
     return (el) =>
         el
-            .child(
-                div()
-                    .w(state === 'idle' ? 2 : 4)
-                    .h(18)
-                    .flex_none()
-                    .rounded(2)
-                    .bg(stateColor(t, state)),
-            )
+            .child(stateStrip(t, state, { height: 18 }))
             .child(
                 div()
                     .flex_1()

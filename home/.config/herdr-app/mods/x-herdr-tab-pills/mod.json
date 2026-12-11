@@ -17,6 +17,7 @@
         "drag.js",
         "focus-ring.js",
         "item-menu.js",
+        "parts.js",
         "tab-drops.js",
         "tab-status.js",
         "thread-facts.js",

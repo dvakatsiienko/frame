@@ -86,6 +86,30 @@ export function keyCaps(t, keys, { isSequence = false } = {}) {
         );
 }
 
+/** a state's colour: «waiting» reads as done, an unknown state as idle
+ * @param {Record<string, any>} t @param {string | null | undefined} state */
+export const stateColor = (t, state) =>
+    (state === 'waiting' ? t.done : t[state ?? 'idle']) ?? t.idle;
+
+/**
+ * a thread's state strip at a row's or card's left edge: 4 px in its state colour, a 2 px grey line when it idles,
+ * breathing while it works (STYLE.md § shapes)
+ * @param {Record<string, any>} t @param {string | null | undefined} state
+ * @param {{ height?: import('gpui-kit').Length }} [size]
+ */
+export function stateStrip(t, state, { height = '100%' } = {}) {
+    const isIdle = !state || state === 'idle';
+    return div()
+        .flex_none()
+        .w(isIdle ? 2 : 4)
+        .h(height)
+        .rounded(2)
+        .bg(stateColor(t, state))
+        .when(state === 'working', (bar) =>
+            bar.loop('opacity', { from: 0.35, period: 2000, to: 1 }),
+        );
+}
+
 /**
  * a pearl bar: one meter colour filled to the share, notches every 20 %, a rounded track
  * @param {Record<string, any>} t @param {number} percent @param {'lilac' | 'amber' | 'coral' | 'mint' | 'sea'} hue
