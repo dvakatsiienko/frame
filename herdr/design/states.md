@@ -4,7 +4,7 @@ for the designer: what each part of his window can be in, and the colour, mark o
 
 the shots are his light layout over made-up threads and asks, in Inter but for the annotations, shot earlier in Barlow. a shot shows the states a part rests in; one under the pointer, pressed, dragged or gone in a moment has words only. read on 10 Dec 2026, herdr-app 0.1.21.
 
-colours are named as they look in his light theme, itrout-light, with the theme's name for them in brackets. three facts about that theme run through the whole file. accent is a deeper orange than blocked (#bf5500 against #d65f00, since 11 Dec, so white text on it reads). background, surface, raised and popover are all white. hover and selected are black at 6 % and 8 %, so on screen they are almost the same faint grey wash.
+colours are named as they look in his light theme, itrout-light, with the theme's name for them in brackets. three facts about that theme run through the whole file. accent is ink (#1b2024, the contract's «accent = ink», since 11 Dec); orange is blocked's alone (#d65f00). background, surface, raised and popover are all white. hover and selected are black at 6 % and 8 %, so on screen they are almost the same faint grey wash.
 
 ## tab bar
 
@@ -72,7 +72,7 @@ no shot: it shows only with the tabs hidden, a setting he keeps the other way
 shot: [close-question](states/close-question.png)
 - **keep at rest** — always: label and 2 px edge in dark green (ansi2), white ground, semibold
 - **close at rest** — always: label and 2 px edge in orange (blocked). the code calls this colour red
-- **focused** — keep at the start, tab moves it: a second 2 px orange ring (accent) outside the edge. on close, the ring and the edge are the same orange, so it only reads as a thicker edge
+- **focused** — keep at the start, tab moves it: a second 2 px ink ring (accent) outside the edge, on keep and on close alike, so the focused button reads apart from close's orange edge
 - **hover** — pointer on it: opacity 0.88
 - **what would end** — one agent, several agents, or a program: only the words differ
 
@@ -121,7 +121,7 @@ shots: [antenna](states/antenna.png), [antenna-compact-pill](states/antenna-comp
 - **at rest** — none of the states below: no ground, an edge that can't be seen
 - **open thread** — its pane is the focused one: faint grey wash (selected)
 - **hover** — pointer on it: a fainter grey wash (hover) and a hand pointer. this also covers the open row, so with the pointer on it the open row drops to the hover wash
-- **holds the keyboard** — reached by tab: 1 px orange edge (accent)
+- **holds the keyboard** — reached by tab: 1 px ink edge (accent)
 - **pressed** — mouse down, moved less than 4 px: a large shadow. the fill is the hover wash, the hand pointer stays, and no edge is added
 - **drag source** — while dragged and settling: fades to 0.3 over 120 ms and stands in the target slot
 - **neighbour of a drag** — between source and target: slides one slot in 120 ms
@@ -298,7 +298,7 @@ shot: [chat-start](states/chat-start.png)
 
 ### his message bubble
 shot: [chat-messages](states/chat-messages.png)
-- **taken** — a turn took it: pale orange fill (accent at 20 %), 1 px solid orange edge at 30 %, radius 12
+- **taken** — a turn took it: pale ink tint (accent at 20 %), 1 px solid ink edge at 30 %, radius 12
 - **waiting** — queued in claude code: white fill, 1 px dashed orange edge at 60 %, the bubble at opacity 0.75
 - **waiting, picture only** — a picture sent mid-turn with no words: an empty dashed bubble above the squares
 - **a note sent as a message** — by its record: a 12 px dark grey line «on "…"» inside, above the words
@@ -306,7 +306,7 @@ shot: [chat-messages](states/chat-messages.png)
 ### sent and read mark
 shot: [chat-messages](states/chat-messages.png)
 - **sent** — waiting, or taken with no record yet: «✓» in dark grey before the time
-- **read** — a turn took it: «✓✓» tucked together, in orange (accent)
+- **read** — a turn took it: «✓✓» tucked together, in ink (accent)
 - **no stamp** — the line has no time: no mark and no time
 
 ### take back ↩️
@@ -337,7 +337,7 @@ shots: [chat-start](states/chat-start.png), [chat-messages](states/chat-messages
 - **a theme where the fill differs** — e.g. the dark one: filled (raised), its edge the same colour as the fill
 - **being written** — a turn runs: no look (looks the same as done). only the status bar tells
 - **done** — the turn ended: as above
-- **folded** — long, from an earlier turn, the fold switch on: «▾ Show more · N more lines», 12 px orange (accent), no hover look
+- **folded** — long, from an earlier turn, the fold switch on: «▾ Show more · N more lines», 12 px ink (accent), no hover look
 - **opened** — he opened it: the fold line is gone, and nothing folds it back
 - **code block** — always: white fill (background), 1 px light grey edge, radius 8
 
@@ -374,7 +374,7 @@ shot: [chat-messages](states/chat-messages.png)
 ### reactions shown
 shot: [chat-messages](states/chat-messages.png)
 - **agent's reaction** — it lands on his message: the bare emoji, no fill; on a message with files, in the line under them
-- **his reaction** — he picked one: the emoji on a pale orange chip (accent at 20 %), radius 4
+- **his reaction** — he picked one: the emoji on a pale ink chip (accent at 20 %), radius 4
 - **can be taken off** — not yet read by a turn: the same chip (looks the same as read by a turn)
 - **read by a turn** — the thread read it, so taking it off does nothing: the same chip
 
@@ -403,7 +403,7 @@ no shot: a key opens it
 
 ### find matches
 no shot: a search makes it
-- **row with a match** — find open: a faint orange row fill (accent at 12 %). the file, note and call rows under a matching message get it too
+- **row with a match** — find open: a faint ink row tint (accent at 12 %). the file, note and call rows under a matching message get it too
 - **the match he is on** — after a step: a deeper orange row (22 %) and a 2 px orange edge
 - **matched words** — find open: orange at 30 % behind them
 - **the words he is on** — after a step: orange at 70 % behind them
@@ -446,7 +446,7 @@ shot: [chat-notes](states/chat-notes.png)
 
 ### note box
 shot: [chat-notes](states/chat-notes.png)
-- **focused in its text** — it has the keyboard: orange edge (accent)
+- **focused in its text** — it has the keyboard: ink edge (accent)
 - **focused on a part** — tab moved on: the box edge light grey, the part's own edge orange
 - **coming / going** — opened or shut: fades from opacity 0 to 1 with a 6 px slide, 120 ms, ease-out. while going, nothing on it can be pressed
 
@@ -482,7 +482,7 @@ no shot: the pointer makes it, so a still shot has nothing to show
 ### quill
 shot: [chat-dock](states/chat-dock.png)
 - **at rest** — no keyboard: 1 px light grey edge on white, corners 12
-- **focused** — it has the keyboard: orange edge (accent)
+- **focused** — it has the keyboard: ink edge (accent)
 - **empty** — no words: an empty box with no placeholder
 - **claude is asking** — the thread is blocked: no change (looks the same as at rest). only the card above tells
 
@@ -507,7 +507,7 @@ shot: [chat-dock](states/chat-dock.png)
 - **hover** — pointer on it: a light grey disc (border)
 - **marked, waiting** — words wait for a turn: 🍕 and a new hint. the words in the quill look like any draft
 - **taken** — a turn took the words: 😋 for 3 s, then 🛎️
-- **held** — past the delay, until full: an orange disc (accent) grows from the centre behind the emoji
+- **held** — past the delay, until full: an ink disc (accent) grows from the centre behind the emoji
 - **on its way** — herdr has not answered (30 s or more when held): the quill is already empty (looks the same as at rest)
 
 ### send line
@@ -517,7 +517,7 @@ no shot: a send makes it
 
 ### pick line
 no shot: a pick that did not go makes it
-- **shown** — a pick did not go: a 12 px orange line (accent) above the band
+- **shown** — a pick did not go: a 12 px ink line (accent) above the band
 - **none** — nothing to say: absent
 
 ### plain buttons
@@ -533,7 +533,7 @@ shots: [chat-dock](states/chat-dock.png), [chat-ask-card](states/chat-ask-card.p
 - **unknown** — nothing read yet: «Model · Effort» in the same dark grey (looks the same as at rest, apart from the words)
 - **hover** — pointer on it: near-black on the hover wash
 - **open** — popup shown: the hover wash
-- **on its way** — a model or effort pick is landing: the whole label orange (accent), the picked part ending in «…»
+- **on its way** — a model or effort pick is landing: the whole label ink (accent), the picked part ending in «…»
 - **applied** — the first reply ran at the picked effort: near-black fill (solid) with white text for 2 s. a model pick never flashes
 - **claude is asking** — blocked: no change (looks the same as at rest). only a press tells, through the pick line
 
@@ -600,7 +600,7 @@ shot: [chat-dock](states/chat-dock.png)
 
 ### 🧠 and 🫙 meters
 shots: [chat-dock](states/chat-dock.png), [chat-ask-card](states/chat-ask-card.png)
-- **under his warning** — below his own lines, 45 % for context and 80 % for the week today: lit cells in orange (accent)
+- **under his warning** — below his own lines, 45 % for context and 80 % for the week today: lit cells in ink (accent)
 - **at or over his warning** — at or past the line: lit cells in orange (blocked), the same orange in his theme (looks the same as under his warning). the settings call this «turns amber»
 - **stale** — the deck has not read the thread for 2 min 15 s: lit cells grey, with the hint «The deck has not read this thread for over 2 minutes». a warning is lost meanwhile
 
@@ -635,7 +635,7 @@ shot: [chat-status](states/chat-status.png)
 ### band buttons
 shot: [chat-status](states/chat-status.png)
 - **off** — the default: 26 px, white, 1 px light grey edge
-- **on** — its state is on: 1 px orange edge (accent), selected wash fill
+- **on** — its state is on: 1 px ink edge (accent), selected wash fill
 - **hover when off** — pointer on it: dark grey edge
 - **hover when on** — pointer on it: no change (looks the same as on)
 - **dead** — 🐦‍🔥 🍃 🔥 ⏰ 💨 whose state has not been read: opacity 0.4, a not-allowed pointer. the hint is still the plain name, so nothing says why
@@ -719,7 +719,7 @@ shot: [orbit-kinds](states/orbit-kinds.png)
 ### id pill and area tag
 shot: [orbit-kinds](states/orbit-kinds.png)
 - **id at rest** — always on a titled ask: white fill, light grey edge, dark grey, 12, corners 4
-- **id hover** — pointer on it: near-black text, orange edge (accent)
+- **id hover** — pointer on it: near-black text, ink edge (accent)
 - **id copied** — 1.5 s after a click: «✓», at the same width
 - **changed ask** — its text or pick changed since his last press: «🆕 » before the id, no colour
 - **area tag** — the ask has an area: drawn like the id pill, though a click does nothing (looks the same as id at rest)
@@ -883,7 +883,7 @@ shots: [settings-general](states/settings-general.png), [settings-dock](states/s
 
 ### switch
 shots: [settings-chat](states/settings-chat.png), [settings-mods](states/settings-mods.png)
-- **on** — the setting is on: orange track (accent) with a near-black knob at the right
+- **on** — the setting is on: ink track (accent) with a white knob (accent_foreground) at the right
 - **off** — the setting is off: a selected-wash track with a dark grey knob at the left. there is no hover look and no motion
 
 ### choice
@@ -936,7 +936,7 @@ shot: [chat-look](states/chat-look.png)
 - **pill other** — not picked: grey
 - **pill hover** — pointer on it: near-black
 - **a− and a+ at 10 or 22** — at the end of the range: they look and hover as live, and a press does nothing
-- **colour dot picked** — the current colour: 2 px orange ring (accent)
+- **colour dot picked** — the current colour: 2 px ink ring (accent)
 - **colour dot other** — not picked: 2 px light grey ring, no hover
 - **his own hex** — a colour no dot offers: no dot is ringed, and only the hex box shows it
 - **hex box empty** — nothing typed: «#hex» placeholder
@@ -946,7 +946,7 @@ shot: [chat-look](states/chat-look.png)
 
 ### antenna's settings popup
 shot: [antenna-settings](states/antenna-settings.png)
-- **switch on** — the setting is on: orange track (accent), white knob at the right
+- **switch on** — the setting is on: ink track (accent), white knob at the right
 - **switch off** — the setting is off: mid-grey track (input), white knob at the left
 - **switch row hover** — pointer on it: the hover wash
 - **choice picked** — the setting's value: white (raised) on the mid-grey track, near-black
@@ -964,7 +964,7 @@ shot: [pin-menu](states/pin-menu.png)
 
 ### plan usage popup
 shot: [usage-popup](states/usage-popup.png)
-- **below 90 %** — a limit: an orange bar (accent) on the hover wash, «N% used» in dark grey
+- **below 90 %** — a limit: an ink bar (accent) on the hover wash, «N% used» in dark grey
 - **90 % and up** — a limit: the bar in orange (blocked), the same orange as below 90 %, and «N% used» in orange. only the words change colour
 - **reset passed** — the saved window is over: 0 %, «Reset at …» in place of «Resets at …»
 - **empty** — no limits in the file: «No usage yet: it arrives with a Claude session's next turn.» (looks the same as loading)
@@ -1070,7 +1070,7 @@ no shot: a copy of herdr's own (x-herdr-tab-pills `picker.js`), opened by ⌘P o
 ### notifications
 no shot: herdr's own, opened by his hand alone; its look is the theme's colours and nothing more
 - **error** — something failed: an orange dot (blocked)
-- **info or no level** — anything else: an orange dot (accent) (looks the same as error)
+- **info or no level** — anything else: an ink dot (accent) (looks the same as error)
 - **warning** — a warning: a sky-blue dot (working)
 - **success** — it worked: a leaf-green dot (done)
 - **has an icon** — the app gave one: the icon replaces the dot, so its level is not shown
@@ -1165,7 +1165,7 @@ no shot: herdr's own, opened by his hand alone; its look is the theme's colours 
 
 ## one colour, several meanings
 
-- **orange (accent and blocked are the same #ff8a00)** — the keyboard focus edge everywhere. his message's bubble, its ✓✓ read mark and his reaction chip. the fold line, the pick line and find's edges and matches. 🧠 and 🫙 below the warning and over it. a band button switched on, the 🔓 override, and ⛽ over the pace, both in the band and in the bottom band. a message not delivered. «Needs you», the ask card, and the blocked dot and bar in tabs, antenna, picker and peek. a pick on its way. the hold disc of send. a switch turned on. id pill, copy, picture and file hovers in orbit, and orbit's web link and error lines. a recording key cap and every refused or lost-word line in settings. the close button and its focus ring. the usage bar at any level. error and info toasts. a changed file (m). worktree errors, worktree «open», failed machine adds and warning cards. palette hits and the key list's keys. the picker's search box. answer 1 on hover. effort xhigh. a model row on its way.
+- **orange (blocked; until 11 Dec the accent too)** — read on 10 Dec: since the accent turned ink, every accent use below is ink, the blocked ones stay orange. the keyboard focus edge everywhere. his message's bubble, its ✓✓ read mark and his reaction chip. the fold line, the pick line and find's edges and matches. 🧠 and 🫙 below the warning and over it. a band button switched on, the 🔓 override, and ⛽ over the pace, both in the band and in the bottom band. a message not delivered. «Needs you», the ask card, and the blocked dot and bar in tabs, antenna, picker and peek. a pick on its way. the hold disc of send. a switch turned on. id pill, copy, picture and file hovers in orbit, and orbit's web link and error lines. a recording key cap and every refused or lost-word line in settings. the close button and its focus ring. the usage bar at any level. error and info toasts. a changed file (m). worktree errors, worktree «open», failed machine adds and warning cards. palette hits and the key list's keys. the picker's search box. answer 1 on hover. effort xhigh. a model row on its way.
 - **leaf green (done)** — antenna's waiting thread. finished while he looked away, in the tab dot, header dot, picker and peek. a success toast. effort medium on the model pill.
 - **sky blue (working)** — a working thread in antenna, tabs, picker and peek. glide's progress bar and its done ✓. the «you should know» note. 🐦‍🔥 near. a warning toast. a machine connecting.
 - **dark green (ansi2)** — ⛽ within the pace, in the band and in the bottom band. a note taken, joined, sending or sent. orbit's ticked edge. the phases' first step. the context meter's calm level. effort low. the keep button. a new file (a) and added diff lines. a machine added.

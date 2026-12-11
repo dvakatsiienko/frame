@@ -385,7 +385,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - decision: whole minutes, never seconds: each redraw drops a text selection in progress
 - ⬜ the meters sit right above the quill (FRM-565)
   - then the ⛽ 5h window, 🧠 context and 🫙 week bars sit over the quill, in that order; the 5h from the shelf's usage file at each write, red over the pace and green under it, the other two from orbit's shared `x-herdr-orbit.threads`, dimmed when older than 2 min 15 s (FRM-736)
-  - and the 🧠 and 🫙 bars turn from the accent to the theme's alert colour at his levels, set in x-herdr-settings (60 % and 80 % by default), whose rows say «turns amber»; in the iTrout light theme that colour is the accent itself, so nothing is seen to change
+  - and the 🧠 and 🫙 bars turn from the accent to the theme's alert colour at his levels, set in x-herdr-settings (60 % and 80 % by default), whose rows say «turns amber»; in the iTrout themes the bars turn from ink to orange
   - and each bar ends in its number, «—» while it is not read; a hover says what it measures, «usage: 5-hour window», «thread context», «usage: weekly», or that it is old; the 5h bar is missing until its file is read
 - ⬜ the band's buttons (FRM-565, FRM-568, FRM-625)
   - makes: one line `{at, button, on, sid?}` per press in `~/.claude/shelf/band-presses/band.jsonl`
