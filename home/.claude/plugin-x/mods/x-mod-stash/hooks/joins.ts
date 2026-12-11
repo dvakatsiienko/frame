@@ -10,7 +10,7 @@ import {
     settleReactions,
     tookInto,
     yesPresses,
-    yesTakenBack,
+    yesWithdrawn,
 } from './reactions.ts';
 import { currentId, homeDir, identity } from './session-identity.ts';
 import { herdrRows, partsShown } from './settings-store.ts';
@@ -70,8 +70,8 @@ export async function takeJoins($: EngineInterface) {
     );
     const grants = await tickYes($, home, sid, yesPresses(fresh, book));
     const take = reactionTake(fresh, book, await herdrRows($, home), grants);
-    // a yes he took back takes the tick with it, even after its turn landed
-    for (const messageId of yesTakenBack(fresh))
+    // a yes he took back, or a 👎 he added, takes the tick with it, even after its turn landed
+    for (const messageId of yesWithdrawn(fresh))
         await inMarking(() => dropTicks($, reactionTickId(messageId))).catch(
             () => undefined,
         );

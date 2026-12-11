@@ -64,13 +64,18 @@ export function yesPresses(rows: readonly JoinRow[], book: ReactionBook) {
     return presses;
 }
 
-// the messages whose yes his newest row in this take removes, delivered or not: its tick goes
-export function yesTakenBack(rows: readonly JoinRow[]) {
+// the messages whose yes this take withdraws, delivered or not: his newest row on a yes is a removal, or a 👎 is added; the
+// tick goes
+export function yesWithdrawn(rows: readonly JoinRow[]) {
     const last = new Map<string, Reaction>();
     for (const { reaction } of rows)
         if (reaction) last.set(reactionKey(reaction), reaction);
     return [...last.values()]
-        .filter((r) => r.op === 'remove' && kindOf(r.emoji) === 'yes')
+        .filter((r) =>
+            r.op === 'remove'
+                ? kindOf(r.emoji) === 'yes'
+                : kindOf(r.emoji) === 'replay',
+        )
         .map((r) => r.messageId);
 }
 

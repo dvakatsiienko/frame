@@ -273,6 +273,17 @@ test('exit 7: a yes taken back after its turn landed drops the tick', async ($, 
     expect(ticksOf(s)).toEqual([]);
 });
 
+test('exit 7: a 👎 added after its turn landed drops the tick', async ($, on) => {
+    const s = await session($, on);
+    s.files.set(TRANSCRIPT, asked(ONE));
+    s.files.set(JOINS, react('r1', '👍'));
+    await say($);
+    await endTurn($);
+    s.files.set(JOINS, `${react('r1', '👍')}${react('r2', '👎')}`);
+    await say($, 'next');
+    expect(ticksOf(s)).toEqual([]);
+});
+
 test('exit 7: the words come from the first entry carrying the uuid, never a later line', async ($, on) => {
     const s = await session($, on);
     s.files.set(JOINS, react('r1', '👍'));
