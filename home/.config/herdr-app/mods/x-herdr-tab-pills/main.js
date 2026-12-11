@@ -418,7 +418,8 @@ export default class TabPills extends View {
             const isCloseShown = c.active || this.hovered === c.id;
             const words = () =>
                 h_flex()
-                    .flex_1()
+                    .when(isCards, (el) => el.flex_shrink(1))
+                    .when(!isCards, (el) => el.flex_1())
                     .min_w(0)
                     .gap(6)
                     .truncate()
@@ -471,23 +472,28 @@ export default class TabPills extends View {
                     )
                     .id(`pill-${c.id}`)
                     // the open tab shows whole; the others give way and cut their names
+                    // T7: a card hugs its name; the open one never shrinks, the others cut their names when room runs out
                     .when(isCards && c.active, (el) =>
-                        el.flex_none().min_w(260).max_w(360),
+                        el.flex_none().max_w(360),
                     )
                     .when(isCards && !c.active, (el) =>
-                        el.flex_shrink(1).w(260).min_w(0),
+                        el.flex_shrink(1).min_w(0).max_w(260),
                     )
                     .when(!isCards, (el) => el.flex_shrink(1).w(260).min_w(0))
                     .h_full()
                     // a card as T7 draws it: 36 px, its strip the card's full height at its left edge, 15 px words
                     .when(isCards, (el) =>
                         el
-                            .pl(isStatusShown ? 0 : 12)
-                            .pr(10)
-                            .gap(12)
+                            .pl(isStatusShown ? 0 : 18)
+                            .pr(c.active ? 10 : 15)
+                            .gap(isStatusShown ? 14 : 9)
                             .rounded(9)
                             .overflow_hidden()
-                            .bg(t.raised)
+                            .bg(
+                                c.active
+                                    ? t.raised
+                                    : (t.tab_closed ?? t.raised),
+                            )
                             .text_size(SIZE.main),
                     )
                     .when(!isCards, (el) =>
@@ -505,12 +511,16 @@ export default class TabPills extends View {
                     .when(this.drag.isIdle(), (el) => el.tooltip(name.full))
                     .when(c.active, (el) =>
                         isCards
-                            ? el.border_color(t.foreground)
+                            ? el.border(1.5).border_color(t.foreground)
                             : el.bg(t.selected).border_color(t.input),
                     )
                     .when(!c.active, (el) =>
                         el
-                            .border_color(isCards ? t.border : t.chrome)
+                            .border_color(
+                                isCards
+                                    ? /** @type {Color} */ (`${t.foreground}2e`)
+                                    : t.chrome,
+                            )
                             .hover((s) => s.bg(t.hover)),
                     )
                     .on_hover((isHovered, cx) => {
@@ -536,39 +546,42 @@ export default class TabPills extends View {
                         el.child(tile(t, p)),
                     )
                     .child(words())
-                    .child(
-                        div()
-                            .id(`pill-close-${c.id}`)
-                            .size(20)
-                            .flex()
-                            .flex_none()
-                            .items_center()
-                            .justify_center()
-                            .rounded(6)
-                            .text_color(t.dim)
-                            .cursor_pointer()
-                            .opacity(isCloseShown ? 1 : 0)
-                            .hover((s) =>
-                                s.bg(t.hover).text_color(t.foreground),
-                            )
-                            .when(this.drag.isIdle(), (el) =>
-                                el.tooltip('Close tab'),
-                            )
-                            // a hidden × takes no click: a press there selects the pill
-                            // a shown × owns its press, so it never lifts the pill and leaves no drag armed
-                            .when(isCloseShown, (el) =>
-                                el
-                                    .on_mouse_down('left', swallow)
-                                    .on_click((_e, cx) => {
-                                        cx.stop_propagation();
-                                        this.closeTab(c.id, cx);
-                                    }),
-                            )
-                            .child(
-                                svg('mods/x-herdr-tab-pills/close.svg').size(
-                                    12,
+                    // T7: a card carries its × only while open, so a closed card hugs its name; a pill keeps its hover ×
+                    .when(!isCards || c.active, (card) =>
+                        card.child(
+                            div()
+                                .id(`pill-close-${c.id}`)
+                                .size(20)
+                                .flex()
+                                .flex_none()
+                                .items_center()
+                                .justify_center()
+                                .rounded(6)
+                                .text_color(t.dim)
+                                .cursor_pointer()
+                                .opacity(isCloseShown ? 1 : 0)
+                                .hover((s) =>
+                                    s.bg(t.hover).text_color(t.foreground),
+                                )
+                                .when(this.drag.isIdle(), (el) =>
+                                    el.tooltip('Close tab'),
+                                )
+                                // a hidden × takes no click: a press there selects the pill
+                                // a shown × owns its press, so it never lifts the pill and leaves no drag armed
+                                .when(isCloseShown, (el) =>
+                                    el
+                                        .on_mouse_down('left', swallow)
+                                        .on_click((_e, cx) => {
+                                            cx.stop_propagation();
+                                            this.closeTab(c.id, cx);
+                                        }),
+                                )
+                                .child(
+                                    svg(
+                                        'mods/x-herdr-tab-pills/close.svg',
+                                    ).size(12),
                                 ),
-                            ),
+                        ),
                     )
             );
         };

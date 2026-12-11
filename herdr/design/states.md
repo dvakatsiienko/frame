@@ -16,9 +16,9 @@ shot: [tab-cards](states/tab-cards.png)
 ### tab card
 shot: [tab-cards](states/tab-cards.png)
 the bar's default since 11 Dec (FRM-591); the older pills below sit behind settings › general › tabs
-- **shown tab** — its tab is the space's active one: a 36 px white card (raised), radius 9, 1 px ink edge (foreground), name near-black and semibold at 15 px, × shown, 260 to 360 px wide, never shrunk
-- **other tab** — any other tab: a 36 px white card, 1 px light grey edge (border), name near-black at 15 px, × hidden, at most 260 px, shrinks first
-- **hover on another tab** — pointer on it: a faint grey wash (hover), the × appears
+- **shown tab** — its tab is the space's active one: a 36 px white card (raised), radius 9, 1.5 px ink edge (foreground), name near-black and semibold at 15 px, × shown, hugging its name up to 360 px, never shrunk
+- **other tab** — any other tab: a 36 px card on a pale ground (tab_closed), 1 px ink edge at 18 %, name near-black at 15 px, no ×, hugging its name up to 260 px, shrinks first
+- **hover on another tab** — pointer on it: a faint grey wash (hover); no × appears
 - **state strip** — at the card's left edge, the card's full height: 4 px in the thread's state colour (working sky blue and breathing, blocked orange, done leaf green), a 2 px grey line (idle) while it idles or holds no thread; the same strip as antenna's rows
 - **status hidden** — the tab status setting is off: no strip
 - **bar** — the glass (chrome) behind the cards, rounded 12, a faint line trout at its right end

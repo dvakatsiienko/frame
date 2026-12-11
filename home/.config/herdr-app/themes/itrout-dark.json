@@ -69,6 +69,7 @@
         "solid": "#e8eaec",
         "solid_foreground": "#1b2024",
         "surface": "#2a3036",
+        "tab_closed": "#22282c",
         "terminal_foreground": "#e8eaec",
         "working": "#5aaee0"
     },
