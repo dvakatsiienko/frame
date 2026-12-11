@@ -828,7 +828,7 @@ export default class Antenna extends View {
             .when(!isNarrow, (el) =>
                 el.child(
                     h_flex()
-                        .px(16)
+                        .px(12)
                         .h(HEADER_HEIGHT)
                         .mb(6)
                         .border_b_1()
@@ -836,6 +836,14 @@ export default class Antenna extends View {
                         .flex_none()
                         .items_center()
                         .gap(8)
+                        // T7: the 17 px emoji, 8 px, then the 16 px semibold word
+                        .child(
+                            div()
+                                .flex_none()
+                                .text_size(17)
+                                .line_height('17px')
+                                .child('📡'),
+                        )
                         .child(
                             div()
                                 .flex_1()
@@ -845,7 +853,7 @@ export default class Antenna extends View {
                                 .font_family(sans())
                                 .font_semibold()
                                 .text_color(t.foreground)
-                                .child('📡 antenna'),
+                                .child('antenna'),
                         )
                         .when(busy.all !== null, (head) =>
                             head.child(
@@ -853,13 +861,13 @@ export default class Antenna extends View {
                                     .id('an-busy')
                                     .flex_none()
                                     .px(7)
-                                    .rounded(3)
-                                    .border_1()
-                                    .border_color(t.foreground)
+                                    .h(20)
+                                    .flex()
+                                    .items_center()
+                                    .rounded(4)
                                     .bg(t.foreground)
                                     .font_semibold()
                                     .text_size(SIZE.small)
-                                    .line_height('17px')
                                     .whitespace_nowrap()
                                     .text_color(t.solid_foreground)
                                     .tooltip(busyHint(busy.all ?? ''))
@@ -869,10 +877,13 @@ export default class Antenna extends View {
                         .child(
                             div()
                                 .id('an-settings')
-                                .mr(-4)
-                                .p(4)
-                                .rounded(5)
-                                .text_color(t.dim)
+                                .size(26)
+                                .flex()
+                                .flex_none()
+                                .items_center()
+                                .justify_center()
+                                .rounded(6)
+                                .text_color(t.muted)
                                 .cursor_pointer()
                                 .hover((s) =>
                                     s.bg(t.hover).text_color(t.foreground),
@@ -889,8 +900,8 @@ export default class Antenna extends View {
                                 )
                                 .child(
                                     svg(
-                                        'mods/workspace-chrome/settings.svg',
-                                    ).size(14),
+                                        'mods/x-herdr-antenna/sliders.svg',
+                                    ).size(15),
                                 ),
                         ),
                 ),

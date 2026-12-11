@@ -128,7 +128,11 @@ export function headerOf(at) {
         );
     if (isClaude)
         controls.push(
-            control('settings', 'Chat settings', `${CHROME_ICON}/settings.svg`),
+            control(
+                'settings',
+                'Chat settings',
+                'mods/x-herdr-chat-header/sliders.svg',
+            ),
         );
     return {
         controls,

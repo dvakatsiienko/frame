@@ -451,15 +451,25 @@ export default class TabPills extends View {
                                 h_flex()
                                     .size_full()
                                     .min_w(0)
-                                    .pl(isCards && isStatusShown ? 0 : 5)
-                                    .pr(6)
-                                    .gap(isCards ? 12 : 9)
+                                    .relative()
+                                    .pl(isCards ? 18 : 5)
+                                    .pr(isCards ? 15 : 6)
+                                    .gap(9)
                                     .items_center()
                                     .text_size(
                                         isCards ? SIZE.main : SIZE.secondary,
                                     )
                                     .when(isCards && isStatusShown, (el) =>
-                                        el.child(stateStrip(t, p?.status)),
+                                        el.child(
+                                            div()
+                                                .absolute()
+                                                .left(0)
+                                                .top(0)
+                                                .bottom(0)
+                                                .child(
+                                                    stateStrip(t, p?.status),
+                                                ),
+                                        ),
                                     )
                                     .when(!isCards && isStatusShown, (el) =>
                                         el.child(tile(t, p)),
@@ -480,13 +490,18 @@ export default class TabPills extends View {
                         el.flex_shrink(1).min_w(0).max_w(260),
                     )
                     .when(!isCards, (el) => el.flex_shrink(1).w(260).min_w(0))
-                    .h_full()
-                    // a card as T7 draws it: 36 px, its strip the card's full height at its left edge, 15 px words
+                    .when(!(isCards && c.active), (el) => el.h_full())
+                    // a card as T7 draws it: 36 px, 18 px in from its left whatever its strip, 15 px out to its right
+                    // edge, 9 px between its parts; the strip lies over the left edge, never pushing the words
+                    // the open card's 1.5 px ring sits outside its 36 px, as T7's box-shadow does: the box grows by the
+                    // ring and gives it back in its margins, so no neighbour moves
+                    .when(isCards && c.active, (el) => el.h(39).mx(-1.5))
                     .when(isCards, (el) =>
                         el
-                            .pl(isStatusShown ? 0 : 18)
-                            .pr(c.active ? 10 : 15)
-                            .gap(isStatusShown ? 14 : 9)
+                            .relative()
+                            .pl(c.active ? 19.5 : 18)
+                            .pr(c.active ? 16.5 : 15)
+                            .gap(9)
                             .rounded(9)
                             .overflow_hidden()
                             .bg(
@@ -540,7 +555,14 @@ export default class TabPills extends View {
                         });
                     })
                     .when(isCards && isStatusShown, (el) =>
-                        el.child(stateStrip(t, p?.status)),
+                        el.child(
+                            div()
+                                .absolute()
+                                .left(0)
+                                .top(0)
+                                .bottom(0)
+                                .child(stateStrip(t, p?.status)),
+                        ),
                     )
                     .when(!isCards && isStatusShown, (el) =>
                         el.child(tile(t, p)),
@@ -552,6 +574,9 @@ export default class TabPills extends View {
                             div()
                                 .id(`pill-close-${c.id}`)
                                 .size(20)
+                                // T7's × is 12 px, 9 px after the name and 15 px before the edge: the 20 px press area
+                                // hangs 4 px past the icon on each side
+                                .when(isCards, (el) => el.mx(-4))
                                 .flex()
                                 .flex_none()
                                 .items_center()
@@ -624,7 +649,8 @@ export default class TabPills extends View {
                                     .flex_shrink(1)
                                     .min_w(0)
                                     .h(36)
-                                    .when(isCards, (el) => el.gap(8))
+                                    // T7: the first card at 365 px, 24 px past the banner, then 10 px between cards
+                                    .when(isCards, (el) => el.ml(17).gap(10))
                                     .when(!isCards, (el) => el.p(3).gap(3))
                                     .rounded(isCards ? 12 : 16)
                                     .when(!isCards, (el) => el.bg(t.chrome)),

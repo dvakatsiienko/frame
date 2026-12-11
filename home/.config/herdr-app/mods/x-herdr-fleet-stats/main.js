@@ -45,19 +45,30 @@ const fiveTip = (five, pace) =>
               .join('\n')
         : '';
 
-// every pill of the band one shape: an emoji a little before its number, the numbers further apart (dima, 8 Dec 17:01:
-// «a little more space between emoji/number … so all stats look pretty»)
+// every pill of the band one shape, as T7 draws it: 22 px tall, 9 px in, 9 px between stats, an ink wash of 6 %
 /** @param {Theme} t */
 const pill = (t) =>
-    h_flex().h(20).px(9).gap(7).items_center().rounded(10).bg(t.hover);
+    h_flex()
+        .h(22)
+        .px(9)
+        .gap(9)
+        .items_center()
+        .rounded(11)
+        .bg(/** @type {import('gpui-kit').Color} */ (`${t.foreground}0f`));
 /** @param {string} lead @param {string} value @param {import('gpui-kit').Color} color */
 const stat = (lead, value, color) =>
     h_flex()
         .flex_none()
-        .gap(2)
+        .gap(4)
         .items_center()
         .when(Boolean(lead), (el) => el.child(div().child(lead)))
-        .child(div().text_color(color).whitespace_nowrap().child(value));
+        .child(
+            div()
+                .font_semibold()
+                .text_color(color)
+                .whitespace_nowrap()
+                .child(value),
+        );
 
 export default class FleetStats extends View {
     /** @type {StatList | null} */
@@ -175,8 +186,9 @@ export default class FleetStats extends View {
                 .id(MOD)
                 .size_full()
                 .overflow_hidden()
-                .px(14)
-                .gap(8)
+                .pl(14)
+                .pr(6)
+                .gap(6)
                 .items_center()
                 .justify_end()
                 // the status band's own look, so the two blocks read as one band
@@ -186,46 +198,30 @@ export default class FleetStats extends View {
                 .text_color(t.muted)
                 // the 5h window is the plan's, the rest the fleet's: its own pill, a rule between them (his 14:32 shot)
                 .when(Boolean(pace.pace || pace.reset), (el) =>
-                    el
-                        .child(
-                            pill(t)
-                                .id(`${MOD}-five`)
-                                .flex_none()
-                                .cursor_pointer()
-                                .tooltip(fiveTip(five, pace))
-                                .on_mouse_down('left', (e) =>
-                                    this.usagePopup.press(
-                                        this.usage,
-                                        e.position,
-                                    ),
-                                )
-                                .when(Boolean(pace.pace), (el) =>
-                                    el.child(
-                                        stat(
-                                            '⛽',
-                                            pace.pace ?? '',
-                                            pace.isOver ? t.blocked : t.ansi2,
-                                        ),
-                                    ),
-                                )
-                                .when(Boolean(pace.reset), (el) =>
-                                    el.child(
-                                        stat(
-                                            '⏳',
-                                            pace.reset ?? '',
-                                            t.foreground,
-                                        ),
+                    el.child(
+                        pill(t)
+                            .id(`${MOD}-five`)
+                            .flex_none()
+                            .cursor_pointer()
+                            .tooltip(fiveTip(five, pace))
+                            .on_mouse_down('left', (e) =>
+                                this.usagePopup.press(this.usage, e.position),
+                            )
+                            .when(Boolean(pace.pace), (el) =>
+                                el.child(
+                                    stat(
+                                        '⛽',
+                                        pace.pace ?? '',
+                                        pace.isOver ? t.blocked : t.ansi2,
                                     ),
                                 ),
-                        )
-                        .child(
-                            div()
-                                .flex_none()
-                                .w(1)
-                                .h(14)
-                                .rounded(1)
-                                .bg(t.border),
-                        ),
+                            )
+                            .when(Boolean(pace.reset), (el) =>
+                                el.child(
+                                    stat('⏳', pace.reset ?? '', t.foreground),
+                                ),
+                            ),
+                    ),
                 )
                 .children(
                     // one pill a group, as the ⛽ one (FRM-735); a line wider than the block shrinks them, never the ⛽
@@ -239,12 +235,24 @@ export default class FleetStats extends View {
                             .min_w(0)
                             .overflow_hidden()
                             .children(
-                                part.pieces.flatMap((p, i) => [
-                                    ...(i && part.isDotted
-                                        ? [div().flex_none().child('•')]
-                                        : []),
-                                    stat(p.lead, p.value, t.foreground),
-                                ]),
+                                // T7 writes a dotted group as one number, «9h 50m • 26m», a space each side of the dot
+                                part.isDotted &&
+                                    part.pieces.slice(1).every((p) => !p.lead)
+                                    ? [
+                                          stat(
+                                              part.pieces[0]?.lead ?? '',
+                                              part.pieces
+                                                  .map((p) => p.value)
+                                                  .join(' • '),
+                                              t.foreground,
+                                          ),
+                                      ]
+                                    : part.pieces.flatMap((p, i) => [
+                                          ...(i && part.isDotted
+                                              ? [div().flex_none().child('•')]
+                                              : []),
+                                          stat(p.lead, p.value, t.foreground),
+                                      ]),
                             ),
                     ),
                 )

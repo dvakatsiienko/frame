@@ -158,6 +158,15 @@ export default class WorkspaceStatus extends View {
                 .rounded_l(12)
                 .text_size(SIZE.small)
                 .text_color(t.muted)
+                // T7's wave and trout drawn in ink at 28 %, the band's left end
+                .child(
+                    svg('mods/x-herdr-status/band-wave.svg')
+                        .flex_none()
+                        .w(380)
+                        .h(20)
+                        .text_color(t.foreground)
+                        .opacity(0.28),
+                )
                 // the PR link alone: the machine and the branch went (dima, 8 Dec 23:33)
                 .when(Boolean(pr), (el) =>
                     el.child(

@@ -26,14 +26,14 @@ export function banner(t) {
 export function lineTrout(t) {
     return div()
         .absolute()
-        .top('0px')
-        .right('24px')
-        .w('68px')
-        .h('48px')
-        .opacity(0.5)
+        .top('3px')
+        .right('27px')
+        .w('62px')
+        .h('44px')
+        .opacity(0.42)
         .child(
             image(`${DIR}/line-trout${isDark(t) ? '-night' : ''}.svg`)
-                .w('68px')
-                .h('48px'),
+                .w('62px')
+                .h('44px'),
         );
 }

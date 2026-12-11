@@ -27,8 +27,12 @@ import {
 } from './header-model.js';
 import { SIZE, sans } from './ui-type.js';
 
+// T7 opens the header with these at its left; the rest sit at its right
+/** @type {readonly string[]} */
+const LEFT_KINDS = ['new-tab', 'files', 'changes'];
+
 /** @typedef {import('gpui-kit').Color} Color */
-/** @typedef {Record<'background' | 'blocked' | 'border' | 'dim' | 'done' | 'foreground' | 'hover' | 'selected' | 'solid' | 'solid_foreground' | 'surface', Color>} Theme */
+/** @typedef {Record<'background' | 'blocked' | 'border' | 'dim' | 'done' | 'foreground' | 'hover' | 'input' | 'muted' | 'selected' | 'solid' | 'solid_foreground' | 'surface', Color>} Theme */
 /** @typedef {import('./header-model.js').PaneLike & { tab: string, program?: import('herdr').Program }} Pane */
 /** @typedef {import('./header-model.js').Control} Control */
 /** @typedef {import('./header-model.js').PressKind} PressKind */
@@ -78,7 +82,7 @@ export default class ChatHeader extends View {
             .id('chat-header')
             .size_full()
             .px(10)
-            .gap(8)
+            .gap(4)
             .items_center()
             .bg(t.background)
             .border_b(1)
@@ -127,25 +131,47 @@ export default class ChatHeader extends View {
                 .when(view === 'terminal' && Boolean(pane), (el) =>
                     el.on_click(() => run('pane.focus', { pane: pane?.pane })),
                 )
+                // T7: a new tab and the side panels open the row at its left, 4 px apart
+                .children(
+                    shown
+                        .filter((c) => LEFT_KINDS.includes(c.kind))
+                        .map((c) =>
+                            controlButton(t, c, paneId, onPress(c.kind)),
+                        ),
+                )
                 // no name or folder: the antenna and the tab already say both (dima, 8 Dec 23:32)
                 .child(div().flex_1())
                 .when(head.status !== null, (el) =>
                     el.child(statusMark(t, head.status)),
                 )
-                .children(
-                    shown.map((c) =>
-                        controlButton(t, c, paneId, onPress(c.kind)),
-                    ),
-                )
-                .when(head.hasSwitch, (el) =>
-                    el.child(
-                        viewSwitch(
-                            t,
-                            view === 'chat' ? 'chat' : 'terminal',
-                            paneId,
-                            onPress('switch'),
+                // the rest close it at its right, 6 px apart, the switch last
+                .child(
+                    h_flex()
+                        .flex_none()
+                        .gap(6)
+                        .items_center()
+                        .children(
+                            shown
+                                .filter((c) => !LEFT_KINDS.includes(c.kind))
+                                .map((c) =>
+                                    controlButton(
+                                        t,
+                                        c,
+                                        paneId,
+                                        onPress(c.kind),
+                                    ),
+                                ),
+                        )
+                        .when(head.hasSwitch, (el) =>
+                            el.child(
+                                viewSwitch(
+                                    t,
+                                    view === 'chat' ? 'chat' : 'terminal',
+                                    paneId,
+                                    onPress('switch'),
+                                ),
+                            ),
                         ),
-                    ),
                 )
         );
     }
@@ -183,14 +209,14 @@ function controlButton(t, c, paneId, onClick) {
     return (
         h_flex()
             .id(`head-${c.kind}-${paneId}`)
-            .h(24)
-            .when(c.hasText, (el) => el.px(7).gap(5))
-            .when(!c.hasText, (el) => el.w(24).justify_center())
+            .h(26)
+            .when(c.hasText, (el) => el.px(8).gap(6).text_size(SIZE.secondary))
+            .when(!c.hasText, (el) => el.w(26).justify_center())
             .flex_none()
             .items_center()
             .rounded(6)
             .cursor_pointer()
-            .text_color(c.isOn ? t.foreground : t.dim)
+            .text_color(c.isOn ? t.foreground : t.muted)
             .when(c.isOn, (el) => el.bg(t.selected))
             .hover((s) =>
                 s.bg(c.isOn ? t.selected : t.hover).text_color(t.foreground),
@@ -202,7 +228,7 @@ function controlButton(t, c, paneId, onClick) {
                 el.on_mouse_down('left', onClick),
             )
             .when(c.kind !== 'search', (el) => el.on_click(onClick))
-            .child(svg(c.icon).size(14))
+            .child(svg(c.icon).size(15))
             .when(c.hasText, (el) => el.child(c.label))
     );
 }
@@ -220,15 +246,14 @@ function viewSwitch(t, here, paneId, onFlip) {
             .h(22)
             .flex()
             .items_center()
-            .rounded_full()
+            .rounded(8)
             .text_size(SIZE.small)
-            .font_medium()
             .when(id === here, (el) =>
-                el.bg(t.solid).text_color(t.solid_foreground),
+                el.font_semibold().bg(t.solid).text_color(t.solid_foreground),
             )
             .when(id !== here, (el) =>
                 el
-                    .text_color(t.dim)
+                    .text_color(t.muted)
                     .cursor_pointer()
                     .hover((s) => s.text_color(t.foreground))
                     .on_click(onFlip),
@@ -238,10 +263,9 @@ function viewSwitch(t, here, paneId, onFlip) {
         .flex_none()
         .p(2)
         .gap(2)
-        .rounded_full()
-        .bg(t.surface)
+        .rounded(10)
         .border(1)
-        .border_color(t.border)
+        .border_color(t.input)
         .child(seg('chat', 'chat'))
         .child(seg('terminal', 'terminal'));
 }
