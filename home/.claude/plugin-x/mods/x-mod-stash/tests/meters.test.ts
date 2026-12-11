@@ -1,6 +1,7 @@
 // size: every usage-file row shares the meters world and its respond, weekly and usage helpers; a split copies them
 import type { On, SessionContextBreakdown } from 'claude-code';
 
+import { halfWrites } from './half-write.ts';
 import { movedFile } from './moved-file.ts';
 import { type Engine, expect, mock, test } from './shared-boot.ts';
 
@@ -401,19 +402,48 @@ test("a repo top's compaction point lands in its shared settings.json, other key
     ]);
 });
 
+test("a compaction point write that stops halfway leaves the project's settings.json whole", async ($, on) => {
+    const whole = '{"permissions":{"allow":["Bash"]}}';
+    const files = { [SHARED]: whole };
+    const half = halfWrites(on, files);
+    meters(on, files);
+    await measure($, 39, 35);
+    await band($);
+    const ui = await settingsPane($);
+    half.isOn = true;
+    await ui.input({ key: 'compact-at', text: '80' });
+    expect(files[SHARED]).toBe(whole);
+});
+
+test('a usage file write that stops halfway leaves the old whole file', async ($, on) => {
+    const files: Record<string, string> = {};
+    const half = halfWrites(on, files);
+    meters(on, files);
+    await respond($, on);
+    await measure($, 39, 35);
+    const whole = files[USAGE];
+    half.isOn = true;
+    await measure($, 40, 36);
+    expect([whole !== undefined, files[USAGE]]).toEqual([true, whole]);
+});
+
 test("a subdir session's compaction point lands in its own settings.local.json, not the repo top's", async ($, on) => {
     const { files } = meters(on, {
         '/home/.claude/sessions/4649.json': '{"cwd":"/launch"}',
     });
-    on('process.run', () => ({
-        value: {
-            exitCode: 0,
-            isStderrTruncated: false,
-            isStdoutTruncated: false,
-            stderr: '',
-            stdout: '4649\nFri Oct  9 09:39:32 2026\n',
-        },
-    }));
+    on('process.run', (_$, e, next) =>
+        e.argv[0] === 'mv'
+            ? next(e)
+            : {
+                  value: {
+                      exitCode: 0,
+                      isStderrTruncated: false,
+                      isStdoutTruncated: false,
+                      stderr: '',
+                      stdout: '4649\nFri Oct  9 09:39:32 2026\n',
+                  },
+              },
+    );
     await measure($, 39, 35);
     await band($);
     const ui = await settingsPane($);

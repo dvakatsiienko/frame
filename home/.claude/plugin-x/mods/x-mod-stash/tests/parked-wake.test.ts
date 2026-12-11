@@ -2,6 +2,7 @@ import type { On } from 'claude-code';
 
 import { parkedWakeMs } from '../hooks/parked-wake.ts';
 import { laneMemberRow } from '../hooks/roster.ts';
+import { halfWrites } from './half-write.ts';
 import {
     DISPATCH,
     WORKING,
@@ -39,8 +40,11 @@ const WAKE = JSON.stringify({
 
 const crowPeer = { name: '🐦 ⬛ crow', pid: 777, sessionId: CROW_SID };
 
-function relayWorld(on: On, delivered = true) {
-    const files: Record<string, string> = { [RELAY]: WAKE };
+function relayWorld(
+    on: On,
+    delivered = true,
+    files: Record<string, string> = { [RELAY]: WAKE },
+) {
     const sent: { to: unknown; text: string }[] = [];
     const w = world(on, { files, peers: [crowPeer] });
     on('session.send', (_$, e) => {
@@ -60,6 +64,16 @@ test("a parked crow wake goes to her session from clio's poll, and is marked sen
         [{ text: 'wake w1 · day · read the last 30 steps', to: CROW_SID }],
         true,
     ]);
+});
+
+test('a mark of sent that stops halfway leaves the parked wake whole', async ($, on) => {
+    const files = { [RELAY]: WAKE };
+    const half = halfWrites(on, files);
+    const w = relayWorld(on, true, files);
+    await start($);
+    half.isOn = true;
+    await w.clock.advance(POLL);
+    expect(w.files[RELAY]).toBe(WAKE);
 });
 
 test('a wake that does not go out stays parked for the next poll', async ($, on) => {

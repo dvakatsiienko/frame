@@ -12,6 +12,7 @@ const OWNERS = {
     'herdr-joins': 'joins.ts',
     'herdr-state': 'session-record.ts',
     'lane-rounds.json': 'rounds.ts',
+    'lanes-archive.json': 'lanes-store.ts',
     'lanes.json': 'lanes-store.ts',
     'operator-override.json': 'override.ts',
     'parked-holds': 'parked-shelf.ts',

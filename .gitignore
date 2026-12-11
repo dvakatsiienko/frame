@@ -23,6 +23,7 @@ home/.claude/shelf/boot-digest.stamp
 # sline rewrites it on every render
 home/.claude/shelf/cc-usage-window.json
 # runtime state the mods and hooks rewrite (x-mod-stash's glide lanes, watch-pr's sixth sense verdicts, the retired queue's file), untracked on purpose since 10-12
+home/.claude/shelf/lanes-archive.json
 home/.claude/shelf/lanes.json
 home/.claude/shelf/lanes/
 home/.claude/shelf/holds/

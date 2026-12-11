@@ -68,7 +68,7 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `joins.ts` — dima's herdr rows joined into a turn; shelf locks
 - `keep-warm.ts` — 💨 afk, ⏰ waker, 🔥 keep-hot, 🍃 auto wind's read, the pace poll
 - `lanes-reads.ts` — 🛼 x's read of a plan's steps and a lane record, cached
-- `lanes-store.ts` — 🛼 `lanes.json` and its lock, the lane steers, the held moves
+- `lanes-store.ts` — 🛼 `lanes.json`, its archive, lock, lane steers, held moves
 - `orbit-store.ts` — `$.state` orbit and ticks, dima's herdr marks
 - `override.ts` — the operator override file
 - `parked-shelf.ts` — `parked-holds/`, for hang-heal

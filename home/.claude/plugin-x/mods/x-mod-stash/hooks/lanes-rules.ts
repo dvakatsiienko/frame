@@ -246,6 +246,20 @@ type PlanSteps = {
 }[];
 export type PlanRead = { steps: PlanSteps } | { state: 'gone' | 'stale' };
 
+// ended cards past a week leave the shelf file for the archive; the newest card stays at any age, the next id counts
+// from it, and a week keeps a dispatch's compare with an ended card (FRM-743)
+export const LANE_ARCHIVE_AFTER_MS = 7 * 86_400_000;
+export function lanesAged(lanes: StashLane[], now: number) {
+    const numberOf = (l: StashLane) => Number(l.id.slice(1)) || 0;
+    const newest = Math.max(0, ...lanes.map(numberOf));
+    return lanes.filter(
+        (l) =>
+            l.endedAt &&
+            now - l.endedAt > LANE_ARCHIVE_AFTER_MS &&
+            numberOf(l) !== newest,
+    );
+}
+
 // her own last move of a card, a codie's followed step (`by`) left out; one at or past the dispatch keeps it a hand card
 // till the lane's next one
 export const handMovedAt = (lane: StashLane) =>

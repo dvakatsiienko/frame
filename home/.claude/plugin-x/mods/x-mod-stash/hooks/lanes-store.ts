@@ -10,7 +10,7 @@ import type {
     StashLane,
 } from '../types/stash.d.ts';
 import { whileLocked } from './joins.ts';
-import { type LaneChange, laneRolesNow } from './lanes-rules.ts';
+import { type LaneChange, laneRolesNow, lanesAged } from './lanes-rules.ts';
 import { steered } from './orbit.ts';
 import { PREFIX } from './orbit-store.ts';
 import { laneMember, registry } from './roster.ts';
@@ -57,6 +57,8 @@ export async function laneMovesGivenBack($: EngineInterface, moves: string[]) {
 
 const lanesFile = (home: string | undefined) =>
     `${home}/.claude/shelf/lanes.json`;
+const archiveFile = (home: string | undefined) =>
+    `${home}/.claude/shelf/lanes-archive.json`;
 export const LANES_UNREAD =
     'the lanes file is there but would not read, so nothing was written over it';
 
@@ -135,12 +137,18 @@ async function lanesChanged<T>(
         ...l,
         done: l.items.filter((x) => x.isDone).length,
     }));
+    // old ended cards move out first, so a lanes file that lost them always has them in the archive
+    const aged = lanesAged(counted, await $.clock.now());
+    const isArchived =
+        aged.length > 0 && (await archived($, home, aged).catch(() => false));
+    const movedOut = new Set(isArchived ? aged.map((l) => l.id) : []);
+    const keptCards = counted.filter((l) => !movedOut.has(l.id));
     try {
         await writeWhole(
             $,
             identity.proc?.pid ?? 0,
             lanesFile(home),
-            `${JSON.stringify({ lanes: counted }, null, 2)}\n`,
+            `${JSON.stringify({ lanes: keptCards }, null, 2)}\n`,
         );
     } catch (err) {
         const why = `the lanes file was not kept: ${errorText(err)}`;
@@ -153,7 +161,35 @@ async function lanesChanged<T>(
             `x-mod-stash: the lanes file was kept, its after-steps broke: ${errorText(err)}`,
         ),
     );
-    return { lanes: made.lanes, out: made.out };
+    return {
+        lanes: made.lanes.filter((l) => !movedOut.has(l.id)),
+        out: made.out,
+    };
+}
+// the aged cards join the archive file, whole; an archive that is there but would not read moves nothing
+async function archived(
+    $: EngineInterface,
+    home: string | undefined,
+    aged: StashLane[],
+) {
+    const file = archiveFile(home);
+    const text = await $.fs.read(file).catch(() => undefined);
+    if (text === undefined && (await $.fs.exists(file).catch(() => true)))
+        return false;
+    const before: unknown = text === undefined ? [] : JSON.parse(text)?.lanes;
+    if (!Array.isArray(before)) return false;
+    const moved = new Set(aged.map((l) => l.id));
+    const lanes = [
+        ...(before as StashLane[]).filter((l) => !moved.has(l.id)),
+        ...aged,
+    ];
+    await writeWhole(
+        $,
+        identity.proc?.pid ?? 0,
+        file,
+        `${JSON.stringify({ lanes }, null, 2)}\n`,
+    );
+    return true;
 }
 async function laneWriteAfter<T>(
     $: EngineInterface,

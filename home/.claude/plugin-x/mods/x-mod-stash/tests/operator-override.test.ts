@@ -1,5 +1,7 @@
 import type { On } from 'claude-code';
 
+import { halfWrites } from './half-write.ts';
+import { movedFile } from './moved-file.ts';
 import { type Engine, expect, mock, test } from './shared-boot.ts';
 
 const REAL = '/real-home/.local/state/x/operator-override.json';
@@ -28,9 +30,10 @@ function world(on: On, files: Record<string, string>, spawns: string[] = []) {
     }));
     on('process.run', (_$, e) => {
         spawns.push(e.argv[0] ?? '');
+        movedFile(files, e.argv);
         return {
             value: {
-                exitCode: e.argv[0] === 'id' ? 0 : 1,
+                exitCode: e.argv[0] === 'id' || e.argv[0] === 'mv' ? 0 : 1,
                 isStderrTruncated: false,
                 isStdoutTruncated: false,
                 stderr: '',
@@ -71,6 +74,16 @@ for (const surface of ['terminal', 'desktop'] as const)
         expect(files[REAL]).toBe('{}');
         expect(await ui.find({ key: 'operator-override' })).toBe(undefined);
     });
+
+test('a 🔓 write that stops halfway leaves the old whole store', async ($, on) => {
+    const files = { [REAL]: ON };
+    const half = halfWrites(on, files);
+    world(on, files);
+    const ui = await band($);
+    half.isOn = true;
+    await ui.press({ key: 'operator-override' });
+    expect(files[REAL]).toBe(ON);
+});
 
 for (const [name, files] of [
     ['no store', {}],

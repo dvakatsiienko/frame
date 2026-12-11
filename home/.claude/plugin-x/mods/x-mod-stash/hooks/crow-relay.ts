@@ -5,9 +5,11 @@ import type { EngineInterface } from 'claude-code';
 import {
     ADVISER_ROLE,
     homeDir,
+    identity,
     isLaneOwner,
     threadRecords,
 } from './session-identity.ts';
+import { writeWhole } from './util.ts';
 
 // crow's wake, parked by her wake script for a desktop tab: clio's thread sends the line itself, no tool call of
 // hers (brief 8 item 2), then marks it sent so her prompt hook starts the harvester; a failed send stays parked for the
@@ -35,7 +37,10 @@ export async function relayCrowWake($: EngineInterface) {
     if (!r?.isDelivered) return;
     // a newer wake parked while this one went out stays as it is
     if ((await $.fs.read(path).catch(() => undefined)) !== raw) return;
-    await $.fs
-        .write(path, JSON.stringify({ ...parked, isSent: true }))
-        .catch(() => undefined);
+    await writeWhole(
+        $,
+        identity.proc?.pid ?? 0,
+        path,
+        JSON.stringify({ ...parked, isSent: true }),
+    ).catch(() => undefined);
 }

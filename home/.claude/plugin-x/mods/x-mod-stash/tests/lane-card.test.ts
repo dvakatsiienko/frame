@@ -404,7 +404,14 @@ for (const [name, over, want] of [
     ],
     [
         'ended is never taken',
-        [{ endedAt: 150, id: 'l1', movedByHand: 100 }],
+        // ended a week or less before the world's clock, so the archive keeps it in the file
+        [
+            {
+                endedAt: new Date(2026, 9, 11, 18, 0).getTime(),
+                id: 'l1',
+                movedByHand: 100,
+            },
+        ],
         [
             ['l1', undefined, 'speak — by hand'],
             ['l2', 'mods-lane-9', 'mods — lane 9'],

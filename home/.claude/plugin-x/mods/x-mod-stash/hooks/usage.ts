@@ -414,10 +414,16 @@ export async function setCompactAt(
         settings.env && typeof settings.env === 'object'
             ? (settings.env as Record<string, unknown>)
             : {};
-    await $.fs.write(
-        path,
-        `${JSON.stringify({ ...settings, env: { ...env, CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: String(typed.value) } }, null, 2)}\n`,
-    );
+    try {
+        await writeWhole(
+            $,
+            identity.proc?.pid ?? 0,
+            path,
+            `${JSON.stringify({ ...settings, env: { ...env, CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: String(typed.value) } }, null, 2)}\n`,
+        );
+    } catch (err) {
+        return keep(`${path} was not written: ${errorText(err)}`);
+    }
     await $.state
         .set(METER, { ...was, compactAt: typed.value, note: undefined })
         .catch(() => undefined);

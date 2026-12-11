@@ -1,5 +1,6 @@
 import type { On } from 'claude-code';
 
+import { halfWrites } from './half-write.ts';
 import { heldReader } from './held-reader.ts';
 import { LANES_SHELF } from './lanes-shelf.ts';
 import { movedFile } from './moved-file.ts';
@@ -16,24 +17,24 @@ const LOCK = `${FILE}.lock`;
 // another clio thread writing the same file: it waits on the lock dir, or slips its write in just before ours lands when
 // nothing holds the lock; `isEarly` slips it in right after our first read instead, before our lock; `isHeld` is a lock
 // that thread never gives back
+const clioFiles = (): Record<string, string> => ({
+    [`/home/.claude/sessions/${PID}.json`]: JSON.stringify({
+        name: '🦉 clio',
+        pid: PID,
+        sessionId: SID,
+    }),
+    [THREADS_FILE]: threadsFile([
+        { pid: PID, sessionId: SID, ...recordOf('🦉 clio') },
+    ]),
+});
 type Peer = { isEarly?: boolean; isHeld?: boolean; lane?: object };
-function world(on: On, peer: Peer = {}) {
+function world(on: On, peer: Peer = {}, files = clioFiles()) {
     const dirs = new Set<string>(peer.isHeld ? [LOCK] : []);
     const peerWrites = () => {
         if (!peer.lane) return;
         const body = JSON.parse(files[FILE] ?? '{"lanes":[]}');
         files[FILE] = JSON.stringify({ lanes: [...body.lanes, peer.lane] });
         peer.lane = undefined;
-    };
-    const files: Record<string, string> = {
-        [`/home/.claude/sessions/${PID}.json`]: JSON.stringify({
-            name: '🦉 clio',
-            pid: PID,
-            sessionId: SID,
-        }),
-        [THREADS_FILE]: threadsFile([
-            { pid: PID, sessionId: SID, ...recordOf('🦉 clio') },
-        ]),
     };
     mock.clock(on, { now: new Date(2026, 10, 19, 14, 30).getTime() });
     const store = new Map<string, unknown>();
@@ -188,7 +189,10 @@ test('a lane another session writes during this write stays in the file', async 
 // FRM-703 slice D round 1: the card is minted from the file under the lock, so a peer's card made since our first read
 // keeps its id and ours takes the next
 test('two lanes created at once keep both cards, each its own id', async ($, on) => {
-    const peer = { isEarly: false, lane: { ...PEER_LANE, id: 'l1' } };
+    const peer = {
+        isEarly: false,
+        lane: { ...PEER_LANE, endedAt: undefined, id: 'l1' },
+    };
     const files = world(on, peer);
     await startClio($);
     // the start's own read is past: the peer slips in after the glide's first read
@@ -215,4 +219,76 @@ test('a lanes lock another session never gives back refuses the write, the file 
         JSON.stringify(made).includes('another session holds its lock'),
         FILE in files,
     ]).toEqual([true, false]);
+});
+
+// FRM-743: ended cards older than a week leave lanes.json for the archive, the newest card at any age stays
+const ARCHIVE = '/home/.claude/shelf/lanes-archive.json';
+const NOW = new Date(2026, 10, 19, 14, 30).getTime();
+const DAY_MS = 86_400_000;
+const card = (id: string, endedDaysAgo?: number) => ({
+    ...PEER_LANE,
+    endedAt:
+        endedDaysAgo === undefined ? undefined : NOW - endedDaysAgo * DAY_MS,
+    id,
+    title: `lane ${id}`,
+});
+const idsIn = (text: string | undefined) =>
+    (JSON.parse(text ?? '{"lanes":[]}') as typeof LANES_SHELF).lanes.map(
+        (l) => l.id,
+    );
+const seeded = (on: On, files = clioFiles()) => {
+    world(on, {}, files);
+    files[FILE] = JSON.stringify({
+        lanes: [
+            card('l1', 10),
+            card('l2', 8),
+            card('l3', 3),
+            card('l4'),
+            card('l5', 30),
+        ],
+    });
+    return files;
+};
+
+test('ended cards past a week move to the archive at the next write, the open ones show as before and the next id is new', async ($, on) => {
+    const files = seeded(on);
+    files[ARCHIVE] = JSON.stringify({ lanes: [card('l0', 40)] });
+    await startClio($);
+    await glide($, { act: 'create', items: [{ text: 'one' }], title: 'mine' });
+    expect([idsIn(files[FILE]), idsIn(files[ARCHIVE])]).toEqual([
+        ['l3', 'l4', 'l6'],
+        ['l0', 'l1', 'l2', 'l5'],
+    ]);
+});
+
+test('the newest card stays in the file whatever its age', async ($, on) => {
+    const files = seeded(on);
+    await startClio($);
+    await glide($, { act: 'step', current: 1, id: 'l4' });
+    expect([idsIn(files[FILE]), idsIn(files[ARCHIVE])]).toEqual([
+        ['l3', 'l4', 'l5'],
+        ['l1', 'l2'],
+    ]);
+});
+
+test('an archive that will not read moves nothing out of the lanes file', async ($, on) => {
+    const files = seeded(on);
+    files[ARCHIVE] = '{"lanes":';
+    await startClio($);
+    await glide($, { act: 'create', items: [{ text: 'one' }], title: 'mine' });
+    expect([idsIn(files[FILE]), files[ARCHIVE]]).toEqual([
+        ['l1', 'l2', 'l3', 'l4', 'l5', 'l6'],
+        '{"lanes":',
+    ]);
+});
+
+test('a lanes write that stops halfway leaves the old whole file', async ($, on) => {
+    const files = clioFiles();
+    const half = halfWrites(on, files);
+    seeded(on, files);
+    await startClio($);
+    const whole = files[FILE];
+    half.isOn = true;
+    await glide($, { act: 'step', current: 1, id: 'l4' });
+    expect(files[FILE]).toBe(whole);
 });

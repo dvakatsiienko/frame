@@ -127,7 +127,7 @@ export async function writeOverrideOff($: EngineInterface) {
     state.isOn = false;
     state.store ??= await overrideStorePath($);
     if (!state.store) throw new Error('no user record to read');
-    await $.fs.write(state.store, '{}');
+    await writeWhole($, identity.proc?.pid ?? 0, state.store, '{}');
 }
 
 export function resetOverride() {
