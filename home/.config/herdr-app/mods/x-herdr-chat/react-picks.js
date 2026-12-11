@@ -17,6 +17,7 @@ import {
 } from './his-reactions.js';
 import { joinIo, newId } from './join-io.js';
 import { JOINS_DIR, editLocked } from './joins.js';
+import { createPopupToggle } from './popup-toggle.js';
 import { sidOf } from './thread.js';
 
 const DATA = 'data/x-herdr-chat';
@@ -26,6 +27,10 @@ const USES_FILE = 'react-uses.json';
 const PICKER_W = 360;
 const PICKER_H = 420;
 // his seven's popup (react-seven.js): one row of cells
+
+// the shared key the seven's popup writes as it closes (main.js `close()`)
+export const SEVEN_CLOSED_AT = 'popup.react-seven.closedAt';
+
 export const SEVEN_CELL = 36;
 export const SEVEN_PAD = 6;
 // a popup's 1 px border each side comes out of its width
@@ -61,6 +66,7 @@ export function pickerAt(press, height = PICKER_H) {
 export function createReactPicks(deps) {
     /** one per chat, so herdr's own chat and another of ours never take this one's pick */
     const pane = `x-herdr-chat-${newId()}`;
+    const sevenToggle = createPopupToggle(SEVEN_CLOSED_AT);
     /** @type {import('./his-reactions.js').OwnReaction[]} */
     let own = [];
     /** @type {Record<string, number>} */
@@ -117,6 +123,8 @@ export function createReactPicks(deps) {
             )
                 return;
             lastAt = ask.at;
+            // a pick closes the seven: the bubble's next press opens them again
+            sevenToggle.forget();
             const it = asked;
             const { emoji } = ask;
             asked = null;
@@ -212,23 +220,27 @@ export function createReactPicks(deps) {
                 isMine: row.kind === 'mine',
                 target: row.id,
             };
+            // the seven close on the same bubble's next press (popup-toggle); another bubble's press opens its own
             if (!isFull)
-                return openOverlay({
-                    at: pickerAt(press, SEVEN_H),
-                    height: SEVEN_H,
-                    kind: 'popup',
-                    mod: 'x-herdr-chat',
-                    props: {
-                        reactSeven: {
-                            mine: hisOnRow(row),
-                            pane,
-                            target: row.id,
-                            text: firstWords,
-                            words,
+                return sevenToggle.press(
+                    () => ({
+                        at: pickerAt(press, SEVEN_H),
+                        height: SEVEN_H,
+                        kind: 'popup',
+                        mod: 'x-herdr-chat',
+                        props: {
+                            reactSeven: {
+                                mine: hisOnRow(row),
+                                pane,
+                                target: row.id,
+                                text: firstWords,
+                                words,
+                            },
                         },
-                    },
-                    width: SEVEN_W,
-                });
+                        width: SEVEN_W,
+                    }),
+                    row.id,
+                );
             openOverlay({
                 at: pickerAt(press),
                 height: PICKER_H,

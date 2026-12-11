@@ -25,17 +25,27 @@ export function popupPress(popup, closedAt, now) {
  * @param {string} closedKey the shared key the popup writes as it closes
  */
 export function createPopupToggle(closedKey) {
-    /** @type {{ id: string, openedAt: number } | null} */
+    /** @type {{ id: string, openedAt: number, owner: string } | null} */
     let popup = null;
     return {
-        /** @param {() => import('herdr').OverlaySpec} spec the popup to open, read at the press */
-        press(spec) {
+        /** the popup closed itself (a pick made in it): the next press opens it */
+        forget() {
+            popup = null;
+        },
+        /**
+         * @param {() => import('herdr').OverlaySpec} spec the popup to open, read at the press
+         * @param {string} [owner] what the popup is for (a message's id): a press for another one always opens
+         */
+        press(spec, owner = '') {
             const now = Date.now();
-            const act = popupPress(popup, Number(shared(closedKey)) || 0, now);
+            const act =
+                popup && popup.owner !== owner
+                    ? 'open'
+                    : popupPress(popup, Number(shared(closedKey)) || 0, now);
             if (act === 'close' && popup) closeOverlay(popup.id);
             popup =
                 act === 'open'
-                    ? { id: openOverlay(spec()), openedAt: now }
+                    ? { id: openOverlay(spec()), openedAt: now, owner }
                     : null;
         },
     };

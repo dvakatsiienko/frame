@@ -16,9 +16,12 @@ const lock = { isFree: true, now: 0 };
 
 vi.mock('herdr', () => ({
     appHome: () => '/app',
+    closeOverlay: () => null,
     home: () => '/home',
     notify: (n: { title: string }) => said.push(n.title),
     openOverlay: (o: (typeof overlays)[number]) => overlays.push(o),
+    setShared: () => null,
+    shared: () => null,
 }));
 vi.mock('fs/promises', () => ({
     mkdir: async () => {},

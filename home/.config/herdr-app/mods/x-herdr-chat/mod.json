@@ -20,6 +20,7 @@
         "orbit-cards.js",
         "orbit-order.js",
         "phase-rules.js",
+        "popup-toggle.js",
         "press-button.js",
         "session-state.js",
         "shelf.js",

@@ -49,9 +49,10 @@ import { audioAppOf } from './open-path.js';
 import { createPathLinks } from './path-links.js';
 import { createPickers } from './pickers.js';
 import { createPictureViewer } from './picture-viewer.js';
+import { popupClosed } from './popup-toggle.js';
 import { MINI_STOP, createQuillMini } from './quill-mini.js';
 import { createQuill } from './quill-view.js';
-import { createReactPicks } from './react-picks.js';
+import { SEVEN_CLOSED_AT, createReactPicks } from './react-picks.js';
 import { sevenView } from './react-seven.js';
 import { emojisOn } from './reactions.js';
 import { createRowModel } from './row-model.js';
@@ -113,6 +114,11 @@ const SENT_IO = {
 };
 
 export default class Chat extends View {
+    // the seven reactions' popup says when it goes, so its bubble's next press opens it again
+    async close() {
+        if (props()?.reactSeven) popupClosed(SEVEN_CLOSED_AT);
+    }
+
     model = createRowModel();
     heights = createHeights();
     /** ⌘K's last ask (the status bar takes the key and writes the time) @type {unknown} */

@@ -15,6 +15,7 @@ import {
 
 import { createForeground } from './foreground.js';
 import { LOOK_KEY, SIZE_MAX, SIZE_MIN, lookOf, withChange } from './look.js';
+import { popupClosed } from './popup-toggle.js';
 import { ROWS } from './rows.js';
 import { SIZE, sans } from './ui-type.js';
 
@@ -32,6 +33,11 @@ const setLook = (change) =>
     setShared(LOOK_KEY, withChange(shared(LOOK_KEY), change));
 
 export default class ChatSettings extends View {
+    // the header's sliders button closes this popup on its next press: say when it goes
+    async close() {
+        popupClosed('popup.x-herdr-chat-settings.closedAt');
+    }
+
     /** a box for any colour, per row that takes one @type {Map<string, import('gpui-base').InputState>} */
     hex = new Map();
     /** «text (all of herdr)»: herdr's own text colour, written only on his change */

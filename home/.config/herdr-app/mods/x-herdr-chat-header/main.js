@@ -25,7 +25,13 @@ import {
     pressOf,
     shownPanelIn,
 } from './header-model.js';
+import { createPopupToggle } from './popup-toggle.js';
 import { SIZE, sans } from './ui-type.js';
+
+// each popup a header button opens closes on that button's next press; herdr's own new-tab menu writes no close time,
+// so after Esc it takes one extra press
+/** @type {Record<string, ReturnType<typeof createPopupToggle>>} */
+const popupToggles = {};
 
 // T7 opens the header with these at its left; the rest sit at its right
 /** @type {readonly string[]} */
@@ -65,8 +71,13 @@ export default class ChatHeader extends View {
         });
         for (const e of effects) {
             if ('run' in e) run(...e.run);
-            else if ('overlay' in e) openOverlay(e.overlay);
-            else if ('closePane' in e) pressClose({ pane: e.closePane });
+            else if ('overlay' in e) {
+                const spec = e.overlay;
+                popupToggles[spec.mod] ??= createPopupToggle(
+                    `popup.${spec.mod}.closedAt`,
+                );
+                popupToggles[spec.mod]?.press(() => spec);
+            } else if ('closePane' in e) pressClose({ pane: e.closePane });
             else setShared(CHAT_ASK[e.ask], Date.now());
         }
     }
