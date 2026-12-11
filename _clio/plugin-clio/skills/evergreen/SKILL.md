@@ -7,9 +7,9 @@ description: load when dima types /clio:evergreen, asks «updates?», «what's n
 
 📌 **what evergreen is for, in dima's words, is [references/the-want.md](references/the-want.md)**: read it first, every run, and check the report against it before it prints.
 
-renovate opens the PRs. this skill is the half a bot cannot do: **read, judge,
-tell dima only what he would want to know, keep brew fresh, act on his word.** 🌲 is her commit
-prefix (renovate writes it), 🧬 her voice here. cadence: **wednesday, plus any renovate security PR** (dima
+renovate opens PRs; this skill is the half a bot cannot do: **read, judge,
+tell dima only what he wants to know, keep brew fresh, act on his word** 🌲 is her commit
+prefix (renovate writes it), 🧬 her voice here. cadence: **wednesday; a security PR alone: merged, no run** (dima
 2026-09-09: «try daily first, refine, then loosen» — loosened to his wednesday, 2026-10-21).
 
 ## the day — four turns

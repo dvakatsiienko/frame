@@ -160,7 +160,12 @@ echo "$apps_line"
 security=$(gh pr list -R dvakatsiienko/frame --search 'author:app/x-renovate SECURITY in:title' --json number --jq length 2>/dev/null)
 security=$((security + $(gh pr list -R dvakatsiienko/bytes --search 'author:app/x-renovate SECURITY in:title' --json number --jq length 2>/dev/null || echo 0)))
 # the board's order is the pocket's, so an evergreen day is the first pocket item under the flyways or it gets dropped (10-07, 10-14, 10-21)
-if [[ "$apps_line" == *"DUE today"* || "$security" -gt 0 ]]; then
+# a security pr between weekly runs is merged alone, never a whole evergreen turn: one re-ran a done week on 9 and 11 Dec (dima, 11 Dec)
+if [[ "$security" -gt 0 && "$apps_line" != *"DUE today"* ]]; then
+  last_run=$(find "$HOME/.local/state/clio/evergreen" -maxdepth 1 -name '20*' -type d 2>/dev/null | sort | tail -1)
+  echo "🛡️ $security renovate security pr(s): merged alone, no evergreen turn; the last full run: ${last_run##*/}"
+fi
+if [[ "$apps_line" == *"DUE today"* ]]; then
   seeded() { BACKLOG_CWD="$HOME/frame/_clio" backlog task list --plain -s open 2>/dev/null | grep -q '🧬 evergreen turn'; }
   if seeded; then
     echo "🧬 evergreen turn: first under the flyways — turn 2 is evergreen (clio:evergreen)"
