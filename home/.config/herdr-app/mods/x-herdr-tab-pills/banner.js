@@ -1,6 +1,6 @@
 // the top bar's own pictures: the itrout banner at its start, the window buttons drawn over it, and a faint line trout
 // at its far end that the tabs may cover; day or night follows the theme's lightness
-import { div, image } from 'gpui-kit';
+import { div, image, svg } from 'gpui-kit';
 
 const DIR = 'mods/x-herdr-tab-pills';
 
@@ -22,7 +22,11 @@ export function banner(t) {
         .flex_none();
 }
 
-/** the line trout behind the bar's far end @param {Record<string, string>} t */
+/**
+ * the line trout behind the bar's far end, a vector in ink at 28 % like the band's trout: T7's 0.24 px hairlines drawn
+ * as an image broke into dashes (dima, 11 Dec 15:57: «why its looks ugly?»), so its lines are 1 px at its shown size
+ * @param {Record<string, string>} t
+ */
 export function lineTrout(t) {
     return div()
         .absolute()
@@ -30,10 +34,11 @@ export function lineTrout(t) {
         .right('27px')
         .w('62px')
         .h('44px')
-        .opacity(0.42)
         .child(
-            image(`${DIR}/line-trout${isDark(t) ? '-night' : ''}.svg`)
+            svg(`${DIR}/line-trout.svg`)
                 .w('62px')
-                .h('44px'),
+                .h('44px')
+                .text_color(t.foreground)
+                .opacity(0.28),
         );
 }
