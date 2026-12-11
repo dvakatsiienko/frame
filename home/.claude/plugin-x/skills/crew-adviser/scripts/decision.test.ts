@@ -666,6 +666,42 @@ describe('a post and a close', () => {
         expect(out).toBeUndefined();
     });
 
+    test('a close of one ticket tried twice wakes crow once; two tickets wake it twice', async () => {
+        const fixture = home();
+        const { lines } = crow(fixture.socket);
+        const close = (ticket: string) =>
+            hook(fixture, `x linear set ${ticket} --state Done`, 30_000);
+        await close('FRM-1');
+        await close('FRM-1');
+        await sleep(300);
+        expect(lines).toHaveLength(1);
+        await close('FRM-2');
+        await sleep(300);
+        expect(lines.map((line) => / · (close \S+)/.exec(line)?.[1])).toEqual([
+            'close FRM-1',
+            'close FRM-2',
+        ]);
+    });
+
+    test('a close wakes crow again once its ticket is ten minutes old', async () => {
+        const fixture = home();
+        const { lines } = crow(fixture.socket);
+        const close = () =>
+            hook(fixture, 'x linear set FRM-1 --state Done', 30_000);
+        await close();
+        const path = join(
+            fixture.dir,
+            '.local/state/crow/decisions/closes.json',
+        );
+        writeFileSync(
+            path,
+            JSON.stringify({ 'FRM-1': Date.now() - 11 * 60_000 }),
+        );
+        await close();
+        await sleep(300);
+        expect(lines).toHaveLength(2);
+    });
+
     test.each(['git push', 'x linear set FRM-1 --state Todo'])(
         '%s wakes nothing',
         async (command) => {

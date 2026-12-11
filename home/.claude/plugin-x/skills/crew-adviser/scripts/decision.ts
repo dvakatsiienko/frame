@@ -93,11 +93,16 @@ async function act(
         case 'spawn':
             return noWaitWake('spawn', transcriptPath);
         case 'post':
-        case 'close':
-            return noWaitWake(
+            return void (await noWaitWake(
                 `${decision.kind} ${decision.what}`,
                 transcriptPath,
-            );
+            ));
+        case 'close':
+            // a close refused and retried is the same close: crow is woken once per ticket in MARKER_TTL_MS
+            if (closedRecently(decision.what)) return;
+            if (await noWaitWake(`close ${decision.what}`, transcriptPath))
+                rememberClose(decision.what);
+            return;
         case 'paid':
             return hold({
                 about: `paid call (${decision.what})`,
@@ -211,7 +216,7 @@ async function noWaitWake(
     proposal?: string,
 ) {
     const live = liveCrow();
-    if ('skip' in live) return;
+    if ('skip' in live) return false;
     const wake = await wakeCrow({
         fields,
         proposal,
@@ -223,6 +228,36 @@ async function noWaitWake(
         context(
             `🐦‍⬛ crow wake for this ${fields.split(' ')[0]}: after this call, send the line below, alone, ${sendVia(live.crow.name)}; ${proposal && BOOT_BOARD.test(proposal) ? 'the board waits on her note: end the turn on the 🔭 line, print the board once her note and wishkeeper are folded.' : 'do not wait for it, no need to report it to dima unless he asks.'}\n${wake.line}`,
         );
+    return true;
+}
+
+// the tickets crow was woken to a close of, each with its time: one file, entries older than MARKER_TTL_MS dropped on write
+function closesPath() {
+    return join(STATE_DIR, 'decisions', 'closes.json');
+}
+
+function readCloses(): Record<string, number> {
+    try {
+        return JSON.parse(readFileSync(closesPath(), 'utf8'));
+    } catch {
+        return {};
+    }
+}
+
+function closedRecently(ticket: string) {
+    return Date.now() - (readCloses()[ticket] ?? 0) < MARKER_TTL_MS;
+}
+
+function rememberClose(ticket: string) {
+    const now = Date.now();
+    const live = Object.entries(readCloses()).filter(
+        ([, at]) => now - at < MARKER_TTL_MS,
+    );
+    mkdirSync(dirname(closesPath()), { recursive: true });
+    writeFileSync(
+        closesPath(),
+        JSON.stringify(Object.fromEntries([...live, [ticket, now]])),
+    );
 }
 
 // one wake per proposal file per turn: a draft takes several Edits, and crow should read it once
