@@ -197,6 +197,14 @@ export async function recordTicks(
             );
     }
 }
+// dima's yes on an agent's message quoting one command (FRM-742): a tick of its own, one a message, a new yes replacing the last
+export async function recordTick($: EngineInterface, tick: StashTick) {
+    const now = await $.clock.now();
+    const rest = (await readTicks($)).filter(
+        (t) => now - t.at <= TICK_LIVE_MS && t.id !== tick.id,
+    );
+    await writeTicks($, [...rest, tick]);
+}
 export async function dropTicks($: EngineInterface, id: string) {
     const kept = await readTicks($);
     if (kept.some((t) => t.id === id))

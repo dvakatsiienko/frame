@@ -65,6 +65,19 @@ const quoted = (s: string) =>
     [...s.matchAll(/`([^`\n]+)`/g)].map((m) => m[1] as string);
 // twin end
 
+// the one command a message asks to run (FRM-742): the single backtick span it holds, spacing aside; two spans, a fence or
+// none leave a yes nothing to tick, so a message asking several things still goes to orbit
+export function onlyQuoted(text: string) {
+    if (text.includes('```')) return undefined;
+    const spans = new Set(
+        quoted(text)
+            .map((q) => q.trim().replace(/\s+/g, ' '))
+            .filter(Boolean),
+    );
+    const [only] = spans;
+    return spans.size === 1 ? only : undefined;
+}
+
 // the record x-mod-guard reads as dima's word, one per ask his press marks, as it stands at the press: what its pick
 // quotes, a command of any length (FRM-661), so one the body turns down is no word of his (his o9 tick, 25 Nov); a pick
 // with none leaves what both quote. a path the text quotes stays, for x-mod-holds' pass: the guard stops no bare path
@@ -164,6 +177,8 @@ export type JoinRow = {
     text: string;
 };
 export type Reaction = {
+    // the press time herdr wrote, the clock his yes on a command ticks from; a row with none grants nothing
+    at?: number;
     emoji: string;
     firstWords: string;
     // herdr marked the bubble not the thread's newest reply at his press; a row with no mark reads as the newest
@@ -180,6 +195,9 @@ const reactionOf = (row: Record<string, unknown>): Reaction | undefined =>
     typeof row.messageId === 'string' &&
     row.messageId
         ? {
+              ...(typeof row.at === 'number' && Number.isFinite(row.at)
+                  ? { at: row.at }
+                  : {}),
               emoji: row.emoji,
               firstWords:
                   typeof row.firstWords === 'string'

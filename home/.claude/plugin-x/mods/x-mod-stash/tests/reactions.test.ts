@@ -159,7 +159,7 @@ test('exit 2: a thread that ends drops its reaction rows, never handing them to 
     ]);
 });
 
-test('exit 5: a 🚄 joined writes none of the stores the guard reads', async ($, on) => {
+test('exit 5: a 🚄 on a message that quotes no command writes none of the stores the guard reads', async ($, on) => {
     const s = await session($, on);
     const guarded = () =>
         JSON.stringify([
@@ -178,6 +178,98 @@ test('exit 5: a 🚄 joined writes none of the stores the guard reads', async ($
     await say($);
     await endTurn($);
     expect([reacted(s).length, guarded()]).toEqual([1, before]);
+});
+
+// FRM-742: his yes on a message of the agent's that asks one command is a tick of that command
+const asked = (text: string, uuid: string = golden.messageId) =>
+    `${JSON.stringify({ isSidechain: false, message: { content: [{ text, type: 'text' }], role: 'assistant' }, parentUuid: null, type: 'assistant', uuid })}\n`;
+const ticksOf = (s: { state: Map<string, unknown> }) =>
+    s.state.get('ticks') ?? null;
+const ONE = 'Shall I delete the old note with `trash notes/old.md` now?';
+const TICKED =
+    ' · his yes ticks `trash notes/old.md` once, for 2 h: no orbit ask for that one';
+
+test('exit 7: a 👍 on a message quoting one command ticks it once, with the press time herdr wrote', async ($, on) => {
+    const s = await session($, on);
+    s.files.set(TRANSCRIPT, asked(ONE));
+    s.files.set(JOINS, react('r1', '👍'));
+    await say($);
+    expect([ticksOf(s), reacted(s)]).toEqual([
+        [
+            {
+                at: golden.at,
+                id: `reaction:${golden.messageId}`,
+                targets: ['trash notes/old.md'],
+                text: golden.firstWords,
+            },
+        ],
+        [
+            `🫟 dima reacted 👍 «good, go on» (${YES}) to: «${golden.firstWords}»${TICKED}`,
+        ],
+    ]);
+});
+
+test('exit 7: two commands, a fence or none tick nothing and the line stays a plain yes', async ($, on) => {
+    const s = await session($, on);
+    const said = [
+        'Push with `x lane push` and then delete `notes/old.md`?',
+        'Run this:\n```\ntrash notes/old.md\n```',
+        'Shall I delete the old note now?',
+    ];
+    const seen: unknown[] = [];
+    for (const [n, text] of said.entries()) {
+        s.files.set(TRANSCRIPT, asked(text));
+        s.files.set(
+            JOINS,
+            react(`r${n}`, '👍', 'add', golden.messageId).replace(
+                golden.firstWords,
+                `ask ${n}`,
+            ),
+        );
+        await say($);
+        await endTurn($);
+        seen.push(ticksOf(s));
+    }
+    expect([seen, reacted(s).some((l) => l.includes('his yes ticks'))]).toEqual(
+        [[null, null, null], false],
+    );
+});
+
+test('exit 7: a 👎 beside the yes, an older bubble and a row with no press time tick nothing', async ($, on) => {
+    const s = await session($, on);
+    s.files.set(TRANSCRIPT, asked(ONE));
+    const { at: _at, ...unstamped } = golden;
+    s.files.set(
+        JOINS,
+        `${react('r1', '👍')}${react('r2', '👎')}${JSON.stringify({ ...golden, id: 'r3', isLatest: false, messageId: 'older-message' })}\n${JSON.stringify({ ...unstamped, id: 'r4', messageId: 'unstamped-message' })}\n`,
+    );
+    s.files.set(
+        TRANSCRIPT,
+        `${asked(ONE)}${asked(ONE, 'older-message')}${asked(ONE, 'unstamped-message')}`,
+    );
+    await say($);
+    expect(ticksOf(s)).toBeNull();
+});
+
+test('exit 7: a yes taken back before its turn landed drops the tick', async ($, on) => {
+    const s = await session($, on);
+    s.files.set(TRANSCRIPT, asked(ONE));
+    s.files.set(JOINS, react('r1', '👍'));
+    await say($);
+    const ticked = ticksOf(s);
+    s.files.set(JOINS, `${react('r1', '👍')}${react('r2', '👍', 'remove')}`);
+    await step($);
+    expect([(ticked as unknown[]).length, ticksOf(s)]).toEqual([1, []]);
+});
+
+test("exit 7: an agent's own react ticks nothing", async ($, on) => {
+    const s = await session($, on);
+    s.files.set(TRANSCRIPT, `${HIS_TRANSCRIPT}${asked(ONE)}`);
+    await $.tool.call({
+        emoji: '👍',
+        tool: 'mcp__x-mod-stash__react',
+    } as never);
+    expect(ticksOf(s)).toBeNull();
 });
 
 test('exit 6: a 👍 on an idle thread starts no turn and joins its next one as its own line', async ($, on) => {

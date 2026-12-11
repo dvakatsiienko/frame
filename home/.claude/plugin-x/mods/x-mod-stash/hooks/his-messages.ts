@@ -96,6 +96,35 @@ function attached(id: string, attachment: unknown): HisMessage[] {
     );
 }
 
+// the one assistant entry a yes lands on (FRM-742), printed by its uuid: `$1` home, `$2` session id, `$3` the uuid, matched
+// as a plain string; the line stays a line, never the whole transcript
+export const AGENT_LINE = [
+    'f=$(ls -t "$1"/.claude/projects/*/"$2".jsonl 2>/dev/null | head -n 1)',
+    '[ -n "$f" ] || exit 0',
+    'grep -F "\\"uuid\\":\\"$3\\"" "$f" | grep \'"type":"assistant"\' | tail -n 1',
+].join('\n');
+// the words of that entry: its text blocks in order; a thought, a tool call or a sidechain entry has none
+export function agentText(line: string) {
+    let entry: unknown;
+    try {
+        entry = JSON.parse(line);
+    } catch {
+        return '';
+    }
+    const e = (entry ?? {}) as Record<string, unknown>;
+    const content = (e.message as { content?: unknown } | undefined)?.content;
+    if (e.type !== 'assistant' || e.isSidechain || !Array.isArray(content))
+        return '';
+    return content
+        .flatMap((b: unknown) => {
+            const block = (b ?? {}) as { text?: unknown; type?: unknown };
+            return block.type === 'text' && typeof block.text === 'string'
+                ? [block.text]
+                : [];
+        })
+        .join('\n');
+}
+
 // his messages in order, from the transcript's text; an entry of any other kind is read past
 export function hisMessages(transcript: string) {
     const his: HisMessage[] = [];

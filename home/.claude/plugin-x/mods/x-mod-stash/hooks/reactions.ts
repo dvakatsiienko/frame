@@ -1,7 +1,7 @@
 // dima's emoji reactions on herdr's bubbles (FRM-582), pure: the kind each emoji weighs, and the lines a take of his
 // reaction rows joins into a turn. herdr writes them as join rows (`kind: "reaction"`); the store side is joins.ts
 import type { HisMessage } from './his-messages.ts';
-import type { JoinRow, Reaction } from './orbit.ts';
+import { type JoinRow, type Reaction, onlyQuoted } from './orbit.ts';
 
 // the pinned seven, in the picker's order, each kind fixed here: a word he gives an emoji in herdr's settings never
 // changes what it allows (FRM-582, 25 Nov); any other emoji is mood with no meaning. `word` is herdr's draft for the
@@ -29,6 +29,41 @@ const KIND_WORDS = {
     yes: 'yes: that proposal only; a push, delete, merge, post or payment still needs its orbit ask',
 } as const satisfies Record<ReactionKind, string>;
 
+// his yes on an agent's message that asks one command (FRM-742): the command, or nothing when the message quotes several,
+// a fence or none; the words come from the transcript entry the row names, never from the row's first words
+export const grantOf = (messageText: string) => onlyQuoted(messageText);
+
+// the messages whose fresh yes may tick (FRM-742), by message id with the press time herdr wrote: a yes added in this take,
+// on the newest bubble, with no 👎 beside it on that message; never one a landed turn delivered
+export function yesPresses(rows: readonly JoinRow[], book: ReactionBook) {
+    const last = new Map<string, Reaction>();
+    for (const { reaction } of rows)
+        if (reaction && !book.delivered.includes(reactionKey(reaction)))
+            last.set(reactionKey(reaction), reaction);
+    const adds = [...last.values()].filter(
+        (r) => r.op === 'add' && !book.on.includes(reactionKey(r)),
+    );
+    const replayed = new Set(
+        adds
+            .filter((r) => kindOf(r.emoji) === 'replay')
+            .map((r) => r.messageId),
+    );
+    const presses = new Map<string, { at: number; firstWords: string }>();
+    for (const r of adds) {
+        if (
+            kindOf(r.emoji) !== 'yes' ||
+            r.isOlder ||
+            r.at === undefined ||
+            replayed.has(r.messageId)
+        )
+            continue;
+        const kept = presses.get(r.messageId);
+        if (!kept || r.at > kept.at)
+            presses.set(r.messageId, { at: r.at, firstWords: r.firstWords });
+    }
+    return presses;
+}
+
 export const OLDER_YES =
     'on an older message, not your latest: ask him before acting';
 
@@ -54,6 +89,7 @@ export function reactionTake(
     rows: readonly JoinRow[],
     book: ReactionBook,
     words: Record<string, unknown>,
+    grants: ReadonlyMap<string, string> = new Map(),
 ) {
     const last = new Map<string, { at: number; row: Reaction }>();
     let typed = -1;
@@ -80,7 +116,7 @@ export function reactionTake(
         off.push(key);
         if (isRead) tookBack.push(hit.row);
     }
-    const lines = [...groups.values()].map((hits) => {
+    const lines = [...groups].map(([messageId, hits]) => {
         const firstWords =
             hits.find((h) => h.row.firstWords)?.row.firstWords ?? '';
         const isBefore = hits.some((h) => h.at < typed);
@@ -88,10 +124,11 @@ export function reactionTake(
         const isOlderYes = hits.some(
             (h) => h.row.isOlder && kindOf(h.row.emoji) === 'yes',
         );
+        const command = grants.get(messageId);
         return `🫟 dima reacted ${itemsOf(
             hits.map((h) => h.row.emoji),
             words,
-        )} to: «${firstWords}»${isOlderYes ? ` · ${OLDER_YES}` : ''}${isBefore ? ' · reacted before your message' : ''}`;
+        )} to: «${firstWords}»${isOlderYes ? ` · ${OLDER_YES}` : ''}${command ? ` · his yes ticks \`${command}\` once, for 2 h: no orbit ask for that one` : ''}${isBefore ? ' · reacted before your message' : ''}`;
     });
     for (const r of tookBack)
         lines.push(`🫟 dima took back ${r.emoji} on: «${r.firstWords}»`);

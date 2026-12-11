@@ -110,7 +110,7 @@ const reactAbout = (isOff: boolean, legend: string) =>
               `the pinned seven, each with his words for it and its kind: ${legend}.`,
               'when: 👀 as you start on his message, in place of a «got it» reply; ✅ on a line of his that needs no answer.',
               'his yes on a bubble of yours that offered a step is go on that step; on any other bubble it is mood; unclear, ask him.',
-              'a reaction never wakes him; his reaction reaches you at your next turn, a yes only on the proposal it names. a delete, push, merge, public post or payment keeps its own orbit ask quoting the target.',
+              'a reaction never wakes him; his reaction reaches you at your next turn, a yes only on the proposal it names. a delete, push, merge, public post or payment needs one of two: its orbit ask quoting the target, or your message quoting that one command in one backtick span with nothing else quoted, which his yes then ticks once for 2 h; a message asking several things, or quoting none, keeps its orbit ask.',
           ].join('\n');
 
 // the legend is rebuilt from his settings rows at each register: his words are his, the kind stays the mod's

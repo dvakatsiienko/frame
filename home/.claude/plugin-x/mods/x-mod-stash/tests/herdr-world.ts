@@ -1,5 +1,6 @@
 import type { On } from 'claude-code';
 
+import { AGENT_LINE } from '../hooks/his-messages.ts';
 import { HIS_LINES } from '../hooks/reaction-record.ts';
 import { heldReader } from './held-reader.ts';
 import { type Engine, mock } from './shared-boot.ts';
@@ -146,6 +147,23 @@ export async function session($: Engine, on: On) {
                     f.endsWith(`/${String(args.at(-1))}.jsonl`),
             );
             return out(path ? (files.get(path) ?? '') : '');
+        }
+        // the agent's reply a yes lands on: its transcript line by uuid
+        if (cmd === 'sh' && args[1] === AGENT_LINE) {
+            const [sid, uuid] = [String(args[4]), String(args[5])];
+            const path = [...files.keys()].find(
+                (f) =>
+                    f.startsWith('/home/.claude/projects/') &&
+                    f.endsWith(`/${sid}.jsonl`),
+            );
+            const lines = (path ? (files.get(path) ?? '') : '')
+                .split('\n')
+                .filter(
+                    (l) =>
+                        l.includes(`"uuid":"${uuid}"`) &&
+                        l.includes('"type":"assistant"'),
+                );
+            return out(lines.at(-1) ?? '');
         }
         if (cmd === 'sh') return out(`100\n${START}\n`);
         if (cmd === 'id')

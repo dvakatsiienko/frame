@@ -1,11 +1,15 @@
 import type { EngineInterface } from 'claude-code';
 
+import { AGENT_LINE, agentText } from './his-messages.ts';
 import { joinRows } from './orbit.ts';
+import { dropTicks, inMarking, recordTick } from './orbit-store.ts';
 import {
     bookOf,
+    grantOf,
     reactionTake,
     settleReactions,
     tookInto,
+    yesPresses,
 } from './reactions.ts';
 import { currentId, homeDir, identity } from './session-identity.ts';
 import { herdrRows, partsShown } from './settings-store.ts';
@@ -63,7 +67,13 @@ export async function takeJoins($: EngineInterface) {
     const book = bookOf(
         await $.store.get(JOIN_REACTIONS + sid).catch(() => undefined),
     );
-    const take = reactionTake(fresh, book, await herdrRows($, home));
+    const grants = await tickYes($, home, sid, yesPresses(fresh, book));
+    const take = reactionTake(fresh, book, await herdrRows($, home), grants);
+    // a yes he took back before its command ran takes the tick with it
+    for (const key of take.off)
+        await inMarking(() =>
+            dropTicks($, reactionTickId(key.split(' ')[0] ?? '')),
+        ).catch(() => undefined);
     // a book that cannot be kept never costs the turn his rows, which are already held as taken
     await $.store
         .set(JOIN_REACTIONS + sid, tookInto(book, take))
@@ -73,6 +83,42 @@ export async function takeJoins($: EngineInterface) {
             ),
         );
     return take.rows;
+}
+// his yes on an agent's message that asks one command is a tick of that command (FRM-742): the herdr row is his proof,
+// the words come from the transcript entry the row names, and a record that cannot be kept ticks nothing; the commands
+// that were recorded, by message id
+const reactionTickId = (messageId: string) => `reaction:${messageId}`;
+const MESSAGE_ID = /^[\w-]{8,64}$/;
+async function tickYes(
+    $: EngineInterface,
+    home: string,
+    sid: string,
+    presses: ReadonlyMap<string, { at: number; firstWords: string }>,
+) {
+    const granted = new Map<string, string>();
+    if (!presses.size || !(await partsShown($))('stash.reactions'))
+        return granted;
+    for (const [messageId, press] of presses) {
+        if (!MESSAGE_ID.test(messageId)) continue;
+        const said = await $.process
+            .run(['sh', '-c', AGENT_LINE, 'sh', home, sid, messageId])
+            .then((r) => agentText(r.stdout.trim()))
+            .catch(() => '');
+        const command = grantOf(said);
+        if (!command) continue;
+        const isKept = await inMarking(() =>
+            recordTick($, {
+                at: press.at,
+                id: reactionTickId(messageId),
+                targets: [command],
+                text: press.firstWords,
+            }),
+        )
+            .then(() => true)
+            .catch(() => false);
+        if (isKept) granted.set(messageId, command);
+    }
+    return granted;
 }
 // a completed turn stamps what it took; an interrupted or failed one hands it in again at the next turn
 export async function settleJoins($: EngineInterface, isLanded: boolean) {
