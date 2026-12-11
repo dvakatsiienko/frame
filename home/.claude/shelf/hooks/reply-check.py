@@ -2,7 +2,8 @@
 # Stop hook: reads the reply that just ended and logs every shape the output-format rules ban.
 # it never blocks: a re-prompt reprints a reply dima already read (dima, 2026-10-14, o94). every miss is logged and returns
 # as one reminder line on the next prompt (`--prompt`, a UserPromptSubmit hook). `bun reply-check:report` reads the log.
-# the one exception: a round left out of the closing message refuses the turn end once (dima, 2026-11-09, o95; FRM-495).
+# the exceptions, each refusing the turn end once: a round left out of the closing message (dima, 2026-11-09, o95; FRM-495),
+# and a codie's promise of more work with no wait named (FRM-745).
 import json
 import os
 import re
@@ -744,6 +745,42 @@ def postponed_unblocked(prose: str) -> list[str]:
     return [m.group(0) for l in lines if not POSTPONE_WHY.search(l) for m in [POSTPONE.search(l)] if m]
 
 
+# a codie that ends its turn on a promise of more work with no wait named parks falsely: nothing wakes a stopped session
+# (FRM-745, 11 Dec: «meanwhile I'm fixing…» twice, the lane sat); a hint once, never a standing refusal
+PROMISE = re.compile(r"\b(?:meanwhile|next|then|after that),?\s+(?:i['’]m|i['’]ll|i am|i will)\b|\bi['’]ll\s+(?:carry on|continue|keep going|go on)\b", re.I)
+# a wait on the last line: a 🔭 line, a waiting word, or a wait phrase naming who or what holds it (for dima, on ci, until a review);
+# a bare «the reviewer found» is no wait (the real miss of 11 Dec: «meanwhile I'm fixing what the reviewer found»)
+NAMED_WAIT = re.compile(
+    r"🔭|\b(?:waiting|awaiting|waits?\s+(?:for|on)|pending)\b|\b(?:for|on|until|once|after)\s+(?:the\s+|a\s+|an\s+|his\s+|your\s+)?(?:dima|clio|sixth sense|reviews?|reviewer|ci|word|tick|call)\b",
+    re.I,
+)
+
+
+def thread_role(session: str) -> str:
+    # x's thread record by session id, never the name (mods AGENTS.md)
+    try:
+        with open(os.path.join(HOME, ".claude/shelf/threads.json")) as f:
+            records = (json.load(f) or {}).get("threads") or []
+    except (OSError, ValueError, AttributeError):
+        return ""
+    return next((str(t.get("role") or "") for t in records if isinstance(t, dict) and t.get("sessionId") == session), "")
+
+
+def false_park(reply: str, calls: list[tuple[str, dict]], session: str) -> list[str]:
+    prose = GUILLEMETS.sub("", INLINE_CODE.sub("", FENCE.sub("", reply)))
+    lines = [l for l in prose.split("\n") if l.strip()]
+    if not lines or thread_role(session) != "codie":
+        return []
+    # a background job or a monitor armed this turn wakes the session itself
+    if any(name == "Monitor" or args.get("run_in_background") for name, args in calls):
+        return []
+    last_paragraph = re.split(r"\n\s*\n", prose.strip())[-1]
+    promise = PROMISE.search(last_paragraph)
+    if not promise or NAMED_WAIT.search(lines[-1]):
+        return []
+    return [promise.group(0).lower()]
+
+
 def findings(reply: str) -> list[tuple[str, str]]:
     prose = FENCE.sub("", reply)
     found: list[tuple[str, str]] = []
@@ -810,6 +847,8 @@ def main() -> None:
         hits += [("printed-early", head) for head in asks_printed_early(turn_calls(path))]
         lost = lost_round(path, reply)
         hits += [("round-lost", what) for what in lost]
+        parked = false_park(reply, turn_calls(path), str(event.get("session_id", "")))
+        hits += [("false-park", said) for said in parked]
         if buried_round(path, reply):
             hits.append(("round-buried", "a round in a turn dima did not start"))
         if note_only(path, reply):
@@ -825,6 +864,9 @@ def main() -> None:
         # refused once: on the re-stop the hook lets the turn end whatever the reply holds
         if lost and not event.get("stop_hook_active"):
             reason = f"a round never reached your closing message ({'; '.join(lost)}): text between tool calls and the board may never reach dima. print the whole round in the closing message, then end the turn"
+            print(json.dumps({"decision": "block", "reason": reason}, ensure_ascii=False))
+        elif parked and not event.get("stop_hook_active"):
+            reason = f"your last message promises more work («{parked[0]}…») and names no wait, so nothing will wake you after this stop. do that work now in this turn, or end on `🔭 waiting on <who>`. this hint comes once"
             print(json.dumps({"decision": "block", "reason": reason}, ensure_ascii=False))
     if not hits:
         return

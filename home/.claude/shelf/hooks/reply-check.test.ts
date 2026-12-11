@@ -1038,3 +1038,67 @@ describe('a queue-run reply with no next item (dima, 2026-11-20)', () => {
         expect(loggedAfter(done, turnOpenedBy('go on'), queueDir(12 * 3600 + 60))).not.toContain('no-next-item');
     });
 });
+
+describe('a codie parked on a promise (FRM-745)', () => {
+    const asRole = (role: string) => {
+        const home = mkdtempSync(join(tmpdir(), 'rc-home-'));
+        mkdirSync(join(home, '.claude/shelf'), { recursive: true });
+        writeFileSync(join(home, '.claude/shelf/threads.json'), JSON.stringify({ at: 1, threads: [{ role, sessionId: SESSION }], v: 1 }));
+        return (reply: string, calls: { name: string; input?: object }[] = [{ name: 'Edit' }], again = false) =>
+            execFileSync('python3', [HOOK], {
+                encoding: 'utf8',
+                env: { ...process.env, REPLY_CHECK_HOME: home, REPLY_CHECK_LOG: join(home, 'log.tsv'), REPLY_CHECK_NOW: '15:10', REPLY_CHECK_REMIND: REMIND },
+                input: JSON.stringify({ last_assistant_message: reply, session_id: SESSION, stop_hook_active: again, transcript_path: turnWith({ calls, id: 'm1' }) }),
+                timeout: 10_000,
+            });
+    };
+    const promise = 'the ticket read is done.\n\nmeanwhile I\'m fixing the second test.';
+
+    it('hints once and lets the turn go on when the last message promises work and names no wait', () => {
+        const out = asRole('codie')(promise);
+        expect(JSON.parse(out)).toMatchObject({ decision: 'block' });
+        expect(JSON.parse(out).reason).toContain('names no wait');
+    });
+
+    it('hints on the real miss of 11 Dec, where «the reviewer» is no wait', () => {
+        const real = "I'll get the close-question shot another way, without needing your hands. Meanwhile I'm fixing what the reviewer found in the new antenna rows. The main one: in folded rows, dragging a thread past one that needs you lands in the wrong place.";
+        expect(asRole('codie')(real)).toContain('block');
+    });
+
+    it('hints on «next I\'ll» too', () => {
+        expect(asRole('codie')('red proof done. next I\'ll commit it.')).toContain('block');
+    });
+
+    it('hints once only: the re-stop passes', () => {
+        expect(asRole('codie')(promise, [{ name: 'Edit' }], true)).toBe('');
+    });
+
+    it('passes a last line that names a wait', () => {
+        const stopAs = asRole('codie');
+        expect(stopAs('meanwhile I\'m fixing the test, waiting on sixth sense for round 2.')).toBe('');
+        expect(stopAs('next I\'ll push.\n\n🔭 waiting on **🙋‍♂️ dima**')).toBe('');
+        expect(stopAs('next I\'ll rerun it, once the ci run on the head ends.')).toBe('');
+    });
+
+    it('passes a message with no promise, and a promise only quoted', () => {
+        const stopAs = asRole('codie');
+        expect(stopAs('done: the hook hints once.')).toBe('');
+        expect(stopAs('the hook hints on «meanwhile I\'m fixing» and `next I\'ll commit`.')).toBe('');
+        expect(stopAs('next I\'ll fix it.\n\nfixed in the last commit: the gate is green.')).toBe('');
+    });
+
+    it('passes a promise backed by a monitor or a background job armed that turn', () => {
+        const stopAs = asRole('codie');
+        expect(stopAs(promise, [{ name: 'Monitor' }])).toBe('');
+        expect(stopAs(promise, [{ input: { run_in_background: true }, name: 'Bash' }])).toBe('');
+    });
+
+    it('passes a session that is not a codie', () => {
+        expect(asRole('coordinator')(promise)).toBe('');
+        expect(asRole('sixth-sense')(promise)).toBe('');
+    });
+
+    it('passes a session with no thread record', () => {
+        expect(stopEvent(promise, turnWith({ calls: [{ name: 'Edit' }], id: 'm1' }))).toBe('');
+    });
+});
