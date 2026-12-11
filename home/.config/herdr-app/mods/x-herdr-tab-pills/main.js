@@ -427,98 +427,107 @@ export default class TabPills extends View {
                             div().truncate().text_color(t.dim).child(where),
                         ),
                     );
-            return this.drag
-                .item(
-                    own(h_flex()),
-                    {
-                        from: i,
-                        item: { id: c.id },
-                        key: `pill-${c.id}`,
-                        label: name.label,
-                        look: () =>
-                            h_flex()
-                                .size_full()
-                                .min_w(0)
-                                .pl(5)
-                                .pr(6)
-                                .gap(9)
-                                .items_center()
-                                .text_size(SIZE.secondary)
-                                .when(isStatusShown, (el) =>
-                                    el.child(tile(t, p)),
-                                )
-                                .child(words()),
-                        places: space.tabs.length,
-                        targetFor: () => i,
-                    },
-                    dragTheme,
-                )
-                .id(`pill-${c.id}`)
-                .flex_shrink(1)
-                .w(260)
-                .min_w(0)
-                .h_full()
-                .pl(5)
-                .pr(6)
-                .gap(9)
-                .items_center()
-                .rounded(13)
-                .border_1()
-                .cursor_pointer()
-                .text_size(SIZE.secondary)
-                .when(this.drag.isIdle(), (el) => el.tooltip(name.full))
-                .when(c.active, (el) => el.bg(t.selected).border_color(t.input))
-                .when(!c.active, (el) =>
-                    el.border_color(t.chrome).hover((s) => s.bg(t.hover)),
-                )
-                .on_hover((isHovered, cx) => {
-                    if (isHovered) this.hovered = c.id;
-                    else if (this.hovered === c.id) this.hovered = null;
-                    cx.notify();
-                })
-                .on_mouse_down('right', () => {
-                    const tabMenu = { id: c.id, space: space.id };
-                    openOverlay({
-                        at: 'pointer',
-                        height: menuHeight(tabItems(tabMenu)),
-                        kind: 'popup',
-                        mod: 'x-herdr-tab-pills',
-                        props: { tabMenu },
-                        width: 200,
-                    });
-                })
-                .when(isStatusShown, (el) => el.child(tile(t, p)))
-                .child(words())
-                .child(
-                    div()
-                        .id(`pill-close-${c.id}`)
-                        .size(20)
-                        .flex()
-                        .flex_none()
-                        .items_center()
-                        .justify_center()
-                        .rounded(6)
-                        .text_color(t.dim)
-                        .cursor_pointer()
-                        .opacity(isCloseShown ? 1 : 0)
-                        .hover((s) => s.bg(t.hover).text_color(t.foreground))
-                        .when(this.drag.isIdle(), (el) =>
-                            el.tooltip('Close tab'),
-                        )
-                        // a hidden × takes no click: a press there selects the pill
-                        // a shown × owns its press, so it never lifts the pill and leaves no drag armed
-                        .when(isCloseShown, (el) =>
-                            el
-                                .on_mouse_down('left', swallow)
-                                .on_click((_e, cx) => {
-                                    cx.stop_propagation();
-                                    this.closeTab(c.id, cx);
-                                }),
-                        )
-                        .child(
-                            svg('mods/x-herdr-tab-pills/close.svg').size(12),
-                        ),
-                );
+            return (
+                this.drag
+                    .item(
+                        own(h_flex()),
+                        {
+                            from: i,
+                            item: { id: c.id },
+                            key: `pill-${c.id}`,
+                            label: name.label,
+                            look: () =>
+                                h_flex()
+                                    .size_full()
+                                    .min_w(0)
+                                    .pl(5)
+                                    .pr(6)
+                                    .gap(9)
+                                    .items_center()
+                                    .text_size(SIZE.secondary)
+                                    .when(isStatusShown, (el) =>
+                                        el.child(tile(t, p)),
+                                    )
+                                    .child(words()),
+                            places: space.tabs.length,
+                            targetFor: () => i,
+                        },
+                        dragTheme,
+                    )
+                    .id(`pill-${c.id}`)
+                    // the open tab shows whole; the others give way and cut their names
+                    .when(c.active, (el) => el.flex_none())
+                    .when(!c.active, (el) =>
+                        el.flex_shrink(1).max_w(220).min_w(0),
+                    )
+                    .h_full()
+                    .pl(5)
+                    .pr(6)
+                    .gap(9)
+                    .items_center()
+                    .rounded(10)
+                    .border_1()
+                    .bg(t.raised)
+                    .cursor_pointer()
+                    .text_size(SIZE.secondary)
+                    .when(this.drag.isIdle(), (el) => el.tooltip(name.full))
+                    .when(c.active, (el) => el.border_color(t.foreground))
+                    .when(!c.active, (el) =>
+                        el.border_color(t.border).hover((s) => s.bg(t.hover)),
+                    )
+                    .on_hover((isHovered, cx) => {
+                        if (isHovered) this.hovered = c.id;
+                        else if (this.hovered === c.id) this.hovered = null;
+                        cx.notify();
+                    })
+                    .on_mouse_down('right', () => {
+                        const tabMenu = { id: c.id, space: space.id };
+                        openOverlay({
+                            at: 'pointer',
+                            height: menuHeight(tabItems(tabMenu)),
+                            kind: 'popup',
+                            mod: 'x-herdr-tab-pills',
+                            props: { tabMenu },
+                            width: 200,
+                        });
+                    })
+                    .when(isStatusShown, (el) => el.child(tile(t, p)))
+                    .child(words())
+                    .child(
+                        div()
+                            .id(`pill-close-${c.id}`)
+                            .size(20)
+                            .flex()
+                            .flex_none()
+                            .items_center()
+                            .justify_center()
+                            .rounded(6)
+                            .text_color(t.dim)
+                            .cursor_pointer()
+                            .opacity(isCloseShown ? 1 : 0)
+                            .hover((s) =>
+                                s.bg(t.hover).text_color(t.foreground),
+                            )
+                            .when(this.drag.isIdle(), (el) =>
+                                el.tooltip('Close tab'),
+                            )
+                            // a hidden × takes no click: a press there selects the pill
+                            // a shown × owns its press, so it never lifts the pill and leaves no drag armed
+                            .when(isCloseShown, (el) =>
+                                el
+                                    .on_mouse_down('left', swallow)
+                                    .on_click((_e, cx) => {
+                                        cx.stop_propagation();
+                                        this.closeTab(c.id, cx);
+                                    }),
+                            )
+                            .child(
+                                svg('mods/x-herdr-tab-pills/close.svg').size(
+                                    12,
+                                ),
+                            ),
+                    )
+            );
         };
 
         return (
@@ -561,8 +570,7 @@ export default class TabPills extends View {
                                     .h(36)
                                     .p(3)
                                     .gap(3)
-                                    .rounded(16)
-                                    .bg(t.chrome),
+                                    .rounded(12),
                             )
                             .children(space.tabs.map(pill))
                             .children(

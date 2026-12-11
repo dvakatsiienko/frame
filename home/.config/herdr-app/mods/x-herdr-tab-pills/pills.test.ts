@@ -58,13 +58,13 @@ describe("a pill's name", () => {
         expect(pillName({ name: 'Claude Code' }, ['t1'], names)).toEqual({
             full: '⚡ 🔧 codie: herdr | FRM-635',
             isThread: true,
-            label: '⚡ 🔧 herdr | FRM-635',
+            label: '🔧 herdr | FRM-635',
         });
     });
 
     test('a thread in a pane that does not speak still names the tab', () => {
         expect(pillName({ name: '3' }, ['t7', 't1'], names).label).toBe(
-            '⚡ 🔧 herdr | FRM-635',
+            '🔧 herdr | FRM-635',
         );
     });
 
@@ -82,7 +82,10 @@ describe("a pill's name", () => {
 
     test.each([
         ['🦉 clio', '🦉 clio'],
-        ['⚡ 🔎 sixth: mods | FRM-634', '⚡ 🔎 mods | FRM-634'],
+        ['⚡ 🔎 sixth: mods | FRM-634', '🔎 mods | FRM-634'],
+        ['🌗 🔧 cli', '🔧 cli'],
+        ['🌘 🔧 shift: herdr', '🔧 herdr'],
+        ['⚡', '⚡'],
         ['zsh: not a badge', 'zsh: not a badge'],
     ])('the label of «%s»', (name, label) => {
         expect(pillLabel(name)).toBe(label);

@@ -25,7 +25,9 @@ export function pillLabel(name) {
     const parts = /^([^\p{L}\p{N}]*[^\s\p{L}\p{N}]\s*)[^:]+:\s*(.+)$/u.exec(
         name,
     );
-    return parts ? `${parts[1]}${parts[2]}` : name;
+    const label = parts ? `${parts[1]}${parts[2]}` : name;
+    // the lane's mode (⚡ quick, 🌗 side, 🌘 shift) leaves the pill: its role emoji says enough there
+    return label.replace(/^(?:⚡|🌗|🌘)\s+(?=\S)/u, '');
 }
 
 /**
