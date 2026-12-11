@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-11T11:05:13Z'
+updated_date: '2026-12-11T11:08:39Z'
 labels:
   - s
   - clio-main
@@ -74,4 +74,14 @@ PK-349:W2907 (2026-12-11 12:45, dima): we still have unused API credits, $37 lef
 PK-349:W2908 (2026-12-11 12:45, dima): ❓ when do the credits reset? the dashboard says January 1: is that correct?
 PK-349:W2909 (2026-12-11 12:45, dima): I'm reading the design now and writing comments. ❓ is the lane OK? it waits 7 min, is that planned?
 ↳ homes: W2904, W2908, W2909 answered 12:50; W2905–W2906 → starry summoned 12:48; W2907 → starry brief, codie 12:49
+
+13:08 PK-349:W2910 (2026-12-11 12:55, dima, on himalaya's «Is your tax form still correct?»): ❓ can you check all of that in agent-browser? open the pages needed and I sign in where needed.
+PK-349:W2911 (2026-12-11 12:55, dima, on «Summary of failures for Google Apps Script: spam-autoread» in himalaya): ❓ any actions here, or just archive?
+PK-349:W2912 (2026-12-11 12:55, dima, on Linear documents): let's peek while you're parked: explore the docs. ❓ are they good, can they be useful? try creating one where it fits well and send me the link to peek.
+PK-349:W2913 (2026-12-11 12:55, dima): if you need more sources to fully validate the Deel tax request, like my Ukrainian tax account, tell me; I can sign in for you, like at https://cabinet.tax.gov.ua/
+PK-349:W2914 (2026-12-11 13:07, dima): ❓ so is the commits part done? what's the result?
+PK-349:W2915 (2026-12-11 13:07, dima): Linear documents are useless for me: if a doc is just another duplicate home with no git history, drop it and remove the doc (move it to a spec).
+PK-349:W2916 (2026-12-11 13:07, dima): ❓ can you refresh my Deel address yourself with the correct data?
+PK-349:W2917 (2026-12-11 13:07, dima): ask me if some data is unclear to validate; I'll tell you the correct data.
+↳ homes: W2910, W2913, W2916–W2917 → the W-8 fixed to the cabinet's address, his signature left; W2911 answered, archive; W2912, W2915 → doc deleted, order in spec, PK-484 verdict; W2914 answered 13:12
 <!-- SECTION:NOTES:END -->
