@@ -220,7 +220,12 @@ holder() {
 }
 [ "$slot" != none ] && is_held && exec "$@"
 # the lock order kept by force: an x from before --checkout pushes with the gate turn held, and its mirror check must not wait here
-case "$slot $held " in "checkout "*" gate "* | "checkout gate "*) exec "$@" ;; esac
+case "$slot $held " in "checkout "*" gate "* | "checkout gate "*)
+    # a hold door's arguments are a label, never a command: it holds as its parent's turn
+    [ -n "$is_hold" ] && hold_until_told "$@"
+    exec "$@"
+    ;;
+esac
 [ "$slot" = none ] && [ -n "$held" ] && exec "$@"
 
 state=${X_STATE:-$HOME/.local/state/x}

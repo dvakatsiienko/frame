@@ -18,6 +18,9 @@ func frameTurnRepo(t *testing.T, hook string) string {
 	return dir
 }
 
+// an index-run.sh that knows the shared copy's door and runs each gate straight
+const stagingCopyRun = "#!/bin/sh\ncase \"$1\" in --stage) shift ;; esac\nexec \"$@\"\n"
+
 func plantQueueScript(t *testing.T, dir string) {
 	t.Helper()
 	write(t, filepath.Join(dir, gateQueueScript), readFile(t, "../../script/gate-queue.sh"))
@@ -70,7 +73,7 @@ func TestALightFrameCommitWaitsForNoPushOrSuite(t *testing.T) {
 			plantLiveLongHolder(t, state)
 			plantLiveHolder(t, state)
 			dir := frameTurnRepo(t, "true")
-			write(t, filepath.Join(dir, gateCopyRun), "#!/bin/sh\nexec \"$@\"\n")
+			write(t, filepath.Join(dir, gateCopyRun), stagingCopyRun)
 
 			got := xIn(t, dir, append(env, "GATE_QUEUE_WAIT=1"), append(append([]string{"lane", "commit"}, dry...), message(t), "--", "readme.txt")...)
 
@@ -218,5 +221,26 @@ func TestAGoSuitePastItsWaitSaysSo(t *testing.T) {
 	}
 	if gitT(t, dir, "rev-parse", "HEAD") != head {
 		t.Error("the commit landed with its suite unrun")
+	}
+}
+
+// after the merge every x is the new one, yet a tree branched before it keeps the hooks that know only the gate turn
+func TestATreeBranchedBeforeTheSharedCopyHoldsTheGateTurnWhole(t *testing.T) {
+	t.Parallel()
+	state, env := turnOn(t)
+	dir := frameTurnRepo(t, "true")
+	calls := filepath.Join(t.TempDir(), "calls")
+	write(t, filepath.Join(dir, gateCopyRun), "#!/bin/sh\necho \"$1\" >> "+calls+"\nexec \"$@\"\n")
+
+	got := xIn(t, dir, env, "lane", "commit", message(t), "--", "readme.txt")
+
+	if got.code != 0 {
+		t.Fatalf("exit %d:\n%s", got.code, got.stdout)
+	}
+	if rows := queueRows(t, state); len(rows) != 1 || rows[0][2] != "gate" {
+		t.Errorf("rows %v, want one gate row", rows)
+	}
+	if called, _ := os.ReadFile(calls); strings.Contains(string(called), "--stage") {
+		t.Errorf("its index-run.sh was handed --stage it does not know")
 	}
 }

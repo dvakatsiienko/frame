@@ -372,6 +372,21 @@ describe("gate-queue --checkout: the turn of one checkout's commits", () => {
         },
     );
 
+    test('its hold door under a held gate turn holds, never runs its label', () => {
+        const { state } = fixture();
+        const dir = checkout(state);
+        const got = held(state, dir, [
+            '--checkout',
+            'sh',
+            '-c',
+            `GATE_QUEUE_HELD=gate ${script} --hold-checkout x lane commit`,
+        ]);
+        expect([got.status, got.stdout.split(':')[0]], got.stderr).toEqual([
+            0,
+            'turn checkout',
+        ]);
+    });
+
     test('outside a repo it is an error, never a turn of nothing', () => {
         const { state } = fixture();
         const got = held(state, '/', ['--checkout', 'echo', 'ran']);

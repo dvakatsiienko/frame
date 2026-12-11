@@ -24,9 +24,9 @@ func takeGateTurn(label, again string) (func(error), error) {
 
 // takeCommitTurn is the turn a commit holds from its format step to its restore. frame's light checks take only their checkout's, so they
 // wait for no push, suite or other tree, and a heavy one inside takes the gate turn by itself; the repo that keeps the queue script is
-// the one whose hook does that. any other repo's commit holds the gate turn whole
+// the one whose hook does that. any other repo's commit, and a tree branched before the shared copy, holds the gate turn whole
 func takeCommitTurn(tree, label, again string) (func(error), error) {
-	if !exists(filepath.Join(tree, gateQueueScript)) {
+	if !exists(filepath.Join(tree, gateQueueScript)) || exists(filepath.Join(tree, gateCopyRun)) && !stagesCopy(tree) {
 		return takeGateTurn(label, again)
 	}
 	if turnsOff() {

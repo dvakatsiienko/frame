@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"fmt"
 	"os"
 	"os/exec"
@@ -19,10 +20,10 @@ const (
 // returned func runs; a dead x's closed pipe removes it too. with no copy each gate checks out its own, so nothing here stops a commit
 func holdGateCopy(tree string, env []string) func() {
 	none := func() {}
-	script := filepath.Join(tree, gateCopyRun)
-	if !exists(script) {
+	if !stagesCopy(tree) {
 		return none
 	}
+	script := filepath.Join(tree, gateCopyRun)
 	c := exec.Command(script, "--stage", "sh", "-c", gateCopyHold)
 	c.Dir, c.Env, c.Stderr = tree, append(os.Environ(), env...), os.Stderr
 	to, err := c.StdinPipe()
@@ -51,6 +52,13 @@ func holdGateCopy(tree string, env []string) func() {
 		_ = to.Close()
 		_ = c.Wait()
 	}
+}
+
+// whether the tree's own hooks share one copy and take the gate turn only for a heavy run; a tree branched before them
+// has neither, and the new x must not hand it a checkout turn or a --stage its script does not know
+func stagesCopy(tree string) bool {
+	body, err := os.ReadFile(filepath.Join(tree, gateCopyRun))
+	return err == nil && bytes.Contains(body, []byte("--stage)"))
 }
 
 // the index a pathspec commit of these paths hands its hook: HEAD plus the paths as the tree holds them
