@@ -37,6 +37,7 @@
         "crow:relay": "bun ./home/.claude/plugin-x/skills/crew-adviser/scripts/relay.ts",
         "crow:note-vet": "bun ./home/.claude/plugin-x/skills/crew-adviser/scripts/note-vet.ts",
         "crow:unvetted": "bun ./home/.claude/plugin-x/skills/crew-adviser/scripts/unvetted.ts",
+        "design:board-diff": "bun ./design/board-diff.ts",
         "design:contrast": "bun ./design/contrast.ts",
         "design:comp-render": "bun ./design/comp-render.ts",
         "design:cvd": "bun ./design/cvd.ts",
