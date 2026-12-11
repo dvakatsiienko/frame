@@ -41,6 +41,10 @@ function world() {
             `---\ntitle: 'flyway: ${key}'\n---\n${lines.join('\n')}\n`,
         );
     };
+    const statesFile = join(base, 'states.json');
+    writeFileSync(statesFile, '{}');
+    const states = (read: object) =>
+        writeFileSync(statesFile, JSON.stringify(read));
     const run = (args: string[] = [], input = '') => {
         return spawnSync('node', [SCRIPT, ...args], {
             encoding: 'utf8',
@@ -48,6 +52,7 @@ function world() {
                 ...process.env,
                 CLIO_LANES_RADAR_CLAUDE: claude,
                 CLIO_LANES_RADAR_ROOT: root,
+                THREAD_NAMES_STATES: statesFile,
                 TZ: 'Asia/Tokyo',
             },
             input,
@@ -84,6 +89,7 @@ function world() {
         root,
         run,
         session,
+        states,
         storeFile,
     };
 }
@@ -274,6 +280,19 @@ describe('clio-lanes-radar', () => {
         w.session('🦉 clio', 'sid-m');
         writeFileSync(join(w.claude, 'shelf/lanes.json'), '{broken');
         expect(w.run()).toContain('📌 unread, so this view may miss things');
+    });
+
+    test('a live member named after a closed ticket reds in the view with the rename door; an open one stays out', () => {
+        const w = world();
+        w.session('⚡ 🔧 cli | FRM-9', 'sid-c');
+        w.states({ tickets: { 'FRM-9': 'canceled' } });
+        expect(w.run()).toContain(
+            'stale thread names:\n🔴 «⚡ 🔧 cli | FRM-9» (pid ' +
+                process.pid +
+                "): FRM-9 is canceled; rename it: x thread rename '⚡ 🔧 cli | FRM-9' '<new name>'",
+        );
+        w.states({ tickets: { 'FRM-9': 'started' } });
+        expect(w.run()).not.toContain('stale thread names');
     });
 
     test('the start hook stays silent for a parked sidecar and prints for a clio', () => {

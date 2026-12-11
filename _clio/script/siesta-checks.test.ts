@@ -99,16 +99,28 @@ function asks(home: string, texts: string[]) {
     );
 }
 
-function run(home: string, since = '00:00') {
+function run(home: string, since = '00:00', env: Record<string, string> = {}) {
     return spawnSync(
         'node',
         [join(import.meta.dirname, 'siesta-checks.ts'), '--since', since],
         {
             encoding: 'utf8',
-            env: { ...process.env, HOME: home },
+            env: { ...process.env, HOME: home, ...env },
             timeout: 10_000,
         },
     );
+}
+
+// a live member of this fixture home, named as a thread, and the states the tracker and github would read for it
+function plantMember(home: string, name: string, states: object) {
+    mkdirSync(join(home, '.claude/sessions'), { recursive: true });
+    writeFileSync(
+        join(home, '.claude/sessions/m1.json'),
+        JSON.stringify({ kind: 'interactive', name, pid: process.pid }),
+    );
+    const file = join(home, 'states.json');
+    writeFileSync(file, JSON.stringify(states));
+    return { THREAD_NAMES_STATES: file };
 }
 
 const section = (out: string, name: string) =>
@@ -141,9 +153,40 @@ describe('siesta-checks', () => {
             '## retros',
             '## lane pace',
             '## part growth',
+            '## thread names',
             '## grades unnamed',
         ]);
         expect(heads.filter((h) => !h.endsWith('exit 0'))).toEqual([]);
+    });
+
+    test('a live member named after a closed ticket reds the thread names section with the rename door', () => {
+        const home = fixtureHome();
+        const env = plantMember(home, '⚡ 🔧 cli | FRM-9', {
+            tickets: { 'FRM-9': 'completed' },
+        });
+        const out = run(home, '00:00', env);
+        expect(out.status).toBe(1);
+        expect(section(out.stdout, 'thread names')).toContain(
+            '🔴 «⚡ 🔧 cli | FRM-9» (pid ' +
+                process.pid +
+                "): FRM-9 is completed; rename it: x thread rename '⚡ 🔧 cli | FRM-9' '<new name>'",
+        );
+    });
+
+    test('a member named after an open ticket, and one named after a merged pr, split green and red', () => {
+        const home = fixtureHome();
+        const env = plantMember(home, '⚡ 🔧 cli | FRM-9', {
+            tickets: { 'FRM-9': 'started' },
+        });
+        expect(
+            section(run(home, '00:00', env).stdout, 'thread names'),
+        ).toContain('every live member name is true');
+        const pr = plantMember(home, '🌗 🔎 cli | #12', {
+            prs: { '12': 'MERGED' },
+        });
+        expect(
+            section(run(home, '00:00', pr).stdout, 'thread names'),
+        ).toContain('pr #12 is merged');
     });
 
     test('an unreadable lane dir reds the section and keeps every other section', () => {

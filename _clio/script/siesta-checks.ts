@@ -7,6 +7,7 @@ import path from 'node:path';
 
 import { lanePaceSection } from './lane-pace.ts';
 import { readLaneAhead, readSignIssues, sealedAhead } from './sealed-ahead.ts';
+import { staleNameLines } from './thread-names.ts';
 
 const OUTPUT_LINES = 40;
 const RUN_TIMEOUT_MS = 60_000;
@@ -53,6 +54,7 @@ function main(home: string, since: string) {
         retros(home),
         lanePaceSection(home, sinceDate(since).getTime() / 1000),
         partGrowth(home),
+        threadNames(home),
         script(scripts, 'grades unnamed', 'comms-log-render', ['--unnamed']),
     ];
     for (const s of sections)
@@ -240,6 +242,18 @@ function fleetChromePages(home: string) {
                   )
                   .join('\n')
             : 'only a blank page open',
+    };
+}
+
+// a live member whose thread name points at a closed ticket or a merged pr (FRM-744): clio renames it by hand this turn
+function threadNames(home: string) {
+    const lines = staleNameLines(path.join(home, '.claude'));
+    return {
+        exit: lines.length ? 1 : 0,
+        name: 'thread names',
+        output: lines.length
+            ? lines.join('\n')
+            : 'every live member name is true',
     };
 }
 

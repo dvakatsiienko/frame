@@ -7,6 +7,8 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
+import { staleNameLines } from './thread-names.ts';
+
 const claudeDir =
     process.env.CLIO_LANES_RADAR_CLAUDE ?? join(homedir(), '.claude');
 const root = process.env.CLIO_LANES_RADAR_ROOT ?? join(homedir(), 'frame');
@@ -28,6 +30,10 @@ placeCards();
 const orphanTrees = placeTrees();
 
 const blocks = sortedThreads().map(renderThread);
+const staleNames = staleNameLines(claudeDir);
+if (staleNames.length > 0) {
+    blocks.push(`stale thread names:\n${staleNames.join('\n')}`);
+}
 if (orphanTrees.length > 0) {
     blocks.push(`trees outside a thread:\n${bullets(orphanTrees)}`);
 }
