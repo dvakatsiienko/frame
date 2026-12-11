@@ -1,0 +1,72 @@
+---
+status: live
+until: 2026-12-31
+kill-read: 2026-12-14
+dies-when: the verdict line below is written
+fits: codie
+---
+
+# frame's commits and pushes — the numbers before and after
+
+Tickets: FRM-741 (commits), FRM-740 (pushes on turbo)
+
+PK-483:W74 (2026-12-09 19:31, dima): let's move toward simpler commits, but carefully: probe and measure everything so we don't mess it up; I want our builds meaningful, no redundant work.
+
+## commits (FRM-741)
+
+**test card:** we believe one repo copy per commit and no wait behind a push bring frame's commits to seconds · we test it by every landed commit of the 3 days after the land · we measure the median and the seconds waited per commit with the query below · we're right if the median is under 10 s and the wait fell
+**kill rule:** read 3 days after the land: the median commit, waiting included, is under 10 s and the seconds waited per commit fell, against earlier days with about as many commits, or FRM-741 reopens
+
+the read, before and after: `FROM_DAY=<day> TO_DAY=<day> duckdb < docs/test-drive/turbo-frame/commits-read.sql`. it reads x's traces, since the gate queue's log names no repo.
+
+### before, 26 Nov to 10 Dec 12:00, frame's landed commits
+
+- all: 1,165 commits, median 13.1 s, p90 201.5 s, 45.0 s waited per commit, 14.55 h waited; the hook and the commit alone, median 7.2 s
+- 26 Nov: 119 commits, median 75.7 s, 112.0 s waited each
+- 30 Nov: 251, 50.4 s, 69.0 s
+- 1 Dec: 165, 9.7 s, 45.0 s
+- 2 Dec: 177, 15.0 s, 32.9 s
+- 3 Dec: 124, 19.3 s, 45.2 s
+- 8 Dec: 123, 10.1 s, 6.1 s
+- 9 Dec: 61, 5.8 s, 1.7 s
+- 10 Dec to noon: 52, 6.9 s, 0.4 s
+
+the last two days were quiet already, so a fall against them alone proves nothing.
+
+### one copy of the repo, 10 Dec 12:08, load 5.5
+
+- today's copy script with nothing to run: 0.93 to 0.98 s; six at once, about what a commit starts: 1.92 s and 8.15 s of system cpu
+- the file tree alone from git: 0.37 to 0.79 s
+- a clone of a finished copy: 0.04 s and 0.02 s of system cpu; six at once 0.19 s; deleting one 0.15 s
+
+### many at once and one beside a push, 10 Dec 13:00 to 13:34
+
+one-file ts commits in separate worktrees of a throwaway clone, each beside a real `x lane push` that runs its suite; one run each, the load at the start in brackets. «old» is main at 149fa6ab, «new» is 2747bdbd, «new, own tests only» is a9a40db5.
+
+- one commit alone, no push, five each: old median 6.6 s, new 5.3 s
+- eight at once:
+  - old: median 76.8 s, worst 105.3 s, none refused, push green (4.8)
+  - new: 29.9 s, 30.2 s, one refused, push red (7.9)
+  - new, own tests only: 24.3 s, 24.7 s, none refused, push green (21.1); with a file 17 test files read: 25.7 s, 26.2 s, none refused, push green (33.6)
+- sixteen at once:
+  - old: 157.4 s, 220.1 s, none refused, push green (33.9)
+  - new: 66.0 s, 66.4 s, one refused, push red (11.4)
+  - new, own tests only: 43.4 s, 44.6 s, none refused, push green (38.8); with a file 17 test files read: 44.6 s, 45.7 s, one refused, push green (59.3)
+- one commit beside a push, ten rounds, the line is every one under 10 s: **not met**
+  - new: 10.2 to 15.8 s, 9 of 10 at 10 s or more (27.6 to 91.0)
+  - new, own tests only: 7.7 to 20.5 s, 4 of 10 at 10 s or more (11.1 to 46.2)
+
+the loads carry over from the run before, so the rows are not of like load.
+
+where a lone commit's seconds still go: the test step took 3 to 12 s in these ten rounds and ran no test at all, only to learn that none is related; the typecheck beside it 2 to 6 s.
+
+### at the two fixes, 11 Dec 12:07 to 12:20
+
+the same rounds at a2b0819b («fixes»: a commit's copy keeps its own vitest cache, the related-test ask runs warm), dima off the mac. every push beside them went red at about 41 s on one test the branch broke (`git-fixture.test.ts` flagging `index-run.test.ts:622`, fixed after), so each ran its suite to that red and was still running when the commits ended.
+
+- one commit beside a push, ten rounds: 4.1 to 4.9 s, 0 of 10 at 10 s or more, the load at the start 2.2 to 18.5: **met** (exit 9)
+- eight at once: median 18.5 s, worst 18.8 s, none refused (11.4); with a file 17 test files read: 20.6 s, 20.8 s (29.4)
+- sixteen at once: median 39.9 s, worst 41.1 s, none refused (12.0); with a file 17 test files read: 37.5 s, 37.9 s (43.9)
+- against old main (8: 76.8 s, 105.3 s; 16: 157.4 s, 220.1 s): both lower, **met** (exit 7); the median about four times faster at 8 and at 16, the worst five to six times
+
+a lone commit beside a push went from 10.2 to 15.8 s at 2747bdbd to 4.1 to 4.9 s, the two fixes together; which one gave how much was not timed apart.

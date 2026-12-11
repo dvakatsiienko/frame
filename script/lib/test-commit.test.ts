@@ -419,6 +419,8 @@ describe('test-commit', () => {
                 PATH: `${context.bin}:${process.env.PATH}`,
                 // past vitest's boot under load, so the hung test has started when the cap fires
                 TEST_COMMIT_CAP: '8',
+                // the fixture has no lockfile, and a vitest that finds another lockfile's cache wipes it: this tree's, through the link
+                VITEST_FS_MODULE_CACHE_PATH: join(context.dir, 'vitest-cache'),
                 X_STATE: join(context.dir, 'state'),
             },
             timeout: 25_000,
@@ -439,4 +441,20 @@ describe('test-commit', () => {
         expect(got.status).toBe(3);
         expect(got.fields[5]).toBe('3');
     });
+});
+
+test('a file no test imports picks no test in this repo', () => {
+    const got = spawnSync(
+        'bun',
+        '--bun x --no-install vitest related --run --passWithNoTests no-such-file.ts'.split(
+            ' ',
+        ),
+        {
+            cwd: join(import.meta.dirname, '../..'),
+            encoding: 'utf8',
+            timeout: 25_000,
+        },
+    );
+
+    expect(got.stdout + got.stderr).toContain('No affected test files found');
 });

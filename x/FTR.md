@@ -116,7 +116,8 @@
   - when `x lane commit` runs
   - then `go test ./...` in that module, and the repo's `typecheck` and `test` scripts for ts, through the package manager `X_PACKAGE_MANAGER` names (bun by default), run before the hooks; a red job refuses the commit with its output, and HEAD does not move
   - given any other branch, then no job runs
-  - given a repo with `script/index-run.sh` (frame), then each job runs in its copy of HEAD plus the commit's paths, so a peer's unstaged edit in the shared checkout never reds the commit, and the commit's own break still does; a repo without it runs the jobs in the live tree (FRM-572)
+  - given a repo with `script/index-run.sh` (frame), then the commit's files are checked out of git once, and each ci job, hook gate and message gate runs in its own clone of that copy; none is left after a green, a red or a killed x, only the test step's vitest cache, and after a killed x its last tree until the next commit; no shared copy, and each makes its own (FRM-741)
+  - given that repo, then each job reads HEAD plus the commit's paths, so a peer's unstaged edit in the shared checkout never reds the commit, and the commit's own break still does; a repo without it runs the jobs in the live tree (FRM-572)
   - given the repo's pre-commit hook is installed, executable, calls lefthook, and its `pre-commit:` block runs the `typecheck` or `test` script (frame both; bytes neither, its turbo typecheck sits under `pre-push:`), then that job is left to the hook and runs once; any other hook runs both here; `go test` runs either way
   - given the repo keeps `script/test-cpu-budget.sh`, then the go step runs through it with `--log-only`: a whole run past its line logs its row in `test-cpu-budget.log` and the commit still lands
   - decision: a red on cost lives at `bun run x-go:gate` and `bun run x-go:test` by hand, never at a commit (dima, FRM-528)
@@ -131,7 +132,15 @@
   - then it waits until the lock goes, up to 30 s, and the commit lands with one «index lock held, waited n s» line
   - given the lock outlives the wait, then the verb fails naming the lock's path and age, and the lock stays
   - decision: the verb never deletes a lock — a stale one is a crashed git, the caller's to check (PK-97)
-- ⬜ `x lane commit`, its `--dry` and `x lane push` wait for the gate turn, alone in it (FRM-521)
+- ⬜ a frame `x lane commit` and its `--dry` wait only for their own checkout (FRM-741)
+  - given a push, a suite or a commit in another checkout or repo holds the gate turn or the long one, when a frame commit starts, then it does not wait; `gate-queue.log` has its row in the `checkout` slot
+  - given two commits in one checkout, then the second waits for the first, up to the queue's deadline (25 min), and both land
+  - given a commit whose checks run the go suite, in the hook or in the ci step on main, then that suite alone waits for the gate turn, one suite at a time on this mac; a commit inside a long round waits for neither; past the wait's deadline the commit stops and says so, never «red»
+  - decision: the repo that keeps `script/gate-queue.sh` is the one with this rule: its own hook puts its heavy checks in the gate turn. another repo's commit (bytes, a long swift suite in its hook) keeps the gate turn whole
+- ⬜ `x lane push` reads the checkout only between commits (FRM-741)
+  - given a commit is under way in the checkout a push leaves from, then the pre-push gate that reads the live tree (frame's `mirror`) waits for it, before the push takes the gate turn; the push still sends the sha it planned
+  - given that gate is red, then nothing is sent and the verb names it; the push's own hook does not run it again, a plain `git push` runs it in the hook
+- ⬜ another repo's `x lane commit`, its `--dry`, and every `x lane push` wait for the gate turn, alone in it (FRM-521)
   - given another session holds the gate turn, when one runs, then it waits first come and runs its hook alone; `gate-queue.log` has its row, wait and run seconds, session and exit
   - given the wait passes its deadline, then nothing ran, it exits 1 and the holder stays
   - given a peer's commit lands in the wait, then the tested-bytes proof is read after it, so a moved HEAD runs the gates again; the turn opens right after the tree check, and on main the ci jobs run inside it

@@ -41,8 +41,8 @@ func commit(r *Run, args []string, flags Flags) (_ any, err error) {
 	// before all that reads the tree or the index: a git commit holds the shared index lock through its hook, so a stage outside
 	// the turn dies on a peer's, an edit in the wait would skip format and quotes, and a peer's commit moves the HEAD a dry run copies
 	retry := commitRetryLines(call)
-	if err := r.Step("turn", "waiting for the gate turn", func() (string, error) {
-		leave, err := takeGateTurn(retry.verb+retry.paths, retry.verb+retry.rest())
+	if err := r.Step("turn", "waiting for the commit's turn", func() (string, error) {
+		leave, err := takeCommitTurn(tree, retry.verb+retry.paths, retry.verb+retry.rest())
 		leaveTurn = leave
 		return "", err
 	}); err != nil {

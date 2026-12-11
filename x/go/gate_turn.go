@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -15,10 +16,39 @@ import (
 // returned func leaves it with the run's exit code, and a dead x's closed pipe frees it. a go test takes no turn unless it
 // asks: the suite must not serialize, and a test inside a commit's own hook must not wait on that commit
 func takeGateTurn(label, again string) (func(error), error) {
-	if os.Getenv("X_TEST") != "" && os.Getenv("X_GATE_TURN") == "" {
+	if turnsOff() {
 		return func(error) {}, nil
 	}
 	return takeTurn("gate", "--hold", label, again)
+}
+
+// takeCommitTurn is the turn a commit holds from its format step to its restore. frame's light checks take only their checkout's, so they
+// wait for no push, suite or other tree, and a heavy one inside takes the gate turn by itself; the repo that keeps the queue script is
+// the one whose hook does that. any other repo's commit, and a tree branched before the shared copy, holds the gate turn whole
+func takeCommitTurn(tree, label, again string) (func(error), error) {
+	if !exists(filepath.Join(tree, gateQueueScript)) || exists(filepath.Join(tree, gateCopyRun)) && !stagesCopy(tree) {
+		return takeGateTurn(label, again)
+	}
+	if turnsOff() {
+		return func(error) {}, nil
+	}
+	return takeTurn("checkout", "--hold-checkout", label, again)
+}
+
+func turnsOff() bool { return os.Getenv("X_TEST") != "" && os.Getenv("X_GATE_TURN") == "" }
+
+// inGateTurn puts one heavy command in the gate turn; under a held one the script runs it straight
+func inGateTurn(command []string) []string {
+	script := filepath.Join(frameRoot(), gateQueueScript)
+	if turnsOff() || !exists(script) {
+		return command
+	}
+	return append([]string{script, "--gate"}, command...)
+}
+
+// the turns a parent holds, by the queue's own marks
+func holdsTurn(mark string) bool {
+	return slices.Contains(strings.Fields(os.Getenv(gateQueueHeld)), mark)
 }
 
 // takeTurn holds one slot's turn through the script's own hold door until the returned func is called
@@ -43,7 +73,8 @@ func takeTurn(slot, door, label, again string) (func(error), error) {
 		return stay, nil
 	}
 	ready, _ := bufio.NewReader(from).ReadString('\n')
-	if strings.TrimSpace(ready) != gateQueueReady {
+	said := strings.Fields(ready)
+	if len(said) == 0 || said[0] != gateQueueReady {
 		_ = c.Wait()
 		code := c.ProcessState.ExitCode()
 		if code == gateQueueDeadline {
@@ -59,7 +90,13 @@ func takeTurn(slot, door, label, again string) (func(error), error) {
 		return stay, nil
 	}
 	before, had := os.LookupEnv(gateQueueHeld)
-	_ = os.Setenv(gateQueueHeld, slot)
+	// a checkout's mark names which one, and only the script works it out
+	if mark := said[len(said)-1]; mark != gateQueueReady {
+		slot = mark
+	}
+	if !holdsTurn(slot) {
+		_ = os.Setenv(gateQueueHeld, strings.TrimSpace(before+" "+slot))
+	}
 	return func(stopped error) {
 		if had {
 			_ = os.Setenv(gateQueueHeld, before)
@@ -97,7 +134,7 @@ func newRedTurn() (*redTurn, error) {
 		words = append(words, word)
 	}
 	t := &redTurn{again: strings.Join(words, " "), group: redGroup}
-	if os.Getenv(gateQueueHeld) == "long" || os.Getenv("X_TEST") != "" && os.Getenv("X_FRAME_ROOT") == "" {
+	if holdsTurn("long") || os.Getenv("X_TEST") != "" && os.Getenv("X_FRAME_ROOT") == "" {
 		return t, nil
 	}
 	if short, err := time.ParseDuration(os.Getenv("X_RED_GROUP")); err == nil {

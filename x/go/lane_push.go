@@ -3,8 +3,10 @@ package main
 import (
 	"cmp"
 	"fmt"
+	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -88,6 +90,11 @@ func push(r *Run, _ []string, _ Flags, plan any) (any, error) {
 	t := plan.(pushTarget)
 	name, sha, from := t.Branch, t.Sha, t.From
 	if err := r.Step("push", "git push", func() (_ string, err error) {
+		done, err := checkoutGates(from)
+		if err != nil {
+			return "", err
+		}
+		defer done()
 		leave, err := takeGateTurn("x lane push "+name, "x lane push --apply")
 		if err != nil {
 			return "", err
@@ -120,6 +127,36 @@ func push(r *Run, _ []string, _ Flags, plan any) (any, error) {
 	}
 	r.Done(fmt.Sprintf("%s on origin/%s", short(sha), name), "x lane pr-open <title> <body-file>")
 	return ordered{{"branch", name}, {"from", from}, {"remote", remote}, {"sha", sha}}, nil
+}
+
+// checkoutGates runs the pre-push gates that read the live checkout, each under that checkout's turn, before the push takes the gate turn:
+// waiting for a checkout with the gate turn held would deadlock with a commit there that waits for the gate turn to run its go suite.
+// the push's own hook then skips them; a plain git push holds no turn and runs them itself
+func checkoutGates(from string) (func(), error) {
+	gates, err := readHookGates(from, "pre-push")
+	if err != nil {
+		return nil, err
+	}
+	const exclude = "LEFTHOOK_EXCLUDE"
+	before, had := os.LookupEnv(exclude)
+	passed := strings.FieldsFunc(before, func(r rune) bool { return r == ',' })
+	for _, g := range gates {
+		if !strings.HasPrefix(g.run, gateQueueScript+" --checkout ") || slices.Contains(passed, g.name) {
+			continue
+		}
+		if got, _ := run(from, nil, "", "sh", "-c", g.run); !got.ok {
+			return nil, &Fail{Msg: g.name + " refused the push, nothing was sent — its output is above", Next: "fix what " + g.name + " names, then x lane push --apply", Log: nonBlank(got.log)}
+		}
+		passed = append(passed, g.name)
+	}
+	_ = os.Setenv(exclude, strings.Join(passed, ","))
+	return func() {
+		if had {
+			_ = os.Setenv(exclude, before)
+		} else {
+			_ = os.Unsetenv(exclude)
+		}
+	}, nil
 }
 
 func pushRetrying(from string, args ...string) (result, int) {

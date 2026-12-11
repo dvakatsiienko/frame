@@ -2,6 +2,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import {
     existsSync,
     mkdirSync,
+    mkdtempSync,
     readFileSync,
     readdirSync,
     rmSync,
@@ -24,6 +25,7 @@ import {
     queueEnv,
     script,
 } from './gate-queue-kit.ts';
+import { gitEnv } from './git-fixture.ts';
 
 describe('gate-queue --long on a loaded mac', () => {
     // an uptime that says a loaded mac; a claude that only says it ran
@@ -247,6 +249,148 @@ describe('gate-queue --hold: the turn x takes', () => {
             });
         await Promise.all([start('one'), start('two')]);
         expect(readFileSync(log, 'utf8')).toBe('in\nout\nin\nout\n');
+    });
+});
+
+describe('gate-queue --gate: one heavy run inside a commit', () => {
+    test('it takes the gate turn for its command alone, its row in the gate slot', () => {
+        const { state, gateTurn } = fixture();
+        const got = queue(state, [
+            '--gate',
+            'sh',
+            '-c',
+            `test -d ${gateTurn} && exit 4`,
+        ]);
+        expect([got.status, existsSync(gateTurn)]).toEqual([4, false]);
+        expect(logRows(state).map((row) => [row[2], row[5]])).toEqual([
+            ['gate', '4'],
+        ]);
+    });
+
+    test('a live holder makes it wait to its deadline, and nothing runs', () => {
+        const { state, gateTurn } = fixture();
+        plantHolder(gateTurn, String(process.pid), liveSince());
+        const got = queue(state, ['--gate', 'echo', 'ran'], '1');
+        expect([got.status, got.stdout]).toEqual([75, '']);
+    });
+
+    // a commit inside a long round, its go suite inside the commit, a long run inside that: each takes its own turn or keeps a parent's
+    test('no nesting waits for its own parent, and every mark comes back', () => {
+        const { state } = fixture();
+        const say = 'echo "$GATE_QUEUE_HELD"';
+        const got = long(
+            state,
+            [
+                'sh',
+                '-c',
+                `${script} --checkout ${script} --gate ${script} --long ${script} --checkout ${script} --gate sh -c '${say}'; ${say}`,
+            ],
+            '2',
+        );
+        expect(got.status, got.stderr).toBe(0);
+        const [inner, outer] = got.stdout.trim().split('\n');
+        expect(inner).toMatch(/^long checkout:[0-9a-f]{12} gate$/);
+        expect(outer).toBe('long');
+        expect(logRows(state).map((row) => row[2])).toEqual([
+            'gate',
+            'checkout',
+            'long',
+        ]);
+    });
+});
+
+describe("gate-queue --checkout: the turn of one checkout's commits", () => {
+    const checkout = (state: string) => {
+        const dir = mkdtempSync(join(state, 'checkout-'));
+        spawnSync('git', ['init', '-q', dir], {
+            env: gitEnv(),
+            timeout: 10_000,
+        });
+        return dir;
+    };
+    const held = (state: string, cwd: string, args: string[], wait = '1') =>
+        spawnSync(script, args, {
+            cwd,
+            encoding: 'utf8',
+            env: {
+                ...gitEnv(),
+                GATE_QUEUE_HELD: '',
+                GATE_QUEUE_POLL: '0.1',
+                GATE_QUEUE_WAIT: wait,
+                X_STATE: state,
+            },
+            input: '0\n',
+            timeout: 10_000,
+        });
+
+    test('a holder in one checkout holds that one alone, from any dir in it', () => {
+        const { state } = fixture();
+        const [mine, other] = [checkout(state), checkout(state)];
+        mkdirSync(join(mine, 'deep'));
+        const inside = (cwd: string) =>
+            `cd ${cwd} && GATE_QUEUE_HELD= GATE_QUEUE_WAIT=1 ${script} --hold-checkout x >/dev/null </dev/null; echo $?`;
+        const got = held(state, mine, [
+            '--checkout',
+            'sh',
+            '-c',
+            `${inside(join(mine, 'deep'))}; ${inside(other)}`,
+        ]);
+        // 75 the deadline in the same checkout, 1 a hold whose stdin closed: it had the turn
+        expect(got.stdout, got.stderr).toBe('75\n1\n');
+    });
+
+    test('it waits behind neither the gate turn nor the long one', () => {
+        const { gateTurn, state, turn } = fixture();
+        plantHolder(gateTurn, String(process.pid), liveSince());
+        plantHolder(turn, String(process.pid), liveSince());
+        const got = held(state, checkout(state), [
+            '--hold-checkout',
+            'x',
+            'lane',
+        ]);
+        expect([got.status, got.stdout]).toEqual([
+            0,
+            expect.stringMatching(/^turn checkout:[0-9a-f]{12}\n$/),
+        ]);
+        expect(logRows(state).map((row) => [row[2], row[3], row[7]])).toEqual([
+            ['checkout', '0', 'x lane'],
+        ]);
+    });
+
+    test.each(['gate', 'long gate'])(
+        'under a held %s turn it never waits for a checkout',
+        (marks) => {
+            const { state } = fixture();
+            const dir = checkout(state);
+            const got = held(state, dir, [
+                '--checkout',
+                'sh',
+                '-c',
+                `GATE_QUEUE_HELD='${marks}' ${script} --checkout echo ran`,
+            ]);
+            expect([got.status, got.stdout], got.stderr).toEqual([0, 'ran\n']);
+        },
+    );
+
+    test('its hold door under a held gate turn holds, never runs its label', () => {
+        const { state } = fixture();
+        const dir = checkout(state);
+        const got = held(state, dir, [
+            '--checkout',
+            'sh',
+            '-c',
+            `GATE_QUEUE_HELD=gate ${script} --hold-checkout x lane commit`,
+        ]);
+        expect([got.status, got.stdout.split(':')[0]], got.stderr).toEqual([
+            0,
+            'turn checkout',
+        ]);
+    });
+
+    test('outside a repo it is an error, never a turn of nothing', () => {
+        const { state } = fixture();
+        const got = held(state, '/', ['--checkout', 'echo', 'ran']);
+        expect([got.status, got.stdout]).toEqual([2, '']);
     });
 });
 

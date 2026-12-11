@@ -58,24 +58,20 @@ type ciJob struct {
 
 // a direct commit on main reaches ci only after the push, so the jobs ci.yml runs for the
 // touched paths run here first: main went red twice on 10-07 from commits ci never saw
-func runCI(tree string, paths []string) (string, error) {
+func runCI(tree string, paths, indexEnv []string) (string, error) {
 	jobs := ciJobs(tree, paths)
 	if len(jobs) == 0 {
 		return "no go or ts among the paths", nil
 	}
 	// the jobs read HEAD plus the paths, never the live tree: a peer's half edit in the shared checkout redded
 	// another session's commit on main (starry, 30 Nov, FRM-572); a repo with no index copy runs them in place
-	indexRun := filepath.Join(tree, "script/index-run.sh")
-	var indexEnv []string
-	if exists(indexRun) {
-		env, _, done, err := headIndex(tree)
+	indexRun := filepath.Join(tree, gateCopyRun)
+	if indexEnv == nil && exists(indexRun) {
+		env, done, err := pathsIndex(tree, paths)
 		if err != nil {
 			return "", err
 		}
 		defer done()
-		if added, _ := run(tree, env, "", "git", append([]string{"add", "-A", "--"}, paths...)...); !added.ok {
-			return "", &Fail{Msg: "staging the paths into the ci copy's index failed: " + added.log, Next: "git status"}
-		}
 		indexEnv = env
 	}
 	var ran []string
@@ -91,8 +87,16 @@ func runCI(tree string, paths []string) (string, error) {
 			argv = append([]string{indexRun, "sh", "-c", `cd "$1" && shift && exec "$@"`, "sh", rel}, argv...)
 			env = append(slices.Clone(job.env), indexEnv...)
 		}
+		// two go suites at once fill this mac; a typecheck is light
+		if job.argv[0] == "go" {
+			argv = inGateTurn(argv)
+		}
 		if done, _ := run(job.dir, env, "", argv[0], argv[1:]...); !done.ok {
 			lines := nonBlank(done.log)
+			if strings.Contains(done.log, gateQueueLate) {
+				return "", &Fail{Msg: command + " waited for the gate turn past its deadline, nothing ran and nothing was committed; the holder is named above",
+					Next: "the same x lane commit, once the holder is done", Log: lines[max(0, len(lines)-3):]}
+			}
 			return "", &Fail{Refused: true, Msg: command + " is red — its output is above; nothing was committed",
 				Next: command, Log: lines[max(0, len(lines)-40):]}
 		}
