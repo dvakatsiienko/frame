@@ -41,6 +41,7 @@ import {
     tabsFirst,
     toggledPin,
 } from './order.js';
+import { stateStrip } from './parts.js';
 import { MINI_HEIGHT, miniBody, rowBody, rowHeightOf } from './row-view.js';
 import { antennaRows, stopOf, tabStops } from './rows.js';
 import { antennaSettings, antennaSettingsText } from './settings.js';
@@ -450,43 +451,6 @@ export default class Antenna extends View {
             );
     }
 
-    /** a still dot: blocked asks for him, working and unread fill, idle is a ring; the rail has no room for the pill, so
-     * blocked is a dot in its own colour there @param {Theme} t @param {string} status @param {boolean} [isRail] */
-    dot(t, status, isRail = false) {
-        if (status === 'blocked' && !isRail)
-            return div()
-                .flex_none()
-                .px(6)
-                .h(18)
-                .rounded(5)
-                .bg(/** @type {import('gpui-kit').Color} */ (`${t.blocked}26`))
-                .text_size(SIZE.label)
-                .font_semibold()
-                .text_color(t.blocked)
-                .flex()
-                .items_center()
-                .child('Needs you');
-        if (status === 'idle')
-            return div()
-                .size(7)
-                .mx(3)
-                .flex_none()
-                .rounded(4)
-                .border(1.5)
-                .border_color(t.idle ?? t.dim);
-        // working breathes, a calm pulse in place, never a spin (dima, 16:23: «slightly more alive»); waiting holds still
-        // in its own colour, so a thread that only waits never reads active (FRM-618 slice D)
-        return div()
-            .size(7)
-            .mx(3)
-            .flex_none()
-            .rounded(4)
-            .bg((status === 'waiting' ? t.done : t[status]) ?? t.dim)
-            .when(status === 'working', (el) =>
-                el.loop('opacity', { from: 0.3, period: 2000, to: 1 }),
-            );
-    }
-
     /** keep hot for a row's thread, the deck's own 🔥: filled while on; its press is the deck's to write
      * @param {Theme} t @param {Facts} f */
     hotButton(t, f) {
@@ -650,7 +614,6 @@ export default class Antenna extends View {
         const isFolded =
             knobs['antenna.rows'] === 'mini' ||
             (knobs['antenna.rows'] === 'auto' && threadCount > AUTO_FOLD_AT);
-        let n = 0;
         const drawn = rows.map((r) => {
             if (r.kind === 'pins') return isNarrow ? null : this.pinsHeader(t);
             if (r.kind === 'unpinned') return this.pinsBreak(t, isNarrow);
@@ -675,7 +638,8 @@ export default class Antenna extends View {
             const a = byAddress.get(r.address);
             const state = facts.get(r.address) ?? null;
             const shown = dots.get(r.address);
-            n += 1;
+            // the rail under 160 px: one line a row, its strip, the name cut, a blocked thread's orange dot, the
+            // context (FRM-591 C, decision 7)
             if (isNarrow)
                 return h_flex()
                     .id(`an-${r.address}`)
@@ -687,24 +651,42 @@ export default class Antenna extends View {
                     .on_mouse_down('right', (_e, cx) =>
                         this.openPinMenu(r.address, cx),
                     )
+                    .tooltip(r.name)
                     .h(26)
-                    .px(8)
-                    .gap(4)
+                    .pl(4)
+                    .pr(6)
+                    .gap(5)
+                    .rounded(4)
                     .when(a.focused, (el) => el.bg(t.selected))
+                    .child(stateStrip(t, shown.dot, { height: 16 }))
                     .child(
                         div()
                             .flex_1()
                             .min_w(0)
-                            .text_right()
-                            .text_color(t.muted)
-                            .child(String(n)),
+                            .truncate()
+                            .text_size(SIZE.secondary)
+                            .font_family(sans())
+                            .font_semibold()
+                            .text_color(
+                                shown.dot === 'idle' && !a.focused
+                                    ? t.muted
+                                    : t.foreground,
+                            )
+                            .child(r.name),
                     )
-                    .child(
-                        h_flex()
-                            .w(14)
-                            .flex_none()
-                            .justify_center()
-                            .child(this.dot(t, shown.dot, true)),
+                    .when(shown.dot === 'blocked', (el) =>
+                        el.child(
+                            div().size(7).flex_none().rounded(4).bg(t.blocked),
+                        ),
+                    )
+                    .when(typeof state?.context === 'number', (el) =>
+                        el.child(
+                            div()
+                                .flex_none()
+                                .text_size(SIZE.label)
+                                .text_color(t.dim)
+                                .child(`${state?.context}%`),
+                        ),
                     );
             const isQuiet = shown.dot === 'idle' && !a.focused;
             // a thread that needs him keeps its whole row in mini

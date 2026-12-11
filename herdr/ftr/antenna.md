@@ -87,11 +87,11 @@ wish: FRM-618 · legend and the other areas: [FTR.md](../FTR.md)
   - when he presses Tab
   - then focus walks into antenna's rows, each outlined in the accent, and Enter focuses that thread (FRM-618:W1288)
   - and ⌘] and ⌘[ open the next and the previous thread in the order antenna draws, the pins first, then each space's group when he groups (his tick, 10 Dec 13:10)
-- ⬜ a narrow sidebar turns antenna into a rail of numbers
+- ⬜ a narrow sidebar turns antenna into a rail of one-line rows (FRM-591 C)
   - given the sidebar's edge dragged under 160 px
   - when antenna draws
-  - then each thread is its number in the list and a small state dot, a blocked one a still dot in its own colour; the open thread's row is filled; the pinned ones come first, closed by the thin line
-  - and a click opens the thread, a right-click the pin menu; the rail has no head, no ⚙️, no names, no space names, no details, no drag and no Tab stops
+  - then each thread is one line: its state strip, its name with its emoji cut with «…» (whole on hover), a blocked one's orange dot with no words, its context percent; the open thread's row keeps its lifted ground; the pinned ones come first, closed by the thin line
+  - and a click opens the thread, a right-click the pin menu; the rail has no head, no ⚙️, no space names, no details, no drag and no Tab stops
   - and «»» at the bottom («Widen the sidebar» on hover) brings the wide list back; with no thread the rail shows only that
 - ⬜ with tabs hidden the top bar names the focused thread
   - given Show tabs off
