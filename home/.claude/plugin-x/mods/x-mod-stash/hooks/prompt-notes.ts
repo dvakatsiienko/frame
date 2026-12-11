@@ -37,7 +37,7 @@ import {
 import { absorbMarks, currentOrbit, orbitNow } from './orbit-store.ts';
 import { LANE_STALE, ticketNote } from './orbit-tool.ts';
 import { isAppPrompt } from './quiet.ts';
-import { gapNotes, gapsTold, quietFlushed } from './quiet-books.ts';
+import { quietFlushed } from './quiet-books.ts';
 import { quietHoldPrompt } from './quiet-receive.ts';
 import { quietNote, quietPutBack, quietTake } from './quiet-release.ts';
 import { settleTask } from './reply-fix.ts';
@@ -240,7 +240,6 @@ export async function composePrompt(
         turn.pinged || isQueued
             ? []
             : await joinsLocked(() => takeJoins($)).catch(() => []);
-    const gaps = isOwner ? await gapNotes($).catch(() => undefined) : undefined;
     // 🐦‍🔥 a board asked this session for a second wind: the note rides this turn, whatever started it
     const costHint =
         isUser && isOwner && isOn('stash.cost') && COST_WORDS.test(e.text)
@@ -299,7 +298,6 @@ export async function composePrompt(
             ...(planMark ? [planText(planMark)] : []),
             ...(quiet.held.length ? [quietNote(quiet.held)] : []),
             ...slipstreamNotes({ rows: joins }),
-            ...(gaps?.lines ?? []),
             ...(tickets ? [tickets] : []),
             ...(fill ? [fill.line] : []),
             ...(wind ? [wind.line] : []),
@@ -321,7 +319,6 @@ export async function composePrompt(
     toldOrbitAs(told?.key);
     toldHowAs(how);
     if (isOwner && isOn('stash.glide')) toldStaleAs(staleNow.map(staleKey));
-    await gapsTold($, gaps?.told).catch(() => undefined);
     if (quiet.held.length)
         await quietLocked(() => quietFlushed($, quiet.held)).catch(
             () => undefined,

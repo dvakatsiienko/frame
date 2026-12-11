@@ -2,7 +2,6 @@ import type { FsEntry, On } from 'claude-code';
 import { type Engine, mock } from 'claude-code/testing';
 
 import { heldReader } from './held-reader.ts';
-import { logFile, logText } from './quiet-helpers.ts';
 import {
     THREADS_FILE,
     type ThreadRow,
@@ -12,9 +11,6 @@ import {
 
 export const NOW = 10_000_000;
 export const MIN = 60 * 1000;
-export const DAY = new Date(NOW).toISOString().slice(0, 10);
-const LOG_FILE = logFile(DAY);
-const SENDS_FILE = LOG_FILE.replace(/\.jsonl$/, '.sends.jsonl');
 export const HERE = 'h1h1h1h1-here';
 export const PEER = 'p2p2p2p2-peer';
 export const GONE = 'g3g3g3g3-gone';
@@ -55,12 +51,8 @@ export function fleet(
         threads = [] as ThreadRow[],
         dirs = {} as Record<string, FsEntry[]>,
         isOwner = false,
-        // each member's sends to clio, by session id, as its own hook logs them in the day's sends file
-        sends = {} as Record<string, string[]>,
         // a transcript's birth, epoch seconds by path, as `stat -f %B` prints it
         born = {} as Record<string, number>,
-        // the day's quiet log
-        log = [] as unknown[],
         // the held pid reader's faults (held-reader.ts)
         reader = {} as Parameters<typeof heldReader>[2],
     } = {},
@@ -68,7 +60,7 @@ export function fleet(
     const runs: string[][] = [];
     if (files) on('fs.exists', (_$, e) => ({ value: files.includes(e.path) }));
     const clock = mock.clock(on, { now: NOW });
-    // a store in memory the test reads back: what the ledger wrote is the contract now that no card draws it
+    // a store in memory the test reads back: what a hook wrote is the contract when no card draws it
     const kept = new Map<string, unknown>(Object.entries(store));
     on('store.get', (_$, e) => ({ value: kept.get(e.key) }));
     on('store.set', (_$, e) => {
@@ -117,18 +109,7 @@ export function fleet(
                 }));
             return { value: threadsFile([...rows, ...threads]) };
         }
-        const extra =
-            e.path === LOG_FILE && log.length
-                ? logText(log)
-                : e.path === SENDS_FILE
-                  ? Object.entries(sends)
-                        .flatMap(([sid, ats]) =>
-                            ats.map((s) =>
-                                JSON.stringify({ at: Date.parse(s), sid }),
-                            ),
-                        )
-                        .join('\n')
-                  : reads[e.path];
+        const extra = reads[e.path];
         if (extra !== undefined) return { value: extra };
         const entry = REGISTRY[e.path];
         if (!entry) return { deny: 'no such file' };

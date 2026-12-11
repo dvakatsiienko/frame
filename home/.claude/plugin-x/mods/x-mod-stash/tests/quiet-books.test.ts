@@ -42,74 +42,6 @@ test('the log names the arm from the switch', async ($, on) => {
     expect(w.logLines(day).map((l) => l.arm)).toEqual(['off']);
 });
 
-const gapNote = (w: ReturnType<typeof world>) =>
-    (w.contexts.at(-1) ?? []).filter((c) =>
-        c.startsWith('🤫 quiet-comms ledger'),
-    );
-
-test('a ledger gap rides the lane owner’s next prompt once, naming the member', async ($, on) => {
-    const w = world(on);
-    w.store.set('quiet-gap', {
-        at: 1,
-        gaps: [{ from: '☕️ 🔧 codie: mods', logged: 1, sent: 2 }],
-    });
-    await start($);
-    await say($, 'status?');
-    const first = gapNote(w);
-    await say($, 'and now?');
-    expect([first, gapNote(w)]).toEqual([
-        [
-            '🤫 quiet-comms ledger: ☕️ 🔧 codie: mods sent you 2 pings and your quiet log holds 1: 1 skipped the hold, check its log line.',
-        ],
-        [],
-    ]);
-});
-
-test('a standing gap of the same size after one more send and one more line is not told again', async ($, on) => {
-    const w = world(on);
-    w.store.set('quiet-gap', {
-        at: 1,
-        gaps: [{ from: '☕️ 🔧 codie: mods', logged: 23, sent: 24 }],
-    });
-    await start($);
-    await say($, 'status?');
-    w.store.set('quiet-gap', {
-        at: 2,
-        gaps: [{ from: '☕️ 🔧 codie: mods', logged: 24, sent: 25 }],
-    });
-    await say($, 'and now?');
-    expect(gapNote(w)).toEqual([]);
-});
-
-test('a gap that closes and opens again is told again', async ($, on) => {
-    const w = world(on);
-    const gap = { from: '☕️ 🔧 codie: mods', logged: 1, sent: 2 };
-    w.store.set('quiet-gap', { at: 1, gaps: [gap] });
-    await start($);
-    await say($, 'status?');
-    w.store.set('quiet-gap', { at: 2, gaps: [] });
-    await say($, 'closed?');
-    w.store.set('quiet-gap', { at: 3, gaps: [gap] });
-    await say($, 'again?');
-    expect(gapNote(w)).toHaveLength(1);
-});
-
-test('a gap that grows is told again', async ($, on) => {
-    const w = world(on);
-    w.store.set('quiet-gap', {
-        at: 1,
-        gaps: [{ from: '☕️ 🔧 codie: mods', logged: 1, sent: 2 }],
-    });
-    await start($);
-    await say($, 'status?');
-    w.store.set('quiet-gap', {
-        at: 2,
-        gaps: [{ from: '☕️ 🔧 codie: mods', logged: 1, sent: 3 }],
-    });
-    await say($, 'and now?');
-    expect(gapNote(w)).toHaveLength(1);
-});
-
 test('each delivery logs its sender, tag, verdict and whether it started a turn', async ($, on) => {
     const w = world(on);
     await start($);
@@ -469,18 +401,24 @@ test("a delivery test ping's held and flushed lines carry its nonce", async ($, 
     ]);
 });
 
-// the times of the peer's logged sends, local time like EVEN
-const sendAt = (min: number) =>
-    `2026-10-12T15:${String(min).padStart(2, '0')}:00.000`;
-
-test('a ledger gap raises one native alarm, through osascript when notify finds no surface', async ($, on) => {
-    const w = alarmWorld(on, { sends: [sendAt(2), sendAt(3)] });
-    await start($);
-    await w.clock.advance(10 * MIN);
-    expect([w.notified, w.scripted]).toEqual([
-        ['☕️ 🔧 codie: mods sent clio 1, her quiet log holds 0'],
-        ['☕️ 🔧 codie: mods sent clio 1, her quiet log holds 0'],
+// a held ping 13 min old: past the idle wait + 2 min, so the poll raises its alarm; the log refuses its append so it stays held
+const stuckWorld = (
+    on: Parameters<typeof alarmWorld>[0],
+    opts: Parameters<typeof alarmWorld>[1] = {},
+) => {
+    const w = alarmWorld(on, { refuseAppend: true, ...opts });
+    w.store.set(`quiet-held:${SID}`, [
+        { at: EVEN - 12.2 * MIN, from: '☕️ 🔧 codie: mods', text: 'a' },
     ]);
+    return w;
+};
+const STUCK_TEXT = '1 held ping stuck 13 min, oldest from ☕️ 🔧 codie: mods';
+
+test('a stuck held ping raises one native alarm, through osascript when notify finds no surface', async ($, on) => {
+    const w = stuckWorld(on);
+    await start($);
+    await w.skip(3 * MIN);
+    expect([w.notified, w.scripted]).toEqual([[STUCK_TEXT], [STUCK_TEXT]]);
 });
 
 /* a member with an open lane, silent past three waits */
@@ -862,12 +800,9 @@ test('under a shift a refused wake asks again at the next poll', async ($, on) =
 });
 
 test('a test child raises no alarm on the mac, its log says what it would', async ($, on) => {
-    const w = alarmWorld(on, {
-        isTestChild: true,
-        sends: [sendAt(2), sendAt(3)],
-    });
+    const w = stuckWorld(on, { isTestChild: true });
     await start($);
-    await w.skip(10 * MIN);
+    await w.skip(3 * MIN);
     expect([
         w.notified,
         w.scripted,
@@ -876,39 +811,18 @@ test('a test child raises no alarm on the mac, its log says what it would', asyn
     ]).toEqual([[], [], 1]);
 });
 
-test('a gap that closes and opens again alarms again', async ($, on) => {
-    const sends = [sendAt(2)];
-    const w = alarmWorld(on, { sends });
+test('an alarm notify sends itself goes no further', async ($, on) => {
+    const w = stuckWorld(on, { notify: 'sent' });
     await start($);
-    await w.skip(10 * MIN);
-    sends.length = 0;
-    await w.skip(2 * MIN);
-    sends.push(sendAt(2));
-    await w.skip(2 * MIN);
-    expect(w.scripted.length).toBe(2);
-});
-
-test('a gap notify sends itself goes no further', async ($, on) => {
-    const w = alarmWorld(on, { notify: 'sent', sends: [sendAt(2)] });
-    await start($);
-    await w.skip(10 * MIN);
+    await w.skip(3 * MIN);
     expect([w.notified.length, w.scripted]).toEqual([1, []]);
 });
 
 test('a held ping stuck past the idle wait + 2 min raises one alarm', async ($, on) => {
-    const w = alarmWorld(on, { refuseAppend: true });
-    w.store.set(`quiet-held:${SID}`, [
-        {
-            at: EVEN - 12.2 * MIN,
-            from: '☕️ 🔧 codie: mods',
-            text: 'a',
-        },
-    ]);
+    const w = stuckWorld(on);
     await start($);
     await w.skip(3 * MIN);
-    expect(w.scripted).toEqual([
-        '1 held ping stuck 13 min, oldest from ☕️ 🔧 codie: mods',
-    ]);
+    expect(w.scripted).toEqual([STUCK_TEXT]);
 });
 
 test('a held ping inside the idle wait + 2 min raises none', async ($, on) => {
@@ -926,20 +840,20 @@ test('a held ping inside the idle wait + 2 min raises none', async ($, on) => {
 });
 
 test('an alarm neither notify nor osascript can raise is logged, never thrown', async ($, on) => {
-    const w = alarmWorld(on, { osascript: 1, sends: [sendAt(2)] });
+    const w = stuckWorld(on, { osascript: 1 });
     await start($);
-    await w.skip(10 * MIN);
+    await w.skip(3 * MIN);
     expect(
         w.logged.filter((l) => l.includes('quiet alarm not raised')),
     ).toEqual([
-        'x-mod-stash: quiet alarm not raised (notify: no-surface; osascript: exit 1): ☕️ 🔧 codie: mods sent clio 1, her quiet log holds 0',
+        `x-mod-stash: quiet alarm not raised (notify: no-surface; osascript: exit 1): ${STUCK_TEXT}`,
     ]);
 });
 
 test('a notify that rejects falls through to osascript, never thrown', async ($, on) => {
-    const w = alarmWorld(on, { notify: 'deny', sends: [sendAt(2)] });
+    const w = stuckWorld(on, { notify: 'deny' });
     await start($);
-    await w.skip(10 * MIN);
+    await w.skip(3 * MIN);
     expect(w.scripted.length).toBe(1);
 });
 
@@ -967,7 +881,7 @@ test('a push and an untagged message at once log a line apiece', async ($, on) =
     ]);
 });
 
-test('a glued message names its sender for the ledger', async ($, on) => {
+test('a glued message names its sender by session id', async ($, on) => {
     const w = answering(on);
     await start($);
     await fromAppText($, gluedPrompt(message('step 2 landed', CODIE.name)));
@@ -981,7 +895,7 @@ test('each message after an unread one logs its own sender', async ($, on) => {
     expect(linesFor(w).map((l) => l[0])).toEqual([MEMBER, 'B']);
 });
 
-test('an unread line names its sender for the ledger', async ($, on) => {
+test('an unread line names its sender by session id', async ($, on) => {
     const w = answering(on);
     await start($);
     await fromAppText(

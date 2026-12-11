@@ -514,32 +514,9 @@ export function alarmWorld(
         osascript = 0,
         peer = codiePeer,
         refuseAppend = false,
-        sends = [] as string[],
     } = {},
 ) {
     const scripted: string[] = [];
-    // the peer's sends to clio as its own hook logs them, read live so a row can change them mid-run; a test child's log
-    // sits in its own store dir
-    Object.defineProperty(
-        files,
-        isTestChild
-            ? '/run/plugin-cache/quiet-log/2026-10-12.sends.jsonl'
-            : logFile('2026-10-12').replace(/\.jsonl$/, '.sends.jsonl'),
-        {
-            configurable: true,
-            enumerable: true,
-            get: () =>
-                sends
-                    .map((at) =>
-                        JSON.stringify({
-                            at: Date.parse(at),
-                            sid: peer.sessionId,
-                        }),
-                    )
-                    .join('\n'),
-            set: () => undefined,
-        },
-    );
     const w = world(on, {
         dropSubmit,
         files,

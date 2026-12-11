@@ -51,7 +51,7 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `dialog-wake.ts` — a member or a wing on a cc dialog, due to the clio it wakes
 - `parked-wake.ts` — a parked lane's wake: its members' silence, said once to its clio
 - `quiet-commands.ts` — `/quiet on | off` and `/quiet-delivery-test`
-- `quiet-ledger.ts` — the books poll: the ledger once a minute, its alarms
+- `quiet-ledger.ts` — the books poll: a silent member, a stuck ping
 - `quiet-receive.ts` — a member's ping reaching clio, judged held, logged or passed; the answer slot
 - `quiet-release.ts` — the held pings, released at the quiet wait or by a riding line's push
 - `quiet-send.ts` — a SendMessage to clio: the answer it spends, the line its sender reads
@@ -73,7 +73,7 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `override.ts` — the operator override file
 - `parked-shelf.ts` — `parked-holds/`, for hang-heal
 - `pids.ts` — live pids, one held `sh`
-- `quiet-books.ts` — `quiet-log/<day>.jsonl`, the ledger, the alarms, a silent member
+- `quiet-books.ts` — `quiet-log/<day>.jsonl`, the alarms, a silent member
 - `reaction-record.ts` — `reactions/<sid>.jsonl`, the react tools
 - `roster.ts` — the registry rows, `memberOf`, `isOpen`, `openBoard`
 - `rounds.ts` — the round count and `lane-rounds.json`

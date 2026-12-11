@@ -1,11 +1,10 @@
-// 🤫 quiet comms' books (FRM-662): the day's quiet log, the ledger of each member's sends against it, the alarms, a
-// ledger gap's note to clio, and a lane member gone silent; the gate holds and releases, these record and count
+// 🤫 quiet comms' books (FRM-662): the day's quiet log, the alarms, and a lane member gone silent; the gate holds
+// and releases, these record and count
 
 import type { EngineInterface } from 'claude-code';
 
 import type {
     LaneRole,
-    QuietGap,
     QuietLogLine,
     QuietPing,
     StashLane,
@@ -20,7 +19,6 @@ import {
 import { readLanes } from './lanes-store.ts';
 import { logAlarmShadow } from './parked-shelf.ts';
 import { QUIET_LOG_APPEND } from './parse.ts';
-import { QUIET_NOTICE } from './quiet.ts';
 import { laneMember, registry } from './roster.ts';
 import {
     MAIN_OWNER,
@@ -33,17 +31,12 @@ import {
 import { QUIET_KINDS, readNumber } from './settings-store.ts';
 import { REPLY, type Reply } from './store-keys.ts';
 import { isTurnBusy, selfSubmit } from './turn.ts';
-import { memberKey } from './util.ts';
 
 // the log is a file a UTC day, `~/.claude/shelf/quiet-log/<day>.jsonl`, a line a delivery: the store is one file every
 // session parses whole at each read, and the log was nine tenths of it (FRM-658)
 const QUIET_LOG_DIR = '.claude/shelf/quiet-log';
-// the safety net (brief 6): the ledger's gaps, the delivery test's test ping, how long a held ping may wait past the idle wait
-export const QUIET_GAP = 'quiet-gap';
-// a send younger than the grace may still be on its way, so the ledger counts it next minute
-const LEDGER_GRACE_MS = 2 * 60_000;
 export const LEDGER_EVERY_MS = 60_000;
-// the alarms already raised, so each gap and each stuck hold notifies once, across reloads too
+// the alarms already raised, so each stuck hold notifies once, across reloads too
 export const QUIET_ALARMED = 'quiet-alarmed';
 const QUIET_ALARMED_MAX = 50;
 // a member alarms past this many 🎛️ waits; one wait read 24 alarm keys on 7 members in a day
@@ -91,6 +84,7 @@ export async function quietLogDay($: EngineInterface, at: number) {
         }
     });
 }
+// the day's `.sends.jsonl` files of before FRM-739 leave with their day
 async function pruneQuietLog($: EngineInterface, dir: string, at: number) {
     const oldest = quietLogName(at - QUIET_LOG_DAYS * 86_400_000);
     const old = (await $.fs.list(dir))
@@ -193,79 +187,6 @@ export async function quietFlushed(
             ...(p.deliveryTest ? { deliveryTest: p.deliveryTest } : {}),
         });
 }
-// a member's own sends to clio, one line each in the day's sends file beside the quiet log, written as the send lands
-// (FRM-703 H10: the ledger once read every live member's whole transcript each minute)
-const sendsName = (at: number) =>
-    quietLogName(at).replace(/\.jsonl$/, '.sends.jsonl');
-export async function quietSendLogged($: EngineInterface, at: number) {
-    const sid = await currentId($);
-    if (!sid) return;
-    await $.process
-        .run([
-            'sh',
-            '-c',
-            QUIET_LOG_APPEND,
-            'sh',
-            `${await quietLogDir($)}/${sendsName(at)}`,
-            JSON.stringify({ at, sid }),
-        ])
-        .catch(() => undefined);
-}
-async function quietSendsOf($: EngineInterface, at: number) {
-    const raw = await $.fs
-        .read(`${await quietLogDir($)}/${sendsName(at)}`)
-        .catch(() => '');
-    return raw.split('\n').flatMap((line) => {
-        try {
-            const v = JSON.parse(line) as {
-                at?: unknown;
-                sid?: unknown;
-            } | null;
-            return typeof v?.at === 'number' && typeof v.sid === 'string'
-                ? [{ at: v.at, sid: v.sid }]
-                : [];
-        } catch {
-            return [];
-        }
-    });
-}
-// the ledger: each live member's sends to clio, from the day's sends file, against her quiet log's lines from it; a
-// member that sent more than the log holds lost a ping between the two. the window opens at the day's first log line
-// (before it quiet comms logged nothing) and at the member's start
-export async function quietLedger($: EngineInterface, now: number) {
-    const day = new Date(now).toISOString().slice(0, 10);
-    const judged = (await quietLogDay($, now)).filter(
-        (l) => l.verdict !== 'flushed' && l.tag !== QUIET_NOTICE,
-    );
-    const opened = judged.length
-        ? Math.min(...judged.map((l) => l.at))
-        : Date.parse(`${day}T00:00:00Z`);
-    const sends = await quietSendsOf($, now);
-    const me = await currentId($);
-    const gaps: QuietGap[] = [];
-    const members = (await registry($)).filter(
-        (r) => r.isAlive && r.base.sid !== me,
-    );
-    // a log line is the member's by its session id, which a rename mid-day keeps, or, logged with none, by its name
-    for (const r of members) {
-        const since = Math.max(opened, r.startedAt ?? 0);
-        const sent = sends.filter(
-            (x) =>
-                x.sid === r.base.sid &&
-                x.at >= since &&
-                x.at <= now - LEDGER_GRACE_MS,
-        ).length;
-        // the envelope names crow as the registry stores her («🐦 ⬛», the joiner a space), the board as rejoined: bare both
-        // a member keeps its identity when its mode emoji changes (☕️ → 🌗 on a rename), so the lines match without it
-        const isOurs = (l: QuietLogLine) =>
-            l.sid
-                ? l.sid === r.base.sid
-                : memberKey(l.from) === memberKey(r.base.name);
-        const logged = judged.filter((l) => isOurs(l) && l.at >= since).length;
-        if (sent > logged) gaps.push({ from: r.base.name, logged, sent });
-    }
-    return gaps;
-}
 // one native notification per alarm key: `$.ui.notify` writes only through a terminal (the desktop answers no-surface),
 // so a not-sent one goes out through osascript; both failing leaves a log line, never a throw
 export async function quietAlarm(
@@ -300,42 +221,6 @@ export async function quietAlarm(
     await $.ui.log(
         `x-mod-stash: quiet alarm not raised (notify: ${sent.reason}; osascript: ${r ? `exit ${r.exitCode}` : 'did not run'}): ${text}`,
     );
-}
-// a ledger gap rides clio's next prompt once, model-only: the board draws no card for it, so this note is how
-// a skipped hold reaches her turn; a gap that changes (more sends, more lines) is told again
-const QUIET_GAP_TOLD = 'quiet-gap-told';
-// told per member by the size of its gap (sent - logged): a standing gap that only moves with new sends is not told
-// again, a bigger one is, and a gap that closes is forgotten so its next opening is told; `told` is kept by the caller once
-// the prompt went on (`gapsTold`)
-export async function gapNotes($: EngineInterface) {
-    const gaps =
-        (
-            (await $.store.get(QUIET_GAP).catch(() => undefined)) as
-                | { gaps?: QuietGap[] }
-                | undefined
-        )?.gaps ?? [];
-    const told =
-        ((await $.store.get(QUIET_GAP_TOLD).catch(() => undefined)) as
-            | Record<string, number>
-            | undefined) ?? {};
-    const size = (g: QuietGap) => g.sent - g.logged;
-    const fresh = gaps.filter((g) => size(g) > (told[g.from] ?? 0));
-    const next = Object.fromEntries(
-        gaps.map((g) => [g.from, Math.max(size(g), told[g.from] ?? 0)]),
-    );
-    return {
-        lines: fresh.map(
-            (g) =>
-                `🤫 quiet-comms ledger: ${g.from} sent you ${g.sent} pings and your quiet log holds ${g.logged}: ${size(g)} skipped the hold, check its log line.`,
-        ),
-        told: JSON.stringify(next) === JSON.stringify(told) ? undefined : next,
-    };
-}
-export async function gapsTold(
-    $: EngineInterface,
-    told: Record<string, number> | undefined,
-) {
-    if (told) await $.store.set(QUIET_GAP_TOLD, told);
 }
 async function transcriptTime(
     $: EngineInterface,
