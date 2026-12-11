@@ -58,6 +58,19 @@ wish: FRM-618 · legend and the other areas: [FTR.md](../FTR.md)
   - then its row shows how full the context is as a ring, bars, a pill or a line («Context meter»): green, amber from the second wind's heads-up line, red from its must line
   - and the percent stands beside the ring, the five bars and the line; the pill is the percent itself, on a tint of its colour
   - and the two lines are the pair the stash applies (`~/.claude/shelf/second-wind.json`), so an edit in herdr's settings or in cc's 🎛️ pane moves the colours within seconds; none written yet reads 55 and 65
+- ⬜ a whole row ends in a context bar (FRM-591 C)
+  - given a thread whose context was read and «rows: whole», the default
+  - when antenna draws
+  - then its row ends with a bar filled to the context in lilac, amber past the second wind's heads-up line, coral past its must line, the percent at its right
+  - and the state strip runs the row's full height, thin and grey while it idles
+- ⬜ «needs you» marks only a permission ask (FRM-591 C)
+  - given a thread blocked on claude code's own permission question
+  - then an orange «needs you» chip sits on its blocked dot; a thread waiting on anything else shows no chip
+  - not checked: the chip follows herdr's own «blocked» status; herdr's mod api names no kind, so «blocked means a permission prompt» is an inference
+- ⬜ rows: whole, mini or auto (FRM-591 C)
+  - given settings › rows
+  - then «whole» (the default) draws two-line rows, «mini» one line a row: the strip, the name cut, the idle time, a short context bar and its number; «auto» goes mini past 8 threads
+  - and a thread that needs him stays whole in mini
 - ⬜ a drag orders the rows, no sort and no sound button
   - given antenna's rows
   - when he drags one within its space, or a pinned one within the pinned group

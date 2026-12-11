@@ -4,33 +4,42 @@ for the designer: what each part of his window can be in, and the colour, mark o
 
 the shots are his light layout over made-up threads and asks, in Inter but for the annotations, shot earlier in Barlow. a shot shows the states a part rests in; one under the pointer, pressed, dragged or gone in a moment has words only. read on 10 Dec 2026, herdr-app 0.1.21.
 
-colours are named as they look in his light theme, itrout-light, with the theme's name for them in brackets. three facts about that theme run through the whole file. accent and blocked are the same orange. background, surface, raised and popover are all white. hover and selected are black at 6 % and 8 %, so on screen they are almost the same faint grey wash.
+colours are named as they look in his light theme, itrout-light, with the theme's name for them in brackets. three facts about that theme run through the whole file. accent is a deeper orange than blocked (#bf5500 against #d65f00, since 11 Dec, so white text on it reads). background, surface, raised and popover are all white. hover and selected are black at 6 % and 8 %, so on screen they are almost the same faint grey wash.
 
 ## tab bar
 
-### space chip
-shot: [tab-bar](states/tab-bar.png)
-- **at rest** — always: a white round pill (raised), its icon grey (dim), the space's name near-black (foreground)
-- **hover** — pointer on it: the icon turns near-black. the name is already near-black and the ground does not change
-- **picker open** — after a click: nothing changes (looks the same as at rest)
+### banner
+- **at rest** — always: the itrout banner at the bar's start, its left end rounded, the window buttons over it; day art in light, night art in dark
+- **click** — opens the picker over every space and tab, our copy of herdr's «Go to…»
 
-### tab pill
-shot: [tab-bar](states/tab-bar.png)
-- **shown tab** — its tab is the space's active one: faint grey wash (selected), 1 px mid-grey edge (input), name near-black, × shown, same weight as the other pills
-- **other tab** — any other tab: no ground, an edge in the bar's own pale grey (chrome) so it can't be seen, name dark grey (muted), × hidden
+### tab card
+the bar's default since 11 Dec (FRM-591); the older pills below sit behind settings › general › tabs
+- **shown tab** — its tab is the space's active one: white card (raised), 1 px ink edge (foreground), name near-black, × shown, 260 to 360 px wide, never shrunk
+- **other tab** — any other tab: white card, 1 px light grey edge (border), name dark grey (muted), × hidden, at most 260 px, shrinks first
+- **hover on another tab** — pointer on it: a faint grey wash (hover), the × appears
+- **state strip** — at the card's left edge, 20 px tall: 4 px in the thread's state colour (working sky blue and breathing, blocked orange, done leaf green), a 2 px grey line (idle) while it idles or holds no thread; the same strip as antenna's rows
+- **status hidden** — the tab status setting is off: no strip
+- **bar** — the glass (chrome) behind the cards, rounded 12, a faint line trout at its right end
+- **name too long** — little room: cut with «…», the whole name in the hover hint
+
+### tab pill (behind settings › general › tabs)
+- **shown tab** — faint grey wash (selected), 1 px mid-grey edge (input), name near-black, × shown
+- **other tab** — no ground, an edge in the bar's glass (chrome) so it can't be seen, name dark grey (muted), × hidden
 - **hover on another tab** — pointer on it: a fainter grey wash (hover), the × appears
 - **hover on the shown tab** — pointer on it: nothing changes (looks the same as shown tab)
+- **tray** — a glass (chrome) ground behind the pills, rounded 16; each pill at most 260 px
+
+### a tab while dragged (cards and pills alike)
 - **pressed** — mouse down, moved less than 4 px: a large shadow. ground, edge and pointer stay as they are under the pointer
-- **place a drag left** — moved past 4 px: the pill fades to 0.3 and slides to the target's place in 120 ms
-- **dragged copy** — under the pointer: white, light grey edge (border), radius 13, a shadow, the pill's tile and name, no ×, grabbing hand
+- **place a drag left** — moved past 4 px: the tab fades to 0.3 and slides to the target's place in 120 ms
+- **dragged copy** — under the pointer: white, light grey edge (border), radius 13, a shadow, the tab's mark and name, no ×, grabbing hand
 - **neighbour of a drag** — between the old place and the new one: slides one place in 120 ms
 - **dropped or cancelled** — on release, esc, or leaving the bar: the copy springs into its new place or back home in 180 ms
 - **holds a named thread** — the tab has one: the thread's name alone
 - **holds no thread** — a shell or a program: the tab's name, then its folder in grey
-- **name too long** — little room: cut with «…», the whole name in the hover hint
-- **keyboard focus** — never happens: pills take no tab key and have no focus look
+- **keyboard focus** — never happens: tabs take no tab key and have no focus look
 
-### tab pill's tile and status dot
+### tab pill's tile and status dot (pills only)
 shot: [tab-bar](states/tab-bar.png)
 - **known program** — a program with its own tile colour: a square in that colour, 1 px light grey edge, radius 7, 15 px icon
 - **unknown program** — no colour or no icon: a white square, empty or with a tinted glyph
@@ -42,9 +51,9 @@ shot: [tab-bar](states/tab-bar.png)
 - **another pane blocked** — a split tab where an unfocused pane needs him: not told. the dot shows the focused pane only
 - **status hidden** — the tab status setting is off: no tile and no dot, so the bar shows no status at all
 
-### tab pill's ×
+### a tab's ×
 shot: [tab-bar](states/tab-bar.png)
-- **shown** — on the shown tab, or with the pointer on a pill: 12 px, grey (dim)
+- **shown** — on the shown tab, or with the pointer on a tab: 12 px, grey (dim)
 - **hidden** — on other tabs: opacity 0, but its 20 px of room stay taken
 - **hover** — pointer on it: faint grey wash (hover), near-black
 - **checking** — after a press, until the question comes or the tab closes: no look, and a second press is dropped without a word (looks the same as shown)

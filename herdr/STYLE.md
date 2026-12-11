@@ -19,7 +19,7 @@ the live look since 8 Dec; six mods still draw without `look.js` and drift (x-he
 ## layout
 
 - every column opens with a head `HEADER_HEIGHT` (30) tall, its hairline under it, so the lines of all columns meet in one row (`panelHeader` in `look.js`)
-- the side columns share one colour, `chrome`; the chat between them is white
+- the side columns and the tab bar share one colour, `chrome`, a white glass (66 % in light, 5 % in dark) over the layout's ground; the chat between them is white
 
 ## weights
 
@@ -29,12 +29,12 @@ the live look since 8 Dec; six mods still draw without `look.js` and drift (x-he
 
 - from `theme()` only, never a hex in a mod
 - the status colours are the theme's `working`, `blocked`, `done`, `idle`, the same in every panel
-- the palette is aperture's, crisp and neutral: white for the chat, light grey `chrome` for the side columns, ink for text and badges, orange for the accent; the light half lives in `themes/itrout-light.json`; pastel tints and salmon were tried and turned down
+- the palette is aperture's, crisp and neutral: white for the chat, the white glass `chrome` for the side columns and the tab bar, ink for text and badges, orange for the accent; the light half lives in `themes/itrout-light.json`; pastel tints and salmon were tried and turned down
 
 ## shapes
 
 - corners: 4 on a row and a pill, 6 on a card or window
-- a row's state is a 3 px bar at its left edge; `working` breathes
+- a row's or a tab card's state is a strip at its left edge, 4 px in its state colour, 2 px grey while idle; `working` breathes (`stateStrip` in `_shared/parts.js`)
 - a count is an ink badge: dark fill, light text, bold, two digits
 - a hairline is 1 px `border`; sections split by a hairline, never a box
 

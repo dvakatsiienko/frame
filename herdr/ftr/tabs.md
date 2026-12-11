@@ -13,19 +13,21 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
 - ✅ crow's 🐦‍⬛ draws whole
   - given a session name holds an emoji with a zero-width joiner (cc's registry keeps it since 2.1.337)
   - then antenna and orbit draw 🐦‍⬛, 🐦‍🔥 and 🙋‍♂️ as one glyph (shot 1416)
-- ⬜ the tab bar draws each tab as a pill (x-herdr-tab-pills, FRM-635)
+- ⬜ the tab bar draws each tab as a card (x-herdr-tab-pills, FRM-635, FRM-591)
   - given x-herdr-tab-pills is placed in a layout's top bar (iTrout)
-  - then every tab is a pill with its program's tile, a dot on the tile while its thread works, is blocked or is done, and its name: a thread's own name with its emoji, the member word dropped, whole on hover; any other tab's name and folder
-  - and the shown pill stands out, a hovered one only hints; the space chip at the left, a stack icon and the shown space's name, opens our picker
-  - and a pill is at most 260 px wide; when they don't fit all shrink together and cut their names, with no scroll and no «more» menu
+  - then the bar opens with the itrout banner, the window buttons over its rounded left end; a click on the banner opens our picker
+  - and every tab is a white card on the glass bar: a state strip at its left edge (4 px in the thread's state colour, a thin grey line while it idles, breathing while it works), then its name: a thread's own name with its emoji, the member word and the mode emoji dropped, whole on hover; any other tab's name and folder
+  - and the shown card wears an ink edge and stays whole, 260 to 360 px wide, a longer name cut; the others share what is left, each at most 260 px, and cut their names, with no scroll and no «more» menu; a hovered one takes a faint wash
+  - and with «tab status: hidden» (settings › general) the cards draw no strip, leaving the room to the names
+  - and settings › general › tabs switches to the older pills: a pill with its program's tile and a dot on the tile while its thread works, is blocked or is done, on a grey tray, each at most 260 px (dima, 11 Dec: the cards stay the default until his later call)
   - and a split tab's pill speaks for one pane, the focused one, else its agent, else the first: its icon, dot and folder are that pane's, so another pane's «blocked» shows no dot
-  - and the × always shows on the shown pill, on another only under the pointer
-  - and a right-click on a pill opens our menu: Rename, New tab, Close, each with its key; one row is lit, moved by ↑ ↓ or the pointer, Enter or a click picks it, Esc closes; its Close follows the ×'s rule (FRM-723)
-  - and a wheel scroll or a swipe over the bar switches no tab, and a press and drag on a pill never moves the window
-  - and the × on a pill asks first when the tab holds anything but an idle shell (an agent, a program started as the tab's own, a shell with a program running in it, or a terminal herdr could not read), and closes an idle shell's tab at once; the × takes a click only while it shows
+  - and the × always shows on the shown card, on another only under the pointer
+  - and a right-click on a card opens our menu: Rename, New tab, Close, each with its key; one row is lit, moved by ↑ ↓ or the pointer, Enter or a click picks it, Esc closes; its Close follows the ×'s rule (FRM-723)
+  - and a wheel scroll or a swipe over the bar switches no tab, and a press and drag on a card never moves the window
+  - and the × on a card asks first when the tab holds anything but an idle shell (an agent, a program started as the tab's own, a shell with a program running in it, or a terminal herdr could not read), and closes an idle shell's tab at once; the × takes a click only while it shows
   - and the ask is tab-pills' own keep-first dialog: «keep» green and focused as it opens, «close» in the theme's `blocked`, orange in his light theme, as the focus ring is; Tab and Shift-Tab move the focus ring between them, Enter or Space presses the focused one, Esc and a click beside it keep the tab (FRM-711:W5–W7, after a wrong button closed clio's tab; herdr's `confirm` closed on Enter)
   - and it reads «close <name>?» over what would end: «closing the tab ends its agent.», «… ends 3 agents.» or «… ends the program running in it.», all lowercase (FRM-591:W36); a space's last tab gets herdr's own question too
-  - and every colour comes from the theme: its `chrome`, `selected` and `input` draw the tray, the shown pill and its edge, set in `themes/itrout-light.json` for his light layout
+  - and every colour comes from the theme: its `chrome` is the bar's glass, `raised` the cards, `foreground` the shown card's edge, `border` the others', set in `themes/itrout-light.json` for his light layout
   - and a thread with a record shows its pretty name, `🌗 🔧 cli | FRM-436`, drawn by x from the record in `~/.claude/shelf/threads.json`; a thread with none («unknown») keeps its registry name, which a live session can never change (`x-herdr-antenna/thread-names.js`, dima 01:02 «why i see old names in herdr's agent list?»)
   - decision: antenna reads each session name once and publishes it (`x-herdr-antenna.names`); the tab bar reads that, never a second naming rule
   - decision: a clone of herdr's shipped `terminals-bar`, his pick after an A/B (dima, 2026-11-16: «tabs look better in the Terminals layout»); at his swap word it takes the old tab bar's name; that bar's folder went on his tick, 2026-11-25
