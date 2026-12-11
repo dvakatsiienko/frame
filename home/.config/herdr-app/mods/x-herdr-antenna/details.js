@@ -32,16 +32,6 @@ export function activityShown(status, activity, now) {
     };
 }
 
-/**
- * the model with the session's own effort beside it, on the name's line: the wait has a line of its own
- * @param {string | null} model @param {string | null} effort
- * @returns {string[] | null}
- */
-function modelLines(model, effort) {
-    if (!model) return null;
-    return [effort ? `${model} · ${effort}` : model];
-}
-
 /** @typedef {{ activity: Activity | null, context: number | null, effort: string | null, isHot: boolean, model: string | null, sid: string | null, wait: string | null }} Facts */
 
 /**
@@ -69,26 +59,14 @@ export function rowFacts(published) {
 
 /**
  * @param {Record<string, unknown>} settings antenna's knobs
- * @param {Pick<Facts, 'context' | 'effort' | 'model' | 'wait'> | null} facts
+ * @param {Pick<Facts, 'wait'> | null} facts
  * @param {string | null} time
- * @returns {{ idle: string | null, context: string | null, model: string[] | null, wait: string | null }}
+ * @returns {{ idle: string | null, wait: string | null }}
  */
 export function rowDetails(settings, facts, time) {
-    const {
-        context = null,
-        effort = null,
-        model = null,
-        wait = null,
-    } = facts ?? {};
+    const wait = facts?.wait ?? null;
     return {
-        context:
-            settings['antenna.details.context'] && typeof context === 'number'
-                ? `${context}%`
-                : null,
         idle: (settings['antenna.details.idle'] && time) || null,
-        model: settings['antenna.details.model']
-            ? modelLines(model, effort)
-            : null,
         wait:
             (settings['antenna.details.wait'] && wait && waitShown(wait)) ||
             null,

@@ -78,6 +78,8 @@ shot: [close-question](states/close-question.png)
 
 ## sidebar: antenna
 
+📌 read on 10 Dec, before slice C (FRM-591): since 11 Dec the plain look, compact rows, the ring, bars, pill and line meters and the model in words are gone; a whole row ends in a context bar, mini rows are one line. the plain, compact and meter states below wait for this section's reshoot
+
 ### the sidebar
 shots: [antenna](states/antenna.png), [antenna-rail](states/antenna-rail.png)
 - **shown** — the default: the thread list on the left

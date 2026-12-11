@@ -10,33 +10,22 @@ import {
 } from './details.js';
 
 // FRM-618 slice A exit 2: each row detail off in turn, that detail alone leaves the row
-const facts = {
-    context: 42,
-    effort: null,
-    model: 'opus 5.5',
-    wait: 'waiting on 🦉 clio',
-};
+const facts = { wait: 'waiting on 🦉 clio' };
 const allOn = {
-    'antenna.details.context': true,
     'antenna.details.idle': true,
-    'antenna.details.model': true,
     'antenna.details.wait': true,
 };
 
 describe('a row details', () => {
-    test('every detail on: idle time, context fill and the wait line', () => {
+    test('every detail on: idle time and the wait line', () => {
         expect(rowDetails(allOn, facts, 'idle 3m')).toEqual({
-            context: '42%',
             idle: 'idle 3m',
-            model: ['opus 5.5'],
             wait: 'waiting on 🦉 clio',
         });
     });
 
     test.each([
         ['antenna.details.idle', 'idle'],
-        ['antenna.details.context', 'context'],
-        ['antenna.details.model', 'model'],
         ['antenna.details.wait', 'wait'],
     ])('%s off: only %s leaves', (knob, detail) => {
         const shown = rowDetails({ ...allOn, [knob]: false }, facts, 'idle 3m');
@@ -46,39 +35,11 @@ describe('a row details', () => {
         });
     });
 
-    test('a fact never read draws nothing, never a zero', () => {
-        expect(
-            rowDetails(
-                allOn,
-                { context: null, effort: null, model: null, wait: null },
-                null,
-            ),
-        ).toEqual({ context: null, idle: null, model: null, wait: null });
-    });
-
-    // FRM-620:W57: the session's own effort stands by its model, on one line: the wait has its own line (8 Dec)
-    test.each([
-        [true, 'medium', ['opus 5.5 · medium']],
-        [true, 'xhigh', ['opus 5.5 · xhigh']],
-        [false, 'medium', ['opus 5.5 · medium']],
-        [false, 'high', ['opus 5.5 · high']],
-        [true, null, ['opus 5.5']],
-        [false, null, ['opus 5.5']],
-    ])('wait line %s, effort %s: the model reads %j', (wait, effort, shown) => {
-        expect(
-            rowDetails(
-                { ...allOn, 'antenna.details.wait': wait },
-                { ...facts, effort },
-                null,
-            ).model,
-        ).toEqual(shown);
-    });
-
-    test('an effort with no model read draws nothing', () => {
-        expect(
-            rowDetails(allOn, { ...facts, effort: 'high', model: null }, null)
-                .model,
-        ).toBeNull();
+    test('a fact never read draws nothing', () => {
+        expect(rowDetails(allOn, { wait: null }, null)).toEqual({
+            idle: null,
+            wait: null,
+        });
     });
 });
 
@@ -100,14 +61,15 @@ describe('the effort from the deck to the row', () => {
             ],
             null,
         )['7'];
-        return rowDetails(allOn, rowFacts(published), null).model;
+        const row = rowFacts(published);
+        return row && { effort: row.effort, model: row.model };
     };
 
     test.each([
-        ['opus 5.5 · medium', ['opus 5.5 · medium']],
-        ['haiku 5.5 · xhigh', ['haiku 5.5 · xhigh']],
-        ['opus 5.5', ['opus 5.5']],
-        [null, null],
+        ['opus 5.5 · medium', { effort: 'medium', model: 'opus 5.5' }],
+        ['haiku 5.5 · xhigh', { effort: 'xhigh', model: 'haiku 5.5' }],
+        ['opus 5.5', { effort: null, model: 'opus 5.5' }],
+        [null, { effort: null, model: null }],
     ])('%j draws %j', (label, shown) => {
         expect(shownOf(label)).toEqual(shown);
     });
@@ -115,9 +77,7 @@ describe('the effort from the deck to the row', () => {
     test('a thread the deck publishes nothing for draws no detail', () => {
         expect(rowFacts(undefined)).toBeNull();
         expect(rowDetails(allOn, null, null)).toEqual({
-            context: null,
             idle: null,
-            model: null,
             wait: null,
         });
     });

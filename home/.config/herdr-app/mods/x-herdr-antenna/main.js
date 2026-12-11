@@ -642,11 +642,9 @@ export default class Antenna extends View {
             now,
         );
         const busy = busyCounts(list, dots);
-        const isCompact = knobs['antenna.rowHeight'] === 'compact';
         // with the wait line on every row is two lines tall, so a drag's slots match the rows
         const hasWaitLine = knobs['antenna.details.wait'] === true;
-        const isSignage = knobs['antenna.rowLook'] !== 'plain';
-        const rowHeight = rowHeightOf(isCompact, hasWaitLine, true);
+        const rowHeight = rowHeightOf(hasWaitLine, true);
         // «rows»: whole, mini, or auto, which folds to mini once the threads pass what whole rows hold (FRM-591 C)
         const threadCount = rows.filter((r) => r.kind === 'thread').length;
         const isFolded =
@@ -743,11 +741,6 @@ export default class Antenna extends View {
                                   : () => div().size(20).flex_none()
                               : null,
                       isQuiet,
-                      look: String(knobs['antenna.rowLook'] ?? 'signage'),
-                      mark:
-                          knobs['antenna.rowLook'] === 'plain'
-                              ? () => this.dot(t, shown.dot)
-                              : null,
                       model: state?.model ?? null,
                       more,
                       name: r.name,
@@ -809,7 +802,7 @@ export default class Antenna extends View {
                     .h(isMini ? MINI_HEIGHT : rowHeight)
                     .px(8)
                     .gap(9)
-                    .rounded(isSignage ? 4 : 8)
+                    .rounded(4)
                     .when(a.focused, (el) => el.bg(t.selected)),
             );
         });
@@ -850,22 +843,15 @@ export default class Antenna extends View {
                                     .id('an-busy')
                                     .flex_none()
                                     .px(7)
-                                    .rounded(isSignage ? 3 : 9)
+                                    .rounded(3)
                                     .border_1()
-                                    .border_color(
-                                        isSignage ? t.foreground : t.border,
-                                    )
-                                    .when(isSignage, (b) =>
-                                        b.bg(t.foreground).font_semibold(),
-                                    )
+                                    .border_color(t.foreground)
+                                    .bg(t.foreground)
+                                    .font_semibold()
                                     .text_size(SIZE.small)
                                     .line_height('17px')
                                     .whitespace_nowrap()
-                                    .text_color(
-                                        isSignage
-                                            ? t.solid_foreground
-                                            : t.muted,
-                                    )
+                                    .text_color(t.solid_foreground)
                                     .tooltip(busyHint(busy.all ?? ''))
                                     .child(busy.all ?? ''),
                             ),

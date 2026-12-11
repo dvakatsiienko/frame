@@ -15,22 +15,20 @@ import { SIZE, sans } from './ui-type.js';
 const STATE_WORDS = { working: '⚙️ working' };
 
 /** the row's height: two lines with the wait line on, half again taller than the old one-line row (8 Dec)
- * @param {boolean} isCompact @param {boolean} hasWaitLine */
-export const rowHeightOf = (isCompact, hasWaitLine, hasFoot = false) =>
-    (isCompact ? 34 : 46) + (hasWaitLine ? 26 : 0) + (hasFoot ? 18 : 0);
+ * @param {boolean} hasWaitLine @param {boolean} hasFoot */
+export const rowHeightOf = (hasWaitLine, hasFoot = false) =>
+    46 + (hasWaitLine ? 26 : 0) + (hasFoot ? 18 : 0);
 
 /**
  * @param {{
  *   t: Record<string, any>,
  *   name: string,
  *   isQuiet: boolean,
- *   more: { idle: string | null, model: string[] | null, wait: string | null },
+ *   more: { idle: string | null, wait: string | null },
  *   hasWaitLine: boolean,
  *   state: string,
- *   look: string,
  *   model: string | null,
  *   effort: string | null,
- *   mark: (() => NativeElement) | null,
  *   hot: (() => NativeElement) | null,
  *   tail: (el: NativeElement) => NativeElement,
  *   foot?: (() => NativeElement) | null,
@@ -45,15 +43,12 @@ export function rowBody({
     more,
     hasWaitLine,
     state,
-    look,
     model,
     effort,
-    mark,
     hot,
     tail,
     foot = null,
 }) {
-    const isSignage = look === 'signage';
     const nameLine = () =>
         tail(
             h_flex()
@@ -72,14 +67,11 @@ export function rowBody({
                                 .min_w(0)
                                 .truncate()
                                 .text_size(SIZE.main)
-                                .when(isSignage, (n) =>
-                                    n.font_family(sans()).font_semibold(),
-                                )
-                                .when(!isSignage, (n) => n.font_medium())
+                                .font_family(sans())
+                                .font_semibold()
                                 .text_color(isQuiet ? t.muted : t.foreground)
                                 .child(name),
-                        )
-                        .when(mark !== null, (n) => n.child(mark?.() ?? '')),
+                        ),
                 )
                 .when(!hasWaitLine && Boolean(more.idle), (el) =>
                     el.child(
@@ -90,18 +82,8 @@ export function rowBody({
                             .child(more.idle ?? ''),
                     ),
                 )
-                .when(Boolean(more.model) && !isSignage, (el) =>
-                    el.child(
-                        div()
-                            .flex_none()
-                            .text_size(SIZE.label)
-                            .text_color(t.dim)
-                            .child((more.model ?? []).join(' ')),
-                    ),
-                )
-                .when(
-                    Boolean(more.model) && isSignage && Boolean(model),
-                    (el) => el.child(modelPill(t, model ?? '', effort)),
+                .when(Boolean(model), (el) =>
+                    el.child(modelPill(t, model ?? '', effort)),
                 )
                 .when(!hasWaitLine && hot !== null, (el) =>
                     el.child(hot?.() ?? ''),
@@ -170,29 +152,23 @@ export function rowBody({
                     div()
                         .flex_none()
                         .text_size(SIZE.label)
-                        .when(isSignage, (d) =>
-                            d
-                                .font_semibold()
-                                .text_color(stateColor(t, state))
-                                .child((more.idle ?? '').toUpperCase()),
-                        )
-                        .when(!isSignage, (d) => d.child(more.idle ?? '')),
+                        .font_semibold()
+                        .text_color(stateColor(t, state))
+                        .child((more.idle ?? '').toUpperCase()),
                 ),
             )
             .when(hot !== null, (el) => el.child(hot?.() ?? ''));
     return (el) =>
-        el
-            .when(isSignage, (row) => row.child(stateStrip(t, state)))
-            .child(
-                v_flex()
-                    .flex_1()
-                    .min_w(0)
-                    .justify_center()
-                    .gap(3)
-                    .child(nameLine())
-                    .when(hasWaitLine, (col) => col.child(waitLine()))
-                    .when(foot !== null, (col) => col.child(foot?.() ?? '')),
-            );
+        el.child(stateStrip(t, state)).child(
+            v_flex()
+                .flex_1()
+                .min_w(0)
+                .justify_center()
+                .gap(3)
+                .child(nameLine())
+                .when(hasWaitLine, (col) => col.child(waitLine()))
+                .when(foot !== null, (col) => col.child(foot?.() ?? '')),
+        );
 }
 
 /** a mini row's height: one line (FRM-591 C) */

@@ -8,15 +8,10 @@ const file = JSON.stringify({ rows: { 'orbit.pin': 'top' }, v: 1 });
 describe('antenna settings', () => {
     test('a file with no antenna row reads every knob at its default', () => {
         expect(antennaSettings(file)).toEqual({
-            'antenna.details.context': false,
             'antenna.details.hot': true,
             'antenna.details.idle': true,
-            'antenna.details.meter': 'ring',
-            'antenna.details.model': false,
             'antenna.details.wait': true,
             'antenna.groupBySpace': true,
-            'antenna.rowHeight': 'roomy',
-            'antenna.rowLook': 'signage',
             'antenna.rows': 'whole',
             'antenna.showTabs': true,
             'antenna.syncTabOrder': true,
@@ -36,7 +31,7 @@ describe('antenna settings', () => {
 
     test('a value that does not fit its knob is never written', () => {
         const text = antennaSettingsText(file, {
-            'antenna.rowHeight': 'huge',
+            'antenna.rows': 'huge',
             'antenna.showTabs': 'no',
         });
         expect(JSON.parse(text).rows).toEqual({ 'orbit.pin': 'top' });
@@ -53,30 +48,25 @@ describe('antenna settings', () => {
 
     test('a stored value that does not fit its knob reads as the default', () => {
         const text = JSON.stringify({
-            rows: { 'antenna.rowHeight': 'huge', 'antenna.showTabs': 'no' },
+            rows: { 'antenna.rows': 'huge', 'antenna.showTabs': 'no' },
             v: 1,
         });
-        expect(antennaSettings(text)['antenna.rowHeight']).toBe('roomy');
+        expect(antennaSettings(text)['antenna.rows']).toBe('whole');
         expect(antennaSettings(text)['antenna.showTabs']).toBe(true);
     });
 
-    // FRM-618 rider E1, his 19:49: all three meters, picked in the popup; «Context fill» off draws none
-    test('the context meter can be a plain line too', () => {
-        const text = antennaSettingsText(file, {
-            'antenna.details.meter': 'line',
+    // FRM-591 C: the drawn bar and «rows» retired five knobs; a file that still holds one reads none of them
+    test('a retired row still stored is ignored', () => {
+        const text = JSON.stringify({
+            rows: {
+                'antenna.details.meter': 'line',
+                'antenna.rowLook': 'plain',
+            },
+            v: 1,
         });
-        expect(antennaSettings(text)['antenna.details.meter']).toBe('line');
-    });
-
-    test('the context meter is a ring, bars or a pill, any other value the ring', () => {
-        const text = antennaSettingsText(file, {
-            'antenna.details.meter': 'bars',
-        });
-        expect(antennaSettings(text)['antenna.details.meter']).toBe('bars');
-        expect(
-            antennaSettings(
-                JSON.stringify({ rows: { 'antenna.details.meter': 'gauge' } }),
-            )['antenna.details.meter'],
-        ).toBe('ring');
+        expect(antennaSettings(text)).not.toHaveProperty('antenna.rowLook');
+        expect(antennaSettings(text)).not.toHaveProperty(
+            'antenna.details.meter',
+        );
     });
 });

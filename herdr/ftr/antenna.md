@@ -14,18 +14,18 @@ wish: FRM-618 · legend and the other areas: [FTR.md](../FTR.md)
   - decision: dima, 00:13 «currently not needed and wastes space»; the 20:03 rule (hide only with one space) brought it back when the «test» space appeared
   - decision: the order is never trimmed on a read; past 200 addresses the oldest gone ones leave (dima, 19:59: «do not break or change under any circumstances»)
   - decision: antenna replaces the old agents list in the sidebar, its mod is deleted with its ♪ sounds, zoo's (dima, 2026-11-24: «if zoo-delete it»); the shared keys are `x-herdr-antenna.order` and `.names`, antenna their one writer (dima's tick, 16:15; renamed 2026-11-25, FRM-620:W56)
-- ⬜ «Row look» draws a row as Signage (the default) or Plain
+- ⬜ each row is marked by its state strip
   - given threads working, waiting, idle and stopped at a permission prompt
   - when antenna draws
-  - then Signage marks each row with a thin bar at its left edge, Plain with a small dot right after the name: working in its own colour, breathing slowly over 2 s (FRM-618, his o1); waiting and blocked still, each in its own colour; idle grey, in Plain a hollow ring
-  - and in Plain a blocked thread shows the pill «Needs you» in place of its dot
+  - then each row carries a strip at its left edge: working in its own colour, breathing slowly over 2 s (FRM-618, his o1); waiting and blocked still, each in its own colour; idle a thin grey line
   - and a thread whose state was not read looks idle, with no time
-  - and Signage has the bolder name, squarer corners and a filled count pill in the head, Plain an outlined one
+  - and the name is semibold, the corners square, the head's count an ink pill
+  - decision: the plain look with a dot after the name and the «Row look» row retired with the new rows (dima's tick, 11 Dec, FRM-591 C)
 - ⬜ a row's second line says what the thread waits on, and for how long
   - given Wait line and Idle time on (their defaults)
   - when antenna draws
   - then every row is two lines tall: a waiting thread's second line reads 🔭 and what it waits on, a thread's name in it bold, clipped at the row's end; a working one «⚙️ working», a blocked one «✋ needs your answer» (its 🔭 wait instead, while one is still on record), an idle one no words
-  - and at that line's right end stands how long it has waited or sat idle, «waiting 2m», «idle 54m», then hours, then days, in capitals and the state's colour in Signage; a working or blocked thread shows none (FRM-618 W22)
+  - and at that line's right end stands how long it has waited or sat idle, «waiting 2m», «idle 54m», then hours, then days, in capitals and the state's colour; a working or blocked thread shows none (FRM-618 W22)
   - and a wait on a background command shows its first words, never the raw command, or «waiting on a background task» when almost nothing is left
   - and with Wait line off the row is one line, the time on the name's line
 - ⬜ a pinned thread sits in one group on top
@@ -37,9 +37,10 @@ wish: FRM-618 · legend and the other areas: [FTR.md](../FTR.md)
 - ⬜ the ⚙️ cog opens antenna's settings, a small popup beside it
   - given antenna's header
   - when he clicks ⚙️
-  - then a small popup opens (never the settings window) with Group by space, Show tabs, Sync order with tabs, Idle time, Context fill, Context meter (Ring, Bars, Pill or Line), Wait line (on by default, his o2), Keep hot 🔥, Model, Row look (Plain or Signage) and Row height (Compact or Roomy, the default); each flip redraws antenna while the popup stays open, and the values live in `~/.claude/shelf/herdr-settings/settings.json` (PK-349:W1270, PK-349:W1271)
+  - then a small popup opens (never the settings window) with Group by space, Show tabs, Sync order with tabs, Idle time, rows (whole, mini or auto), Wait line (on by default, his o2) and Keep hot 🔥; each flip redraws antenna while the popup stays open, and the values live in `~/.claude/shelf/herdr-settings/settings.json` (PK-349:W1270, PK-349:W1271)
   - and with Group by space off the rows list ungrouped in his one order, the pinned ones still on top; each detail off leaves that detail alone (PK-349:W1267)
-  - and all switches start on but Context fill and Model; Context meter can be picked while Context fill is off, and shows nothing until it is on
+  - and every switch starts on
+  - decision: Context fill, Context meter, Model, Row look and Row height retired on dima's tick (11 Dec, FRM-591 C): the context bar shows whenever the context is known, the model pill whenever the model is; a file still holding one of them reads none
 - ⬜ antenna's head counts the threads, busy of all
   - given ten threads, four of them working
   - when antenna draws
@@ -47,22 +48,17 @@ wish: FRM-618 · legend and the other areas: [FTR.md](../FTR.md)
   - and grouped by space, each space's name carries its own «2/5», pinned threads in their own space; a space whose threads are all pinned has no name to carry one (FRM-620:W87)
   - and a thread that stops working moves its mark and the counts in one redraw: `busy.js` reads each state once; a thread that asks him (blocked) is not counted as working
 - ⬜ a row carries keep hot 🔥 and the model, once orbit's
-  - given Keep hot 🔥 on (its default) and Model off (its default)
+  - given Keep hot 🔥 on (its default)
   - when antenna draws
-  - then each row shows its 🔥, filled while kept hot, and a press keeps that thread hot as orbit's did; with Model on, each row shows its model and the session's own effort on the name's line: in Signage a pill with the model and five small rising steps, filled to the effort from a calm to a hot colour, a hover saying «opus 5.5, medium effort»; in Plain the words «opus 5.5 · medium»; the model alone while no effort was named (FRM-618:W1292, FRM-620:W57)
+  - then each row shows its 🔥, filled while kept hot, and a press keeps that thread hot as orbit's did; a thread whose model was read shows it on the name's line as a pill with the model and five dots filled to the session's own effort, a hover saying «opus 5.5, medium effort»; the model alone while no effort was named (FRM-618:W1292, FRM-620:W57)
   - and a press on 🔥 shows at once and does not open the thread; one the thread never confirms goes back by itself after about 20 s, with no message; a hover says «keep hot» or «keep hot: on»
-  - and the meter ends the name's line, the model left of it; 🔥 ends the second line, the time left of it; with Wait line off one line holds the time, the model, 🔥 and the meter, in that order; the meter and 🔥 keep one column each in every row, a fact not read leaving its column empty; a model not read keeps no room (dima, 2026-11-25 13:01: «ui looks like a ladder»)
-- ⬜ a row's context meter turns where the second wind fires
-  - given Context fill on and a thread whose context was read
-  - when antenna draws
-  - then its row shows how full the context is as a ring, bars, a pill or a line («Context meter»): green, amber from the second wind's heads-up line, red from its must line
-  - and the percent stands beside the ring, the five bars and the line; the pill is the percent itself, on a tint of its colour
-  - and the two lines are the pair the stash applies (`~/.claude/shelf/second-wind.json`), so an edit in herdr's settings or in cc's 🎛️ pane moves the colours within seconds; none written yet reads 55 and 65
-- ⬜ a whole row ends in a context bar (FRM-591 C)
+  - and the model ends the name's line; 🔥 ends the second line, the time left of it; with Wait line off one line holds the time, the model and 🔥, in that order; 🔥 keeps one column in every row; a model not read keeps no room (dima, 2026-11-25 13:01: «ui looks like a ladder»)
+- ⬜ a whole row ends in a context bar that turns where the second wind fires (FRM-591 C)
   - given a thread whose context was read and «rows: whole», the default
   - when antenna draws
   - then its row ends with a bar filled to the context in lilac, amber past the second wind's heads-up line, coral past its must line, the percent at its right
   - and the state strip runs the row's full height, thin and grey while it idles
+  - and the two lines are the pair the stash applies (`~/.claude/shelf/second-wind.json`), so an edit in herdr's settings or in cc's 🎛️ pane moves the colours within seconds; none written yet reads 55 and 65
 - ⬜ «needs you» marks only a permission ask (FRM-591 C)
   - given a thread blocked on claude code's own permission question
   - then an orange «needs you» chip sits on its blocked dot; a thread waiting on anything else shows no chip
@@ -94,7 +90,7 @@ wish: FRM-618 · legend and the other areas: [FTR.md](../FTR.md)
 - ⬜ a narrow sidebar turns antenna into a rail of numbers
   - given the sidebar's edge dragged under 160 px
   - when antenna draws
-  - then each thread is its number in the list and a small state dot, whatever Row look says, a blocked one a still dot in its own colour; the open thread's row is filled; the pinned ones come first, closed by the thin line
+  - then each thread is its number in the list and a small state dot, a blocked one a still dot in its own colour; the open thread's row is filled; the pinned ones come first, closed by the thin line
   - and a click opens the thread, a right-click the pin menu; the rail has no head, no ⚙️, no names, no space names, no details, no drag and no Tab stops
   - and «»» at the bottom («Widen the sidebar» on hover) brings the wide list back; with no thread the rail shows only that
 - ⬜ with tabs hidden the top bar names the focused thread

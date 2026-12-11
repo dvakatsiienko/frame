@@ -15,18 +15,6 @@ export const ANTENNA_KNOBS = [
         label: 'Sync order with tabs',
     },
     { default: true, key: 'antenna.details.idle', label: 'Idle time' },
-    { default: false, key: 'antenna.details.context', label: 'Context fill' },
-    {
-        choices: [
-            { label: 'Ring', value: 'ring' },
-            { label: 'Bars', value: 'bars' },
-            { label: 'Pill', value: 'pill' },
-            { label: 'Line', value: 'line' },
-        ],
-        default: 'ring',
-        key: 'antenna.details.meter',
-        label: 'Context meter',
-    },
     {
         choices: [
             { label: 'whole', value: 'whole' },
@@ -39,25 +27,6 @@ export const ANTENNA_KNOBS = [
     },
     { default: true, key: 'antenna.details.wait', label: 'Wait line' },
     { default: true, key: 'antenna.details.hot', label: 'Keep hot 🔥' },
-    { default: false, key: 'antenna.details.model', label: 'Model' },
-    {
-        choices: [
-            { label: 'Plain', value: 'plain' },
-            { label: 'Signage', value: 'signage' },
-        ],
-        default: 'signage',
-        key: 'antenna.rowLook',
-        label: 'Row look',
-    },
-    {
-        choices: [
-            { label: 'Compact', value: 'compact' },
-            { label: 'Roomy', value: 'roomy' },
-        ],
-        default: 'roomy',
-        key: 'antenna.rowHeight',
-        label: 'Row height',
-    },
 ];
 
 /** @param {Knob} knob @param {unknown} value */
