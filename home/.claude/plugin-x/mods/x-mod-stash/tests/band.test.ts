@@ -265,6 +265,28 @@ test('a session running only the standing watches reads not waiting', async ($, 
     );
 });
 
+test("an artifact page's auto-armed watch is not a wait", async ($, on) => {
+    world(on);
+    const ui = await band($);
+    await $.classic.Stop({
+        background_tasks: [
+            {
+                description:
+                    'live updates for artifact https://claude.ai/artifact/Vgx13 (auto-armed on publish)',
+                id: 'w4',
+                status: 'running',
+                type: 'monitor',
+            },
+        ],
+        last_assistant_message: 'done.',
+        session_id: SID,
+        stop_hook_active: false,
+    });
+    expect((await ui.find({ text: /^🔭/, type: 'Text' }))?.text).toBe(
+        '🔭 not waiting',
+    );
+});
+
 test('a watch named only by its watch-once.sh command is not a wait', async ($, on) => {
     world(on);
     const ui = await band($);
