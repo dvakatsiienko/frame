@@ -103,6 +103,19 @@ export const pages = [
                         control: {
                             kind: 'choice',
                             options: [
+                                { label: 'pills', value: 'pills' },
+                                { label: 'cards', value: 'cards' },
+                            ],
+                        },
+                        default: 'pills',
+                        key: 'tabs.look',
+                        title: 'tabs',
+                        why: 'the wide pills, or the new white cards being tried',
+                    },
+                    {
+                        control: {
+                            kind: 'choice',
+                            options: [
                                 { label: 'top', value: 'top' },
                                 { label: 'bottom', value: 'bottom' },
                             ],

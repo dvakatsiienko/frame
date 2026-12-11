@@ -51,6 +51,7 @@ import {
     SETTINGS_DIR,
     SETTINGS_FILE,
     nextChange,
+    tabLookIn,
     tabStatusIn,
 } from './tab-status.js';
 import { THREADS_KEY } from './thread-facts.js';
@@ -78,6 +79,20 @@ function folder(cwd) {
 
 // The program's tile from the app's table: its color, its glyph (or logo) on it; the dot says working, blocked or done.
 /** @param {Theme} t @param {PaneInfo | undefined} p */
+/**
+ * a card's state strip at its left edge: the thread's state colour, a thin grey line when it idles
+ * @param {Record<string, Color>} t @param {any} p
+ */
+function strip(t, p) {
+    const isIdle = !p?.status || p.status === 'idle';
+    return div()
+        .flex_none()
+        .w(isIdle ? 2 : 4)
+        .h(20)
+        .rounded(2)
+        .bg(isIdle ? t.idle : (t[p.status] ?? t.idle));
+}
+
 function tile(t, p) {
     const g = p?.program;
     const dot = p?.status && p.status !== 'idle' ? t[p.status] : null;
@@ -183,14 +198,18 @@ export default class TabPills extends View {
         // his «general › tab status» from x-herdr-settings' file, read again on each change to it (FRM-664:W6)
         /** @type {import('./tab-status.js').TabStatus} */
         this.tabStatus = 'visible';
+        /** @type {import('./tab-status.js').TabLook} */
+        this.tabLook = 'pills';
         cx.spawn(async (cx) => {
             for (;;) {
                 const text = await readTextFile(
                     `${home()}/${SETTINGS_FILE}`,
                 ).catch(() => /** @type {string | null} */ (null));
                 const status = tabStatusIn(text);
-                if (status !== this.tabStatus) {
+                const look = tabLookIn(text);
+                if (status !== this.tabStatus || look !== this.tabLook) {
                     this.tabStatus = status;
+                    this.tabLook = look;
                     cx.notify();
                 }
                 // a folder not made yet is asked again later, so its first write is still read
@@ -387,6 +406,8 @@ export default class TabPills extends View {
         if (this.picker) return this.picker.render();
         // hidden leaves more room for the names
         const isStatusShown = this.tabStatus === 'visible';
+        // his «tabs: pills / cards» row: the older pills stay the default while the cards are tried
+        const isCards = this.tabLook === 'cards';
         const knobs = /** @type {Record<string, unknown> | null} */ (
             shared(ANTENNA_SETTINGS)
         );
@@ -445,7 +466,10 @@ export default class TabPills extends View {
                                     .gap(9)
                                     .items_center()
                                     .text_size(SIZE.secondary)
-                                    .when(isStatusShown, (el) =>
+                                    .when(isCards, (el) =>
+                                        el.child(strip(t, p)),
+                                    )
+                                    .when(!isCards && isStatusShown, (el) =>
                                         el.child(tile(t, p)),
                                     )
                                     .child(words()),
@@ -456,24 +480,33 @@ export default class TabPills extends View {
                     )
                     .id(`pill-${c.id}`)
                     // the open tab shows whole; the others give way and cut their names
-                    .when(c.active, (el) => el.flex_none())
-                    .when(!c.active, (el) =>
-                        el.flex_shrink(1).max_w(220).min_w(0),
+                    .when(isCards && c.active, (el) =>
+                        el.flex_none().min_w(260),
                     )
+                    .when(isCards && !c.active, (el) =>
+                        el.flex_shrink(1).w(260).min_w(0),
+                    )
+                    .when(!isCards, (el) => el.flex_shrink(1).w(260).min_w(0))
                     .h_full()
                     .pl(5)
                     .pr(6)
                     .gap(9)
                     .items_center()
-                    .rounded(10)
+                    .rounded(isCards ? 10 : 13)
                     .border_1()
-                    .bg(t.raised)
+                    .when(isCards, (el) => el.bg(t.raised))
                     .cursor_pointer()
                     .text_size(SIZE.secondary)
                     .when(this.drag.isIdle(), (el) => el.tooltip(name.full))
-                    .when(c.active, (el) => el.border_color(t.foreground))
+                    .when(c.active, (el) =>
+                        isCards
+                            ? el.border_color(t.foreground)
+                            : el.bg(t.selected).border_color(t.input),
+                    )
                     .when(!c.active, (el) =>
-                        el.border_color(t.border).hover((s) => s.bg(t.hover)),
+                        el
+                            .border_color(isCards ? t.border : t.chrome)
+                            .hover((s) => s.bg(t.hover)),
                     )
                     .on_hover((isHovered, cx) => {
                         if (isHovered) this.hovered = c.id;
@@ -491,7 +524,10 @@ export default class TabPills extends View {
                             width: 200,
                         });
                     })
-                    .when(isStatusShown, (el) => el.child(tile(t, p)))
+                    .when(isCards, (el) => el.child(strip(t, p)))
+                    .when(!isCards && isStatusShown, (el) =>
+                        el.child(tile(t, p)),
+                    )
                     .child(words())
                     .child(
                         div()
@@ -570,7 +606,8 @@ export default class TabPills extends View {
                                     .h(36)
                                     .p(3)
                                     .gap(3)
-                                    .rounded(12),
+                                    .rounded(isCards ? 12 : 16)
+                                    .when(!isCards, (el) => el.bg(t.chrome)),
                             )
                             .children(space.tabs.map(pill))
                             .children(

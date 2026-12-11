@@ -22,6 +22,24 @@ export function tabStatusIn(text) {
     }
 }
 
+export const TAB_LOOK_ROW = 'tabs.look';
+
+/** @typedef {'pills' | 'cards'} TabLook */
+
+/**
+ * his «tabs» look: only a stored «cards» draws the new cards, anything else keeps the pills
+ * @param {string | null} text @returns {TabLook}
+ */
+export function tabLookIn(text) {
+    try {
+        return JSON.parse(text ?? '')?.rows?.[TAB_LOOK_ROW] === 'cards'
+            ? 'cards'
+            : 'pills';
+    } catch {
+        return 'pills';
+    }
+}
+
 /**
  * the next change to the settings folder: a folder not made yet, or a watch herdr refuses, waits instead, so the read
  * loop asks again later and never stops for the mod's life
