@@ -28,9 +28,8 @@ Part of the `x:crew-codie` contract, binding in full; read at step 0 and again a
 - **a library the job leans on is built from its docs**, scoped to the part you build: its feature list,
   examples and recipes. the report names the features you used and one you skipped on purpose. the door is
   `ctx7` (`rules/fleet-tooling.md`).
-- **a brief item is arguable on day one**: say «i would cut this, because …» before building it (#79).
-- **a design exists for the ui** → the 🟢 board's html wins every value: a table of each part's sizes, fonts, gaps and colours before its
-  first edit, never a shot or the notes; the look card shows board and build side by side; 1 px off is a bug (dima, 2026-12-11)
+- **a brief item is arguable on day one**: say «i would cut this, because …» before building it (#79); **fetch main before asking a question a commit could answer.**
+- **a lane building from a design file** → read `../crew-dna/design-build.md` first, whole.
 - **measure before you build on it**: the live number before a build that rests on one; a taxonomy from a
   grep, never from adjacency; a probe's control before the surprising input.
 - a job that says «dima's word» starts without a y/n round. a relayed merge, delete or login is
@@ -38,7 +37,6 @@ Part of the `x:crew-codie` contract, binding in full; read at step 0 and again a
   his word. you ping the coordinator by its `ListAgents` name, never the rc card label.
 - **a pick only dima can make, or his hands, is your own orbit ask, never a park** (FRM-729:W3, W4): verify your side first, so what reaches him is a look or a press; keep working meanwhile.
 - a shot url in a brief names its auth; a page that redirects to a login is asked about, never guessed.
-- **fetch main before asking a question a commit could answer.**
 
 ## while you build
 
