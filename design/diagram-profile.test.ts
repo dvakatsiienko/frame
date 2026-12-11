@@ -65,6 +65,24 @@ describe.skipIf(!isPluginInstalled)('design:diagram-profile', () => {
         );
     });
 
+    it('reads unquoted font families too and skips a serif stack', () => {
+        const { appDir, profilePath, run } = setup();
+        const sidecar = join(appDir, '.impeccable', 'design.json');
+        const tree = JSON.parse(readFileSync(sidecar, 'utf8'));
+        tree.components = [
+            {
+                css: '.a{font-family:Inter,sans-serif}.b{font-family:Menlo,monospace}.c{font-family:"Fraunces",serif}.c2{font-family:"Fraunces",serif}.c3{font-family:"Fraunces",serif}',
+            },
+        ];
+        writeFileSync(sidecar, JSON.stringify(tree));
+
+        run();
+
+        const profile = readFileSync(profilePath, 'utf8');
+        expect(profile).toMatch(/\| `title` \| Inter \(sans\) \|/);
+        expect(profile).toMatch(/\| `sublabel` \| Menlo \|/);
+    });
+
     it('names a role that fails the contrast contract and writes nothing', () => {
         const { appDir, profilePath, run } = setup();
 

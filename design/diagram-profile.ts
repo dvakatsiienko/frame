@@ -21,7 +21,7 @@ const usage = `design:diagram-profile <app dir> — an app's diagram-design prof
 
   how a role is picked, per skin (light paper = lightest opaque neutral, dark paper = darkest):
     ink       the neutral with the most contrast on paper
-    muted     the weakest neutral still at 6:1; soft: the weakest at 4.5:1
+    muted     the weakest neutral still at 4.5:1; soft is the same pick
     accent    the most saturated primary at 4.5:1 (else the best one, its lightness moved until it passes)
     link      another primary hue at 4.5:1, else the accent
     paper-2, ink-strong, rule, rule-solid, accent-tint are derived
@@ -45,6 +45,8 @@ const roleList = [
     'link',
 ] as const;
 const skinList = ['light', 'dark'] as const;
+const genericFamily =
+    /^(?:serif|sans-serif|monospace|system-ui|ui-[\w-]+|-apple-system|inherit|initial)$/i;
 const slugPattern = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const guideRelPath = 'skills/diagram-design/references/style-guide.md';
 
@@ -174,11 +176,14 @@ function readFonts(tree: unknown): Fonts {
     };
     for (const component of (tree as Sidecar).components ?? []) {
         for (const match of component.css.matchAll(
-            /font(?:-family)?\s*:([^;}]*)/g,
+            /font(-family)?\s*:([^;}]*)/g,
         )) {
-            const stack = match[1] ?? '';
-            const family = stack.match(/['"]([^'"]+)['"]/)?.[1];
-            if (!family) continue;
+            const stack = match[2] ?? '';
+            const family = match[1]
+                ? (stack.split(',')[0] ?? '').trim().replace(/^['"]|['"]$/g, '')
+                : stack.match(/['"]([^'"]+)['"]/)?.[1];
+            if (!family || genericFamily.test(family)) continue;
+            if (/serif/i.test(stack) && !/sans/i.test(stack)) continue;
             const kind = /mono/i.test(stack) ? 'mono' : 'sans';
             const name = family.replace(/ Variable$/, '');
             tally[kind].set(name, (tally[kind].get(name) ?? 0) + 1);
@@ -250,10 +255,11 @@ function moveUntil(
 ): Color {
     const isDarkPaper = lightness(paper) < 0.5;
     const moved = color.to('oklch');
-    for (let step = 0; step < 50 && !fits(moved); step++) {
+    const inGamut = () => moved.clone().to('srgb').toGamut();
+    for (let step = 0; step < 50 && !fits(inGamut()); step++) {
         moved.coords[0] = (moved.coords[0] ?? 0) + (isDarkPaper ? 0.02 : -0.02);
     }
-    return moved.to('srgb').toGamut();
+    return inGamut();
 }
 
 function bestStrong(accent: Color, paper: Color): Color {
