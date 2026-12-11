@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-11T10:38:27Z'
+updated_date: '2026-12-11T11:00:30Z'
 labels:
   - s
   - clio-main
@@ -63,4 +63,7 @@ PK-349:W2900 (2026-12-11 12:35, dima): while codie does the commit work, plan he
 PK-349:W2901 (2026-12-11 12:35, dima): I think the system comes first: the palette and the design system translated, then the implementation. since everything is redesigned, the herdr codie should build the plan with you: you draft, codie drafts its version, and you approve.
 PK-349:W2902 (2026-12-11 12:35, dima): prioritize the redesign slices: the opening screen's features, like starting you with a button, can wait; the overall redesign matters more.
 ↳ homes: W2886, W2894 → codie ran it; W2887 answered 12:25; W2888–W2891, W2899 → answered 12:40, the look first; W2892 → flyway; W2893 ✓; W2895 → boot-prefetch 190d9750; W2896–W2898 → plan; W2900–W2902 → FRM-591 spec slice order, codie's lane plan
+
+13:00 PK-349:W2903 (2026-12-11 13:00, dima, o3 steer): I judge my side, you measure yours: how efficient are Linear documents? ❓ are they actually useful and convenient for you and the lanes, or is it better to keep local specs instead of adding another place to drift?
+↳ home: answered 13:02, local specs win; PK-484 notes
 <!-- SECTION:NOTES:END -->
