@@ -427,7 +427,9 @@ export default class TabPills extends View {
                             .flex_shrink(1)
                             .min_w(0)
                             .truncate()
-                            .text_color(c.active ? t.foreground : t.muted)
+                            .text_color(
+                                c.active || isCards ? t.foreground : t.muted,
+                            )
                             .child(name.label),
                     )
                     .when(Boolean(where) && !name.isThread, (el) =>
@@ -448,17 +450,15 @@ export default class TabPills extends View {
                                 h_flex()
                                     .size_full()
                                     .min_w(0)
-                                    .pl(5)
+                                    .pl(isCards && isStatusShown ? 0 : 5)
                                     .pr(6)
-                                    .gap(9)
+                                    .gap(isCards ? 12 : 9)
                                     .items_center()
-                                    .text_size(SIZE.secondary)
+                                    .text_size(
+                                        isCards ? SIZE.main : SIZE.secondary,
+                                    )
                                     .when(isCards && isStatusShown, (el) =>
-                                        el.child(
-                                            stateStrip(t, p?.status, {
-                                                height: 20,
-                                            }),
-                                        ),
+                                        el.child(stateStrip(t, p?.status)),
                                     )
                                     .when(!isCards && isStatusShown, (el) =>
                                         el.child(tile(t, p)),
@@ -479,15 +479,29 @@ export default class TabPills extends View {
                     )
                     .when(!isCards, (el) => el.flex_shrink(1).w(260).min_w(0))
                     .h_full()
-                    .pl(5)
-                    .pr(6)
-                    .gap(9)
+                    // a card as T7 draws it: 36 px, its strip the card's full height at its left edge, 15 px words
+                    .when(isCards, (el) =>
+                        el
+                            .pl(isStatusShown ? 0 : 12)
+                            .pr(10)
+                            .gap(12)
+                            .rounded(9)
+                            .overflow_hidden()
+                            .bg(t.raised)
+                            .text_size(SIZE.main),
+                    )
+                    .when(!isCards, (el) =>
+                        el
+                            .pl(5)
+                            .pr(6)
+                            .gap(9)
+                            .rounded(13)
+                            .text_size(SIZE.secondary),
+                    )
                     .items_center()
-                    .rounded(isCards ? 10 : 13)
                     .border_1()
-                    .when(isCards, (el) => el.bg(t.raised))
                     .cursor_pointer()
-                    .text_size(SIZE.secondary)
+                    .when(isCards && c.active, (el) => el.font_semibold())
                     .when(this.drag.isIdle(), (el) => el.tooltip(name.full))
                     .when(c.active, (el) =>
                         isCards
@@ -516,7 +530,7 @@ export default class TabPills extends View {
                         });
                     })
                     .when(isCards && isStatusShown, (el) =>
-                        el.child(stateStrip(t, p?.status, { height: 20 })),
+                        el.child(stateStrip(t, p?.status)),
                     )
                     .when(!isCards && isStatusShown, (el) =>
                         el.child(tile(t, p)),
@@ -597,8 +611,8 @@ export default class TabPills extends View {
                                     .flex_shrink(1)
                                     .min_w(0)
                                     .h(36)
-                                    .p(3)
-                                    .gap(3)
+                                    .when(isCards, (el) => el.gap(8))
+                                    .when(!isCards, (el) => el.p(3).gap(3))
                                     .rounded(isCards ? 12 : 16)
                                     .when(!isCards, (el) => el.bg(t.chrome)),
                             )
