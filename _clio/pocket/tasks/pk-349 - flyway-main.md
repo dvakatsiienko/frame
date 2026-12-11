@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-11T11:42:53Z'
+updated_date: '2026-12-11T13:11:11Z'
 labels:
   - s
   - clio-main
@@ -17,22 +17,20 @@ ordinal: 1000
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 f258 Mac widgets: NotificationCenter cpu read again after his clean-up (FRM-525) — parked: 2026-12-11
-- [ ] #2 f261 linear news for dima: the 2026 releases, free, paid, useful for us (PK-484) — parked: 2026-12-11
-- [ ] #3 f262 faster commits timed right at the boot, while dima brews coffee, off the mac (FRM-741) — parked: 2026-12-11
-- [ ] #4 f263 dima hears all eight unprepared tickets, right after the boot, while the timing runs — parked: 2026-12-11
-- [ ] #5 f265 linear 2026 news walked with dima, after herdr design gaps close (PK-484) — with: dima
-- [ ] #6 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
-- [ ] #7 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
-- [ ] #8 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
-- [ ] #9 f257 ⏳ Mac overload: measure the repo copies again once commits make one — waits for: FRM-741
-- [ ] #10 f264 📅 starry batch: FRM-739 ledger cut, FRM-737 React Query lint, then the other six takes — on: 2026-12-14
-- [ ] #11 f221 📅 FRM-730 trial: thread resume a fortnight on, his verdict (adopt, shrink or delete) — on: 2026-12-15
-- [ ] #12 f217 📅 slice trial: at most two slices a pr (W2601), read its effect on merges at the halt — on: 2026-12-16
-- [ ] #13 f227 🦥 FRM-697 glide rethink: the shape-idea grill with dima — later: dima 18:10 («later, not in the mood right now»)
-- [ ] #14 f253 🦥 vellum (FRM-614): after the cv website, or after trophy-sys — later: dima 12:45
-- [ ] #15 f254 🦥 board redraws: frozen until vellum draws them (FRM-614) — later: dima 12:46
-- [ ] #16 f259 🦥 tilde: the look back at 26 Nov to 2 Dec, then what to cut (FRM-368) — later: dima 12:48 (11 or 12 Dec)
-- [ ] #17 f260 🦥 Mac overload hunt: Spotlight under real load, then the paused-sessions test (FRM-525) — later: dima 12:46
+- [ ] #2 f262 faster commits timed right at the boot, while dima brews coffee, off the mac (FRM-741) — parked: 2026-12-11
+- [ ] #3 f263 dima hears all eight unprepared tickets, right after the boot, while the timing runs — parked: 2026-12-11
+- [ ] #4 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
+- [ ] #5 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
+- [ ] #6 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
+- [ ] #7 f257 ⏳ Mac overload: measure the repo copies again once commits make one — waits for: FRM-741
+- [ ] #8 f264 📅 starry batch: FRM-739 ledger cut, FRM-737 React Query lint, then the other six takes — on: 2026-12-14
+- [ ] #9 f221 📅 FRM-730 trial: thread resume a fortnight on, his verdict (adopt, shrink or delete) — on: 2026-12-15
+- [ ] #10 f217 📅 slice trial: at most two slices a pr (W2601), read its effect on merges at the halt — on: 2026-12-16
+- [ ] #11 f227 🦥 FRM-697 glide rethink: the shape-idea grill with dima — later: dima 18:10 («later, not in the mood right now»)
+- [ ] #12 f253 🦥 vellum (FRM-614): after the cv website, or after trophy-sys — later: dima 12:45
+- [ ] #13 f254 🦥 board redraws: frozen until vellum draws them (FRM-614) — later: dima 12:46
+- [ ] #14 f259 🦥 tilde: the look back at 26 Nov to 2 Dec, then what to cut (FRM-368) — later: dima 12:48 (11 or 12 Dec)
+- [ ] #15 f260 🦥 Mac overload hunt: Spotlight under real load, then the paused-sessions test (FRM-525) — later: dima 12:46
 <!-- AC:END -->
 
 ## Implementation Notes
