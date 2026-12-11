@@ -86,9 +86,15 @@ export default class ChatHeader extends View {
             .items_center()
             // inside the column's 1 px white edge and 12 px corner (T7): a square ground would poke past the curve
             .rounded_t(11)
-            .bg(t.background)
+            .bg(
+                /** @type {Record<string, any>} */ (t).chat_glass ??
+                    t.background,
+            )
             .border_b(1)
-            .border_color(t.border)
+            // T7: ink at 12 % over the glass
+            .border_color(
+                /** @type {import('gpui-kit').Color} */ (`${t.foreground}1f`),
+            )
             .text_size(SIZE.small);
         const pane = this.thread();
         const tree = layout();

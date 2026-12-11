@@ -668,7 +668,11 @@ export default class Chat extends View {
             })
             // inside the column's 1 px white edge and 12 px corner (T7): a square ground would poke past the curve
             .rounded_b(11)
-            .bg(t.background)
+            // T7: the chat column is glass, white at 78 %
+            .bg(
+                /** @type {Record<string, any>} */ (t).chat_glass ??
+                    t.background,
+            )
             .text_color(t.foreground)
             .text_size(look.size)
             .font_family(

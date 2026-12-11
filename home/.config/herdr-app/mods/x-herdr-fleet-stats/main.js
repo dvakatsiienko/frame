@@ -194,6 +194,14 @@ export default class FleetStats extends View {
                 // the status band's own look, so the two blocks read as one band
                 .bg(t.chrome)
                 .rounded_r(12)
+                // T7's 1 px white edge round the band, this block's three sides of it
+                .border_r_1()
+                .border_t_1()
+                .border_b_1()
+                .border_color(
+                    /** @type {Record<string, any>} */ (t).panel_edge ??
+                        t.chrome,
+                )
                 .text_size(SIZE.small)
                 .text_color(t.muted)
                 // the 5h window is the plan's, the rest the fleet's: its own pill, a rule between them (his 14:32 shot)

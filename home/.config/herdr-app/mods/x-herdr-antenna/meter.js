@@ -94,11 +94,14 @@ export function contextBar(t, percent, wind = WIND) {
                     ),
             );
     };
+    // the notch lies on the seam where the next colour starts: that segment tucks 1 px under the one before, so the
+    // line moves 1 px left with it (T7 drew it 1 px past the seam, a design wisp)
     const notch = (/** @type {number} */ at) =>
         div()
             .absolute()
             .top('0px')
             .left(`${at}%`)
+            .ml(-1)
             .w('1px')
             .h_full()
             .bg(/** @type {import('gpui-kit').Color} */ (`${t.foreground}9e`));

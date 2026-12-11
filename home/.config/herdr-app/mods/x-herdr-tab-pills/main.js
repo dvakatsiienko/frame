@@ -636,6 +636,12 @@ export default class TabPills extends View {
                 .rounded(12)
                 .overflow_hidden()
                 .bg(t.chrome)
+                // T7's 1 px white edge round the bar
+                .border_1()
+                .border_color(
+                    /** @type {Record<string, any>} */ (t).panel_edge ??
+                        t.chrome,
+                )
                 .pr(8)
                 .child(lineTrout(t))
                 // the banner opens the bar; the window buttons (the layout's traffic_lights) sit over its left end

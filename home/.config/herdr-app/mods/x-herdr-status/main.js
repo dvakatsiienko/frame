@@ -156,6 +156,14 @@ export default class WorkspaceStatus extends View {
                 // the band's left end: one rounded glass strip with fleet-stats beside it
                 .bg(t.chrome)
                 .rounded_l(12)
+                // T7's 1 px white edge round the band, this block's three sides of it
+                .border_l_1()
+                .border_t_1()
+                .border_b_1()
+                .border_color(
+                    /** @type {Record<string, any>} */ (t).panel_edge ??
+                        t.chrome,
+                )
                 .text_size(SIZE.small)
                 .text_color(t.muted)
                 // T7's wave and trout drawn in ink at 28 %, the band's left end

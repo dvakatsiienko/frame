@@ -115,7 +115,10 @@ export const panelHeader = (t, text) =>
         .items_center()
         .px(14)
         .border_b_1()
-        .border_color(t.border)
+        // T7: a head's line is ink at 12 % over the glass
+        .border_color(
+            /** @type {import('gpui-kit').Color} */ (`${t.foreground}1f`),
+        )
         .text_size(SIZE.heading)
         .font_bold()
         .text_color(t.foreground)
