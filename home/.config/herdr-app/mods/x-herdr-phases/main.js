@@ -274,41 +274,45 @@ export default class Phases extends View {
         const to = this.tab.draw(stops, (run) => cx.timer.after(0, run));
         const box = to && this.steers.get(to.slice('steer-'.length));
         if (box) cx.timer.after(0, () => box.focus());
-        return v_flex()
-            .id('x-herdr-phases')
-            .font_family(sans())
-            .size_full()
-            .bg(t.chrome)
-            .on_size_change((size) => {
-                this.blockPx = size.height;
-                this.fit();
-            })
-            .child(
-                v_flex()
-                    .id('x-herdr-phases-content')
-                    .w_full()
-                    .on_size_change((size) => {
-                        this.contentPx = size.height;
-                        this.fit();
-                    })
-                    // a plan press can fail with no plan left to draw it on, so its error draws above the plan
-                    .when(Boolean(this.pressError), (el) =>
-                        el.child(
-                            div()
-                                .px(12)
-                                .pt(8)
-                                .text_size(SIZE.secondary)
-                                .text_color(t.blocked)
-                                .child(`⚠️ ${this.pressError}`),
-                        ),
-                    )
-                    .when(groups.length > 0, (el) =>
-                        el.child(
-                            this.view.phasesBlock(t, groups, (text) =>
-                                sectionHeader(t, text),
+        return (
+            v_flex()
+                .id('x-herdr-phases')
+                .font_family(sans())
+                .size_full()
+                // inside the column's 1 px white edge and 12 px corner (T7): a square ground would poke past the curve
+                .rounded_b(11)
+                .bg(t.chrome)
+                .on_size_change((size) => {
+                    this.blockPx = size.height;
+                    this.fit();
+                })
+                .child(
+                    v_flex()
+                        .id('x-herdr-phases-content')
+                        .w_full()
+                        .on_size_change((size) => {
+                            this.contentPx = size.height;
+                            this.fit();
+                        })
+                        // a plan press can fail with no plan left to draw it on, so its error draws above the plan
+                        .when(Boolean(this.pressError), (el) =>
+                            el.child(
+                                div()
+                                    .px(12)
+                                    .pt(8)
+                                    .text_size(SIZE.secondary)
+                                    .text_color(t.blocked)
+                                    .child(`⚠️ ${this.pressError}`),
+                            ),
+                        )
+                        .when(groups.length > 0, (el) =>
+                            el.child(
+                                this.view.phasesBlock(t, groups, (text) =>
+                                    sectionHeader(t, text),
+                                ),
                             ),
                         ),
-                    ),
-            );
+                )
+        );
     }
 }

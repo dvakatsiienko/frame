@@ -200,7 +200,53 @@ function unreadHot(t) {
         );
 }
 
+// the settings icon toggles (dima, 11 Dec): a press opens the popup, the next closes it. the popup says when it goes, by
+// Esc, a click elsewhere or this icon; a close this soon before a press was that press's own click-outside
+const SETTINGS_CLOSED_AT = 'antenna.settings.closedAt';
+const SAME_PRESS_MS = 400;
+/** @type {{ id: string, openedAt: number } | null} */
+let openSettings = null;
+
+/**
+ * what a press on the settings icon does
+ * @param {{ openedAt: number } | null} popup @param {number} closedAt @param {number} now
+ * @returns {'close' | 'forget' | 'open'}
+ */
+export function settingsPress(popup, closedAt, now) {
+    if (!popup) return 'open';
+    if (closedAt < popup.openedAt) return 'close';
+    return now - closedAt < SAME_PRESS_MS ? 'forget' : 'open';
+}
+
+function pressSettings() {
+    const now = Date.now();
+    const act = settingsPress(
+        openSettings,
+        Number(shared(SETTINGS_CLOSED_AT)) || 0,
+        now,
+    );
+    if (act === 'close' && openSettings) closeOverlay(openSettings.id);
+    openSettings =
+        act === 'open'
+            ? {
+                  id: openOverlay({
+                      height: POPUP_HEIGHT,
+                      kind: 'popup',
+                      mod: 'x-herdr-antenna',
+                      props: { settings: true },
+                      width: POPUP_WIDTH,
+                  }),
+                  openedAt: now,
+              }
+            : null;
+}
+
 export default class Antenna extends View {
+    // the settings popup says when it goes, so the icon's next press opens it again
+    async close() {
+        if (this.isPopup) setShared(SETTINGS_CLOSED_AT, Date.now());
+    }
+
     /** @param {unknown} _props @param {import('gpui-kit').Context} cx */
     init(_props, cx) {
         this.isPopup = Boolean(props()?.settings);
@@ -864,147 +910,143 @@ export default class Antenna extends View {
         });
         // empty space keeps the arrow: with no cursor of its own the block showed the I-beam (dima, 17:57); a row's
         // pointer and a drag's grab set their own
-        return v_flex()
-            .id('x-herdr-antenna')
-            .cursor_default()
-            .size_full()
-            .min_h(0)
-            .bg(t.chrome)
-            .text_size(SIZE.secondary)
-            .when(!isNarrow, (el) =>
-                el.child(
-                    h_flex()
-                        .px(12)
-                        .h(HEADER_HEIGHT)
-                        // T7: the list opens 8 px under the head's line
-                        .mb(8)
-                        .border_b_1()
-                        .border_color(t.border)
-                        .flex_none()
-                        .items_center()
-                        .gap(8)
-                        // T7: the 17 px emoji, 8 px, then the 16 px semibold word
-                        .child(
-                            div()
-                                .flex_none()
-                                .text_size(17)
-                                .line_height('17px')
-                                .child('📡'),
-                        )
-                        .child(
-                            div()
-                                .flex_1()
-                                .min_w(0)
-                                .truncate()
-                                .text_size(SIZE.heading - 1)
-                                .font_family(sans())
-                                .font_semibold()
-                                .text_color(t.foreground)
-                                .child('antenna'),
-                        )
-                        .when(busy.all !== null, (head) =>
-                            head.child(
+        return (
+            v_flex()
+                .id('x-herdr-antenna')
+                .cursor_default()
+                .size_full()
+                .min_h(0)
+                // inside the column's 1 px white edge and 12 px corner (T7): a square ground would poke past the curve
+                .rounded_t(11)
+                .bg(t.chrome)
+                .text_size(SIZE.secondary)
+                .when(!isNarrow, (el) =>
+                    el.child(
+                        h_flex()
+                            .px(12)
+                            .h(HEADER_HEIGHT)
+                            // T7: the list opens 8 px under the head's line
+                            .mb(8)
+                            .border_b_1()
+                            .border_color(t.border)
+                            .flex_none()
+                            .items_center()
+                            .gap(8)
+                            // T7: the 17 px emoji, 8 px, then the 16 px semibold word
+                            .child(
                                 div()
-                                    .id('an-busy')
                                     .flex_none()
-                                    .px(7)
-                                    .h(20)
-                                    .flex()
-                                    .items_center()
-                                    .rounded(4)
-                                    .bg(t.foreground)
+                                    .text_size(17)
+                                    .line_height('17px')
+                                    .child('📡'),
+                            )
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w(0)
+                                    .truncate()
+                                    .text_size(SIZE.heading - 1)
+                                    .font_family(sans())
                                     .font_semibold()
-                                    .text_size(SIZE.small)
-                                    .whitespace_nowrap()
-                                    .text_color(t.solid_foreground)
-                                    .tooltip(busyHint(busy.all ?? ''))
-                                    .child(busy.all ?? ''),
+                                    .text_color(t.foreground)
+                                    .child('antenna'),
+                            )
+                            .when(busy.all !== null, (head) =>
+                                head.child(
+                                    div()
+                                        .id('an-busy')
+                                        .flex_none()
+                                        .px(7)
+                                        .h(20)
+                                        .flex()
+                                        .items_center()
+                                        .rounded(4)
+                                        .bg(t.foreground)
+                                        .font_semibold()
+                                        .text_size(SIZE.small)
+                                        .whitespace_nowrap()
+                                        .text_color(t.solid_foreground)
+                                        .tooltip(busyHint(busy.all ?? ''))
+                                        .child(busy.all ?? ''),
+                                ),
+                            )
+                            .child(
+                                div()
+                                    .id('an-settings')
+                                    .size(26)
+                                    .flex()
+                                    .flex_none()
+                                    .items_center()
+                                    .justify_center()
+                                    .rounded(6)
+                                    .text_color(t.muted)
+                                    .cursor_pointer()
+                                    .hover((s) =>
+                                        s.bg(t.hover).text_color(t.foreground),
+                                    )
+                                    .tooltip('Antenna settings')
+                                    .on_click(() => pressSettings())
+                                    .child(
+                                        svg(
+                                            'mods/x-herdr-antenna/sliders.svg',
+                                        ).size(15),
+                                    ),
                             ),
+                    ),
+                )
+                .when(list.length === 0 && !isNarrow, (el) =>
+                    el.child(
+                        div()
+                            .px(16)
+                            .text_size(SIZE.small)
+                            .text_color(t.dim)
+                            .child(
+                                'No threads yet. A thread shows here once it reports its status.',
+                            ),
+                    ),
+                )
+                .child(
+                    this.drag
+                        .zone(
+                            v_flex()
+                                .id('an-zone')
+                                .relative()
+                                .flex_1()
+                                .min_h(0)
+                                .cursor_default(),
                         )
                         .child(
-                            div()
-                                .id('an-settings')
-                                .size(26)
-                                .flex()
-                                .flex_none()
-                                .items_center()
-                                .justify_center()
-                                .rounded(6)
-                                .text_color(t.muted)
-                                .cursor_pointer()
-                                .hover((s) =>
-                                    s.bg(t.hover).text_color(t.foreground),
-                                )
-                                .tooltip('Antenna settings')
-                                .on_click(() =>
-                                    openOverlay({
-                                        height: POPUP_HEIGHT,
-                                        kind: 'popup',
-                                        mod: 'x-herdr-antenna',
-                                        props: { settings: true },
-                                        width: POPUP_WIDTH,
-                                    }),
-                                )
-                                .child(
-                                    svg(
-                                        'mods/x-herdr-antenna/sliders.svg',
-                                    ).size(15),
-                                ),
-                        ),
-                ),
-            )
-            .when(list.length === 0 && !isNarrow, (el) =>
-                el.child(
-                    div()
-                        .px(16)
-                        .text_size(SIZE.small)
-                        .text_color(t.dim)
-                        .child(
-                            'No threads yet. A thread shows here once it reports its status.',
-                        ),
-                ),
-            )
-            .child(
-                this.drag
-                    .zone(
-                        v_flex()
-                            .id('an-zone')
-                            .relative()
-                            .flex_1()
-                            .min_h(0)
-                            .cursor_default(),
-                    )
-                    .child(
-                        v_flex()
-                            .id('an-list')
-                            .cursor_default()
-                            .flex_1()
-                            .min_h(0)
-                            .px(isNarrow ? 0 : 8)
-                            .when(!isNarrow, (el) => el.gap(4))
-                            .overflow_y_scrollbar()
-                            .children(drawn.filter(Boolean)),
-                    )
-                    .children([this.drag.ghost(t)].filter(Boolean)),
-            )
-            .when(isNarrow, (el) =>
-                el.child(
-                    h_flex()
-                        .h(28)
-                        .items_center()
-                        .justify_center()
-                        .child(
-                            div()
-                                .id('an-widen')
-                                .text_size(SIZE.secondary)
-                                .text_color(t.dim)
-                                .cursor_pointer()
-                                .hover((s) => s.text_color(t.foreground))
-                                .tooltip('Widen the sidebar')
-                                .on_click(toggleSidebar)
-                                .child('»'),
-                        ),
-                ),
-            );
+                            v_flex()
+                                .id('an-list')
+                                .cursor_default()
+                                .flex_1()
+                                .min_h(0)
+                                .px(isNarrow ? 0 : 8)
+                                .when(!isNarrow, (el) => el.gap(4))
+                                .overflow_y_scrollbar()
+                                .children(drawn.filter(Boolean)),
+                        )
+                        .children([this.drag.ghost(t)].filter(Boolean)),
+                )
+                .when(isNarrow, (el) =>
+                    el.child(
+                        h_flex()
+                            .h(28)
+                            .items_center()
+                            .justify_center()
+                            .child(
+                                div()
+                                    .id('an-widen')
+                                    .text_size(SIZE.secondary)
+                                    .text_color(t.dim)
+                                    .cursor_pointer()
+                                    .hover((s) => s.text_color(t.foreground))
+                                    .tooltip('Widen the sidebar')
+                                    .on_click(toggleSidebar)
+                                    .child('»'),
+                            ),
+                    ),
+                )
+        );
     }
 }

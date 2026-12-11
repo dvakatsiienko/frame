@@ -666,6 +666,8 @@ export default class Chat extends View {
             .on_mouse_move((e) => {
                 this.isCmdHeld = Boolean(e.modifiers.platform);
             })
+            // inside the column's 1 px white edge and 12 px corner (T7): a square ground would poke past the curve
+            .rounded_b(11)
             .bg(t.background)
             .text_color(t.foreground)
             .text_size(look.size)

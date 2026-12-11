@@ -84,6 +84,8 @@ export default class ChatHeader extends View {
             .px(10)
             .gap(4)
             .items_center()
+            // inside the column's 1 px white edge and 12 px corner (T7): a square ground would poke past the curve
+            .rounded_t(11)
             .bg(t.background)
             .border_b(1)
             .border_color(t.border)

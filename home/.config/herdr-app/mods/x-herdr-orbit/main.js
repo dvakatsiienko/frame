@@ -903,11 +903,15 @@ export default class Deck extends View {
                         .child(this.footerLine() ?? ''),
                 ),
             );
-        return v_flex()
-            .id('x-herdr-orbit')
-            .font_family(sans())
-            .size_full()
-            .bg(t.chrome)
-            .child(scrolling);
+        return (
+            v_flex()
+                .id('x-herdr-orbit')
+                .font_family(sans())
+                .size_full()
+                // inside the column's 1 px white edge and 12 px corner (T7): a square ground would poke past the curve
+                .rounded_t(11)
+                .bg(t.chrome)
+                .child(scrolling)
+        );
     }
 }

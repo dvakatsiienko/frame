@@ -289,46 +289,50 @@ export function createGlide(block, store = localStorage) {
                       .child(
                           `🛼 glide: ${lanes.length} ${lanes.length === 1 ? 'lane' : 'lanes'}`,
                       );
-            return v_flex()
-                .id('x-herdr-glide')
-                .cursor_default()
-                .font_family(sans())
-                .size_full()
-                .bg(t.chrome)
-                .on_size_change((size, cx) => {
-                    const wasRail = isRail;
-                    width = size.width;
-                    blockPx = size.height;
-                    fit();
-                    if (width < RAIL_PX !== wasRail) cx.notify();
-                })
-                .child(
-                    v_flex()
-                        .id('x-herdr-glide-scroll')
-                        .size_full()
-                        .min_w(0)
-                        .overflow_x_hidden()
-                        // the block's whole height: one dragged taller than the cap scrolls in all of it (his 16:52 shot)
-                        .overflow_y_scroll()
-                        .child(
-                            v_flex()
-                                .id('x-herdr-glide-cards')
-                                .w_full()
-                                .pb(8)
-                                .when(isRail, (el) => el.items_center())
-                                .on_size_change((size) => {
-                                    contentPx = size.height;
-                                    fit();
-                                })
-                                .when(lanes.length > 0, (el) =>
-                                    el
-                                        .child(head)
-                                        .when(!isRail, (el2) =>
-                                            el2.child(cards(t)),
-                                        ),
-                                ),
-                        ),
-                );
+            return (
+                v_flex()
+                    .id('x-herdr-glide')
+                    .cursor_default()
+                    .font_family(sans())
+                    .size_full()
+                    // inside the column's 1 px white edge and 12 px corner (T7): a square ground would poke past the curve
+                    .rounded_b(11)
+                    .bg(t.chrome)
+                    .on_size_change((size, cx) => {
+                        const wasRail = isRail;
+                        width = size.width;
+                        blockPx = size.height;
+                        fit();
+                        if (width < RAIL_PX !== wasRail) cx.notify();
+                    })
+                    .child(
+                        v_flex()
+                            .id('x-herdr-glide-scroll')
+                            .size_full()
+                            .min_w(0)
+                            .overflow_x_hidden()
+                            // the block's whole height: one dragged taller than the cap scrolls in all of it (his 16:52 shot)
+                            .overflow_y_scroll()
+                            .child(
+                                v_flex()
+                                    .id('x-herdr-glide-cards')
+                                    .w_full()
+                                    .pb(8)
+                                    .when(isRail, (el) => el.items_center())
+                                    .on_size_change((size) => {
+                                        contentPx = size.height;
+                                        fit();
+                                    })
+                                    .when(lanes.length > 0, (el) =>
+                                        el
+                                            .child(head)
+                                            .when(!isRail, (el2) =>
+                                                el2.child(cards(t)),
+                                            ),
+                                    ),
+                            ),
+                    )
+            );
         },
 
         /** his order read again from the store, after one was carried into it */
