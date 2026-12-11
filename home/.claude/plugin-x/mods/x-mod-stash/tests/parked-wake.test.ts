@@ -77,7 +77,7 @@ test('a wake already sent goes out once', async ($, on) => {
     expect(w.sent.length).toBe(1);
 });
 
-/* o75: the quiet ledger's gaps and a stuck hold raise a native alarm */
+/* o75: a parked lane's wake */
 
 const parkedWakes = (w: { submitted: string[] }) =>
     w.submitted.filter((text) => text.includes('🅿️ parked lane'));

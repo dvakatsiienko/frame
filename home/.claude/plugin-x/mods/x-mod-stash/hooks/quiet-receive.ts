@@ -130,7 +130,7 @@ async function quietAnswered($: EngineInterface, from: string) {
     await $.store.set(QUIET_ASKED, rest);
     return isQuietAnswer(at, await $.clock.now());
 }
-// a glued message the parser could not read lets its prompt in whole: the ledger still hears of it
+// a glued message the parser could not read lets its prompt in whole; its failed-open log line names it
 async function quietUnread($: EngineInterface, blocks: string[]) {
     if (!(await isQuietHome($))) return;
     const isOn = await readSwitch($, 'quiet').catch(() => true);

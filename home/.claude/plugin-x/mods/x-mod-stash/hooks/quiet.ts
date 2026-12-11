@@ -577,7 +577,7 @@ type QuietNote = {
     head: number;
 };
 
-// a log line of the desktop's own note: no member sent it, so the ledger and the sender's «held» read past it
+// a log line of the desktop's own note: no member sent it, so the sender's «held» reads past it
 export const QUIET_NOTICE = 'notice';
 
 export const QUIET_DELIVERY_TEST = /^\s*quiet delivery test ([\w-]+):/i;
