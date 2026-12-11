@@ -27,8 +27,8 @@ const CHROME_ICON = 'mods/workspace-chrome';
 
 /** @type {readonly { kind: Panel, label: string, icon: string }[]} */
 const PANELS = [
-    { icon: 'mods/files/file.svg', kind: 'files', label: 'Files' },
-    { icon: 'mods/changes/changes.svg', kind: 'changes', label: 'Changes' },
+    { icon: 'mods/files/file.svg', kind: 'files', label: 'files' },
+    { icon: 'mods/changes/changes.svg', kind: 'changes', label: 'changes' },
 ];
 
 /** an agent shows its thread's title, a shell its program (its title is a prompt), anything else its title @param {PaneLike} p */

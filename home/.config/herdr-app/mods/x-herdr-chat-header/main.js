@@ -28,7 +28,7 @@ import {
 import { SIZE, sans } from './ui-type.js';
 
 /** @typedef {import('gpui-kit').Color} Color */
-/** @typedef {Record<'background' | 'blocked' | 'border' | 'dim' | 'done' | 'foreground' | 'hover' | 'selected' | 'surface', Color>} Theme */
+/** @typedef {Record<'background' | 'blocked' | 'border' | 'dim' | 'done' | 'foreground' | 'hover' | 'selected' | 'solid' | 'solid_foreground' | 'surface', Color>} Theme */
 /** @typedef {import('./header-model.js').PaneLike & { tab: string, program?: import('herdr').Program }} Pane */
 /** @typedef {import('./header-model.js').Control} Control */
 /** @typedef {import('./header-model.js').PressKind} PressKind */
@@ -216,15 +216,15 @@ function viewSwitch(t, here, paneId, onFlip) {
     const seg = (id, label) =>
         div()
             .id(`head-view-${id}-${paneId}`)
-            .px(8)
-            .h(20)
+            .px(10)
+            .h(22)
             .flex()
             .items_center()
-            .rounded(5)
+            .rounded_full()
             .text_size(SIZE.small)
             .font_medium()
             .when(id === here, (el) =>
-                el.bg(t.selected).text_color(t.foreground),
+                el.bg(t.solid).text_color(t.solid_foreground),
             )
             .when(id !== here, (el) =>
                 el
@@ -238,10 +238,10 @@ function viewSwitch(t, here, paneId, onFlip) {
         .flex_none()
         .p(2)
         .gap(2)
-        .rounded(7)
+        .rounded_full()
         .bg(t.surface)
         .border(1)
         .border_color(t.border)
-        .child(seg('chat', 'Chat'))
-        .child(seg('terminal', 'Terminal'));
+        .child(seg('chat', 'chat'))
+        .child(seg('terminal', 'terminal'));
 }
