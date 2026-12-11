@@ -37,7 +37,7 @@ wish: FRM-618 · legend and the other areas: [FTR.md](../FTR.md)
 - ⬜ the ⚙️ cog opens antenna's settings, a small popup beside it
   - given antenna's header
   - when he clicks ⚙️
-  - then a small popup opens (never the settings window) with Group by space, Show tabs, Sync order with tabs, Idle time, rows (whole, mini or auto), Wait line (on by default, his o2) and Keep hot 🔥; each flip redraws antenna while the popup stays open, and the values live in `~/.claude/shelf/herdr-settings/settings.json` (PK-349:W1270, PK-349:W1271)
+  - then a small popup opens (never the settings window) with group by space, show tabs, sync order with tabs, idle time, rows (whole, mini or auto), wait line (on by default, his o2) and keep hot 🔥, all lowercase (FRM-591:W36); each flip redraws antenna while the popup stays open, and the values live in `~/.claude/shelf/herdr-settings/settings.json` (PK-349:W1270, PK-349:W1271)
   - and with Group by space off the rows list ungrouped in his one order, the pinned ones still on top; each detail off leaves that detail alone (PK-349:W1267)
   - and every switch starts on
   - decision: Context fill, Context meter, Model, Row look and Row height retired on dima's tick (11 Dec, FRM-591 C): the context bar shows whenever the context is known, the model pill whenever the model is; a file still holding one of them reads none
@@ -61,12 +61,12 @@ wish: FRM-618 · legend and the other areas: [FTR.md](../FTR.md)
   - and the two lines are the pair the stash applies (`~/.claude/shelf/second-wind.json`), so an edit in herdr's settings or in cc's 🎛️ pane moves the colours within seconds; none written yet reads 55 and 65
 - ⬜ «needs you» marks only a permission ask (FRM-591 C)
   - given a thread blocked on claude code's own permission question
-  - then an orange «needs you» chip sits on its blocked dot; a thread waiting on anything else shows no chip
+  - then an orange «needs you» chip sits on its second line, or on its name's line with the wait line off; a thread waiting on anything else shows no chip
   - not checked: the chip follows herdr's own «blocked» status; herdr's mod api names no kind, so «blocked means a permission prompt» is an inference
 - ⬜ rows: whole, mini or auto (FRM-591 C)
   - given settings › rows
   - then «whole» (the default) draws two-line rows, «mini» one line a row: the strip, the name cut, the idle time, a short context bar and its number; «auto» goes mini past 8 threads
-  - and a thread that needs him stays whole in mini
+  - and a thread that needs him stays whole in mini; a drag among mini and whole rows slides each by its own height, so nothing overlaps
 - ⬜ a drag orders the rows, no sort and no sound button
   - given antenna's rows
   - when he drags one within its space, or a pinned one within the pinned group

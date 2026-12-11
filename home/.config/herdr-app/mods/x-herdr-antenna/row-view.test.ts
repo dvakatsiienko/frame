@@ -39,7 +39,7 @@ vi.mock('herdr', () => ({
     shared: () => null,
 }));
 
-const { rowBody } = await import('./row-view.js');
+const { isMiniRow, rowBody } = await import('./row-view.js');
 
 // dima, 10 Dec 09:42: a dragged row showed «this view could not be re-rendered»
 test.each([true, false])(
@@ -50,17 +50,31 @@ test.each([true, false])(
             hasWaitLine,
             hot: element as never,
             isQuiet: false,
-            look: 'signage',
-            mark: element as never,
             model: 'opus 5.5',
-            more: { idle: 'idle 25m', model: ['opus 5.5'], wait: 'dima' },
+            more: { idle: 'idle 25m', wait: 'dima' },
             name: 'crow',
-            state: 'idle',
+            state: 'blocked',
             t: {},
             tail: (line) => line.child(element() as never),
         });
         expect(() => {
             for (let i = 0; i < 3; i++) body(element() as never);
         }).not.toThrow();
+    },
+);
+
+// FRM-591 C: «rows» folds a thread to one line; a thread that needs him stays whole
+test.each([
+    ['whole', 20, 'idle', false],
+    ['mini', 1, 'idle', true],
+    ['mini', 1, 'blocked', false],
+    ['auto', 8, 'working', false],
+    ['auto', 9, 'working', true],
+    ['auto', 16, 'blocked', false],
+    [undefined, 16, 'idle', false],
+])(
+    'rows %s with %i threads, a %s thread is mini: %s',
+    (rows, count, dot, isMini) => {
+        expect(isMiniRow(rows, count, dot)).toBe(isMini);
     },
 );

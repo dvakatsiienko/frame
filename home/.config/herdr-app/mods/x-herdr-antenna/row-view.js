@@ -49,6 +49,22 @@ export function rowBody({
     tail,
     foot = null,
 }) {
+    // «needs you» lights only on claude code's own permission question: the blocked dot (FRM-591 C); it sits on the wait
+    // line, or on the name line when that is off
+    const needsYou = () =>
+        div()
+            .flex_none()
+            .px(7)
+            .h(18)
+            .flex()
+            .items_center()
+            .rounded_full()
+            .bg(t.blocked)
+            .text_size(SIZE.small)
+            .font_family(sans())
+            .text_color(t.solid_foreground)
+            .font_semibold()
+            .child('needs you');
     const nameLine = () =>
         tail(
             h_flex()
@@ -82,6 +98,9 @@ export function rowBody({
                             .child(more.idle ?? ''),
                     ),
                 )
+                .when(!hasWaitLine && state === 'blocked', (el) =>
+                    el.child(needsYou()),
+                )
                 .when(Boolean(model), (el) =>
                     el.child(modelPill(t, model ?? '', effort)),
                 )
@@ -107,22 +126,7 @@ export function rowBody({
                     .items_center()
                     .overflow_hidden()
                     .whitespace_nowrap()
-                    // «needs you» lights only on claude code's own permission question: the blocked dot (FRM-591 C)
-                    .when(state === 'blocked', (el) =>
-                        el.child(
-                            div()
-                                .flex_none()
-                                .px(7)
-                                .h(18)
-                                .flex()
-                                .items_center()
-                                .rounded_full()
-                                .bg(t.blocked)
-                                .text_color(t.solid_foreground)
-                                .font_semibold()
-                                .child('needs you'),
-                        ),
-                    )
+                    .when(state === 'blocked', (el) => el.child(needsYou()))
                     .when(Boolean(more.wait), (el) =>
                         el
                             .child(
@@ -171,16 +175,28 @@ export function rowBody({
         );
 }
 
+// «rows: auto» folds to mini past this many threads: about what whole rows fill in his antenna column
+export const AUTO_FOLD_AT = 8;
+
+/**
+ * whether a thread draws as a mini row: «mini» always, «auto» past AUTO_FOLD_AT threads, «whole» never; a thread that
+ * needs him keeps its whole row
+ * @param {unknown} rows the «rows» knob @param {number} threadCount @param {string | undefined} dot
+ */
+export const isMiniRow = (rows, threadCount, dot) =>
+    dot !== 'blocked' &&
+    (rows === 'mini' || (rows === 'auto' && threadCount > AUTO_FOLD_AT));
+
 /** a mini row's height: one line (FRM-591 C) */
 export const MINI_HEIGHT = 28;
 
 /**
  * a mini row (FRM-591 C, dima's «rows: mini»): the strip, the name cut, the idle time, a short context bar and its number
  * @param {{ t: Record<string, any>, name: string, isQuiet: boolean, state: string, idle: string | null,
- *   context: number | null }} row
+ *   context: number | null, wind: import('./details.js').Wind }} row
  * @returns {(el: NativeElement) => NativeElement}
  */
-export function miniBody({ t, name, isQuiet, state, idle, context }) {
+export function miniBody({ t, name, isQuiet, state, idle, context, wind }) {
     return (el) =>
         el
             .child(stateStrip(t, state, { height: 18 }))
@@ -209,7 +225,7 @@ export function miniBody({ t, name, isQuiet, state, idle, context }) {
                     h_flex()
                         .flex_none()
                         .w(86)
-                        .child(contextBar(t, context ?? 0)),
+                        .child(contextBar(t, context ?? 0, wind)),
                 ),
             );
 }

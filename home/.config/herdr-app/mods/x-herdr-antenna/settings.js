@@ -7,14 +7,14 @@
 
 /** @type {Knob[]} */
 export const ANTENNA_KNOBS = [
-    { default: true, key: 'antenna.groupBySpace', label: 'Group by space' },
-    { default: true, key: 'antenna.showTabs', label: 'Show tabs' },
+    { default: true, key: 'antenna.groupBySpace', label: 'group by space' },
+    { default: true, key: 'antenna.showTabs', label: 'show tabs' },
     {
         default: true,
         key: 'antenna.syncTabOrder',
-        label: 'Sync order with tabs',
+        label: 'sync order with tabs',
     },
-    { default: true, key: 'antenna.details.idle', label: 'Idle time' },
+    { default: true, key: 'antenna.details.idle', label: 'idle time' },
     {
         choices: [
             { label: 'whole', value: 'whole' },
@@ -25,8 +25,8 @@ export const ANTENNA_KNOBS = [
         key: 'antenna.rows',
         label: 'rows',
     },
-    { default: true, key: 'antenna.details.wait', label: 'Wait line' },
-    { default: true, key: 'antenna.details.hot', label: 'Keep hot 🔥' },
+    { default: true, key: 'antenna.details.wait', label: 'wait line' },
+    { default: true, key: 'antenna.details.hot', label: 'keep hot 🔥' },
 ];
 
 /** @param {Knob} knob @param {unknown} value */

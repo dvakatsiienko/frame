@@ -42,7 +42,13 @@ import {
     toggledPin,
 } from './order.js';
 import { stateStrip } from './parts.js';
-import { MINI_HEIGHT, miniBody, rowBody, rowHeightOf } from './row-view.js';
+import {
+    MINI_HEIGHT,
+    isMiniRow,
+    miniBody,
+    rowBody,
+    rowHeightOf,
+} from './row-view.js';
 import { antennaRows, stopOf, tabStops } from './rows.js';
 import { antennaSettings, antennaSettingsText } from './settings.js';
 import { POPUP_HEIGHT, POPUP_WIDTH, settingsPopup } from './settings-view.js';
@@ -56,9 +62,6 @@ import {
     sessionName,
 } from './thread-names.js';
 import { HEADER_HEIGHT, SIZE, sans } from './ui-type.js';
-
-// «rows: auto» folds to mini past this many threads: about what whole rows fill in his antenna column
-const AUTO_FOLD_AT = 8;
 
 /** @typedef {Record<string, import('gpui-kit').Color> & import('./drag-view.js').DragTheme} Theme */
 /** @typedef {import('gpui-kit').Context} Context */
@@ -611,9 +614,9 @@ export default class Antenna extends View {
         const rowHeight = rowHeightOf(hasWaitLine, true);
         // «rows»: whole, mini, or auto, which folds to mini once the threads pass what whole rows hold (FRM-591 C)
         const threadCount = rows.filter((r) => r.kind === 'thread').length;
-        const isFolded =
-            knobs['antenna.rows'] === 'mini' ||
-            (knobs['antenna.rows'] === 'auto' && threadCount > AUTO_FOLD_AT);
+        /** @param {string | undefined} dot */
+        const isMiniOf = (dot) =>
+            isMiniRow(knobs['antenna.rows'], threadCount, dot);
         const drawn = rows.map((r) => {
             if (r.kind === 'pins') return isNarrow ? null : this.pinsHeader(t);
             if (r.kind === 'unpinned') return this.pinsBreak(t, isNarrow);
@@ -689,8 +692,7 @@ export default class Antenna extends View {
                         ),
                     );
             const isQuiet = shown.dot === 'idle' && !a.focused;
-            // a thread that needs him keeps its whole row in mini
-            const isMini = isFolded && shown.dot !== 'blocked';
+            const isMini = isMiniOf(shown.dot);
             const context =
                 typeof state?.context === 'number' ? state.context : null;
             const more = rowDetails(knobs, state, shown.time);
@@ -708,6 +710,7 @@ export default class Antenna extends View {
                       name: r.name,
                       state: shown.dot,
                       t,
+                      wind: this.wind,
                   })
                 : rowBody({
                       effort: state?.effort ?? null,
@@ -755,6 +758,13 @@ export default class Antenna extends View {
                                         .items_center(),
                                 ),
                             places: members.length,
+                            // mini rows and the whole rows of threads that need him differ, so each place keeps its own
+                            sizes: () =>
+                                members.map((m) =>
+                                    isMiniOf(dots.get(m)?.dot)
+                                        ? MINI_HEIGHT
+                                        : rowHeight,
+                                ),
                             targetFor: (/** @type {Dragged} */ held) =>
                                 held.group === group ? at : null,
                         },

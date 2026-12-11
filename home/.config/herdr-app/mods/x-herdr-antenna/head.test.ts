@@ -181,7 +181,7 @@ test('the context meter turns on the lines the stash applies, whichever editor s
     );
     at.files.set(
         '/Users/me/.claude/shelf/herdr-settings/settings.json',
-        JSON.stringify({ rows: { 'antenna.details.context': true } }),
+        JSON.stringify({ rows: { 'antenna.details.idle': true } }),
     );
     drawn([]);
     const view = new Antenna();
