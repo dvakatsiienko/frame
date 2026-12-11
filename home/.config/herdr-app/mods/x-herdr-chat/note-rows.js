@@ -9,6 +9,9 @@ import { NO_WHY, THUMBS } from './note-text.js';
 /** @typedef {import('./row-model.js').Row} Row */
 
 const NOTE_ROW = /#note-(.+)$/;
+// T7's cards say where a note stands in the bell's words: a draft is parked, a waiting one ready
+/** @type {Record<string, string>} */
+const CARD_WORDS = { draft: 'parked', waiting: 'ready' };
 
 /** the thread has it, or herdr is sending it @param {Note} note */
 const isOnItsWay = (note) =>
@@ -47,7 +50,7 @@ export const noteRows = (row, notes, isMarked = () => true) =>
                 // T7 numbers a message's notes in the order he made them, the same number its words carry
                 number: i + 1,
                 tone: toneOf(note),
-                word: stateWord(note),
+                word: CARD_WORDS[stateWord(note)] ?? stateWord(note),
             },
             pictures: [],
             replyId: null,

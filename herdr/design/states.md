@@ -429,8 +429,8 @@ shot: [chat-notes](states/chat-notes.png)
 shot: [chat-notes](states/chat-notes.png) (before T7's cards)
 - **joined** — the thread has it: an ink 4.5 % card, radius 8, a 3 px green strip (done), its number, his words whole in dark grey, «😋 joined» in ink
 - **sending, sent** — on its way: the same, with its word
-- **parked** — only when its words are not painted: the strip in yellow (note_parked), «🛎️ draft»
-- **ready** — only when its words are not painted: the strip in blue (note_waits), «🍕 waiting»
+- **parked** — only when its words are not painted: the strip in yellow (note_parked), «🛎️ parked»
+- **ready** — only when its words are not painted: the strip in blue (note_waits), «🍕 ready»
 - **hover** — pointer on it: the hover wash
 - **side** — on his message or on a reply: right or left
 
