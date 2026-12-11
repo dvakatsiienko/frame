@@ -202,76 +202,69 @@ describe('the paint read', () => {
     });
 });
 
-// the two runs below open headless Chrome through agent-browser; a machine without it runs the reads above only
-describe.skipIf(Bun.spawnSync(['which', 'agent-browser']).exitCode !== 0)(
-    'the command, on a real page',
-    () => {
-        it('names a button radius a pixel apart and exits 1; equal pages exit 0', () => {
-            const board = join(fixtures, 'board.html');
-            const build = join(fixtures, 'build.html');
-            const red = runScript('board-diff', [
+// the two runs below open headless Chrome through agent-browser, dima's mac only: a CI run, the runner twin included (empty HOME,
+// no Chrome profile), and a machine without it run the reads above
+const hasBrowser =
+    !process.env.CI &&
+    Bun.spawnSync(['which', 'agent-browser'], { timeout: 10_000 }).exitCode ===
+        0;
+describe.skipIf(!hasBrowser)('the command, on a real page', () => {
+    it('names a button radius a pixel apart and exits 1; equal pages exit 0', () => {
+        const board = join(fixtures, 'board.html');
+        const build = join(fixtures, 'build.html');
+        const red = runScript('board-diff', [
+            board,
+            build,
+            '--part',
+            '[data-part=send]',
+        ]);
+        expect(red.status).toBe(1);
+        expect(red.stdout).toContain('element border-top-left-radius');
+        expect(red.stdout).toContain('board 6px → build 5px');
+        expect(
+            runScript('board-diff', [
                 board,
-                build,
+                board,
                 '--part',
                 '[data-part=send]',
-            ]);
-            expect(red.status).toBe(1);
-            expect(red.stdout).toContain('element border-top-left-radius');
-            expect(red.stdout).toContain('board 6px → build 5px');
-            expect(
-                runScript('board-diff', [
-                    board,
-                    board,
-                    '--part',
-                    '[data-part=send]',
-                ]).status,
-            ).toBe(0);
-        }, 60_000);
+            ]).status,
+        ).toBe(0);
+    }, 60_000);
 
-        it('reads a window shot: a flat bar misses its gradient, edges and top light; the board against its own render misses nothing', () => {
-            const out = mkdtempSync(join(tmpdir(), 'board-diff-test-'));
-            const flat = Uint8Array.from(
-                { length: 400 * 200 * 4 },
-                (_, index) => 255,
-            );
-            const flatShot = join(out, 'flat.png');
-            writeFileSync(
-                flatShot,
-                encodePng({ data: flat, height: 200, width: 400 }),
-            );
-            const args = [
-                '--viewport',
-                '200x100',
-                '--out',
-                out,
-                '--part',
-                'span',
-            ];
-            const red = runScript('board-diff', [
+    it('reads a window shot: a flat bar misses its gradient, edges and top light; the board against its own render misses nothing', () => {
+        const out = mkdtempSync(join(tmpdir(), 'board-diff-test-'));
+        const flat = Uint8Array.from(
+            { length: 400 * 200 * 4 },
+            (_, index) => 255,
+        );
+        const flatShot = join(out, 'flat.png');
+        writeFileSync(
+            flatShot,
+            encodePng({ data: flat, height: 200, width: 400 }),
+        );
+        const args = ['--viewport', '200x100', '--out', out, '--part', 'span'];
+        const red = runScript('board-diff', [
+            join(fixtures, 'bar.html'),
+            flatShot,
+            ...args,
+        ]);
+        expect(red.status).toBe(1);
+        for (const layer of [
+            'inner edge top missing',
+            'top light missing',
+            'gradient left→right missing',
+        ])
+            expect(red.stdout).toContain(layer);
+        expect(readFileSync(join(out, 'board.png')).length).toBeGreaterThan(0);
+        expect(
+            runScript('board-diff', [
                 join(fixtures, 'bar.html'),
-                flatShot,
+                join(out, 'board.png'),
                 ...args,
-            ]);
-            expect(red.status).toBe(1);
-            for (const layer of [
-                'inner edge top missing',
-                'top light missing',
-                'gradient left→right missing',
-            ])
-                expect(red.stdout).toContain(layer);
-            expect(readFileSync(join(out, 'board.png')).length).toBeGreaterThan(
-                0,
-            );
-            expect(
-                runScript('board-diff', [
-                    join(fixtures, 'bar.html'),
-                    join(out, 'board.png'),
-                    ...args,
-                ]).status,
-            ).toBe(0);
-        }, 90_000);
-    },
-);
+            ]).status,
+        ).toBe(0);
+    }, 90_000);
+});
 
 const EDGE_INK = [27, 32, 36];
 const FILTERS = [0, 1, 2, 3, 4];
