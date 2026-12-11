@@ -1,6 +1,6 @@
 // x-herdr-tab-pills: the top bar's tabs as pills, a clone of herdr's `terminals-bar` (0.1.16). a pill shows its tab's
 // program tile with a status dot, the thread's own name (as the agents list publishes it) or the tab's, and its folder;
-// the space chip opens our copy of herdr's picker. changed from the original: every colour comes from theme() (the layout's
+// the banner opens our copy of herdr's picker. changed from the original: every colour comes from theme() (the layout's
 // `colors` block sets `chrome`, `selected` and `input` for the tray, the shown pill and its edge), a × that asks before
 // it ends something, no window buttons, no palette button, no + (it lives in x-herdr-chat-header).
 
@@ -21,9 +21,9 @@ import {
     spaces,
     theme,
     watchFolder,
-    window as win,
 } from 'herdr';
 
+import { banner, lineTrout } from './banner.js';
 import { askDialog } from './close-ask.js';
 import { closePressAfter, closePressedAt } from './close-press.js';
 import { createListDrag } from './drag-view.js';
@@ -395,7 +395,6 @@ export default class TabPills extends View {
         const space = spaces().find((p) => p.active);
         if (!space) return div();
         const all = panes();
-        const w = win();
         const names = /** @type {Record<string, string> | null} */ (
             shared(NAMES_KEY)
         );
@@ -529,41 +528,24 @@ export default class TabPills extends View {
                 .items_center()
                 // a wheel or a swipe over the bar is swallowed here: it never switches a tab
                 .on_scroll_wheel(swallow)
-                // macOS: the window buttons sit here (the layout's traffic_lights)
-                .when(
-                    w?.platform === 'macos' &&
-                        w.titlebar === 'none' &&
-                        !w.fullscreen,
-                    (el) => el.pl(72),
-                )
+                .relative()
+                .rounded(12)
+                .overflow_hidden()
+                .bg(t.chrome)
+                .pr(8)
+                .child(lineTrout(t))
+                // the banner opens the bar; the window buttons (the layout's traffic_lights) sit over its left end
                 .child(
-                    own(h_flex())
+                    own(div())
                         .id('pills-space')
                         .flex_none()
-                        .h(30)
-                        .pl(10)
-                        .pr(12)
-                        .gap(8)
-                        .items_center()
-                        .rounded_full()
-                        .bg(t.raised)
                         .cursor_pointer()
-                        .text_size(SIZE.secondary)
-                        .text_color(t.dim)
-                        .hover((s) => s.text_color(t.foreground))
-                        .tooltip('Go to a tab in any space')
+                        .tooltip(`Go to a tab in any space (${space.name})`)
                         // this mod's own overlay (mod.json) is the picker
                         .on_click(() =>
                             run('mod.open', { name: 'x-herdr-tab-pills' }),
                         )
-                        .child(svg('mods/x-herdr-tab-pills/stack.svg').size(15))
-                        .child(
-                            div()
-                                .max_w(160)
-                                .truncate()
-                                .text_color(t.foreground)
-                                .child(space.name),
-                        ),
+                        .child(banner(t)),
                 )
                 .when(isTabsHidden, (el) => el.child(this.focusedThread(t)))
                 .when(!isTabsHidden, (el) =>
