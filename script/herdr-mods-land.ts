@@ -1,7 +1,8 @@
 // Lands our herdr mods from frame into herdr's mods folder as real folders: herdr reloads a real folder on save and
 // never a link, so frame stays the source and one landing write reaches dima's window.
-// Usage: bun run herdr-mods:land <mod> [--dry] · bun run herdr-mods:land --watch [mod…] · bun run herdr-mods:land --layout playground
+// Usage: bun run herdr-mods:land <mod> [--dry] · bun run herdr-mods:land --watch [mod…] · bun run herdr-mods:land --layout|--theme <name>
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
     copyFileSync,
     existsSync,
@@ -14,6 +15,7 @@ import {
     rmSync,
     statSync,
     watch,
+    writeFileSync,
 } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -28,8 +30,16 @@ const targetRoot = join(
     process.env.HERDR_APP_HOME ?? join(homedir(), '.config/herdr-app'),
     'mods',
 );
-// the layouts that are frame's to write; every other one in herdr's home is his, or herdr's own
-const LAYOUTS = ['playground'];
+// the layouts and themes that are frame's to write; every other one in herdr's home is his, or herdr's own
+const OWNED = {
+    layouts: ['playground', 'itrout'],
+    themes: ['itrout-light', 'itrout-dark'],
+} as const;
+type OwnedKind = keyof typeof OWNED;
+// what each owned file looked like when frame last wrote it: a live file still equal to it is ours to replace
+const recordRoot =
+    process.env.HERDR_LAND_RECORD ??
+    join(homedir(), '.local/state/x/herdr-land');
 // a save settles this long before it lands, so an editor's burst of writes reaches his window as one
 const SETTLE_MS = 400;
 const SWEEP_MS = 1000;
@@ -44,7 +54,10 @@ if (args.includes('--help') || (!named.length && !args.includes('--watch'))) {
     );
     console.log('       bun run herdr-mods:land --watch [mod…]');
     console.log(
-        `       bun run herdr-mods:land --layout <${LAYOUTS.join('|')}> [--dry]   (a new layout file; one that stands there with other content is left alone)`,
+        `       bun run herdr-mods:land --layout <${OWNED.layouts.join('|')}> [--dry]`,
+    );
+    console.log(
+        `       bun run herdr-mods:land --theme <${OWNED.themes.join('|')}> [--dry]   (replaced only while it is still what frame last wrote)`,
     );
     console.log(
         `  copies ${sourceRoot}/<mod> into ${targetRoot}/<mod>, changed files only; --watch lands each save that passes herdr-app check`,
@@ -52,8 +65,14 @@ if (args.includes('--help') || (!named.length && !args.includes('--watch'))) {
     process.exit(args.includes('--help') ? 0 : 2);
 }
 
-if (args.includes('--layout')) {
-    if (!landLayout(named[0] ?? '', args.includes('--dry'))) process.exit(1);
+const ownedKind: OwnedKind | null = args.includes('--layout')
+    ? 'layouts'
+    : args.includes('--theme')
+      ? 'themes'
+      : null;
+if (ownedKind) {
+    if (!landOwned(ownedKind, named[0] ?? '', args.includes('--dry')))
+        process.exit(1);
 } else if (args.includes('--watch'))
     watchMods(named.length ? named : ourMods());
 else {
@@ -288,34 +307,57 @@ function land(mod: string, isDry: boolean, isChecked = false) {
     return true;
 }
 
-/** a layout file of ours into herdr's layouts; a file already there is never written over, since he may have changed it */
-function landLayout(name: string, isDry: boolean) {
+/**
+ * a layout or theme of ours into herdr's home: a new file is copied; one there is replaced only while it is still what
+ * frame last wrote, since a change he made in the app would be lost otherwise
+ */
+function landOwned(kind: OwnedKind, name: string, isDry: boolean) {
     const refuse = (why: string) => {
         console.error(`herdr-mods:land: ${why}`);
         return false;
     };
-    if (!LAYOUTS.includes(name))
+    if (!(OWNED[kind] as readonly string[]).includes(name))
         return refuse(
-            `«${name}» is not a layout frame lands (${LAYOUTS.join(', ')}): his own layouts are his`,
+            `«${name}» is not one of the ${kind} frame lands (${OWNED[kind].join(', ')}): his own are his`,
         );
-    const source = join(sourceRoot, '../layouts', `${name}.json`);
-    const target = join(targetRoot, '../layouts', `${name}.json`);
+    const source = join(sourceRoot, '..', kind, `${name}.json`);
+    const target = join(targetRoot, '..', kind, `${name}.json`);
+    const record = join(recordRoot, `${kind}-${name}.sha256`);
+    const ours = readFileSync(source);
     if (existsSync(target)) {
-        if (!readFileSync(target).equals(readFileSync(source)))
-            return refuse(
-                `${target} stands there with other content, left as it is`,
+        const live = readFileSync(target);
+        if (live.equals(ours)) {
+            if (!isDry) writeRecord(record, ours);
+            console.log(
+                `herdr-mods:land: ${name} is already landed, nothing to write`,
             );
-        console.log(
-            `herdr-mods:land: ${name} is already landed, nothing to write`,
-        );
-        return true;
+            return true;
+        }
+        const last = existsSync(record)
+            ? readFileSync(record, 'utf8').trim()
+            : null;
+        if (last !== sha(live))
+            return refuse(
+                `${target} was changed outside frame since frame last wrote it, left as it is: fold the change into ${source} first`,
+            );
     }
     console.log(`herdr-mods:land: ${isDry ? 'would ' : ''}copy ${target}`);
     if (isDry) return true;
-    const temp = join(targetRoot, '../layouts', `.${name}.landing`);
+    mkdirSync(join(targetRoot, '..', kind), { recursive: true });
+    const temp = join(targetRoot, '..', kind, `.${name}.landing`);
     copyFileSync(source, temp);
     renameSync(temp, target);
+    writeRecord(record, ours);
     return true;
+}
+
+function sha(data: Buffer) {
+    return createHash('sha256').update(data).digest('hex');
+}
+
+function writeRecord(record: string, data: Buffer) {
+    mkdirSync(recordRoot, { recursive: true });
+    writeFileSync(record, `${sha(data)}\n`);
 }
 
 function stamp() {

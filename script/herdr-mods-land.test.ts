@@ -37,6 +37,7 @@ function fixture() {
     const env = {
         ...process.env,
         HERDR_APP_HOME: home,
+        HERDR_LAND_RECORD: join(root, 'record'),
         HERDR_MODS_SOURCE: source,
         PATH: `${bin}:${process.env.PATH}`,
     };
@@ -246,7 +247,7 @@ describe('a land of a layout writes one new file', () => {
         const { env, source } = fixture();
         const his = join(env.HERDR_APP_HOME ?? '', 'layouts');
         for (const dir of [join(source, '../layouts'), his]) mkdirSync(dir);
-        for (const name of ['playground', 'itrout-light'])
+        for (const name of ['playground', 'itrout', 'itrout-light'])
             writeFileSync(join(source, `../layouts/${name}.json`), '{"a":1}');
         return { env, his };
     };
@@ -258,6 +259,45 @@ describe('a land of a layout writes one new file', () => {
         expect(readFileSync(landed, 'utf8')).toBe('{"a":1}');
         const again = run(env, '--layout', 'playground');
         expect(again.stdout).toContain('already landed');
+    });
+
+    test('a file frame wrote last is replaced by the next land', () => {
+        const { env, his } = layouts();
+        expect(run(env, '--layout', 'itrout').status).toBe(0);
+        const source = join(
+            env.HERDR_MODS_SOURCE ?? '',
+            '../layouts/itrout.json',
+        );
+        writeFileSync(source, '{"a":2}');
+        expect(run(env, '--layout', 'itrout').status).toBe(0);
+        expect(readFileSync(join(his, 'itrout.json'), 'utf8')).toBe('{"a":2}');
+    });
+
+    test('a file he changed after the last land is left as it is', () => {
+        const { env, his } = layouts();
+        expect(run(env, '--layout', 'itrout').status).toBe(0);
+        const landed = join(his, 'itrout.json');
+        writeFileSync(landed, '{"his":1}');
+        const source = join(
+            env.HERDR_MODS_SOURCE ?? '',
+            '../layouts/itrout.json',
+        );
+        writeFileSync(source, '{"a":2}');
+        expect(run(env, '--layout', 'itrout').status).toBe(1);
+        expect(readFileSync(landed, 'utf8')).toBe('{"his":1}');
+    });
+
+    test('a theme lands into themes/, a layout name is no theme', () => {
+        const { env } = layouts();
+        const source = join(env.HERDR_MODS_SOURCE ?? '', '../themes');
+        mkdirSync(source);
+        writeFileSync(join(source, 'itrout-dark.json'), '{"t":1}');
+        expect(run(env, '--theme', 'itrout-dark').status).toBe(0);
+        const home = env.HERDR_APP_HOME ?? '';
+        expect(
+            readFileSync(join(home, 'themes/itrout-dark.json'), 'utf8'),
+        ).toBe('{"t":1}');
+        expect(run(env, '--theme', 'itrout').status).toBe(1);
     });
 
     test('a file there with other content is left as it is', () => {

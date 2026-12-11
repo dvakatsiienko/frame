@@ -51,6 +51,7 @@ dima's words:
 
 - **pretty and sharp, no clunky UI.** a shot of every visible change goes to him; a sixth sense on a herdr chunk grades the look by taste, and a look it dislikes does not pass
 - **ux first, hotkeys welcome.** every state, input and edge he meets counts; `x:guide-ui-ux` holds the defaults
+- **a hotkey is drawn as key caps, a chord joined by «+»** (`⌘` + `W`), caps with no «+» only for keys pressed one after another (dima, 2026-12-11)
 - **Tab and hotkeys are core modules, his main navigation door into herdr**: one Tab loop every mod joins, robust, sharp and scalable, beside the hotkeys; a herdr codie maintains them with special care, and a change that regresses either never lands (dima, 2026-11-20 15:19 and 15:22; FRM-673)
 - **every feature gets its settings row**, the essential knobs only, in one clean settings surface
 - **slipstream first** wherever he talks to a thread: a send that joins the next turn before a send that starts one, each with visible feedback

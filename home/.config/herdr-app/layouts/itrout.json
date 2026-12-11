@@ -1,0 +1,315 @@
+{
+    "background": "canvas",
+    "children": [
+        {
+            "content": {
+                "mod": "x-herdr-tab-pills"
+            },
+            "id": "tabs",
+            "size": {
+                "px": 38
+            },
+            "type": "block",
+            "window_drag": true
+        },
+        {
+            "children": [
+                {
+                    "children": [
+                        {
+                            "content": {
+                                "mod": "x-herdr-antenna"
+                            },
+                            "id": "antenna",
+                            "size": {
+                                "weight": 1
+                            },
+                            "type": "block"
+                        },
+                        {
+                            "content": {
+                                "mod": "x-herdr-glide",
+                                "props": {
+                                    "block": "glide"
+                                }
+                            },
+                            "id": "glide",
+                            "size": {
+                                "px": 1
+                            },
+                            "type": "block"
+                        }
+                    ],
+                    "corners": {
+                        "outside": "canvas",
+                        "radii": [11, 11, 11, 11]
+                    },
+                    "id": "sidebar",
+                    "max": 480,
+                    "min": 44,
+                    "size": {
+                        "px": 279
+                    },
+                    "type": "column"
+                },
+                {
+                    "children": [
+                        {
+                            "children": [
+                                {
+                                    "active": "chat",
+                                    "children": [
+                                        {
+                                            "children": [
+                                                {
+                                                    "content": {
+                                                        "mod": "x-herdr-chat-header",
+                                                        "props": {
+                                                            "other": "main",
+                                                            "stack": "views",
+                                                            "tabButtons": true,
+                                                            "view": "chat"
+                                                        }
+                                                    },
+                                                    "id": "chat-header",
+                                                    "size": {
+                                                        "px": 40
+                                                    },
+                                                    "type": "block"
+                                                },
+                                                {
+                                                    "content": {
+                                                        "mod": "x-herdr-chat",
+                                                        "props": {
+                                                            "other": "main",
+                                                            "self": "chat",
+                                                            "stack": "views"
+                                                        }
+                                                    },
+                                                    "id": "chat-body",
+                                                    "size": {
+                                                        "weight": 1
+                                                    },
+                                                    "type": "block"
+                                                }
+                                            ],
+                                            "id": "chat",
+                                            "type": "column"
+                                        },
+                                        {
+                                            "content": {
+                                                "pane": {
+                                                    "background": "background",
+                                                    "border": {
+                                                        "color": "border",
+                                                        "width": 0
+                                                    },
+                                                    "focus": {
+                                                        "color": "input",
+                                                        "width": 0
+                                                    },
+                                                    "gap": 8,
+                                                    "header": {
+                                                        "content": {
+                                                            "mod": "x-herdr-chat-header",
+                                                            "props": {
+                                                                "other": "chat",
+                                                                "stack": "views",
+                                                                "tabButtons": true,
+                                                                "view": "terminal"
+                                                            }
+                                                        },
+                                                        "height": 40,
+                                                        "position": "top",
+                                                        "reveal": "always"
+                                                    },
+                                                    "lone": true,
+                                                    "radius": 0
+                                                },
+                                                "tab": "active"
+                                            },
+                                            "id": "main",
+                                            "title": "Terminal",
+                                            "type": "block"
+                                        }
+                                    ],
+                                    "corners": {
+                                        "outside": "canvas",
+                                        "radii": [11, 11, 11, 11]
+                                    },
+                                    "id": "views",
+                                    "type": "stack"
+                                },
+                                {
+                                    "children": [
+                                        {
+                                            "active": "changes",
+                                            "children": [
+                                                {
+                                                    "content": {
+                                                        "mod": "files"
+                                                    },
+                                                    "id": "files",
+                                                    "type": "block"
+                                                },
+                                                {
+                                                    "content": {
+                                                        "mod": "changes"
+                                                    },
+                                                    "id": "changes",
+                                                    "type": "block"
+                                                }
+                                            ],
+                                            "id": "panel-body",
+                                            "type": "stack"
+                                        }
+                                    ],
+                                    "hidden": true,
+                                    "id": "panel",
+                                    "max": 900,
+                                    "min": 280,
+                                    "size": {
+                                        "px": 368
+                                    },
+                                    "type": "column"
+                                }
+                            ],
+                            "id": "work-body",
+                            "size": {
+                                "weight": 1
+                            },
+                            "type": "row"
+                        },
+                        {
+                            "children": [
+                                {
+                                    "content": {
+                                        "mod": "x-herdr-terminal-header"
+                                    },
+                                    "id": "tray-head",
+                                    "size": {
+                                        "px": 30
+                                    },
+                                    "type": "block"
+                                },
+                                {
+                                    "active": "qt-none",
+                                    "children": [
+                                        {
+                                            "content": {
+                                                "mod": "x-herdr-terminal-header",
+                                                "props": {
+                                                    "empty": true
+                                                }
+                                            },
+                                            "id": "qt-none",
+                                            "type": "block"
+                                        }
+                                    ],
+                                    "id": "tray-terms",
+                                    "type": "stack"
+                                }
+                            ],
+                            "hidden": true,
+                            "id": "tray",
+                            "min": 120,
+                            "size": {
+                                "px": 300
+                            },
+                            "type": "column"
+                        }
+                    ],
+                    "id": "work-split",
+                    "size": {
+                        "weight": 1
+                    },
+                    "type": "column"
+                },
+                {
+                    "children": [
+                        {
+                            "content": {
+                                "mod": "x-herdr-orbit"
+                            },
+                            "id": "orbit",
+                            "size": {
+                                "weight": 1
+                            },
+                            "type": "block"
+                        },
+                        {
+                            "content": {
+                                "mod": "x-herdr-phases",
+                                "props": {
+                                    "block": "phases"
+                                }
+                            },
+                            "id": "phases",
+                            "size": {
+                                "px": 1
+                            },
+                            "type": "block"
+                        }
+                    ],
+                    "corners": {
+                        "outside": "canvas",
+                        "radii": [11, 11, 11, 11]
+                    },
+                    "id": "deck",
+                    "size": {
+                        "px": 517
+                    },
+                    "type": "column"
+                }
+            ],
+            "gap": 8,
+            "id": "body",
+            "size": {
+                "weight": 1
+            },
+            "type": "row"
+        },
+        {
+            "children": [
+                {
+                    "content": {
+                        "mod": "x-herdr-status"
+                    },
+                    "id": "status",
+                    "size": {
+                        "weight": 1
+                    },
+                    "type": "block"
+                },
+                {
+                    "content": {
+                        "mod": "x-herdr-fleet-stats"
+                    },
+                    "id": "fleet-stats",
+                    "size": {
+                        "px": 880
+                    },
+                    "type": "block"
+                }
+            ],
+            "id": "band",
+            "size": {
+                "px": 28
+            },
+            "type": "row"
+        }
+    ],
+    "font_size": 15,
+    "gap": 8,
+    "id": "root",
+    "padding": [6, 6],
+    "preview": "layouts/itrout.svg",
+    "theme": {
+        "dark": "itrout-dark",
+        "light": "itrout-light"
+    },
+    "titlebar": "none",
+    "traffic_lights": [16, 18],
+    "type": "column",
+    "ui_font": "Barlow"
+}
