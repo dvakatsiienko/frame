@@ -13,6 +13,7 @@ import { createMessageRowFiles, hisColumn } from './message-row-files.js';
 import { linkNotes } from './note-links.js';
 import { markColor, noteMarks, toneColor } from './note-marks.js';
 import { noteIdOf, noteRows } from './note-rows.js';
+import { pearlLayers } from './pearl.js';
 import { clockOf, firstWords } from './relay.js';
 import { sideNoteRow, sideNotesByRow } from './side-notes.js';
 import { SIDE_FOLD, sideFace, sideFrame } from './side-row.js';
@@ -172,6 +173,10 @@ export function createMessageRows(deps) {
                                   row.isWaiting
                                       ? tint(t.foreground, '42')
                                       : (t.mine_edge ?? tint(t.accent, '4d')),
+                              )
+                              .relative()
+                              .when(!row.isWaiting, (el) =>
+                                  el.children(pearlLayers(t) ?? []),
                               )
                               .child(words)
                         : null,

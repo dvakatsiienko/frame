@@ -60,6 +60,8 @@
         "meter_sea_soft": "#b9dcf6",
         "mine": "#f4f2f7",
         "mine_edge": "#e4e0ea",
+        "mine_from": "#f7f1f5",
+        "mine_to": "#f2f2f8",
         "muted": "#454c52",
         "needs_you": "#ffa43d",
         "note_parked": "#a37a00",
