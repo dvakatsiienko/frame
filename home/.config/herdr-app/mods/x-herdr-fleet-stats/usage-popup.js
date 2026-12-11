@@ -22,7 +22,8 @@ function spec(usage, at) {
     const rows = Object.values(usage?.rate_limits ?? {}).filter(
         (w) => typeof w?.used_percentage === 'number',
     ).length;
-    const height = 34 + Math.max(1, rows) * 58 + 30 + 10;
+    // its 6 px padding above and below, as T11's small pop-ups
+    const height = 34 + Math.max(1, rows) * 58 + 30 + 12;
     return {
         at: {
             x: Math.max(4, at.x - USAGE_POPUP_W + 60),

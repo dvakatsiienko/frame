@@ -85,12 +85,12 @@ export default class ChatSettings extends View {
         const look = lookOf(shared(LOOK_KEY));
         return v_flex()
             .w_full()
-            .p(5)
+            .p(6)
             .bg(t.popover)
             .text_size(SIZE.secondary)
             .child(
                 h_flex()
-                    .px(8)
+                    .px(10)
                     .py(4)
                     .items_center()
                     .justify_between()

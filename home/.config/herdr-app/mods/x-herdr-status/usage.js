@@ -151,19 +151,20 @@ export function createUsageView(deps) {
     /** @param {Theme} t */
     function usagePopup(t) {
         const uw = usageWindows(deps.usage());
-        const W = USAGE_POPUP_W - 10 - 16; // the bar's width: the popup less its padding
+        // the bar's width: the popup less its 6 px padding and its rows' 10 px in, T11's small pop-ups
+        const W = USAGE_POPUP_W - 12 - 20;
         /** @param {number} pct */
         const tone = (pct) => (pct >= 90 ? t.blocked : t.accent);
         return v_flex()
             .w_full()
-            .p(5)
+            .p(6)
             .bg(t.popover)
             .text_size(SIZE.secondary)
             .child(
                 h_flex()
                     .h(30)
                     .flex_none()
-                    .px(8)
+                    .px(10)
                     .items_center()
                     .text_size(SIZE.label)
                     .text_color(t.dim)
@@ -184,7 +185,7 @@ export function createUsageView(deps) {
                 el.child(
                     div()
                         .h(58)
-                        .px(8)
+                        .px(10)
                         .flex()
                         .items_center()
                         .text_color(t.muted)
@@ -198,7 +199,7 @@ export function createUsageView(deps) {
                     v_flex()
                         .h(58)
                         .flex_none()
-                        .px(8)
+                        .px(10)
                         .py(6)
                         .gap(6)
                         .child(
@@ -251,7 +252,7 @@ export function createUsageView(deps) {
                 div()
                     .h(30)
                     .flex_none()
-                    .px(8)
+                    .px(10)
                     .flex()
                     .items_center()
                     .text_size(SIZE.label)
