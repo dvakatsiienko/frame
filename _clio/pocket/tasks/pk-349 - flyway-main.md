@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-11T11:00:30Z'
+updated_date: '2026-12-11T11:05:13Z'
 labels:
   - s
   - clio-main
@@ -66,4 +66,12 @@ PK-349:W2902 (2026-12-11 12:35, dima): prioritize the redesign slices: the openi
 
 13:00 PK-349:W2903 (2026-12-11 13:00, dima, o3 steer): I judge my side, you measure yours: how efficient are Linear documents? ❓ are they actually useful and convenient for you and the lanes, or is it better to keep local specs instead of adding another place to drift?
 ↳ home: answered 13:02, local specs win; PK-484 notes
+
+13:05 PK-349:W2904 (2026-12-11 12:45, dima): ❓ I'm not sure Workbench is free.
+PK-349:W2905 (2026-12-11 12:45, dima): I changed my mind: summon starry for your proposed batch.
+PK-349:W2906 (2026-12-11 12:45, dima): since starry will be up, use it for other chores as well, and propose how it can help us.
+PK-349:W2907 (2026-12-11 12:45, dima): we still have unused API credits, $37 left on the free tier: use them, and tell codie to use them as well.
+PK-349:W2908 (2026-12-11 12:45, dima): ❓ when do the credits reset? the dashboard says January 1: is that correct?
+PK-349:W2909 (2026-12-11 12:45, dima): I'm reading the design now and writing comments. ❓ is the lane OK? it waits 7 min, is that planned?
+↳ homes: W2904, W2908, W2909 answered 12:50; W2905–W2906 → starry summoned 12:48; W2907 → starry brief, codie 12:49
 <!-- SECTION:NOTES:END -->
