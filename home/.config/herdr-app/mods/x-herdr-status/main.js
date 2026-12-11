@@ -153,9 +153,9 @@ export default class WorkspaceStatus extends View {
                 .px(14)
                 .gap(16)
                 .items_center()
+                // the band's left end: one rounded glass strip with fleet-stats beside it
                 .bg(t.chrome)
-                .border_t(1)
-                .border_color(t.border)
+                .rounded_l(12)
                 .text_size(SIZE.small)
                 .text_color(t.muted)
                 // the PR link alone: the machine and the branch went (dima, 8 Dec 23:33)

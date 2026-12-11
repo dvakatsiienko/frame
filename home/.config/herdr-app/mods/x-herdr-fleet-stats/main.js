@@ -181,8 +181,7 @@ export default class FleetStats extends View {
                 .justify_end()
                 // the status band's own look, so the two blocks read as one band
                 .bg(t.chrome)
-                .border_t(1)
-                .border_color(t.border)
+                .rounded_r(12)
                 .text_size(SIZE.small)
                 .text_color(t.muted)
                 // the 5h window is the plan's, the rest the fleet's: its own pill, a rule between them (his 14:32 shot)
