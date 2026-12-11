@@ -107,7 +107,7 @@ export const pages = [
                                 { label: 'cards', value: 'cards' },
                             ],
                         },
-                        default: 'pills',
+                        default: 'cards',
                         key: 'tabs.look',
                         title: 'tabs',
                         why: 'the wide pills, or the new white cards being tried',

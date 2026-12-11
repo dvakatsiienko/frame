@@ -18,6 +18,7 @@ export function banner(t) {
     return image(`${DIR}/banner-${isDark(t) ? 'night' : 'day'}.svg`)
         .w('330px')
         .h('48px')
+        .rounded_l(12)
         .flex_none();
 }
 

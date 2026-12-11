@@ -199,7 +199,7 @@ export default class TabPills extends View {
         /** @type {import('./tab-status.js').TabStatus} */
         this.tabStatus = 'visible';
         /** @type {import('./tab-status.js').TabLook} */
-        this.tabLook = 'pills';
+        this.tabLook = 'cards';
         cx.spawn(async (cx) => {
             for (;;) {
                 const text = await readTextFile(
@@ -406,7 +406,7 @@ export default class TabPills extends View {
         if (this.picker) return this.picker.render();
         // hidden leaves more room for the names
         const isStatusShown = this.tabStatus === 'visible';
-        // his «tabs: pills / cards» row: the older pills stay the default while the cards are tried
+        // his «tabs: pills / cards» row: the cards by default, the older pills a press away
         const isCards = this.tabLook === 'cards';
         const knobs = /** @type {Record<string, unknown> | null} */ (
             shared(ANTENNA_SETTINGS)

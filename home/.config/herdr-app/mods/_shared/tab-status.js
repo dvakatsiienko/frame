@@ -27,16 +27,16 @@ export const TAB_LOOK_ROW = 'tabs.look';
 /** @typedef {'pills' | 'cards'} TabLook */
 
 /**
- * his «tabs» look: only a stored «cards» draws the new cards, anything else keeps the pills
+ * his «tabs» look: the cards, unless he stored the older wide «pills»
  * @param {string | null} text @returns {TabLook}
  */
 export function tabLookIn(text) {
     try {
-        return JSON.parse(text ?? '')?.rows?.[TAB_LOOK_ROW] === 'cards'
-            ? 'cards'
-            : 'pills';
+        return JSON.parse(text ?? '')?.rows?.[TAB_LOOK_ROW] === 'pills'
+            ? 'pills'
+            : 'cards';
     } catch {
-        return 'pills';
+        return 'cards';
     }
 }
 
