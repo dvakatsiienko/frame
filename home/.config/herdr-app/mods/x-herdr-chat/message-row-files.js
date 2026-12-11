@@ -52,7 +52,8 @@ export const hisColumn = (message, line) =>
             v_flex()
                 .max_w_full()
                 .items_end()
-                .gap(2)
+                // T7: the line 3 px under his message
+                .gap(3)
                 .children([message, line].filter((el) => el !== null)),
         );
 

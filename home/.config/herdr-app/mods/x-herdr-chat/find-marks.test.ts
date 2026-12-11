@@ -335,9 +335,11 @@ test.each([
     ) as never;
     gpui.colored.length = 0;
     view.row(note as never, hues, 'p');
-    expect(gpui.colored.find((w) => w.text.startsWith('😋'))).toEqual({
+    // the emoji its own node at T7's glyph size, the word beside it in ink
+    expect(gpui.colored.some((w) => w.text === '😋')).toBe(true);
+    expect(gpui.colored.find((w) => w.text === state)).toEqual({
         color: hue,
-        text: `😋 ${state}`,
+        text: state,
     });
 });
 

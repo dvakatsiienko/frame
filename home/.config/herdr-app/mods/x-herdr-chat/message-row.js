@@ -176,6 +176,10 @@ export function createMessageRows(deps) {
                               .max_w(Math.min(most, 560))
                               .px(14)
                               .py(9)
+                              // T7's 15 px words on 24 px lines, at any size he picks
+                              .line_height(
+                                  `${Math.round(deps.look().size * 1.6)}px`,
+                              )
                               .rounded(14)
                               // T7: his message on pearl with a lilac-grey edge; one waiting for a turn is white with an
                               // ink edge until a turn takes it (FRM-563:W9, W10)
@@ -703,14 +707,16 @@ export function createMessageRows(deps) {
                 .when(Boolean(row.note?.isMine), (el) => el.justify_end())
                 .child(
                     h_flex()
-                        .relative()
-                        .overflow_hidden()
                         .max_w(672)
                         .flex_1()
                         .min_w(0)
                         .gap(8)
                         .items_start()
-                        .pl(14)
+                        // T7's 3 px strip clipped by the card's round corners: a left border follows the curve, where a
+                        // painted strip under a clip stays square; the 14 px in counts it
+                        .border_l_3()
+                        .border_color(noteStripColor(tone, t))
+                        .pl(11)
                         .pr(10)
                         .py(6)
                         .rounded(8)
@@ -722,30 +728,25 @@ export function createMessageRows(deps) {
                         .text_color(t.muted)
                         .child(
                             div()
-                                .absolute()
-                                .left(0)
-                                .top(0)
-                                .bottom(0)
-                                .w(3)
-                                .bg(noteStripColor(tone, t)),
-                        )
-                        .child(
-                            div()
                                 .flex_none()
                                 .font_semibold()
                                 .text_color(t.foreground)
                                 .child(String(row.note?.number ?? '')),
                         )
                         .child(div().flex_1().min_w(0).child(row.text))
+                        // T7: the emoji at the text's own 12 px glyph, a space's 6.6 px before the word
                         .child(
-                            div()
+                            h_flex()
                                 .flex_none()
+                                .gap(6)
+                                .items_center()
                                 .whitespace_nowrap()
                                 .font_semibold()
                                 .text_color(t.foreground)
                                 .child(
-                                    `${NOTE_EMOJI[tone]} ${row.note?.word ?? ''}`,
-                                ),
+                                    div().text_size(11).child(NOTE_EMOJI[tone]),
+                                )
+                                .child(row.note?.word ?? ''),
                         ),
                 )
         );
