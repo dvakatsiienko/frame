@@ -85,3 +85,43 @@ export function keyCaps(t, keys, { isSequence = false } = {}) {
             ),
         );
 }
+
+/**
+ * a pearl bar: one meter colour filled to the share, notches every 20 %, a rounded track
+ * @param {Record<string, any>} t @param {number} percent @param {'lilac' | 'amber' | 'coral' | 'mint' | 'sea'} hue
+ * @param {{ width?: import('gpui-kit').Length, height?: number }} [size]
+ */
+export function pearlBar(t, percent, hue, { width = '100%', height = 6 } = {}) {
+    const share = Math.max(0, Math.min(percent, 100));
+    return div()
+        .relative()
+        .flex_1()
+        .min_w(0)
+        .w(width)
+        .h(height)
+        .rounded_full()
+        .overflow_hidden()
+        .bg(t.border)
+        .child(
+            div()
+                .absolute()
+                .left('0px')
+                .top('0px')
+                .h_full()
+                .w(`${share}%`)
+                .rounded_full()
+                // a div fills with one plain colour only: the ramp's full stop
+                .bg(t[`meter_${hue}`] ?? t.dim),
+        )
+        .children(
+            [20, 40, 60, 80].map((at) =>
+                div()
+                    .absolute()
+                    .top('0px')
+                    .left(`${at}%`)
+                    .w('1px')
+                    .h_full()
+                    .bg(t.chrome),
+            ),
+        );
+}

@@ -27,6 +27,16 @@ export const ANTENNA_KNOBS = [
         key: 'antenna.details.meter',
         label: 'Context meter',
     },
+    {
+        choices: [
+            { label: 'whole', value: 'whole' },
+            { label: 'mini', value: 'mini' },
+            { label: 'auto', value: 'auto' },
+        ],
+        default: 'whole',
+        key: 'antenna.rows',
+        label: 'rows',
+    },
     { default: true, key: 'antenna.details.wait', label: 'Wait line' },
     { default: true, key: 'antenna.details.hot', label: 'Keep hot 🔥' },
     { default: false, key: 'antenna.details.model', label: 'Model' },

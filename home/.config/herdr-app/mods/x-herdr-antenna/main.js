@@ -27,7 +27,7 @@ import {
 import { busyCounts, busyHint, dotsOf } from './busy.js';
 import { WIND, WIND_STORE, rowDetails, rowFacts, windOf } from './details.js';
 import { createListDrag } from './drag-view.js';
-import { contextMeter } from './meter.js';
+import { contextBar } from './meter.js';
 import {
     afterTabMove,
     heirs,
@@ -41,7 +41,7 @@ import {
     tabsFirst,
     toggledPin,
 } from './order.js';
-import { rowBody, rowHeightOf } from './row-view.js';
+import { MINI_HEIGHT, miniBody, rowBody, rowHeightOf } from './row-view.js';
 import { antennaRows, stopOf, tabStops } from './rows.js';
 import { antennaSettings, antennaSettingsText } from './settings.js';
 import { POPUP_HEIGHT, POPUP_WIDTH, settingsPopup } from './settings-view.js';
@@ -55,6 +55,9 @@ import {
     sessionName,
 } from './thread-names.js';
 import { HEADER_HEIGHT, SIZE, sans } from './ui-type.js';
+
+// «rows: auto» folds to mini past this many threads: about what whole rows fill in his antenna column
+const AUTO_FOLD_AT = 8;
 
 /** @typedef {Record<string, import('gpui-kit').Color> & import('./drag-view.js').DragTheme} Theme */
 /** @typedef {import('gpui-kit').Context} Context */
@@ -643,7 +646,12 @@ export default class Antenna extends View {
         // with the wait line on every row is two lines tall, so a drag's slots match the rows
         const hasWaitLine = knobs['antenna.details.wait'] === true;
         const isSignage = knobs['antenna.rowLook'] !== 'plain';
-        const rowHeight = rowHeightOf(isCompact, hasWaitLine);
+        const rowHeight = rowHeightOf(isCompact, hasWaitLine, true);
+        // «rows»: whole, mini, or auto, which folds to mini once the threads pass what whole rows hold (FRM-591 C)
+        const threadCount = rows.filter((r) => r.kind === 'thread').length;
+        const isFolded =
+            knobs['antenna.rows'] === 'mini' ||
+            (knobs['antenna.rows'] === 'auto' && threadCount > AUTO_FOLD_AT);
         let n = 0;
         const drawn = rows.map((r) => {
             if (r.kind === 'pins') return isNarrow ? null : this.pinsHeader(t);
@@ -701,6 +709,10 @@ export default class Antenna extends View {
                             .child(this.dot(t, shown.dot, true)),
                     );
             const isQuiet = shown.dot === 'idle' && !a.focused;
+            // a thread that needs him keeps its whole row in mini
+            const isMini = isFolded && shown.dot !== 'blocked';
+            const context =
+                typeof state?.context === 'number' ? state.context : null;
             const more = rowDetails(knobs, state, shown.time);
             const { group, members } = groupOf.get(r.address);
             const at = members.indexOf(r.address);
@@ -708,38 +720,41 @@ export default class Antenna extends View {
             const isHeld = key?.is_focused() ?? false;
             // the row's content, drawn the same in the row and in its drag ghost, so a lifted row never collapses to its
             // name (dima, 18:39; the tab pills' `look`)
-            const body = rowBody({
-                effort: state?.effort ?? null,
-                hasWaitLine,
-                hot:
-                    knobs['antenna.details.hot'] === true
-                        ? state?.sid
-                            ? () => this.hotButton(t, state)
-                            : () => div().size(20).flex_none()
-                        : null,
-                isQuiet,
-                look: String(knobs['antenna.rowLook'] ?? 'signage'),
-                mark:
-                    knobs['antenna.rowLook'] === 'plain'
-                        ? () => this.dot(t, shown.dot)
-                        : null,
-                model: state?.model ?? null,
-                more,
-                name: r.name,
-                state: shown.dot,
-                t,
-                tail: (line) =>
-                    line.when(knobs['antenna.details.context'] === true, (el) =>
-                        el.child(
-                            contextMeter(
-                                t,
-                                more.context ? state.context : null,
-                                knobs['antenna.details.meter'],
-                                this.wind,
-                            ),
-                        ),
-                    ),
-            });
+            const body = isMini
+                ? miniBody({
+                      context,
+                      idle: shown.time,
+                      isQuiet,
+                      name: r.name,
+                      state: shown.dot,
+                      t,
+                  })
+                : rowBody({
+                      effort: state?.effort ?? null,
+                      foot:
+                          context === null
+                              ? null
+                              : () => contextBar(t, context, this.wind),
+                      hasWaitLine,
+                      hot:
+                          knobs['antenna.details.hot'] === true
+                              ? state?.sid
+                                  ? () => this.hotButton(t, state)
+                                  : () => div().size(20).flex_none()
+                              : null,
+                      isQuiet,
+                      look: String(knobs['antenna.rowLook'] ?? 'signage'),
+                      mark:
+                          knobs['antenna.rowLook'] === 'plain'
+                              ? () => this.dot(t, shown.dot)
+                              : null,
+                      model: state?.model ?? null,
+                      more,
+                      name: r.name,
+                      state: shown.dot,
+                      t,
+                      tail: (line) => line,
+                  });
             return body(
                 this.drag
                     .item(
@@ -791,7 +806,7 @@ export default class Antenna extends View {
                     )
                     .border_1()
                     .border_color(isHeld ? t.accent : '#00000000')
-                    .h(rowHeight)
+                    .h(isMini ? MINI_HEIGHT : rowHeight)
                     .px(8)
                     .gap(9)
                     .rounded(isSignage ? 4 : 8)

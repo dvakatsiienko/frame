@@ -34,12 +34,7 @@ const { make } = vi.hoisted(() => ({
 vi.mock('gpui-kit', () => ({ View: class {}, div: make, svg: make }));
 vi.mock('gpui-base', () => ({ h_flex: make, v_flex: make }));
 vi.mock('./meter.js', () => ({
-    contextMeter: (
-        _t: unknown,
-        _percent: unknown,
-        _look: unknown,
-        wind: unknown,
-    ) => {
+    contextBar: (_t: unknown, _percent: unknown, wind: unknown) => {
         at.winds.push(wind);
         return make();
     },
@@ -196,8 +191,10 @@ test('the context meter turns on the lines the stash applies, whichever editor s
     };
     view.init(null, running as never);
     await vi.waitFor(() => {
-        at.winds.length = 0;
         view.render(running as never);
-        expect(at.winds[0]).toEqual({ must: 55, notice: 45 });
+        expect((view as unknown as { wind: unknown }).wind).toEqual({
+            must: 55,
+            notice: 45,
+        });
     });
 });

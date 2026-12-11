@@ -5,18 +5,19 @@ import { h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
 
 import { waitRuns } from './details.js';
+import { contextBar } from './meter.js';
 import { modelPill } from './parts.js';
 import { SIZE, sans } from './ui-type.js';
 
 /** @typedef {import('gpui-kit').NativeElement} NativeElement */
 
 /** what a row's second line says when the thread names no wait @type {Record<string, string>} */
-const STATE_WORDS = { blocked: '✋ needs your answer', working: '⚙️ working' };
+const STATE_WORDS = { working: '⚙️ working' };
 
 /** the row's height: two lines with the wait line on, half again taller than the old one-line row (8 Dec)
  * @param {boolean} isCompact @param {boolean} hasWaitLine */
-export const rowHeightOf = (isCompact, hasWaitLine) =>
-    (isCompact ? 34 : 46) + (hasWaitLine ? 26 : 0);
+export const rowHeightOf = (isCompact, hasWaitLine, hasFoot = false) =>
+    (isCompact ? 34 : 46) + (hasWaitLine ? 26 : 0) + (hasFoot ? 18 : 0);
 
 /**
  * @param {{
@@ -32,6 +33,7 @@ export const rowHeightOf = (isCompact, hasWaitLine) =>
  *   mark: (() => NativeElement) | null,
  *   hot: (() => NativeElement) | null,
  *   tail: (el: NativeElement) => NativeElement,
+ *   foot?: (() => NativeElement) | null,
  * }} row `tail` adds the name line's right columns: the meter, the dot; `hot` ends the wait line, or the name line without one
  * @returns {(el: NativeElement) => NativeElement} fills a row, or the ghost of a drag: each call draws its parts anew,
  *   since herdr takes an element once
@@ -49,6 +51,7 @@ export function rowBody({
     mark,
     hot,
     tail,
+    foot = null,
 }) {
     const isSignage = look === 'signage';
     const nameLine = () =>
@@ -122,6 +125,22 @@ export function rowBody({
                     .items_center()
                     .overflow_hidden()
                     .whitespace_nowrap()
+                    // «needs you» lights only on claude code's own permission question: the blocked dot (FRM-591 C)
+                    .when(state === 'blocked', (el) =>
+                        el.child(
+                            div()
+                                .flex_none()
+                                .px(7)
+                                .h(18)
+                                .flex()
+                                .items_center()
+                                .rounded_full()
+                                .bg(t.blocked)
+                                .text_color(t.solid_foreground)
+                                .font_semibold()
+                                .child('needs you'),
+                        ),
+                    )
                     .when(Boolean(more.wait), (el) =>
                         el
                             .child(
@@ -166,8 +185,8 @@ export function rowBody({
             .when(isSignage, (row) =>
                 row.child(
                     div()
-                        .w(3)
-                        .h(hasWaitLine ? 42 : 20)
+                        .w(state === 'idle' ? 2 : 4)
+                        .h_full()
                         .flex_none()
                         .rounded(2)
                         .bg(stateColor(t, state))
@@ -187,7 +206,8 @@ export function rowBody({
                     .justify_center()
                     .gap(3)
                     .child(nameLine())
-                    .when(hasWaitLine, (col) => col.child(waitLine())),
+                    .when(hasWaitLine, (col) => col.child(waitLine()))
+                    .when(foot !== null, (col) => col.child(foot?.() ?? '')),
             );
 }
 
@@ -195,3 +215,53 @@ export function rowBody({
  * @param {string} state */
 export const stateColor = (t, state) =>
     (state === 'waiting' ? t.done : t[state]) ?? t.dim;
+
+/** a mini row's height: one line (FRM-591 C) */
+export const MINI_HEIGHT = 28;
+
+/**
+ * a mini row (FRM-591 C, dima's «rows: mini»): the strip, the name cut, the idle time, a short context bar and its number
+ * @param {{ t: Record<string, any>, name: string, isQuiet: boolean, state: string, idle: string | null,
+ *   context: number | null }} row
+ * @returns {(el: NativeElement) => NativeElement}
+ */
+export function miniBody({ t, name, isQuiet, state, idle, context }) {
+    return (el) =>
+        el
+            .child(
+                div()
+                    .w(state === 'idle' ? 2 : 4)
+                    .h(18)
+                    .flex_none()
+                    .rounded(2)
+                    .bg(stateColor(t, state)),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .min_w(0)
+                    .truncate()
+                    .text_size(SIZE.main)
+                    .font_family(sans())
+                    .font_semibold()
+                    .text_color(isQuiet ? t.muted : t.foreground)
+                    .child(name),
+            )
+            .when(Boolean(idle), (row) =>
+                row.child(
+                    div()
+                        .flex_none()
+                        .text_size(SIZE.label)
+                        .text_color(t.dim)
+                        .child(idle ?? ''),
+                ),
+            )
+            .when(context !== null, (row) =>
+                row.child(
+                    h_flex()
+                        .flex_none()
+                        .w(86)
+                        .child(contextBar(t, context ?? 0)),
+                ),
+            );
+}
