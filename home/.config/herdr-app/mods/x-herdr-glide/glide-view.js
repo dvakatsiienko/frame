@@ -164,7 +164,10 @@ export function createGlide(block, store = localStorage) {
                                 ? (100 * (l.done ?? current)) / items.length
                                 : 0,
                             '100%',
-                            t.working,
+                            /** @type {Record<string, any>} */ (t).glide_bar ??
+                                t.working,
+                            /** @type {Record<string, any>} */ (t)
+                                .glide_bar_soft ?? t.working,
                         ),
                     ),
             )

@@ -1,7 +1,7 @@
 // orbit's, phases' and glide's drawing primitives: the font, the type scale, a meter bar, a one-line row, selectable prose
 
 import { TextView } from 'gpui-base';
-import { div } from 'gpui-kit';
+import { Background, PathBuilder, div } from 'gpui-kit';
 import { settings } from 'herdr';
 
 /** @typedef {import('gpui-kit').Color} Color */
@@ -17,15 +17,82 @@ export { SIZE };
  * @param {number | `${number}%`} width
  * @param {Color} color
  */
-export function bar(t, pct, width, color) {
+export function bar(t, pct, width, color, soft = color) {
     const fill = Math.max(0, Math.min(100, Math.round(pct)));
+    // T7's glide bar: a 5 px track in ink 7 % with a 13 % edge under the fill; the fill a gradient from its soft tone,
+    // a 30 % ink edge, a 1.5 px white light on top, its left end round; herdr fills a box with one plain colour, so the
+    // gradient is painted as a path
+    const edge = (/** @type {string} */ alpha) =>
+        /** @type {import('gpui-kit').Color} */ (`${t.foreground}${alpha}`);
     return div()
+        .relative()
         .w(width)
-        .h(4)
+        .h(5)
         .flex_none()
-        .rounded(2)
-        .bg(t.border)
-        .child(div().w(`${fill}%`).h(4).rounded(2).bg(color));
+        .rounded(5)
+        .overflow_hidden()
+        .bg(edge('12'))
+        .child(
+            div()
+                .absolute()
+                .top(0)
+                .left(0)
+                .size_full()
+                .rounded(5)
+                .border_1()
+                .border_color(edge('21')),
+        )
+        .when(fill > 0, (el) =>
+            el.child(
+                div()
+                    .absolute()
+                    .top(0)
+                    .left(0)
+                    .h_full()
+                    .w(`${fill}%`)
+                    .child(
+                        globalThis.window
+                            .paint_path(
+                                PathBuilder.fill()
+                                    .move_to(2.5, '0%')
+                                    .line_to('100%', '0%')
+                                    .line_to('100%', '100%')
+                                    .line_to(2.5, '100%')
+                                    .arc_to(2.5, 2.5, 0, false, true, 2.5, '0%')
+                                    .close()
+                                    .build(),
+                                Background.linear_gradient(90, soft, color),
+                            )
+                            .absolute()
+                            .top(0)
+                            .left(0)
+                            .size_full(),
+                    )
+                    .child(
+                        div()
+                            .absolute()
+                            .top(0)
+                            .left(2.5)
+                            .right(0)
+                            .h(1.5)
+                            .bg(
+                                /** @type {import('gpui-kit').Color} */ (
+                                    '#ffffff61'
+                                ),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .absolute()
+                            .top(0)
+                            .left(0)
+                            .size_full()
+                            .rounded_l(2.5)
+                            .border_1()
+                            .border_color(edge('4d')),
+                    ),
+            ),
+        );
 }
 
 /** @param {Color} color @param {number} size */

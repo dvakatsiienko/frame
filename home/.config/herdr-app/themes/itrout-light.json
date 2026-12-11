@@ -27,6 +27,8 @@
         "chrome": "#ffffffa8",
         "dim": "#5d656a",
         "done": "#177a45",
+        "glide_bar": "#97bdee",
+        "glide_bar_soft": "#aecdf3",
         "ground_base": "#e3ebe7",
         "ground_blue": "#b3c9d9",
         "ground_blue_clear": "#b3c9d900",

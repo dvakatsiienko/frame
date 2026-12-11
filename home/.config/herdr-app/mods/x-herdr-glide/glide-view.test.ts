@@ -36,7 +36,13 @@ const at = vi.hoisted(() => ({
     /** a write of lanes.json, as herdr's watch reports it */
     wake: () => {},
 }));
-vi.mock('gpui-kit', () => ({ div: make }));
+vi.mock('gpui-kit', () => ({
+    Background: { linear_gradient: make },
+    PathBuilder: { fill: make },
+    div: make,
+}));
+// herdr's paint door is a global of its runtime
+(globalThis as unknown as { window: unknown }).window = { paint_path: make };
 vi.mock('gpui-base', () => ({ h_flex: make, v_flex: make }));
 vi.mock('herdr', () => ({
     exec: async (program: string, args: string[]) => {
