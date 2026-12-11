@@ -98,6 +98,20 @@ func TestPreflightSkipsAWishLinesGrillWord(t *testing.T) {
 	}
 }
 
+// the ## signed block is the ticket's history; a plan line above it still wants its grill
+func TestPreflightSkipsTheSignedHistorysGrillWord(t *testing.T) {
+	t.Parallel()
+	section := "## FRM-1 — this chunk\n\n### exit lines\n\n1. given a tree, when `x lane unlock` runs, then it prints ok\n"
+	signed := "\n## signed\n\n✍️ signed, after the redesign in FRM-2\n"
+
+	if got := preflightSpecOf(t, section, "## want\n\na thing\n"+signed); got.code != 0 {
+		t.Errorf("exit %d, want the signed history unread by the grill lint\n%s%s", got.code, got.stdout, got.stderr)
+	}
+	if got := preflightSpecOf(t, section, "## want\n\nrework the gate\n"+signed); got.code == 0 || !strings.Contains(got.stdout, "rework (ticket)") {
+		t.Errorf("exit %d, want the plan's own line refused\n%s%s", got.code, got.stdout, got.stderr)
+	}
+}
+
 // .scratch/ is gitignored, so a worktree holds no spec: preflight there reads the main checkout's
 func TestPreflightReadsTheLaneSpecFromAWorktree(t *testing.T) {
 	t.Parallel()

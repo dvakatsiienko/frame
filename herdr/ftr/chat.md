@@ -368,8 +368,11 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - when dima picks another model in a thread whose chat holds messages
   - then a card above the quill says the cache is lost, with «Switch to <model>» and «Keep»; a new thread switches at once
 - ⬜ Claude asking for a permission, answered in the chat (FRM-638 slice 7)
-  - given the thread blocked on a permission prompt, then a «Claude is asking» panel over the band shows its screen with 1 2 3 4, Enter, Esc and Open terminal
-  - and the ask is read again each second, can be selected and scrolls when long; all four numbers show however many answers it has, and only a click on the panel answers; Open terminal shows the Terminal view on that thread
+  - given the thread blocked on a permission prompt, then a card over the band says what it wants («claude asks to run a command», «claude asks to read all comments» with «a tool of claude artifacts»), the line claude gave it, the command or the fields, any warning, and the tool's own explanation quiet under them; long ones scroll, the command can be selected
+  - and it has one button per answer the ask has, claude's number and its words («1 yes», «2 no»), the first one strong, a long one on more lines; they never scroll away
+  - when he clicks one, then that number goes to the thread, once; the screen is read again first, and when the ask is no longer the one he read nothing is sent, the new one shows and the card says so (FRM-591:W78, W79)
+  - and an ask whose answers can't be read for sure (a question, a plan) shows its text with no answer button; one taller than its terminal says how many lines are above
+  - and «open terminal» shows the Terminal view on that thread
   - decision: no question card: AskUserQuestion is denied in his settings.json, so none ever shows (the probe, 20:28)
 
 ## the band and the status bar

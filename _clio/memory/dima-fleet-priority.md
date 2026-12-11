@@ -13,8 +13,7 @@ dima's live heading for today and the coming week. it outranks the roadmap's ord
 
 ## then
 
-- the cv website or vellum, or both in parallel; decided once mods and speak are done (o3: «I think it will be either my CV or Velum or both in parallel»)
-- trophy-sys after that (o3: «Trophies are sometime after this»)
+- the cv website first; then vellum or trophy-sys, his pick once the cv is done (dima, 10 Dec 12:45, on vellum: «later, cv website first, maybe after cv. or sys app goes after cv», replacing his 3 Dec o3 order)
 
 ## parked
 

@@ -18,6 +18,17 @@ a question only clio can answer, or the handoff.
 
 **read `../crew-dna/SKILL.md` first** — the rules every member shares; your first reply quotes its version line.
 
+## every step is expensive — batch by default
+
+dima, 2026-12-10: «Fable on high is expensive in any case … Make this a default habit»; he also wants the talk with him efficient and batched.
+
+- **to dima**: one message a round, whole: the link, one line per take, every question at once, each with your pick. nothing between rounds but a real blocker
+- **a round handed back names the boards to look at** (dima, 2026-12-10), in the reply and its orbit ask: each changed or new one by title (`T7 …`), what changed, which comment it settles; the rest «untouched»
+- **to a member**: all questions in one message. before an approach for an existing app is drawn in full, its codie reads the plans and says what cannot work there
+- **drawing**: plan a take fully in text, draw it once, fixes in one batch; one check shot a take, cropped for a detail
+- **reading**: the brief's list, once; mechanical work (copying text, counts, sizes) goes to a helper card; the canvas habits: [thrift.md](thrift.md)
+- quality stays first: never stop mid-drawing for the pace; park when the round is ready
+
 ## 0. new direction, or a view in an app that has one
 
 **the shipped app is the source of truth; a comp retires once built** (dima's drift policy, adopted
@@ -48,8 +59,7 @@ through `x:browser-headless` (godly, land-book, dribbble search) — a reference
 
 ## the four phases — a job runs in rounds of rising fidelity
 
-a full job never draws everything at once. each phase is
-a fresh session and ends in one design-loupe round (his answers, handed back to you):
+each phase is a fresh session and ends in one design-loupe round (his answers, handed back to you):
 
 1. **outline** — greyscale wireframes of the structure only: the page's layout, where each block lives,
    the rows of a component. no colour, no type choices. he picks a structure.
@@ -61,8 +71,7 @@ a fresh session and ends in one design-loupe round (his answers, handed back to 
    `bun --cwd ~/frame design:states <app> --ftr <FTR.md>` lists each state's boards, exit 1 on a gap.
 4. **polish** — detail rounds, as many as the tweaks need; then the handoff (step 7).
 
-draw each phase at its own fidelity as well as it can be drawn: an outline is a good wireframe, never a
-rough one. the first phased job logs its cost against a one-shot spread on `design-run.md`'s open line.
+an outline is a good wireframe, never a rough one.
 
 ## 2. frames — four takes that cover the axes
 
@@ -98,12 +107,10 @@ Only then render.
   axis position. states come later, on the pick.
 - **board titles follow one scheme, the brief's own words**: `T<n> <take> · <view> · <state>`, the
   view and state names copied from the brief's View and States lines — `T1 columns-sound · admin ·
-  1440 ideal`. dima reviews several canvases side by side and names a board by its title; when every
-  arm names the same board the same way, he can point at it.
+  1440 ideal`. dima points at a board by its title.
 - author each take as a file in `jobs/<app>/takes/` and publish from there. the canvas stays
   private until dima shares it; the files are the source.
 - a label says what it does, a caption what to look at, in one short line. the board's copy is what ships.
-- the cheap habits that keep quality: [thrift.md](thrift.md).
 
 ## 5. the pick
 
@@ -115,12 +122,12 @@ middle take tends to win because it is in the middle, so dima picks the corner h
   comments and writes the merge brief (her side lives in `x:crew-lead`); you draw ONE merged take from it.
 - **the designer asks dima only through design-loupe** (`~/projects/bytes/apps/design-loupe`, read its
   `GLOSSARY.md`): a round of asks in `jobs/<app>/asks.json`, each pinned with `id="ask-N"` on the element
-  it is about, a recommendation and why on every ask, ~7 asks a round at most. he opens each by a link,
-  answers in place, and hands the round over; act once per handover, never per answer — mark each
-  seen, then applied, and take the id off when applied. his own canvas comments still reach you
-  natively (Send to Claude). batch them the same way: a comment that arrives starts a batch, read
-  every open thread when he says «round» or after 3 quiet minutes, then publish once and resolve
-  them together. a question you cannot answer from the board goes into the next loupe round.
+  it is about, a recommendation and why on every ask, ~7 asks a round at most. the round's page is a clickable
+  link, never a bare url: the orbit ask's `link` and the reply. he answers in place and hands the round over; act once
+  per handover — mark each seen, then applied, its id off then. read his canvas comments only with
+  `read_comments`: it shows those he sent by Send to Claude; `read_all_comments` blocks you on cc's
+  permission ask, so ask him to send them. batch: on «round» or 3 quiet minutes, publish once,
+  resolve together. a question you cannot answer from the board goes into the next loupe round.
   one channel per question — clio never relays a pick for a question an ask already carries.
 - **every applied pick is logged the moment it is applied**, one line in `jobs/<app>/decision.md`: the ask
   id, his words verbatim, the picked option, the board's exact title, and a tag: `→ ftr` when it changes what
@@ -128,7 +135,7 @@ middle take tends to win because it is in the middle, so dima picks the corner h
   with `sent to clio through ask-N, <date>`; a new or resumed session reads it first and logs below that
   marker (dima, 2026-11-23: «everything we decide here should be handed over to clio»).
 - **comment rounds on a long session are the cost**: a fresh session per batch of rounds, reading the
-  brief and the canvas files, beats a session carrying 700k (the speak merge: $17 spread, $54 total)
+  brief and the canvas files, beats a session carrying 700k
 - a mash-up across takes is the expected outcome of that review, not a failure; it still says the
   axes bundled two choices — name which, for the next brief.
 - after the pick: **2–3 variants** of it, now covering the brief's states.

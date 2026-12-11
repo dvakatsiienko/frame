@@ -46,7 +46,7 @@ n8n's «📭 gh notifications sweep» (`_clio/blueprints/gh-notifications-sweep.
 every 🛼 glide card gets orbit op `glide` act `end`, a parked lane's too; a lane's summon draws a fresh card that turn (dima, 2026-11-23: «stop glides at halt, always start a glide on summon»).
 
 ## phase 1.9 — the mapped boards 🗺️
-`node ~/frame/_clio/script/blueprint-drift.ts`: each board it names gets its changed tiles redrawn, or one board line «stale: <tile>» (`_clio/blueprints/AGENTS.md` § the mapped areas).
+`node ~/frame/_clio/script/blueprint-drift.ts`: each board it names gets one board line «stale: <tile>»; redraws are frozen until vellum, FRM-614 (`_clio/blueprints/AGENTS.md`).
 
 ## phase 1.95 — the tails, none owed 🧵
 

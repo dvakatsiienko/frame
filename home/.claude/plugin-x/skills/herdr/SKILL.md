@@ -87,7 +87,6 @@ printf '\e]7501;id=%s:state=%s:msg=%s\e\\' build working "$(printf %s 'building'
 - cmd-d — split right
 - cmd-shift-enter — zoom a pane
 - cmd-p — the tab picker
-- cmd-shift-p — the palette
 - ctrl-alt-shift-escape — resets a broken layout
 
 the rest: `~/.config/herdr-app/keys.json`.

@@ -27,6 +27,7 @@ read 10 Dec 2026 on herdr-app 0.1.21. sources: `herdr-app status`, `~/.config/he
 - `x-herdr-tab-pills` — the tab bar, a clone of `terminals-bar` 0.1.16
 - `x-herdr-status` — the band's left end and the plan usage popup, a clone of `workspace-status` 0.1.10; it holds our keys' commands
 - `x-herdr-fleet-stats` — the fleet's last 24 hours, the band's right end (FRM-705)
+- `x-herdr-terminal-menu` — a terminal's right-click menu whose «Close pane» asks, a clone of `menu` 0.1.21; shown only by a layout that names it in `terminal_menu`
 - `x-herdr-terminal-header` — the tray's head and its shells; its kept terminals carry the label `x-herdr-terminal`
 - `x-herdr-playground` — every part herdr can draw, in a layout of its own, `playground` (FRM-685)
 

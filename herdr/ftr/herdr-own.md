@@ -15,17 +15,13 @@ herdr replaces its own mods at every start, so no edit of ours in them holds: th
   - and its head counts the files and the lines, +N −N; each row reads a letter, the folder dim, the name, +N −N
   - and the first file's diff is open under the list; a click on another shows that one, a click on the open one closes it
   - and a message box and «Commit» sit at the foot: Enter or the button commits every change, not only the open file's; a refusal shows in red over the box, the message kept
-- ⬜ the picker, «Go to…», over every space and tab
-  - given ⌘P, or a press on the space chip, then it drops from the top, 640 px wide, its search box holding the keyboard
-  - and each space heads its tabs: a state mark (a turning ring while one works), herdr's own tab name, never the thread's name the pill shows, «needs you» or «finished», its agents
-  - and busy spaces come first, the quiet ones fold under «earlier: N quiet spaces»; the last rows make a new tab or a new space
-  - and typing filters, ↑ ↓ and Enter or a click go there; ⌃D closes the chosen tab with no question of ours
-  - and Esc, ⌘P again or a click beside it closes it
-- ⬜ the right-click menu, on a pill and in a terminal
-  - given a right-click on a pill, then: Rename, New tab, Close, each with its key where it has one
+- ⬜ the right-click menu in a terminal; a pill's is ours ([tabs.md](tabs.md))
   - given a right-click in a Terminal pane, then: Rename, Split right, Split down, Zoom, «Send right-clicks to pane», «Send back to …» for a helper, Close pane; in the tray only where right-clicks go
   - and once right-clicks go to the program, ⇧right-click still opens it
   - and ↑ ↓ and Enter or a click pick, Esc closes; the keys' row and the hovered row can both be lit
+- ⬜ the mac's menu bar
+  - given a press on File, then Close Pane, Close Tab and Close Space run herdr's own commands with no question of ours; View holds Command Palette…, Window holds Go to Tab…, herdr's own picker
+  - decision: these stay: herdr's guide names no setting that changes or hides a menu item (0.1.21), and each shows the key bound to its command
 - ⬜ the new-tab menu
   - given + pressed in the thread header, then a 250 px menu opens: «Terminal», «Start an agent» with the installed ones numbered 1 to 9, «New space», «New worktree…», «Open worktree…»
   - and a click or an agent's number starts it in a new tab; ↑ ↓ do nothing here
@@ -49,10 +45,11 @@ herdr replaces its own mods at every start, so no edit of ours in them holds: th
   - given ⌘/ or ⇧⌘/, then every key shows in groups with a filter box; the same key or Esc closes it
   - and it only reads: our keys stand there by their command's raw name, and are changed on the keys page of x-herdr-settings
 - ⬜ the command palette
-  - given ⇧⌘P, then a search box opens over herdr's commands, each with its key, the last five used first
+  - given its command, `app.palette`, on no key of his, then a search box opens over herdr's commands, each with its key, the last five used first
   - and typing finds by loose letters, the hits marked in the accent; ↑ ↓ and Enter or a click run one; Esc closes it
   - and it reaches what has no key of his: Close space, a layout or a light theme by name, Reset and Duplicate layout, Welcome, What's new
   - and its «Close tab» is herdr's own, with no question of ours
+  - decision: ⇧⌘P went on his tick (10 Dec, FRM-723), since the palette is in herdr's binary and its close can't be made to ask
 - ⬜ herdr's settings
   - given ⌘, then a dialog opens with its pages at the left: Look, Keyboard, Machines, Alerts, Updates, Privacy; ours are on ⇧⌘,
   - and Look picks the layout, light or dark, a theme for each, the zoom and the fonts; a row the layout sets itself says so
@@ -71,4 +68,4 @@ herdr replaces its own mods at every start, so no edit of ours in them holds: th
   - and «↗ go to» opens its pane, or «↗ keep» gives it a tab; ✕ closes it
 - ⬜ the whole emoji picker, Shepherdr's `chat-react`, not herdr's
   - given «every emoji» on in x-herdr-settings, when he presses a bubble's smiley, then it opens, 360 by 420 px: category icons, a search box, his most used first, a skin tone at the foot ([chat.md](chat.md))
-- ⬜ not reached in his layout, so nothing to draw around: the right-click menu's space and window forms, the worktree dialog's Remove, herdr's own pane header (`pane`), and Shepherdr's `toasts`, `newspace`, `jump` and `keybinds`
+- ⬜ not reached in his layout, so nothing to draw around: herdr's own picker, the right-click menu's tab, space and window forms, the worktree dialog's Remove, herdr's own pane header (`pane`), and Shepherdr's `toasts`, `newspace`, `jump` and `keybinds`

@@ -17,8 +17,8 @@
 /** @typedef {{ kind: ControlKind, label: string, icon: string, isOn: boolean, isHoverOnly: boolean, hasText: boolean }} Control */
 /** @typedef {{ name: string, place: string, status: 'blocked' | 'done' | null, controls: Control[], hasSwitch: boolean }} Header */
 /**
- * one thing a press does: a herdr command, a popup to open, or an ask to the chat on screen
- * @typedef {{ run: [string, Record<string, unknown>] } | { overlay: { mod: string, kind: 'popup', width: number, height: number } } | { ask: 'find' | 'escape' }} Effect
+ * one thing a press does: a herdr command, a popup to open, an ask to the chat on screen, or a pane's close, which the tab bar asks about
+ * @typedef {{ run: [string, Record<string, unknown>] } | { overlay: { mod: string, kind: 'popup', width: number, height: number } } | { ask: 'find' | 'escape' } | { closePane: string }} Effect
  */
 /** @typedef {{ pane: PaneLike | null, stack: string | undefined, other: string | undefined, shownPanel: Panel | null, isFindOpen: boolean }} PressInput */
 
@@ -151,7 +151,7 @@ export function pressOf(kind, at) {
         case 'zoom':
             return [{ run: ['pane.zoom', { pane }] }];
         case 'close':
-            return [{ run: ['pane.close', { pane }] }];
+            return pane ? [{ closePane: pane }] : [];
         // herdr's own new-tab menu, as its tab bar's + opens it
         case 'new-tab':
             return [

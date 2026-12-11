@@ -587,7 +587,6 @@ export default class Antenna extends View {
             list,
             knobs['antenna.syncTabOrder'] === true,
         );
-        setAgentOrder(order.filter((a) => list.some((x) => x.address === a)));
         publishOrder(
             order,
             list.map((a) => a.address),
@@ -619,6 +618,8 @@ export default class Antenna extends View {
         const addresses = rows.flatMap((r) =>
             r.kind === 'thread' ? [r.address] : [],
         );
+        // ⌘] and ⌘[ walk the rows as he sees them, pins and groups included (his tick, 10 Dec 13:10)
+        setAgentOrder(addresses);
         this.freeRowKeys(addresses);
         this.joinTabLoop(
             addresses,

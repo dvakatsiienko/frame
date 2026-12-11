@@ -283,3 +283,5 @@ Ticket: none
 - 2026-12-02 18:26, main, the siesta read on the Console credit ($0.53) · 25 turns · 1 high, 2 medium, 0 low · high real: yes (FRM-291 W3–W5 homeless after its close) · acted: a fork fixes all three
 - 2026-12-09 14:56, main, the siesta read on the Console credit ($1.16) · 39 turns · 2 high, 4 medium, 4 low · high real: yes both (FRM-723 new lines sat in a ticket parked on upstream; W18–W20 «folded into the redesign» with no line there) · acted: all six the same turn
 - 2026-12-10 08:45, main, the boot read on the Console credit ($0.81) · 20 turns · 3 high, 9 medium, 3 low · high real: one yes (his playground wish missing from the herdr prep), one half (drawing facts uncited), one no (a sign is clio's) · acted: the real ones the same turn
+- 2026-12-10 · siesta 13:02, medium · 253k tokens · 1 high, 6 medium, 1 low · the high real: y · 7 of 7 acted
+- 2026-12-10 18:02, main, the checkpoint-5 read, medium · 94k tokens · 1 high, 2 medium, 1 low · the high real: y (an ask open in the designer's thread) · 3 of 3 acted

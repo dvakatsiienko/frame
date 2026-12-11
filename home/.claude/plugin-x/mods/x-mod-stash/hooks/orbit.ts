@@ -16,12 +16,14 @@ export const ORBIT_TOOL = 'mcp__x-mod-stash__orbit';
 export const PLAN_MAX = 7;
 // a followed-up ask's mark, before its id so the text keeps the full width — a try, dima may swap the glyph (o6)
 export const CHANGED_MARK = '🆕';
-// an ask's one link: an https url, an obsidian://open url, or an absolute or home path to a file, spaces allowed in the
+// an ask's one link: an https url, a page this mac serves (design-loupe), an obsidian://open url, or an absolute or home path to a file, spaces allowed in the
 // path (an iCloud vault lives under «Mobile Documents»; FRM-426 rider); only open, since new/overwrite writes his vault in one click
 export const ASK_LINK =
-    /^(?:https:\/\/\S+|obsidian:\/\/open\?\S+|(?:\/|~\/).+)$/;
-// the label a non-https link draws: a path's file name, an obsidian url's note
+    /^(?:https:\/\/\S+|http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(?:[/?#]\S*)?|obsidian:\/\/open\?\S+|(?:\/|~\/).+)$/;
+// the label a non-https link draws: a path's file name, an obsidian url's note, a local page's host
 export function linkLabel(target: string) {
+    if (target.startsWith('http://'))
+        return target.slice('http://'.length).split(/[/?#]/)[0] ?? target;
     if (target.startsWith('obsidian://')) {
         const file = target.match(/[?&]file=([^&]+)/)?.[1];
         // a stray % in the url must not throw into the board's draw
@@ -411,7 +413,7 @@ export function orbitOp(
                 const misses: string[] = [];
                 if (link && !ASK_LINK.test(link))
                     misses.push(
-                        `link «${link.slice(0, 40)}» is neither an https url, an obsidian://open url nor a file path (/… or ~/…)`,
+                        `link «${link.slice(0, 40)}» is neither an https url, a local page (http://localhost:…), an obsidian://open url nor a file path (/… or ~/…)`,
                     );
                 const told = askOrigin(v, read, false);
                 if ('deny' in told) misses.push(told.deny);

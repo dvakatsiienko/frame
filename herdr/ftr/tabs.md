@@ -16,15 +16,15 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
 - ⬜ the tab bar draws each tab as a pill (x-herdr-tab-pills, FRM-635)
   - given x-herdr-tab-pills is placed in a layout's top bar (iTrout)
   - then every tab is a pill with its program's tile, a dot on the tile while its thread works, is blocked or is done, and its name: a thread's own name with its emoji, the member word dropped, whole on hover; any other tab's name and folder
-  - and the shown pill stands out, a hovered one only hints; the space chip at the left, a stack icon and the shown space's name, opens herdr's picker
+  - and the shown pill stands out, a hovered one only hints; the space chip at the left, a stack icon and the shown space's name, opens our picker
   - and a pill is at most 260 px wide; when they don't fit all shrink together and cut their names, with no scroll and no «more» menu
   - and a split tab's pill speaks for one pane, the focused one, else its agent, else the first: its icon, dot and folder are that pane's, so another pane's «blocked» shows no dot
   - and the × always shows on the shown pill, on another only under the pointer
-  - and a right-click on a pill opens herdr's menu: Rename, New tab, Close; that Close is herdr's own: it ends a running thread unasked, and asks only for a space's last tab ([herdr-own.md](herdr-own.md))
+  - and a right-click on a pill opens our menu: Rename, New tab, Close, each with its key; one row is lit, moved by ↑ ↓ or the pointer, Enter or a click picks it, Esc closes; its Close follows the ×'s rule (FRM-723)
   - and a wheel scroll or a swipe over the bar switches no tab, and a press and drag on a pill never moves the window
   - and the × on a pill asks first when the tab holds anything but an idle shell (an agent, a program started as the tab's own, a shell with a program running in it, or a terminal herdr could not read), and closes an idle shell's tab at once; the × takes a click only while it shows
-  - and the ask is tab-pills' own keep-first dialog: «Keep» green and focused as it opens, «Close» in the theme's `blocked`, orange in his light theme, as the focus ring is; Tab and Shift-Tab move the focus ring between them, Enter or Space presses the focused one, Esc and a click beside it keep the tab (FRM-711:W5–W7, after a wrong button closed clio's tab; herdr's `confirm` closed on Enter)
-  - and it reads «Close <name>?» over what would end: «Closing the tab ends its agent.», «… ends 3 agents.» or «… ends the program running in it.»; a space's last tab gets herdr's own question too
+  - and the ask is tab-pills' own keep-first dialog: «keep» green and focused as it opens, «close» in the theme's `blocked`, orange in his light theme, as the focus ring is; Tab and Shift-Tab move the focus ring between them, Enter or Space presses the focused one, Esc and a click beside it keep the tab (FRM-711:W5–W7, after a wrong button closed clio's tab; herdr's `confirm` closed on Enter)
+  - and it reads «close <name>?» over what would end: «closing the tab ends its agent.», «… ends 3 agents.» or «… ends the program running in it.», all lowercase (FRM-591:W36); a space's last tab gets herdr's own question too
   - and every colour comes from the theme: its `chrome`, `selected` and `input` draw the tray, the shown pill and its edge, set in `themes/itrout-light.json` for his light layout
   - and a thread with a record shows its pretty name, `🌗 🔧 cli | FRM-436`, drawn by x from the record in `~/.claude/shelf/threads.json`; a thread with none («unknown») keeps its registry name, which a live session can never change (`x-herdr-antenna/thread-names.js`, dima 01:02 «why i see old names in herdr's agent list?»)
   - decision: antenna reads each session name once and publishes it (`x-herdr-antenna.names`); the tab bar reads that, never a second naming rule
@@ -33,10 +33,18 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - given ⌘W is bound to `x-herdr-tab-pills.close` in `~/.config/herdr-app/keys.json`, through the `x:herdr` skill's `keys-change.ts`
   - when he presses ⌘W, then the focused tab, captured at the press, goes through the ×'s rule: an agent anywhere in it, a split's unfocused pane too, or a shell running a program asks in the keep-first dialog; an idle shell's tab and a tab with no terminal close at once
   - and a second ⌘W while the dialog is open, or while the tab is still being read, opens no second dialog
-  - and «Close» closes the tab captured at the press, even when focus moved to another tab meanwhile
+  - and «close» closes the tab captured at the press, even when focus moved to another tab meanwhile
   - decision: the tab's close button is our own × in x-herdr-tab-pills, so it follows the same rule; herdr's native tab bar is not drawn in his layouts
   - decision: a layout without x-herdr-tab-pills has no copy listening, so ⌘W there does nothing: a dead key, never an unasked close
   - not checked: the real ⌘W, Esc and Enter by his hand in his window
+- ⬜ the picker, «Go to…», over every space and tab (FRM-723)
+  - given ⌘P, or a press on the space chip, then it drops from the top, 640 px wide, its search box holding the keyboard, the shown tab chosen
+  - and each space heads its tabs: a state mark (a turning ring while one works), herdr's own tab name, never the thread's name the pill shows, «needs you» or «finished», its agents
+  - and busy spaces come first, the quiet ones fold under «earlier: N quiet spaces»; the last rows make a new tab or a new space
+  - and typing filters, ↑ ↓ and Enter or a click go there; Esc, ⌘P again or a click beside it closes it
+  - and ⌃D closes the chosen tab by the ×'s rule: the picker goes, then the keep-first dialog asks about a tab that runs something
+  - decision: herdr's own `picker` copied into x-herdr-tab-pills (`picker.js`), since herdr loads no file from outside a mod's folder and its ⌃D ends a thread unasked; each herdr update is diffed against it
+  - decision: a close pressed in the picker or a pill's menu is asked by the shown tab bar; a layout without x-herdr-tab-pills closes nothing there
 - ⬜ the top tabs reorder by drag (FRM-664)
   - given more than one pill in the tray
   - when he presses a pill, it lifts at once; past 4 px a copy of the pill (tile, dot, name) follows the pointer and the pills between slide one slot
@@ -59,11 +67,13 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
 - ⬜ keys walk the tabs, the spaces and the threads
   - then ⌃Tab or ⇧⌘] goes to the next tab, ⌃⇧Tab or ⇧⌘[ to the previous, ⌘1 to ⌘9 to that tab of the space
   - and ⌥⌘] and ⌥⌘[ walk the spaces, ⌃1 to ⌃9 go to that space; ⌘] and ⌘[ walk the threads in antenna's order
-  - and ⌘T opens a new tab with a shell in the focused pane's folder, ⌘N a new space at once, F2 renames the tab, ⇧F2 the space, ⌘P opens herdr's picker
+  - and ⌘T opens a new tab with a shell in the focused pane's folder, ⌘N a new space at once, F2 renames the tab, ⇧F2 the space, ⌘P opens our picker
 - ⬜ a tab splits into panes, seen in the Terminal view
   - given the Terminal view
   - when he presses ⌘D or ⇧⌘D, or a split button a hover brings to a pane's header
   - then a new shell opens to the right or below, 8 px apart, each pane under its own 40 px header
   - and ⌥⌘ with an arrow moves to the pane that side, ⌥⇧⌘ with an arrow swaps with it, ⇧⌘Enter zooms the pane and back; a grip at a pane's top edge drags it to another place in the tab
-  - and ⇧⌘W or the header's × closes the pane and ends what runs in it, with no question of ours
+  - and the header's × closes that pane by the tab ×'s rule: a running program or an agent asks first, «closing the pane ends its agent.», an idle shell goes at once; a tab's only pane is asked about as the tab (FRM-723)
+  - and ⇧⌘W closes the focused pane by the same rule (`x-herdr-tab-pills.closepane`)
+  - and a right-click in a pane opens herdr's menu ([herdr-own.md](herdr-own.md)); ours, x-herdr-terminal-menu, is the same menu with a «Close pane» that asks, shown once a layout names it in `terminal_menu`
   - and no border or tint marks the focused pane

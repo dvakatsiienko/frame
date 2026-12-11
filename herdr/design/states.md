@@ -563,13 +563,18 @@ no shot: a model pick opens it
 
 ### «claude is asking» card
 shot: [chat-ask-card](states/chat-ask-card.png)
-- **read** — its screen is in: a white card, 1 px orange edge (blocked), an 8 px orange dot, semibold «Claude is asking», the ask in a white box
-- **not read yet, or just answered** — the first second, or after a press: the card and its buttons with no ask and no loading word (looks the same as unreadable)
-- **unreadable** — herdr could not read the screen: as not read yet, or the last ask stays
-- **answer 1 at rest** — always the strong one: near-black fill (solid), white text
-- **answer 1 hover** — pointer on it: orange fill (accent) with near-black text
-- **other answers and «Open terminal» at rest** — always: white on the white card, so bare words
+- **read** — its ask is in: a white card, 1 px orange edge (blocked), an 8 px orange dot, a semibold title («claude asks to edit a file»), claude's line in dark grey, the command or fields in a code box, a warning in near-black, a tool's own words in dark grey, three lines that scroll
+- **taller than its terminal** — claude code scrolled its top away: the plain title «claude is asking» and «35 more lines above these: the terminal has them»
+- **not read yet** — the first second: the title and «reading its question…»
+- **answers unreadable** — a question, a plan, anything but a permission: its text in the code box, «its answers could not be read here. answer it in the terminal.», no answer button, «open terminal» the strong one
+- **unreadable** — herdr could not read the screen: «its question could not be read here. answer it in the terminal.», «open terminal» the strong one; an ask already shown stays
+- **answer 1 at rest** — always the strong one: near-black fill (solid), white semibold text, its number at 60 %
+- **answer 1 hover** — pointer on it: opacity 0.85
+- **other answers at rest** — always: white with a light grey edge (border)
 - **other answers hover** — pointer on one: the hover wash
+- **pressed** — sent, until claude takes it: the pressed one stays, the others at 40 %, no hand. 15 s after the key went, the same ask still there, they can be pressed again
+- **the ask changed** — he pressed as another ask came: the new ask, and «the ask changed, so nothing was sent» for 6 s. a screen that could not be read or a key that did not go says so in the same place, the ask kept
+- **«open terminal» at rest and hover** — always: underlined dark grey words at the right; near-black on the hover wash
 
 ## chat: meters and buttons
 
@@ -997,7 +1002,7 @@ no shot: herdr's own, opened by his hand alone; its look is the theme's colours 
 - **committed** — it worked: the box empties and the list refreshes, with no word
 
 ### right-click menu
-no shot: herdr's own, opened by his hand alone; its look is the theme's colours and nothing more
+no shot: a terminal's is herdr's own, opened by his hand alone; its look is the theme's colours and nothing more. a pill's is ours (x-herdr-tab-pills `tab-menu.js`), drawn the same, but one line is lit at a time, by keys or pointer, in the hover wash
 - **chosen by keys** — the first line at the start: the selected wash
 - **hover** — pointer on a line: the hover wash. the keys' choice stays lit, so two lines can be lit, almost the same grey
 - **key hint** — bound or not: the key in grey, 11 px, or blank
@@ -1035,7 +1040,7 @@ no shot: herdr's own, opened by his hand alone; its look is the theme's colours 
 - **save with an empty box** — nothing typed: the same look, and it works, giving an automatic name
 
 ### picker
-no shot: herdr's own, opened by his hand alone; its look is the theme's colours and nothing more
+no shot: a copy of herdr's own (x-herdr-tab-pills `picker.js`), opened by ⌘P or the space chip; it looks the same
 - **working tab** — the agent works: a turning sky-blue ring (900 ms), no word
 - **needs him** — blocked: an orange ● and «needs you» in orange
 - **finished** — done: a leaf-green ● and «finished» in green
@@ -1125,24 +1130,23 @@ no shot: herdr's own, opened by his hand alone; its look is the theme's colours 
 26. find: part of the history and all of it. step buttons with and without matches.
 27. picture viewer: ← → and − + at their ends and between. ⧉ copied and failed.
 28. orbit files: reading and missing, the same grey. orbit area tag and id pill.
-29. «claude is asking» card: not read yet, just answered, and unreadable.
-30. effort level: locked and live. the current level and any other once the choice moves off it. picker button: unknown and known. permissions row: reading and unreadable, and open and hover.
-31. quill and picker button while claude is asking, and at rest.
-32. chat empty view: no claude, opening, reading, empty and error. only the words differ. older page loading and older page failed.
-33. settings window: word box at rest, focused, unsaved and saved. a refused key's cap and a working one. a missing key and a bound one. a saved key's line is lost in the reload, and refused and failed share one grey line.
-34. chat look popup: hex box unfinished, wrong and focused. a− and a+ at their ends and live. text colour not saved and saved.
-35. antenna settings popup: the context meter row with no effect and a live row. a failed save and no change.
-36. antenna: a refused drop and a good drop. a pinned row and an unpinned one. the open row under the pointer and any hovered row.
-37. glide card: all steps done and in progress. lane health is never drawn.
-38. close-tab question: close focused and close at rest, both orange.
-39. selected and hover washes, almost the same grey: menu keys' choice and pointer row (right-click menu, pin menu, worktree), the antenna rail's open row and hover, his reaction and hover in the seven, the picker's chosen row and hover (the same wash exactly).
-40. terminal pane focused and not. tray head focused and not. tray starting, failed to start, and a head left on «Starting…».
-41. plan usage popup: loading and empty.
-42. orbit thread group: at rest, under the pointer, and ⌘⇧K's target.
-43. count pills in the band: loading and never answered. old numbers and fresh ones. pr link: draft and open, and none, loading, failed, no repo and other machine.
-44. files tree: error and empty. conflict and deleted share red.
-45. commit: committing and off. confirm's focused button and the other.
-46. stop pressed and stop at rest. 🍃 pressed and not. 🎛️ with its window open and closed. the antenna count pill with nobody working and with threads working. the cog with its popup open and at rest. the space chip with the picker open and at rest. the tab pill's × while checking and shown.
+29. effort level: locked and live. the current level and any other once the choice moves off it. picker button: unknown and known. permissions row: reading and unreadable, and open and hover.
+30. quill and picker button while claude is asking, and at rest.
+31. chat empty view: no claude, opening, reading, empty and error. only the words differ. older page loading and older page failed.
+32. settings window: word box at rest, focused, unsaved and saved. a refused key's cap and a working one. a missing key and a bound one. a saved key's line is lost in the reload, and refused and failed share one grey line.
+33. chat look popup: hex box unfinished, wrong and focused. a− and a+ at their ends and live. text colour not saved and saved.
+34. antenna settings popup: the context meter row with no effect and a live row. a failed save and no change.
+35. antenna: a refused drop and a good drop. a pinned row and an unpinned one. the open row under the pointer and any hovered row.
+36. glide card: all steps done and in progress. lane health is never drawn.
+37. close-tab question: close focused and close at rest, both orange.
+38. selected and hover washes, almost the same grey: menu keys' choice and pointer row (right-click menu, pin menu, worktree), the antenna rail's open row and hover, his reaction and hover in the seven, the picker's chosen row and hover (the same wash exactly).
+39. terminal pane focused and not. tray head focused and not. tray starting, failed to start, and a head left on «Starting…».
+40. plan usage popup: loading and empty.
+41. orbit thread group: at rest, under the pointer, and ⌘⇧K's target.
+42. count pills in the band: loading and never answered. old numbers and fresh ones. pr link: draft and open, and none, loading, failed, no repo and other machine.
+43. files tree: error and empty. conflict and deleted share red.
+44. commit: committing and off. confirm's focused button and the other.
+45. stop pressed and stop at rest. 🍃 pressed and not. 🎛️ with its window open and closed. the antenna count pill with nobody working and with threads working. the cog with its popup open and at rest. the space chip with the picker open and at rest. the tab pill's × while checking and shown.
 
 ## one colour, several meanings
 

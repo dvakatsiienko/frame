@@ -1,5 +1,5 @@
 ---
-status: live
+status: adopted
 until: 2026-12-11
 kill-read: 2026-12-11
 fits: clio codie
@@ -20,3 +20,8 @@ dima, 2026-12-08 14:54: «I propose to see how current reactions work in combina
 
 - 8 Dec: day 0; one 👀 from clio on the boot prompt (13:30)
 - 8 Dec: FRM-582 closed; the 🐢 slow-down nudge (PK-447:W3, W25) waits for this trial's verdict, never built before it
+- 8 to 10 Dec, counted from the shelf: 14, 4 and 11 reactions, 👀 most of them; on 10 Dec 8 from the codie, 3 from clio. the kill rule's «two days with none» is not met
+
+## verdict
+
+kept as they are, not worked on, 10 Dec (dima, his tick): «Well as for now, I don't see that reactions are very useful. They are fine but I still explore … let's keep them like this for now and not work on them too much for now»

@@ -3,11 +3,20 @@
         "name": "terminals-bar",
         "version": "0.1.16"
     },
+    "overlay": {
+        "at": "top",
+        "height": 0.8,
+        "kind": "popup",
+        "offset": 40,
+        "width": 640
+    },
     "place": "none",
     "shared": [
+        "close-press.js",
         "drag-view.js",
         "drag.js",
         "focus-ring.js",
+        "item-menu.js",
         "tab-drops.js",
         "tab-status.js",
         "thread-facts.js",

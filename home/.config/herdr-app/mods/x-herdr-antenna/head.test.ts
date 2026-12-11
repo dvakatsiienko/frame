@@ -5,6 +5,7 @@ type El = { id: string | null; kids: unknown[]; tooltip: string | null };
 const at = vi.hoisted(() => ({
     agents: [] as object[],
     files: new Map<string, string>(),
+    order: [] as string[],
     shared: new Map<string, unknown>(),
     winds: [] as unknown[],
 }));
@@ -56,7 +57,9 @@ vi.mock('herdr', () => ({
     props: () => null,
     readTextFile: async (path: string) => at.files.get(path) ?? null,
     run: vi.fn(),
-    setAgentOrder: vi.fn(),
+    setAgentOrder: (order: string[]) => {
+        at.order = order;
+    },
     setShared: (key: string, value: unknown) => at.shared.set(key, value),
     settings: () => ({}),
     shared: (key: string) => at.shared.get(key) ?? null,
@@ -94,7 +97,12 @@ const wordsIn = (el: unknown) =>
     );
 
 /** ten threads over two spaces, `working` of them at work, as the deck publishes their state files */
-function drawn(working: string[], knobs = {}, pins: string[] = []) {
+function drawn(
+    working: string[],
+    knobs = {},
+    pins: string[] = [],
+    order = Array.from({ length: 10 }, (_, i) => `t${i + 1}`),
+) {
     at.agents = Array.from({ length: 10 }, (_, i) => ({
         address: `t${i + 1}`,
         focused: false,
@@ -119,7 +127,7 @@ function drawn(working: string[], knobs = {}, pins: string[] = []) {
         ),
     });
     kept.set('pins', JSON.stringify(pins));
-    kept.set('order', JSON.stringify(at.agents.map((_, i) => `t${i + 1}`)));
+    kept.set('order', JSON.stringify(order));
     kept.set('seeded', 'true');
     const view = new Antenna();
     view.init(null, cx as never);
@@ -157,6 +165,17 @@ describe("antenna's head and its spaces as drawn (FRM-620:W86, W87)", () => {
         expect(pill?.kids).toEqual(['0/10']);
         expect(space('sA')).toEqual([]);
     });
+});
+
+test('the next-thread keys walk the rows as drawn: pins first, then each space', () => {
+    drawn(
+        [],
+        { 'antenna.groupBySpace': true },
+        ['t7'],
+        ['t6', 't1', 't7', 't2'],
+    );
+    expect(at.order.slice(0, 5)).toEqual(['t7', 't6', 't8', 't9', 't10']);
+    expect(at.order.slice(5, 7)).toEqual(['t1', 't2']);
 });
 
 test('the context meter turns on the lines the stash applies, whichever editor set them', async () => {

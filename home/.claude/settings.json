@@ -8,6 +8,7 @@
     "LANG": "en_US.UTF-8",
     "BASH_ENV": "$HOME/.claude/shelf/hooks/git-slim-bash-env.sh",
     "CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT": "0",
+    "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "60",
     "CLAUDE_CODE_SUBAGENT_MODEL": "opus",
     "CLAUDE_CODE_SUBAGENT_EFFORT": "medium",
     "CLAUDE_CODE_PLUGIN_DIRS": "~/frame/home/.claude/plugin-x/mods/x-mod-stash:~/frame/home/.claude/plugin-x/mods/x-mod-holds:~/frame/home/.claude/plugin-x/mods/x-mod-guard:~/frame/home/.claude/plugin-x/mods/x-mod-redact",

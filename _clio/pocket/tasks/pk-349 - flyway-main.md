@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-10T07:43:09Z'
+updated_date: '2026-12-10T14:51:19Z'
 labels:
   - s
   - clio-main
@@ -16,18 +16,18 @@ ordinal: 1000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 f240 herdr redesign earlier: once the codie clears its tails, start it so frame lanes end — with: dima (19:35)
-- [ ] #2 f247 designer interviews at the 10 Dec boot: herdr (FRM-591), then the cv website (BYT-36) — with: dima
-- [ ] #3 f203 ⏳ names: read the herdr codie message name and the cli pane names at their next start — waits for: the summon
-- [ ] #4 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
-- [ ] #5 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
-- [ ] #6 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
-- [ ] #7 f248 ⏳ 21 clean frame review trees: `x lane decamp --apply` each — waits for: 10:45, the 2 h touch guard
-- [ ] #8 f249 ⏳ Barlow renders from our own fonts folder, unproven (9 Dec) — waits for: the next herdr restart
-- [ ] #9 f221 📅 FRM-730 trial: thread resume a fortnight on, his verdict (adopt, shrink or delete) — on: 2026-12-15
-- [ ] #10 f217 📅 slice trial: at most two slices a pr (W2601), read its effect on merges at the halt — on: 2026-12-16
-- [ ] #11 f214 🦥 FRM-368 tilde: the retro over 26 Nov to 2 Dec, then the cut grill — later: dima 14:20 («in a few days»)
-- [ ] #12 f227 🦥 FRM-697 glide rethink: the shape-idea grill with dima — later: dima 18:10 («later, not in the mood right now»)
+- [ ] #1 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
+- [ ] #2 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
+- [ ] #3 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
+- [ ] #4 f257 ⏳ Mac overload: measure the repo copies again once commits make one — waits for: FRM-741
+- [ ] #5 f258 📅 Mac widgets: NotificationCenter cpu read again after his clean-up (FRM-525) — on: 2026-12-11
+- [ ] #6 f221 📅 FRM-730 trial: thread resume a fortnight on, his verdict (adopt, shrink or delete) — on: 2026-12-15
+- [ ] #7 f217 📅 slice trial: at most two slices a pr (W2601), read its effect on merges at the halt — on: 2026-12-16
+- [ ] #8 f227 🦥 FRM-697 glide rethink: the shape-idea grill with dima — later: dima 18:10 («later, not in the mood right now»)
+- [ ] #9 f253 🦥 vellum (FRM-614): after the cv website, or after trophy-sys — later: dima 12:45
+- [ ] #10 f254 🦥 board redraws: frozen until vellum draws them (FRM-614) — later: dima 12:46
+- [ ] #11 f259 🦥 tilde: the look back at 26 Nov to 2 Dec, then what to cut (FRM-368) — later: dima 12:48 (11 or 12 Dec)
+- [ ] #12 f260 🦥 Mac overload hunt: Spotlight under real load, then the paused-sessions test (FRM-525) — later: dima 12:46
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -63,4 +63,22 @@ PK-349:W2872 (2026-12-10 09:40, dima): make sure very good, solid caching defaul
 PK-349:W2873 (2026-12-10 09:40, dima): make sure codie also reads the research data and actually consults the turborepo docs while he implements turbo support in frame.
 PK-349:W2874 (2026-12-10 09:40, dima): let's fully shape turbo so the herdr codie has planned work, then interview me.
 ↳ homes: W2869 → FRM-741; W2870–W2874 → FRM-740; his herdr words → FRM-591:W23–W43 and ~/projects/studio/jobs/herdr/wants.md
+
+12:58 widgets baseline for the 11 Dec read: NotificationCenter pid, cpu time: 862 278:34.74
+12009 0:01.93
+
+PK-349:W2875 (2026-12-10 13:29, dima): ❓ speak: sometimes, just right now, the voice provider gets switched to some other, like Fish or ElevenLabs. why is it like this, maybe because of high cpu load?
+answered 13:29: kokoro gave no sound for 3 s at 13:24 under the timed runs, the chain took over for a minute; speak stays as it is
+
+PK-349:W2876 (2026-12-10 14:21, dima): the designer was just blocked by cc. what happened? how to fix it and prevent it in future? ❓
+PK-349:W2877 (2026-12-10 14:21, dima): side question: which ps5 is my backup one, and where did i buy it, from my emails? ❓
+dropped by him at 14:24: «no actions needed, i figured out the version»
+→ the block, answered 14:25: read_all_comments always asks; the designer reads with read_comments, in crew-designer
+
+PK-349:W2878 (2026-12-10 15:21, dima): ❓ the block on the designer's comment read cannot be fixed, so the designer's actions with artifacts are always allowed and not blocked?
+PK-349:W2879 (2026-12-10 15:21, dima): ps5: the saves and the unlink and wipe were done yesterday; the OLX listing later.
+→ the block, answered 15:22: cc marks that read «always ask», no setting skips it; at 15:05 it asked again and he allowed it
+
+PK-349:W2880 (2026-12-10 16:32, dima): fold the hondashi cooking ideas into obsidian as one note, with quick steps for each proposed use.
+→ done 16:32: cooking/hondashi – quick ideas.md in his vault
 <!-- SECTION:NOTES:END -->

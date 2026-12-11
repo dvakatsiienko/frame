@@ -29,6 +29,7 @@ the step-by-step plan our next summons run (PK-349:W2849, PK-483:W52); grill rou
 1. frame commits in seconds (FRM-741), then frame on turbo at push, remote cache from day one (FRM-740): both shaped and signed 10 Dec, FRM-551 folded in; a side lane with a sixth sense, the herdr codie runs them after FRM-685
 2. mods: FRM-729 open lines
 3. mods: FRM-696 slice 2, the hang-heal cutover (unblocked by his 18:30 word), rider FRM-739 cut the lost-ping ledger
+3b. mods, same lane: FRM-743 the shared state files written whole, then FRM-742 an emoji of dima's counts as a tick (his yes, 10 Dec); both still owe clio's sign, 742 with crow's worth-it read
 4. one lane anywhere: meta + x verbs (pr per repo, safe cleanup); done test: one task, frame + bytes, two PRs, both gates ran
 5. CI cut (his o7, o9): frame keeps only renovate and the checks on its prs; the cc review bot goes in frame and bytes, merge-auto stops waiting on it; bytes drops the @claude comment bot, the skip-marker check and the badge (his Q8); the codeberg mirror stays in both repos, his backup (W66), once a day in both (his Q9)
 6. frame goes private; branch protection read after the flip
