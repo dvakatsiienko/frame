@@ -650,7 +650,6 @@ export default class TabPills extends View {
                         .id('pills-space')
                         .flex_none()
                         .cursor_pointer()
-                        .tooltip(`Go to a tab in any space (${space.name})`)
                         // this mod's own overlay (mod.json) is the picker
                         .on_click(() =>
                             run('mod.open', { name: 'x-herdr-tab-pills' }),
