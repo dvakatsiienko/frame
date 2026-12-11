@@ -49,6 +49,15 @@ export const ROWS = [
     },
     {
         choices: [
+            ['strip', 'strip'],
+            ['bubble', 'bubble'],
+        ],
+        key: 'replyLook',
+        kind: 'pills',
+        label: 'replies',
+    },
+    {
+        choices: [
             ['show', 'Show'],
             ['hide', 'Hide'],
         ],

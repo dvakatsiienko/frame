@@ -156,23 +156,23 @@ export function createMessageRows(deps) {
                 hisColumn(
                     row.text || row.isWaiting
                         ? div()
-                              .max_w(most)
-                              .px(12)
-                              .py(8)
-                              .rounded(12)
-                              // a waiting message is a dashed outline of his bubble until a turn takes it (FRM-563:W9, W10;
-                              // his pick, 20:41)
+                              .max_w(Math.min(most, 560))
+                              .px(14)
+                              .py(9)
+                              .rounded(14)
+                              // T7: his message on pearl with a lilac-grey edge; one waiting for a turn is white with an
+                              // ink edge until a turn takes it (FRM-563:W9, W10)
                               .bg(
                                   row.isWaiting
-                                      ? t.background
-                                      : tint(t.accent, '33'),
+                                      ? t.raised
+                                      : (t.mine ?? tint(t.accent, '33')),
                               )
                               .border(1)
-                              .when(row.isWaiting, (el) => el.border_dashed())
                               .border_color(
-                                  tint(t.accent, row.isWaiting ? '99' : '4d'),
+                                  row.isWaiting
+                                      ? tint(t.foreground, '42')
+                                      : (t.mine_edge ?? tint(t.accent, '4d')),
                               )
-                              .when(row.isWaiting, (el) => el.opacity(0.75))
                               .child(words)
                         : null,
                     // a waiting message's time line is drawn by its × row, the × beside the time (his 20:24 steer)
@@ -180,6 +180,44 @@ export function createMessageRows(deps) {
                         ? (line ?? detailsLine(row, t))
                         : null,
                 ),
+            );
+        const showMore = () =>
+            div()
+                .text_size(12)
+                .text_color(t.accent)
+                .cursor_pointer()
+                .child(`▾ Show more · ${fold?.hidden ?? 0} more lines`);
+        // T7 and his pick (FRM-591:W66): a reply is bare text with a thin trout-rose strip at its left, or a bubble
+        if (deps.look().replyLook !== 'bubble')
+            return column(
+                v_flex()
+                    .w_full()
+                    .items_start()
+                    .gap(3)
+                    .child(
+                        v_flex()
+                            .relative()
+                            .max_w(Math.min(most, 672))
+                            .pl(17)
+                            .gap(8)
+                            .child(
+                                div()
+                                    .absolute()
+                                    .left('0px')
+                                    .top('3px')
+                                    .bottom('3px')
+                                    .w(3)
+                                    .rounded(3)
+                                    .bg(t.reply_strip ?? replyEdge(t)),
+                            )
+                            .child(words)
+                            .when(Boolean(fold), (el) => el.child(showMore())),
+                    )
+                    .child(
+                        div()
+                            .pl(13)
+                            .child(line ?? detailsLine(row, t)),
+                    ),
             );
         return column(
             v_flex()

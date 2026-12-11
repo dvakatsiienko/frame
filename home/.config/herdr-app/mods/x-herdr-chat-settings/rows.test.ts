@@ -6,7 +6,15 @@ import { ROWS } from './rows.js';
 describe('the popover’s rows', () => {
     test('the rows are the look values the new chat acts on', () => {
         expect(new Set(ROWS.map((row) => row.key))).toEqual(
-            new Set(['size', 'font', 'width', 'tools', 'fg', 'space']),
+            new Set([
+                'size',
+                'font',
+                'width',
+                'replyLook',
+                'tools',
+                'fg',
+                'space',
+            ]),
         );
     });
 

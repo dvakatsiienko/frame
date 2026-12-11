@@ -14,6 +14,7 @@ export const CHOICES = {
     font: ['ui', 'mono'],
     mine: ['bubble', 'box', 'tint', 'bar'],
     replies: ['open', 'folded'],
+    replyLook: ['strip', 'bubble'],
     space: ['tight', 'normal', 'roomy'],
     system: ['fold', 'hide', 'show'],
     tools: ['show', 'hide'],
@@ -28,6 +29,7 @@ export const CHOICES = {
  * @property {'ui' | 'mono'} font
  * @property {'bubble' | 'box' | 'tint' | 'bar'} mine how his own messages are drawn
  * @property {'open' | 'folded'} replies Claude's replies in earlier turns
+ * @property {'strip' | 'bubble'} replyLook a reply as bare text with a thin strip at its left, or in a bubble (FRM-591:W66)
  * @property {number} size the text size, SIZE_MIN to SIZE_MAX
  * @property {'tight' | 'normal' | 'roomy'} space the gap between rows
  * @property {'fold' | 'hide' | 'show'} system lines he never typed
@@ -43,6 +45,7 @@ export const LOOK_DEFAULT = {
     font: 'ui',
     mine: 'bubble',
     replies: 'open',
+    replyLook: 'strip',
     size: 13,
     space: 'normal',
     system: 'fold',
@@ -86,6 +89,7 @@ export function lookOf(stored) {
         font: choiceOf(from, 'font'),
         mine: choiceOf(from, 'mine'),
         replies: choiceOf(from, 'replies'),
+        replyLook: choiceOf(from, 'replyLook'),
         size:
             typeof size === 'number' && size >= SIZE_MIN && size <= SIZE_MAX
                 ? size

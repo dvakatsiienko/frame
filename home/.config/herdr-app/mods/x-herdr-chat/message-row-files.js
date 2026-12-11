@@ -8,7 +8,6 @@ import { messageDetails } from './details.js';
 import { isSentRow, isUnsendRow } from './files.js';
 import { REACT_PRESS } from './his-reactions.js';
 import { ICONS } from './icons.js';
-import { tint } from './tint.js';
 
 /** @typedef {import('./row-model.js').Row} Row */
 /** @typedef {import('./chat-types.js').Theme} Theme */
@@ -17,10 +16,20 @@ import { tint } from './tint.js';
 // a picture his message sent or a reply names, a square under the words
 const SENT_THUMB = 96;
 // the react icon's square on a dim line, no taller than the line's 12 px text
-const REACT_ICON = 16;
-// the least width of the line under his message: its time, its mark, the icon and two reactions, so under a one-word
-// message too a reaction moves nothing
-const HIS_LINE_MIN = 140;
+const REACT_ICON = 22;
+/** a reaction as T7 draws it: the emoji on an ink tint, 22 px, radius 6 @param {Theme} t @param {string} emoji */
+const chip = (t, emoji) =>
+    div()
+        .h(22)
+        .min_w(22)
+        .px(3)
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(6)
+        .bg(/** @type {import('gpui-kit').Color} */ (`${t.foreground}17`))
+        .text_size(14)
+        .child(emoji);
 
 /**
  * his message on the right, the line under it as wide as the message
@@ -104,8 +113,11 @@ export function createMessageRowFiles(deps) {
         const state = [
             ...(mark
                 ? [
+                      // T7: a taken message's ✓✓ in the taken green, a sent one's ✓ in grey, 18 px wide
                       h_flex()
-                          .text_color(mark === '✓✓' ? t.accent : t.muted)
+                          .w(18)
+                          .justify_center()
+                          .text_color(mark === '✓✓' ? t.done : t.dim)
                           .child('✓')
                           .when(mark === '✓✓', (m) =>
                               m.child(div().ml(-6).child('✓')),
@@ -117,13 +129,11 @@ export function createMessageRowFiles(deps) {
         const given = [
             // the agent's reactions on this message (FRM-582 A), at the line's own size: one landing never moves the rows
             // below
-            ...(reactions.length
-                ? [div().id(`reaction-${row.id}`).child(reactions.join(' '))]
-                : []),
-            // his own reactions (FRM-582 B), marked in his accent
-            ...his.map((emoji) =>
-                div().px(3).rounded(4).bg(tint(t.accent, '33')).child(emoji),
+            ...reactions.map((emoji, i) =>
+                chip(t, emoji).id(`reaction-${row.id}-${i}`),
             ),
+            // his own reactions (FRM-582 B): the same chip, T7 draws no difference
+            ...his.map((emoji) => chip(t, emoji)),
         ];
         // the react icon's room on every line, so the measured copy, which draws none, keeps the same height
         const react = pressing
@@ -134,34 +144,28 @@ export function createMessageRowFiles(deps) {
                       .flex()
                       .items_center()
                       .justify_center()
-                      .rounded_full()
+                      .rounded(6)
                       .cursor_pointer()
                       .text_color(t.muted)
-                      .hover((st) => st.bg(t.border))
+                      .hover((st) => st.bg(t.hover))
                       .child(svg(ICONS.react).size(12)),
                   REACT_PRESS,
               )
             : div().size(REACT_ICON);
         const line = h_flex()
+            .h(22)
             .px(4)
             .gap(4)
             .items_center()
             .text_size(12)
-            .text_color(t.muted);
+            .text_color(t.dim);
         // a waiting message has no reactions yet, and its ↩️ stands beside its time
         if (isUnsendRow(row.id)) return line.children(state);
         if (row.kind !== 'mine' && !isSentRow(row.id))
             return line.children([...state, ...given, react]);
-        // under his own message a reaction comes and goes at the left edge, so its state at the right one stands still
-        // (FRM-723:W22); the icon leads, so it stands still too
-        const side = () => h_flex().flex_none().gap(4).items_center();
-        return line
-            .w_full()
-            .min_w(HIS_LINE_MIN)
-            .gap(12)
-            .justify_between()
-            .child(side().children([react, ...given]))
-            .child(side().children(state));
+        // under his own message the line sits at the right as T7 draws it, reactions, the icon, then the state: a reaction
+        // comes and goes on the left, so the state at the right edge stands still (FRM-723:W22, W53)
+        return line.justify_end().children([...given, react, ...state]);
     }
 
     /** a bubble's dim line drawn in a view of its own, the one place a press is heard (herdr-app#894) @param {Row} row */

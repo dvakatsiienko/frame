@@ -27,6 +27,7 @@ describe('his look reads as he left it', () => {
             font: 'ui',
             mine: 'bubble',
             replies: 'open',
+            replyLook: 'strip',
             size: 14,
             space: 'normal',
             system: 'fold',
@@ -76,6 +77,7 @@ describe('a change to one row changes only that value', () => {
         ['tools', 'show'],
         ['system', 'hide'],
         ['replies', 'folded'],
+        ['replyLook', 'bubble'],
         ['accent', 'claude'],
         ['mine', 'bar'],
         ['bg', '#1e1e1e'],
@@ -84,7 +86,14 @@ describe('a change to one row changes only that value', () => {
     ])('%s → %s: stored, and a fresh read returns it', (key, value) => {
         const stored = withChange(his, { [key]: value });
         expect(lookOf(stored)[key as keyof typeof LOOK_DEFAULT]).toBe(value);
-        expect({ ...stored, [key]: his[key as keyof typeof his] }).toEqual(his);
+        // a value his file never held, a look row added since, is written at its default
+        const before =
+            his[key as keyof typeof his] ??
+            LOOK_DEFAULT[key as keyof typeof LOOK_DEFAULT];
+        expect({ ...stored, [key]: before }).toEqual({
+            ...his,
+            ...lookOf(his),
+        });
     });
 
     test('a key no row reads is kept as it was', () => {
