@@ -40,6 +40,7 @@
         "design:contrast": "bun ./design/contrast.ts",
         "design:comp-render": "bun ./design/comp-render.ts",
         "design:cvd": "bun ./design/cvd.ts",
+        "design:diagram-profile": "bun ./design/diagram-profile.ts",
         "design:diff": "bun ./design/diff.ts",
         "design:palette": "bun ./design/palette.ts",
         "design:scale": "bun ./design/scale.ts",

@@ -8,7 +8,11 @@ export function runScript(script: string, args: string[]) {
         join(import.meta.dirname, '..', `${script}.ts`),
         ...args,
     ]);
-    return { status: result.exitCode, stdout: result.stdout.toString() };
+    return {
+        status: result.exitCode,
+        stderr: result.stderr.toString(),
+        stdout: result.stdout.toString(),
+    };
 }
 
 export function writeTemp(name: string, content: string | Uint8Array): string {

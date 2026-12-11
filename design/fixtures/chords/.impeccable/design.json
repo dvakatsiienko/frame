@@ -1,0 +1,333 @@
+{
+    "components": [
+        {
+            "css": ".ds-keycap{display:flex;flex-direction:column;justify-content:space-between;min-height:46px;width:66px;padding:5px 7px;border:0;border-radius:6px;text-align:left;cursor:pointer;user-select:none;font:500 12px/1.15 'IBM Plex Mono', ui-monospace, monospace;}.ds-keycap-top{display:flex;align-items:baseline;justify-content:space-between;gap:4px;}.ds-keycap-legend{font-size:12px;}.ds-keycap-count{font:500 12px/1 'IBM Plex Mono', ui-monospace, monospace;font-variant-numeric:tabular-nums;color:#1d5ae0;}.ds-keycap-action{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 12px/1.15 'IBM Plex Sans', system-ui, sans-serif;color:#5b6170;}.ds-keycap:focus-visible{outline:2px solid #1d5ae0;outline-offset:2px;}.ds-keycap:hover{box-shadow:0 2px 0 #5b6170;}.ds-keycap-bound{background:#f8f9fb;color:#171a20;border-top:4px solid #ff5c5c;box-shadow:0 2px 0 #c9cdd6;}",
+            "kind": "custom",
+            "name": "Keycap, bound"
+        },
+        {
+            "css": ".ds-keycap{display:flex;flex-direction:column;justify-content:space-between;min-height:46px;width:66px;padding:5px 7px;border:0;border-radius:6px;text-align:left;cursor:pointer;user-select:none;font:500 12px/1.15 'IBM Plex Mono', ui-monospace, monospace;}.ds-keycap-top{display:flex;align-items:baseline;justify-content:space-between;gap:4px;}.ds-keycap-legend{font-size:12px;}.ds-keycap-count{font:500 12px/1 'IBM Plex Mono', ui-monospace, monospace;font-variant-numeric:tabular-nums;color:#1d5ae0;}.ds-keycap-action{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 12px/1.15 'IBM Plex Sans', system-ui, sans-serif;color:#5b6170;}.ds-keycap:focus-visible{outline:2px solid #1d5ae0;outline-offset:2px;}.ds-keycap:hover{box-shadow:0 2px 0 #5b6170;}.ds-keycap-cold{background:#f8f9fb;color:#171a20;border-top:4px solid #22c55e;box-shadow:0 2px 0 #c9cdd6,inset 0 0 0 1.5px #8b91a0;}.ds-keycap-cold:hover{box-shadow:0 2px 0 #5b6170,inset 0 0 0 1.5px #8b91a0;}.ds-keycap-cold .ds-keycap-count{color:#8b91a0;}",
+            "kind": "custom",
+            "name": "Keycap, never pressed"
+        },
+        {
+            "css": ".ds-keycap{display:flex;flex-direction:column;justify-content:space-between;min-height:46px;width:66px;padding:5px 7px;border:0;border-radius:6px;text-align:left;cursor:pointer;user-select:none;font:500 12px/1.15 'IBM Plex Mono', ui-monospace, monospace;}.ds-keycap-top{display:flex;align-items:baseline;justify-content:space-between;gap:4px;}.ds-keycap-legend{font-size:12px;}.ds-keycap-count{font:500 12px/1 'IBM Plex Mono', ui-monospace, monospace;font-variant-numeric:tabular-nums;color:#1d5ae0;}.ds-keycap-action{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 12px/1.15 'IBM Plex Sans', system-ui, sans-serif;color:#5b6170;}.ds-keycap:focus-visible{outline:2px solid #1d5ae0;outline-offset:2px;}.ds-keycap:hover{box-shadow:0 2px 0 #5b6170;}.ds-keycap-free{background:#e4e7ec;color:#5b6170;box-shadow:0 2px 0 #c9cdd6;}",
+            "kind": "custom",
+            "name": "Keycap, free"
+        }
+    ],
+    "extensions": {
+        "colorMeta": {
+            "app-1password": {
+                "canonical": "#4f6df5",
+                "displayName": "1Password Indigo",
+                "role": "secondary",
+                "tonalRamp": [
+                    "#041048",
+                    "#071d80",
+                    "#0a2ab7",
+                    "#0e36ee",
+                    "#4162f4",
+                    "#798ff7",
+                    "#b0bdfa",
+                    "#e7ebfe"
+                ]
+            },
+            "app-bartender": {
+                "canonical": "#22c55e",
+                "displayName": "Bartender Green",
+                "role": "secondary",
+                "tonalRamp": [
+                    "#0b411f",
+                    "#147337",
+                    "#1ca54f",
+                    "#25d666",
+                    "#54e288",
+                    "#86eaab",
+                    "#b8f3cd",
+                    "#e9fbf0"
+                ]
+            },
+            "app-cleanshot": {
+                "canonical": "#0ea5a3",
+                "displayName": "CleanShot Teal",
+                "role": "secondary",
+                "tonalRamp": [
+                    "#064746",
+                    "#0b7c7b",
+                    "#0fb2b0",
+                    "#14e8e5",
+                    "#46efed",
+                    "#7cf4f2",
+                    "#b2f8f8",
+                    "#e7fdfd"
+                ]
+            },
+            "app-cursor": {
+                "canonical": "#f59e0b",
+                "displayName": "Cursor Amber",
+                "role": "secondary",
+                "tonalRamp": [
+                    "#492f03",
+                    "#815305",
+                    "#b97708",
+                    "#f19b0a",
+                    "#f7b23f",
+                    "#f9c977",
+                    "#fcdfaf",
+                    "#fef5e7"
+                ]
+            },
+            "app-macos": {
+                "canonical": "#6b7280",
+                "displayName": "System Grey",
+                "role": "secondary",
+                "tonalRamp": [
+                    "#23252a",
+                    "#3d4149",
+                    "#585e69",
+                    "#727a89",
+                    "#9298a4",
+                    "#b2b6be",
+                    "#d1d4d9",
+                    "#f1f2f3"
+                ]
+            },
+            "app-magnet": {
+                "canonical": "#3b82f6",
+                "displayName": "Magnet Blue",
+                "role": "secondary",
+                "tonalRamp": [
+                    "#031e49",
+                    "#063581",
+                    "#084bb9",
+                    "#0b62f0",
+                    "#3f85f6",
+                    "#77a8f9",
+                    "#afccfb",
+                    "#e7effe"
+                ]
+            },
+            "app-raycast": {
+                "canonical": "#ff5c5c",
+                "displayName": "Raycast Coral",
+                "role": "secondary",
+                "tonalRamp": [
+                    "#4c0000",
+                    "#870000",
+                    "#c10000",
+                    "#fb0000",
+                    "#ff3737",
+                    "#ff7171",
+                    "#ffabab",
+                    "#ffe5e5"
+                ]
+            },
+            "app-wispr": {
+                "canonical": "#8b5cf6",
+                "displayName": "Wispr Violet",
+                "role": "secondary",
+                "tonalRamp": [
+                    "#190448",
+                    "#2c0780",
+                    "#3f0ab7",
+                    "#520dee",
+                    "#7841f5",
+                    "#9f78f8",
+                    "#c6b0fb",
+                    "#eee7fe"
+                ]
+            },
+            "bar-fill": {
+                "canonical": "#7c8496",
+                "displayName": "Bar Fill",
+                "role": "neutral",
+                "tonalRamp": [
+                    "#22252a",
+                    "#3c414b",
+                    "#565c6b",
+                    "#70788c",
+                    "#9097a6",
+                    "#b0b5c0",
+                    "#d0d3da",
+                    "#f1f2f4"
+                ]
+            },
+            "cap-edge": {
+                "canonical": "#c9cdd6",
+                "displayName": "Cap Edge",
+                "role": "neutral",
+                "tonalRamp": [
+                    "#21242b",
+                    "#3a404d",
+                    "#535b6e",
+                    "#6c778f",
+                    "#8d96a9",
+                    "#aeb4c2",
+                    "#cfd3db",
+                    "#f1f2f4"
+                ]
+            },
+            "cap-white": {
+                "canonical": "#f8f9fb",
+                "displayName": "Cap White",
+                "role": "neutral",
+                "tonalRamp": [
+                    "#1c2331",
+                    "#313d56",
+                    "#46587b",
+                    "#5b72a0",
+                    "#8092b6",
+                    "#a5b2cb",
+                    "#cad1e1",
+                    "#eff1f6"
+                ]
+            },
+            "deck-grey": {
+                "canonical": "#dfe2e8",
+                "displayName": "Deck Grey",
+                "role": "neutral",
+                "tonalRamp": [
+                    "#20242d",
+                    "#38404e",
+                    "#515b70",
+                    "#697792",
+                    "#8a95ab",
+                    "#acb4c4",
+                    "#ced3dc",
+                    "#f0f2f4"
+                ]
+            },
+            "desk-grey": {
+                "canonical": "#eceef2",
+                "displayName": "Desk Grey",
+                "role": "neutral",
+                "tonalRamp": [
+                    "#1f242d",
+                    "#373f50",
+                    "#4e5b73",
+                    "#667695",
+                    "#8895ae",
+                    "#abb4c5",
+                    "#cdd2dd",
+                    "#f0f1f5"
+                ]
+            },
+            "held-blue": {
+                "canonical": "#cfe0ff",
+                "displayName": "Held Blue",
+                "role": "primary",
+                "tonalRamp": [
+                    "#001b4c",
+                    "#003087",
+                    "#0044c1",
+                    "#0059fb",
+                    "#377eff",
+                    "#71a3ff",
+                    "#abc9ff",
+                    "#e5efff"
+                ]
+            },
+            "ink": {
+                "canonical": "#171a20",
+                "displayName": "Ink",
+                "role": "neutral",
+                "tonalRamp": [
+                    "#20242d",
+                    "#38404e",
+                    "#515b70",
+                    "#697792",
+                    "#8a95ab",
+                    "#acb4c4",
+                    "#ced3dc",
+                    "#f0f2f4"
+                ]
+            },
+            "ink-faint": {
+                "canonical": "#8b91a0",
+                "displayName": "Ink Faint",
+                "purpose": "the de-emphasis token for INERT things only: a disabled control and the em dash where a count would be. 2.72:1 on the page, so it never carries information and never labels an operable control.",
+                "role": "neutral",
+                "tonalRamp": [
+                    "#22252a",
+                    "#3d414a",
+                    "#575c6a",
+                    "#71788a",
+                    "#9197a5",
+                    "#b1b5bf",
+                    "#d1d3d9",
+                    "#f1f2f4"
+                ]
+            },
+            "ink-muted": {
+                "canonical": "#5b6170",
+                "displayName": "Ink Muted",
+                "role": "neutral",
+                "tonalRamp": [
+                    "#22252a",
+                    "#3c404a",
+                    "#575c6b",
+                    "#71788b",
+                    "#9096a5",
+                    "#b1b5bf",
+                    "#d1d3d9",
+                    "#f1f2f4"
+                ]
+            },
+            "on-signal": {
+                "canonical": "#ffffff",
+                "displayName": "On Signal",
+                "purpose": "whatever is legible on the accent. white in light; the darkest surface in dark, where white measured 2.71:1 on the pale accent.",
+                "role": "primary",
+                "tonalRamp": []
+            },
+            "rule-grey": {
+                "canonical": "#cfd3db",
+                "displayName": "Rule Grey",
+                "role": "neutral",
+                "tonalRamp": [
+                    "#21242c",
+                    "#3a404d",
+                    "#535c6e",
+                    "#6c7890",
+                    "#8d96a9",
+                    "#aeb5c2",
+                    "#cfd3db",
+                    "#f0f2f4"
+                ]
+            },
+            "signal-blue": {
+                "canonical": "#1d5ae0",
+                "displayName": "Signal Blue",
+                "role": "primary",
+                "tonalRamp": [
+                    "#040d1f",
+                    "#091b43",
+                    "#0e2b6c",
+                    "#1d5ae0",
+                    "#5c88e9",
+                    "#93b0f0",
+                    "#c4d4f7",
+                    "#ebf0fc"
+                ]
+            },
+            "unbound-grey": {
+                "canonical": "#e4e7ec",
+                "displayName": "Unbound Grey",
+                "role": "neutral",
+                "tonalRamp": [
+                    "#20252d",
+                    "#38404f",
+                    "#505c71",
+                    "#687894",
+                    "#8996ac",
+                    "#acb5c4",
+                    "#ced3dc",
+                    "#f0f2f4"
+                ]
+            }
+        }
+    },
+    "schemaVersion": 2,
+    "title": "Design System: chords"
+}
