@@ -71,7 +71,7 @@ describe.skipIf(!isPluginInstalled)('design:diagram-profile', () => {
         const tree = JSON.parse(readFileSync(sidecar, 'utf8'));
         tree.components = [
             {
-                css: '.a{font-family:Inter,sans-serif}.b{font-family:Menlo,monospace}.c{font-family:"Fraunces",serif}.c2{font-family:"Fraunces",serif}.c3{font-family:"Fraunces",serif}',
+                css: '.a{font-family:Karla,sans-serif}.b{font-family:Menlo,monospace}.c{font-family:"Lora",serif}.c2{font-family:"Lora",serif}.c3{font-family:"Lora",serif}',
             },
         ];
         writeFileSync(sidecar, JSON.stringify(tree));
@@ -79,7 +79,7 @@ describe.skipIf(!isPluginInstalled)('design:diagram-profile', () => {
         run();
 
         const profile = readFileSync(profilePath, 'utf8');
-        expect(profile).toMatch(/\| `title` \| Inter \(sans\) \|/);
+        expect(profile).toMatch(/\| `title` \| Karla \(sans\) \|/);
         expect(profile).toMatch(/\| `sublabel` \| Menlo \|/);
     });
 
