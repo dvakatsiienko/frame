@@ -846,7 +846,11 @@ export default class Antenna extends View {
                                     .text_size(SIZE.small)
                                     .line_height('17px')
                                     .whitespace_nowrap()
-                                    .text_color(isSignage ? t.chrome : t.muted)
+                                    .text_color(
+                                        isSignage
+                                            ? t.solid_foreground
+                                            : t.muted,
+                                    )
                                     .tooltip(busyHint(busy.all ?? ''))
                                     .child(busy.all ?? ''),
                             ),
