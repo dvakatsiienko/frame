@@ -78,78 +78,75 @@ shot: [close-question](states/close-question.png)
 
 ## sidebar: antenna
 
-📌 read on 10 Dec, before slice C (FRM-591): since 11 Dec the plain look, compact rows, the ring, bars, pill and line meters and the model in words are gone; a whole row ends in a context bar, mini rows are one line. the plain, compact and meter states below wait for this section's reshoot
+read again on 11 Dec, after slice C (FRM-591): the rows wear the new look only; the plain look, compact rows, the four meter looks and the model in words are gone.
 
 ### the sidebar
 shots: [antenna](states/antenna.png), [antenna-rail](states/antenna-rail.png)
 - **shown** — the default: the thread list on the left
 - **hidden** — after ⌘B: gone, the work area takes the room, and no mark or button is left behind
-- **rail** — narrower than 160 px: compact rows, each a dot and a number
+- **rail** — narrower than 160 px: one-line rows, each its strip, its name cut, a blocked one's orange dot and its context percent
 - **empty, wide** — no threads: one small grey line
 - **empty, rail** — no threads: blank space above «»»
 - **loading** — the app's first moments: empty, or rows drawn as idle under the terminal's title (looks the same as empty, or as idle)
 
-### row bar (signage look)
+### state strip
 shot: [antenna](states/antenna.png)
-- **working** — the thread's state file says working: sky blue (working), breathing from opacity 0.35 to 1 over 2 s
-- **waiting** — the state file says waiting: leaf green (done), still
-- **blocked** — herdr reports a permission prompt, which wins over the state file: orange (blocked), still, and no «Needs you» pill in this look
-- **idle** — the state file says idle: grey (idle), still
-- **unknown** — no facts read for the thread: grey and still (looks the same as idle). only the missing time tells them apart
+- **working** — the thread's state file says working: 4 px sky blue (working), breathing from opacity 0.35 to 1 over 2 s
+- **waiting** — the state file says waiting: 4 px leaf green (done), still
+- **blocked** — herdr reports a permission prompt, which wins over the state file: 4 px orange (blocked), still
+- **idle** — the state file says idle: a 2 px grey line (idle)
+- **unknown** — no facts read for the thread: the 2 px grey line (looks the same as idle). only the missing time tells them apart
 
-### row dot (plain look)
-shot: [antenna-plain](states/antenna-plain.png)
-- **working** — as above: a filled 7 px sky-blue dot, breathing from 0.3 to 1 over 2 s
-- **waiting** — as above: a filled leaf-green dot, still
-- **blocked** — as above: no dot. instead a «Needs you» pill, semibold, orange text on orange at 15 %
-- **idle** — as above: a hollow ring with a 1.5 px grey edge
-- **unknown** — as above: the same hollow ring (looks the same as idle)
-
-### rail dot
-shot: [antenna-rail](states/antenna-rail.png)
-- **working, waiting, idle** — as above: the plain look's dots, whatever the row look setting says
-- **blocked** — as above: a filled, still orange dot with no words. only its colour tells it from waiting's green
+### needs you
+shot: [antenna](states/antenna.png)
+- **blocked** — a permission prompt: «needs you» in white on an orange chip (blocked), on the second line, or on the name's line with the wait line off
+- **any other state** — no chip
 
 ### row name
-shots: [antenna](states/antenna.png), [antenna-plain](states/antenna-plain.png)
-- **quiet** — idle and not the open thread: dark grey (muted)
-- **normal** — any other state, or the open thread: near-black
-- **signage or plain look** — the row look setting: semibold in signage, medium in plain
+shot: [antenna](states/antenna.png)
+- **quiet** — idle and not the open thread: dark grey (muted), semibold
+- **normal** — any other state, or the open thread: near-black, semibold
 
 ### row ground
-shots: [antenna](states/antenna.png), [antenna-compact-pill](states/antenna-compact-pill.png)
+shot: [antenna](states/antenna.png)
 - **at rest** — none of the states below: no ground, an edge that can't be seen
 - **open thread** — its pane is the focused one: faint grey wash (selected)
 - **hover** — pointer on it: a fainter grey wash (hover) and a hand pointer. this also covers the open row, so with the pointer on it the open row drops to the hover wash
 - **holds the keyboard** — reached by tab: 1 px ink edge (accent)
 - **pressed** — mouse down, moved less than 4 px: a large shadow. the fill is the hover wash, the hand pointer stays, and no edge is added
 - **drag source** — while dragged and settling: fades to 0.3 over 120 ms and stands in the target slot
-- **neighbour of a drag** — between source and target: slides one slot in 120 ms
+- **neighbour of a drag** — between source and target: slides by the dragged row's own height in 120 ms; mini and whole rows each keep their own
 - **dragged copy** — while dragging or settling: white ground, 1 px light grey edge (border), medium shadow, corners 8, grabbing hand, springs up and down
 - **drop refused** — sync on with another space, or the same tab: on release the copy springs into the target slot as after a good drop, then the row is back in its old place. there is no look of its own (looks the same as a good drop)
 - **pinned** — he pinned it: no mark on the row, only its place in the top group
-- **corners** — the row look setting: 4 px in signage, 8 px in plain
-- **height** — the row height and wait line settings: 34 or 46 px, or 60 or 72 px with the second line
+- **corners** — 4 px
+- **height** — a whole row is 64 px, 90 px with the wait line; a mini row 28 px
+
+### mini row
+no shot: «rows: mini», or «auto» past 8 threads, a setting he keeps the other way
+- **any state but blocked** — one line: the strip, the name cut, the idle time, a short context bar and its number
+- **blocked** — stays a whole row, so «needs you» shows
 
 ### rail row
 shot: [antenna-rail](states/antenna-rail.png)
-- **at rest** — always: no ground, the number in dark grey
+- **at rest** — always: no ground, the strip, the name with its emoji cut with «…», the whole name on hover
+- **blocked** — a still orange dot with no words after the name
+- **context read** — its percent at the right, in grey
 - **hover** — pointer on it: the hover wash
 - **open thread** — its pane is focused: the selected wash (looks almost the same as hover)
 
 ### second line
 shot: [antenna](states/antenna.png)
 - **waiting, with a text** — state waiting and a wait text read: 🔭 and the text in grey, a fleet name in it semibold
-- **blocked** — permission prompt and no wait text: «✋ needs your answer» in grey, the same weight and colour as any other line
-- **blocked, with a wait text** — prompt while the state file still says waiting: the 🔭 text wins and nothing says it needs him (looks the same as waiting, with a text)
+- **blocked** — permission prompt and no wait text: the «needs you» chip
+- **blocked, with a wait text** — prompt while the state file still says waiting: the chip, then the 🔭 text
 - **working** — working: «⚙️ working» in grey
-- **no words** — idle, unknown, or waiting with no text: empty on the left. all three look the same here, and only the bar or dot and the time tell them apart
+- **no words** — idle, unknown, or waiting with no text: empty on the left. all three look the same here, and only the strip and the time tell them apart
 
 ### idle time
-shots: [antenna](states/antenna.png), [antenna-plain](states/antenna-plain.png), [antenna-compact-pill](states/antenna-compact-pill.png)
-- **signage, on the second line** — waiting or idle: capitals «IDLE 25M», semibold, in the state's colour
-- **plain, on the second line** — waiting or idle: «idle 25m» in grey, normal weight
-- **wait line off** — waiting or idle: «idle 25m» in grey on the name's line, in both looks
+shot: [antenna](states/antenna.png)
+- **on the second line** — waiting or idle: capitals «IDLE 25M», semibold, in the state's colour
+- **wait line off** — waiting or idle: the same, on the name's line
 - **none** — working, blocked, unknown, or the idle time setting off: nothing
 
 ### 🔥 keep hot
@@ -160,34 +157,28 @@ shot: [antenna](states/antenna.png)
 - **pressed, not confirmed** — up to 21 s after his click: already drawn as the new state (looks the same as the confirmed state)
 - **no session known** — the thread's facts were not read: an empty 20 px space
 
-### context meter
-shots: [antenna](states/antenna.png), [antenna-plain](states/antenna-plain.png), [antenna-compact-pill](states/antenna-compact-pill.png), [antenna-line-meter](states/antenna-line-meter.png)
-- **calm** — below the second wind's heads-up line (45 % today): dark green (ansi2)
-- **warm** — from the heads-up line to the second wind's own line (55 % today): ochre (ansi3). the code calls it yellow
-- **hot** — at or past the second wind's line: red (ansi1)
-- **at 0 %** — the context reads zero: only the track, with «0%»
-- **never read** — no context fact: an empty column of the same width
-- **ring look** — the context meter setting: a 16 px ring filling clockwise over a near-black track at 15 %, the percent beside it in grey
-- **bars look** — the setting: five slim segments, one lit for each fifth begun, the rest light grey; percent in grey
-- **pill look** — the setting: the percent, semibold, in the level's colour on that colour at 14 %
-- **line look** — the setting: a 28 × 3 px line over a near-black track at 15 %; percent in grey
+### context bar
+shot: [antenna](states/antenna.png)
+- **calm** — below the second wind's heads-up line (45 % today): lilac
+- **warm** — from the heads-up line to the second wind's own line (55 % today): amber
+- **hot** — at or past the second wind's line: coral, its number red (ansi1)
+- **at 0 %** — the context reads zero: only the notched track, with «0%»
+- **never read** — no context fact: no bar, and the row keeps no room for it
 
 ### model
-shots: [antenna](states/antenna.png), [antenna-plain](states/antenna-plain.png)
-- **effort low to max (signage)** — the session's effort: 1 to 5 rising steps lit, all in one colour: dark green (ansi2) for low, leaf green (done) for medium, ochre (ansi3) for high, orange (blocked) for xhigh, red (ansi1) for max. unlit steps light grey
-- **no effort, or an unknown level (signage)** — effort missing or not one of the five: the model's name alone, no steps. the two look the same except in the hover hint
-- **with or without effort (plain)** — effort known or not: «opus 5.5 · medium» or «opus 5.5», grey
-- **never read** — no model fact: nothing, and no room kept, unlike the meter and 🔥
+shot: [antenna](states/antenna.png)
+- **with effort** — the session's effort known: a white pill with the model's name and five ink dots, filled to the effort from low to max
+- **no effort, or an unknown level** — the model's name alone in the pill; a hover says the model and the effort
+- **never read** — no model fact: nothing, and no room kept
 
 ### count pill
-shots: [antenna](states/antenna.png), [antenna-plain](states/antenna-plain.png)
-- **signage** — the row look setting: near-black fill, pale grey text (chrome), semibold, corners 3
-- **plain** — the row look setting: no fill, light grey edge, dark grey text, corners 9
+shot: [antenna](states/antenna.png)
+- **threads listed** — always with threads: «2/5», near-black fill, white text, semibold, corners 3
 - **nobody working** — «0/10»: drawn like any other count (looks the same as threads working)
 - **no threads** — empty list: not drawn
 
 ### space header and pinned head
-shot: [antenna-plain](states/antenna-plain.png)
+shot: [antenna](states/antenna.png)
 - **space header** — always: grey, label size, medium weight. the space in use is not marked
 - **pinned head shown** — a thread is pinned, wide sidebar: pin icon and «Pinned» in grey
 - **pinned head absent** — nothing pinned, or the rail: nothing
@@ -952,7 +943,6 @@ shot: [antenna-settings](states/antenna-settings.png)
 - **choice picked** — the setting's value: white (raised) on the mid-grey track, near-black
 - **choice other** — another value: dark grey
 - **choice hover** — pointer on it: near-black
-- **context meter row with no effect** — context fill is off: not dimmed and still clickable (looks the same as a live row)
 - **save failed** — a broken settings file or two failed writes: the switch just does not move, with no word
 
 ### pin menu
@@ -1070,7 +1060,7 @@ no shot: a copy of herdr's own (x-herdr-tab-pills `picker.js`), opened by ⌘P o
 ### notifications
 no shot: herdr's own, opened by his hand alone; its look is the theme's colours and nothing more
 - **error** — something failed: an orange dot (blocked)
-- **info or no level** — anything else: an ink dot (accent) (looks the same as error)
+- **info or no level** — anything else: an ink dot (accent)
 - **warning** — a warning: a sky-blue dot (working)
 - **success** — it worked: a leaf-green dot (done)
 - **has an icon** — the app gave one: the icon replaces the dot, so its level is not shown
@@ -1117,62 +1107,58 @@ no shot: herdr's own, opened by his hand alone; its look is the theme's colours 
 
 ## states that can't be told apart
 
-1. 🧠 and 🫙 meters: under his warning and at or over it. both are the same orange, so the warning never shows in his light theme.
-2. plan usage popup: a limit below 90 % and at 90 % or more. the bar is the same orange, and only the words' colour changes.
-3. notifications: error and info. the same orange dot.
-4. antenna: idle and unknown, in the signage bar and the plain dot alike. in the second line, idle, unknown and waiting with no text are all empty.
-5. antenna second line: blocked with a wait text, and waiting. «needs your answer» is hidden.
-6. status mark in the chat: idle, waiting on something and blocked. all three are the same grey ring.
-7. thread header status: working, idle and unknown. all draw nothing.
-8. chat band buttons: pressed but not answered, and on (or off). the same goes for 🔥 keep hot, pressed and confirmed.
-9. 🐦‍🔥 second wind: compacting, cancelled and refused are all drawn as off. only the emoji differs.
-10. orbit list: empty, loading, first read failed, and stalled before any good read. stale draws nothing.
-11. phases block: no plan, loading and first read failed. glide block: no lanes, loading and unreadable. each is a 1 px seam.
-12. reply bubble: being written and done.
-13. tool calls: running, done and failed.
-14. painted words: taken, joined, sending and sent, all the same green. note rows: joined, sending and sent, apart from the word.
-15. note's send buttons: sending and empty draft.
-16. send button: at rest, nothing to send, and on its way.
-17. send line: a good outcome and a failure. the same dark grey line.
-18. orbit card press: being saved, saved and seen by the read. given up, after its 30 s line, and open. a ticked steer box and an open one. added files before and after a tick.
-19. phases tick button: read by the thread and open. being saved and ticked.
-20. tab pill status dot: idle agent and plain shell. a blocked pane in a split tab is not shown.
-21. slash menu: the picked row and the other rows, white on white.
-22. his reaction: can be taken off, and read by a turn.
-23. picture squares: being made, gone and unreadable. waiting picture in the quill: preview being made and preview failed.
-24. file in a reply: there and gone.
-25. ↓ pill: with new messages below and without.
-26. find: part of the history and all of it. step buttons with and without matches.
-27. picture viewer: ← → and − + at their ends and between. ⧉ copied and failed.
-28. orbit files: reading and missing, the same grey. orbit area tag and id pill.
-29. effort level: locked and live. the current level and any other once the choice moves off it. picker button: unknown and known. permissions row: reading and unreadable, and open and hover.
-30. quill and picker button while claude is asking, and at rest.
-31. chat empty view: no claude, opening, reading, empty and error. only the words differ. older page loading and older page failed.
-32. settings window: word box at rest, focused, unsaved and saved. a refused key's cap and a working one. a missing key and a bound one. a saved key's line is lost in the reload, and refused and failed share one grey line.
-33. chat look popup: hex box unfinished, wrong and focused. a− and a+ at their ends and live. text colour not saved and saved.
-34. antenna settings popup: the context meter row with no effect and a live row. a failed save and no change.
-35. antenna: a refused drop and a good drop. a pinned row and an unpinned one. the open row under the pointer and any hovered row.
-36. glide card: all steps done and in progress. lane health is never drawn.
-37. close-tab question: close focused and close at rest, both orange.
-38. selected and hover washes, almost the same grey: menu keys' choice and pointer row (right-click menu, pin menu, worktree), the antenna rail's open row and hover, his reaction and hover in the seven, the picker's chosen row and hover (the same wash exactly).
-39. terminal pane focused and not. tray head focused and not. tray starting, failed to start, and a head left on «Starting…».
-40. plan usage popup: loading and empty.
-41. orbit thread group: at rest, under the pointer, and ⌘⇧K's target.
-42. count pills in the band: loading and never answered. old numbers and fresh ones. pr link: draft and open, and none, loading, failed, no repo and other machine.
-43. files tree: error and empty. conflict and deleted share red.
-44. commit: committing and off. confirm's focused button and the other.
-45. stop pressed and stop at rest. 🍃 pressed and not. 🎛️ with its window open and closed. the antenna count pill with nobody working and with threads working. the cog with its popup open and at rest. the space chip with the picker open and at rest. the tab pill's × while checking and shown.
+1. plan usage popup: a limit below 90 % and at 90 % or more. the bar is the same ink (accent), and only the words' colour changes.
+2. antenna: idle and unknown, in the strip. in the second line, idle, unknown and waiting with no text are all empty.
+3. status mark in the chat: idle, waiting on something and blocked. all three are the same grey ring.
+4. thread header status: working, idle and unknown. all draw nothing.
+5. chat band buttons: pressed but not answered, and on (or off). the same goes for 🔥 keep hot, pressed and confirmed.
+6. 🐦‍🔥 second wind: compacting, cancelled and refused are all drawn as off. only the emoji differs.
+7. orbit list: empty, loading, first read failed, and stalled before any good read. stale draws nothing.
+8. phases block: no plan, loading and first read failed. glide block: no lanes, loading and unreadable. each is a 1 px seam.
+9. reply bubble: being written and done.
+10. tool calls: running, done and failed.
+11. painted words: taken, joined, sending and sent, all the same green. note rows: joined, sending and sent, apart from the word.
+12. note's send buttons: sending and empty draft.
+13. send button: at rest, nothing to send, and on its way.
+14. send line: a good outcome and a failure. the same dark grey line.
+15. orbit card press: being saved, saved and seen by the read. given up, after its 30 s line, and open. a ticked steer box and an open one. added files before and after a tick.
+16. phases tick button: read by the thread and open. being saved and ticked.
+17. tab pill status dot: idle agent and plain shell. a blocked pane in a split tab is not shown.
+18. slash menu: the picked row and the other rows, white on white.
+19. his reaction: can be taken off, and read by a turn.
+20. picture squares: being made, gone and unreadable. waiting picture in the quill: preview being made and preview failed.
+21. file in a reply: there and gone.
+22. ↓ pill: with new messages below and without.
+23. find: part of the history and all of it. step buttons with and without matches.
+24. picture viewer: ← → and − + at their ends and between. ⧉ copied and failed.
+25. orbit files: reading and missing, the same grey. orbit area tag and id pill.
+26. effort level: locked and live. the current level and any other once the choice moves off it. picker button: unknown and known. permissions row: reading and unreadable, and open and hover.
+27. quill and picker button while claude is asking, and at rest.
+28. chat empty view: no claude, opening, reading, empty and error. only the words differ. older page loading and older page failed.
+29. settings window: word box at rest, focused, unsaved and saved. a refused key's cap and a working one. a missing key and a bound one. a saved key's line is lost in the reload, and refused and failed share one grey line.
+30. chat look popup: hex box unfinished, wrong and focused. a− and a+ at their ends and live. text colour not saved and saved.
+31. antenna settings popup: a failed save and no change.
+32. antenna: a refused drop and a good drop. a pinned row and an unpinned one. the open row under the pointer and any hovered row.
+33. glide card: all steps done and in progress. lane health is never drawn.
+34. close-tab question: close focused and close at rest, both orange.
+35. selected and hover washes, almost the same grey: menu keys' choice and pointer row (right-click menu, pin menu, worktree), the antenna rail's open row and hover, his reaction and hover in the seven, the picker's chosen row and hover (the same wash exactly).
+36. terminal pane focused and not. tray head focused and not. tray starting, failed to start, and a head left on «Starting…».
+37. plan usage popup: loading and empty.
+38. orbit thread group: at rest, under the pointer, and ⌘⇧K's target.
+39. count pills in the band: loading and never answered. old numbers and fresh ones. pr link: draft and open, and none, loading, failed, no repo and other machine.
+40. files tree: error and empty. conflict and deleted share red.
+41. commit: committing and off. confirm's focused button and the other.
+42. stop pressed and stop at rest. 🍃 pressed and not. 🎛️ with its window open and closed. the antenna count pill with nobody working and with threads working. the cog with its popup open and at rest. the space chip with the picker open and at rest. the tab pill's × while checking and shown.
 
 ## one colour, several meanings
 
 - **orange (blocked; until 11 Dec the accent too)** — read on 10 Dec: since the accent turned ink, every accent use below is ink, the blocked ones stay orange. the keyboard focus edge everywhere. his message's bubble, its ✓✓ read mark and his reaction chip. the fold line, the pick line and find's edges and matches. 🧠 and 🫙 below the warning and over it. a band button switched on, the 🔓 override, and ⛽ over the pace, both in the band and in the bottom band. a message not delivered. «Needs you», the ask card, and the blocked dot and bar in tabs, antenna, picker and peek. a pick on its way. the hold disc of send. a switch turned on. id pill, copy, picture and file hovers in orbit, and orbit's web link and error lines. a recording key cap and every refused or lost-word line in settings. the close button and its focus ring. the usage bar at any level. error and info toasts. a changed file (m). worktree errors, worktree «open», failed machine adds and warning cards. palette hits and the key list's keys. the picker's search box. answer 1 on hover. effort xhigh. a model row on its way.
 - **leaf green (done)** — antenna's waiting thread. finished while he looked away, in the tab dot, header dot, picker and peek. a success toast. effort medium on the model pill.
 - **sky blue (working)** — a working thread in antenna, tabs, picker and peek. glide's progress bar and its done ✓. the «you should know» note. 🐦‍🔥 near. a warning toast. a machine connecting.
-- **dark green (ansi2)** — ⛽ within the pace, in the band and in the bottom band. a note taken, joined, sending or sent. orbit's ticked edge. the phases' first step. the context meter's calm level. effort low. the keep button. a new file (a) and added diff lines. a machine added.
+- **dark green (ansi2)** — ⛽ within the pace, in the band and in the bottom band. a note taken, joined, sending or sent. orbit's ticked edge. the phases' first step. the keep button. a new file (a) and added diff lines. a machine added.
 - **blue (ansi4)** — a message from another thread. a note waiting to join. orbit's replayed edge.
-- **red (ansi1)** — a draft note. the context meter's hot level. effort max. deleted and conflict files and deleted diff lines. commit failed.
+- **red (ansi1)** — a draft note. the context bar's hot number in antenna. deleted and conflict files and deleted diff lines. commit failed.
 - **violet (ansi5)** — a message sent to another thread. orbit's look card. a merged pr.
-- **ochre (ansi3)** — the context meter's warm level. effort high.
 - **near-black (solid)** — the strong button: send in notes, tick in orbit and phases, save, confirm, answer 1, commit on. 🔥 keep hot on. a lit grade thumb and the whole-message box. a model or effort pick that just applied. signage's count pill.
 - **faint grey wash (selected)** — the open thread, the shown tab and the current view. a header button on, a band button on. a picked choice, the open settings page and an off switch's track. his pick in the seven reactions. a pressed card in the drag code. the keys' choice in menus. a stepper's hover.
 - **fainter grey wash (hover)** — pointer over almost anything. a picker or the permissions row open. the band's count pills. the choice and stepper tracks. the usage bar's track. the chosen row in herdr's picker.

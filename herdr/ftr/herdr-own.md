@@ -39,7 +39,7 @@ herdr replaces its own mods at every start, so no edit of ours in them holds: th
 - ⬜ the notices
   - given an agent that needs him or finishes while he looks elsewhere, a key or command that fails, or a choice our chat could not save, then a notice shows: a dot or an icon, a bold title, a line under it
   - and a click does what it offers (goes to the agent) and closes it; it has no ×
-  - and in his light theme an error's dot and a plain one's are the same orange
+  - and an error's dot is orange (blocked), a plain one's ink (accent)
   - and no sound plays: sounds are off in his herdr settings
 - ⬜ the key list, «Keybinds»
   - given ⌘/ or ⇧⌘/, then every key shows in groups with a filter box; the same key or Esc closes it
