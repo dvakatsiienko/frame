@@ -45,7 +45,6 @@ herdr-app shot /tmp/<name>.png                     # then read the png
 - a shipped mod or layout belongs to herdr and is replaced on every start; our copy comes from `mod.clone` or `layout.clone` and never takes upstream fixes, so it is diffed against the new shipped one at each herdr update
 - 📌 each herdr update also runs `x:herdr`'s `scripts/probe-triple-report.ts` in a minute he is away: exit 1 means herdr-app#1640 is fixed, so the chat's `TRIPLE_COPY_UNTIL` code goes
 - 📌 `layout.clone` switches dima's shown layout to the clone: ask before running it
-- 📌 a `layouts/` save has killed a thread: its ask says so
 - one mod per idea; touch only the mod or file the job names
 
 ## building blocks we paid for
