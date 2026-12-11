@@ -42,6 +42,7 @@ import {
     toggledPin,
 } from './order.js';
 import { stateStrip } from './parts.js';
+import { createPopupToggle, popupClosed } from './popup-toggle.js';
 import {
     MINI_HEIGHT,
     isMiniRow,
@@ -200,51 +201,22 @@ function unreadHot(t) {
         );
 }
 
-// the settings icon toggles (dima, 11 Dec): a press opens the popup, the next closes it. the popup says when it goes, by
-// Esc, a click elsewhere or this icon; a close this soon before a press was that press's own click-outside
+// the settings icon toggles (dima, 11 Dec): the shared popup toggle
 const SETTINGS_CLOSED_AT = 'antenna.settings.closedAt';
-const SAME_PRESS_MS = 400;
-/** @type {{ id: string, openedAt: number } | null} */
-let openSettings = null;
-
-/**
- * what a press on the settings icon does
- * @param {{ openedAt: number } | null} popup @param {number} closedAt @param {number} now
- * @returns {'close' | 'forget' | 'open'}
- */
-export function settingsPress(popup, closedAt, now) {
-    if (!popup) return 'open';
-    if (closedAt < popup.openedAt) return 'close';
-    return now - closedAt < SAME_PRESS_MS ? 'forget' : 'open';
-}
-
-function pressSettings() {
-    const now = Date.now();
-    const act = settingsPress(
-        openSettings,
-        Number(shared(SETTINGS_CLOSED_AT)) || 0,
-        now,
-    );
-    if (act === 'close' && openSettings) closeOverlay(openSettings.id);
-    openSettings =
-        act === 'open'
-            ? {
-                  id: openOverlay({
-                      height: POPUP_HEIGHT,
-                      kind: 'popup',
-                      mod: 'x-herdr-antenna',
-                      props: { settings: true },
-                      width: POPUP_WIDTH,
-                  }),
-                  openedAt: now,
-              }
-            : null;
-}
+const settingsToggle = createPopupToggle(SETTINGS_CLOSED_AT);
+const pressSettings = () =>
+    settingsToggle.press(() => ({
+        height: POPUP_HEIGHT,
+        kind: 'popup',
+        mod: 'x-herdr-antenna',
+        props: { settings: true },
+        width: POPUP_WIDTH,
+    }));
 
 export default class Antenna extends View {
     // the settings popup says when it goes, so the icon's next press opens it again
     async close() {
-        if (this.isPopup) setShared(SETTINGS_CLOSED_AT, Date.now());
+        if (this.isPopup) popupClosed(SETTINGS_CLOSED_AT);
     }
 
     /** @param {unknown} _props @param {import('gpui-kit').Context} cx */
@@ -928,7 +900,12 @@ export default class Antenna extends View {
                             // T7: the list opens 8 px under the head's line
                             .mb(8)
                             .border_b_1()
-                            .border_color(t.border)
+                            // T7: ink at 12 % over the glass
+                            .border_color(
+                                /** @type {import('gpui-kit').Color} */ (
+                                    `${t.foreground}1f`
+                                ),
+                            )
                             .flex_none()
                             .items_center()
                             .gap(8)

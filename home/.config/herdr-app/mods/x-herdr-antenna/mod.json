@@ -13,6 +13,7 @@
         "drag.js",
         "joined.js",
         "parts.js",
+        "popup-toggle.js",
         "tab-loop.js",
         "thread-facts.js",
         "thread-keys.js",

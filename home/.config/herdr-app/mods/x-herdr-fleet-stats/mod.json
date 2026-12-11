@@ -6,6 +6,7 @@
         "joined.js",
         "orbit-order.js",
         "phase-rules.js",
+        "popup-toggle.js",
         "session-state.js",
         "shelf.js",
         "thread-facts.js",

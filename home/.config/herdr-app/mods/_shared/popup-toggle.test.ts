@@ -3,12 +3,14 @@ import { expect, test, vi } from 'vitest';
 vi.mock('herdr', () => ({
     closeOverlay: () => null,
     openOverlay: () => 'o1',
+    setShared: () => null,
     shared: () => null,
 }));
 
-const { usagePress } = await import('./usage-popup.js');
+const { popupPress } = await import('./popup-toggle.js');
 
-// the ⛽ pill opens the plan usage popup and closes it on the next press (dima, 8 Dec 16:18)
+// a button opens its popup and closes it on the next press: the ⛽ pill first (dima, 8 Dec 16:18), every button since
+// (11 Dec)
 test.each([
     ['none open: it opens', null, 0, 1000, 'open'],
     [
@@ -40,5 +42,5 @@ test.each([
         'open',
     ],
 ] as const)('%s', (_name, popup, closedAt, now, act) => {
-    expect(usagePress(popup, closedAt, now)).toBe(act);
+    expect(popupPress(popup, closedAt, now)).toBe(act);
 });

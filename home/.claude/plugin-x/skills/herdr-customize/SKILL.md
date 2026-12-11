@@ -32,7 +32,7 @@ herdr-app shot /tmp/<name>.png                     # then read the png
 
 ## types — JS with a TypeScript check
 
-- herdr loads only `.js` mods; its guide names no TypeScript and its repo shows no plan for it (0.1.14). dima, PK-363:W69: «ok lets do for now. would be good to have native ts support» — JS with a JSDoc check now, native TS the day herdr ships it
+- herdr loads only `.js` mods; dima, PK-363:W69: «ok lets do for now. would be good to have native ts support» — JS with a JSDoc check now, native TS the day herdr ships it
 - each mod's `jsconfig.json` is written once and is ours after: `checkJs` and `strict` on, `strictNullChecks` off by design
 - the check: `bun --cwd ~/frame x tsc -p ~/.config/herdr-app/mods/<name>/jsconfig.json` (pass the file; `-p <dir>` looks for a `tsconfig.json`). types come from JSDoc: `/** @param {string} path */`
 - `bun run herdr-mods:typecheck` checks every mod: one we own reaches 0 errors before its chunk closes
@@ -55,6 +55,7 @@ herdr-app shot /tmp/<name>.png                     # then read the png
 - live data: `watchFolder(dir)` in a `cx.spawn` loop, never polling
 - `exec` is buffered and returns on exit; a stream needs a sidecar over the `net` or `websocket` client, or a file the sidecar writes and the mod watches
 - `on_drop` hands a mod dropped file paths
+- a button's popup closes on its next press: `_shared/popup-toggle.js`, the popup's `close()` calls `popupClosed`
 - 📌 macOS `ps` has no `etimes=`: use `etime=` and parse it. `exec` resolves with `{code, stdout, stderr}` on a bad flag: a mod that reads only `stdout` shows nothing and no error, so check `code`
 
 ## the fleet's state a mod reads
@@ -68,5 +69,5 @@ herdr-app shot /tmp/<name>.png                     # then read the png
 
 - draw into a pane from an outside process: every native pane is an in-app mod
 - show a web page: the near door is an `agent-browser` screenshot shown in a pane
-- import a package by name from `node_modules`: a pure-compute library vendored as a file in the mod's folder imports by relative path (proven 2026-11-10, a 72 KB markdown parser under `herdr-app check`), and one joins only where it computes something we would otherwise hand-write
+- import a package by name from `node_modules`: a pure-compute library vendored as a file in the mod's folder imports by relative path, and one joins only where it computes something we would otherwise hand-write
 - undo an edit to a mod outside the mirror: only the copy you set aside
