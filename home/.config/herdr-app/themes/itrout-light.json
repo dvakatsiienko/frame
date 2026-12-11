@@ -19,7 +19,7 @@
     ],
     "background": "#ffffff",
     "colors": {
-        "accent": "#d65f00",
+        "accent": "#bf5500",
         "accent_foreground": "#ffffff",
         "blocked": "#d65f00",
         "border": "#c9cbc6",
