@@ -41,7 +41,7 @@ export function contextBar(t, percent, wind = WIND) {
     const share = Math.max(0, Math.min(percent ?? 0, 100));
     const isHot = percent !== null && meterLevel(percent, wind) === 'hot';
     // a segment as T7 draws it: a left-to-right gradient from its soft tone, a 1 px ink edge at 30 %, a 1.5 px white
-    // light along its top at 38 %; a later segment tucks 1 px under the one before, so their edges share a line
+    // light along its top at 38 %; a later one's edge shares its seam line with the one before
     const part = (
         /** @type {number} */ from,
         /** @type {number} */ to,
@@ -54,7 +54,6 @@ export function contextBar(t, percent, wind = WIND) {
             .h_full()
             .left(`${from}%`)
             .w(`${Math.max(0, to - from)}%`)
-            .when(from > 0, (el) => el.ml(-1))
             .child(
                 window
                     .paint_path(
@@ -83,8 +82,11 @@ export function contextBar(t, percent, wind = WIND) {
                 div()
                     .absolute()
                     .top(0)
-                    .left(0)
-                    .size_full()
+                    .bottom(0)
+                    // a later segment's edge reaches 1 px back over the one before, so the two share one line at
+                    // the seam, and each end's line falls on its notch
+                    .left(from > 0 ? -1 : 0)
+                    .right(0)
                     .when(from === 0, (edge) => edge.rounded_l(3))
                     .border_1()
                     .border_color(
@@ -94,8 +96,8 @@ export function contextBar(t, percent, wind = WIND) {
                     ),
             );
     };
-    // the notch lies on the seam where the next colour starts: that segment tucks 1 px under the one before, so the
-    // line moves 1 px left with it (T7 drew it 1 px past the seam, a design wisp)
+    // the notch lies on the seam where the next colour starts, the 1 px line two segments share, 1 px left of its
+    // share (T7 drew it 1 px past the seam, a design wisp)
     const notch = (/** @type {number} */ at) =>
         div()
             .absolute()
