@@ -88,6 +88,8 @@ export const RELAY_FOLD = 'relay-fold';
 
 /** @param {MessageRowsDeps} deps */
 export function createMessageRows(deps) {
+    /** a row's padding above and below, by his spacing pick */
+    const rowPad = () => ROW_PAD[deps.look().space] ?? ROW_PAD.normal;
     // a reply's file rows, made once per reply version (files.js)
     /** @type {Map<string, { version: number, files: Row[] }>} */
     const fileRows = new Map();
@@ -145,7 +147,8 @@ export function createMessageRows(deps) {
                         .w_full()
                         .max_w(deps.column() + 36)
                         .px(18)
-                        .py(ROW_PAD[deps.look().space] ?? ROW_PAD.normal)
+                        // a note card's row spends no padding: the card sets its own distance (noteRow)
+                        .py(row.kind === 'note' ? 0 : rowPad())
                         .rounded(10)
                         .border(2)
                         .border_color(tint(t.background, '00'))
@@ -702,8 +705,9 @@ export function createMessageRows(deps) {
         return (
             h_flex()
                 .w_full()
-                // the first card 4 px under its message, the next ones 5 apart
-                .pt(row.note?.number === 1 ? 4 : 5)
+                // T7: the first card 4 px under its message's 22 px line, which stands 3 under the words, so 6.5 below
+                // the line's icons; the next ones 5 apart. a row's own padding and its 2 px find edges stand between
+                .mt(row.note?.number === 1 ? 6.5 - rowPad() - 4 : 5 - 4)
                 .when(Boolean(row.note?.isMine), (el) => el.justify_end())
                 .child(
                     h_flex()
