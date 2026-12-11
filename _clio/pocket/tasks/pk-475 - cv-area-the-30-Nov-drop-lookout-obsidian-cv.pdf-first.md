@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-08T11:34:56Z'
+updated_date: '2026-12-11T09:58:34Z'
 labels:
   - s
 dependencies: []
@@ -719,4 +719,6 @@ PK-475:W471 (2026-12-04 15:57, dima, o2 steer) ❓ do the numbers align with rea
 PK-475:W472 (2026-12-04 15:57, dima) Djinni: groom my old Experience summary; Domain experience: anything to add, what domains had Rocky, Keystone for Equinor and Corva?; Accomplishments: worth grooming, dated texts; Expectations: fine I think, but propose a groom in the thread.
 
 kept: 2026-12-08 — the cv work waits on dima's own session (wing 1 f193, f207, with: dima); his raw drop lives here
+
+11:58 kept: 2026-12-11 — the cv work comes after herdr's build, his order; his raw drop lives here
 <!-- SECTION:NOTES:END -->
