@@ -12,6 +12,7 @@
         "drag-view.js",
         "drag.js",
         "joined.js",
+        "parts.js",
         "tab-loop.js",
         "thread-facts.js",
         "thread-keys.js",

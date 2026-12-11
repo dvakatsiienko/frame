@@ -5,6 +5,7 @@ import { h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
 
 import { waitRuns } from './details.js';
+import { modelPill } from './parts.js';
 import { SIZE, sans } from './ui-type.js';
 
 /** @typedef {import('gpui-kit').NativeElement} NativeElement */
@@ -194,45 +195,3 @@ export function rowBody({
  * @param {string} state */
 export const stateColor = (t, state) =>
     (state === 'waiting' ? t.done : t[state]) ?? t.dim;
-
-// an effort level's place on a 5-step meter and its colour, calm green to hot red (dima, 8 Dec)
-const EFFORT_STEPS = ['low', 'medium', 'high', 'xhigh', 'max'];
-// the theme's own colours, so a palette change reaches the meter too
-const EFFORT_COLORS = ['ansi2', 'done', 'ansi3', 'blocked', 'ansi1'];
-
-/** the model as a pill, its effort as five small steps inside it, filled to the level
- * @param {Record<string, any>} t @param {string} model @param {string | null} effort */
-export function modelPill(t, model, effort) {
-    const level = effort ? EFFORT_STEPS.indexOf(effort) + 1 : 0;
-    const color = t[EFFORT_COLORS[Math.max(0, level - 1)]];
-    return h_flex()
-        .flex_none()
-        .h(20)
-        .px(8)
-        .gap(6)
-        .items_center()
-        .rounded(10)
-        .border_1()
-        .border_color(t.border)
-        .font_family(sans())
-        .text_size(SIZE.label)
-        .text_color(t.muted)
-        .tooltip(effort ? `${model}, ${effort} effort` : model)
-        .child(model)
-        .when(level > 0, (pill) =>
-            pill.child(
-                h_flex()
-                    .gap(1.5)
-                    .items_end()
-                    .children(
-                        EFFORT_STEPS.map((_, i) =>
-                            div()
-                                .w(3)
-                                .h(4 + i * 1.5)
-                                .rounded(1)
-                                .bg(i < level ? color : t.border),
-                        ),
-                    ),
-            ),
-        );
-}
