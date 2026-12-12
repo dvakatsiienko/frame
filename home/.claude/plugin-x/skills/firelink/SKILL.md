@@ -27,6 +27,8 @@ why it exists [dima 8 Dec 2026]: verified game data is hard to get and sources d
 5. **the marks**, one leading every fact line: ✅ verified (a primary source or two agreeing, with source and date), ⚖️ conflict decided (both sides dated, `→ pick, why`, safe play first), 🔎 unverified or inference, 👁 his report
 6. **ask what he sees** for a gap
 7. **the game is a source**: saves and logs read-only before guessing (§ 4 💾 🍸); private scripts, mods in `<kb>/games/<slug>/code/`, generic ones in `<base>/scripts/`
+   - a game with answers in its code is decoded once per version to `~/.local/share/fl-dump/<slug>/<version>/`; a dig is `rg` there
+8. **researcher digs batch** in `games/<slug>/question-batch.md`, dated, sent at 3 open or on his word, closed with ✅ and where it landed; a late answer opens with a line recalling the question
 
 his Claude Doc per game, kept fresh by cc, and the q&a ritual on «let's play»: `references/docs.md`. seed, finish, what next, platform, trophy answers: `references/companion.md`.
 
@@ -75,7 +77,6 @@ bun run --cwd ~/frame web-bot-blocked:fetch "<url>" --out ~/.local/share/web-bot
 - trophies: the psnprofiles guide and its comments first (dima 2 Nov 2026: «use psn profiles as your primary source of info for trophies… until a better resource is found», then «use both, psnprofiles primary»); powerpyx fills gaps and cross-checks, never his main read (ugly, dated, ad-heavy to him); platget, trueachievements, steam guides as extra checks; name every disagreement. a better source → propose it, the ranking changes on his word. his survey: `<kb>/research/2026-11-02-trophy-guide-sites.md`
 - a mediawiki takes an article url; a search url or a missing title fails with «no wiki page», then `--index <wiki host>`
 - a value, price or stat question reads the infobox (`== Infobox ==`), which the plain extract drops
-- an answer no page states is an inference from absence, said as one
 - cross-checks and measurements: [references/web-bot-blocked-fetch.md](references/web-bot-blocked-fetch.md)
 
 ## 3. steamac — windows steam games on the mac
@@ -87,7 +88,6 @@ bun run --cwd ~/frame web-bot-blocked:fetch "<url>" --out ~/.local/share/web-bot
 📌 **quit the vm when done; wake it only with lanes quiet; one game app at a time**; a dark screen after a restart may be a working boot: wait about 5 min before the power button (inference; 11-05 was still dark at 336 s; the 11-06 freeze: `firelink/AGENTS.md`).
 
 - the scripts (play, ssh, update, trace, swap watch) and the traps that bite before any vm work: [references/steamac.md](references/steamac.md) § the scripts, read before the first vm step
-- `~/Library/Application Support/es.fxgam.steamac/game-stats.json` — per-session fps (avg, p50, 1 % low), hitches/min, per appid: read it before calling a game «runs well»
 
 ## 4. where every game piece lives
 
@@ -101,4 +101,4 @@ facts about a game go to its home below, never into this skill.
 - 🏆 trophy-sys code — `~/projects/bytes/apps/trophy-sys` (its `AGENTS.md` before any edit); research `~/frame/docs/research/npsso-renewal.md`, `trophy-sys-notes-store.md`
 - 🌐 game pages — § 2; the cache `~/.local/share/web-bot-blocked-fetch/<game>/`
 - 💾 local saves — `~/Library/Application Support/HelloGames` (nms mac), `~/Library/Application Support/Steam` (mac steam), `~/.local/share/Hinterland` (the long dark), `~/.local/share/StardewValley`
-- 🍸 highball — the mac launcher that runs some windows steam games natively fast (against the storm, 60–120 fps), not the steamac vm. each game keeps its windows saves and unity `Player.log` in the bottle: `~/Library/Application Support/Highball/bottles/Games/drive_c/users/dima/AppData/LocalLow/<studio>/<game>/`. read them read-only before guessing a mechanic (live state, timers, standing, what the log says happened); never write a save. a game's file layout goes to its `index.md`. against the storm: `scripts/fl-ats-peek-save.sh` (alias `fl-ats-peek-save`) prints the last two saves in clock and in-game time; `scripts/fl-ats-recipes.py` (alias `fl-ats-recipes`, data `~/.local/share/fl-ats-recipes/`) carries recipe inputs and priorities map to map: `export`, `import [--dry-run] [--all]`, `status`, `show`, `restore`, run from the game's main menu only, never writing a save while the game runs: [references/against-the-storm-recipes.md](references/against-the-storm-recipes.md)
+- 🍸 highball — the mac launcher that runs some windows steam games natively fast (against the storm, 60–120 fps), not the steamac vm. each game keeps its windows saves and unity `Player.log` in the bottle: `~/Library/Application Support/Highball/bottles/Games/drive_c/users/dima/AppData/LocalLow/<studio>/<game>/`. read them read-only before guessing a mechanic (live state, timers, standing, what the log says happened); never write a save. a game's file layout goes to its `index.md`. against the storm: `fl-ats-peek-save` (the last two saves, clock and in-game time) and `fl-ats-recipes` (recipe inputs and priorities map to map, main menu only): [references/against-the-storm-recipes.md](references/against-the-storm-recipes.md)

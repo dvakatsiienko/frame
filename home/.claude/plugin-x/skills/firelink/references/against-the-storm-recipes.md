@@ -2,6 +2,8 @@
 
 the tool: `scripts/fl-ats-recipes.py` (mac alias `fl-ats-recipes`); `--help` lists verbs and safety. data: firelink `games/against-the-storm/recipes/` (`profile.json`, `history/`, `settlements/`), local `~/.local/share/fl-ats-recipes/` (`backups/`, `script-backups/`). built in the «stuff» project's ats threads, 26–28 Nov 2026; his per-game notes stay in project file `games/against-the-storm/`.
 
+the save peek: `scripts/fl-ats-peek-save.sh` (alias `fl-ats-peek-save`) prints the last two saves in clock and in-game time.
+
 ## why it exists
 
 - the game's own recipes preset keeps only production ceilings and reserves; which inputs a recipe may use, their priorities and the recipe's priority live per building in the settlement save, so every new map starts blank
