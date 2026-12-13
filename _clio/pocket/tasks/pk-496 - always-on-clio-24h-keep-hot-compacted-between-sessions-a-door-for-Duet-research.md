@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-13T12:47:11Z'
-updated_date: '2026-12-13T12:55:51Z'
+updated_date: '2026-12-13T13:01:13Z'
 labels:
   - s
 dependencies: []
@@ -14,6 +14,31 @@ priority: later
 type: task
 ordinal: 101000
 ---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+the 24-hour clio trial, its plan in one place so dima never repeats it (PK-496:W7).
+
+## the idea (W1–W6)
+- clio stays on for 24 h; keep hot pings her every 50 min, so the cache stays warm
+- after a work block she is compacted, so each ping reads a small context and costs little
+- she becomes the always-on fleet agent, and Duet (dima through it, from the phone) can knock any time
+- first try: Mon 14 Dec, after the weekly reset; the next day dima asks how it went and clio checks herself
+
+## cost (inference, unmeasured)
+- a ping re-reads the cached context: ~40k tokens at the cache price, ~29 a day, about 0.1 % of a typical day
+
+## the gotchas to design for
+- memory loads only at start: an edit from another thread, a wing or a lane never reaches a 24-h clio; needs a reload door (a re-read of the changed leaves at each ping or each prompt)
+- boot and halt assume a fresh daily session: which parts run at a day's turn without a restart
+- the 5h and weekly windows: idle pings must never be the thing that hits a cap
+- compaction loses the day: the handoff (CST) is written before each compact
+
+## the research before the trial
+- how people run long-lived Claude Code agents: cron vs keep-alive, compaction cadence, memory refresh, failure recovery
+- the done test: a full day on, the next morning clio names what went stale and what broke
+<!-- SECTION:DESCRIPTION:END -->
 
 ## Implementation Notes
 
@@ -27,4 +52,7 @@ PK-496:W4 (2026-12-13 14:46, dima): it's only an idea, and probably worth a rese
 14:55 groomed:
 PK-496:W5 (2026-12-13 14:54, dima): I know that gotcha: I sharpened you the whole time with the current boot model in mind, starting you fresh each time and stopping you when we finish the day; that's why the 24-hour version is an idea that needs sharpening and probably research on how to actually run a 20- to 24-hour version of you.
 PK-496:W6 (2026-12-13 14:54, dima): I expect some glitches, so let's try: I leave you on for 24 hours, and the next day we ask you how you're doing, and you check up on yourself; probably not today, since today we spend 100 % of the weekly; it resets Monday, so we'll likely try it tomorrow.
+
+15:01 groomed:
+PK-496:W7 (2026-12-13 14:59, dima): create a small pocket item with this 24-hour plan, so we grow and explore the idea without me repeating the why and how next time.
 <!-- SECTION:NOTES:END -->

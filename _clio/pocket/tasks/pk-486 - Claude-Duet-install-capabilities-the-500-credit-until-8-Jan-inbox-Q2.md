@@ -4,7 +4,7 @@ title: 'Claude Duet: install, capabilities, the $500 credit until 8 Jan (inbox Q
 status: open
 assignee: []
 created_date: '2026-12-13T11:38:46Z'
-updated_date: '2026-12-13T12:55:51Z'
+updated_date: '2026-12-13T13:01:12Z'
 labels:
   - s
 dependencies: []
@@ -46,4 +46,11 @@ PK-486:W16 (2026-12-13 14:46, dima): here is how Duet looks (two screenshots): i
 14:55 groomed:
 PK-486:W17 (2026-12-13 14:54, dima): ❓ so what is the best effort setting for Duet? is there any info in the research files? I think medium or low.
 PK-486:W18 (2026-12-13 14:54, dima): once Duet can message you and you can message it, explain to it why I disabled its memories, and everything I want out of Duet.
+
+15:01 groomed:
+PK-486:W21 (2026-12-13 14:59, dima): ❓ should I send your «to Duet» part to Duet by hand?
+PK-486:W22 (2026-12-13 14:59, dima): ❓ can you have a door to see Duet: desktop use, or something else? we also have an agents-desktop trial somewhere (not tested?); let's explore whether you can reach Duet through one of those doors and pick the best.
+PK-486:W19 (2026-12-13 14:57, dima): the first attempt failed because a permission was required, and the prompt only offers «allow once»: not a good sign from the start; messaging is a daily essential, and I want a knob to always allow it.
+PK-486:W20 (2026-12-13 14:57, dima): ❓ so can you reply to Duet?
+15:01 found: a silent window capture (CGWindowList id + screencapture -x -o -l <id>) reads Duet's window with no click and no focus change; it showed Duet received clio's 14:55 reply and relayed two points of it
 <!-- SECTION:NOTES:END -->
