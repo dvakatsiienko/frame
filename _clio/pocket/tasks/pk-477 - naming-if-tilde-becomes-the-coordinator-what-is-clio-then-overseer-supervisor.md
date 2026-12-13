@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-01T10:12:05Z'
-updated_date: '2026-12-11T09:58:34Z'
+updated_date: '2026-12-13T23:15:57Z'
 labels:
   - xs
 dependencies: []
@@ -33,4 +33,6 @@ kept here, not FRM-368: a naming question answered at the boot, the pick his (x:
 kept: 2026-12-08 — rides the tilde cut grill (main f214, later: dima)
 
 11:58 kept: 2026-12-11 — rides the tilde look back (main f259, later: dima)
+
+kept: 2026-12-14 — his topic for the full boot after the Monday reset; the week's usage is spent tonight
 <!-- SECTION:NOTES:END -->

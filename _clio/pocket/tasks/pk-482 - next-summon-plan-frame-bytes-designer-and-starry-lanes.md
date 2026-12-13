@@ -4,7 +4,7 @@ title: 'next summon plan: frame, bytes, designer and starry lanes'
 status: open
 assignee: []
 created_date: '2026-12-09T16:06:42Z'
-updated_date: '2026-12-10T18:03:29Z'
+updated_date: '2026-12-13T23:15:57Z'
 labels:
   - s
 dependencies: []
@@ -57,4 +57,6 @@ the step-by-step plan our next summons run (PK-349:W2849, PK-483:W52); grill rou
 09:48 agreed: his o3 tick at 09:00 settled the 08:55 proposal
 
 10 Dec 20:03, his yes on the retro: mods, the same lane: the parked-lane alarm stays quiet while the pace park holds (parked-wake.ts returns early on isPaceHeld), and an orbit refusal for length quotes the field cut at the cap; both retros: ~/.local/state/clio/retros/2026-12-10-*.md
+
+kept: 2026-12-14 — his topic for the full boot after the Monday reset; the week's usage is spent tonight
 <!-- SECTION:NOTES:END -->

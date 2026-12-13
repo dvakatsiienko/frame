@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-09T16:26:09Z'
-updated_date: '2026-12-11T09:58:34Z'
+updated_date: '2026-12-13T23:15:57Z'
 labels:
   - m
 dependencies: []
@@ -122,4 +122,6 @@ PK-483:W74 (2026-12-09 19:31, dima): let's move toward simpler commits, but care
 PK-483:W75 (2026-12-09 19:31, dima): go (the halt with the wire).
 
 11:58 kept: 2026-12-11 — its commit half rides FRM-741's timing today; the private-frame half waits for that verdict
+
+kept: 2026-12-14 — his topic for the full boot after the Monday reset; the week's usage is spent tonight
 <!-- SECTION:NOTES:END -->

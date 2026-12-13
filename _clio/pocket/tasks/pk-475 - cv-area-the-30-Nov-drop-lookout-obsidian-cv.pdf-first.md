@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-11T09:58:34Z'
+updated_date: '2026-12-13T23:15:56Z'
 labels:
   - s
 dependencies: []
@@ -721,4 +721,6 @@ PK-475:W472 (2026-12-04 15:57, dima) Djinni: groom my old Experience summary; Do
 kept: 2026-12-08 — the cv work waits on dima's own session (wing 1 f193, f207, with: dima); his raw drop lives here
 
 11:58 kept: 2026-12-11 — the cv work comes after herdr's build, his order; his raw drop lives here
+
+kept: 2026-12-14 — his topic for the full boot after the Monday reset; the week's usage is spent tonight
 <!-- SECTION:NOTES:END -->
