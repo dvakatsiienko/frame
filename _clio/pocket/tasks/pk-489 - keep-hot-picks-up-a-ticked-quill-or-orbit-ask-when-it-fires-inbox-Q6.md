@@ -4,7 +4,7 @@ title: 'keep hot: picks up a ticked quill or orbit ask when it fires (inbox Q6)'
 status: done
 assignee: []
 created_date: '2026-12-13T11:38:54Z'
-updated_date: '2026-12-13T16:45:44Z'
+updated_date: '2026-12-13T16:46:01Z'
 labels:
   - xs
 dependencies: []
@@ -31,4 +31,6 @@ close: PK-489:W1 moved → FRM-729:W7
 
 18:45 ticket: FRM-729 (W10, catch-up on ping; designed, not built)
 close: folded into FRM-729:W10
+
+close: W1 moved to FRM-729:W10
 <!-- SECTION:NOTES:END -->

@@ -1,10 +1,10 @@
 ---
 id: PK-486
 title: 'Claude Duet: install, capabilities, the $500 credit until 8 Jan (inbox Q2)'
-status: done
+status: open
 assignee: []
 created_date: '2026-12-13T11:38:46Z'
-updated_date: '2026-12-13T16:45:42Z'
+updated_date: '2026-12-13T16:45:59Z'
 labels:
   - s
 dependencies: []
@@ -74,4 +74,6 @@ PK-486:W29 (2026-12-13 15:48, dima): along with that, find out whether the drive
 PK-486:W30 (2026-12-13 15:48, dima, o1 steer): now, on the api credits; cost: go, this session is meant to spend the leftover weekly usage on chores like these, so let's move.
 
 18:45 done: installed, duet-mac-door connector live, memory in ~/frame/_duet/AGENTS.md
+
+18:45 reopened: 30 W-lines, not each checked; rides PK-498 for tomorrow
 <!-- SECTION:NOTES:END -->

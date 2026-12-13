@@ -4,7 +4,7 @@ title: 'keep hot: on by default at every summon (inbox Q5)'
 status: done
 assignee: []
 created_date: '2026-12-13T11:38:51Z'
-updated_date: '2026-12-13T16:45:44Z'
+updated_date: '2026-12-13T16:46:01Z'
 labels:
   - xs
 dependencies: []
@@ -32,4 +32,6 @@ close: folded into the mods wisps ticket as W7 on his o2 tick, re-signed; it rid
 close: PK-488:W1 done (answered 13:53: only a thread with a fleet role starts hot); PK-488:W2 moved → FRM-729:W7; PK-488:W3 moved → FRM-729:W7 (its why, the wisp line)
 
 18:45 done: keep hot on for every session from its start, 99a4cebe (FRM-729:W11)
+
+close: W1–W3 done, keep hot on by default for every session (99a4cebe)
 <!-- SECTION:NOTES:END -->
