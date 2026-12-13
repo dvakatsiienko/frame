@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-08T18:05:09Z'
-updated_date: '2026-12-13T11:40:33Z'
+updated_date: '2026-12-13T11:41:02Z'
 labels:
   - s
 dependencies: []
@@ -70,4 +70,32 @@ raw drop (13 Dec inbox, dima): 3. about c desktop app memory syncing - not yet s
 raw drop (13 Dec inbox, dima): 4. cloud chat plugin/mcp/its specific skills. same as memory. not yet sure. c desktop app uses DC (desktop commander) — so still could be a door into my mac from mobile device. i think it could die, if i could similar expirience built in herdr? currently for me the toughest part is having to easy way/door to start cc hedr thread from mobile device - i have herdr ios app installed and sill app (door into desktop from mobile). but both still clunky - i should first open new herdr tab, press cmd+n, type cc-herdr only then start.
 
 raw drop (13 Dec inbox, dima): 5. propose other parts.
+
+the raw drops again, stamped with the iso day the groom check reads:
+
+raw drop (2026-12-13 inbox, dima): 3. projects/sw exports - i run 3-4 successful firelink runs - it is much better. c desktop app project «stuff» dies whenever you can cofirm that i can fully delete it from desktop app.
+
+raw drop (2026-12-13 inbox, dima): 1. then - let's process all reamaining exports. peek into engineering → gear → cooking. i want them all:
+
+raw drop (2026-12-13 inbox, dima): 1. deduped for info
+
+raw drop (2026-12-13 inbox, dima): 2. moved/folded into my system somewhere, but not sure about good places (i want good format and home for my data). i think engineering is to for to parse becase if was a c desktop app proj that was intended to mirror frame/bytes - i though i will do some coding from c desktop app - i did not. so it can just dissolve into cc system or just deleted because most likely it is obsolete - it was burn was a cc superceeder initially.
+
+raw drop (2026-12-13 inbox, dima): 3. gear - dissolves into obs gear?
+
+raw drop (2026-12-13 inbox, dima): 4. cooking - dissolves into obs/cooking? although with a twist that most of stuff that could dissolve is not much i suppose. so how to properly have agentic memory in obs/cooking? from what i reacall, last time you tried, agents.md files do not really work in obs? or now works?
+
+raw drop (2026-12-13 inbox, dima): 2. could cc duet get use of c desktop app? or it is fully separate?
+
+raw drop (2026-12-13 inbox, dima): 3. then — when all data is migrated, i'd like us to pass through my system and you propose what we could simplify/unload delete. my takes:
+
+raw drop (2026-12-13 inbox, dima): 1. all c desktop projects.
+
+raw drop (2026-12-13 inbox, dima): 2. most of c desktop app memories (i paste you SS i think, or just do export and you suggest deletes)
+
+raw drop (2026-12-13 inbox, dima): 3. about c desktop app memory syncing - not yet sure.  the thing is that I probably could still sometimes open a thread in the C desktop app to, for example, ask some question or ask to do some search about a quick question or something like this. Maybe some memories could stay in the Claude desktop app with a cheap memory syncing script that I have, which copies selected CC memories into my Claude profile account, into one memory. Not sure yet. I think I would hold with this one just a little more to see if I really need it or not.
+
+raw drop (2026-12-13 inbox, dima): 4. cloud chat plugin/mcp/its specific skills. same as memory. not yet sure. c desktop app uses DC (desktop commander) — so still could be a door into my mac from mobile device. i think it could die, if i could similar expirience built in herdr? currently for me the toughest part is having to easy way/door to start cc hedr thread from mobile device - i have herdr ios app installed and sill app (door into desktop from mobile). but both still clunky - i should first open new herdr tab, press cmd+n, type cc-herdr only then start.
+
+raw drop (2026-12-13 inbox, dima): 5. propose other parts.
 <!-- SECTION:NOTES:END -->

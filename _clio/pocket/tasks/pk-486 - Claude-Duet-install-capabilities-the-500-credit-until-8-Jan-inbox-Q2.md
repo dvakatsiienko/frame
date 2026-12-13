@@ -4,7 +4,7 @@ title: 'Claude Duet: install, capabilities, the $500 credit until 8 Jan (inbox Q
 status: open
 assignee: []
 created_date: '2026-12-13T11:38:46Z'
-updated_date: '2026-12-13T11:40:01Z'
+updated_date: '2026-12-13T11:40:59Z'
 labels:
   - s
 dependencies: []
@@ -25,4 +25,8 @@ PK-486:W6 (2026-12-13 inbox, dima): do a quick web search on its capabilities fi
 PK-486:W7 (2026-12-13 inbox, dima): ❓ which doors do you have from cc into Duet, and does Duet have a door into clio?
 
 raw drop (13 Dec inbox, dima): 2. what's best way to install https://claude.com/product/claude-duet properly? brew (i prefer) or just download dmg? and actualy, let's explore it a little. how could it be integrated or get us of our cc system? i previously used c desktop app with chats, cowork and projects for a while but moved off - not very useful and adds lots of chors to maintain separate memory branch there. so i moved off c desktop app projects completetely for now and almost never use c desktop app. so that duet - how it could assist me with? i have 500$ free usage until 8th of Jan 2027, propose how to get use if it. do a quick websearch to learn its capabilities so we know the knobs fully. and i want to know what doors you have fromm cc into duet. and if duet have a door into clio.
+
+the raw drops again, stamped with the iso day the groom check reads:
+
+raw drop (2026-12-13 inbox, dima): 2. what's best way to install https://claude.com/product/claude-duet properly? brew (i prefer) or just download dmg? and actualy, let's explore it a little. how could it be integrated or get us of our cc system? i previously used c desktop app with chats, cowork and projects for a while but moved off - not very useful and adds lots of chors to maintain separate memory branch there. so i moved off c desktop app projects completetely for now and almost never use c desktop app. so that duet - how it could assist me with? i have 500$ free usage until 8th of Jan 2027, propose how to get use if it. do a quick websearch to learn its capabilities so we know the knobs fully. and i want to know what doors you have fromm cc into duet. and if duet have a door into clio.
 <!-- SECTION:NOTES:END -->

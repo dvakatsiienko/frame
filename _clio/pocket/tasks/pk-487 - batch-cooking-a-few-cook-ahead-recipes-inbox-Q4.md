@@ -4,7 +4,7 @@ title: 'batch cooking: a few cook-ahead recipes (inbox Q4)'
 status: open
 assignee: []
 created_date: '2026-12-13T11:38:49Z'
-updated_date: '2026-12-13T11:40:03Z'
+updated_date: '2026-12-13T11:41:05Z'
 labels:
   - xs
 dependencies: []
@@ -47,4 +47,28 @@ raw drop (13 Dec inbox, dima): 8. fried potatoes with something - ~25m. sometime
 raw drop (13 Dec inbox, dima): 9. nearly all recipes uses eggs often - i like eggs.
 
 raw drop (13 Dec inbox, dima): 10. so propose few batch easy tasty batch recipes that would cover me.
+
+the raw drops again, stamped with the iso day the groom check reads:
+
+raw drop (2026-12-13 inbox, dima): 4. batch cooking (prepping) — i cook not too much, and cook simple usually. you can pass through my recipes - as you see nothing fancy. i usually like do light cooking. what i do not like the most - time spent on cooking. i like tasty food, and fresly cooked food tastes best. refrigerated tastes slightly not so good. what i want to explore is time saving. i want few good, simple, tasty hearty recipes that allow batch cooking and folding for later so i could cook up to ~5-7 days ahead, and then kinda unfold reheat and save time like this. the example i have even in recipes - scrapple (did not cooked yet even once) — some tasty stuff that gets frozen and unfrozen when i eat kinda. another example - in ukraine we have «шаурма» popular, and there is a variation with «люля кебаб» - a piece of meat that gets fried and folded into lavash with vegs, sauces. this «люля кебаб» can also be prepped ahead and frozen then fried out from a frozen state. i am not great fan of it but just an example of what i mean. «люля кебаб» - if it cooks not too hard i could try it too. simple version. my usual cook times (baseline i want to improve):
+
+raw drop (2026-12-13 inbox, dima): 1. fastest is dumplings: ~15m total
+
+raw drop (2026-12-13 inbox, dima): 2. omelett/eggs/scramble: ~10-15m
+
+raw drop (2026-12-13 inbox, dima): 3. yellow noodels with something (often eggs, some proteins): ~15-20m tops
+
+raw drop (2026-12-13 inbox, dima): 4. oatmeal porridge with something (usually boiled eggs - i toss eggs right into a porridge bowl and take out eggs slightly sonner so both cooked at once): ~20m tops
+
+raw drop (2026-12-13 inbox, dima): 5. buckewhat porridge — ~30m, since buckwheat itself cooks for ~20m
+
+raw drop (2026-12-13 inbox, dima): 6. rice with sometihng - same as bucket roughly. i do not have rice cooker so rice goes through the pot. but rice often wants some complementary addition like proteins so that is a separate cooking, i try to paralelize
+
+raw drop (2026-12-13 inbox, dima): 7. boiled potatoes with something — also ~30-35-40m, since boiled potates cooks for 20m at least, maybe 25-30m depending on a potato. plus some fillers that also cooked separately. time is like this if i paralel. if i do not optimize time i cook for longer.
+
+raw drop (2026-12-13 inbox, dima): 8. fried potatoes with something - ~25m. sometimes faster that boiled but not always. can go in 30-35m if i am not optimizing.
+
+raw drop (2026-12-13 inbox, dima): 9. nearly all recipes uses eggs often - i like eggs.
+
+raw drop (2026-12-13 inbox, dima): 10. so propose few batch easy tasty batch recipes that would cover me.
 <!-- SECTION:NOTES:END -->

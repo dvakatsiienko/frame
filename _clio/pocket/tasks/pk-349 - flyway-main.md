@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-11T13:24:40Z'
+updated_date: '2026-12-13T11:42:00Z'
 labels:
   - s
   - clio-main
@@ -85,4 +85,11 @@ PK-349:W2920 (2026-12-11 13:29, dima): there is no good reason to start a stray 
 
 13:42 PK-349:W2918 (2026-12-11 13:00, dima): if you need more resources to fully validate the Deel tax request, like my actual taxes in my Ukrainian PE account, tell me; I can sign in to other places for you, like https://cabinet.tax.gov.ua/
 ↳ homes: W2918 → answered: Deel done from the tax cabinet read, nothing more needed
+
+13:41 — the 13:35 boot prompt, groomed by hand:
+PK-349:W2921 (2026-12-13 13:35, dima): a mini boot.
+PK-349:W2922 (2026-12-13 13:35, dima): peek into the pocket, I have some stuff there (the vault inbox: the keep-hot asks sit there); the plan is to execute (solve) the full pocket.
+PK-349:W2923 (2026-12-13 13:35, dima): the order is roughly the way I see it solved, but you could propose an optimization or a reorder.
+PK-349:W2924 (2026-12-13 13:35, dima): some questions are half questions, half asks to solve or fold, like keep hot: answer them, and fold a wish for the future, for when its lane is active.
+PK-349:W2925 (2026-12-13 13:35, dima): let's start solving 🚀
 <!-- SECTION:NOTES:END -->

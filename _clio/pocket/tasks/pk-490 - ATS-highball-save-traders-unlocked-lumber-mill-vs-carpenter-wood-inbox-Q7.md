@@ -4,7 +4,7 @@ title: 'ATS highball save: traders unlocked, lumber mill vs carpenter wood (inbo
 status: open
 assignee: []
 created_date: '2026-12-13T11:38:56Z'
-updated_date: '2026-12-13T11:40:05Z'
+updated_date: '2026-12-13T11:41:07Z'
 labels:
   - s
 dependencies: []
@@ -25,4 +25,12 @@ raw drop (13 Dec inbox, dima): 7. ats game (highball) - you or stary, or subagen
 raw drop (13 Dec inbox, dima): 1. did i unlocked all traders in ats? some of them gets unlocked via lvls, and one came from deed. did i have all of them now or some still not unlocked?
 
 raw drop (13 Dec inbox, dima): 2. how much wood my alts save would have if lumbermill would be picked instead of carpenter at start?
+
+the raw drops again, stamped with the iso day the groom check reads:
+
+raw drop (2026-12-13 inbox, dima): 7. ats game (highball) - you or stary, or subagent, or your fork could peek into my save or ats decompile and peek into data to answer.
+
+raw drop (2026-12-13 inbox, dima): 1. did i unlocked all traders in ats? some of them gets unlocked via lvls, and one came from deed. did i have all of them now or some still not unlocked?
+
+raw drop (2026-12-13 inbox, dima): 2. how much wood my alts save would have if lumbermill would be picked instead of carpenter at start?
 <!-- SECTION:NOTES:END -->

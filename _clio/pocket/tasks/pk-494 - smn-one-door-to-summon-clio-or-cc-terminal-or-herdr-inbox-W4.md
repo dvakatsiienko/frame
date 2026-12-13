@@ -4,7 +4,7 @@ title: 'smn: one door to summon clio or cc, terminal or herdr (inbox W4)'
 status: open
 assignee: []
 created_date: '2026-12-13T11:39:07Z'
-updated_date: '2026-12-13T11:40:08Z'
+updated_date: '2026-12-13T11:41:10Z'
 labels:
   - s
 dependencies: []
@@ -34,4 +34,18 @@ raw drop (13 Dec inbox, dima): 1. for cc, also nice to have a way to set its nam
 raw drop (13 Dec inbox, dima): 3. api should be very simple, and alllow summon in least amount of clicks ideally sooner that typing cc-herdr, clio-herdr
 
 raw drop (13 Dec inbox, dima): 4. ideally cli should look nice - have nice output, that's why i think about x cli (my inital idea why i picked charmbracelet stack for x clio - it looks nice)
+
+the raw drops again, stamped with the iso day the groom check reads:
+
+raw drop (2026-12-13 inbox, dima): 4. smn - my command to summon cc's. so i think i want my cli entry to summon threads in an easy way (i keep forgetting how to summon cc from terminal). so i have aliases - clio, clio-herdr, cc, cc-herdr. i never compose flags, that's why these are scripted. but they are scattered so i'd like to have a unified door. idea is smn (summon) alias or script in shell. or x cli verb (simple one). what i want:
+
+raw drop (2026-12-13 inbox, dima): 1. a way to summon any fleet member like clio terminal, (wing currently not needed becase we probably get rid of wings when we have tilde), clio herdr, cc terminal, cc herdr.
+
+raw drop (2026-12-13 inbox, dima): 2. i think clio is just two ways of summon - terminal|herdr. and cc is the same but with option to pick summon location.
+
+raw drop (2026-12-13 inbox, dima): 1. for cc, also nice to have a way to set its name (💻 cc is default)
+
+raw drop (2026-12-13 inbox, dima): 3. api should be very simple, and alllow summon in least amount of clicks ideally sooner that typing cc-herdr, clio-herdr
+
+raw drop (2026-12-13 inbox, dima): 4. ideally cli should look nice - have nice output, that's why i think about x cli (my inital idea why i picked charmbracelet stack for x clio - it looks nice)
 <!-- SECTION:NOTES:END -->

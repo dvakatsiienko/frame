@@ -4,7 +4,7 @@ title: 'keep hot: on by default at every summon (inbox Q5)'
 status: open
 assignee: []
 created_date: '2026-12-13T11:38:51Z'
-updated_date: '2026-12-13T11:40:04Z'
+updated_date: '2026-12-13T11:41:05Z'
 labels:
   - xs
 dependencies: []
@@ -21,4 +21,8 @@ PK-488:W2 (2026-12-13 inbox, dima): ❓ maybe switch it to on by default?
 PK-488:W3 (2026-12-13 inbox, dima): I summoned cc-herdr twice and had to tick it by hand; yesterday I missed a cold cache on the cc firelink thread because I forgot to turn keep hot on.
 
 raw drop (13 Dec inbox, dima): 5. how currently keep-hot works? when you summon everyone you enable it manually for everyone including yourself? maybe then switch it to «on by default»? i summoned cc-herdr twice, and had to tick manually. i missed one cold cache with cc firelink yesterday (forgot enable keep hot).
+
+the raw drops again, stamped with the iso day the groom check reads:
+
+raw drop (2026-12-13 inbox, dima): 5. how currently keep-hot works? when you summon everyone you enable it manually for everyone including yourself? maybe then switch it to «on by default»? i summoned cc-herdr twice, and had to tick manually. i missed one cold cache with cc firelink yesterday (forgot enable keep hot).
 <!-- SECTION:NOTES:END -->

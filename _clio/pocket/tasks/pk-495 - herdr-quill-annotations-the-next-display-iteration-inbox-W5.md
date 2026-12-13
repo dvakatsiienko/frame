@@ -4,7 +4,7 @@ title: 'herdr quill annotations: the next display iteration (inbox W5)'
 status: open
 assignee: []
 created_date: '2026-12-13T11:39:10Z'
-updated_date: '2026-12-13T11:40:09Z'
+updated_date: '2026-12-13T11:41:11Z'
 labels:
   - xs
 dependencies: []
@@ -33,4 +33,16 @@ raw drop (13 Dec inbox, dima): 2. «whole message» text and checkbox turns into
 raw drop (13 Dec inbox, dima): 3. make reply grading foldable? so it shows when i click something. or just keep as it is
 
 raw drop (13 Dec inbox, dima): 4. when? i think after redesign is finished so i have other parts of new herdr ready. and when full redesign is done - we iterate on herdr refinements.
+
+the raw drops again, stamped with the iso day the groom check reads:
+
+raw drop (2026-12-13 inbox, dima): 5. is  quill mini drawn in design files? e.g. annotations feature. i think we could iterate on it a little more. i think annotations are incredible useful for me - feature wored out and proved to work great. so i'd like us to iterate and think how we could improve how annotations are displayed - improve/simplify/streamline the UX and UI representation. for example, currently annotations are slightly duped - shown right after message i annotated. my ideas:
+
+raw drop (2026-12-13 inbox, dima): 1. annotations shows on hover instead if on click, lightweight. click shows edit ui, set text box focus.
+
+raw drop (2026-12-13 inbox, dima): 2. «whole message» text and checkbox turns into → «cite | full» toggle group (more compact).
+
+raw drop (2026-12-13 inbox, dima): 3. make reply grading foldable? so it shows when i click something. or just keep as it is
+
+raw drop (2026-12-13 inbox, dima): 4. when? i think after redesign is finished so i have other parts of new herdr ready. and when full redesign is done - we iterate on herdr refinements.
 <!-- SECTION:NOTES:END -->
