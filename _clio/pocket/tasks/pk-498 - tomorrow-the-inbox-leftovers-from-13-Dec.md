@@ -4,12 +4,26 @@ title: 'tomorrow: the inbox leftovers from 13 Dec'
 status: open
 assignee: []
 created_date: '2026-12-13T16:45:45Z'
+updated_date: '2026-12-13T16:46:12Z'
 labels:
   - s
 dependencies: []
-priority: next
+priority: now
 type: task
-ordinal: 26000
+ordinal: 7100
 ---
 
+## Implementation Notes
 
+<!-- SECTION:NOTES:BEGIN -->
+18:46 the inbox items left open on 13 Dec, finished tomorrow; each line points at its home, where the W-lines live:
+1. PK-486 Duet: check its 30 W-lines one by one, close what shipped (door, memory in _duet)
+2. PK-480 desktop app off: the cloud chat plugin, mcp and memory-sync parts weighed (exports and cw done)
+3. PK-494 smn: one door to summon clio or cc, terminal or herdr
+4. PK-491 herdr antenna: an emoji for the working state (🎣 or a pick)
+5. PK-492 herdr: feedback after /reload-plugins and /reload-skills
+6. PK-495 herdr quill annotations: the next display iteration (after the redesign)
+7. PK-493 siesta as a mechanised reminder, wishkeeper near 5 % of the weekly
+8. PK-487 batch cooking: a few cook-ahead recipes
+9. PK-490 ATS highball save: traders unlocked, lumber mill vs carpenter wood
+<!-- SECTION:NOTES:END -->
