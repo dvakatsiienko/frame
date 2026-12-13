@@ -4,7 +4,7 @@ title: 'smn: one door to summon clio or cc, terminal or herdr (inbox W4)'
 status: open
 assignee: []
 created_date: '2026-12-13T11:39:07Z'
-updated_date: '2026-12-13T11:41:10Z'
+updated_date: '2026-12-13T14:46:24Z'
 labels:
   - s
 dependencies: []
@@ -48,4 +48,6 @@ raw drop (2026-12-13 inbox, dima): 1. for cc, also nice to have a way to set its
 raw drop (2026-12-13 inbox, dima): 3. api should be very simple, and alllow summon in least amount of clicks ideally sooner that typing cc-herdr, clio-herdr
 
 raw drop (2026-12-13 inbox, dima): 4. ideally cli should look nice - have nice output, that's why i think about x cli (my inital idea why i picked charmbracelet stack for x clio - it looks nice)
+
+PK-494:W7 (2026-12-13 16:45, dima): the Desktop Commander start (dc-remote-up) is another candidate for my unified cli entry; a zsh alias for now.
 <!-- SECTION:NOTES:END -->
