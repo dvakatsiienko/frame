@@ -115,6 +115,7 @@ alias clio-list='~/frame/_clio/.claude/hooks/boot-prefetch.sh'
 alias clio-revive='~/frame/_clio/script/clio-revive.sh'   # a dead clio thread back in its own tab: clio-revive main | wing <N>
 alias hk='bun --cwd ~/frame --silent hotkeys:top'   # which chords + apps i actually use
 alias pk='BACKLOG_CWD=~/frame/_clio backlog'   # clio's pocket (Backlog.md): pk board, pk search <word>
+alias dc-remote-up='~/frame/_clio/script/dc-remote-up.sh'   # Duet's mac door: Desktop Commander's device agent, started in a rex tab when down
 
 # games
 alias fl-ats-peek-save='~/frame/home/.claude/plugin-x/skills/firelink/scripts/fl-ats-peek-save.sh'  # against the storm: last autosave, clock + in-game time
