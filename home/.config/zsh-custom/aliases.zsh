@@ -99,11 +99,11 @@ alias bnb='bun run build'                          # `bun build` is bun's bundle
 
 # llms
 alias cc='claude --remote-control "💻 cc"'
-# a plain cc in its own herdr tab: hc run alone starts it tabless, so herdr never draws it
+# a plain cc in its own herdr tab, kept: hc run alone starts it tabless, and a lost core or a reboot resumes it (FRM-730)
 cc-herdr() {
   local t
-  t=$(hc run --bg --no-parent --no-notify --json --name "cc-$(date +%H%M%S)" --cwd "${1:-$HOME/frame}" -- \
-    claude -n "💻 cc" --remote-control "💻 cc" | jq -er .address) || { echo "cc-herdr: hc run gave no terminal" >&2; return 1; }
+  t=$(hc run --bg --no-parent --no-notify --keep --json --name "cc-$(date +%H%M%S)" --cwd "${1:-$HOME/frame}" -- \
+    env HERDR_RESUME_FLAGS='--remote-control' claude -n "💻 cc" --remote-control "💻 cc" | jq -er .address) || { echo "cc-herdr: hc run gave no terminal" >&2; return 1; }
   bun ~/frame/home/.claude/plugin-x/skills/herdr/scripts/thread-tab.ts "$t" '💻 cc' >/dev/null \
     || { echo "cc-herdr: $t runs but got no herdr tab" >&2; return 1; }
   echo "💻 cc is open in herdr as $t"
