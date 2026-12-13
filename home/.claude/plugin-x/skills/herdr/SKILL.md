@@ -42,6 +42,7 @@ hc run --bg --no-parent --no-notify --keep --name <short> --cwd <dir> -- env -u 
 - its session id: `~/.claude/sessions/<pid>.json`, the pid from `hc get <t> --json`; its idle notice lands when your own turn ends
 - stop it with `hc kill <t>`; a `claude --bg` member runs unchanged from a herdr thread, `claude attach <id>` opens it in a pane, `claude stop <id>` ends it
 - 📌 `--keep` + `HERDR_RESUME_FLAGS` (its flags but `-n`, the task): a lost core or mac resumes it (`shelf/hooks/herdr-resume-announce.sh`), a new id after `/clear`; `hc kill`, `/exit` stay stopped
+- 📌 **a reboot keeps every thread our doors started**: they come back by themselves; a core started badly at login misses the shutdown (herdr-core#624), so clio's boot restarts it; a tab back as a bare shell gets `~/frame/_clio/script/clio-revive.sh` (FRM-730)
 
 **a dead clio thread** — `~/frame/_clio/script/clio-revive.sh main|wing <N>` (dima's alias `clio-revive`) resumes it in its own tab, cache hot; never a hand `claude --resume` line
 
