@@ -15,7 +15,8 @@ agent-browser skills get core --full
 
 It ships more than `core` — `agent-browser skills list` shows them, and two earn a load on
 their own trigger: **`dogfood`** before any exploratory QA pass (systematic exploring, repro
-evidence per finding), **`electron`** for a desktop app. The `--help` header points at them, but
+evidence per finding), **`electron`** for a desktop app, **`modern-web-guidance`** for a frontend change
+checked against Chrome's own guidance. The `--help` header points at them, but
 nobody reads `--help` twice: check the list once per session before improvising a workflow.
 
 ## the essentials — run on every web ui change
@@ -44,8 +45,10 @@ caps), so a drag-and-drop view needs its own checks for those.
 ## the split — which browser when
 
 - **`agent-browser`** — every loop, hover sweep, measurement, console/network tail, multi-viewport
-  proof, element screenshot. Attach costs ~30 ms per call, so many small calls are the right
-  shape; one daemon survives across separate Bash calls.
+  proof, element screenshot. Attach costs ~20 ms per call, so many small calls are the right
+  shape. 📌 pass `--session <name>` on every call (`agent-browser session id --scope worktree --prefix task`
+  prints a stable one): the default session is one browser shared by every agent on the mac, and an
+  `export` dies with its shell. `essentials/run.sh` scopes its own.
 - **the desktop Browser pane** (`mcp__Claude_Browser__*`) — exists only in a session the Code tab
   created; a cli-born session never has it. Where it exists it is Dima's window and a one-shot
   probe. ⚠️ **`document.hidden` is true for scripts even while the pane is on screen**, so
@@ -75,9 +78,6 @@ agent-browser --cdp 9333 <verb>
   Base UI popover it fired ~3,000 keydowns, and the last lands after the popover closes and reads as
   «a key leaks through the list». count the keydowns before blaming the app.
 - **a long-lived agent-browser session drifts to `visibilityState: hidden`** — css fades freeze at their start, focus-visible buttons read invisible (8 false essentials flags at 390 px), requestAnimationFrame stops. start a fresh session per verify; a suspicious run checks `document.visibilityState` first.
-- ⚠️ **an unknown flag is swallowed as a positional arg and reports success** — `screenshot
-  out.png --selector x` wrote a png named `--selector` into the cwd with a green ✓. verbs are
-  positional: `screenshot <selector> <path>`. check `--help` for the verb before a first use.
 - **`click` does not auto-wait** — it fails in 20 ms on an element still loading. `wait <sel>`
   first, then act.
 - **`eval` shares one page scope across calls** — a second `const p` dies as «already declared».
@@ -85,8 +85,6 @@ agent-browser --cdp 9333 <verb>
 - **in a worktree, the isolation guard refuses any command text naming `eval`** — write the js to a
   file and run `ab-js <file> [--session <name>]` (plugin bin): it pipes the file through `eval --stdin`
   and exits with agent-browser's code.
-- **`fill <sel> ""` does NOT clear an input** — the old value stays and the verb reports success.
-  clearing is `eval` with the native value setter plus a dispatched `input` event.
 - **headless chrome ignores ⌘A** — select a field's text with `el.select()` in an eval before typing,
   or the new text is appended.
 - **a gesture is tested through chrome's real input path** — CDP `Input.dispatchMouseEvent` type
@@ -101,6 +99,7 @@ agent-browser --cdp 9333 <verb>
 ## habits
 
 - `--json` on every verb when the output feeds a decision.
+- a snapshot over a screenshot: shoot only for a human, a canvas or a chart, never to check that something exists.
 - a page that opens files through the browser's picker (excalidraw.com): override `window.showOpenFilePicker` to hand back the file, then press its Open; the picker itself never shows headless.
 - a chart or layout check runs at 390 / 768 / 1280 wide, and reads the console after.
 - codie writes «verified in agent-browser: <what, at which widths>» in its report, or says
