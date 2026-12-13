@@ -69,7 +69,7 @@ function runHook(env: Record<string, string>, source = 'clear') {
 function recordedArgs(path: string) {
     const until = Date.now() + 1000;
     while (!existsSync(path) && Date.now() < until)
-        execFileSync('sleep', ['0.05']);
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
     return existsSync(path) ? readFileSync(path, 'utf8').trim() : undefined;
 }
 
