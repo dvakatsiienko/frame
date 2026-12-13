@@ -4,12 +4,13 @@ title: 'ATS highball save: traders unlocked, lumber mill vs carpenter wood (inbo
 status: open
 assignee: []
 created_date: '2026-12-13T11:38:56Z'
+updated_date: '2026-12-13T11:39:23Z'
 labels:
   - s
 dependencies: []
-priority: now
+priority: next
 type: task
-ordinal: 8100
+ordinal: 18000
 ---
 
 
