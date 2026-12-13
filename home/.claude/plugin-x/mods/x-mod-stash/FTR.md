@@ -117,7 +117,7 @@
 - ✅ a band switch answers its press at once (dima, 2026-11-06)
   - given a press on 🐦‍🔥, 💨, ⏰, 🔥, 🔋, 🎛️ or 🚦, then the chip draws first and the store is written after; 💨 still reads the store, so a flip from another session stays the truth; a failed write puts the switch back, the store too, and logs one line; a poll during a press leaves it alone
   - proof: tests/band.test.ts::… draws before its store write; ::… goes back when its store write fails; ::afk reads the store, so a flip from another session still wins; ::… draws before its pane opens; ::a poll during the draw leaves the … press standing; ::a half-failed … puts its first write back — not asserted: 🔋's order, its chip draws only in a coordinator's thread
-- ✅ keep-hot switch: `🔥 hot` in the row before `⏰` and afk, on by default for a seated member, off for the rest, the `secondary` chip when on
+- ✅ keep-hot switch: `🔥 hot` in the row before `⏰` and afk, on by default for every session from its start, and refilled at each turn end for a seated member, the `secondary` chip when on
   - decision: a keep-alive, not a one-shot — on dima's 2026-10-04 live test the ping fired, then 🔥 went unticked; it stays on until dima switches it off
   - decision: 🔥 lives in the x-mod-stash store under the session's id, not in the mod's memory — a reload or a worker respawn wipes that memory and cancels its timers, and nothing else in the code ever turns 🔥 off
 - ✅ 🔥 stays on across pings and reloads

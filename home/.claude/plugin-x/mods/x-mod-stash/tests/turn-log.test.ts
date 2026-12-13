@@ -60,6 +60,8 @@ function world(
     refuse?: (text: string) => Refusal | undefined,
 ) {
     const clock = mock.clock(on, { now: NOW });
+    // every session starts with 🔥 on (FRM-729:W11); a row about a ping sets it, the rest start with it off
+    if (!(`hot:${SID}` in store)) store[`hot:${SID}`] = { off: true };
     mock.store(on, store);
     const files: Record<string, string> = {};
     const trashed: string[][] = [];

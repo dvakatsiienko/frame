@@ -371,8 +371,13 @@ export async function pacePoll($: EngineInterface, view: ViewDoors) {
     await paceTick($, view);
 }
 
-// a seat starts on: 🔋 the coordinator's, 🔥 every seated member's; a written key, off included, stands
-export async function seatDefaults($: EngineInterface, view: ViewDoors) {
+// a seat starts on: 🔋 the coordinator's, 🔥 every session's at its start and a seated member's at every turn end too
+// (FRM-729:W11); a written key, off included, stands
+export async function seatDefaults(
+    $: EngineInterface,
+    view: ViewDoors,
+    isStart = false,
+) {
     const sid = await currentId($);
     if (!sid) return;
     const now = await $.clock.now();
@@ -382,7 +387,10 @@ export async function seatDefaults($: EngineInterface, view: ViewDoors) {
             await $.store.set(PACE + sid, { on: true });
         else isPaceSeatHeld = true;
     }
-    if (isSeated(role) && (await $.store.get(HOT + sid)) === undefined) {
+    if (
+        (isStart || isSeated(role)) &&
+        (await $.store.get(HOT + sid)) === undefined
+    ) {
         await $.store.set(HOT + sid, { since: now });
         await followHot($, view);
     }

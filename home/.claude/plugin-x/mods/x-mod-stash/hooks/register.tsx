@@ -283,7 +283,7 @@ export const register: Register = (on) => {
         await saveOrbit($, EMPTY_ORBIT);
         await keepShelf($);
         await load($);
-        await seatDefaults($, viewDoors($)).catch(() => undefined);
+        await seatDefaults($, viewDoors($), true).catch(() => undefined);
         return r;
     });
 

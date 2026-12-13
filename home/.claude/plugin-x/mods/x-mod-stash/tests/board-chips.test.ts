@@ -127,9 +127,10 @@ test("a session's own row chip and its band's 🔥 show one state, whichever is 
     await view.press({ key: `hot:${HERE}` });
     const byChip = [await hotChip(view, HERE), await bandHot()];
     await strip.press({ key: 'hot' });
+    // every session starts with 🔥 on (FRM-729:W11), so the chip's press turns it off and the band's back on
     expect([byChip, [await hotChip(view, HERE), await bandHot()]]).toEqual([
-        ['on', 'on'],
         ['off', 'off'],
+        ['on', 'on'],
     ]);
 });
 

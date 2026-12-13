@@ -30,6 +30,8 @@ async function session(
     percentUsed = 100,
 ) {
     dropResumes = 0;
+    // every session starts with 🔥 on (FRM-729:W11); these rows are about the waker, so 🔥 starts off unless a row sets it
+    if (!(`hot:${SID}` in store)) store[`hot:${SID}`] = { off: true };
     const clock = mock.clock(on, { now });
     // a slow poll over the hours of mock time: the waker answers at the reset, never on a tick, and 600 ticks a row timed
     // out at load (FRM-649)

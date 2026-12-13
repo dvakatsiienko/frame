@@ -8,7 +8,8 @@ const TOOL = 'mcp__x-mod-stash__orbit';
 
 function world(on: On, hasStore = true) {
     const clock = mock.clock(on);
-    if (hasStore) mock.store(on);
+    // every session starts with 🔥 on (FRM-729:W11); the press rows flip it from off
+    if (hasStore) mock.store(on, { [`hot:${SID}`]: { off: true } });
     on('session.id', () => ({ value: SID }));
     on('env.get', () => ({ value: '/home' }));
     on('session.start', (_$, e) => ({ cwd: e.cwd }));
@@ -500,7 +501,8 @@ test("🐦‍🔥 lands on the store's value, not the one it drew", async ($, on
 function pressWorld(
     on: On,
     refused?: string,
-    store = new Map<string, unknown>(),
+    // every session starts with 🔥 on (FRM-729:W11); the press rows flip it from off
+    store = new Map<string, unknown>([[`hot:${SID}`, { off: true }]]),
 ) {
     const clock = world(on, false);
     const hooks: { onDraw?: () => Promise<unknown>; refusedRead?: string } = {};

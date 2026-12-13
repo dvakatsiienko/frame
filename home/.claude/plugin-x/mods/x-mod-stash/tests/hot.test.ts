@@ -115,6 +115,9 @@ async function started(
     poll = POLL,
 ) {
     const clock = mock.clock(on, { now: NOW });
+    // every session starts with 🔥 on (FRM-729:W11): a row about one he switched off says so in its key
+    if (!(`hot:${SID}` in store) && !freshStart.has(store))
+        store[`hot:${SID}`] = { off: true };
     liveStore(on, store);
     if (state)
         on('state.get', (_$, e) => ({
@@ -183,6 +186,18 @@ test(
         ]);
     },
 );
+
+// a store the start finds empty, as a new session's is
+const freshStart = new WeakSet<Record<string, unknown>>();
+
+test('a session with no role starts with 🔥 on and pings 50 minutes after its turn', async ($, on) => {
+    const store: Record<string, unknown> = {};
+    freshStart.add(store);
+    const s = await started($, on, store);
+    await endTurn($);
+    await s.clock.advance(50 * MIN);
+    expect([Boolean(store[`hot:${SID}`]), s.pings.length]).toEqual([true, 1]);
+});
 
 test('a later turn end takes the ping over: the one armed before it never fires', async ($, on) => {
     const s = await started($, on, { [`hot:${SID}`]: { since: NOW } });

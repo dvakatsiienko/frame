@@ -496,7 +496,7 @@ test('🎛️ shows a pace number', async ($, on) => {
     expect(row?.props.value ?? row?.props.defaultValue).toBe('7');
 });
 
-/* 🔥 on a seat */
+/* 🔥 on every session from its start, a role or none (FRM-729:W11) */
 
 for (const [name, isOn, role] of [
     ['🦉 clio', true],
@@ -505,9 +505,9 @@ for (const [name, isOn, role] of [
     ['🎀 helga', true],
     ['⚡ 🔧 codie: mods lane 4 | FRM-500', true, 'codie'],
     ['🌗 🔎 sixth sense: x | #1', true, 'sixth-sense'],
-    ['⚡ 🔧 codie: mods lane 4 (fork)', false],
-    ['frame', false],
-    ['clio-notes', false],
+    ['⚡ 🔧 codie: mods lane 4 (fork)', true],
+    ['frame', true],
+    ['clio-notes', true],
     ['⚡ 🔧 codie: pitchfork', true, 'codie'],
     ['☕️ 🔧 FRM-9 code: x', true, 'codie'],
 ] as [string, boolean, string?][])

@@ -88,7 +88,7 @@ export async function startSession(
     await startIdentity($, cwd);
     await seedTurnNo($, identity.selfId).catch(() => undefined);
     await refreshThreads($);
-    await seatDefaults($, view).catch(() => undefined);
+    await seatDefaults($, view, true).catch(() => undefined);
     await seeSeat($).catch(() => undefined);
     await syncWindStore($).catch(() => undefined);
     await armHeldTells($, view).catch(() => undefined);
