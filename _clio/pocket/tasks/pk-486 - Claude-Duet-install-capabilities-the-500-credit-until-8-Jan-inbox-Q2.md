@@ -4,7 +4,7 @@ title: 'Claude Duet: install, capabilities, the $500 credit until 8 Jan (inbox Q
 status: open
 assignee: []
 created_date: '2026-12-13T11:38:46Z'
-updated_date: '2026-12-13T11:40:59Z'
+updated_date: '2026-12-13T12:09:00Z'
 labels:
   - s
 dependencies: []
@@ -29,4 +29,11 @@ raw drop (13 Dec inbox, dima): 2. what's best way to install https://claude.com/
 the raw drops again, stamped with the iso day the groom check reads:
 
 raw drop (2026-12-13 inbox, dima): 2. what's best way to install https://claude.com/product/claude-duet properly? brew (i prefer) or just download dmg? and actualy, let's explore it a little. how could it be integrated or get us of our cc system? i previously used c desktop app with chats, cowork and projects for a while but moved off - not very useful and adds lots of chors to maintain separate memory branch there. so i moved off c desktop app projects completetely for now and almost never use c desktop app. so that duet - how it could assist me with? i have 500$ free usage until 8th of Jan 2027, propose how to get use if it. do a quick websearch to learn its capabilities so we know the knobs fully. and i want to know what doors you have fromm cc into duet. and if duet have a door into clio.
+
+14:08 o3 and his notes on my 13:53 reply, groomed:
+PK-486:W8 (2026-12-13 14:06, dima, o3 steer): yes: Duet is already installed on my iPhone and iPad; guide me through the install on the Mac.
+PK-486:W9 (2026-12-13 14:06, dima, o3 steer): let's set it up with all doors, so Duet is fully aware of how I run the fleet, and maybe it proposes itself how it could be useful for me.
+PK-486:W10 (2026-12-13 14:06, dima): I opened Duet on my phone yesterday and it already has its own memories, which is not good news: I just killed a redundant memory surface in the Claude desktop app, and now Duet appears with its own memory branch, not connected to the cc memories; that's why I asked about it, I want to fix this somehow.
+PK-486:W11 (2026-12-13 14:06, dima): ❓ could Duet inherit the cc memory? from what I saw, Duet connected to my Mac (yesterday, at least, from the phone); if it can access my Mac's filesystem, it could just read the cc memories by hand, maybe?
+PK-486:W12 (2026-12-13 14:06, dima): ❓ can Duet summon clio-herdr or cc-herdr, for example, in Remote Control mode? that would be great.
 <!-- SECTION:NOTES:END -->
