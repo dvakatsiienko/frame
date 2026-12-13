@@ -4,7 +4,7 @@ title: 'Claude Duet: install, capabilities, the $500 credit until 8 Jan (inbox Q
 status: open
 assignee: []
 created_date: '2026-12-13T11:38:46Z'
-updated_date: '2026-12-13T13:33:53Z'
+updated_date: '2026-12-13T13:37:31Z'
 labels:
   - s
 dependencies: []
@@ -61,4 +61,10 @@ PK-486:W23 (2026-12-13 15:31, dima): let's try the visible symlink to rules now.
 PK-486:W24 (2026-12-13 15:31, dima): to actually let Duet know, you need a tool like agent-browser or agent-desktop, right? otherwise I have to ping Duet by hand instead of you; maybe let's set up agent-desktop now: there should be a ticket in linear about it.
 
 15:33 agent-desktop 1.4.1 installed by brew; Accessibility already worked from herdr; it typed a probe into Duet and pressed Send (the return key sent to the process did not submit; the Send button did); ~/frame/fleet-rules symlink made, untracked, for Duet's probe
+
+15:37 groomed:
+PK-486:W25 (2026-12-13 15:36, dima): unsnooze the agent-desktop trial, and add agent-desktop to the fleet tools and doors, so any cc knows about it, even the one I start in firelink, so it can use agent-desktop to tweak highball, the steamac vm and such.
+PK-486:W26 (2026-12-13 15:36, dima): yes, this is exactly what I wanted: you pinged Duet through agent-desktop? if yes, great, so it works; ❓ how performant is agent-desktop?
+PK-486:W27 (2026-12-13 15:36, dima): we have a dedicated skill for agent-browser, for its own quirks and workarounds; maybe create a similar one for agent-desktop; ❓ named similarly so they sit together, or one unified skill whose memory routes one way to the browser and the other to the desktop? if you agree, use the author-memory skill to create the new skill.
+15:37 Duet's symlink probe: not found; its search does not follow links to other folders; ~/frame/fleet-rules trashed
 <!-- SECTION:NOTES:END -->
