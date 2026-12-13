@@ -400,11 +400,12 @@ export async function startCrow(arm: Arm, isPane = false) {
               `cd ${STATE_DIR} && claude -n '${SESSION_NAME}' 'start'`,
           ])
         : undefined;
+    const flags = claudeArgs(arm, stash?.dir);
     const claudeArgv = [
         ...(minted ? ['--session-id', minted.sessionId] : []),
         '-n',
         minted?.display ?? SESSION_NAME,
-        ...claudeArgs(arm, stash?.dir),
+        ...flags,
         '--remote-control',
         SESSION_NAME,
         readCharter(),
@@ -416,6 +417,7 @@ export async function startCrow(arm: Arm, isPane = false) {
               '--bg',
               '--no-parent',
               '--no-notify',
+              '--keep',
               '--name',
               'crow',
               '--cwd',
@@ -423,6 +425,9 @@ export async function startCrow(arm: Arm, isPane = false) {
               '--label',
               'seat=crow',
               '--',
+              'env',
+              // kept and announced: a lost core or a reboot resumes crow on its session (FRM-730)
+              `HERDR_RESUME_FLAGS=${[...flags, '--remote-control'].join(' ')}`,
               'claude',
               ...claudeArgv,
           ]
