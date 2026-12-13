@@ -4,7 +4,7 @@ title: 'Claude Duet: install, capabilities, the $500 credit until 8 Jan (inbox Q
 status: open
 assignee: []
 created_date: '2026-12-13T11:38:46Z'
-updated_date: '2026-12-13T12:47:26Z'
+updated_date: '2026-12-13T12:55:51Z'
 labels:
   - s
 dependencies: []
@@ -42,4 +42,8 @@ PK-486:W13 (2026-12-13 14:46, dima): ❓ what is Claude Duet's default effort wh
 PK-486:W14 (2026-12-13 14:46, dima): Duet is enabled; I paused its «generate memories from chats», so it doesn't pollute.
 PK-486:W15 (2026-12-13 14:46, dima): let's probe the bridge: guide me through the setup.
 PK-486:W16 (2026-12-13 14:46, dima): here is how Duet looks (two screenshots): it has its Duet thread and all the Remote Control sessions, which looks nearly the same as the Claude desktop app? 🤔 so Duet looks like a possible successor of the desktop app, my inference.
+
+14:55 groomed:
+PK-486:W17 (2026-12-13 14:54, dima): ❓ so what is the best effort setting for Duet? is there any info in the research files? I think medium or low.
+PK-486:W18 (2026-12-13 14:54, dima): once Duet can message you and you can message it, explain to it why I disabled its memories, and everything I want out of Duet.
 <!-- SECTION:NOTES:END -->
