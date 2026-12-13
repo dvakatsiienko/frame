@@ -6,13 +6,13 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-08T18:05:09Z'
-updated_date: '2026-12-13T11:40:26Z'
+updated_date: '2026-12-13T11:40:33Z'
 labels:
   - s
 dependencies: []
-priority: now
+priority: next
 type: task
-ordinal: 7100
+ordinal: 24000
 ---
 
 ## Implementation Notes
