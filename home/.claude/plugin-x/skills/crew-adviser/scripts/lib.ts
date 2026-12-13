@@ -428,6 +428,7 @@ export async function startCrow(arm: Arm, isPane = false) {
               'env',
               // kept and announced: a lost core or a reboot resumes crow on its session (FRM-730)
               `HERDR_RESUME_FLAGS=${[...flags, '--remote-control'].join(' ')}`,
+              'HERDR_RESUME_ROLE=adviser',
               'claude',
               ...claudeArgv,
           ]
