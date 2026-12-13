@@ -15,14 +15,14 @@ agent-desktop skills get platform   # what macos changes
 ## the loop
 
 - `find --app '<name>' --role <role>` or `snapshot` → an `@<snapshot>:eN` ref → `click`, `type`, `set-value` on that ref; a ref dies with its snapshot, so a new action takes a fresh one
-- each session passes its own `--session <name>` on every call: sessions sharing the default store evict each other's refs
+- pass your own `--session <name>` on every call: a shared store evicts refs
 - every call answers in ~15 ms; a whole window's tree is ~17 KB, so read the tree before any screenshot
 - a reply's `delivered_unverified` means sent, never done: read the result back (a fresh `find`, or a capture)
 
 ## the traps
 
 - an app with two windows open refuses `--app` (`AMBIGUOUS_TARGET`): take the id from the error's candidates and pass `--window-id w-<n>` alone
-- a key sent to a process (`press return --app`) can type without submitting: headless `return` and `escape` are an accessibility action on the focused field, not a keystroke, and a cmd, ctrl or alt combo to a background app sends nothing; `peekaboo press Return --app <app> --window-id <n>` is a real background keystroke (sent a Duet message, 13 Dec)
+- a key sent to a process (`press return --app`) can type without submitting: headless `return` and `escape` are an accessibility action on the focused field, not a keystroke, and a cmd, ctrl or alt combo to a background app sends nothing; `peekaboo press Return --app <app> --window-id <n>` is a real keystroke (Duet, 13 Dec); read the field empty first: dima may be typing in it
 - text with quotes or several lines goes through `type <ref> --stdin`, fed by `printf '%s' "$text"`: `--stdin` keeps a trailing newline, and most files end in one; cap 10,000 bytes
 - in a web or Electron field a headless `type` can answer ok and insert nothing ([#953](https://github.com/vercel-labs/agent-desktop/issues/953)): read it back
 - the silent read of a window, no focus and no click: `screencapture -x -o -l <window number>`, the number from macos's window list (CGWindowListCopyWindowInfo); agent-desktop's `screenshot` takes `--window-id w-<n>` the same way, and fails for a window on another Space
