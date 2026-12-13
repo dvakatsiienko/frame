@@ -2,11 +2,12 @@
 kind: refresh
 owner: [codie, coordinator]
 artifacts:
-  - x:browser-headless
+  - x:drive-browser
 script: none
+was: [refresh-browser-headless]
 ---
 
-# refresh-browser-headless
+# refresh-drive-browser
 
 keeps the fleet's way into a browser sharp: the headless checks every web change runs, and which browser door fits which job. born 2026-10-20 from FRM-270.
 
@@ -19,14 +20,14 @@ dima, 2026-10-20 (the grill, Q1):
 his standing calls:
 - the checks stay sharp, and which browser door fits which job is refreshed each run (2026-10-20, Q1)
 - free and cli-first: no paid cloud browser, a cli over an mcp (2026-10-20, Q2)
-- the gains land in `x:browser-headless` and its essentials only (2026-10-20, Q4)
+- the gains land in `x:drive-browser` and its essentials only (2026-10-20, Q4)
 
 ## the run
 
 - suggest a run when: `agent-browser` ships a minor release, a browser check fails for a reason outside the app, or 30 days since the last run
 
 1. **shape**: `clio:shape-recipe` step 0, the grill. done: his word on the round. (open)
-2. **research** — the brief from `bun run recipe:brief refresh-browser-headless`; `bun run research:lanes <brief> <out>` + the `researcher` agent on the same brief, the local-file vectors to the researcher alone. done: every lane returned or marked failed. (script)
+2. **research** — the brief from `bun run recipe:brief refresh-drive-browser`; `bun run research:lanes <brief> <out>` + the `researcher` agent on the same brief, the local-file vectors to the researcher alone. done: every lane returned or marked failed. (script)
 3. **distill** — into the artifacts below. done: each read and touched, or named «unchanged». (open)
 4. **log** — the line in `log.md`. done: the line is there. (template)
 
@@ -44,7 +45,7 @@ his standing calls:
 
 ## artifacts
 
-- `x:browser-headless` — the skill and its essentials checks; the distill edits only the lines a finding proves wrong
+- `x:drive-browser` — the skill and its essentials checks; the distill edits only the lines a finding proves wrong
 
 ## findings
 

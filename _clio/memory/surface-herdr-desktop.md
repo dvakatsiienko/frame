@@ -26,7 +26,7 @@ this leaf loaded means this thread runs in herdr (`HC_TERMINAL_ID` set); the Cla
 
 ## browser
 
-- no browser pane here: web clicking stays mine (`habit-capability-tips`), done in `agent-browser` (`x:browser-headless`); claude-in-chrome only when he agrees (root `CLAUDE.md` § blast radius); his hand: his Chrome
+- no browser pane here: web clicking stays mine (`habit-capability-tips`), done in `agent-browser` (`x:drive-browser`); claude-in-chrome only when he agrees (root `CLAUDE.md` § blast radius); his hand: his Chrome
 
 ## traps
 

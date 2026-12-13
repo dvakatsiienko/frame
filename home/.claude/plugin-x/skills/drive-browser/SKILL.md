@@ -1,9 +1,9 @@
 ---
-name: browser-headless
+name: drive-browser
 description: Load BEFORE any browser check of a web app, in every session — cli-born or Code-tab with the Browser pane — «verify in a browser», «does it render», «screenshot», «hover», «check the console», «test at mobile width», a chart that renders blank in the pane — and before writing any playwright or puppeteer script.
 ---
 
-# browser-headless — `agent-browser` is the fleet's headless browser
+# drive-browser — `agent-browser` is the fleet's headless browser
 
 The binary is on the mac (`brew "agent-browser"` in the Brewfile), drives the system Chrome
 through a daemon, and ships its own agent guide. **The HOW is one command, always

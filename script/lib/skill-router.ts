@@ -32,7 +32,7 @@ export const sideEffectSkills: ReadonlySet<string> = new Set([
 
 // the must-not-miss gate (FRM-305): skills whose miss costs a broken flow, not a slower turn
 export const mustNotMiss: readonly string[] = [
-    'x:browser-headless',
+    'x:drive-browser',
     'x:cmt',
     'x:app-author-ftr',
     'x:github-contrib',

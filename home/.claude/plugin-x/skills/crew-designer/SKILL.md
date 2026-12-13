@@ -37,7 +37,7 @@ copy, spacing, a state, a variant — is codie's job with `DESIGN.md` and a scre
 an app with a direction: read, in order, and draw inside it — never invent a new language:
 - `DESIGN.md` — the living system (tokens, components), derived from the shipped code
 - `jobs/<app>/contract.md` + `decision.md` — the direction's thesis, and why the others lost
-- live screenshots of the views next to the new one (`x:browser-headless`)
+- live screenshots of the views next to the new one (`x:drive-browser`)
 - the `FTR.md` lines the new view must satisfy — the slice, not the whole file
 
 ## 1. read the brief
@@ -53,7 +53,7 @@ an app with a direction: read, in order, and draw inside it — never invent a n
 a spread draws blind: who has just seen ten settings panels draws their average. references come in only after the pick, at most 5 per job, each logged
 in the ledger (what, why): for a component with strong user conventions (a scrubber, a volume popover),
 for the fix pass's detail polish, or when dima rejected every take twice. they come from public galleries
-through `x:browser-headless` (godly, land-book, dribbble search) — a reference, never a copy.
+through `x:drive-browser` (godly, land-book, dribbble search) — a reference, never a copy.
 
 ## start small, then grow the pick
 

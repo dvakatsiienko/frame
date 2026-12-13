@@ -127,7 +127,7 @@ on diff lines. it wakes you only on a red, an asking comment, a conflict or the 
 ## 5. talking
 
 - **what goes to clio: `x:crew-dna` § messages to clio**, no line per step. a find dima would want rides your «final» or done ping, an `[ask]` only when it changes the
-  plan now; a push request rides the next ping. after a web ui change, it says `essentials: <n> pass, <m> fail` from the `x:browser-headless` run.
+  plan now; a push request rides the next ping. after a web ui change, it says `essentials: <n> pass, <m> fail` from the `x:drive-browser` run.
 - **to the coordinator**: ≤3 lines plus a pointer (the linear comment, the pr, a file).
 - **github is a ledger**: every line there is read back each later turn.
   API writes wear `github-token-wrap` (`x-codie-cc`); pushes and ref deletes stay on dima's

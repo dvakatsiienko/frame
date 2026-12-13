@@ -276,7 +276,7 @@ dima liked round 1 and wants motion-broll as a global, user-only skill we mainta
     12× slower, because each call spawns a CLI process. clip 03 would take ~2.5 min instead of 25 s.
   - its alpha support (`omitBackground` for ProRes panels) is unknown.
   - → playwright is the one justified exception. pinned in the skill's `motion/node_modules`, never global.
-  - `x:browser-headless` gets one named line: «motion-broll's renderer only».
+  - `x:drive-browser` gets one named line: «motion-broll's renderer only».
   - the chromium binary sits in the shared `~/Library/Caches/ms-playwright` (557 MB, already present).
 - **npm → pnpm**: `setup.sh` changes `npm install playwright` + `npx playwright install` to `pnpm add playwright` +
   `pnpm exec playwright install chromium`. it already writes the `package.json` pnpm needs.

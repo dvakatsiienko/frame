@@ -9,7 +9,7 @@ slider, a boundary per section, a clipped ring) are defaults he wants everywhere
   (atelier's dividers out of Tab) stays in that app's recipe, never in a guide.
 - **the same turn, an orbit ask** (his o1): «🧩 guide fold? `x:guide-ui-ux`: <the rule in one line>» —
   `x:guide-ui-ux` for what a human sees and does, `x:guide-react` for components, `x:guide-typescript`
-  for types. he says yes → the line lands, and a check in the `x:browser-headless` essentials when a
+  for types. he says yes → the line lands, and a check in the `x:drive-browser` essentials when a
   probe can prove it.
 - **defaults, not a book**: one line per rule, the positive target, the reason in a clause. a rule
   the essentials already prove names its check, so rule and check never drift.

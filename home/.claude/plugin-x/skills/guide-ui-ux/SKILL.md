@@ -83,7 +83,7 @@ MDN and Material 3; `guide-react` sits on top.
   the element and its container (bounding boxes, at 390 / 768 / 1280); state the delta in px; make
   ONE change that closes it; re-measure. three guessed offsets on one emoji is the failure this kills
 
-**done** when `x:browser-headless`' essentials line is green on every touched view and each rule
+**done** when `x:drive-browser`' essentials line is green on every touched view and each rule
 above was read against it; a rule the essentials cannot prove (a caption, a reaction's size) is
 named in the report as checked by eye.
 

@@ -55,7 +55,7 @@ so a crash takes one section and the rest keeps working.
 - the root wires `createRoot`'s `onCaughtError` / `onUncaughtError` for reporting; they never
   replace a section's fallback
 - the proof is a dev-only `?crash=<section>` that throws in the section's own top-level hook (a throw in a child passes even when the boundary sits wrong): the others still
-  render and answer a click (the essentials in `x:browser-headless` name the check)
+  render and answer a click (the essentials in `x:drive-browser` name the check)
 
 ## Imports
 

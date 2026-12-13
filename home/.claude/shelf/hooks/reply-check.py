@@ -919,7 +919,7 @@ def main() -> None:
     if by_rule("chore-news"):
         reminds.append(f"a chore told as news («{by_rule('chore-news')[0]}») — say what it changes for him, or cut it (FRM-721 P2)")
     if by_rule("browser-cant"):
-        reminds.append(f"a can't about a signed-in page («{by_rule('browser-cant')[0]}») — try the fleet Chrome first (`agent-browser --cdp 9333`, x:browser-headless); say can't only after it failed there")
+        reminds.append(f"a can't about a signed-in page («{by_rule('browser-cant')[0]}») — try the fleet Chrome first (`agent-browser --cdp 9333`, x:drive-browser); say can't only after it failed there")
     if by_rule("dead-end"):
         reminds.append(f"«{by_rule('dead-end')[0]}» with no check in its sentence — say in plain words what you tried or ran, or mark it (inference)")
     if by_rule("table"):
