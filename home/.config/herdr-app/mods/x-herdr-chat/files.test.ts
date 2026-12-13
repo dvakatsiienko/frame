@@ -219,16 +219,17 @@ describe('a message has a quiet row for each note on it (FRM-585 B2)', () => {
             (r) => (r.id === 'r1' ? noteRows(r, notes) : []),
         );
 
-    test('after its files, in the order he made them, whatever its state; one not typed yet has none', () => {
+    // a reply's notes come before its files, so T7's strip runs unbroken from its words down its cards (FRM-591 E)
+    test('before its files, in the order he made them, whatever its state; one not typed yet has none', () => {
         expect(drawn().map((r) => r.id)).toEqual([
             'r1',
-            'r1#file-0',
             'r1#note-n1',
             'r1#note-n2',
             'r1#note-n4',
             'r1#note-n5',
             'r1#note-n6',
             'r1#note-n7',
+            'r1#file-0',
             'tool',
             'r2',
             'r2#file-0',

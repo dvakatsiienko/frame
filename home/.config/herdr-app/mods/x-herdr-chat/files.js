@@ -64,15 +64,16 @@ function unsendRow(row, cache) {
  * @param {readonly Row[]} rows
  * @param {string} home his home, for a `~` path
  * @param {Map<string, { version: number, files: Row[] }>} cache the file rows made so far, by reply
- * @param {(row: Row) => Row[]} [under] the rows of its own a message has after its files
+ * @param {(row: Row) => Row[]} [under] the rows of its own a message has: a reply's before its files, so T7's strip
+ * runs unbroken from the words down its cards; his message's after its files, under his sent pictures
  * @returns {Row[]}
  */
 export function withFileRows(rows, home, cache, under = () => []) {
-    return rows.flatMap((row) => [
-        row,
-        ...filesOf(row, home, cache),
-        ...under(row),
-    ]);
+    return rows.flatMap((row) =>
+        row.kind === 'reply'
+            ? [row, ...under(row), ...filesOf(row, home, cache)]
+            : [row, ...filesOf(row, home, cache), ...under(row)],
+    );
 }
 
 /** @param {Row} row @param {string} home @param {Map<string, { version: number, files: Row[] }>} cache @returns {Row[]} */

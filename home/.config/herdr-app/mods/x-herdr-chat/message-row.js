@@ -763,8 +763,8 @@ export function createMessageRows(deps) {
             );
         if (!isUnderStrip) return card;
         // the strip from the row's top edge, where the reply's or the card above's ends, to 3 px above the last card's
-        // foot, as T7's column ends it
-        return div()
+        // foot, as T7's column ends it; a flex box, so the card's margin stays inside it and never moves the strip
+        return v_flex()
             .relative()
             .w_full()
             .pl(17)

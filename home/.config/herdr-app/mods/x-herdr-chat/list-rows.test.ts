@@ -50,10 +50,10 @@ test('each drawn row has one size, a message’s notes and files and the calls a
     );
     expect(drawn.map((r) => r.kind)).toEqual([
         'reply',
+        'note',
+        'note',
+        'note',
         'file',
-        'note',
-        'note',
-        'note',
         'tool',
     ]);
     const sizes = createHeights().sizes(drawn, (r) => guessHeight(r, 700));
