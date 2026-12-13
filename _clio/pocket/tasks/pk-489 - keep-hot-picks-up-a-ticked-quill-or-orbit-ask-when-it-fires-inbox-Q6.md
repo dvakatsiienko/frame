@@ -1,10 +1,10 @@
 ---
 id: PK-489
 title: 'keep hot: picks up a ticked quill or orbit ask when it fires (inbox Q6)'
-status: open
+status: done
 assignee: []
 created_date: '2026-12-13T11:38:54Z'
-updated_date: '2026-12-13T11:41:06Z'
+updated_date: '2026-12-13T12:09:23Z'
 labels:
   - xs
 dependencies: []
@@ -23,4 +23,7 @@ raw drop (13 Dec inbox, dima): 6. keep hot: can it also pickup pending «ready t
 the raw drops again, stamped with the iso day the groom check reads:
 
 raw drop (2026-12-13 inbox, dima): 6. keep hot: can it also pickup pending «ready to join» quill message or|and orbit ask if any of those ticked when keep hot triggers? would be nice to have
+
+14:09 ticket: FRM-729
+close: folded into the mods wisps ticket as W7 on his o2 tick, re-signed; it rides the next mods lane
 <!-- SECTION:NOTES:END -->
