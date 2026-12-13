@@ -4,7 +4,7 @@ title: 'tomorrow: the inbox leftovers from 13 Dec'
 status: open
 assignee: []
 created_date: '2026-12-13T16:45:45Z'
-updated_date: '2026-12-13T16:46:54Z'
+updated_date: '2026-12-13T16:53:41Z'
 labels:
   - s
 dependencies: []
@@ -28,4 +28,6 @@ ordinal: 7100
 9. PK-490 ATS highball save: traders unlocked, lumber mill vs carpenter wood
 
 18:46 line 2: the project exporter is done (dima); only the cloud chat plugin, mcp and memory-sync weigh is left
+
+18:53 dima: three items go tomorrow with him: meal prep (PK-487, solve together), smn (PK-494, grill), quill mini UX (PK-495, grill: clio shoots today's annotations, peeks the design, compares to his draft); antenna emoji and reload feedback (PK-491, PK-492) solved tomorrow; ATS PK-490 answered 13 Dec (traders, wood estimate in firelink)
 <!-- SECTION:NOTES:END -->
