@@ -28,4 +28,5 @@ door live in `rules/fleet-tooling.md` (cc) and the cloud chat leaf named on the 
 - his gear (any device he owns, its model, version or settings: the mac, the monitor, the ps5, the air fryer) → the obsidian vault's `gear/` folder, read before naming one; a recipe or a setting is fitted to that model
 - a mac app (Duet, a game, the steamac vm window) → `agent-desktop`, cc only · `rules/fleet-tooling.md`
 - Claude Duet → messages a Remote Control session («🦉 clio»), the reply goes back; none from cc; its window: `screencapture -x -o -l <id>`
+- Duet's own shell on the mac → Desktop Commander remote (connector `https://mcp.desktopcommander.app/mcp`), its device agent pinned to 0.3.6 in the Rex tab `dc-remote`, up while clio runs (`_clio/script/dc-remote-up.sh` at her boot); every call passes their relay, so a secret never prints through it
 - art (any picture, icon, avatar, gif, terminal clip) → the `x:art-kit` skill; illustration is made in atelier (`bytes/apps/atelier`) · cc only, cloud chat hands art asks to the mac
