@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-08T18:05:09Z'
-updated_date: '2026-12-13T13:33:52Z'
+updated_date: '2026-12-13T13:50:40Z'
 labels:
   - s
 dependencies: []
@@ -103,4 +103,7 @@ raw drop (2026-12-13 inbox, dima): 5. propose other parts.
 
 15:33 groomed:
 PK-480:W18 (2026-12-13 15:31, dima): the preferences mirror is the exact same workaround and maintenance burden I built for the Claude desktop app and planned to get rid of, and Duet repeats it; let's keep it parked for now.
+
+15:50 groomed:
+PK-480:W19 (2026-12-13 15:48, dima): ❓ what do we solve after this, the cw exports? if yes, while the research runs, peek into engineering and see what could be dissolved out of there.
 <!-- SECTION:NOTES:END -->

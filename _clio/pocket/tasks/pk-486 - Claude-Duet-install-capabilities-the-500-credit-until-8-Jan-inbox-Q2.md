@@ -4,7 +4,7 @@ title: 'Claude Duet: install, capabilities, the $500 credit until 8 Jan (inbox Q
 status: open
 assignee: []
 created_date: '2026-12-13T11:38:46Z'
-updated_date: '2026-12-13T13:37:31Z'
+updated_date: '2026-12-13T13:50:39Z'
 labels:
   - s
 dependencies: []
@@ -67,4 +67,9 @@ PK-486:W25 (2026-12-13 15:36, dima): unsnooze the agent-desktop trial, and add a
 PK-486:W26 (2026-12-13 15:36, dima): yes, this is exactly what I wanted: you pinged Duet through agent-desktop? if yes, great, so it works; ❓ how performant is agent-desktop?
 PK-486:W27 (2026-12-13 15:36, dima): we have a dedicated skill for agent-browser, for its own quirks and workarounds; maybe create a similar one for agent-desktop; ❓ named similarly so they sit together, or one unified skill whose memory routes one way to the browser and the other to the desktop? if you agree, use the author-memory skill to create the new skill.
 15:37 Duet's symlink probe: not found; its search does not follow links to other folders; ~/frame/fleet-rules trashed
+
+15:50 groomed:
+PK-486:W28 (2026-12-13 15:48, dima): send researchers for the full research about agent-desktop; refresh the drive-browser recipe and create a refresh-drive-desktop sibling; run both, refresh the browser skill with the latest best practices, and see the drive-desktop skill through the new recipe.
+PK-486:W29 (2026-12-13 15:48, dima): along with that, find out whether the drivers we use are still the good ones or the best ones, and which better ones are out there: are there worthy alternatives?
+PK-486:W30 (2026-12-13 15:48, dima, o1 steer): now, on the api credits; cost: go, this session is meant to spend the leftover weekly usage on chores like these, so let's move.
 <!-- SECTION:NOTES:END -->
