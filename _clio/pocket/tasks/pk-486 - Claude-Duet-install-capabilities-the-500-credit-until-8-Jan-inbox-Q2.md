@@ -4,7 +4,7 @@ title: 'Claude Duet: install, capabilities, the $500 credit until 8 Jan (inbox Q
 status: open
 assignee: []
 created_date: '2026-12-13T11:38:46Z'
-updated_date: '2026-12-13T13:26:01Z'
+updated_date: '2026-12-13T13:33:53Z'
 labels:
   - s
 dependencies: []
@@ -55,4 +55,10 @@ PK-486:W20 (2026-12-13 14:57, dima): ❓ so can you reply to Duet?
 15:01 found: a silent window capture (CGWindowList id + screencapture -x -o -l <id>) reads Duet's window with no click and no focus change; it showed Duet received clio's 14:55 reply and relayed two points of it
 
 15:26 learned from Duet: its file tools never list hidden files, so ~/frame/home/.claude/** is invisible to it; its Desktop Commander runs on its cloud VM; what reaches it today: the claude.ai preferences mirror (memory-sync) plus its MEMORY.md (dima's rule + clio's four lines); a duet.md brief must live outside dot-folders, or not exist
+
+15:33 groomed:
+PK-486:W23 (2026-12-13 15:31, dima): let's try the visible symlink to rules now.
+PK-486:W24 (2026-12-13 15:31, dima): to actually let Duet know, you need a tool like agent-browser or agent-desktop, right? otherwise I have to ping Duet by hand instead of you; maybe let's set up agent-desktop now: there should be a ticket in linear about it.
+
+15:33 agent-desktop 1.4.1 installed by brew; Accessibility already worked from herdr; it typed a probe into Duet and pressed Send (the return key sent to the process did not submit; the Send button did); ~/frame/fleet-rules symlink made, untracked, for Duet's probe
 <!-- SECTION:NOTES:END -->

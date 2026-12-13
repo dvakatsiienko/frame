@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-08T18:05:09Z'
-updated_date: '2026-12-13T11:44:03Z'
+updated_date: '2026-12-13T13:33:52Z'
 labels:
   - s
 dependencies: []
@@ -100,4 +100,7 @@ raw drop (2026-12-13 inbox, dima): 4. cloud chat plugin/mcp/its specific skills.
 raw drop (2026-12-13 inbox, dima): 5. propose other parts.
 
 13:44 wishkeeper's boot read: ↻ PK-480:W9 corrected (replaces its line above): engineering: I think it is too far to parse (?): a desktop app project meant to mirror frame and bytes, for coding from the app, which I never did; it was born as a cc superseder (?); ❓ it can just dissolve into the cc system, or be deleted as most likely obsolete.
+
+15:33 groomed:
+PK-480:W18 (2026-12-13 15:31, dima): the preferences mirror is the exact same workaround and maintenance burden I built for the Claude desktop app and planned to get rid of, and Duet repeats it; let's keep it parked for now.
 <!-- SECTION:NOTES:END -->
