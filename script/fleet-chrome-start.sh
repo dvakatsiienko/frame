@@ -26,7 +26,8 @@ if [ -L "$profile/SingletonLock" ]; then
   fi
 fi
 
-open -g -na "Google Chrome" --args --remote-debugging-port=9333 --user-data-dir="$profile" --no-first-run --no-default-browser-check
+# Chrome Beta is its own app, so a hotkey bound to Google Chrome (Raycast's Hyper+1) never grabs this one
+open -g -na "Google Chrome Beta" --args --remote-debugging-port=9333 --user-data-dir="$profile" --no-first-run --no-default-browser-check
 
 start=$SECONDS
 while [ $((SECONDS - start)) -lt 15 ]; do

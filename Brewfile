@@ -6,6 +6,7 @@
 #   brew bundle cleanup    # what's installed but not listed
 
 tap "lutzifer/tap"
+tap "openclaw/tap"
 tap "oven-sh/bun"
 tap "saffsanity/sill"
 tap "schpet/tap"
@@ -42,6 +43,9 @@ brew "git-lfs"                   # the lfs filter is wired in .gitconfig with re
 brew "git-delta"                 # core.pager in .gitconfig — syntax-highlighted diffs. binary is
                                  # `delta`; git skips the pager off-tty, so agents still see plain diffs
 brew "agent-browser"            # headless browser cli for coders: rust daemon, attach in 30 ms, --json verbs.
+brew "agent-desktop"            # mac app driver over the accessibility tree, the drive-desktop skill
+brew "openclaw/tap/peekaboo"    # mac app driver, its exact-window keystrokes send where agent-desktop only types
+brew "tailscale"                # Duet's door: tailscaled in userspace, Funnel publishes it
                                  # the x:drive-browser skill says when; `agent-browser skills get core` says how
 brew "schpet/tap/linear"         # Linear CLI — the pm skill runs on this
 brew "backlog-md"                # `backlog`, markdown task tracker — clio's pocket a/b vs pocket.md (2026-10-09)
@@ -134,9 +138,11 @@ cask "discord"
 cask "figma"
 cask "firefox"
 cask "google-chrome"             # the browser
+cask "google-chrome@beta"        # the fleet Chrome, its own app so Raycast's Chrome hotkey never grabs it
 cask "google-gemini"             # gemini desktop
 cask "granola"                   # meeting notes
 cask "linear"                    # the tracker's desktop app
+cask "tailscale-app"             # tailscale's menu-bar app; its network extension still waits for a fix
 cask "loom"
 cask "macvim-app"                # gui vim
 cask "neovide-app"               # gui neovim
