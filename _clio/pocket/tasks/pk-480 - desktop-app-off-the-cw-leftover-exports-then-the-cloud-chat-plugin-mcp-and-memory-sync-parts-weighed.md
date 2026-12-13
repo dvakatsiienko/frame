@@ -6,13 +6,13 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-08T18:05:09Z'
-updated_date: '2026-12-11T09:58:34Z'
+updated_date: '2026-12-13T11:40:26Z'
 labels:
   - s
 dependencies: []
-priority: next
+priority: now
 type: task
-ordinal: 14000
+ordinal: 7100
 ---
 
 ## Implementation Notes
@@ -31,4 +31,43 @@ PK-480:W4 (2026-12-08 20:04, dima): lookout and firelink: I like them private bu
 20:56 — firelink deduped 8 Dec, never again: f637b86 (14 history files, ~140 duplicate lines, cloud-era lines, 45 «?» + 3 «⚠️» → 🔎; md 1,086 KB → 1,003 KB, 138 → 124 files; $7.89 credit). left on purpose: history/README + 2 _done records, sources/ and doc/ frozen, two conflicts marked (nms creative trophies 🔎, rl2 pillow ⚖️)
 
 11:58 kept: 2026-12-11 — the cloud chat plugin and memory-sync parts still to weigh; out to linear at today's halt sort if untouched
+
+PK-480:W6 (2026-12-13 inbox, dima): the projects/cw exports: I ran 3–4 firelink runs and it is much better.
+PK-480:W7 (2026-12-13 inbox, dima): the Claude desktop app project «stuff» dies as soon as you confirm I can fully delete it from the desktop app. ❓
+PK-480:W8 (2026-12-13 inbox, dima): then let's process all the remaining exports, in this order: engineering → gear → cooking; I want them all deduped for info, and moved or folded into my system somewhere; I'm not sure about good places, I want a good format and home for my data.
+PK-480:W9 (2026-12-13 inbox, dima): engineering: a desktop app project meant to mirror frame and bytes, for coding from the app, which I never did; born as a cc predecessor (?); ❓ it can just dissolve into the cc system, or be deleted as most likely obsolete.
+PK-480:W10 (2026-12-13 inbox, dima): ❓ gear: dissolves into the vault's gear?
+PK-480:W11 (2026-12-13 inbox, dima): ❓ cooking: dissolves into the vault's cooking? though little of it is worth dissolving, I suppose; ❓ so how to properly have agentic memory in the vault's cooking? as I recall, last time you tried, AGENTS.md files did not really work in obsidian; do they now?
+PK-480:W12 (2026-12-13 inbox, dima): ❓ could Claude Duet make use of the Claude desktop app, or is it fully separate?
+PK-480:W13 (2026-12-13 inbox, dima): then, when all data is migrated, let's pass through my system and you propose what we could simplify, unload or delete; my takes: all the Claude desktop projects; most of the desktop app memories (I paste you screenshots, or do an export, and you suggest deletes).
+PK-480:W14 (2026-12-13 inbox, dima): the desktop app memory syncing: not sure yet; I could still sometimes open a desktop thread to ask a quick question or run a search; maybe some memories stay there through my cheap sync script, which copies selected cc memories into one memory in my Claude profile; I hold this one a little longer to see if I really need it.
+PK-480:W15 (2026-12-13 inbox, dima): the cloud chat plugin, its mcp and its own skills: same as memory, not sure yet; the desktop app uses Desktop Commander, so it is still a door into my mac from a mobile device; it could die if I get a similar experience in herdr.
+PK-480:W16 (2026-12-13 inbox, dima): today the toughest part for me is having no easy door to start a cc herdr thread from my phone: I have the herdr iOS app and a remote-desktop app, but both are clunky: first a new herdr tab, then cmd+n, then type cc-herdr, only then it starts.
+PK-480:W17 (2026-12-13 inbox, dima): ❓ propose other parts.
+
+raw drop (13 Dec inbox, dima): 3. projects/sw exports - i run 3-4 successful firelink runs - it is much better. c desktop app project «stuff» dies whenever you can cofirm that i can fully delete it from desktop app.
+
+raw drop (13 Dec inbox, dima): 1. then - let's process all reamaining exports. peek into engineering → gear → cooking. i want them all:
+
+raw drop (13 Dec inbox, dima): 1. deduped for info
+
+raw drop (13 Dec inbox, dima): 2. moved/folded into my system somewhere, but not sure about good places (i want good format and home for my data). i think engineering is to for to parse becase if was a c desktop app proj that was intended to mirror frame/bytes - i though i will do some coding from c desktop app - i did not. so it can just dissolve into cc system or just deleted because most likely it is obsolete - it was burn was a cc superceeder initially.
+
+raw drop (13 Dec inbox, dima): 3. gear - dissolves into obs gear?
+
+raw drop (13 Dec inbox, dima): 4. cooking - dissolves into obs/cooking? although with a twist that most of stuff that could dissolve is not much i suppose. so how to properly have agentic memory in obs/cooking? from what i reacall, last time you tried, agents.md files do not really work in obs? or now works?
+
+raw drop (13 Dec inbox, dima): 2. could cc duet get use of c desktop app? or it is fully separate?
+
+raw drop (13 Dec inbox, dima): 3. then — when all data is migrated, i'd like us to pass through my system and you propose what we could simplify/unload delete. my takes:
+
+raw drop (13 Dec inbox, dima): 1. all c desktop projects.
+
+raw drop (13 Dec inbox, dima): 2. most of c desktop app memories (i paste you SS i think, or just do export and you suggest deletes)
+
+raw drop (13 Dec inbox, dima): 3. about c desktop app memory syncing - not yet sure.  the thing is that I probably could still sometimes open a thread in the C desktop app to, for example, ask some question or ask to do some search about a quick question or something like this. Maybe some memories could stay in the Claude desktop app with a cheap memory syncing script that I have, which copies selected CC memories into my Claude profile account, into one memory. Not sure yet. I think I would hold with this one just a little more to see if I really need it or not.
+
+raw drop (13 Dec inbox, dima): 4. cloud chat plugin/mcp/its specific skills. same as memory. not yet sure. c desktop app uses DC (desktop commander) — so still could be a door into my mac from mobile device. i think it could die, if i could similar expirience built in herdr? currently for me the toughest part is having to easy way/door to start cc hedr thread from mobile device - i have herdr ios app installed and sill app (door into desktop from mobile). but both still clunky - i should first open new herdr tab, press cmd+n, type cc-herdr only then start.
+
+raw drop (13 Dec inbox, dima): 5. propose other parts.
 <!-- SECTION:NOTES:END -->

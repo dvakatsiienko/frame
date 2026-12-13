@@ -4,7 +4,7 @@ title: 'keep hot: picks up a ticked quill or orbit ask when it fires (inbox Q6)'
 status: open
 assignee: []
 created_date: '2026-12-13T11:38:54Z'
-updated_date: '2026-12-13T11:39:21Z'
+updated_date: '2026-12-13T11:40:04Z'
 labels:
   - xs
 dependencies: []
@@ -13,4 +13,10 @@ type: task
 ordinal: 17000
 ---
 
+## Implementation Notes
 
+<!-- SECTION:NOTES:BEGIN -->
+PK-489:W1 (2026-12-13 inbox, dima): ❓ keep hot: when it fires, can it also pick up a pending «ready to join» quill message and/or a ticked orbit ask? would be nice to have.
+
+raw drop (13 Dec inbox, dima): 6. keep hot: can it also pickup pending «ready to join» quill message or|and orbit ask if any of those ticked when keep hot triggers? would be nice to have
+<!-- SECTION:NOTES:END -->

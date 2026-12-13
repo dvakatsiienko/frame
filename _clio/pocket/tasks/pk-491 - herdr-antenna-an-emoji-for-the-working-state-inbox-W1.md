@@ -4,7 +4,7 @@ title: 'herdr antenna: an emoji for the working state (inbox W1)'
 status: open
 assignee: []
 created_date: '2026-12-13T11:38:59Z'
-updated_date: '2026-12-13T11:39:24Z'
+updated_date: '2026-12-13T11:40:05Z'
 labels:
   - xs
 dependencies: []
@@ -13,4 +13,10 @@ type: task
 ordinal: 19000
 ---
 
+## Implementation Notes
 
+<!-- SECTION:NOTES:BEGIN -->
+PK-491:W1 (2026-12-13 inbox, dima): add 🎣 to the «working» state on the antenna's second line, ❓ or propose another nice emoji.
+
+raw drop (13 Dec inbox, dima): 1. 🎣 add this emoji to «working» state in antenna second line. or propose other nice emoji.
+<!-- SECTION:NOTES:END -->
