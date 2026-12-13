@@ -4,7 +4,7 @@ title: 'batch cooking: a few cook-ahead recipes (inbox Q4)'
 status: open
 assignee: []
 created_date: '2026-12-13T11:38:49Z'
-updated_date: '2026-12-13T11:44:03Z'
+updated_date: '2026-12-13T20:17:27Z'
 labels:
   - xs
 dependencies: []
@@ -73,4 +73,6 @@ raw drop (2026-12-13 inbox, dima): 9. nearly all recipes uses eggs often - i lik
 raw drop (2026-12-13 inbox, dima): 10. so propose few batch easy tasty batch recipes that would cover me.
 
 13:44 wishkeeper's boot read: ↻ PK-487:W7 corrected (replaces its line above): buckwheat porridge ~30 min (the buckwheat ~20); rice with something about the same, in a pot, no rice cooker, its protein cooked separately in parallel; boiled potatoes with something ~30–40 min, fillers cooked separately, in parallel, longer when I do not optimize; fried potatoes ~25 min, sometimes faster than boiled but not always, 30–35 when I do not optimize.
+
+22:17 raw drop (13 Dec, dima): pan – ground meat.md ← i cooked this just yet, took 70m in rush mode. (evidence related to tomorrow batch cooking topic)
 <!-- SECTION:NOTES:END -->

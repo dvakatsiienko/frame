@@ -4,7 +4,7 @@ title: 'tomorrow: the inbox leftovers from 13 Dec'
 status: open
 assignee: []
 created_date: '2026-12-13T16:45:45Z'
-updated_date: '2026-12-13T16:53:41Z'
+updated_date: '2026-12-13T20:17:27Z'
 labels:
   - s
 dependencies: []
@@ -30,4 +30,6 @@ ordinal: 7100
 18:46 line 2: the project exporter is done (dima); only the cloud chat plugin, mcp and memory-sync weigh is left
 
 18:53 dima: three items go tomorrow with him: meal prep (PK-487, solve together), smn (PK-494, grill), quill mini UX (PK-495, grill: clio shoots today's annotations, peeks the design, compares to his draft); antenna emoji and reload feedback (PK-491, PK-492) solved tomorrow; ATS PK-490 answered 13 Dec (traders, wood estimate in firelink)
+
+22:17 raw drop (13 Dec, dima): fold line for tomorrow: register duet at fleet identities and other places if needed, so threads know who duet is and why we have it. default comms channel with it - agents-desktop.
 <!-- SECTION:NOTES:END -->
