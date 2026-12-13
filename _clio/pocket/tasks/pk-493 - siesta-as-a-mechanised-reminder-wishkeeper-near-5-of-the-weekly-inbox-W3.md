@@ -4,7 +4,7 @@ title: siesta as a mechanised reminder, wishkeeper near 5 % of the weekly (inbox
 status: open
 assignee: []
 created_date: '2026-12-13T11:39:04Z'
-updated_date: '2026-12-13T12:09:15Z'
+updated_date: '2026-12-13T12:47:26Z'
 labels:
   - s
 dependencies: []
@@ -37,4 +37,7 @@ PK-493:W10 (2026-12-13 14:06, dima): wishkeeper sweeps through your own sweeps a
 PK-493:W11 (2026-12-13 14:06, dima): I'd still like a clearer number, for wishkeeper and for siesta, since wishkeeper mostly runs paired with siesta.
 PK-493:W12 (2026-12-13 14:06, dima): I think siesta is the weakest point: not sharp, not functioning really well; since siesta is wishkeeper's main door, an unsharpened siesta means an unsharpened, improper wishkeeper use.
 PK-493:W13 (2026-12-13 14:06, dima): that's why I proposed to peek into how siesta works and optimize it; but you told me it already works roughly like this, so maybe I overthink it; tell me if siesta is in good shape, and if it is, I'll just observe how it works from my side for some time.
+
+14:47 groomed:
+PK-493:W14 (2026-12-13 14:10, dima): I actually expected a verified number: send a helper-lite to count it.
 <!-- SECTION:NOTES:END -->

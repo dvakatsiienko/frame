@@ -4,7 +4,7 @@ title: 'Claude Duet: install, capabilities, the $500 credit until 8 Jan (inbox Q
 status: open
 assignee: []
 created_date: '2026-12-13T11:38:46Z'
-updated_date: '2026-12-13T12:09:00Z'
+updated_date: '2026-12-13T12:47:26Z'
 labels:
   - s
 dependencies: []
@@ -36,4 +36,10 @@ PK-486:W9 (2026-12-13 14:06, dima, o3 steer): let's set it up with all doors, so
 PK-486:W10 (2026-12-13 14:06, dima): I opened Duet on my phone yesterday and it already has its own memories, which is not good news: I just killed a redundant memory surface in the Claude desktop app, and now Duet appears with its own memory branch, not connected to the cc memories; that's why I asked about it, I want to fix this somehow.
 PK-486:W11 (2026-12-13 14:06, dima): ❓ could Duet inherit the cc memory? from what I saw, Duet connected to my Mac (yesterday, at least, from the phone); if it can access my Mac's filesystem, it could just read the cc memories by hand, maybe?
 PK-486:W12 (2026-12-13 14:06, dima): ❓ can Duet summon clio-herdr or cc-herdr, for example, in Remote Control mode? that would be great.
+
+14:47 groomed:
+PK-486:W13 (2026-12-13 14:46, dima): ❓ what is Claude Duet's default effort when Opus 5.5 is selected?
+PK-486:W14 (2026-12-13 14:46, dima): Duet is enabled; I paused its «generate memories from chats», so it doesn't pollute.
+PK-486:W15 (2026-12-13 14:46, dima): let's probe the bridge: guide me through the setup.
+PK-486:W16 (2026-12-13 14:46, dima): here is how Duet looks (two screenshots): it has its Duet thread and all the Remote Control sessions, which looks nearly the same as the Claude desktop app? 🤔 so Duet looks like a possible successor of the desktop app, my inference.
 <!-- SECTION:NOTES:END -->

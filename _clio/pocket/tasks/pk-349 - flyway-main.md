@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-13T11:44:03Z'
+updated_date: '2026-12-13T12:47:26Z'
 labels:
   - s
   - clio-main
@@ -94,4 +94,7 @@ PK-349:W2924 (2026-12-13 13:35, dima): some questions are half questions, half a
 PK-349:W2925 (2026-12-13 13:35, dima): let's start solving 🚀
 
 13:44 wishkeeper's boot read: the parenthetical in PK-349:W2922 («the vault inbox: the keep-hot asks sit there») is clio's reading, not his words; the board asks whether «full pocket» also means PK-482, PK-483, PK-475, PK-477
+
+14:47 groomed:
+PK-349:W2926 (2026-12-13 14:10, dima): ❓ the credit runner script sits outside git: how do we make it survive?
 <!-- SECTION:NOTES:END -->
