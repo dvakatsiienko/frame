@@ -4,7 +4,7 @@ title: 'keep hot: picks up a ticked quill or orbit ask when it fires (inbox Q6)'
 status: done
 assignee: []
 created_date: '2026-12-13T11:38:54Z'
-updated_date: '2026-12-13T12:09:23Z'
+updated_date: '2026-12-13T12:09:32Z'
 labels:
   - xs
 dependencies: []
@@ -26,4 +26,6 @@ raw drop (2026-12-13 inbox, dima): 6. keep hot: can it also pickup pending «rea
 
 14:09 ticket: FRM-729
 close: folded into the mods wisps ticket as W7 on his o2 tick, re-signed; it rides the next mods lane
+
+close: PK-489:W1 moved → FRM-729:W7
 <!-- SECTION:NOTES:END -->

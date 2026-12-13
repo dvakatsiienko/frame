@@ -4,7 +4,7 @@ title: 'keep hot: on by default at every summon (inbox Q5)'
 status: done
 assignee: []
 created_date: '2026-12-13T11:38:51Z'
-updated_date: '2026-12-13T12:09:21Z'
+updated_date: '2026-12-13T12:09:32Z'
 labels:
   - xs
 dependencies: []
@@ -28,4 +28,6 @@ raw drop (2026-12-13 inbox, dima): 5. how currently keep-hot works? when you sum
 
 14:09 ticket: FRM-729
 close: folded into the mods wisps ticket as W7 on his o2 tick, re-signed; it rides the next mods lane
+
+close: PK-488:W1 done (answered 13:53: only a thread with a fleet role starts hot); PK-488:W2 moved → FRM-729:W7; PK-488:W3 moved → FRM-729:W7 (its why, the wisp line)
 <!-- SECTION:NOTES:END -->
