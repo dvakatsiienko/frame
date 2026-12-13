@@ -4,7 +4,7 @@ title: 'tomorrow: the inbox leftovers from 13 Dec'
 status: open
 assignee: []
 created_date: '2026-12-13T16:45:45Z'
-updated_date: '2026-12-13T20:17:37Z'
+updated_date: '2026-12-13T23:15:42Z'
 labels:
   - s
 dependencies: []
@@ -34,4 +34,6 @@ ordinal: 7100
 22:17 raw drop (13 Dec, dima): fold line for tomorrow: register duet at fleet identities and other places if needed, so threads know who duet is and why we have it. default comms channel with it - agents-desktop.
 
 PK-498:W1 (2026-12-13 22:16, dima): register Duet in the fleet identities and wherever else it is needed, so threads know who Duet is and why we have it; the default comms channel with it is agent-desktop
+
+01:15 raw drop (14 Dec 01:15, dima): can you add this info into my file into «main» tab replacing «probes» ? (= the Paradise deed + trio answer, firelink mechanics.md § 14 dec, into his ⛈️ dima-against-the-storm doc's 🚀 main tab in place of the «probes» section; this session has no Claude Docs connector)
 <!-- SECTION:NOTES:END -->
