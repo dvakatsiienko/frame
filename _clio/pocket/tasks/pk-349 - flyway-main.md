@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-13T11:42:00Z'
+updated_date: '2026-12-13T11:44:03Z'
 labels:
   - s
   - clio-main
@@ -92,4 +92,6 @@ PK-349:W2922 (2026-12-13 13:35, dima): peek into the pocket, I have some stuff t
 PK-349:W2923 (2026-12-13 13:35, dima): the order is roughly the way I see it solved, but you could propose an optimization or a reorder.
 PK-349:W2924 (2026-12-13 13:35, dima): some questions are half questions, half asks to solve or fold, like keep hot: answer them, and fold a wish for the future, for when its lane is active.
 PK-349:W2925 (2026-12-13 13:35, dima): let's start solving 🚀
+
+13:44 wishkeeper's boot read: the parenthetical in PK-349:W2922 («the vault inbox: the keep-hot asks sit there») is clio's reading, not his words; the board asks whether «full pocket» also means PK-482, PK-483, PK-475, PK-477
 <!-- SECTION:NOTES:END -->

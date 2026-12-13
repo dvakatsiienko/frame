@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-08T18:05:09Z'
-updated_date: '2026-12-13T11:41:02Z'
+updated_date: '2026-12-13T11:44:03Z'
 labels:
   - s
 dependencies: []
@@ -98,4 +98,6 @@ raw drop (2026-12-13 inbox, dima): 3. about c desktop app memory syncing - not y
 raw drop (2026-12-13 inbox, dima): 4. cloud chat plugin/mcp/its specific skills. same as memory. not yet sure. c desktop app uses DC (desktop commander) — so still could be a door into my mac from mobile device. i think it could die, if i could similar expirience built in herdr? currently for me the toughest part is having to easy way/door to start cc hedr thread from mobile device - i have herdr ios app installed and sill app (door into desktop from mobile). but both still clunky - i should first open new herdr tab, press cmd+n, type cc-herdr only then start.
 
 raw drop (2026-12-13 inbox, dima): 5. propose other parts.
+
+13:44 wishkeeper's boot read: ↻ PK-480:W9 corrected (replaces its line above): engineering: I think it is too far to parse (?): a desktop app project meant to mirror frame and bytes, for coding from the app, which I never did; it was born as a cc superseder (?); ❓ it can just dissolve into the cc system, or be deleted as most likely obsolete.
 <!-- SECTION:NOTES:END -->
