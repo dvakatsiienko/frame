@@ -4,7 +4,7 @@ title: 'Claude Duet: install, capabilities, the $500 credit until 8 Jan (inbox Q
 status: open
 assignee: []
 created_date: '2026-12-13T11:38:46Z'
-updated_date: '2026-12-13T13:01:12Z'
+updated_date: '2026-12-13T13:26:01Z'
 labels:
   - s
 dependencies: []
@@ -53,4 +53,6 @@ PK-486:W22 (2026-12-13 14:59, dima): ❓ can you have a door to see Duet: deskto
 PK-486:W19 (2026-12-13 14:57, dima): the first attempt failed because a permission was required, and the prompt only offers «allow once»: not a good sign from the start; messaging is a daily essential, and I want a knob to always allow it.
 PK-486:W20 (2026-12-13 14:57, dima): ❓ so can you reply to Duet?
 15:01 found: a silent window capture (CGWindowList id + screencapture -x -o -l <id>) reads Duet's window with no click and no focus change; it showed Duet received clio's 14:55 reply and relayed two points of it
+
+15:26 learned from Duet: its file tools never list hidden files, so ~/frame/home/.claude/** is invisible to it; its Desktop Commander runs on its cloud VM; what reaches it today: the claude.ai preferences mirror (memory-sync) plus its MEMORY.md (dima's rule + clio's four lines); a duet.md brief must live outside dot-folders, or not exist
 <!-- SECTION:NOTES:END -->
