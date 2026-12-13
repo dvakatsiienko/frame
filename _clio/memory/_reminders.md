@@ -55,6 +55,6 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 
 ⏰ 🦉 FRM-727 round alarm's done test (closed 3 Dec on his o3): at the 14 Dec weekly crew comms run, the share of pushes that needed no turn is under 10 % (was 24.5 %) and no needed line waited over 10 min; one 🟢/🔴 line to dima, a red reopens it — set 2026-12-03 · due: 2026-12-14
 
-
-
 ⏰ 🦉 firelink proven → the 120 stuff screenshots and the cloud project «stuff» cleaned up: after a week of good firelink sessions, ask dima to trash `~/projects/cw/stuff/stuff-live/project-files/uploads/` (their data already folded, FRM-738) and scrape the cloud project; the firelink dedupe already ran 8 Dec, f637b86, never again (dima, 2026-12-08 20:15: «let few days passed with few good firelink sessions, after that - it is up to clean. set a 1w reminder») — due: 2026-12-15
+
+⏰ 🧾 fop tax quarter: on the 26th of jan, apr, jul and oct, file the declaration in taxer by the 9th of the next month (a zero one with no income), then pay єп 5 % + вз 1 % within 10 days ([taxer events](https://taxer.ua/ru/my/events/current)); the timed ping is the cloud scheduled task «🧾 fop tax ping» (trig_01JaFavVeSee8UG1YSpNi6d1), posting into the Claude app's «job» project; repoint it before «job» is deleted — set 2026-12-13 · due: 2027-01-26
