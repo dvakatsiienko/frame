@@ -4,7 +4,7 @@ title: 'smn: one door to summon clio or cc, terminal or herdr (inbox W4)'
 status: open
 assignee: []
 created_date: '2026-12-13T11:39:07Z'
-updated_date: '2026-12-13T14:46:24Z'
+updated_date: '2026-12-13T15:21:06Z'
 labels:
   - s
 dependencies: []
@@ -50,4 +50,6 @@ raw drop (2026-12-13 inbox, dima): 3. api should be very simple, and alllow summ
 raw drop (2026-12-13 inbox, dima): 4. ideally cli should look nice - have nice output, that's why i think about x cli (my inital idea why i picked charmbracelet stack for x clio - it looks nice)
 
 PK-494:W7 (2026-12-13 16:45, dima): the Desktop Commander start (dc-remote-up) is another candidate for my unified cli entry; a zsh alias for now.
+
+17:21 the Desktop Commander relay is gone; its W7 candidate is now the duet-door alias (_clio/script/duet-door.sh)
 <!-- SECTION:NOTES:END -->
