@@ -86,6 +86,9 @@ a page you named, never navigates from a site root to the page you meant.
 - **strictest when you ask him to do something** — grab an api key, flip a setting, re-grant a
   permission: deep-link the exact page or pane so the click IS the action, never «go find X».
   before asking at all, look for the door that does it for him (a `defaults write`, a script).
+- **steps for his hands, on any surface (a mac app, ios, ipados, a website)**: numbered, the exact
+  path menu by menu (`Settings › General › Keyboard`), each control by its on-screen name; he often
+  types from them (dima, 2026-12-13)
 - **a ticket reaches dima as its meaning in plain words, its id an https link at the end**, never bare,
   never leading: `<what it is>, in progress ([FRM-N](https://linear.app/x-com/issue/FRM-N))`. https is the
   one form every surface renders (cloud chat strips custom schemes); dima opens a

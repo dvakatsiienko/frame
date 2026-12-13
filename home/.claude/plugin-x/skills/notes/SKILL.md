@@ -31,26 +31,13 @@ the vault's hazards first (cloud chat reads this skill through its plugin, no ha
   that had already finished. an open stdin in a script makes it eat the loop.
 - **a note's icon is its `icon:` frontmatter** (iconize reads it) — live-safe, obsidian may stay open.
 - 🚫 **a plugin's `data.json` is written only with obsidian closed** (`pgrep -x Obsidian` first) — the plugin holds it in memory and saves over an outside edit. folder icons live only there (iconize), so they wait for dima to quit the app.
-- a vault `AGENTS.md`/`CLAUDE.md` never loads — lazy nested memory stops at the working tree, `--add-dir ~` included (probed 2026-09-23). vault knowledge lives here.
+- a vault folder's `AGENTS.md` loads through our hook (`memory-load-agents-md.py`) on the first read under that folder, in a cc session; cc itself never loads it. a folder's rules for agents live there (`cooking/`, `gear/`).
+- a note edit stays compact: what he asked for, in the note's own shape, no reference lists he won't use.
 - `property:set` reformats the whole frontmatter (inline lists → yaml lists). fine, diff-noisy.
 - 🚫 the `Local REST API` plugin / any obsidian mcp: 5× the cli, no rename endpoint. not installed.
 
-## notion
+## notion — dima moved out of it (2026-12-13), the door stays until he drops it
 
-- **a page → `ntn`** (`brew "notion-cli"`), always run as `~/frame/script/op-run.sh ntn …`: the token is `op://dev/notion-api-golden/credential` in `op.env`, and a bare `ntn` has none (exit 4). `ntn api` reads a body from stdin and waits forever without one: give it `-d` or `</dev/null`. `ntn pages get <id>`
-  returns markdown (~170 bytes a page); `ntn pages create --parent page:<id> --content '# title …'`;
-  append = `ntn api /v1/pages/<id>/markdown -X PATCH --notion-version 2026-03-11 -d
-  '{"type":"insert_content","insert_content":{"content":"\n…\n","position":{"type":"end"}}}'`.
-- **a batch → `xargs -P4`** over `ntn`, or the raw api at concurrency 4. gains stop at 4; at 8 notion
-  throttles and drops results. every call `</dev/null` — `ntn api` hangs on an open stdin.
-- `ntn api` needs `-X PATCH|POST` and a bare `/v1/…` path; `ntn pages trash` needs `--yes`
-  non-interactively; writes echo the whole page — `| jq -r .id` to keep the reply small.
-- **access is by nesting, never by link**: the `ntn-agent` integration reaches a page only under a
-  root it was granted (games · job · dev · cooking · cool names, 2026-09-17); a page merely
-  mentioned on a granted page 404s. grant a root once, nest under it; notion has no workspace-wide grant.
-- `ntn pages edit --content` replaces the whole page — block-level patching goes through `ntn api`.
-  an icon is `ntn api /v1/pages/<id> -X PATCH -d '{"icon":{"type":"emoji","emoji":"📷"}}'`
-  (`pages create` has no icon flag; dima wants every page iconed).
-- `WebFetch` on a notion url returns the app shell, never content — notion is `ntn`-only.
-- 🚫 the notion connector (hosted mcp) for edits: one paragraph cost 23 s and 5 tool calls, `ntn`
-  did it in 0.7 s and 271 bytes; it is disconnected.
+- **a page → `ntn`**, always as `~/frame/script/op-run.sh ntn …` (token `op://dev/notion-api-golden/credential`; a bare `ntn` exits 4), every call `</dev/null`: `ntn api` waits forever on an open stdin. `ntn pages get <id>` returns markdown
+- the integration reaches a page only under a root it was granted, never by link; `WebFetch` on a notion url returns the app shell
+- 🚫 the notion connector (hosted mcp): 23 s and 5 calls for one paragraph, `ntn` 0.7 s
