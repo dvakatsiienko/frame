@@ -56,7 +56,7 @@ func TestUnreadOfCountsOnlyWhatNoTurnRead(t *testing.T) {
 				turnRowIn(t, events, "sid-m", c.turn, unreadAt+2000)
 				turnRowIn(t, events, "sid-other", "answer", unreadAt+3000)
 			}
-			waiting, err := unreadOf(ledger, events, "sid-m", time.UnixMilli(unreadAt+60_000))
+			waiting, err := unreadOf(ledger, events, unreadRead{sid: "sid-m", reader: "sid-m"}, time.UnixMilli(unreadAt+60_000))
 			if err != nil || len(waiting) != c.waiting {
 				t.Errorf("waiting %v, err %v; want %d", waiting, err, c.waiting)
 			}
@@ -68,7 +68,7 @@ func TestUnreadOfCountsOnlyWhatNoTurnRead(t *testing.T) {
 func TestUnreadOfFailsClosedWithNoLedger(t *testing.T) {
 	t.Parallel()
 	for _, ledger := range []string{"", filepath.Join(t.TempDir(), "gone")} {
-		if _, err := unreadOf(ledger, t.TempDir(), "sid-m", time.Now()); err == nil || !strings.Contains(err.Error(), "no delivery ledger") {
+		if _, err := unreadOf(ledger, t.TempDir(), unreadRead{sid: "sid-m", reader: "sid-m"}, time.Now()); err == nil || !strings.Contains(err.Error(), "no delivery ledger") {
 			t.Errorf("%q: err %v, want «no delivery ledger»", ledger, err)
 		}
 	}
@@ -82,11 +82,45 @@ func TestUnreadSessionsAddsTheLaneCoordinator(t *testing.T) {
 		{SessionID: "sid-main", Role: "coordinator"},
 		{SessionID: "sid-wing", Role: "wing", Wing: 2},
 	}
-	if got := unreadSessions("sid-tilde", "FRM-1", threads); strings.Join(got, ",") != "sid-tilde,sid-wing" {
+	if got := sidsOf(unreadSessions("sid-tilde", "FRM-1", threads)); got != "sid-tilde,sid-wing" {
 		t.Errorf("sessions %v, want the merger and wing 2", got)
 	}
-	if got := unreadSessions("sid-tilde", "FRM-9", threads); strings.Join(got, ",") != "sid-tilde" {
+	if got := sidsOf(unreadSessions("sid-tilde", "FRM-9", threads)); got != "sid-tilde" {
 		t.Errorf("another ticket's coordinator joined: %v", got)
+	}
+}
+
+func sidsOf(reads []unreadRead) string {
+	var sids []string
+	for _, u := range reads {
+		sids = append(sids, u.sid)
+	}
+	return strings.Join(sids, ",")
+}
+
+// exit 7: after a takeover, a held warning to the stopped tilde is unread for the new coordinator until its next turn
+func TestUnreadCarriesAStoppedCoordinatorsHeldWarningToItsSuccessor(t *testing.T) {
+	t.Parallel()
+	threads := []thread{
+		{SessionID: "sid-codie", Role: "codie", Ticket: "FRM-1", Coordinator: "clio-main", CoordinatorFrom: "sid-tilde", CoordinatorTakenAt: unreadAt + 1000},
+		{SessionID: "sid-main", Role: "coordinator"},
+	}
+	reads := unreadSessions("sid-main", "FRM-1", threads)
+	if got := sidsOf(reads); got != "sid-main,sid-tilde" {
+		t.Fatalf("sessions %v, want main and the stopped tilde", got)
+	}
+	ledger, events := ledgerOf(t, "sid-tilde", heldLine(unreadAt)), t.TempDir()
+	now := time.UnixMilli(unreadAt + 60_000)
+	if waiting, err := unreadOf(ledger, events, reads[1], now); err != nil || len(waiting) != 1 {
+		t.Fatalf("waiting %v, err %v; want the held warning unread for main", waiting, err)
+	}
+	turnRowIn(t, events, "sid-main", "answer", unreadAt+500)
+	if waiting, _ := unreadOf(ledger, events, reads[1], now); len(waiting) != 1 {
+		t.Errorf("a turn before the takeover read it: %v", waiting)
+	}
+	turnRowIn(t, events, "sid-main", "answer", unreadAt+2000)
+	if waiting, _ := unreadOf(ledger, events, reads[1], now); len(waiting) != 0 {
+		t.Errorf("main's turn after the takeover left %v unread", waiting)
 	}
 }
 

@@ -70,6 +70,7 @@ thing is built lives in `AGENTS.md`, why it was chosen in `docs/adr/` (`X-nnnn`)
 - **gate runner** — `x gate run`: one command in the long turn, its whole log kept in a file, its exit code kept. 📌 not the **gate**, which is the commit-msg check
 - **test-cpu-budget** — a suite's line in user + sys cpu-seconds, one row in `script/test-cpu-budget.tsv`; only a whole run counts, and it reds at the go doors by hand, never in ci, at a commit, or on a git other than `git-slim`, which the line is set on
 - **contract** — the files a context's glossary defines, listed under the context in `GLOSSARY-MAP.md`; x's is its registry
+- **takeover** — `x lane takeover`: a lane's members move to another coordinator's label, and the old coordinator's unread messages count for the new one until its next answered turn (FRM-368). avoid: handover, which is a handoff's
 - **groom** — reading a crew- or guide- skill whole and cutting before a commit that grows it
 - **held files** — the unstaged and untracked work outside a commit's paths, set aside while the hooks run and put back byte for byte. avoid: stash
 - **review thread** — one inline review comment and its replies on a pr, open until a reader resolves it; github's graphql names it `PRRT_…`, the id `gh pr-review-comments-list` prints and `gh pr-review-comments-reply` answers. avoid: review comment, for the thread

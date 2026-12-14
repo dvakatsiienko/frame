@@ -26,9 +26,17 @@ type ledgerLine struct {
 	Verdict string `json:"verdict"`
 }
 
-// the messages to sid no turn of its has read: held and never delivered, or delivered or passed with no answered turn
-// of the receiver ending after; a logged note never counts, and a session with no file has received nothing
-func unreadOf(ledger, events, sid string, now time.Time) ([]ledgerLine, error) {
+// one session's ledger and whose turns read it: its own, or after a lane takeover the new coordinator's, from `since` on
+type unreadRead struct {
+	sid, reader string
+	since       int64
+}
+
+// the messages to sid its reader has not read: held and never delivered, or delivered or passed with no answered turn
+// of the reader ending after; a logged note never counts, and a session with no file has received nothing; a stopped
+// coordinator's held message reaches its successor at the takeover, so the successor's next turn reads it
+func unreadOf(ledger, events string, u unreadRead, now time.Time) ([]ledgerLine, error) {
+	sid := u.sid
 	if info, err := os.Stat(ledger); err != nil || !info.IsDir() {
 		return nil, fmt.Errorf("no delivery ledger at %s", cmp.Or(home(ledger), "(no path)"))
 	}
@@ -60,17 +68,24 @@ func unreadOf(ledger, events, sid string, now time.Time) ([]ledgerLine, error) {
 				released[l.At] = ats[1:]
 				continue
 			}
+			if u.reader != sid {
+				reachedTurn = append(reachedTurn, reached{l, l.At})
+				continue
+			}
 			waiting = append(waiting, l)
 		case "passed":
 			reachedTurn = append(reachedTurn, reached{l, l.At})
 		}
+	}
+	for i := range reachedTurn {
+		reachedTurn[i].at = max(reachedTurn[i].at, u.since)
 	}
 	if len(reachedTurn) > 0 {
 		first := slices.MinFunc(reachedTurn, func(a, b reached) int { return cmp.Compare(a.at, b.at) }).at
 		rows, _, _ := statsRows(events, time.UnixMilli(first), now)
 		var lastEnd int64
 		for _, row := range rows {
-			if row.Sid == sid && (row.Ended == "answer" || row.Ended == "refusal") {
+			if row.Sid == u.reader && (row.Ended == "answer" || row.Ended == "refusal") {
 				lastEnd = max(lastEnd, row.End)
 			}
 		}
@@ -102,22 +117,30 @@ func ledgerLines(path string) ([]ledgerLine, error) {
 	return lines, scan.Err()
 }
 
-// the merger's own session and the lane's coordinator: a warning waiting in either holds the merge
-func unreadSessions(merger, ticket string, threads []thread) []string {
-	sids := []string{merger}
-	label := ""
+// the merger's own session and the lane's coordinator: a warning waiting in either holds the merge; after a takeover the
+// stopped coordinator's too, read by the new one's turns
+func unreadSessions(merger, ticket string, threads []thread) []unreadRead {
+	reads := []unreadRead{{sid: merger, reader: merger}}
+	label, from, since := "", "", int64(0)
 	for _, t := range threads {
 		if ticket != "" && t.Ticket == ticket && t.Coordinator != "" {
-			label = t.Coordinator
+			label, from, since = t.Coordinator, t.CoordinatorFrom, t.CoordinatorTakenAt
 			break
 		}
 	}
+	coordinator := merger
 	for _, t := range threads {
-		if label != "" && ownerLabel(t) == label && t.SessionID != "" && !slices.Contains(sids, t.SessionID) {
-			sids = append(sids, t.SessionID)
+		if label != "" && ownerLabel(t) == label && t.SessionID != "" {
+			coordinator = t.SessionID
+			if t.SessionID != merger {
+				reads = append(reads, unreadRead{sid: t.SessionID, reader: t.SessionID})
+			}
 		}
 	}
-	return sids
+	if from != "" && from != coordinator && from != merger {
+		reads = append(reads, unreadRead{sid: from, reader: coordinator, since: since})
+	}
+	return reads
 }
 
 // fails closed: no merger session or no ledger refuses, naming what is missing
@@ -133,8 +156,9 @@ func unreadCheck(merger, ticket string, now time.Time) mergeCheck {
 		return c
 	}
 	var said []string
-	for _, sid := range unreadSessions(merger, ticket, threads) {
-		waiting, err := unreadOf(ledgerDir(), statsDir(), sid, now)
+	for _, u := range unreadSessions(merger, ticket, threads) {
+		sid := u.sid
+		waiting, err := unreadOf(ledgerDir(), statsDir(), u, now)
 		if err != nil {
 			c.Detail = err.Error() + ", so unread messages cannot be read"
 			return c

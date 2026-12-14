@@ -104,6 +104,7 @@ type statsAnswer struct {
 	Torn     int                   `json:"torn"`
 	Unknown  int                   `json:"unknown"`
 	Skipped  []string              `json:"skipped"`
+	Tilde    *statsTilde           `json:"tilde,omitempty"`
 	IsCached bool                  `json:"isCached"`
 }
 
@@ -236,6 +237,7 @@ func statsFoldAt(dir, sessions, reactions string, now time.Time, hours int, only
 		To:      now.UTC().Format(time.RFC3339),
 		Torn:    torn,
 		V:       statsVersion,
+		Tilde:   statsTildeWould(tildeWouldPath(), from, now),
 	}
 	idle := statsIdleStretches(rows, from, now)
 	a.Lost = statsLost(dir, live, rows, from)

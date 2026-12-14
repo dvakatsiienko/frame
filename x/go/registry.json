@@ -418,6 +418,33 @@
         {
             "args": [
                 {
+                    "description": "the lane's name, as dispatch wrote it",
+                    "name": "lane"
+                }
+            ],
+            "flags": {
+                "from": {
+                    "description": "the stopped coordinator's session id, when the store no longer holds its record: its unread messages then count for --to",
+                    "type": "string",
+                    "value": "<session id>"
+                },
+                "to": {
+                    "description": "the session that takes the lane: a coordinator, wing or tilde with a record",
+                    "type": "string",
+                    "value": "<session id>"
+                }
+            },
+            "name": "lane takeover",
+            "needsApply": false,
+            "purpose": "move a lane's coordinator to another clio or tilde session, so its members' alarms and its unread messages reach it",
+            "touches": [
+                "~/.claude/shelf/threads.json — each lane member's coordinator, written ($X_THREADS in tests)",
+                "~/.local/state/x/lanes/<lane>/lane.md — tilde's lane file, named when it stands"
+            ]
+        },
+        {
+            "args": [
+                {
                     "description": "the pr number",
                     "name": "pr"
                 }
@@ -1291,6 +1318,7 @@
             "needsApply": false,
             "purpose": "the fleet's last 24 hours from the turn log: winds, pushes, keep-hot, parked time, empty wakes, cards, ask wait",
             "touches": [
+                "~/.local/state/x/tilde/would.jsonl — tilde's would-do log, its kinds and clio–tilde handoffs, read ($X_TILDE_WOULD in tests)",
                 "~/.claude/shelf/events/<utc day>/ and events/open/ — x-mod-stash's turn log, read ($X_EVENTS in tests)",
                 "~/.claude/shelf/fleet-stats.json — the last default run's answer, served for 30 s and rebuilt one run at a time ($X_FLEET_STATS in tests)"
             ]

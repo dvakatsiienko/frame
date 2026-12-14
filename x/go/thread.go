@@ -47,7 +47,10 @@ type thread struct {
 	DispatchedAt int64 `json:"dispatchedAt,omitempty"`
 	// the main whose seat this coordinator took and when, in ms: x-mod-holds gives it that session's older holds
 	SeatTakenFrom string `json:"seatTakenFrom,omitempty"`
-	SeatTakenAt   int64  `json:"seatTakenAt,omitempty"`
+	// a lane takeover (FRM-368): the stopped coordinator's session and when, ms; its unread messages count for the new one
+	CoordinatorFrom    string `json:"coordinatorFrom,omitempty"`
+	CoordinatorTakenAt int64  `json:"coordinatorTakenAt,omitempty"`
+	SeatTakenAt        int64  `json:"seatTakenAt,omitempty"`
 }
 
 type threadStore struct {

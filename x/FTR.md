@@ -244,6 +244,10 @@
 - ✅ `x lane show <lane>` prints one lane record derived from its threads' records, no store of its own (FRM-617)
   - given live threads whose records name the lane, then it prints the lane's scope, mode, ticket and coordinator, each from the first record that has it, the codie's first (a dispatch moves the codie, a sixth sense left out keeps the chunk before), and its members as session id → role, so a replaced codie still running beside its successor keeps its row
   - given no live thread in the lane, then exit 1 naming it
+- ⬜ `x lane takeover <lane> --to <session>` moves a lane to another clio or tilde (FRM-368)
+  - given a lane whose coordinator is a stopped tilde and a `--to` session holding a coordinator, wing or tilde record, from dima's terminal or a coordinator, then every member record of the lane names the new coordinator's label, so `x lane show` names it and the members' idle alarms and hang-heal events reach it; the result names the lane file `~/.local/state/x/lanes/<lane>/lane.md` when it stands
+  - given the old coordinator's session in the store, or `--from <sid>`, then a message held for it counts unread for the new coordinator in `x lane merge-auto` until the new one's next answered turn after the takeover; with neither, a warning says its unread messages do not carry
+  - given a `--to` session with no such record, or a lane with no member record, then it refuses and writes nothing
 - ⬜ `x lane merge-auto` takes a merged lane's clean tree with it (FRM-480)
   - given a pr that merges, then a clean tree at the landed head is gone with no further command, and the verb says so; an empty `.scratch/` is clean, one holding a file stays, named
   - given a tree that is dirty, holds a gitignored file or an unpushed commit, has a live session (a pid in `~/.claude/sessions/`) whose process cwd or transcript's last `cwd` is inside it, named, sits on an upper layer or off the landed head, or a merge still enqueued, then it stays and the verb names why
@@ -895,6 +899,7 @@
   - a lost turn: an open stamp of a thread no longer live that no row of its start explains; a row read twice counts once; an empty or broken row is torn, skipped and counted; a file at the folder's top (the old `<day>.jsonl`, `today.json`, `.lock`) is named in `skipped`, never read
   - given `--hours <n>` (1 to 720) or `--thread <sid>` (comma-joined or repeated), then it folds fresh, neither reading nor writing the cached file; a bad `--hours` exits 2 with the command that works
   - given a default run, then it serves `~/.claude/shelf/fleet-stats.json` while it is under 30 s old (`isCached: true`), else rebuilds it under one lock, temp then rename: 40 runs at once on an old file rebuild it once; the same rows, clock and live pids give the same bytes twice
+  - given tilde's would-do log `~/.local/state/x/tilde/would.jsonl` (FRM-368:W516, W519), then `tilde` counts the window's lines by kind and the clio–tilde handoffs (`"handoff": true`) by local day, the kill measure being about 30 a day; with no log, no `tilde` key
   - decision: x-mod-stash writes one row a turn and no process; the counting is here, in one fold (dima's W68–W73); `x events` and its kinds list died with it
 
 ## hang-heal — a stuck thread seen from outside every session
