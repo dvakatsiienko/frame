@@ -1,8 +1,9 @@
 // the proof that a push task's inputs are whole (FRM-740): the task runs in a tree holding nothing but the files turbo
-// resolves for it, with an empty HOME and the real checkout out of reach, and must pass with the same counts of tests run
-// and skipped as in the whole tree; a task with no test counts (the commit's typecheck and related tests) must pass alone as it
-// passes whole. no names: every cached task; a cached task outside the proof stops it.
-// x's go suite is held instead by the go reads list (script/lib/turbo-tasks.test.ts): its vm run needs the repo's git
+// resolves for it, the real checkout out of reach (a vitest task's HOME empty too), and must pass with the same counts of tests run
+// and skipped as in the whole tree; the commit's typecheck, with no test counts, must pass alone as it passes whole. no names: every
+// cached task; a cached task outside the proof stops it. two are held elsewhere: x's go suite by the go reads list
+// (script/lib/turbo-tasks.test.ts), as its vm run needs the repo's git; the commit's related tests by their inputs, every tracked
+// file, and a sandbox stages nothing for them to pick by
 import { spawnSync } from 'node:child_process';
 import {
     cpSync,
@@ -30,9 +31,13 @@ const { workspaces = [] } = JSON.parse(
     readFileSync(join(root, 'package.json'), 'utf8'),
 ) as { workspaces?: string[] };
 const vitest = vitestTasks(root);
-const heldElsewhere = new Set(['gate:test-x-go']);
+const heldElsewhere = new Set(['gate:test-x-go', 'test:commit']);
+const exitOnly = new Set(['typecheck']);
 const provable = (task: string) =>
-    `//#${task}` in turbo.tasks && !heldElsewhere.has(task);
+    vitest.has(task) ||
+    task === REST ||
+    task === 'gate:test-sline' ||
+    exitOnly.has(task);
 const staged = process.argv[2] === '--staged';
 const named = process.argv.slice(staged ? 3 : 2);
 const cached = Object.entries(turbo.tasks)
@@ -49,7 +54,7 @@ if (!tasks.length) {
 const unknown = tasks.filter((task) => !provable(task));
 if (unknown.length) {
     console.error(
-        `turbo-proof: no proof for ${unknown.join(', ')}: not a root task of turbo.json, or held by the go reads list`,
+        `turbo-proof: no proof for ${unknown.join(', ')}; provable: ${[...vitest.keys(), REST, 'gate:test-sline', ...exitOnly].join(', ')}`,
     );
     process.exit(2);
 }
@@ -134,12 +139,15 @@ function stagedTasks() {
     const inputs = resolvedInputs(cached);
     // the rest hashes every tracked file yet runs only the tests no other task names, so only such a test proves it
     const owned = new Set(filesOf([...vitest.values()].flat(), root));
-    return cached.filter((task) =>
-        added.some(
-            (path) =>
-                inputs.get(task)?.includes(path) &&
-                (task !== REST || !owned.has(path)),
-        ),
+    // the typecheck hashes every tracked file, so an added test is never missing from it
+    return cached.filter(
+        (task) =>
+            !exitOnly.has(task) &&
+            added.some(
+                (path) =>
+                    inputs.get(task)?.includes(path) &&
+                    (task !== REST || !owned.has(path)),
+            ),
     );
 }
 
@@ -215,12 +223,12 @@ function countsOf(task: string, dir: string): Counts {
             skipped: count('skip'),
         };
     }
-    // a task with no test counts: its exit alone
-    if (!vitest.has(task) && task !== REST) {
+    // a task with no test counts: its exit alone; tsc prints its errors on stdout
+    if (exitOnly.has(task)) {
         const run = spawnSync('bun', ['run', task], {
             cwd: dir,
             env,
-            stdio: ['ignore', 'ignore', 'inherit'],
+            stdio: ['ignore', 'inherit', 'inherit'],
         });
         return { failed: run.status === 0 ? 0 : 1, passed: 1, skipped: 0 };
     }

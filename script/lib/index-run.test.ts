@@ -56,7 +56,12 @@ function typecheckRepo() {
     writeFileSync(
         join(repo, 'turbo.json'),
         JSON.stringify({
-            tasks: { typecheck: { inputs: ['$TURBO_DEFAULT$'] } },
+            tasks: {
+                typecheck: {
+                    env: ['X_TURBO_HERDR', 'X_TURBO_STAGED'],
+                    inputs: ['$TURBO_DEFAULT$'],
+                },
+            },
         }),
     );
     writeFileSync(join(repo, 'peer.ts'), 'export const ok = 1;\n');
@@ -70,11 +75,12 @@ function typecheckRepo() {
     return repo;
 }
 
-function typecheck(repo: string) {
+// an empty cache dir: an inherited one is frame's own shared cache
+function typecheck(repo: string, extra: Record<string, string> = {}) {
     return spawnSync('sh', ['-c', hookLine('typecheck')], {
         cwd: repo,
         encoding: 'utf8',
-        env,
+        env: { ...env, TURBO_CACHE_DIR: '', ...extra },
         timeout: 30_000,
     });
 }
@@ -99,6 +105,34 @@ test("the hook's typecheck replays from turbo's cache on an index an earlier gre
 
     expect(run.status, run.stdout + run.stderr).toBe(0);
     expect(run.stdout).toContain('typecheck: cache hit');
+});
+
+test("the hook's typecheck misses once herdr's own types change", () => {
+    const repo = typecheckRepo();
+    const herdr = mkdtempSync(join(tmpdir(), 'index-run-herdr-'));
+    writeFileSync(join(herdr, 'herdr.d.ts'), 'export type A = 1;\n');
+    typecheck(repo, { HERDR_APP_HOME: herdr });
+    writeFileSync(join(herdr, 'herdr.d.ts'), 'export type A = 2;\n');
+
+    const run = typecheck(repo, { HERDR_APP_HOME: herdr });
+
+    expect(run.stdout, run.stderr).toContain('typecheck: cache miss');
+});
+
+test("the hook's typecheck misses on the same tree once its staged list differs", () => {
+    const repo = typecheckRepo();
+    writeFileSync(join(repo, 'next.ts'), 'export const next = 1;\n');
+    execFileSync('git', ['add', 'next.ts'], { cwd: repo, env });
+    execFileSync('git', ['commit', '-q', '-m', 'next'], { cwd: repo, env });
+    typecheck(repo);
+    execFileSync('git', ['reset', '-q', '--soft', 'HEAD~1'], {
+        cwd: repo,
+        env,
+    });
+
+    const run = typecheck(repo);
+
+    expect(run.stdout, run.stderr).toContain('typecheck: cache miss');
 });
 
 test('the index copy leaves nothing behind', () => {
