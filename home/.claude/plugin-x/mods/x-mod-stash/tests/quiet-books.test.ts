@@ -416,6 +416,14 @@ test('a logged mod line and a pushed ask each write their verdict to the ledger'
     expect(ledgerOf(w).map((l) => l.verdict)).toEqual(['logged', 'passed']);
 });
 
+test('a ping glued to a prompt and held writes a held ledger line, the merge reading it', async ($, on) => {
+    const w = world(on);
+    await start($);
+    await fromAppText($, gluedPrompt(message(SENT_1604)));
+    // the glued turn-end note beside it is logged, never held
+    expect(ledgerOf(w).map((l) => l.verdict)).toEqual(['held', 'logged']);
+});
+
 test('a held ping that lands as the idle row logs flushed', async ($, on) => {
     const w = world(on);
     await start($);

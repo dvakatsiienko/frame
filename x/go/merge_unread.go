@@ -120,11 +120,12 @@ func ledgerLines(path string) ([]ledgerLine, error) {
 // the merger's own session and the lane's coordinator: a warning waiting in either holds the merge; after a takeover the
 // stopped coordinator's too, read by the new one's turns; `gone` names a coordinator label no live session holds, whose
 // unread messages cannot be read until a takeover moves the lane
-func unreadSessions(merger, ticket string, threads []thread) (reads []unreadRead, gone string) {
+func unreadSessions(merger, ticket string, records, threads []thread) (reads []unreadRead, gone string) {
 	reads = []unreadRead{{sid: merger, reader: merger}}
 	label, from, since := "", "", int64(0)
-	// a member summoned after a takeover carries no from: any record of the ticket that names one counts
-	for _, t := range threads {
+	// a member summoned after a takeover carries no from: any record of the ticket that names one counts, a member that
+	// already ended included, since a refresh drops its record
+	for _, t := range records {
 		if ticket == "" || t.Ticket != ticket || t.Coordinator == "" {
 			continue
 		}
@@ -158,12 +159,14 @@ func unreadCheck(merger, ticket string, now time.Time) mergeCheck {
 		c.Detail = "no session id for the merger (CLAUDE_CODE_SESSION_ID is unset), so its unread messages cannot be read"
 		return c
 	}
+	// the raw store first: it still holds a member that ended since the last refresh
+	stored, storeErr := readThreadStore(threadStorePath())
 	threads, err := refreshThreads(now)
-	if err != nil {
+	if err = cmp.Or(storeErr, err); err != nil && threadStorePath() != "" {
 		c.Detail = "the thread store did not read (" + err.Error() + "), so the lane coordinator's unread messages cannot be read"
 		return c
 	}
-	reads, gone := unreadSessions(merger, ticket, threads)
+	reads, gone := unreadSessions(merger, ticket, append(stored.Threads, threads...), threads)
 	if gone != "" {
 		c.Detail = "the lane's coordinator " + gone + " has no live session, so its unread messages cannot be read: x lane takeover <lane> --to <session> --from <its session id>"
 		return c

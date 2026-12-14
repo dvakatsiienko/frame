@@ -290,6 +290,17 @@ export async function quietHoldPrompt(
             if (held.length) await saveQuiet($, q);
             throw new Error('the log lines did not save');
         }
+        // a glued ping reaches the delivery ledger as a lone one does, or a held one would let a merge pass it
+        await ledgerNote(
+            $,
+            lines.flatMap((l) =>
+                l.verdict === 'held' ||
+                l.verdict === 'logged' ||
+                l.verdict === 'passed'
+                    ? [{ ...ledgerOf(l), verdict: l.verdict }]
+                    : [],
+            ),
+        );
         const isAllCut = items.every((item) => cut.has(item.head));
         if (glued.silentEvent !== undefined && isOn && canCut)
             cut.add(glued.silentEvent);

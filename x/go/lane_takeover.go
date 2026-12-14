@@ -56,7 +56,7 @@ func laneTakeover(r *Run, args []string, flags Flags) (any, error) {
 		}
 	}
 	// a held warning to the stopped coordinator must still hold the merge: a takeover that cannot name it moves nothing
-	if from == "" && old != "" && old != label {
+	if from == "" && old != "" {
 		return nil, usageFail("no session of the lane's coordinator "+old+" is in the store, so its unread messages could not carry: pass --from <its session id>, from the lane file's coordinator: line", usage)
 	}
 	result := laneTakeoverResult{Lane: lane, Coordinator: label, From: from}
