@@ -76,24 +76,27 @@ export async function isDonePushing(
 ) {
     if (quietTag(body, isReport) !== 'done' || kindsOff.includes('done'))
         return false;
-    if (from && (await isOnHisBoard($, from))) return false;
-    return !(await isCodieMidChunk($, from));
+    const seat = await laneSeat($, from);
+    if (seat === 'sense' || isHandedOver('done', body)) return true;
+    if (from && (await isOnHisBoard($, from, await $.clock.now(), body)))
+        return false;
+    return seat !== 'mid-chunk';
 }
-// the sender by the roster's lane member lookup, never by its name's words: the codie a running glide card links, its card's
-// sixth sense never (its [done] is the lane's one report)
-async function isCodieMidChunk($: EngineInterface, from: string | undefined) {
-    if (!from) return false;
+// the sender by the roster's lane member lookup, never by its name's words: a running glide card's sixth sense (its [done]
+// is the lane's one report), or its codie while the chunk has build steps left
+async function laneSeat($: EngineInterface, from: string | undefined) {
+    if (!from) return undefined;
     const rows = await registry($);
     const sid = memberOf(rows, from)?.base.sid;
-    if (!sid) return false;
+    if (!sid) return undefined;
     for (const card of await readLanes($)) {
         if (card.endedAt) continue;
         if ((await laneMember($, rows, card, 'sixth-sense')).sid === sid)
-            return false;
+            return 'sense';
         if ((await laneMember($, rows, card, 'codie')).sid === sid)
-            return hasBuildStepsLeft(card);
+            return hasBuildStepsLeft(card) ? 'mid-chunk' : undefined;
     }
-    return false;
+    return undefined;
 }
 export async function askedOf($: EngineInterface) {
     return ((await $.store.get(QUIET_ASKED).catch(() => undefined)) ??

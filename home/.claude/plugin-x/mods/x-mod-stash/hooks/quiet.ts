@@ -317,19 +317,25 @@ export function quietSenderLine(
     return `${VERDICTS[verdict]} send only ${list}, the tag first${doors.join('')}`;
 }
 // a member stopping its work: a pace stop, the 5h limit, «I stop here»
+// a stop is the member's own, so the mod's feature names («the 5h limit banner», «pace stop») say none
 const MEMBER_STOP =
-    /\b(?:pace stop|(?:I['’]m|I am)[ \t]+stopping\b|\bI stop (?:here|now)\b|stopping (?:here|now)\b|(?:5h|five-hour|weekly) (?:limit|cap)\b)/iu;
+    /(?:\bpace stop at \d|\b(?:I['’]m|I am)[ \t]+stopping\b|\bI stop (?:here|now)\b|\bI(?:['’]ve| have)?[ \t]+(?:hit|reached)[ \t]+(?:the|my)[ \t]+(?:5h|five-hour|weekly)[ \t]+(?:limit|cap)\b)/iu;
 // a line dima asked the member to pass on: «dima asked me to tell you», «his ask to tell clio»
 const DIMA_RELAY =
-    /\b(?:dima|he|his)\b[^.\n]{0,24}\b(?:asked|asks|wants|ask)\b(?:[ \t]+(?:me|us))?[ \t]+to[ \t]+(?:tell|pass|relay|let)\b/iu;
+    /\bdima(?:['’]s)?\b[^.\n]{0,24}\b(?:asked|asks|wants|ask)\b(?:[ \t]+(?:me|us))?[ \t]+to[ \t]+(?:tell|pass|relay|let)\b/iu;
+// the member's own park, never a feature named «parked wake»
 const PARKED_LINE =
-    /\b(?:I(?:['’]m| am)?[ \t]+park(?:ed|ing)?|parking|parked)\b/iu;
+    /(?:\bI(?:['’]m| am)?[ \t]+(?:park|parked|parking)\b|\bparked[ \t]+(?:until|till|on)\b|\bparking[ \t]+(?:here|now)\b)/iu;
+// crow's name as cc keeps it, the joiner sometimes a space
+const CROW_NAME = /^\s*🐦(?:\u200D|\s)?⬛/u;
+const ownWords = (text: string) =>
+    text.replace(FENCE, '').replace(QUOTED, '').replace(CODE_SPAN, '');
 // the lines a late flush pushes for, past their short wait (FRM-748): a question, crow's, a member's stop, a relay dima asked for
 export function isNeedingClio(text: string, from = '') {
-    const own = text.replace(FENCE, '').replace(QUOTED, '');
+    const own = ownWords(text);
     return (
         isQuietQuestion(own) ||
-        CROW.test(from) ||
+        CROW_NAME.test(from) ||
         /^\s*(?:\[\w+\][ \t]*)?crow:/u.test(text) ||
         MEMBER_STOP.test(own) ||
         DIMA_RELAY.test(own)
@@ -347,7 +353,7 @@ export function rideWaitMs(
     const row = ROWS.find((r) => r.isTag && r.kind === ping.tag);
     if (row && kindsOff.includes(row.kind)) return undefined;
     if (isNeedingClio(ping.text, ping.from)) return SHORT_RIDE_MIN * 60_000;
-    if (!row || PARKED_LINE.test(ping.text)) return undefined;
+    if (!row || PARKED_LINE.test(ownWords(ping.text))) return undefined;
     if (['answer', 'ask', 'progress'].includes(row.kind)) return undefined;
     return row.waitMin === undefined ? quietWaitMs : row.waitMin * 60_000;
 }
@@ -427,7 +433,7 @@ const UNCOUNTED_ESCALATE = new RegExp(
 // an [ask] whose sender goes on unless stopped asks for no decision: it rides like a [progress] (FRM-748, crow: the comms
 // run's #9, #59, #101)
 const DEFAULT_HOLDS =
-    /\b(?:unless you stop me|stop me if\b|tell me if you would rather\b|object if you want\b|(?:I|I['’]ll|I will)[ \t]+(?:go|keep going|carry|move)[ \t]+on unless\b|going on unless\b|my pick is to go on\b)/iu;
+    /\b(?:unless you stop me|stop me if\b|(?:I|I['’]ll|I will)[ \t]+(?:go|keep going|carry|move)[ \t]+on unless\b|going on unless\b|my pick is to go on\b|I keep (?:waiting|going|building|working)\b)/iu;
 export const isDefaultHolds = (body: string) =>
     quietTag(body) === 'ask' &&
     DEFAULT_HOLDS.test(body.replace(FENCE, '').replace(QUOTED, ''));

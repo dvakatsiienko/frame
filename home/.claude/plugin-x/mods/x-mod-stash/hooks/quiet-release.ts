@@ -18,7 +18,7 @@ import {
 } from './held.ts';
 import { type ViewDoors, armHot, prepareTurn } from './keep-warm.ts';
 import { PREFIX } from './orbit-store.ts';
-import { messageKind, rideWaitMs } from './quiet.ts';
+import { isNeedingClio, messageKind, rideWaitMs } from './quiet.ts';
 import { quietFlushed } from './quiet-books.ts';
 import { memberOf, registry } from './roster.ts';
 import { currentId } from './session-identity.ts';
@@ -114,24 +114,37 @@ async function quietDue($: EngineInterface) {
 // dima's board never
 async function rideMsOf($: EngineInterface, waitMs: number, held: QuietPing[]) {
     const kindsOff = await quietKindsOff($);
-    const onBoard = new Set<string>();
+    const onBoard = new Set<QuietPing>();
     for (const p of held)
-        if (p.tag === 'done' && (await isOnHisBoard($, p.from)))
-            onBoard.add(p.from);
+        if (p.tag === 'done' && (await isOnHisBoard($, p.from, p.at, p.text)))
+            onBoard.add(p);
     return (p: QuietPing) =>
-        p.isPushed || (p.tag === 'done' && onBoard.has(p.from))
+        p.isPushed || onBoard.has(p)
             ? undefined
             : rideWaitMs(p, waitMs, kindsOff);
 }
-// the sender has an orbit ask dima has not ticked: its next step already sits on his board (FRM-748, the comms run's #73,
-// #76, #86, #137, #139)
-export async function isOnHisBoard($: EngineInterface, from: string) {
+// how close before a [done] its sender's orbit must have changed for the ask to be the [done]'s next step
+const BOARD_FRESH_MS = 30 * 60_000;
+// the [done]'s next step already sits on dima's board (FRM-748, the comms run's #73, #76, #86, #137, #139): its sender
+// published an ask he has not ticked in the half hour before it, and the [done] itself asks clio nothing
+export async function isOnHisBoard(
+    $: EngineInterface,
+    from: string,
+    at: number,
+    text: string,
+) {
+    if (isNeedingClio(text, from)) return false;
     const sid = memberOf(await registry($).catch(() => []), from)?.base.sid;
     if (!sid) return false;
     const entry = (await $.store.get(PREFIX + sid).catch(() => undefined)) as
-        | { items?: { mark?: unknown }[] }
+        | { at?: unknown; items?: unknown }
         | undefined;
-    return (entry?.items ?? []).some((a) => !a.mark);
+    if (typeof entry?.at !== 'number' || at - entry.at > BOARD_FRESH_MS)
+        return false;
+    const items: unknown[] = Array.isArray(entry.items) ? entry.items : [];
+    return items.some(
+        (a) => !!a && typeof a === 'object' && !('mark' in a && a.mark),
+    );
 }
 // a riding line past its own wait takes the whole list with it, once; the lines due are the late ones
 async function quietLate($: EngineInterface) {

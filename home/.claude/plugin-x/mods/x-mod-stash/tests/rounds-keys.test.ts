@@ -144,7 +144,8 @@ test("FRM-591's round lines key slice E apart, the ticket's total read across bo
     ]);
 });
 
-test('a ticket held in one key has no total apart from it, and a key from before the dispatch counts none', () => {
+// sixth sense's spec read: each slice comes with its own dispatch, so the total counts every key of the ticket
+test('a ticket held in one key has no total apart from it, and every slice counts, whenever dispatched', () => {
     const one = { 'l | FRM-1': { at: 5, count: 4, shas: [] } };
     const two = {
         ...one,
@@ -153,9 +154,9 @@ test('a ticket held in one key has no total apart from it, and a key from before
     };
     expect([
         ticketOpen(one, 'l | FRM-1'),
-        ticketOpen(two, 'l | FRM-1', 3)?.open,
+        ticketOpen(two, 'l | FRM-1')?.open,
         ticketOpen(two, 'l | FRM-1 slice 2')?.open,
-    ]).toEqual([undefined, 4, 7]);
+    ]).toEqual([undefined, 7, 7]);
 });
 
 // FRM-748:W1, the alarm's second half: three slices each at the cap stay under it, one round more on any reaches dima
@@ -185,3 +186,14 @@ test("a ticket's slices under their own caps reach the ticket cap together, and 
         '[escalate] round 10 of l | FRM-1, all its slices, past the cap of 9, from codie: ask dima «go on, or stop the lane»',
     ]);
 });
+
+// the review's rows: an article or a run of slices is no one-letter slice
+for (const [line, slice] of [
+    ['round 3 on abc1234 (FRM-1): slice a bit tighter', undefined],
+    ['round 2 on abc1234 (FRM-591, slice A–C)', undefined],
+    ['round 2 on abc1234 (FRM-591, slice A+B)', undefined],
+    ['round 2 on abc1234 (FRM-591, Slice E)', 'e'],
+] as const)
+    test(`«${line}» keys slice ${slice ?? 'none'}`, () => {
+        expect(roundChunkOf(line).slice).toBe(slice);
+    });

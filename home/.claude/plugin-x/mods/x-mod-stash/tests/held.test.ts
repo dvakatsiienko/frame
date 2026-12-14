@@ -1,4 +1,5 @@
 import {
+    EVEN,
     HELD,
     LANES,
     MIN,
@@ -376,10 +377,16 @@ for (const [why, body, from, files, isPushing] of [
 
 // FRM-748: a [done] whose sender already has an ask on dima's board needs nothing of clio: it rides her next prompt and never
 // pushes, late or at once; a «final» one still pushes (the comms run's #73, #76, #86, #137, #139)
-const onBoard = (w: ReturnType<typeof world>, mark?: string) =>
-    w.store.set(`asks:${DESIGNER.sessionId}`, {
+// the ask published a minute before the [done], unless `at` says otherwise
+const onBoard = (
+    w: ReturnType<typeof world>,
+    mark?: string,
+    sid = DESIGNER.sessionId,
+    at = EVEN - MIN,
+) =>
+    w.store.set(`asks:${sid}`, {
         asks: ['look: round four'],
-        at: 1,
+        at,
         items: [
             { id: 'o1', text: 'look: round four', ...(mark ? { mark } : {}) },
         ],
@@ -410,11 +417,33 @@ for (const [why, body, mark] of [
         '[done] herdr round four',
         'tick',
     ],
+    [
+        'a [done] asking clio pushes beside an open ask',
+        '[done] round four; land it now or after the siesta?',
+        undefined,
+    ],
+    [
+        'a [done] beside an ask published long before it pushes',
+        '[done] dock icons redrawn',
+        'old',
+    ],
 ] as const)
     test(why, async ($, on) => {
         const w = world(on, { peers: [codiePeer, DESIGNER] });
-        onBoard(w, mark);
+        if (mark === 'old') onBoard(w, undefined, undefined, EVEN - 40 * MIN);
+        else onBoard(w, mark);
         await start($);
         await ping($, body, DESIGNER.name);
         expect(w.queued.length).toBe(1);
     });
+
+test("a lane's sixth sense's [done] pushes beside an open ask of its own", async ($, on) => {
+    const w = world(on, {
+        files: laneAt(1),
+        peers: [codiePeer, SENSE, WING, DESIGNER],
+    });
+    onBoard(w, undefined, SENSE.sessionId);
+    await start($);
+    await ping($, '[done] FRM-1 is clean', SENSE.name);
+    expect(w.queued.length).toBe(1);
+});

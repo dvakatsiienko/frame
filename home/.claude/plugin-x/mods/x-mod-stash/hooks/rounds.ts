@@ -176,13 +176,10 @@ export const roundOpen = (r: LaneRounds) => ({
     unknown: r.unknown ?? 0,
 });
 
-// every slice of the key's ticket together, each counted since the dispatch; undefined while the ticket holds one key, whose
-// own count is the ticket's (FRM-748: FRM-591's slices A–C and E summed under one key to a false «round 8»)
-export function ticketOpen(
-    rounds: Record<string, LaneRounds>,
-    key: string,
-    dispatchedAt?: number,
-) {
+// every slice of the key's ticket together, over the lane's life: each slice comes with its own dispatch, so a count since
+// the latest one would drop the slices before it; undefined while the ticket holds one key, whose own count is the
+// ticket's (FRM-748: FRM-591's slices A–C and E summed under one key to a false «round 8»)
+export function ticketOpen(rounds: Record<string, LaneRounds>, key: string) {
     const ticket = key.replace(/ slice \S+$/, '');
     const keys = Object.entries(rounds).filter(
         ([k]) => k === ticket || k.startsWith(`${ticket} slice `),
@@ -191,7 +188,7 @@ export function ticketOpen(
     return {
         ticket,
         ...keys
-            .map(([, v]) => roundOpen(roundsSince(v, dispatchedAt)))
+            .map(([, v]) => roundOpen(v))
             .reduce((a, b) => ({
                 open: a.open + b.open,
                 severe: a.severe + b.severe,
@@ -296,7 +293,7 @@ export async function laneRoundLine(
         return {
             lane,
             ...roundOpen(after),
-            total: ticketOpen(written, lane, self.dispatchedAt),
+            total: ticketOpen(written, lane),
         };
     }).catch((err: unknown) => errorText(err));
     if (taken === NO_TICKET)

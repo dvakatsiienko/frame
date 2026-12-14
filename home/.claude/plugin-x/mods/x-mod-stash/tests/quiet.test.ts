@@ -222,6 +222,8 @@ test('[answer] and [progress] are kinds that ride, and push only when they need 
 for (const [text, from] of [
     ['which slice goes first?', 'codie'],
     ['the board is redrawn', '🐦‍⬛ crow'],
+    ['the board is redrawn', '🐦 ⬛ crow'],
+    ['I have hit the weekly cap, parked till Monday', 'codie'],
     [
         'designer, herdr: pace stop at 18:13 with 12 % of the window used',
         'designer',
@@ -236,6 +238,9 @@ for (const [text, from] of [
 
 for (const text of [
     'step 2 landed',
+    '[progress] slice B landed, 40 % of the 5h limit used',
+    'the `pace stop` banner now reads the transcript',
+    'he wants to let it run',
     'stop words in a quote: «pace stop» and «dima asked me to tell you?»',
     '`x lane push?` is mine',
     'see https://github.com/x/y/pull/3?tab=files',
@@ -430,11 +435,30 @@ for (const [body, why] of [
     ['[ask] I go on with slice C unless you stop me', undefined],
     ['[ask] land it now, or after the siesta?', 'tag'],
     ['[ask] greenlight C? «unless you stop me» was his word', 'tag'],
+    ['[ask] B or C first; tell me if you would rather pick', 'tag'],
 ] as const)
     test(`a default-holds ask rides, any other pushes: «${body.slice(0, 48)}»`, () => {
         expect([
             quietPush(body),
             messageKind(body),
             rideWaitMs({ tag: 'ask', text: body }, 10 * 60_000, []),
-        ]).toEqual([why, 'ask', why ? 2 * 60_000 : undefined]);
+        ]).toEqual([
+            why,
+            'ask',
+            // a held ask pushes only with a question in it; an ask that never held never waits
+            body.includes('?') ? 2 * 60_000 : undefined,
+        ]);
     });
+
+test('a [done] naming the parked wake is a middle [done], never a parked line', () => {
+    expect(
+        rideWaitMs(
+            {
+                tag: 'done',
+                text: '[done] parked wake fixed for the sixth sense',
+            },
+            10 * 60_000,
+            [],
+        ),
+    ).toBe(10 * 60_000);
+});

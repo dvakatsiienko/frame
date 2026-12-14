@@ -359,7 +359,7 @@ export function roundOf(message: string) {
 export function roundChunkOf(message: string) {
     const line = message.trimStart().split('\n', 1)[0] ?? '';
     const paired = line.match(
-        /\b((?:FRM|BYT)-\d+),?\s+slice\s+(?:0*(\d+[a-z]?)|([a-z]))\b/i,
+        /\b((?:FRM|BYT)-\d+),?\s+[Ss]lice\s+(?:0*(\d+[a-zA-Z]?)|([A-Z]))\b(?![–+-]\w)/,
     );
     if (paired)
         return {
@@ -374,7 +374,7 @@ export function roundChunkOf(message: string) {
         ?.toUpperCase();
     return {
         slice: line
-            .match(/\bslice\s+(?:0*(\d+[a-z]?)|([a-z]))\b/i)
+            .match(/\b[Ss]lice\s+(?:0*(\d+[a-zA-Z]?)|([A-Z]))\b(?![–+-]\w)/)
             ?.slice(1)
             .find(Boolean)
             ?.toLowerCase(),
