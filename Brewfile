@@ -44,7 +44,6 @@ brew "git-delta"                 # core.pager in .gitconfig — syntax-highlight
                                  # `delta`; git skips the pager off-tty, so agents still see plain diffs
 brew "agent-browser"            # headless browser cli for coders: rust daemon, attach in 30 ms, --json verbs.
 brew "agent-desktop"            # mac app driver over the accessibility tree, the drive-desktop skill
-brew "openclaw/tap/peekaboo"    # mac app driver, its exact-window keystrokes send where agent-desktop only types
 brew "tailscale"                # Duet's door: tailscaled in userspace, Funnel publishes it
                                  # the x:drive-browser skill says when; `agent-browser skills get core` says how
 brew "schpet/tap/linear"         # Linear CLI — the pm skill runs on this
