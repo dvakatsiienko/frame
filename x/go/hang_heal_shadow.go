@@ -75,7 +75,8 @@ func heldPings(lines []quietLogLine) map[string]int64 {
 	return oldest
 }
 
-// the tick's shadow decision, no io: each stretch told once while it stands, keyed by when it began
+// the tick's shadow decision, no io: a park and a silence are told once per step of the member's card, standing while the
+// member sits on that step, so a keep-hot ping's busy blip never tells one twice; the held ping once per oldest ping
 func hangShadow(told []string, rows []hangRow, cards []laneCard, quiet []quietLogLine, now int64, k hangKnobs) ([]string, []hangEvent) {
 	var standing []string
 	var events []hangEvent
@@ -85,31 +86,40 @@ func hangShadow(told []string, rows []hangRow, cards []laneCard, quiet []quietLo
 			events = append(events, hangEvent{At: now, Kind: kind, SID: r.SID, Name: r.Name, Role: r.Role, To: to, Text: text})
 		}
 	}
+	keep := func(key string) {
+		if slices.Contains(told, key) {
+			standing = append(standing, key)
+		}
+	}
 	for _, r := range rows {
 		card, isOpen := openCardOf(r, cards)
-		if !isOpen {
+		if !isOpen || r.State == "crash" {
 			continue
 		}
+		step := fmt.Sprintf("%s|%s|%d", r.SID, card.ID, card.Current)
 		if r.State == "idle" && now-r.Since >= int64(k.ParkedMin)*minuteMs {
-			say(fmt.Sprintf("parked|%s|%d", r.SID, r.Since), "parked", r, hangTo(r),
+			say("parked|"+step, "parked", r, hangTo(r),
 				fmt.Sprintf("%s idle %d min with its lane «%s» open", r.Name, (now-r.Since)/minuteMs, card.Title))
+		} else {
+			keep("parked|" + step)
 		}
-		if r.State != "crash" && r.State != "dialog" && r.LastWrite > 0 && now-r.LastWrite >= int64(k.QuietMin)*minuteMs {
-			say(fmt.Sprintf("quiet|%s|%d", r.SID, r.LastWrite), "quiet", r, hangTo(r),
+		if r.State != "dialog" && r.LastWrite > 0 && now-r.LastWrite >= int64(k.QuietMin)*minuteMs {
+			say("quiet|"+step, "quiet", r, hangTo(r),
 				fmt.Sprintf("%s silent %d min on «%s»", r.Name, (now-r.LastWrite)/minuteMs, card.Title))
+		} else {
+			keep("quiet|" + step)
 		}
 	}
-	held := heldPings(quiet)
-	froms := make([]string, 0, len(held))
-	for from := range held {
-		froms = append(froms, from)
-	}
-	slices.Sort(froms)
-	for _, from := range froms {
-		if at := held[from]; now-at >= int64(k.HeldStuckMin)*minuteMs {
-			say(fmt.Sprintf("held|%s|%d", from, at), "held-ping", hangRow{Name: from}, ownerMain,
-				fmt.Sprintf("%s's ping held %d min, never delivered", from, (now-at)/minuteMs))
+	// the mod's stuck-ping alarm reads one held list, so one row for the oldest ping still held
+	from, at := "", int64(0)
+	for f, a := range heldPings(quiet) {
+		if at == 0 || a < at || a == at && f < from {
+			from, at = f, a
 		}
+	}
+	if at > 0 && now-at >= int64(k.HeldStuckMin)*minuteMs {
+		say(fmt.Sprintf("held|%d", at), "held-ping", hangRow{Name: from}, ownerMain,
+			fmt.Sprintf("%s's ping held %d min, never delivered", from, (now-at)/minuteMs))
 	}
 	return standing, events
 }

@@ -714,12 +714,13 @@ func hangHealTick(_ *Run, _ []string, _ Flags) (any, error) {
 	}
 	told, shadow := hangShadow(prev.ToldShadow, next.Rows, readLaneCards(), readQuietLog(now), now, knobs)
 	next.ToldShadow = told
-	if err := appendHangShadow(dir, shadow); err != nil {
-		return nil, err
-	}
 	body, _ := json.MarshalIndent(next, "", "  ")
 	if err := atomicWrite(filepath.Join(dir, "status.json"), append(body, '\n')); err != nil {
 		return nil, err
+	}
+	// the shadow log never stops a tick: a failed append after the status only loses its own rows
+	if err := appendHangShadow(dir, shadow); err != nil {
+		fmt.Fprintln(os.Stderr, "hang-heal: the shadow log did not write: "+err.Error())
 	}
 	return map[string]any{"rows": len(next.Rows), "events": events}, nil
 }

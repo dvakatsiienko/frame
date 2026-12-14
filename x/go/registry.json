@@ -1795,7 +1795,10 @@
                 "~/.claude/sessions/ — the registry, read ($X_SESSIONS in tests)",
                 "~/.claude/shelf/threads.json — the records, read ($X_THREADS in tests)",
                 "~/.claude/projects/*/<sid>.jsonl — each transcript's end, read ($X_PROJECTS in tests)",
-                "~/.claude/shelf/hang-heal/status.json and events.jsonl — rewritten and appended ($X_HANG_HEAL in tests)",
+                "~/.claude/shelf/hang-heal/status.json, events.jsonl and shadow.jsonl — rewritten and appended ($X_HANG_HEAL in tests)",
+                "~/.claude/shelf/parked-holds/*.json — the parked wake's holds, read ($X_PARKED_HOLDS in tests)",
+                "~/.claude/shelf/lanes.json — the glide cards, read ($X_LANES in tests)",
+                "~/.claude/shelf/quiet-log/<day>.jsonl — the held and flushed pings, read ($X_QUIET_LOG in tests)",
                 "schedule/jobs/x-hang-heal/knobs.json — the thresholds, read"
             ]
         },

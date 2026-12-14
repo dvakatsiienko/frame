@@ -68,17 +68,36 @@ func TestHangShadowTellsEachRuleOnce(t *testing.T) {
 	}
 }
 
-// a new stretch is a new park: the member worked, then went idle again
-func TestHangShadowTellsANewIdleStretch(t *testing.T) {
+// a park is told once a step of the card: a keep-hot ping's busy blip on the same step tells nothing, a step on tells again
+func TestHangShadowTellsAParkOnceAStep(t *testing.T) {
 	t.Parallel()
 	now := 100 * minuteMs
-	first := hangRow{SID: "codie-sid", State: "idle", Since: now - 11*minuteMs}
-	told, _ := hangShadow(nil, []hangRow{first}, shadowCards, nil, now, testKnobs)
-	again := first
-	again.Since = now + 5*minuteMs
-	_, events := hangShadow(told, []hangRow{again}, shadowCards, nil, now+16*minuteMs, testKnobs)
-	if len(events) != 1 || events[0].Kind != "parked" {
-		t.Fatalf("events %+v, want one park", events)
+	idle := hangRow{SID: "codie-sid", State: "idle", Since: now - 11*minuteMs, LastWrite: now - 11*minuteMs}
+	told, _ := hangShadow(nil, []hangRow{idle}, shadowCards, nil, now, testKnobs)
+	blip := idle
+	blip.State, blip.Since, blip.LastWrite = "working", now+minuteMs, now+minuteMs
+	told, _ = hangShadow(told, []hangRow{blip}, shadowCards, nil, now+minuteMs, testKnobs)
+	again := idle
+	again.Since, again.LastWrite = now+2*minuteMs, now+2*minuteMs
+	_, sameStep := hangShadow(told, []hangRow{again}, shadowCards, nil, now+13*minuteMs, testKnobs)
+	moved := slices.Clone(shadowCards)
+	moved[0].Current = 2
+	_, nextStep := hangShadow(told, []hangRow{again}, moved, nil, now+13*minuteMs, testKnobs)
+	if len(sameStep) != 0 || len(nextStep) != 1 || nextStep[0].Kind != "parked" {
+		t.Fatalf("same step %+v, next step %+v: want none, then one park", sameStep, nextStep)
+	}
+}
+
+// the mod's stuck-ping alarm reads one held list: one row, for the oldest ping still held
+func TestHangShadowTellsTheOldestHeldPingAlone(t *testing.T) {
+	t.Parallel()
+	now := 100 * minuteMs
+	_, events := hangShadow(nil, nil, nil, []quietLogLine{
+		{At: now - 20*minuteMs, From: "b", Verdict: "held"},
+		{At: now - 30*minuteMs, From: "a", Verdict: "held"},
+	}, now, testKnobs)
+	if len(events) != 1 || events[0].Name != "a" {
+		t.Fatalf("events %+v, want one row for a", events)
 	}
 }
 
