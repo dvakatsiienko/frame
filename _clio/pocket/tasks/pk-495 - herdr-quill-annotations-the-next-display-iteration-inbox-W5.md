@@ -1,10 +1,10 @@
 ---
 id: PK-495
 title: 'herdr quill annotations: the next display iteration (inbox W5)'
-status: open
+status: done
 assignee: []
 created_date: '2026-12-13T11:39:10Z'
-updated_date: '2026-12-13T11:41:11Z'
+updated_date: '2026-12-14T10:31:46Z'
 labels:
   - xs
 dependencies: []
@@ -45,4 +45,7 @@ raw drop (2026-12-13 inbox, dima): 2. «whole message» text and checkbox turns 
 raw drop (2026-12-13 inbox, dima): 3. make reply grading foldable? so it shows when i click something. or just keep as it is
 
 raw drop (2026-12-13 inbox, dima): 4. when? i think after redesign is finished so i have other parts of new herdr ready. and when full redesign is done - we iterate on herdr refinements.
+
+12:31 ticket: FRM-749
+close: PK-495:W1 answered (annotations are designed and built; the hover display was not), PK-495:W2–W5 moved FRM-749, PK-495:W6 moved FRM-749 (grading stays), PK-495:W7 moved FRM-749 (after the redesign)
 <!-- SECTION:NOTES:END -->
