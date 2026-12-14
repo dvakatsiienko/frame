@@ -37,7 +37,7 @@ const modelId = (label) =>
 /** @type {RunsAt} */
 export const NO_RUNS_AT = { appliedAt: null, effort: null, model: null };
 
-const COMMAND_OUTPUT =
+export const COMMAND_OUTPUT =
     /^\s*<local-command-stdout>([\s\S]*?)<\/local-command-stdout>\s*$/;
 
 /**

@@ -164,6 +164,16 @@ export function createMessageRows(deps) {
                         )
                         .child(el),
                 );
+        // the look of «Start of thread»: a command's output is as quiet
+        if (row.kind === 'output')
+            return column(
+                div()
+                    .w_full()
+                    .text_center()
+                    .text_xs()
+                    .text_color(t.muted)
+                    .child(row.text),
+            );
         if (row.kind === 'file') return column(fileRow(row, t, body));
         if (row.kind === 'note') return column(noteRow(row, t));
         if (row.kind === 'side')

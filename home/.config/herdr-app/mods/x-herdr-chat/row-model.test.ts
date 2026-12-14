@@ -795,6 +795,58 @@ describe('a slash command he queued stays his words (wisphunter, slice 5)', () =
     });
 });
 
+describe('what a slash command printed shows as a quiet row under it (PK-492:W1)', () => {
+    const typed = (name: string) =>
+        mine(
+            `<command-message>${name.slice(1)}</command-message>\n<command-name>${name}</command-name>\n<command-args></command-args>`,
+        );
+    const printed = (text: string) =>
+        mine(`<local-command-stdout>${text}</local-command-stdout>`);
+    const reloaded =
+        'Reloaded: 10 plugins · 68 skills · 16 agents · 3 hooks · 0 plugin MCP servers · 1 plugin LSP server\n`x@x` re-read from its folder: `~/frame/home/.claude/plugin-x`';
+
+    test.each(['/reload-plugins', '/reload-skills'])(
+        '%s: its output comes as a system line',
+        (name) => {
+            const model = createRowModel();
+            model.add([
+                typed(name),
+                entry(
+                    'system',
+                    {},
+                    {
+                        content: `<local-command-stdout>${reloaded}</local-command-stdout>`,
+                        subtype: 'local_command',
+                    },
+                ),
+            ]);
+            expect(shown(model)).toEqual([
+                `mine: ${name}`,
+                `output: ${reloaded}`,
+            ]);
+        },
+    );
+
+    test('/effort: its output comes as a user line', () => {
+        const model = createRowModel();
+        model.add([typed('/effort'), printed('Set effort level to low')]);
+        expect(shown(model)).toEqual([
+            'mine: /effort',
+            'output: Set effort level to low',
+        ]);
+    });
+
+    test('colour codes go, and a command that printed nothing draws no row', () => {
+        const model = createRowModel();
+        model.add([
+            printed('\u001b[1mContext Usage\u001b[22m'),
+            printed('(no content)'),
+            printed(''),
+        ]);
+        expect(shown(model)).toEqual(['output: Context Usage']);
+    });
+});
+
 describe('a slash command he sent is his bubble, waiting and in history (dima, 18:00)', () => {
     const ran = (name: string, args: string) =>
         mine(

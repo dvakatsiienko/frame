@@ -7,6 +7,7 @@
 
 import { isImagePath } from './attach.js';
 import { joinedTexts } from './joins.js';
+import { COMMAND_OUTPUT } from './picker.js';
 import {
     asTyped,
     claudeQueueAfter,
@@ -24,9 +25,10 @@ import {
 /**
  * @typedef {object} Row
  * @property {string} id the uuid of the row's first transcript line
- * @property {'mine' | 'reply' | 'tool' | 'file' | 'note' | 'side' | 'relay' | 'start'} kind `file`: a file a reply names, drawn under it (files.js); `note`: a note of his on it (note-rows.js);
+ * @property {'mine' | 'reply' | 'tool' | 'file' | 'note' | 'side' | 'relay' | 'start' | 'output'} kind `file`: a file a reply names, drawn under it (files.js); `note`: a note of his on it (note-rows.js);
  *   `side`: a note cc's «You should know» showed after the reply (side-notes.js); `relay`: a message between threads (relay.js);
- *   `start`: the quiet row over a thread read back to its first line
+ *   `start`: the quiet row over a thread read back to its first line; `output`: what a slash command printed, a quiet row
+ *   under the command (`/reload-plugins`: «Reloaded: 10 plugins · 68 skills …»)
  * @property {string} [path] a file row's file
  * @property {{ isFirst: boolean, isLast: boolean, isMine: boolean, mark: string, number: number, tone: import('./note-states.js').NoteTone, word: string }} [note] a note row's: whether it is on a message of his, its 📝 or a
  *   grade's thumb, its state's colour, and where it stands
@@ -125,6 +127,19 @@ const PUSH_SLACK_MS = 1000;
 const HC_SENT = /^<hc from="(?:\S+ )?([^"]*)">([\s\S]*)<\/hc>$/;
 const NOT_HIS_WORDS =
     /^\s*(?:<(?!pasted_content\b)[\w-]+>|\[Request interrupted)/;
+
+// the colour codes a command's output carries (/context); built apart, as a control character in a literal is a lint error
+const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[\\d;]*m`, 'g');
+
+/**
+ * what a slash command printed, as the quiet row under it: none when it printed nothing
+ * @param {string} text a line's `<local-command-stdout>…` @param {(kind: Row['kind'], text: string) => Row} row
+ * @returns {Row[]}
+ */
+function printedRows(text, row) {
+    const out = (COMMAND_OUTPUT.exec(text)?.[1] ?? '').replace(ANSI, '').trim();
+    return out && out !== '(no content)' ? [row('output', out)] : [];
+}
 
 /** @param {unknown} value @returns {value is Record<string, unknown>} */
 const isRecord = (value) => typeof value === 'object' && value !== null;
@@ -312,6 +327,9 @@ function rowsOf(line, settled) {
     }
     const { content } = message;
     const blocks = (Array.isArray(content) ? content : []).filter(isRecord);
+    // a command's output comes as a system line (/reload-plugins) or as a user line (/effort, /compact)
+    if (entry.type === 'system' && entry.subtype === 'local_command')
+        return printedRows(textOf(entry.content), row);
     if (entry.type === 'user') {
         // a send's result answers `success` and its `message`, or is an error; a Read's, a Bash's or a Skill's is never
         // a send's, so the results kept for a call on a page not read yet stay few
@@ -331,6 +349,7 @@ function rowsOf(line, settled) {
         if (isRecord(entry.origin) && entry.origin.kind !== 'human') return [];
         // a paste's tags go after the check: a paste that opens with a tag of its own is still his
         const said = asTyped(saidIn(content));
+        if (COMMAND_OUTPUT.test(said)) return printedRows(said, row);
         // a message another terminal typed in with `hc send`: its words, under who sent it, never the wrapper
         const sent = HC_SENT.exec(said.trim());
         if (sent)
