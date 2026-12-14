@@ -45,6 +45,6 @@ one json line per move tilde would make while clio still makes it:
 tilde stopped mid-chunk, clio takes its lane from files alone:
 
 1. read the lane file: `~/.local/state/x/lanes/<lane>/lane.md`, its `coordinator:` line is tilde's session id
-2. `x handoff list --for tilde`, then `x handoff peek <slug>` for any handoff tilde left
+2. `x handoff list --for clio`, then `x handoff peek <slug>` for a handoff from tilde
 3. `x lane takeover <lane> --to <clio's session id> --from <tilde's session id>`: the members' alarms now reach clio, and a message held for tilde counts unread for clio
 4. `x lane show <lane>` names clio as coordinator; answer the lane file's held pings, since a message held in tilde's thread never reaches clio's, then end one turn, and the lane can merge again
