@@ -3,10 +3,10 @@ id: PK-480
 title: >-
   desktop app off: the cw leftover exports, then the cloud chat plugin, mcp and
   memory-sync parts weighed
-status: open
+status: done
 assignee: []
 created_date: '2026-12-08T18:05:09Z'
-updated_date: '2026-12-14T16:47:42Z'
+updated_date: '2026-12-14T16:56:54Z'
 labels:
   - s
 dependencies: []
@@ -117,4 +117,6 @@ PK-480:W24 (2026-12-14 11:29, dima): i deleted all projects from the desktop app
 14:27 moved here from PK-497 (dima 14:27 «move it to that ticket. i'll clean up with duet»): PK-497:W2 (2026-12-13 16:39, dima): the manual copy-paste script into the claude.ai instructions can also go, at some point; maybe not today, I have lots more chores.
 
 18:47 — landed d72288f2 + da53c00c: x-cloud-chat plugin, mcp server, clio-mode snapshot and mirror script retired; claude.ai instructions repasted without the coding sections. left: the desktop app's own plugin uninstall (his hand), the cw exports (engineering → gear → cooking) and the desktop projects (W7–W13)
+
+18:56 — close: all done. cw exports gone (projects/cw no longer exists), desktop projects deleted (dima 18:56), plugin uninstalled in the app (dima 18:53), repo side d72288f2 + da53c00c. the two surface-claude-desktop leaves stay: the desktop Code tab is still his occasional door (W2)
 <!-- SECTION:NOTES:END -->
