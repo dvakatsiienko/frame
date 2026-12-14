@@ -21,16 +21,14 @@
 
 - crow lives one clio session, in one of two modes, both first-class (dima, 2026-10-21):
   - **`--bg`** — clio's boot runs `bun crow:start opus` (opus 5.5 medium; refuses while one is live): settings `project,local`, the stash mod only, so x-mod-guard is absent; wakes go over her socket
-  - **desktop tab** — dima opens a Code tab in `~/.local/state/crow/` named «🐦‍⬛ crow» and sends the opener; clio's boot runs `bun crow:keep-cache-hot` (finds the tab, writes its 🔥 key): settings `user,project,local`, so every user hook, mod and rule loads, x-mod-guard included; wakes go through `relay.json` (facts that bite)
+  - **desktop tab** — dima opens a Code tab in `~/.local/state/crow/` named «🐦‍⬛ crow» and sends the opener: settings `user,project,local`, so every user hook, mod and rule loads, x-mod-guard included; wakes go through `relay.json` (facts that bite)
   - the halt runs `bun crow:stop` for `--bg` (FRM-335) and for a herdr pane crow (`crow:start opus --pane`), whose herdr terminal it kills by its cwd; a desktop tab is closed by dima
   - `bun crow:stop` — `claude stop <jobId>`, switches 🔥 off, waits until the process is gone.
     it harvests nothing; the halt reads `notes.jsonl` and `verdicts.jsonl` itself.
 - a start is a herdr pane (`crow:start opus --pane`), `--bg --remote-control` its fallback, from `~/.local/state/crow/`. that home is
   outside frame, so the global `CLAUDE.md` loads and frame `AGENTS.md` does not; the global
   `rules/` are copied into the home's `.claude/rules/` at each start (see facts that bite).
-- 🔥 keep-hot is stash's own: once the registry lists crow, the start writes `hot:<sessionId>`
-  into stash's store file. stash reads it again after `session.start` too (`register.tsx`, the `hot:` reads), so 🔥 turns on
-  once the key lands.
+- 🔥 is on from the session's start (x-mod-stash, FRM-729:W11), in every mode; nothing writes it by hand.
 - `bun crow:wake --transcript <clio jsonl> [--mode day|systematic] [--precompact]` — gates
   (no `~/.local/state/crow/paused` file — clio's checkpoint holds it; 30 min since the last wake, ≥10 clio steps; `--precompact` waives the steps), copies the
   leaves named in `~/.local/state/crow/leaves.txt` plus the transcript delta into
