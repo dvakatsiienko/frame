@@ -4,7 +4,7 @@ title: 'batch cooking: a few cook-ahead recipes (inbox Q4)'
 status: open
 assignee: []
 created_date: '2026-12-13T11:38:49Z'
-updated_date: '2026-12-14T11:26:45Z'
+updated_date: '2026-12-14T12:03:57Z'
 labels:
   - xs
 dependencies: []
@@ -109,4 +109,6 @@ PK-487:W32 (2026-12-14 13:25, dima): in the research wave, confirm for every mea
 PK-487:W33 (2026-12-14 13:25, dima): add lulya to meal prep as well.
 PK-487:W34 (2026-12-14 13:25, dima): the air fryer times for egg muffins get researched when I ask for the research.
 done 13:28: W21 W23 (8-portion baseline, folder rule), W24 (two versions, ceramic), W26 (iconize re-registered the note), W28 W31 W33 (rice, buckwheat, lulya drafts), scrapple renamed to meal prep – scrapple (W19).
+
+14:03 ↻ numbering fixed: the 13 Dec 22:16 ground-meat line is now PK-487:W35, so the 14 Dec W10–W34 stand as numbered; the next new line is W36.
 <!-- SECTION:NOTES:END -->
