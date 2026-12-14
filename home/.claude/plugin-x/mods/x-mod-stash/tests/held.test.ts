@@ -385,10 +385,14 @@ const onBoard = (
     at = EVEN - MIN,
 ) =>
     w.store.set(`asks:${sid}`, {
-        asks: ['look: round four'],
+        asks: ['look: FRM-591 round four'],
         at,
         items: [
-            { id: 'o1', text: 'look: round four', ...(mark ? { mark } : {}) },
+            {
+                id: 'o1',
+                text: 'look: FRM-591 round four',
+                ...(mark ? { mark } : {}),
+            },
         ],
         label: 'designer',
     });
@@ -397,7 +401,7 @@ test("a [done] whose next step sits on dima's board rides, and its late flush pu
     const w = world(on, { peers: [codiePeer, DESIGNER] });
     onBoard(w);
     await start($);
-    await ping($, '[done] herdr round four is on the canvas', DESIGNER.name);
+    await ping($, '[done] FRM-591 round four is on the canvas', DESIGNER.name);
     await w.clock.advance(11 * MIN);
     expect([
         w.queued.length,
@@ -409,22 +413,32 @@ test("a [done] whose next step sits on dima's board rides, and its late flush pu
 for (const [why, body, mark] of [
     [
         'a final [done] pushes beside an open ask',
-        '[done] herdr final: round four',
+        '[done] FRM-591 final: round four',
         undefined,
     ],
     [
         'a [done] pushes once dima ticked the ask',
-        '[done] herdr round four',
+        '[done] FRM-591 round four',
         'tick',
     ],
     [
         'a [done] asking clio pushes beside an open ask',
-        '[done] round four; land it now or after the siesta?',
+        '[done] FRM-591 round four; land it now or after the siesta?',
+        undefined,
+    ],
+    [
+        'a [done] beside an ask on another ticket pushes',
+        '[done] FRM-592 dock icons redrawn',
+        undefined,
+    ],
+    [
+        'a [done] naming no ticket pushes beside an open ask',
+        '[done] the dock icons are redrawn',
         undefined,
     ],
     [
         'a [done] beside an ask published long before it pushes',
-        '[done] dock icons redrawn',
+        '[done] FRM-591 dock icons redrawn',
         'old',
     ],
 ] as const)
@@ -444,6 +458,6 @@ test("a lane's sixth sense's [done] pushes beside an open ask of its own", async
     });
     onBoard(w, undefined, SENSE.sessionId);
     await start($);
-    await ping($, '[done] FRM-1 is clean', SENSE.name);
+    await ping($, '[done] FRM-591 is clean', SENSE.name);
     expect(w.queued.length).toBe(1);
 });

@@ -18,6 +18,7 @@ import {
 } from './held.ts';
 import { type ViewDoors, armHot, prepareTurn } from './keep-warm.ts';
 import { PREFIX } from './orbit-store.ts';
+import { ticketOf } from './parse.ts';
 import { isNeedingClio, messageKind, rideWaitMs } from './quiet.ts';
 import { quietFlushed } from './quiet-books.ts';
 import { memberOf, registry } from './roster.ts';
@@ -126,14 +127,16 @@ async function rideMsOf($: EngineInterface, waitMs: number, held: QuietPing[]) {
 // how close before a [done] its sender's orbit must have changed for the ask to be the [done]'s next step
 const BOARD_FRESH_MS = 30 * 60_000;
 // the [done]'s next step already sits on dima's board (FRM-748, the comms run's #73, #76, #86, #137, #139): its sender
-// published an ask he has not ticked in the half hour before it, and the [done] itself asks clio nothing
+// published an ask he has not ticked in the half hour before it, naming the ticket the [done] names, and the [done] itself
+// asks clio nothing (clio's call on sixth sense round 1: an unrelated ask in the window does not count)
 export async function isOnHisBoard(
     $: EngineInterface,
     from: string,
     at: number,
     text: string,
 ) {
-    if (isNeedingClio(text, from)) return false;
+    const ticket = ticketOf(text);
+    if (!ticket || isNeedingClio(text, from)) return false;
     const sid = memberOf(await registry($).catch(() => []), from)?.base.sid;
     if (!sid) return false;
     const entry = (await $.store.get(PREFIX + sid).catch(() => undefined)) as
@@ -142,8 +145,13 @@ export async function isOnHisBoard(
     if (typeof entry?.at !== 'number' || at - entry.at > BOARD_FRESH_MS)
         return false;
     const items: unknown[] = Array.isArray(entry.items) ? entry.items : [];
+    const names = new RegExp(String.raw`\b${ticket}\b`);
     return items.some(
-        (a) => !!a && typeof a === 'object' && !('mark' in a && a.mark),
+        (a) =>
+            !!a &&
+            typeof a === 'object' &&
+            !('mark' in a && a.mark) &&
+            names.test(JSON.stringify(a)),
     );
 }
 // a riding line past its own wait takes the whole list with it, once; the lines due are the late ones

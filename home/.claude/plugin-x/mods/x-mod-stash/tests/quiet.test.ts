@@ -231,6 +231,9 @@ for (const [text, from] of [
     ['I stop here: the 5h limit, back at 21:00', 'codie'],
     ['✨ wisp, dima asked me to tell you: five auto-compacts', 'designer'],
     ["dima's ask to tell clio: the dock moved", 'codie'],
+    ['[progress] stopping for the 5h cap, resume at 21:10', 'codie'],
+    ['[progress] dima wants you to know the vm is down', 'codie'],
+    ['[progress] pausing until the vm is back', 'codie'],
 ] as const)
     test(`a line that needs clio rides 2 min whatever its tag: «${text}»`, () => {
         expect(rideWaitMs({ from, text }, 10 * 60_000, [])).toBe(2 * 60_000);
@@ -429,8 +432,13 @@ for (const [body, why] of [
         undefined,
     ],
     [
-        '[ask] the plugin-bump stamp has waited 12 min in the gate queue. I keep waiting; tell me if you would rather I stop',
+        "[ask] the plugin-bump stamp has waited 12 min in the gate queue. I keep building; tell me if you'd rather I stop",
         undefined,
+    ],
+    // clio's call on sixth sense round 1: a member that keeps waiting is blocked, so its ask pushes
+    [
+        '[ask] the lane plan is ready for your greenlight. I keep waiting for it',
+        'tag',
     ],
     ['[ask] I go on with slice C unless you stop me', undefined],
     ['[ask] land it now, or after the siesta?', 'tag'],

@@ -319,10 +319,10 @@ export function quietSenderLine(
 // a member stopping its work: a pace stop, the 5h limit, «I stop here»
 // a stop is the member's own, so the mod's feature names («the 5h limit banner», «pace stop») say none
 const MEMBER_STOP =
-    /(?:\bpace stop at \d|\b(?:I['’]m|I am)[ \t]+stopping\b|\bI stop (?:here|now)\b|\bI(?:['’]ve| have)?[ \t]+(?:hit|reached)[ \t]+(?:the|my)[ \t]+(?:5h|five-hour|weekly)[ \t]+(?:limit|cap)\b)/iu;
+    /(?:\bpace stop at \d|\b(?:I['’]m|I am)[ \t]+stopping\b|\b(?:stopping|pausing)[ \t]+(?:for|at|until|till|here|now)\b|\bresum(?:e|ing)[ \t]+at[ \t]+\d|\bI stop (?:here|now)\b|\bI(?:['’]ve| have)?[ \t]+(?:hit|reached)[ \t]+(?:the|my)[ \t]+(?:5h|five-hour|weekly)[ \t]+(?:limit|cap)\b)/iu;
 // a line dima asked the member to pass on: «dima asked me to tell you», «his ask to tell clio»
 const DIMA_RELAY =
-    /\bdima(?:['’]s)?\b[^.\n]{0,24}\b(?:asked|asks|wants|ask)\b(?:[ \t]+(?:me|us))?[ \t]+to[ \t]+(?:tell|pass|relay|let)\b/iu;
+    /\bdima(?:['’]s)?\b[^.\n]{0,24}\b(?:asked|asks|wants|ask)\b(?:[ \t]+(?:me|us|you))?[ \t]+to[ \t]+(?:tell|pass|relay|let|know|hear|see)\b/iu;
 // the member's own park, never a feature named «parked wake»
 const PARKED_LINE =
     /(?:\bI(?:['’]m| am)?[ \t]+(?:park|parked|parking)\b|\bparked[ \t]+(?:until|till|on)\b|\bparking[ \t]+(?:here|now)\b)/iu;
@@ -433,7 +433,7 @@ const UNCOUNTED_ESCALATE = new RegExp(
 // an [ask] whose sender goes on unless stopped asks for no decision: it rides like a [progress] (FRM-748, crow: the comms
 // run's #9, #59, #101)
 const DEFAULT_HOLDS =
-    /\b(?:unless you stop me|stop me if\b|(?:I|I['’]ll|I will)[ \t]+(?:go|keep going|carry|move)[ \t]+on unless\b|going on unless\b|my pick is to go on\b|I keep (?:waiting|going|building|working)\b)/iu;
+    /\b(?:unless you stop me|stop me if\b|(?:I|I['’]ll|I will)[ \t]+(?:go|keep going|carry|move)[ \t]+on unless\b|going on unless\b|my pick is to go on\b|I keep (?:going|building|working)\b)/iu;
 export const isDefaultHolds = (body: string) =>
     quietTag(body) === 'ask' &&
     DEFAULT_HOLDS.test(body.replace(FENCE, '').replace(QUOTED, ''));
