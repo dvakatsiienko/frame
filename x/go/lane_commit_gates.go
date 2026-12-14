@@ -61,7 +61,7 @@ type ciJob struct {
 func runCI(tree string, paths, indexEnv []string) (string, error) {
 	jobs := ciJobs(tree, paths)
 	if len(jobs) == 0 {
-		return "no go or ts among the paths", nil
+		return "no suite at commit for these paths; a go module a push task reads runs at push", nil
 	}
 	// the jobs read HEAD plus the paths, never the live tree: a peer's half edit in the shared checkout redded
 	// another session's commit on main (starry, 30 Nov, FRM-572); a repo with no index copy runs them in place
@@ -108,6 +108,7 @@ func runCI(tree string, paths, indexEnv []string) (string, error) {
 func ciJobs(tree string, paths []string) []ciJob {
 	var jobs []ciJob
 	seen := map[string]bool{}
+	pushed := pushTaskDirs(tree)
 	ts := false
 	for _, path := range paths {
 		switch filepath.Ext(path) {
@@ -116,6 +117,9 @@ func ciJobs(tree string, paths []string) []ciJob {
 		}
 		if module := goModule(tree, filepath.Dir(filepath.Join(tree, path))); module != "" && !seen[module] {
 			seen[module] = true
+			if rel, err := filepath.Rel(tree, module); err == nil && pushed[filepath.ToSlash(rel)] {
+				continue
+			}
 			// the same isolation `bun run x-go:test` runs under: no global gitconfig reaches a fixture repo
 			jobs = append(jobs, ciJob{module, []string{"GIT_CONFIG_GLOBAL=/dev/null"}, []string{"go", "test", "./..."}, cpuBudgetLog(tree, module)})
 		}
@@ -308,6 +312,33 @@ func goModule(tree, dir string) string {
 		dir = filepath.Dir(dir)
 	}
 	return ""
+}
+
+// the dirs whose whole tree a turbo push task of go tests reads (an input `<dir>/**`, its script `turbo-go.sh`): their go suite runs at
+// push, or replays its green there, so the commit leaves it (FRM-740); no turbo.json, or one that fails to read, leaves every suite here
+func pushTaskDirs(tree string) map[string]bool {
+	var turbo struct {
+		Tasks map[string]struct {
+			Inputs []string `json:"inputs"`
+		} `json:"tasks"`
+	}
+	dirs := map[string]bool{}
+	raw, err := os.ReadFile(filepath.Join(tree, "turbo.json"))
+	if err != nil || json.Unmarshal(raw, &turbo) != nil {
+		return dirs
+	}
+	scripts := packageScripts(tree)
+	for id, task := range turbo.Tasks {
+		if !strings.Contains(scripts[strings.TrimPrefix(id, "//#")], "turbo-go.sh") {
+			continue
+		}
+		for _, input := range task.Inputs {
+			if dir, ok := strings.CutSuffix(input, "/**"); ok && !strings.ContainsAny(dir, "*?{[!") {
+				dirs[dir] = true
+			}
+		}
+	}
+	return dirs
 }
 
 func packageScripts(tree string) map[string]string {

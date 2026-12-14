@@ -32,7 +32,6 @@ const (
 	cannotRun   = "cannot run: "
 
 	gateCopyRun = "script/index-run.sh"
-	goReadsList = "script/lib/x-go-reads.txt"
 	// the suite a green overlay leaves to the commit, tagged in lefthook.yaml
 	commitOnlyTag = "commit-only"
 	// what a green overlay already proved
@@ -329,11 +328,10 @@ func (g hookGate) copiesTheIndex() bool {
 	return g.provesItsTree() || strings.HasPrefix(asked, "git diff --cached ") && inGateCopy(then)
 }
 
-// a green dry run proves a gate for the commit after it: one that runs whole in the copy, and the go suite, whose question reads the index
-// alone. the others that ask first stay out: mods-boots reads dima's ticks and mods-test the green record, which move without the tree
+// a green dry run proves a gate for the commit after it: one that runs whole in the copy. the others that ask first stay out: mods-boots
+// reads dima's ticks and mods-test the green record, which move without the tree
 func (g hookGate) provesItsTree() bool {
-	asked, then, _ := strings.Cut(g.run, "exit 0; ")
-	return strings.HasPrefix(g.run, gateCopyRun+" ") || strings.HasPrefix(asked, "{ git show :"+goReadsList+" ") && inGateCopy(then)
+	return strings.HasPrefix(g.run, gateCopyRun+" ")
 }
 
 func inGateCopy(then string) bool {

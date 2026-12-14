@@ -28,7 +28,7 @@ Standing: read this before chasing a red cpu, and add to it when a round ends, s
 perf work stops here until a real slowdown (dima, 2026-11-11 15:13: «it is not an infinite scope»); FRM-525 and FRM-537 sit in Backlog. a new slowdown reopens with its own numbers, never from this list.
 
 - a whole vitest suite on every commit → related tests only (FRM-534, FRM-557); guard: `script/test-commit.sh` runs none when it can't judge, the suite stays at push and ci
-- the push twin on every push → only a main push carrying code (FRM-557); guard: `script/runner-twin.sh`
+- the push twin on every push → only a push carrying code, a task whose inputs did not move replayed from turbo's cache (FRM-557, FRM-740); guard: `script/runner-twin.sh`
 - a hung test child holding a commit 18 min → every test spawn carries a timeout; guard: `script/lib/git-fixture.test.ts` reds a spawn with none, and one spawning git without `gitEnv()`
 - the go suite at 386 cpu-s on the mac → fewer git ops per fixture, a slim git, `LANG` set, `-parallel 5`, the run in the linux vm (FRM-528, FRM-532, FRM-551; about 140 cpu-s a run on 11-11); guard: `script/test-cpu-budget.sh`'s line, and the siesta's «vm down» check when a run falls back to the mac
 - a slowdown found only when dima felt it → every siesta names a gate step past its budget (FRM-539, `_clio/script/gate-budgets.tsv`)

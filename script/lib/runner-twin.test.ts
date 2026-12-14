@@ -135,8 +135,17 @@ describe('runner-twin', () => {
         return { context, sha };
     };
 
-    test('a branch push runs no vitest, says so once and logs a skipped row', () => {
+    test('a branch push with code runs the push tasks on its own sha', () => {
         const { context, sha } = pushOf('script/a.ts');
+        twin(
+            context,
+            `refs/heads/lane/x ${sha} refs/heads/lane/x ${context.head}\n`,
+        );
+        expect(tested(context.dir)).toBe(sha);
+    });
+
+    test('a branch push of only .md skips, says so once and logs a skipped row', () => {
+        const { context, sha } = pushOf('docs/a.md');
         const got = twin(
             context,
             `refs/heads/lane/x ${sha} refs/heads/lane/x ${context.head}\n`,
@@ -150,6 +159,57 @@ describe('runner-twin', () => {
             'refs/heads/lane/x',
         ]);
         expect(lastRow(context.dir)[7]).toBe('test:twin:skipped');
+    });
+
+    // a new branch has no remote sha: it compares with where it left origin/main
+    test.each([
+        ['only .md', 'docs/a.md', false],
+        ['code', 'script/a.ts', true],
+    ])(
+        'a new branch of %s, read from where it left origin/main, runs: %s',
+        (_name, path, runs) => {
+            const { context, sha } = pushOf(path);
+            context.git('update-ref', 'refs/remotes/origin/main', context.head);
+            twin(
+                context,
+                `refs/heads/lane/x ${sha} refs/heads/lane/x ${zeros}\n`,
+            );
+            expect(ran(context.dir)).toBe(runs);
+        },
+    );
+
+    test('a push carrying code on two commits is refused, nothing tested', () => {
+        const { context, sha } = pushOf('script/a.ts');
+        const got = twin(
+            context,
+            `refs/heads/main ${sha} refs/heads/main ${context.head}\nrefs/heads/lane/x ${context.pushed} refs/heads/lane/x ${zeros}\n`,
+        );
+        expect(got.status).toBe(1);
+        expect(got.stderr).toContain('two commits');
+        expect(ran(context.dir)).toBe(false);
+    });
+
+    test("turbo's run summary outlives the copy, named by the tested sha", () => {
+        const { context, sha } = pushOf('script/a.ts');
+        writeFileSync(
+            join(context.repo, 'node_modules/.bin/turbo'),
+            '#!/bin/sh\nmkdir -p .turbo/runs && echo "{}" > .turbo/runs/run.json\n',
+        );
+        const got = twin(
+            context,
+            `refs/heads/main ${sha} refs/heads/main ${context.head}\n`,
+            logged(context),
+        );
+        expect(got.status, got.stderr).toBe(0);
+        const kept = readdirSync(join(context.dir, 'state/turbo-runs'));
+        expect(kept).toHaveLength(1);
+        expect(kept[0]).toMatch(new RegExp(`-${sha.slice(0, 7)}.*\\.json$`));
+    });
+
+    test('a new branch with no origin/main to compare runs the twin', () => {
+        const { context, sha } = pushOf('docs/a.md');
+        twin(context, `refs/heads/lane/x ${sha} refs/heads/lane/x ${zeros}\n`);
+        expect(tested(context.dir)).toBe(sha);
     });
 
     test('a local branch pushed to main runs the twin', () => {
@@ -220,7 +280,7 @@ describe('runner-twin', () => {
             argsOf(context.dir).trim(),
             readFileSync(join(context.dir, 'cache-dir'), 'utf8'),
         ]).toEqual([
-            'run gate:test-gate-tools gate:test-x-go gate:test-sline gate:test-herdr gate:test-clio gate:test-mods gate:test-rest --continue --output-logs=errors-only --concurrency=2',
+            'run gate:test-gate-tools gate:test-x-go gate:test-sline gate:test-herdr gate:test-clio gate:test-mods gate:test-rest --continue --output-logs=errors-only --concurrency=2 --summarize',
             join(realpathSync(context.repo), '.turbo/cache'),
         ]);
     });

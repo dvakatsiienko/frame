@@ -70,3 +70,20 @@ the same rounds at a2b0819b («fixes»: a commit's copy keeps its own vitest cac
 - against old main (8: 76.8 s, 105.3 s; 16: 157.4 s, 220.1 s): both lower, **met** (exit 7); the median about four times faster at 8 and at 16, the worst five to six times
 
 a lone commit beside a push went from 10.2 to 15.8 s at 2747bdbd to 4.1 to 4.9 s, the two fixes together; which one gave how much was not timed apart.
+
+## pushes (FRM-740)
+
+**test card:** we believe turbo's cache lets a push replay every suite whose files did not move, so the go suite and the mods' vitest can leave the commit at no cost · we test it by every frame push for 14 days after the land · we measure each push's tasks, hits and seconds from turbo's run summaries · we're right if the median push that carries code is at or under 30 s, the gate tools' tests hit the cache at 70 % or more, and ci went red at most once on a test that was a local hit
+**kill rule:** read on day 14 after the land: any of the three missed, and turbo goes away
+
+the read after: `bun run turbo:report` prints per task its runs, its hits and its seconds; `bun run turbo:report --sha <sha>` which tasks of that commit's pushes were hits. the push twin keeps each run summary in `~/.local/state/x/turbo-runs/`, and its gate log row in `gate-steps.log` as before, all cache or not.
+
+### before, 30 Nov to 14 Dec 17:20, 12 days with a row
+
+the read: `duckdb -no-agent -c ".read docs/test-drive/turbo-frame/pushes-before.sql"`.
+
+- code pushes alone: 355 ran the twin, median 40.0 s, mean 47.5 s, p90 80.6 s; 292 skipped it (a branch, or only pocket, memory or `.md`)
+- the go suite at commit (`x-go-reads`): 138 runs past 5 s, median 61.0 s; its 1,282 rows, most of them a skip, 10,798 s in all
+- the mods' vitest at commit (`mods-vitest`): 234 runs, median 10.0 s, 2,473 s in all
+- the before number: 47.5 s a code push, plus the moved suites' 13,271 s spread over those 355 pushes, 37.4 s more: **about 85 s a code push**
+- not in it: x's go suite run by `x lane commit`'s ci step on main and by hand, 82 more runs in x's cpu log, which keeps no wall seconds

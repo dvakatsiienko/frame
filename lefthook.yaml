@@ -32,17 +32,9 @@ pre-commit:
       # import graph cannot judge; the whole suite stays at push and on ci. the kill rule's lever, related_kinds in script/test-commit.sh,
       # is the one whole run left at commit
       run: script/index-run.sh --same-path script/test-commit.sh bun run test
-    x-go-reads:
-      # a staged script x/go's tests read (script/lib/x-go-reads.txt, or anything under script/lib/) runs those tests here,
-      # uncached: go's test cache cannot see a file outside the module, and ci was the first to see it (11-06, FRM-520).
-      # asked of the index before any copy is made (FRM-741). only awk's «no hit» skips the run: a list or a staged read that fails
-      # hands awk a path under script/lib/, a hit, so it runs them. the suite alone takes the machine's gate turn: the commit holds only
-      # its checkout's
-      run: >-
-        { git show :script/lib/x-go-reads.txt && printf '\n//\n' && git diff --cached --name-only --no-renames || printf '//\nscript/lib/read-failed\n'; } | awk '$0 == "//" { staged = 1; next } !staged { if (/\/$/) under[$0]; else listed[$0]; next } $0 in listed || index($0, "script/lib/") == 1 { hit = 1 } { for (dir in under) if (index($0, dir) == 1) hit = 1 } END { exit !hit }'; [ $? -ne 1 ] || exit 0; script/gate-queue.sh --gate script/index-run.sh sh -c 'cd x/go && GIT_CONFIG_GLOBAL=/dev/null GOFLAGS=-buildvcs=false ../../script/test-cpu-budget.sh --log-only x-go go test -count=1 ./...'
     cited-docs:
       # a memory file that cites a doc the review tiers read as light reds main after the push (9 runs, 11-11 and 11-18, FRM-704).
-      # only an added cite can, so a commit with none pays nothing; the test runs alone, uncached, and x-go-reads keeps the suite.
+      # only an added cite can, so a commit with none pays nothing; the test runs alone, uncached; the whole suite runs at push (FRM-740).
       # -trimpath: a fresh index copy's path never misses go's build cache. no glob: lefthook's staged list drops a deleted file
       run: git diff --cached --no-renames -- home/.claude _clio _crow ':(exclude)_clio/pocket' ':(exclude)_clio/gazette' ':(exclude)**/.scratch/**' | grep -qE '^\+.*docs/(research|test-drive)/' || exit 0; script/index-run.sh sh -c 'cd x/go && GIT_CONFIG_GLOBAL=/dev/null GOFLAGS=-buildvcs=false go test -trimpath -count=1 -run "^TestMergeAutoReadsEveryCitedDocAsMemory$" .'
     mods:
@@ -65,13 +57,6 @@ pre-commit:
       # whole tree's reds the commit (FRM-740). an edited test is left to the push: proving it would put the suites back at commit
       # asked of the index before any copy, as x reads a gate (x/go/gates.go); the proof alone takes the machine's gate turn
       run: git diff --cached --name-only --no-renames | grep -qxE 'turbo\.json|package\.json' || git diff --cached --name-only --no-renames --diff-filter=A | grep -qE '(\.test\.(ts|tsx|js)|_test\.go)$' || exit 0; script/gate-queue.sh --gate script/index-run.sh bun run turbo:proof --staged
-    mods-vitest:
-      # the vitest files beside the mods read the mods' files by path (twins.test.ts holds every twin copy equal), so no import
-      # ties a hook to them and the related run never picks them; they run on any mod change, about 3 s, and in `x mods edit test`
-      glob: "home/.claude/plugin-x/mods/**"
-      exclude:
-        - "**/*.md"
-      run: script/index-run.sh bun --bun x --no-install vitest run home/.claude/plugin-x/mods/
     fleet-hazards:
       # a stumble becomes a guard, never a note (FRM-314): a hazard line added or reworded names its guard
       glob: "home/.claude/rules/fleet-hazards*.md"
@@ -118,7 +103,8 @@ pre-push:
       # repo: a test that leans on dima's mac (a ~/ path, a git-crypt plaintext) goes red here
       # instead of on main. ~8 s, node_modules symlinked (pk-43, 2026-10-09).
       # stdin names the pushed commit: a worktree's push runs from the main checkout, so HEAD is the wrong one.
-      # only a main push carrying code runs it; a branch push and a pocket, memory or .md main push skip (FRM-557)
+      # any pushed ref carrying code runs it, a branch's too, since the commit runs no go suite and no mods vitest; a push of only
+      # pocket, memory or .md skips (FRM-557, FRM-740)
       use_stdin: true
       run: bun run test:twin
     mods-boots-raises:

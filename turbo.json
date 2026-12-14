@@ -14,12 +14,9 @@
     "globalPassThroughEnv": ["GATE_QUEUE_HELD", "TMPDIR"],
     "tasks": {
         "//#gate:test-clio": {
-            "cache": false,
-            "description": "clio's own scripts and skills; uncached: its wish-cover tests read the live pocket, which moves on most commits",
+            "description": "clio's own scripts and skills; its wish-cover tests read the pocket, which moves on most commits, so it misses often and a repeat push replays",
             "inputs": [
                 "_clio/**",
-                "!_clio/pocket/**",
-                "!_clio/gazette/**",
                 "script/**",
                 "home/.claude/**",
                 "schedule/jobs/**",
@@ -92,8 +89,7 @@
             ]
         },
         "//#gate:test-rest": {
-            "cache": false,
-            "description": "every vitest file no other push task names; uncached, its inputs the whole tree"
+            "description": "every vitest file no other push task names; its inputs every tracked file, so any change runs it and a repeat push replays"
         },
         "//#gate:test-sline": {
             "description": "sline's go tests, on the mac",
