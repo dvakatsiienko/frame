@@ -20,6 +20,7 @@ import {
     hotLate,
     hotOf,
     pacePoll,
+    restoreHotPings,
     seatDefaults,
 } from './keep-warm.ts';
 import {
@@ -113,6 +114,7 @@ export async function startSession(
     await registerOrbitTool($);
     await registerReactTools($);
     holdCap(kept.cap ?? undefined);
+    await restoreHotPings($);
     // a mid-turn reload: the turn goes on, busy, and the band keeps what only it held
     restoreTurn(kept.ended ?? undefined, kept.turn ?? undefined);
     await pruneEnded($).catch(() => undefined);

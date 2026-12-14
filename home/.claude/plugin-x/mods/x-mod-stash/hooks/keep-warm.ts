@@ -38,6 +38,8 @@ export const hotOf = (key: unknown) =>
         : undefined;
 
 const CAP = { key: 'cap', plugin: 'x-mod-stash' } as const;
+// the keep-hot pings since the last real turn, kept in `$.state` so a mod reload never re-arms a cooled thread
+const HOT_PINGS = { key: 'hotPings', plugin: 'x-mod-stash' } as const;
 
 // the band's three switches as this process holds them: 💨 afk, ⏰ the waker, 🔥 keep-hot; read through `warm`
 const loaded = () => ({
@@ -507,6 +509,7 @@ const HOT_RETRY_MS = 5 * MINUTE_MS;
 export async function restartHot($: EngineInterface, view: ViewDoors) {
     state.hotRun = {};
     state.pingsInRow = 0;
+    await $.state.set(HOT_PINGS, 0).catch(() => undefined);
     const sid = await currentId($);
     const stored = sid ? hotOf(await $.store.get(HOT + sid)) : undefined;
     state.hot = stored && { since: turn.endedAt ?? (await $.clock.now()) };
@@ -522,6 +525,9 @@ export async function hotLate($: EngineInterface, view: ViewDoors) {
     const lateMs = (await readNumber($, 'hot-late')) * MINUTE_MS;
     if (m.resetsAt - m.now > lateMs) return;
     if (turn.endedAt + CACHE_MS >= m.resetsAt) return;
+    // the same two rests as the 50-min ping: a cache past its hour, a thread that cooled
+    if (m.now - turn.endedAt >= CACHE_MS) return;
+    if (state.pingsInRow >= HOT_PINGS_IN_ROW) return;
     if (lateWindow === m.resetsAt) return;
     lateWindow = m.resetsAt;
     $.ui.log('x-mod-stash keep-hot: the last ping before the reset');
@@ -686,6 +692,11 @@ export async function armWake(
 }
 const WAKE_RETRY_MS = 5 * MINUTE_MS;
 const WAKE_TRIES = 6;
+// a start or a reload takes back the six-ping count `$.state` kept
+export async function restoreHotPings($: EngineInterface) {
+    const kept = (await $.state.get(HOT_PINGS).catch(() => undefined))?.value;
+    state.pingsInRow = typeof kept === 'number' ? kept : 0;
+}
 // a reload hands back the cap `$.state` kept
 export function holdCap(kept: StashCap | undefined) {
     cap = kept;
@@ -751,6 +762,7 @@ export async function hotAtTurnEnd($: EngineInterface, view: ViewDoors) {
             since: turn.endedAt ?? (await $.clock.now()),
         });
     state.pingsInRow = turn.pinged ? state.pingsInRow + 1 : 0;
+    await $.state.set(HOT_PINGS, state.pingsInRow).catch(() => undefined);
     await armHot($, view);
 }
 

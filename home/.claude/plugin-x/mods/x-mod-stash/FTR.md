@@ -157,13 +157,13 @@
   - and idle always counts from the thread's last turn end, whatever happened since: a 🔥 press, a mod reload, /clear, /resume, a reboot, a ping, a member's wake (a ping's or a wake's end is that last end); an end the mod cannot read counts as a dead cache, never a fresh one (FRM-729:W13)
   - proof: tests/hot.test.ts::🔥 switched on 40 minutes into an idle stretch pings 10 minutes later (+ 55 minutes at once, his prompt 20 minutes after, a member's turn at minute 30, a cache already past its hour)
 - ✅ keep hot cools and waits where a ping would be waste (FRM-729:W12)
-  - given six keep-hot pings in a row with no real turn between (about 5 h), then the thread cools: no seventh, until a real turn ends; six pings cost about one rewrite of the cache, so a parked thread stops paying past that
+  - given six keep-hot pings in a row with no real turn between (about 5 h), then the thread cools: no seventh, until a real turn, a /clear or a /resume; six pings cost about one rewrite of the cache, so a parked thread stops paying past that
   - given a ping due while the 5h window is spent, then it goes just past the reset, while the cache still lives; past its hour by then, none
   - given /clear or /resume, then the new conversation's 🔥 key is read and the ping stays 50 minutes after the thread's last turn end
   - decision: no spread for threads due at once: each ping is one small request and no harm from a crowd was measured (clio's a, 14 Dec)
   - proof: tests/hot.test.ts::a thread with no real turn cools after six pings in a row (+ a ping due in a spent 5h window, /clear and /resume at minute 30, a reload 30 minutes in, a start that cannot read the last end, a dropped ping's retry)
 - ✅ 🔥 follows its store key, idle or not
-  - given another process writes or deletes `hot:<session id>` after `session.start` (crow's start script learns its id from the registry, FRM-335; a 🌌 sessions row's 🔥 chip, FRM-499)
+  - given another process writes or deletes `hot:<session id>` after `session.start` (a 🌌 sessions row's 🔥 chip, FRM-499)
   - when the session's turn ends, or within a minute while it idles with no turn taken
   - then 🔥 ticks and the 50-minute ping is armed, counted from its last turn end, or unticks and an armed ping never fires
   - given dima switched 🔥 off on the band
@@ -206,7 +206,7 @@
   - when dima clicks 🔥
   - then it unticks and its `hot:<session id>` key holds a written `{ off: true }`, kept across a quit
   - proven live 2026-10-09 in `pnpm mods:live`: a planted `hot:<id>` whose 5h reset had passed a minute before loaded on a reload, 🔥's card read «stop keeping …» after the polls, and the key stayed; the click is harness-proven, `mods:live` cannot press
-  - decision: the 5h auto-off is gone — it cooled crow overnight; hot moves only by dima's click, crow's start script the one exception (dima, 2026-10-08, FRM-357)
+  - decision: the 5h auto-off is gone — it cooled crow overnight; hot moves only by dima's click (dima, 2026-10-08, FRM-357); every session starts on (FRM-729:W11)
   - decision: one switch per session, never shared — a ping wakes only the session it keeps warm
 - ✅ a hot session is pinged while idle
   - given 🔥 is on and the session's last turn ended 50 minutes ago

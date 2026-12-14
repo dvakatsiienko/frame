@@ -146,6 +146,17 @@ export async function settleJoins($: EngineInterface, isLanded: boolean) {
     }
     await $.store.delete(JOIN_TAKEN + sid);
 }
+// a dropped catch-up's own rows go back, and only those: a row a prompt took meanwhile stays taken by its turn
+export async function untakeJoins($: EngineInterface, ids: readonly string[]) {
+    const sid = await currentId($);
+    if (!sid || !ids.length) return;
+    const taken = idsOf(
+        await $.store.get(JOIN_TAKEN + sid).catch(() => undefined),
+    );
+    const kept = taken.filter((id) => !ids.includes(id));
+    if (kept.length) await $.store.set(JOIN_TAKEN + sid, kept);
+    else await $.store.delete(JOIN_TAKEN + sid);
+}
 // a thread that ends hands the rows it never joined back to herdr: they move to `herdr-joins/back/<sid>.jsonl` as
 // herdr wrote them, under the lock dir both sides take (`<sid>.jsonl.lock`, no compare-and-swap exists: clio's call 7);
 // a lock held elsewhere answers false, and the sweep tries again

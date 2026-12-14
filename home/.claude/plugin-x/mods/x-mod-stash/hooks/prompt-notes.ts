@@ -13,7 +13,7 @@ import {
     steerLines,
     takeSteers,
 } from './held.ts';
-import { joinsLocked, settleJoins, takeJoins } from './joins.ts';
+import { joinsLocked, settleJoins, takeJoins, untakeJoins } from './joins.ts';
 import {
     PING,
     type ViewDoors,
@@ -173,7 +173,13 @@ export async function pingCatchUp($: EngineInterface) {
     const giveBack = async () => {
         const backs = await Promise.allSettled([
             marked.length && giveBackMarks($, marked),
-            joins.length && joinsLocked(() => settleJoins($, false)),
+            joins.length &&
+                joinsLocked(() =>
+                    untakeJoins(
+                        $,
+                        joins.map((r) => r.id),
+                    ),
+                ),
         ]);
         for (const b of backs)
             if (b.status === 'rejected')

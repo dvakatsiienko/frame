@@ -419,6 +419,53 @@ test(
     },
 );
 
+// the last ping before a 5h reset keeps the same two rests as the 50-min ping
+function usageResetsIn(on: On, ms: number) {
+    const usage = {
+        rate_limits: {
+            five_hour: {
+                resets_at: Math.round((NOW + ms) / 1000),
+                used_percentage: 50,
+            },
+        },
+        written_at: Math.round(NOW / 1000),
+    };
+    on('fs.read', (_$, e) =>
+        e.path.endsWith('/cc-usage-window.json')
+            ? { value: JSON.stringify(usage) }
+            : { deny: 'no such file' },
+    );
+}
+
+test(
+    'the last ping before a reset never goes to a cache already past its hour',
+    { timeoutMs: 10_000 },
+    async ($, on) => {
+        usageResetsIn(on, 200 * MIN);
+        const s = await started($, on);
+        await endTurn($);
+        await s.clock.advance(180 * MIN);
+        await s.ui.press({ key: 'hot' });
+        await s.clock.advance(19 * MIN);
+        expect(s.pings).toEqual([]);
+    },
+);
+
+test(
+    'a cooled thread stays cooled through a mod reload',
+    { timeoutMs: 10_000 },
+    async ($, on) => {
+        const s = await started(
+            $,
+            on,
+            { [`hot:${SID}`]: { since: NOW } },
+            { ended: NOW - 10 * MIN, hotPings: 6 },
+        );
+        await s.clock.advance(60 * MIN);
+        expect(s.pings).toEqual([]);
+    },
+);
+
 // a store the start finds empty, as a new session's is
 const freshStart = new WeakSet<Record<string, unknown>>();
 
