@@ -4,7 +4,7 @@ title: 'next summon plan: frame, bytes, designer and starry lanes'
 status: open
 assignee: []
 created_date: '2026-12-09T16:06:42Z'
-updated_date: '2026-12-14T09:00:12Z'
+updated_date: '2026-12-14T09:05:54Z'
 labels:
   - s
 dependencies: []
@@ -65,4 +65,6 @@ PK-482:W1 (2026-12-14 02:32, dima): the herdr codie resumes with the keep-hot ed
 PK-482:W2 (2026-12-14 02:34, dima, o1 tick): sign FRM-686 (the messaging table) at the boot and run it last in the cc mods sweep; the snoozed mods tickets stay for later
 
 11:00 dima (10:57 on the FRM-740 link): the codie takes FRM-740 (frame on turbo) after the cc mods chunks and before the herdr redesign switch; clio seals it ahead
+
+11:05 the order (dima 11:05, FRM-740:W2877): cc mods chunks → FRM-740 turbo in frame, commits through turbo too → clio probes turbo → herdr redesign
 <!-- SECTION:NOTES:END -->
