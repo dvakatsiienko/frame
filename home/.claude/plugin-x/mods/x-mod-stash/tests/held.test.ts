@@ -206,8 +206,9 @@ test('an [answer] and a [progress] are held, and join her next turn named by the
     ]);
 });
 
-// FRM-748: a late flush pushes only a line that needs clio; the comms run's 13 late wakes were mostly status lines
-test('a [progress], an [answer] asking nothing and a parked [done] never push: the hidden row takes them', async ($, on) => {
+// FRM-748: a late flush pushes only a line that needs clio; the comms run's 13 late wakes were mostly status lines. an
+// [answer] asking nothing and a parked [done] never push; a [progress] pushes, late, at 30 min (clio's call on round 2)
+test('an [answer] asking nothing and a parked [done] take the hidden row, a [progress] pushes at 30 min', async ($, on) => {
     const w = world(on);
     w.store.set('quiet-done', false);
     await start($);
@@ -216,12 +217,17 @@ test('a [progress], an [answer] asking nothing and a parked [done] never push: t
     await ping($, '[answer] the cap is per chunk');
     w.store.set('quiet-done', true);
     await w.clock.advance(11 * MIN);
-    expect([
-        w.submitted.filter((s) => s.includes(NOTE_HEAD)),
+    const atEleven = [
+        w.submitted.filter((s) => s.includes(NOTE_HEAD)).length,
         w.appended,
+    ];
+    await w.clock.advance(20 * MIN);
+    expect([
+        atEleven,
+        w.submitted.filter((s) => s.includes(NOTE_HEAD)),
     ]).toEqual([
-        [],
-        [expect.stringMatching(/parked[\s\S]*slice B[\s\S]*the cap/)],
+        [0, [expect.stringMatching(/parked[\s\S]*the cap/)]],
+        [expect.stringMatching(/\[progress\] slice B landed/)],
     ]);
 });
 

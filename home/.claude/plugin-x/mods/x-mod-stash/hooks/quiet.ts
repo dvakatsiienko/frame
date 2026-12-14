@@ -18,6 +18,7 @@ export const HERDR_WORDS_HEAD = {
 } as const;
 // the short wait of a riding line that needs clio: an [answer] to her question, a stop, crow's
 const SHORT_RIDE_MIN = 2;
+const PROGRESS_LATE_MIN = 30;
 export const MESSAGE_KINDS = [
     {
         does: 'a question for the receiver',
@@ -319,10 +320,10 @@ export function quietSenderLine(
 // a member stopping its work: a pace stop, the 5h limit, «I stop here»
 // a stop is the member's own, so the mod's feature names («the 5h limit banner», «pace stop») say none
 const MEMBER_STOP =
-    /(?:\bpace stop at \d|\b(?:I['’]m|I am)[ \t]+stopping\b|\b(?:stopping|pausing)[ \t]+(?:for|at|until|till|here|now)\b|\bresum(?:e|ing)[ \t]+at[ \t]+\d|\bI stop (?:here|now)\b|\bI(?:['’]ve| have)?[ \t]+(?:hit|reached)[ \t]+(?:the|my)[ \t]+(?:5h|five-hour|weekly)[ \t]+(?:limit|cap)\b)/iu;
+    /(?:\bpace stop at \d|\b(?:I['’]m|I am)[ \t]+(?:stopping|on hold)\b|(?:^|[.;:,\]][ \t]*)(?:stopping|pausing|halting)[ \t]+(?:for|at|until|till|here|now)\b|\btaking a break\b|\bout of (?:usage|window|tokens)\b|\bback at[ \t]+\d|\bresum(?:e|ing)[ \t]+at[ \t]+\d|\bI stop (?:here|now)\b|\bI(?:['’]ve| have)?[ \t]+(?:hit|reached)[ \t]+(?:the|my)[ \t]+(?:5h|five-hour|weekly)[ \t]+(?:limit|cap)\b)/iu;
 // a line dima asked the member to pass on: «dima asked me to tell you», «his ask to tell clio»
 const DIMA_RELAY =
-    /\bdima(?:['’]s)?\b[^.\n]{0,24}\b(?:asked|asks|wants|ask)\b(?:[ \t]+(?:me|us|you))?[ \t]+to[ \t]+(?:tell|pass|relay|let|know|hear|see)\b/iu;
+    /\bdima(?:['’]s)?\b[^.\n]{0,24}\b(?:asked|asks|wants|ask|says|said)\b(?:[ \t]+(?:me|us|you))?[ \t]+to[ \t]+(?:tell|pass|relay|let|know|hear|see)\b|\bfrom dima[ \t]*:/imu;
 // the member's own park, never a feature named «parked wake»
 const PARKED_LINE =
     /(?:\bI(?:['’]m| am)?[ \t]+(?:park|parked|parking)\b|\bparked[ \t]+(?:until|till|on)\b|\bparking[ \t]+(?:here|now)\b)/iu;
@@ -354,7 +355,10 @@ export function rideWaitMs(
     if (row && kindsOff.includes(row.kind)) return undefined;
     if (isNeedingClio(ping.text, ping.from)) return SHORT_RIDE_MIN * 60_000;
     if (!row || PARKED_LINE.test(ownWords(ping.text))) return undefined;
-    if (['answer', 'ask', 'progress'].includes(row.kind)) return undefined;
+    if (['answer', 'ask'].includes(row.kind)) return undefined;
+    // a [progress] no rule reads still reaches her, late: the word lists are the fast path, never the only one (clio's
+    // call on sixth sense round 2)
+    if (row.kind === 'progress') return PROGRESS_LATE_MIN * 60_000;
     return row.waitMin === undefined ? quietWaitMs : row.waitMin * 60_000;
 }
 // advising the tag that just held would send them round again

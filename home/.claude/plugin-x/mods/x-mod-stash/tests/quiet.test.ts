@@ -211,7 +211,7 @@ test('[answer] and [progress] are kinds that ride, and push only when they need 
     ).toEqual([
         ['answer', undefined, undefined],
         ['answer', undefined, 2 * 60_000],
-        ['progress', undefined, undefined],
+        ['progress', undefined, 30 * 60_000],
         ['progress', undefined, 2 * 60_000],
         ['done', undefined, 10 * 60_000],
         ['done', undefined, undefined],
@@ -234,6 +234,12 @@ for (const [text, from] of [
     ['[progress] stopping for the 5h cap, resume at 21:10', 'codie'],
     ['[progress] dima wants you to know the vm is down', 'codie'],
     ['[progress] pausing until the vm is back', 'codie'],
+    ['[progress] taking a break till 22:00, the 5h window is spent', 'codie'],
+    ['[progress] out of usage, back at 21:10', 'codie'],
+    ['[progress] halting here: the weekly cap is hit', 'codie'],
+    ["[progress] I'm on hold until the 5h reset at 23:00", 'codie'],
+    ['[progress] dima says to tell you the vm is down', 'codie'],
+    ['[progress] from dima: drop slice C', 'codie'],
 ] as const)
     test(`a line that needs clio rides 2 min whatever its tag: «${text}»`, () => {
         expect(rideWaitMs({ from, text }, 10 * 60_000, [])).toBe(2 * 60_000);
@@ -469,4 +475,18 @@ test('a [done] naming the parked wake is a middle [done], never a parked line', 
             [],
         ),
     ).toBe(10 * 60_000);
+});
+
+// sixth sense round 2: «stopping for» inside a report is no stop, so the line keeps the [progress] row's late wait
+test('a [progress] that reports a stop in its work keeps the late wait', () => {
+    expect(
+        rideWaitMs(
+            {
+                tag: 'progress',
+                text: '[progress] the hook kept stopping for no reason, fixed',
+            },
+            10 * 60_000,
+            [],
+        ),
+    ).toBe(30 * 60_000);
 });
