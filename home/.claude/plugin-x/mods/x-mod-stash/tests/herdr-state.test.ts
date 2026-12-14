@@ -634,6 +634,36 @@ test('exit 3: a join into an idle thread reads waiting and starts no turn, then 
     ]);
 });
 
+test('a keep-hot ping due while a quill message waits carries it in, joined at its end (FRM-729:W10)', async ($, on) => {
+    const s = await session($, on);
+    await say($);
+    await endTurn($);
+    s.files.set(JOINS, row('j1', 'while you idled'));
+    await s.clock.advance(50 * 60_000);
+    const sent = [...s.sent];
+    await endTurn($);
+    expect([sent, s.read(A)?.joins.joined]).toEqual([
+        [expect.stringContaining('«while you idled»')],
+        ['j1'],
+    ]);
+});
+
+test('a quill message a ping turn carries lands once, though his prompt meets that turn', async ($, on) => {
+    const s = await session($, on);
+    await say($);
+    await endTurn($);
+    s.files.set(JOINS, row('j1', 'while you idled'));
+    await s.clock.advance(50 * 60_000);
+    await say($, 'and one more thing');
+    await step($);
+    await endTurn($);
+    await say($, 'next');
+    const carried = [...s.sent, ...s.contexts.flat()].filter((l) =>
+        l.includes('«while you idled»'),
+    );
+    expect(carried).toHaveLength(1);
+});
+
 test('exit 4: a thread that ends hands its waiting joins back as herdr wrote them, the joined ones not', async ($, on) => {
     const s = await session($, on);
     s.files.set(JOINS, row('j1', 'took'));

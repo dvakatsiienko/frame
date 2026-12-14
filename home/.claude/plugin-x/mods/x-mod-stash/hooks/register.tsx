@@ -11,7 +11,9 @@ import { joinsLocked, settleJoins } from './joins.ts';
 import {
     capAtMeasure,
     capAtTurnEnd,
+    holdCatchUp,
     hotAtTurnEnd,
+    restartHot,
     seatDefaults,
 } from './keep-warm.ts';
 import { turnEnded } from './orbit.ts';
@@ -22,7 +24,7 @@ import {
     marksRead,
     saveOrbit,
 } from './orbit-store.ts';
-import { composePrompt } from './prompt-notes.ts';
+import { composePrompt, pingCatchUp } from './prompt-notes.ts';
 import { quietCommand, quietDeliveryTest } from './quiet-commands.ts';
 import { receiveMessage } from './quiet-receive.ts';
 import {
@@ -80,6 +82,7 @@ async function isLogOn($: EngineInterface) {
 export const register: Register = (on) => {
     // session.start fires at startup and again on every hot reload; the classic event only at startup
     on('session.start', async ($, e, next) => {
+        holdCatchUp(() => pingCatchUp($));
         await startSession($, e.cwd, viewDoors($));
         await keepShelf($);
         await restoreRow($);
@@ -284,6 +287,7 @@ export const register: Register = (on) => {
         await keepShelf($);
         await load($);
         await seatDefaults($, viewDoors($), true).catch(() => undefined);
+        await restartHot($, viewDoors($));
         return r;
     });
 

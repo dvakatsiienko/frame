@@ -92,6 +92,8 @@ export type TurnStarter =
 // what the mod's own prompt was for
 export type TurnModReason =
     | 'keep-hot'
+    // a due keep-hot ping that found his words waiting and carried them in (FRM-729:W10)
+    | 'catch-up'
     | 'pace'
     | 'waker'
     | 'tick'

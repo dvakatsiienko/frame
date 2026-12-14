@@ -139,6 +139,51 @@ export async function takeLaneSteers($: EngineInterface) {
         }),
     };
 }
+// the clock rides every prompt, so a reply's 📄 stamp copies it instead of guessing
+async function clockLine($: EngineInterface) {
+    const at = new Date(await $.clock.now());
+    const offset = -at.getTimezoneOffset() / 60;
+    return `now ${at.toTimeString().slice(0, 5)} UTC${offset >= 0 ? '+' : ''}${offset}`;
+}
+export const CATCH_UP_HEAD =
+    'x-mod-stash keep-hot: dima left these for this idle thread, and its keep-hot ping carries them in; take them as his prompt.';
+// a due keep-hot ping's catch-up (FRM-729:W10): his ticks and his ready herdr rows (a quill message, an annotation, a
+// reaction) taken as a prompt would take them, put in the text, since the mod's own prompt skips its prompt.submit hook;
+// nothing waiting, nothing taken
+export async function pingCatchUp($: EngineInterface) {
+    await absorbMarks($, isTypedHere);
+    const isOn = await turnParts($);
+    const marked = isOn('stash.orbit')
+        ? await takeMarks($, (o) => o.asks.filter(isFresh))
+        : [];
+    const joins = await joinsLocked(() => takeJoins($)).catch(() => []);
+    const giveBack = async () => {
+        const backs = await Promise.allSettled([
+            marked.length && giveBackMarks($, marked),
+            joins.length && joinsLocked(() => settleJoins($, false)),
+        ]);
+        for (const b of backs)
+            if (b.status === 'rejected')
+                $.ui.log(
+                    `x-mod-stash keep-hot: a catch-up's take was not given back: ${errorText(b.reason)}`,
+                );
+    };
+    if (!marked.length && !joins.length) return undefined;
+    const notes = slipstreamNotes({
+        asks: marked,
+        rows: joins,
+        tickSentence: tickSentence(await orbitTexts($), marked.length),
+    });
+    return {
+        giveBack,
+        text: [
+            CATCH_UP_HEAD,
+            await clockLine($),
+            ...(warm.afk && isOn('stash.afk') ? [AWAY_NOTE] : []),
+            ...notes,
+        ].join('\n\n'),
+    };
+}
 // everything a prompt carries: dima's marks and steers, the orbit and lane notes, held pings, joins, the wind
 export async function composePrompt(
     $: EngineInterface,
@@ -175,10 +220,7 @@ export async function composePrompt(
     await startTurn($, isUser, e.text === PING, () => prepareTurn(view));
     // herdr's spinner and antenna's dot read working from the state file, so a turn's start writes it at once
     await keepShelf($);
-    // the clock rides every prompt, so a reply's 📄 stamp copies it instead of guessing
-    const at = new Date(await $.clock.now());
-    const offset = -at.getTimezoneOffset() / 60;
-    const clock = `now ${at.toTimeString().slice(0, 5)} UTC${offset >= 0 ? '+' : ''}${offset}`;
+    const clock = await clockLine($);
     // only dima's own prompt carries his marks; each joins once and locks until the turn ends
     await absorbMarks($, isTypedHere);
     await currentOrbit($);

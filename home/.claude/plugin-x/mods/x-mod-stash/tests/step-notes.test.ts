@@ -51,6 +51,72 @@ test('a keep-hot ping turn never takes a tick', async ($, on) => {
     expect((r.context ?? []).join('\n')).not.toMatch(/accepted/);
 });
 
+test('a keep-hot ping due while his tick waits carries it in as a real turn (FRM-729:W10)', async ($, on) => {
+    const w = world(on);
+    await start($);
+    const ui = await board($);
+    await add($, ['push FRM-1', 'yes']);
+    await endTurn($);
+    await ui.press({ key: 'orbit:accepted:o1' });
+    await w.clock.advance(50 * 60_000);
+    expect(w.sent).toEqual([
+        expect.stringMatching(
+            /keep-hot ping carries them in[\s\S]*o1 🛎️ accepted/,
+        ),
+    ]);
+});
+
+test('a catch-up carries his tick once: the next ping in a row is the one-character one', async ($, on) => {
+    // a slow poll over 100 min of mock time
+    on('env.get', (_$, e) => ({
+        value: e.name === 'X_STASH_POLL_MS' ? String(10 * 60_000) : '/home',
+    }));
+    const w = world(on);
+    await start($);
+    const ui = await board($);
+    await add($, ['push FRM-1', 'yes']);
+    await endTurn($);
+    await ui.press({ key: 'orbit:accepted:o1' });
+    await w.clock.advance(50 * 60_000);
+    await endTurn($);
+    await w.clock.advance(50 * 60_000);
+    expect(w.sent).toEqual([
+        expect.stringMatching(/o1 🛎️ accepted/),
+        expect.stringContaining('keep-hot ping: answer with one character'),
+    ]);
+});
+
+// the want line (spec § slice G, exit 5): dima away, his tick waits, the ping wakes the thread with its pick to act
+// on and the tick taken; the model's own act on it is no harness's to run
+test('dima away: a ticked ask waits, the ping carries its pick in and the tick reads taken', async ($, on) => {
+    const w = world(on);
+    await start($);
+    const ui = await board($);
+    await add($, ['the bird file', 'write pelican to bird.txt']);
+    await endTurn($);
+    await ui.press({ key: 'orbit:accepted:o1' });
+    await w.clock.advance(50 * 60_000);
+    const step = await $.tool.call({ command: 'ls', tool: 'Bash' });
+    expect([w.sent, /accepted/.test((step.context ?? []).join('\n'))]).toEqual([
+        [expect.stringContaining('(your pick: write pelican to bird.txt)')],
+        false,
+    ]);
+});
+
+test('a catch-up the engine drops gives his tick back to his next prompt', async ($, on) => {
+    const w = world(on);
+    await start($);
+    const ui = await board($);
+    await add($, ['push FRM-1', 'yes']);
+    await endTurn($);
+    await ui.press({ key: 'orbit:accepted:o1' });
+    w.prompts.isDropped = true;
+    await w.clock.advance(50 * 60_000);
+    w.prompts.isDropped = false;
+    await say($, 'next');
+    expect(joined(w.contexts)).toEqual([expect.stringMatching(/o1/)]);
+});
+
 test('a ping turn a reload kept in state still takes no tick', async ($, on) => {
     world(on);
     // a fresh module after a mid-turn reload: its own flag is the default, the ping turn lives on in $.state

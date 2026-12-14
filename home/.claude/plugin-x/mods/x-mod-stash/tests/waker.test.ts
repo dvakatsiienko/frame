@@ -139,6 +139,24 @@ test('with the waker on, a session stopped on the cap gets one resume at the res
     expect([s.resumes.length, await row($)]).toEqual([1, 'waker']);
 });
 
+// a keep-hot ping that ends on an error at a nearly full window is no stop of the session's own: the waker leaves it be
+test('a keep-hot ping ending on an error at 96 % gets no resume at the reset', async ($, on) => {
+    const s = await session(
+        $,
+        on,
+        { [`hot:${SID}`]: { since: NOW }, waker: { on: true } },
+        NOW,
+        NOW + 70 * MIN,
+        '',
+        96,
+    );
+    await endTurn($, '', 'answer');
+    await s.clock.advance(50 * MIN);
+    await endTurn($, '', 'error');
+    await s.clock.advance(25 * MIN);
+    expect(s.resumes).toEqual([]);
+});
+
 // H6 of the FRM-703 hunt: the reset was spent before the send, so a dropped resume was never tried again
 test('a resume the engine drops at the reset is tried again', async ($, on) => {
     const s = await session($, on, { waker: { on: true } });

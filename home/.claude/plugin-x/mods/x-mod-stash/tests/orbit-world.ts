@@ -119,8 +119,11 @@ export function world(on: On, files: Record<string, string> = {}) {
     });
     // a test flips it to drop the next prompts, as another plugin's hook would
     const prompts = { isDropped: false };
+    // the mod's own prompts' texts, a ping's included, in order
+    const sent: string[] = [];
     on('prompt.submit', (_$, e) => {
         if (prompts.isDropped) return { drop: 'planted' };
+        if (e.origin?.kind === 'plugin') sent.push(e.text);
         contexts.push([...(e.context ?? [])]);
         return { text: e.text };
     });
@@ -144,7 +147,17 @@ export function world(on: On, files: Record<string, string> = {}) {
     on('classic.Stop', () => ({}));
     on('tool.call', () => ({ result: {}, text: 'done' }));
     on('skill.prompt', (_$, e) => ({ text: e.text }));
-    return { appended, clock, contexts, files, panes, prompts, store, taps };
+    return {
+        appended,
+        clock,
+        contexts,
+        files,
+        panes,
+        prompts,
+        sent,
+        store,
+        taps,
+    };
 }
 
 export const start = ($: Engine) =>

@@ -187,6 +187,100 @@ test(
     },
 );
 
+// W9's clock (FRM-729, spec § slice G exit 2): the ping counts from the last real turn's end, whoever started it
+const pingsAt = async (
+    s: { clock: { advance: (ms: number) => Promise<void> }; pings: string[] },
+    ms: number,
+) => {
+    await s.clock.advance(ms - 1000);
+    const before = s.pings.length;
+    await s.clock.advance(1000);
+    return [before, s.pings.length];
+};
+
+test(
+    '🔥 switched on 40 minutes into an idle stretch pings 10 minutes later',
+    { timeoutMs: 10_000 },
+    async ($, on) => {
+        const s = await started($, on);
+        await endTurn($);
+        await s.clock.advance(40 * MIN);
+        await s.ui.press({ key: 'hot' });
+        expect(await pingsAt(s, 10 * MIN)).toEqual([0, 1]);
+    },
+);
+
+test(
+    '🔥 switched on 55 minutes into an idle stretch pings at once',
+    { timeoutMs: 10_000 },
+    async ($, on) => {
+        const s = await started($, on);
+        await endTurn($);
+        await s.clock.advance(55 * MIN);
+        await s.ui.press({ key: 'hot' });
+        await s.clock.advance(1000);
+        expect(s.pings.length).toBe(1);
+    },
+);
+
+test(
+    "his prompt 20 minutes after 🔥 goes on counts the next ping from that turn's end",
+    { timeoutMs: 10_000 },
+    async ($, on) => {
+        const s = await started($, on);
+        await s.ui.press({ key: 'hot' });
+        await endTurn($);
+        await s.clock.advance(20 * MIN);
+        await $.prompt.submit({
+            origin: { kind: 'composer' },
+            text: 'go',
+            wait: false,
+        });
+        await s.clock.advance(5 * MIN);
+        await endTurn($);
+        expect(await pingsAt(s, 50 * MIN)).toEqual([0, 1]);
+    },
+);
+
+test(
+    "a member's turn at minute 30 moves the next ping to minute 80",
+    { timeoutMs: 10_000 },
+    async ($, on) => {
+        const s = await started($, on);
+        await s.ui.press({ key: 'hot' });
+        await endTurn($);
+        await s.clock.advance(30 * MIN);
+        await $.prompt.submit({
+            origin: { kind: 'peer-send-message' } as never,
+            text: '[done] step 3',
+            wait: false,
+        });
+        await endTurn($);
+        expect(await pingsAt(s, 50 * MIN)).toEqual([0, 1]);
+    },
+);
+
+test(
+    "/clear drops the old conversation's armed ping and counts 50 minutes from the clear",
+    { timeoutMs: 10_000 },
+    async ($, on) => {
+        on('command.run', () => ({ text: '' }));
+        const s = await started($, on);
+        await s.ui.press({ key: 'hot' });
+        await endTurn($);
+        await s.clock.advance(30 * MIN);
+        await $.command.run({
+            args: '',
+            command: 'clear',
+            origin: { kind: 'composer' },
+            presentation: { columns: 80, isFullscreen: false },
+        });
+        await s.clock.advance(20 * MIN);
+        const atOld = s.pings.length;
+        expect([atOld, ...(await pingsAt(s, 30 * MIN))]).toEqual([0, 0, 1]);
+    },
+);
+
 // a store the start finds empty, as a new session's is
 const freshStart = new WeakSet<Record<string, unknown>>();
 

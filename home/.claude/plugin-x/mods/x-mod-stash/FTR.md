@@ -162,7 +162,7 @@
   - then nothing is sent
   - given ⏰ is on and a session's last main turn ended on the cap
   - when the reset passes
-  - then that session gets one resume prompt; a session that stopped for any other reason gets nothing
+  - then that session gets one resume prompt; a session that stopped for any other reason gets nothing, and a keep-hot ping stopped on the cap is no stop of the thread's own: it gets nothing (FRM-729:W12; tests/waker.test.ts::a keep-hot ping ending on an error at 96 % gets no resume at the reset)
   - given the resume went out
   - when the mod reloads or the clock runs on
   - then no second resume goes for that reset
@@ -199,7 +199,14 @@
   - given 🔥 is on and the session's last turn ended 50 minutes ago
   - when no turn has started since
   - then x-mod-stash submits one short ping that asks for a one-character reply, and the ping is logged
-  - decision: the ping's origin is `plugin`, not `composer`, so it never carries dima's marked asks
+  - decision: the ping's origin is `plugin`, not `composer`; a one-character ping takes none of dima's marks or herdr rows, which wait for a real turn
+- ✅ a due ping carries in what waits for the thread (FRM-729:W7, W10)
+  - given 🔥 is on, the ping is due, and dima left something for the idle thread: a ticked or replayed orbit ask, a quill message ready to join, an annotation or a reaction in herdr
+  - then the ping becomes a real turn whose prompt carries them as his prompt would, in the slipstream's words, and the turn takes them: his marks lock, the herdr rows read joined once it ends
+  - given the engine drops or refuses that prompt, then every item it took goes back for the next turn
+  - given nothing waits, then the one-character ping goes as before
+  - decision: the turn log names it `catch-up`, not `keep-hot`, so the fleet stats count it as a real wake
+  - proof: tests/step-notes.test.ts::a keep-hot ping due while his tick waits carries it in as a real turn (+ a catch-up the engine drops gives his tick back); tests/herdr-state.test.ts::a keep-hot ping due while a quill message waits carries it in, joined at its end
 - ✅ a busy session is never pinged
   - given 🔥 is on and a turn is running at the 50-minute mark
   - then no ping is sent, and the clock restarts when that turn ends

@@ -21,9 +21,9 @@ import {
     selfRecord,
 } from './session-identity.ts';
 import { partsShown, readNumber } from './settings-store.ts';
-import { isTurnBusy, selfSubmit, turn } from './turn.ts';
+import { type SubmitOutcome, isTurnBusy, selfSubmit, turn } from './turn.ts';
 import { paceMeterOf } from './usage.ts';
-import { resetObject } from './util.ts';
+import { errorText, resetObject } from './util.ts';
 
 // 💨 and ⏰, fleet-wide: keep-warm writes them, the wiring copies them into the fleet's shelf
 export const AFK_KEY = 'afk';
@@ -152,6 +152,36 @@ export const MINUTE_MS = 60_000;
 const CACHE_MS = 60 * MINUTE_MS;
 export const PING =
     'x-mod-stash keep-hot ping: answer with one character, nothing else.';
+// what waits for the thread when its ping is due (FRM-729:W10): his ready herdr rows and his ticks, taken, as one
+// prompt's text, with the door that puts them back; the wiring composes it, since this owner may not import a feature
+export type CatchUp = () => Promise<
+    { giveBack: () => Promise<void>; text: string } | undefined
+>;
+let catchUp: CatchUp | undefined;
+export const holdCatchUp = (compose: CatchUp) => {
+    catchUp = compose;
+};
+// a due ping that finds his words waiting becomes a real turn carrying them; else it stays the one-character ping
+async function sendPing($: EngineInterface, view: ViewDoors) {
+    const waiting = await catchUp?.().catch((err: unknown) => {
+        $.ui.log(
+            `x-mod-stash keep-hot: the catch-up was not read: ${errorText(err)}`,
+        );
+        return undefined;
+    });
+    if (!waiting)
+        return selfSubmit($, 'keep-hot', PING, true, () => prepareTurn(view));
+    $.ui.log('x-mod-stash keep-hot: the ping carries what waited');
+    const outcome: SubmitOutcome = await selfSubmit(
+        $,
+        'catch-up',
+        waiting.text,
+        false,
+        () => prepareTurn(view),
+    );
+    if (outcome !== 'landed') await waiting.giveBack();
+    return outcome;
+}
 // a few seconds past the reset, so the window has turned before the resume goes out
 export const WAKE_SLACK_MS = 5000;
 // the window this process already sent its last ping in: a refused one never retries every poll
@@ -422,14 +452,21 @@ export async function armHot($: EngineInterface, view: ViewDoors) {
         if (!(await partsShown($))('stash.hot')) return;
         if (await isWindowSpent($)) return;
         $.ui.log('x-mod-stash keep-hot: pinged the idle session');
-        const outcome = await selfSubmit($, 'keep-hot', PING, true, () =>
-            prepareTurn(view),
-        );
+        const outcome = await sendPing($, view);
         // a ping that never went in tries again one interval on, never in a loop at once
         if (outcome === 'landed' || !state.hot) return;
         state.hot = { since: await $.clock.now() };
         await armHot($, view);
     });
+}
+
+// a /clear or a /resume moves to another conversation: the old one's armed ping goes, and 🔥 counts from now
+export async function restartHot($: EngineInterface, view: ViewDoors) {
+    state.hotRun = {};
+    const sid = await currentId($);
+    const stored = sid ? hotOf(await $.store.get(HOT + sid)) : undefined;
+    state.hot = stored && { since: await $.clock.now() };
+    await armHot($, view);
 }
 
 // a cache that would die before the reset gets one last ping; that ping's own turn puts it past the reset, so it fires once
@@ -444,9 +481,7 @@ export async function hotLate($: EngineInterface, view: ViewDoors) {
     if (lateWindow === m.resetsAt) return;
     lateWindow = m.resetsAt;
     $.ui.log('x-mod-stash keep-hot: the last ping before the reset');
-    const outcome = await selfSubmit($, 'keep-hot', PING, true, () =>
-        prepareTurn(view),
-    );
+    const outcome = await sendPing($, view);
     if (outcome !== 'landed') await armHot($, view);
 }
 
@@ -626,8 +661,9 @@ export async function capAtTurnEnd(
             : undefined;
     // the signals rank: the entry's typed field or its words, the answer's words, then a 5h window this full
     const isFull = (fiveHourPercent ?? 0) >= CAP_FULL_PERCENT;
+    // a keep-hot ping stopped on the cap leaves no work to resume: the waker never prods an idle thread for it
     cap =
-        isError && (read || CAPPED.test(answer) || isFull)
+        !turn.pinged && isError && (read || CAPPED.test(answer) || isFull)
             ? { resetsAt: resetOf(read?.resetsAt, await $.clock.now()) }
             : undefined;
     await $.state.set(CAP, cap ?? null).catch(() => undefined);
@@ -687,6 +723,7 @@ export async function forgetWarm(
 export function resetKeepWarm() {
     resetObject(state, loaded());
     lateWindow = undefined;
+    catchUp = undefined;
     isPaceSending = false;
     paceUnsaved = undefined;
     isPaceSeatHeld = false;

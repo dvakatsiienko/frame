@@ -28,7 +28,10 @@ export async function session($: Engine, on: On) {
     const contexts: string[][] = [];
     const logs: string[] = [];
     const state = new Map<string, unknown>();
+    // the mod's own prompts' texts, a ping's included, in order
+    const sent: string[] = [];
     on('prompt.submit', (_$, e) => {
+        if (e.origin?.kind === 'plugin') sent.push(e.text);
         contexts.push([...(e.context ?? [])]);
         return { text: e.text };
     });
@@ -235,6 +238,7 @@ export async function session($: Engine, on: On) {
         },
         reads,
         refused,
+        sent,
         setSid: (next: string) => {
             sid = next;
         },
