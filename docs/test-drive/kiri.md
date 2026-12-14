@@ -1,7 +1,7 @@
 ---
 status: live
 until: 2026-12-19
-kill-read: 2026-12-12
+kill-read: 2026-12-12 — read 14 Dec: no failure logged against colima and no real-use round since day 0, so the rule did not fire; kept to its until
 dies-when: the verdict line below is written
 ---
 
