@@ -122,12 +122,21 @@ test("the hook's typecheck misses once herdr's own types change", () => {
 test("the hook's typecheck misses on the same tree once its staged list differs", () => {
     const repo = typecheckRepo();
     writeFileSync(join(repo, 'next.ts'), 'export const next = 1;\n');
-    execFileSync('git', ['add', 'next.ts'], { cwd: repo, env });
-    execFileSync('git', ['commit', '-q', '-m', 'next'], { cwd: repo, env });
+    execFileSync('git', ['add', 'next.ts'], {
+        cwd: repo,
+        env,
+        timeout: 10_000,
+    });
+    execFileSync('git', ['commit', '-q', '-m', 'next'], {
+        cwd: repo,
+        env,
+        timeout: 10_000,
+    });
     typecheck(repo);
     execFileSync('git', ['reset', '-q', '--soft', 'HEAD~1'], {
         cwd: repo,
         env,
+        timeout: 10_000,
     });
 
     const run = typecheck(repo);
