@@ -87,3 +87,13 @@ the read: `duckdb -no-agent -c ".read docs/test-drive/turbo-frame/pushes-before.
 - the mods' vitest at commit (`mods-vitest`): 234 runs, median 10.0 s, 2,473 s in all
 - the before number: 47.5 s a code push, plus the moved suites' 13,271 s spread over those 355 pushes, 37.4 s more: **about 85 s a code push**
 - not in it: x's go suite run by `x lane commit`'s ci step on main and by hand, 82 more runs in x's cpu log, which keeps no wall seconds
+
+### the commit's typecheck and tests through turbo, 14 Dec (slice 07)
+
+the commit's two whole-tree gates are turbo tasks in the index copy: `typecheck` keyed on every tracked file but prose and the pocket, plus herdr's types; `test:commit` on every tracked file, the staged list and the branch. a tree an earlier green read replays: a `--dry` then its commit, a commit retried after a red message, a prose or pocket commit's typecheck.
+
+- before, 30 Nov to 14 Dec, frame's green commits in `gate-steps.log`: typecheck 1,487 runs, median 3 s, p90 5 s; the related tests 1,472 runs, median 4 s, p90 10 s
+- a replay, 14 Dec 19:00, load 20: typecheck 1.2 to 2.0 s, the related tests 1.3 s, the index copy included
+- a miss costs turbo's hashing on top, under 1 s at that load
+
+**trace-based test picking (turbo 2.11.14, experimental): dropped for now.** one run, 14 Dec 18:54: `TURBO_EXPERIMENTAL_TRACE=1 turbo trace affected --changed script/lib/turbo-tasks.ts --json` took 1.0 s and picked 590 tests (435 vitest files, 346 of them only because a name matched, 97 it could not read; 146 go tests by file), where `vitest related` picks one file in 0.5 s. it reads none of frame's `bun`-run test tasks (6 uncovered, the commit's own among them). the related pick stays; a later turbo release earns one rerun of the same line.
