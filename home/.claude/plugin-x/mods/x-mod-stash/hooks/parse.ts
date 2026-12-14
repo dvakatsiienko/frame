@@ -354,11 +354,18 @@ export function roundOf(message: string) {
 // trail a lane's chunks (herdr lane 2's slices 4 and 5 counted as one under FRM-625). a ticket counts paired with its
 // slice, in the lead or first in the brackets after the sha, never one the line only mentions («fixes the FRM-617
 // regression»); a part it leaves out falls to the record, a lone slice to the lane's key of that slice. a lettered slice («6b») is a chunk of its own: 18 Nov's
-// «slice 6b» and «slice 12c» missed the digits-only pattern and ran on under the record's ticket to a false «round 6»
+// «slice 6b» and «slice 12c» missed the digits-only pattern and ran on under the record's ticket to a false «round 6»;
+// so is a slice named by one letter, FRM-591's «(FRM-591, slice E)», whose rounds ran on to a false «round 8» (11 Dec)
 export function roundChunkOf(message: string) {
     const line = message.trimStart().split('\n', 1)[0] ?? '';
-    const paired = line.match(/\b((?:FRM|BYT)-\d+)\s+slice\s+0*(\d+[a-z]?)\b/i);
-    if (paired) return { slice: paired[2]?.toLowerCase(), ticket: paired[1] };
+    const paired = line.match(
+        /\b((?:FRM|BYT)-\d+),?\s+slice\s+(?:0*(\d+[a-z]?)|([a-z]))\b/i,
+    );
+    if (paired)
+        return {
+            slice: (paired[2] ?? paired[3])?.toLowerCase(),
+            ticket: paired[1],
+        };
     const lead = line.match(LEAD_HEAD)?.[0] ?? '';
     // crew-dna's own shape names it after the sha, «round 2 on 1f5a6e15 (FRM-582, on origin)»: a codie walking several
     // chunks under one record counted them all on the record's ticket, a false «round 4 … past the cap» (3 Dec 17:25)
@@ -366,7 +373,11 @@ export function roundChunkOf(message: string) {
         .match(/\bon\s+\**[0-9a-f]{7,40}\**\s*\(\s*((?:FRM|BYT)-\d+)\b/i)?.[1]
         ?.toUpperCase();
     return {
-        slice: line.match(/\bslice\s+0*(\d+[a-z]?)\b/i)?.[1]?.toLowerCase(),
+        slice: line
+            .match(/\bslice\s+(?:0*(\d+[a-z]?)|([a-z]))\b/i)
+            ?.slice(1)
+            .find(Boolean)
+            ?.toLowerCase(),
         ticket: ticketOf(lead) ?? named,
     };
 }
@@ -378,6 +389,18 @@ export const severeOf = (message: string) => {
 };
 
 export const ROUND_CAP = 3;
+// a ticket's slices together: three slices each at the cap, so one looping across slices still reaches dima (FRM-748)
+export const TICKET_ROUND_CAP = 3 * ROUND_CAP;
+// what a cap counts: one chunk, or every slice of its ticket
+export type RoundScope = { cap: number; where: string };
+export const CHUNK_SCOPE = {
+    cap: ROUND_CAP,
+    where: 'in this chunk',
+} as const satisfies RoundScope;
+export const TICKET_SCOPE = {
+    cap: TICKET_ROUND_CAP,
+    where: "across this ticket's slices",
+} as const satisfies RoundScope;
 // the count only signals and refuses nothing (FRM-504:W49: a block stops everyone); past the cap the coordinator decides,
 // `untold` the reason her line did not go
 // `unknown`: the chunk's rounds whose line named no «P0/P1: n», never called ones with a P0 or P1 (FRM-656)
@@ -387,21 +410,22 @@ export function roundLine(
     unknown = 0,
     untold?: string,
     isUncounted = false,
+    scope: RoundScope = CHUNK_SCOPE,
 ) {
-    if (count < ROUND_CAP) return undefined;
+    const { cap, where } = scope;
+    if (count < cap) return undefined;
     const known = count - unknown;
     const head = unknown
-        ? `round ${count} in this chunk not known clean (${known ? `${known} with a P0 or P1, ` : ''}${unknown} unknown: no «P0/P1: n» in the line)`
-        : `round ${count} with a P0 or P1 in this chunk`;
-    if (count === ROUND_CAP)
-        return `${head}: a next one is past the cap of ${ROUND_CAP}`;
+        ? `round ${count} ${where} not known clean (${known ? `${known} with a P0 or P1, ` : ''}${unknown} unknown: no «P0/P1: n» in the line)`
+        : `round ${count} with a P0 or P1 ${where}`;
+    if (count === cap) return `${head}: a next one is past the cap of ${cap}`;
     const heard =
         untold !== undefined
             ? `the line to the coordinator did not go (${untold}): send her this count yourself`
             : isUncounted
               ? `${UNCOUNTED}, so the coordinator's line waits for her next turn: name the count on your next round line`
               : 'the coordinator has the count and says go on or stop';
-    return `${head}, past the cap of ${ROUND_CAP}: ${heard}; nothing is refused, keep working`;
+    return `${head}, past the cap of ${cap}: ${heard}; nothing is refused, keep working`;
 }
 export const UNCOUNTED = 'this round named no «P0/P1: n»';
 // the coordinator's line past the cap: [escalate] passes quiet comms and starts her turn, unless this round named no
@@ -412,10 +436,11 @@ export const capLine = (
     from: string,
     unknown = 0,
     isUncounted = false,
+    cap = ROUND_CAP,
 ) =>
     isUncounted
-        ? `[escalate] round ${count} of ${lane}, past the cap of ${ROUND_CAP}, from ${from}: ${UNCOUNTED}, its sender is asked for the count (${unknown} unknown in the chunk)`
-        : `[escalate] round ${count} of ${lane}, past the cap of ${ROUND_CAP}, from ${from}${unknown ? ` (${unknown} unknown: their lines named no «P0/P1: n», ask for the count)` : ''}: ask dima «go on, or stop the lane»`;
+        ? `[escalate] round ${count} of ${lane}, past the cap of ${cap}, from ${from}: ${UNCOUNTED}, its sender is asked for the count (${unknown} unknown in the chunk)`
+        : `[escalate] round ${count} of ${lane}, past the cap of ${cap}, from ${from}${unknown ? ` (${unknown} unknown: their lines named no «P0/P1: n», ask for the count)` : ''}: ask dima «go on, or stop the lane»`;
 
 // the last lines of a session's transcript, found by its session id: the 5h cap ends a turn as an API error with an empty
 // answer, and its text lives only in the transcript's last assistant entry (FRM-488, measured at two caps 2026-11-02)

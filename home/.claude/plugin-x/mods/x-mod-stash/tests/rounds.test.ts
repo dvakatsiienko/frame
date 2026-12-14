@@ -625,7 +625,8 @@ const HERDR_18_NOV = [
     'round 2 on b89b8bea (FRM-638 slice 12c) · P0/P1: 0',
 ];
 
-test("18 Nov's herdr round lines count per chunk: no round 6, only slice 5's unknown round 4 warns", async ($, on) => {
+// FRM-748: FRM-638's four keys reach 9 open rounds together, the ticket's cap: its sender hears it, clio not yet
+test("18 Nov's herdr round lines count per chunk: no round 6, slice 5's unknown round 4 warns, FRM-638's slices at their cap", async ($, on) => {
     const w = roundWorld(on, { record: { ticket: 'FRM-648' } });
     await start($);
     const r = [];
@@ -650,7 +651,7 @@ test("18 Nov's herdr round lines count per chunk: no round 6, only slice 5's unk
         },
         [
             "round 4 in this chunk not known clean (3 with a P0 or P1, 1 unknown: no «P0/P1: n» in the line), past the cap of 3: this round named no «P0/P1: n», so the coordinator's line waits for her next turn: name the count on your next round line; nothing is refused, keep working",
-            'round 3 in this chunk not known clean (2 with a P0 or P1, 1 unknown: no «P0/P1: n» in the line): a next one is past the cap of 3',
+            "round 9 across this ticket's slices not known clean (6 with a P0 or P1, 3 unknown: no «P0/P1: n» in the line): a next one is past the cap of 9",
         ],
         [
             `[escalate] round 4 of mods-lane-5 | FRM-638 slice 5, past the cap of 3, from ${ROUND_CODIE}: this round named no «P0/P1: n», its sender is asked for the count (1 unknown in the chunk)`,

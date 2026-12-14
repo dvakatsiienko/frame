@@ -7,6 +7,9 @@ import { whileLocked } from './joins.ts';
 import { readLanes } from './lanes-store.ts';
 import {
     ROUND_CAP,
+    type RoundScope,
+    TICKET_ROUND_CAP,
+    TICKET_SCOPE,
     capLine,
     roundChunkOf,
     roundLine,
@@ -173,6 +176,45 @@ export const roundOpen = (r: LaneRounds) => ({
     unknown: r.unknown ?? 0,
 });
 
+// every slice of the key's ticket together, each counted since the dispatch; undefined while the ticket holds one key, whose
+// own count is the ticket's (FRM-748: FRM-591's slices A–C and E summed under one key to a false «round 8»)
+export function ticketOpen(
+    rounds: Record<string, LaneRounds>,
+    key: string,
+    dispatchedAt?: number,
+) {
+    const ticket = key.replace(/ slice \S+$/, '');
+    const keys = Object.entries(rounds).filter(
+        ([k]) => k === ticket || k.startsWith(`${ticket} slice `),
+    );
+    if (keys.length < 2) return undefined;
+    return {
+        ticket,
+        ...keys
+            .map(([, v]) => roundOpen(roundsSince(v, dispatchedAt)))
+            .reduce((a, b) => ({
+                open: a.open + b.open,
+                severe: a.severe + b.severe,
+                unknown: a.unknown + b.unknown,
+            })),
+    };
+}
+
+type RoundsOpen = ReturnType<typeof roundOpen>;
+// what a round's line counts against: the chunk's own cap first; under it, its ticket's slices together, so a ticket
+// looping across slices still reaches dima
+export function roundAlarm(
+    taken: RoundsOpen & {
+        lane: string;
+        total?: RoundsOpen & { ticket: string };
+    },
+): { counted: RoundsOpen; key: string; scope?: RoundScope } {
+    const { total } = taken;
+    return taken.open <= ROUND_CAP && total && total.open >= TICKET_ROUND_CAP
+        ? { counted: total, key: total.ticket, scope: TICKET_SCOPE }
+        : { counted: taken, key: taken.lane };
+}
+
 // the one round store (FRM-504:W49): `~/.claude/shelf/lane-rounds.json`, `<lane> | <ticket>` → the shas codie sent as
 // rounds; only this mod writes it, clio's compact-carry and the board read it, so a compact or a reload loses no count.
 // a resend adds nothing; the private `lane-rounds:` keys of the build before seed a key the file lacks (clio's call 9)
@@ -244,17 +286,18 @@ export async function laneRoundLine(
         );
         const after = roundTaken(kept, round, severe, now);
         if (!after) return undefined;
+        const written = { ...rounds, [lane]: after };
         await writeWhole(
             $,
             identity.proc?.pid ?? 0,
             roundsPath(home),
-            `${JSON.stringify(
-                { rounds: { ...rounds, [lane]: after }, v: 1 },
-                null,
-                2,
-            )}\n`,
+            `${JSON.stringify({ rounds: written, v: 1 }, null, 2)}\n`,
         );
-        return { lane, ...roundOpen(after) };
+        return {
+            lane,
+            ...roundOpen(after),
+            total: ticketOpen(written, lane, self.dispatchedAt),
+        };
     }).catch((err: unknown) => errorText(err));
     if (taken === NO_TICKET)
         return `round ${round.n} on ${round.sha} not counted (x's record names no ticket): resend the same line once clio's dispatch writes one`;
@@ -263,27 +306,29 @@ export async function laneRoundLine(
     // a resend changes nothing and says nothing: its first send's line stands
     // a clean round moves no cap: only the rounds with a P0 or P1 count toward it (crew-dna § the loop)
     if (!taken || severe === 0) return undefined;
-    const { lane, open, unknown } = taken;
-    if (open <= ROUND_CAP) return roundLine(open, unknown);
+    const { counted, key, scope } = roundAlarm(taken);
+    const { open, unknown } = counted;
+    const cap = scope?.cap ?? ROUND_CAP;
+    if (open <= cap) return roundLine(open, unknown, undefined, false, scope);
     // rides only while no round of the chunk named a P0 or P1: one that did always pushes (FRM-727)
-    const isUncounted = severe === undefined && taken.severe === 0;
-    return roundLine(
-        open,
-        unknown,
-        await capTold($, self.sessionId, lane, open, unknown, isUncounted),
-        isUncounted,
+    const isUncounted = severe === undefined && counted.severe === 0;
+    const told = await capTold(
+        $,
+        self.sessionId,
+        capLine(
+            scope ? `${key}, all its slices` : key,
+            open,
+            (await sessionName($)) ?? self.sessionId,
+            unknown,
+            isUncounted,
+            cap,
+        ),
     );
+    return roundLine(open, unknown, told, isUncounted, scope);
 }
 // past the cap, each new round: one line to the lane's coordinator, the live wing whose glide card links this codie,
 // else main clio; the reason it did not go, else undefined
-async function capTold(
-    $: EngineInterface,
-    sid: string,
-    lane: string,
-    count: number,
-    unknown: number,
-    isUncounted: boolean,
-) {
+async function capTold($: EngineInterface, sid: string, text: string) {
     const threads = (await threadRecords($)).filter(
         (t) => t.pid !== undefined && t.sessionId !== sid,
     );
@@ -307,7 +352,7 @@ async function capTold(
     if (!lead?.sessionId) return 'no live coordinator';
     const sent = await $.session
         .send({
-            text: capLine(lane, count, name ?? sid, unknown, isUncounted),
+            text,
             to: { sessionId: lead.sessionId },
         })
         .catch((err) => ({
