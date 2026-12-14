@@ -65,6 +65,7 @@ const settingOf = (key: keyof typeof PACE_SETTINGS) => ({
     range: { max: PACE_SETTINGS[key].max, min: PACE_SETTINGS[key].min },
 });
 export const NUMBERS = {
+    'hot-hours': settingOf('hot-hours'),
     'hot-late': settingOf('hot-late'),
     'hot-minutes': settingOf('hot-minutes'),
     lines: { key: PHASE_LINES, of: PLAN_MAX, range: LINES },

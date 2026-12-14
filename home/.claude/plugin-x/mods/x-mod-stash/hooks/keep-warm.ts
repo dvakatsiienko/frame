@@ -16,6 +16,7 @@ import { TRANSCRIPT_TAIL, capOf } from './parse.ts';
 import { isSeated, registry } from './roster.ts';
 import {
     MAIN_ROLE,
+    WING_ROLE,
     currentId,
     homeDir,
     selfRecord,
@@ -29,30 +30,30 @@ import { errorText, resetObject } from './util.ts';
 export const AFK_KEY = 'afk';
 // the waker: one global switch, off by default; when on, a session stopped on the 5h cap gets one resume at the reset
 export const WAKER_KEY = 'waker';
-// 🔥 keep warm: `hot:<sid>`, this session's ping clock, `{ since }` on, `{ off: true }` dima's off
+// 🔥 keep warm: `hot:<sid>`, this session's ping clock, `{ since }` on with `hours` its own cool-off, `{ off: true }`
+// dima's off
 export const HOT = 'hot:';
 // off is a written value, so a seat's default arms only a key never written
 export const hotOf = (key: unknown) =>
-    key && (key as { off?: boolean }).off !== true
-        ? (key as { since: number })
-        : undefined;
+    key && (key as { off?: boolean }).off !== true ? (key as Hot) : undefined;
+type Hot = { hours?: number; since: number };
 
 const CAP = { key: 'cap', plugin: 'x-mod-stash' } as const;
-// the keep-hot pings since the last real turn, kept in `$.state` so a mod reload never re-arms a cooled thread
-const HOT_PINGS = { key: 'hotPings', plugin: 'x-mod-stash' } as const;
+// the last real turn's end, kept in `$.state` so a mod reload never re-arms a cooled thread
+const HOT_REAL_END = { key: 'hotRealEnd', plugin: 'x-mod-stash' } as const;
 
 // the band's three switches as this process holds them: 💨 afk, ⏰ the waker, 🔥 keep-hot; read through `warm`
 const loaded = () => ({
     afk: false,
     // since: the turn end the next ping counts from; only dima's click turns it off, a 5h reset never does
-    hot: undefined as { since: number } | undefined,
+    hot: undefined as Hot | undefined,
     // the armed 🔥 timer's token: a turn start, a newer ping or a quit takes it over, so an older timer never fires
     hotRun: {},
     isWaker: false,
-    // the keep-hot pings since the last real turn ended; at HOT_PINGS_IN_ROW the thread cools
-    pingsInRow: 0,
     // a poll during a press would read the store before its write lands and undo it, so load and followHot sit it out
     pressing: 0,
+    // the last real turn's end: a thread whose every turn since was a keep-hot ping cools past its limit
+    realEndedAt: undefined as number | undefined,
 });
 const state = loaded();
 export const warm: Readonly<typeof state> = state;
@@ -63,7 +64,7 @@ export const holdAfk = (on: boolean) => {
 export const holdWaker = (on: boolean) => {
     state.isWaker = on;
 };
-export const holdHot = (hot: { since: number } | undefined) => {
+export const holdHot = (hot: Hot | undefined) => {
     state.hot = hot;
 };
 export const pressBegin = () => {
@@ -451,8 +452,20 @@ export async function prepareTurn(view: ViewDoors) {
     return state.afk;
 }
 
-// a parked thread stays warm about 5 h: six pings cost about one rewrite of its cache (a read is 0.1×, a write 1.25×)
-const HOT_PINGS_IN_ROW = 6;
+// a stray thread stays warm 5 h of pings, about one rewrite of its cache (a read is 0.1×, a write 1.25×); a clio seat
+// stays 24 h, so a 24/7 coordinator keeps warm overnight and a forgotten one stops within a day (FRM-729:W14, W15)
+const CLIO_SEAT_HOURS = 24;
+const HOUR_MS = 60 * MINUTE_MS;
+async function coolHours($: EngineInterface) {
+    if (state.hot?.hours !== undefined) return state.hot.hours;
+    const role = (await selfRecord($).catch(() => undefined))?.role;
+    if (role === MAIN_ROLE || role === WING_ROLE) return CLIO_SEAT_HOURS;
+    return readNumber($, 'hot-hours');
+}
+async function isCooled($: EngineInterface, now: number) {
+    if (state.realEndedAt === undefined) return false;
+    return now - state.realEndedAt >= (await coolHours($)) * HOUR_MS;
+}
 
 export async function armHot($: EngineInterface, view: ViewDoors) {
     const mine = {};
@@ -463,7 +476,7 @@ export async function armHot($: EngineInterface, view: ViewDoors) {
     // the cache's own age (FRM-729:W13); an end it cannot read counts as a dead cache, never as a fresh one
     const isOn = Boolean(state.hot) || (await isAfkWarm($));
     const since = isOn ? turn.endedAt : undefined;
-    if (since === undefined || state.pingsInRow >= HOT_PINGS_IN_ROW) return;
+    if (since === undefined) return;
     // a cache past its hour is gone: a ping would pay a whole rewrite he never chose, so the next real turn re-arms
     if (now - since >= CACHE_MS) return;
     const everyMs = (await readNumber($, 'hot-minutes')) * MINUTE_MS;
@@ -483,7 +496,7 @@ async function fireHot(
     if (!state.hot && !(await isAfkWarm($))) return;
     if (!(await partsShown($))('stash.hot')) return;
     const now = await $.clock.now();
-    if (now - since >= CACHE_MS) return;
+    if (now - since >= CACHE_MS || (await isCooled($, now))) return;
     // a spent 5h window takes no ping: it goes just past the reset, while the cache still lives then
     const m = await paceMeterOf($).catch(() => undefined);
     if (m && m.resetsAt > m.now && m.used >= 100) {
@@ -508,11 +521,13 @@ const HOT_RETRY_MS = 5 * MINUTE_MS;
 // the clock stays the thread's last turn end (FRM-729:W13)
 export async function restartHot($: EngineInterface, view: ViewDoors) {
     state.hotRun = {};
-    state.pingsInRow = 0;
-    await $.state.set(HOT_PINGS, 0).catch(() => undefined);
+    await holdRealEnd($, await $.clock.now());
     const sid = await currentId($);
     const stored = sid ? hotOf(await $.store.get(HOT + sid)) : undefined;
-    state.hot = stored && { since: turn.endedAt ?? (await $.clock.now()) };
+    state.hot = stored && {
+        ...stored,
+        since: turn.endedAt ?? (await $.clock.now()),
+    };
     await armHot($, view);
 }
 
@@ -527,7 +542,7 @@ export async function hotLate($: EngineInterface, view: ViewDoors) {
     if (turn.endedAt + CACHE_MS >= m.resetsAt) return;
     // the same two rests as the 50-min ping: a cache past its hour, a thread that cooled
     if (m.now - turn.endedAt >= CACHE_MS) return;
-    if (state.pingsInRow >= HOT_PINGS_IN_ROW) return;
+    if (await isCooled($, m.now)) return;
     if (lateWindow === m.resetsAt) return;
     lateWindow = m.resetsAt;
     $.ui.log('x-mod-stash keep-hot: the last ping before the reset');
@@ -543,9 +558,15 @@ export async function followHot($: EngineInterface, view: ViewDoors) {
     const sid = await currentId($);
     if (!sid) return;
     const stored = hotOf(await $.store.get(HOT + sid));
+    // a thread's own cool-off set from herdr changes its key's `hours` with 🔥 still on: taken, nothing re-armed
+    if (stored && state.hot && stored.hours !== state.hot.hours)
+        state.hot = { ...state.hot, hours: stored.hours };
     if (Boolean(stored) === Boolean(state.hot)) return;
     const now = await $.clock.now();
-    state.hot = stored && { since: turn.isBusy ? now : (turn.endedAt ?? now) };
+    state.hot = stored && {
+        ...stored,
+        since: turn.isBusy ? now : (turn.endedAt ?? now),
+    };
     await armHot($, view);
     await view.publish();
 }
@@ -692,10 +713,16 @@ export async function armWake(
 }
 const WAKE_RETRY_MS = 5 * MINUTE_MS;
 const WAKE_TRIES = 6;
-// a start or a reload takes back the six-ping count `$.state` kept
-export async function restoreHotPings($: EngineInterface) {
-    const kept = (await $.state.get(HOT_PINGS).catch(() => undefined))?.value;
-    state.pingsInRow = typeof kept === 'number' ? kept : 0;
+// a start or a reload takes back the last real turn's end `$.state` kept; none kept (a fresh start, a store from before
+// the clock) waits for the next turn end
+export async function restoreHotClock($: EngineInterface) {
+    const kept = (await $.state.get(HOT_REAL_END).catch(() => undefined))
+        ?.value;
+    state.realEndedAt = typeof kept === 'number' ? kept : undefined;
+}
+async function holdRealEnd($: EngineInterface, at: number) {
+    state.realEndedAt = at;
+    await $.state.set(HOT_REAL_END, at).catch(() => undefined);
 }
 // a reload hands back the cap `$.state` kept
 export function holdCap(kept: StashCap | undefined) {
@@ -761,8 +788,8 @@ export async function hotAtTurnEnd($: EngineInterface, view: ViewDoors) {
             ...warm.hot,
             since: turn.endedAt ?? (await $.clock.now()),
         });
-    state.pingsInRow = turn.pinged ? state.pingsInRow + 1 : 0;
-    await $.state.set(HOT_PINGS, state.pingsInRow).catch(() => undefined);
+    if (!turn.pinged || state.realEndedAt === undefined)
+        await holdRealEnd($, turn.endedAt ?? (await $.clock.now()));
     await armHot($, view);
 }
 

@@ -20,7 +20,7 @@ import {
     hotLate,
     hotOf,
     pacePoll,
-    restoreHotPings,
+    restoreHotClock,
     seatDefaults,
 } from './keep-warm.ts';
 import {
@@ -114,12 +114,12 @@ export async function startSession(
     await registerOrbitTool($);
     await registerReactTools($);
     holdCap(kept.cap ?? undefined);
-    await restoreHotPings($);
+    await restoreHotClock($);
     // a mid-turn reload: the turn goes on, busy, and the band keeps what only it held
     restoreTurn(kept.ended ?? undefined, kept.turn ?? undefined);
     await pruneEnded($).catch(() => undefined);
     const stored = hotOf(await $.store.get(HOT + identity.selfId));
-    holdHot(stored && { since: turn.endedAt ?? stored.since });
+    holdHot(stored && { ...stored, since: turn.endedAt ?? stored.since });
     // a reload drops the release timer: a compact-held list waiting for it goes in once the session is idle; armed after
     // a mid-turn reload's busy flag is back, so it never submits into a running turn
     armRelease($, view, COMPACT_SETTLE_MS);

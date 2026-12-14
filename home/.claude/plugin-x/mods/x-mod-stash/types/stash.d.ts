@@ -396,8 +396,8 @@ declare module 'claude-code' {
             cap: StashCap | null;
             // epoch ms of the last main turn end
             ended: number;
-            // keep-hot pings in a row since the last real turn, a /clear or a /resume; at 6 the thread cools
-            hotPings: number;
+            // epoch ms of the last real turn's end, a /clear or a /resume: keep hot cools past its hours of pings only
+            hotRealEnd: number;
             // working, waiting or idle and since when, as the herdr state file says it
             activity: { since: number; state: 'working' | 'waiting' | 'idle' };
             orbit: StashOrbit;

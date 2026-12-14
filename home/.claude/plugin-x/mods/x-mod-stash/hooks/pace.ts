@@ -10,6 +10,13 @@ const SAME_WINDOW_MS = 10 * MIN;
 
 // every number a 🎛️ row shows and `pnpm mods:set` writes, read at each poll; the store key is the name
 export const PACE_SETTINGS = {
+    // a thread whose every turn for this long was a keep-hot ping cools (FRM-729:W14); a clio seat defaults to 24
+    'hot-hours': {
+        label: '🔥 stop after, hours of pings only',
+        max: 168,
+        min: 1,
+        of: 5,
+    },
     'hot-late': {
         label: '🔥 last ping, min before the reset',
         max: 60,

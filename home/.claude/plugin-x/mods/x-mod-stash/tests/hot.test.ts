@@ -2,6 +2,7 @@ import type { On } from 'claude-code';
 
 import { heldReader } from './held-reader.ts';
 import { type Engine, expect, mock, test } from './shared-boot.ts';
+import { THREADS_FILE, threadsFile } from './threads.ts';
 
 const props = {
     bodyColumns: 100,
@@ -290,22 +291,85 @@ test(
     },
 );
 
+// FRM-729 slice H: a thread cools after hours in which every turn was a keep-hot ping, never after a count of pings
+async function pingOnly(
+    s: { clock: { advance: (ms: number) => Promise<void> }; pings: string[] },
+    $: Engine,
+    everyMs: number,
+    forMs: number,
+) {
+    for (let at = everyMs; at <= forMs; at += everyMs) {
+        await s.clock.advance(everyMs);
+        await endTurn($);
+    }
+    return s.pings.length;
+}
+
 test(
-    'a thread with no real turn cools after six pings in a row, and a real turn warms it again',
-    { timeoutMs: 20_000 },
+    'a thread with no own value still pings at 4 h 59 of pings only, never past 5 h, and a real turn warms it again',
+    { timeoutMs: 30_000 },
     async ($, on) => {
-        const s = await started($, on);
+        const s = await started($, on, { 'hot-minutes': 13 });
         await s.ui.press({ key: 'hot' });
         await endTurn($);
-        for (let i = 0; i < 7; i++) {
-            await s.clock.advance(50 * MIN);
-            await endTurn($);
-        }
-        const cooled = s.pings.length;
+        // 13 min × 23 = 4 h 59, the 24th due at 5 h 12
+        const cooled = await pingOnly(s, $, 13 * MIN, 26 * 13 * MIN);
         await say($);
         await endTurn($);
-        await s.clock.advance(50 * MIN);
-        expect([cooled, s.pings.length]).toEqual([6, 7]);
+        await s.clock.advance(13 * MIN);
+        expect([cooled, s.pings.length]).toEqual([23, 24]);
+    },
+);
+
+// the seat a thread holds, as x writes it in threads.json
+function seatOf(on: On, role: string | undefined) {
+    on('fs.read', (_$, e) =>
+        e.path === THREADS_FILE && role
+            ? { value: threadsFile([{ role, sessionId: SID, wing: 1 }]) }
+            : { deny: 'no such file' },
+    );
+}
+
+for (const [role, pings] of [
+    ['coordinator', 9],
+    ['wing', 9],
+    ['adviser', 5],
+    [undefined, 5],
+] as const)
+    test(
+        `a ${role ?? 'role-less'} seat with no own value pings ${pings} times in 8 h of pings only`,
+        { timeoutMs: 30_000 },
+        async ($, on) => {
+            seatOf(on, role);
+            const s = await started($, on);
+            await s.ui.press({ key: 'hot' });
+            await endTurn($);
+            expect(await pingOnly(s, $, 50 * MIN, 8 * 60 * MIN)).toBe(pings);
+        },
+    );
+
+test(
+    "a thread's own 2 h cools it after 2 h of pings, over the default",
+    { timeoutMs: 20_000 },
+    async ($, on) => {
+        const s = await started($, on, {
+            [`hot:${SID}`]: { hours: 2, since: NOW },
+        });
+        await endTurn($);
+        expect(await pingOnly(s, $, 50 * MIN, 5 * 60 * MIN)).toBe(2);
+    },
+);
+
+test(
+    "the 🎛️ default's new value reaches the next ping",
+    { timeoutMs: 20_000 },
+    async ($, on) => {
+        const store: Record<string, unknown> = {};
+        const s = await started($, on, store);
+        await s.ui.press({ key: 'hot' });
+        await endTurn($);
+        store['hot-hours'] = 2;
+        expect(await pingOnly(s, $, 50 * MIN, 5 * 60 * MIN)).toBe(2);
     },
 );
 
@@ -403,19 +467,16 @@ test(
 );
 
 test(
-    '/clear warms a thread that had cooled after six pings',
+    '/clear warms a thread that had cooled after 5 h of pings',
     { timeoutMs: 20_000 },
     async ($, on) => {
         on('command.run', () => ({ text: '' }));
         const s = await started($, on);
         await s.ui.press({ key: 'hot' });
         await endTurn($);
-        for (let i = 0; i < 6; i++) {
-            await s.clock.advance(50 * MIN);
-            await endTurn($);
-        }
+        await pingOnly(s, $, 50 * MIN, 6 * 50 * MIN);
         await run($, 'clear');
-        expect(await pingsAt(s, 50 * MIN)).toEqual([6, 7]);
+        expect(await pingsAt(s, 50 * MIN)).toEqual([5, 6]);
     },
 );
 
@@ -459,7 +520,7 @@ test(
             $,
             on,
             { [`hot:${SID}`]: { since: NOW } },
-            { ended: NOW - 10 * MIN, hotPings: 6 },
+            { ended: NOW - 10 * MIN, hotRealEnd: NOW - 5 * 60 * MIN },
         );
         await s.clock.advance(60 * MIN);
         expect(s.pings).toEqual([]);
