@@ -4,7 +4,7 @@ title: 'batch cooking: a few cook-ahead recipes (inbox Q4)'
 status: open
 assignee: []
 created_date: '2026-12-13T11:38:49Z'
-updated_date: '2026-12-14T11:17:18Z'
+updated_date: '2026-12-14T11:18:06Z'
 labels:
   - xs
 dependencies: []
@@ -89,4 +89,6 @@ PK-487:W16 (2026-12-14 13:12, dima): ❓ did you mean the freezer, not the fridg
 PK-487:W17 (2026-12-14 13:15, dima): a meal prep note for egg muffins too. done 13:17.
 PK-487:W18 (2026-12-14 13:15, dima): meal prep is fast, tasty, quick and easy; I want balanced recipes, easy enough to cook quickly and tasty enough; then batch-research them all: how to cook each efficiently and pick good ingredients, the soups and all the food.
 PK-487:W19 (2026-12-14 13:15, dima): ❓ scrapple: rename to meal prep – or stay pan –? asked as o2.
+
+13:18 ↻ numbering: the 14 Dec lines PK-487:W10–W19 (13:12 and 13:15) repeat the id W10 of the 13 Dec ground-meat line; cite the 14 Dec ones with their stamp, and the next new line is W20.
 <!-- SECTION:NOTES:END -->
