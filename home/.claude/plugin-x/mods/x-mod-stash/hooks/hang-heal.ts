@@ -4,6 +4,7 @@
 
 import type { EngineInterface } from 'claude-code';
 
+import { type ViewDoors, prepareTurn } from './keep-warm.ts';
 import { raiseAlarm } from './orbit-tool.ts';
 import {
     MAIN_OWNER,
@@ -11,10 +12,15 @@ import {
     ownerOf,
     selfRecord,
 } from './session-identity.ts';
+import { isTurnBusy, selfSubmit } from './turn.ts';
 
-// `hang-read:<owner>`: the last event id this clio took; `hang-notes:<owner>`: the lines its next prompt carries
+// `hang-read:<owner>`: the last event id this clio took; `hang-notes:<owner>`: the lines its next prompt carries;
+// `hang-wake:<owner>`: set while a note waiting there needs her act, so an idle clio is woken for it
 const HANG_READ = 'hang-read:';
 const HANG_NOTES = 'hang-notes:';
+const HANG_WAKE = 'hang-wake:';
+// the kinds a clio acts on; any other rides her next prompt (FRM-748)
+const WAKING_KINDS = ['parked', 'resume-due'] as const;
 // the watcher ticks each minute: three missed is a stopped job
 const STALE_MS = 3 * 60_000;
 type HangEvent = {
@@ -44,7 +50,7 @@ async function addNotes($: EngineInterface, owner: string, lines: string[]) {
     await $.store.set(HANG_NOTES + owner, [...(was ?? []), ...lines]);
 }
 
-export async function takeHangEvents($: EngineInterface) {
+export async function takeHangEvents($: EngineInterface, view: ViewDoors) {
     const owner = ownerOf(await selfRecord($).catch(() => undefined));
     const home = await homeDir($).catch(() => undefined);
     if (!owner || !home) return;
@@ -57,14 +63,41 @@ export async function takeHangEvents($: EngineInterface) {
     if (owner === MAIN_OWNER) {
         const age = (await $.clock.now()) - stamp;
         const isStale = age >= STALE_MS;
-        if (isStale && !isStaleTold)
+        if (isStale && !isStaleTold) {
             await addNotes($, owner, [
                 `🩺 hang-heal's watcher is down: its last tick was ${Math.round(age / 60_000)} min ago, so nothing stuck is seen; restart it: launchctl kickstart -k gui/$(id -u)/com.dima.x-hang-heal`,
             ]);
+            await $.store.set(HANG_WAKE + owner, true);
+        }
         isStaleTold = isStale;
     }
-    if (stamp === seenStamp) return;
-    seenStamp = stamp;
+    if (stamp !== seenStamp) {
+        seenStamp = stamp;
+        await readEvents($, owner, dir);
+    }
+    await wakeFor($, owner, view);
+}
+
+// one turn of an idle clio carrying every waiting note, once one needs her; a busy one carries them at her next prompt,
+// and a refused turn leaves them for the next poll
+async function wakeFor($: EngineInterface, owner: string, view: ViewDoors) {
+    if (!(await $.store.get(HANG_WAKE + owner)) || (await isTurnBusy($)))
+        return;
+    const lines = await takeHangNotes($);
+    if (!lines.length) return;
+    const outcome = await selfSubmit(
+        $,
+        'hang-heal',
+        lines.join('\n'),
+        false,
+        () => prepareTurn(view),
+    );
+    if (outcome === 'landed') return;
+    await addNotes($, owner, lines);
+    await $.store.set(HANG_WAKE + owner, true);
+}
+
+async function readEvents($: EngineInterface, owner: string, dir: string) {
     const events = (
         (await $.fs.read(`${dir}/events.jsonl`).catch(() => undefined)) ?? ''
     )
@@ -79,13 +112,15 @@ export async function takeHangEvents($: EngineInterface) {
         return;
     }
     const notes: string[] = [];
+    let isWaking = false;
     for (const e of events.filter((e) => e.id > cursor)) {
         const isMine =
             e.to === owner ||
             (owner === MAIN_OWNER && e.to === 'dima' && e.hint === true);
-        if (isMine)
+        if (isMine) {
             notes.push(`🩺 hang-heal${e.hint ? ' hint' : ''}: ${e.text}`);
-        else if (owner === MAIN_OWNER && e.to === 'dima')
+            isWaking ||= !e.hint && WAKING_KINDS.some((k) => k === e.kind);
+        } else if (owner === MAIN_OWNER && e.to === 'dima')
             await raiseAlarm($, {
                 body: e.text.slice(0, 200),
                 pick: 'look, then tick once it is handled',
@@ -93,6 +128,7 @@ export async function takeHangEvents($: EngineInterface) {
             });
     }
     await addNotes($, owner, notes);
+    if (isWaking) await $.store.set(HANG_WAKE + owner, true);
     if (last > cursor) await $.store.set(HANG_READ + owner, last);
 }
 
@@ -105,6 +141,7 @@ export async function takeHangNotes($: EngineInterface) {
         | undefined;
     if (!lines?.length) return [];
     await $.store.delete(HANG_NOTES + owner);
+    await $.store.delete(HANG_WAKE + owner);
     return lines;
 }
 

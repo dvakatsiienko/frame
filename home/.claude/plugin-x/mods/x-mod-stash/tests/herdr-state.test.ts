@@ -1430,7 +1430,7 @@ test("an event for the main clio and dima's hint reach its next prompt, once", a
     s.watcher(true, []);
     await s.clock.advance(4_000);
     s.watcher(true, [
-        event(1, 'clio-main', { kind: 'resume-due', text: 'codie is gone' }),
+        event(1, 'clio-main', { text: 'codie is gone' }),
         event(2, 'dima', {
             hint: true,
             kind: 'tool',
@@ -1452,13 +1452,37 @@ test("an event for the main clio and dima's hint reach its next prompt, once", a
     ]);
 });
 
-test("a watcher stopped 3 min puts one line in the main clio's next prompt", async ($, on) => {
+// the parked wake's turn leaves at the cutover: an idle clio is woken for what she acts on, never for a plain tell
+for (const [what, kind, hint, turns] of [
+    ['a resume-due', 'resume-due', false, 1],
+    ['a parked lane', 'parked', false, 1],
+    ["dima's hint", 'tool', true, 0],
+    ['a dialog told', 'dialog', false, 0],
+] as const)
+    test(`${what} for an idle main clio: ${turns} turn`, async ($, on) => {
+        const s = await mainClio($, on);
+        s.watcher(true, []);
+        await s.clock.advance(4_000);
+        s.watcher(true, [
+            event(1, hint ? 'dima' : 'clio-main', {
+                hint,
+                kind,
+                text: 'codie is gone',
+            }),
+        ]);
+        await s.clock.advance(4_000);
+        await s.clock.advance(4_000);
+        expect(s.sent.filter((t) => t.startsWith('🩺'))).toEqual(
+            turns ? ['🩺 hang-heal: codie is gone'] : [],
+        );
+    });
+
+test('a watcher stopped 3 min wakes the main clio once', async ($, on) => {
     const s = await mainClio($, on);
     s.watcher(true, [], s.clock.now() - 4 * 60_000);
     await s.clock.advance(4_000);
     await s.clock.advance(4_000);
-    await say($);
-    expect(
-        (s.contexts[0] ?? []).filter((l) => l.includes('watcher is down')),
-    ).toHaveLength(1);
+    await endTurn($);
+    await s.clock.advance(4_000);
+    expect(s.sent.filter((t) => t.includes('watcher is down'))).toHaveLength(1);
 });

@@ -222,7 +222,7 @@ async function pollOnce($: EngineInterface, view: ViewDoors) {
     await step('marks', () => absorbMarks($, isTypedHere));
     if (isBookkept) await step('stranded', () => tellStranded($, view));
     await step('band presses', () => takeBandPresses($, view));
-    await step('hang-heal', () => takeHangEvents($));
+    await step('hang-heal', () => takeHangEvents($, view));
     // pollShelf paces itself every third tick; a gate here would slow it twice over
     await step('shelf', () => pollShelf($));
     await step('quiet idle', () => quietIdle($, view));

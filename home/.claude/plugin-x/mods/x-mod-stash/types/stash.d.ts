@@ -100,6 +100,8 @@ export type TurnModReason =
     | 'stranded'
     | 'quiet'
     | 'parked'
+    // a hang-heal event its clio acts on (FRM-696)
+    | 'hang-heal'
     | 'steer'
     | 'wind'
     | 'command';
