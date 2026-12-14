@@ -122,7 +122,7 @@ test('a prompt carries the away note only while afk is on', async ($, on) => {
     expect(seen[0] ?? []).not.toContainEqual(expect.stringContaining('afk'));
     expect(seen[1]).toContainEqual(
         expect.stringMatching(
-            /^dima is afk since \d\d:\d\d: nothing waits on him\. .* send no ping\. real-pointer probe clicks are yours, no ask\.$/,
+            /^dima is afk since \d\d:\d\d: run on your own\. anything that waits only on his hands .*\(a real-pointer click, a probe, a pick with a clear default\) is yours: do it, log it with its undo\. what he must see or decide waits for his return: .* send no ping\.$/,
         ),
     );
 });
@@ -174,7 +174,7 @@ test("a member's turn a peer message starts carries the AFK line, and none while
         [],
         [
             expect.stringMatching(
-                /^dima is afk since \d\d:\d\d: .*real-pointer probe clicks are yours, no ask\.$/,
+                /^dima is afk since \d\d:\d\d: run on your own\. .*a real-pointer click.* send no ping\.$/,
             ),
         ],
     ]);
@@ -245,7 +245,7 @@ test('an afk flip mid-turn reaches the next tool call once', async ($, on) => {
     const bash = () => $.tool.call({ command: 'ls', tool: 'Bash' });
     expect((await bash()).context).toContainEqual(
         expect.stringMatching(
-            /^dima is afk since \d\d:\d\d: .*probe clicks are yours, no ask\.$/,
+            /^dima is afk since \d\d:\d\d: run on your own\. .* send no ping\.$/,
         ),
     );
     expect((await bash()).context ?? []).toHaveLength(0);

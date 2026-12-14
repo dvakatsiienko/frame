@@ -74,7 +74,8 @@ import {
 
 // mobile mode: mods draw nothing on the phone, so the session prints the open asks as the asks fence instead
 
-// every thread's one AFK line, a member's included (FRM-747): since when, and his yes to real-pointer probe clicks;
+// every thread's one AFK line, a member's included (FRM-747): since when, what is the thread's own to do while he is
+// away and what waits for his return (his o4 tick, 14 Dec);
 // the store's own key decides, so a process whose poll still holds afk on says nothing once he is back
 export async function awayNote($: EngineInterface) {
     const at = await afkSince($);
@@ -85,7 +86,7 @@ export async function awayNote($: EngineInterface) {
         when.toDateString() === now.toDateString()
             ? ''
             : `${when.toDateString().slice(4, 10)} `;
-    return `dima is afk since ${day}${when.toTimeString().slice(0, 5)}: nothing waits on him. take reversible steps and log them, pick every pending ask and log its undo, raise one in orbit only when blocked, on his design call, or irreversible. send no ping. real-pointer probe clicks are yours, no ask.`;
+    return `dima is afk since ${day}${when.toTimeString().slice(0, 5)}: run on your own. anything that waits only on his hands or on him being off the screen (a real-pointer click, a probe, a pick with a clear default) is yours: do it, log it with its undo. what he must see or decide waits for his return: a look or test card, a design call, anything irreversible. send no ping.`;
 }
 // dima at the prompt, typing into a background job, on his phone or the web
 const DIMA_ORIGINS = ['composer', 'sdk', 'bridge'] as const;
