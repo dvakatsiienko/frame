@@ -16,7 +16,7 @@ const STATE_WORDS = {
     idle: 'idle',
     unread: 'not read yet',
     waiting: 'waiting',
-    working: 'working',
+    working: '🎣 working',
 };
 
 /** the row's height: two lines with the wait line on, half again taller than the old one-line row (8 Dec)
