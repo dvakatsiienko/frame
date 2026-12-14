@@ -118,6 +118,11 @@
   - when dima flips afk
   - then the session's next tool call carries a one-line note with the new afk state
   - decision: once per flip; the note rides the tool result as context, the model reads it and dima does not see it
+- ✅ afk switches itself off when dima types, after a 2-minute grace (FRM-751)
+  - given 💨 afk on since T, when he types at the mac at T+2 min or later (a terminal prompt, a herdr line, a note on selected words, a slash command, a steer in an orbit ask), then afk goes off through the switch's own write, ⏰ goes back to what it was, and that turn carries «afk off: dima typed at HH:MM»
+  - given a prompt inside the grace («i'm afk» sent right after the press), or a phone or web prompt, a member's message, a plugin turn, a plain tick, a reaction or a grade at any time, then afk stays on; pressing afk on again restarts the grace
+  - decision: a herdr row carries no time, so its file's last write says when he typed; a row typed inside the grace and taken late keeps afk on
+  - proof: tests/afk.test.ts, its FRM-751 block
 - ✅ a band switch answers its press at once (dima, 2026-11-06)
   - given a press on 🐦‍🔥, 💨, ⏰, 🔥, 🔋, 🎛️ or 🚦, then the chip draws first and the store is written after; 💨 still reads the store, so a flip from another session stays the truth; a failed write puts the switch back, the store too, and logs one line; a poll during a press leaves it alone
   - proof: tests/band.test.ts::… draws before its store write; ::… goes back when its store write fails; ::afk reads the store, so a flip from another session still wins; ::… draws before its pane opens; ::a poll during the draw leaves the … press standing; ::a half-failed … puts its first write back — not asserted: 🔋's order, its chip draws only in a coordinator's thread

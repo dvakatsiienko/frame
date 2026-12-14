@@ -85,6 +85,14 @@ export async function takeJoins($: EngineInterface) {
         );
     return take.rows;
 }
+// herdr stamps no time on a row: the file's last write bounds when the newest was typed (FRM-751)
+export async function joinsWrittenAt($: EngineInterface) {
+    const sid = await currentId($);
+    const home = await homeDir($).catch(() => undefined);
+    if (!sid || !home) return undefined;
+    return (await $.fs.stat(joinsFile(home, sid)).catch(() => undefined))
+        ?.mtimeMs;
+}
 // his yes on an agent's message that asks one command is a tick of that command (FRM-742): the herdr row is his proof,
 // the words come from the transcript entry the row names, and a record that cannot be kept ticks nothing; the commands
 // that were recorded, by message id

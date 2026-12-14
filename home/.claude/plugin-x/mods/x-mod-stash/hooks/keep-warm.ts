@@ -22,7 +22,13 @@ import {
     selfRecord,
 } from './session-identity.ts';
 import { partsShown, readNumber } from './settings-store.ts';
-import { type SubmitOutcome, isTurnBusy, selfSubmit, turn } from './turn.ts';
+import {
+    type SubmitOutcome,
+    isTurnBusy,
+    selfSubmit,
+    setTurnAfk,
+    turn,
+} from './turn.ts';
 import { paceMeterOf } from './usage.ts';
 import { errorText, resetObject } from './util.ts';
 
@@ -150,6 +156,36 @@ export async function afkSince($: EngineInterface) {
         | { at?: number; on?: boolean }
         | undefined;
     return away?.on && typeof away.at === 'number' ? away.at : undefined;
+}
+
+// his keyboard turns 💨 off once it has been on 2 min (FRM-751), so «i'm afk» sent right after the press keeps it
+export const AFK_GRACE_MS = 120_000;
+// herdr rows typed by hand: a line, a note on selected words, a slash command; a tick, a reaction, a grade are presses
+const TYPED_JOINS = ['typed', 'annotation', 'slash'] as const;
+export const isTypedJoin = (r: { kind: string }) =>
+    (TYPED_JOINS as readonly string[]).includes(r.kind);
+// a marked ask carrying his steer was typed by its press; a plain tick was not
+export const steerTypedAt = (
+    asks: readonly { markedAt?: number; pressedAt?: number; steer?: string }[],
+) =>
+    asks.reduce<number | undefined>((latest, a) => {
+        const at = a.pressedAt ?? a.markedAt;
+        return a.steer?.trim() && at !== undefined && at > (latest ?? 0)
+            ? at
+            : latest;
+    }, undefined);
+// what typed at `typedAt` turns 💨 off through `setAfk`; the line that turn says, or undefined when it stays on
+export async function afkOffByTyping(
+    $: EngineInterface,
+    typedAt: number | undefined,
+) {
+    if (typedAt === undefined) return undefined;
+    const at = await afkSince($);
+    if (at === undefined || typedAt - at < AFK_GRACE_MS) return undefined;
+    await setAfk($, false);
+    // the turn already knows: its next step adds no «back from afk» line
+    setTurnAfk(false);
+    return `afk off: dima typed at ${new Date(typedAt).toTimeString().slice(0, 5)}`;
 }
 
 // 💨 afk on keeps every remote-controlled session warm too, as if its 🔥 were on (o161): each session's own stash

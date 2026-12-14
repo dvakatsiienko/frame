@@ -15,7 +15,14 @@ import {
     takeSteers,
 } from './held.ts';
 import { joinsLocked, settleJoins, takeJoins, untakeJoins } from './joins.ts';
-import { PING, type ViewDoors, afkSince, prepareTurn } from './keep-warm.ts';
+import {
+    PING,
+    type ViewDoors,
+    afkOffByTyping,
+    afkSince,
+    prepareTurn,
+    steerTypedAt,
+} from './keep-warm.ts';
 import { takeLaneMoves } from './lanes-follow.ts';
 import {
     LANE_STEER,
@@ -188,6 +195,8 @@ export async function pingCatchUp($: EngineInterface) {
                 );
     };
     if (!marked.length && !joins.length) return undefined;
+    // his rows carry no typing time, so only a steer's press can say he typed after the grace (FRM-751)
+    const afkOff = await afkOffByTyping($, steerTypedAt(marked));
     const away = isOn('stash.afk') ? await awayNote($) : undefined;
     // a throw past the take would leave them taken for a plain ping's end to mark done unread: they go back first
     try {
@@ -201,6 +210,7 @@ export async function pingCatchUp($: EngineInterface) {
             text: [
                 CATCH_UP_HEAD,
                 await clockLine($),
+                ...(afkOff ? [afkOff] : []),
                 ...(away ? [away] : []),
                 ...notes,
             ].join('\n\n'),
@@ -239,6 +249,11 @@ export async function composePrompt(
         e.text.trim().length > 0 &&
         (DIMA_ORIGINS as readonly string[]).includes(e.origin?.kind ?? '');
     if (isUser && BACK_AT_MAC.test(e.text)) await setMobile($, false);
+    // his keyboard at the mac ends afk (FRM-751); a phone or web prompt leaves it on, he is away from the mac then
+    const afkOffTyped =
+        isUser && e.origin?.kind === 'composer'
+            ? await afkOffByTyping($, await $.clock.now())
+            : undefined;
     // prompt.submit fires when a prompt is queued (engine.md): one queued behind a running turn is no turn of its own yet
     const isQueued = turn.isBusy;
     // 📊 who starts the turn this prompt becomes, or the one it joins (turn-log.ts)
@@ -255,6 +270,8 @@ export async function composePrompt(
         turn.isUserTurn && isOn('stash.orbit')
             ? await takeMarks($, (o) => o.asks.filter(isFresh))
             : [];
+    const afkOff =
+        afkOffTyped ?? (await afkOffByTyping($, steerTypedAt(marked)));
     const tickets = turn.isUserTurn ? await ticketNote($, e.text) : undefined;
     const texts = await orbitTexts($);
     // with no board the whole reply shape rides every prompt; the board's return then prints the state once
@@ -353,6 +370,7 @@ export async function composePrompt(
         context: [
             ...(e.context ?? []),
             clock,
+            ...(afkOff ? [afkOff] : []),
             ...(away ? [away] : []),
             ...slipstreamNotes({
                 asks: marked,

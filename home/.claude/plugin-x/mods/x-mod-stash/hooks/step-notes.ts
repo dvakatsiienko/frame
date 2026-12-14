@@ -5,8 +5,15 @@ import type { Args, EngineInterface, Next } from 'claude-code';
 
 import { bootNote } from './boot.ts';
 import { flushFields, isTypedHere } from './fields.ts';
-import { joinsLocked, takeJoins } from './joins.ts';
-import { type ViewDoors, paceStep, warm } from './keep-warm.ts';
+import { joinsLocked, joinsWrittenAt, takeJoins } from './joins.ts';
+import {
+    type ViewDoors,
+    afkOffByTyping,
+    isTypedJoin,
+    paceStep,
+    steerTypedAt,
+    warm,
+} from './keep-warm.ts';
 import { takeLaneMoves } from './lanes-follow.ts';
 import { ORBIT_TOOL, isFresh, planText } from './orbit.ts';
 import { takeMarks, takePlanMark } from './orbit-presses.ts';
@@ -71,11 +78,15 @@ async function hearMarks(
         unreadAs(asks);
         return asks;
     });
+    const afkOff = await afkOffByTyping($, steerTypedAt(fresh));
     return fresh.length
-        ? slipstreamNotes({
-              asks: fresh,
-              tickSentence: tickSentence(await orbitTexts($), fresh.length),
-          })
+        ? [
+              ...(afkOff ? [afkOff] : []),
+              ...slipstreamNotes({
+                  asks: fresh,
+                  tickSentence: tickSentence(await orbitTexts($), fresh.length),
+              }),
+          ]
         : [];
 }
 // every tool call: orbit's own ops, then the notes a step carries back — afk flipped, a tick, a lane steer, the
@@ -231,6 +242,10 @@ export async function onToolCall(
     const joins = isPing
         ? []
         : await joinsLocked(() => takeJoins($)).catch(() => []);
+    const afkOff = joins.some(isTypedJoin)
+        ? await afkOffByTyping($, await joinsWrittenAt($))
+        : undefined;
+    if (afkOff) notes.push(afkOff);
     notes.push(...slipstreamNotes({ rows: joins }), ...seat);
     if (!notes.length) return answer;
     await markSeatTold($, seatNote).catch(() => undefined);

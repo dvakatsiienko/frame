@@ -1,4 +1,14 @@
-import { expect, mock, test } from './shared-boot.ts';
+import {
+    A,
+    JOINS,
+    TOOL,
+    endTurn,
+    row,
+    say,
+    session,
+    step,
+} from './herdr-world.ts';
+import { type Engine, expect, mock, test } from './shared-boot.ts';
 
 const props = {
     bodyColumns: 100,
@@ -206,8 +216,9 @@ test('an AFK pressed on an earlier day names its date in the line', async ($, on
         surface: 'terminal',
     });
     entries.afk = { at: clock.now() - 30 * 60 * 60 * 1000, on: true };
+    // from his phone: a typed prompt at the mac would end the afk (FRM-751)
     await $.prompt.submit({
-        origin: { kind: 'composer' },
+        origin: { kind: 'bridge' } as never,
         text: 'still away?',
         wait: false,
     });
@@ -249,4 +260,140 @@ test('an afk flip mid-turn reaches the next tool call once', async ($, on) => {
         ),
     );
     expect((await bash()).context ?? []).toHaveLength(0);
+});
+
+// FRM-751: his keyboard turns 💨 off once it has been on 2 min; «i'm afk» sent right after the press keeps it
+type World = Awaited<ReturnType<typeof session>>;
+const afkOn = (s: World) => {
+    s.store.set('afk', { at: s.clock.now(), on: true, wakerBefore: false });
+    s.store.set('waker', { at: s.clock.now(), on: true });
+};
+const isAfk = (s: World) => (s.store.get('afk') as { on?: boolean }).on;
+const lines = (s: World, at: number) =>
+    (s.contexts[at] ?? []).filter((l) => /^(?:afk off|dima is afk)/.test(l));
+const prompt = ($: Engine, kind: string) =>
+    $.prompt.submit({ origin: { kind } as never, text: 'hi', wait: false });
+
+test('a typed prompt inside the 2 min grace keeps afk on, one after it turns afk off and puts the waker back', async ($, on) => {
+    const s = await session($, on);
+    afkOn(s);
+    await s.clock.advance(30_000);
+    await say($, "i'm afk");
+    await endTurn($);
+    const early = [isAfk(s), lines(s, 0)];
+    await s.clock.advance(3 * 60_000);
+    await say($, 'back');
+    expect([
+        ...early,
+        isAfk(s),
+        (s.store.get('waker') as { on?: boolean }).on,
+        lines(s, 1),
+    ]).toEqual([
+        true,
+        [expect.stringMatching(/^dima is afk since \d\d:\d\d: /)],
+        false,
+        false,
+        [expect.stringMatching(/^afk off: dima typed at \d\d:\d\d$/)],
+    ]);
+});
+
+test('a phone prompt, a peer message and a plugin turn past the grace leave afk on', async ($, on) => {
+    const s = await session($, on);
+    afkOn(s);
+    await s.clock.advance(5 * 60_000);
+    for (const kind of ['bridge', 'peer', 'plugin']) {
+        await prompt($, kind);
+        await endTurn($);
+    }
+    expect(isAfk(s)).toBe(true);
+});
+
+test('switching afk on again restarts the grace', async ($, on) => {
+    const s = await session($, on);
+    afkOn(s);
+    await s.clock.advance(5 * 60_000);
+    afkOn(s);
+    await s.clock.advance(60_000);
+    await say($);
+    expect(isAfk(s)).toBe(true);
+});
+
+test('a herdr line he typed past the grace turns afk off at the next tool step', async ($, on) => {
+    const s = await session($, on);
+    await say($);
+    afkOn(s);
+    await s.clock.advance(3 * 60_000);
+    s.files.set(JOINS, row('j1', 'still here'));
+    s.mtimes.set(JOINS, s.clock.now());
+    expect([await step($), isAfk(s)]).toEqual([
+        expect.stringMatching(
+            /(?:^|\n)afk off: dima typed at \d\d:\d\d\n💨 dima wrote/,
+        ),
+        false,
+    ]);
+});
+
+// a long tool step takes his row late: the file's write time, never the take, says when he typed
+test('a herdr line typed inside the grace and taken after it keeps afk on', async ($, on) => {
+    const s = await session($, on);
+    await say($);
+    afkOn(s);
+    await s.clock.advance(30_000);
+    s.files.set(JOINS, row('j1', "i'm afk"));
+    s.mtimes.set(JOINS, s.clock.now());
+    await s.clock.advance(3 * 60_000);
+    await step($);
+    expect(isAfk(s)).toBe(true);
+});
+
+test('a herdr grade past the grace leaves afk on', async ($, on) => {
+    const s = await session($, on);
+    await say($);
+    afkOn(s);
+    await s.clock.advance(3 * 60_000);
+    s.files.set(
+        JOINS,
+        `${JSON.stringify({ id: 'g1', kind: 'grade', text: '🎚️ grade: 👍' })}\n`,
+    );
+    s.mtimes.set(JOINS, s.clock.now());
+    await step($);
+    expect(isAfk(s)).toBe(true);
+});
+
+// dima, 14 Dec: «if I type "steer note" into Orbit, it counts as AFK off but simple ticks do not»
+const TICKS = `/home/.claude/shelf/orbit-ticks/${A}.jsonl`;
+async function tickedFromHerdr(
+    $: Engine,
+    s: World,
+    press: Record<string, unknown>,
+) {
+    await $.tool.call({
+        asks: [
+            { area: 'mods', pick: 'yes', text: 'ship it', why: 'a test ask' },
+        ],
+        op: 'add',
+        tool: TOOL,
+    } as never);
+    afkOn(s);
+    await s.clock.advance(3 * 60_000);
+    s.files.set(
+        TICKS,
+        `${JSON.stringify({ at: s.clock.now(), id: 'o1', pick: 'yes', text: 'ship it', verdict: 'tick', ...press })}\n`,
+    );
+    await step($);
+    return isAfk(s);
+}
+
+test('a steer he typed into an orbit ask past the grace turns afk off', async ($, on) => {
+    const s = await session($, on);
+    await say($);
+    expect(await tickedFromHerdr($, s, { steer: 'after the siesta' })).toBe(
+        false,
+    );
+});
+
+test('a plain tick past the grace leaves afk on', async ($, on) => {
+    const s = await session($, on);
+    await say($);
+    expect(await tickedFromHerdr($, s, {})).toBe(true);
 });
