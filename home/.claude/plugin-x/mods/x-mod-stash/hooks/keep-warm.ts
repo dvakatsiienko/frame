@@ -449,9 +449,10 @@ export async function armHot($: EngineInterface, view: ViewDoors) {
     state.hotRun = mine;
     if (turn.isBusy) return;
     const now = await $.clock.now();
-    const since =
-        state.hot?.since ??
-        ((await isAfkWarm($)) ? (turn.endedAt ?? now) : undefined);
+    // idle counts from the thread's last turn end whatever happened since (a press, a reload, /clear, /resume, a ping):
+    // the cache's own age (FRM-729:W13); an end it cannot read counts as a dead cache, never as a fresh one
+    const isOn = Boolean(state.hot) || (await isAfkWarm($));
+    const since = isOn ? turn.endedAt : undefined;
     if (since === undefined || state.pingsInRow >= HOT_PINGS_IN_ROW) return;
     // a cache past its hour is gone: a ping would pay a whole rewrite he never chose, so the next real turn re-arms
     if (now - since >= CACHE_MS) return;
@@ -493,19 +494,15 @@ async function fireHot(
 }
 const HOT_RETRY_MS = 5 * MINUTE_MS;
 
-// a /clear or a /resume moves to another conversation: the old one's armed ping goes; a /clear's fresh conversation
-// counts from now, a resumed one's cache age is unknown, so it waits for its first real turn's end
-export async function restartHot(
-    $: EngineInterface,
-    view: ViewDoors,
-    isResume: boolean,
-) {
+// a /clear or a /resume moves to another conversation: the old one's armed ping goes, the new id's 🔥 key is read, and
+// the clock stays the thread's last turn end (FRM-729:W13)
+export async function restartHot($: EngineInterface, view: ViewDoors) {
     state.hotRun = {};
     state.pingsInRow = 0;
     const sid = await currentId($);
     const stored = sid ? hotOf(await $.store.get(HOT + sid)) : undefined;
-    state.hot = stored && { since: await $.clock.now() };
-    if (!isResume) await armHot($, view);
+    state.hot = stored && { since: turn.endedAt ?? (await $.clock.now()) };
+    await armHot($, view);
 }
 
 // a cache that would die before the reset gets one last ping; that ping's own turn puts it past the reset, so it fires once

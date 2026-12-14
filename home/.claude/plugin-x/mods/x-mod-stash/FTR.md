@@ -150,14 +150,14 @@
   - when dima switches 🔥 on
   - then the ping comes 33 minutes later, inside the cache's hour; switched on 50 to 60 minutes after the turn, it pings at once
   - given the cache is past its hour (idle 3 h, a restart, a resume whose last turn is old), then no ping goes until the next real turn ends, since a ping there would pay a whole rewrite nobody chose (FRM-729:W9, W12)
-  - and any real turn's end restarts the clock, his prompt or a member's wake alike
+  - and idle always counts from the thread's last turn end, whatever happened since: a 🔥 press, a mod reload, /clear, /resume, a reboot, a ping, a member's wake (a ping's or a wake's end is that last end); an end the mod cannot read counts as a dead cache, never a fresh one (FRM-729:W13)
   - proof: tests/hot.test.ts::🔥 switched on 40 minutes into an idle stretch pings 10 minutes later (+ 55 minutes at once, his prompt 20 minutes after, a member's turn at minute 30, a cache already past its hour)
 - ✅ keep hot cools and waits where a ping would be waste (FRM-729:W12)
   - given six keep-hot pings in a row with no real turn between (about 5 h), then the thread cools: no seventh, until a real turn ends; six pings cost about one rewrite of the cache, so a parked thread stops paying past that
   - given a ping due while the 5h window is spent, then it goes just past the reset, while the cache still lives; past its hour by then, none
-  - given /clear or /resume, then the old conversation's armed ping never fires, and 🔥 counts 50 minutes from the switch
+  - given /clear or /resume, then the new conversation's 🔥 key is read and the ping stays 50 minutes after the thread's last turn end
   - decision: no spread for threads due at once: each ping is one small request and no harm from a crowd was measured (clio's a, 14 Dec)
-  - proof: tests/hot.test.ts::a thread with no real turn cools after six pings in a row (+ a ping due in a spent 5h window, /clear drops the old conversation's armed ping)
+  - proof: tests/hot.test.ts::a thread with no real turn cools after six pings in a row (+ a ping due in a spent 5h window, /clear and /resume at minute 30, a reload 30 minutes in, a start that cannot read the last end, a dropped ping's retry)
 - ✅ 🔥 follows its store key, idle or not
   - given another process writes or deletes `hot:<session id>` after `session.start` (crow's start script learns its id from the registry, FRM-335; a 🌌 sessions row's 🔥 chip, FRM-499)
   - when the session's turn ends, or within a minute while it idles with no turn taken

@@ -8,6 +8,7 @@ import {
     SID,
     WATCH,
     band,
+    endTurn,
     rungs,
     seat,
     settings,
@@ -228,6 +229,8 @@ test(
         w.meter(46, LEFT);
         w.state.isRefused = true;
         await start($);
+        // keep-hot counts from the last turn end it can read (FRM-729:W13)
+        await endTurn($);
         await w.clock.advance(POLL);
         w.state.isRefused = false;
         w.store.delete(`pace:${SID}`);

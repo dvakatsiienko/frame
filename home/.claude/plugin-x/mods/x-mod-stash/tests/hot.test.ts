@@ -19,6 +19,8 @@ const SID = 'h0t0h0t0-aaaa';
 async function hotSession($: Engine, on: On) {
     const clock = mock.clock(on);
     mock.store(on);
+    // the turn end reads the home dir before it stamps the end the ping counts from
+    on('env.get', () => ({ value: '/home' }));
     const pings: string[] = [];
     on('ui.render', ($, e) => $.ui.resolve(e).Box({}));
     on('turn.complete', () => ({ text: '' }));
@@ -265,27 +267,6 @@ test(
     },
 );
 
-test(
-    "/clear drops the old conversation's armed ping and counts 50 minutes from the clear",
-    { timeoutMs: 10_000 },
-    async ($, on) => {
-        on('command.run', () => ({ text: '' }));
-        const s = await started($, on);
-        await s.ui.press({ key: 'hot' });
-        await endTurn($);
-        await s.clock.advance(30 * MIN);
-        await $.command.run({
-            args: '',
-            command: 'clear',
-            origin: { kind: 'composer' },
-            presentation: { columns: 80, isFullscreen: false },
-        });
-        await s.clock.advance(20 * MIN);
-        const atOld = s.pings.length;
-        expect([atOld, ...(await pingsAt(s, 30 * MIN))]).toEqual([0, 0, 1]);
-    },
-);
-
 const say = ($: Engine) =>
     $.prompt.submit({
         origin: { kind: 'composer' },
@@ -378,15 +359,41 @@ test(
     },
 );
 
+// FRM-729:W13: idle counts from the thread's last turn end, whatever happened since
+for (const command of ['clear', 'resume'] as const)
+    test(
+        `/${command} at minute 30 keeps the ping at 50, counted from the thread's last turn end`,
+        { timeoutMs: 10_000 },
+        async ($, on) => {
+            on('command.run', () => ({ text: '' }));
+            const s = await started($, on);
+            await s.ui.press({ key: 'hot' });
+            await endTurn($);
+            await s.clock.advance(30 * MIN);
+            await run($, command);
+            expect(await pingsAt(s, 20 * MIN)).toEqual([0, 1]);
+        },
+    );
+
 test(
-    '/resume arms no ping until the resumed conversation ends a real turn',
+    "a reload 30 minutes after the last turn's end pings 20 minutes on",
     { timeoutMs: 10_000 },
     async ($, on) => {
-        on('command.run', () => ({ text: '' }));
-        const s = await started($, on);
-        await s.ui.press({ key: 'hot' });
-        await endTurn($);
-        await run($, 'resume');
+        const s = await started(
+            $,
+            on,
+            { [`hot:${SID}`]: { since: NOW } },
+            { ended: NOW - 30 * MIN },
+        );
+        expect(await pingsAt(s, 20 * MIN)).toEqual([0, 1]);
+    },
+);
+
+test(
+    'a start that cannot read the last turn end reads the cache as dead: no ping until a real turn',
+    { timeoutMs: 10_000 },
+    async ($, on) => {
+        const s = await started($, on, { [`hot:${SID}`]: { since: NOW } });
         await s.clock.advance(120 * MIN);
         const cold = s.pings.length;
         await say($);
@@ -434,7 +441,12 @@ test('a later turn end takes the ping over: the one armed before it never fires'
 });
 
 test('🔥 survives a reload', async ($, on) => {
-    const s = await started($, on, { [`hot:${SID}`]: { since: NOW } });
+    const s = await started(
+        $,
+        on,
+        { [`hot:${SID}`]: { since: NOW } },
+        { ended: NOW },
+    );
     await s.clock.advance(50 * MIN);
     expect([(await s.button())?.props.variant, s.pings.length]).toEqual([
         'secondary',
