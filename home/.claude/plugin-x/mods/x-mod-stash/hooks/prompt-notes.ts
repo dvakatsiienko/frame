@@ -6,6 +6,7 @@ import type { Args, EngineInterface, Next } from 'claude-code';
 import type { StashLane } from '../types/stash.d.ts';
 import { isMobile, setMobile } from './board-state.ts';
 import { carried, flushFields, isTypedHere } from './fields.ts';
+import { takeHangNotes } from './hang-heal.ts';
 import {
     heldGivenBack,
     heldLanded,
@@ -371,6 +372,7 @@ export async function composePrompt(
             ...(wind ? [wind.line] : []),
             ...steerLines(steers),
             ...(costHint ? [costHint] : []),
+            ...(await takeHangNotes($)),
         ],
         text: hold?.text ?? e.text,
     }).catch(async (err: unknown) => {

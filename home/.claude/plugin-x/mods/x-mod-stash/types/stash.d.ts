@@ -250,6 +250,8 @@ export type OrbitAsk = AskOrigin & {
     isHerdrMark?: boolean;
     // the closing word a resolve gave it («landed», «dropped: superseded by o58»)
     word?: string;
+    // a hang-heal alarm for dima (FRM-696:W19): no resolve clears it before his tick
+    isAlarm?: boolean;
     // resolved with a word in a turn that has ended: drawn dim for one more turn, then it leaves
     isClosed?: boolean;
 };

@@ -295,6 +295,18 @@ func TestHangStepAsksAResumeTwiceAnHourThenDima(t *testing.T) {
 	}
 }
 
+// FRM-696 slice A: the cutover switch reaches the status file a delivery reads, never the knob file
+func TestHangStepCarriesTheDeliverSwitch(t *testing.T) {
+	t.Parallel()
+	for _, on := range []bool{false, true} {
+		k := testKnobs
+		k.Deliver = on
+		if got, _ := hangStep(hangStatus{}, nil, nil, t0, 1, k); got.Deliver != on {
+			t.Fatalf("knob %v, status %v", on, got.Deliver)
+		}
+	}
+}
+
 func TestHangStepHintsEachLongCallOnce(t *testing.T) {
 	t.Parallel()
 	got := kinds(tickFor(t, 70, func(now int64) []hangSeen {

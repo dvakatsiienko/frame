@@ -21,6 +21,7 @@ import {
     step,
 } from './herdr-world.ts';
 import { type Engine, expect, test } from './shared-boot.ts';
+import { THREADS_FILE, threadsFile } from './threads.ts';
 
 // FRM-568: what herdr draws for each session, written to the shelf, since herdr reads no private store
 const orbit = ($: Engine, input: Record<string, unknown>) =>
@@ -1358,4 +1359,106 @@ test('a hot grade joins its text whole, under the hot nudge', () => {
             /^🔥 dima graded a reply hot: open this reply on its case/u,
         ),
     ]);
+});
+
+// FRM-696 slice A: x's watcher writes its events to the shelf; the main clio delivers them behind the `deliver` switch
+const HANG_DIR = '/home/.claude/shelf/hang-heal';
+const event = (id: number, to: string, extra: Record<string, unknown> = {}) =>
+    JSON.stringify({
+        id,
+        kind: 'dialog',
+        name: '🦉 clio',
+        text: 'stands on a permission dialog 3 min',
+        to,
+        ...extra,
+    });
+
+async function mainClio($: Engine, on: Parameters<typeof session>[1]) {
+    const s = await session($, on);
+    s.files.set(
+        THREADS_FILE,
+        threadsFile([{ role: 'coordinator', sessionId: A }]),
+    );
+    const watcher = (
+        deliver: boolean,
+        lines: string[],
+        stamp = s.clock.now(),
+    ) => {
+        s.files.set(
+            `${HANG_DIR}/status.json`,
+            JSON.stringify({ deliver, stamp }),
+        );
+        s.files.set(`${HANG_DIR}/events.jsonl`, lines.join('\n'));
+    };
+    // the open asks as the store keeps them for every board
+    const asks = () =>
+        (
+            s.store.get(`asks:${A}`) as {
+                items?: { id: string; title?: string }[];
+            }
+        )?.items ?? [];
+    return { ...s, asks, watcher };
+}
+
+test("a dialog alarm for dima stands on the main clio's orbit, no resolve clears it", async ($, on) => {
+    const s = await mainClio($, on);
+    s.watcher(true, [event(1, 'dima')]);
+    await s.clock.advance(4_000);
+    s.watcher(true, [event(1, 'dima'), event(2, 'dima')]);
+    await s.clock.advance(4_000);
+    const [alarm] = s.asks();
+    const resolved = await $.tool.call({
+        ids: [alarm?.id],
+        op: 'resolve',
+        tool: TOOL,
+    } as never);
+    expect([alarm?.title, s.asks().length]).toEqual(['🩺 🦉 clio: dialog', 1]);
+    expect(JSON.stringify(resolved)).toContain('only dima');
+});
+
+test('with deliver off, nothing reaches the board', async ($, on) => {
+    const s = await mainClio($, on);
+    s.watcher(false, [event(1, 'dima')]);
+    await s.clock.advance(4_000);
+    s.watcher(false, [event(1, 'dima'), event(2, 'dima')]);
+    await s.clock.advance(4_000);
+    expect(s.asks()).toEqual([]);
+});
+
+test("an event for the main clio and dima's hint reach its next prompt, once", async ($, on) => {
+    const s = await mainClio($, on);
+    s.watcher(true, []);
+    await s.clock.advance(4_000);
+    s.watcher(true, [
+        event(1, 'clio-main', { kind: 'resume-due', text: 'codie is gone' }),
+        event(2, 'dima', {
+            hint: true,
+            kind: 'tool',
+            text: 'one call open 30 min',
+        }),
+    ]);
+    await s.clock.advance(4_000);
+    await say($);
+    await endTurn($);
+    await say($);
+    const told = (i: number) =>
+        (s.contexts[i] ?? []).filter((l) => l.startsWith('🩺'));
+    expect([told(0), told(1)]).toEqual([
+        [
+            '🩺 hang-heal: codie is gone',
+            '🩺 hang-heal hint: one call open 30 min',
+        ],
+        [],
+    ]);
+});
+
+test("a watcher stopped 3 min puts one line in the main clio's next prompt", async ($, on) => {
+    const s = await mainClio($, on);
+    s.watcher(true, [], s.clock.now() - 4 * 60_000);
+    await s.clock.advance(4_000);
+    await s.clock.advance(4_000);
+    await say($);
+    expect(
+        (s.contexts[0] ?? []).filter((l) => l.includes('watcher is down')),
+    ).toHaveLength(1);
 });

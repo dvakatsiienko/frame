@@ -29,6 +29,8 @@ type hangKnobs struct {
 	LoopRepeat    int `json:"loopRepeat"`
 	SleepGapMin   int `json:"sleepGapMin"`
 	ToolHintMin   int `json:"toolHintMin"`
+	// the cutover switch: off, the events are only written; on, x-mod-stash delivers them (FRM-696 slice B)
+	Deliver bool `json:"deliver"`
 }
 
 // one recorded thread as the last tick saw it; the file is the watcher's memory between ticks
@@ -66,6 +68,8 @@ type hangStatus struct {
 	Rows   []hangRow `json:"rows"`
 	// the parked holds told whose sessions match no row, so each is told once while it stands
 	ToldHolds []string `json:"toldHolds,omitempty"`
+	// the knob file's cutover switch as this tick read it: a delivery reads it here, never the knob file
+	Deliver bool `json:"deliver"`
 }
 
 type hangEvent struct {
@@ -131,7 +135,7 @@ type parkedHolds struct {
 
 // the tick's whole decision, no io: the last status and what this tick saw in, the new status and its events out
 func hangStep(prev hangStatus, seen []hangSeen, parked []parkedHolds, now, boot int64, k hangKnobs) (hangStatus, []hangEvent) {
-	next := hangStatus{V: 1, Stamp: now, Awake: prev.Awake, Boot: boot, LastID: prev.LastID, ToldHolds: prev.ToldHolds}
+	next := hangStatus{V: 1, Stamp: now, Awake: prev.Awake, Boot: boot, LastID: prev.LastID, ToldHolds: prev.ToldHolds, Deliver: k.Deliver}
 	var events []hangEvent
 	say := func(kind string, hint bool, r hangRow, text string) {
 		next.LastID++

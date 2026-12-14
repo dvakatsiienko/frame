@@ -157,7 +157,7 @@
   - and idle always counts from the thread's last turn end, whatever happened since: a 🔥 press, a mod reload, /clear, /resume, a reboot, a ping, a member's wake (a ping's or a wake's end is that last end); an end the mod cannot read counts as a dead cache, never a fresh one (FRM-729:W13)
   - proof: tests/hot.test.ts::🔥 switched on 40 minutes into an idle stretch pings 10 minutes later (+ 55 minutes at once, his prompt 20 minutes after, a member's turn at minute 30, a cache already past its hour)
 - ✅ keep hot cools and waits where a ping would be waste (FRM-729:W12)
-  - given six keep-hot pings in a row with no real turn between (about 5 h), then the thread cools: no seventh, until a real turn, a /clear or a /resume; six pings cost about one rewrite of the cache, so a parked thread stops paying past that
+  - given every turn since the last real one was a keep-hot ping for its cool-off (a thread's own hours from its antenna menu, else 24 h on a clio seat, else 🎛️ `hot-hours`, 5 h, herdr's settings row), then the thread cools: no ping until a real turn, a /clear or a /resume; its own hours ride its `hot:<sid>` key through /clear and an exit (FRM-729 slice H)
   - given a ping due while the 5h window is spent, then it goes just past the reset, while the cache still lives; past its hour by then, none
   - given /clear or /resume, then the new conversation's 🔥 key is read and the ping stays 50 minutes after the thread's last turn end
   - decision: no spread for threads due at once: each ping is one small request and no harm from a crowd was measured (clio's a, 14 Dec)
@@ -952,6 +952,14 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - and a subagent's `react` is refused «react: a subagent reacts on nothing; the main session does», the record untouched
   - makes: `~/.claude/shelf/reactions/<sid>.jsonl`, one `{messageId, emoji, at}` a line
   - proof: tests/reactions.test.ts::exit 3 rows; ::exit 12: a turn that lands / ends in an error keeps the 👀 …; ::exit 12: a dead session's 👀 stays …; ::exit 4: his settings row names 👍 «thanks» …; ::🫟 reactions switched off …; ::a subagent's react is refused …; tests/switches.test.ts::stash.reactions on / off
+
+## 🩺 hang-heal delivery (FRM-696 slice A)
+
+- ✅ x's hang-heal events reach the clio that hears them, behind the watcher's `deliver` switch
+  - given `~/.claude/shelf/hang-heal/status.json` reads `deliver: true`, when its events name a clio (`clio-main`, `clio-wing-<n>`), then that clio's next prompt carries each once, a 🩺 line; dima's alarms stand on main clio's orbit, which no resolve clears before his tick (W19); his hints go to main's prompt
+  - given the watcher's stamp 3 min old, then main clio's next prompt says it is down, once a stretch
+  - given `deliver` off, or a first read, then nothing is told: a first read starts at the log's end
+  - proof: tests/hang-heal.test.ts
 
 ## the prompt — the tickets it names
 

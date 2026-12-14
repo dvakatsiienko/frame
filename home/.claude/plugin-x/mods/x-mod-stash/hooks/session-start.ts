@@ -6,6 +6,7 @@ import type { EngineInterface } from 'claude-code';
 import { takeBandPresses } from './band-presses.ts';
 import { relayCrowWake } from './crow-relay.ts';
 import { isTypedHere, retakeFields } from './fields.ts';
+import { takeHangEvents } from './hang-heal.ts';
 import { armHeldTells, armRelease, isQuietHome } from './held.ts';
 import { takeHerdrRows } from './herdr-settings.ts';
 import {
@@ -221,6 +222,7 @@ async function pollOnce($: EngineInterface, view: ViewDoors) {
     await step('marks', () => absorbMarks($, isTypedHere));
     if (isBookkept) await step('stranded', () => tellStranded($, view));
     await step('band presses', () => takeBandPresses($, view));
+    await step('hang-heal', () => takeHangEvents($));
     // pollShelf paces itself every third tick; a gate here would slow it twice over
     await step('shelf', () => pollShelf($));
     await step('quiet idle', () => quietIdle($, view));

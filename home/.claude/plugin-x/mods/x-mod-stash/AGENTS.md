@@ -43,13 +43,14 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `band-presses.ts` — either band's switch press
 - `lanes.ts` — 🛼 the glide op: who may write a card, the op on the locked file
 - `lanes-follow.ts` — 🛼 a codie's step, a plan file or a dispatch moving a card
+- `hang-heal.ts` — 🩺 hang-heal's events to their clio
 - `herdr-settings.ts` — a row changed in herdr's 🎛️ file, written through the owners' writers
-- `fields.ts` — the steer boxes: drafts, saves, flushes, a thread switch's leave and return
+- `fields.ts` — the steer boxes: drafts, saves, flushes, a thread switch
 - `orbit-presses.ts` — a 🛎️/↩️/steer press, its marks, a stranded line
 - `orbit-tool.ts` — the orbit tool's schema and ops, the fleet's ask counter
-- `crow-relay.ts` — crow's wake line from `relay.json`, sent from clio's thread
-- `dialog-wake.ts` — a member or a wing on a cc dialog, due to the clio it wakes
-- `parked-wake.ts` — a parked lane's wake: its members' silence, said once to its clio
+- `crow-relay.ts` — crow's wake line, sent from clio's thread
+- `dialog-wake.ts` — a member or a wing on a cc dialog, due to its clio
+- `parked-wake.ts` — a parked lane's wake, said once to its clio
 - `quiet-commands.ts` — `/quiet on | off` and `/quiet-delivery-test`
 - `quiet-ledger.ts` — the books poll: a silent member, a stuck ping
 - `quiet-receive.ts` — a member's ping reaching clio, judged held, logged or passed; the answer slot

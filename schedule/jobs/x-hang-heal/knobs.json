@@ -1,4 +1,5 @@
 {
+    "deliver": false,
     "dialogMin": 3,
     "hangMin": 10,
     "holdsStaleMin": 5,

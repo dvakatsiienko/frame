@@ -472,6 +472,10 @@ export function orbitOp(
                     : {};
             for (const a of o.asks) {
                 if (!ids.includes(a.id)) continue;
+                if (a.isAlarm && !a.mark)
+                    return {
+                        deny: `orbit resolve: ${a.id} is a hang-heal alarm; only dima's tick clears it`,
+                    };
                 const deny = tickedWord(a, oneLine(words[a.id]), isAmended);
                 if (deny) return { deny };
             }

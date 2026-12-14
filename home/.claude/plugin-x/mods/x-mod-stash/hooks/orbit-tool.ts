@@ -267,6 +267,7 @@ async function orbitCall(
     input: Record<string, unknown>,
     isAmended: boolean,
     read?: OriginRead,
+    isAlarm = false,
 ): Promise<{ result: string } | { deny: string }> {
     const hidden = await partRefusal($, input.op);
     if (hidden) return { deny: hidden };
@@ -315,7 +316,13 @@ async function orbitCall(
                 made.orbit = {
                     ...made.orbit,
                     asks: made.orbit.asks.map((a) =>
-                        had.has(a.id) ? a : { ...a, openedAt },
+                        had.has(a.id)
+                            ? a
+                            : {
+                                  ...a,
+                                  openedAt,
+                                  ...(isAlarm ? { isAlarm } : {}),
+                              },
                     ),
                     next: current.next,
                 };
@@ -364,6 +371,23 @@ async function orbitCall(
     return {
         result: `${op.result}${isUnread ? `; the area list ${AREAS_FILE} could not be read, so the area stands as typed` : ''}`,
     };
+}
+
+// a hang-heal alarm for dima (FRM-696:W19), raised on this clio's orbit: it stands until his tick
+export async function raiseAlarm(
+    $: EngineInterface,
+    ask: { body: string; pick: string; title: string },
+) {
+    return orbitCall(
+        $,
+        {
+            asks: [{ ...ask, area: 'fleet', why: 'hang-heal alarm' }],
+            op: 'add',
+        },
+        false,
+        undefined,
+        true,
+    );
 }
 
 // the areas as the list names them now; a list that is gone, unreadable or empty holds none, and any word then lands

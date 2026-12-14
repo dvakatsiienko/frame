@@ -4,6 +4,7 @@
 
 import { resetDialogWake } from './dialog-wake.ts';
 import { resetFields } from './fields.ts';
+import { resetHangHeal } from './hang-heal.ts';
 import { resetHeld } from './held.ts';
 import { resetJoins } from './joins.ts';
 import { resetKeepWarm } from './keep-warm.ts';
@@ -31,6 +32,7 @@ import { resetWindRun } from './wind-run.ts';
 
 export function resetModules() {
     resetFields();
+    resetHangHeal();
     resetHeld();
     resetJoins();
     resetReactionRecord();
