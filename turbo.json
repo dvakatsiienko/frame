@@ -1,0 +1,39 @@
+{
+    "$schema": "./node_modules/turbo/schema.json",
+    "cacheMaxAge": "7d",
+    "cacheMaxSize": "2GB",
+    "envMode": "strict",
+    "globalDependencies": ["turbo.json", "bun.lock"],
+    "globalEnv": [
+        "X_TURBO_GO",
+        "X_TURBO_BUN",
+        "X_TURBO_NODE",
+        "X_TURBO_CLAUDE"
+    ],
+    "globalPassThroughEnv": ["TMPDIR"],
+    "tasks": {
+        "//#gate:test-gate-tools": {
+            "description": "the gate scripts' own tests: the commit and push queue, the vm runner, the cpu budget, the index copy, the push twin",
+            "inputs": [
+                "script/lib/{gate-queue,gate-queue-order,gate-queue-order-wrapped,gate-queue-line,gate-queue-cpu,test-vm-go,test-vm-go-leg,test-cpu-budget,test-commit,index-run,runner-twin,git-slim}.test.ts",
+                "script/lib/{gate-queue-kit,test-vm-go-kit,git-fixture,test-temp-dir,vitest-running}.ts",
+                "script/lib/memory-only.sh",
+                "script/{gate-queue,test-vm-go,test-cpu-budget,test-commit,index-run,runner-twin,git-slim}.sh",
+                "script/test-cpu-budget.tsv",
+                "script/turbo-vitest.ts",
+                "home/.claude/shelf/hooks/**",
+                "!home/.claude/shelf/hooks/**/*.test.ts",
+                "home/.zshenv",
+                "home/.zprofile",
+                "lefthook.yaml",
+                "vitest.config.ts",
+                "tsconfig.json",
+                "!**/__pycache__/**"
+            ]
+        },
+        "//#gate:test-rest": {
+            "cache": false,
+            "description": "every vitest file no cached task runs; uncached until its inputs are proven"
+        }
+    }
+}

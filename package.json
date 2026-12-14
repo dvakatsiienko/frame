@@ -110,7 +110,10 @@
         "git-slim": "./script/git-slim.sh",
         "fleet-chrome:start": "./script/fleet-chrome-start.sh",
         "fleet-chrome:tab": "bun script/fleet-chrome-tab.ts",
-        "shift:checkup": "bun ./script/shift-checkup.ts"
+        "shift:checkup": "bun ./script/shift-checkup.ts",
+        "gate:test-gate-tools": "bun script/turbo-vitest.ts gate:test-gate-tools",
+        "gate:test-rest": "bun script/turbo-vitest.ts gate:test-rest",
+        "turbo": "bash script/turbo.sh"
     },
     "dependencies": {
         "zx": "8.8.5"
@@ -131,6 +134,7 @@
         "odiff-bin": "4.5.1",
         "string-width": "9.0.0",
         "style-dictionary": "5.8.0",
+        "turbo": "2.11.14",
         "typescript": "7.0.2",
         "utopia-core": "1.6.0",
         "vite": "8.4.2",

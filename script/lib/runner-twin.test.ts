@@ -7,6 +7,7 @@ import {
     mkdtempSync,
     readFileSync,
     readdirSync,
+    realpathSync,
     writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -17,7 +18,7 @@ import { gitEnv } from './git-fixture.ts';
 
 const root = join(import.meta.dirname, '../..');
 
-// a repo with two commits on a side branch's tip and main behind it, vitest stubbed on the twin's path
+// a repo with two commits on a side branch's tip and main behind it, turbo stubbed on the twin's path
 function fixture() {
     const dir = mkdtempSync(
         join(process.env.TMPDIR ?? tmpdir(), 'runner-twin-'),
@@ -25,10 +26,11 @@ function fixture() {
     const repo = join(dir, 'repo');
     mkdirSync(join(repo, 'script'), { recursive: true });
     mkdirSync(join(repo, 'node_modules/.bin'), { recursive: true });
-    copyFileSync(
-        join(root, 'script/runner-twin.sh'),
-        join(repo, 'script/runner-twin.sh'),
-    );
+    for (const script of ['runner-twin.sh', 'turbo.sh'])
+        copyFileSync(
+            join(root, 'script', script),
+            join(repo, 'script', script),
+        );
     mkdirSync(join(repo, 'script/lib'));
     copyFileSync(
         join(root, 'script/lib/memory-only.sh'),
@@ -37,10 +39,10 @@ function fixture() {
     writeFileSync(join(repo, 'bunfig.toml'), '');
     writeFileSync(join(repo, '.gitignore'), 'node_modules\n');
     writeFileSync(
-        join(repo, 'node_modules/.bin/vitest'),
-        `#!/bin/sh\nprintf '%s ' "$@" >"${dir}/args"\ngit rev-parse HEAD >"${dir}/tested"\nprintf '%s' "\${GIT_DIR:-unset}" >"${dir}/git-dir"\n`,
+        join(repo, 'node_modules/.bin/turbo'),
+        `#!/bin/sh\nprintf '%s ' "$@" >"${dir}/args"\ngit rev-parse HEAD >"${dir}/tested"\nprintf '%s' "\${GIT_DIR:-unset}" >"${dir}/git-dir"\nprintf '%s' "$TURBO_CACHE_DIR" >"${dir}/cache-dir"\n`,
     );
-    chmodSync(join(repo, 'node_modules/.bin/vitest'), 0o755);
+    chmodSync(join(repo, 'node_modules/.bin/turbo'), 0o755);
     const git = (...args: string[]) =>
         execFileSync('git', args, {
             cwd: repo,
@@ -68,12 +70,19 @@ function twin(
     return spawnSync('bash', [join(repo, 'script/runner-twin.sh'), ...args], {
         cwd: repo,
         encoding: 'utf8',
-        env: { ...gitEnv(), PATH: process.env.PATH, ...extra },
+        env: { ...gitEnv(), PATH: process.env.PATH, ...versions, ...extra },
         input,
         timeout: 10_000,
     });
 }
 
+// the versions turbo keys on, set so no test spawns go, bun, node or claude to read them
+const versions = {
+    X_TURBO_BUN: 'b',
+    X_TURBO_CLAUDE: 'c',
+    X_TURBO_GO: 'g',
+    X_TURBO_NODE: 'n',
+};
 const tested = (dir: string) =>
     readFileSync(join(dir, 'tested'), 'utf8').trim();
 const zeros = '0'.repeat(40);
@@ -196,12 +205,16 @@ describe('runner-twin', () => {
         expect(ran(context.dir)).toBe(false);
     });
 
-    test('a main push with code runs the whole suite', () => {
+    test("a main push with code runs the push tasks through turbo, on the checkout's one cache", () => {
         const { context, sha } = pushOf('script/a.ts');
         twin(context, `r ${sha} refs/heads/main ${context.head}\n`);
-        expect(argsOf(context.dir).trim()).toMatch(
-            /^run --reporter=dot --fsModuleCachePath \S+\/vitest-cache$/,
-        );
+        expect([
+            argsOf(context.dir).trim(),
+            readFileSync(join(context.dir, 'cache-dir'), 'utf8'),
+        ]).toEqual([
+            'run gate:test-gate-tools gate:test-rest --output-logs=errors-only --concurrency=2',
+            join(realpathSync(context.repo), '.turbo/cache'),
+        ]);
     });
 
     test('a main push with a zero remote sha, nothing to compare, runs the twin', () => {
@@ -223,7 +236,7 @@ describe('runner-twin', () => {
     test('a red at push logs its ref, its commit, its exit and its remote sha', () => {
         const { context, sha } = pushOf('script/a.ts');
         writeFileSync(
-            join(context.repo, 'node_modules/.bin/vitest'),
+            join(context.repo, 'node_modules/.bin/turbo'),
             '#!/bin/sh\nexit 4\n',
         );
         const got = twin(
@@ -301,18 +314,18 @@ describe('runner-twin', () => {
         expect(tested(context.dir)).toBe(context.pushed);
     });
 
-    test('its clone and home sit in TMPDIR, and are gone at exit', () => {
+    test('its clone sits in TMPDIR, and is gone at exit', () => {
         const context = fixture();
         const scratch = join(context.dir, 'scratch');
         mkdirSync(scratch);
         writeFileSync(
-            join(context.repo, 'node_modules/.bin/vitest'),
-            `#!/bin/sh\nls "${scratch}" >"${context.dir}/during"\nmkdir -p "$HOME/go/pkg/mod/x"\ntouch "$HOME/go/pkg/mod/x/a.go"\nchmod -R a-w "$HOME/go"\n`,
+            join(context.repo, 'node_modules/.bin/turbo'),
+            `#!/bin/sh\nls "${scratch}" >"${context.dir}/during"\n`,
         );
         const got = twin(context, '', { TMPDIR: scratch });
         expect(got.status, got.stderr).toBe(0);
         expect(readFileSync(join(context.dir, 'during'), 'utf8')).toContain(
-            'runner-twin-home.',
+            'runner-twin.',
         );
         expect(readdirSync(scratch)).toEqual([]);
     });

@@ -50,13 +50,13 @@ if [ -n "$named" ] && [ -z "$carries_code" ]; then
     fi
     exit 0
 fi
+# turbo's one cache, shared by the main checkout, every worktree and this copy: the clone's own git dir would start it cold (FRM-740)
+export TURBO_CACHE_DIR=${TURBO_CACHE_DIR:-$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.turbo/cache}
 # a hook may export GIT_DIR and friends: a fixture's git, or this clone's, must never write the real repo, as in index-run.sh
 # shellcheck disable=SC2046
 unset $(git rev-parse --local-env-vars)
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/runner-twin.XXXXXX")
-home=$(mktemp -d "${TMPDIR:-/tmp}/runner-twin-home.XXXXXX")
-# go's module cache in the fake home is read-only, and rm needs its dirs writable
-trap 'chmod -R u+w "$home"; rm -rf "$tmp" "$home"' EXIT
+trap 'rm -rf "$tmp"' EXIT
 
 # --shared reads the objects in place: a --no-local clone packed and copied the whole 450 MB object store, ~20 s of the twin
 git clone -q --shared --no-checkout "$repo" "$tmp/frame"
@@ -69,9 +69,9 @@ cd "$tmp/frame"
 step_start=$(date +%FT%T%z)
 step_load=$(uptime | sed -E 's/.*load averages?: *([0-9.]+).*/\1/')
 step_code=0
-# the module cache lives in the symlinked node_modules, shared with every other vitest run: a peer's prune
-# deleted a file mid-read twice on 2026-12-02 (ENOENT .vitest-cache/<hash>), so the twin keeps its own
-env HOME="$home" CI=1 PATH="$PATH" bun --bun x --no-install vitest run --reporter=dot --fsModuleCachePath "$tmp/vitest-cache" || step_code=$?
+# the push tasks through turbo: a task whose files a green run already read replays; each task takes its own empty HOME,
+# CI=1 and vitest module cache (script/turbo-vitest.ts), and a red is never stored
+bash script/turbo.sh run gate:test-gate-tools gate:test-rest --output-logs=errors-only --concurrency=2 || step_code=$?
 # one row in gate-steps.log, read by docs/test-drive/gate-speed.md: a red here on a commit whose test step was related is what the trial counts.
 # its 9th column is the cpu one (a dash here), its 10th the remote sha, for a replay
 if [ -z "${VITEST:-}" ]; then
