@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-13T12:47:11Z'
-updated_date: '2026-12-14T14:50:07Z'
+updated_date: '2026-12-14T15:05:17Z'
 labels:
   - s
 dependencies: []
@@ -59,4 +59,6 @@ PK-496:W7 (2026-12-13 14:59, dima): create a small pocket item with this 24-hour
 PK-496:W8 (2026-12-14 02:34, dima): tomorrow night clio stays parked with keep hot on until morning, to see how much weekly usage plain parking spends; the research on optimizing the always-on mode comes after, tomorrow or the day after
 
 16:50 research landed: ~/frame/.scratch/always-on/{opus,exa,parallel}.md; headline: idle pings ~$0.25–2/day at API list prices (estimate), cc already idle-compacts at ~54 min over 200K; ranked practices in opus.md § Ranked; next: the 24 h trial plan with dima
+
+PK-496:W9 (2026-12-14 16:52, dima): a small habit for the 24 h clio, v1, in a memory leaf: whenever I ask you to stay overnight, always compact first; keep hot pings are cheap.
 <!-- SECTION:NOTES:END -->
