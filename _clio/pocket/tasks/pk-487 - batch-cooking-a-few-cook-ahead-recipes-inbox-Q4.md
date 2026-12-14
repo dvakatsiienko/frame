@@ -4,7 +4,7 @@ title: 'batch cooking: a few cook-ahead recipes (inbox Q4)'
 status: open
 assignee: []
 created_date: '2026-12-13T11:38:49Z'
-updated_date: '2026-12-13T20:17:37Z'
+updated_date: '2026-12-14T11:17:18Z'
 labels:
   - xs
 dependencies: []
@@ -77,4 +77,12 @@ raw drop (2026-12-13 inbox, dima): 10. so propose few batch easy tasty batch rec
 22:17 raw drop (13 Dec, dima): pan – ground meat.md ← i cooked this just yet, took 70m in rush mode. (evidence related to tomorrow batch cooking topic)
 
 PK-487:W10 (2026-12-13 22:16, dima): I just cooked the pan ground-meat recipe and it took 70 min in rush mode: evidence for tomorrow's batch-cooking topic
+
+13:17 groomed:
+PK-487:W10 (2026-12-14 13:12, dima): a new recipe prefix, meal prep –; meal prep – cutlets tells only how to prep and freeze them, cross-linked to the cutlets recipe so nothing dupes. done 13:14.
+PK-487:W11 (2026-12-14 13:13, dima): grains stay cooked fresh, not batch prepped; refrigerated grains taste bad. dropped from the list.
+PK-487:W12 (2026-12-14 13:15, dima): a meal prep note for egg muffins too. done 13:17.
+PK-487:W13 (2026-12-14 13:15, dima): I'll collect more meal prep ideas, then you batch-research them all: how to cook each efficiently and pick good ingredients, the soups and all the food.
+PK-487:W14 (2026-12-14 13:15, dima): meal prep is fast, tasty, quick and easy; I want balanced recipes, easy enough to cook quickly and tasty enough.
+PK-487:W15 (2026-12-14 13:15, dima): ❓ scrapple: rename to meal prep – or stay pan –? asked as o2.
 <!-- SECTION:NOTES:END -->
