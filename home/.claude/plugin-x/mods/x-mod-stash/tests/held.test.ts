@@ -146,7 +146,7 @@ test('the hidden row never takes a riding line short of its own wait; it pushes 
     await start($);
     await ping($, 'step 2 landed');
     await w.clock.advance(9 * MIN);
-    await ping($, '[answer] the cap is per chunk');
+    await ping($, '[answer] the cap is per chunk, or per slice?');
     await w.clock.advance(MIN + 1_000);
     const atTen = [
         w.appended.filter((a) => a.includes('step 2 landed')).length,
@@ -157,7 +157,11 @@ test('the hidden row never takes a riding line short of its own wait; it pushes 
         atTen,
         w.submitted.filter((s) => s.includes('[answer] the cap')).length,
         w.appended.some((a) => a.includes('[answer]')),
-    ]).toEqual([[1, ['[answer] the cap is per chunk']], 1, false]);
+    ]).toEqual([
+        [1, ['[answer] the cap is per chunk, or per slice?']],
+        1,
+        false,
+    ]);
 });
 
 test('before its wait a riding line goes nowhere', async ($, on) => {
@@ -201,13 +205,32 @@ test('an [answer] and a [progress] are held, and join her next turn named by the
     ]);
 });
 
-test('an [answer] is pushed past 2 min, a [progress] only past the quiet wait', async ($, on) => {
+// FRM-748: a late flush pushes only a line that needs clio; the comms run's 13 late wakes were mostly status lines
+test('a [progress], an [answer] asking nothing and a parked [done] never push: the hidden row takes them', async ($, on) => {
+    const w = world(on);
+    w.store.set('quiet-done', false);
+    await start($);
+    await ping($, '[done] slice 2 landed; parked until your greenlight');
+    await ping($, '[progress] slice B landed');
+    await ping($, '[answer] the cap is per chunk');
+    w.store.set('quiet-done', true);
+    await w.clock.advance(11 * MIN);
+    expect([
+        w.submitted.filter((s) => s.includes(NOTE_HEAD)),
+        w.appended,
+    ]).toEqual([
+        [],
+        [expect.stringMatching(/parked[\s\S]*slice B[\s\S]*the cap/)],
+    ]);
+});
+
+test('an [answer] asking back is pushed past 2 min, the [progress] before it riding along', async ($, on) => {
     const w = world(on);
     await start($);
     await ping($, '[progress] slice B landed');
     await w.clock.advance(3 * MIN);
     const atThree = w.submitted.length;
-    await ping($, '[answer] the cap is per chunk');
+    await ping($, '[answer] the cap is per chunk; per slice too?');
     await w.clock.advance(3 * MIN);
     expect([
         atThree,
@@ -227,9 +250,9 @@ test('an [answer] is pushed past 2 min, a [progress] only past the quiet wait', 
 test('a refused late push keeps the push of a riding line not due yet', async ($, on) => {
     const w = world(on, { dropSubmit: (text) => text.includes(NOTE_HEAD) });
     await start($);
-    await ping($, '[progress] slice B landed');
-    await w.clock.advance(9 * MIN + 30_000);
-    await ping($, '[answer] the cap is per chunk');
+    await ping($, '[progress] crow: his question waits');
+    await w.clock.advance(90_000);
+    await ping($, '[answer] the cap is per chunk?');
     await w.clock.advance(31_000);
     const marks = (
         w.store.get(HELD) as { messages: { isPushed?: true; text: string }[] }

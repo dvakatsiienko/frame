@@ -112,7 +112,7 @@ async function quietDue($: EngineInterface) {
 async function rideMsOf($: EngineInterface, waitMs: number) {
     const kindsOff = await quietKindsOff($);
     return (p: QuietPing) =>
-        p.isPushed ? undefined : rideWaitMs(p.tag, waitMs, kindsOff);
+        p.isPushed ? undefined : rideWaitMs(p, waitMs, kindsOff);
 }
 // a riding line past its own wait takes the whole list with it, once; the lines due are the late ones
 async function quietLate($: EngineInterface) {

@@ -16,6 +16,8 @@ export const HERDR_WORDS_HEAD = {
     many: '💨 dima wrote these {n}, in order, in herdr while you worked; it joins this turn as his own words:',
     one: '💨 dima wrote this in herdr while you worked; it joins this turn as his own words:',
 } as const;
+// the short wait of a riding line that needs clio: an [answer] to her question, a stop, crow's
+const SHORT_RIDE_MIN = 2;
 export const MESSAGE_KINDS = [
     {
         does: 'a question for the receiver',
@@ -52,7 +54,7 @@ export const MESSAGE_KINDS = [
         kind: 'answer',
         lands: 'waits',
         reads: 'opens with [answer]',
-        waitMin: 2,
+        waitMin: SHORT_RIDE_MIN,
         who: 'any member',
     },
     {
@@ -314,15 +316,38 @@ export function quietSenderLine(
     );
     return `${VERDICTS[verdict]} send only ${list}, the tag first${doors.join('')}`;
 }
-// how long a held line waits before it is pushed: a tag's line rides, an untagged one or a switched-off kind's never
-// pushes (FRM-727)
+// a member stopping its work: a pace stop, the 5h limit, «I stop here»
+const MEMBER_STOP =
+    /\b(?:pace stop|(?:I|I['’]m|I am)[ \t]+(?:stop|stopping)\b|stopping (?:here|now)\b|(?:5h|five-hour|weekly) (?:limit|cap)\b)/iu;
+// a line dima asked the member to pass on: «dima asked me to tell you», «his ask to tell clio»
+const DIMA_RELAY =
+    /\b(?:dima|he|his)\b[^.\n]{0,24}\b(?:asked|asks|wants|ask)\b(?:[ \t]+(?:me|us))?[ \t]+to[ \t]+(?:tell|pass|relay|let)\b/iu;
+const PARKED_LINE =
+    /\b(?:I(?:['’]m| am)?[ \t]+park(?:ed|ing)?|parking|parked)\b/iu;
+// the lines a late flush pushes for, past their short wait (FRM-748): a question, crow's, a member's stop, a relay dima asked for
+export function isNeedingClio(text: string, from = '') {
+    const own = text.replace(FENCE, '').replace(QUOTED, '');
+    return (
+        isQuietQuestion(own) ||
+        CROW.test(from) ||
+        /^\s*(?:\[\w+\][ \t]*)?crow:/u.test(text) ||
+        MEMBER_STOP.test(own) ||
+        DIMA_RELAY.test(own)
+    );
+}
+// how long a held line waits before it is pushed (FRM-727, FRM-748): a line that needs clio rides the [answer] row's short
+// wait, whatever its tag; a [progress], an [answer] asking nothing and a parked line ride her next prompt and never push; a
+// middle [done] rides the quiet wait; a switched-off kind's line never pushes
 export function rideWaitMs(
-    tag: string | undefined,
+    ping: { from?: string; tag?: string; text: string },
     quietWaitMs: number,
     kindsOff: readonly string[],
 ) {
-    const row = ROWS.find((r) => r.isTag && r.kind === tag);
-    if (!row || kindsOff.includes(row.kind)) return undefined;
+    const row = ROWS.find((r) => r.isTag && r.kind === ping.tag);
+    if (row && kindsOff.includes(row.kind)) return undefined;
+    if (isNeedingClio(ping.text, ping.from)) return SHORT_RIDE_MIN * 60_000;
+    if (!row || PARKED_LINE.test(ping.text)) return undefined;
+    if (row.kind === 'progress' || row.kind === 'answer') return undefined;
     return row.waitMin === undefined ? quietWaitMs : row.waitMin * 60_000;
 }
 // advising the tag that just held would send them round again

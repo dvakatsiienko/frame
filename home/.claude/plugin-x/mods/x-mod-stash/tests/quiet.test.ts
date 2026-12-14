@@ -193,19 +193,56 @@ for (const body of [
         expect(quietLogged(body)).toBe('sw-done');
     });
 
-// FRM-727: an answer and a status ride, each named by its kind, each with its own wait
-test('[answer] and [progress] are kinds that ride: 2 min and the quiet wait', () => {
+// FRM-727, FRM-748: an answer and a status ride, each named by its kind; only a line that needs clio pushes, past 2 min
+test('[answer] and [progress] are kinds that ride, and push only when they need clio', () => {
     expect(
-        ['[answer] per chunk', '[progress] step 2 landed'].map((body) => [
-            messageKind(body),
-            quietPush(body),
-            rideWaitMs(quietTag(body), 10 * 60_000, []),
+        [
+            '[answer] per chunk',
+            '[answer] per chunk, or per slice?',
+            '[progress] step 2 landed',
+            '[progress] crow: his 14:58 question still has no answer',
+            '[done] FRM-1 landed',
+            '[done] FRM-1 landed, parked on your review',
+        ].map((text) => [
+            messageKind(text),
+            quietPush(text),
+            rideWaitMs({ tag: quietTag(text), text }, 10 * 60_000, []),
         ]),
     ).toEqual([
+        ['answer', undefined, undefined],
         ['answer', undefined, 2 * 60_000],
-        ['progress', undefined, 10 * 60_000],
+        ['progress', undefined, undefined],
+        ['progress', undefined, 2 * 60_000],
+        ['done', undefined, 10 * 60_000],
+        ['done', undefined, undefined],
     ]);
 });
+
+// FRM-748: the lines a late flush still pushes for, each past the short wait; crow's by its name too, and an untagged one
+for (const [text, from] of [
+    ['which slice goes first?', 'codie'],
+    ['the board is redrawn', '🐦‍⬛ crow'],
+    [
+        'designer, herdr: pace stop at 18:13 with 12 % of the window used',
+        'designer',
+    ],
+    ['I stop here: the 5h limit, back at 21:00', 'codie'],
+    ['✨ wisp, dima asked me to tell you: five auto-compacts', 'designer'],
+    ["dima's ask to tell clio: the dock moved", 'codie'],
+] as const)
+    test(`a line that needs clio rides 2 min whatever its tag: «${text}»`, () => {
+        expect(rideWaitMs({ from, text }, 10 * 60_000, [])).toBe(2 * 60_000);
+    });
+
+for (const text of [
+    'step 2 landed',
+    'stop words in a quote: «pace stop» and «dima asked me to tell you?»',
+    '`x lane push?` is mine',
+    'see https://github.com/x/y/pull/3?tab=files',
+])
+    test(`an untagged line that needs nobody never pushes: «${text}»`, () => {
+        expect(rideWaitMs({ text }, 10 * 60_000, [])).toBe(undefined);
+    });
 
 test("the sender's line names both riding tags, and a riding tag's sender reads no door", () => {
     const line = quietSenderLine('slipstreamed');
