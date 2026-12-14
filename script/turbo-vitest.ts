@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { REST, filesOf, vitestTasks } from './lib/turbo-tasks.ts';
 
 const KEYS = [
+    'X_TURBO_GIT',
     'X_TURBO_GO',
     'X_TURBO_BUN',
     'X_TURBO_NODE',
@@ -35,6 +36,13 @@ const files =
     task === REST
         ? []
         : filesOf(tasks.get(task) ?? [], root).map((f) => join(root, f));
+// no file would hand vitest no filter, the whole suite stored under this task's narrow inputs
+if (task !== REST && !files.length) {
+    console.error(
+        `turbo-vitest: ${task} names no test file; fix its globs in package.json`,
+    );
+    process.exit(2);
+}
 const others = task === REST ? filesOf([...tasks.values()].flat(), root) : [];
 const home = mkdtempSync(join(tmpdir(), 'turbo-vitest-home.'));
 const cache = mkdtempSync(join(tmpdir(), 'turbo-vitest-cache.'));

@@ -6,9 +6,10 @@ set -euo pipefail
 repo=$(git rev-parse --path-format=absolute --git-common-dir)
 export TURBO_CACHE_DIR=${TURBO_CACHE_DIR:-$(dirname "$repo")/.turbo/cache}
 export TURBO_TELEMETRY_DISABLED=1 TURBO_NO_UPDATE_NOTIFIER=1
+X_TURBO_GIT=${X_TURBO_GIT:-$(git --version 2>/dev/null || true)}
 X_TURBO_GO=${X_TURBO_GO:-$(go env GOVERSION 2>/dev/null || true)}
 X_TURBO_BUN=${X_TURBO_BUN:-$(bun --version 2>/dev/null || true)}
 X_TURBO_NODE=${X_TURBO_NODE:-$(node --version 2>/dev/null || true)}
 X_TURBO_CLAUDE=${X_TURBO_CLAUDE:-$(claude --version 2>/dev/null | awk 'NR == 1 { print $1 }' || true)}
-export X_TURBO_GO X_TURBO_BUN X_TURBO_NODE X_TURBO_CLAUDE
+export X_TURBO_GIT X_TURBO_GO X_TURBO_BUN X_TURBO_NODE X_TURBO_CLAUDE
 exec "$(dirname "$0")/../node_modules/.bin/turbo" "$@"

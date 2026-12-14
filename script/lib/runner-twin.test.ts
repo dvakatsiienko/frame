@@ -87,6 +87,7 @@ function twin(
 const versions = {
     X_TURBO_BUN: 'b',
     X_TURBO_CLAUDE: 'c',
+    X_TURBO_GIT: 'git',
     X_TURBO_GO: 'g',
     X_TURBO_NODE: 'n',
 };

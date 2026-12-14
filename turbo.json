@@ -5,12 +5,13 @@
     "envMode": "strict",
     "globalDependencies": ["turbo.json", "bun.lock"],
     "globalEnv": [
+        "X_TURBO_GIT",
         "X_TURBO_GO",
         "X_TURBO_BUN",
         "X_TURBO_NODE",
         "X_TURBO_CLAUDE"
     ],
-    "globalPassThroughEnv": ["TMPDIR"],
+    "globalPassThroughEnv": ["GATE_QUEUE_HELD", "TMPDIR"],
     "tasks": {
         "//#gate:test-clio": {
             "cache": false,
@@ -37,7 +38,7 @@
             "inputs": [
                 "script/lib/{gate-queue,gate-queue-order,gate-queue-order-wrapped,gate-queue-line,gate-queue-cpu,test-vm-go,test-vm-go-leg,test-cpu-budget,test-commit,index-run,runner-twin,git-slim}.test.ts",
                 "script/lib/{gate-queue-kit,test-vm-go-kit,git-fixture,test-temp-dir,vitest-running}.ts",
-                "script/lib/memory-only.sh",
+                "script/lib/{memory-only,lefthook-rc}.sh",
                 "script/{gate-queue,test-vm-go,test-cpu-budget,test-commit,index-run,runner-twin,git-slim}.sh",
                 "script/test-cpu-budget.tsv",
                 "home/.claude/shelf/hooks/**",
@@ -50,6 +51,7 @@
                 "!**/__pycache__/**",
                 "script/turbo-vitest.ts",
                 "script/lib/turbo-tasks.ts",
+                "script/turbo.sh",
                 "package.json"
             ]
         },
