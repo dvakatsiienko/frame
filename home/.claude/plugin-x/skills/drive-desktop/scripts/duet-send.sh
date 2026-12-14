@@ -1,0 +1,31 @@
+#!/bin/sh
+# sends one message into Claude Duet's chat, proven: the text is read back in the field before Send, the field is empty after.
+# usage: printf '%s' "$text" | duet-send.sh   exit 0 sent · 2 field not empty (dima typing) · 3 text never landed · 4 still in the field after Send
+set -eu
+S="duet-send-$$"
+APP='Claude Duet'
+text=$(cat)
+head=$(printf '%s' "$text" | head -c 40)
+
+field() { agent-desktop find --app "$APP" --role textfield --name 'Message Claude Duet' --session "$S" | jq -c '.data.matches[0] | {ref: .ref_id, value: (.value // "")}'; }
+
+f=$(field)
+[ -z "$(printf '%s' "$f" | jq -r .value)" ] || { echo "duet-send: the field holds text already, dima may be typing" >&2; exit 2; }
+
+landed=no
+for try in 1 2; do
+    ref=$(printf '%s' "$f" | jq -r .ref)
+    printf '%s' "$text" | agent-desktop type "$ref" --stdin --session "$S" >/dev/null
+    f=$(field)
+    case "$(printf '%s' "$f" | jq -r .value)" in
+    "$head"*) landed=yes; break ;;
+    esac
+    echo "duet-send: try $try typed nothing readable, retrying" >&2
+done
+[ "$landed" = yes ] || { echo "duet-send: the text never landed in the field" >&2; exit 3; }
+
+send=$(agent-desktop find --app "$APP" --role button --name Send --session "$S" | jq -r '[.data.matches[] | select(.name == "Send")][0].ref_id')
+agent-desktop click "$send" --session "$S" >/dev/null
+sleep 2
+[ -z "$(field | jq -r .value)" ] || { echo "duet-send: the text is still in the field after Send" >&2; exit 4; }
+echo "duet-send: sent, read back before Send and gone from the field after"
