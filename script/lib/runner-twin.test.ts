@@ -70,7 +70,14 @@ function twin(
     return spawnSync('bash', [join(repo, 'script/runner-twin.sh'), ...args], {
         cwd: repo,
         encoding: 'utf8',
-        env: { ...gitEnv(), PATH: process.env.PATH, ...versions, ...extra },
+        // a turbo run outside hands its cache dir down; the twin under test reads its own repo's
+        env: {
+            ...gitEnv(),
+            PATH: process.env.PATH,
+            TURBO_CACHE_DIR: '',
+            ...versions,
+            ...extra,
+        },
         input,
         timeout: 10_000,
     });
