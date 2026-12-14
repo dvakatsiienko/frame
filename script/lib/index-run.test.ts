@@ -29,20 +29,52 @@ function hookLine(job: string) {
     return line;
 }
 
-test("the hook's typecheck passes a commit while a peer's unstaged edit is broken", () => {
+// a repo the hook's typecheck and test lines run in as in frame: through script/turbo.sh, their tasks frame's own, keys and inputs
+function typecheckRepo() {
     const repo = mkdtempSync(join(tmpdir(), 'index-run-'));
     mkdirSync(join(repo, 'script'));
-    copyFileSync(
-        join(root, 'script/index-run.sh'),
-        join(repo, 'script/index-run.sh'),
-    );
+    mkdirSync(join(repo, 'script/lib'));
+    for (const file of [
+        'index-run.sh',
+        'turbo.sh',
+        'test-commit.sh',
+        'lib/memory-only.sh',
+    ])
+        copyFileSync(join(root, 'script', file), join(repo, 'script', file));
+    symlinkSync(join(root, 'node_modules'), join(repo, 'node_modules'));
+    writeFileSync(join(repo, '.gitignore'), 'node_modules\n.turbo\n');
     writeFileSync(join(repo, 'bunfig.toml'), '');
+    const { packageManager, scripts } = JSON.parse(
+        readFileSync(join(root, 'package.json'), 'utf8'),
+    ) as { packageManager: string; scripts: Record<string, string> };
     writeFileSync(
         join(repo, 'package.json'),
         JSON.stringify({
             name: 'fixture',
+            packageManager,
             private: true,
-            scripts: { typecheck: '! grep -q BROKEN peer.ts' },
+            scripts: {
+                'test:commit': scripts['test:commit'],
+                turbo: 'bash script/turbo.sh',
+                typecheck: '! grep -q BROKEN peer.ts',
+            },
+        }),
+    );
+    // a one-package repo names a task without the root's `//#`
+    const { tasks } = JSON.parse(
+        readFileSync(join(root, 'turbo.json'), 'utf8'),
+    ) as { tasks: Record<string, Record<string, unknown>> };
+    const own = (id: string) => {
+        const { description: _, ...task } = tasks[`//#${id}`] ?? {};
+        return task;
+    };
+    writeFileSync(
+        join(repo, 'turbo.json'),
+        JSON.stringify({
+            tasks: {
+                'test:commit': own('test:commit'),
+                typecheck: own('typecheck'),
+            },
         }),
     );
     writeFileSync(join(repo, 'peer.ts'), 'export const ok = 1;\n');
@@ -53,19 +85,94 @@ test("the hook's typecheck passes a commit while a peer's unstaged edit is broke
         env,
         timeout: 10_000,
     });
+    return repo;
+}
+
+// an empty cache dir: an inherited one is frame's own shared cache
+function hookGate(
+    job: 'test' | 'typecheck',
+    repo: string,
+    extra: Record<string, string> = {},
+) {
+    return spawnSync('sh', ['-c', hookLine(job)], {
+        cwd: repo,
+        encoding: 'utf8',
+        env: { ...env, TURBO_CACHE_DIR: '', ...extra },
+        timeout: 30_000,
+    });
+}
+
+test("the hook's typecheck passes a commit while a peer's unstaged edit is broken", () => {
+    const repo = typecheckRepo();
     writeFileSync(
         join(repo, 'peer.ts'),
         'export const ok: number = "BROKEN";\n',
     );
 
-    const run = spawnSync('sh', ['-c', hookLine('typecheck')], {
+    const run = hookGate('typecheck', repo);
+
+    expect(run.status, run.stdout + run.stderr).toBe(0);
+});
+
+test("the hook's typecheck replays from turbo's cache on an index an earlier green read", () => {
+    const repo = typecheckRepo();
+    hookGate('typecheck', repo);
+
+    const run = hookGate('typecheck', repo);
+
+    expect(run.status, run.stdout + run.stderr).toBe(0);
+    expect(run.stdout).toContain('cache hit');
+});
+
+test("the hook's typecheck misses once herdr's own types change", () => {
+    const repo = typecheckRepo();
+    const herdr = mkdtempSync(join(tmpdir(), 'index-run-herdr-'));
+    writeFileSync(join(herdr, 'herdr.d.ts'), 'export type A = 1;\n');
+    hookGate('typecheck', repo, { HERDR_APP_HOME: herdr });
+    writeFileSync(join(herdr, 'herdr.d.ts'), 'export type A = 2;\n');
+
+    const run = hookGate('typecheck', repo, { HERDR_APP_HOME: herdr });
+
+    expect(run.stdout, run.stderr).toContain('cache miss');
+});
+
+test("the hook's related tests miss on the same tree once its staged list differs", () => {
+    const repo = typecheckRepo();
+    writeFileSync(join(repo, 'next.ts'), 'export const next = 1;\n');
+    execFileSync('git', ['add', 'next.ts'], {
         cwd: repo,
-        encoding: 'utf8',
+        env,
+        timeout: 10_000,
+    });
+    execFileSync('git', ['commit', '-q', '-m', 'next'], {
+        cwd: repo,
+        env,
+        timeout: 10_000,
+    });
+    hookGate('test', repo);
+    execFileSync('git', ['reset', '-q', '--soft', 'HEAD~1'], {
+        cwd: repo,
         env,
         timeout: 10_000,
     });
 
-    expect(run.status, run.stdout + run.stderr).toBe(0);
+    const run = hookGate('test', repo);
+
+    expect(run.stdout, run.stderr).toContain('cache miss');
+});
+
+test('a replayed test step still writes its test-commit.log row, marked replayed', () => {
+    const repo = typecheckRepo();
+    const state = mkdtempSync(join(tmpdir(), 'index-run-state-'));
+    hookGate('test', repo, { X_STATE: state });
+
+    hookGate('test', repo, { X_STATE: state });
+
+    const modes = readFileSync(join(state, 'test-commit.log'), 'utf8')
+        .trim()
+        .split('\n')
+        .map((row) => row.split('\t')[3]);
+    expect(modes).toEqual(['none', 'replayed']);
 });
 
 test('the index copy leaves nothing behind', () => {

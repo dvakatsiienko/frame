@@ -15,6 +15,16 @@ state=${X_STATE:-$HOME/.local/state/x}
 mkdir -p "$state"
 start=$(date +%FT%T%z)
 load=$(uptime | sed -E 's/.*load averages?: *([0-9.]+).*/\1/')
+# --turbo <turbo command…>: the hook's door (FRM-740). a replay runs no test, so this run writes its row, mode replayed, and a read of
+# the log never misses a commit; a miss runs this script again inside turbo, and that run writes the row
+turbo=
+[ "${1:-}" != --turbo ] || {
+    turbo=1
+    shift
+}
+log_row() {
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$start" "$load" "${branch:-detached}" "$mode" "$staged" "$(git rev-parse --short HEAD)" "$SECONDS" "$code" "${INDEX_RUN_SOURCE:-other}" "code=$n_code,config=$n_config,asset=$n_asset,other=$n_other" "$was" >>"$state/test-commit.log"
+}
 
 # was: the mode the rules before 2026-11-10 ran, logged so a replay can price the change
 was=whole mode=none
@@ -58,6 +68,17 @@ if [ -n "$changes" ]; then
             case $end in '' | _clio/pocket/*) ;; *) ! is_memory_path "$end" || any_memory=1 ;; esac
         done
     done <<<"$changes"
+fi
+if [ -n "$turbo" ]; then
+    replay=$(mktemp "${TMPDIR:-/tmp}/test-commit-turbo.XXXX")
+    "$@" 2>&1 | tee "$replay"
+    code=${PIPESTATUS[0]}
+    if [ "$code" -eq 0 ] && grep -q 'cache hit' "$replay"; then
+        mode=replayed was=replayed
+        log_row
+    fi
+    rm -f "$replay"
+    exit "$code"
 fi
 case $branch in
 '') kind=detached ;;
@@ -145,6 +166,5 @@ if [ -n "$any_memory" ] && [ "$code" -eq 0 ] && { [ "$mode" = related ] || [ "$m
 fi
 over_cap "$code" || true
 rm -f "$running"
-by_kind=code=$n_code,config=$n_config,asset=$n_asset,other=$n_other
-printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$start" "$load" "${branch:-detached}" "$mode" "$staged" "$(git rev-parse --short HEAD)" "$SECONDS" "$code" "${INDEX_RUN_SOURCE:-other}" "$by_kind" "$was" >>"$state/test-commit.log"
+log_row
 exit "$code"
