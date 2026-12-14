@@ -5,11 +5,10 @@ import type { Args, EngineInterface, Next } from 'claude-code';
 
 import { bootNote } from './boot.ts';
 import { flushFields, isTypedHere } from './fields.ts';
-import { joinsLocked, joinsWrittenAt, takeJoins } from './joins.ts';
+import { joinsLocked, takeJoins, typedJoinAt } from './joins.ts';
 import {
     type ViewDoors,
     afkOffByTyping,
-    isTypedJoin,
     paceStep,
     steerTypedAt,
     warm,
@@ -242,9 +241,7 @@ export async function onToolCall(
     const joins = isPing
         ? []
         : await joinsLocked(() => takeJoins($)).catch(() => []);
-    const afkOff = joins.some(isTypedJoin)
-        ? await afkOffByTyping($, await joinsWrittenAt($))
-        : undefined;
+    const afkOff = await afkOffByTyping($, await typedJoinAt($, joins));
     if (afkOff) notes.push(afkOff);
     notes.push(...slipstreamNotes({ rows: joins }), ...seat);
     if (!notes.length) return answer;

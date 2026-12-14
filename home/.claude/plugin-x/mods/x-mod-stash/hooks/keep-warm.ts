@@ -160,10 +160,6 @@ export async function afkSince($: EngineInterface) {
 
 // his keyboard turns 💨 off once it has been on 2 min (FRM-751), so «i'm afk» sent right after the press keeps it
 export const AFK_GRACE_MS = 120_000;
-// herdr rows typed by hand: a line, a note on selected words, a slash command; a tick, a reaction, a grade are presses
-const TYPED_JOINS = ['typed', 'annotation', 'slash'] as const;
-export const isTypedJoin = (r: { kind: string }) =>
-    (TYPED_JOINS as readonly string[]).includes(r.kind);
 // a marked ask carrying his steer was typed by its press; a plain tick was not
 export const steerTypedAt = (
     asks: readonly { markedAt?: number; pressedAt?: number; steer?: string }[],
@@ -174,15 +170,25 @@ export const steerTypedAt = (
             ? at
             : latest;
     }, undefined);
-// what typed at `typedAt` turns 💨 off through `setAfk`; the line that turn says, or undefined when it stays on
+// what he typed last, of the times given, turns 💨 off through `setAfk`; the line that turn says, or undefined when it
+// stays on. it never throws: its callers have already taken his rows and marks
 export async function afkOffByTyping(
     $: EngineInterface,
-    typedAt: number | undefined,
+    ...times: (number | undefined)[]
 ) {
-    if (typedAt === undefined) return undefined;
-    const at = await afkSince($);
-    if (at === undefined || typedAt - at < AFK_GRACE_MS) return undefined;
-    await setAfk($, false);
+    const typedAt = Math.max(...times.map((t) => t ?? 0));
+    if (!typedAt) return undefined;
+    try {
+        if (!(await partsShown($))('stash.afk')) return undefined;
+        const at = await afkSince($);
+        if (at === undefined || typedAt - at < AFK_GRACE_MS) return undefined;
+        await setAfk($, false);
+    } catch (err) {
+        $.ui.log(
+            `x-mod-stash: afk did not switch off on his typing: ${errorText(err)}`,
+        );
+        return undefined;
+    }
     // the turn already knows: its next step adds no «back from afk» line
     setTurnAfk(false);
     return `afk off: dima typed at ${new Date(typedAt).toTimeString().slice(0, 5)}`;

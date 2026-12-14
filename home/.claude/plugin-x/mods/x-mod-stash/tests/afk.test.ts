@@ -346,18 +346,33 @@ test('a herdr line typed inside the grace and taken after it keeps afk on', asyn
     expect(isAfk(s)).toBe(true);
 });
 
-test('a herdr grade past the grace leaves afk on', async ($, on) => {
+// a line typed before the press and still untaken counts for nothing once a later grade is the newest row
+test('a herdr grade past the grace leaves afk on, a line typed before afk beside it', async ($, on) => {
     const s = await session($, on);
     await say($);
+    s.files.set(JOINS, row('j1', 'one more thing'));
     afkOn(s);
     await s.clock.advance(3 * 60_000);
     s.files.set(
         JOINS,
-        `${JSON.stringify({ id: 'g1', kind: 'grade', text: '🎚️ grade: 👍' })}\n`,
+        `${row('j1', 'one more thing')}${JSON.stringify({ id: 'g1', kind: 'grade', text: '🎚️ grade: 👍' })}\n`,
     );
     s.mtimes.set(JOINS, s.clock.now());
     await step($);
     expect(isAfk(s)).toBe(true);
+});
+
+test('a herdr line he typed past the grace turns afk off when a peer message starts the turn that takes it', async ($, on) => {
+    const s = await session($, on);
+    afkOn(s);
+    await s.clock.advance(3 * 60_000);
+    s.files.set(JOINS, row('j1', 'still here'));
+    s.mtimes.set(JOINS, s.clock.now());
+    await prompt($, 'peer');
+    expect([isAfk(s), lines(s, 0)]).toEqual([
+        false,
+        [expect.stringMatching(/^afk off: dima typed at \d\d:\d\d$/)],
+    ]);
 });
 
 // dima, 14 Dec: «if I type "steer note" into Orbit, it counts as AFK off but simple ticks do not»

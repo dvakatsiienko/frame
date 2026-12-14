@@ -85,9 +85,18 @@ export async function takeJoins($: EngineInterface) {
         );
     return take.rows;
 }
-// herdr stamps no time on a row: the file's last write bounds when the newest was typed (FRM-751)
-export async function joinsWrittenAt($: EngineInterface) {
-    const sid = await currentId($);
+// herdr rows typed by hand: a line, a note on selected words, a slash command; a tick, a reaction, a grade are presses
+const TYPED_JOINS = ['typed', 'annotation', 'slash'] as const;
+// when he typed the newest row taken, if he typed it (FRM-751): herdr stamps no time on a row, so the file's last
+// write says it; a grade written after a typed row is the newest, and counts for nothing
+export async function typedJoinAt(
+    $: EngineInterface,
+    rows: readonly { kind: string }[],
+) {
+    const newest = rows.at(-1);
+    if (!newest || !(TYPED_JOINS as readonly string[]).includes(newest.kind))
+        return undefined;
+    const sid = await currentId($).catch(() => undefined);
     const home = await homeDir($).catch(() => undefined);
     if (!sid || !home) return undefined;
     return (await $.fs.stat(joinsFile(home, sid)).catch(() => undefined))
