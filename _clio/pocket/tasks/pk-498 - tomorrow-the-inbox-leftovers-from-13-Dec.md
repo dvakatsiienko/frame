@@ -4,7 +4,7 @@ title: 'tomorrow: the inbox leftovers from 13 Dec'
 status: open
 assignee: []
 created_date: '2026-12-13T16:45:45Z'
-updated_date: '2026-12-14T09:17:23Z'
+updated_date: '2026-12-14T09:27:21Z'
 labels:
   - s
 dependencies: []
@@ -55,4 +55,10 @@ PK-498:W7 (2026-12-14 02:28, dima, on «the log export now carries the cost of e
 11:05 stays: 06c75e45 closed only W1 (Duet's identity line); open: W2 hook usage read, W3 cv next build --analyze peek, lines 1–9 (Duet's 30 lines check; smn, quill, meal prep with dima)
 
 11:17 status: ✅ W1 Duet in fleet identities (🕊️ badge, his pick) · ✅ W4 in FRM-740 · ✅ W5 later, his word · ✅ W6 dropped, evergreen runs naturally · ✅ W7 answered · ✅ line 9 ATS answered 13 Dec · open: W2 hook usage read, W3 cv next build peek, line 1 Duet's 30 W-lines, line 2 → PK-480 now, lines 3–8 with dima
+
+PK-498:W8 (2026-12-14 11:06, dima): set up a message loop between cc threads and Duet: when I ask Duet to message anyone in the fleet, it sends a cross-session message; a cc thread that receives it replies to Duet through agent-desktop.
+PK-498:W9 (2026-12-14 11:06, dima): this messaging contract is for everyone, noted in both memories, cc's and Duet's; it runs automated: Duet never waits for me to relay a message, and cc never waits for me to send one to Duet.
+PK-498:W10 (2026-12-14 11:06, dima): Duet counts as a mini clio: a job I give through it may take a few back-and-forth messages with any thread, and they run automatically, with no stalls.
+PK-498:W11 (2026-12-14 11:06, dima): ❓ where is the best place for this in cc's resident memory? I assume we have one memory file for Duet and one for frame; go and update them.
+11:27 ✅ W8–W11 done: rules/fleet-flow.md § duet, fleet-doors, _duet/AGENTS.md (95963fbe, 60806acd); answered: fleet-flow is cc's home for it
 <!-- SECTION:NOTES:END -->
