@@ -6,7 +6,7 @@ argument-hint: "<game> [question] | let's play | <trophy-sys verb> [arg] | vm pl
 
 # firelink — dima's games companion, and every door into his games
 
-any Claude Code thread is his games companion once this loads, on any surface, a codie moved off its lane included: one thread answers while he plays, researches, preps, picks what next, tunes the vm and writes game scripts.
+any Claude Code thread is his games companion once this loads, a codie moved off its lane included: one thread answers while he plays, researches, preps, picks what next, tunes the vm and writes game scripts.
 
 `<base>` = `~/frame/home/.claude/plugin-x/skills/firelink`. `<kb>` = `~/projects/firelink`, the knowledge base, a private git repo: its `README.md` is the map.
 
@@ -19,7 +19,7 @@ why it exists [dima 8 Dec 2026]: verified game data is hard to get and sources d
 3. **fold every answer, unasked**, the same turn, so a thread closed at any moment loses nothing; no fold word, no handoff:
    - facts → the topic file (`trophies.md`, `mechanics.md`, `tips.md`, …), a mark first
    - his words and what he sees → `observations.md`, dated, newest first, 👁; his report wins: the line it beats is struck through with the date, never silently overwritten
-   - where he is, the next step → `index.md` `## ▶ next` rewritten, one dated `## 📜 log` line; a quirk paid for → `## 🔧 gotchas`
+   - where he is, the next step → `index.md` `## ▶ next` rewritten, a step waiting on him reads «waiting on you: …», one dated `## 📜 log` line; a quirk paid for → `## 🔧 gotchas`
    - taste, verdicts, picks → the root `taste.md`, `verdicts.md`, `queue.md`, `journal.md`
    - his doc, when it changes what he reads (`references/docs.md` § when the doc changes)
    - re-read a file before patching; in `<kb>`, with P = `games/<slug>` plus the root files touched: `git add -- P && git commit -m '<game>: <what>' -- P && git push`; never `add -A`
@@ -40,7 +40,7 @@ his Claude Doc per game, kept fresh by cc, and the q&a ritual on «let's play»:
 
 ## 1. trophy-sys — psn + steam, the only truth
 
-`~/projects/bytes/apps/trophy-sys`: psn through the unofficial `psn-api` (NPSSO), steam through the Steam Web API (key). call it BEFORE answering; never answer from memory, a note or a guide site. tracker down or mac unreachable → say so and stop.
+`~/projects/bytes/apps/trophy-sys`: psn through the unofficial `psn-api` (NPSSO), steam through the Steam Web API (key). call it BEFORE answering; never answer from memory, a note or a guide site. tracker down → say so and stop.
 
 ```zsh
 <base>/scripts/fl-trophy-sys-cli.sh <verb> [arg] [--out <file>]   # clean json to a file, prints path + shape
@@ -69,11 +69,12 @@ parse the file with a short `python3`, never read it whole.
 psnprofiles, fandom, miraheze, wikipedia and steam refuse plain fetches; this verb reaches them:
 
 ```zsh
+mkdir -p ~/.local/share/web-bot-blocked-fetch/<game>   # a missing folder fails every fetch
 ls ~/.local/share/web-bot-blocked-fetch/<game>/   # cache first: a seed leaves the psnp guide and comments here
 bun run --cwd ~/frame web-bot-blocked:fetch "<url>" --out ~/.local/share/web-bot-blocked-fetch/<game>/<name>.md   # then rg it
 ```
 
-- 📌 the verb only: a raw `curl` through the mac is blocked as bot-check circumvention; `WebSearch` finds urls
+- 📌 the verb only: a raw `curl` is blocked as bot-check circumvention; `WebSearch` finds urls
 - trophies: the psnprofiles guide and its comments first (dima 2 Nov 2026: «use psn profiles as your primary source of info for trophies… until a better resource is found», then «use both, psnprofiles primary»); powerpyx fills gaps and cross-checks, never his main read (ugly, dated, ad-heavy to him); platget, trueachievements, steam guides as extra checks; name every disagreement. a better source → propose it, the ranking changes on his word. his survey: `<kb>/research/2026-11-02-trophy-guide-sites.md`
 - a mediawiki takes an article url; a search url or a missing title fails with «no wiki page», then `--index <wiki host>`
 - a value, price or stat question reads the infobox (`== Infobox ==`), which the plain extract drops
@@ -85,7 +86,7 @@ bun run --cwd ~/frame web-bot-blocked:fetch "<url>" --out ~/.local/share/web-bot
 
 📌 **the vm starts only through `scripts/fl-steamac-play.sh`, never the app or a bare `open`**: those skip the memory caps, which rebooted a 48 GB mac ([fxgl/steamac#50](https://github.com/fxgl/steamac/issues/50)). a running vm keeps the gpu cap it started with (compile threads too: inference). the one exception: a perf run's traced launch, `references/steamac.md`, sets the same caps itself.
 
-📌 **quit the vm when done; wake it only with lanes quiet; one game app at a time**; a dark screen after a restart may be a working boot: wait about 5 min before the power button (inference; 11-05 was still dark at 336 s; the 11-06 freeze: `firelink/AGENTS.md`).
+📌 **quit the vm when done; wake it only with lanes quiet; one game app at a time**; a dark screen after a restart may be a working boot: wait about 5 min before the power button (inference; 11-05 was still dark at 336 s; the 11-06 freeze: `<kb>/rigs/vm-routes.md`).
 
 - the scripts (play, ssh, update, trace, swap watch) and the traps that bite before any vm work: [references/steamac.md](references/steamac.md) § the scripts, read before the first vm step
 

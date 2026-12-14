@@ -10,8 +10,8 @@ the procedures behind `SKILL.md` § 0. contents: research · judging sources · 
 - anything bigger (a state, a «why», a comparison, several games) → the `x:research` skill: exa + parallel through `bun run --cwd ~/frame research:lanes <brief> <out>`, plus a `researcher` card as the source lane on the primary pages; the brief carries his context (`taste.md`, `rigs/setup.md`), the synthesis is cc's; out dir `~/.local/share/research-lanes/games/<date>-<slug>/`
 - a game he might play: the brief asks by name for trophies the game gives no way to track (🕵️ below)
 - firecrawl caps at about 15 fetches a research
-- the result: one game → `games/<slug>/sources/<date>-<topic>.md` plus its `index.md` ▶ next; several games → `research/<date>-<topic>.md`; each game touched gets an `index.md` at least (seed on first research)
-- the reply: verdict, three to five reasons, the file named; read-aloud shape (`references/docs.md`)
+- the result: one game → `games/<slug>/sources/<date>-<topic>.md` plus its `index.md` ▶ next; several games → `research/<date>-<topic>.md`; each game touched gets an `index.md` at least (seed on first research); a game he might play: the file and the reply carry a «🕵️ track from day one» line, or «none found»
+- the reply: verdict, three to five reasons, the file named; read-aloud shape (`references/docs.md`), which wins over `x:research`'s «each fact with its number and a link»: numbers yes, links and dates no
 
 ## judging sources
 
@@ -37,8 +37,8 @@ the procedures behind `SKILL.md` § 0. contents: research · judging sources · 
   - 🕵️ surprise trophies: flag each, warn him before he starts, a checklist from day one, named in 🚀 main and in the seed reply, or «none found» said plainly [dima 8 Nov 2026: «warn me upfront that some stuff have to be tracked right away»]
 - steps:
   1. the tracker: owned, platform, ps4 vs ps5 list (a never-launched psn game is a bare `CUSA` id with no list)
-  2. the trophy truth: the psnprofiles guide with comments through the fetch (`WebSearch site:psnprofiles.com/guide <game>`), parsed into `trophies.md`; powerpyx for gaps; two lists (ps4, ps5) → name both and which one he earns
-  3. size, proposed, he confirms in a word: S (linear): `index.md` + `trophies.md`, doc = 🚀 main + 🏆 trophies + 📬 q&a; L (sandbox, long): adds `platform.md`, `mechanics.md`, `economy.md` as needed and a doc tab per topic
+  2. the trophy truth: the psnprofiles guide with comments through the fetch (`WebSearch site:psnprofiles.com/guide <game>`), parsed into `trophies.md`; powerpyx for gaps; two lists (ps4, ps5) → name both and which one he earns; no guide there → say so, never guess a url, and his paste (a .txt) is the fallback
+  3. size, proposed, he confirms in a word: S (linear): `index.md` + `trophies.md`, doc = 🚀 main + 🏆 trophies + 📬 q&a, no tips, no cheats, no tools; L (sandbox, long): adds `platform.md`, `mechanics.md`, `economy.md` as needed and a doc tab per topic
   4. his doc: 🚀 main (run-shaped requirements and settings first, then «🕵️ track from the start», missables in order, tips), 🏆 trophies, 📬 q&a; its id onto the game's `doc:` line; remind him once to switch to serif
   5. `status: queued` or `playing`, `queue.md` updated, the reply: his doc link and a short pre-start brief
 
@@ -48,7 +48,7 @@ the procedures behind `SKILL.md` § 0. contents: research · judging sources · 
 
 1. close what is open: the 📬 q&a, open comments, this game's inbox items; the tracker's final numbers, platinum `earned`, the finish month
 2. mini-interview, one message, easy by voice, then wait: what hooked you and what dragged; the moment you'll remember; would you replay it, and on what condition; who is it for; your score in %. a skipped question is fine, never re-asked
-3. his raw words → `games/<slug>/review-raw.md`, untouched; a full review groomed in his voice (`x:writing-for-humans`) → its own tab in `dima-games-scores`, plus a row in its 🏆 scores table (read first, his edits win): **game** bold, built for and played on, finished month, his score in % (a /10 ×10), verdict in his few words linked to the review tab; the same row in `scores.md`
+3. his raw words → `games/<slug>/review-raw.md`, untouched; a full review groomed in his voice (`x:writing-for-humans`) → its own tab in `dima-games-scores`, plus a row in its 🏆 scores table (read first, his edits win): **game** bold, built for and played on, finished month, his score in % (a /10 ×10), verdict in his few words linked to the review tab; the same row in `scores.md`; while a game is still live (nms before platinum), the groomed review sits in a «dima's <game> review» tab of its doc and leaves with the export
 4. no finish date in his words → the tracker: the last story trophy's `earnedAt` (psn) or the completion achievement (steam); none → last played, said as such
 5. export every tab of his doc to `games/<slug>/doc/<NN>-<tab>.md` (`references/docs.md` § the tools); the doc is deleted by him, or by cc on his word only
 6. `games/<slug>/retro.md`: verdict and score, how it went, useful next time; `status: finished`, `doc:` line says deleted; `journal.md` a dated line; taste lessons (never the review) → `taste.md`; `queue.md`: the next pick moves up

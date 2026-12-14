@@ -55,7 +55,7 @@ results so far: against the storm, manor lords, system shock, noita, dwarf fortr
 
 ## a perf run — dima drives, you trace
 
-a freeze is a first-time Metal shader compile until proven otherwise: they fade as the cache fills, and a new area or a changed setting feeds new shaders (the leading read on gta iv, 2026-11-05: `firelink/runs/gta4.md`).
+a freeze is a first-time Metal shader compile until proven otherwise: they fade as the cache fills, and a new area or a changed setting feeds new shaders (the leading read on gta iv, 2026-11-05: `<kb>/rigs/runs/gta4.md`).
 
 📌 unproven as written: these steps were folded from the 11-05 run's notes and never re-run in this order, the stall catch's `scripts/` copy included. the first perf run proves them and drops this line.
 
@@ -64,7 +64,7 @@ a freeze is a first-time Metal shader compile until proven otherwise: they fade 
 3. `scripts/fl-steamac-trace.sh [seconds] [--perf]`, in the background; it writes `~/.local/share/steamac/trace-*`; `--perf` costs one vCPU and names `GTAIV.exe`: edit the name for another game; ? `perf` in the vm is unchecked
 4. a stall catch, optional, a dxvk game only (`GAME` in the script names it): `scripts/fl-steamac-ssh.sh 'cat > /tmp/stall.py' < scripts/fl-steamac-stall.py`, then in the background `scripts/fl-steamac-ssh.sh python3 /tmp/stall.py <seconds> /tmp/stall.log`; it waits up to `<seconds>` for the game, then captures `<seconds>`, so it starts before step 5
 5. dima's hands: load a save, skip the intro, drive ~5 min, fullscreen `Ctrl+Cmd+F`, no alt-tab, a stopwatch lap on each freeze
-6. read his laps against the compile lines in `~/Library/Logs/es.fxgam.steamac/steamac-vm.log` and `game-stats.json`; one change per run; the result lands in `~/frame/firelink/runs/<game>.md`
+6. read his laps against the compile lines in `~/Library/Logs/es.fxgam.steamac/steamac-vm.log` and `game-stats.json`; one change per run; the result lands in `<kb>/rigs/runs/<game>.md`
 
 reading the logs:
 - `fl-steamac-stall.py` marks nearly everything as a stall: a real one is ≥3 rows in a row with total ticks ≤1

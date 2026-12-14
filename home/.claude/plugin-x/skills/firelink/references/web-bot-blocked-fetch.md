@@ -1,20 +1,20 @@
-# web-bot-blocked-fetch — game wikis and psnprofiles through the mac
+# web-bot-blocked-fetch — game wikis and psnprofiles
 
 script `~/frame/script/web-bot-blocked-fetch.ts`, data dir `~/.local/share/web-bot-blocked-fetch/`.
 
 ## why it exists
 
-- the cloud proxy refuses the SKILL.md § 2 hosts with `connect_rejected` before the site answers; WebSearch doesn't index miraheze
-- the mac reaches them: `"web-bot-blocked:fetch": "./script/op-run.sh bun ./script/web-bot-blocked-fetch.ts"` in `~/frame/package.json`
+- the SKILL.md § 2 hosts refuse a plain fetch; WebSearch doesn't index miraheze
+- the verb reaches them: `"web-bot-blocked:fetch": "./script/op-run.sh bun ./script/web-bot-blocked-fetch.ts"` in `~/frame/package.json`
 
 ## how to run
 
-- always a login shell: `zsh -lc 'bun run --cwd ~/frame web-bot-blocked:fetch "<url>"'`
+- `bun run --cwd ~/frame web-bot-blocked:fetch "<url>"`
 - `--index <wiki host>` lists a mediawiki's articles, `- Title — URL` per line (miraheze nms: 3,535 articles, 6.7 s)
 
 ## habits
 
-- a long page goes to `--out <absolute path>` and gets `rg`'d, never read whole; `WebFetch` raises an approval card, so pages go through the mac
+- a long page goes to `--out <absolute path>` and gets `rg`'d, never read whole
 - a trophy answer: psnprofiles guide + comments first; powerpyx fills gaps and cross-checks; platget, trueachievements and steam guides as extra checks. name every disagreement, the safe play first. he finds powerpyx ugly and ad-heavy
 - a thin fandom (cloudpunk) has no item pages at all
 - an answer no page states is an inference from absence, said as one
@@ -37,6 +37,6 @@ script `~/frame/script/web-bot-blocked-fetch.ts`, data dir `~/.local/share/web-b
 - wiki.gg (terraria, 2026-10-19): its `api.php` answers a plain script user-agent (`<name>/1.0 (…)`) but blocks a `Mozilla/5.0` one («Blocked - wiki.gg»). the script's agent is `Mozilla/5.0 (frame web-bot-blocked:fetch)`, untested there, so it may fall to firecrawl. fix: a script user-agent on the api probe
 - fextralife has no mediawiki api → firecrawl only
 
-## caches on the mac
+## caches
 
-- `~/.local/share/web-bot-blocked-fetch/<game>/`; nms holds `wiki-index.md` + `psnprofiles-guide.md`. no cloud copy
+- `~/.local/share/web-bot-blocked-fetch/<game>/`; nms holds `wiki-index.md` + `psnprofiles-guide.md`

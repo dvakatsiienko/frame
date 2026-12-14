@@ -26,9 +26,9 @@ the doc changes only when what he reads changes; everything else stays in the fi
 
 - an answer to a ❓ in 📬 q&a, or a reply to his comment
 - a new ▶ next (where he is, the next step)
-- a fact he reads in a tab: a missable, a trophy step, a tip he uses while playing, a correction to a line already there
+- a fact he reads in a tab: a missable, a trophy step, a tip he uses while playing, a correction to a line already there, the old line struck through with its date
 - a done trophy or step leaving the doc
-- new content beyond these (a new tab, a new section) is proposed in one line first and added on his yes [proj instructions, 3 Nov 2026]
+- new content beyond these (a new tab, a new section) is proposed in one line first and added on his yes [dima 3 Nov 2026]
 
 ## tabs — one doc per game
 
