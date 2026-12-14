@@ -4,7 +4,7 @@ description: >
   Load EVERY time a message for a human is about to be written — Dima says «write an email»,
   «reply to this», «compose a message», «answer the recruiter», pastes a message asking for a
   response, or an outward-facing text (health update, announcement, readme prose) is about to
-  ship. Not for answering dima's own question in the chat, nor for our own tickets, docs or
+  ship; and «frame» before a text of his own. Not for answering dima's own question in the chat, nor for our own tickets, docs or
   memory.
 ---
 
@@ -49,6 +49,11 @@ record; detectors are directional signals only ([references/sources.md](referenc
 - **professional** — full sentences, correct casing, still direct and human: no «I hope this
   email finds you well», no «I am writing to», open with the point. Warmth through specificity,
   not through formulas.
+
+## The frame keyword
+
+- «frame» before a text of his = edit it out of the frame: cut the habitual «i», «i'm», «i've»; keep the tactical ones (ownership, a call, a real doubt). his words: «stay outside the frame, and appear suddenly, tactically, when it matters» (dima, carried from his claude.ai memory 2026-12-14)
+- the rest of his text stays his: only the frame pass, then steps 4 and 6
 
 ## Standing grants
 
