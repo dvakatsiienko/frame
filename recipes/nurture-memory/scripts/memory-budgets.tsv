@@ -74,7 +74,7 @@ _crow/AGENTS.md	13000	seed 2026-10-16, today's size + 15 %; +600 2026-11-04: FRM
 AGENTS.md	11100	seed 2026-10-16, today's size + 15 %; +200 2026-11-10: the boundary's «none of the three» line, his tick
 docs/knowledge/AGENTS.md	1900	seed 2026-10-16, today's size + 15 %
 docs/knowledge/fleet-stories/AGENTS.md	2050	+150 2026-11-23: the lane-member-idle story line (dima o13). +100 2026-11-20: the mods-tests-cpu story's index row; +100 2026-11-17: the herdr-band-drift story's index row;+100 2026-11-16: the zoo-base story's index row;seed 2026-11-12, its size + 15 %
-_duet/AGENTS.md	3200	dima 2026-12-13 o12: Duet's own memory lines move in (its 7 lines, his words in them) +1500; dima 2026-12-13 o12: Duet's memory moves into frame; seed, its size + 15 %
+_duet/AGENTS.md	3200	2026-12-14: any thread, the loop runs itself (dima 2026-12-14 11:03); dima 2026-12-13 o12: Duet's own memory lines move in (its 7 lines, his words in them) +1500; dima 2026-12-13 o12: Duet's memory moves into frame; seed, its size + 15 %
 gifs/AGENTS.md	1200	seed 2026-10-16, today's size + 15 %
 gmail/AGENTS.md	2100	seed 2026-10-16, today's size + 15 %
 home/.claude/agents/fresh-eyes.md	2600	seed 2026-10-21, its size + 15 %
@@ -161,8 +161,8 @@ home/.claude/rules/authoring-trigger.md	800	seed 2026-10-16, today's size + 15 %
 home/.claude/rules/biome-config.md	1800	seed 2026-10-28, its size + 15 %
 home/.claude/rules/code.md	3800	seed 2026-10-16, today's size + 15 %
 home/.claude/rules/dima-signals.md	2000	seed 2026-10-16, today's size + 15 %
-home/.claude/rules/fleet-doors.md	3300	dima 2026-12-13 o1 (b): the Duet Desktop Commander door +300; +110 2026-12-13: the mac app door, agent-desktop (his yes, 15:36); +50 2026-12-13: the Claude Duet door (his o1 tick); +46 2026-12-09: recipes and settings fitted to the model (his o3 tick); +174 2026-12-09: the gear door (dima 2026-12-09 17:26: «obs gear is source of truth … any thread must know what my air fryer is, same for any other gear», his o1 tick); seed 2026-10-16, today's size + 15 %
-home/.claude/rules/fleet-flow.md	2700	+50 2026-11-23: the one clean report, codie's ping only with no sixth sense (dima's contract regroom); +50 2026-11-07: his 3 wing lines, PK-351. seed 2026-10-16, today's size + 15 %
+home/.claude/rules/fleet-doors.md	3300	2026-12-14: duet's reply door (dima 2026-12-14 11:03); dima 2026-12-13 o1 (b): the Duet Desktop Commander door +300; +110 2026-12-13: the mac app door, agent-desktop (his yes, 15:36); +50 2026-12-13: the Claude Duet door (his o1 tick); +46 2026-12-09: recipes and settings fitted to the model (his o3 tick); +174 2026-12-09: the gear door (dima 2026-12-09 17:26: «obs gear is source of truth … any thread must know what my air fryer is, same for any other gear», his o1 tick); seed 2026-10-16, today's size + 15 %
+home/.claude/rules/fleet-flow.md	3050	+335 B 2026-12-14: the duet messaging loop (dima 2026-12-14 11:03 «go and update them»); +50 2026-11-23: the one clean report, codie's ping only with no sixth sense (dima's contract regroom); +50 2026-11-07: his 3 wing lines, PK-351. seed 2026-10-16, today's size + 15 %
 home/.claude/rules/fleet-hazards-files.md	1600	seed 2026-10-16, today's size + 15 %
 home/.claude/rules/fleet-hazards.md	8100	raised 2026-11-23: the bypass-prompt hazard (FRM-684, his tick), no line to cut for it
 home/.claude/rules/fleet-identity.md	5000	+224 B 2026-12-14: Duet's member line (dima o2, PK-498:W1); 2026-11-29: the starry rename and helga's retirement, FRM-718 (dima 2026-11-29 18:46 «fully solve this right now», 18:56 «it is decided then»); +150 2026-11-16: the messhunter card line (dima o83). +50 2026-11-07: his 3 wing lines, PK-351. seed 2026-10-16, today's size + 15 %; 2026-11-15 +50 B: the stray clause under codie (dima o95)
