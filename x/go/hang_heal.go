@@ -207,12 +207,6 @@ func hangStep(prev hangStatus, seen []hangSeen, parked []parkedHolds, now, boot 
 		if r.State == "tool" {
 			r.Tool = s.Tail.OpenTool
 		}
-		// a parked hold is the lane's, never the row's state: a turn between two ticks keeps it told while it stands
-		for _, key := range old.Told {
-			if strings.HasPrefix(key, "parked:") && !slices.Contains(r.Told, key) {
-				r.Told = append(r.Told, key)
-			}
-		}
 		hangTellLive(&r, s, old, had, now, next.Awake, k, say)
 		next.Rows = append(next.Rows, r)
 	}
@@ -303,7 +297,7 @@ func hangTellParked(next *hangStatus, parked []parkedHolds, now int64, k hangKno
 		// and the ones told stay told, so a long turn of hers never tells them twice (14 Dec 11:54)
 		if now-file.At > int64(k.HoldsStaleMin)*minuteMs {
 			for _, h := range file.Holds {
-				if held := "parked:" + h.Reason + "|" + strings.Join(h.Sids, ","); slices.Contains(next.ToldHolds, held) {
+				if held := parkedHeldKey(file.Owner, "parked:"+h.Reason, h.Sids); slices.Contains(next.ToldHolds, held) {
 					standing = append(standing, held)
 				}
 			}
@@ -312,35 +306,21 @@ func hangTellParked(next *hangStatus, parked []parkedHolds, now int64, k hangKno
 		for _, h := range file.Holds {
 			key := "parked:" + h.Reason
 			// a hold is told once while it stands, with or without its rows: a row one tick missed told it twice (11 Dec 16:46)
-			held := key + "|" + strings.Join(h.Sids, ",")
+			held := parkedHeldKey(file.Owner, key, h.Sids)
 			standing = append(standing, held)
 			isTold := slices.Contains(next.ToldHolds, held)
-			var about []*hangRow
-			isNew := false
-			for i := range next.Rows {
-				if r := &next.Rows[i]; slices.Contains(h.Sids, r.SID) && r.State != "crash" {
-					about = append(about, r)
-					isNew = isNew || !slices.Contains(r.Told, key)
-					if !slices.Contains(r.Told, key) {
-						r.Told = append(r.Told, key)
-					}
-				}
-			}
-			// a hold on sessions the watcher keeps no row for (no record of x's, or not seen this tick) is still told once:
-			// the speak codie's park of 4 Dec 18:32 was missed this way
-			if len(about) == 0 {
-				if isTold {
-					continue
-				}
-				next.LastID++
-				events = append(events, hangEvent{ID: next.LastID, At: now, Kind: "parked", SID: strings.Join(h.Sids, ","), To: file.Owner, Text: h.Text})
-				continue
-			}
-			if !isNew || isTold {
+			if isTold {
 				continue
 			}
 			next.LastID++
-			r := *about[0]
+			// a hold on sessions the watcher keeps no row for (no record of x's, or not seen this tick) is still told:
+			// the speak codie's park of 4 Dec 18:32 was missed this way
+			i := slices.IndexFunc(next.Rows, func(r hangRow) bool { return slices.Contains(h.Sids, r.SID) && r.State != "crash" })
+			if i < 0 {
+				events = append(events, hangEvent{ID: next.LastID, At: now, Kind: "parked", SID: strings.Join(h.Sids, ","), To: file.Owner, Text: h.Text})
+				continue
+			}
+			r := next.Rows[i]
 			events = append(events, hangEvent{ID: next.LastID, At: now, Kind: "parked", SID: r.SID, Name: r.Name, Role: r.Role, To: cmp.Or(file.Owner, hangTo(r)), Text: h.Text})
 		}
 	}
@@ -348,28 +328,12 @@ func hangTellParked(next *hangStatus, parked []parkedHolds, now int64, k hangKno
 	if len(standing) == 0 {
 		next.ToldHolds = nil
 	}
-	// a hold that left its fresh file is told again when it comes back
-	for i := range next.Rows {
-		r := &next.Rows[i]
-		r.Told = slices.DeleteFunc(r.Told, func(key string) bool {
-			return strings.HasPrefix(key, "parked:") && !standsFor(parked, now, k, r.SID, key)
-		})
-	}
 	return events
 }
 
-func standsFor(parked []parkedHolds, now int64, k hangKnobs, sid, key string) bool {
-	for _, file := range parked {
-		if now-file.At > int64(k.HoldsStaleMin)*minuteMs {
-			continue
-		}
-		for _, h := range file.Holds {
-			if "parked:"+h.Reason == key && slices.Contains(h.Sids, sid) {
-				return true
-			}
-		}
-	}
-	return false
+// a told hold is its clio's: a gone wing's stale file never mutes the same hold when main finds it
+func parkedHeldKey(owner, key string, sids []string) string {
+	return owner + "|" + key + "|" + strings.Join(sids, ",")
 }
 
 // the state a live session reads, and when it began as far as this tick can tell
@@ -597,7 +561,8 @@ func hangVanished(prev hangStatus, seen []hangSeen, isAlive func(int) bool) []ha
 	}
 	for _, r := range prev.Rows {
 		isFresh := r.State != "crash" || prev.Stamp-r.Since < hourMs
-		if isFresh && !listed[r.SID] && !isAlive(r.Pid) {
+		// a thread with no coordinator (a wing, a probe) leaving is no stall: only a member is asked after
+		if isFresh && r.Coordinator != "" && !listed[r.SID] && !isAlive(r.Pid) {
 			seen = append(seen, hangSeen{SID: r.SID, Pid: r.Pid, Name: r.Name})
 		}
 	}

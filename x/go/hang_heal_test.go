@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 )
@@ -169,6 +168,32 @@ func TestHangStepCountsAVanishedEntryAsGone(t *testing.T) {
 	}
 }
 
+func TestHangStepLetsAThreadWithNoCoordinatorLeaveQuietly(t *testing.T) {
+	t.Parallel()
+	s := member("idle")
+	s.Record.Coordinator = ""
+	status, _ := hangStep(hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}, []hangSeen{s}, nil, t0, 1, testKnobs)
+	if _, events := hangStep(status, hangVanished(status, nil, func(int) bool { return false }), nil, t0+minuteMs, 1, testKnobs); len(events) != 0 {
+		t.Fatalf("a wing's clean exit told %+v", events)
+	}
+}
+
+// a gone wing's file stays on the shelf stale, its told hold with it: main finding the same member's hold still tells it
+func TestHangStepTellsMainAHoldAGoneWingToldBefore(t *testing.T) {
+	t.Parallel()
+	var wing, main parkedHolds
+	if err := json.Unmarshal([]byte(`{"at":1796000000000,"owner":"clio-wing-1","holds":[{"reason":"done","sids":["s1"],"text":"⚡ 🔧 mods | FRM-1 sent its [done] 10 min ago, unanswered"}]}`), &wing); err != nil {
+		t.Fatal(err)
+	}
+	status, first := hangStep(hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}, []hangSeen{member("idle")}, []parkedHolds{wing}, t0, 1, testKnobs)
+	main = wing
+	main.Owner, main.At = "clio-main", t0+10*minuteMs
+	_, later := hangStep(status, []hangSeen{member("idle")}, []parkedHolds{wing, main}, t0+10*minuteMs, 1, testKnobs)
+	if kinds(first) != "parked→clio-wing-1" || kinds(later) != "parked→clio-main" {
+		t.Fatalf("first %q, later %q", kinds(first), kinds(later))
+	}
+}
+
 func TestHangStepCountsAVanishedMembersResumesInsideTheHour(t *testing.T) {
 	t.Parallel()
 	status := hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}
@@ -284,8 +309,8 @@ func TestHangStepKeepsAParkedHoldToldAcrossAStateFlip(t *testing.T) {
 	}
 	file.Holds = nil
 	status, _ = hangStep(status, []hangSeen{member("idle")}, []parkedHolds{file}, t0+4*minuteMs, 1, testKnobs)
-	if slices.Contains(status.Rows[0].Told, "parked:l1:reviewer") {
-		t.Fatalf("a hold that left the file stays told: %+v", status.Rows[0].Told)
+	if len(status.ToldHolds) != 0 {
+		t.Fatalf("a hold that left the file stays told: %+v", status.ToldHolds)
 	}
 }
 
