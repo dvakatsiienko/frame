@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-14T15:04:21Z'
+updated_date: '2026-12-14T15:36:43Z'
 labels:
   - s
   - clio-main
@@ -18,8 +18,8 @@ ordinal: 1000
 <!-- AC:BEGIN -->
 - [ ] #1 f268 siesta-gate: after 2 h with no full wishkeeper read, a reminder; I pick the point (his o7 steer 13:05) — parked: 2026-12-14
 - [ ] #2 f269 tilde (FRM-368): my part 2, the coordination half in x:crew-lead and the recipe section, beside codie — parked: 2026-12-14
-- [ ] #3 f270 Duet parse jobs: queue each here as it lands, solve in order, never at once — with: dima 16:30
-- [ ] #4 f273 Duet job 3: writing-frame memory, explain to dima, resident or not — parked: 2026-12-14
+- [ ] #3 f274 Duet parse jobs: queue each as it lands, solve in order, never all at once (his 16:30) — parked: 2026-12-14
+- [ ] #4 f276 after 18:00: cloud chat plugin and its server trashed, sync scope groomed and pasted (his o1 tick) — parked: 2026-12-14
 - [ ] #5 f267 keep hot long probe (t1jz): read pings.sh after 17:15, expect 5 pings then none, then hc kill t1jz — on: 2026-12-14 — parked: 2026-12-14
 - [ ] #6 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
 - [ ] #7 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
@@ -100,4 +100,6 @@ PK-349:W2925 (2026-12-13 13:35, dima): let's start solving 🚀
 
 14:47 groomed:
 PK-349:W2926 (2026-12-13 14:10, dima): ❓ the credit runner script sits outside git: how do we make it survive?
+
+17:36 — f276 adds: trash script/skill-memory-sync-mirror.ts and its package.json line (his 17:36 «delete it»; its only reader was memory-update); keep script/lib/memory-sync-mirror.ts, memory-sync:copy reads it
 <!-- SECTION:NOTES:END -->
