@@ -118,6 +118,7 @@ smn() {
   local who=$1 where=$2 name=${3:-💻 cc}
   [[ -n $who ]] || { print -n '🔮 summon  c 🦉 clio · k 💻 cc  › '; read -k1 who; print; }
   [[ -n $where ]] || { print -n '   where   t terminal · h herdr  › '; read -k1 where; print; }
+  [[ $who == k && -z $3 ]] && { local typed; print -n '   name    enter keeps 💻 cc  › '; read -r typed; [[ -n $typed ]] && name=$typed; }
   case "$who$where" in
     ct) clio ;;
     ch) clio-herdr ;;
