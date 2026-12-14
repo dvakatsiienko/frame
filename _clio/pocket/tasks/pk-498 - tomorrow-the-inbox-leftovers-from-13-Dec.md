@@ -4,7 +4,7 @@ title: 'tomorrow: the inbox leftovers from 13 Dec'
 status: open
 assignee: []
 created_date: '2026-12-13T16:45:45Z'
-updated_date: '2026-12-14T10:21:03Z'
+updated_date: '2026-12-14T11:36:03Z'
 labels:
   - s
 dependencies: []
@@ -71,4 +71,11 @@ PK-498:W11 (2026-12-14 11:06, dima): ❓ where is the best place for this in cc'
 ✅ line 2 PK-480: moved to dima with Duet (PK-480:W22)
 ✅ line 9 ATS answered 13 Dec
 open: line 1 PK-486 Duet's 30 W-lines (clio, now); lines 3–8 with dima: smn PK-494, antenna emoji PK-491, reload feedback PK-492, quill PK-495, siesta reminder PK-493, meal prep PK-487
+
+13:36 status:
+✅ line 3 PK-494 smn: zsh smn shipped; the x version waits after mods and turbo (PK-494:W8)
+✅ line 4 PK-491 antenna 🎣 working · ✅ line 5 PK-492 reload output in herdr chat
+✅ line 6 PK-495 annotations: FRM-749, built after the redesign
+✅ line 7 PK-493 siesta and wishkeeper: closed with FRM-680
+open: line 1 PK-486 Duet's 30 W-lines; line 8 PK-487 meal prep, notes being written, the research wave on his word
 <!-- SECTION:NOTES:END -->
