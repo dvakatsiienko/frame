@@ -8,6 +8,7 @@ const HOOKS = join(import.meta.dirname, 'x-mod-stash/hooks');
 const OWNERS = {
     'ask-counter': 'orbit-tool.ts',
     'cc-usage-window.json': 'usage.ts',
+    'delivery-ledger': 'delivery-books.ts',
     'fleet.json': 'session-record.ts',
     'herdr-joins': 'joins.ts',
     'herdr-state': 'session-record.ts',

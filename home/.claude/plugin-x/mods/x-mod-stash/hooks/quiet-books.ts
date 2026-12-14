@@ -9,6 +9,7 @@ import type {
     QuietPing,
     StashLane,
 } from '../types/stash.d.ts';
+import { ledgerNote } from './delivery-books.ts';
 import {
     PACE,
     type ViewDoors,
@@ -186,6 +187,16 @@ export async function quietFlushed(
             ...(why ? { why } : {}),
             ...(p.deliveryTest ? { deliveryTest: p.deliveryTest } : {}),
         });
+    await ledgerNote(
+        $,
+        held.map((p) => ({
+            at,
+            from: p.from,
+            heldAt: p.at,
+            tag: p.tag ?? 'none',
+            verdict: 'delivered' as const,
+        })),
+    );
 }
 // one native notification per alarm key: `$.ui.notify` writes only through a terminal (the desktop answers no-surface),
 // so a not-sent one goes out through osascript; both failing leaves a log line, never a throw

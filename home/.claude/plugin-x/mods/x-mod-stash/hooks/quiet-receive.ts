@@ -5,6 +5,7 @@ import type { Args, EngineInterface, Next } from 'claude-code';
 
 import type { QuietLogLine, QuietPing } from '../types/stash.d.ts';
 import { isMobile } from './board-state.ts';
+import { ledgerNote } from './delivery-books.ts';
 import { holdAfterQuiet, holdSteer, isQuietHome, quietLocked } from './held.ts';
 import type { ViewDoors } from './keep-warm.ts';
 import { hasBuildStepsLeft } from './lanes-rules.ts';
@@ -319,6 +320,18 @@ export async function quietHoldPrompt(
         return undefined;
     }
 }
+// a quiet log line as the ledger keeps it: who sent it, when, its tag
+const ledgerOf = (l: {
+    at: number;
+    from: string;
+    sid?: string;
+    tag: string;
+}) => ({
+    at: l.at,
+    from: l.from,
+    ...(l.sid ? { fromSid: l.sid } : {}),
+    tag: l.tag,
+});
 const handedOverMark = (tag: string, body: string) =>
     isHandedOver(tag, body) ? { handedOver: true as const } : {};
 // a wing holds nothing, yet its members' pings are booked as main's are, so one left open wakes it
@@ -422,6 +435,17 @@ export async function receiveMessage(
     const { body, deliveryTest, from, tag } = peerPing(e.text);
     if (!(await isQuietHome($).catch(() => false))) {
         await bookWingPing($, from, tag, body).catch(() => undefined);
+        const fromSid = memberOf(await registry($).catch(() => []), from)?.base
+            .sid;
+        await ledgerNote($, [
+            {
+                at: await $.clock.now(),
+                from,
+                ...(fromSid ? { fromSid } : {}),
+                tag,
+                verdict: 'passed',
+            },
+        ]);
         return next(e);
     }
     const marks = deliveryTest ? { deliveryTest } : {};
@@ -453,6 +477,7 @@ export async function receiveMessage(
                     verdict: 'logged',
                 });
                 if (!isLogged) throw new Error('the logged line did not log');
+                await ledgerNote($, [{ ...ledgerOf(line), verdict: 'logged' }]);
                 return { consumed: `quiet comms logged ${from}'s message` };
             }
             const why = logged ? undefined : await quietWhy($, from, body);
@@ -482,6 +507,7 @@ export async function receiveMessage(
                     await saveQuiet($, q);
                     throw new Error('the held line did not log');
                 }
+                await ledgerNote($, [{ ...ledgerOf(line), verdict: 'held' }]);
                 return {
                     consumed: `quiet comms held ${from}'s message`,
                 };
@@ -492,6 +518,7 @@ export async function receiveMessage(
                 verdict: 'passed',
                 ...(why ? { why } : {}),
             });
+            await ledgerNote($, [{ ...ledgerOf(line), verdict: 'passed' }]);
             return undefined;
         });
         if (verdict) return verdict;
@@ -511,6 +538,7 @@ export async function receiveMessage(
         $.ui.log(
             `x-mod-stash: quiet comms failed open on ${from}'s ping: ${errorText(err)}`,
         );
+        await ledgerNote($, [{ at, from, tag, verdict: 'passed' }]);
     }
     const compact = await holdAfterQuiet($, e.text, view).catch((err) => {
         $.ui.log(`x-mod-stash: a steer passed unheld: ${errorText(err)}`);

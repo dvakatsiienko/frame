@@ -4,14 +4,14 @@ dima's board, band and orbit in one cc mod; `FTR.md` lists each feature; to chan
 
 ## the rules a move or a change keeps
 
-- an owner reaches the view only through the `view: ViewDoors` its caller passes; the draws alone may import `view.ts`
+- an owner reaches the view only through the `view: ViewDoors` its caller passes; only the draws import `view.ts`
 - a module imports only modules below it; the map test reds an upward one
 - a shelf file is named in code by its owner alone; `stash-owners.test.ts` holds the map
 - a `$.state` key is a literal or a const of the file calling `$.state`: one per file, the same string
 - a `$`-using helper past an import is a `function` declaration: validate refuses an arrow
-- a module-level `let` changes only inside its own module; another module calls its setter (`reshowLanes`, `holdHot`)
-- a module variable is given back at a quit, in its module's `reset…`, which `session-reset.ts` calls: a `let` by its own init, an empty Map or Set by `.clear()`, a lock by `.reset()`, an object as `const state = loaded()` by `resetObject(state, loaded())`; any other top-level value is `as const` or Readonly (`~/frame/script/lib/stash-resets.test.ts`)
-- a sibling module reruns with the entry on a hot reload, so its lets reset as register.tsx's did (`../engine.md`)
+- a module-level `let` changes only inside its own module; others call its setter (`holdHot`)
+- a module variable resets at a quit, in its module's `reset…`, which `session-reset.ts` calls: a `let` by its own init, an empty Map or Set by `.clear()`, a lock by `.reset()`, an object as `const state = loaded()` by `resetObject(state, loaded())`; any other top-level value is `as const` or Readonly (`script/lib/stash-resets.test.ts`)
+- a sibling module reruns with the entry on a hot reload, its lets reset as register.tsx's (`../engine.md`)
 
 ## each file's one concern, by layer, top down
 
@@ -65,6 +65,7 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 ### the owners
 - `board-state.ts` — the board's folds and mobile mode
 - `boot.ts` — clio's `boot:` key
+- `delivery-books.ts` — the delivery ledger
 - `held.ts` — `held:<sid>`, every message held for later
 - `joins.ts` — dima's herdr rows joined into a turn; shelf locks
 - `keep-warm.ts` — 💨 afk, ⏰ waker, 🔥 keep-hot, 🍃 auto wind's read, the pace poll

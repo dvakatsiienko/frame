@@ -1,3 +1,4 @@
+import { MOD_LINES } from '../hooks/quiet.ts';
 import {
     CODIE,
     CODIE_SID,
@@ -380,6 +381,39 @@ test('a held ping that rides the next prompt logs flushed', async ($, on) => {
     await ping($, 'step 2 landed');
     await say($, 'status?');
     expect(logOf(w).map((l) => l.verdict)).toEqual(['held', 'flushed']);
+});
+
+// FRM-368 part 3: the delivery ledger x reads before a merge, one line per peer message reaching this session
+const ledgerOf = (w: ReturnType<typeof world>) =>
+    (w.files[`/home/.claude/shelf/delivery-ledger/${SID}.jsonl`] ?? '')
+        .split('\n')
+        .filter(Boolean)
+        .map((l) => JSON.parse(l) as Record<string, unknown>);
+
+test('a held ping writes a held ledger line, and a delivered one naming it once it rides a prompt', async ($, on) => {
+    const w = world(on);
+    await start($);
+    await ping($, 'step 2 landed');
+    await say($, 'status?');
+    const [held, delivered] = ledgerOf(w);
+    expect([
+        ledgerOf(w).map((l) => [l.verdict, l.to]),
+        delivered?.heldAt === held?.at,
+    ]).toEqual([
+        [
+            ['held', SID],
+            ['delivered', SID],
+        ],
+        true,
+    ]);
+});
+
+test('a logged mod line and a pushed ask each write their verdict to the ledger', async ($, on) => {
+    const w = world(on);
+    await start($);
+    await ping($, MOD_LINES.compacting('⚡ 🔧 mods'));
+    await ping($, '[ask] land it now?');
+    expect(ledgerOf(w).map((l) => l.verdict)).toEqual(['logged', 'passed']);
 });
 
 test('a held ping that lands as the idle row logs flushed', async ($, on) => {
