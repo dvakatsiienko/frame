@@ -29,7 +29,7 @@ function hookLine(job: string) {
     return line;
 }
 
-// a repo the hook's typecheck line runs in as in frame: through script/turbo.sh, its task keyed on every tracked file
+// a repo the hook's typecheck and test lines run in as in frame: through script/turbo.sh, their tasks frame's own, keys and inputs
 function typecheckRepo() {
     const repo = mkdtempSync(join(tmpdir(), 'index-run-'));
     mkdirSync(join(repo, 'script'));
@@ -48,19 +48,26 @@ function typecheckRepo() {
             packageManager,
             private: true,
             scripts: {
+                'test:commit': 'true',
                 turbo: 'bash script/turbo.sh',
                 typecheck: '! grep -q BROKEN peer.ts',
             },
         }),
     );
+    // a one-package repo names a task without the root's `//#`
+    const { tasks } = JSON.parse(
+        readFileSync(join(root, 'turbo.json'), 'utf8'),
+    ) as { tasks: Record<string, Record<string, unknown>> };
+    const own = (id: string) => {
+        const { description: _, ...task } = tasks[`//#${id}`] ?? {};
+        return task;
+    };
     writeFileSync(
         join(repo, 'turbo.json'),
         JSON.stringify({
             tasks: {
-                typecheck: {
-                    env: ['X_TURBO_HERDR', 'X_TURBO_STAGED'],
-                    inputs: ['$TURBO_DEFAULT$'],
-                },
+                'test:commit': own('test:commit'),
+                typecheck: own('typecheck'),
             },
         }),
     );
@@ -76,8 +83,12 @@ function typecheckRepo() {
 }
 
 // an empty cache dir: an inherited one is frame's own shared cache
-function typecheck(repo: string, extra: Record<string, string> = {}) {
-    return spawnSync('sh', ['-c', hookLine('typecheck')], {
+function hookGate(
+    job: 'test' | 'typecheck',
+    repo: string,
+    extra: Record<string, string> = {},
+) {
+    return spawnSync('sh', ['-c', hookLine(job)], {
         cwd: repo,
         encoding: 'utf8',
         env: { ...env, TURBO_CACHE_DIR: '', ...extra },
@@ -92,16 +103,16 @@ test("the hook's typecheck passes a commit while a peer's unstaged edit is broke
         'export const ok: number = "BROKEN";\n',
     );
 
-    const run = typecheck(repo);
+    const run = hookGate('typecheck', repo);
 
     expect(run.status, run.stdout + run.stderr).toBe(0);
 });
 
 test("the hook's typecheck replays from turbo's cache on an index an earlier green read", () => {
     const repo = typecheckRepo();
-    typecheck(repo);
+    hookGate('typecheck', repo);
 
-    const run = typecheck(repo);
+    const run = hookGate('typecheck', repo);
 
     expect(run.status, run.stdout + run.stderr).toBe(0);
     expect(run.stdout).toContain('typecheck: cache hit');
@@ -111,15 +122,15 @@ test("the hook's typecheck misses once herdr's own types change", () => {
     const repo = typecheckRepo();
     const herdr = mkdtempSync(join(tmpdir(), 'index-run-herdr-'));
     writeFileSync(join(herdr, 'herdr.d.ts'), 'export type A = 1;\n');
-    typecheck(repo, { HERDR_APP_HOME: herdr });
+    hookGate('typecheck', repo, { HERDR_APP_HOME: herdr });
     writeFileSync(join(herdr, 'herdr.d.ts'), 'export type A = 2;\n');
 
-    const run = typecheck(repo, { HERDR_APP_HOME: herdr });
+    const run = hookGate('typecheck', repo, { HERDR_APP_HOME: herdr });
 
     expect(run.stdout, run.stderr).toContain('typecheck: cache miss');
 });
 
-test("the hook's typecheck misses on the same tree once its staged list differs", () => {
+test("the hook's related tests miss on the same tree once its staged list differs", () => {
     const repo = typecheckRepo();
     writeFileSync(join(repo, 'next.ts'), 'export const next = 1;\n');
     execFileSync('git', ['add', 'next.ts'], {
@@ -132,16 +143,16 @@ test("the hook's typecheck misses on the same tree once its staged list differs"
         env,
         timeout: 10_000,
     });
-    typecheck(repo);
+    hookGate('test', repo);
     execFileSync('git', ['reset', '-q', '--soft', 'HEAD~1'], {
         cwd: repo,
         env,
         timeout: 10_000,
     });
 
-    const run = typecheck(repo);
+    const run = hookGate('test', repo);
 
-    expect(run.stdout, run.stderr).toContain('typecheck: cache miss');
+    expect(run.stdout, run.stderr).toContain('test:commit: cache miss');
 });
 
 test('the index copy leaves nothing behind', () => {
