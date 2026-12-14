@@ -12,4 +12,6 @@ X_TURBO_BUN=${X_TURBO_BUN:-$(bun --version 2>/dev/null || true)}
 X_TURBO_NODE=${X_TURBO_NODE:-$(node --version 2>/dev/null || true)}
 X_TURBO_CLAUDE=${X_TURBO_CLAUDE:-$(claude --version 2>/dev/null | awk 'NR == 1 { print $1 }' || true)}
 export X_TURBO_GIT X_TURBO_GO X_TURBO_BUN X_TURBO_NODE X_TURBO_CLAUDE
+# --keys prints the versions alone, for the proof (script/turbo-proof.ts)
+[ "${1:-}" != --keys ] || { env | grep '^X_TURBO_'; exit 0; }
 exec "$(dirname "$0")/../node_modules/.bin/turbo" "$@"

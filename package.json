@@ -118,7 +118,8 @@
         "gate:test-sline": "bash script/turbo-go.sh sline",
         "gate:test-herdr": "bun script/turbo-vitest.ts gate:test-herdr 'home/.config/herdr-app/**/*.test.{ts,js}' 'herdr/**/*.test.ts' 'home/.claude/plugin-x/skills/herdr/scripts/*.test.ts'",
         "gate:test-clio": "bun script/turbo-vitest.ts gate:test-clio '_clio/**/*.test.ts'",
-        "gate:test-mods": "bun script/turbo-vitest.ts gate:test-mods 'home/.claude/plugin-x/mods/*.test.{ts,tsx}'"
+        "gate:test-mods": "bun script/turbo-vitest.ts gate:test-mods 'home/.claude/plugin-x/mods/*.test.{ts,tsx}'",
+        "turbo:proof": "bun script/turbo-proof.ts"
     },
     "dependencies": {
         "zx": "8.8.5"

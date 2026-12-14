@@ -55,6 +55,13 @@ const run = Bun.spawnSync(
         'vitest',
         'run',
         '--reporter=dot',
+        // the proof's counts (script/turbo-proof.ts); a turbo run's strict env never carries it
+        ...(process.env.TURBO_VITEST_REPORT
+            ? [
+                  '--reporter=json',
+                  `--outputFile.json=${process.env.TURBO_VITEST_REPORT}`,
+              ]
+            : []),
         '--fsModuleCachePath',
         cache,
         ...others.flatMap((f) => ['--exclude', f]),
