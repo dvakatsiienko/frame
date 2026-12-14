@@ -53,7 +53,7 @@ re-reads a plan whose header says `status: running` after a compaction, and `bun
 
 dima, 2026-11-03: «to keep everyone's cache hot and never let it go cold, any thread inactive for 50 minutes is auto-woken by keep-hot».
 
-- keep-hot (🔥, `x-mod-stash`) pings a session 50 min after its last turn; every member's 🔥 is on from the shift's start, mine included: his click on its 🌌 sessions row, or crow's `armHot` door; no hand beat
+- keep-hot (🔥, `x-mod-stash`) pings a session 50 min after its last turn; 🔥 is on from every session's start (FRM-729:W11), mine included; no hand step
 
 ## 1 · start — the last chat message
 
