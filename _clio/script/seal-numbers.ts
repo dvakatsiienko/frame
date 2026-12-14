@@ -50,7 +50,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
             }),
         );
         body =
-            read.data?.issues?.[0]?.description ??
+            read.data?.tickets?.[0]?.description ??
             read.data?.[0]?.description ??
             '';
         spec = readFileSync(specPath, 'utf8');
