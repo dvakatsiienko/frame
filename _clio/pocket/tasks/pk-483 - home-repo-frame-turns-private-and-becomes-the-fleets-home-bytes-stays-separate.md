@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-09T16:26:09Z'
-updated_date: '2026-12-13T23:15:57Z'
+updated_date: '2026-12-14T13:59:31Z'
 labels:
   - m
 dependencies: []
@@ -124,4 +124,6 @@ PK-483:W75 (2026-12-09 19:31, dima): go (the halt with the wire).
 11:58 kept: 2026-12-11 — its commit half rides FRM-741's timing today; the private-frame half waits for that verdict
 
 kept: 2026-12-14 — his topic for the full boot after the Monday reset; the week's usage is spent tonight
+
+15:59 order, dima 15:59: tilde, then the mods codie on turbo (FRM-740), then the herdr redesign; the home-folder (private frame) half resumes after the redesign, his call then
 <!-- SECTION:NOTES:END -->
