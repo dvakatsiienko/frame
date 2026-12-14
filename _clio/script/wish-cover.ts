@@ -393,9 +393,12 @@ function auditWeek() {
         return [...sections].map(([id, section], i) => {
             const draft = path.join(scratch, `${i}-${id}.md`);
             writeFileSync(draft, section);
+            const spec = path.join(path.dirname(file), 'spec.md');
+            const drafts =
+                file !== spec && existsSync(spec) ? [draft, spec] : [draft];
             const run = spawnSync(
                 process.execPath,
-                [import.meta.filename, id, draft],
+                [import.meta.filename, id, ...drafts],
                 { encoding: 'utf8', timeout: 60_000 },
             );
             const home = /moved, not re-checked: (\S+)/.exec(run.stdout)?.[1];
