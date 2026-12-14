@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-08T18:05:09Z'
-updated_date: '2026-12-14T10:12:43Z'
+updated_date: '2026-12-14T12:28:00Z'
 labels:
   - s
 dependencies: []
@@ -113,4 +113,6 @@ PK-480:W22 (2026-12-14 11:29, dima): i will move the cleanup to Duet, since it s
 PK-480:W23 (2026-12-14 11:29, dima): keep in mind this cleanup is still in progress; i may ask you about it occasionally
 PK-480:W24 (2026-12-14 11:29, dima): i deleted all projects from the desktop app; game threads now run in the Firelink folder
 12:12 status 14 Dec: Duet's map in (plugin unused, memory sync read every session); o5 deletes (mcp-x-cloud-chat, cloud-chat-plugin-sync.ts, both surface-claude-desktop leaves) deferred, his «decide later»; o7 memory trim his with Duet; the five old game skills trashed on his 12:00 word (8c4f72c4), x:firelink groomed (b4d510f1); the rest waits for dima and Duet
+
+14:27 moved here from PK-497 (dima 14:27 «move it to that ticket. i'll clean up with duet»): PK-497:W2 (2026-12-13 16:39, dima): the manual copy-paste script into the claude.ai instructions can also go, at some point; maybe not today, I have lots more chores.
 <!-- SECTION:NOTES:END -->
