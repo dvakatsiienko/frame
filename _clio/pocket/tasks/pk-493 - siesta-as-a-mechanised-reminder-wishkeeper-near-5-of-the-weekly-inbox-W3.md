@@ -1,10 +1,10 @@
 ---
 id: PK-493
 title: siesta as a mechanised reminder, wishkeeper near 5 % of the weekly (inbox W3)
-status: open
+status: done
 assignee: []
 created_date: '2026-12-13T11:39:04Z'
-updated_date: '2026-12-13T12:47:26Z'
+updated_date: '2026-12-14T11:05:34Z'
 labels:
   - s
 dependencies: []
@@ -40,4 +40,8 @@ PK-493:W13 (2026-12-13 14:06, dima): that's why I proposed to peek into how sies
 
 14:47 groomed:
 PK-493:W14 (2026-12-13 14:10, dima): I actually expected a verified number: send a helper-lite to count it.
+
+13:05 close: his o3 tick 13:04, FRM-680 closed with the numbers (wishkeeper 2.6 % Oct, 5.1 % Nov, 1.4 % Dec of priced spend; full reads ~11 → 1–4 a day). PK-493:W15 (2026-12-14 13:04, dima): let's try more wishkeeper reads, but never on a timer: clio picks a good, efficient point herself, about every 2 hours of work; a fully mechanised trigger ran at redundant, random moments.
+
+close: W1 done (answered: siesta's flow); W2, W12, W13 done (FRM-680 built, a hint never a block); W3, W5, W6, W10, W11, W14 done (counted 14 Dec, 5.1 % at the heaviest month); W4 done (FRM-680 read and closed); W7, W9 kept as his reasons, no action; W8 done (crow reads packets, never re-runs or digs); W15 moved to clio:siesta § when
 <!-- SECTION:NOTES:END -->

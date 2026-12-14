@@ -4,7 +4,7 @@ title: 'smn: one door to summon clio or cc, terminal or herdr (inbox W4)'
 status: open
 assignee: []
 created_date: '2026-12-13T11:39:07Z'
-updated_date: '2026-12-14T10:42:38Z'
+updated_date: '2026-12-14T10:57:42Z'
 labels:
   - s
 dependencies: []
@@ -55,4 +55,6 @@ PK-494:W7 (2026-12-13 16:45, dima): the Desktop Commander start (dc-remote-up) i
 
 12:42 dima 12:40: try a quick zsh smn first, then an x verb, an A/B to see if x is worth it; who, then where, never chosen by the terminal it runs from; a simple flow, no long wizard
 12:42 built: zsh smn in aliases.zsh (df19d668): who (c clio, k cc) then where (t terminal, h herdr), one key each, `smn c h` skips both; probed: a wrong pair refuses, `smn k h` opened a herdr cc (t1k0, killed after). next: his try, then the x verb (cli codie) for the A/B
+
+12:57 PK-494:W4 (2026-12-14 12:56, dima): the x version of smn goes via codie after all the cc mods work is solved, after turbo lands in frame, before the herdr redesign resumes. zsh smn shipped df19d668, f7641283, e1992ca7 (name step for a cc).
 <!-- SECTION:NOTES:END -->
