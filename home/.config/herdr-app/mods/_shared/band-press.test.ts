@@ -48,6 +48,12 @@ describe('a press is one line of the band press file', () => {
         );
     });
 
+    test("a hot press from a thread's menu carries its hours, null back to the seat default", () => {
+        expect(pressLine('hot', true, 'abc', now, 24).hours).toBe(24);
+        expect(pressLine('hot', true, 'abc', now, null).hours).toBeNull();
+        expect('hours' in pressLine('hot', true, 'abc', now)).toBe(false);
+    });
+
     test('a missing file starts with the press', () => {
         const line = pressLine('hot', false, 'abc', now);
         expect(withBandPress(null, line, now)).toBe(

@@ -27,6 +27,7 @@ import {
 import { busyCounts, busyHint, dotsOf } from './busy.js';
 import { WIND, WIND_STORE, rowDetails, rowFacts, windOf } from './details.js';
 import { createListDrag } from './drag-view.js';
+import { HOT_HOURS_ROW_HEIGHT, hotHoursRow } from './hot-hours.js';
 import { contextBar } from './meter.js';
 import {
     afterTabMove,
@@ -415,12 +416,16 @@ export default class Antenna extends View {
     /** @param {string} address @param {Context} cx */
     openPinMenu(address, cx) {
         cx.stop_propagation();
+        // a thread kept hot adds its own cool-off row (FRM-729 slice H)
+        const f = this.facts?.get(address);
+        const hot =
+            f?.isHot && f.sid ? { hours: f.hotHours, sid: f.sid } : null;
         openOverlay({
-            height: 41,
+            height: 41 + (hot ? HOT_HOURS_ROW_HEIGHT : 0),
             kind: 'popup',
             mod: 'x-herdr-antenna',
-            props: { pinMenu: { address } },
-            width: 180,
+            props: { pinMenu: { address, hot } },
+            width: hot ? 220 : 180,
         });
     }
 
@@ -454,7 +459,7 @@ export default class Antenna extends View {
 
     /** the pin menu, a popup at the pointer: one item, Enter picks it, Escape closes @param {Theme} t */
     pinMenu(t) {
-        const { address } = props().pinMenu;
+        const { address, hot } = props().pinMenu;
         const { overlay } = props();
         const isPinned = /** @type {string[]} */ (shared(PINS) ?? []).includes(
             address,
@@ -506,6 +511,24 @@ export default class Antenna extends View {
                             .text_color(t.dim)
                             .child('⌘⌥P'),
                     ),
+            )
+            .when(Boolean(hot), (el) =>
+                el.child(
+                    hotHoursRow(
+                        t,
+                        {
+                            hours:
+                                this.hotShown === undefined
+                                    ? hot.hours
+                                    : this.hotShown,
+                            sid: hot.sid,
+                        },
+                        (hours) => {
+                            this.hotShown = hours;
+                        },
+                        setShared,
+                    ),
+                ),
             );
     }
 
@@ -668,6 +691,8 @@ export default class Antenna extends View {
         const facts = new Map(
             list.map((a) => [a.address, factsOf(NAMES.get(a.address)?.pid)]),
         );
+        // the row menu reads the facts of the last draw, never a second read
+        this.facts = facts;
         // the dot and the time come from the thread's state file, herdr's own status only for a permission prompt
         const dots = dotsOf(
             list,

@@ -9,21 +9,22 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export const PENDING_MS = 20 * 1000;
 
 /** @typedef {'wind' | 'hot' | 'waker' | 'afk' | 'override'} PressKey */
-/** @typedef {{ at: number, button: PressKey, on: boolean, sid?: string }} PressLine */
+/** @typedef {{ at: number, button: PressKey, on: boolean, sid?: string, hours?: number | null }} PressLine */
 
 /**
  * one press: wind and hot name the thread they act on, waker and AFK are fleet-wide; `on` is the state it sets, never
- * a flip
+ * a flip; a hot press from a thread's menu carries its own cool-off in hours, null for its seat's default
  * @param {PressKey} button
  * @param {boolean} on
  * @param {string | null} sid
  * @param {number} now
+ * @param {number | null} [hours]
  * @returns {PressLine}
  */
-export function pressLine(button, on, sid, now) {
-    return button === 'wind' || button === 'hot'
-        ? { at: now, button, on, sid: /** @type {string} */ (sid) }
-        : { at: now, button, on };
+export function pressLine(button, on, sid, now, hours) {
+    if (button !== 'wind' && button !== 'hot') return { at: now, button, on };
+    const line = { at: now, button, on, sid: /** @type {string} */ (sid) };
+    return button === 'hot' && hours !== undefined ? { ...line, hours } : line;
 }
 
 /**

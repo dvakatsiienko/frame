@@ -343,6 +343,36 @@ test('a hot press naming this thread sets its hot', async ($, on) => {
     });
 });
 
+// FRM-729 slice H: a thread's menu in herdr sets its own keep-hot cool-off through the same press file
+test("a hot press with hours sets the thread's own cool-off, a null one gives it back to its seat", async ($, on) => {
+    const s = await pressed($, on, (now) => [
+        { at: now - 1_000, button: 'hot', hours: 24, on: true, sid: A },
+    ]);
+    const own = (s.store.get(`hot:${A}`) as { hours?: number }).hours;
+    s.files.set(
+        PRESSES,
+        JSON.stringify({
+            at: s.clock.now() - 100,
+            button: 'hot',
+            hours: null,
+            on: true,
+            sid: A,
+        }),
+    );
+    await s.clock.advance(4_000);
+    expect([own, s.store.get(`hot:${A}`)]).toEqual([
+        24,
+        { since: expect.any(Number) },
+    ]);
+});
+
+test('a hot press with hours past the 🎛️ range keeps the seat default', async ($, on) => {
+    const s = await pressed($, on, (now) => [
+        { at: now - 1_000, button: 'hot', hours: 500, on: true, sid: A },
+    ]);
+    expect(s.store.get(`hot:${A}`)).toEqual({ since: expect.any(Number) });
+});
+
 test('a press taken once is never taken again over a later change', async ($, on) => {
     const s = await pressed($, on, (now) => [
         { at: now - 1_000, button: 'hot', on: false, sid: A },

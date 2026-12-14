@@ -31,6 +31,7 @@ describe('the deck publishes each thread its three facts', () => {
                 '7': {
                     context: 40,
                     effort: 'medium',
+                    hotHours: null,
                     isHot: true,
                     model: 'opus 5.5',
                     sid: 'sid-7',
@@ -90,6 +91,7 @@ describe('the deck publishes each thread its three facts', () => {
         ).toEqual({
             context: null,
             effort: null,
+            hotHours: null,
             isHot: false,
             model: null,
             sid: 'sid-7',

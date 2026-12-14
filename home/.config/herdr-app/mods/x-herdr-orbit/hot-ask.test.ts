@@ -11,6 +11,12 @@ describe("antenna's keep-hot ask", () => {
         expect(freshHotAsk(ask, 20)).toBeNull();
     });
 
+    test("a menu's ask carries the thread's own hours, null included", () => {
+        expect(freshHotAsk({ ...ask, hours: 24 }, 0)?.hours).toBe(24);
+        expect(freshHotAsk({ ...ask, hours: null }, 0)?.hours).toBeNull();
+        expect(freshHotAsk({ ...ask, hours: '24' }, 0)).toEqual(ask);
+    });
+
     test('a malformed ask never fires', () => {
         expect(freshHotAsk({ at: 30, sid: 's1' }, 0)).toBeNull();
         expect(freshHotAsk({ at: 30, on: true }, 0)).toBeNull();

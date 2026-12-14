@@ -516,10 +516,10 @@ export default class Deck extends View {
         return `no read since ${clockOf(new Date(chain.settledAt), 2)}, reading again`;
     }
 
-    /** @param {Context} cx @param {string} sid @param {boolean} on */
-    pressHot(cx, sid, on) {
+    /** @param {Context} cx @param {string} sid @param {boolean} on @param {number | null} [hours] */
+    pressHot(cx, sid, on, hours) {
         const at = Date.now();
-        const line = pressLine('hot', on, sid, at);
+        const line = pressLine('hot', on, sid, at, hours);
         cx.spawn(async (cx) => {
             try {
                 const made = await exec('mkdir', [
@@ -836,7 +836,9 @@ export default class Deck extends View {
         const hotAsk = freshHotAsk(shared(HOT_ASK), this.hotAskSeen);
         if (hotAsk) {
             this.hotAskSeen = hotAsk.at;
-            cx.timer.after(0, (cx) => this.pressHot(cx, hotAsk.sid, hotAsk.on));
+            cx.timer.after(0, (cx) =>
+                this.pressHot(cx, hotAsk.sid, hotAsk.on, hotAsk.hours),
+            );
         }
         // his order from the agents list, read at every draw, so a drag there moves the deck at once; the read's own
         // order (blocked, working, then by name) stays for a thread the list does not show

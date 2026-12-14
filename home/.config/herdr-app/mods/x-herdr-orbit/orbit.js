@@ -340,11 +340,11 @@ export function roundsKept(store, updated, rows, isUnread = () => false) {
 /**
  * a keep-hot ask made after `seen`, or null: an ask from before the deck started never fires
  * @param {unknown} ask what `shared(HOT_ASK)` holds @param {number} seen
- * @returns {{ at: number, on: boolean, sid: string } | null}
+ * @returns {{ at: number, on: boolean, sid: string, hours?: number | null } | null}
  */
 export function freshHotAsk(ask, seen) {
     const a =
-        /** @type {{ at?: unknown, on?: unknown, sid?: unknown } | null} */ (
+        /** @type {{ at?: unknown, on?: unknown, sid?: unknown, hours?: unknown } | null} */ (
             ask
         );
     if (
@@ -354,5 +354,8 @@ export function freshHotAsk(ask, seen) {
         typeof a.sid !== 'string'
     )
         return null;
-    return { at: a.at, on: a.on, sid: a.sid };
+    const { at, on, sid } = a;
+    return a.hours === null || typeof a.hours === 'number'
+        ? { at, hours: a.hours, on, sid }
+        : { at, on, sid };
 }

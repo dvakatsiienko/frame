@@ -80,12 +80,25 @@ export async function saveHot($: EngineInterface) {
     await $.store.set(HOT + sid, state.hot ?? { off: true });
 }
 
-// 🔥 set, never flipped: on keeps a running hot's start, else counts from now mid-turn or from the last turn's end
-export async function setHot($: EngineInterface, on: boolean) {
+// 🔥 set, never flipped: on keeps a running hot's start, else counts from now mid-turn or from the last turn's end;
+// `hours` from herdr's menu sets the thread's own cool-off, null drops it back to its seat's default
+export async function setHot(
+    $: EngineInterface,
+    on: boolean,
+    hours?: number | null,
+) {
     const now = await $.clock.now();
-    state.hot = on
-        ? (state.hot ?? { since: turn.isBusy ? now : (turn.endedAt ?? now) })
-        : undefined;
+    const was = state.hot ?? {
+        since: turn.isBusy ? now : (turn.endedAt ?? now),
+    };
+    const { hours: _, ...seatDefault } = was;
+    state.hot = !on
+        ? undefined
+        : hours === undefined
+          ? was
+          : hours === null
+            ? seatDefault
+            : { ...was, hours };
     await saveHot($);
 }
 
@@ -558,9 +571,6 @@ export async function followHot($: EngineInterface, view: ViewDoors) {
     const sid = await currentId($);
     if (!sid) return;
     const stored = hotOf(await $.store.get(HOT + sid));
-    // a thread's own cool-off set from herdr changes its key's `hours` with 🔥 still on: taken, nothing re-armed
-    if (stored && state.hot && stored.hours !== state.hot.hours)
-        state.hot = { ...state.hot, hours: stored.hours };
     if (Boolean(stored) === Boolean(state.hot)) return;
     const now = await $.clock.now();
     state.hot = stored && {

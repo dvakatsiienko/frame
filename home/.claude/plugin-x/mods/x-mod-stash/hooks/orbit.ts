@@ -638,11 +638,16 @@ export const planTaken = (p: StashPlan): StashPlan => ({
 // herdr's band appends dima's presses (🐦‍🔥 🔥 ⏰ 💨) to `~/.claude/shelf/band-presses/band.jsonl` (dima's name, 21:36)
 export const PRESS_DIR = 'band-presses';
 const BAND_BUTTONS = ['afk', 'hot', 'override', 'waker', 'wind'] as const;
+// the range the 🎛️ `hot-hours` row holds, so herdr's menu can set no value the default could not
+const isHotHours = (h: unknown): h is number =>
+    Number.isInteger(h) && (h as number) >= 1 && (h as number) <= 168;
 type BandPress = {
     at: number;
     button: (typeof BAND_BUTTONS)[number];
     on: boolean;
     sid?: string;
+    // a 🔥 press from a thread's menu in herdr: its own cool-off in hours, null back to its seat's default
+    hours?: number | null;
 };
 // the lines past `after`, none dated ahead of now (a forged future line would outrank every later press), oldest first
 export function bandPressLines(text: string, after: number, now: number) {
@@ -654,7 +659,10 @@ export function bandPressLines(text: string, after: number, now: number) {
         } catch {
             continue;
         }
-        const { at, button, on, sid } = (p ?? {}) as Record<string, unknown>;
+        const { at, button, hours, on, sid } = (p ?? {}) as Record<
+            string,
+            unknown
+        >;
         if (
             typeof at !== 'number' ||
             at <= after ||
@@ -669,6 +677,9 @@ export function bandPressLines(text: string, after: number, now: number) {
             button: button as BandPress['button'],
             on,
             ...(typeof sid === 'string' ? { sid } : {}),
+            ...(button === 'hot' && (hours === null || isHotHours(hours))
+                ? { hours }
+                : {}),
         });
     }
     return out.sort((a, b) => a.at - b.at);

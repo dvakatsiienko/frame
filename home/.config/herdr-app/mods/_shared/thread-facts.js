@@ -15,7 +15,7 @@ export function activityIn(state) {
         : null;
 }
 
-/** @typedef {{ context: number | null, effort: string | null, isHot: boolean, model: string | null, sid: string, since: number | null, state: 'working' | 'waiting' | 'idle' | null, wait: string | null, week: number | null }} ThreadFacts */
+/** @typedef {{ context: number | null, effort: string | null, hotHours: number | null, isHot: boolean, model: string | null, sid: string, since: number | null, state: 'working' | 'waiting' | 'idle' | null, wait: string | null, week: number | null }} ThreadFacts */
 /** @typedef {{ at: number, threads: Record<string, ThreadFacts> }} DeckThreads */
 
 // herdr's shared state, the one door the chat, antenna and tab-pills read a thread's facts through (a mod imports
@@ -42,6 +42,11 @@ export function threadFacts(rows, week) {
         facts[String(row.pid)] = {
             context: typeof row.context === 'number' ? row.context : null,
             effort: effort ?? null,
+            // the thread's own keep-hot cool-off, set from its menu; null: its seat's default
+            hotHours:
+                typeof (/** @type {any} */ (row.hot)?.hours) === 'number'
+                    ? /** @type {any} */ (row.hot).hours
+                    : null,
             isHot: Boolean(row.hot),
             model: model ?? null,
             sid: row.sid,

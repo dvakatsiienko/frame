@@ -31,6 +31,7 @@ export type SwitchPress = {
     button: 'afk' | 'waker' | 'wind' | 'hot';
     on: boolean;
     at?: number;
+    hours?: number | null;
 };
 export async function pressBandSwitch(
     $: EngineInterface,
@@ -40,7 +41,7 @@ export async function pressBandSwitch(
 ) {
     if (p.button === 'wind') return void (await setWind($, sid, p.on));
     if (p.button === 'hot') {
-        await setHot($, p.on);
+        await setHot($, p.on, p.hours);
         await armHot($, view);
         return;
     }

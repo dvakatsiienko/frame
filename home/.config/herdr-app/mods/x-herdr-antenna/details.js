@@ -32,7 +32,7 @@ export function activityShown(status, activity, now) {
     };
 }
 
-/** @typedef {{ activity: Activity | null, context: number | null, effort: string | null, isHot: boolean, model: string | null, sid: string | null, wait: string | null }} Facts */
+/** @typedef {{ activity: Activity | null, context: number | null, effort: string | null, hotHours: number | null, isHot: boolean, model: string | null, sid: string | null, wait: string | null }} Facts */
 
 /**
  * a thread's facts as the deck publishes them, each kept only in the shape a row draws; null when it publishes none
@@ -40,7 +40,7 @@ export function activityShown(status, activity, now) {
  */
 export function rowFacts(published) {
     if (!published) return null;
-    const { context, effort, isHot, model, sid, since, state, wait } =
+    const { context, effort, hotHours, isHot, model, sid, since, state, wait } =
         published;
     return {
         activity:
@@ -50,6 +50,7 @@ export function rowFacts(published) {
                 : null,
         context: typeof context === 'number' ? context : null,
         effort: typeof effort === 'string' ? effort : null,
+        hotHours: typeof hotHours === 'number' ? hotHours : null,
         isHot: isHot === true,
         model: typeof model === 'string' ? model : null,
         sid: typeof sid === 'string' ? sid : null,
