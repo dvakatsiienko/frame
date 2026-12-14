@@ -30,13 +30,19 @@ const { workspaces = [] } = JSON.parse(
 const vitest = vitestTasks(root);
 const provable = (task: string) =>
     vitest.has(task) || task === 'gate:test-sline';
-const named = process.argv.slice(2);
-const tasks = named.length
-    ? named
-    : Object.entries(turbo.tasks)
-          .filter(([, spec]) => spec.cache !== false)
-          .map(([id]) => id.replace(/^\/\/#/, ''))
-          .filter(provable);
+const staged = process.argv[2] === '--staged';
+const named = process.argv.slice(staged ? 3 : 2);
+const cached = Object.entries(turbo.tasks)
+    .filter(([, spec]) => spec.cache !== false)
+    .map(([id]) => id.replace(/^\/\/#/, ''))
+    .filter(provable);
+const tasks = named.length ? named : staged ? stagedTasks() : cached;
+if (!tasks.length) {
+    console.log(
+        'turbo-proof: no staged file can leave a cached task short of an input',
+    );
+    process.exit(0);
+}
 const unknown = tasks.filter((task) => !provable(task));
 if (unknown.length) {
     console.error(
@@ -54,15 +60,27 @@ for (const task of tasks) {
         mkdirSync(join(sandbox, dirname(file)), { recursive: true });
         cpSync(join(root, file), join(sandbox, file));
     }
-    // a repo of its own: the gate tools' tests run git on the tree they sit in, never the real checkout
-    spawnSync(
+    // a repo of its own: the gate tools' tests run git on the tree they sit in, never the real checkout; no global gitconfig, so no
+    // commit signs, and a sandbox with no HEAD stops the proof rather than read as a missing input
+    const seeded = spawnSync(
         'sh',
         [
             '-c',
             'git init -q && git add -A && git -c user.name=proof -c user.email=proof@frame commit -qm proof',
         ],
-        { cwd: sandbox },
+        {
+            cwd: sandbox,
+            encoding: 'utf8',
+            env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null' },
+        },
     );
+    if (seeded.status !== 0) {
+        console.error(
+            `turbo-proof: the sandbox repo for ${task} did not commit: ${seeded.stderr}`,
+        );
+        rmSync(sandbox, { force: true, recursive: true });
+        process.exit(2);
+    }
     for (const dir of ['.', ...workspaces]) {
         const modules = join(root, dir, 'node_modules');
         if (existsSync(modules) && existsSync(join(sandbox, dir)))
@@ -82,6 +100,33 @@ for (const task of tasks) {
     );
 }
 process.exit(red ? 1 : 0);
+
+// a commit's own proof: a turbo.json or package.json change can move every task's inputs, so all of them; an added test can read a file
+// its task never declared, so the cached tasks whose inputs hold one. an edited test is left to the push: proving it would run the
+// suites at every commit again
+function stagedTasks() {
+    const git = (...args: string[]) =>
+        spawnSync(
+            'git',
+            ['diff', '--cached', '--name-only', '--no-renames', ...args],
+            {
+                cwd: root,
+                encoding: 'utf8',
+            },
+        )
+            .stdout.split('\n')
+            .filter(Boolean);
+    if (git().some((path) => path === 'turbo.json' || path === 'package.json'))
+        return cached;
+    const added = git('--diff-filter=A').filter((path) =>
+        /(\.test\.ts|_test\.go)$/.test(path),
+    );
+    if (!added.length) return [];
+    const inputs = resolvedInputs(cached);
+    return cached.filter((task) =>
+        added.some((path) => inputs.get(task)?.includes(path)),
+    );
+}
 
 function line(c: Counts) {
     return `${c.passed} passed, ${c.skipped} skipped, ${c.failed} failed`;
@@ -129,20 +174,16 @@ function resolvedInputs(names: readonly string[]) {
 
 function countsOf(task: string, dir: string): Counts {
     const env = { ...process.env, ...keys, CI: '1' };
+    // sline through the door its cached run takes, so the proof counts the run that gets stored
     if (task === 'gate:test-sline') {
-        const home = mkdtempSync(join(tmpdir(), 'turbo-proof-home.'));
-        const run = spawnSync('go', ['test', '-count=1', '-json', './...'], {
-            cwd: join(dir, 'home/.claude/sline'),
-            encoding: 'utf8',
-            env: { ...env, HOME: home },
-            maxBuffer: 64 * 1024 * 1024,
-        });
-        // go's module cache in the empty home is read-only, and rm needs its dirs writable
-        spawnSync('chmod', ['-R', 'u+w', home]);
-        rmSync(home, { force: true, recursive: true });
+        const run = spawnSync(
+            'bash',
+            [join(dir, 'script/turbo-go.sh'), 'sline', '-json'],
+            { cwd: dir, encoding: 'utf8', env, maxBuffer: 64 * 1024 * 1024 },
+        );
         const events = run.stdout
             .split('\n')
-            .filter(Boolean)
+            .filter((l) => l.startsWith('{'))
             .map((l) => JSON.parse(l) as { Action: string; Test?: string });
         const count = (action: string) =>
             events.filter((e) => e.Test && e.Action === action).length;
