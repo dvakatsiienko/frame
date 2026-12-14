@@ -15,7 +15,7 @@
     "tasks": {
         "//#gate:test-clio": {
             "cache": false,
-            "description": "clio's own scripts and skills; uncached until the proof passes for it",
+            "description": "clio's own scripts and skills; uncached: its wish-cover tests read the live pocket, which moves on most commits",
             "inputs": [
                 "_clio/**",
                 "!_clio/pocket/**",
@@ -23,6 +23,7 @@
                 "script/**",
                 "home/.claude/**",
                 "schedule/jobs/**",
+                "script/lib/test-temp-dir.ts",
                 "vitest.config.ts",
                 "tsconfig.json",
                 "script/turbo-vitest.ts",
@@ -56,13 +57,16 @@
             ]
         },
         "//#gate:test-herdr": {
-            "cache": false,
-            "description": "herdr's desktop mods and their skill scripts; uncached until the proof passes for it",
+            "description": "herdr's desktop mods and their skill scripts",
             "inputs": [
                 "home/.config/herdr-app/**",
                 "herdr/**",
                 "home/.claude/plugin-x/**",
+                "_clio/script/clio-start.sh",
+                "_clio/script/clio-revive.sh",
+                "home/.config/zsh-custom/aliases.zsh",
                 "script/lib/**",
+                "script/lib/test-temp-dir.ts",
                 "vitest.config.ts",
                 "tsconfig.json",
                 "script/turbo-vitest.ts",
@@ -74,11 +78,11 @@
             ]
         },
         "//#gate:test-mods": {
-            "cache": false,
-            "description": "the vitest files beside the cc mods, which read the mods by path; uncached until the proof passes for it",
+            "description": "the vitest files beside the cc mods, which read the mods by path",
             "inputs": [
                 "home/.claude/plugin-x/mods/**",
-                "!home/.claude/plugin-x/mods/**/*.md",
+                "x/go/testdata/holds/**",
+                "script/**",
                 "vitest.config.ts",
                 "tsconfig.json",
                 "script/turbo-vitest.ts",
