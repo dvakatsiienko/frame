@@ -109,6 +109,10 @@
 - ✅ afk switch: one icon, `💨`; the `secondary` chip alone says it is on
   - decision: one icon, the chip tells the state, and the icon is `💨` — dima, 2026-10-05 (tried `🚶` first)
   - proof: tests/afk.test.ts::the button flips afk on terminal / on desktop (variant undefined to secondary); icon 💨 at register.tsx:6711 — not asserted: decision line; icon grepped, not asserted
+- ✅ every thread sees dima's afk, a member's too (FRM-747)
+  - given 💨 afk on, when any turn of any thread starts (his prompt, a member's message from clio, a task's notice), then its context carries one line: «dima is afk since HH:MM: …», the time his press stamped, ending «real-pointer probe clicks are yours, no ask.»; while afk is off nothing shows
+  - decision: one door, the prompt hook's; a member's turn from a SendMessage runs it too (seen live 14 Dec 10:36 in the mods codie's transcript, and 1,976 member-started turns in the turn log)
+  - proof: tests/afk.test.ts::a member's turn a peer message starts carries the AFK line, and none while AFK is off (+ a prompt carries the away note only while afk is on)
 - ✅ afk reaches a running turn
   - given a session is mid-turn
   - when dima flips afk

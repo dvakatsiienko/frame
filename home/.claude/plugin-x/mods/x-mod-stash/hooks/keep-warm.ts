@@ -126,6 +126,14 @@ export async function setAfk($: EngineInterface, on: boolean, at?: number) {
     return was;
 }
 
+// when dima pressed 💨 on, read from the key's own stamp; undefined while he is not away
+export async function afkSince($: EngineInterface) {
+    const away = (await $.store.get(AFK_KEY).catch(() => undefined)) as
+        | { at?: number; on?: boolean }
+        | undefined;
+    return away?.on && typeof away.at === 'number' ? away.at : undefined;
+}
+
 // 💨 afk on keeps every remote-controlled session warm too, as if its 🔥 were on (o161): each session's own stash
 // pings itself, counted from its last turn end
 export async function isAfkWarm($: EngineInterface) {

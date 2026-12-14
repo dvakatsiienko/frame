@@ -121,8 +121,63 @@ test('a prompt carries the away note only while afk is on', async ($, on) => {
     });
     expect(seen[0] ?? []).not.toContainEqual(expect.stringContaining('afk'));
     expect(seen[1]).toContainEqual(
-        'dima is afk: nothing waits on him. take reversible steps and log them, pick every pending ask and log its undo, raise one in orbit only when blocked, on his design call, or irreversible. send no ping.',
+        expect.stringMatching(
+            /^dima is afk since \d\d:\d\d: nothing waits on him\. .* send no ping\. real-pointer probe clicks are yours, no ask\.$/,
+        ),
     );
+});
+
+// FRM-747: a member's turn comes from clio's SendMessage, never his typing; it carries the same line
+test("a member's turn a peer message starts carries the AFK line, and none while AFK is off", async ($, on) => {
+    mock.clock(on);
+    mock.store(on);
+    const seen: (readonly string[] | undefined)[] = [];
+    on('session.start', (_$, e) => ({ cwd: e.cwd }));
+    on('ui.render', ($, e) => $.ui.resolve(e).Box({}));
+    on('prompt.submit', (_$, e) => {
+        seen.push(e.context);
+        return { text: e.text };
+    });
+    on('turn.complete', () => ({ text: '' }));
+    await $.session.start({
+        cwd: '/tmp',
+        isInteractive: true,
+        surface: 'terminal',
+    });
+    const ui = await $.ui.mount({
+        component: 'AbovePrompt',
+        plugin: 'x-mod-stash',
+        props,
+        surface: 'terminal',
+    });
+    const peer = (text: string) =>
+        $.prompt.submit({
+            origin: { kind: 'peer' } as never,
+            text,
+            wait: false,
+        });
+    const end = () =>
+        $.turn.complete({
+            answer: '',
+            durationMs: 1,
+            isAborted: false,
+            reason: 'answer',
+            turnId: 't',
+        });
+    await peer('[ask] step 1?');
+    await end();
+    await ui.press({ key: 'afk' });
+    await peer('🟢 go');
+    const afk = (c: readonly string[] | undefined) =>
+        (c ?? []).filter((l) => l.startsWith('dima is afk'));
+    expect([afk(seen[0]), afk(seen[1])]).toEqual([
+        [],
+        [
+            expect.stringMatching(
+                /^dima is afk since \d\d:\d\d: .*real-pointer probe clicks are yours, no ask\.$/,
+            ),
+        ],
+    ]);
 });
 
 test('an afk flip mid-turn reaches the next tool call once', async ($, on) => {
@@ -151,7 +206,9 @@ test('an afk flip mid-turn reaches the next tool call once', async ($, on) => {
     await ui.press({ key: 'afk' });
     const bash = () => $.tool.call({ command: 'ls', tool: 'Bash' });
     expect((await bash()).context).toContainEqual(
-        expect.stringContaining('dima is afk'),
+        expect.stringMatching(
+            /^dima is afk since \d\d:\d\d: .*probe clicks are yours, no ask\.$/,
+        ),
     );
     expect((await bash()).context ?? []).toHaveLength(0);
 });

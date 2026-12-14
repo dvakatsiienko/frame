@@ -12,7 +12,7 @@ import { ORBIT_TOOL, isFresh, planText } from './orbit.ts';
 import { takeMarks, takePlanMark } from './orbit-presses.ts';
 import { absorbMarks, currentOrbit, unreadAs } from './orbit-store.ts';
 import { orbitToolCall } from './orbit-tool.ts';
-import { AWAY_NOTE, takeLaneSteers } from './prompt-notes.ts';
+import { awayNote, takeLaneSteers } from './prompt-notes.ts';
 import { SEND_TOOL, quietSendEnd, quietSendStart } from './quiet-send.ts';
 import { REACT_TOOL, UNREACT_TOOL, reactToolCall } from './reaction-record.ts';
 import { WRAP_UP_TOOL } from './reply-fix.ts';
@@ -176,7 +176,8 @@ export async function onToolCall(
     }
     if (turn.turnAfk !== undefined && turn.turnAfk !== warm.afk) {
         setTurnAfk(warm.afk);
-        if (isOn('stash.afk')) notes.push(warm.afk ? AWAY_NOTE : BACK_NOTE);
+        if (isOn('stash.afk'))
+            notes.push(warm.afk ? await awayNote($) : BACK_NOTE);
     }
     const boot = await bootNote($, e.tool as string, isOn);
     if (boot) notes.push(boot);

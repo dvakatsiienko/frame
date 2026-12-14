@@ -14,7 +14,13 @@ import {
     takeSteers,
 } from './held.ts';
 import { joinsLocked, settleJoins, takeJoins } from './joins.ts';
-import { PING, type ViewDoors, prepareTurn, warm } from './keep-warm.ts';
+import {
+    PING,
+    type ViewDoors,
+    afkSince,
+    prepareTurn,
+    warm,
+} from './keep-warm.ts';
 import { takeLaneMoves } from './lanes-follow.ts';
 import {
     LANE_STEER,
@@ -74,8 +80,15 @@ import {
 
 // mobile mode: mods draw nothing on the phone, so the session prints the open asks as the asks fence instead
 
-export const AWAY_NOTE =
-    'dima is afk: nothing waits on him. take reversible steps and log them, pick every pending ask and log its undo, raise one in orbit only when blocked, on his design call, or irreversible. send no ping.';
+// every thread's one AFK line, a member's included (FRM-747): since when, and his yes to real-pointer probe clicks
+export async function awayNote($: EngineInterface) {
+    const at = await afkSince($);
+    const since =
+        at === undefined
+            ? ''
+            : ` since ${new Date(at).toTimeString().slice(0, 5)}`;
+    return `dima is afk${since}: nothing waits on him. take reversible steps and log them, pick every pending ask and log its undo, raise one in orbit only when blocked, on his design call, or irreversible. send no ping. real-pointer probe clicks are yours, no ask.`;
+}
 // dima at the prompt, typing into a background job, on his phone or the web
 const DIMA_ORIGINS = ['composer', 'sdk', 'bridge'] as const;
 // the phases guard, no extra turn and no Stop block: one line at the first prompt, one nudge in a turn's tool results (dima's o14)
@@ -181,7 +194,7 @@ export async function pingCatchUp($: EngineInterface) {
             text: [
                 CATCH_UP_HEAD,
                 await clockLine($),
-                ...(warm.afk && isOn('stash.afk') ? [AWAY_NOTE] : []),
+                ...(warm.afk && isOn('stash.afk') ? [await awayNote($)] : []),
                 ...notes,
             ].join('\n\n'),
         };
@@ -332,7 +345,7 @@ export async function composePrompt(
         context: [
             ...(e.context ?? []),
             clock,
-            ...(warm.afk && isOn('stash.afk') ? [AWAY_NOTE] : []),
+            ...(warm.afk && isOn('stash.afk') ? [await awayNote($)] : []),
             ...slipstreamNotes({
                 asks: marked,
                 tickSentence: tickSentence(texts, marked.length),
