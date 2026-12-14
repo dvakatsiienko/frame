@@ -183,3 +183,6 @@ home/.claude/plugin-x/mods/*/tsconfig.json
 
 # a recipe run's raw output, overwritten each run, never kept
 recipes/*/last/
+
+# turbo-frame (FRM-740): the cache and run summaries, local only
+.turbo
