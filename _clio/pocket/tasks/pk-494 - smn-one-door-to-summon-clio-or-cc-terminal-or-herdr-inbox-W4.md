@@ -59,10 +59,10 @@ PK-494:W7 (2026-12-13 16:45, dima): the Desktop Commander start (dc-remote-up) i
 12:57 PK-494:W4 (2026-12-14 12:56, dima): the x version of smn goes via codie after all the cc mods work is solved, after turbo lands in frame, before the herdr redesign resumes. zsh smn shipped df19d668, f7641283, e1992ca7 (name step for a cc).
 
 13:34 ↻ numbering: the 14 Dec 12:56 line above reads as PK-494:W8 (W4 is the 13 Dec inbox line). his 12:40–12:43 words, folded:
-PK-494:W9 (2026-12-14 12:40, dima): smn shouldn't pick the surface from where I run it; it asks me: I pick clio, then it offers the surface, a terminal or herdr.
-PK-494:W10 (2026-12-14 12:40, dima): a simple flow; I'm not sure about a wizard with a selector, it may be longer; let's try the simple way.
-PK-494:W11 (2026-12-14 12:40, dima): the command should be pretty; if the x version isn't expensive or long to build, I like it; or a quick one-off first: I try it, then the x version, as an A/B test so I can see whether the x version is worth it.
-PK-494:W12 (2026-12-14 12:42, dima): I set a cc's name myself too: for Firelink I'd like a matching Firelink name.
+PK-494:W9 (2026-12-14 12:43, dima): smn shouldn't pick the surface from where I run it; it asks me: I pick clio, then it offers the surface, a terminal or herdr.
+PK-494:W10 (2026-12-14 12:43, dima): a simple flow; I'm not sure about a wizard with a selector, it may be longer; let's try the simple way.
+PK-494:W11 (2026-12-14 12:43, dima): the command should be pretty; if the x version isn't expensive or long to build, I like it; or a quick one-off first: I try it, then the x version, as an A/B test so I can see whether the x version is worth it.
+PK-494:W12 (2026-12-14 12:43, dima): I set a cc's name myself too: for Firelink I'd like a matching Firelink name.
 PK-494:W13 (2026-12-14 12:43, dima): I'd like to test all the versions before I decide which aliases to delete or keep.
 done: W9 W10 W12 (df19d668, f7641283, e1992ca7); W11 W13 wait for the x version (W8).
 <!-- SECTION:NOTES:END -->
