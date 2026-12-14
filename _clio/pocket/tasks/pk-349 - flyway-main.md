@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-14T11:06:40Z'
+updated_date: '2026-12-14T13:20:15Z'
 labels:
   - s
   - clio-main
@@ -16,8 +16,8 @@ ordinal: 1000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 f266 tilde (FRM-368): my chunk 2, the coordination half in x:crew-lead, after the mods lane — waits for: FRM-696 — parked: 2026-12-14
-- [ ] #2 f268 siesta-gate: after 2 h with no full wishkeeper read, a reminder; I pick the point (his o7 steer 13:05) — parked: 2026-12-14
+- [ ] #1 f268 siesta-gate: after 2 h with no full wishkeeper read, a reminder; I pick the point (his o7 steer 13:05) — parked: 2026-12-14
+- [ ] #2 f269 tilde (FRM-368): my part 2, the coordination half in x:crew-lead and the recipe section, beside codie — parked: 2026-12-14
 - [ ] #3 f267 keep hot long probe (t1jz): read pings.sh after 17:15, expect 5 pings then none, then hc kill t1jz — on: 2026-12-14 — parked: 2026-12-14
 - [ ] #4 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
 - [ ] #5 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407

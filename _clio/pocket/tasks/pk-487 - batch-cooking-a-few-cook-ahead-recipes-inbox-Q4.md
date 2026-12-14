@@ -1,10 +1,10 @@
 ---
 id: PK-487
 title: 'batch cooking: a few cook-ahead recipes (inbox Q4)'
-status: open
+status: done
 assignee: []
 created_date: '2026-12-13T11:38:49Z'
-updated_date: '2026-12-14T12:03:57Z'
+updated_date: '2026-12-14T13:24:01Z'
 labels:
   - xs
 dependencies: []
@@ -111,4 +111,6 @@ PK-487:W34 (2026-12-14 13:25, dima): the air fryer times for egg muffins get res
 done 13:28: W21 W23 (8-portion baseline, folder rule), W24 (two versions, ceramic), W26 (iconize re-registered the note), W28 W31 W33 (rice, buckwheat, lulya drafts), scrapple renamed to meal prep – scrapple (W19).
 
 14:03 ↻ numbering fixed: the 13 Dec 22:16 ground-meat line is now PK-487:W35, so the 14 Dec W10–W34 stand as numbered; the next new line is W36.
+
+15:24 closed on dima's word (15:22: «pk-487 is done»); pizza and the _ideas.md drop folded into the vault the same turn
 <!-- SECTION:NOTES:END -->
