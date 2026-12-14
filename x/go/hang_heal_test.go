@@ -106,11 +106,38 @@ func TestHangStepDialogNamesWhatItAsks(t *testing.T) {
 	events := tickFor(t, 3, func(int64) []hangSeen {
 		s := member("waiting")
 		s.WaitingFor = "permission prompt"
-		s.Words = func() string { return "approve Bash: touch x" }
+		s.Words = func() herdrDialog { return herdrDialog{Words: "approve Bash: touch x"} }
 		return []hangSeen{s}
 	})
 	if len(events) != 1 || !strings.Contains(events[0].Text, "permission dialog for 3 min: «approve Bash: touch x»") {
 		t.Fatalf("events %+v", events)
+	}
+}
+
+// 14 Dec 12:56: «🩺 unknown: dialog» named no thread and no place, so dima could not find the dialog
+func TestHangStepDialogSaysWhereItStands(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name, where, want string
+	}{
+		{"a tab", "frame / 🧪 probe", "probe06 has stood on a permission dialog for 3 min in herdr's tab frame / 🧪 probe (hc read t1k3): «approve Bash: touch x»"},
+		{"no tab", "", "probe06 has stood on a permission dialog for 3 min in a herdr pane with no tab (hc read t1k3): «approve Bash: touch x»"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			events := tickFor(t, 3, func(int64) []hangSeen {
+				s := member("waiting")
+				s.Record.Display = "unknown"
+				s.WaitingFor = "permission prompt"
+				s.Words = func() herdrDialog {
+					return herdrDialog{Words: "approve Bash: touch x", Address: "t1k3", Name: "probe06", Where: c.where}
+				}
+				return []hangSeen{s}
+			})
+			if len(events) != 1 || events[0].Text != c.want || events[0].Name != "probe06" {
+				t.Fatalf("events %+v", events)
+			}
+		})
 	}
 }
 
@@ -220,6 +247,28 @@ func TestHangStepKeepsAHoldToldWhileItsRowMissesATick(t *testing.T) {
 	}
 	if kinds(all) != "parked→clio-main" {
 		t.Fatalf("a row missing one tick told its standing hold again: %+v", all)
+	}
+}
+
+// 14 Dec 11:54: clio's long turn left her holds file stale, the told key went with it, and her next file told it again
+func TestHangStepKeepsAHoldToldWhileItsFileGoesStale(t *testing.T) {
+	t.Parallel()
+	var file parkedHolds
+	if err := json.Unmarshal([]byte(`{"at":1796000000000,"owner":"clio-main","holds":[{"reason":"l1:reviewer","sids":["s1"],"text":"⚡ 🔎 mods | FRM-1 idle 31 min"}]}`), &file); err != nil {
+		t.Fatal(err)
+	}
+	status := hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}
+	var all []hangEvent
+	for _, m := range []int64{0, 6, 7, 10} {
+		var events []hangEvent
+		if m != 6 && m != 7 {
+			file.At = t0 + m*minuteMs
+		}
+		status, events = hangStep(status, []hangSeen{member("idle")}, []parkedHolds{file}, t0+m*minuteMs, 1, testKnobs)
+		all = append(all, events...)
+	}
+	if kinds(all) != "parked→clio-main" {
+		t.Fatalf("a stale stretch of the holds file told the standing hold again: %+v", all)
 	}
 }
 

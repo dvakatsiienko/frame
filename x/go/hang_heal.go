@@ -97,8 +97,11 @@ type hangSeen struct {
 	Alive      bool
 	Record     *thread
 	Tail       hangTail
-	Words      func() string
+	Words      func() herdrDialog
 }
+
+// a blocked herdr terminal: what it asks, its address, its pane name and the tab it sits in ("" for a pane with no tab)
+type herdrDialog struct{ Words, Address, Name, Where string }
 
 // what a transcript's end says: its last write, the first call still open, the run of identical calls it ends on
 type hangTail struct {
@@ -246,11 +249,24 @@ func hangTellLive(r *hangRow, s hangSeen, old hangRow, had bool, now, awake int6
 		r.Dialog = hangDialogs[s.WaitingFor]
 		if now-from >= int64(k.DialogMin)*minuteMs && !slices.Contains(r.Told, "dialog") {
 			r.Told = append(r.Told, "dialog")
-			text := fmt.Sprintf("%s has stood on a %s dialog for %d min", r.Name, r.Dialog, (now-r.Since)/minuteMs)
+			var at herdrDialog
 			if s.Words != nil {
-				if words := s.Words(); words != "" {
-					text += ": «" + words + "»"
-				}
+				at = s.Words()
+			}
+			// a thread with no name of its own (a probe) is named by its herdr pane, so dima can find it (14 Dec 12:56)
+			if r.Name == "" || r.Name == "unknown" {
+				r.Name = cmp.Or(at.Name, at.Address, r.Name)
+			}
+			text := fmt.Sprintf("%s has stood on a %s dialog for %d min", r.Name, r.Dialog, (now-r.Since)/minuteMs)
+			// the place before the words: an orbit ask keeps 200 characters
+			switch {
+			case at.Where != "":
+				text += " in herdr's tab " + at.Where + " (hc read " + at.Address + ")"
+			case at.Address != "":
+				text += " in a herdr pane with no tab (hc read " + at.Address + ")"
+			}
+			if at.Words != "" {
+				text += ": «" + at.Words + "»"
 			}
 			say("dialog", false, *r, text)
 		}
@@ -283,8 +299,14 @@ func hangTellParked(next *hangStatus, parked []parkedHolds, now int64, k hangKno
 	var events []hangEvent
 	standing := []string{}
 	for _, file := range parked {
-		// a clio that stopped reading (gone, or its window spent) leaves its last file standing
+		// a clio that stopped reading (gone, or its window spent) leaves its last file standing: its holds tell nothing new,
+		// and the ones told stay told, so a long turn of hers never tells them twice (14 Dec 11:54)
 		if now-file.At > int64(k.HoldsStaleMin)*minuteMs {
+			for _, h := range file.Holds {
+				if held := "parked:" + h.Reason + "|" + strings.Join(h.Sids, ","); slices.Contains(next.ToldHolds, held) {
+					standing = append(standing, held)
+				}
+			}
 			continue
 		}
 		for _, h := range file.Holds {
@@ -560,7 +582,7 @@ func hangSeeAll() ([]hangSeen, error) {
 			s.Tail = readTranscriptTail(path)
 		}
 		pid := s.Pid
-		s.Words = func() string { return herdrDialogWords(pid) }
+		s.Words = func() herdrDialog { return herdrDialogAt(pid) }
 	}
 	return seen, nil
 }
@@ -583,11 +605,11 @@ func hangTranscript(sid string) string {
 
 var spaceRun = regexp.MustCompile(`\s+`)
 
-// what a blocked herdr terminal says it asks, for the terminal whose program or foreground is that pid; "" outside herdr
-func herdrDialogWords(pid int) string {
+// the blocked herdr terminal whose program or foreground is that pid; empty outside herdr
+func herdrDialogAt(pid int) herdrDialog {
 	bin := hcBin()
 	if bin == "" {
-		return ""
+		return herdrDialog{}
 	}
 	listed, err := exec.Command(bin, "ls", "--json").Output()
 	var all struct {
@@ -597,7 +619,7 @@ func herdrDialogWords(pid int) string {
 		} `json:"terminals"`
 	}
 	if err != nil || json.Unmarshal(listed, &all) != nil {
-		return ""
+		return herdrDialog{}
 	}
 	for _, t := range all.Terminals {
 		if t.Status != "blocked" {
@@ -605,7 +627,9 @@ func herdrDialogWords(pid int) string {
 		}
 		got, err := exec.Command(bin, "get", t.Address, "--json").Output()
 		var one struct {
-			Pid        int `json:"pid"`
+			Pid        int               `json:"pid"`
+			Name       string            `json:"name"`
+			Labels     map[string]string `json:"labels"`
 			Foreground *struct {
 				Pid int `json:"pid"`
 			} `json:"foreground"`
@@ -618,10 +642,14 @@ func herdrDialogWords(pid int) string {
 		}
 		if one.Pid == pid || one.Foreground != nil && one.Foreground.Pid == pid {
 			words := []rune(strings.TrimSpace(spaceRun.ReplaceAllString(one.Status.Msg, " ")))
-			return string(words[:min(len(words), 200)])
+			where := ""
+			if one.Labels["herdr.tab"] != "" {
+				where = one.Labels["where"]
+			}
+			return herdrDialog{Words: string(words[:min(len(words), 200)]), Address: t.Address, Name: one.Name, Where: where}
 		}
 	}
-	return ""
+	return herdrDialog{}
 }
 
 var bootSec = regexp.MustCompile(`sec = (\d+)`)
