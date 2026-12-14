@@ -1,10 +1,10 @@
 ---
 id: PK-498
 title: 'tomorrow: the inbox leftovers from 13 Dec'
-status: open
+status: done
 assignee: []
 created_date: '2026-12-13T16:45:45Z'
-updated_date: '2026-12-14T11:36:03Z'
+updated_date: '2026-12-14T13:44:45Z'
 labels:
   - s
 dependencies: []
@@ -78,4 +78,6 @@ open: line 1 PK-486 Duet's 30 W-lines (clio, now); lines 3–8 with dima: smn PK
 ✅ line 6 PK-495 annotations: FRM-749, built after the redesign
 ✅ line 7 PK-493 siesta and wishkeeper: closed with FRM-680
 open: line 1 PK-486 Duet's 30 W-lines; line 8 PK-487 meal prep, notes being written, the research wave on his word
+
+15:44 ✅ line 1 PK-486 closed 14:13 · ✅ line 8 PK-487 closed 15:22. close: done — PK-498:W1 PK-498:W2 PK-498:W3 PK-498:W4 PK-498:W5 PK-498:W6 PK-498:W7 PK-498:W8 PK-498:W9 PK-498:W10 PK-498:W11 — every line landed or moved (status notes above); dima closed it 15:44
 <!-- SECTION:NOTES:END -->
