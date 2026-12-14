@@ -242,10 +242,10 @@ func quotesKept(message, msgFile string, paths []string) (string, error) {
 		Next: "printf '\\nquotes: shown\\n' >> " + msgFile + " && x lane commit " + msgFile + " -- <paths>"}
 }
 
-// a bun, pnpm or turbo typecheck/test call on a run line; a comment or a `mods:test` never matches
+// a bun, pnpm or turbo typecheck/test call on a run line, frame's `test:commit` its test; a comment or a `mods:test` never matches
 var lefthookCall = regexp.MustCompile(`(?m)^\s*\S*lefthook\s+run\s+"?pre-commit"?`)
 
-var hookJob = regexp.MustCompile(`(?:^|\s)(bun|bunx|pnpm|turbo)(\s+(?:run|turbo|exec\s+turbo|x\s+turbo))?\s+(typecheck|test)(?:\s|'|$)`)
+var hookJob = regexp.MustCompile(`(?:^|\s)(bun|bunx|pnpm|turbo)(\s+(?:run|turbo|exec\s+turbo|x\s+turbo))?\s+(typecheck|test)(?::commit)?(?:\s|'|$)`)
 
 // the jobs the repo's own pre-commit runs, only while its hook is installed and calls lefthook
 func preCommitRuns(tree string) map[string]bool {

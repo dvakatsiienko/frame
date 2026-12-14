@@ -25,13 +25,15 @@ pre-commit:
       run: bun x --no-install biome check --no-errors-on-unmatched --max-diagnostics=5 {staged_files}
     # typecheck, test and mods read a temp copy of the index (script/index-run.sh): a peer session's half-done
     # edit in the shared checkout never blocks another session's commit (FRM-367)
+    # typecheck and test go through turbo (FRM-740): a tree an earlier green already read replays, a --dry then its commit, a retry
+    # after a red message, a prose or pocket commit's typecheck. loose env, as the hook ran them before; the cache never stores a red
     typecheck:
-      run: script/index-run.sh bun run typecheck
+      run: script/index-run.sh bun run turbo run typecheck --env-mode=loose --output-logs=new-only
     test:
       # every branch kind (main, codie/*, clio-wing-*, worktree-*, any other): only the tests related to the staged code, or none when the
       # import graph cannot judge; the whole suite stays at push and on ci. the kill rule's lever, related_kinds in script/test-commit.sh,
       # is the one whole run left at commit
-      run: script/index-run.sh --same-path script/test-commit.sh bun run test
+      run: script/index-run.sh --same-path bun run turbo run test:commit --env-mode=loose --output-logs=new-only
     cited-docs:
       # a memory file that cites a doc the review tiers read as light reds main after the push (9 runs, 11-11 and 11-18, FRM-704).
       # only an added cite can, so a commit with none pays nothing; the test runs alone, uncached; the whole suite runs at push (FRM-740).

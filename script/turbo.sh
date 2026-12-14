@@ -12,6 +12,12 @@ X_TURBO_BUN=${X_TURBO_BUN:-$(bun --version 2>/dev/null || true)}
 X_TURBO_NODE=${X_TURBO_NODE:-$(node --version 2>/dev/null || true)}
 X_TURBO_CLAUDE=${X_TURBO_CLAUDE:-$(claude --version 2>/dev/null | awk 'NR == 1 { print $1 }' || true)}
 export X_TURBO_GIT X_TURBO_GO X_TURBO_BUN X_TURBO_NODE X_TURBO_CLAUDE
+# keys of one task each, never global: herdr's types the typecheck reads from outside the repo, and the staged list that picks a commit's
+# related tests
+# with no herdr (an empty HOME, ci) or no index each hashes nothing, never a failed run under pipefail
+X_TURBO_HERDR=$({ cat "$HOME"/.config/herdr-app/*.d.ts 2>/dev/null || true; } | git hash-object --stdin)
+X_TURBO_STAGED=$({ git diff --cached --name-status -M 2>/dev/null || true; } | git hash-object --stdin)
+export X_TURBO_HERDR X_TURBO_STAGED
 # --keys prints the versions alone, for the proof (script/turbo-proof.ts)
 [ "${1:-}" != --keys ] || { env | grep '^X_TURBO_'; exit 0; }
 exec "$(dirname "$0")/../node_modules/.bin/turbo" "$@"

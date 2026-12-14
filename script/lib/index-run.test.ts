@@ -29,20 +29,34 @@ function hookLine(job: string) {
     return line;
 }
 
-test("the hook's typecheck passes a commit while a peer's unstaged edit is broken", () => {
+// a repo the hook's typecheck line runs in as in frame: through script/turbo.sh, its task keyed on every tracked file
+function typecheckRepo() {
     const repo = mkdtempSync(join(tmpdir(), 'index-run-'));
     mkdirSync(join(repo, 'script'));
-    copyFileSync(
-        join(root, 'script/index-run.sh'),
-        join(repo, 'script/index-run.sh'),
-    );
+    for (const file of ['index-run.sh', 'turbo.sh'])
+        copyFileSync(join(root, 'script', file), join(repo, 'script', file));
+    symlinkSync(join(root, 'node_modules'), join(repo, 'node_modules'));
+    writeFileSync(join(repo, '.gitignore'), 'node_modules\n.turbo\n');
     writeFileSync(join(repo, 'bunfig.toml'), '');
+    const { packageManager } = JSON.parse(
+        readFileSync(join(root, 'package.json'), 'utf8'),
+    ) as { packageManager: string };
     writeFileSync(
         join(repo, 'package.json'),
         JSON.stringify({
             name: 'fixture',
+            packageManager,
             private: true,
-            scripts: { typecheck: '! grep -q BROKEN peer.ts' },
+            scripts: {
+                turbo: 'bash script/turbo.sh',
+                typecheck: '! grep -q BROKEN peer.ts',
+            },
+        }),
+    );
+    writeFileSync(
+        join(repo, 'turbo.json'),
+        JSON.stringify({
+            tasks: { typecheck: { inputs: ['$TURBO_DEFAULT$'] } },
         }),
     );
     writeFileSync(join(repo, 'peer.ts'), 'export const ok = 1;\n');
@@ -53,19 +67,38 @@ test("the hook's typecheck passes a commit while a peer's unstaged edit is broke
         env,
         timeout: 10_000,
     });
+    return repo;
+}
+
+function typecheck(repo: string) {
+    return spawnSync('sh', ['-c', hookLine('typecheck')], {
+        cwd: repo,
+        encoding: 'utf8',
+        env,
+        timeout: 30_000,
+    });
+}
+
+test("the hook's typecheck passes a commit while a peer's unstaged edit is broken", () => {
+    const repo = typecheckRepo();
     writeFileSync(
         join(repo, 'peer.ts'),
         'export const ok: number = "BROKEN";\n',
     );
 
-    const run = spawnSync('sh', ['-c', hookLine('typecheck')], {
-        cwd: repo,
-        encoding: 'utf8',
-        env,
-        timeout: 10_000,
-    });
+    const run = typecheck(repo);
 
     expect(run.status, run.stdout + run.stderr).toBe(0);
+});
+
+test("the hook's typecheck replays from turbo's cache on an index an earlier green read", () => {
+    const repo = typecheckRepo();
+    typecheck(repo);
+
+    const run = typecheck(repo);
+
+    expect(run.status, run.stdout + run.stderr).toBe(0);
+    expect(run.stdout).toContain('typecheck: cache hit');
 });
 
 test('the index copy leaves nothing behind', () => {
