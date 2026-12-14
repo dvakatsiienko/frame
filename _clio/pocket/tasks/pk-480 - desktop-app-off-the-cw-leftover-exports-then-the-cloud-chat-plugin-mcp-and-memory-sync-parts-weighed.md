@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-08T18:05:09Z'
-updated_date: '2026-12-13T13:50:40Z'
+updated_date: '2026-12-14T10:12:43Z'
 labels:
   - s
 dependencies: []
@@ -106,4 +106,11 @@ PK-480:W18 (2026-12-13 15:31, dima): the preferences mirror is the exact same wo
 
 15:50 groomed:
 PK-480:W19 (2026-12-13 15:48, dima): ❓ what do we solve after this, the cw exports? if yes, while the research runs, peek into engineering and see what could be dissolved out of there.
+
+PK-480:W20 (2026-12-14 11:17, dima): let's solve pk-480: i archived all projects in the desktop app. my ask is to consider what to clean that is specific to the desktop app, like a cloud plugin, an MCP server or desktop-app-only skills
+PK-480:W21 (2026-12-14 11:17, dima): approach it gradually: hunt every feature specific to the desktop app, evaluate what is actually worth deleting, and consult Duet on it
+PK-480:W22 (2026-12-14 11:29, dima): i will move the cleanup to Duet, since it sees everything: i figure out with Duet what i don't need here, and ping you only when i want to discuss something; meanwhile you solve something else
+PK-480:W23 (2026-12-14 11:29, dima): keep in mind this cleanup is still in progress; i may ask you about it occasionally
+PK-480:W24 (2026-12-14 11:29, dima): i deleted all projects from the desktop app; game threads now run in the Firelink folder
+12:12 status 14 Dec: Duet's map in (plugin unused, memory sync read every session); o5 deletes (mcp-x-cloud-chat, cloud-chat-plugin-sync.ts, both surface-claude-desktop leaves) deferred, his «decide later»; o7 memory trim his with Duet; the five old game skills trashed on his 12:00 word (8c4f72c4), x:firelink groomed (b4d510f1); the rest waits for dima and Duet
 <!-- SECTION:NOTES:END -->
