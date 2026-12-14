@@ -4,7 +4,7 @@ title: 'Claude Duet: install, capabilities, the $500 credit until 8 Jan (inbox Q
 status: done
 assignee: []
 created_date: '2026-12-13T11:38:46Z'
-updated_date: '2026-12-14T12:25:41Z'
+updated_date: '2026-12-14T12:25:50Z'
 labels:
   - s
 dependencies: []
@@ -80,4 +80,6 @@ PK-486:W30 (2026-12-13 15:48, dima, o1 steer): now, on the api credits; cost: go
 14:14 close: dima 14:13 «duet already running. i test drive myself» — every W-line moves to his own test drive of Duet; nothing left for clio.
 
 close:  moved to dima's own Duet test drive (his 14:13)
+
+close: W1, W2, W3, W4, W5, W6, W7, W8, W9, W10, W11, W12, W13, W14, W15, W16, W17, W18, W19, W20, W21, W22, W23, W24, W25, W26, W27, W28, W29, W30 moved to dima's own Duet test drive (his 14:13 «duet already running. i test drive myself»)
 <!-- SECTION:NOTES:END -->
