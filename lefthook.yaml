@@ -52,10 +52,11 @@ pre-commit:
       tags: [commit-only]
       run: git diff --cached --name-only --no-renames | grep -qE '^home/\.claude/plugin-x/mods/' || exit 0; script/index-run.sh bun run mods:test --skip-tested
     turbo-proof:
-      # a cached push task replays its green only while its inputs are whole: a turbo.json change runs every cached task
-      # in a tree holding nothing but its inputs, and a count that differs from the whole tree's reds the commit (FRM-740)
+      # a cached push task replays its green only while its inputs are whole: a turbo.json or package.json change runs every cached
+      # task in a tree holding nothing but its inputs, an added test the tasks whose inputs hold it, and a count that differs from the
+      # whole tree's reds the commit (FRM-740). an edited test is left to the push: proving it would put the suites back at commit
       # asked of the index before any copy, as x reads a gate (x/go/gates.go); the proof alone takes the machine's gate turn
-      run: git diff --cached --name-only --no-renames | grep -qx turbo.json || exit 0; script/gate-queue.sh --gate script/index-run.sh bun run turbo:proof
+      run: git diff --cached --name-only --no-renames | grep -qxE 'turbo\.json|package\.json' || git diff --cached --name-only --no-renames --diff-filter=A | grep -qE '(\.test\.(ts|tsx|js)|_test\.go)$' || exit 0; script/gate-queue.sh --gate script/index-run.sh bun run turbo:proof --staged
     fleet-hazards:
       # a stumble becomes a guard, never a note (FRM-314): a hazard line added or reworded names its guard
       glob: "home/.claude/rules/fleet-hazards*.md"
