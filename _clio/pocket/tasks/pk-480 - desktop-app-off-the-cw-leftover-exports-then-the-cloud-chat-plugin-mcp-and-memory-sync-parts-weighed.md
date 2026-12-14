@@ -3,10 +3,10 @@ id: PK-480
 title: >-
   desktop app off: the cw leftover exports, then the cloud chat plugin, mcp and
   memory-sync parts weighed
-status: done
+status: open
 assignee: []
 created_date: '2026-12-08T18:05:09Z'
-updated_date: '2026-12-14T16:57:27Z'
+updated_date: '2026-12-14T17:55:02Z'
 labels:
   - s
 dependencies: []
@@ -123,4 +123,6 @@ PK-480:W24 (2026-12-14 11:29, dima): i deleted all projects from the desktop app
 close: done W1–W3, W6, W8–W11 (exports gone, firelink took the games), W7 W13 W24 (desktop projects deleted), W12 (Duet is separate, answered 13 Dec), W14 W15 W20–W23 (plugin, mcp and sync retired; the copy script kept, repasted), W16 W17 (herdr phone door: rides FRM-655 herdr wishes), W19 (answered), PK-497:W2 (the copy script stays, his call later); W4 W5 home folder moved to PK-483 private frame; W18 answered
 
 18:57 — ↻ close correction: W16 is not on FRM-655; its want (a phone door into a cc thread) is met by Duet, his iphone app that messages any Remote Control session; W17 answered by today's cleanup list
+
+19:55 — ↻ reopened: the close said the cw exports were done, unverified: projects/cw is gone and nothing shows the engineering, gear and cooking exports were folded in (W8–W11); asked dima where they went
 <!-- SECTION:NOTES:END -->
