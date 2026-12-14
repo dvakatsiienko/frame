@@ -246,7 +246,7 @@ cd "${guest}" && HOME="${guest}" FAKE_GUEST=guest PATH="${guestBin}${delimiter}$
         }).stdout.trim();
     // the runner as its doors reach it, so the budget row is the one a commit writes
     // door lane: x lane commit's go step, the budget argv cpuBudgetLog builds, in the module dir over the real index.
-    // door hook: lefthook's x-go-reads job, the same argv inside index-run.sh's private index copy
+    // door hook: the same argv inside index-run.sh's private index copy, as x lane commit's ci step runs a module in frame
     const budget = (
         args: string[],
         extra: NodeJS.ProcessEnv = {},

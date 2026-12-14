@@ -145,7 +145,7 @@ describe('the vm leg', () => {
 
     test.each([
         ['lane', "x lane commit's go step"],
-        ['hook', 'the x-go-reads hook job'],
+        ['hook', "x lane commit's step inside an index copy"],
     ] as const)(
         'through %s (%s), a commit tests its staged file, never the unstaged edit beside it',
         (door, _name) => {

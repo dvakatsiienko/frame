@@ -135,8 +135,17 @@ describe('runner-twin', () => {
         return { context, sha };
     };
 
-    test('a branch push runs no vitest, says so once and logs a skipped row', () => {
+    test('a branch push with code runs the push tasks on its own sha', () => {
         const { context, sha } = pushOf('script/a.ts');
+        twin(
+            context,
+            `refs/heads/lane/x ${sha} refs/heads/lane/x ${context.head}\n`,
+        );
+        expect(tested(context.dir)).toBe(sha);
+    });
+
+    test('a branch push of only .md skips, says so once and logs a skipped row', () => {
+        const { context, sha } = pushOf('docs/a.md');
         const got = twin(
             context,
             `refs/heads/lane/x ${sha} refs/heads/lane/x ${context.head}\n`,
@@ -150,6 +159,29 @@ describe('runner-twin', () => {
             'refs/heads/lane/x',
         ]);
         expect(lastRow(context.dir)[7]).toBe('test:twin:skipped');
+    });
+
+    // a new branch has no remote sha: it compares with where it left origin/main
+    test.each([
+        ['only .md', 'docs/a.md', false],
+        ['code', 'script/a.ts', true],
+    ])(
+        'a new branch of %s, read from where it left origin/main, runs: %s',
+        (_name, path, runs) => {
+            const { context, sha } = pushOf(path);
+            context.git('update-ref', 'refs/remotes/origin/main', context.head);
+            twin(
+                context,
+                `refs/heads/lane/x ${sha} refs/heads/lane/x ${zeros}\n`,
+            );
+            expect(ran(context.dir)).toBe(runs);
+        },
+    );
+
+    test('a new branch with no origin/main to compare runs the twin', () => {
+        const { context, sha } = pushOf('docs/a.md');
+        twin(context, `refs/heads/lane/x ${sha} refs/heads/lane/x ${zeros}\n`);
+        expect(tested(context.dir)).toBe(sha);
     });
 
     test('a local branch pushed to main runs the twin', () => {

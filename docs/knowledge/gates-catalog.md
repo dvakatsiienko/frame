@@ -23,11 +23,10 @@ Ticket: FRM-530. A ⛩️ gate is a check that refuses: it stops a commit, a pus
 - **format**: the staged code is tidy (biome), 2 s
 - **typecheck**: the code's types fit together, 2 s
 - **test**: the tests for what changed still pass; none for a pocket-only commit, 28 s
-- **x-go-reads**: a script the go tests read still passes them
 - **cited-docs**: a doc a memory or skill file newly cites is one the review tiers read as memory; no added cite, no run, else about 4 s
 - **mods**: a changed mod's types fit our cc version, 13 s
 - **mods-test**: a green read a changed mod's bytes, on the commit only; it runs no test (FRM-678)
-- **mods-vitest**: the vitest files beside the mods pass on any mod change (`twins.test.ts` holds every twin copy equal), 3 s
+- **turbo-proof**: a cached push task still passes with nothing but its declared inputs; on a staged `turbo.json` or `package.json`, or an added test (FRM-740)
 - **surface-mirror**: the herdr and desktop surface leaves keep one heading list in one order
 - **crew-contract**: a crew skill or rule names only the message tags the mods know, and asks no member for receipts or step lines
 - **fleet-hazards**: a new hazard note names what guards it
@@ -48,7 +47,7 @@ Ticket: FRM-530. A ⛩️ gate is a check that refuses: it stops a commit, a pus
 ## frame — when you push
 
 - **mods-boots-raises**: every raised row of the mods' host-start table prints at the push, so a raise is read; it prints, it never refuses (FRM-678)
-- **runner-twin**: the tests pass on a clean machine, not only on this mac, 43 s
+- **runner-twin**: the tests pass on a clean machine, not only on this mac: every push task through turbo, a task whose inputs a green run already read replayed; any pushed ref carrying code runs it, a branch's too, and it holds the whole go suite and the mods' vitest, which no commit runs (FRM-740)
 - **mirror**: the dotfile links still work; it waits out a commit in the main checkout, and `x lane push` runs it first
 
 ## frame — on github

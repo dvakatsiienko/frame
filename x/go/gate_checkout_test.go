@@ -4,7 +4,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"testing"
 )
@@ -138,8 +137,8 @@ func TestTwoFrameCommitsInOneCheckoutBothLand(t *testing.T) {
 	}
 }
 
-// three frame commits with a go suite each, through both doors: x's ci step on main, and the hook's own job; one sits inside a long
-// round. the stub go says in and out, so two at once show
+// three frame commits with a go suite each, through x's ci step on main; one sits inside a long round. the stub go says in and out,
+// so two at once show
 func TestGoSuitesInsideFrameCommitsRunOneAtATime(t *testing.T) {
 	t.Parallel()
 	state, on := turnOn(t)
@@ -158,24 +157,18 @@ func TestGoSuitesInsideFrameCommitsRunOneAtATime(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for i := range 2 {
-		dir, env, _ := xGoReadsWorld(t, "0")
-		// the world's stub go sits first in its last PATH
-		bin, _, _ := strings.Cut(strings.TrimPrefix(env[len(env)-1], "PATH="), ":")
+	for i := range 3 {
+		dir, bin := ciCopyWorld(t), t.TempDir()
+		gitT(t, dir, "checkout", "-q", "-B", "main")
+		plantQueueScript(t, dir)
+		gitT(t, dir, "commit", "-q", "-m", "queue")
 		write(t, filepath.Join(bin, "go"), goStub)
-		write(t, filepath.Join(dir, "script/lib/a.sh"), "# "+strconv.Itoa(i)+"\n")
-		argv := []string{xbin, "lane", "commit", message(t), "--", "script/lib/a.sh"}
+		argv := []string{xbin, "lane", "commit", message(t), "--", "m/mine.go"}
 		if i == 1 {
 			argv = append([]string{script, "--long"}, argv...)
 		}
-		start(dir, append(env, on...), argv...)
+		start(dir, append(on, "PATH="+bin+":"+envValue(cleanEnv(), "PATH")), argv...)
 	}
-	dir, bin := ciCopyWorld(t), t.TempDir()
-	gitT(t, dir, "checkout", "-q", "-B", "main")
-	plantQueueScript(t, dir)
-	gitT(t, dir, "commit", "-q", "-m", "queue")
-	write(t, filepath.Join(bin, "go"), goStub)
-	start(dir, append(on, "PATH="+bin+":"+envValue(cleanEnv(), "PATH")), xbin, "lane", "commit", message(t), "--", "m/mine.go")
 
 	for i, c := range running {
 		if err := c.Wait(); err != nil {

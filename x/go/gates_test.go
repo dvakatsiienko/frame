@@ -14,8 +14,8 @@ import (
 
 const modAgents = modsDir + "m/AGENTS.md"
 
-// every path outside x/go its tests read, one list the commit hook reads too
-const xGoReadsFile = goReadsList
+// every path outside x/go its tests read, one list the x-go push task's turbo inputs are held to (script/lib/turbo-tasks.test.ts)
+const xGoReadsFile = "script/lib/x-go-reads.txt"
 
 func xGoReads(t *testing.T) []string {
 	t.Helper()
@@ -38,17 +38,16 @@ func xGoReads(t *testing.T) []string {
 type outsideReadShape struct{ file, shape string }
 
 var outsideReadShapes = map[outsideReadShape]string{
-	{"gate_turn_test.go", `"../../" + gateQueueScript`}:            gateQueueScript,
-	{"gate_run_test.go", `"../../" + gateQueueScript`}:             gateQueueScript,
-	{"gates_test.go", `readHookGates("../..",`}:                    "lefthook.yaml",
-	{"x_go_reads_test.go", `readHookGates("../..",`}:               "lefthook.yaml",
-	{"x_go_reads_test.go", `filepath.Join("../..", xGoReadsFile)`}: xGoReadsFile,
-	{"as_test.go", `filepath.Abs("../..")`}:                        "",
-	{"gate_turn_red_test.go", `filepath.Abs("../..")`}:             gateQueueScript,
-	{"replaces_test.go", `filepath.Abs("../..")`}:                  "",
-	{"merge_cited_test.go", `filepath.Abs("../..")`}:               "",
-	{"gates_test.go", `filepath.Join("../..", xGoReadsFile)`}:      xGoReadsFile,
-	{"gates_test.go", `filepath.Join("../..", path)`}:              "",
+	{"gate_turn_test.go", `"../../" + gateQueueScript`}:       gateQueueScript,
+	{"gate_run_test.go", `"../../" + gateQueueScript`}:        gateQueueScript,
+	{"gates_test.go", `readHookGates("../..",`}:               "lefthook.yaml",
+	{"x_go_reads_test.go", `readHookGates("../..",`}:          "lefthook.yaml",
+	{"as_test.go", `filepath.Abs("../..")`}:                   "",
+	{"gate_turn_red_test.go", `filepath.Abs("../..")`}:        gateQueueScript,
+	{"replaces_test.go", `filepath.Abs("../..")`}:             "",
+	{"merge_cited_test.go", `filepath.Abs("../..")`}:          "",
+	{"gates_test.go", `filepath.Join("../..", xGoReadsFile)`}: xGoReadsFile,
+	{"gates_test.go", `filepath.Join("../..", path)`}:         "",
 }
 
 // a read the built x makes only outside X_TEST, where a test names its own root; each has a row proving the gate
