@@ -2,6 +2,7 @@
     { "display": "🦉 clio", "id": "coordinator", "isCoordinator": true },
     { "display": "🦉🪽 clio: wing {n}", "id": "wing", "isCoordinator": true },
     { "display": "🐦‍⬛ crow", "id": "adviser" },
+    { "display": "🪼 tilde", "id": "tilde", "isCoordinator": true },
     { "id": "codie", "mark": "🔧" },
     { "id": "sixth-sense", "mark": "🔎" },
     { "id": "designer", "mark": "🎨" }

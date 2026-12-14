@@ -199,6 +199,26 @@ for (const [who, name, over, wakes] of [
         expect((await parked($, w, 2)).length).toBe(wakes);
     });
 
+// FRM-368 slice C: tilde wakes for the members it summoned, on a card or none; a dead tilde's fall to main
+const ofTilde = codie({ record: { coordinator: 'tilde' } });
+for (const [who, name, card, wakes] of [
+    ['tilde wakes for its own member on no card', '🪼 tilde', ENDED, 1],
+    ['tilde wakes for its own member on an open card', '🪼 tilde', FOUR, 1],
+    ['main wakes for a dead tilde’s member', '🦉 clio', ENDED, 1],
+    ['a wing does not wake for tilde’s member', '🦉🪽 clio: wing 2', ENDED, 0],
+] as const)
+    test(`a tilde member's [done] open: ${who}`, async ($, on) => {
+        const w = parkedWorld(on, [ofTilde], {
+            card,
+            name,
+            store: {
+                ...OPEN_DONE,
+                'quiet-tagged:tilde': OPEN_DONE['quiet-tagged'],
+            },
+        });
+        expect((await parked($, w, 2, 5, 30)).length).toBe(wakes);
+    });
+
 for (const [why, isAnswered, wakes] of [
     ['a second one left open wakes it again', false, 2],
     ['its answer closes the second', true, 1],

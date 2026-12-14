@@ -129,7 +129,10 @@ func linearSet(r *Run, args []string, flags Flags) (any, error) {
 	if named := slices.IndexFunc(splitNames(given["add-label"]), isOwnerLabel); named >= 0 {
 		owner = splitNames(given["add-label"])[named]
 	} else if strings.EqualFold(given["state"], "In Progress") || given["delegate"] != "" {
-		owner = callerOwnerLabel()
+		// tilde holds no linear label: clio keeps the ticket bodies (FRM-368)
+		if label := callerOwnerLabel(); isOwnerLabel(label) {
+			owner = label
+		}
 	}
 
 	params := []string{"$id: String!"}
@@ -350,6 +353,8 @@ func orDash(value string) string {
 const (
 	ownerMain       = "clio-main"
 	ownerWingPrefix = "clio-wing-"
+	// the lane coordinator (FRM-368): its own label, never a linear owner label
+	ownerTilde = "tilde"
 )
 
 func ownerLabel(t thread) string {
@@ -358,6 +363,8 @@ func ownerLabel(t thread) string {
 		return ownerMain
 	case t.Role == "wing" && t.Wing > 0:
 		return ownerWingPrefix + strconv.Itoa(t.Wing)
+	case t.Role == ownerTilde:
+		return ownerTilde
 	}
 	return ""
 }

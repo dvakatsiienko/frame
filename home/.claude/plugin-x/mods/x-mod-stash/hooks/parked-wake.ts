@@ -26,6 +26,7 @@ import {
     MAIN_OWNER,
     MAIN_ROLE,
     type MemberRole,
+    TILDE_ROLE,
     type ThreadRecord,
     WING_ROLE,
     currentId,
@@ -456,6 +457,26 @@ async function wakeForUncarded(
     return open;
 }
 
+// a carded lane is tilde's when a member's record names it as coordinator
+async function isTildeLane(
+    $: EngineInterface,
+    rows: Registered[],
+    lane: StashLane,
+    threads: ThreadRecord[],
+) {
+    for (const role of ['codie', 'sixth-sense'] as const) {
+        const { sid } = await laneMember($, rows, lane, role);
+        if (
+            sid &&
+            threads.some(
+                (t) => t.sessionId === sid && t.coordinator === TILDE_ROLE,
+            )
+        )
+            return true;
+    }
+    return false;
+}
+
 // the one idle alarm of a lane (PK-351:W44, FRM-692): its members are read one by one, and one turn of the clio running it
 // names every rule that holds, each once per silence, shift or not; a busy turn or a refused wake asks again at the next read
 export async function wakeForParkedLanes($: EngineInterface, view: ViewDoors) {
@@ -466,7 +487,8 @@ export async function wakeForParkedLanes($: EngineInterface, view: ViewDoors) {
     const myId = await currentId($);
     const self = threads.find((t) => t.sessionId === myId);
     const isMain = self?.role === MAIN_ROLE;
-    if (!self || (!isMain && self.role !== WING_ROLE)) return;
+    const isTilde = self?.role === TILDE_ROLE;
+    if (!self || (!isMain && !isTilde && self.role !== WING_ROLE)) return;
     const shown = await partsShown($);
     if (!shown('stash.glide') || (await isWindowSpent($))) return;
     const home = (await homeDir($)) ?? '';
@@ -518,10 +540,12 @@ export async function wakeForParkedLanes($: EngineInterface, view: ViewDoors) {
                 t.pid !== undefined &&
                 bare(runnerOf(t)) === bare(lane.runner ?? ''),
         );
-        const isMine =
-            lane.runner && (isRunnerLive || !isMain)
-                ? bare(lane.runner) === bare(runnerOf(self))
-                : isMain;
+        // tilde wakes for a lane whose members it summoned, beside the clio whose card it is (FRM-368:W506)
+        const isMine = isTilde
+            ? await isTildeLane($, rows, lane, threads)
+            : lane.runner && (isRunnerLive || !isMain)
+              ? bare(lane.runner) === bare(runnerOf(self))
+              : isMain;
         if (!isMine) continue;
         const left = openSteps(lane).length;
         const isFinished = !left;

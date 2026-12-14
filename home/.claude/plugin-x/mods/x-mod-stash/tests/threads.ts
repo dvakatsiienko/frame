@@ -29,6 +29,7 @@ export function recordOf(
     if (wing) return { display: name, role: 'wing', wing: Number(wing[1]) };
     if (name === '🦉 clio' || name === '🦉 cclio' || name === 'clio')
         return { display: '🦉 clio', role: 'coordinator' };
+    if (name === '🪼 tilde') return { display: name, role: 'tilde' };
     if (name?.endsWith('crow'))
         return { display: '🐦‍⬛ crow', role: 'adviser' };
     if (name?.endsWith('helga'))

@@ -195,7 +195,8 @@ func setBody(r *Run, actor, id, source string, shrink, restamp bool) (any, error
 	}
 	input := map[string]any{"description": string(text)}
 	// a clio writing the body of a ticket no clio holds claims it; one another clio holds stays hers (FRM-572:W1, o77)
-	if owner := callerOwnerLabel(); owner != "" {
+	// tilde holds no linear label: clio keeps the ticket bodies (FRM-368)
+	if owner := callerOwnerLabel(); isOwnerLabel(owner) {
 		var labels struct {
 			Issue struct {
 				Labels connection[idName] `json:"labels"`

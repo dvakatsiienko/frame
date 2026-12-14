@@ -16,10 +16,10 @@ import { quietFlushed } from './quiet-books.ts';
 import { registry, rowOfTo } from './roster.ts';
 import {
     MAIN_ROLE,
+    TILDE_ROLE,
     WING_ROLE,
     currentId,
     identity,
-    isLaneOwner,
     selfRecord,
     sessionName,
     threadRecords,
@@ -214,10 +214,11 @@ const heldWaitingText = (since: number) =>
 // the turn's end lets the engine settle before the compact runs
 export const WIND_DELAY_MS = 1_000;
 const QUIET_STUCK_MS = 2 * 60_000;
-// only clio's thread holds anything, known by her registry name — never the cwd, which a Bash `cd` moves: her pings
-// passed unheld from 16:43, the hour she worked cd'd into ~/frame (clio's wisp, 17:06)
-export function isQuietHome($: EngineInterface) {
-    return isLaneOwner($);
+// only main clio's thread and tilde's hold anything, known by their records — never the cwd, which a Bash `cd` moves: her
+// pings passed unheld from 16:43, the hour she worked cd'd into ~/frame (clio's wisp, 17:06)
+export async function isQuietHome($: EngineInterface) {
+    const role = (await selfRecord($))?.role;
+    return role === MAIN_ROLE || role === TILDE_ROLE;
 }
 
 // the held list is read, changed and written back across awaits: every change waits its turn, or a message landing

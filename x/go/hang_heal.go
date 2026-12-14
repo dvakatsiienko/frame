@@ -140,7 +140,7 @@ type parkedHolds struct {
 func hangStep(prev hangStatus, seen []hangSeen, parked []parkedHolds, now, boot int64, k hangKnobs) (hangStatus, []hangEvent) {
 	next := hangStatus{V: 1, Stamp: now, Awake: prev.Awake, Boot: boot, LastID: prev.LastID, ToldHolds: prev.ToldHolds, Deliver: k.Deliver}
 	var events []hangEvent
-	// a wing that is gone reads nothing: its members' events go to main, as the parked wake's do
+	// a wing or tilde that is gone reads nothing: its members' events go to main, as the parked wake's do
 	isOwnerLive := map[string]bool{}
 	for _, s := range seen {
 		if s.Alive && s.Record != nil {
@@ -150,7 +150,7 @@ func hangStep(prev hangStatus, seen []hangSeen, parked []parkedHolds, now, boot 
 	say := func(kind string, hint bool, r hangRow, text string) {
 		next.LastID++
 		to := hangTo(r)
-		if strings.HasPrefix(to, ownerWingPrefix) && !isOwnerLive[to] {
+		if (strings.HasPrefix(to, ownerWingPrefix) || to == ownerTilde) && !isOwnerLive[to] {
 			to = ownerMain
 		}
 		events = append(events, hangEvent{ID: next.LastID, At: now, Kind: kind, Hint: hint, SID: r.SID, Name: r.Name, Role: r.Role, To: to, Text: text})

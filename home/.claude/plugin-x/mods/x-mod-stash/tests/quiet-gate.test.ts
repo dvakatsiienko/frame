@@ -614,6 +614,13 @@ test('a session other than clio takes a note as a prompt', async ($, on) => {
     expect((await fromApp($, NOTE)).drop).toBeUndefined();
 });
 
+// FRM-368 slice C: tilde, the lane coordinator, holds a member's note as main clio does
+test('tilde holds a note as clio does', async ($, on) => {
+    world(on, { name: '🪼 tilde' });
+    await start($);
+    expect((await fromApp($, NOTE)).drop).toBeDefined();
+});
+
 /* the sender's line */
 
 for (const to of [

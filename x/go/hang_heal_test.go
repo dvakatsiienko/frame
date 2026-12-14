@@ -181,21 +181,29 @@ func TestHangStepAsksNoResumeForAMemberWhoseChunkLanded(t *testing.T) {
 
 func TestHangStepSendsAGoneWingsMemberToMain(t *testing.T) {
 	t.Parallel()
+	tilde := &thread{SessionID: "w1", Role: "tilde"}
 	for _, c := range []struct {
 		name     string
+		owner    *thread
 		isWingUp bool
 		want     string
 	}{
-		{"its wing gone", false, "crash→clio-main resume-due→clio-main"},
-		{"its wing alive", true, "crash→clio-wing-1 resume-due→clio-wing-1"},
+		{"its wing gone", nil, false, "crash→clio-main resume-due→clio-main"},
+		{"its wing alive", nil, true, "crash→clio-wing-1 resume-due→clio-wing-1"},
+		{"its tilde gone", tilde, false, "crash→clio-main resume-due→clio-main"},
+		{"its tilde alive", tilde, true, "crash→tilde resume-due→tilde"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			got := kinds(tickFor(t, 3, func(now int64) []hangSeen {
+				owner := c.owner
+				if owner == nil {
+					owner = &thread{SessionID: "w1", Role: "wing", Wing: 1}
+				}
 				s := member("idle")
-				s.Record.Coordinator = "clio-wing-1"
+				s.Record.Coordinator = ownerLabel(*owner)
 				s.Alive = now < t0+minuteMs
-				wing := hangSeen{SID: "w1", Pid: 9, Status: "idle", Alive: c.isWingUp, Record: &thread{SessionID: "w1", Role: "wing", Wing: 1}}
+				wing := hangSeen{SID: "w1", Pid: 9, Status: "idle", Alive: c.isWingUp, Record: owner}
 				return []hangSeen{s, wing}
 			}))
 			if got != c.want {

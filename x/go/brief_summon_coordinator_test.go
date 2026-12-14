@@ -162,3 +162,34 @@ func TestBriefSummonGivesNoCoordinatorRecordToABareHerdrPane(t *testing.T) {
 		})
 	}
 }
+
+// FRM-368 exit 6: tilde is a standing role of its own, never main's seat, and a member it summons names it as coordinator
+func TestBriefSummonRecordsTildeAndItsMembersCoordinator(t *testing.T) {
+	t.Parallel()
+	w := newSummonWorld(t)
+	brief := w.brief(t, goodBrief, true)
+	hers, dimas, store := t.TempDir(), t.TempDir(), filepath.Join(t.TempDir(), "threads.json")
+	live := fmt.Sprintf(`{"sessionId":"sid-tilde","pid":%d}`, os.Getpid())
+	write(t, filepath.Join(hers, strconv.Itoa(os.Getpid())+".json"), live)
+	write(t, filepath.Join(dimas, "tilde.json"), live)
+	server := newFakeLinear(t, func(gqlCall) string { return `{"data":{"issue":{"id":"uuid-1","description":""}}}` })
+	env := []string{"HOME=" + w.home, "X_STATE=" + w.state, "X_FRAME_ROOT=" + w.frame, "HC_TERMINAL_ID=", "X_THREADS=" + store, "X_KEYS=" + linearKeys(t), "X_LINEAR_URL=" + server.URL}
+
+	minted := scriptX(t, append(env, "X_SESSIONS="+dimas), "brief", "summon", "--apply", "--role", "tilde", "--session", "sid-tilde")
+	member := xIn(t, w.repo, append(env, "X_SESSIONS="+hers), "brief", "summon", "--apply", "--area", "cli", codieArgv(w.repo, brief))
+
+	written, _ := readThreadStore(store)
+	roles := map[string]string{}
+	for _, r := range written.Threads {
+		roles[r.Role] = r.Coordinator
+	}
+	if minted.code != 0 || member.code != 0 {
+		t.Fatalf("tilde %d, member %d: want 0, 0:\n%s\n%s", minted.code, member.code, minted.out, member.stdout)
+	}
+	if coordinator, ok := roles["codie"]; !ok || coordinator != "tilde" || roles["coordinator"] != "" {
+		t.Errorf("records %+v, want a tilde record and its codie naming tilde", written.Threads)
+	}
+	if _, ok := roles["tilde"]; !ok {
+		t.Errorf("records %+v, want role tilde", written.Threads)
+	}
+}
