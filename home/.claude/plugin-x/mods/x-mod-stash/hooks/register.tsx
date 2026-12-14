@@ -287,7 +287,7 @@ export const register: Register = (on) => {
         await keepShelf($);
         await load($);
         await seatDefaults($, viewDoors($), true).catch(() => undefined);
-        await restartHot($, viewDoors($));
+        await restartHot($, viewDoors($), e.command === 'resume');
         return r;
     });
 

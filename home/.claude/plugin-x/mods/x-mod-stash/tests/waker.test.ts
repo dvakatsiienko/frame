@@ -157,6 +157,23 @@ test('a keep-hot ping ending on an error at 96 % gets no resume at the reset', a
     expect(s.resumes).toEqual([]);
 });
 
+test('a keep-hot ping ending on an error leaves the resume a capped real turn armed', async ($, on) => {
+    const s = await session(
+        $,
+        on,
+        { [`hot:${SID}`]: { since: NOW }, waker: { on: true } },
+        NOW,
+        NOW + 70 * MIN,
+        '',
+        96,
+    );
+    await endTurn($, '', 'error');
+    await s.clock.advance(50 * MIN);
+    await endTurn($, '', 'error');
+    await s.clock.advance(25 * MIN);
+    expect(s.resumes.length).toBe(1);
+});
+
 // H6 of the FRM-703 hunt: the reset was spent before the send, so a dropped resume was never tried again
 test('a resume the engine drops at the reset is tried again', async ($, on) => {
     const s = await session($, on, { waker: { on: true } });

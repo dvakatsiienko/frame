@@ -124,6 +124,8 @@ async function started(
             value: { value: state[e.key], version: e.key in state ? 1 : 0 },
         }));
     const pings: string[] = [];
+    // how many of the next pings the engine answers as dropped
+    const drops = { n: 0 };
     on('session.id', () => ({ value: SID }));
     on('env.get', (_$, e) => ({
         value: e.name === 'X_STASH_POLL_MS' ? String(poll) : '/home',
@@ -137,8 +139,11 @@ async function started(
     on('ui.render', ($, e) => $.ui.resolve(e).Box({}));
     on('turn.complete', () => ({ text: '' }));
     on('prompt.submit', (_$, e) => {
-        if (e.origin?.kind === 'plugin') pings.push(e.text);
-        return { text: e.text };
+        if (e.origin?.kind !== 'plugin') return { text: e.text };
+        pings.push(e.text);
+        if (drops.n <= 0) return { text: e.text };
+        drops.n -= 1;
+        return { drop: 'a Stop stands' };
     });
     await $.session.start({
         cwd: '/tmp',
@@ -153,7 +158,7 @@ async function started(
     });
     const button = async () =>
         (await ui.findAll({ type: 'Button' })).find((n) => n.key === 'hot');
-    return { button, clock, pings, ui };
+    return { button, clock, drops, pings, ui };
 }
 
 function measure($: Engine, percentUsed: number, resetsInMs: number) {
@@ -347,6 +352,63 @@ test(
         const atDue = await pingsAt(s, 50 * MIN);
         await s.clock.advance(5 * MIN + 5000);
         expect([...atDue, s.pings.length]).toEqual([0, 0, 1]);
+    },
+);
+
+const run = ($: Engine, command: 'clear' | 'resume') =>
+    $.command.run({
+        args: '',
+        command,
+        origin: { kind: 'composer' },
+        presentation: { columns: 80, isFullscreen: false },
+    });
+
+test(
+    "a ping the engine drops tries again 5 minutes on, never past the cache's hour",
+    { timeoutMs: 10_000 },
+    async ($, on) => {
+        const s = await started($, on);
+        await s.ui.press({ key: 'hot' });
+        await endTurn($);
+        s.drops.n = 10;
+        await s.clock.advance(56 * MIN);
+        const retried = s.pings.length;
+        await s.clock.advance(124 * MIN);
+        expect([retried, s.pings.length]).toEqual([2, 2]);
+    },
+);
+
+test(
+    '/resume arms no ping until the resumed conversation ends a real turn',
+    { timeoutMs: 10_000 },
+    async ($, on) => {
+        on('command.run', () => ({ text: '' }));
+        const s = await started($, on);
+        await s.ui.press({ key: 'hot' });
+        await endTurn($);
+        await run($, 'resume');
+        await s.clock.advance(120 * MIN);
+        const cold = s.pings.length;
+        await say($);
+        await endTurn($);
+        expect([cold, ...(await pingsAt(s, 50 * MIN))]).toEqual([0, 0, 1]);
+    },
+);
+
+test(
+    '/clear warms a thread that had cooled after six pings',
+    { timeoutMs: 20_000 },
+    async ($, on) => {
+        on('command.run', () => ({ text: '' }));
+        const s = await started($, on);
+        await s.ui.press({ key: 'hot' });
+        await endTurn($);
+        for (let i = 0; i < 6; i++) {
+            await s.clock.advance(50 * MIN);
+            await endTurn($);
+        }
+        await run($, 'clear');
+        expect(await pingsAt(s, 50 * MIN)).toEqual([6, 7]);
     },
 );
 

@@ -171,6 +171,11 @@ async function sendPing($: EngineInterface, view: ViewDoors) {
         );
         return undefined;
     });
+    // his prompt may have started a turn while the take awaited: his items go back for it, and this ping tries later
+    if (waiting && turn.isBusy) {
+        await waiting.giveBack();
+        return 'dropped';
+    }
     if (!waiting)
         return selfSubmit($, 'keep-hot', PING, true, () => prepareTurn(view));
     $.ui.log('x-mod-stash keep-hot: the ping carries what waited');
@@ -478,19 +483,29 @@ async function fireHot(
     }
     $.ui.log('x-mod-stash keep-hot: pinged the idle session');
     const outcome = await sendPing($, view);
-    // a ping that never went in tries again one interval on, never in a loop at once
+    // a ping that never went in tries again a few minutes on, never in a loop at once; its clock stays the last real
+    // turn's end, so a cache that died meanwhile gets none
     if (outcome === 'landed' || !state.hot) return;
-    state.hot = { since: await $.clock.now() };
-    await armHot($, view);
+    // the ping's own turn start took the token, so the retry holds a new one
+    const retry = {};
+    state.hotRun = retry;
+    $.clock.after(HOT_RETRY_MS, () => fireHot($, view, retry, since));
 }
+const HOT_RETRY_MS = 5 * MINUTE_MS;
 
-// a /clear or a /resume moves to another conversation: the old one's armed ping goes, and 🔥 counts from now
-export async function restartHot($: EngineInterface, view: ViewDoors) {
+// a /clear or a /resume moves to another conversation: the old one's armed ping goes; a /clear's fresh conversation
+// counts from now, a resumed one's cache age is unknown, so it waits for its first real turn's end
+export async function restartHot(
+    $: EngineInterface,
+    view: ViewDoors,
+    isResume: boolean,
+) {
     state.hotRun = {};
+    state.pingsInRow = 0;
     const sid = await currentId($);
     const stored = sid ? hotOf(await $.store.get(HOT + sid)) : undefined;
     state.hot = stored && { since: await $.clock.now() };
-    await armHot($, view);
+    if (!isResume) await armHot($, view);
 }
 
 // a cache that would die before the reset gets one last ping; that ping's own turn puts it past the reset, so it fires once
@@ -685,9 +700,11 @@ export async function capAtTurnEnd(
             : undefined;
     // the signals rank: the entry's typed field or its words, the answer's words, then a 5h window this full
     const isFull = (fiveHourPercent ?? 0) >= CAP_FULL_PERCENT;
-    // a keep-hot ping stopped on the cap leaves no work to resume: the waker never prods an idle thread for it
+    // a keep-hot ping's end is no stop of the thread's own: an idle thread is never prodded for it, and a cap a real
+    // turn set before it keeps its resume
+    if (turn.pinged) return;
     cap =
-        !turn.pinged && isError && (read || CAPPED.test(answer) || isFull)
+        isError && (read || CAPPED.test(answer) || isFull)
             ? { resetsAt: resetOf(read?.resetsAt, await $.clock.now()) }
             : undefined;
     await $.state.set(CAP, cap ?? null).catch(() => undefined);

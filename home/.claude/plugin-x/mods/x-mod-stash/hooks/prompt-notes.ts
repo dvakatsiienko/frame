@@ -169,20 +169,26 @@ export async function pingCatchUp($: EngineInterface) {
                 );
     };
     if (!marked.length && !joins.length) return undefined;
-    const notes = slipstreamNotes({
-        asks: marked,
-        rows: joins,
-        tickSentence: tickSentence(await orbitTexts($), marked.length),
-    });
-    return {
-        giveBack,
-        text: [
-            CATCH_UP_HEAD,
-            await clockLine($),
-            ...(warm.afk && isOn('stash.afk') ? [AWAY_NOTE] : []),
-            ...notes,
-        ].join('\n\n'),
-    };
+    // a throw past the take would leave them taken for a plain ping's end to mark done unread: they go back first
+    try {
+        const notes = slipstreamNotes({
+            asks: marked,
+            rows: joins,
+            tickSentence: tickSentence(await orbitTexts($), marked.length),
+        });
+        return {
+            giveBack,
+            text: [
+                CATCH_UP_HEAD,
+                await clockLine($),
+                ...(warm.afk && isOn('stash.afk') ? [AWAY_NOTE] : []),
+                ...notes,
+            ].join('\n\n'),
+        };
+    } catch (err) {
+        await giveBack();
+        throw err;
+    }
 }
 // everything a prompt carries: dima's marks and steers, the orbit and lane notes, held pings, joins, the wind
 export async function composePrompt(
