@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-13T12:47:11Z'
-updated_date: '2026-12-14T22:17:38Z'
+updated_date: '2026-12-14T23:08:37Z'
 labels:
   - s
 dependencies: []
@@ -71,4 +71,6 @@ PK-496:W14 (2026-12-15 00:17, dima): I have few ideas yet for what you could do 
 PK-496:W15 (2026-12-15 00:17, dima): still, it is good to have you flexible, also for shift mode when you could run a lane; I will try leaving you with a lane for one night, and you observe for yourself how you behave during the night and what is with you in the morning.
 PK-496:W16 (2026-12-15 00:17, dima): in the morning you report how many tokens you spent during the overnight watch; then I most likely stop you and boot you fresh, so the skills that stuck to you overnight do not ride the whole day.
 ❓ PK-496:W17 (2026-12-15 00:17, dima): what is the full list of skills that currently stick to you and get through the compaction?
+
+01:08 clio: dima at 01:08 leans to a dedicated 24 h thread, maybe as an option, to be calculated; the skill pile (23 after a day) blurs attention, boot and halt stay loaded all day
 <!-- SECTION:NOTES:END -->
