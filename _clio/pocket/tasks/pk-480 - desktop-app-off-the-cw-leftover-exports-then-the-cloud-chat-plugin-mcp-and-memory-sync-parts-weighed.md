@@ -3,10 +3,10 @@ id: PK-480
 title: >-
   desktop app off: the cw leftover exports, then the cloud chat plugin, mcp and
   memory-sync parts weighed
-status: open
+status: done
 assignee: []
 created_date: '2026-12-08T18:05:09Z'
-updated_date: '2026-12-14T17:55:02Z'
+updated_date: '2026-12-14T18:00:32Z'
 labels:
   - s
 dependencies: []
@@ -125,4 +125,6 @@ close: done W1–W3, W6, W8–W11 (exports gone, firelink took the games), W7 W1
 18:57 — ↻ close correction: W16 is not on FRM-655; its want (a phone door into a cc thread) is met by Duet, his iphone app that messages any Remote Control session; W17 answered by today's cleanup list
 
 19:55 — ↻ reopened: the close said the cw exports were done, unverified: projects/cw is gone and nothing shows the engineering, gear and cooking exports were folded in (W8–W11); asked dima where they went
+
+20:00 — close, corrected: projects/cw was trashed by clio's 13–14 Dec session (58bb0ba0, «trash ~/projects/cw») after the gear and cooking parts were dissolved into the vault (gear/AGENTS.md, cooking notes) and engineering into lookout; recoverable from the macOS Trash; dima's memory matches (19:59)
 <!-- SECTION:NOTES:END -->
