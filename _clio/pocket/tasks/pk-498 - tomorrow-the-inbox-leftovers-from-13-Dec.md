@@ -4,7 +4,7 @@ title: 'tomorrow: the inbox leftovers from 13 Dec'
 status: open
 assignee: []
 created_date: '2026-12-13T16:45:45Z'
-updated_date: '2026-12-14T00:28:44Z'
+updated_date: '2026-12-14T08:42:37Z'
 labels:
   - s
 dependencies: []
@@ -42,4 +42,9 @@ PK-498:W1 (2026-12-13 22:16, dima): register Duet in the fleet identities and wh
 PK-498:W2 (2026-12-14 02:27, dima, on the evergreen line «hooks now receive the model and the context window size»): this is where usage could get easier: does it read the weekly and 5-hour usage too? if yes, look at whether our usage reading can be simplified, and at any other smarter hook usage
 
 PK-498:W3 (2026-12-14 02:27, dima): a quick peek tomorrow at `next build --analyze` on the cv website (Next 16.5)
+
+PK-498:W4 (2026-12-14 02:28, dima, on the evergreen line «turbo trace picks only the tests a change touches»): ❓ could this help our test bottleneck, in frame above all? we plan to adopt, or at least test drive, turbo in frame
+PK-498:W5 (2026-12-14 02:28, dima, on «Neovim 0.13: multiple cursors»): later; i'm not deep into vim for now, it would be nice if i had more capacity
+PK-498:W6 (2026-12-14 02:28, dima): evergreen is done, no actions or notes for you; next Wednesday, by plan, you should not propose evergreen, and i will watch whether you do
+PK-498:W7 (2026-12-14 02:28, dima, on «the log export now carries the cost of each request»): ❓ nice, no actions?
 <!-- SECTION:NOTES:END -->
