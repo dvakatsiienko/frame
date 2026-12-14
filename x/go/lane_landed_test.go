@@ -68,7 +68,7 @@ func (w landedWorld) landed(t *testing.T, args ...string) (map[string]any, asRun
 // landedWith runs lane landed with a node that answers as the given shell body does
 func (w landedWorld) landedWith(t *testing.T, node string, args ...string) (map[string]any, asRun) {
 	t.Helper()
-	return runLinear(t, w.server, []string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubTools(t, node)}, append([]string{"lane", "landed", "FRM-1", "--repo", w.repo}, args...)...)
+	return runLinear(t, w.server, []string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubTools(t, node), "X_DELIVERY_LEDGER=" + t.TempDir(), "X_EVENTS=" + t.TempDir(), "X_THREADS=" + filepath.Join(t.TempDir(), "threads.json"), "CLAUDE_CODE_SESSION_ID=sid-lander"}, append([]string{"lane", "landed", "FRM-1", "--repo", w.repo}, args...)...)
 }
 
 func linesOf(envelope map[string]any) string {

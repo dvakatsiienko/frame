@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 )
 
 // one after-merge chore: met, or red with the command or edit that meets it
@@ -30,8 +31,10 @@ type landedPlan struct {
 	main    string
 	clean   []string
 	// the merged line, the first one printed; --apply runs only past it
-	merged    landedLine
-	noSpec    bool
+	merged landedLine
+	noSpec bool
+	// a quick lane landed on main with no pr: no merge-auto read its unread messages, so --apply does
+	quick     bool
 	wishCover *landedLine
 	// the clean trees a stale lock alone held, unlocked before their decamp
 	unlocks []string
@@ -125,6 +128,11 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 	// a lost ask is the worst close: nothing below runs while a W-line sits in no slice
 	if line := plan.wishCover; line != nil && !line.ok {
 		return nil, &Fail{Refused: true, Msg: plan.id + " holds W-lines no slice cites, so nothing was closed: " + line.detail, Next: line.fix}
+	}
+	if plan.quick {
+		if unread := unreadCheck(os.Getenv("CLAUDE_CODE_SESSION_ID"), plan.id, time.Now()); !unread.OK {
+			return nil, &Fail{Refused: true, Msg: "nothing was stamped, archived or decamped: " + unread.Detail, Next: "x lane landed " + plan.id + " --apply"}
+		}
 	}
 	if plan.openClosing != "" {
 		if err := r.Step("closing", plan.id+"'s closing slice in "+home(plan.openClosing), func() (string, error) {

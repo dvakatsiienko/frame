@@ -236,7 +236,8 @@ func newMergeWorld(t *testing.T, paths ...string) *mergeWorld {
 	write(t, filepath.Join(bin, "gh"), "#!/bin/sh\n[ \"$1 $2\" = 'auth token' ] && echo gho_dima && exit 0\necho \"fake gh: $*\" >&2\nexit 1\n")
 	state := t.TempDir()
 	env := []string{"PATH=" + bin + ":" + os.Getenv("PATH"), "X_GITHUB_URL=" + server.URL, "X_VERIFIED=" + store,
-		"X_KEYS=" + keysFixture(t, map[string]string{}), "X_STATE=" + state}
+		"X_KEYS=" + keysFixture(t, map[string]string{}), "X_STATE=" + state,
+		"X_DELIVERY_LEDGER=" + t.TempDir(), "X_EVENTS=" + t.TempDir(), "X_THREADS=" + filepath.Join(t.TempDir(), "threads.json"), "CLAUDE_CODE_SESSION_ID=sid-merger"}
 	return &mergeWorld{clone: clone, origin: origin, seed: seed, head: head, store: store, state: state, hub: h, env: env}
 }
 
@@ -273,8 +274,8 @@ func TestMergeAutoMergesACleanGreenPrNamingTheThreeChecks(t *testing.T) {
 		}
 		names = append(names, c.Name)
 	}
-	if !slices.Equal(names, []string{"sixth-sense", "ci", "mergeable", "deploy", "main-ci", "threads"}) {
-		t.Errorf("checks %v, want sixth-sense, ci, mergeable, deploy, main-ci, threads:\n%s", names, got.stdout)
+	if !slices.Equal(names, []string{"sixth-sense", "ci", "mergeable", "deploy", "main-ci", "threads", "unread"}) {
+		t.Errorf("checks %v, want sixth-sense, ci, mergeable, deploy, main-ci, threads, unread:\n%s", names, got.stdout)
 	}
 }
 
@@ -933,7 +934,7 @@ func TestMergeAutoWaitCarriesTheChecksItRead(t *testing.T) {
 	got := w.run(t, "7", "--apply")
 
 	data := envelopeOf(got).Data
-	if got.code != 1 || data.Decision != "wait" || len(data.Checks) != 7 || !slices.Equal(data.Risky, []string{".github/workflows/ci.yml"}) {
+	if got.code != 1 || data.Decision != "wait" || len(data.Checks) != 8 || !slices.Equal(data.Risky, []string{".github/workflows/ci.yml"}) {
 		t.Fatalf("exit %d, data %+v, want the wait's checks and risky line in the envelope", got.code, data)
 	}
 }

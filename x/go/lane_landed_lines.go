@@ -109,6 +109,7 @@ func mergedLine(repo string, plan *landedPlan, issue landedRead) (mergedRead, er
 		}
 	} else if base := dispatchOf(issue.Description).base; base != "" {
 		merged.commits, *line = quickMerged(repo, id, base, issue)
+		plan.quick = true
 		if !line.ok && dispatchOf(issue.Description).hasSixthSense {
 			// a verify tree sits at a commit of the open range: named, so it never reads as forgotten
 			merged.underReview = true

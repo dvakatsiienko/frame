@@ -267,6 +267,10 @@
   - given every check green and github's merge call answering 405 or 409 that a branch was modified, as when main moved after the read, then it names github's words and `x lane merge-auto <pr>, again`; any other refusal, a draft under the override, keeps github's words alone
   - decision: a risky path merges and is named, never a wait; only a self-edit waits for dima's word (dima, 2026-10-22, o49 b and o57)
   - decision: github's own auto-merge is never turned on — a stack cannot take it (gh-stack#504)
+- ⬜ a merge or a quick lane's land waits while a lane's message sits unread (FRM-368)
+  - given the merger's session or its lane coordinator's holding a message in x-mod-stash's delivery ledger that is held and never delivered, or delivered or passed with no answered turn of that session after it, when `x lane merge-auto <pr>` runs, then its `unread` check waits naming the tag, sender, time and session; a logged turn-end note never waits, and `operator-override prs` skips his approval only, never this check
+  - given no ledger dir or no `CLAUDE_CODE_SESSION_ID`, then the check waits naming which is missing, never a pass
+  - given a quick lane (a dispatch base, no pr) with such a message, when `x lane landed <ticket> --apply` runs, then it refuses before any tick, archive or decamp, naming the message
 - ⬜ a self-edit merges with no hand step when its chunk's sign pre-approved it
   - given a pr whose ticket (its `codie/<ID>-…` branch in any case, else its body's `- ticket: <ID>` line, text allowed after the id, a fenced id never counted; `x lane landed` reads the same) closes its body with a `## signed` block whose last sign holds `merge: pre-approved`, and no body edit since the block's last signed line
   - when `x lane merge-auto <pr> --apply` runs from the main checkout on the verifier-clean pr that touches a self-edit path

@@ -2,7 +2,9 @@ package main
 
 import (
 	"errors"
+	"os"
 	"strings"
+	"time"
 )
 
 func mergeAutoPlan(r *Run, args []string, flags Flags) (plan any, err error) {
@@ -53,12 +55,19 @@ func mergeAutoPlan(r *Run, args []string, flags Flags) (plan any, err error) {
 	if err != nil {
 		return nil, err
 	}
+	// an unread warning holds the merge even under override, which skips only his approval
+	unread := unreadCheck(os.Getenv("CLAUDE_CODE_SESSION_ID"), ticketOfPr(read.pr), time.Now())
+	_ = r.Step("unread", "the delivery ledger of the merger and the lane coordinator", func() (string, error) { return unread.Detail, nil })
+	d.Checks = append(d.Checks, unread)
 
 	if d.Override != nil && brake == "" {
 		d.Decision = "merge"
-		return d, nil
+	} else {
+		d.Decision, d.Wait = decide(brake, selfWait, checks.inWaitOrder()...)
 	}
-	d.Decision, d.Wait = decide(brake, selfWait, checks.inWaitOrder()...)
+	if d.Decision != "wait" && !unread.OK {
+		d.Decision, d.Wait = "wait", unread.Detail
+	}
 	if d.Decision == "wait" {
 		// --apply could only refuse a wait, so it never prints as a plan to confirm
 		return nil, &Fail{Refused: true, Msg: "wait: " + d.Wait + "\n" + d.summary(), Next: "x lane merge-auto " + form.pr, Data: d}
