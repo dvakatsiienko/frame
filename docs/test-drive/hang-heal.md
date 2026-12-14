@@ -1,0 +1,48 @@
+---
+status: live
+until: 2026-12-21
+kill-read: 2026-12-17
+dies-when: the verdict line below is written
+---
+
+# hang-heal — the watcher from outside against today's alarms
+
+Ticket: FRM-696
+
+`x hang-heal` ticks every minute from launchd (`schedule/jobs/x-hang-heal/`) and writes `~/.claude/shelf/hang-heal/events.jsonl`; today's alarms run inside clio's own poll and log to `~/.claude/shelf/parked-holds/alarms.jsonl`. this trial says whether the watcher can replace them (the spec's slice B, the cutover).
+
+**test card:** we believe one outside watcher catches every stall today's alarms catch, plus the ones they cannot see (main clio herself, a loop, a crash) · we test it by the shadow diff below, then the cutover and a live run (a throwaway on a dialog, a killed throwaway codie) · we measure each incident caught by one side only, and the watcher's lag behind the alarm · we're right if after the cutover no stall reaches dima or a clio later than today's alarms would have told it
+**kill rule:** read on the kill-read date: a stall the alarms would have told and the watcher missed, seen live after the cutover, turns `deliver` back off in `schedule/jobs/x-hang-heal/knobs.json` and brings the removed alarms back from git until it is fixed
+
+## stress list
+- the parked relay — each alarm of the parked wake against the watcher's `parked` event — caught, missed, told twice
+- the quiet alarms — a member silent 30 min, a held ping stuck — no watcher rule yet
+- the watcher's own rules — dialog, hang, loop, crash, `resume-due` — fired live or only on fixtures
+- lag — the watcher's event after the alarm, in seconds
+
+## rounds
+
+### round 1, the shadow diff, 14 Dec
+read at `732e7bb6`: 40 events (8 Dec 15:26 to 14 Dec 11:54) against 33 alarms (4 Dec 17:44 to 14 Dec 11:44). the job loaded 4 Dec 17:50, but its parked relay told nothing until the fix of 8 Dec 18:04 (`1f1a5473`), so the diff starts 8 Dec 15:25; the 2 speak alarms of 4 Dec fall before it. a pair is the same member's name within 5 min; the script is the session scratch, not kept.
+
+📌 **the watcher's `parked` events are a relay, not a second detector**: it reads the holds the parked wake writes to `~/.claude/shelf/parked-holds/clio-main.json` each poll. 22 of the 31 alarms since then paired, the event a median 31 s after the alarm, 98 s at most. so the cutover cannot remove the parked wake's idle rule (`parked-wake.ts:680`, «absorb» in the inventory) without moving its detection into `x` first, or the watcher goes blind to every parked lane.
+
+**caught by the alarms, missed by the watcher (9)**
+- 5 «silent 30 min» alarms of the quiet books (8 Dec 15:44, 10 Dec 14:06, 14:44, 15:41, 17:18): no watcher rule reads a quiet member. each fell inside a parked stretch the watcher had already told, so no lane went untold; the line itself was missed
+- 1 «held ping stuck 12 min» (10 Dec 18:27, from 🎨 herdr): no watcher rule reads the hold. a true miss, the lost-ping case of the inventory
+- 3 «starry sent its [done], unanswered» (11 Dec 14:12, 14:36, 16:22): the hold stood in the holds file, the watcher told nothing. cause not found: the watcher keeps no per-tick trace of its told keys, so the replay cannot be run on old state. a true miss
+
+**told by the watcher, not by the alarms (10)**
+- 4 told twice before the fix of 8 Dec 18:30 (`998a66a4`, a hold stays told across a turn between two ticks): 8 Dec 16:18 (2 lines), 16:46 and 16:47 (one hold, twice), 18:02. fixed since; the alarm side kept them quiet
+- 11 Dec 16:47:19, a second telling of 16:46:17 with no name: the member's row dropped out of one tick, so the rowless path told the same hold again. a live defect, noise for the clio
+- 14 Dec 11:54, «⚡ 🔎 mods | FRM-729 idle 41 min», 10 min after it was told at 11:44: a second telling of a standing hold. inference: clio's long turn left her holds file past `holdsStaleMin`, the told key was dropped, and her next poll's file told it again
+- 3 dialog events at 10 Dec 18:53, «unknown» on a permission dialog 3 min: the throwaway probes of that evening (example.com, a scratchpad file). the alarm log never records the dialog alarm (FRM-698 wakes its clio by turn alone), so this pair cannot be diffed; the watcher saw them, which is its job
+
+**the watcher's own rules, live**
+- `hang`, `loop`, `tool`, `crash`, `resume-due`: no event in 6 days; proven only on fixtures (`x/go/hang_heal_test.go`). step 06's throwaways are their first live run
+- `dialog`: the 3 above, all on throwaways; none on a lane member or on main clio
+
+**before the cutover (slice B)**
+- the parked detection moves into the watcher, or the parked wake keeps writing its holds and only its turn leaves
+- a quiet-member rule and a held-ping rule, or both alarms stay
+- the starry miss and the rowless double-telling: each a red row before `deliver` turns on
