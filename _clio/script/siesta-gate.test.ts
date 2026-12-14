@@ -5,7 +5,7 @@ import {
     writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
 import { compact, prompt, stop } from './siesta-gate.ts';
 import {
@@ -34,6 +34,27 @@ describe('the siesta comes due', () => {
         );
         expect(said(stop(home, input))).toContain('siesta due');
         expect(prompt(home, { prompt: 'go on' })).toContain('siesta due');
+    });
+
+    test('the first hour after midnight stays loud with no siesta stamp', () => {
+        const home = fixtureHome();
+        const tenPast = new Date();
+        tenPast.setHours(0, 10, 0, 0);
+        commit(
+            home,
+            40,
+            'clio',
+            '🔧 x',
+            new Date(tenPast.getTime() - 5 * 60_000),
+        );
+        writeFileSync(join(home, '.local/state/clio/siesta-last'), 'garbage\n');
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(tenPast);
+        try {
+            expect(said(stop(home, stopInput(home)))).toContain('siesta due');
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });
 

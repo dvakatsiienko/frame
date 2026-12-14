@@ -275,7 +275,10 @@ function dueReasons(
             (at) => Date.now() - new Date(at).getTime() >= LIVE_PINGS_WAIT_MS,
         );
     const pings = [...state.pings.filter(after), ...(isLiveDue ? live : [])];
-    const isFilesQuiet = Date.now() - since.getTime() < FILES_QUIET_MS;
+    // the quiet hour follows a real siesta; the midnight fallback is no siesta, so the first hour of a day stays loud
+    const isFilesQuiet =
+        siestaStamp(home, thread) !== undefined &&
+        Date.now() - since.getTime() < FILES_QUIET_MS;
     return [
         files.length >= FILES_DUE && !isFilesQuiet
             ? `${files.length} files of clio's`
@@ -546,12 +549,17 @@ function threadDir(home: string, thread: Thread) {
     return path.join(stateDir(home), thread.dir);
 }
 
-function siestaLast(home: string, thread: Thread) {
+function siestaStamp(home: string, thread: Thread) {
     const file = path.join(threadDir(home, thread), 'siesta-last');
     const kept = existsSync(file)
         ? new Date(readFileSync(file, 'utf8').trim())
         : undefined;
-    if (kept && !Number.isNaN(kept.getTime())) return kept;
+    return kept && !Number.isNaN(kept.getTime()) ? kept : undefined;
+}
+
+function siestaLast(home: string, thread: Thread) {
+    const kept = siestaStamp(home, thread);
+    if (kept) return kept;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     return today;
