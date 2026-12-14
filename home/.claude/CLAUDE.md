@@ -77,7 +77,6 @@ on partly done, flatten an exact string into prose casing.
 - 📌 `~/frame/docs/knowledge/` is the fleet's reference shelf, read on demand: before a precision-critical move, read the matching file first (`x knowledge list` names them, a shelf file through `x knowledge read <name>`, so the shelf logs which files earn their place): a model id or a price → `x:crew-lead`'s `references/model-cards.md`, a summon flag → its `references/spawn-mechanics.md`, a cc mechanic → the shelf; what loads where and who can spawn whom is `fleet-claude-capabilities.md` <!-- cc -->
 
 ## coding preferences
-<!-- sync: cloud-chat -->
 
 <!-- the code rules load when code is touched: `rules/code.md`. what stays here decides before any file exists. -->
 
@@ -105,7 +104,6 @@ on partly done, flatten an exact string into prose casing.
 - when several agents do work in parallel, state file ownership up front so they do not collide.
 
 ## skills — ours, maintained, load them first
-<!-- sync: cloud-chat -->
 
 - **our skills are the flow, not add-ons.** the `x:*` and `clio:*` set is written and kept by us for this exact setup; the external ones (matt's, impeccable, dataviz) are hand-picked. a task a skill covers runs through the skill — a fresh guess over a maintained procedure is the miss we keep paying for.
 - **the check is mechanical, at the start of every task:** scan the skill list for a name whose trigger words match the ask (commit, pr, ticket id, a url, a file type, a vault path, «walk me through») and load it before the first tool call. a rule in `rules/` that fires on a file read is the backstop, never the front door.
@@ -121,7 +119,6 @@ on partly done, flatten an exact string into prose casing.
 - if the answer is obvious and the change is trivial, still answer first and offer the change. ask before making it.
 
 ## blast radius
-<!-- sync: cloud-chat -->
 
 - never touch production, live databases, or daily-driver build/preview channels unless explicitly told to. when a task is adjacent to any of them, name what you are about to touch before touching it.
 - don't verify with claude-in-chrome or computer use unless the user explicitly agrees or requests it — those take over his browser, slow and clunky. `agent-browser` (`x:drive-browser`) is a different thing: a headless tool, expected for any frontend check.
@@ -131,7 +128,6 @@ on partly done, flatten an exact string into prose casing.
 - never kill a process by pattern. no `pkill -f`, no `pgrep | kill`, no PID matched from a name, path, or worktree string — your own process carries that path in its argv. kill only a PID you captured at spawn or read from a registry.
 
 ## global naming conventions
-<!-- sync: cloud-chat -->
 
 - **a name says what the thing does**: from the name alone, a newcomer can say it. plain words, up to 4; a metaphor lands only by dima's weighing.
   - anything named: a script, a verb, a skill, a flag, a field, a function; length is the accepted cost. a metaphor or a coined word (our fleet names, the vibe words) is his own idea or his pick from `x:top-seven` when he asks for one (dima, 2026-11-05: «only weighted names are accepted. everything else: clear and clearly understandable, reads well by me (a newcomer), and lets me understand what it does just from reading its name») <!-- cc -->
