@@ -354,7 +354,8 @@ var wingName = regexp.MustCompile(`^🦉🪽c?clio:wing(\d+)$`)
 // restart — today's name check still seats clio and her wings, the row marked fallback so every reader can say so, and
 // a refresh never keeps it as a record
 func nameFallback(threads []thread) {
-	if slices.ContainsFunc(threads, func(t thread) bool { return roleOf(t.Role).IsCoordinator }) {
+	// main's seat and the wings only: a live tilde coordinates lanes and never takes main's name fallback away
+	if slices.ContainsFunc(threads, func(t thread) bool { return t.Role == "coordinator" || t.Role == "wing" }) {
 		return
 	}
 	for i, t := range threads {

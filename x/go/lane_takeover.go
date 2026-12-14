@@ -12,7 +12,6 @@ type laneTakeoverResult struct {
 	From     string `json:"from,omitempty"`
 	Members  int    `json:"members"`
 	LaneFile string `json:"laneFile,omitempty"`
-	Warning  string `json:"warning,omitempty"`
 }
 
 // x lane takeover <lane> --to <session> (FRM-368): the lane's members name the new coordinator, so their alarms reach
@@ -56,6 +55,10 @@ func laneTakeover(r *Run, args []string, flags Flags) (any, error) {
 			from = t.SessionID
 		}
 	}
+	// a held warning to the stopped coordinator must still hold the merge: a takeover that cannot name it moves nothing
+	if from == "" && old != "" && old != label {
+		return nil, usageFail("no session of the lane's coordinator "+old+" is in the store, so its unread messages could not carry: pass --from <its session id>, from the lane file's coordinator: line", usage)
+	}
 	result := laneTakeoverResult{Lane: lane, Coordinator: label, From: from}
 	now := time.Now().UnixMilli()
 	for i := range store.Threads {
@@ -74,9 +77,6 @@ func laneTakeover(r *Run, args []string, flags Flags) (any, error) {
 	}
 	if file := filepath.Join(stateDir(), "lanes", lane, "lane.md"); exists(file) {
 		result.LaneFile = home(file)
-	}
-	if from == "" {
-		result.Warning = "no session of the old coordinator was found, so its unread messages do not carry: pass --from <its session id>, read off the lane file"
 	}
 	r.Done(plural(result.Members, "member")+" → "+label, "x lane show "+lane)
 	return result, nil

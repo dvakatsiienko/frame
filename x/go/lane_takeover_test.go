@@ -35,5 +35,24 @@ func TestLaneTakeoverMovesAStoppedTildesLaneToMain(t *testing.T) {
 	}
 	if refused := scriptX(t, env, "lane", "takeover", "tilde-build", "--to", "sid-codie"); refused.code != 1 {
 		t.Errorf("exit %d, want a refusal for a member taking the lane:\n%s", refused.code, refused.out)
+	}	// a refresh dropped the stopped tilde's record: with no --from its held warning could not carry, so nothing moves
+	write(t, store, `{"v":1,"threads":[
+		{"sessionId":"sid-main","role":"coordinator"},
+		{"sessionId":"sid-codie","role":"codie","lane":"tilde-build","ticket":"FRM-1","coordinator":"tilde"}]}`)
+	if refused := scriptX(t, env, "lane", "takeover", "tilde-build", "--to", "sid-main"); refused.code != 2 || !strings.Contains(refused.out, "--from") {
+		t.Errorf("exit %d, want a usage refusal naming --from:\n%s", refused.code, refused.out)
+	}
+	if moved := scriptX(t, env, "lane", "takeover", "tilde-build", "--to", "sid-main", "--from", "sid-tilde"); moved.code != 0 || !strings.Contains(moved.out, `"from":"sid-tilde"`) {
+		t.Errorf("exit %d, want the move with --from:\n%s", moved.code, moved.out)
+	}
+}
+
+// a live tilde never takes main's name fallback away: clio with no record still seats by her name
+func TestNameFallbackSeatsClioBesideALiveTilde(t *testing.T) {
+	t.Parallel()
+	threads := []thread{{SessionID: "sid-tilde", Role: "tilde"}, {SessionID: "sid-clio", Name: "🦉 clio"}}
+	nameFallback(threads)
+	if threads[1].Role != "coordinator" || !threads[1].Fallback {
+		t.Errorf("clio %+v, want her name fallback seat beside tilde", threads[1])
 	}
 }

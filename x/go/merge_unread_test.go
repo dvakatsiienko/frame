@@ -88,9 +88,16 @@ func TestUnreadSessionsAddsTheLaneCoordinator(t *testing.T) {
 	if got := sidsOf(unreadSessions("sid-tilde", "FRM-9", threads)); got != "sid-tilde" {
 		t.Errorf("another ticket's coordinator joined: %v", got)
 	}
+	stopped := []thread{{SessionID: "sid-codie", Role: "codie", Ticket: "FRM-1", Coordinator: "tilde"}}
+	if got := sidsOf(unreadSessions("sid-main", "FRM-1", stopped)); got != "gone tilde" {
+		t.Errorf("sessions %v, want the stopped tilde named, never a pass", got)
+	}
 }
 
-func sidsOf(reads []unreadRead) string {
+func sidsOf(reads []unreadRead, gone string) string {
+	if gone != "" {
+		return "gone " + gone
+	}
 	var sids []string
 	for _, u := range reads {
 		sids = append(sids, u.sid)
@@ -105,8 +112,8 @@ func TestUnreadCarriesAStoppedCoordinatorsHeldWarningToItsSuccessor(t *testing.T
 		{SessionID: "sid-codie", Role: "codie", Ticket: "FRM-1", Coordinator: "clio-main", CoordinatorFrom: "sid-tilde", CoordinatorTakenAt: unreadAt + 1000},
 		{SessionID: "sid-main", Role: "coordinator"},
 	}
-	reads := unreadSessions("sid-main", "FRM-1", threads)
-	if got := sidsOf(reads); got != "sid-main,sid-tilde" {
+	reads, gone := unreadSessions("sid-main", "FRM-1", threads)
+	if got := sidsOf(reads, gone); got != "sid-main,sid-tilde" {
 		t.Fatalf("sessions %v, want main and the stopped tilde", got)
 	}
 	ledger, events := ledgerOf(t, "sid-tilde", heldLine(unreadAt)), t.TempDir()

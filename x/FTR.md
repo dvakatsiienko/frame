@@ -246,7 +246,7 @@
   - given no live thread in the lane, then exit 1 naming it
 - ⬜ `x lane takeover <lane> --to <session>` moves a lane to another clio or tilde (FRM-368)
   - given a lane whose coordinator is a stopped tilde and a `--to` session holding a coordinator, wing or tilde record, from dima's terminal or a coordinator, then every member record of the lane names the new coordinator's label, so `x lane show` names it and the members' idle alarms and hang-heal events reach it; the result names the lane file `~/.local/state/x/lanes/<lane>/lane.md` when it stands
-  - given the old coordinator's session in the store, or `--from <sid>`, then a message held for it counts unread for the new coordinator in `x lane merge-auto` until the new one's next answered turn after the takeover; with neither, a warning says its unread messages do not carry
+  - given the old coordinator's session in the store, or `--from <sid>`, then a message held for it counts unread for the new coordinator in `x lane merge-auto` until the new one's next answered turn after the takeover; with neither, it refuses (exit 2) naming `--from` and moves nothing
   - given a `--to` session with no such record, or a lane with no member record, then it refuses and writes nothing
 - ⬜ `x lane merge-auto` takes a merged lane's clean tree with it (FRM-480)
   - given a pr that merges, then a clean tree at the landed head is gone with no further command, and the verb says so; an empty `.scratch/` is clean, one holding a file stays, named
@@ -273,7 +273,7 @@
   - decision: github's own auto-merge is never turned on — a stack cannot take it (gh-stack#504)
 - ⬜ a merge or a quick lane's land waits while a lane's message sits unread (FRM-368)
   - given the merger's session or its lane coordinator's holding a message in x-mod-stash's delivery ledger that is held and never delivered, or delivered or passed with no answered turn of that session after it, when `x lane merge-auto <pr>` runs, then its `unread` check waits naming the tag, sender, time and session; a logged turn-end note never waits, and `operator-override prs` skips his approval only, never this check
-  - given no ledger dir or no `CLAUDE_CODE_SESSION_ID`, then the check waits naming which is missing, never a pass
+  - given no ledger dir, no `CLAUDE_CODE_SESSION_ID`, or a lane coordinator label no live session holds (a stopped tilde before its takeover), then the check waits naming which, never a pass
   - given a quick lane (a dispatch base, no pr) with such a message, when `x lane landed <ticket> --apply` runs, then it refuses before any tick, archive or decamp, naming the message
 - ⬜ a self-edit merges with no hand step when its chunk's sign pre-approved it
   - given a pr whose ticket (its `codie/<ID>-…` branch in any case, else its body's `- ticket: <ID>` line, text allowed after the id, a fenced id never counted; `x lane landed` reads the same) closes its body with a `## signed` block whose last sign holds `merge: pre-approved`, and no body edit since the block's last signed line

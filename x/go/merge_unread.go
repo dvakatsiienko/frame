@@ -118,9 +118,10 @@ func ledgerLines(path string) ([]ledgerLine, error) {
 }
 
 // the merger's own session and the lane's coordinator: a warning waiting in either holds the merge; after a takeover the
-// stopped coordinator's too, read by the new one's turns
-func unreadSessions(merger, ticket string, threads []thread) []unreadRead {
-	reads := []unreadRead{{sid: merger, reader: merger}}
+// stopped coordinator's too, read by the new one's turns; `gone` names a coordinator label no live session holds, whose
+// unread messages cannot be read until a takeover moves the lane
+func unreadSessions(merger, ticket string, threads []thread) (reads []unreadRead, gone string) {
+	reads = []unreadRead{{sid: merger, reader: merger}}
 	label, from, since := "", "", int64(0)
 	for _, t := range threads {
 		if ticket != "" && t.Ticket == ticket && t.Coordinator != "" {
@@ -128,10 +129,10 @@ func unreadSessions(merger, ticket string, threads []thread) []unreadRead {
 			break
 		}
 	}
-	coordinator := merger
+	coordinator, isLive := merger, label == ""
 	for _, t := range threads {
 		if label != "" && ownerLabel(t) == label && t.SessionID != "" {
-			coordinator = t.SessionID
+			coordinator, isLive = t.SessionID, true
 			if t.SessionID != merger {
 				reads = append(reads, unreadRead{sid: t.SessionID, reader: t.SessionID})
 			}
@@ -140,7 +141,10 @@ func unreadSessions(merger, ticket string, threads []thread) []unreadRead {
 	if from != "" && from != coordinator && from != merger {
 		reads = append(reads, unreadRead{sid: from, reader: coordinator, since: since})
 	}
-	return reads
+	if !isLive {
+		return nil, label
+	}
+	return reads, ""
 }
 
 // fails closed: no merger session or no ledger refuses, naming what is missing
@@ -155,8 +159,13 @@ func unreadCheck(merger, ticket string, now time.Time) mergeCheck {
 		c.Detail = "the thread store did not read (" + err.Error() + "), so the lane coordinator's unread messages cannot be read"
 		return c
 	}
+	reads, gone := unreadSessions(merger, ticket, threads)
+	if gone != "" {
+		c.Detail = "the lane's coordinator " + gone + " has no live session, so its unread messages cannot be read: x lane takeover <lane> --to <session> --from <its session id>"
+		return c
+	}
 	var said []string
-	for _, u := range unreadSessions(merger, ticket, threads) {
+	for _, u := range reads {
 		sid := u.sid
 		waiting, err := unreadOf(ledgerDir(), statsDir(), u, now)
 		if err != nil {
