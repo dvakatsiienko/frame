@@ -192,7 +192,7 @@ func hangStep(prev hangStatus, seen []hangSeen, parked []parkedHolds, now, boot 
 			r.State, r.Since, r.Told = "crash", old.Since, old.Told
 			if old.State != "crash" {
 				r.Since, r.Told = now, nil
-				say("crash", false, r, r.Name+" is gone: its process ended with its registry entry left behind")
+				say("crash", false, r, r.Name+" is gone: its process ended")
 				hangResumeDue(&r, now, say)
 			}
 			next.Rows = append(next.Rows, r)
@@ -587,6 +587,23 @@ func hangSeeAll() ([]hangSeen, error) {
 	return seen, nil
 }
 
+// a thread that exits clean (a SIGTERM, an /exit) takes its registry entry with it: a row the last tick saw alive whose
+// entry is gone and whose pid is dead is seen once more, dead, so it reads as gone; a live pid is a read that missed it.
+// its crash row stays an hour, so a resume and a second exit inside it still count against the 2 an hour
+func hangVanished(prev hangStatus, seen []hangSeen, isAlive func(int) bool) []hangSeen {
+	listed := map[string]bool{}
+	for _, s := range seen {
+		listed[s.SID] = true
+	}
+	for _, r := range prev.Rows {
+		isFresh := r.State != "crash" || prev.Stamp-r.Since < hourMs
+		if isFresh && !listed[r.SID] && !isAlive(r.Pid) {
+			seen = append(seen, hangSeen{SID: r.SID, Pid: r.Pid, Name: r.Name})
+		}
+	}
+	return seen
+}
+
 // a session moved between trees can leave a transcript under two project dirs: the newest is where it sits
 func hangTranscript(sid string) string {
 	dir := hangProjectsDir()
@@ -706,7 +723,7 @@ func hangHealTick(_ *Run, _ []string, _ Flags) (any, error) {
 	if err != nil {
 		return nil, &Fail{Msg: "the thread records did not read, so this tick changes nothing: " + err.Error(), Next: "x thread list"}
 	}
-	next, events := hangStep(prev, seen, readParkedHolds(), hangNow(), bootTime(), knobs)
+	next, events := hangStep(prev, hangVanished(prev, seen, pidAlive), readParkedHolds(), hangNow(), bootTime(), knobs)
 	if err := appendHangEvents(dir, events); err != nil {
 		return nil, err
 	}

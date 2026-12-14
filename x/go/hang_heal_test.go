@@ -141,6 +141,65 @@ func TestHangStepDialogSaysWhereItStands(t *testing.T) {
 	}
 }
 
+// 14 Dec 13:08: a SIGTERM'd codie exits clean and takes its registry entry with it, so the watcher saw nothing at all
+func TestHangStepCountsAVanishedEntryAsGone(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name    string
+		isAlive bool
+		want    string
+	}{
+		{"its pid dead", false, "crash→clio-main resume-due→clio-main"},
+		{"its pid alive, a read that missed it", true, ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			status, _ := hangStep(hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}, []hangSeen{member("idle")}, nil, t0, 1, testKnobs)
+			var all []hangEvent
+			for m := int64(1); m <= 3; m++ {
+				var events []hangEvent
+				seen := hangVanished(status, nil, func(int) bool { return c.isAlive })
+				status, events = hangStep(status, seen, nil, t0+m*minuteMs, 1, testKnobs)
+				all = append(all, events...)
+			}
+			if kinds(all) != c.want {
+				t.Fatalf("events %q, want %q", kinds(all), c.want)
+			}
+		})
+	}
+}
+
+func TestHangStepCountsAVanishedMembersResumesInsideTheHour(t *testing.T) {
+	t.Parallel()
+	status := hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}
+	var all []hangEvent
+	// alive, gone, resumed under the same session id, gone again: three times, then an hour of nothing
+	for m := range int64(9) {
+		var seen []hangSeen
+		if m%3 == 0 {
+			seen = []hangSeen{member("idle")}
+		}
+		var events []hangEvent
+		status, events = hangStep(status, hangVanished(status, seen, func(int) bool { return false }), nil, t0+m*minuteMs, 1, testKnobs)
+		all = append(all, events...)
+	}
+	var to []string
+	for _, e := range all {
+		if e.Kind == "resume-due" {
+			to = append(to, e.To)
+		}
+	}
+	if strings.Join(to, " ") != "clio-main clio-main dima" {
+		t.Fatalf("resumes went to %v, want two to clio then dima", to)
+	}
+	for _, m := range []int64{70, 71} {
+		status, _ = hangStep(status, hangVanished(status, nil, func(int) bool { return false }), nil, t0+m*minuteMs, 1, testKnobs)
+	}
+	if len(status.Rows) != 0 {
+		t.Fatalf("a gone member's row outlived its hour: %+v", status.Rows)
+	}
+}
+
 func TestHangStepCrashIsAMemberSeenAliveThenGone(t *testing.T) {
 	t.Parallel()
 	got := kinds(tickFor(t, 5, func(now int64) []hangSeen {
