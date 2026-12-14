@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-var testKnobs = hangKnobs{DialogMin: 3, HangMin: 10, HoldsStaleMin: 5, LoopRepeat: 5, SleepGapMin: 3, ToolHintMin: 30}
+var testKnobs = hangKnobs{DialogMin: 3, HangMin: 10, HoldsStaleMin: 5, LoopRepeat: 5, SleepGapMin: 3, ToolHintMin: 30, ParkedMin: 10, QuietMin: 30, HeldStuckMin: 12}
 
 const t0 = int64(1_796_000_000_000)
 

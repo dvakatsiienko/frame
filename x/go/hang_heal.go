@@ -29,6 +29,10 @@ type hangKnobs struct {
 	LoopRepeat    int `json:"loopRepeat"`
 	SleepGapMin   int `json:"sleepGapMin"`
 	ToolHintMin   int `json:"toolHintMin"`
+	// the shadow rules' lines (hang_heal_shadow.go): a lane member idle, silent, a ping held
+	ParkedMin    int `json:"parkedMin"`
+	QuietMin     int `json:"quietMin"`
+	HeldStuckMin int `json:"heldStuckMin"`
 	// the cutover switch: off, the events are only written; on, x-mod-stash delivers them (FRM-696 slice B)
 	Deliver bool `json:"deliver"`
 }
@@ -68,6 +72,8 @@ type hangStatus struct {
 	Rows   []hangRow `json:"rows"`
 	// the parked holds told, each by its reason and sessions, so each is told once while it stands
 	ToldHolds []string `json:"toldHolds,omitempty"`
+	// the shadow rules' stretches already logged, each once while it stands
+	ToldShadow []string `json:"toldShadow,omitempty"`
 	// the knob file's cutover switch as this tick read it: a delivery reads it here, never the knob file
 	Deliver bool `json:"deliver"`
 }
@@ -482,7 +488,8 @@ func readHangKnobs() (hangKnobs, error) {
 	if err != nil {
 		return k, &Fail{Msg: "no knob file to read: " + err.Error(), Next: "git restore " + path}
 	}
-	if err := json.Unmarshal(raw, &k); err != nil || k.DialogMin < 1 || k.HangMin < 1 || k.HoldsStaleMin < 1 || k.LoopRepeat < 2 || k.SleepGapMin < 1 || k.ToolHintMin < 1 {
+	if err := json.Unmarshal(raw, &k); err != nil || k.DialogMin < 1 || k.HangMin < 1 || k.HoldsStaleMin < 1 || k.LoopRepeat < 2 || k.SleepGapMin < 1 || k.ToolHintMin < 1 ||
+		k.ParkedMin < 1 || k.QuietMin < 1 || k.HeldStuckMin < 1 {
 		return k, &Fail{Msg: path + " does not hold every threshold as a whole number", Next: "git diff " + path}
 	}
 	return k, nil
@@ -700,8 +707,14 @@ func hangHealTick(_ *Run, _ []string, _ Flags) (any, error) {
 	if err != nil {
 		return nil, &Fail{Msg: "the thread records did not read, so this tick changes nothing: " + err.Error(), Next: "x thread list"}
 	}
-	next, events := hangStep(prev, hangVanished(prev, seen, pidAlive), readParkedHolds(), hangNow(), bootTime(), knobs)
+	now := hangNow()
+	next, events := hangStep(prev, hangVanished(prev, seen, pidAlive), readParkedHolds(), now, bootTime(), knobs)
 	if err := appendHangEvents(dir, events); err != nil {
+		return nil, err
+	}
+	told, shadow := hangShadow(prev.ToldShadow, next.Rows, readLaneCards(), readQuietLog(now), now, knobs)
+	next.ToldShadow = told
+	if err := appendHangShadow(dir, shadow); err != nil {
 		return nil, err
 	}
 	body, _ := json.MarshalIndent(next, "", "  ")
