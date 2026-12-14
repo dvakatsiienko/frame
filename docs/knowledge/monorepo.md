@@ -12,7 +12,7 @@ when:
 
 ## core
 
-- **gate only what you touched**: `turbo query affected --tasks typecheck test lint --base origin/main --exit-code` answers which gates a change needs (0.3 s); the task names split by spaces, since a comma list matches nothing and exits 0, a false green (2.11.14, read 10 Dec); `turbo run <task> --affected` runs them. a shallow clone makes everything affected, so the base needs its history.
+- **gate only what you touched**: `turbo query affected --tasks typecheck --tasks test --base origin/main --exit-code` answers which gates a change needs (0.3 s); one `--tasks` a name, since a comma list and a space list both match nothing and exit 0, a false green (2.11.14, read 14 Dec); `turbo run <task> --affected` runs them. a shallow clone makes everything affected, so the base needs its history.
 - **a lockfile commit marks much, not all**: on 2.11.14 three commits touching only `bun.lock` marked 6, 12 and 12 of 17 packages; three that also touched the root `package.json` marked all 17 (10 Dec)
 - **`turbo.jsonc` and `bunfig.toml` are global**: a commit touching one selects every task, so it redeploys all 8 buildable apps.
 - **docs never deploy**: `affectedUsingTaskInputs` + `!.claude/**`, `!AGENTS.md`, `!CLAUDE.md`, `!**/README.md` in `build.inputs` keep a memory-only push from building anything.

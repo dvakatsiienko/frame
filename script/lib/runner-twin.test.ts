@@ -189,6 +189,23 @@ describe('runner-twin', () => {
         expect(ran(context.dir)).toBe(false);
     });
 
+    test("turbo's run summary outlives the copy, named by the tested sha", () => {
+        const { context, sha } = pushOf('script/a.ts');
+        writeFileSync(
+            join(context.repo, 'node_modules/.bin/turbo'),
+            '#!/bin/sh\nmkdir -p .turbo/runs && echo "{}" > .turbo/runs/run.json\n',
+        );
+        const got = twin(
+            context,
+            `refs/heads/main ${sha} refs/heads/main ${context.head}\n`,
+            logged(context),
+        );
+        expect(got.status, got.stderr).toBe(0);
+        const kept = readdirSync(join(context.dir, 'state/turbo-runs'));
+        expect(kept).toHaveLength(1);
+        expect(kept[0]).toMatch(new RegExp(`-${sha.slice(0, 7)}.*\\.json$`));
+    });
+
     test('a new branch with no origin/main to compare runs the twin', () => {
         const { context, sha } = pushOf('docs/a.md');
         twin(context, `refs/heads/lane/x ${sha} refs/heads/lane/x ${zeros}\n`);
@@ -263,7 +280,7 @@ describe('runner-twin', () => {
             argsOf(context.dir).trim(),
             readFileSync(join(context.dir, 'cache-dir'), 'utf8'),
         ]).toEqual([
-            'run gate:test-gate-tools gate:test-x-go gate:test-sline gate:test-herdr gate:test-clio gate:test-mods gate:test-rest --continue --output-logs=errors-only --concurrency=2',
+            'run gate:test-gate-tools gate:test-x-go gate:test-sline gate:test-herdr gate:test-clio gate:test-mods gate:test-rest --continue --output-logs=errors-only --concurrency=2 --summarize',
             join(realpathSync(context.repo), '.turbo/cache'),
         ]);
     });

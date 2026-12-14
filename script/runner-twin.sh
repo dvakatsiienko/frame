@@ -77,11 +77,15 @@ step_load=$(uptime | sed -E 's/.*load averages?: *([0-9.]+).*/\1/')
 step_code=0
 # the push tasks through turbo: a task whose files a green run already read replays; each task takes its own empty HOME,
 # CI=1 and vitest module cache (script/turbo-vitest.ts), and a red is never stored
-bash script/turbo.sh run gate:test-gate-tools gate:test-x-go gate:test-sline gate:test-herdr gate:test-clio gate:test-mods gate:test-rest --continue --output-logs=errors-only --concurrency=2 || step_code=$?
+bash script/turbo.sh run gate:test-gate-tools gate:test-x-go gate:test-sline gate:test-herdr gate:test-clio gate:test-mods gate:test-rest --continue --output-logs=errors-only --concurrency=2 --summarize || step_code=$?
 # one row in gate-steps.log, read by docs/test-drive/gate-speed.md: a red here on a commit whose test step was related is what the trial counts.
-# its 9th column is the cpu one (a dash here), its 10th the remote sha, for a replay
+# its 9th column is the cpu one (a dash here), its 10th the remote sha, for a replay. turbo's run summary sits inside this copy, which dies
+# at exit: it moves to the state dir, named by its time and the tested sha, so `bun run turbo:report` reads each task's hit and seconds
 if [ -z "${VITEST:-}" ]; then
-    mkdir -p "$state"
+    mkdir -p "$state/turbo-runs"
+    for summary in .turbo/runs/*.json; do
+        [ ! -e "$summary" ] || mv "$summary" "$state/turbo-runs/$(date +%Y%m%dT%H%M%S)-$(git rev-parse --short HEAD).json"
+    done
     printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\ttest:twin\t-\t%s\n' "$step_start" "$step_load" "$([ -n "$step_ref" ] && echo push || echo other)" "${step_ref:-unnamed}" "$(git rev-parse --short HEAD)" "$SECONDS" "$step_code" "${remote_sha:--}" >>"$state/gate-steps.log"
 fi
 exit "$step_code"
