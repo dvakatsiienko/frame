@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import {
     cpSync,
     existsSync,
+    lstatSync,
     mkdirSync,
     mkdtempSync,
     readFileSync,
@@ -15,7 +16,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { vitestTasks } from './lib/turbo-tasks.ts';
+import { REST, filesOf, vitestTasks } from './lib/turbo-tasks.ts';
 
 type Counts = { failed: number; passed: number; skipped: number };
 type Turbo = { tasks: Record<string, { cache?: boolean }> };
@@ -29,7 +30,7 @@ const { workspaces = [] } = JSON.parse(
 ) as { workspaces?: string[] };
 const vitest = vitestTasks(root);
 const provable = (task: string) =>
-    vitest.has(task) || task === 'gate:test-sline';
+    vitest.has(task) || task === REST || task === 'gate:test-sline';
 const staged = process.argv[2] === '--staged';
 const named = process.argv.slice(staged ? 3 : 2);
 const cached = Object.entries(turbo.tasks)
@@ -46,7 +47,7 @@ if (!tasks.length) {
 const unknown = tasks.filter((task) => !provable(task));
 if (unknown.length) {
     console.error(
-        `turbo-proof: no proof for ${unknown.join(', ')}; provable: ${[...vitest.keys(), 'gate:test-sline'].join(', ')}`,
+        `turbo-proof: no proof for ${unknown.join(', ')}; provable: ${[...vitest.keys(), REST, 'gate:test-sline'].join(', ')}`,
     );
     process.exit(2);
 }
@@ -57,6 +58,8 @@ let red = 0;
 for (const task of tasks) {
     const sandbox = mkdtempSync(join(tmpdir(), 'turbo-proof.'));
     for (const file of inputs.get(task) ?? []) {
+        // turbo walks into a tracked dir link (`cc`) too; the link itself is copied, so its files are already there
+        if (underLink(file)) continue;
         mkdirSync(join(sandbox, dirname(file)), { recursive: true });
         cpSync(join(root, file), join(sandbox, file));
     }
@@ -127,8 +130,21 @@ function stagedTasks() {
     );
     if (!added.length) return [];
     const inputs = resolvedInputs(cached);
+    // the rest hashes every tracked file yet runs only the tests no other task names, so only such a test proves it
+    const owned = new Set(filesOf([...vitest.values()].flat(), root));
     return cached.filter((task) =>
-        added.some((path) => inputs.get(task)?.includes(path)),
+        added.some(
+            (path) =>
+                inputs.get(task)?.includes(path) &&
+                (task !== REST || !owned.has(path)),
+        ),
+    );
+}
+
+function underLink(file: string) {
+    const parts = file.split('/').slice(0, -1);
+    return parts.some((_, i) =>
+        lstatSync(join(root, ...parts.slice(0, i + 1))).isSymbolicLink(),
     );
 }
 
