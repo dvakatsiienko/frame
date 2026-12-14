@@ -28,7 +28,6 @@
         "monitor-hotkey:test": "mkdir -p ./schedule/jobs/x-monitor-hotkey-stats/bin && swiftc -parse-as-library ./schedule/jobs/x-monitor-hotkey-stats/keycodes.swift ./schedule/jobs/x-monitor-hotkey-stats/chord.swift ./schedule/jobs/x-monitor-hotkey-stats/chord.test.swift -o ./schedule/jobs/x-monitor-hotkey-stats/bin/chord-test && ./schedule/jobs/x-monitor-hotkey-stats/bin/chord-test",
         "monitor-hotkey:build": "bun run monitor-hotkey:keycodes && bun run monitor-hotkey:test && swiftc -O ./schedule/jobs/x-monitor-hotkey-stats/keycodes.swift ./schedule/jobs/x-monitor-hotkey-stats/chord.swift ./schedule/jobs/x-monitor-hotkey-stats/main.swift -o ./schedule/jobs/x-monitor-hotkey-stats/bin/x-monitor-hotkey-stats && ./script/lib/sign.sh ./schedule/jobs/x-monitor-hotkey-stats/bin/x-monitor-hotkey-stats",
         "clio:start": "./_clio/script/clio-start.sh",
-        "crow:keep-cache-hot": "bun ./home/.claude/plugin-x/skills/crew-adviser/scripts/keep-cache-hot.ts",
         "crow:start": "bun ./home/.claude/plugin-x/skills/crew-adviser/scripts/start.ts",
         "crow:stop": "bun ./home/.claude/plugin-x/skills/crew-adviser/scripts/stop.ts",
         "crow:plan-critique": "bun ./home/.claude/plugin-x/skills/crew-adviser/scripts/plan-critique.ts",

@@ -96,13 +96,6 @@ export function storeOf(pluginName: string, storeDir = STORE_DIR) {
         .sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0];
 }
 
-// stash's 🔥 keep-hot reads `hot:<sessionId>` at session.start; no `until`, so it never cools
-export function setHot(storePath: string, sessionId: string, now: number) {
-    const store = JSON.parse(readFileSync(storePath, 'utf8'));
-    store[HOT + sessionId] = { since: now };
-    writeFileSync(storePath, JSON.stringify(store));
-}
-
 export function clearHot(storePath: string, sessionId: string) {
     const store = JSON.parse(readFileSync(storePath, 'utf8'));
     delete store[HOT + sessionId];
@@ -465,35 +458,12 @@ export async function startCrow(arm: Arm, isPane = false) {
         }
         if (!sid) {
             console.log(
-                `🔥 off: job ${jobId} not in the registry after 30 s, so crow has no record`,
+                `crow:start: job ${jobId} not in the registry after 30 s, so crow has no record`,
             );
             return;
         }
         summonAdviser(['--session', sid]);
     }
-    let live = findSession();
-    for (let i = 0; i < 30 && !live; i++) {
-        await sleep(1000);
-        live = findSession();
-    }
-    if (!live) {
-        console.log('🔥 off: crow not in the registry after 30 s');
-        return;
-    }
-    armHot(live.sessionId);
-}
-
-export function armHot(sessionId: string) {
-    const stash = stashModOf(userPluginDirs());
-    const store = stash && storeOf(stash.name);
-    if (!store) {
-        console.log('🔥 off: no stash mod or store file');
-        return;
-    }
-    setHot(store, sessionId, Date.now());
-    console.log(
-        `🔥 key hot:${sessionId} written; stash re-reads it at crow's next turn end and pings 50 min after`,
-    );
 }
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));

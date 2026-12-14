@@ -20,7 +20,6 @@ import {
     meterLine,
     readCharter,
     sessionOfJob,
-    setHot,
     stashModOf,
     takesSocketLines,
     threadOfNoteId,
@@ -119,21 +118,6 @@ describe('stashModOf', () => {
         expect(stashModOf('~/breather:~/renamed', home)).toEqual({
             dir: join(home, 'renamed'),
             name: 'x-mod-stash',
-        });
-    });
-});
-
-describe('setHot', () => {
-    test('adds the session hot key beside the keys already stored', () => {
-        const store = join(
-            mkdtempSync(join(tmpdir(), 'crow-store-')),
-            's.json',
-        );
-        writeFileSync(store, JSON.stringify({ afk: false }));
-        setHot(store, 'abc', 5);
-        expect(JSON.parse(readFileSync(store, 'utf8'))).toEqual({
-            afk: false,
-            'hot:abc': { since: 5 },
         });
     });
 });
