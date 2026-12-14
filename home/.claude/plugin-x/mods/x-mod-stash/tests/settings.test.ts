@@ -455,6 +455,15 @@ test('the wind and notice lines herdr wrote are the 🎛️ lines after one poll
     expect([store.get('wind-at'), store.get('wind-notice')]).toEqual([70, 50]);
 });
 
+test("herdr's 🔥 cool-off row is the 🎛️ default after one poll", async ($, on) => {
+    const { clock, files, store } = world(on);
+    store.set('herdr-seen', {});
+    await band($);
+    files[HERDR_SETTINGS] = herdrRows({ 'stash.hot.hours': 8 });
+    await clock.advance(4000);
+    expect(store.get('hot-hours')).toBe(8);
+});
+
 test('the second wind switches herdr turned off are off in 🎛️ after one poll', async ($, on) => {
     const { clock, files, store } = world(on);
     store.set('herdr-seen', {});

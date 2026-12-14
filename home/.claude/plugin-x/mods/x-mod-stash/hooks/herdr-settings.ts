@@ -29,6 +29,8 @@ const HERDR_NUMBER_ROWS = [
     ['stash.wind.must', 'wind-at'],
     ['stash.wind.notice', 'wind-notice'],
 ] as const;
+// 🔥's cool-off default: one number, no pair to judge (FRM-729:W16)
+const HERDR_HOT_HOURS = 'stash.hot.hours';
 export async function takeHerdrRows($: EngineInterface) {
     const home = (await homeDir($).catch(() => undefined)) ?? '';
     const rows = await herdrRows($, home);
@@ -57,6 +59,11 @@ export async function takeHerdrRows($: EngineInterface) {
     }
     if (was && !windPairRefusal(lines, 'wind-at', lines['wind-at']))
         for (const { n, name } of fresh) await saveKnobNumber($, name, n);
+    const hours = knobNumberOf('hot-hours', rows[HERDR_HOT_HOURS]);
+    if (hours !== undefined && hours !== seen[HERDR_HOT_HOURS]) {
+        seen[HERDR_HOT_HOURS] = hours;
+        if (was) await saveKnobNumber($, 'hot-hours', hours);
+    }
     // a wind text typed in herdr is an edit of the second-wind store, as the door's is; one typed before the store
     // existed is taken once, a blank first read is only noted
     const texts: Record<string, string> = {};

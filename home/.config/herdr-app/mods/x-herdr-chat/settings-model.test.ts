@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { orbitNoteDefaults, pages, rowWords } from './settings-model.js';
+import { settingsText } from './settings-store.js';
 
 const rowOf = (key: string) => {
     const row = pages
@@ -76,6 +77,15 @@ test('every second wind note the stash keeps has its row on the Claude Code mods
         'stash.wind.text.at.coordinator',
         'stash.wind.text.propose',
         'stash.wind.text.press',
+    ]);
+});
+
+// FRM-729 slice H: the default keep-hot cool-off is a cc mods row x-mod-stash reads from the shelf file
+test('the 🔥 keep hot default lands in the shelf file x-mod-stash reads', () => {
+    const row = rowOf('stash.hot.hours');
+    const text = settingsText([row], null, { 'stash.hot.hours': 8 });
+    expect([row.default, JSON.parse(text).rows['stash.hot.hours']]).toEqual([
+        5, 8,
     ]);
 });
 

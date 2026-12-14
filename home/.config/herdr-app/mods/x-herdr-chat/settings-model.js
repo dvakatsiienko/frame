@@ -370,6 +370,24 @@ export const pages = [
                 ],
             },
             {
+                heading: '🔥 keep hot',
+                rows: [
+                    {
+                        control: {
+                            kind: 'stepper',
+                            max: 168,
+                            min: 1,
+                            step: 1,
+                            unit: 'h',
+                        },
+                        default: 5,
+                        key: 'stash.hot.hours',
+                        title: 'stop pinging after',
+                        why: 'hours of pings only; Clio stays 24 h, a thread’s own menu sets its own',
+                    },
+                ],
+            },
+            {
                 heading: '🪐 orbit',
                 rows: [
                     {
