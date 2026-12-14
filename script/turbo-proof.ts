@@ -105,21 +105,25 @@ process.exit(red ? 1 : 0);
 // its task never declared, so the cached tasks whose inputs hold one. an edited test is left to the push: proving it would run the
 // suites at every commit again
 function stagedTasks() {
-    const git = (...args: string[]) =>
-        spawnSync(
+    // a failed read proves nothing, so it stops the commit rather than pass it
+    const git = (...args: string[]) => {
+        const run = spawnSync(
             'git',
             ['diff', '--cached', '--name-only', '--no-renames', ...args],
-            {
-                cwd: root,
-                encoding: 'utf8',
-            },
-        )
-            .stdout.split('\n')
-            .filter(Boolean);
+            { cwd: root, encoding: 'utf8' },
+        );
+        if (run.status !== 0) {
+            console.error(
+                `turbo-proof: the staged list did not read: ${run.stderr}`,
+            );
+            process.exit(2);
+        }
+        return run.stdout.split('\n').filter(Boolean);
+    };
     if (git().some((path) => path === 'turbo.json' || path === 'package.json'))
         return cached;
     const added = git('--diff-filter=A').filter((path) =>
-        /(\.test\.ts|_test\.go)$/.test(path),
+        /(\.test\.(ts|tsx|js)|_test\.go)$/.test(path),
     );
     if (!added.length) return [];
     const inputs = resolvedInputs(cached);
