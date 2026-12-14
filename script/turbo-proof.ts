@@ -130,15 +130,16 @@ function resolvedInputs(names: readonly string[]) {
 function countsOf(task: string, dir: string): Counts {
     const env = { ...process.env, ...keys, CI: '1' };
     if (task === 'gate:test-sline') {
+        const home = mkdtempSync(join(tmpdir(), 'turbo-proof-home.'));
         const run = spawnSync('go', ['test', '-count=1', '-json', './...'], {
             cwd: join(dir, 'home/.claude/sline'),
             encoding: 'utf8',
-            env: {
-                ...env,
-                HOME: mkdtempSync(join(tmpdir(), 'turbo-proof-home.')),
-            },
+            env: { ...env, HOME: home },
             maxBuffer: 64 * 1024 * 1024,
         });
+        // go's module cache in the empty home is read-only, and rm needs its dirs writable
+        spawnSync('chmod', ['-R', 'u+w', home]);
+        rmSync(home, { force: true, recursive: true });
         const events = run.stdout
             .split('\n')
             .filter(Boolean)
@@ -155,22 +156,27 @@ function countsOf(task: string, dir: string): Counts {
         mkdtempSync(join(tmpdir(), 'turbo-proof-report.')),
         'report.json',
     );
-    spawnSync('bun', [join(dir, 'script/turbo-vitest.ts'), task], {
+    const run = spawnSync('bun', [join(dir, 'script/turbo-vitest.ts'), task], {
         cwd: dir,
         env: { ...env, TURBO_VITEST_REPORT: report },
         stdio: ['ignore', 'ignore', 'inherit'],
     });
-    if (!existsSync(report)) return { failed: 1, passed: 0, skipped: 0 };
-    const r = JSON.parse(readFileSync(report, 'utf8')) as {
+    const written = existsSync(report);
+    const r = (written ? JSON.parse(readFileSync(report, 'utf8')) : {}) as {
         numFailedTests: number;
         numFailedTestSuites: number;
         numPassedTests: number;
         numPendingTests: number;
         numTodoTests: number;
     };
+    rmSync(dirname(report), { force: true, recursive: true });
+    // a red exit with matching counts (an unhandled rejection outside any test) is one more failure
     return {
-        failed: r.numFailedTests + r.numFailedTestSuites,
-        passed: r.numPassedTests,
-        skipped: r.numPendingTests + r.numTodoTests,
+        failed:
+            (r.numFailedTests ?? 0) +
+            (r.numFailedTestSuites ?? 0) +
+            (run.status === 0 && written ? 0 : 1),
+        passed: r.numPassedTests ?? 0,
+        skipped: (r.numPendingTests ?? 0) + (r.numTodoTests ?? 0),
     };
 }
