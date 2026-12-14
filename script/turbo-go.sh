@@ -1,0 +1,19 @@
+#!/bin/bash
+# one push task's go suite: x's in the vm `vm-go-test` through the cpu budget, which logs its row and its leg in x's own log,
+# sline's on the mac; refused with a version turbo keys on unset, so no run stores a green under none (FRM-740)
+set -euo pipefail
+for key in X_TURBO_GO X_TURBO_BUN X_TURBO_NODE X_TURBO_CLAUDE; do
+    [ -n "${!key:-}" ] || {
+        echo "turbo-go: $key unset; run through \`bun run turbo\`, which keys the cache on it" >&2
+        exit 2
+    }
+done
+root=$(cd "$(dirname "$0")/.." && pwd)
+case ${1:-} in
+x-go) cd "$root/x/go" && GIT_CONFIG_GLOBAL=/dev/null GOFLAGS=-buildvcs=false exec ../../script/test-cpu-budget.sh --log-only x-go go test -count=1 ./... ;;
+sline) cd "$root/home/.claude/sline" && exec go test -count=1 ./... ;;
+*)
+    echo 'turbo-go: name a suite: x-go, sline' >&2
+    exit 2
+    ;;
+esac

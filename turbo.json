@@ -34,6 +34,48 @@
         "//#gate:test-rest": {
             "cache": false,
             "description": "every vitest file no cached task runs; uncached until its inputs are proven"
+        },
+        "//#gate:test-sline": {
+            "description": "sline's go tests, on the mac",
+            "inputs": [
+                "home/.claude/sline/**",
+                "!home/.claude/sline/bin/**",
+                "!home/.claude/sline/sline",
+                "!home/.claude/sline/sline-state.json",
+                "script/turbo-go.sh"
+            ]
+        },
+        "//#gate:test-x-go": {
+            "description": "x's whole go suite, in the vm vm-go-test, its row in x's cpu log",
+            "inputs": [
+                "x/go/**",
+                "!x/go/bin/**",
+                "script/lib/**",
+                "script/turbo-go.sh",
+                "lefthook.yaml",
+                "_clio/script/quote-diff.py",
+                "home/.claude/plugin-x/mods/plugin-test-timeout.sample.txt",
+                "home/.claude/plugin-x/mods/plugin-test.sample.txt",
+                "home/.claude/plugin-x/mods/test.ts",
+                "home/.claude/plugin-x/skills/crew-codie/SKILL.md",
+                "home/.claude/plugin-x/skills/crew-designer/SKILL.md",
+                "home/.claude/plugin-x/skills/crew-lead/SKILL.md",
+                "home/.claude/plugin-x/skills/crew-sixth-sense/SKILL.md",
+                "home/.claude/plugin-x/skills/guide-go/SKILL.md",
+                "home/.claude/plugin-x/skills/handoff-ingest/SKILL.md",
+                "home/.claude/shelf/hooks/worktree-seed.sh",
+                "home/.config/zsh-custom/x-trace.zsh",
+                "recipes/nurture-memory/scripts/memory-lint.ts",
+                "schedule/jobs/x-hang-heal/knobs.json",
+                "script/gate-queue.sh",
+                "script/index-run.sh",
+                "script/research-lanes.sh",
+                "script/test-cpu-budget.sh",
+                "script/test-vm-go.sh",
+                "script/test-drive-list.ts",
+                "script/test-cpu-budget.tsv"
+            ],
+            "passThroughEnv": ["LIMA_HOME", "X_STATE"]
         }
     }
 }

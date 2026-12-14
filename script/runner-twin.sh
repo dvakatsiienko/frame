@@ -71,7 +71,7 @@ step_load=$(uptime | sed -E 's/.*load averages?: *([0-9.]+).*/\1/')
 step_code=0
 # the push tasks through turbo: a task whose files a green run already read replays; each task takes its own empty HOME,
 # CI=1 and vitest module cache (script/turbo-vitest.ts), and a red is never stored
-bash script/turbo.sh run gate:test-gate-tools gate:test-rest --output-logs=errors-only --concurrency=2 || step_code=$?
+bash script/turbo.sh run gate:test-gate-tools gate:test-x-go gate:test-sline gate:test-rest --output-logs=errors-only --concurrency=2 || step_code=$?
 # one row in gate-steps.log, read by docs/test-drive/gate-speed.md: a red here on a commit whose test step was related is what the trial counts.
 # its 9th column is the cpu one (a dash here), its 10th the remote sha, for a replay
 if [ -z "${VITEST:-}" ]; then

@@ -113,7 +113,9 @@
         "shift:checkup": "bun ./script/shift-checkup.ts",
         "gate:test-gate-tools": "bun script/turbo-vitest.ts gate:test-gate-tools",
         "gate:test-rest": "bun script/turbo-vitest.ts gate:test-rest",
-        "turbo": "bash script/turbo.sh"
+        "turbo": "bash script/turbo.sh",
+        "gate:test-x-go": "bash script/turbo-go.sh x-go",
+        "gate:test-sline": "bash script/turbo-go.sh sline"
     },
     "dependencies": {
         "zx": "8.8.5"

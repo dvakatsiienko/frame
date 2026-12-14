@@ -57,15 +57,19 @@ rmSync(home, { force: true, recursive: true });
 rmSync(cache, { force: true, recursive: true });
 process.exit(run.exitCode ?? 1);
 
-// every root task of turbo.json named `//#gate:test-*`, bar the rest, to the test files its inputs match
+// every root task of turbo.json whose script runs this file, bar the rest, to the test files its inputs match
 function testFilesByTask() {
     const config = JSON.parse(readFileSync('turbo.json', 'utf8')) as {
         tasks: Record<string, { inputs?: string[] }>;
     };
+    const { scripts } = JSON.parse(readFileSync('package.json', 'utf8')) as {
+        scripts: Record<string, string>;
+    };
     const byTask = new Map<string, string[]>();
     for (const [id, spec] of Object.entries(config.tasks)) {
         const name = id.replace(/^\/\/#/, '');
-        if (!name.startsWith('gate:test-') || name === REST) continue;
+        if (name === REST || !scripts[name]?.includes('script/turbo-vitest.ts'))
+            continue;
         const inputs = spec.inputs ?? [];
         const skipped = inputs
             .filter((glob) => glob.startsWith('!'))
