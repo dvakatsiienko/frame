@@ -4,7 +4,7 @@ title: 'tomorrow: the inbox leftovers from 13 Dec'
 status: open
 assignee: []
 created_date: '2026-12-13T16:45:45Z'
-updated_date: '2026-12-14T08:42:37Z'
+updated_date: '2026-12-14T09:01:13Z'
 labels:
   - s
 dependencies: []
@@ -47,4 +47,6 @@ PK-498:W4 (2026-12-14 02:28, dima, on the evergreen line «turbo trace picks onl
 PK-498:W5 (2026-12-14 02:28, dima, on «Neovim 0.13: multiple cursors»): later; i'm not deep into vim for now, it would be nice if i had more capacity
 PK-498:W6 (2026-12-14 02:28, dima): evergreen is done, no actions or notes for you; next Wednesday, by plan, you should not propose evergreen, and i will watch whether you do
 PK-498:W7 (2026-12-14 02:28, dima, on «the log export now carries the cost of each request»): ❓ nice, no actions?
+
+11:01 W6 settled: dima 11:00, «drop reminder about evergreen completely, let evergreen run naturally»: nothing kept, evergreen runs by its own schedule; W4 lives in FRM-740 (W2876); W7 answered 10:57
 <!-- SECTION:NOTES:END -->
