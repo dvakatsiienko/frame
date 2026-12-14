@@ -1,5 +1,5 @@
 ---
-dies-when: the 2026-12-12 re-run decides the sizing (keep XS/S/M as plan words, reshape, or drop the numbers)
+dies-when: the 2026-12-12 re-run decides the sizing (keep XS/S/M as plan words, reshape, or drop the numbers) — met 2026-12-14: plan words only, the numbers dropped (dima o3); kept for his manual call
 ---
 
 # lane size — what a codie lane costs per ticket size
@@ -16,6 +16,15 @@ wish: dima, 2026-11-12 19:11 — re-run the same measurement in 30 days, with mo
 - XS: 1 ticket only (FRM-513, 1695 steps), so XS is unmeasured
 - all tickets: steps median 1476, p90 4711
 - the verdict: S and M overlap and S holds the biggest outliers, so a size does not predict the work; the guessed «XS under ~80 turns, S under ~400» was replaced in `clio:pm` by these medians, and the 1.5× size alarm was dropped (his o40)
+
+## what we saw, 2026-12-14 (28 tickets, 44 codie sessions, the 30 days before)
+
+- same method and queries, only `interval 14 day` became `interval 30 day`; 7 of the 44 sessions carry no ticket id and are skipped, so the 28 tickets hold 37 sessions
+- XS (2): steps median 1939, p75 2793, p90 3305, max 3646; prompts median 130.5, p75 191, max 251
+- S (11): steps median 2523, p75 3160, p90 3737, max 8225; prompts median 174, p75 241, max 520
+- M (15): steps median 2480, p75 3138, p90 4592, max 5141; prompts median 177, p75 231, max 389
+- no L, XL or unsized tickets; all tickets: steps median 2502, p90 4322
+- against 11-12: S and M step medians are about 1.8× and 1.6× higher (1357 and 1531 then), S and M medians still sit within 43 steps of each other, the biggest outlier is still an S (FRM-703, 3 sessions, 8225 steps), and XS has 2 tickets (5+ needed) while M has 15
 
 ## how to run it again
 
@@ -70,3 +79,8 @@ select count(*) filter (where tid='') no_id, count(*) sessions from s;
 - XS has one ticket (FRM-513), so its percentiles are that one value; no L or XL tickets.
 - Last title taken by row order (`row_number() over ()`; title lines carry no timestamp); assumes duckdb keeps file order.
 - «steps» counts every assistant line (one per content block), far above the handbook's «turns» (XS<80, S<400); prompts are the closer match to that scale, but S p75 is already 224 and max 342, M overlaps S: size barely separates the work.
+
+## what predicts steps, 2026-12-14 (21 tickets with a spec)
+
+- Spearman rho of steps against: exit lines -0.03, slices -0.05, files named -0.06, spec section lines -0.02, the size word 0.18 (p 0.43); none significant
+- the verdict (dima o3, 14 Dec): XS, S and M stay as plan words only, the step medians leave `clio:pm`, no further re-run

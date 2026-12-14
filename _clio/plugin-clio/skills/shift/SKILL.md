@@ -22,8 +22,8 @@ one shift, day or night; how it drives follows the band's afk switch (💨, x-mo
 
 pace = the elapsed share of the 5h window; over = used − pace. read after every step, in every mode, until he says «go» for a burn day; when two rungs hold, the higher wins: 97 % › ≤ 55 min › 90 % › +10 › +5 › resume; the first 10 % of a fresh window parks nobody:
 - **+5 over pace** (the band's -5 %) → my own extra work parks (cards, wide reads, a second lane); the one building lane keeps going (dima, 2026-12-08: «fix the wisp so no one is parked for no reason»); the mod's `pace-over` is 10
-- **+10 over pace** → the building lane parks at a pit stop, 🔥 on, and resumes itself at −2 (the band's +2 %), never waiting for my word
-- **90 % used** → everyone parks, 🔥 on for all
+- **+10 over pace** → the building lane parks at a pit stop and resumes itself at −2 (the band's +2 %), never waiting for my word
+- **90 % used** → everyone parks
 - **97 % used** → everyone pauses now, never an abort, each continues from its spot at the new window; the rest is for small asks
 - **a new window**, the mod's line after a stop or a park → i resume everyone; a park he called by hand stays
 - **≤ 55 min left** → in a shift, every lane starts its next useful chunk and burns to 97 % (no waste burning); with him at the keyboard, ask first
@@ -61,7 +61,7 @@ dima, 2026-11-03: «to keep everyone's cache hot and never let it go cold, any t
 - a bytes app in the plan passes `apps:essentials`
 - write `status: running`, `afk:` (on/off at the start), the members and each lane's merge rule into the plan file; no weekly budget line: the week is his, the ladder paces
 - `/clio:shift` itself sets `operator-override prs`, `by: shift` (FRM-524): every pr chunk lands with him fully afk, a self-edit or a re-signed chunk too; his hold and the brake still stop it (a shift's grant never lifts the brake; only his typed word or band press does, FRM-631)
-- every live member's 🔥 on (§ hot caches); a wing parks with the shift, its wishes queue on its branch until the end; `bun --cwd ~/frame mods:set pace on`, which also turns the ⏰ waker on and notes what it found
+- a wing parks with the shift, its wishes queue on its branch until the end; `bun --cwd ~/frame mods:set pace on`, which also turns the ⏰ waker on and notes what it found
 - one message to dima: mode, members, when the report lands. **from here the shift is on.**
 
 ## 2 · run — no asks

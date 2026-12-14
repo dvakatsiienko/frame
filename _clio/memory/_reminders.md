@@ -41,7 +41,6 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 
 
 
-⏰ re-run the lane size measure, decide the sizing (dima 19:11): `docs/research/lane-size-measure.md` — set 2026-11-12 · due: 2026-12-14
 
 
 
