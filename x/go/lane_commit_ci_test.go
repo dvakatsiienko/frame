@@ -66,7 +66,7 @@ func TestRunCIRedsOnTheCommitsOwnBreak(t *testing.T) {
 	}
 }
 
-// a go module whose whole tree a turbo push task reads leaves the commit: the push runs its suite; anything less keeps it here
+// a go module whose whole tree a turbo push task of go tests reads leaves the commit: the push runs its suite; anything less keeps it here
 func TestCIJobsLeaveAModuleAPushTaskRuns(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -74,11 +74,12 @@ func TestCIJobsLeaveAModuleAPushTaskRuns(t *testing.T) {
 		want        []string
 	}{
 		{"no turbo.json", "", []string{"a", "m"}},
-		{"a task reads a's tree", `{"tasks":{"t":{"inputs":["a/**","!a/bin/**"]}}}`, []string{"m"}},
+		{"a go task reads a's tree", `{"tasks":{"//#t":{"inputs":["a/**","!a/bin/**"]}}}`, []string{"m"}},
 		{"only a negation names m", `{"tasks":{"t":{"inputs":["!m/**"]}}}`, []string{"a", "m"}},
 		{"a glob, never a dir", `{"tasks":{"t":{"inputs":["{a,m}/**","*/**"]}}}`, []string{"a", "m"}},
 		{"a file under a, never its tree", `{"tasks":{"t":{"inputs":["a/x.go"]}}}`, []string{"a", "m"}},
 		{"a turbo.json that fails to read", `{"tasks":`, []string{"a", "m"}},
+		{"a task that runs no go test reads m's tree", `{"tasks":{"//#v":{"inputs":["m/**"]}}}`, []string{"a", "m"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -86,6 +87,7 @@ func TestCIJobsLeaveAModuleAPushTaskRuns(t *testing.T) {
 			tree := t.TempDir()
 			write(t, filepath.Join(tree, "a/go.mod"), "module a\n")
 			write(t, filepath.Join(tree, "m/go.mod"), "module m\n")
+			write(t, filepath.Join(tree, "package.json"), `{"scripts":{"t":"bash script/turbo-go.sh a","v":"bun script/turbo-vitest.ts v"}}`)
 			if c.turbo != "" {
 				write(t, filepath.Join(tree, "turbo.json"), c.turbo)
 			}

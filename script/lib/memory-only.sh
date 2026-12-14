@@ -1,4 +1,4 @@
-# sourced by the commit gate (what a commit of only memory has to prove) and the push twin (is_memory_path: a main push of only
+# sourced by the commit gate (what a commit of only memory has to prove) and the push twin (is_memory_path: a push of only
 # memory skips it). ci still runs the whole suite on the push
 # a test that reads memory, skills or rules as text; a new one joins here
 MEMORY_TESTS=(

@@ -61,7 +61,7 @@ type ciJob struct {
 func runCI(tree string, paths, indexEnv []string) (string, error) {
 	jobs := ciJobs(tree, paths)
 	if len(jobs) == 0 {
-		return "no go or ts among the paths", nil
+		return "no suite at commit for these paths; a go module a push task reads runs at push", nil
 	}
 	// the jobs read HEAD plus the paths, never the live tree: a peer's half edit in the shared checkout redded
 	// another session's commit on main (starry, 30 Nov, FRM-572); a repo with no index copy runs them in place
@@ -314,8 +314,8 @@ func goModule(tree, dir string) string {
 	return ""
 }
 
-// the dirs whose whole tree a turbo push task reads (an input `<dir>/**`): their go suite runs at push, or replays its green there, so
-// the commit leaves it (FRM-740); no turbo.json, or one that fails to read, leaves every suite at the commit
+// the dirs whose whole tree a turbo push task of go tests reads (an input `<dir>/**`, its script `turbo-go.sh`): their go suite runs at
+// push, or replays its green there, so the commit leaves it (FRM-740); no turbo.json, or one that fails to read, leaves every suite here
 func pushTaskDirs(tree string) map[string]bool {
 	var turbo struct {
 		Tasks map[string]struct {
@@ -327,7 +327,11 @@ func pushTaskDirs(tree string) map[string]bool {
 	if err != nil || json.Unmarshal(raw, &turbo) != nil {
 		return dirs
 	}
-	for _, task := range turbo.Tasks {
+	scripts := packageScripts(tree)
+	for id, task := range turbo.Tasks {
+		if !strings.Contains(scripts[strings.TrimPrefix(id, "//#")], "turbo-go.sh") {
+			continue
+		}
 		for _, input := range task.Inputs {
 			if dir, ok := strings.CutSuffix(input, "/**"); ok && !strings.ContainsAny(dir, "*?{[!") {
 				dirs[dir] = true

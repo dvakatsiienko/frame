@@ -178,6 +178,17 @@ describe('runner-twin', () => {
         },
     );
 
+    test('a push carrying code on two commits is refused, nothing tested', () => {
+        const { context, sha } = pushOf('script/a.ts');
+        const got = twin(
+            context,
+            `refs/heads/main ${sha} refs/heads/main ${context.head}\nrefs/heads/lane/x ${context.pushed} refs/heads/lane/x ${zeros}\n`,
+        );
+        expect(got.status).toBe(1);
+        expect(got.stderr).toContain('two commits');
+        expect(ran(context.dir)).toBe(false);
+    });
+
     test('a new branch with no origin/main to compare runs the twin', () => {
         const { context, sha } = pushOf('docs/a.md');
         twin(context, `refs/heads/lane/x ${sha} refs/heads/lane/x ${zeros}\n`);

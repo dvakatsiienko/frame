@@ -40,6 +40,11 @@ if [ -z "$sha" ] && [ ! -t 0 ]; then
         fi
         carries_code=1
         [ -n "$sha" ] || sha=$pushed step_ref=$ref remote_sha=$remote
+        # the twin tests one commit: a second one carrying code would go out untested
+        if [ "$sha" != "$pushed" ]; then
+            echo "runner-twin: this push carries code on two commits, $sha and $pushed; push them one at a time" >&2
+            exit 1
+        fi
     done
 fi
 sha=${sha:-HEAD}

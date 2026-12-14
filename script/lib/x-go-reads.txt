@@ -1,5 +1,5 @@
-# every path outside x/go that an x/go test reads, itself or through the built x; the commit hook runs x/go's tests when one is staged
-# a line ending in / names a dir: any staged path under it counts
+# every path outside x/go that an x/go test reads, itself or through the built x; the gate:test-x-go push task's turbo inputs hold
+# each one (script/lib/turbo-tasks.test.ts). a line ending in / names a dir
 lefthook.yaml
 _clio/script/quote-diff.py
 home/.claude/plugin-x/mods/plugin-test-timeout.sample.txt
