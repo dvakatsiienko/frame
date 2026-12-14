@@ -15,7 +15,7 @@ dima, 2026-10-10: a siesta should be useful with the least noise — once we kic
 - 6 replies to dima claiming a state (merged, landed, pushed, live, passed, fixed); a backstop: 40 files of clio's or 8 memory, rule or skill `.md` files; a memory sweep: `recipes/nurture-memory/recipe.md` § the run
 - dima says «siesta»
 - a lane he steers live (a piece of its name on a line of `~/.local/state/clio/live-lanes`) batches its bare `[done]`s: three, or the oldest an hour old; its «final» beside a sha still counts at once (dima's tick, 2026-11-10)
-- never on a timer
+- never on a timer; past about 2 hours of work with no full wishkeeper read, a reminder only: I pick a good point and run a deliberate, targeted read (dima, 2026-12-14 13:07: «you still should run wishkeeper yourself, pick a good efficient point … if the wishkeeper trigger is fully mechanized, it just runs in some redundant useless moments»)
 
 `siesta-gate.ts` hints once a siesta is due, again each hour it stays ignored, and rides his prompts; it closes on dima's own next prompt after the card, afk once each high is settled; a card left an hour stops pausing the count.
 
