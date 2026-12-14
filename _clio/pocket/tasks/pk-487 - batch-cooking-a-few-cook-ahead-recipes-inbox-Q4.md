@@ -79,10 +79,14 @@ raw drop (2026-12-13 inbox, dima): 10. so propose few batch easy tasty batch rec
 PK-487:W10 (2026-12-13 22:16, dima): I just cooked the pan ground-meat recipe and it took 70 min in rush mode: evidence for tomorrow's batch-cooking topic
 
 13:17 groomed:
-PK-487:W10 (2026-12-14 13:12, dima): a new recipe prefix, meal prep –; meal prep – cutlets tells only how to prep and freeze them, cross-linked to the cutlets recipe so nothing dupes. done 13:14.
-PK-487:W11 (2026-12-14 13:13, dima): grains stay cooked fresh, not batch prepped; refrigerated grains taste bad. dropped from the list.
-PK-487:W12 (2026-12-14 13:15, dima): a meal prep note for egg muffins too. done 13:17.
-PK-487:W13 (2026-12-14 13:15, dima): I'll collect more meal prep ideas, then you batch-research them all: how to cook each efficiently and pick good ingredients, the soups and all the food.
-PK-487:W14 (2026-12-14 13:15, dima): meal prep is fast, tasty, quick and easy; I want balanced recipes, easy enough to cook quickly and tasty enough.
-PK-487:W15 (2026-12-14 13:15, dima): ❓ scrapple: rename to meal prep – or stay pan –? asked as o2.
+PK-487:W10 (2026-12-14 13:12, dima): frozen cutlets are a good idea; I haven't cooked cutlets even once yet, so I have no experience, but I'll buy ground meat and cook them next time; freezing them saves cooking time.
+PK-487:W11 (2026-12-14 13:12, dima): create a new recipe prefix in Obsidian, meal prep –, and a meal prep – cutlets note that tells how to prep the cutlets properly for batch cooking.
+PK-487:W12 (2026-12-14 13:12, dima): cross-link it to the existing cutlets recipe so nothing dupes: it only tells how to prep them ahead.
+PK-487:W13 (2026-12-14 13:12, dima): I'll think more about other meal prep options, then ask you to batch-research all the ideas.
+PK-487:W14 (2026-12-14 13:12, dima): grains probably freeze fine, but I don't like storing them: they taste better cooked fresh, refrigerated they don't taste nice; I cook one batch each time, so grains are not a meal prep topic.
+PK-487:W15 (2026-12-14 13:12, dima): I can always cook more and keep it a day or two, for two or three meals.
+PK-487:W16 (2026-12-14 13:12, dima): ❓ did you mean the freezer, not the fridge? I never froze rice or buckwheat; does frozen-then-thawed rice really taste fine, or do I miss something?
+PK-487:W17 (2026-12-14 13:15, dima): a meal prep note for egg muffins too. done 13:17.
+PK-487:W18 (2026-12-14 13:15, dima): meal prep is fast, tasty, quick and easy; I want balanced recipes, easy enough to cook quickly and tasty enough; then batch-research them all: how to cook each efficiently and pick good ingredients, the soups and all the food.
+PK-487:W19 (2026-12-14 13:15, dima): ❓ scrapple: rename to meal prep – or stay pan –? asked as o2.
 <!-- SECTION:NOTES:END -->
