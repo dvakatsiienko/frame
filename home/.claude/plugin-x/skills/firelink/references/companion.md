@@ -36,7 +36,7 @@ the procedures behind `SKILL.md` § 0. contents: research · judging sources · 
   - L games: «smooth, not turned off»: cut friction, keep the economy and progression; qol and grind-skipping moves welcome, never early overpowered builds or free-crafting presets
   - 🕵️ surprise trophies: flag each, warn him before he starts, a checklist from day one, named in 🚀 main and in the seed reply, or «none found» said plainly [dima 8 Nov 2026: «warn me upfront that some stuff have to be tracked right away»]
 - steps:
-  1. the tracker: owned, platform, ps4 vs ps5 list (a never-launched psn game is a bare `CUSA` id with no list)
+  1. the tracker: owned, platform, ps4 vs ps5 list (a never-launched psn game is a bare `CUSA` id with no list); and the engine: an `engine: <name> (<source>)` line under `status:` in `index.md`, read from a source, «unknown» said plainly (dima, 14 Dec: «identify the engine for each game I'm interested in»)
   2. the trophy truth: the psnprofiles guide with comments through the fetch (`WebSearch site:psnprofiles.com/guide <game>`), parsed into `trophies.md`; powerpyx for gaps; two lists (ps4, ps5) → name both and which one he earns; no guide there → say so, never guess a url, and his paste (a .txt) is the fallback
   3. size, proposed, he confirms in a word: S (linear): `index.md` + `trophies.md`, doc = 🚀 main + 🏆 trophies + 📬 q&a, no tips, no cheats, no tools; L (sandbox, long): adds `platform.md`, `mechanics.md`, `economy.md` as needed and a doc tab per topic
   4. his doc: 🚀 main (run-shaped requirements and settings first, then «🕵️ track from the start», missables in order, tips), 🏆 trophies, 📬 q&a; its id onto the game's `doc:` line; remind him once to switch to serif
