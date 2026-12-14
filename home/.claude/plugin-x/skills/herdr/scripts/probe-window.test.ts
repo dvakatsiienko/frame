@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+    afkLine,
     clickPoint,
     endHold,
     heldAround,
@@ -80,6 +81,26 @@ describe('the side screen a probe opens on', () => {
     it('reads a window on the main screen as off the side one', () => {
         expect(isInside([0, 40, 1100, 1100], [-1728, 0, 1728, 1117])).toBe(
             false,
+        );
+    });
+});
+
+describe('the AFK line a press prints (FRM-747)', () => {
+    it('reads his yes from fleet.json when AFK is on, with no ask', () => {
+        expect(afkLine(JSON.stringify({ afk: { at: 1, on: true } }))).toMatch(
+            /^AFK on: .*his yes, no ask/,
+        );
+    });
+    it('reads «AFK off» when it is off, the file is missing or torn', () => {
+        expect(
+            [
+                JSON.stringify({ afk: { at: 1, on: false } }),
+                undefined,
+                '{"afk": {"on": tr',
+                JSON.stringify({ afk: { on: 'true' } }),
+            ].map(afkLine),
+        ).toEqual(
+            Array(4).fill('AFK off: this click waits for his hands still 30 s'),
         );
     });
 });

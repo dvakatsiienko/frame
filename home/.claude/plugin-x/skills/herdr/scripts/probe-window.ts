@@ -33,6 +33,21 @@ const POINTER = join(PROBE_HOME, 'probe-pointer');
 const HERDR_APP = '/Applications/Herdr.app';
 const SOCKET_WAIT_MS = 10_000;
 const RUN_FILE = join(PROBE_HOME, 'probe-run.json');
+// dima's 💨 afk as x-mod-stash mirrors it for herdr: on is his yes to a real-pointer click (FRM-747, his o1 11 Dec)
+const FLEET_FILE = join(homedir(), '.claude/shelf/herdr-state/fleet.json');
+
+/** the AFK line a press prints before it goes: on, the click is his yes and nobody asks; off or unread, «AFK off» */
+export function afkLine(fleet: string | undefined) {
+    let isOn = false;
+    try {
+        isOn =
+            (JSON.parse(fleet ?? '') as { afk?: { on?: unknown } }).afk?.on ===
+            true;
+    } catch {}
+    return isOn
+        ? 'AFK on: dima is away, so this real-pointer click is his yes, no ask; his hands still 30 s stays the net'
+        : 'AFK off: this click waits for his hands still 30 s';
+}
 
 const HELP = `probe-window — a second herdr on a scratch home, clicked by a script
 
@@ -58,8 +73,9 @@ its three parts:
      out.png with it there, then it goes back; the same guards as a click, and his hand during the rest keeps the pointer
      aim <file.png> <x> <y>: one left click on the probe-aim block at that shot pixel, then its log must name the same
      point within 2: exit 1 means every later click would miss, so a run stops there
-     the real pointer: only in a minute dima is away. the probe comes to the front, then his pointer and the app
-     he had in front go back
+     the real pointer: only in a minute dima is away. each press prints the AFK line first (fleet.json): AFK on is his
+     yes, no ask; off, ask him in orbit. the probe comes to the front, then his pointer and the app he had in front go
+     back
      a click is refused unless the probe's focused tab is one this run made, or the open dialog is one a guarded close
      opened for such a tab
   3. the commands and keys: do <command> [--expect <tab>] ['<json args>'] | key <cmd-w|ctrl-d|up|escape|enter> --expect <tab>
@@ -640,7 +656,14 @@ function click(opts: Pointer) {
     if (pointer('raise', pid).code !== 0)
         throw new Error('the probe would not come to the front: no click sent');
     Bun.sleepSync(400);
-    // the focus and his hands are read at the press, never before the raise
+    // the focus and his hands are read at the press, never before the raise; his AFK too, read fresh each press
+    console.error(
+        afkLine(
+            existsSync(FLEET_FILE)
+                ? readFileSync(FLEET_FILE, 'utf8')
+                : undefined,
+        ),
+    );
     const run = readRun();
     const refused =
         awayRefusal(humanIdle(run)) ??
