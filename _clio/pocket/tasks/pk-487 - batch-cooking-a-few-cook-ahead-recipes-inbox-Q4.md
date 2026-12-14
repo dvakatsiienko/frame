@@ -4,7 +4,7 @@ title: 'batch cooking: a few cook-ahead recipes (inbox Q4)'
 status: open
 assignee: []
 created_date: '2026-12-13T11:38:49Z'
-updated_date: '2026-12-14T11:18:06Z'
+updated_date: '2026-12-14T11:26:45Z'
 labels:
   - xs
 dependencies: []
@@ -91,4 +91,22 @@ PK-487:W18 (2026-12-14 13:15, dima): meal prep is fast, tasty, quick and easy; I
 PK-487:W19 (2026-12-14 13:15, dima): ❓ scrapple: rename to meal prep – or stay pan –? asked as o2.
 
 13:18 ↻ numbering: the 14 Dec lines PK-487:W10–W19 (13:12 and 13:15) repeat the id W10 of the 13 Dec ground-meat line; cite the 14 Dec ones with their stamp, and the next new line is W20.
+
+13:26 groomed:
+PK-487:W20 (2026-12-14 13:18, dima): I'll test egg muffins with a few first, two or four, then grow the amount and see how long they really last for me.
+PK-487:W21 (2026-12-14 13:18, dima): shape every meal prep recipe with amounts for a larger batch, since I want to save cooking time, but not huge: I'm single, cook only for myself and don't eat much.
+PK-487:W22 (2026-12-14 13:18, dima): ❓ would frozen egg muffins taste fine? I'd test that once.
+PK-487:W23 (2026-12-14 13:18, dima): each meal prep recipe is easy and countable: a baseline batch that is easy to cook at any other size; ideally they line up at 8 portions, a bigger baseline but not a huge one.
+PK-487:W24 (2026-12-14 13:18, dima): for egg muffins, two versions: air fryer and oven; I only have ceramic muffin tins.
+PK-487:W25 (2026-12-14 13:25, dima): ❓ will ceramic muffin tins work in both the air fryer and the oven?
+PK-487:W26 (2026-12-14 13:25, dima): pan – farmer's platter: its emoji icon doesn't show in the Obsidian file list, fix it.
+PK-487:W27 (2026-12-14 13:25, dima): I've processed your first meal prep suggestions; suggest another top 7 meal prep ideas, so we have a good batch to research.
+PK-487:W28 (2026-12-14 13:25, dima): frozen rice beats fridge rice is new to me, I thought frozen would taste worse; make a meal prep – rice note, a reminder to try it ahead of time, with your notes folded in.
+PK-487:W29 (2026-12-14 13:25, dima): rice frozen in one big chunk can't be split to thaw, so it freezes in portions or bags, and I have no bags.
+PK-487:W30 (2026-12-14 13:25, dima): research which bags work best: made for freezing food, so the frozen food doesn't stick inside and comes out to thaw; and the options in Kyiv, Ukraine.
+PK-487:W31 (2026-12-14 13:25, dima): fold a meal prep note for buckwheat too.
+PK-487:W32 (2026-12-14 13:25, dima): in the research wave, confirm for every meal prep recipe whether it works best in the freezer or the fridge, or that all of them are fine frozen.
+PK-487:W33 (2026-12-14 13:25, dima): add lulya to meal prep as well.
+PK-487:W34 (2026-12-14 13:25, dima): the air fryer times for egg muffins get researched when I ask for the research.
+done 13:28: W21 W23 (8-portion baseline, folder rule), W24 (two versions, ceramic), W26 (iconize re-registered the note), W28 W31 W33 (rice, buckwheat, lulya drafts), scrapple renamed to meal prep – scrapple (W19).
 <!-- SECTION:NOTES:END -->
