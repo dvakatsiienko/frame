@@ -259,8 +259,7 @@
   "enabledPlugins": {
     "clio@clio": true,
     "neuroarxiv@neuroarxiv": true,
-    "cc-plugin-you-should-know@builtin": true,
-    "x-cloud-chat@x-com": false
+    "cc-plugin-you-should-know@builtin": true
   },
   "extraKnownMarketplaces": {
     "clio": {

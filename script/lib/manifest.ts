@@ -58,7 +58,6 @@ export const noLinkReasons = {
 
 export const noLink = new Map<string, keyof typeof noLinkReasons>([
     ['.claude/plugin-x', 'absolutePath'],
-    ['.claude/mcp-x-cloud-chat', 'absolutePath'],
     ['.config/herdr-app/layouts', 'landedByCopy'],
     ['.config/herdr-app/mods/AGENTS.md', 'readInRepo'],
     ['.config/herdr-app/mods/_shared', 'landedByCopy'],

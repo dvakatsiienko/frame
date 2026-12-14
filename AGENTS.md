@@ -71,8 +71,6 @@ it in that home; `script/`, `docs/` and `lib/` are not homes, they are where sca
 
 - **`plugin-x/`** — the personal plugin, registered as marketplace "x". `CST-SPEC.md` there is the
   single definition of the handoff format.
-- **`mcp-x-cloud-chat/`** — local stdio MCP server giving `cloud-chat` handoff and transcript tools against the
-  shared shelf. Build: `bun mcp:build`.
 - **`shelf/`** — everything we bake, symlinked wholesale into `~/.claude/`: handoffs,
   transcripts, flawlog, plus the `hooks/` settings.json points at and the `sounds/` they
   play. Colocate our produce here rather than scattering it across `~/.claude`.
@@ -123,7 +121,7 @@ multi-context: `GLOSSARY-MAP.md` lists every `GLOSSARY.md`. See `docs/agents/dom
 - `brand/` — avatars and marks (`brand/avatars/fleet/` is the crew); `assets/` — the readme's own
   art, badges and clips, drawn by scripts.
 - `design/` — the designer's instruments (`bun design:*`: contrast, palette, cvd, scale, tokens,
-  diff); the designer itself lives in `~/projects/studio`.
+  diff, board-diff, diagram-profile); the designer itself lives in `~/projects/studio`.
 - `gmail/` — the `gmailctl` filter set and the block list; `schedule/` — every launchd job.
 - `logos/` — `@frame/logos`, the one logo store every app imports (`workspace:*`); marks enter only
   through art-kit's `logo.ts`, never into an app's own tree.

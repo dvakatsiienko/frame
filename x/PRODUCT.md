@@ -62,12 +62,12 @@ after a frame → bytes merge, x is one workspace package beside turbo: turbo ow
 
 ## the cut — v1 (2026-10-05)
 
-- `lane` (shipped in v0) · `handoff` (list, peek, ingest, write, delete — the store `x-cloud-chat` and raycast call) · `x schema` at two detail levels
+- `lane` (shipped in v0) · `handoff` (list, peek, ingest, write, delete — the store raycast calls) · `x schema` at two detail levels
 - one resident line, never a per-verb index: «`x` is the fleet cli; `x` lists families, `x schema <family>` the verbs» (~30 tokens, against ~1.5k for 60 verbs, dima 2026-10-07); an `x-mod-guard` hint answers a call to a replaced script with its verb
 - the look: the FRM-284 a/b/c winner, built to the T2 design
 - every new verb passes the admission rule first
 
-**out of v1:** pm / notes / scheduling / evergreen verbs (each through the admission rule later) · interactive driving · an MCP mirror (decided: none; `x-cloud-chat` stays until the cloud-chat-door probe) · package lifecycle (turbo / pnpm)
+**out of v1:** pm / notes / scheduling / evergreen verbs (each through the admission rule later) · interactive driving · an MCP mirror (decided: none) · package lifecycle (turbo / pnpm)
 
 the done test is `FTR.md`; the words are `GLOSSARY.md`. prior art: `docs/research/cli-agent-facing.md`.
 
@@ -108,7 +108,7 @@ the inventory: 119 scripts (82 frame, 37 bytes), 45 unused in 30 days, ~40 name 
 ## the next lane — grill round 4 (2026-10-07)
 
 - **`fleet`** is the family of the fleet measuring itself: `x fleet flow`, `x fleet audit-codie` and `x fleet ops` landed as straight ports, their scripts gone (FRM-347); memory-load and reply-check join once their test drives adopt them
-- **skill → x ← mcp:** a skill keeps the judgment and points at `x <family> --help`; the `x-cloud-chat` tools are one-line shells to x; a mechanic lives in one place
+- **skill → x ← mcp:** a skill keeps the judgment and points at `x <family> --help`; a mechanic lives in one place
 - **identity:** `x as <member> -- <command>` puts the right app token (linear: clio / codie / sixth sense, github: x-clio-cc / x-codie-cc / x-sixth-sense-cc) into that child's env only; one internal `keys` package — 1password read in-process, minted tokens cached in the macOS keychain to expiry, every `as` traced. ❓ does the `linear` cli take an oauth bearer from env — probe at spec time
 - **`linear`, the fast train:** native go, batched, presets, and measured both ways in `x stats` — under-delivers (a `read` followed within a minute by a raw call on the same id) and over-delivers (bytes per call nobody used)
 - **traces keep entity ids** (ticket ids, slugs, family names); free text, bodies and paths outside the repos stay out

@@ -64,8 +64,7 @@ export type Manifest = Record<
  * dima's own section — the top of the field, above the line. this file is its source of truth: he
  * edits it here, never in the field, because the next paste renders over the field.
  */
-export const HEAD =
-    'home/.claude/plugin-x-cloud-chat/skills/memory-update/instructions-head.md';
+export const HEAD = 'script/lib/memory-sync-instructions-head.md';
 
 /** the line between his section and the synced part — plain text, it reads in the settings field. */
 export const SEPARATOR = [
@@ -275,7 +274,7 @@ export function render(root: string): Rendered {
      */
     const head = readFileSync(join(root, HEAD), 'utf8').trim();
     const sourceSha = sha(`${head}\n\n${bodies.join('\n\n')}`);
-    const body = `${head}\n\n${SEPARATOR}\n\n${MARK_START}\n<!-- rendered by script/skill-memory-sync-mirror.ts from the synced sections of ${used.map((m) => m.replace('home/.claude/', '')).join(' + ') || 'nothing'} · source-sha256: ${sourceSha} · never edit by hand -->\n\n${bodies.join('\n\n')}\n\n${MARK_END}\n`;
+    const body = `${head}\n\n${SEPARATOR}\n\n${MARK_START}\n<!-- rendered by script/lib/memory-sync-mirror.ts from the synced sections of ${used.map((m) => m.replace('home/.claude/', '')).join(' + ') || 'nothing'} · source-sha256: ${sourceSha} · never edit by hand -->\n\n${bodies.join('\n\n')}\n\n${MARK_END}\n`;
     return {
         body,
         chars: body.length,

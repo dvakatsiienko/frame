@@ -124,7 +124,6 @@
 {"expect":"advise-project-approach","label":"synthetic","note":"probe","state":{"prompt":"how should i approach building a desktop app for speak — architecture and stack advice"}}
 {"expect":"humanize:ai-check","label":"synthetic","note":"probe","state":{"prompt":"does this sound ai-written? check my linkedin post below"}}
 {"expect":"humanize:humanize","label":"synthetic","note":"probe","state":{"prompt":"humanize this paragraph for my blog, it reads robotic"}}
-{"expect":"x-cloud-chat:memory-update","label":"synthetic","note":"probe","state":{"prompt":"save this to your memory: dima prefers bun over node for new scripts"}}
 {"expect":"desktop-commander:ai-tools-setup","label":"synthetic","note":"probe","state":{"prompt":"set up the ai tools on my mac through desktop commander"}}
 {"expect":"desktop-commander:computer-health-check","label":"synthetic","note":"probe","state":{"prompt":"my mac is slow, run a health check on it"}}
 {"expect":"desktop-commander:desktop-commander-overview","label":"synthetic","note":"probe","state":{"prompt":"what can desktop commander do for me?"}}

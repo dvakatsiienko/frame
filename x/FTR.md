@@ -468,7 +468,7 @@
 - ✅ `x handoff` lists, peeks and ingests CSTs from the shared store
   - given a pending handoff in the store
   - when `x handoff list` runs
-  - then it lists the same handoffs `x-cloud-chat`'s tools see — they shell out to it, one store, one door
+  - then it lists the handoffs in the store — one store, one door
 - ✅ an ingest names its reader
   - given a pending CST
   - when `x handoff ingest` runs without `--for`, a slug or not
@@ -490,7 +490,7 @@
 - ✅ under a test, no handoff verb reaches the account's own store
   - given `X_TEST` set and a store root, from `HANDOFF_STORE_ROOT` or `$HOME`, that is the account's store or a dir above it (the shelf, the home, `/`, any case; its home read from the user database, symlinks resolved), then the verb stops with a panic naming the fix and touches no file; a temp root or a temp `HOME` passes (FRM-148, 1 Dec: a test's root never reached x and the real store went to the trash)
 - ✅ every handoff caller goes through `x handoff`
-  - given the two plugin-x handoff skills, `CST-SPEC.md`, the `x-cloud-chat` handoff tools and the x-ray raycast command
+  - given the two plugin-x handoff skills, `CST-SPEC.md` and the x-ray raycast command
   - when they list, peek, ingest, write or delete
   - then each one calls `x handoff … --json`; the node store script is gone
   - decision: the raycast command is renamed `handoff` with the rest — it carries no hotkey, so nothing was orphaned (dima's screenshot, via clio, 2026-10-07)
@@ -785,7 +785,7 @@
   - given a tree its marketplace does not read, then the plan refuses: nothing is written and nothing refreshed
   - decision: `bun run plugin:release` retired into this verb (FRM-359); its moved-since status and the cloud chat symlink audit did not move
   - given an install that stays at the old version, then it exits 1 naming the version claude reports — also when a dir for the new version is already in the cache
-  - given a plugin not installed from a marketplace (the mods load `@inline`, `x-cloud-chat`'s marketplace is never added), then it bumps only and runs nothing
+  - given a plugin not installed from a marketplace (the mods load `@inline`), then it bumps only and runs nothing
   - given a name no plugin carries, then exit 2 lists the names that exist
 - ⬜ `x plugin bump` and `x lane commit --bump` name the live sessions on an older copy (FRM-436)
   - given live sessions in the registry, when the install is read back, then the envelope's `older` lists each one whose copy is not the new version, and the reload line names them

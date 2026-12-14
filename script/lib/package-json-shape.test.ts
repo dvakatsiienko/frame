@@ -92,7 +92,7 @@ describe('finding the manifests', () => {
             'pnpm-workspace.yaml': [
                 'packages:',
                 '  - apps/*',
-                "  - 'home/.claude/mcp-x-cloud-chat'",
+                "  - 'tools/cli'",
                 '  - "!apps/ignored"',
                 '',
                 'minimumReleaseAgeExclude:',
@@ -103,10 +103,7 @@ describe('finding the manifests', () => {
 
         // The exclude list holds a package NAME, not a path. Reading every "- "
         // line would swallow it and look for a package.json that never existed.
-        expect(readWorkspaceGlobs(root)).toEqual([
-            'apps/*',
-            'home/.claude/mcp-x-cloud-chat',
-        ]);
+        expect(readWorkspaceGlobs(root)).toEqual(['apps/*', 'tools/cli']);
     });
 
     it('fans out dir/* and takes an exact path as written', () => {

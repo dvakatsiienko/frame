@@ -11,8 +11,8 @@ when:
 
 ## core
 
-- the surfaces: `cc` (the mac cli, loads everything), clio (cc in ~/frame/_clio + her barrel), Code-tab sessions (cc from the desktop + desktop-only MCP servers injected once at creation, never for `--bg` or a resume), `cloud code` (no ~/.claude, no plugin-x, the repo's AGENTS.md only), `cloud-chat` (the Claude app: the x-cloud-chat plugin, no rules/, hooks or root CLAUDE.md)
-- memory per surface: cc files; cloud chat `memory_*` entries through `x-cloud-chat:memory-update`; cloud none; a Projects mount is read by cloud threads only
+- the surfaces: `cc` (the mac cli, loads everything), clio (cc in ~/frame/_clio + her barrel), Code-tab sessions (cc from the desktop + desktop-only MCP servers injected once at creation, never for `--bg` or a resume), `cloud code` (no ~/.claude, no plugin-x, the repo's AGENTS.md only), `cloud-chat` (the Claude app: no rules/, hooks or root CLAUDE.md)
+- memory per surface: cc files; cloud chat `memory_*` entries; cloud none; a Projects mount is read by cloud threads only
 - who reaches whom: SendMessage reaches local, `--bg` and Code-tab sessions both ways; a cloud session takes a steer only as `claude -p "<msg>" --cloud <id>` and never messages back; a Projects coordinator cannot reach the mac
 - «harness» is reserved for the FRM-43 thread; `CLAUDE_CONFIG_DIR` is rejected for isolation (it leaks four ways)
 
@@ -50,11 +50,8 @@ since.
 - **`cloud code`** — `claude --cloud` on an Anthropic VM: no `~/.claude`, no `plugin-x`, the repo's
   `AGENTS.md` only. Procedure: `x:crew-cloud`.
 - **Claude Code Projects** — a coordinator plus threads; see [Projects](#projects).
-- **`cloud-chat`** — the Claude app's cowork side (merged with chat 2026-09-16). Gets the `x-cloud-chat` plugin, whose
-  skills are symlinks into `plugin-x`; no `rules/`, no hooks, no output styles, no root `CLAUDE.md`
-  **[verified 2026-08-15]**. `bun run cloud-chat:plugin-sync` reds when the installed copy drifts from the repo.
-  - skills reach it only through this plugin: the 2026-07-28 MCP skills extension does not load from a `claude_desktop_config.json` server like `x-cloud-chat` (code.claude.com/docs/en/mcp, read 2026-11-29), and plugin x itself is refused here for its top-level `bin/` **[research 2026-11-29, FRM-719; a probe pending]**
-  - the plugin updates only when Dima reopens the app or presses «Refresh plugin» after a push **[Dima, 2026-11-29]**; the installed copy once sat 4 days behind
+- **`cloud-chat`** — the Claude app's cowork side (merged with chat 2026-09-16). No `rules/`, no hooks, no output styles, no root `CLAUDE.md`
+  **[verified 2026-08-15]**.
   - from iOS/iPadOS, every thread type reaches the `x` skills even with the desktop app closed;
     `--remote-control` sessions are usable from the phone **[verified by Dima, 2026-08-26]**
 
@@ -63,8 +60,7 @@ since.
 - `cc` — file-based: `~/.claude/projects/<slug>/memory/` + `MEMORY.md`; clio's barrel lives in
   `~/frame/_clio/memory/`. Agent + Dima edit.
 - `cloud-chat` — global memory entries the agent writes through `memory_write` / `memory_str_replace` /
-  `memory_append` / `memory_delete`; every write goes through `x-cloud-chat:memory-update` **[docs: the
-  skill]**. Larger context still arrives through handoff CSTs.
+  `memory_append` / `memory_delete`. Larger context still arrives through handoff CSTs.
 - `cloud code` — none of its own.
 - Projects — a file mount (`/tmp/claude/memory/team/silo`, `MEMORY.md` index) read by cloud threads
   only; a local thread never sees it **[verified 2026-10-05]**.
@@ -130,7 +126,7 @@ since.
 ## Desktop Commander
 
 - installed as the synced plugin `desktop-commander@synced` (not a desktop extension); the app's
-  `localMcpBridge` advertises its 26 tools and `x-cloud-chat`'s 13 to the device bridge **[verified
+  `localMcpBridge` advertises its 26 tools to the device bridge **[verified
   2026-10-05]**
 - config: `~/.claude-server-commander/config.json`, read and written by DC's own `get_config` /
   `set_config_value`; the README says to change it from a separate chat, because an agent blocked by

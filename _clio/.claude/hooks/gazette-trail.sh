@@ -10,5 +10,3 @@ out="$dir/_trail.md"
     awk '/^## trail/{f=1;next} f&&/^## /{f=0} f' "$g" | sed '/^$/d'
   done
 } > "$out"
-# the cloud-chat snapshot rides the same moment: every gazette post is a halt, and the compile is ~1 s.
-bun "$HOME/frame/script/skill-clio-mode-snapshot.ts" >/dev/null || echo "🚨 FAIL · cloud-chat clio-mode snapshot did not build (script/skill-clio-mode-snapshot.ts)" >&2

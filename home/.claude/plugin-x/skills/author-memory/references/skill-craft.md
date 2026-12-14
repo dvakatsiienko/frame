@@ -19,8 +19,7 @@ refresh-when: the skill listing budget mechanics change, or `writing-for-agents`
 - argument placeholders
 - evals
 
-conventions for the skills in `home/.claude/plugin-x/skills/`. `cloud-chat` reads the same files: `home/.claude/plugin-x-cloud-chat/` symlinks into them and ships as the `x-cloud-chat` plugin, so a skill is written once. **a new `x:*` skill asks the cloud chat question at create time**: `plugin-x-cloud-chat` is a curated symlink set, so a skill reaches cloud chat only by `ln -s ../../plugin-x/skills/<name>` in `plugin-x-cloud-chat/skills/` plus a bump of both plugins.
-
+conventions for the skills in `home/.claude/plugin-x/skills/`.
 📌 **a plugin runs from its cache copy, so everything its `bin/` and skills import lives inside the plugin dir** — outside it the import dies with `ERR_MODULE_NOT_FOUND` (`script/lib/plugin-bin-imports.test.ts` checks the bins).
 
 claim tags: **[measured]** on this machine · **[read]** docs or a practitioner · **[inferred]** our judgment.

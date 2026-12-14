@@ -1,6 +1,6 @@
 # CST-SPEC — Continuation State Transfer
 
-Single definition of a CST, consumed by every handoff frontend (`cc` `handoff*` skills, the `mcp-x-cloud-chat` server for `cloud-chat`). Edit here, never fork the text.
+Single definition of a CST, consumed by every handoff frontend (`cc` `handoff*` skills). Edit here, never fork the text.
 
 A CST is a machine-optimized context package one thread produces so another thread — in any frontend — behaves indistinguishably like a continuation of it at a fraction of the tokens. It is NOT a summary: it is an *upgraded compaction*, expanded with specific attention to the data that naive summaries lose.
 
@@ -79,13 +79,12 @@ Compress the **language**, never the substance. Telegraphic fragments are fine. 
 📌 **The mechanics live in one door: `x handoff`** (`list`, `peek`, `ingest`, `write`, `delete`).
 Filename grammar, permissions, the audience gate, age flagging, the replace — it owns all of it,
 and every frontend calls it rather than re-deriving it: the `cc` `handoff` and `handoff-ingest`
-skills directly, `cloud-chat` through the `x-cloud-chat` mcp server's adapters, dima through the raycast `handoff`
+skills directly, dima through the raycast `handoff`
 command. sline keeps its own read-only glob for the pending count. `x handoff <verb> --help`
 prints the flags. This section says what the rules MEAN; x is what they ARE, and on a
 disagreement about mechanics x wins.
 
-📌 **Where an `x-cloud-chat` tool exists for an act, it wins over a shell performing the same act.**
-📌 Skill prefixes follow the plugin name per surface — `x:` on `cc`, `x-cloud-chat:` on `cloud-chat`. Cross-refs
+📌 Skill prefixes follow the plugin name — `x:` on `cc`. Cross-refs
 in skill bodies use bare skill names; translate with your own prefix.
 
 - **Filename** — `<for>--<lane>--<topic>--by-<author>--<utc-ts>[-shared].md`. Fields are cut on

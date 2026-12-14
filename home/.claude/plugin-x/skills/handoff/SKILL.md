@@ -6,8 +6,7 @@ description: Load on /handoff with any argument shape — focus, spawn, «sessio
 
 # Handoff (sender)
 
-**lane** — `cloud-chat`: `x-cloud-chat__handoff_save` (+ `_supersede`, `_list`, `_peek`, `_delete`) · `cc`:
-`x handoff`, below. Both doors run the same rules — the `x-cloud-chat` tools shell out to `x handoff`.
+**lane** — `cc`: `x handoff`, below.
 
 Produce a CST per [CST-SPEC.md](../../CST-SPEC.md) — read it first; it defines sections,
 calibration, and the store's semantics. This skill adds the Claude Code sender mechanics.

@@ -76,11 +76,8 @@ export const treeRoster: readonly RouterSkill[] = Object.entries(
  */
 export function rosterFrom(listing: ReadonlyMap<string, string>) {
     const own = new Set(treeRoster.map((s) => s.name));
-    // `x-cloud-chat:<s>` is cowork's copy of `x:<s>`: two names for one procedure split the Choice
-    const asTree = (name: string) => name.replace(/^x-cloud-chat:/, 'x:');
-    const isTwin = (name: string) =>
-        own.has(asTree(name)) || /^(x|clio):/.test(name);
-    const listed = new Set([...listing.keys()].map(asTree));
+    const isTwin = (name: string) => own.has(name) || /^(x|clio):/.test(name);
+    const listed = new Set(listing.keys());
     const others = [...listing]
         .filter(([name]) => !isTwin(name))
         .map(([name, description]) => ({

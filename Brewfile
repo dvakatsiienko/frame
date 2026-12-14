@@ -85,7 +85,7 @@ brew "freeze"                    # charm code/terminal shots → png; FRM-284 sh
 brew "sequin"                    # charm's ansi decoder — `… | sequin` shows what a tui redraw really printed
 brew "gifski"                    # high-quality gif encoder for browser recordings
 brew "yt-dlp"
-brew "whisper-cpp"               # local speech-to-text — mcp-x-cloud-chat transcripts pipeline calls it
+brew "whisper-cpp"               # local speech-to-text
 brew "poppler"                   # PDF tooling
 brew "typst"                     # draws dima's cv.pdf (lookout, cv/)
 

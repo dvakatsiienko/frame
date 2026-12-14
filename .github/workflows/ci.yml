@@ -67,8 +67,8 @@ jobs:
       - name: Typecheck
         run: bun run typecheck
 
-      # x is go, on a newer go than sline's. its toolchain comes before the vitest run: the x-cloud-chat
-      # handoff tools are tested against a built x, which the x shim compiles on first call
+      # x is go, on a newer go than sline's. its toolchain comes before the vitest run: tests
+      # run against a built x, which the x shim compiles on first call
       - uses: actions/setup-go@v7
         with:
           go-version-file: x/go/go.mod

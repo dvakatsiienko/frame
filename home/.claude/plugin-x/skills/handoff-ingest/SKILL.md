@@ -5,8 +5,7 @@ description: Load on /handoff-ingest or "grab/pull/ingest handoff" — bare, a t
 
 # Handoff-ingest (requester)
 
-**lane** — `cloud-chat`: `x-cloud-chat__handoff_ingest` (+ `_list`, `_peek` to look first) · `cc`:
-`x handoff`, below.
+**lane** — `cc`: `x handoff`, below.
 
 Ingest a CST per [CST-SPEC.md](../../CST-SPEC.md) — read it first; its Ingest section is the
 consumer contract (silent ingest, ≤2-line confirmation, META first-acts before anything else,

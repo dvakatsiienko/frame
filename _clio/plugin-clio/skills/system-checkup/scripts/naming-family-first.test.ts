@@ -25,7 +25,7 @@ test('two names sharing a last word are no family yet', () => {
 
 test('a script list keeps its member tails: three lone heads on one verb pass', () => {
     expect(
-        breaches(list(['mcp:build', 'sline:build', 'chords:build'], ':')),
+        breaches(list(['tool:build', 'sline:build', 'chords:build'], ':')),
     ).toEqual([]);
 });
 

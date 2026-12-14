@@ -51,7 +51,7 @@ func planBump(tree, name string) (bumpTarget, string, error) {
 	if b.market, root, err = marketOf(tree, dir); err != nil || b.market == "" {
 		return b, step + ", no marketplace lists it: a bump only", err
 	}
-	// a listing is not an install: the mods load @inline and x-cloud-chat's marketplace is never added
+	// a listing is not an install: the mods load @inline, so no marketplace holds an install
 	installed, err := installedPlugins()
 	if err != nil {
 		return b, "", err
