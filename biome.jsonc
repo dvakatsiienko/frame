@@ -62,6 +62,12 @@
     ]
   },
 
+  // with a turbo.json present this rule asks every env read be a turbo task input; frame's env reads are runtime knobs of
+  // scripts and test fixtures, and its push tasks key on their own vars in turbo.json (FRM-740), so the rule only misfires here
+  "linter": {
+    "rules": { "suspicious": { "noUndeclaredEnvVars": "off" } }
+  },
+
   "overrides": [
     {
       // cc mods import `claude-code` (and `claude-code/testing`), a module the engine provides at load; no manifest can declare it.
