@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-14T13:20:15Z'
+updated_date: '2026-12-14T14:30:17Z'
 labels:
   - s
   - clio-main
@@ -18,16 +18,17 @@ ordinal: 1000
 <!-- AC:BEGIN -->
 - [ ] #1 f268 siesta-gate: after 2 h with no full wishkeeper read, a reminder; I pick the point (his o7 steer 13:05) — parked: 2026-12-14
 - [ ] #2 f269 tilde (FRM-368): my part 2, the coordination half in x:crew-lead and the recipe section, beside codie — parked: 2026-12-14
-- [ ] #3 f267 keep hot long probe (t1jz): read pings.sh after 17:15, expect 5 pings then none, then hc kill t1jz — on: 2026-12-14 — parked: 2026-12-14
-- [ ] #4 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
-- [ ] #5 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
-- [ ] #6 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
-- [ ] #7 f221 📅 FRM-730 trial: thread resume a fortnight on, his verdict (adopt, shrink or delete) — on: 2026-12-15
-- [ ] #8 f217 📅 slice trial: at most two slices a pr (W2601), read its effect on merges at the halt — on: 2026-12-16
-- [ ] #9 f227 🦥 FRM-697 glide rethink: the shape-idea grill with dima — later: dima 18:10 («later, not in the mood right now»)
-- [ ] #10 f253 🦥 vellum (FRM-614): after the cv website, or after trophy-sys — later: dima 12:45
-- [ ] #11 f254 🦥 board redraws: frozen until vellum draws them (FRM-614) — later: dima 12:46
-- [ ] #12 f260 🦥 Mac overload hunt: Spotlight under real load, then the paused-sessions test (FRM-525) — later: dima 12:46
+- [ ] #3 f270 Duet parse jobs (desktop memory grooms): queue each here as it lands, solve in order, never at once — with: dima 16:30
+- [ ] #4 f267 keep hot long probe (t1jz): read pings.sh after 17:15, expect 5 pings then none, then hc kill t1jz — on: 2026-12-14 — parked: 2026-12-14
+- [ ] #5 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
+- [ ] #6 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
+- [ ] #7 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
+- [ ] #8 f221 📅 FRM-730 trial: thread resume a fortnight on, his verdict (adopt, shrink or delete) — on: 2026-12-15
+- [ ] #9 f217 📅 slice trial: at most two slices a pr (W2601), read its effect on merges at the halt — on: 2026-12-16
+- [ ] #10 f227 🦥 FRM-697 glide rethink: the shape-idea grill with dima — later: dima 18:10 («later, not in the mood right now»)
+- [ ] #11 f253 🦥 vellum (FRM-614): after the cv website, or after trophy-sys — later: dima 12:45
+- [ ] #12 f254 🦥 board redraws: frozen until vellum draws them (FRM-614) — later: dima 12:46
+- [ ] #13 f260 🦥 Mac overload hunt: Spotlight under real load, then the paused-sessions test (FRM-525) — later: dima 12:46
 <!-- AC:END -->
 
 ## Implementation Notes
