@@ -4,7 +4,7 @@ title: 'tomorrow: the inbox leftovers from 13 Dec'
 status: open
 assignee: []
 created_date: '2026-12-13T16:45:45Z'
-updated_date: '2026-12-14T09:01:36Z'
+updated_date: '2026-12-14T09:06:00Z'
 labels:
   - s
 dependencies: []
@@ -51,4 +51,6 @@ PK-498:W7 (2026-12-14 02:28, dima, on «the log export now carries the cost of e
 11:01 W6 settled: dima 11:00, «drop reminder about evergreen completely, let evergreen run naturally»: nothing kept, evergreen runs by its own schedule; W4 lives in FRM-740 (W2876); W7 answered 10:57
 
 11:01 W1 done: Duet's line in rules/fleet-identity.md (his o2 tick)
+
+11:05 stays: 06c75e45 closed only W1 (Duet's identity line); open: W2 hook usage read, W3 cv next build --analyze peek, lines 1–9 (Duet's 30 lines check; smn, quill, meal prep with dima)
 <!-- SECTION:NOTES:END -->
