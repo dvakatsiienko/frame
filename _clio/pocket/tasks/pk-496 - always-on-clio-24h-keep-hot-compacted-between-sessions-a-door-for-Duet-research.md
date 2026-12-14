@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-13T12:47:11Z'
-updated_date: '2026-12-14T15:05:17Z'
+updated_date: '2026-12-14T19:34:24Z'
 labels:
   - s
 dependencies: []
@@ -61,4 +61,9 @@ PK-496:W8 (2026-12-14 02:34, dima): tomorrow night clio stays parked with keep h
 16:50 research landed: ~/frame/.scratch/always-on/{opus,exa,parallel}.md; headline: idle pings ~$0.25–2/day at API list prices (estimate), cc already idle-compacts at ~54 min over 200K; ranked practices in opus.md § Ranked; next: the 24 h trial plan with dima
 
 PK-496:W9 (2026-12-14 16:52, dima): a small habit for the 24 h clio, v1, in a memory leaf: whenever I ask you to stay overnight, always compact first; keep hot pings are cheap.
+
+PK-496:W10 (2026-12-14 21:32, dima): the boot and the halt were sharpened without 24 h mode in mind; both must work with it and without it: a fresh start without 24 h mode boots and halts as usual.
+PK-496:W11 (2026-12-14 21:32, dima): in 24 h mode the halt properly finishes every running activity, then clio moves into a kind of watch mode; what she does there is not designed yet, we are probing it.
+PK-496:W12 (2026-12-14 21:32, dima): a boot from 24 h mode (I come back in the morning after an overnight stay) moves clio from 24 h mode into day mode, when we run the lanes; the boot is adaptive.
+PK-496:W13 (2026-12-14 21:32, dima): tomorrow: you start tilde and the herdr lane to finish them, and you and I tweak your halt and boot to work with and without 24 h mode.
 <!-- SECTION:NOTES:END -->
