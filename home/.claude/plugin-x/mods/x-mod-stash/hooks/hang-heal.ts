@@ -98,7 +98,7 @@ export async function takeHangEvents($: EngineInterface, view: ViewDoors) {
         const isStale = age >= STALE_MS;
         if (isStale && !isStaleTold) {
             await addNotes($, owner, [
-                `🩺 hang-heal's watcher is down: its last tick was ${Math.round(age / 60_000)} min ago, so nothing stuck is seen; restart it: launchctl kickstart -k gui/$(id -u)/com.dima.x-hang-heal`,
+                `🩺 hang-heal's watcher is down: its last tick was ${Math.round(age / 60_000)} min ago, so nothing stuck is seen; restart it, loaded or not: launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.dima.x-hang-heal.plist; launchctl kickstart -k gui/$(id -u)/com.dima.x-hang-heal`,
             ]);
             await $.store.set(HANG_WAKE + owner, true);
         }
