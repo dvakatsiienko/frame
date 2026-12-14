@@ -12,6 +12,26 @@
     ],
     "globalPassThroughEnv": ["TMPDIR"],
     "tasks": {
+        "//#gate:test-clio": {
+            "cache": false,
+            "description": "clio's own scripts and skills; uncached until the proof passes for it",
+            "inputs": [
+                "_clio/**",
+                "!_clio/pocket/**",
+                "!_clio/gazette/**",
+                "script/**",
+                "home/.claude/**",
+                "schedule/jobs/**",
+                "vitest.config.ts",
+                "tsconfig.json",
+                "script/turbo-vitest.ts",
+                "script/lib/turbo-tasks.ts",
+                "package.json",
+                "!**/node_modules/**",
+                "!**/.turbo/**",
+                "!**/__pycache__/**"
+            ]
+        },
         "//#gate:test-gate-tools": {
             "description": "the gate scripts' own tests: the commit and push queue, the vm runner, the cpu budget, the index copy, the push twin",
             "inputs": [
@@ -20,7 +40,6 @@
                 "script/lib/memory-only.sh",
                 "script/{gate-queue,test-vm-go,test-cpu-budget,test-commit,index-run,runner-twin,git-slim}.sh",
                 "script/test-cpu-budget.tsv",
-                "script/turbo-vitest.ts",
                 "home/.claude/shelf/hooks/**",
                 "!home/.claude/shelf/hooks/**/*.test.ts",
                 "home/.zshenv",
@@ -28,12 +47,49 @@
                 "lefthook.yaml",
                 "vitest.config.ts",
                 "tsconfig.json",
+                "!**/__pycache__/**",
+                "script/turbo-vitest.ts",
+                "script/lib/turbo-tasks.ts",
+                "package.json"
+            ]
+        },
+        "//#gate:test-herdr": {
+            "cache": false,
+            "description": "herdr's desktop mods and their skill scripts; uncached until the proof passes for it",
+            "inputs": [
+                "home/.config/herdr-app/**",
+                "herdr/**",
+                "home/.claude/plugin-x/**",
+                "script/lib/**",
+                "vitest.config.ts",
+                "tsconfig.json",
+                "script/turbo-vitest.ts",
+                "script/lib/turbo-tasks.ts",
+                "package.json",
+                "!**/node_modules/**",
+                "!**/.turbo/**",
+                "!**/__pycache__/**"
+            ]
+        },
+        "//#gate:test-mods": {
+            "cache": false,
+            "description": "the vitest files beside the cc mods, which read the mods by path; uncached until the proof passes for it",
+            "inputs": [
+                "home/.claude/plugin-x/mods/**",
+                "!home/.claude/plugin-x/mods/**/*.md",
+                "vitest.config.ts",
+                "tsconfig.json",
+                "script/turbo-vitest.ts",
+                "script/lib/turbo-tasks.ts",
+                "package.json",
+                "!**/node_modules/**",
+                "!**/.turbo/**",
                 "!**/__pycache__/**"
             ]
         },
         "//#gate:test-rest": {
             "cache": false,
-            "description": "every vitest file no cached task runs; uncached until its inputs are proven"
+            "description": "every vitest file no other push task names; uncached, its inputs the whole tree"
         },
         "//#gate:test-sline": {
             "description": "sline's go tests, on the mac",

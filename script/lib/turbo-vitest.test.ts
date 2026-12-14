@@ -27,10 +27,10 @@ test('a version turbo keys on, unset, refuses the run and names it', () => {
     ]);
 });
 
-test('a task turbo.json does not name refuses, listing the tasks', () => {
+test('a task no package.json script names refuses, listing the tasks', () => {
     const got = run('gate:test-none', keys);
     expect([got.status, got.stderr]).toEqual([
         2,
-        expect.stringContaining('gate:test-gate-tools, gate:test-rest'),
+        'turbo-vitest: name a task: gate:test-gate-tools, gate:test-herdr, gate:test-clio, gate:test-mods, gate:test-rest\n',
     ]);
 });

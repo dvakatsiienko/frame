@@ -219,7 +219,7 @@ describe('runner-twin', () => {
             argsOf(context.dir).trim(),
             readFileSync(join(context.dir, 'cache-dir'), 'utf8'),
         ]).toEqual([
-            'run gate:test-gate-tools gate:test-x-go gate:test-sline gate:test-rest --output-logs=errors-only --concurrency=2',
+            'run gate:test-gate-tools gate:test-x-go gate:test-sline gate:test-herdr gate:test-clio gate:test-mods gate:test-rest --continue --output-logs=errors-only --concurrency=2',
             join(realpathSync(context.repo), '.turbo/cache'),
         ]);
     });

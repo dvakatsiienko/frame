@@ -1,11 +1,12 @@
-// one push task's vitest run, its files read from turbo.json: a cached task runs the test files its inputs list, and
-// `gate:test-rest` runs every other file; the run takes an empty HOME and CI=1 itself, so a run by hand stores no green
-// this mac's own files made, and it refuses with a version turbo keys on unset (FRM-740)
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+// one push task's vitest run: a task runs the test files its package.json script names, `gate:test-rest` every other file
+// (script/lib/turbo-tasks.ts); the run takes an empty HOME and CI=1 itself, so a run by hand stores no green this mac's own
+// files made, and it refuses with a version turbo keys on unset (FRM-740)
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const REST = 'gate:test-rest';
+import { REST, filesOf, vitestTasks } from './lib/turbo-tasks.ts';
+
 const KEYS = [
     'X_TURBO_GO',
     'X_TURBO_BUN',
@@ -21,15 +22,20 @@ if (unset.length) {
     );
     process.exit(2);
 }
-const tasks = testFilesByTask();
+const root = process.cwd();
+const tasks = vitestTasks(root);
 if (!task || (task !== REST && !tasks.has(task))) {
     console.error(
         `turbo-vitest: name a task: ${[...tasks.keys(), REST].join(', ')}`,
     );
     process.exit(2);
 }
-const files = task === REST ? [] : (tasks.get(task) ?? []);
-const others = task === REST ? [...tasks.values()].flat() : [];
+// absolute paths: vitest reads a path as a substring filter, and `script/` also ran `_clio/script`
+const files =
+    task === REST
+        ? []
+        : filesOf(tasks.get(task) ?? [], root).map((f) => join(root, f));
+const others = task === REST ? filesOf([...tasks.values()].flat(), root) : [];
 const home = mkdtempSync(join(tmpdir(), 'turbo-vitest-home.'));
 const cache = mkdtempSync(join(tmpdir(), 'turbo-vitest-cache.'));
 const run = Bun.spawnSync(
@@ -56,33 +62,3 @@ Bun.spawnSync(['chmod', '-R', 'u+w', home]);
 rmSync(home, { force: true, recursive: true });
 rmSync(cache, { force: true, recursive: true });
 process.exit(run.exitCode ?? 1);
-
-// every root task of turbo.json whose script runs this file, bar the rest, to the test files its inputs match
-function testFilesByTask() {
-    const config = JSON.parse(readFileSync('turbo.json', 'utf8')) as {
-        tasks: Record<string, { inputs?: string[] }>;
-    };
-    const { scripts } = JSON.parse(readFileSync('package.json', 'utf8')) as {
-        scripts: Record<string, string>;
-    };
-    const byTask = new Map<string, string[]>();
-    for (const [id, spec] of Object.entries(config.tasks)) {
-        const name = id.replace(/^\/\/#/, '');
-        if (name === REST || !scripts[name]?.includes('script/turbo-vitest.ts'))
-            continue;
-        const inputs = spec.inputs ?? [];
-        const skipped = inputs
-            .filter((glob) => glob.startsWith('!'))
-            .map((glob) => new Bun.Glob(glob.slice(1)));
-        const tests = inputs
-            .filter((glob) => !glob.startsWith('!'))
-            .flatMap((glob) => [...new Bun.Glob(glob).scanSync({ dot: true })])
-            .filter(
-                (path) =>
-                    /\.test\.tsx?$/.test(path) &&
-                    !skipped.some((skip) => skip.match(path)),
-            );
-        byTask.set(name, [...new Set(tests)].sort());
-    }
-    return byTask;
-}

@@ -111,11 +111,14 @@
         "fleet-chrome:start": "./script/fleet-chrome-start.sh",
         "fleet-chrome:tab": "bun script/fleet-chrome-tab.ts",
         "shift:checkup": "bun ./script/shift-checkup.ts",
-        "gate:test-gate-tools": "bun script/turbo-vitest.ts gate:test-gate-tools",
+        "gate:test-gate-tools": "bun script/turbo-vitest.ts gate:test-gate-tools 'script/lib/{gate-queue,gate-queue-order,gate-queue-order-wrapped,gate-queue-line,gate-queue-cpu,test-vm-go,test-vm-go-leg,test-cpu-budget,test-commit,index-run,runner-twin,git-slim}.test.ts'",
         "gate:test-rest": "bun script/turbo-vitest.ts gate:test-rest",
         "turbo": "bash script/turbo.sh",
         "gate:test-x-go": "bash script/turbo-go.sh x-go",
-        "gate:test-sline": "bash script/turbo-go.sh sline"
+        "gate:test-sline": "bash script/turbo-go.sh sline",
+        "gate:test-herdr": "bun script/turbo-vitest.ts gate:test-herdr 'home/.config/herdr-app/**/*.test.{ts,js}' 'herdr/**/*.test.ts' 'home/.claude/plugin-x/skills/herdr/scripts/*.test.ts'",
+        "gate:test-clio": "bun script/turbo-vitest.ts gate:test-clio '_clio/**/*.test.ts'",
+        "gate:test-mods": "bun script/turbo-vitest.ts gate:test-mods 'home/.claude/plugin-x/mods/*.test.{ts,tsx}'"
     },
     "dependencies": {
         "zx": "8.8.5"
