@@ -900,6 +900,7 @@
   - given a thread `busy` with no tool call open, when its transcript takes no write for 10 min, then one `hang` event; a background shell after the turn (`shell`) is no hang
   - given one tool call open 30 min, then one `tool` hint, never a hang, and one more for the next long call; given the transcript ends on the same call 5 times in a row, then one `loop` hint for that run
   - given a thread seen alive, when its process ends with its registry entry left behind, then one `crash` event, named from the watcher's memory when x's refresh already dropped its record; an entry never seen alive is history, a pid now running another process is dead, and an old entry beside its resumed session is no crash
+  - given that crash is a member's with a lane open (its record names a ticket or a lane, and a coordinator), then one `resume-due` event asks its coordinator to resume it, who does; a third crash inside the hour sends `resume-due` to dima instead, never resumed (FRM-696 slice A)
   - given a boot after the last tick, then crashes are not counted, nothing is resumed, and one `reboot` event names the members that were open
   - given a tick more than 3 min after the last (a sleep), then no age counts from before it
   - given a hold x-mod-stash's parked wake found (`~/.claude/shelf/parked-holds/<owner>.json`), then one `parked` event with the mod's own text, to the clio that found it, told again only after the member's state moved; a file its clio stopped rewriting 5 min ago is skipped

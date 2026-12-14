@@ -51,6 +51,8 @@ type hangRow struct {
 	Told []string `json:"told,omitempty"`
 	// the first call of the run a loop hint last named, so one run of calls is told once
 	LoopTold string `json:"loopTold,omitempty"`
+	// the resumes asked for this thread inside the last hour, in ms
+	Resumes []int64 `json:"resumes,omitempty"`
 }
 
 type hangStatus struct {
@@ -173,7 +175,8 @@ func hangStep(prev hangStatus, seen []hangSeen, parked []parkedHolds, now, boot 
 			continue
 		}
 		r := hangRow{SID: s.SID, Pid: s.Pid, Name: cmp.Or(s.Record.Display, s.Name), Role: s.Record.Role, Coordinator: s.Record.Coordinator,
-			Lane: s.Record.Lane, Ticket: s.Record.Ticket, LastWrite: s.Tail.LastWrite, LoopTold: old.LoopTold}
+			Lane: s.Record.Lane, Ticket: s.Record.Ticket, LastWrite: s.Tail.LastWrite, LoopTold: old.LoopTold,
+			Resumes: slices.DeleteFunc(slices.Clone(old.Resumes), func(at int64) bool { return now-at >= hourMs })}
 		if !s.Alive {
 			// a dead entry nobody saw alive, or one a reboot left, is history, never a crash
 			if !had || rebooted {
@@ -183,6 +186,7 @@ func hangStep(prev hangStatus, seen []hangSeen, parked []parkedHolds, now, boot 
 			if old.State != "crash" {
 				r.Since, r.Told = now, nil
 				say("crash", false, r, r.Name+" is gone: its process ended with its registry entry left behind")
+				hangResumeDue(&r, now, say)
 			}
 			next.Rows = append(next.Rows, r)
 			continue
@@ -207,6 +211,27 @@ func hangStep(prev hangStatus, seen []hangSeen, parked []parkedHolds, now, boot 
 	}
 	events = append(events, hangTellParked(&next, parked, now, k)...)
 	return next, events
+}
+
+const (
+	hourMs = int64(time.Hour / time.Millisecond)
+	// a crashed lane member's coordinator is asked to resume it this many times an hour; past it dima hears instead
+	resumesPerHour = 2
+)
+
+// a lane member's crash asks its coordinator for one resume, who resumes it; the watcher never does (FRM-696)
+func hangResumeDue(r *hangRow, now int64, say func(string, bool, hangRow, string)) {
+	lane := cmp.Or(r.Ticket, r.Lane)
+	if r.Coordinator == "" || lane == "" {
+		return
+	}
+	if len(r.Resumes) >= resumesPerHour {
+		toDima := hangRow{SID: r.SID, Name: r.Name, Role: r.Role}
+		say("resume-due", false, toDima, fmt.Sprintf("%s crashed a third time inside the hour with %s open: not resumed, yours to look at", r.Name, lane))
+		return
+	}
+	r.Resumes = append(r.Resumes, now)
+	say("resume-due", false, *r, fmt.Sprintf("%s is gone with %s open: resume it once from its transcript", r.Name, lane))
 }
 
 // what a live thread's state tells this tick, each kind once a stretch; a loop is told once a run of calls

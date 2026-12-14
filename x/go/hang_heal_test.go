@@ -121,8 +121,8 @@ func TestHangStepCrashIsAMemberSeenAliveThenGone(t *testing.T) {
 		s.Alive = now < t0+2*minuteMs
 		return []hangSeen{s}
 	}))
-	if got != "crash→clio-main" {
-		t.Fatalf("events %q, want one crash", got)
+	if got != "crash→clio-main resume-due→clio-main" {
+		t.Fatalf("events %q, want one crash and its resume", got)
 	}
 	never := kinds(tickFor(t, 5, func(int64) []hangSeen {
 		s := member("idle")
@@ -237,7 +237,7 @@ func TestHangStepCrashOutlivesItsRecordAndItsResume(t *testing.T) {
 				s.Alive, s.Record = false, nil
 			}
 			return []hangSeen{s}
-		}, "crash→clio-main"},
+		}, "crash→clio-main resume-due→clio-main"},
 		{"a resume under a new pid leaves the old entry: no crash, every tick", func(now int64) []hangSeen {
 			old := member("idle")
 			old.Alive = now < t0+2*minuteMs
@@ -253,6 +253,42 @@ func TestHangStepCrashOutlivesItsRecordAndItsResume(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			if got := kinds(tickFor(t, 5, c.seen)); got != c.want {
+				t.Fatalf("events %q, want %q", got, c.want)
+			}
+		})
+	}
+}
+
+// FRM-696 exit 2: a lane member's crash asks its coordinator for one resume, twice an hour; the third goes to dima
+func TestHangStepAsksAResumeTwiceAnHourThenDima(t *testing.T) {
+	t.Parallel()
+	// alive, then gone for 3 minutes, its coordinator resuming it under the same id, every `every` minutes
+	crashing := func(every int64, laneOpen bool) func(now int64) []hangSeen {
+		return func(now int64) []hangSeen {
+			s := member("idle")
+			if !laneOpen {
+				s.Record.Ticket = ""
+			}
+			s.Alive = (now-t0)/minuteMs%every < every-3
+			return []hangSeen{s}
+		}
+	}
+	const resumed = "crash→clio-main resume-due→clio-main"
+	cases := []struct {
+		name    string
+		minutes int
+		seen    func(now int64) []hangSeen
+		want    string
+	}{
+		{"three crashes inside the hour: two resumes, the third to dima", 35, crashing(12, true),
+			resumed + " " + resumed + " crash→clio-main resume-due→dima"},
+		{"crashes an hour apart: each one resumed", 210, crashing(70, true), resumed + " " + resumed + " " + resumed},
+		{"a member with no lane open: the crash alone", 15, crashing(12, false), "crash→clio-main"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			if got := kinds(tickFor(t, c.minutes, c.seen)); got != c.want {
 				t.Fatalf("events %q, want %q", got, c.want)
 			}
 		})
