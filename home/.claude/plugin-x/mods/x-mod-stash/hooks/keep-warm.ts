@@ -47,6 +47,8 @@ const loaded = () => ({
     // the armed 🔥 timer's token: a turn start, a newer ping or a quit takes it over, so an older timer never fires
     hotRun: {},
     isWaker: false,
+    // the keep-hot pings since the last real turn ended; at HOT_PINGS_IN_ROW the thread cools
+    pingsInRow: 0,
     // a poll during a press would read the store before its write lands and undo it, so load and followHot sit it out
     pressing: 0,
 });
@@ -434,6 +436,9 @@ export async function prepareTurn(view: ViewDoors) {
     return state.afk;
 }
 
+// a parked thread stays warm about 5 h: six pings cost about one rewrite of its cache (a read is 0.1×, a write 1.25×)
+const HOT_PINGS_IN_ROW = 6;
+
 export async function armHot($: EngineInterface, view: ViewDoors) {
     const mine = {};
     state.hotRun = mine;
@@ -442,22 +447,41 @@ export async function armHot($: EngineInterface, view: ViewDoors) {
     const since =
         state.hot?.since ??
         ((await isAfkWarm($)) ? (turn.endedAt ?? now) : undefined);
-    if (since === undefined) return;
+    if (since === undefined || state.pingsInRow >= HOT_PINGS_IN_ROW) return;
+    // a cache past its hour is gone: a ping would pay a whole rewrite he never chose, so the next real turn re-arms
+    if (now - since >= CACHE_MS) return;
     const everyMs = (await readNumber($, 'hot-minutes')) * MINUTE_MS;
-    $.clock.after(Math.max(0, since + everyMs - now), async () => {
-        // a chip may have deleted the key since the last poll: a change re-arms, so this timer goes stale
-        await followHot($, view).catch(() => undefined);
-        if (turn.isBusy || mine !== state.hotRun) return;
-        if (!state.hot && !(await isAfkWarm($))) return;
-        if (!(await partsShown($))('stash.hot')) return;
-        if (await isWindowSpent($)) return;
-        $.ui.log('x-mod-stash keep-hot: pinged the idle session');
-        const outcome = await sendPing($, view);
-        // a ping that never went in tries again one interval on, never in a loop at once
-        if (outcome === 'landed' || !state.hot) return;
-        state.hot = { since: await $.clock.now() };
-        await armHot($, view);
-    });
+    $.clock.after(Math.max(0, since + everyMs - now), () =>
+        fireHot($, view, mine, since),
+    );
+}
+async function fireHot(
+    $: EngineInterface,
+    view: ViewDoors,
+    mine: object,
+    since: number,
+) {
+    // a chip may have deleted the key since the last poll: a change re-arms, so this timer goes stale
+    await followHot($, view).catch(() => undefined);
+    if (turn.isBusy || mine !== state.hotRun) return;
+    if (!state.hot && !(await isAfkWarm($))) return;
+    if (!(await partsShown($))('stash.hot')) return;
+    const now = await $.clock.now();
+    if (now - since >= CACHE_MS) return;
+    // a spent 5h window takes no ping: it goes just past the reset, while the cache still lives then
+    const m = await paceMeterOf($).catch(() => undefined);
+    if (m && m.resetsAt > m.now && m.used >= 100) {
+        $.clock.after(m.resetsAt + WAKE_SLACK_MS - now, () =>
+            fireHot($, view, mine, since),
+        );
+        return;
+    }
+    $.ui.log('x-mod-stash keep-hot: pinged the idle session');
+    const outcome = await sendPing($, view);
+    // a ping that never went in tries again one interval on, never in a loop at once
+    if (outcome === 'landed' || !state.hot) return;
+    state.hot = { since: await $.clock.now() };
+    await armHot($, view);
 }
 
 // a /clear or a /resume moves to another conversation: the old one's armed ping goes, and 🔥 counts from now
@@ -704,6 +728,7 @@ export async function hotAtTurnEnd($: EngineInterface, view: ViewDoors) {
             ...warm.hot,
             since: turn.endedAt ?? (await $.clock.now()),
         });
+    state.pingsInRow = turn.pinged ? state.pingsInRow + 1 : 0;
     await armHot($, view);
 }
 

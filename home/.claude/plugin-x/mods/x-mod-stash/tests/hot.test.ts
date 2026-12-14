@@ -281,6 +281,75 @@ test(
     },
 );
 
+const say = ($: Engine) =>
+    $.prompt.submit({
+        origin: { kind: 'composer' },
+        text: 'back',
+        wait: false,
+    });
+
+test(
+    'a cache already past its hour gets no ping until a real turn ends',
+    { timeoutMs: 10_000 },
+    async ($, on) => {
+        const s = await started($, on);
+        await endTurn($);
+        await s.clock.advance(180 * MIN);
+        await s.ui.press({ key: 'hot' });
+        await s.clock.advance(60 * MIN);
+        const cold = s.pings.length;
+        await say($);
+        await endTurn($);
+        expect([cold, ...(await pingsAt(s, 50 * MIN))]).toEqual([0, 0, 1]);
+    },
+);
+
+test(
+    'a thread with no real turn cools after six pings in a row, and a real turn warms it again',
+    { timeoutMs: 20_000 },
+    async ($, on) => {
+        const s = await started($, on);
+        await s.ui.press({ key: 'hot' });
+        await endTurn($);
+        for (let i = 0; i < 7; i++) {
+            await s.clock.advance(50 * MIN);
+            await endTurn($);
+        }
+        const cooled = s.pings.length;
+        await say($);
+        await endTurn($);
+        await s.clock.advance(50 * MIN);
+        expect([cooled, s.pings.length]).toEqual([6, 7]);
+    },
+);
+
+test(
+    'a ping due in a spent 5h window goes just past its reset, while the cache lives',
+    { timeoutMs: 10_000 },
+    async ($, on) => {
+        const usage = {
+            rate_limits: {
+                five_hour: {
+                    resets_at: Math.round((NOW + 55 * MIN) / 1000),
+                    used_percentage: 100,
+                },
+            },
+            written_at: Math.round(NOW / 1000),
+        };
+        on('fs.read', (_$, e) =>
+            e.path.endsWith('/cc-usage-window.json')
+                ? { value: JSON.stringify(usage) }
+                : { deny: 'no such file' },
+        );
+        const s = await started($, on);
+        await s.ui.press({ key: 'hot' });
+        await endTurn($);
+        const atDue = await pingsAt(s, 50 * MIN);
+        await s.clock.advance(5 * MIN + 5000);
+        expect([...atDue, s.pings.length]).toEqual([0, 0, 1]);
+    },
+);
+
 // a store the start finds empty, as a new session's is
 const freshStart = new WeakSet<Record<string, unknown>>();
 
