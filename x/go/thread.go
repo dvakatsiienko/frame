@@ -100,11 +100,11 @@ func threadDisplay(t thread) string { return displayFrom(roles, t) }
 
 // one name to the eye: a registry name that lost an emoji's joiner or variation selector («🐦 ⬛ crow», «🐦⬛ crow») is
 // its display's («🐦‍⬛ crow»); spacing never tells two fleet names apart
-func sameName(a, b string) bool {
-	key := func(s string) string {
-		return strings.Join(strings.Fields(strings.NewReplacer("\u200d", "", "\ufe0f", "").Replace(s)), "")
-	}
-	return key(a) == key(b)
+func sameName(a, b string) bool { return nameKey(a) == nameKey(b) }
+
+// a name with its spaces, zero-width joiners and emoji variation selectors gone
+func nameKey(s string) string {
+	return strings.Join(strings.Fields(strings.NewReplacer("\u200d", "", "\ufe0f", "").Replace(s)), "")
 }
 
 // a title that only spells this member's role name for some ticket and lane mode («⚡ 🔧 mods | FRM-617», a hand rename

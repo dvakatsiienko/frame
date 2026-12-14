@@ -23,29 +23,64 @@ type ledgerLine struct {
 	FromSid string `json:"fromSid"`
 	HeldAt  int64  `json:"heldAt"`
 	Tag     string `json:"tag"`
+	// the receiving session and its registry name: a /clear moves a thread to a new id, and the name joins its files
+	To      string `json:"to"`
+	ToName  string `json:"toName"`
 	Verdict string `json:"verdict"`
 }
 
 // one session's ledger and whose turns read it: its own, or after a lane takeover the new coordinator's, from `since` on
 type unreadRead struct {
-	sid, reader string
-	since       int64
+	sid, reader, name string
+	since             int64
+}
+
+// the lane's own members by session id and by name; nil when no lane or no member is known, so every sender counts
+type laneSenders struct{ sids, names map[string]bool }
+
+func laneMembers(ticket string, records []thread) *laneSenders {
+	if ticket == "" {
+		return nil
+	}
+	m := &laneSenders{sids: map[string]bool{}, names: map[string]bool{}}
+	for _, t := range records {
+		if t.Ticket != ticket {
+			continue
+		}
+		if t.SessionID != "" {
+			m.sids[t.SessionID] = true
+		}
+		for _, n := range []string{t.Name, t.Display} {
+			if k := nameKey(n); k != "" {
+				m.names[k] = true
+			}
+		}
+	}
+	if len(m.sids)+len(m.names) == 0 {
+		return nil
+	}
+	return m
+}
+
+func (m *laneSenders) has(l ledgerLine) bool {
+	return m == nil || m.sids[l.FromSid] || (l.From != "" && m.names[nameKey(l.From)])
 }
 
 // the messages to sid its reader has not read: held and never delivered, or delivered or passed with no answered turn
 // of the reader ending after; a logged note never counts, and a session with no file has received nothing; a stopped
-// coordinator's held message reaches its successor at the takeover, so the successor's next turn reads it
-func unreadOf(ledger, events string, u unreadRead, now time.Time) ([]ledgerLine, error) {
+// coordinator's held message reaches its successor at the takeover, so the successor's next turn reads it; only a lane
+// member's message counts, and the files of the thread's earlier ids, by its registry name, join its own
+func unreadOf(ledger, events string, u unreadRead, from *laneSenders, now time.Time) ([]ledgerLine, error) {
 	sid := u.sid
 	if info, err := os.Stat(ledger); err != nil || !info.IsDir() {
 		return nil, fmt.Errorf("no delivery ledger at %s", cmp.Or(home(ledger), "(no path)"))
 	}
-	lines, err := ledgerLines(filepath.Join(ledger, sid+".jsonl"))
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil
-	}
+	lines, readers, err := threadLedger(ledger, u)
 	if err != nil {
 		return nil, err
+	}
+	if u.reader != sid {
+		readers = map[string]bool{u.reader: true}
 	}
 	// one delivered line releases one held line of that time
 	released := map[int64][]int64{}
@@ -61,6 +96,9 @@ func unreadOf(ledger, events string, u unreadRead, now time.Time) ([]ledgerLine,
 	var waiting []ledgerLine
 	var reachedTurn []reached
 	for _, l := range lines {
+		if !from.has(l) {
+			continue
+		}
 		switch l.Verdict {
 		case "held":
 			if ats := released[l.At]; len(ats) > 0 {
@@ -85,7 +123,7 @@ func unreadOf(ledger, events string, u unreadRead, now time.Time) ([]ledgerLine,
 		rows, _, _ := statsRows(events, time.UnixMilli(first), now)
 		var lastEnd int64
 		for _, row := range rows {
-			if row.Sid == u.reader && (row.Ended == "answer" || row.Ended == "refusal") {
+			if readers[row.Sid] && (row.Ended == "answer" || row.Ended == "refusal") {
 				lastEnd = max(lastEnd, row.End)
 			}
 		}
@@ -97,6 +135,38 @@ func unreadOf(ledger, events string, u unreadRead, now time.Time) ([]ledgerLine,
 	}
 	slices.SortFunc(waiting, func(a, b ledgerLine) int { return cmp.Compare(a.At, b.At) })
 	return waiting, nil
+}
+
+// a session's own file, then every line another file addressed to its registry name; the ids those came to read too
+func threadLedger(ledger string, u unreadRead) ([]ledgerLine, map[string]bool, error) {
+	readers := map[string]bool{u.sid: true}
+	lines, err := ledgerLines(filepath.Join(ledger, u.sid+".jsonl"))
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, nil, err
+	}
+	if u.name == "" {
+		return lines, readers, nil
+	}
+	files, err := filepath.Glob(filepath.Join(ledger, "*.jsonl"))
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, f := range files {
+		if f == filepath.Join(ledger, u.sid+".jsonl") {
+			continue
+		}
+		other, err := ledgerLines(f)
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, l := range other {
+			if l.ToName != "" && nameKey(l.ToName) == nameKey(u.name) {
+				lines = append(lines, l)
+				readers[cmp.Or(l.To, strings.TrimSuffix(filepath.Base(f), ".jsonl"))] = true
+			}
+		}
+	}
+	return lines, readers, nil
 }
 
 func ledgerLines(path string) ([]ledgerLine, error) {
@@ -149,6 +219,13 @@ func unreadSessions(merger, ticket string, records, threads []thread) (reads []u
 	if !isLive {
 		return nil, label
 	}
+	for i := range reads {
+		for _, t := range records {
+			if t.SessionID == reads[i].sid && t.Name != "" {
+				reads[i].name = t.Name
+			}
+		}
+	}
 	return reads, ""
 }
 
@@ -166,7 +243,8 @@ func unreadCheck(merger, ticket string, now time.Time) mergeCheck {
 		c.Detail = "the thread store did not read (" + err.Error() + "), so the lane coordinator's unread messages cannot be read"
 		return c
 	}
-	reads, gone := unreadSessions(merger, ticket, append(stored.Threads, threads...), threads)
+	records := append(stored.Threads, threads...)
+	reads, gone := unreadSessions(merger, ticket, records, threads)
 	if gone != "" {
 		c.Detail = "the lane's coordinator " + gone + " has no live session, so its unread messages cannot be read: x lane takeover <lane> --to <session> --from <its session id>"
 		return c
@@ -174,7 +252,7 @@ func unreadCheck(merger, ticket string, now time.Time) mergeCheck {
 	var said []string
 	for _, u := range reads {
 		sid := u.sid
-		waiting, err := unreadOf(ledgerDir(), statsDir(), u, now)
+		waiting, err := unreadOf(ledgerDir(), statsDir(), u, laneMembers(ticket, records), now)
 		if err != nil {
 			c.Detail = err.Error() + ", so unread messages cannot be read"
 			return c

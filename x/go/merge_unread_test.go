@@ -56,7 +56,7 @@ func TestUnreadOfCountsOnlyWhatNoTurnRead(t *testing.T) {
 				turnRowIn(t, events, "sid-m", c.turn, unreadAt+2000)
 				turnRowIn(t, events, "sid-other", "answer", unreadAt+3000)
 			}
-			waiting, err := unreadOf(ledger, events, unreadRead{sid: "sid-m", reader: "sid-m"}, time.UnixMilli(unreadAt+60_000))
+			waiting, err := unreadOf(ledger, events, unreadRead{sid: "sid-m", reader: "sid-m"}, nil, time.UnixMilli(unreadAt+60_000))
 			if err != nil || len(waiting) != c.waiting {
 				t.Errorf("waiting %v, err %v; want %d", waiting, err, c.waiting)
 			}
@@ -68,7 +68,7 @@ func TestUnreadOfCountsOnlyWhatNoTurnRead(t *testing.T) {
 func TestUnreadOfFailsClosedWithNoLedger(t *testing.T) {
 	t.Parallel()
 	for _, ledger := range []string{"", filepath.Join(t.TempDir(), "gone")} {
-		if _, err := unreadOf(ledger, t.TempDir(), unreadRead{sid: "sid-m", reader: "sid-m"}, time.Now()); err == nil || !strings.Contains(err.Error(), "no delivery ledger") {
+		if _, err := unreadOf(ledger, t.TempDir(), unreadRead{sid: "sid-m", reader: "sid-m"}, nil, time.Now()); err == nil || !strings.Contains(err.Error(), "no delivery ledger") {
 			t.Errorf("%q: err %v, want «no delivery ledger»", ledger, err)
 		}
 	}
@@ -119,15 +119,15 @@ func TestUnreadCarriesAStoppedCoordinatorsHeldWarningToItsSuccessor(t *testing.T
 	}
 	ledger, events := ledgerOf(t, "sid-tilde", heldLine(unreadAt)), t.TempDir()
 	now := time.UnixMilli(unreadAt + 60_000)
-	if waiting, err := unreadOf(ledger, events, reads[1], now); err != nil || len(waiting) != 1 {
+	if waiting, err := unreadOf(ledger, events, reads[1], nil, now); err != nil || len(waiting) != 1 {
 		t.Fatalf("waiting %v, err %v; want the held warning unread for main", waiting, err)
 	}
 	turnRowIn(t, events, "sid-main", "answer", unreadAt+500)
-	if waiting, _ := unreadOf(ledger, events, reads[1], now); len(waiting) != 1 {
+	if waiting, _ := unreadOf(ledger, events, reads[1], nil, now); len(waiting) != 1 {
 		t.Errorf("a turn before the takeover read it: %v", waiting)
 	}
 	turnRowIn(t, events, "sid-main", "answer", unreadAt+2000)
-	if waiting, _ := unreadOf(ledger, events, reads[1], now); len(waiting) != 0 {
+	if waiting, _ := unreadOf(ledger, events, reads[1], nil, now); len(waiting) != 0 {
 		t.Errorf("main's turn after the takeover left %v unread", waiting)
 	}
 }
@@ -167,5 +167,62 @@ func TestLandedRefusesAQuickLaneWithAnUnreadMessage(t *testing.T) {
 	}
 	if !exists(filepath.Join(w.repo, ".scratch/lane-1/spec.md")) {
 		t.Error("the spec was archived past an unread message")
+	}
+}
+
+// clio's round-1 call b: only the lane's own members' messages count, matched by session id or, after their /clear, by
+// name; with no lane or no member known, every sender counts
+func TestUnreadOfCountsOnlyTheLanesOwnMembers(t *testing.T) {
+	t.Parallel()
+	records := []thread{
+		{SessionID: "sid-codie", Name: "🌗 🔧 mods | FRM-1", Role: "codie", Ticket: "FRM-1"},
+		{SessionID: "sid-other", Name: "🌗 🔧 chords | FRM-2", Role: "codie", Ticket: "FRM-2"},
+	}
+	held := func(fromSid, from string) string {
+		return `{"at":` + itoa64(unreadAt) + `,"from":"` + from + `","fromSid":"` + fromSid + `","tag":"[ask]","verdict":"held"}`
+	}
+	for _, c := range []struct {
+		name, ticket, line string
+		waiting            int
+	}{
+		{"a lane member's held ask", "FRM-1", held("sid-codie", "🌗 🔧 mods | FRM-1"), 1},
+		{"a lane member's ask from an id before its /clear", "FRM-1", held("sid-codie-old", "🌗 🔧 mods | FRM-1"), 1},
+		{"another lane's held ping", "FRM-1", held("sid-other", "🌗 🔧 chords | FRM-2"), 0},
+		{"no lane known", "", held("sid-other", "🌗 🔧 chords | FRM-2"), 1},
+		{"a lane with no member on record", "FRM-9", held("sid-other", "🌗 🔧 chords | FRM-2"), 1},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			ledger := ledgerOf(t, "sid-m", c.line)
+			waiting, err := unreadOf(ledger, t.TempDir(), unreadRead{sid: "sid-m", reader: "sid-m"}, laneMembers(c.ticket, records), time.UnixMilli(unreadAt+60_000))
+			if err != nil || len(waiting) != c.waiting {
+				t.Errorf("waiting %v, err %v; want %d", waiting, err, c.waiting)
+			}
+		})
+	}
+}
+
+// clio's round-1 call e: after a /clear, a message held under the old id and delivered under the new one pairs by the
+// thread's registry name, and a turn of the new id reads it
+func TestUnreadOfJoinsAThreadsFilesAcrossAClear(t *testing.T) {
+	t.Parallel()
+	const name = "🦉 clio"
+	ledger := ledgerOf(t, "sid-old", `{"at":`+itoa64(unreadAt)+`,"from":"🔧 codie","tag":"[ask]","verdict":"held","to":"sid-old","toName":"`+name+`"}`)
+	write(t, filepath.Join(ledger, "sid-new.jsonl"), `{"at":`+itoa64(unreadAt+500)+`,"from":"🔧 codie","heldAt":`+itoa64(unreadAt)+`,"tag":"[ask]","verdict":"delivered","to":"sid-new","toName":"`+name+`"}`+"\n")
+	write(t, filepath.Join(ledger, "sid-stranger.jsonl"), `{"at":`+itoa64(unreadAt)+`,"from":"🔧 codie","tag":"[ask]","verdict":"held","to":"sid-stranger","toName":"⭐ starry"}`+"\n")
+	events, now := t.TempDir(), time.UnixMilli(unreadAt+60_000)
+	turnRowIn(t, events, "sid-new", "answer", unreadAt+2000)
+	for _, c := range []struct {
+		name    string
+		read    unreadRead
+		waiting int
+	}{
+		{"the old id's file joins by name", unreadRead{sid: "sid-new", reader: "sid-new", name: name}, 0},
+		{"with no name the old file stays apart", unreadRead{sid: "sid-old", reader: "sid-old"}, 1},
+		{"the old id read under its name pairs with the new file", unreadRead{sid: "sid-old", reader: "sid-old", name: name}, 0},
+	} {
+		if waiting, err := unreadOf(ledger, events, c.read, nil, now); err != nil || len(waiting) != c.waiting {
+			t.Errorf("%s: waiting %v, err %v; want %d", c.name, waiting, err, c.waiting)
+		}
 	}
 }

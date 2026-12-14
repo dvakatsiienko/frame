@@ -4,7 +4,7 @@
 import type { EngineInterface } from 'claude-code';
 
 import { QUIET_LOG_APPEND } from './parse.ts';
-import { currentId, homeDir } from './session-identity.ts';
+import { currentId, homeDir, sessionName } from './session-identity.ts';
 import { errorText } from './util.ts';
 
 const LEDGER_DIR = '.claude/shelf/delivery-ledger';
@@ -31,13 +31,15 @@ export async function ledgerNote(
     try {
         const sid = await currentId($);
         if (!sid) throw new Error('this session has no id');
+        // the registry name joins this thread's files across a /clear, which moves it to a new id
+        const toName = await sessionName($);
         const r = await $.process.run([
             'sh',
             '-c',
             QUIET_LOG_APPEND,
             'sh',
             await ledgerFile($, sid),
-            ...lines.map((l) => JSON.stringify({ ...l, to: sid })),
+            ...lines.map((l) => JSON.stringify({ ...l, to: sid, toName })),
         ]);
         if (r.exitCode !== 0)
             throw new Error(r.stderr.trim() || 'append failed');

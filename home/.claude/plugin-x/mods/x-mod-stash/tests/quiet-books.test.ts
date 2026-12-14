@@ -397,12 +397,12 @@ test('a held ping writes a held ledger line, and a delivered one naming it once 
     await say($, 'status?');
     const [held, delivered] = ledgerOf(w);
     expect([
-        ledgerOf(w).map((l) => [l.verdict, l.to]),
+        ledgerOf(w).map((l) => [l.verdict, l.to, l.toName]),
         delivered?.heldAt === held?.at,
     ]).toEqual([
         [
-            ['held', SID],
-            ['delivered', SID],
+            ['held', SID, '🦉 clio'],
+            ['delivered', SID, '🦉 clio'],
         ],
         true,
     ]);
