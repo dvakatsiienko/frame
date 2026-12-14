@@ -101,19 +101,19 @@ alias bnb='bun run build'                          # `bun build` is bun's bundle
 alias cc='claude --remote-control "💻 cc"'
 # a plain cc in its own herdr tab, kept: hc run alone starts it tabless, and a lost core or a reboot resumes it (FRM-730)
 cc-herdr() {
-  local t
+  local t name=${2:-💻 cc}
   t=$(hc run --bg --no-parent --no-notify --keep --json --name "cc-$(date +%H%M%S)" --cwd "${1:-$HOME/frame}" -- \
-    env HERDR_RESUME_FLAGS='--remote-control' claude -n "💻 cc" --remote-control "💻 cc" | jq -er .address) || { echo "cc-herdr: hc run gave no terminal" >&2; return 1; }
-  bun ~/frame/home/.claude/plugin-x/skills/herdr/scripts/thread-tab.ts "$t" '💻 cc' >/dev/null \
+    env HERDR_RESUME_FLAGS='--remote-control' claude -n "$name" --remote-control "$name" | jq -er .address) || { echo "cc-herdr: hc run gave no terminal" >&2; return 1; }
+  bun ~/frame/home/.claude/plugin-x/skills/herdr/scripts/thread-tab.ts "$t" "$name" >/dev/null \
     || { echo "cc-herdr: $t runs but got no herdr tab" >&2; return 1; }
-  echo "💻 cc is open in herdr as $t"
+  echo "$name is open in herdr as $t"
 }
 alias cc-lean='(cd "$(mktemp -d)" && claude --safe-mode --strict-mcp-config)'
 alias clio='cd ~/frame/_clio && claude -n "🦉 clio" --remote-control "🦉 clio"'
 alias clio-herdr='~/frame/_clio/script/clio-start.sh'   # clio in a herdr tab, no first message
 alias clio-list='~/frame/_clio/.claude/hooks/boot-prefetch.sh'
 alias clio-revive='~/frame/_clio/script/clio-revive.sh'   # a dead clio thread back in its own tab: clio-revive main | wing <N>
-# summon a thread: who (c clio, k cc), then where (t this terminal, h a herdr tab), one key each; `smn c h` skips both; cc takes a name, `smn k h '🔬 probe'`
+# summon a thread: who (c clio, k cc), then where (t this terminal, h a herdr tab), one key each; `smn c h` skips both; a cc takes a name, `smn k h '🔥 firelink'`
 smn() {
   local who=$1 where=$2 name=${3:-💻 cc}
   [[ -n $who ]] || { print -n '🔮 summon  c 🦉 clio · k 💻 cc  › '; read -k1 who; print; }
@@ -122,7 +122,7 @@ smn() {
     ct) clio ;;
     ch) clio-herdr ;;
     kt) claude -n "$name" --remote-control "$name" ;;
-    kh) [[ $name == '💻 cc' ]] || print 'smn: a herdr cc keeps the name «💻 cc» for now'; cc-herdr ;;
+    kh) cc-herdr "$HOME/frame" "$name" ;;
     *) print "smn: «$who $where» — who is c or k, where is t or h" >&2; return 1 ;;
   esac
 }
