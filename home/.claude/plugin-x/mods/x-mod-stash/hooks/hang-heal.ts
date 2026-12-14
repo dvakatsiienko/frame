@@ -50,14 +50,28 @@ async function addNotes($: EngineInterface, owner: string, lines: string[]) {
     await $.store.set(HANG_NOTES + owner, [...(was ?? []), ...lines]);
 }
 
+async function watcherStatus($: EngineInterface, dir: string) {
+    return parsed(
+        await $.fs.read(`${dir}/status.json`).catch(() => undefined),
+    ) as { deliver?: unknown; stamp?: unknown } | undefined;
+}
+
+// the cutover's one switch: while it is on, the watcher tells a parked lane and the parked wake's own turn steps aside
+export async function isHangDelivering($: EngineInterface) {
+    const home = await homeDir($).catch(() => undefined);
+    return (
+        !!home &&
+        (await watcherStatus($, `${home}/.claude/shelf/hang-heal`))?.deliver ===
+            true
+    );
+}
+
 export async function takeHangEvents($: EngineInterface, view: ViewDoors) {
     const owner = ownerOf(await selfRecord($).catch(() => undefined));
     const home = await homeDir($).catch(() => undefined);
     if (!owner || !home) return;
     const dir = `${home}/.claude/shelf/hang-heal`;
-    const status = parsed(
-        await $.fs.read(`${dir}/status.json`).catch(() => undefined),
-    ) as { deliver?: unknown; stamp?: unknown } | undefined;
+    const status = await watcherStatus($, dir);
     if (status?.deliver !== true) return;
     const stamp = typeof status.stamp === 'number' ? status.stamp : 0;
     if (owner === MAIN_OWNER) {

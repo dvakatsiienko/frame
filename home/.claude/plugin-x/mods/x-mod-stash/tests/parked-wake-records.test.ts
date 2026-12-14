@@ -115,6 +115,27 @@ test('a [done] told to a wing that died is told to main', async ($, on) => {
     expect((await parked($, w, 2, 30)).length).toBe(1);
 });
 
+// FRM-696's cutover: with hang-heal delivering, the watcher tells the hold from the shelf and the parked wake starts no turn
+for (const [why, deliver, wakes] of [
+    ['on', true, 0],
+    ['off (control)', false, 1],
+] as const)
+    test(`hang-heal's delivery ${why}: ${wakes} parked turn, the hold on the shelf`, async ($, on) => {
+        const w = parkedWorld(on, [codie()], {
+            card: ENDED,
+            extraFiles: {
+                '/home/.claude/shelf/hang-heal/status.json': JSON.stringify({
+                    deliver,
+                }),
+            },
+            store: OPEN_DONE,
+        });
+        expect((await parked($, w, 2, 30)).length).toBe(wakes);
+        expect(
+            w.files['/home/.claude/shelf/parked-holds/clio-main.json'],
+        ).toContain('sent its [done]');
+    });
+
 test('an idle member on no open card with no open ping wakes nobody', async ($, on) => {
     const w = parkedWorld(on, [codie()], {
         card: ENDED,

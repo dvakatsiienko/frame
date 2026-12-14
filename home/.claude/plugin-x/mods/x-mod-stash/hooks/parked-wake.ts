@@ -5,6 +5,7 @@ import type { EngineInterface } from 'claude-code';
 
 import type { LaneRole, StashLane } from '../types/stash.d.ts';
 import { dialogsSaid, dueDialogs } from './dialog-wake.ts';
+import { isHangDelivering } from './hang-heal.ts';
 import {
     type ViewDoors,
     armHot,
@@ -328,6 +329,8 @@ async function sayLine(
     said: Pick<Hold, 'text'>[],
     view: ViewDoors,
 ) {
+    // hang-heal tells the clio from its relay of the shelf's holds, so this line counts as said with no turn of its own
+    if (await isHangDelivering($)) return true;
     const line = `🅿️ parked lane: ${said.map((h) => h.text).join('; ')}.`;
     const outcome = await selfSubmit($, 'parked', line, false, () =>
         prepareTurn(view),
