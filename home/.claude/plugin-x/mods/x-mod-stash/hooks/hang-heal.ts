@@ -69,6 +69,17 @@ export async function isHangDelivering($: EngineInterface) {
     );
 }
 
+// the minutes since the watcher last ticked, while it delivers and has stopped 3 min or more; else undefined
+export async function watcherDownMin($: EngineInterface) {
+    const home = await homeDir($).catch(() => undefined);
+    if (!home) return undefined;
+    const status = await watcherStatus($, `${home}/.claude/shelf/hang-heal`);
+    if (status?.deliver !== true || typeof status.stamp !== 'number')
+        return undefined;
+    const age = (await $.clock.now()) - status.stamp;
+    return age >= STALE_MS ? Math.floor(age / 60_000) : undefined;
+}
+
 export async function takeHangEvents($: EngineInterface, view: ViewDoors) {
     const owner = ownerOf(await selfRecord($).catch(() => undefined));
     const home = await homeDir($).catch(() => undefined);

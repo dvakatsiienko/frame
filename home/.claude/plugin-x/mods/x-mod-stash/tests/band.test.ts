@@ -73,6 +73,40 @@ for (const surface of ['terminal', 'desktop'] as const)
         expect(texts.filter((t) => t && !shown.includes(t))).toEqual([]);
     });
 
+// FRM-696 done test: the launchd job unloaded, then the band shows the watcher's stamp red within 3 min
+for (const [why, status, chip] of [
+    [
+        'stopped 4 min',
+        { deliver: true, stamp: -4 * 60_000 },
+        '🩺 watcher down 4 min',
+    ],
+    ['ticking', { deliver: true, stamp: -60_000 }, undefined],
+    [
+        'stopped, not delivering',
+        { deliver: false, stamp: -4 * 60_000 },
+        undefined,
+    ],
+] as const)
+    test(`hang-heal's watcher ${why}: ${chip ? 'a red chip' : 'no chip'}`, async ($, on) => {
+        const clock = world(on);
+        on('fs.read', (_$, e) =>
+            e.path === '/home/.claude/shelf/hang-heal/status.json'
+                ? {
+                      value: JSON.stringify({
+                          ...status,
+                          stamp: clock.now() + status.stamp,
+                      }),
+                  }
+                : { deny: 'no such file' },
+        );
+        const ui = await band($);
+        await clock.advance(4_000);
+        const red = await ui.find({ text: /^🩺 watcher down/, type: 'Text' });
+        expect([red?.text, red?.props?.color]).toEqual(
+            chip ? [chip, 'error'] : [undefined, undefined],
+        );
+    });
+
 test('the band draws no asks or phases count', async ($, on) => {
     world(on);
     const ui = await band($);

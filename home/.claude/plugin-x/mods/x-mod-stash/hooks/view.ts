@@ -12,6 +12,7 @@ import {
     typedAts,
 } from './fields.ts';
 import { isTypingAt } from './fields-rules.ts';
+import { watcherDownMin } from './hang-heal.ts';
 import {
     AFK_KEY,
     PACE,
@@ -61,6 +62,7 @@ const loaded = () => ({
     isPaced: false,
     selfWind: undefined as StashWind['state'] | undefined,
     wait: undefined as string | undefined,
+    watcherDown: undefined as number | undefined,
 });
 const shown = loaded();
 export const band: Readonly<typeof shown> = shown;
@@ -101,6 +103,7 @@ export async function load($: EngineInterface) {
               .catch(() => undefined)) as Partial<Reply> | undefined)
         : undefined;
     shown.wait = reply?.wait;
+    shown.watcherDown = await watcherDownMin($).catch(() => undefined);
     await publish($);
 }
 // the band's view the module's values make
@@ -117,6 +120,7 @@ export function viewOf(isBoardOpen: boolean): StashView {
         selfId: identity.selfId,
         shown: settings.shown,
         wait: shown.wait,
+        watcherDown: shown.watcherDown,
         wind: shown.selfWind,
         ...shown.held,
     };

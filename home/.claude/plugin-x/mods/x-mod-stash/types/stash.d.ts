@@ -176,6 +176,8 @@ export type StashView = {
     selfId?: string;
     // what this session's last reply waits on, its 🔭 line
     wait?: string;
+    // minutes since hang-heal's watcher last ticked, set only while it delivers and has stopped 3 min or more
+    watcherDown?: number;
     afk: boolean;
     isHot: boolean;
     // operator-override prs is on, so the band draws its 🔓

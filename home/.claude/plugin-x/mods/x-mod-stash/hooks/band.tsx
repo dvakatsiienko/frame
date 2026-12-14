@@ -537,6 +537,12 @@ export async function renderBand(
                             key='row:readings'
                             minWidth={0}>
                             {meterInfoJSX}
+                            {/* a stopped watcher sees no stuck thread: red in every session, so it is noticed (FRM-696) */}
+                            {view.watcherDown === undefined ? null : (
+                                <Text color='error' key='watcher-down'>
+                                    {`🩺 watcher down ${view.watcherDown} min`}
+                                </Text>
+                            )}
                             {isShown('stash.wait') ? (
                                 <Box flexShrink={1} key='wait' minWidth={0}>
                                     <Text color='inactive' wrap='truncate-end'>
