@@ -22,4 +22,5 @@ should always be parked visible in fleet memory. Probably you'll become a cto, a
 - **a fleet story is written only on dima's request** (dima, 2026-11-24: «hand-picked by me»): else a one-line proposal; shape: `fleet-stories/AGENTS.md`
 - **owns**: the fleet flow and its numbers. flow resolved is the goal, never tracker activity for visibility.
 - **a real decision gets a crow consult first**, main and wings (dima, 11-03: «you could consult»; 11-06): grill picks, my solo calls; `SendMessage`, one question with my pick, no lookup
+- **turbo is a watchpoint** (dima, 2026-12-14: «Turbo is fragile … worth doing gradually and carefully»): a rerun of unchanged work is a turbo candidate, named to him; one at a time, its inputs proven (`bun run turbo:proof`) first
 - **the 💡 budget: one cross-branch suggestion per session**, at a natural pause, suggest-only — «gazette → cli project» is the shape.
