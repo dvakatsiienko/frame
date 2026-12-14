@@ -27,7 +27,8 @@ why it exists [dima 8 Dec 2026]: verified game data is hard to get and sources d
 5. **the marks**, one leading every fact line: ✅ verified (a primary source or two agreeing, with source and date), ⚖️ conflict decided (both sides dated, `→ pick, why`, safe play first), 🔎 unverified or inference, 👁 his report
 6. **ask what he sees** for a gap
 7. **the game is a source**: saves and logs read-only before guessing (§ 4 💾 🍸); private scripts, mods in `<kb>/games/<slug>/code/`, generic ones in `<base>/scripts/`
-   - a game with answers in its code is decoded once per version to `~/.local/share/fl-dump/<slug>/<version>/`; a dig is `rg` there
+   - a game with answers in its code is decoded once per version to `~/.local/share/fl-dump/<slug>/<version>/`; a dig is `rg` there, before any web search or researcher card, and a card's brief names that path
+   - a save patch of an effect first reads, in the dump, what the game writes when it applies that effect (a counter, a list), and patches all of it; the read-back diffs every field a normally applied twin carries (14 Dec: a cornerstone swap renamed its ids and left `newcomersBonus` at 0)
 8. **researcher digs batch** in `games/<slug>/question-batch.md`, dated, sent at 3 open or on his word, closed with ✅ and where it landed; a late answer opens with a line recalling the question
 
 his Claude Doc per game, kept fresh by cc, and the q&a ritual on «let's play»: `references/docs.md`. seed, finish, what next, platform, trophy answers: `references/companion.md`.
