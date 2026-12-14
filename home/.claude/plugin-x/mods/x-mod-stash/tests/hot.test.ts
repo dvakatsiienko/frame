@@ -348,6 +348,48 @@ for (const [role, pings] of [
         },
     );
 
+// slice H round 1: a threads.json read that fails mid-run keeps the role last read
+test(
+    'a coordinator seat keeps its 24 h when threads.json stops reading',
+    { timeoutMs: 30_000 },
+    async ($, on) => {
+        const reads = { isOk: true };
+        on('fs.read', (_$, e) =>
+            e.path === THREADS_FILE && reads.isOk
+                ? {
+                      value: threadsFile([
+                          { role: 'coordinator', sessionId: SID },
+                      ]),
+                  }
+                : { deny: 'no such file' },
+        );
+        const s = await started($, on);
+        await s.ui.press({ key: 'hot' });
+        await endTurn($);
+        await s.clock.advance(50 * MIN);
+        await endTurn($);
+        reads.isOk = false;
+        expect(await pingOnly(s, $, 50 * MIN, 7 * 60 * MIN)).toBe(9);
+    },
+);
+
+// slice H round 1: the last ping before a 5h reset obeys the cool-off too
+test(
+    'a cooled thread gets no last ping before the reset',
+    { timeoutMs: 10_000 },
+    async ($, on) => {
+        usageResetsIn(on, 55 * MIN);
+        const s = await started(
+            $,
+            on,
+            { [`hot:${SID}`]: { since: NOW } },
+            { ended: NOW - 10 * MIN, hotRealEnd: NOW - 6 * 60 * MIN },
+        );
+        await s.clock.advance(30 * MIN);
+        expect(s.pings).toEqual([]);
+    },
+);
+
 test(
     "a thread's own 2 h cools it after 2 h of pings, over the default",
     { timeoutMs: 20_000 },
