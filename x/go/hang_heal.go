@@ -140,9 +140,20 @@ type parkedHolds struct {
 func hangStep(prev hangStatus, seen []hangSeen, parked []parkedHolds, now, boot int64, k hangKnobs) (hangStatus, []hangEvent) {
 	next := hangStatus{V: 1, Stamp: now, Awake: prev.Awake, Boot: boot, LastID: prev.LastID, ToldHolds: prev.ToldHolds, Deliver: k.Deliver}
 	var events []hangEvent
+	// a wing that is gone reads nothing: its members' events go to main, as the parked wake's do
+	isOwnerLive := map[string]bool{}
+	for _, s := range seen {
+		if s.Alive && s.Record != nil {
+			isOwnerLive[ownerLabel(*s.Record)] = true
+		}
+	}
 	say := func(kind string, hint bool, r hangRow, text string) {
 		next.LastID++
-		events = append(events, hangEvent{ID: next.LastID, At: now, Kind: kind, Hint: hint, SID: r.SID, Name: r.Name, Role: r.Role, To: hangTo(r), Text: text})
+		to := hangTo(r)
+		if strings.HasPrefix(to, ownerWingPrefix) && !isOwnerLive[to] {
+			to = ownerMain
+		}
+		events = append(events, hangEvent{ID: next.LastID, At: now, Kind: kind, Hint: hint, SID: r.SID, Name: r.Name, Role: r.Role, To: to, Text: text})
 	}
 	// a boot after the last tick, never a boot time that moved: the kernel shifts it when the clock is stepped
 	rebooted := prev.Stamp != 0 && boot > prev.Stamp
@@ -222,7 +233,8 @@ const (
 
 // a lane member's crash asks its coordinator for one resume, who resumes it; the watcher never does (FRM-696)
 func hangResumeDue(r *hangRow, now int64, say func(string, bool, hangRow, string)) {
-	lane := cmp.Or(r.Ticket, r.Lane)
+	// the ticket is the open chunk: `x lane landed` clears it and leaves the lane, so a member stopped after its land is no stall
+	lane := r.Ticket
 	if r.Coordinator == "" || lane == "" {
 		return
 	}

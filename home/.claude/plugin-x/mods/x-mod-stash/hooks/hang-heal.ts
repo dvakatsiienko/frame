@@ -75,7 +75,12 @@ export async function takeHangEvents($: EngineInterface, view: ViewDoors) {
     if (!owner || !home) return;
     const dir = `${home}/.claude/shelf/hang-heal`;
     const status = await watcherStatus($, dir);
-    if (status?.deliver !== true) return;
+    // delivery off forgets the cursor, so turning it on again starts at the log's end and never floods what it held back
+    if (status?.deliver !== true) {
+        if ((await $.store.get(HANG_READ + owner)) !== undefined)
+            await $.store.delete(HANG_READ + owner);
+        return;
+    }
     const stamp = typeof status.stamp === 'number' ? status.stamp : 0;
     if (owner === MAIN_OWNER) {
         const age = (await $.clock.now()) - stamp;

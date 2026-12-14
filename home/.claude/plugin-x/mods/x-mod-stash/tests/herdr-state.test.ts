@@ -1429,6 +1429,19 @@ test("dima's alarm with orbit switched off wakes the main clio to say it", async
     );
 });
 
+test('deliver off, then on again, tells nothing written while it was off', async ($, on) => {
+    const s = await mainClio($, on);
+    s.watcher(true, []);
+    await s.clock.advance(4_000);
+    s.watcher(false, [event(1, 'dima')]);
+    await s.clock.advance(4_000);
+    s.watcher(true, [event(1, 'dima')]);
+    await s.clock.advance(4_000);
+    s.watcher(true, [event(1, 'dima'), event(2, 'dima', { name: 'later' })]);
+    await s.clock.advance(4_000);
+    expect(s.asks().map((a) => a.title)).toEqual(['🩺 later: dialog']);
+});
+
 test('with deliver off, nothing reaches the board', async ($, on) => {
     const s = await mainClio($, on);
     s.watcher(false, [event(1, 'dima')]);

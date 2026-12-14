@@ -168,6 +168,43 @@ func TestHangStepCountsAVanishedEntryAsGone(t *testing.T) {
 	}
 }
 
+// sixth sense, round 1: a member clio stops after its lane landed keeps its lane, never its ticket, and is no stall
+func TestHangStepAsksNoResumeForAMemberWhoseChunkLanded(t *testing.T) {
+	t.Parallel()
+	s := member("idle")
+	s.Record.Ticket, s.Record.Lane = "", "mods"
+	status, _ := hangStep(hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}, []hangSeen{s}, nil, t0, 1, testKnobs)
+	if _, events := hangStep(status, hangVanished(status, nil, func(int) bool { return false }), nil, t0+minuteMs, 1, testKnobs); kinds(events) != "crash→clio-main" {
+		t.Fatalf("a landed member's exit told %q, want its crash alone", kinds(events))
+	}
+}
+
+func TestHangStepSendsAGoneWingsMemberToMain(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name     string
+		isWingUp bool
+		want     string
+	}{
+		{"its wing gone", false, "crash→clio-main resume-due→clio-main"},
+		{"its wing alive", true, "crash→clio-wing-1 resume-due→clio-wing-1"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			got := kinds(tickFor(t, 3, func(now int64) []hangSeen {
+				s := member("idle")
+				s.Record.Coordinator = "clio-wing-1"
+				s.Alive = now < t0+minuteMs
+				wing := hangSeen{SID: "w1", Pid: 9, Status: "idle", Alive: c.isWingUp, Record: &thread{SessionID: "w1", Role: "wing", Wing: 1}}
+				return []hangSeen{s, wing}
+			}))
+			if got != c.want {
+				t.Fatalf("events %q, want %q", got, c.want)
+			}
+		})
+	}
+}
+
 func TestHangStepLetsAThreadWithNoCoordinatorLeaveQuietly(t *testing.T) {
 	t.Parallel()
 	s := member("idle")
