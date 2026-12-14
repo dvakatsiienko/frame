@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-14T19:34:53Z'
+updated_date: '2026-12-14T20:36:11Z'
 labels:
   - s
   - clio-main
@@ -20,7 +20,7 @@ ordinal: 1000
 - [ ] #2 f269 tilde (FRM-368): my part 2, the coordination half in x:crew-lead and the recipe section, beside codie — parked: 2026-12-14
 - [ ] #3 f274 Duet parse jobs: queue each as it lands, solve in order, never all at once (his 16:30) — parked: 2026-12-14
 - [ ] #4 f277 with dima: halt and boot work with and without 24 h mode (PK-496:W10–W13) — parked: 2026-12-14
-- [ ] #5 f267 keep hot long probe (t1jz): read pings.sh after 17:15, expect 5 pings then none, then hc kill t1jz — on: 2026-12-14 — parked: 2026-12-14
+- [ ] #5 f278 FRM-591 herdr redesign: the siesta check still reads it signed, not sealed; seal record before the summon — parked: 2026-12-14
 - [ ] #6 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
 - [ ] #7 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
 - [ ] #8 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
