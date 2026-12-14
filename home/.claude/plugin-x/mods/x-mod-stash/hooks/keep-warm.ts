@@ -235,8 +235,38 @@ export const POLL_MS = 4000;
 export const MINUTE_MS = 60_000;
 // the prompt cache's own lifetime
 const CACHE_MS = 60 * MINUTE_MS;
-export const PING =
-    'x-mod-stash keep-hot ping: answer with one character, nothing else.';
+// a parked thread's keep-hot reply, one emoji of these (FRM-752): dima's handpicked set first (rules/fleet-output-format.md § emoji),
+// then one bright fill; the ping stays one fixed string, so prompt-notes knows it and the cache warms the same
+export const KEEP_HOT_EMOJI = [
+    '🐋',
+    '🐬',
+    '🐠',
+    '🫍',
+    '🦈',
+    '🐆',
+    '🪶',
+    '🐉',
+    '🐦‍🔥',
+    '🪸',
+    '🌼',
+    '🌻',
+    '🌞',
+    '🌘',
+    '🌗',
+    '🌔',
+    '🪐',
+    '💫',
+    '💨',
+    '🛼',
+    '🫟',
+    '🎑',
+    '🌠',
+    '🌌',
+    '🧞‍♂️',
+    '🦅',
+    '🌈',
+] as const;
+export const PING = `x-mod-stash keep-hot ping: answer with one emoji from this set, nothing else: ${KEEP_HOT_EMOJI.join(' ')}`;
 // what waits for the thread when its ping is due (FRM-729:W10): his ready herdr rows and his ticks, taken, as one
 // prompt's text, with the door that puts them back; the wiring composes it, since this owner may not import a feature
 export type CatchUp = () => Promise<

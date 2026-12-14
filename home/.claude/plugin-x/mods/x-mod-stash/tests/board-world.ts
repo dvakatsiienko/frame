@@ -14,8 +14,7 @@ export const MIN = 60 * 1000;
 export const HERE = 'h1h1h1h1-here';
 export const PEER = 'p2p2p2p2-peer';
 export const GONE = 'g3g3g3g3-gone';
-export const PING =
-    'x-mod-stash keep-hot ping: answer with one character, nothing else.';
+export { PING } from '../hooks/keep-warm.ts';
 export const REGISTRY: Record<string, Record<string, unknown>> = {
     '/home/.claude/sessions/1.json': {
         hostSessionId: 'local_abc-1',
