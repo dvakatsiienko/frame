@@ -953,13 +953,18 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - makes: `~/.claude/shelf/reactions/<sid>.jsonl`, one `{messageId, emoji, at}` a line
   - proof: tests/reactions.test.ts::exit 3 rows; ::exit 12: a turn that lands / ends in an error keeps the 👀 …; ::exit 12: a dead session's 👀 stays …; ::exit 4: his settings row names 👍 «thanks» …; ::🫟 reactions switched off …; ::a subagent's react is refused …; tests/switches.test.ts::stash.reactions on / off
 
-## 🩺 hang-heal delivery (FRM-696 slice A)
+## 🩺 hang-heal delivery (FRM-696)
 
 - ✅ x's hang-heal events reach the clio that hears them, behind the watcher's `deliver` switch
   - given `~/.claude/shelf/hang-heal/status.json` reads `deliver: true`, when its events name a clio (`clio-main`, `clio-wing-<n>`), then that clio's next prompt carries each once, a 🩺 line; dima's alarms stand on main clio's orbit, which no resolve clears before his tick (W19); his hints go to main's prompt
-  - given the watcher's stamp 3 min old, then main clio's next prompt says it is down, once a stretch
+  - given a `parked` or `resume-due` event, or the watcher's stamp 3 min old (main only), and the clio idle, then one turn of hers carries every waiting 🩺 line; a busy one carries them at her next prompt
+  - given dima's alarm refused by a switched-off orbit, then it wakes main clio as a 🩺 line instead
   - given `deliver` off, or a first read, then nothing is told: a first read starts at the log's end
-  - proof: tests/hang-heal.test.ts
+  - proof: tests/herdr-state.test.ts::a dialog alarm for dima stands …; ::with deliver off …; ::an event for the main clio and dima's hint …; ::… for an idle main clio: … turn; ::a watcher stopped 3 min wakes the main clio once; ::dima's alarm with orbit switched off …
+- ✅ the parked wake's own turn steps aside while hang-heal delivers
+  - given `deliver: true` and a watcher stamp under 3 min, then a parked lane's line counts as said with no turn, its holds still on the shelf; a dialog's wake keeps its turn
+  - given `deliver` off, or the watcher stopped, then the parked wake's turn is back
+  - proof: tests/parked-wake-records.test.ts::hang-heal delivering / off / delivering but stopped …; ::a dialog still wakes its clio while hang-heal delivers
 
 ## the prompt — the tickets it names
 

@@ -32,11 +32,13 @@ read at `732e7bb6`: 40 events (8 Dec 15:26 to 14 Dec 11:54) against 33 alarms (4
 - 1 «held ping stuck 12 min» (10 Dec 18:27, from 🎨 herdr): no watcher rule reads the hold. a true miss, the lost-ping case of the inventory
 - 3 «starry sent its [done], unanswered» (11 Dec 14:12, 14:36, 16:22): the hold stood in the holds file, the watcher told nothing. cause not found: the watcher keeps no per-tick trace of its told keys, so the replay cannot be run on old state. a true miss
 
-**told by the watcher, not by the alarms (10)**
+**told by the watcher, not by the alarms (9 incidents, 10 lines)**
 - 4 told twice before the fix of 8 Dec 18:30 (`998a66a4`, a hold stays told across a turn between two ticks): 8 Dec 16:18 (2 lines), 16:46 and 16:47 (one hold, twice), 18:02. fixed since; the alarm side kept them quiet
 - 11 Dec 16:47:19, a second telling of 16:46:17 with no name: the member's row dropped out of one tick, so the rowless path told the same hold again. a live defect, noise for the clio
 - 14 Dec 11:54, «⚡ 🔎 mods | FRM-729 idle 41 min», 10 min after it was told at 11:44: a second telling of a standing hold. inference: clio's long turn left her holds file past `holdsStaleMin`, the told key was dropped, and her next poll's file told it again
 - 3 dialog events at 10 Dec 18:53, «unknown» on a permission dialog 3 min: the throwaway probes of that evening (example.com, a scratchpad file). the alarm log never records the dialog alarm (FRM-698 wakes its clio by turn alone), so this pair cannot be diffed; the watcher saw them, which is its job
+
+the other 8 event lines are the second line of a paired alarm: the watcher writes the lane's line and the member's line apart where the alarm joins them in one.
 
 **the watcher's own rules, live**
 - `hang`, `loop`, `tool`, `crash`, `resume-due`: no event in 6 days; proven only on fixtures (`x/go/hang_heal_test.go`). step 06's throwaways are their first live run
@@ -46,3 +48,9 @@ read at `732e7bb6`: 40 events (8 Dec 15:26 to 14 Dec 11:54) against 33 alarms (4
 - the parked detection moves into the watcher, or the parked wake keeps writing its holds and only its turn leaves
 - a quiet-member rule and a held-ping rule, or both alarms stay
 - the starry miss and the rowless double-telling: each a red row before `deliver` turns on
+
+### round 2, the cutover and the live run, 14 Dec
+- the cutover went narrower than the inventory, on clio's pick: the parked wake's turn steps aside while `deliver` is on and the watcher ticks, its holds still written; quiet-books' silent and held-ping alarms stay; the notify_when_idle re-arm leaves `crew-lead/watching.md`. a `parked`, a `resume-due` and a stopped watcher wake an idle clio. `deliver` on at `2e81c2ac`, 12:49
+- fixed before or with it: the rowless double (`c682f1e7`) and the stale-file re-tell (step 07's go commit), each red then green. the starry miss stays «cause not found»: the one guess, the wake's own turn keeping the holds unwritten, did not reproduce in the fixture world
+- live, 12:52: a throwaway haiku cc in a herdr pane with no tab stood on a permission dialog; at 12:56 the watcher wrote one `dialog` event to dima and main clio's orbit raised «🩺 unknown: dialog» (o2). dima could not find it: the alarm named no thread and no place. fixed: a nameless thread takes its pane's name, and the line says its tab or «a herdr pane with no tab», with the `hc read` address
+- local reviews found the dialog wake muted with delivery on (it rode the parked line), a stopped watcher leaving lanes untold, and a refused alarm lost: fixed in `555124f5`
