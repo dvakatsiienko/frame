@@ -180,6 +180,44 @@ test("a member's turn a peer message starts carries the AFK line, and none while
     ]);
 });
 
+test('an AFK pressed on an earlier day names its date in the line', async ($, on) => {
+    const clock = mock.clock(on);
+    const entries: Record<string, unknown> = {};
+    on('store.get', (_$, e) => ({ value: entries[e.key] }));
+    on('store.set', (_$, e) => {
+        entries[e.key] = e.value;
+        return { value: undefined };
+    });
+    on('store.delete', (_$, e) => {
+        delete entries[e.key];
+        return { value: undefined };
+    });
+    on('store.keys', () => ({ value: Object.keys(entries) }));
+    const seen: (readonly string[] | undefined)[] = [];
+    on('session.start', (_$, e) => ({ cwd: e.cwd }));
+    on('ui.render', ($, e) => $.ui.resolve(e).Box({}));
+    on('prompt.submit', (_$, e) => {
+        seen.push(e.context);
+        return { text: e.text };
+    });
+    await $.session.start({
+        cwd: '/tmp',
+        isInteractive: true,
+        surface: 'terminal',
+    });
+    entries.afk = { at: clock.now() - 30 * 60 * 60 * 1000, on: true };
+    await $.prompt.submit({
+        origin: { kind: 'composer' },
+        text: 'still away?',
+        wait: false,
+    });
+    expect((seen[0] ?? []).filter((l) => l.startsWith('dima is afk'))).toEqual([
+        expect.stringMatching(
+            /^dima is afk since [A-Z][a-z]{2} \d\d \d\d:\d\d: /,
+        ),
+    ]);
+});
+
 test('an afk flip mid-turn reaches the next tool call once', async ($, on) => {
     mock.clock(on);
     mock.store(on);

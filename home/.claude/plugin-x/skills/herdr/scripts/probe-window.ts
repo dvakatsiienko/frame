@@ -48,6 +48,10 @@ export function afkLine(fleet: string | undefined) {
         ? 'AFK on: dima is away, so this real-pointer click is his yes, no ask; his hands still 30 s stays the net'
         : 'AFK off: this click waits for his hands still 30 s';
 }
+/** the AFK line a press prints, read fresh from the file each press */
+export function readAfkLine(file = FLEET_FILE) {
+    return afkLine(existsSync(file) ? readFileSync(file, 'utf8') : undefined);
+}
 
 const HELP = `probe-window — a second herdr on a scratch home, clicked by a script
 
@@ -657,13 +661,7 @@ function click(opts: Pointer) {
         throw new Error('the probe would not come to the front: no click sent');
     Bun.sleepSync(400);
     // the focus and his hands are read at the press, never before the raise; his AFK too, read fresh each press
-    console.error(
-        afkLine(
-            existsSync(FLEET_FILE)
-                ? readFileSync(FLEET_FILE, 'utf8')
-                : undefined,
-        ),
-    );
+    console.error(readAfkLine());
     const run = readRun();
     const refused =
         awayRefusal(humanIdle(run)) ??

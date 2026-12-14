@@ -1,3 +1,6 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -8,6 +11,7 @@ import {
     isInside,
     parseProbeArgs,
     probePlace,
+    readAfkLine,
     sendDo,
     shotPoint,
     sideScreen,
@@ -90,6 +94,20 @@ describe('the AFK line a press prints (FRM-747)', () => {
         expect(afkLine(JSON.stringify({ afk: { at: 1, on: true } }))).toMatch(
             /^AFK on: .*his yes, no ask/,
         );
+    });
+    it('a press reads the file fresh: on, then off once he is back, then a missing file', () => {
+        const file = join(
+            mkdtempSync(join(tmpdir(), 'probe-afk-')),
+            'fleet.json',
+        );
+        writeFileSync(file, JSON.stringify({ afk: { at: 1, on: true } }));
+        const away = readAfkLine(file);
+        writeFileSync(file, JSON.stringify({ afk: { at: 2, on: false } }));
+        expect([away, readAfkLine(file), readAfkLine(`${file}.gone`)]).toEqual([
+            expect.stringMatching(/^AFK on: /),
+            'AFK off: this click waits for his hands still 30 s',
+            'AFK off: this click waits for his hands still 30 s',
+        ]);
     });
     it('reads «AFK off» when it is off, the file is missing or torn', () => {
         expect(

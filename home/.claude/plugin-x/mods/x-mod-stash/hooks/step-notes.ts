@@ -176,8 +176,7 @@ export async function onToolCall(
     }
     if (turn.turnAfk !== undefined && turn.turnAfk !== warm.afk) {
         setTurnAfk(warm.afk);
-        if (isOn('stash.afk'))
-            notes.push(warm.afk ? await awayNote($) : BACK_NOTE);
+        if (isOn('stash.afk')) notes.push((await awayNote($)) ?? BACK_NOTE);
     }
     const boot = await bootNote($, e.tool as string, isOn);
     if (boot) notes.push(boot);

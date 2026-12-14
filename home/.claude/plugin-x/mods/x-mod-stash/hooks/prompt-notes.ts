@@ -14,13 +14,7 @@ import {
     takeSteers,
 } from './held.ts';
 import { joinsLocked, settleJoins, takeJoins, untakeJoins } from './joins.ts';
-import {
-    PING,
-    type ViewDoors,
-    afkSince,
-    prepareTurn,
-    warm,
-} from './keep-warm.ts';
+import { PING, type ViewDoors, afkSince, prepareTurn } from './keep-warm.ts';
 import { takeLaneMoves } from './lanes-follow.ts';
 import {
     LANE_STEER,
@@ -80,14 +74,18 @@ import {
 
 // mobile mode: mods draw nothing on the phone, so the session prints the open asks as the asks fence instead
 
-// every thread's one AFK line, a member's included (FRM-747): since when, and his yes to real-pointer probe clicks
+// every thread's one AFK line, a member's included (FRM-747): since when, and his yes to real-pointer probe clicks;
+// the store's own key decides, so a process whose poll still holds afk on says nothing once he is back
 export async function awayNote($: EngineInterface) {
     const at = await afkSince($);
-    const since =
-        at === undefined
+    if (at === undefined) return undefined;
+    const when = new Date(at);
+    const now = new Date(await $.clock.now());
+    const day =
+        when.toDateString() === now.toDateString()
             ? ''
-            : ` since ${new Date(at).toTimeString().slice(0, 5)}`;
-    return `dima is afk${since}: nothing waits on him. take reversible steps and log them, pick every pending ask and log its undo, raise one in orbit only when blocked, on his design call, or irreversible. send no ping. real-pointer probe clicks are yours, no ask.`;
+            : `${when.toDateString().slice(4, 10)} `;
+    return `dima is afk since ${day}${when.toTimeString().slice(0, 5)}: nothing waits on him. take reversible steps and log them, pick every pending ask and log its undo, raise one in orbit only when blocked, on his design call, or irreversible. send no ping. real-pointer probe clicks are yours, no ask.`;
 }
 // dima at the prompt, typing into a background job, on his phone or the web
 const DIMA_ORIGINS = ['composer', 'sdk', 'bridge'] as const;
@@ -188,6 +186,7 @@ export async function pingCatchUp($: EngineInterface) {
                 );
     };
     if (!marked.length && !joins.length) return undefined;
+    const away = isOn('stash.afk') ? await awayNote($) : undefined;
     // a throw past the take would leave them taken for a plain ping's end to mark done unread: they go back first
     try {
         const notes = slipstreamNotes({
@@ -200,7 +199,7 @@ export async function pingCatchUp($: EngineInterface) {
             text: [
                 CATCH_UP_HEAD,
                 await clockLine($),
-                ...(warm.afk && isOn('stash.afk') ? [await awayNote($)] : []),
+                ...(away ? [away] : []),
                 ...notes,
             ].join('\n\n'),
         };
@@ -346,12 +345,13 @@ export async function composePrompt(
                     `x-mod-stash: a dropped prompt's take was not given back: ${errorText(b.reason)}`,
                 );
     };
+    const away = isOn('stash.afk') ? await awayNote($) : undefined;
     const sent = await next({
         ...e,
         context: [
             ...(e.context ?? []),
             clock,
-            ...(warm.afk && isOn('stash.afk') ? [await awayNote($)] : []),
+            ...(away ? [away] : []),
             ...slipstreamNotes({
                 asks: marked,
                 tickSentence: tickSentence(texts, marked.length),
