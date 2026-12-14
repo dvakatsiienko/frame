@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-13T12:47:11Z'
-updated_date: '2026-12-13T13:01:13Z'
+updated_date: '2026-12-14T00:34:28Z'
 labels:
   - s
 dependencies: []
@@ -55,4 +55,6 @@ PK-496:W6 (2026-12-13 14:54, dima): I expect some glitches, so let's try: I leav
 
 15:01 groomed:
 PK-496:W7 (2026-12-13 14:59, dima): create a small pocket item with this 24-hour plan, so we grow and explore the idea without me repeating the why and how next time.
+
+PK-496:W8 (2026-12-14 02:34, dima): tomorrow night clio stays parked with keep hot on until morning, to see how much weekly usage plain parking spends; the research on optimizing the always-on mode comes after, tomorrow or the day after
 <!-- SECTION:NOTES:END -->
