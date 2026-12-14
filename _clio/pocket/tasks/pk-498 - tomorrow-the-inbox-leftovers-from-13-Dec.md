@@ -4,7 +4,7 @@ title: 'tomorrow: the inbox leftovers from 13 Dec'
 status: open
 assignee: []
 created_date: '2026-12-13T16:45:45Z'
-updated_date: '2026-12-14T09:27:21Z'
+updated_date: '2026-12-14T10:21:03Z'
 labels:
   - s
 dependencies: []
@@ -61,4 +61,14 @@ PK-498:W9 (2026-12-14 11:06, dima): this messaging contract is for everyone, not
 PK-498:W10 (2026-12-14 11:06, dima): Duet counts as a mini clio: a job I give through it may take a few back-and-forth messages with any thread, and they run automatically, with no stalls.
 PK-498:W11 (2026-12-14 11:06, dima): ❓ where is the best place for this in cc's resident memory? I assume we have one memory file for Duet and one for frame; go and update them.
 11:27 ✅ W8–W11 done: rules/fleet-flow.md § duet, fleet-doors, _duet/AGENTS.md (95963fbe, 60806acd); answered: fleet-flow is cc's home for it
+
+12:21 status (dima 12:20: «clean all completed stuff from it or mark with ✅»):
+✅ W1 Duet in the fleet identities, 🕊️ badge
+✅ W2 hooks carry no usage; the status line input carries rate_limits five_hour and seven_day, which x-mod-stash already writes to shelf/cc-usage-window.json: nothing to simplify
+✅ W3 cv bundle peek: home page 840 KB of JS against 525 KB elsewhere, one 315 KB chunk; served again on his ask
+✅ W4 in FRM-740 · ✅ W5 later, his word · ✅ W6 evergreen runs by itself · ✅ W7 answered
+✅ W8–W11 the Duet ↔ cc loop, both memories (95963fbe, 60806acd, c91ade69)
+✅ line 2 PK-480: moved to dima with Duet (PK-480:W22)
+✅ line 9 ATS answered 13 Dec
+open: line 1 PK-486 Duet's 30 W-lines (clio, now); lines 3–8 with dima: smn PK-494, antenna emoji PK-491, reload feedback PK-492, quill PK-495, siesta reminder PK-493, meal prep PK-487
 <!-- SECTION:NOTES:END -->
