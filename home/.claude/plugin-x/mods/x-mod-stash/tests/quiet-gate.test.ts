@@ -660,8 +660,12 @@ test('a [blocked] opening is told how to push', async ($, on) => {
     expect(r.context).toContain(SLIPSTREAMED);
 });
 
-// FRM-727: a riding tag's sender chose to ride, so no door tells it to resend as [ask]
-for (const body of ['[progress] step 2 landed', '[answer] per chunk'])
+// FRM-727: a riding tag's sender chose to ride, so no door tells it to resend as [ask]; FRM-748: nor a default-holds [ask]
+for (const body of [
+    '[progress] step 2 landed',
+    '[answer] per chunk',
+    '[ask] I go on with slice C unless you stop me',
+])
     test(`a riding line reads as slipstreamed, no door named: ${body}`, async ($, on) => {
         member(on);
         await start($);

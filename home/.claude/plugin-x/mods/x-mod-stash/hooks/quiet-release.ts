@@ -17,8 +17,10 @@ import {
     saveHeld,
 } from './held.ts';
 import { type ViewDoors, armHot, prepareTurn } from './keep-warm.ts';
+import { PREFIX } from './orbit-store.ts';
 import { messageKind, rideWaitMs } from './quiet.ts';
 import { quietFlushed } from './quiet-books.ts';
+import { memberOf, registry } from './roster.ts';
 import { currentId } from './session-identity.ts';
 import { partsShown, quietKindsOff, readNumber } from './settings-store.ts';
 import { selfSubmit } from './turn.ts';
@@ -96,7 +98,7 @@ async function quietDue($: EngineInterface) {
     if (!q.held.length || !(await isIdleNow($))) return [];
     const now = await $.clock.now();
     const waitMs = (await readNumber($, 'quietWait')) * 60_000;
-    const rideMs = await rideMsOf($, waitMs);
+    const rideMs = await rideMsOf($, waitMs, q.held);
     // a riding line short of its own wait stays for its push: the hidden row never takes it early
     const isWaiting = (p: QuietPing) => {
         const ms = rideMs(p);
@@ -108,11 +110,28 @@ async function quietDue($: EngineInterface) {
     const kept = q.held.filter(isWaiting);
     return (await saveQuiet($, { ...q, held: kept })) ? due : [];
 }
-// how long a held line rides before its push; a line pushed once never again
-async function rideMsOf($: EngineInterface, waitMs: number) {
+// how long a held line rides before its push; a line pushed once never again, a [done] whose sender's next step waits on
+// dima's board never
+async function rideMsOf($: EngineInterface, waitMs: number, held: QuietPing[]) {
     const kindsOff = await quietKindsOff($);
+    const onBoard = new Set<string>();
+    for (const p of held)
+        if (p.tag === 'done' && (await isOnHisBoard($, p.from)))
+            onBoard.add(p.from);
     return (p: QuietPing) =>
-        p.isPushed ? undefined : rideWaitMs(p, waitMs, kindsOff);
+        p.isPushed || (p.tag === 'done' && onBoard.has(p.from))
+            ? undefined
+            : rideWaitMs(p, waitMs, kindsOff);
+}
+// the sender has an orbit ask dima has not ticked: its next step already sits on his board (FRM-748, the comms run's #73,
+// #76, #86, #137, #139)
+export async function isOnHisBoard($: EngineInterface, from: string) {
+    const sid = memberOf(await registry($).catch(() => []), from)?.base.sid;
+    if (!sid) return false;
+    const entry = (await $.store.get(PREFIX + sid).catch(() => undefined)) as
+        | { items?: { mark?: unknown }[] }
+        | undefined;
+    return (entry?.items ?? []).some((a) => !a.mark);
 }
 // a riding line past its own wait takes the whole list with it, once; the lines due are the late ones
 async function quietLate($: EngineInterface) {
@@ -123,6 +142,7 @@ async function quietLate($: EngineInterface) {
     const rideMs = await rideMsOf(
         $,
         (await readNumber($, 'quietWait')) * 60_000,
+        q.held,
     );
     const late = q.held.filter((p) => {
         const ms = rideMs(p);

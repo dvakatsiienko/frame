@@ -373,3 +373,48 @@ for (const [why, body, from, files, isPushing] of [
             [['done', isPushing ? 'passed' : 'held']],
         ]);
     });
+
+// FRM-748: a [done] whose sender already has an ask on dima's board needs nothing of clio: it rides her next prompt and never
+// pushes, late or at once; a «final» one still pushes (the comms run's #73, #76, #86, #137, #139)
+const onBoard = (w: ReturnType<typeof world>, mark?: string) =>
+    w.store.set(`asks:${DESIGNER.sessionId}`, {
+        asks: ['look: round four'],
+        at: 1,
+        items: [
+            { id: 'o1', text: 'look: round four', ...(mark ? { mark } : {}) },
+        ],
+        label: 'designer',
+    });
+
+test("a [done] whose next step sits on dima's board rides, and its late flush pushes nothing", async ($, on) => {
+    const w = world(on, { peers: [codiePeer, DESIGNER] });
+    onBoard(w);
+    await start($);
+    await ping($, '[done] herdr round four is on the canvas', DESIGNER.name);
+    await w.clock.advance(11 * MIN);
+    expect([
+        w.queued.length,
+        w.submitted.filter((s) => s.includes(NOTE_HEAD)),
+        w.appended.filter((a) => a.includes('round four')).length,
+    ]).toEqual([0, [], 1]);
+});
+
+for (const [why, body, mark] of [
+    [
+        'a final [done] pushes beside an open ask',
+        '[done] herdr final: round four',
+        undefined,
+    ],
+    [
+        'a [done] pushes once dima ticked the ask',
+        '[done] herdr round four',
+        'tick',
+    ],
+] as const)
+    test(why, async ($, on) => {
+        const w = world(on, { peers: [codiePeer, DESIGNER] });
+        onBoard(w, mark);
+        await start($);
+        await ping($, body, DESIGNER.name);
+        expect(w.queued.length).toBe(1);
+    });

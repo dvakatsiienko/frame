@@ -411,3 +411,30 @@ for (const [command, isOwn] of [
     test(`${isOwn ? 'an own job' : 'no own job'}: ${command}`, () => {
         expect(isOwnJob(command)).toBe(isOwn);
     });
+
+// FRM-748, crow: an [ask] that goes on unless stopped asks for no decision, so it rides like a [progress]; the comms run's
+// #9, #59 and #101, then asks that still push
+for (const [body, why] of [
+    [
+        "[ask] lane-plan ready to greenlight: FRM-736 B is steps 229–231; I'm building it now, reversible, stop me if the order is wrong",
+        undefined,
+    ],
+    [
+        '[ask] dima steers me here at 10:37, so I work on his ask now; object if you want it otherwise, my pick is to go on',
+        undefined,
+    ],
+    [
+        '[ask] the plugin-bump stamp has waited 12 min in the gate queue. I keep waiting; tell me if you would rather I stop',
+        undefined,
+    ],
+    ['[ask] I go on with slice C unless you stop me', undefined],
+    ['[ask] land it now, or after the siesta?', 'tag'],
+    ['[ask] greenlight C? «unless you stop me» was his word', 'tag'],
+] as const)
+    test(`a default-holds ask rides, any other pushes: «${body.slice(0, 48)}»`, () => {
+        expect([
+            quietPush(body),
+            messageKind(body),
+            rideWaitMs({ tag: 'ask', text: body }, 10 * 60_000, []),
+        ]).toEqual([why, 'ask', why ? 2 * 60_000 : undefined]);
+    });

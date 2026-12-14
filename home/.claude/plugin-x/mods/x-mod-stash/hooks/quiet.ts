@@ -318,7 +318,7 @@ export function quietSenderLine(
 }
 // a member stopping its work: a pace stop, the 5h limit, «I stop here»
 const MEMBER_STOP =
-    /\b(?:pace stop|(?:I|I['’]m|I am)[ \t]+(?:stop|stopping)\b|stopping (?:here|now)\b|(?:5h|five-hour|weekly) (?:limit|cap)\b)/iu;
+    /\b(?:pace stop|(?:I['’]m|I am)[ \t]+stopping\b|\bI stop (?:here|now)\b|stopping (?:here|now)\b|(?:5h|five-hour|weekly) (?:limit|cap)\b)/iu;
 // a line dima asked the member to pass on: «dima asked me to tell you», «his ask to tell clio»
 const DIMA_RELAY =
     /\b(?:dima|he|his)\b[^.\n]{0,24}\b(?:asked|asks|wants|ask)\b(?:[ \t]+(?:me|us))?[ \t]+to[ \t]+(?:tell|pass|relay|let)\b/iu;
@@ -336,7 +336,8 @@ export function isNeedingClio(text: string, from = '') {
     );
 }
 // how long a held line waits before it is pushed (FRM-727, FRM-748): a line that needs clio rides the [answer] row's short
-// wait, whatever its tag; a [progress], an [answer] asking nothing and a parked line ride her next prompt and never push; a
+// wait, whatever its tag; a [progress], an [answer] asking nothing, a default-holds [ask] and a parked line ride her next
+// prompt and never push; a
 // middle [done] rides the quiet wait; a switched-off kind's line never pushes
 export function rideWaitMs(
     ping: { from?: string; tag?: string; text: string },
@@ -347,7 +348,7 @@ export function rideWaitMs(
     if (row && kindsOff.includes(row.kind)) return undefined;
     if (isNeedingClio(ping.text, ping.from)) return SHORT_RIDE_MIN * 60_000;
     if (!row || PARKED_LINE.test(ping.text)) return undefined;
-    if (row.kind === 'progress' || row.kind === 'answer') return undefined;
+    if (['answer', 'ask', 'progress'].includes(row.kind)) return undefined;
     return row.waitMin === undefined ? quietWaitMs : row.waitMin * 60_000;
 }
 // advising the tag that just held would send them round again
@@ -423,7 +424,15 @@ const UNCOUNTED_ESCALATE = new RegExp(
     String.raw`^\[escalate\] round \d+ of [^\n]*, past the cap of \d+, from [^\n]*: ${UNCOUNTED}, `,
     'u',
 );
-const isRidingTag = (body: string) => UNCOUNTED_ESCALATE.test(body.trim());
+// an [ask] whose sender goes on unless stopped asks for no decision: it rides like a [progress] (FRM-748, crow: the comms
+// run's #9, #59, #101)
+const DEFAULT_HOLDS =
+    /\b(?:unless you stop me|stop me if\b|tell me if you would rather\b|object if you want\b|(?:I|I['’]ll|I will)[ \t]+(?:go|keep going|carry|move)[ \t]+on unless\b|going on unless\b|my pick is to go on\b)/iu;
+export const isDefaultHolds = (body: string) =>
+    quietTag(body) === 'ask' &&
+    DEFAULT_HOLDS.test(body.replace(FENCE, '').replace(QUOTED, ''));
+const isRidingTag = (body: string) =>
+    UNCOUNTED_ESCALATE.test(body.trim()) || isDefaultHolds(body);
 
 // a chunk's last [done] says «final» (FRM-727): it pushes where a middle one waits; a code span's «final» says nothing.
 // a lane's sixth sense's [done] pushes too, read by the gate from the roster

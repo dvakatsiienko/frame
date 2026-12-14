@@ -26,7 +26,7 @@ import {
     quietTag,
 } from './quiet.ts';
 import { quietKeepTagged, quietLog, quietLogAll } from './quiet-books.ts';
-import { quietOf, saveQuiet } from './quiet-release.ts';
+import { isOnHisBoard, quietOf, saveQuiet } from './quiet-release.ts';
 import { settleTask } from './reply-fix.ts';
 import { bareTo, laneMember, memberOf, registry, rowOfTo } from './roster.ts';
 import {
@@ -65,8 +65,8 @@ export async function quietWhy(
         (isAnswer ? 'answer' : undefined);
     return why;
 }
-// a middle [done] waits: a lane codie's, while its chunk has build steps left; any other pushes, as one naming «final» does by
-// its words (FRM-727)
+// a middle [done] waits: a lane codie's, while its chunk has build steps left, and anyone's whose next step already sits on
+// dima's board (FRM-748); any other pushes, as one naming «final» does by its words (FRM-727)
 export async function isDonePushing(
     $: EngineInterface,
     body: string,
@@ -76,6 +76,7 @@ export async function isDonePushing(
 ) {
     if (quietTag(body, isReport) !== 'done' || kindsOff.includes('done'))
         return false;
+    if (from && (await isOnHisBoard($, from))) return false;
     return !(await isCodieMidChunk($, from));
 }
 // the sender by the roster's lane member lookup, never by its name's words: the codie a running glide card links, its card's

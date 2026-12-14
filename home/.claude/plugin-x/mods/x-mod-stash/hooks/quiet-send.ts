@@ -9,6 +9,7 @@ import {
     QUIET_HELD_LINE,
     QUIET_LOGGED_LINE,
     QUIET_NOTICE,
+    isDefaultHolds,
     isQuietAnswer,
     isQuietPause,
     isQuietQuestion,
@@ -132,7 +133,11 @@ export async function quietSendEnd(
             ? quietSenderLine('pushed', rows)
             : kindsOff.includes(tag)
               ? quietKindHeld(tag)
-              : quietSenderLine('slipstreamed', rows, tag);
+              : quietSenderLine(
+                    'slipstreamed',
+                    rows,
+                    isDefaultHolds(send.message) ? 'progress' : tag,
+                );
     return isHeld
         ? { held: { ...answer, message: QUIET_HELD_LINE, success: true }, line }
         : { line };
