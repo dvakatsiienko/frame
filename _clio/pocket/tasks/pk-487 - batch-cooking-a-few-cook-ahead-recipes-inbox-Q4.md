@@ -76,7 +76,7 @@ raw drop (2026-12-13 inbox, dima): 10. so propose few batch easy tasty batch rec
 
 22:17 raw drop (13 Dec, dima): pan – ground meat.md ← i cooked this just yet, took 70m in rush mode. (evidence related to tomorrow batch cooking topic)
 
-PK-487:W10 (2026-12-13 22:16, dima): I just cooked the pan ground-meat recipe and it took 70 min in rush mode: evidence for tomorrow's batch-cooking topic
+PK-487:W35 (2026-12-13 22:16, dima): I just cooked the pan ground-meat recipe and it took 70 min in rush mode: evidence for tomorrow's batch-cooking topic
 
 13:17 groomed:
 PK-487:W10 (2026-12-14 13:12, dima): frozen cutlets are a good idea; I haven't cooked cutlets even once yet, so I have no experience, but I'll buy ground meat and cook them next time; freezing them saves cooking time.
