@@ -4,7 +4,7 @@ title: 'next summon plan: frame, bytes, designer and starry lanes'
 status: open
 assignee: []
 created_date: '2026-12-09T16:06:42Z'
-updated_date: '2026-12-13T23:15:57Z'
+updated_date: '2026-12-14T00:32:31Z'
 labels:
   - s
 dependencies: []
@@ -59,4 +59,6 @@ the step-by-step plan our next summons run (PK-349:W2849, PK-483:W52); grill rou
 10 Dec 20:03, his yes on the retro: mods, the same lane: the parked-lane alarm stays quiet while the pace park holds (parked-wake.ts returns early on isPaceHeld), and an orbit refusal for length quotes the field cut at the cap; both retros: ~/.local/state/clio/retros/2026-12-10-*.md
 
 kept: 2026-12-14 — his topic for the full boot after the Monday reset; the week's usage is spent tonight
+
+PK-482:W1 (2026-12-14 02:32, dima): the herdr codie resumes with the keep-hot edge fixes, then finishes the cc mods sweep (FRM-729 fixes, FRM-696 hang-heal, FRM-747 AFK), then moves to the herdr redesign: no back and forth
 <!-- SECTION:NOTES:END -->
