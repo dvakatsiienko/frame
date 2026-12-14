@@ -4,7 +4,7 @@ title: 'smn: one door to summon clio or cc, terminal or herdr (inbox W4)'
 status: open
 assignee: []
 created_date: '2026-12-13T11:39:07Z'
-updated_date: '2026-12-13T15:21:06Z'
+updated_date: '2026-12-14T10:42:38Z'
 labels:
   - s
 dependencies: []
@@ -52,4 +52,7 @@ raw drop (2026-12-13 inbox, dima): 4. ideally cli should look nice - have nice o
 PK-494:W7 (2026-12-13 16:45, dima): the Desktop Commander start (dc-remote-up) is another candidate for my unified cli entry; a zsh alias for now.
 
 17:21 the Desktop Commander relay is gone; its W7 candidate is now the duet-door alias (_clio/script/duet-door.sh)
+
+12:42 dima 12:40: try a quick zsh smn first, then an x verb, an A/B to see if x is worth it; who, then where, never chosen by the terminal it runs from; a simple flow, no long wizard
+12:42 built: zsh smn in aliases.zsh (df19d668): who (c clio, k cc) then where (t terminal, h herdr), one key each, `smn c h` skips both; probed: a wrong pair refuses, `smn k h` opened a herdr cc (t1k0, killed after). next: his try, then the x verb (cli codie) for the A/B
 <!-- SECTION:NOTES:END -->
