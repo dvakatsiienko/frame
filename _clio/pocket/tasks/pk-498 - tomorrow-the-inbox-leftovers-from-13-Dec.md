@@ -4,7 +4,7 @@ title: 'tomorrow: the inbox leftovers from 13 Dec'
 status: open
 assignee: []
 created_date: '2026-12-13T16:45:45Z'
-updated_date: '2026-12-14T09:06:00Z'
+updated_date: '2026-12-14T09:17:23Z'
 labels:
   - s
 dependencies: []
@@ -53,4 +53,6 @@ PK-498:W7 (2026-12-14 02:28, dima, on «the log export now carries the cost of e
 11:01 W1 done: Duet's line in rules/fleet-identity.md (his o2 tick)
 
 11:05 stays: 06c75e45 closed only W1 (Duet's identity line); open: W2 hook usage read, W3 cv next build --analyze peek, lines 1–9 (Duet's 30 lines check; smn, quill, meal prep with dima)
+
+11:17 status: ✅ W1 Duet in fleet identities (🕊️ badge, his pick) · ✅ W4 in FRM-740 · ✅ W5 later, his word · ✅ W6 dropped, evergreen runs naturally · ✅ W7 answered · ✅ line 9 ATS answered 13 Dec · open: W2 hook usage read, W3 cv next build peek, line 1 Duet's 30 W-lines, line 2 → PK-480 now, lines 3–8 with dima
 <!-- SECTION:NOTES:END -->
