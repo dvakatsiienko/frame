@@ -113,6 +113,19 @@ alias clio='cd ~/frame/_clio && claude -n "🦉 clio" --remote-control "🦉 cli
 alias clio-herdr='~/frame/_clio/script/clio-start.sh'   # clio in a herdr tab, no first message
 alias clio-list='~/frame/_clio/.claude/hooks/boot-prefetch.sh'
 alias clio-revive='~/frame/_clio/script/clio-revive.sh'   # a dead clio thread back in its own tab: clio-revive main | wing <N>
+# summon a thread: who (c clio, k cc), then where (t this terminal, h a herdr tab), one key each; `smn c h` skips both; cc takes a name, `smn k h '🔬 probe'`
+smn() {
+  local who=$1 where=$2 name=${3:-💻 cc}
+  [[ -n $who ]] || { print -n '🔮 summon  c 🦉 clio · k 💻 cc  › '; read -k1 who; print; }
+  [[ -n $where ]] || { print -n '   where   t terminal · h herdr  › '; read -k1 where; print; }
+  case "$who$where" in
+    ct) clio ;;
+    ch) clio-herdr ;;
+    kt) claude -n "$name" --remote-control "$name" ;;
+    kh) [[ $name == '💻 cc' ]] || print 'smn: a herdr cc keeps the name «💻 cc» for now'; cc-herdr ;;
+    *) print "smn: «$who $where» — who is c or k, where is t or h" >&2; return 1 ;;
+  esac
+}
 alias hk='bun --cwd ~/frame --silent hotkeys:top'   # which chords + apps i actually use
 alias pk='BACKLOG_CWD=~/frame/_clio backlog'   # clio's pocket (Backlog.md): pk board, pk search <word>
 alias duet-mac-door='~/frame/_clio/script/duet-mac-door.sh'   # Duet's mac door: tailscaled + Desktop Commander behind a key, started in rex tabs when down
