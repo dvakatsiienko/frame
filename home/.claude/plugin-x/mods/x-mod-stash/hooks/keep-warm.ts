@@ -152,14 +152,18 @@ export async function setAfk($: EngineInterface, on: boolean, at?: number) {
 
 // 💨 takes effect only after a quiet grace (FRM-751:W4–W5): the press starts it, each line he types inside it starts it
 // again, so «i'm afk» sent right after the press never ends it; once in effect, his next typed line does
-type Away = { at?: number; on?: boolean; typedAt?: number };
+// his last line inside the grace lives under its own key, so its write never rewrites the afk key a press from another
+// session may have just changed; one from an earlier press is older than the new press, and counts for nothing
+const AFK_TYPED_KEY = 'afk-typed';
 async function awayOf($: EngineInterface) {
     const away = (await $.store.get(AFK_KEY).catch(() => undefined)) as
-        | Away
+        | { at?: number; on?: boolean }
         | undefined;
     if (!away?.on || typeof away.at !== 'number') return undefined;
+    const typed = await $.store.get(AFK_TYPED_KEY).catch(() => undefined);
+    const last = typeof typed === 'number' ? Math.max(away.at, typed) : away.at;
     const graceMs = (await readNumber($, 'afk-grace')) * 1000;
-    return { away, from: Math.max(away.at, away.typedAt ?? away.at) + graceMs };
+    return { from: last + graceMs, last };
 }
 // since when 💨 is in effect, its grace passed; undefined while he is not away or the grace still runs
 export async function afkSince($: EngineInterface) {
@@ -188,10 +192,9 @@ export async function afkOffByTyping(
         if (!(await partsShown($))('stash.afk')) return undefined;
         const a = await awayOf($);
         // a line typed before the press, or one already pushed in, moves nothing
-        if (!a || typedAt <= (a.away.typedAt ?? a.away.at ?? 0))
-            return undefined;
+        if (!a || typedAt <= a.last) return undefined;
         if (typedAt < a.from) {
-            await $.store.set(AFK_KEY, { ...a.away, typedAt });
+            await $.store.set(AFK_TYPED_KEY, typedAt);
             return undefined;
         }
         await setAfk($, false);

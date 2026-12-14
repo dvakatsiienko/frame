@@ -185,10 +185,12 @@ export async function onToolCall(
         if (round) notes.push(round);
     }
     // afk in effect, its grace passed: a press inside a turn reaches it once the grace ends
-    const isAfk = (await afkSince($).catch(() => undefined)) !== undefined;
-    if (turn.turnAfk !== undefined && turn.turnAfk !== isAfk) {
-        setTurnAfk(isAfk);
-        if (isOn('stash.afk')) notes.push((await awayNote($)) ?? BACK_NOTE);
+    if (turn.turnAfk !== undefined) {
+        const isAfk = (await afkSince($).catch(() => undefined)) !== undefined;
+        if (turn.turnAfk !== isAfk) {
+            setTurnAfk(isAfk);
+            if (isOn('stash.afk')) notes.push((await awayNote($)) ?? BACK_NOTE);
+        }
     }
     const boot = await bootNote($, e.tool as string, isOn);
     if (boot) notes.push(boot);
