@@ -4,7 +4,7 @@ title: 'batch cooking: a few cook-ahead recipes (inbox Q4)'
 status: done
 assignee: []
 created_date: '2026-12-13T11:38:49Z'
-updated_date: '2026-12-14T13:24:01Z'
+updated_date: '2026-12-14T13:24:11Z'
 labels:
   - xs
 dependencies: []
@@ -113,4 +113,6 @@ done 13:28: W21 W23 (8-portion baseline, folder rule), W24 (two versions, cerami
 14:03 ↻ numbering fixed: the 13 Dec 22:16 ground-meat line is now PK-487:W35, so the 14 Dec W10–W34 stand as numbered; the next new line is W36.
 
 15:24 closed on dima's word (15:22: «pk-487 is done»); pizza and the _ideas.md drop folded into the vault the same turn
+
+close: done — PK-487:W1 PK-487:W2 PK-487:W3 PK-487:W4 PK-487:W5 PK-487:W6 PK-487:W7 PK-487:W8 PK-487:W9 PK-487:W10 PK-487:W11 PK-487:W12 PK-487:W13 PK-487:W14 PK-487:W15 PK-487:W16 PK-487:W17 PK-487:W18 PK-487:W19 PK-487:W20 PK-487:W21 PK-487:W22 PK-487:W23 PK-487:W24 PK-487:W25 PK-487:W26 PK-487:W27 PK-487:W28 PK-487:W29 PK-487:W30 PK-487:W31 PK-487:W32 PK-487:W33 PK-487:W34 PK-487:W35 — all built into the vault's cooking folder (the meal prep notes, cooking/AGENTS.md rules, the research log); dima closed it 15:22
 <!-- SECTION:NOTES:END -->
