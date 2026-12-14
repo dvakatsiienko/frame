@@ -1,10 +1,10 @@
 ---
 id: PK-490
 title: 'ATS highball save: traders unlocked, lumber mill vs carpenter wood (inbox Q7)'
-status: open
+status: done
 assignee: []
 created_date: '2026-12-13T11:38:56Z'
-updated_date: '2026-12-13T11:41:07Z'
+updated_date: '2026-12-14T10:26:19Z'
 labels:
   - s
 dependencies: []
@@ -33,4 +33,6 @@ raw drop (2026-12-13 inbox, dima): 7. ats game (highball) - you or stary, or sub
 raw drop (2026-12-13 inbox, dima): 1. did i unlocked all traders in ats? some of them gets unlocked via lvls, and one came from deed. did i have all of them now or some still not unlocked?
 
 raw drop (2026-12-13 inbox, dima): 2. how much wood my alts save would have if lumbermill would be picked instead of carpenter at start?
+
+12:26 close: PK-490:W1–W3 done — answered 13 Dec from his save and the game data (dima 12:27: «pk-490 is done, you answered yesterday, clear it»)
 <!-- SECTION:NOTES:END -->
