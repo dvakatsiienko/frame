@@ -66,7 +66,7 @@ type hangStatus struct {
 	Boot   int64     `json:"boot"`
 	LastID int64     `json:"lastId"`
 	Rows   []hangRow `json:"rows"`
-	// the parked holds told whose sessions match no row, so each is told once while it stands
+	// the parked holds told, each by its reason and sessions, so each is told once while it stands
 	ToldHolds []string `json:"toldHolds,omitempty"`
 	// the knob file's cutover switch as this tick read it: a delivery reads it here, never the knob file
 	Deliver bool `json:"deliver"`
@@ -289,33 +289,33 @@ func hangTellParked(next *hangStatus, parked []parkedHolds, now int64, k hangKno
 		}
 		for _, h := range file.Holds {
 			key := "parked:" + h.Reason
+			// a hold is told once while it stands, with or without its rows: a row one tick missed told it twice (11 Dec 16:46)
+			held := key + "|" + strings.Join(h.Sids, ",")
+			standing = append(standing, held)
+			isTold := slices.Contains(next.ToldHolds, held)
 			var about []*hangRow
 			isNew := false
 			for i := range next.Rows {
 				if r := &next.Rows[i]; slices.Contains(h.Sids, r.SID) && r.State != "crash" {
 					about = append(about, r)
 					isNew = isNew || !slices.Contains(r.Told, key)
+					if !slices.Contains(r.Told, key) {
+						r.Told = append(r.Told, key)
+					}
 				}
 			}
 			// a hold on sessions the watcher keeps no row for (no record of x's, or not seen this tick) is still told once:
 			// the speak codie's park of 4 Dec 18:32 was missed this way
 			if len(about) == 0 {
-				rowless := key + "|" + strings.Join(h.Sids, ",")
-				standing = append(standing, rowless)
-				if slices.Contains(next.ToldHolds, rowless) {
+				if isTold {
 					continue
 				}
 				next.LastID++
 				events = append(events, hangEvent{ID: next.LastID, At: now, Kind: "parked", SID: strings.Join(h.Sids, ","), To: file.Owner, Text: h.Text})
 				continue
 			}
-			if !isNew {
+			if !isNew || isTold {
 				continue
-			}
-			for _, r := range about {
-				if !slices.Contains(r.Told, key) {
-					r.Told = append(r.Told, key)
-				}
 			}
 			next.LastID++
 			r := *about[0]

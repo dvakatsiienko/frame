@@ -203,6 +203,26 @@ func TestHangStepKeepsAParkedHoldToldAcrossAStateFlip(t *testing.T) {
 	}
 }
 
+// the 11 Dec 16:46 double: told on its member's row, then told again rowless when one tick did not see the row
+func TestHangStepKeepsAHoldToldWhileItsRowMissesATick(t *testing.T) {
+	t.Parallel()
+	var file parkedHolds
+	if err := json.Unmarshal([]byte(`{"at":1796000000000,"owner":"clio-main","holds":[{"reason":"done","sids":["s1"],"text":"⚡ 🔧 herdr | FRM-591 sent its [done] 11 min ago, unanswered"}]}`), &file); err != nil {
+		t.Fatal(err)
+	}
+	status := hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}
+	var all []hangEvent
+	for m, seen := range [][]hangSeen{{member("idle")}, nil, {member("idle")}} {
+		var events []hangEvent
+		file.At = t0 + int64(m)*minuteMs
+		status, events = hangStep(status, seen, []parkedHolds{file}, file.At, 1, testKnobs)
+		all = append(all, events...)
+	}
+	if kinds(all) != "parked→clio-main" {
+		t.Fatalf("a row missing one tick told its standing hold again: %+v", all)
+	}
+}
+
 func TestHangStepTellsAHoldOnSessionsWithNoRowOnce(t *testing.T) {
 	t.Parallel()
 	file := parkedHolds{At: t0, Owner: "clio-main"}
