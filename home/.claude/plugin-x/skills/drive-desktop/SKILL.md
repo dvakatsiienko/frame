@@ -22,7 +22,7 @@ agent-desktop skills get platform   # what macos changes
 ## the traps
 
 - an app with two windows open refuses `--app` (`AMBIGUOUS_TARGET`): take the id from the error's candidates and pass `--window-id w-<n>` alone
-- a key sent to a process (`press return --app`) can type without submitting: headless `return` and `escape` are an accessibility action on the focused field, not a keystroke, and a cmd, ctrl or alt combo to a background app sends nothing; `peekaboo press Return --app <app> --window-id <n>` is a real keystroke (Duet, 13 Dec); read the field empty first: dima may be typing in it
+- a key sent to a process (`press return --app`) can type without submitting: headless `return` and `escape` are an accessibility action on the focused field, not a keystroke, and a cmd, ctrl or alt combo to a background app sends nothing; so a send clicks the «Send» button ref (Duet: Return sent nothing); the field reads empty before (dima may type) and after
 - text with quotes or several lines goes through `type <ref> --stdin`, fed by `printf '%s' "$text"`: `--stdin` keeps a trailing newline, and most files end in one; cap 10,000 bytes
 - in a web or Electron field a headless `type` can answer ok and insert nothing ([#953](https://github.com/vercel-labs/agent-desktop/issues/953)): read it back
 - the silent read of a window, no focus and no click: `screencapture -x -o -l <window number>`, the number from macos's window list (CGWindowListCopyWindowInfo); agent-desktop's `screenshot` takes `--window-id w-<n>` the same way, and fails for a window on another Space
