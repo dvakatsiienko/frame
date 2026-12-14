@@ -34,7 +34,7 @@ member's own orbit ask.
 - **cloud chat** — a peer: either side opens the exchange, the shared store carries the handoffs
 - **duet** — a mini clio, dima's app (dima, 2026-12-14)
   - talks to any thread by a cross-session message to its Remote Control name
-  - hears back typed into Duet's window and sent by `agent-desktop` or Peekaboo, both on trial (`x:drive-desktop`, FRM-667)
+  - hears back typed into Duet's window and sent by `agent-desktop` (`x:drive-desktop`)
   - the loop runs itself, back and forth until the job is done: no side waits for dima to relay
 - **fork** (of a member)
   - talks to dima in its own tab
