@@ -56,13 +56,16 @@ async function watcherStatus($: EngineInterface, dir: string) {
     ) as { deliver?: unknown; stamp?: unknown } | undefined;
 }
 
-// the cutover's one switch: while it is on, the watcher tells a parked lane and the parked wake's own turn steps aside
+// the cutover's one switch: while it is on and the watcher ticks, it tells a parked lane and the parked wake's own turn
+// steps aside; a stopped watcher hands the parked lanes back to it
 export async function isHangDelivering($: EngineInterface) {
     const home = await homeDir($).catch(() => undefined);
+    if (!home) return false;
+    const status = await watcherStatus($, `${home}/.claude/shelf/hang-heal`);
     return (
-        !!home &&
-        (await watcherStatus($, `${home}/.claude/shelf/hang-heal`))?.deliver ===
-            true
+        status?.deliver === true &&
+        typeof status.stamp === 'number' &&
+        (await $.clock.now()) - status.stamp < STALE_MS
     );
 }
 
@@ -134,12 +137,20 @@ async function readEvents($: EngineInterface, owner: string, dir: string) {
         if (isMine) {
             notes.push(`🩺 hang-heal${e.hint ? ' hint' : ''}: ${e.text}`);
             isWaking ||= !e.hint && WAKING_KINDS.some((k) => k === e.kind);
-        } else if (owner === MAIN_OWNER && e.to === 'dima')
-            await raiseAlarm($, {
+        } else if (owner === MAIN_OWNER && e.to === 'dima') {
+            const raised = await raiseAlarm($, {
                 body: e.text.slice(0, 200),
                 pick: 'look, then tick once it is handled',
                 title: `🩺 ${e.name ?? 'a thread'}: ${e.kind}`.slice(0, 45),
             });
+            // a refused alarm (orbit switched off) still reaches dima, through main's reply
+            if ('deny' in raised) {
+                notes.push(
+                    `🩺 hang-heal for dima, orbit refused it: ${e.text}`,
+                );
+                isWaking = true;
+            }
+        }
     }
     await addNotes($, owner, notes);
     if (isWaking) await $.store.set(HANG_WAKE + owner, true);

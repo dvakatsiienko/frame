@@ -329,8 +329,6 @@ async function sayLine(
     said: Pick<Hold, 'text'>[],
     view: ViewDoors,
 ) {
-    // hang-heal tells the clio from its relay of the shelf's holds, so this line counts as said with no turn of its own
-    if (await isHangDelivering($)) return true;
     const line = `🅿️ parked lane: ${said.map((h) => h.text).join('; ')}.`;
     const outcome = await selfSubmit($, 'parked', line, false, () =>
         prepareTurn(view),
@@ -351,7 +349,10 @@ async function sayParked(
     view: ViewDoors,
     owner: string,
 ) {
-    if (!(await sayLine($, fresh, view))) return false;
+    // hang-heal tells the clio from its relay of the shelf's holds, so a parked line counts as said with no turn of its
+    // own; a dialog's wake is not relayed and keeps its turn
+    if (!(await isHangDelivering($)) && !(await sayLine($, fresh, view)))
+        return false;
     for (const m of members) {
         const ping = fresh.find((h) => h.ping && h.about.includes(m))?.ping;
         if (ping)

@@ -116,21 +116,22 @@ test('a [done] told to a wing that died is told to main', async ($, on) => {
 });
 
 // FRM-696's cutover: with hang-heal delivering, the watcher tells the hold from the shelf and the parked wake starts no turn
-for (const [why, deliver, wakes] of [
-    ['on', true, 0],
-    ['off (control)', false, 1],
+const watcher = (status: object) => ({
+    '/home/.claude/shelf/hang-heal/status.json': JSON.stringify(status),
+});
+for (const [why, status, wakes] of [
+    ['delivering', { deliver: true, stamp: EVEN }, 0],
+    ['off', { deliver: false, stamp: EVEN }, 1],
+    ['delivering but stopped', { deliver: true, stamp: 0 }, 1],
 ] as const)
-    test(`hang-heal's delivery ${why}: ${wakes} parked turn, the hold on the shelf`, async ($, on) => {
+    test(`hang-heal ${why}: ${wakes} parked turn, the hold on the shelf`, async ($, on) => {
         const w = parkedWorld(on, [codie()], {
             card: ENDED,
-            extraFiles: {
-                '/home/.claude/shelf/hang-heal/status.json': JSON.stringify({
-                    deliver,
-                }),
-            },
+            extraFiles: watcher(status),
             store: OPEN_DONE,
         });
-        expect((await parked($, w, 2, 30)).length).toBe(wakes);
+        // a stopped watcher's own 🩺 turn goes first, the parked line at the poll after it
+        expect(await parked($, w, 2, 1)).toHaveLength(wakes);
         expect(
             w.files['/home/.claude/shelf/parked-holds/clio-main.json'],
         ).toContain('sent its [done]');
@@ -508,6 +509,17 @@ for (const [why, card] of [
         await pass($, w, 1, 1, 30);
         expect([early.length, w.wakes()]).toEqual([0, [WAKE]]);
     });
+
+test('a dialog still wakes its clio while hang-heal delivers', async ($, on) => {
+    const w = parkedWorld(on, [stuck], {
+        ...asks,
+        card: ENDED,
+        extraFiles: watcher({ deliver: true, stamp: EVEN + 2 * MIN }),
+    });
+    await parked($, w, 1, 1);
+    await pass($, w, 1, 1);
+    expect(w.wakes()).toEqual([WAKE]);
+});
 
 test('a question dialog wakes the same, herdr asked only then', async ($, on) => {
     const w = parkedWorld(on, [codie(onDialog(EVEN, 'input needed'))], {
