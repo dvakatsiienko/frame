@@ -423,6 +423,25 @@ test(
     },
 );
 
+// FRM-729 slice H review: a thread's own cool-off goes with it into the conversation /clear opens
+test(
+    "/clear carries the thread's own cool-off to its new id",
+    { timeoutMs: 10_000 },
+    async ($, on) => {
+        const id = { now: SID };
+        on('session.id', () => ({ value: id.now }));
+        on('command.run', () => ({ text: '' }));
+        const store: Record<string, unknown> = {
+            [`hot:${SID}`]: { hours: 2, since: NOW },
+        };
+        await started($, on, store);
+        await endTurn($);
+        id.now = 'c1ea0000-bbbb';
+        await run($, 'clear');
+        expect(store['hot:c1ea0000-bbbb']).toMatchObject({ hours: 2 });
+    },
+);
+
 // FRM-729:W13: idle counts from the thread's last turn end, whatever happened since
 for (const command of ['clear', 'resume'] as const)
     test(

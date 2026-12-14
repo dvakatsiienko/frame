@@ -15,7 +15,7 @@ export function activityIn(state) {
         : null;
 }
 
-/** @typedef {{ context: number | null, effort: string | null, hotHours: number | null, isHot: boolean, model: string | null, sid: string, since: number | null, state: 'working' | 'waiting' | 'idle' | null, wait: string | null, week: number | null }} ThreadFacts */
+/** @typedef {{ context: number | null, effort: string | null, hotHours: number | null, isHotOwn: boolean, isHot: boolean, model: string | null, sid: string, since: number | null, state: 'working' | 'waiting' | 'idle' | null, wait: string | null, week: number | null }} ThreadFacts */
 /** @typedef {{ at: number, threads: Record<string, ThreadFacts> }} DeckThreads */
 
 // herdr's shared state, the one door the chat, antenna and tab-pills read a thread's facts through (a mod imports
@@ -29,7 +29,7 @@ export const THREADS_BEAT_MS = 60 * 1000;
 /**
  * the facts each live thread shows where dima types and in antenna, keyed by pid; the waiting-on line, already `waitOf`'s, is
  * drawn plain, so markdown's ** go
- * @param {{ activity?: Activity | null, pid: number, sid: string, status: string, context: number | null, hot: unknown, model: string | null, wait: string | null }[]} rows
+ * @param {{ activity?: Activity | null, pid: number, sid: string, status: string, context: number | null, hot: unknown, hotHours?: number | null, model: string | null, wait: string | null }[]} rows
  * @param {number | null} week
  * @returns {Record<string, ThreadFacts>}
  */
@@ -42,12 +42,13 @@ export function threadFacts(rows, week) {
         facts[String(row.pid)] = {
             context: typeof row.context === 'number' ? row.context : null,
             effort: effort ?? null,
-            // the thread's own keep-hot cool-off, set from its menu; null: its seat's default
-            hotHours:
-                typeof (/** @type {any} */ (row.hot)?.hours) === 'number'
-                    ? /** @type {any} */ (row.hot).hours
-                    : null,
+            // the hours of pings only it stays warm for, as its stash counts them; own: set from its menu
+            hotHours: row.hotHours ?? null,
             isHot: Boolean(row.hot),
+            isHotOwn:
+                typeof (
+                    /** @type {{ hours?: unknown } | null} */ (row.hot)?.hours
+                ) === 'number',
             model: model ?? null,
             sid: row.sid,
             since: row.activity?.since ?? null,

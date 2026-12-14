@@ -54,6 +54,8 @@ const loaded = () => ({
     pressing: 0,
     // the last real turn's end: a thread whose every turn since was a keep-hot ping cools past its limit
     realEndedAt: undefined as number | undefined,
+    // the seat's role as last read: a threads.json read that fails never shortens a clio seat to the default
+    role: undefined as string | undefined,
 });
 const state = loaded();
 export const warm: Readonly<typeof state> = state;
@@ -469,10 +471,12 @@ export async function prepareTurn(view: ViewDoors) {
 // stays 24 h, so a 24/7 coordinator keeps warm overnight and a forgotten one stops within a day (FRM-729:W14, W15)
 const CLIO_SEAT_HOURS = 24;
 const HOUR_MS = 60 * MINUTE_MS;
-async function coolHours($: EngineInterface) {
+export async function coolHours($: EngineInterface) {
     if (state.hot?.hours !== undefined) return state.hot.hours;
-    const role = (await selfRecord($).catch(() => undefined))?.role;
-    if (role === MAIN_ROLE || role === WING_ROLE) return CLIO_SEAT_HOURS;
+    state.role =
+        (await selfRecord($).catch(() => undefined))?.role ?? state.role;
+    if (state.role === MAIN_ROLE || state.role === WING_ROLE)
+        return CLIO_SEAT_HOURS;
     return readNumber($, 'hot-hours');
 }
 async function isCooled($: EngineInterface, now: number) {
@@ -534,13 +538,18 @@ const HOT_RETRY_MS = 5 * MINUTE_MS;
 // the clock stays the thread's last turn end (FRM-729:W13)
 export async function restartHot($: EngineInterface, view: ViewDoors) {
     state.hotRun = {};
+    // the thread's own cool-off goes with it to its new conversation
+    const ownHours = state.hot?.hours;
     await holdRealEnd($, await $.clock.now());
     const sid = await currentId($);
     const stored = sid ? hotOf(await $.store.get(HOT + sid)) : undefined;
     state.hot = stored && {
+        ...(ownHours === undefined ? {} : { hours: ownHours }),
         ...stored,
         since: turn.endedAt ?? (await $.clock.now()),
     };
+    if (state.hot && ownHours !== undefined && stored?.hours === undefined)
+        await saveHot($);
     await armHot($, view);
 }
 
@@ -810,8 +819,10 @@ export async function forgetWarm(
     sid: string,
     isExit: boolean,
 ) {
+    // an exit keeps dima's off and a thread's own cool-off, so a resume of this id finds both
     const heat = isExit ? await $.store.get(HOT + sid) : undefined;
-    if (!(heat && !hotOf(heat))) await $.store.delete(HOT + sid);
+    const isKept = heat && (!hotOf(heat) || hotOf(heat)?.hours !== undefined);
+    if (!isKept) await $.store.delete(HOT + sid);
     if (!isExit || !(await $.store.get(AUTO_WIND + sid)))
         await $.store.delete(AUTO_WIND + sid);
 }

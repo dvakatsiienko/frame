@@ -366,6 +366,35 @@ test("a hot press with hours sets the thread's own cool-off, a null one gives it
     ]);
 });
 
+test('the state file names the hours a thread stays warm for, its own over the default', async ($, on) => {
+    const s = await pressed($, on, (now) => [
+        { at: now - 1_000, button: 'hot', hours: 48, on: true, sid: A },
+    ]);
+    const hours = () =>
+        JSON.parse(s.files.get(`${DIR}/${A}.json`) ?? '{}').hotHours;
+    const own = hours();
+    s.files.set(
+        PRESSES,
+        JSON.stringify({
+            at: s.clock.now() - 100,
+            button: 'hot',
+            hours: null,
+            on: true,
+            sid: A,
+        }),
+    );
+    await s.clock.advance(12_000);
+    expect([own, hours()]).toEqual([48, 5]);
+});
+
+test("an exit keeps a thread's own cool-off, so its resume finds it", async ($, on) => {
+    const s = await pressed($, on, (now) => [
+        { at: now - 1_000, button: 'hot', hours: 48, on: true, sid: A },
+    ]);
+    await $.session.end({ reason: 'other', sessionId: A } as never);
+    expect(s.store.get(`hot:${A}`)).toMatchObject({ hours: 48 });
+});
+
 test('a hot press with hours past the 🎛️ range keeps the seat default', async ($, on) => {
     const s = await pressed($, on, (now) => [
         { at: now - 1_000, button: 'hot', hours: 500, on: true, sid: A },

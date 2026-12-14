@@ -16,7 +16,7 @@ import { activityIn, waitOf } from './thread-facts.js';
 
 /** @typedef {import('./session-state.js').Ask} Ask */
 
-/** @typedef {{ activity: import('./thread-facts.js').Activity | null, asks: Ask[], context: number | null, cwd: string | null, hot: { since: number } | null, model: string | null, name: string, pending: Map<string, import('./ticks-file.js').Press['verdict']>, phases: string[], pid: number, sid: string, status: string, taken: number, wait: string | null }} Row */
+/** @typedef {{ activity: import('./thread-facts.js').Activity | null, asks: Ask[], context: number | null, cwd: string | null, hot: { since: number, hours?: number } | null, hotHours: number | null, model: string | null, name: string, pending: Map<string, import('./ticks-file.js').Press['verdict']>, phases: string[], pid: number, sid: string, status: string, taken: number, wait: string | null }} Row */
 
 const CLAUDE = `${home()}/.claude`;
 export const STATES = `${CLAUDE}/shelf/herdr-state`;
@@ -152,6 +152,8 @@ export async function sessions(shelf, last) {
                 context: state?.ctx ?? null,
                 cwd: s.registered?.cwd ?? null,
                 hot: state?.hot ?? null,
+                hotHours:
+                    typeof state?.hotHours === 'number' ? state.hotHours : null,
                 model: state?.model ?? null,
                 name: rejoin(s.name),
                 pending: new Map(),

@@ -419,13 +419,15 @@ export default class Antenna extends View {
         // a thread kept hot adds its own cool-off row (FRM-729 slice H)
         const f = this.facts?.get(address);
         const hot =
-            f?.isHot && f.sid ? { hours: f.hotHours, sid: f.sid } : null;
+            f?.isHot && f.sid
+                ? { hours: f.hotHours, isOwn: f.isHotOwn, sid: f.sid }
+                : null;
         openOverlay({
             height: 41 + (hot ? HOT_HOURS_ROW_HEIGHT : 0),
             kind: 'popup',
             mod: 'x-herdr-antenna',
             props: { pinMenu: { address, hot } },
-            width: hot ? 220 : 180,
+            width: hot ? 250 : 180,
         });
     }
 
@@ -517,14 +519,11 @@ export default class Antenna extends View {
                     hotHoursRow(
                         t,
                         {
-                            hours:
-                                this.hotShown === undefined
-                                    ? hot.hours
-                                    : this.hotShown,
-                            sid: hot.sid,
+                            ...hot,
+                            ...this.hotShown,
                         },
-                        (hours) => {
-                            this.hotShown = hours;
+                        (shown) => {
+                            this.hotShown = shown;
                         },
                         setShared,
                     ),

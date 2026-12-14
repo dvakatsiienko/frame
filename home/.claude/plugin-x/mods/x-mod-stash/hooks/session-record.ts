@@ -2,7 +2,7 @@ import type { EngineInterface } from 'claude-code';
 
 import type { StashEntry } from '../types/stash.d.ts';
 import { JOIN_OWED, handBackJoins, joinsOf } from './joins.ts';
-import { AFK_KEY, HOT, WAKER_KEY, hotOf } from './keep-warm.ts';
+import { AFK_KEY, HOT, WAKER_KEY, coolHours, hotOf } from './keep-warm.ts';
 import { isShown } from './orbit-ask-kind.ts';
 import { PREFIX, currentOrbit, orbitSaves } from './orbit-store.ts';
 import { backgroundWaits } from './parse.ts';
@@ -99,6 +99,8 @@ async function writeState($: EngineInterface) {
             .filter((a) => !a.isResolved && !isShown(a))
             .map((a) => a.id),
         hot: hotOf(await get(HOT + sid)) ?? null,
+        // the hours of pings only this thread stays warm for: its own, else its seat's, else the 🎛️ default
+        hotHours: await coolHours($),
         // a row reads joined only once the turn that took it completed, a slash row too (dima's o3); switched off, none:
         // herdr pushes instead; `push` stays empty while herdr still reads it
         joins: !joins
