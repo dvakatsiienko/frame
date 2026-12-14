@@ -176,8 +176,10 @@ type Scenario = {
 const SCENARIOS: Record<string, Scenario> = {
     'stash.afk': {
         arm: (_$, _w, ui) => ui.band.press({ key: 'afk' }),
-        // the away note at the prompt, then dima back mid-turn: the back note at the next tool call
+        // the away note at the prompt once its quiet grace passed, then dima back mid-turn: the back note at the next
+        // tool call
         fire: async ($, w) => {
+            await w.clock.advance(31_000);
             await say($, 'go');
             w.store.set('afk', { at: NOW, on: false });
             await w.clock.advance(4_000);

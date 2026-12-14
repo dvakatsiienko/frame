@@ -464,6 +464,15 @@ test("herdr's 🔥 cool-off row is the 🎛️ default after one poll", async ($
     expect(store.get('hot-hours')).toBe(8);
 });
 
+test("herdr's 💨 AFK grace row is the grace after one poll (FRM-751:W4)", async ($, on) => {
+    const { clock, files, store } = world(on);
+    store.set('herdr-seen', {});
+    await band($);
+    files[HERDR_SETTINGS] = herdrRows({ 'stash.afk.grace': 60 });
+    await clock.advance(4000);
+    expect(store.get('afk-grace')).toBe(60);
+});
+
 test('the second wind switches herdr turned off are off in 🎛️ after one poll', async ($, on) => {
     const { clock, files, store } = world(on);
     store.set('herdr-seen', {});

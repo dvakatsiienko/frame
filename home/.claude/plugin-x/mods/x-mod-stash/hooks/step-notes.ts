@@ -9,9 +9,9 @@ import { joinsLocked, takeJoins, typedJoinAt } from './joins.ts';
 import {
     type ViewDoors,
     afkOffByTyping,
+    afkSince,
     paceStep,
     steerTypedAt,
-    warm,
 } from './keep-warm.ts';
 import { takeLaneMoves } from './lanes-follow.ts';
 import { ORBIT_TOOL, isFresh, planText } from './orbit.ts';
@@ -184,8 +184,10 @@ export async function onToolCall(
         ).catch(() => undefined);
         if (round) notes.push(round);
     }
-    if (turn.turnAfk !== undefined && turn.turnAfk !== warm.afk) {
-        setTurnAfk(warm.afk);
+    // afk in effect, its grace passed: a press inside a turn reaches it once the grace ends
+    const isAfk = (await afkSince($).catch(() => undefined)) !== undefined;
+    if (turn.turnAfk !== undefined && turn.turnAfk !== isAfk) {
+        setTurnAfk(isAfk);
         if (isOn('stash.afk')) notes.push((await awayNote($)) ?? BACK_NOTE);
     }
     const boot = await bootNote($, e.tool as string, isOn);

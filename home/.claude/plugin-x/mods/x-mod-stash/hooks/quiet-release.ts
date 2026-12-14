@@ -144,7 +144,7 @@ async function quietPushLate(
     view: ViewDoors,
 ) {
     const outcome = await selfSubmit($, 'quiet', quietNote(held), false, () =>
-        prepareTurn(view),
+        prepareTurn($, view),
     );
     if (outcome !== 'landed') {
         await armHot($, view);

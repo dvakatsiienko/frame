@@ -370,6 +370,24 @@ export const pages = [
                 ],
             },
             {
+                heading: '💨 afk',
+                rows: [
+                    {
+                        control: {
+                            kind: 'stepper',
+                            max: 600,
+                            min: 5,
+                            step: 5,
+                            unit: 's',
+                        },
+                        default: 30,
+                        key: 'stash.afk.grace',
+                        title: 'AFK grace',
+                        why: 'AFK starts after this long with no typing; a line typed restarts it',
+                    },
+                ],
+            },
+            {
                 heading: '🔥 keep hot',
                 rows: [
                     {

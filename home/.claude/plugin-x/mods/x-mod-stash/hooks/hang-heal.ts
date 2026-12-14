@@ -123,7 +123,7 @@ async function wakeFor($: EngineInterface, owner: string, view: ViewDoors) {
         'hang-heal',
         lines.join('\n'),
         false,
-        () => prepareTurn(view),
+        () => prepareTurn($, view),
     );
     if (outcome === 'landed') return;
     await addNotes($, owner, lines);

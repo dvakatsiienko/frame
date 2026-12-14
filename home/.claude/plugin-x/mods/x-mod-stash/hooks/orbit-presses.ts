@@ -67,7 +67,7 @@ export async function tellStranded($: EngineInterface, view: ViewDoors) {
     if (ownerOf(self) === MAIN_OWNER) {
         if (await isTurnBusy($)) return;
         const outcome = await selfSubmit($, 'stranded', line, false, () =>
-            prepareTurn(view),
+            prepareTurn($, view),
         );
         if (outcome !== 'landed') {
             await armHot($, view);

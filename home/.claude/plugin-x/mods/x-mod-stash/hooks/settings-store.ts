@@ -46,6 +46,8 @@ const LINES = { isWhole: true, max: 7, min: 5 } as const;
 // how long held member pings wait before the hidden idle append, in minutes (dima, 16:53: 10 by default, maybe 15)
 const QUIET_WAIT = 'quiet-wait';
 const WAIT = { max: 60, min: 1 } as const;
+// 💨's quiet grace, in seconds (FRM-751:W4)
+const AFK_GRACE = 'afk-grace';
 // every 🎛️ knob in one table: its store key and its default; a number knob its range too. a missing or broken value reads
 // as the default, and every read and write goes through readSwitch, readNumber, flipKnob and setKnobNumber
 export const SWITCHES = {
@@ -65,6 +67,7 @@ const settingOf = (key: keyof typeof PACE_SETTINGS) => ({
     range: { max: PACE_SETTINGS[key].max, min: PACE_SETTINGS[key].min },
 });
 export const NUMBERS = {
+    'afk-grace': { key: AFK_GRACE, of: 30, range: { max: 600, min: 5 } },
     'hot-hours': settingOf('hot-hours'),
     'hot-late': settingOf('hot-late'),
     'hot-minutes': settingOf('hot-minutes'),

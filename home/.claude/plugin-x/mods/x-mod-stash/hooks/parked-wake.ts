@@ -331,7 +331,7 @@ async function sayLine(
 ) {
     const line = `🅿️ parked lane: ${said.map((h) => h.text).join('; ')}.`;
     const outcome = await selfSubmit($, 'parked', line, false, () =>
-        prepareTurn(view),
+        prepareTurn($, view),
     );
     if (outcome === 'landed') {
         await logAlarmShadow($, 'turn', line);

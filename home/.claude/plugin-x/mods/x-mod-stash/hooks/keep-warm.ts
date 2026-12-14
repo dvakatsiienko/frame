@@ -150,16 +150,22 @@ export async function setAfk($: EngineInterface, on: boolean, at?: number) {
     return was;
 }
 
-// when dima pressed 💨 on, read from the key's own stamp; undefined while he is not away
-export async function afkSince($: EngineInterface) {
+// 💨 takes effect only after a quiet grace (FRM-751:W4–W5): the press starts it, each line he types inside it starts it
+// again, so «i'm afk» sent right after the press never ends it; once in effect, his next typed line does
+type Away = { at?: number; on?: boolean; typedAt?: number };
+async function awayOf($: EngineInterface) {
     const away = (await $.store.get(AFK_KEY).catch(() => undefined)) as
-        | { at?: number; on?: boolean }
+        | Away
         | undefined;
-    return away?.on && typeof away.at === 'number' ? away.at : undefined;
+    if (!away?.on || typeof away.at !== 'number') return undefined;
+    const graceMs = (await readNumber($, 'afk-grace')) * 1000;
+    return { away, from: Math.max(away.at, away.typedAt ?? away.at) + graceMs };
 }
-
-// his keyboard turns 💨 off once it has been on 2 min (FRM-751), so «i'm afk» sent right after the press keeps it
-export const AFK_GRACE_MS = 120_000;
+// since when 💨 is in effect, its grace passed; undefined while he is not away or the grace still runs
+export async function afkSince($: EngineInterface) {
+    const a = await awayOf($);
+    return a && (await $.clock.now()) >= a.from ? a.from : undefined;
+}
 // a marked ask carrying his steer was typed by its press; a plain tick was not
 export const steerTypedAt = (
     asks: readonly { markedAt?: number; pressedAt?: number; steer?: string }[],
@@ -180,8 +186,14 @@ export async function afkOffByTyping(
     if (!typedAt) return undefined;
     try {
         if (!(await partsShown($))('stash.afk')) return undefined;
-        const at = await afkSince($);
-        if (at === undefined || typedAt - at < AFK_GRACE_MS) return undefined;
+        const a = await awayOf($);
+        // a line typed before the press, or one already pushed in, moves nothing
+        if (!a || typedAt <= (a.away.typedAt ?? a.away.at ?? 0))
+            return undefined;
+        if (typedAt < a.from) {
+            await $.store.set(AFK_KEY, { ...a.away, typedAt });
+            return undefined;
+        }
         await setAfk($, false);
     } catch (err) {
         $.ui.log(
@@ -245,14 +257,16 @@ async function sendPing($: EngineInterface, view: ViewDoors) {
         return 'dropped';
     }
     if (!waiting)
-        return selfSubmit($, 'keep-hot', PING, true, () => prepareTurn(view));
+        return selfSubmit($, 'keep-hot', PING, true, () =>
+            prepareTurn($, view),
+        );
     $.ui.log('x-mod-stash keep-hot: the ping carries what waited');
     const outcome: SubmitOutcome = await selfSubmit(
         $,
         'catch-up',
         waiting.text,
         false,
-        () => prepareTurn(view),
+        () => prepareTurn($, view),
     );
     if (outcome !== 'landed') await waiting.giveBack();
     return outcome;
@@ -360,7 +374,7 @@ async function paceTick($: EngineInterface, view: ViewDoors) {
     isPaceSending = true;
     try {
         const outcome = await selfSubmit($, 'pace', due.line, false, () =>
-            prepareTurn(view),
+            prepareTurn($, view),
         );
         if (outcome === 'landed') await paceSent($, sid, due.stored);
         else await armHot($, view);
@@ -503,10 +517,10 @@ export async function seatDefaults(
 
 // the wiring's share of every turn start: a ping armed before it never fires, the poll's state is read fresh, and the
 // turn keeps whether dima is afk
-export async function prepareTurn(view: ViewDoors) {
+export async function prepareTurn($: EngineInterface, view: ViewDoors) {
     state.hotRun = {};
     await view.load();
-    return state.afk;
+    return (await afkSince($).catch(() => undefined)) !== undefined;
 }
 
 // a stray thread stays warm 5 h of pings, about one rewrite of its cache (a read is 0.1×, a write 1.25×); a clio seat
@@ -755,7 +769,7 @@ export async function armWake(
         // on, only a resume that landed spends it, so a dropped or refused one is tried again, up to WAKE_TRIES
         if (isWaking) {
             const outcome = await selfSubmit($, 'waker', RESUME, false, () =>
-                prepareTurn(view),
+                prepareTurn($, view),
             );
             if (outcome !== 'landed' && tries < WAKE_TRIES) {
                 if (mine === capRun)

@@ -409,7 +409,7 @@ export async function quietSilentMembers(
                 'quiet',
                 `🚨 quiet comms: ${words}; check it, and break the hang if it is one.`,
                 false,
-                () => prepareTurn(view),
+                () => prepareTurn($, view),
             );
             if (outcome !== 'landed') {
                 await armHot($, view);

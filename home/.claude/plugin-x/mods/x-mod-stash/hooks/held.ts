@@ -594,7 +594,7 @@ export async function releaseHeldSteers(
     if (!steers.length) return;
     // through selfSubmit, so the released turn reads busy: a keep-hot ping or a wake never lands inside it
     const outcome = await selfSubmit($, 'steer', heldText(steers), false, () =>
-        prepareTurn(view),
+        prepareTurn($, view),
     );
     if (outcome !== 'landed') {
         await heldGivenBack($, { isCompacted: true, messages: steers });
