@@ -19,7 +19,7 @@ lists against this file: the quoted names in `EngineEventOf`, the members of `En
 - `ui.fault` — a `Client` this plugin drew failed on a surface (did not load, failed to draw, or threw after); observe only, the engine redraws the site, so fall back by leaving the `Client` out
 - `ui.scroll` — a site's window is about to move: wheel or scroll keys on a `Pane` or the band
 - `ui.focus` — a site's focus ring is about to move: Tab, arrows, a click, an `autoFocus`
-- `ui.place` — `$.ui.place({ id })` puts one row at the transcript's end; it scrolls with the conversation and draws what `ui.render` answers for `Placed` (a hook reads `e.props.id` and `e.props.plugin`). display only: the model and the transcript never read it and `--resume` brings none back; outside fullscreen a compaction ends the row (2.1.316, types). 📌 new in 2.1.316 while the desktop bundles 2.1.309, so `pnpm mods:skew` holds a mod using it back
+- `ui.place` — `$.ui.place({ id })` puts one row at the transcript's end; it scrolls with the conversation and draws what `ui.render` answers for `Placed` (a hook reads `e.props.id` and `e.props.plugin`). display only: the model and the transcript never read it and `--resume` brings none back; outside fullscreen a compaction ends the row (2.1.316, types). 📌 new in 2.1.316 while the desktop bundles 2.1.309, so `bun mods:skew` holds a mod using it back
 
 ## tools and agents
 
