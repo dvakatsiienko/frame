@@ -174,6 +174,8 @@ function pointerExists(pointer: string) {
             ? existsSync(path.join(homedir(), pointer.slice(2)))
             : undefined;
     }
+    // .scratch is gitignored: a fresh tree holds none of it, so its pointers stay unchecked
+    if (pointer.startsWith('.scratch/')) return undefined;
     if (pointer.includes('/') && topLevel.has(pointer.split('/')[0] ?? ''))
         return existsSync(path.join(root, pointer));
     return undefined;
