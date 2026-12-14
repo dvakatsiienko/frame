@@ -2,7 +2,7 @@
 date: 2026-12-14
 slug: turbo-lands-overnight-trial
 tickets: [FRM-740, FRM-752, FRM-748, FRM-750, FRM-729, FRM-368, FRM-591]
-posted: {health: no}
+posted: {health: yes}
 ---
 
 # 🗞️ clio's gazette · turbo lands, the first overnight trial

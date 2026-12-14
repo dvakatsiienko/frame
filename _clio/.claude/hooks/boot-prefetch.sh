@@ -258,8 +258,8 @@ fi
 # a project-scope plugin starts no monitors (code.claude.com/docs/en/plugins/loading, «Background monitors do not load»), so the boot arms both every time; n8n's ci rows above are the record, watch-ci is the wake, until an n8n → mod bridge lands
 watches=$(ps -ax -o command | grep -c '[w]atch-pr.sh --watch\|[w]atch-ci.sh --watch' || true)
 echo "watches: $watches of 2 running — the boot arms the missing ones (watch-once.sh), as every boot does"
-# the fleet Chrome (port 9333) does not survive a reboot: start it when silent, a no-op when up (PK-445)
-echo "$(timeout 25 bun run --cwd "$HOME/frame" --silent fleet-chrome:start 2>&1 | tail -1)"
+# the fleet Chrome starts only on a read's need (fleet-chrome:start), never here: a start at every boot and compact left its window on dima's screen
+curl -sf -m 2 http://127.0.0.1:9333/json/version >/dev/null && echo "fleet chrome: up" || echo "fleet chrome: off, started on a read's need"
 
 if [ -z "${COMPACT:-}" ]; then
 echo "-- app essentials (bytes/script/apps-essentials.ts, BYT-111; 🔴 = a gap to fold into today) --"
