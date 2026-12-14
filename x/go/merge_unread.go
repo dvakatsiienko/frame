@@ -33,6 +33,8 @@ type ledgerLine struct {
 type unreadRead struct {
 	sid, reader, name string
 	since             int64
+	// the live sessions: a file of one but sid is another thread's, never joined by a shared name
+	live map[string]bool
 }
 
 // the lane's own members by session id and by name; nil when no lane or no member is known, so every sender counts
@@ -43,10 +45,7 @@ func laneMembers(ticket string, records []thread) *laneSenders {
 		return nil
 	}
 	m := &laneSenders{sids: map[string]bool{}, names: map[string]bool{}}
-	for _, t := range records {
-		if t.Ticket != ticket {
-			continue
-		}
+	add := func(t thread) {
 		if t.SessionID != "" {
 			m.sids[t.SessionID] = true
 		}
@@ -54,6 +53,25 @@ func laneMembers(ticket string, records []thread) *laneSenders {
 			if k := nameKey(n); k != "" {
 				m.names[k] = true
 			}
+		}
+	}
+	// the lane's coordinator speaks for the lane too: its record holds no ticket, only its label in the members'
+	coordinators := map[string]bool{}
+	for _, t := range records {
+		if t.Ticket != ticket {
+			continue
+		}
+		add(t)
+		if t.Coordinator != "" {
+			coordinators[t.Coordinator] = true
+		}
+		if t.CoordinatorFrom != "" {
+			m.sids[t.CoordinatorFrom] = true
+		}
+	}
+	for _, t := range records {
+		if t.Ticket == "" && coordinators[ownerLabel(t)] {
+			add(t)
 		}
 	}
 	if len(m.sids)+len(m.names) == 0 {
@@ -82,11 +100,17 @@ func unreadOf(ledger, events string, u unreadRead, from *laneSenders, now time.T
 	if u.reader != sid {
 		readers = map[string]bool{u.reader: true}
 	}
-	// one delivered line releases one held line of that time
-	released := map[int64][]int64{}
+	// one delivered line releases one held line of that time, sender and tag: pings glued to one prompt share a time
+	type heldKey struct {
+		at        int64
+		from, tag string
+	}
+	keyOf := func(at int64, l ledgerLine) heldKey { return heldKey{at, l.From, l.Tag} }
+	released := map[heldKey][]int64{}
 	for _, l := range lines {
 		if l.Verdict == "delivered" {
-			released[l.HeldAt] = append(released[l.HeldAt], l.At)
+			k := keyOf(l.HeldAt, l)
+			released[k] = append(released[k], l.At)
 		}
 	}
 	type reached struct {
@@ -101,9 +125,9 @@ func unreadOf(ledger, events string, u unreadRead, from *laneSenders, now time.T
 		}
 		switch l.Verdict {
 		case "held":
-			if ats := released[l.At]; len(ats) > 0 {
-				reachedTurn = append(reachedTurn, reached{l, ats[0]})
-				released[l.At] = ats[1:]
+			if k := keyOf(l.At, l); len(released[k]) > 0 {
+				reachedTurn = append(reachedTurn, reached{l, released[k][0]})
+				released[k] = released[k][1:]
 				continue
 			}
 			if u.reader != sid {
@@ -152,7 +176,7 @@ func threadLedger(ledger string, u unreadRead) ([]ledgerLine, map[string]bool, e
 		return nil, nil, err
 	}
 	for _, f := range files {
-		if f == filepath.Join(ledger, u.sid+".jsonl") {
+		if fileSid := strings.TrimSuffix(filepath.Base(f), ".jsonl"); fileSid == u.sid || u.live[fileSid] {
 			continue
 		}
 		other, err := ledgerLines(f)
@@ -219,7 +243,12 @@ func unreadSessions(merger, ticket string, records, threads []thread) (reads []u
 	if !isLive {
 		return nil, label
 	}
+	live := map[string]bool{}
+	for _, t := range threads {
+		live[t.SessionID] = t.SessionID != ""
+	}
 	for i := range reads {
+		reads[i].live = live
 		for _, t := range records {
 			if t.SessionID == reads[i].sid && t.Name != "" {
 				reads[i].name = t.Name

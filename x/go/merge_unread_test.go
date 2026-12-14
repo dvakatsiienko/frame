@@ -175,26 +175,34 @@ func TestLandedRefusesAQuickLaneWithAnUnreadMessage(t *testing.T) {
 func TestUnreadOfCountsOnlyTheLanesOwnMembers(t *testing.T) {
 	t.Parallel()
 	records := []thread{
-		{SessionID: "sid-codie", Name: "🌗 🔧 mods | FRM-1", Role: "codie", Ticket: "FRM-1"},
-		{SessionID: "sid-other", Name: "🌗 🔧 chords | FRM-2", Role: "codie", Ticket: "FRM-2"},
+		{SessionID: "sid-codie", Name: "🌗 🔧 mods | FRM-1", Role: "codie", Ticket: "FRM-1", Coordinator: "clio-wing-2"},
+		{SessionID: "sid-other", Name: "🌗 🔧 chords | FRM-2", Role: "codie", Ticket: "FRM-2", Coordinator: "clio-main"},
+		{SessionID: "sid-wing", Name: "🦉🪽 clio: wing 2", Role: "wing", Wing: 2},
+		{SessionID: "sid-main", Name: "🦉 clio", Role: "coordinator"},
 	}
 	held := func(fromSid, from string) string {
 		return `{"at":` + itoa64(unreadAt) + `,"from":"` + from + `","fromSid":"` + fromSid + `","tag":"[ask]","verdict":"held"}`
 	}
+	outsideDelivered := `{"at":` + itoa64(unreadAt+500) + `,"from":"🌗 🔧 chords | FRM-2","heldAt":` + itoa64(unreadAt) + `,"tag":"[ask]","verdict":"delivered"}`
 	for _, c := range []struct {
-		name, ticket, line string
-		waiting            int
+		name, ticket string
+		lines        []string
+		waiting      int
 	}{
-		{"a lane member's held ask", "FRM-1", held("sid-codie", "🌗 🔧 mods | FRM-1"), 1},
-		{"a lane member's ask from an id before its /clear", "FRM-1", held("sid-codie-old", "🌗 🔧 mods | FRM-1"), 1},
-		{"another lane's held ping", "FRM-1", held("sid-other", "🌗 🔧 chords | FRM-2"), 0},
-		{"no lane known", "", held("sid-other", "🌗 🔧 chords | FRM-2"), 1},
-		{"a lane with no member on record", "FRM-9", held("sid-other", "🌗 🔧 chords | FRM-2"), 1},
+		{"a lane member's held ask", "FRM-1", []string{held("sid-codie", "🌗 🔧 mods | FRM-1")}, 1},
+		{"a lane member's ask from an id before its /clear", "FRM-1", []string{held("sid-codie-old", "🌗 🔧 mods | FRM-1")}, 1},
+		{"the lane coordinator's held stop", "FRM-1", []string{held("sid-wing", "🦉🪽 clio: wing 2")}, 1},
+		{"another lane's held ping", "FRM-1", []string{held("sid-other", "🌗 🔧 chords | FRM-2")}, 0},
+		{"another lane's coordinator", "FRM-1", []string{held("sid-main", "🦉 clio")}, 0},
+		{"another lane's delivery at the same time releases no member's ask", "FRM-1", []string{held("sid-codie", "🌗 🔧 mods | FRM-1"), held("sid-other", "🌗 🔧 chords | FRM-2"), outsideDelivered}, 1},
+		{"no lane known", "", []string{held("sid-other", "🌗 🔧 chords | FRM-2")}, 1},
+		{"a lane with no member on record", "FRM-9", []string{held("sid-other", "🌗 🔧 chords | FRM-2")}, 1},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			ledger := ledgerOf(t, "sid-m", c.line)
-			waiting, err := unreadOf(ledger, t.TempDir(), unreadRead{sid: "sid-m", reader: "sid-m"}, laneMembers(c.ticket, records), time.UnixMilli(unreadAt+60_000))
+			ledger, events := ledgerOf(t, "sid-m", c.lines...), t.TempDir()
+			turnRowIn(t, events, "sid-m", "answer", unreadAt+2000)
+			waiting, err := unreadOf(ledger, events, unreadRead{sid: "sid-m", reader: "sid-m"}, laneMembers(c.ticket, records), time.UnixMilli(unreadAt+60_000))
 			if err != nil || len(waiting) != c.waiting {
 				t.Errorf("waiting %v, err %v; want %d", waiting, err, c.waiting)
 			}
@@ -224,5 +232,22 @@ func TestUnreadOfJoinsAThreadsFilesAcrossAClear(t *testing.T) {
 		if waiting, err := unreadOf(ledger, events, c.read, nil, now); err != nil || len(waiting) != c.waiting {
 			t.Errorf("%s: waiting %v, err %v; want %d", c.name, waiting, err, c.waiting)
 		}
+	}
+}
+
+// a live session under the same name is another thread: its file never joins, so its turn reads nothing for this one
+func TestUnreadOfNeverJoinsALiveTwinsFile(t *testing.T) {
+	t.Parallel()
+	const name = "🦉 clio"
+	line := func(at int64, verdict, to, extra string) string {
+		return `{"at":` + itoa64(at) + `,"from":"🔧 codie","tag":"[ask]","verdict":"` + verdict + `","to":"` + to + `","toName":"` + name + `"` + extra + `}`
+	}
+	ledger := ledgerOf(t, "sid-new", line(unreadAt, "held", "sid-new", ""), line(unreadAt+500, "delivered", "sid-new", `,"heldAt":`+itoa64(unreadAt)))
+	write(t, filepath.Join(ledger, "sid-twin.jsonl"), line(unreadAt, "passed", "sid-twin", "")+"\n")
+	events, now := t.TempDir(), time.UnixMilli(unreadAt+60_000)
+	turnRowIn(t, events, "sid-twin", "answer", unreadAt+2000)
+	read := unreadRead{sid: "sid-new", reader: "sid-new", name: name, live: map[string]bool{"sid-new": true, "sid-twin": true}}
+	if waiting, err := unreadOf(ledger, events, read, nil, now); err != nil || len(waiting) != 1 {
+		t.Errorf("waiting %v, err %v; want the ask unread, the twin's turn reading nothing for it", waiting, err)
 	}
 }
