@@ -78,12 +78,12 @@ a lone commit beside a push went from 10.2 to 15.8 s at 2747bdbd to 4.1 to 4.9 s
 
 the read after: `bun run turbo:report` prints per task its runs, its hits and its seconds; `bun run turbo:report --sha <sha>` which tasks of that commit's pushes were hits. the push twin keeps each run summary in `~/.local/state/x/turbo-runs/`, and its gate log row in `gate-steps.log` as before, all cache or not.
 
-### before, 30 Nov to 14 Dec 17:20, 12 days
+### before, 30 Nov to 14 Dec 17:20, 12 days with a row
 
 the read: `duckdb -no-agent -c ".read docs/test-drive/turbo-frame/pushes-before.sql"`.
 
 - code pushes alone: 355 ran the twin, median 40.0 s, mean 47.5 s, p90 80.6 s; 292 skipped it (a branch, or only pocket, memory or `.md`)
-- the go suite at commit (`x-go-reads`): 138 runs, median 61.0 s, 10,798 s in all
+- the go suite at commit (`x-go-reads`): 138 runs past 5 s, median 61.0 s; its 1,282 rows, most of them a skip, 10,798 s in all
 - the mods' vitest at commit (`mods-vitest`): 234 runs, median 10.0 s, 2,473 s in all
 - the before number: 47.5 s a code push, plus the moved suites' 13,271 s spread over those 355 pushes, 37.4 s more: **about 85 s a code push**
 - not in it: x's go suite run by `x lane commit`'s ci step on main and by hand, 82 more runs in x's cpu log, which keeps no wall seconds

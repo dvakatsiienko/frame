@@ -52,3 +52,18 @@ test('for a sha it names which tasks were hits', () => {
     expect(got.stdout).toContain('hit  gate:test-mods 1.0 s');
     expect(got.stdout).not.toContain('aaaa');
 });
+
+test('a summary that fails to parse or holds no task is named and left out', () => {
+    const state = stateWithTwoPushes();
+    writeFileSync(
+        join(state, 'turbo-runs', '20261214T120000-cut.json'),
+        '{"tas',
+    );
+    writeFileSync(join(state, 'turbo-runs', '20261214T130000-old.json'), '{}');
+    const got = report(state);
+    expect(got.status, got.stderr).toBe(0);
+    expect(got.stderr).toContain(
+        '20261214T120000-cut.json holds no run summary',
+    );
+    expect(got.stdout).toContain('gate:test-mods: 1 of 2 hits');
+});

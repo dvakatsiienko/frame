@@ -55,6 +55,7 @@ for (const [task, row] of [...byTask].sort(([a], [b]) => a.localeCompare(b)))
         `${task}: ${row.hits} of ${row.runs} hits (${Math.round((100 * row.hits) / row.runs)} %), median ${median(row.secs).toFixed(1)} s, ${sum(row.secs).toFixed(0)} s in all`,
     );
 
+// a file that fails to parse, or holds no task in turbo's shape, is named and left out: one bad summary never hides the rest
 function summaries(from: string): Summary[] {
     let files: string[];
     try {
@@ -62,13 +63,19 @@ function summaries(from: string): Summary[] {
     } catch {
         return [];
     }
-    return files.sort().map((file) => ({
-        ...(JSON.parse(readFileSync(join(from, file), 'utf8')) as Omit<
-            Summary,
-            'file'
-        >),
-        file,
-    }));
+    return files.sort().flatMap((file) => {
+        try {
+            const run = JSON.parse(
+                readFileSync(join(from, file), 'utf8'),
+            ) as Partial<Summary>;
+            const tasks = (run.tasks ?? []).filter(
+                (task) => task?.cache?.status && task.execution,
+            );
+            if (tasks.length) return [{ ...run, file, tasks }];
+        } catch {}
+        console.error(`turbo-report: ${file} holds no run summary, left out`);
+        return [];
+    });
 }
 
 function name(task: Task) {
