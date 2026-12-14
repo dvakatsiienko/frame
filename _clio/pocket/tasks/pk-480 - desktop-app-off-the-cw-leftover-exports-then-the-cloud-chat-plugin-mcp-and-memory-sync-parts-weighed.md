@@ -6,7 +6,7 @@ title: >-
 status: done
 assignee: []
 created_date: '2026-12-08T18:05:09Z'
-updated_date: '2026-12-14T16:56:54Z'
+updated_date: '2026-12-14T16:57:06Z'
 labels:
   - s
 dependencies: []
@@ -119,4 +119,6 @@ PK-480:W24 (2026-12-14 11:29, dima): i deleted all projects from the desktop app
 18:47 — landed d72288f2 + da53c00c: x-cloud-chat plugin, mcp server, clio-mode snapshot and mirror script retired; claude.ai instructions repasted without the coding sections. left: the desktop app's own plugin uninstall (his hand), the cw exports (engineering → gear → cooking) and the desktop projects (W7–W13)
 
 18:56 — close: all done. cw exports gone (projects/cw no longer exists), desktop projects deleted (dima 18:56), plugin uninstalled in the app (dima 18:53), repo side d72288f2 + da53c00c. the two surface-claude-desktop leaves stay: the desktop Code tab is still his occasional door (W2)
+
+close: done W1–W3, W6, W8–W11 (exports gone, firelink took the games), W7 W13 W24 (desktop projects deleted), W12 (Duet is separate, answered 13 Dec), W14 W15 W20–W23 (plugin, mcp and sync retired; the copy script kept, repasted), W16 W17 (herdr phone door: rides FRM-655 herdr wishes), W19 (answered), PK-497:W2 (the copy script stays, his call later); W4 W5 home folder moved to PK-483 private frame; W18 answered
 <!-- SECTION:NOTES:END -->
