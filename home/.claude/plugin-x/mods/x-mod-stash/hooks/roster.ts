@@ -5,6 +5,7 @@ import { alivePids } from './pids.ts';
 import {
     ADVISER_ROLE,
     MAIN_ROLE,
+    TILDE_ROLE,
     homeDir,
     successorOf,
     threadRecords,
@@ -268,12 +269,12 @@ export function rowOfTo(rows: Registered[], to: string) {
         memberOf(rows, bareTo(to))
     );
 }
-// main clio by the record of the session the `to` names, never by the name it says
+// main clio or tilde by the record of the session the `to` names, never by the name it says
 export async function isToCoordinator($: EngineInterface, to: string) {
     const sid = rowOfTo(await registry($), to)?.base.sid;
-    return (
-        sid !== undefined &&
-        (await threadRecords($)).find((t) => t.sessionId === sid)?.role ===
-            MAIN_ROLE
-    );
+    const role =
+        sid === undefined
+            ? undefined
+            : (await threadRecords($)).find((t) => t.sessionId === sid)?.role;
+    return role === MAIN_ROLE || role === TILDE_ROLE;
 }

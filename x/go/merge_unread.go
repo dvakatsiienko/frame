@@ -123,10 +123,14 @@ func ledgerLines(path string) ([]ledgerLine, error) {
 func unreadSessions(merger, ticket string, threads []thread) (reads []unreadRead, gone string) {
 	reads = []unreadRead{{sid: merger, reader: merger}}
 	label, from, since := "", "", int64(0)
+	// a member summoned after a takeover carries no from: any record of the ticket that names one counts
 	for _, t := range threads {
-		if ticket != "" && t.Ticket == ticket && t.Coordinator != "" {
-			label, from, since = t.Coordinator, t.CoordinatorFrom, t.CoordinatorTakenAt
-			break
+		if ticket == "" || t.Ticket != ticket || t.Coordinator == "" {
+			continue
+		}
+		label = cmp.Or(label, t.Coordinator)
+		if t.CoordinatorFrom != "" {
+			from, since = t.CoordinatorFrom, t.CoordinatorTakenAt
 		}
 	}
 	coordinator, isLive := merger, label == ""

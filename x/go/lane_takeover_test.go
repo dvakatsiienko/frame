@@ -35,7 +35,8 @@ func TestLaneTakeoverMovesAStoppedTildesLaneToMain(t *testing.T) {
 	}
 	if refused := scriptX(t, env, "lane", "takeover", "tilde-build", "--to", "sid-codie"); refused.code != 1 {
 		t.Errorf("exit %d, want a refusal for a member taking the lane:\n%s", refused.code, refused.out)
-	}	// a refresh dropped the stopped tilde's record: with no --from its held warning could not carry, so nothing moves
+	}
+	// a refresh dropped the stopped tilde's record: with no --from its held warning could not carry, so nothing moves
 	write(t, store, `{"v":1,"threads":[
 		{"sessionId":"sid-main","role":"coordinator"},
 		{"sessionId":"sid-codie","role":"codie","lane":"tilde-build","ticket":"FRM-1","coordinator":"tilde"}]}`)

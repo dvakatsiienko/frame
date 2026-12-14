@@ -28,6 +28,7 @@ import {
 import { askedOf, isDonePushing, quietAsked } from './quiet-receive.ts';
 import { isToCoordinator, registry, rowOfTo } from './roster.ts';
 import {
+    TILDE_ROLE,
     WING_ROLE,
     currentId,
     isLaneOwner,
@@ -56,7 +57,7 @@ export async function quietSendStart(
         !(await readSwitch($, 'quiet'))
     )
         return undefined;
-    if (await isLaneOwner($))
+    if ((await isLaneOwner($)) || (await selfRecord($))?.role === TILDE_ROLE)
         return {
             isAsking: isQuietQuestion(message),
             isOwner: true,

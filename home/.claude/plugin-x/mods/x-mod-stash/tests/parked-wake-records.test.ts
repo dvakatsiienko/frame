@@ -285,6 +285,31 @@ for (const [tag, who, message, wakes] of [
         expect(w.wakes().length).toBe(wakes);
     });
 
+// FRM-368 review: tilde books its own sends, so its answer closes its member's ping as main's does
+for (const [message, wakes] of [
+    ['heard', 0],
+    [undefined, 1],
+] as const)
+    test(`tilde's ${message ?? 'bare subscribe'} to its member: ${wakes} wake`, async ($, on) => {
+        const w = parkedWorld(on, [ofTilde], {
+            card: ENDED,
+            name: '🪼 tilde',
+            store: {
+                ...OPEN_DONE,
+                'quiet-tagged:tilde': OPEN_DONE['quiet-tagged'],
+            },
+        });
+        await start($);
+        await $.tool.call({
+            message,
+            notify_when_idle: true,
+            to: codie().name,
+            tool: 'SendMessage',
+        } as never);
+        await pass($, w, 11);
+        expect(w.wakes().length).toBe(wakes);
+    });
+
 test('a wing’s send closes no ping of main’s', async ($, on) => {
     const w = parkedWorld(on, [codie()], {
         card: ENDED,

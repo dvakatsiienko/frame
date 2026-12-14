@@ -109,6 +109,7 @@ func sidsOf(reads []unreadRead, gone string) string {
 func TestUnreadCarriesAStoppedCoordinatorsHeldWarningToItsSuccessor(t *testing.T) {
 	t.Parallel()
 	threads := []thread{
+		{SessionID: "sid-a-sixth", Role: "sixth-sense", Ticket: "FRM-1", Coordinator: "clio-main"},
 		{SessionID: "sid-codie", Role: "codie", Ticket: "FRM-1", Coordinator: "clio-main", CoordinatorFrom: "sid-tilde", CoordinatorTakenAt: unreadAt + 1000},
 		{SessionID: "sid-main", Role: "coordinator"},
 	}

@@ -562,6 +562,7 @@
                 "~/.claude/shelf/pr-verified.json — the verified clean per pr and who read it (`:by`, none is sixth sense), read",
                 "~/.claude/shelf/delivery-ledger/ — the merger's and the lane coordinator's unread messages, read",
                 "~/.claude/shelf/events/ — their turn rows, read",
+                "~/.claude/shelf/threads.json — the lane coordinator's record, refreshed by the unread check",
                 "<clone>/.claude/worktrees/<tree> — a merged lane's clean tree at the landed head, decamped",
                 "~/.claude/sessions/ — who sits in a tree, read",
                 "linear — a self-edit's chunk ticket, its ## signed block read",
