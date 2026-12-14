@@ -4,7 +4,7 @@ title: 'tomorrow: the inbox leftovers from 13 Dec'
 status: open
 assignee: []
 created_date: '2026-12-13T16:45:45Z'
-updated_date: '2026-12-13T23:19:49Z'
+updated_date: '2026-12-14T00:28:44Z'
 labels:
   - s
 dependencies: []
@@ -38,4 +38,8 @@ PK-498:W1 (2026-12-13 22:16, dima): register Duet in the fleet identities and wh
 01:15 raw drop (14 Dec 01:15, dima): can you add this info into my file into «main» tab replacing «probes» ? (= the Paradise deed + trio answer, firelink mechanics.md § 14 dec, into his ⛈️ dima-against-the-storm doc's 🚀 main tab in place of the «probes» section; this session has no Claude Docs connector)
 
 01:19 done: the doc main-tab edit landed tonight through a haiku session in firelink
+
+PK-498:W2 (2026-12-14 02:27, dima, on the evergreen line «hooks now receive the model and the context window size»): this is where usage could get easier: does it read the weekly and 5-hour usage too? if yes, look at whether our usage reading can be simplified, and at any other smarter hook usage
+
+PK-498:W3 (2026-12-14 02:27, dima): a quick peek tomorrow at `next build --analyze` on the cv website (Next 16.5)
 <!-- SECTION:NOTES:END -->
