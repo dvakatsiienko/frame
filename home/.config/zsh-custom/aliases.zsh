@@ -113,14 +113,15 @@ alias clio='cd ~/frame/_clio && claude -n "🦉 clio" --remote-control "🦉 cli
 alias clio-herdr='~/frame/_clio/script/clio-start.sh'   # clio in a herdr tab, no first message
 alias clio-list='~/frame/_clio/.claude/hooks/boot-prefetch.sh'
 alias clio-revive='~/frame/_clio/script/clio-revive.sh'   # a dead clio thread back in its own tab: clio-revive main | wing <N>
-# summon a thread: who (c clio, k cc, l a lean cc: no memory, plugins, hooks or mcp), then where (t this terminal, h a herdr tab), one key each; `smn c h` skips both; a cc takes a name and a folder, `smn k h '🔥 firelink' ~/projects/bytes` (a herdr tab starts in ~/frame, this terminal where you are)
+# summon a thread: who (c clio, k cc, l a lean cc: no memory, plugins, hooks or mcp), then where (t this terminal, h a herdr tab), one key each; `smn c h` skips both; a cc takes a name and a folder, `smn k h '🔥 firelink' ~/projects/bytes` (a herdr tab starts in ~/frame, this terminal where you are); a lean takes a folder, a temp one by default
 smn() {
   local who=$1 where=$2 name=${3:-💻 cc} dir=$4
   [[ -n $who ]] || { print -n '🔮 summon  c 🦉 clio · k 💻 cc · l 🫧 lean  › '; read -k1 who; print; }
   [[ -n $where ]] || { print -n '   where   t terminal · h herdr  › '; read -k1 where; print; }
   [[ $who == k && -z $3 ]] && { local typed; print -n '   name    enter keeps 💻 cc  › '; read -r typed; [[ -n $typed ]] && name=$typed; }
-  local home_dir=$PWD; [[ $where == h ]] && home_dir=$HOME/frame
-  [[ $who == k && -z $3 && -z $dir ]] && { print -n "   folder  enter keeps ${home_dir/#$HOME/~}  › "; read -r dir; }
+  local home_dir=$PWD label; [[ $where == h ]] && home_dir=$HOME/frame
+  label=${home_dir/#$HOME/~}; [[ $who == l ]] && { home_dir=$(mktemp -d); label='a temp folder'; }
+  [[ $who == [kl] && -z $3 && -z $dir ]] && { print -n "   folder  enter keeps $label  › "; read -r dir; }
   dir=${${dir:-$home_dir}/#\~/$HOME}
   [[ -d $dir ]] || { print "smn: no folder «$dir»" >&2; return 1; }
   case "$who$where" in
@@ -128,8 +129,8 @@ smn() {
     ch) clio-herdr ;;
     kt) (cd "$dir" && claude -n "$name" --remote-control "$name") ;;
     kh) cc-herdr "${dir:A}" "$name" ;;
-    lt) cc-lean ;;
-    lh) cc-herdr "$(mktemp -d)" '🫧 lean' --safe-mode --strict-mcp-config ;;
+    lt) (cd "$dir" && claude --safe-mode --strict-mcp-config) ;;
+    lh) cc-herdr "${dir:A}" '🫧 lean' --safe-mode --strict-mcp-config ;;
     *) print "smn: «$who $where» — who is c, k or l, where is t or h" >&2; return 1 ;;
   esac
 }
