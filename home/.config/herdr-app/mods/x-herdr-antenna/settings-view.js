@@ -56,7 +56,7 @@ export function settingsPopup(t, values, change) {
                 .pb(6)
                 .text_size(SIZE.label)
                 .text_color(t.dim)
-                .child('Antenna'),
+                .child('antenna'),
         )
         .children(
             ANTENNA_KNOBS.map((k) => {

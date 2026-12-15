@@ -99,7 +99,7 @@ export default class ChatSettings extends View {
                         div()
                             .text_size(SIZE.label)
                             .text_color(t.dim)
-                            .child('Chat'),
+                            .child('chat'),
                     )
                     .child(
                         div()
@@ -114,7 +114,7 @@ export default class ChatSettings extends View {
                                     box.set_value('');
                                 cx.spawn(() => this.foreground.reset());
                             })
-                            .child('Reset'),
+                            .child('reset'),
                     ),
             )
             .children(
