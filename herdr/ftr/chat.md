@@ -454,11 +454,11 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 ## settings
 
 - ✅ the chat settings (x-herdr-chat-settings, FRM-641)
-  - makes: the chat look in herdr's shared store, `chat.look`; «Text (all of herdr)» also writes `colors.foreground` in herdr's `settings.json`
-  - given the header's ⚙ pressed, then a popover opens over the chat: a «Chat» heading with Reset, then text size, font, width, tool calls, «Text (all of herdr)» and spacing
+  - makes: the chat look in herdr's shared store, `chat.look`; «text (all of herdr)» also writes `colors.foreground` in herdr's `settings.json`
+  - given the header's ⚙ pressed, then a popover opens over the chat: a «Chat» heading with Reset, then text size, font, width, tool calls, «text (all of herdr)» and spacing
   - ⬜ and its rows offer: text size 10 to 22 by A− and A+ (13), font sans or mono (sans), width full or narrow (full), tool calls show or hide (show), «text (all of herdr)» as six round colours, theme's, soft white, gray, cream, ink, black, and a «#hex» box that acts once six digits are in (theme's), spacing tight, normal or roomy (normal); mono is the terminal's font
-  - when he changes a row, then the chat redraws in it at once: Narrow keeps rows and the quill in an 820 px column; tool calls hidden leave the list; the message he was reading stays on the same line
-  - when he picks a colour for «Text (all of herdr)», then herdr's whole text takes it; Reset puts back the colour herdr had before his first pick
+  - when he changes a row, then the chat redraws in it at once: narrow keeps rows and the quill in an 820 px column; tool calls hidden leave the list; the message he was reading stays on the same line
+  - when he picks a colour for «text (all of herdr)», then herdr's whole text takes it; Reset puts back the colour herdr had before his first pick
   - decision: only the rows the chat acts on show (dima's o5, 2026-11-18); accent, his messages, background, system lines and earlier replies come back with their slices
   - decision: the popover is its own mod, its rows as data (`rows.js`) and one typed reader of the store (`look.js`), copied into the chat and held equal by a test
 - ⬜ x-herdr-settings, «settings» (FRM-638 slice 7, W42, FRM-566)

@@ -29,9 +29,8 @@ describe('the popover’s rows', () => {
     });
 
     test('the dev container row and the «+ menu» heading are gone', () => {
-        expect(ROWS.map((row) => row.label)).not.toContain(
-            'Claude (dev container)',
-        );
-        expect(ROWS.map((row) => row.label)).not.toContain('+ menu');
+        const labels = ROWS.map((row) => row.label.toLowerCase());
+        expect(labels).not.toContain('claude (dev container)');
+        expect(labels).not.toContain('+ menu');
     });
 });
