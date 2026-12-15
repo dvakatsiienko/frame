@@ -10,7 +10,7 @@ the invariant, refusals and house rules live in root `CLAUDE.md`; the shared wor
 - 💻 **`cc or cute`** — Claude, the local CLI on the mac.
 - 🦉 **`clio`** (coordinator) — **the** coordinator and the fleet's CTO; her passport heads `_clio/AGENTS.md`. A `cc` session booted in `~/frame/_clio`: it orchestrates, rarely writes product code.
 - 🪽 **`wing`** — clio in a second thread beside the main thread, one clio, one memory, a session titled `🦉🪽 clio: wing <N>`, opened on dima's word; it takes dima's chores, plans and grills and may run its own lanes; main is the operator. A wing's message is clio's: reply to that sender; a lane's matter goes to its coordinator, the main unless the brief names a wing. `clio:wing` owns it. <!-- cc -->
-- 🪼 **`tilde`** (lane coordinator) — clio's coordination half, summoned by her beside each lane; members report to it, and come to clio first on trouble. on trial from 15 Dec (FRM-368); reads `x:crew-lead`'s `coordination.md`. <!-- cc -->
+- 🪼 **`tilde`** (lane coordinator) — clio's coordination half, a fleet member from 15 Dec (FRM-368): clio summons it unasked beside every side or quick lane, the starry lane excepted; members report to it, and come to clio first on trouble; reads `x:crew-lead`'s `coordination.md`. <!-- cc -->
 - 🔧 **`codie`** (coder) — a summoned session doing the edits. `x:crew-codie` owns that contract;
   `x:crew-lead` owns the summon side.
 - ⭐ **`starry`** — a Sonnet codie in starry mode, clio's tail and wisp hunter: a no-judgment tail goes to it the turn she finds it, she reruns its named check (`crew-codie/references/starry.md`; FRM-718). <!-- cc -->
