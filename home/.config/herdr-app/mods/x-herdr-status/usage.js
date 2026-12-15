@@ -33,11 +33,11 @@ async function readUsageFile() {
 /** @param {string} key */
 function limitName(key) {
     if (key === 'five_hour') return '5-hour limit';
-    if (key === 'seven_day') return 'Weekly limit';
-    if (key === 'spend_limit') return 'Spend limit';
+    if (key === 'seven_day') return 'weekly limit';
+    if (key === 'spend_limit') return 'spend limit';
     const m = /^seven_day_(.+)$/.exec(key);
     if (m)
-        return `Weekly limit · ${/** @type {string} */ (m[1]).replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())}`;
+        return `weekly limit · ${/** @type {string} */ (m[1]).replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())}`;
     return key.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 }
 
@@ -119,9 +119,9 @@ export function ago(ms) {
 /** @param {UsageWindow} w */
 export const resetText = (w) =>
     w.reset
-        ? `Reset at ${clock(/** @type {number} */ (w.resets))}`
+        ? `reset at ${clock(/** @type {number} */ (w.resets))}`
         : w.resets
-          ? `Resets at ${clock(w.resets)}`
+          ? `resets at ${clock(w.resets)}`
           : '';
 
 /**
@@ -168,7 +168,7 @@ export function createUsageView(deps) {
                     .items_center()
                     .text_size(SIZE.label)
                     .text_color(t.dim)
-                    .child(div().flex_1().child('Plan usage'))
+                    .child(div().flex_1().child('plan usage'))
                     .child(
                         div()
                             .id('usage-page')
@@ -190,7 +190,7 @@ export function createUsageView(deps) {
                         .items_center()
                         .text_color(t.muted)
                         .child(
-                            "No usage yet: it arrives with a Claude session's next turn.",
+                            "no usage yet: it arrives with a Claude session's next turn.",
                         ),
                 ),
             )
@@ -259,7 +259,7 @@ export function createUsageView(deps) {
                     .text_color(t.dim)
                     .child(
                         deps.usage()?.at
-                            ? `Updated ${ago(/** @type {Usage & { at: number }} */ (deps.usage()).at)}, by the last Claude turn`
+                            ? `updated ${ago(/** @type {Usage & { at: number }} */ (deps.usage()).at)}, by the last Claude turn`
                             : '',
                     ),
             );

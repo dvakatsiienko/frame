@@ -61,12 +61,12 @@ export const isIdleStatus = (status) => status === 'idle' || status === 'done';
 // the state card's line over the quill (PK-384): what the turn does, or, idle, the wait row it replaced
 /** @param {{ isWorking: boolean, isBlocked?: boolean, isStuck?: boolean, msg?: string | null, wait?: string | null }} at @returns {string} */
 export function stateLine({ isWorking, isBlocked, isStuck, msg, wait }) {
-    if (isBlocked) return 'Waiting on you';
+    if (isBlocked) return 'waiting on you';
     if (isStuck)
-        return "Still working: Esc only stops Claude's own turn, not a background task (like /code-review). Stop that in the terminal.";
-    if (isWorking) return msg || 'Working…';
+        return "still working: esc only stops Claude's own turn, not a background task (like /code-review). stop that in the terminal.";
+    if (isWorking) return msg || 'working…';
     // a wait leads with 🔭, as every wait line does (dima, 15 Dec)
-    if (!wait) return 'Idle';
+    if (!wait) return 'idle';
     return wait.startsWith('🔭') ? wait : `🔭 ${wait}`;
 }
 

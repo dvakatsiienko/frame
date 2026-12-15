@@ -451,7 +451,7 @@ export default class Antenna extends View {
             .font_medium()
             .text_color(t.dim)
             .child(svg('mods/workspace-chrome/pin.svg').size(11).flex_none())
-            .child(div().child('Pinned'));
+            .child(div().child('pinned'));
     }
 
     /** the line under the pinned group, when no space header follows it @param {Theme} t @param {boolean} isNarrow */
@@ -1026,7 +1026,7 @@ export default class Antenna extends View {
                             .text_size(SIZE.small)
                             .text_color(t.dim)
                             .child(
-                                'No threads yet. A thread shows here once it reports its status.',
+                                'no threads yet. a thread shows here once it reports its status.',
                             ),
                     ),
                 )

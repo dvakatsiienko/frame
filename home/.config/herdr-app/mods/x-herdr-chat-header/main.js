@@ -217,7 +217,7 @@ function statusMark(t, status) {
             .text_size(SIZE.label)
             .font_semibold()
             .text_color(t.blocked)
-            .child('Needs you');
+            .child('needs you');
     return div().size(7).flex_none().rounded(4).bg(t.done);
 }
 

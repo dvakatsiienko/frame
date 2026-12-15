@@ -141,15 +141,15 @@ test.each([
         w.run(500);
         (w.bodies.reports.get(id) as Handler)({ text: 'two words' } as never);
         expect(w.rightPress(id)).toEqual({
-            label: 'Copy text',
+            label: 'copy text',
             written: 'two words',
         });
         expect(w.rightPress('r2')).toEqual({
-            label: 'Copy message',
+            label: 'copy message',
             written: 'x',
         });
         (w.bodies.reports.get(id) as Handler)(null as never);
-        expect(w.rightPress(id).label).toBe('Copy message');
+        expect(w.rightPress(id).label).toBe('copy message');
     },
 );
 
@@ -159,7 +159,7 @@ test('a selection across two messages copies the part in the one he right-clicke
     (w.bodies.reports.get('r1') as Handler)({ text: 'end of one' } as never);
     (w.bodies.reports.get('r2') as Handler)({ text: 'start of two' } as never);
     expect(w.rightPress('r1')).toEqual({
-        label: 'Copy text',
+        label: 'copy text',
         written: 'end of one',
     });
     expect(w.rightPress('r2').written).toBe('start of two');
@@ -265,9 +265,9 @@ test.each([
     w.run(1_000);
     const id = [...w.frame.keys()].at(2) ?? '';
     (w.bodies.reports.get(id) as Handler)({ text: 'two words' } as never);
-    expect(w.rightPress(id).label).toBe('Copy text');
+    expect(w.rightPress(id).label).toBe('copy text');
     leave(w);
-    expect(w.rightPress(id).label).toBe('Copy message');
+    expect(w.rightPress(id).label).toBe('copy message');
 });
 
 test('what he selected stays when the list grows or shrinks', () => {
@@ -276,7 +276,7 @@ test('what he selected stays when the list grows or shrinks', () => {
     (w.bodies.reports.get('r1') as Handler)({ text: 'two words' } as never);
     w.told(VIEW - 40);
     w.run(100);
-    expect(w.rightPress('r1').label).toBe('Copy text');
+    expect(w.rightPress('r1').label).toBe('copy text');
 });
 
 test('a click on a file row goes through the same door: one that would run is revealed', async () => {
@@ -710,9 +710,9 @@ describe('the words a note is written on', () => {
         const { first, second, select, w } = rested();
         w.leftDown(600, 200);
         select(first, words('two words'));
-        expect(w.menu(second).items).toEqual(['Copy message']);
+        expect(w.menu(second).items).toEqual(['copy message']);
         const menu = w.menu(first);
-        expect(menu.items).toEqual(['Copy text', 'tell 🦉 clio']);
+        expect(menu.items).toEqual(['copy text', 'tell 🦉 clio']);
         menu.press('tell 🦉 clio');
         expect(w.annotated).toEqual([
             { at: { x: 200, y: 200 }, passage: passage(first, 'two words') },

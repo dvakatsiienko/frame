@@ -36,9 +36,9 @@ import { sidOf } from './thread.js';
 export const NOTES = 'notes:';
 export const JOINS_OFF = 'joins are off for this thread: ⌘ + ⏎ sends it now';
 /** why a draft he did not open is there: a turn took the note he was typing in */
-export const NEW_NOTE = 'It joined first, this is a new note';
-const JOINED_FIRST = 'It joined the turn first';
-const HELD = 'Its file was held, try again';
+export const NEW_NOTE = 'it joined first, this is a new note';
+const JOINED_FIRST = 'it joined the turn first';
+const HELD = 'its file was held, try again';
 // his keys are down until they rest this long: the box writes the row itself then, a settle never under them
 const TYPING_MS = 1000;
 
@@ -363,7 +363,7 @@ export function createNotes({
                 const now = find(thread, id);
                 if (now?.state !== 'waiting' || now.joinId !== joinId)
                     return null;
-                const reason = 'Not joined: its file was held, try again';
+                const reason = 'not joined: its file was held, try again';
                 tell(thread, id, { reason, type: 'takenBack' });
                 return reason;
             });
@@ -615,7 +615,7 @@ export function createNotes({
                 answer !== 'held' &&
                 isLost(thread, note) &&
                 tell(thread, note.id, {
-                    reason: 'Not taken, still yours',
+                    reason: 'not taken, still yours',
                     type: 'takenBack',
                 })
             );

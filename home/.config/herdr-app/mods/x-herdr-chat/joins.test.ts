@@ -204,7 +204,7 @@ describe('a send that cannot join pushes, and the button says why', () => {
         waiting: [] as string[],
     };
     test('the join queue switched off pushes', () => {
-        expect(pushReason(null)).toBe('Sent: joins are off for this thread');
+        expect(pushReason(null)).toBe('sent: joins are off for this thread');
     });
     test('plain words with the queue on join, nothing said', () => {
         expect(pushReason(joins)).toBeNull();

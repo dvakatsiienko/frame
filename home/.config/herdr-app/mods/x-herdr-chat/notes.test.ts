@@ -61,7 +61,7 @@ describe('a note joins through the thread’s join file', () => {
         const w = world();
         const id = await w.draft('why?');
         w.locks.add(`${FILE}.lock`);
-        expect(await w.notes.join(THREAD, id, 0)).toMatch(/Not joined/);
+        expect(await w.notes.join(THREAD, id, 0)).toMatch(/not joined/);
         expect(w.note(id)).toMatchObject({ state: 'draft', text: 'why?' });
     });
 
@@ -82,7 +82,7 @@ describe('a note joins through the thread’s join file', () => {
         w.joins = takes;
         expect(await w.notes.takeBack(THREAD, id)).toMatch(/first/);
         expect(await w.notes.release(THREAD, id, 0)).toEqual({
-            reason: 'It joined the turn first',
+            reason: 'it joined the turn first',
         });
         expect(w.texts()).toHaveLength(1);
     });
@@ -199,7 +199,7 @@ describe('a turn that takes it while its file is written (wisphunter, 25 Nov)', 
     test('⌘Enter sends nothing', async () => {
         const { id, w } = await held();
         expect(await w.notes.release(THREAD, id, 0)).toEqual({
-            reason: 'It joined the turn first',
+            reason: 'it joined the turn first',
         });
         expect(w.note(id).state).toBe('waiting');
     });

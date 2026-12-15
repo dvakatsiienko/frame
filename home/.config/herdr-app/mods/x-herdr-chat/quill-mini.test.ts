@@ -503,7 +503,7 @@ describe('words typed and not yet told (wisphunter, 25 Nov)', () => {
         w.press(ENTER);
         await settle();
         expect(w.note()).toMatchObject({ state: 'draft', text: 'mine too' });
-        expect(w.words()).not.toContain('Not in its row yet');
+        expect(w.words()).not.toContain('not in its row yet');
     });
 
     test.each([
@@ -638,7 +638,7 @@ describe('a send under way', () => {
         await settle();
         expect([w.note()?.state, w.said.quill]).toEqual(['taken', 0]);
         expect(w.words()).toEqual(
-            expect.arrayContaining(['the box', 'It joined the turn first']),
+            expect.arrayContaining(['the box', 'it joined the turn first']),
         );
     });
 });
@@ -845,7 +845,7 @@ describe('a note that moved by itself (A2)', () => {
             ['taken', 'mine'],
             ['draft', 'too'],
         ]);
-        expect(w.words()).toContain('It joined first, this is a new note');
+        expect(w.words()).toContain('it joined first, this is a new note');
         w.press(ENTER);
         await settle();
         expect(w.words()).toContain('🍕');
@@ -898,7 +898,7 @@ describe('a note that moved by itself (A2)', () => {
         w.type('mine too');
         w.run();
         await settle();
-        expect(w.words()).toContain('Not in its row yet');
+        expect(w.words()).toContain('not in its row yet');
         w.now.isHeld = false;
         await w.notes.settle('/t/a.jsonl');
         expect(w.words()).toContain('🍕');
@@ -912,7 +912,7 @@ describe('a note that moved by itself (A2)', () => {
         w.now.isHeld = true;
         w.press(ENTER);
         await settle();
-        expect(w.words()).toContain('Its file was held, try again');
+        expect(w.words()).toContain('its file was held, try again');
         w.now.joins = { joined: [w.note()?.joinId ?? ''], taken: [] };
         await w.notes.settle('/t/a.jsonl');
         expect(w.words()).toContain('😋');
@@ -926,7 +926,7 @@ describe('a note that moved by itself (A2)', () => {
         w.press(ENTER);
         w.f6();
         await settle();
-        expect(w.said.chat).toEqual([expect.stringMatching(/^Not joined/)]);
+        expect(w.said.chat).toEqual([expect.stringMatching(/^not joined/)]);
     });
 
     test('with the cursor elsewhere, or the box shut, no keyboard moves', async () => {

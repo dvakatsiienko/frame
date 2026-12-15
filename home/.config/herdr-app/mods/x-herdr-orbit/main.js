@@ -586,7 +586,7 @@ export default class Deck extends View {
                     'given-up'
                 ) {
                     this.keyNotes.set(key, {
-                        text: 'No answer in 2 min: press again',
+                        text: 'no answer in 2 min: press again',
                         until: Date.now() + GIVEN_UP_NOTE_MS,
                     });
                     later.timer.after(GIVEN_UP_NOTE_MS + 1, (l) => l.notify());

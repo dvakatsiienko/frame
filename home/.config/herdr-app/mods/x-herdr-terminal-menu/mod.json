@@ -5,5 +5,5 @@
     },
     "place": "none",
     "shared": ["close-press.js", "item-menu.js", "ui-type.js"],
-    "title": "Terminal menu"
+    "title": "terminal menu"
 }

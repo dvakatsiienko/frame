@@ -95,7 +95,7 @@ function watchMade(dir) {
 
 /** @param {unknown} error */
 const readError = (error) =>
-    `This thread's transcript could not be read: ${error instanceof Error ? error.message : String(error)}`;
+    `this thread's transcript could not be read: ${error instanceof Error ? error.message : String(error)}`;
 
 const READ_WAIT_MS = 10_000;
 
@@ -317,7 +317,7 @@ export function createThreadFeed(deps) {
             const file = transcriptPath(session && JSON.parse(session), home());
             if (pid !== feed.pid) return;
             if (!file) {
-                feed.error = 'This thread has no session file yet';
+                feed.error = 'this thread has no session file yet';
                 opened(address, cx);
                 cx.notify();
                 return;

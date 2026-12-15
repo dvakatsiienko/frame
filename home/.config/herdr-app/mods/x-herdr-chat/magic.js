@@ -67,7 +67,7 @@ export function createMagic({ io, dir, quills, newId }) {
     /** @param {Mark} mark @param {Joins | null | undefined} joins @returns {Promise<Clicked>} */
     async function unmark(mark, joins) {
         if (isTaken(joins, mark.id))
-            return { act: 'none', note: 'It joined the turn first' };
+            return { act: 'none', note: 'it joined the turn first' };
         // the row's write is read before the mark goes, which forgets it: the take-back waits for the append it undoes
         const write = written.get(mark.id);
         drop(mark);
@@ -79,7 +79,7 @@ export function createMagic({ io, dir, quills, newId }) {
             set(mark);
             if (write) written.set(mark.id, write);
         }
-        return { act: 'none', note: 'Still joining, try again' };
+        return { act: 'none', note: 'still joining, try again' };
     }
 
     /**
@@ -146,7 +146,7 @@ export function createMagic({ io, dir, quills, newId }) {
             written.set(mark.id, write);
             if (await write) return { act: 'marked', note: null };
             drop(mark);
-            return { act: 'none', note: 'Not joined, still in the box' };
+            return { act: 'none', note: 'not joined, still in the box' };
         },
         /** the «joined» mark has been shown long enough @param {string} thread @param {string} id */
         forget(thread, id) {
@@ -164,10 +164,10 @@ export function createMagic({ io, dir, quills, newId }) {
             const mark = quills.markOf(thread);
             if (mark?.state !== 'pending') return null;
             // a row a turn took stays in the join file while the thread lives: only the state says it was taken
-            if (isTaken(joins, mark.id)) return 'It joined the turn first';
+            if (isTaken(joins, mark.id)) return 'it joined the turn first';
             await written.get(mark.id);
             if (!(await takeBackJoin(io, fileOf(mark), mark.id)))
-                return 'It joined the turn first';
+                return 'it joined the turn first';
             drop(mark);
             return null;
         },
@@ -187,7 +187,7 @@ export function createMagic({ io, dir, quills, newId }) {
             drop(mark);
             // its row leaves the file too, so a stash that comes back never hands it in late
             takeBackJoin(io, fileOf(mark), mark.id).catch(() => {});
-            return { id: mark.id, note: 'Not taken, still in the box' };
+            return { id: mark.id, note: 'not taken, still in the box' };
         },
         /**
          * he typed on, or a file came or went, under a mark: the same row carries the quill's words and files now; an

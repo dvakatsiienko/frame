@@ -851,8 +851,8 @@ export default class Chat extends View {
         if (this.feed.pid() === null) return 'No thread is shown here yet';
         if (!this.feed.file()) return 'Opening the thread…';
         return this.feed.isRead()
-            ? 'Nothing to show in this thread yet'
-            : 'Reading the thread…';
+            ? 'nothing to show in this thread yet'
+            : 'reading the thread…';
     }
 
     /** a line under the quill that leaves on its own @param {string} note @param {Context} cx @param {number} ms */

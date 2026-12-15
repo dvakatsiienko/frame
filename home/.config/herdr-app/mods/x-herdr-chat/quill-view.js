@@ -45,7 +45,7 @@ const QUILL_ESCAPE = 'x_herdr_chat_quill_escape';
 const BELL = { h: 28, strip: 5, w: 44 };
 // how long a paste's «nothing there» note stays
 const PASTE_NOTE_MS = 6000;
-const NO_IMAGE = 'No image on the clipboard';
+const NO_IMAGE = 'no image on the clipboard';
 
 // each save waits for the one before it, so an older store never lands last
 let shotsSaved = Promise.resolve();

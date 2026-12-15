@@ -121,8 +121,8 @@ describe('the usage windows', () => {
             ).map((w) => [w.key, w.name, w.short, w.pct]),
         ).toEqual([
             ['five_hour', '5-hour limit', '5h', 12],
-            ['seven_day', 'Weekly limit', 'wk', 49],
-            ['seven_day_opus_4', 'Weekly limit · Opus 4', null, 3],
+            ['seven_day', 'weekly limit', 'wk', 49],
+            ['seven_day_opus_4', 'weekly limit · Opus 4', null, 3],
         ]);
     });
 
@@ -166,7 +166,7 @@ describe('the usage windows', () => {
                     unread: {},
                 }),
             ).map((w) => [w.name, w.spend]),
-        ).toEqual([['Spend limit', '$1.50 / $20.00 this month']]);
+        ).toEqual([['spend limit', '$1.50 / $20.00 this month']]);
         expect(usageWindows(null)).toEqual([]);
     });
 });
@@ -174,9 +174,9 @@ describe('the usage windows', () => {
 test('a reset’s time today, with its weekday on another day, and one that passed', () => {
     const text = (resets: number | null, reset = false) =>
         resetText({ reset, resets } as never);
-    expect(text(NOW + HOUR)).toBe('Resets at 3:00 PM');
-    expect(text(NOW + 24 * HOUR)).toBe('Resets at Thu 2:00 PM');
-    expect(text(NOW - 14 * HOUR, true)).toBe('Reset at 12:00 AM');
+    expect(text(NOW + HOUR)).toBe('resets at 3:00 PM');
+    expect(text(NOW + 24 * HOUR)).toBe('resets at Thu 2:00 PM');
+    expect(text(NOW - 14 * HOUR, true)).toBe('reset at 12:00 AM');
     expect(text(null)).toBe('');
 });
 

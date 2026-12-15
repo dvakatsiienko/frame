@@ -131,7 +131,7 @@ describe('the buttons each view shows', () => {
         const zoomed = { ...claude, zoomed: true };
         expect(
             control(input({ pane: zoomed, view: 'terminal' }), 'zoom')?.label,
-        ).toBe('Unzoom');
+        ).toBe('unzoom');
     });
 
     test('a split tab draws the tab buttons in its first pane only', () => {

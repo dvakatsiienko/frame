@@ -347,7 +347,7 @@ export function nextNote(note, event) {
             return note.state === 'sending'
                 ? {
                       ...note,
-                      reason: 'The chat reloaded as it went: look before you send it again',
+                      reason: 'the chat reloaded as it went: look before you send it again',
                       state: 'draft',
                   }
                 : note;

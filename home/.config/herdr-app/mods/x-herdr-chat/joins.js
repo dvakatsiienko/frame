@@ -230,7 +230,7 @@ export function joinStatus(joins, id, writtenAt, now) {
  * @param {Joins | null | undefined} joins
  */
 export function pushReason(joins) {
-    if (!joins) return 'Sent: joins are off for this thread';
+    if (!joins) return 'sent: joins are off for this thread';
     return null;
 }
 

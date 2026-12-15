@@ -248,7 +248,7 @@ export default class QuickTerm extends View {
                 .p(10)
                 .text_size(SIZE.small)
                 .text_color(t.dim)
-                .child('Starting the terminal…');
+                .child('starting the terminal…');
         const space = spaces().find((s) => s.active);
         const kind =
             space && kindOf(space.id) === 'dev' && this.dev ? 'dev' : 'local';
@@ -286,7 +286,7 @@ export default class QuickTerm extends View {
                     .text_size(SIZE.small)
                     .font_medium()
                     .text_color(t.foreground)
-                    .child('Terminal'),
+                    .child('terminal'),
             )
             .child(
                 h_flex()
@@ -297,9 +297,9 @@ export default class QuickTerm extends View {
                     .bg(t.surface)
                     .border(1)
                     .border_color(t.border)
-                    .child(seg('local', 'Local'))
+                    .child(seg('local', 'local'))
                     .when(Boolean(this.dev), (el) =>
-                        el.child(seg('dev', 'Dev container')),
+                        el.child(seg('dev', 'dev container')),
                     ),
             )
             .child(

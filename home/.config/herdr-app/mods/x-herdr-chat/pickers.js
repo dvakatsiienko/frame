@@ -105,8 +105,8 @@ export function createPickers({
         if (status() === 'blocked' || pending || typingInto.has(address)) {
             pickNote =
                 pending || typingInto.has(address)
-                    ? 'One switch at a time: wait for this one to land'
-                    : 'Answer Claude first, then pick';
+                    ? 'one switch at a time: wait for this one to land'
+                    : 'answer Claude first, then pick';
             cx.notify();
             return;
         }
@@ -180,7 +180,7 @@ export function createPickers({
         }
         if (Date.now() <= p.until) return false;
         pending = null;
-        pickNote = 'No change seen: look at the Terminal';
+        pickNote = 'no change seen: look at the terminal';
         return true;
     }
 
@@ -208,7 +208,7 @@ export function createPickers({
         );
         effortPop = r.popover;
         isPickOpen = Boolean(r.popover);
-        pickNote = isBlocked ? 'Answer Claude first, then pick' : null;
+        pickNote = isBlocked ? 'answer Claude first, then pick' : null;
         if (r.apply) pick('effort', r.apply, cx);
         focusPick(cx);
         cx.notify();
@@ -352,7 +352,7 @@ export function createPickers({
                     ? effortKey(null, shownEffort, false).popover
                     : null;
                 pickNote =
-                    isOpen && !ready ? 'Answer Claude first, then pick' : null;
+                    isOpen && !ready ? 'answer Claude first, then pick' : null;
                 isPermsOpen = false;
                 if (isPickOpen) readPermission(cx);
                 focusPick(cx);
@@ -511,8 +511,8 @@ export function createPickers({
         // keys typed into a question would answer it, and keys mixed into a model or effort pick would land in its picker
         if (isBlocked || pending) {
             pickNote = isBlocked
-                ? 'Answer Claude first, then pick'
-                : 'One switch at a time: wait for this one to land';
+                ? 'answer Claude first, then pick'
+                : 'one switch at a time: wait for this one to land';
             isPermsOpen = false;
             cx.notify();
             return;
@@ -598,13 +598,13 @@ export function createPickers({
                     .child(
                         div()
                             .font_semibold()
-                            .child(`Switch this thread to ${value}?`),
+                            .child(`switch this thread to ${value}?`),
                     )
                     .child(
                         div()
                             .text_color(t.muted)
                             .child(
-                                'Its cache is lost: the next message re-reads the whole conversation, slower and pricier.',
+                                'its cache is lost: the next message re-reads the whole conversation, slower and pricier.',
                             ),
                     )
                     .child(
@@ -613,7 +613,7 @@ export function createPickers({
                             .child(
                                 choice(
                                     'chat-model-switch',
-                                    `Switch to ${value}`,
+                                    `switch to ${value}`,
                                     true,
                                     (cx) => pick('model', value, cx),
                                 ),
@@ -621,7 +621,7 @@ export function createPickers({
                             .child(
                                 choice(
                                     'chat-model-keep',
-                                    'Keep',
+                                    'keep',
                                     false,
                                     () => {},
                                 ),

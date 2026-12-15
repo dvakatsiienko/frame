@@ -72,7 +72,7 @@ export function createMessageListMenu(deps) {
             .child(
                 item(
                     'copy',
-                    copied?.isSelection ? 'Copy text' : 'Copy message',
+                    copied?.isSelection ? 'copy text' : 'copy message',
                     (cx) => cx.write_to_clipboard(copied?.text ?? ''),
                 ),
             )

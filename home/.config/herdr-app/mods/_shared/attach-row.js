@@ -67,7 +67,7 @@ export function attachRow(
                           .bg(t.raised)
                           .border(1)
                           .border_color(t.border)
-                          .tooltip(onOpen ? 'Open' : path)
+                          .tooltip(onOpen ? 'open' : path)
                           .when(Boolean(onOpen), (el) =>
                               el
                                   .cursor_pointer()

@@ -93,25 +93,25 @@ export function headerOf(at) {
         controls.push(
             control(
                 'split-right',
-                'Split right',
+                'split right',
                 `${PANE_ICON}/split-right.svg`,
                 hover,
             ),
             control(
                 'split-down',
-                'Split down',
+                'split down',
                 `${PANE_ICON}/split-down.svg`,
                 hover,
             ),
             p.zoomed
-                ? control('zoom', 'Unzoom', `${PANE_ICON}/unzoom.svg`, hover)
-                : control('zoom', 'Zoom', `${PANE_ICON}/zoom.svg`, hover),
-            control('close', 'Close pane', `${PANE_ICON}/close.svg`, hover),
+                ? control('zoom', 'unzoom', `${PANE_ICON}/unzoom.svg`, hover)
+                : control('zoom', 'zoom', `${PANE_ICON}/zoom.svg`, hover),
+            control('close', 'close pane', `${PANE_ICON}/close.svg`, hover),
         );
     }
     // a layout with no tab bar asks for its buttons here; a split tab draws them once, in its first pane
     if (at.hasTabButtons && (!isTerminal || at.isFirstOfTab)) {
-        controls.push(control('new-tab', 'New tab', `${CHROME_ICON}/plus.svg`));
+        controls.push(control('new-tab', 'new tab', `${CHROME_ICON}/plus.svg`));
         for (const panel of PANELS)
             if (at.panels.includes(panel.kind))
                 controls.push(
@@ -132,7 +132,7 @@ export function headerOf(at) {
         controls.push(
             control(
                 'settings',
-                'Chat settings',
+                'chat settings',
                 'mods/x-herdr-chat-header/sliders.svg',
             ),
         );

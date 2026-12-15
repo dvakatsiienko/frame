@@ -297,7 +297,7 @@ describe('a note sent now', () => {
     });
 
     test.each([
-        ['it', 'sent', 'draft', 'in the quill', 'Back in its note'],
+        ['it', 'sent', 'draft', 'in the quill', 'back in its note'],
         ['another message', 'else', 'sent', 'else\n\nin the quill', null],
     ])(
         'its × pulls %s out of the queue',
@@ -356,7 +356,7 @@ describe('a note sent now', () => {
             '❯ ',
             1,
             'in the quill',
-            'Not sent again: 1 back in its note',
+            'not sent again: 1 back in its note',
         ],
     ])(
         'another’s × pulled it too, and %s: its words are its note’s',
@@ -439,7 +439,7 @@ describe('a note sent now', () => {
         w.path.unsend('else', {} as never, done);
         expect([done.mock.calls.length, w.said]).toEqual([
             1,
-            ['Not taken back: this thread does not run in herdr'],
+            ['not taken back: this thread does not run in herdr'],
         ]);
     });
     test('another’s × re-sent and stopped at 30 s goes once more, never «Not sent again»', async () => {

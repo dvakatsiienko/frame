@@ -90,7 +90,7 @@ export function miniPlace(end, view, size) {
  */
 export function noteWord(note, isRefused) {
     if (note.state === 'draft') return note.reason ?? '';
-    return note.state === 'waiting' && isRefused ? 'Not in its row yet' : '';
+    return note.state === 'waiting' && isRefused ? 'not in its row yet' : '';
 }
 
 /**

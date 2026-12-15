@@ -113,7 +113,7 @@ describe('a click on send marks the words to join the turn', () => {
         const taken = { ...ON, taken: ['id-1'] };
         expect(
             await w.magic.click(THREAD, SID, 'also the tests', taken),
-        ).toEqual({ act: 'none', note: 'It joined the turn first' });
+        ).toEqual({ act: 'none', note: 'it joined the turn first' });
         expect(w.magic.markOf(THREAD)?.state).toBe('pending');
     });
 
@@ -142,7 +142,7 @@ describe('a click on send marks the words to join the turn', () => {
         w.locks.add(`${FILE}.lock`);
         expect(await w.magic.click(THREAD, SID, 'also the tests', ON)).toEqual({
             act: 'none',
-            note: 'Not joined, still in the box',
+            note: 'not joined, still in the box',
         });
         expect(w.magic.markOf(THREAD)).toBeNull();
     });
@@ -260,7 +260,7 @@ describe('the thread’s state settles a mark', () => {
         w.pass(JOIN_TAKE_MS);
         expect(w.magic.settle(THREAD, ON)).toEqual({
             id: 'id-1',
-            note: 'Not taken, still in the box',
+            note: 'not taken, still in the box',
         });
         expect(w.quills.get(THREAD).text).toBe('also the tests');
         await Promise.resolve();
@@ -293,7 +293,7 @@ describe('a push of words still marked to join', () => {
         // the stash keeps a taken row in the join file: only the state says a turn has it
         const taken = { ...ON, taken: ['id-1'] };
         expect(await w.magic.release(THREAD, taken)).toBe(
-            'It joined the turn first',
+            'it joined the turn first',
         );
         expect(w.rows()).toHaveLength(1);
         expect(w.magic.markOf(THREAD)?.state).toBe('pending');

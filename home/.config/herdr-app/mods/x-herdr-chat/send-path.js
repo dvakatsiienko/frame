@@ -34,7 +34,7 @@ import { sidOf } from './thread.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
 
-const NOT_IN_HERDR = 'This thread does not run in herdr: nothing was sent';
+const NOT_IN_HERDR = 'this thread does not run in herdr: nothing was sent';
 
 /** herdr's window answers only inside a call it made; a timer tick may get a throw, read as «still active» */
 function isWindowActive() {
@@ -323,8 +323,8 @@ export function createSendPath({
             done();
             return say(
                 address && file
-                    ? 'Not taken back: the chat is typing into this thread'
-                    : 'Not taken back: this thread does not run in herdr',
+                    ? 'not taken back: the chat is typing into this thread'
+                    : 'not taken back: this thread does not run in herdr',
                 cx,
             );
         }
@@ -334,7 +334,7 @@ export function createSendPath({
                 const screen = (await hc(['read', address, '--lines', '40']))
                     .stdout;
                 if (!/up to edit queued messages/i.test(screen))
-                    return say('It joined the turn first', cx);
+                    return say('it joined the turn first', cx);
                 resetPopped();
                 await hc(['keys', address, 'up']);
                 // ↑ pulls every message of his: the records are in once two reads 100 ms apart agree, 2.5 s at most
@@ -358,7 +358,7 @@ export function createSendPath({
                             address,
                             ...clearKeys([recalled], isNormal),
                         ]);
-                    return say('It joined the turn first', cx);
+                    return say('it joined the turn first', cx);
                 }
                 await hc(['keys', address, ...clearKeys(pulled, isNormal)]);
                 /** his words back in the quill, the caret waiting there (his 20:35 ask) @param {string[]} texts */
@@ -406,7 +406,7 @@ export function createSendPath({
                     // a re-send that failed is never lost: it and the ones after it come to the quill
                     if (reason)
                         return say(
-                            `Not sent again: ${handBack(rest.slice(n))}`,
+                            `not sent again: ${handBack(rest.slice(n))}`,
                             cx,
                         );
                     // a dialog held that one ~40 s: the rest come to the quill now, never each held the same
@@ -416,10 +416,10 @@ export function createSendPath({
                             cx,
                         );
                 }
-                const none = words ? null : 'It joined the turn first';
-                say(isNote ? 'Back in its note' : none, cx);
+                const none = words ? null : 'it joined the turn first';
+                say(isNote ? 'back in its note' : none, cx);
             } catch (error) {
-                say(`Not taken back: ${String(error)}`, cx);
+                say(`not taken back: ${String(error)}`, cx);
             } finally {
                 done();
                 typingInto.delete(address);

@@ -321,14 +321,14 @@ describe('the state card over the quill (PK-384)', () => {
         expect(stateLine({ isWorking: true, msg: 'Adding the line' })).toBe(
             'Adding the line',
         );
-        expect(stateLine({ isWorking: true, msg: null })).toBe('Working…');
+        expect(stateLine({ isWorking: true, msg: null })).toBe('working…');
     });
 
     test('an idle thread reads its wait line, the old wait row folded in', () => {
         expect(
             stateLine({ isWorking: false, wait: 'waiting on 🦉 clio' }),
         ).toBe('🔭 waiting on 🦉 clio');
-        expect(stateLine({ isWorking: false, wait: null })).toBe('Idle');
+        expect(stateLine({ isWorking: false, wait: null })).toBe('idle');
     });
 
     test('a wait that already leads with 🔭 keeps one', () => {
@@ -340,7 +340,7 @@ describe('the state card over the quill (PK-384)', () => {
     test('a thread asking him says so, never «Idle»', () => {
         expect(
             stateLine({ isBlocked: true, isWorking: false, wait: null }),
-        ).toBe('Waiting on you');
+        ).toBe('waiting on you');
     });
 
     test('a stuck turn says why Stop does nothing', () => {

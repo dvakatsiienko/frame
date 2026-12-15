@@ -5,5 +5,5 @@
     },
     "place": "none",
     "shared": ["parts.js", "popup-toggle.js", "ui-type.js"],
-    "title": "Chat settings"
+    "title": "chat settings"
 }

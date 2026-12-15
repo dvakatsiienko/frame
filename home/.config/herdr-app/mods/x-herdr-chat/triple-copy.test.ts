@@ -67,7 +67,7 @@ test('a triple click with no report from herdr copies its text view’s words', 
     const w = thread();
     w.triple('r1');
     expect(w.rightPress('r1')).toEqual({
-        label: 'Copy text',
+        label: 'copy text',
         written: 'the written source',
     });
 });
@@ -76,12 +76,12 @@ test('a press after the triple click lets its words go', () => {
     const w = thread();
     w.triple('r1');
     w.press('r2', 1);
-    expect(w.rightPress('r1').label).toBe('Copy message');
+    expect(w.rightPress('r1').label).toBe('copy message');
 });
 
 test.each([
-    ['left', 'Copy message'],
-    ['right', 'Copy text'],
+    ['left', 'copy message'],
+    ['right', 'copy text'],
 ] as const)(
     'a %s press outside the list leaves «%s» on the triple-clicked message',
     (button, label) => {
@@ -96,13 +96,13 @@ test('a double click keeps «Copy message»', () => {
     const w = thread();
     w.press('r1', 1);
     w.press('r1', 2);
-    expect(w.rightPress('r1').label).toBe('Copy message');
+    expect(w.rightPress('r1').label).toBe('copy message');
 });
 
 test('a triple click in one message leaves another’s menu as it was', () => {
     const w = thread();
     w.triple('r1');
-    expect(w.rightPress('r2').label).toBe('Copy message');
+    expect(w.rightPress('r2').label).toBe('copy message');
 });
 
 test('herdr’s report after the triple click wins over its words', () => {
@@ -113,7 +113,7 @@ test('herdr’s report after the triple click wins over its words', () => {
         text: 'the written source, as herdr drew it',
     } as never);
     expect(w.rightPress('r1')).toEqual({
-        label: 'Copy text',
+        label: 'copy text',
         written: 'the written source, as herdr drew it',
     });
 });
