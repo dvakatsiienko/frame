@@ -1,10 +1,10 @@
 ---
 id: PK-494
 title: 'smn: one door to summon clio or cc, terminal or herdr (inbox W4)'
-status: open
+status: done
 assignee: []
 created_date: '2026-12-13T11:39:07Z'
-updated_date: '2026-12-14T11:34:35Z'
+updated_date: '2026-12-15T14:58:35Z'
 labels:
   - s
 dependencies: []
@@ -65,4 +65,6 @@ PK-494:W11 (2026-12-14 12:40, dima): the command should be pretty; if the x vers
 PK-494:W12 (2026-12-14 12:42, dima): I set a cc's name myself too: for Firelink I'd like a matching Firelink name.
 PK-494:W13 (2026-12-14 12:43, dima): I'd like to test all the versions before I decide which aliases to delete or keep.
 done: W9 W10 W12 (df19d668, f7641283, e1992ca7); W11 W13 wait for the x version (W8).
+
+16:58 close: PK-494:W1–W5 done: `smn` in aliases.zsh summons clio or cc (c, k), in a terminal or herdr (t, h), one key each, cc's name asked with «💻 cc» as default; 15 Dec it also opens a lean cc (l)
 <!-- SECTION:NOTES:END -->

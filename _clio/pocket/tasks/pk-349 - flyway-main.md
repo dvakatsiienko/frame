@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-15T14:21:02Z'
+updated_date: '2026-12-15T14:33:49Z'
 labels:
   - s
   - clio-main
@@ -16,17 +16,15 @@ ordinal: 1000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 f268 siesta-gate: a reminder after 2 h with no wishkeeper read (his o7) — parked: 2026-12-15
-- [ ] #2 f274 Duet parse jobs: queue each, solve in order, never all at once — parked: 2026-12-15
-- [ ] #3 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
-- [ ] #4 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
-- [ ] #5 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
-- [ ] #6 f279 ⏳ ⏰ waker test: a lane resumes by itself after a real 100 % stop — waits for: a 5h window at 100 %
-- [ ] #7 f217 📅 slice trial: at most two slices a pr (W2601), read its effect on merges at the halt — on: 2026-12-16
-- [ ] #8 f227 🦥 FRM-697 glide rethink: the shape-idea grill with dima — later: dima 18:10 («later, not in the mood right now»)
-- [ ] #9 f253 🦥 vellum (FRM-614): after the cv website, or after trophy-sys — later: dima 12:45
-- [ ] #10 f254 🦥 board redraws: frozen until vellum draws them (FRM-614) — later: dima 12:46
-- [ ] #11 f260 🦥 Mac overload hunt: Spotlight under real load, then the paused-sessions test (FRM-525) — later: dima 12:46
+- [ ] #1 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
+- [ ] #2 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
+- [ ] #3 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
+- [ ] #4 f279 ⏳ ⏰ waker test: a lane resumes by itself after a real 100 % stop — waits for: a 5h window at 100 %
+- [ ] #5 f217 📅 slice trial: at most two slices a pr (W2601), read its effect on merges at the halt — on: 2026-12-16
+- [ ] #6 f227 🦥 FRM-697 glide rethink: the shape-idea grill with dima — later: dima 18:10 («later, not in the mood right now»)
+- [ ] #7 f253 🦥 vellum (FRM-614): after the cv website, or after trophy-sys — later: dima 12:45
+- [ ] #8 f254 🦥 board redraws: frozen until vellum draws them (FRM-614) — later: dima 12:46
+- [ ] #9 f260 🦥 Mac overload hunt: Spotlight under real load, then the paused-sessions test (FRM-525) — later: dima 12:46
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -99,4 +97,6 @@ PK-349:W2925 (2026-12-13 13:35, dima): let's start solving 🚀
 PK-349:W2926 (2026-12-13 14:10, dima): ❓ the credit runner script sits outside git: how do we make it survive?
 
 17:36 — f276 adds: trash script/skill-memory-sync-mirror.ts and its package.json line (his 17:36 «delete it»; its only reader was memory-update); keep script/lib/memory-sync-mirror.ts, memory-sync:copy reads it
+
+16:30 f268 dropped on dima's 16:30 word: siesta is fine as it is; the 2 h wishkeeper reminder stays a line in clio:siesta § when, no gate code
 <!-- SECTION:NOTES:END -->
