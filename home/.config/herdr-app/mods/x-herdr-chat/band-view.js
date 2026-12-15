@@ -392,7 +392,8 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
                     .w_full()
                     .max_w(column())
                     .flex_none()
-                    .px(DOCK_INSET)
+                    // as wide as the ledge under the quill, the quill wider between them (dima's o3, 15 Dec 14:19)
+                    .px(DOCK_INSET + LEDGE.inset)
                     // the card's foot slides 10 px under the quill, which draws after it and so over it
                     .mb(-10)
                     .child(
