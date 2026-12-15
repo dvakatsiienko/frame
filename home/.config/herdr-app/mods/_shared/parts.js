@@ -23,9 +23,7 @@ export function modelPill(t, model, effort) {
             .items_center()
             .rounded(11)
             .border_1()
-            .border_color(
-                /** @type {import('gpui-kit').Color} */ (`${t.foreground}29`),
-            )
+            .border_color(t.model_pill_edge ?? `${t.foreground}29`)
             .bg(t.model_pill ?? t.surface)
             .font_family(sans())
             .text_size(SIZE.small)
@@ -268,9 +266,14 @@ export const stateColor = (t, state) =>
  * a thread's state strip at a row's or card's left edge: 4 px in its state colour, a 2 px grey line when it idles,
  * breathing while it works (STYLE.md § shapes)
  * @param {Record<string, any>} t @param {string | null | undefined} state
- * @param {{ height?: import('gpui-kit').Length }} [size]
+ * @param {{ height?: import('gpui-kit').Length, isOnSelected?: boolean }} [size] `isOnSelected`: on the selected wash the
+ *   idle grey reads 2.6:1 in dark, so it takes the muted words' grey
  */
-export function stateStrip(t, state, { height = '100%' } = {}) {
+export function stateStrip(
+    t,
+    state,
+    { height = '100%', isOnSelected = false } = {},
+) {
     const isIdle = !state || state === 'idle';
     return (
         div()
@@ -279,7 +282,7 @@ export function stateStrip(t, state, { height = '100%' } = {}) {
             .h(height)
             // a full-height strip is square, cut only by its row's or card's corners, as T7 draws it
             .when(height !== '100%', (bar) => bar.rounded(2))
-            .bg(stateColor(t, state))
+            .bg(isIdle && isOnSelected ? t.muted : stateColor(t, state))
             .when(state === 'working', (bar) =>
                 bar.loop('opacity', { from: 0.35, period: 2000, to: 1 }),
             )

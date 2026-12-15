@@ -40,12 +40,12 @@ export function askDialog(t, ask, handle, act, focus) {
                     .rounded(8)
                     .when(!isKeep, (el) => el.border_1().border_color(t.ansi1))
                     .bg(isFocused ? look.hover : look.rest)
-                    .text_color(isKeep ? t.solid_foreground : t.ansi1)
+                    .text_color(isKeep || isFocused ? look.words : t.ansi1)
                     .text_size(SIZE.secondary)
                     .font_semibold()
                     .cursor_pointer()
-                    .hover((s) => s.bg(look.hover))
-                    .active((s) => s.bg(look.pressed))
+                    .hover((s) => s.bg(look.hover).text_color(look.words))
+                    .active((s) => s.bg(look.pressed).text_color(look.words))
                     .on_click(act[id])
                     .child(label)
                     .when(isKeep, (el) =>
@@ -123,6 +123,8 @@ const outlineLook = (t) => ({
     hover: /** @type {import('gpui-kit').Color} */ (`${t.foreground}0f`),
     pressed: /** @type {import('gpui-kit').Color} */ (`${t.foreground}1f`),
     rest: t.raised,
+    // «close» on a wash: dark's red reads 3.9:1 there, so our themes lift it to the palette's bright red
+    words: t.error_on_wash ?? t.ansi1,
 });
 /** @param {Record<string, any>} t */
 const inkLook = (t) => ({
@@ -130,6 +132,7 @@ const inkLook = (t) => ({
     hover: t.solid_hover ?? mix(t.solid, t.solid_foreground, 0.08),
     pressed: t.solid_pressed ?? mix(t.solid, '#000000', 0.45),
     rest: t.solid,
+    words: t.solid_foreground,
 });
 
 /** a share of `to` laid over `from`, both #rrggbb @param {string} from @param {string} to @param {number} share */

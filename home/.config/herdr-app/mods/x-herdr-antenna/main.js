@@ -763,7 +763,12 @@ export default class Antenna extends View {
                     .gap(5)
                     .rounded(4)
                     .when(a.focused, (el) => el.bg(t.selected))
-                    .child(stateStrip(t, shown.dot, { height: 16 }))
+                    .child(
+                        stateStrip(t, shown.dot, {
+                            height: 16,
+                            isOnSelected: a.focused,
+                        }),
+                    )
                     .child(
                         div()
                             .flex_1()
@@ -789,7 +794,8 @@ export default class Antenna extends View {
                             div()
                                 .flex_none()
                                 .text_size(SIZE.label)
-                                .text_color(t.dim)
+                                // dim reads 3.5:1 on the focused row's wash in dark
+                                .text_color(a.focused ? t.muted : t.dim)
                                 .child(`${state?.context}%`),
                         ),
                     );
