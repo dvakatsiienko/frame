@@ -872,24 +872,7 @@ export default class Deck extends View {
             )
             .child(panelHeader(t, '🪐 orbit'))
             .children(orbitRows)
-            // T10: the room under the asks holds the line trout over three waves, ink at half, centred; it gives way
-            // as asks fill the column (FRM-591:W108, replacing the siesta picture)
-            .child(
-                h_flex()
-                    .flex_1()
-                    .min_h(0)
-                    .overflow_hidden()
-                    .items_center()
-                    .justify_center()
-                    .child(
-                        svg('mods/x-herdr-orbit/empty-trout.svg')
-                            .w(300)
-                            .h(214)
-                            .flex_none()
-                            .text_color(t.foreground)
-                            .opacity(0.5),
-                    ),
-            )
+            .child(div().flex_1().min_h(0))
             .when(Boolean(this.pressNote), (el) =>
                 el.child(
                     div()
@@ -916,7 +899,28 @@ export default class Deck extends View {
                 .size_full()
                 // inside the column's 1 px white edge and 12 px corner (T7): a square ground would poke past the curve
                 .rounded_t(11)
+                .relative()
                 .bg(t.chrome)
+                // T10: the line trout over three waves, ink at half, held at the panel's centre behind the asks: it never
+                // moves, the cards draw over it (FRM-591:W108; dima, 17:02)
+                .child(
+                    h_flex()
+                        .absolute()
+                        .top(0)
+                        .left(0)
+                        .size_full()
+                        .overflow_hidden()
+                        .items_center()
+                        .justify_center()
+                        .child(
+                            svg('mods/x-herdr-orbit/empty-trout.svg')
+                                .w(300)
+                                .h(214)
+                                .flex_none()
+                                .text_color(t.foreground)
+                                .opacity(0.5),
+                        ),
+                )
                 .child(scrolling)
         );
     }
