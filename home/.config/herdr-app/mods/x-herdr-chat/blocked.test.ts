@@ -427,3 +427,15 @@ test('a command shows as written: its marks, list starts and indents kept as pla
         'git log \\*.md  \n1\\. Yes  \n\\- a  \n  done',
     );
 });
+
+test('a question that is no ask he answered takes the old fold away', async () => {
+    const { at, cx, state } = world(twoAnswers);
+    await state.read(cx);
+    await state.press('1', cx);
+    at.isBlocked = false;
+    await state.read(cx);
+    at.isBlocked = true;
+    at.screen = 'a plan to read, no numbered answers\n';
+    await state.read(cx);
+    expect(state.answered()).toBeNull();
+});

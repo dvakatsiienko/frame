@@ -234,6 +234,8 @@ export function createBlockedPanel({ address, isBlocked, tab }) {
         answeredView,
         clear: state.clear,
         focus,
+        /** the card still holds the keyboard: once it is gone, the quill takes it back */
+        holdsKeys: () => Boolean(keys?.is_focused()),
         /** the card holds an answerable ask, so it is a Tab stop */
         isAsking: () => state.shown().kind === 'ask',
         read: state.read,

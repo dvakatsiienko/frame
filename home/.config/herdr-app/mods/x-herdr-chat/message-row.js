@@ -427,6 +427,8 @@ export function createMessageRows(deps) {
         const isHit = find.state.hits.some((h) => h.id === row.id);
         return [
             stampOf(row, pre),
+            // its code blocks' editors, made between frames or let go
+            deps.code.stampOf(row.id),
             // a message of his that turns into a note draws other words at the same version
             row.look ?? '',
             foldOf(row)?.hidden ?? '',

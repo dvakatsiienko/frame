@@ -59,10 +59,11 @@ export function createBlockedState({ address, hc, isBlocked, now = Date.now }) {
         const was = JSON.stringify([shown, pressed, note]);
         // another ask, or none: his press is answered
         if (JSON.stringify(next) !== JSON.stringify(shown)) pressed = null;
+        // anything on the screen but the ask he answered is a new question: the fold of the old one goes
         if (
-            next.kind === 'ask' &&
             answered &&
-            !isSameAsk(next.ask, answered.ask)
+            !pressed &&
+            !(next.kind === 'ask' && isSameAsk(next.ask, answered.ask))
         )
             answered = null;
         if (pressed?.sentAt && now() - pressed.sentAt > PRESS_MS)

@@ -602,6 +602,9 @@ export default class Chat extends View {
         // claude's ask over the quill is a stop before it: with the keyboard on the card a digit answers (FRM-591 F)
         const isAsking =
             this.statusNow() === 'blocked' && this.blocked.isAsking();
+        // the answered card is gone with the keyboard on it: the quill takes it back, so his next key lands somewhere
+        if (this.statusNow() !== 'blocked' && this.blocked.holdsKeys())
+            _cx.timer.after(0, () => this.quill.focus());
         const stops = [
             ...(isAsking ? ['chat-ask'] : []),
             'quill',

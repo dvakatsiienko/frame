@@ -141,7 +141,7 @@ const chat = (over: Record<string, unknown> = {}) => {
     const view = Object.assign(Object.create(Chat.prototype), {
         annotateAsk: null,
         band: quiet(),
-        blocked: quiet(),
+        blocked: quiet({ holdsKeys: () => false }),
         chatKeys: null,
         dropAsk: null,
         effortAsk: null,

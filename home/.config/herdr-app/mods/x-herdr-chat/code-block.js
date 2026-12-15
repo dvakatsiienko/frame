@@ -14,7 +14,7 @@ import { SIZE } from './ui-type.js';
 /** @typedef {import('./chat-types.js').Theme} Theme */
 
 /** the board's code line, px */
-export const CODE_LINE = 20;
+const CODE_LINE = 20;
 /** the board's room above and below the lines, px */
 const CODE_PAD = 10;
 /** the board's head, px */
@@ -43,10 +43,6 @@ const mono = () => String(settings().font_family ?? 'JetBrains Mono');
  */
 export const isCommand = (lang, text) =>
     SHELLS.has(lang.toLowerCase()) && text.startsWith('$ ');
-
-/** a block's height as drawn, head and room included @param {string} text */
-export const codeHeight = (text) =>
-    HEAD + 1 + CODE_PAD * 2 + text.split('\n').length * CODE_LINE;
 
 /** the board's small pill: the language, or copy with its emoji @param {Theme} t @param {string} label @param {string} [emoji] */
 const pill = (t, label, emoji = '') =>
@@ -83,6 +79,13 @@ export function createCodeBlocks() {
     const kept = new Map();
     /** blocks seen in a render with no editor yet, or with new words @type {Map<string, { lang: string, text: string, colors: Record<string, string> }>} */
     const pending = new Map();
+    /** how often each row's editors changed: a reply's body draws again only when its look moves, so this joins its look */
+    const stamps = new Map();
+    /** the row a block key belongs to: the key is `<row id>-<block>` @param {string} key */
+    const rowOf = (key) => key.slice(0, key.lastIndexOf('-', key.indexOf('|')));
+    /** @param {string} key */
+    const bump = (key) =>
+        stamps.set(rowOf(key), (stamps.get(rowOf(key)) ?? 0) + 1);
 
     /** make or refresh the editors the last render asked for: outside a render, as herdr wants @param {Context} cx */
     function prepare(cx) {
@@ -92,6 +95,7 @@ export function createCodeBlocks() {
             if (was) {
                 was.state.set_value(text);
                 was.text = text;
+                bump(key);
                 continue;
             }
             kept.set(key, {
@@ -107,6 +111,7 @@ export function createCodeBlocks() {
                 }),
                 text,
             });
+            bump(key);
         }
         pending.clear();
         for (const key of [...kept.keys()].slice(
@@ -115,6 +120,7 @@ export function createCodeBlocks() {
         )) {
             kept.get(key)?.state.release();
             kept.delete(key);
+            bump(key);
         }
         cx.notify();
     }
@@ -137,7 +143,7 @@ export function createCodeBlocks() {
             keyword: t.code_keyword,
             string: t.code_string,
         };
-        const themed = `${key}|${JSON.stringify(colors)}`;
+        const themed = `${key}|${lang}|${JSON.stringify(colors)}`;
         const ready = kept.get(themed);
         if (!isPlain && (!ready || ready.text !== text))
             pending.set(themed, { colors, lang, text });
@@ -201,6 +207,9 @@ export function createCodeBlocks() {
                 v_flex()
                     .flex_1()
                     .min_w(0)
+                    // one height whichever draws it, so the measured copy and the list agree
+                    .h(text.split('\n').length * CODE_LINE)
+                    .overflow_hidden()
                     .text_size(SIZE.secondary)
                     .line_height('20px')
                     .font_family(mono())
@@ -238,5 +247,10 @@ export function createCodeBlocks() {
             .child(copyPill(t, `code-copy-${key}`, first.slice(2)));
     }
 
-    return { hasPending: () => pending.size > 0, prepare, view };
+    return {
+        prepare,
+        /** a row's editors, made or let go: part of its body's look @param {string} rowId */
+        stampOf: (rowId) => stamps.get(rowId) ?? 0,
+        view,
+    };
 }

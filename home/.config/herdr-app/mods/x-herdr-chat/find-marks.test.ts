@@ -98,8 +98,8 @@ function createRows() {
         view: createMessageRows({
             // a code block draws the text view it is handed, as a marked block does
             code: {
-                hasPending: () => false,
                 prepare: () => {},
+                stampOf: () => 0,
                 view: (
                     _block: unknown,
                     _key: string,

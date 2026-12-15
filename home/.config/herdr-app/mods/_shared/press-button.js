@@ -48,8 +48,7 @@ export function pressButton(
             .tab_stop(false)
             .h(s.h)
             .px(s.px)
-            // a browser centres an emoji's advance, wider than its ink: T8's sits 2 px left of the middle
-            .when(isAsk, (el) => el.pr(4))
+            // T8's emoji sat 2 px left of the middle, a browser's advance; dima wants it in the middle (15 Dec 14:46)
             .when(Boolean(s.w), (el) =>
                 el.w(s.w?.[variant] ?? s.h).justify_center(),
             )
