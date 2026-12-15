@@ -124,20 +124,6 @@ export const panelHeader = (t, text) =>
         .text_color(t.foreground)
         .child(text);
 
-/** a block's head: a hairline above, its emoji, its name and its count in words @param {Theme} t @param {string} text */
-export const sectionHeader = (t, text) =>
-    div()
-        .mx(12)
-        .mt(12)
-        .mb(4)
-        .pt(8)
-        .border_t_1()
-        .border_color(t.border)
-        .text_size(SIZE.heading)
-        .font_bold()
-        .text_color(t.foreground)
-        .child(text);
-
 // blank room at a line's start, `width` px wide at `size` px text: em spaces, then sixth-of-an-em spaces for the rest;
 // both are unicode spaces markdown keeps, where it drops leading ascii ones
 /** @param {number} width @param {number} size */

@@ -3,9 +3,7 @@
 
 import { PENDING_MS } from './band-press.js';
 import { fivePace } from './five-hour.js';
-
-// orbit publishes every 60 s at least: two beats missed, plus slack for a slow read, is an orbit that stopped
-export const STALE_MS = 2 * 60 * 1000 + 15 * 1000;
+import { THREADS_STALE_MS } from './thread-facts.js';
 
 /** @typedef {{ context: number | null, wait: string | null, week: number | null, isStale: boolean }} Band */
 
@@ -27,7 +25,7 @@ export function bandOf(value, pid, now) {
         typeof n === 'number' ? n : null;
     return {
         context: num(thread.context),
-        isStale: now - deck.at > STALE_MS,
+        isStale: now - deck.at > THREADS_STALE_MS,
         wait:
             typeof thread.wait === 'string' && thread.wait ? thread.wait : null,
         week: num(thread.week),
@@ -47,7 +45,7 @@ export function bandStatus(value, pid, herdrStatus, now) {
         /** @type {{ at?: unknown, threads?: Record<string, any> } | null} */ (
             value
         );
-    if (typeof deck?.at !== 'number' || now - deck.at > STALE_MS)
+    if (typeof deck?.at !== 'number' || now - deck.at > THREADS_STALE_MS)
         return herdrStatus;
     const state = pid == null ? undefined : deck.threads?.[String(pid)]?.state;
     if (state === 'working') return 'working';

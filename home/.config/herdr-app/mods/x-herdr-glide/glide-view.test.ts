@@ -33,6 +33,8 @@ const { make } = vi.hoisted(() => ({
 const at = vi.hoisted(() => ({
     lanes: [] as unknown[],
     opened: [] as string[][],
+    /** what orbit publishes of each thread's facts */
+    shared: null as unknown,
     /** a write of lanes.json, as herdr's watch reports it */
     wake: () => {},
 }));
@@ -60,7 +62,7 @@ vi.mock('herdr', () => ({
     readTextFile: async () => JSON.stringify({ lanes: at.lanes }),
     run: vi.fn(),
     settings: () => ({}),
-    shared: () => null,
+    shared: () => at.shared,
     theme: () => new Proxy({}, { get: () => '#336699' }),
     watchFolder: () =>
         new Promise((done) => {
@@ -157,6 +159,29 @@ const dragBy = (
 beforeEach(() => {
     at.lanes = [lane('l1'), lane('l2'), lane('l3')];
     at.opened.length = 0;
+    at.shared = null;
+});
+
+// FRM-591 H, exit 9
+test('a lane whose codie waits says on whom in place of its step', async () => {
+    at.lanes = [{ ...lane('l1'), linkedIds: { codie: 's-codie' } }];
+    at.shared = {
+        at: Date.now(),
+        threads: {
+            '7': {
+                sid: 's-codie',
+                since: Date.now(),
+                state: 'waiting',
+                wait: 'waiting on **🦉 clio**',
+            },
+        },
+    };
+    const { glide } = await started();
+    expect(byId(glide, 'lane-wait-l1')).toBeTruthy();
+    expect(steps(glide, 'l1')).toBe(0);
+    at.shared = null;
+    expect(drawn(glide).some((e) => e.id === 'lane-wait-l1')).toBe(false);
+    expect(steps(glide, 'l1')).toBe(1);
 });
 
 test("a card named by hand has its step's ticket as its pill (FRM-527:W137)", async () => {

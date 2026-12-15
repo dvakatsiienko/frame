@@ -25,6 +25,8 @@ export const THREADS_KEY = 'x-herdr-orbit.threads';
 export const HOT_ASK = 'x-herdr-orbit.hot';
 // unchanged facts are published again this often, so a reader can tell a live deck from a stopped one
 export const THREADS_BEAT_MS = 60 * 1000;
+// two beats missed, plus slack for a slow read: an orbit that stopped, whose facts no reader trusts
+export const THREADS_STALE_MS = 2 * THREADS_BEAT_MS + 15 * 1000;
 
 /**
  * the facts each live thread shows where dima types and in antenna, keyed by pid; the waiting-on line, already `waitOf`'s, is

@@ -1,6 +1,8 @@
 // the glide cards as the deck reads them from `~/.claude/shelf/lanes.json`, which x-mod-stash writes; both sides test
 // one fixture (x-mod-stash/tests/lanes-shelf.ts, FRM-659)
 
+import { THREADS_STALE_MS } from './thread-facts.js';
+
 /** @typedef {{ text: string, isDone?: boolean, ticket?: string }} LaneItem */
 /** @typedef {{ id?: string, title: string, ticket?: string, items?: LaneItem[], current?: number, done?: number, endedAt?: number | null, plan?: string, linkedIds?: { codie?: string } }} Lane */
 
@@ -67,14 +69,21 @@ export const stepMark = (item, i, current) =>
  * T11's wait line of a lane whose linked codie waits on someone: who in bold, since when by the clock; null for a lane
  * with no linked codie, or one whose codie is not waiting
  * @param {unknown} published what `shared(THREADS_KEY)` holds @param {string | undefined} sid the lane's linked codie
+ * @param {number} now a deck that stopped publishing is no longer believed
  * @returns {string | null}
  */
-export function waitLine(published, sid) {
-    if (!sid) return null;
-    const threads = /** @type {{ threads?: Record<string, any> } | null} */ (
-        published
-    )?.threads;
-    const facts = Object.values(threads ?? {}).find((f) => f?.sid === sid);
+export function waitLine(published, sid, now) {
+    const deck =
+        /** @type {{ at?: unknown, threads?: Record<string, any> } | null} */ (
+            published
+        );
+    if (
+        !sid ||
+        typeof deck?.at !== 'number' ||
+        now - deck.at > THREADS_STALE_MS
+    )
+        return null;
+    const facts = Object.values(deck.threads ?? {}).find((f) => f?.sid === sid);
     if (facts?.state !== 'waiting' || typeof facts.wait !== 'string')
         return null;
     // the state file writes it as markdown already, «waiting on **🦉 clio**»

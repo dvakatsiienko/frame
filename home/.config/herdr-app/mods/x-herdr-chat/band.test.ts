@@ -2,7 +2,6 @@ import { describe, expect, test } from 'vitest';
 
 import type { FleetState, ThreadState } from './band.js';
 import {
-    STALE_MS,
     autoWind,
     autoWindAfterRead,
     autoWindFlipped,
@@ -26,6 +25,7 @@ import {
     windNoticeOf,
 } from './band.js';
 import { PENDING_MS } from './band-press.js';
+import { THREADS_STALE_MS } from './thread-facts.js';
 
 const deck = {
     at: 1000,
@@ -71,7 +71,9 @@ describe('the band reads its own thread from the deck', () => {
 
     test("a deck that stopped publishing falls back to herdr's status", () => {
         const working = { at: 1000, threads: { '7': { state: 'working' } } };
-        expect(bandStatus(working, 7, 'idle', 1001 + STALE_MS)).toBe('idle');
+        expect(bandStatus(working, 7, 'idle', 1001 + THREADS_STALE_MS)).toBe(
+            'idle',
+        );
     });
 
     test("no state file for the thread falls back to herdr's status", () => {
@@ -80,8 +82,8 @@ describe('the band reads its own thread from the deck', () => {
     });
 
     test('facts the deck stopped publishing past two beats read stale', () => {
-        expect(bandOf(deck, 7, 1000 + STALE_MS).isStale).toBe(false);
-        expect(bandOf(deck, 7, 1001 + STALE_MS).isStale).toBe(true);
+        expect(bandOf(deck, 7, 1000 + THREADS_STALE_MS).isStale).toBe(false);
+        expect(bandOf(deck, 7, 1001 + THREADS_STALE_MS).isStale).toBe(true);
     });
 
     test('a malformed value draws empty, never a guess', () => {

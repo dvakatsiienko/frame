@@ -150,22 +150,30 @@ describe("a card's ticket", () => {
 
 describe('the wait line of a lane whose codie waits (FRM-591 H)', () => {
     const since = new Date(2026, 11, 15, 12, 4).getTime();
-    const published = (state: string, sid = 'codie-1') => ({
-        at: 0,
+    const now = since + 60_000;
+    const published = (state: string, sid = 'codie-1', at = now) => ({
+        at,
         threads: {
             '501': { sid, since, state, wait: 'waiting on **🙋‍♂️ dima**' },
         },
     });
 
     test('names who in bold and since when by the clock', () => {
-        expect(waitLine(published('waiting'), 'codie-1')).toBe(
+        expect(waitLine(published('waiting'), 'codie-1', now)).toBe(
             'waiting on **🙋‍♂️ dima** since 12:04',
         );
     });
 
     test('a codie at work, or a lane with no codie, draws none', () => {
-        expect(waitLine(published('working'), 'codie-1')).toBeNull();
-        expect(waitLine(published('waiting', 'other'), 'codie-1')).toBeNull();
-        expect(waitLine(published('waiting'), undefined)).toBeNull();
+        expect(waitLine(published('working'), 'codie-1', now)).toBeNull();
+        expect(
+            waitLine(published('waiting', 'other'), 'codie-1', now),
+        ).toBeNull();
+        expect(waitLine(published('waiting'), undefined, now)).toBeNull();
+    });
+
+    test('a deck that stopped publishing is no longer believed', () => {
+        const old = published('waiting', 'codie-1', now - 3 * 60_000);
+        expect(waitLine(old, 'codie-1', now)).toBeNull();
     });
 });

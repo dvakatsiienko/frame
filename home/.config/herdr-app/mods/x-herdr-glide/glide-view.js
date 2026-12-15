@@ -90,8 +90,34 @@ export function createGlide(block, store = localStorage) {
 
     const keyOf = cardKey;
 
-    /** what a card shows, drawn again for its ghost while he drags it @param {Theme} t @param {Lane} l @param {import('gpui-kit').Element} el */
-    const cardBody = (t, l, el) => {
+    /**
+     * what a card shows, drawn again for its ghost while he drags it: its room and T11's strip with it, so the two agree
+     * @param {Theme} t @param {Lane} l @param {string | null} wait its wait line @param {import('gpui-kit').Element} box
+     */
+    const cardBody = (t, l, wait, box) => {
+        const el = box
+            .relative()
+            .overflow_hidden()
+            .pt(9)
+            .pr(12)
+            .pb(wait ? 9 : 8)
+            .pl(wait ? 16 : 12)
+            .gap(6)
+            // T11: a lane that waits on someone wears a pale 4 px strip at its left
+            .when(Boolean(wait), (el) =>
+                el.child(
+                    div()
+                        .absolute()
+                        .top(0)
+                        .bottom(0)
+                        .left(0)
+                        .w(4)
+                        .bg(
+                            /** @type {Record<string, any>} */ (t).glide_wait ??
+                                t.working,
+                        ),
+                ),
+            );
         const items = l.items ?? [];
         const current = Math.min(l.current ?? 0, items.length);
         const key = keyOf(l);
@@ -99,7 +125,6 @@ export function createGlide(block, store = localStorage) {
         const now = items[current];
         const ticketId = laneTicket(l);
         const ticket = ticketUrl(ticketId);
-        const wait = waitLine(shared(THREADS_KEY), l.linkedIds?.codie);
         /** T7's step row: 22 px at 13, the nigiri for a done step, the chevron for the one we are on, a dot for the rest @param {LaneItem} item @param {number} i */
         const step = (item, i) =>
             h_flex()
@@ -224,11 +249,12 @@ export function createGlide(block, store = localStorage) {
                         )
                         .child(
                             div()
+                                .id(`lane-wait-${key}`)
                                 .flex_1()
                                 .min_w(0)
                                 .child(
                                     TextView.markdown(
-                                        `lane-wait-${key}`,
+                                        `lane-wait-text-${key}`,
                                         wait ?? '',
                                     ),
                                 ),
@@ -246,43 +272,24 @@ export function createGlide(block, store = localStorage) {
     /** @param {Theme} t @param {Lane} l @param {number} at its place among the cards */
     const card = (t, l, at) => {
         const key = keyOf(l);
-        const isWaiting = Boolean(
-            waitLine(shared(THREADS_KEY), l.linkedIds?.codie),
+        const wait = waitLine(
+            shared(THREADS_KEY),
+            l.linkedIds?.codie,
+            Date.now(),
         );
         const el = cardBody(
             t,
             l,
+            wait,
             v_flex()
                 .id(`lane-${key}`)
-                .relative()
-                .overflow_hidden()
                 .min_w(0)
-                .pt(9)
-                .pr(12)
-                .pb(isWaiting ? 9 : 8)
-                .pl(isWaiting ? 16 : 12)
-                .gap(6)
                 .rounded(10)
                 .border_1()
                 .border_color(tint(WHITE, 'f2'))
                 .bg(tint(WHITE, 'cc'))
                 .cursor_pointer()
                 .hover((st) => st.bg(t.hover))
-                // T11: a lane that waits on someone wears a pale 4 px strip at its left
-                .when(isWaiting, (el) =>
-                    el.child(
-                        div()
-                            .absolute()
-                            .top(0)
-                            .bottom(0)
-                            .left(0)
-                            .w(4)
-                            .bg(
-                                /** @type {Record<string, any>} */ (t)
-                                    .glide_wait ?? t.working,
-                            ),
-                    ),
-                )
                 .on_size_change((size) => heights.set(key, size.height)),
         );
         return drag
@@ -293,12 +300,7 @@ export function createGlide(block, store = localStorage) {
                       item: key,
                       key,
                       label: `🛼 ${l.title}`,
-                      look: () =>
-                          cardBody(
-                              t,
-                              l,
-                              v_flex().size_full().pt(9).px(12).pb(8).gap(6),
-                          ),
+                      look: () => cardBody(t, l, wait, v_flex().size_full()),
                       places: lanes.length,
                       sizes: () => {
                           const all = lanes.map((c) => heights.get(keyOf(c)));
