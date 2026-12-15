@@ -62,3 +62,28 @@ export function laneTicket(lane) {
  */
 export const stepMark = (item, i, current) =>
     item.isDone ? '✓' : i === current ? '▸' : '·';
+
+/**
+ * T11's wait line of a lane whose linked codie waits on someone: who in bold, since when by the clock; null for a lane
+ * with no linked codie, or one whose codie is not waiting
+ * @param {unknown} published what `shared(THREADS_KEY)` holds @param {string | undefined} sid the lane's linked codie
+ * @returns {string | null}
+ */
+export function waitLine(published, sid) {
+    if (!sid) return null;
+    const threads = /** @type {{ threads?: Record<string, any> } | null} */ (
+        published
+    )?.threads;
+    const facts = Object.values(threads ?? {}).find((f) => f?.sid === sid);
+    if (facts?.state !== 'waiting' || typeof facts.wait !== 'string')
+        return null;
+    // the state file writes it as markdown already, «waiting on **🦉 clio**»
+    const who = facts.wait
+        .replace(/^waiting on\s*/i, '')
+        .replaceAll('**', '')
+        .trim();
+    if (!who) return null;
+    const at = new Date(facts.since);
+    const clock = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+    return `waiting on **${who}** since ${clock}`;
+}

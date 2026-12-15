@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { LANES_SHELF } from '../../../../.claude/plugin-x/mods/x-mod-stash/tests/lanes-shelf.ts';
-import { laneTicket, lanesShown, stepMark } from './lanes.js';
+import { laneTicket, lanesShown, stepMark, waitLine } from './lanes.js';
 
 // the reader's half of the lanes.json contract (FRM-659): every field the deck reads is in the fixture the stash's
 // writer test holds to
@@ -145,5 +145,27 @@ describe("a card's ticket", () => {
             undefined,
         );
         expect(laneTicket({ title: 'mods' })).toBe(undefined);
+    });
+});
+
+describe('the wait line of a lane whose codie waits (FRM-591 H)', () => {
+    const since = new Date(2026, 11, 15, 12, 4).getTime();
+    const published = (state: string, sid = 'codie-1') => ({
+        at: 0,
+        threads: {
+            '501': { sid, since, state, wait: 'waiting on **🙋‍♂️ dima**' },
+        },
+    });
+
+    test('names who in bold and since when by the clock', () => {
+        expect(waitLine(published('waiting'), 'codie-1')).toBe(
+            'waiting on **🙋‍♂️ dima** since 12:04',
+        );
+    });
+
+    test('a codie at work, or a lane with no codie, draws none', () => {
+        expect(waitLine(published('working'), 'codie-1')).toBeNull();
+        expect(waitLine(published('waiting', 'other'), 'codie-1')).toBeNull();
+        expect(waitLine(published('waiting'), undefined)).toBeNull();
     });
 });

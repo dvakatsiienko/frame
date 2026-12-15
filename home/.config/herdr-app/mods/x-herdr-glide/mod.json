@@ -16,6 +16,7 @@
         "thread-facts.js",
         "ticket-link.js",
         "ticks-file.js",
+        "tint.js",
         "ui-type.js"
     ],
     "title": "x-herdr glide"

@@ -1,9 +1,9 @@
 // glide under antenna (FRM-618 slice C): x-herdr-glide draws each running lane's card at the
 // sidebar's bottom, reads lanes.json on its own, and sizes its block to its cards so it grows up as lanes join
 
-import { h_flex, v_flex } from 'gpui-base';
-import { div } from 'gpui-kit';
-import { exec, run, theme } from 'herdr';
+import { TextView, h_flex, v_flex } from 'gpui-base';
+import { div, image, svg } from 'gpui-kit';
+import { exec, run, shared, theme } from 'herdr';
 
 import { createListDrag } from './drag-view.js';
 import {
@@ -14,16 +14,23 @@ import {
     saveOrder,
 } from './glide-order.js';
 import { glideResize } from './glide-size.js';
-import { laneTicket, lanesShown, stepMark } from './lanes.js';
+import { laneTicket, lanesShown, stepMark, waitLine } from './lanes.js';
 import { SIZE, bar, line } from './look.js';
 import { LANES, json, onShelfWrite } from './shelf.js';
+import { THREADS_KEY } from './thread-facts.js';
 import { ticketUrl } from './ticket-link.js';
+import { tint } from './tint.js';
 import { sans } from './ui-type.js';
 
 /** @typedef {import('./deck-types.js').Theme} Theme */
 /** @typedef {import('./deck-types.js').Context} Context */
 /** @typedef {import('./lanes.js').Lane} Lane */
 /** @typedef {import('./lanes.js').LaneItem} LaneItem */
+
+const DIR = 'mods/x-herdr-glide';
+const CHEVRON = `${DIR}/chevron-right.svg`;
+/** a card's white, over the column's glass (T7) */
+const WHITE = '#ffffff';
 
 // a read that gave nothing is asked again this soon, with no write to wake it
 const REREAD_MS = 2000;
@@ -92,38 +99,70 @@ export function createGlide(block, store = localStorage) {
         const now = items[current];
         const ticketId = laneTicket(l);
         const ticket = ticketUrl(ticketId);
-        /** @param {LaneItem} item @param {number} i */
+        const wait = waitLine(shared(THREADS_KEY), l.linkedIds?.codie);
+        /** T7's step row: 22 px at 13, the nigiri for a done step, the chevron for the one we are on, a dot for the rest @param {LaneItem} item @param {number} i */
         const step = (item, i) =>
             h_flex()
-                .gap(6)
+                .h(22)
+                .gap(8)
+                .items_center()
+                .text_size(SIZE.secondary)
                 .child(
-                    div()
-                        .w(12)
+                    h_flex()
+                        .w(16)
                         .flex_none()
-                        .text_size(SIZE.secondary)
-                        .text_color(item.isDone ? t.working : t.muted)
-                        .child(stepMark(item, i, current)),
+                        .justify_center()
+                        .map((el) => {
+                            const mark = stepMark(item, i, current);
+                            if (mark === '✓')
+                                return el.child(
+                                    image(`${DIR}/nigiri.svg`)
+                                        .w('19px')
+                                        .h('14px')
+                                        .flex_none(),
+                                );
+                            if (mark === '▸')
+                                return el.child(
+                                    svg(CHEVRON)
+                                        .size(12)
+                                        .text_color(t.foreground),
+                                );
+                            return el.text_color(t.dim).child(mark);
+                        }),
                 )
                 .child(
-                    line(i === current ? t.foreground : t.muted, SIZE.secondary)
-                        .when(i === current, (el) => el.font_semibold())
+                    line(
+                        { '·': t.dim, '▸': t.foreground, '✓': t.muted }[
+                            stepMark(item, i, current)
+                        ],
+                        SIZE.secondary,
+                    )
+                        .when(stepMark(item, i, current) === '▸', (el) =>
+                            el.font_semibold(),
+                        )
                         .child(item.text),
                 );
         return el
             .child(
                 h_flex()
+                    .h(22)
                     .gap(8)
                     .items_center()
-                    .child(line(t.foreground, SIZE.main).child(`🛼 ${l.title}`))
+                    .child(
+                        line(t.foreground, 14).font_semibold().child(l.title),
+                    )
                     .when(Boolean(ticket), (el) =>
                         el.child(
-                            div()
+                            h_flex()
                                 .id(`lane-ticket-${key}`)
                                 .flex_none()
+                                .h(20)
                                 .px(6)
-                                .rounded(4)
+                                .items_center()
+                                .rounded(5)
                                 .border_1()
-                                .border_color(t.border)
+                                .border_color(tint(t.foreground, '38'))
+                                .bg(tint(t.raised, '99'))
                                 .text_size(SIZE.small)
                                 .text_color(t.muted)
                                 .cursor_pointer()
@@ -155,8 +194,9 @@ export function createGlide(block, store = localStorage) {
                     ),
             )
             .child(
-                div()
-                    .w_full()
+                h_flex()
+                    .h(8)
+                    .items_center()
                     .child(
                         bar(
                             t,
@@ -171,10 +211,34 @@ export function createGlide(block, store = localStorage) {
                         ),
                     ),
             )
-            .when(isOpen, (el) =>
-                el.children(items.map((it, i) => step(it, i))),
+            .when(Boolean(wait), (el) =>
+                el.child(
+                    h_flex()
+                        .items_start()
+                        .gap(8)
+                        .text_size(SIZE.secondary)
+                        .line_height('20px')
+                        .text_color(t.foreground)
+                        .child(
+                            div().w(16).flex_none().text_center().child('⏳'),
+                        )
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w(0)
+                                .child(
+                                    TextView.markdown(
+                                        `lane-wait-${key}`,
+                                        wait ?? '',
+                                    ),
+                                ),
+                        ),
+                ),
             )
-            .when(!isOpen && Boolean(now), (el) =>
+            .when(isOpen, (el) =>
+                el.child(v_flex().children(items.map((it, i) => step(it, i)))),
+            )
+            .when(!isOpen && Boolean(now) && !wait, (el) =>
                 now ? el.child(step(now, current)) : el,
             );
     };
@@ -182,19 +246,43 @@ export function createGlide(block, store = localStorage) {
     /** @param {Theme} t @param {Lane} l @param {number} at its place among the cards */
     const card = (t, l, at) => {
         const key = keyOf(l);
+        const isWaiting = Boolean(
+            waitLine(shared(THREADS_KEY), l.linkedIds?.codie),
+        );
         const el = cardBody(
             t,
             l,
             v_flex()
                 .id(`lane-${key}`)
+                .relative()
+                .overflow_hidden()
                 .min_w(0)
-                .p(12)
-                .gap(8)
-                .rounded(8)
+                .pt(9)
+                .pr(12)
+                .pb(isWaiting ? 9 : 8)
+                .pl(isWaiting ? 16 : 12)
+                .gap(6)
+                .rounded(10)
                 .border_1()
-                .border_color(t.border)
+                .border_color(tint(WHITE, 'f2'))
+                .bg(tint(WHITE, 'cc'))
                 .cursor_pointer()
                 .hover((st) => st.bg(t.hover))
+                // T11: a lane that waits on someone wears a pale 4 px strip at its left
+                .when(isWaiting, (el) =>
+                    el.child(
+                        div()
+                            .absolute()
+                            .top(0)
+                            .bottom(0)
+                            .left(0)
+                            .w(4)
+                            .bg(
+                                /** @type {Record<string, any>} */ (t)
+                                    .glide_wait ?? t.working,
+                            ),
+                    ),
+                )
                 .on_size_change((size) => heights.set(key, size.height)),
         );
         return drag
@@ -206,7 +294,11 @@ export function createGlide(block, store = localStorage) {
                       key,
                       label: `🛼 ${l.title}`,
                       look: () =>
-                          cardBody(t, l, v_flex().size_full().p(12).gap(8)),
+                          cardBody(
+                              t,
+                              l,
+                              v_flex().size_full().pt(9).px(12).pb(8).gap(6),
+                          ),
                       places: lanes.length,
                       sizes: () => {
                           const all = lanes.map((c) => heights.get(keyOf(c)));
@@ -232,8 +324,6 @@ export function createGlide(block, store = localStorage) {
         // the padding sits outside the zone, so the ghost, as wide as the zone, is as wide as a card
         return v_flex()
             .w_full()
-            .px(12)
-            .py(4)
             .child(
                 drag
                     ? drag
@@ -276,18 +366,23 @@ export function createGlide(block, store = localStorage) {
                       .text_size(SIZE.secondary)
                       .text_color(t.foreground)
                       .child(`🛼 ${lanes.length}`)
-                : div()
-                      .mx(12)
-                      .mt(4)
-                      .mb(4)
-                      .pt(8)
-                      .border_t_1()
-                      .border_color(t.border)
-                      .text_size(SIZE.secondary)
-                      .font_semibold()
-                      .text_color(t.foreground)
+                : // T7's head: the 🛼 at its 17 px (herdr draws an emoji a fifth larger) and «glide» at 16
+                  h_flex()
+                      .h(32)
+                      .px(2)
+                      .gap(8)
+                      .items_center()
                       .child(
-                          `🛼 glide: ${lanes.length} ${lanes.length === 1 ? 'lane' : 'lanes'}`,
+                          div()
+                              .text_size(17 / 1.2)
+                              .child('🛼'),
+                      )
+                      .child(
+                          div()
+                              .text_size(16)
+                              .font_semibold()
+                              .text_color(t.foreground)
+                              .child('glide'),
                       );
             return (
                 v_flex()
@@ -319,6 +414,18 @@ export function createGlide(block, store = localStorage) {
                                     .w_full()
                                     .pb(8)
                                     .when(isRail, (el) => el.items_center())
+                                    // T7: a hairline over the block, then the head and the cards 6 px apart
+                                    .when(!isRail && lanes.length > 0, (el) =>
+                                        el
+                                            .border_t_1()
+                                            .border_color(
+                                                tint(t.foreground, '1f'),
+                                            )
+                                            .px(10)
+                                            .pt(6)
+                                            .pb(10)
+                                            .gap(6),
+                                    )
                                     .on_size_change((size) => {
                                         contentPx = size.height;
                                         fit();

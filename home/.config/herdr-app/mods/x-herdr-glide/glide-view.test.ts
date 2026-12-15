@@ -40,10 +40,16 @@ vi.mock('gpui-kit', () => ({
     Background: { linear_gradient: make },
     PathBuilder: { fill: make },
     div: make,
+    image: make,
+    svg: make,
 }));
 // herdr's paint door is a global of its runtime
 (globalThis as unknown as { window: unknown }).window = { paint_path: make };
-vi.mock('gpui-base', () => ({ h_flex: make, v_flex: make }));
+vi.mock('gpui-base', () => ({
+    TextView: { markdown: make },
+    h_flex: make,
+    v_flex: make,
+}));
 vi.mock('herdr', () => ({
     exec: async (program: string, args: string[]) => {
         if (program === 'open') at.opened.push(args);
@@ -55,7 +61,7 @@ vi.mock('herdr', () => ({
     run: vi.fn(),
     settings: () => ({}),
     shared: () => null,
-    theme: () => ({}),
+    theme: () => new Proxy({}, { get: () => '#336699' }),
     watchFolder: () =>
         new Promise((done) => {
             at.wake = () => done(['/Users/me/.claude/shelf/lanes.json']);

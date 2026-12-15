@@ -31,8 +31,17 @@ const at = vi.hoisted(() => ({ home: '' }));
 const ORDER = ['l3', 'l1', 'l2'];
 const LANES = { lanes: ['l1', 'l2', 'l3'].map((id) => ({ id, title: id })) };
 
-vi.mock('gpui-kit', () => ({ View: class {}, div: make }));
-vi.mock('gpui-base', () => ({ h_flex: make, v_flex: make }));
+vi.mock('gpui-kit', () => ({
+    View: class {},
+    div: make,
+    image: make,
+    svg: make,
+}));
+vi.mock('gpui-base', () => ({
+    TextView: { markdown: make },
+    h_flex: make,
+    v_flex: make,
+}));
 vi.mock('herdr', () => ({
     appHome: () => at.home,
     exec: vi.fn(),
@@ -46,7 +55,7 @@ vi.mock('herdr', () => ({
     run: vi.fn(),
     settings: () => ({}),
     shared: () => null,
-    theme: () => ({}),
+    theme: () => new Proxy({}, { get: () => '#336699' }),
     watchFolder: () => new Promise(() => {}),
 }));
 

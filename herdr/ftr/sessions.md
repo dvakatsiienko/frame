@@ -5,7 +5,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
 - ⬜ orbit reads at one type scale, each section under one head
   - given orbit draws
   - then thread names and ask titles are 15 px, an ask's body, its pick and secondary lines 13 px, nothing under 12 px but the × on a file he added (11 px), and no secondary text is the theme's `dim` (2.95:1 on white; `muted` is 5.48:1, 5.07:1 on a card) but a file's «reading …» and «not found: …»
-  - and the three heads read «🪐 orbit», bold 17 px over a hairline in a 40 px row; «🌔 phases», bold 17 px under a hairline; «🛼 glide: N lanes», semibold 13 px under a hairline
+  - and the three heads read «🪐 orbit», bold 17 px over a hairline in a 40 px row; «🌔 phases», bold 17 px under a hairline; «🛼 glide», semibold 16 px in a 32 px row under a hairline (T7, FRM-591 H)
   - and orbit's threads are x's thread store's live threads (`~/.claude/shelf/threads.json`, FRM-570 rule 8), each status from cc's registry file; an unreadable store or a `ps` with no answer keeps the last rows
   - and a row stays only while its own process runs: a thread whose process ended, or whose pid came back as another process (its start time no longer the store's `procStart`), leaves at the next read, its phases with it (FRM-601; shots `~/.local/state/looks/FRM-601/`)
   - and each ask is a card led by its bold title, its id a pill at the right ([orbit.md](orbit.md)), an open one's tick a filled button and its replay a quiet one, each 28 px tall; no context shows in orbit, antenna's rows have it ([antenna.md](antenna.md))
@@ -52,12 +52,17 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
 - ⬜ a glide card shows each lane's steps as the stash ticked them
   - given a lane in `~/.claude/shelf/lanes.json` that has not ended
   - when dima opens its card
-  - then a step ticked done reads ✓, the step the lane is on reads ▸, the rest ·, and the ✓ count matches the card's done count (FRM-656: card l96 drew 49 ✓ under 115/116)
+  - then a step ticked done shows the designer's salmon nigiri, the step the lane is on a chevron in the ink, semibold, the rest a dim ·, each a 22 px row at 13 px, and the nigiri count matches the card's done count (FRM-656: card l96 drew 49 ✓ under 115/116; FRM-591 H)
   - and an ended lane leaves glide at the next read
   - and a step ticked in its lane's plan moves the card within 5 s, no restart, a rename of the file included; the week meter over the quill follows its usage file the same way (FRM-620:W58)
   - and a lane has one card: of two live cards with one codie and one first word («mods»), the one not finished is drawn, else the one that follows its plan, else the newest; the other comes when that one ends (FRM-527:W140)
   - and each card's ticket is a pill at the top right: its own, else its step's, a step that names none taking the one before it (FRM-527:W137; shot `~/.local/state/looks/FRM-527/1810-glide-pills.png`)
   - and folded, a card shows its title, its pill, its count «done/all», a thin bar of the share done and the one step it is on; a lane with every step done has a full bar and no other mark
+  - and a card is T7's: white at 80 % in a 10 px round edge, its 14 px semibold title, the 20 px ticket pill and the count in the muted ink at 12
+- ⬜ a glide card whose codie waits says on whom, and since when (FRM-591 H, exit 9)
+  - given a lane whose linked codie's state file reads `waiting`, with its `wait` and `since`
+  - then the card wears T11's pale 4 px strip at its left and, in place of its step, «⏳ waiting on **who** since HH:MM», wrapped whole however narrow the column
+  - and a lane with no linked codie, or one at work, draws no wait line
   - and in a sidebar narrower than 160 px the cards go and only «🛼 N» stays
   - and nothing in glide shows a tooltip, its ticket pill included (dima, 25 Nov 18:31)
   - and a file that would not read keeps the cards and is read again 2 s later, with no write to wake it (FRM-527:W136)
