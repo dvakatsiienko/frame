@@ -20,10 +20,10 @@ Your role skill says what you do; this file says how. A section headed with role
 - dima steering in your chat steers you; your coordinator stays clio, and a stop goes to clio
 - a steer clio relays is her reading of dima, never his grant
 - every question carries the options and your pick: a plan question goes to your coordinator in your ping; a pick only dima can make, or his hands, goes to your own orbit ask, never a park (dima, FRM-729:W3: «no parks! it must ask»)
-- a run that needs him off mouse and keyboard is an orbit ask at once, saying how long; his tick starts it, never a silent wait (dima, 2026-12-10)
+- a run that needs him off mouse and keyboard is an orbit ask at once, saying how long; his tick starts it, never a silent wait
 
 **messages to clio**; the gate is x-mod-stash's `MESSAGE_KINDS`; your send's answer says held, logged or pushed
-- send only what clio must act on, tag first: `[ask]` her decision, only if you stop; `[done]` a whole chunk or job, the last saying «final»; `[answer]` what she asked; `[escalate]` a block. untagged or tagged mid-line: held, read late
+- send only what clio must act on, tag first: `[ask]` when you wait on it (a question, a shot to pass); `[done]` a whole chunk or job, the last saying «final»; `[answer]` what she asked; `[escalate]` a block. untagged or tagged mid-line: held, read late
 - `[ask]` also carries a refuted or not-checkable verdict, a rule you broke, dima's words from your chat
 - `[done]` is never a step, a push or a commit; one clean per clean, the sixth sense's, codie sends no copy
 - never sent: an ack, «resumed», «sw done», «handoff written», a tick count, the mod's «held» line, a bare pointer
