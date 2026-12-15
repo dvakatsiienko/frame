@@ -171,6 +171,7 @@ export default class Chat extends View {
         showPictures: (files, at, cx) => this.pictures.show(files, at, cx),
         shownFile: () => this.feed.file(),
         tab: this.tab,
+        threadName: () => this.threadName(),
     });
     sent = createSentPictures(SENT_IO);
     /** the paths a reply names that are on disk */

@@ -73,10 +73,11 @@ const ATTACH_IO = {
  *   leave: (cx: Context) => void,
  *   isTurnRunning: () => boolean,
  *   isReduced: () => boolean,
+ *   threadName: () => string,
  * }} deps the shown thread's transcript, the chat's column width, the pickers drawn in the quill, the send path, the
  *   picture viewer, the note under the quill (said, or shown for a while), and the thread's messages as written, where a
  *   paste finds its list markers, the chat's seat in the Tab loop, and Esc in the quill, and the keyboard leaving it
- *   on a press outside, whether the shown thread runs a turn, and whether reduce motion is on
+ *   on a press outside, whether the shown thread runs a turn, and whether reduce motion is on, and the shown thread's name for the empty box's words
  */
 export function createQuill({
     shownFile,
@@ -92,6 +93,7 @@ export function createQuill({
     leave,
     isTurnRunning,
     isReduced,
+    threadName,
 }) {
     /** the box: herdr draws its text itself, so a key typed in it draws nothing of ours; made at start @type {import('gpui-base').TextareaState | null} */
     let box = null;
@@ -332,6 +334,7 @@ export function createQuill({
                         .w_full()
                         // herdr's box pads its one 24 px line 3.5 px each way: T11's line is the card's whole row
                         .my(-3.5)
+                        .relative()
                         .when(slashShown().list.length > 0, (el) =>
                             el.key_context('ChatSlash'),
                         )
@@ -347,7 +350,26 @@ export function createQuill({
                         .on_action('x_herdr_chat_slash_close', (_e, cx) =>
                             slashKey('close', cx),
                         )
-                        .child(Textarea.new(box)),
+                        .child(Textarea.new(box))
+                        // herdr's box takes its placeholder once, at its birth: T11's words follow the shown thread,
+                        // so they are drawn over the empty box, gone at the first key
+                        .when(typedNow === '', (el) =>
+                            el.child(
+                                div()
+                                    .absolute()
+                                    .top(3.5)
+                                    .left(0)
+                                    .right(0)
+                                    .h(24)
+                                    .truncate()
+                                    .text_size(15)
+                                    .line_height('24px')
+                                    .text_color(t.muted)
+                                    .child(
+                                        `write to ${threadName() || 'the thread'}…`,
+                                    ),
+                            ),
+                        ),
                 )
                 .child(
                     h_flex()

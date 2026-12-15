@@ -13,7 +13,8 @@ import { SIZE, sans } from './ui-type.js';
 
 /** what a row's second line says when the thread names no wait @type {Record<string, string>} */
 const STATE_WORDS = {
-    idle: 'idle',
+    // dima's pick, 15 Dec: the moon beside working's 🎣
+    idle: '🌘 idle',
     unread: 'not read yet',
     waiting: 'waiting',
     working: '🎣 working',

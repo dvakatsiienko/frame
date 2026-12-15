@@ -329,7 +329,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - then the band's card sits 16 px in from each side over the quill, its foot under it; the ledge sits 12 px in under it, its top under it; the quill holds his words, then a row of + at the left and, at the right, the model as «opus 5.5», five dots for its effort and a fold, then the bell, 44 × 28, ink, 🛎️ at rest
   - and holding the keyboard, its edge turns ink with a 3 px halo
   - given a turn running and no words marked, then the bell reads 💨 and the working blue strip on its left edge breathes; with reduce motion on it stands still
-  - and the quill shows no placeholder
+  - given the quill empty, then it reads «write to <the thread's name>…» in muted words, gone at the first key (T7, T11; herdr's own placeholder is fixed at the box's birth, so these are drawn over it)
 - 🔎 the / menu lists commands and every skill (FRM-638 slice 6, FRM-593)
   - given the quill holds «/» at its start, or after a space or a line break, and part of a name
   - then a list over the quill shows Claude Code's commands, the thread's skills and its plugins' skills, filtered as he types, a match on the part after the colon too
