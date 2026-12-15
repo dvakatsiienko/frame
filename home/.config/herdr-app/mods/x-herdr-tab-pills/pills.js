@@ -159,17 +159,6 @@ export function dialogActs(ask, overlay, { closeOverlay, run }) {
 
 /** @typedef {'keep' | 'close'} AskButton the dialog's two buttons */
 
-/**
- * a dialog button's look: Close in the theme's red, Keep in its ansi green (`working` is amber in his themes), the
- * accent ring around the focused one and the dialog's own colour around the other
- * @template {string} C @param {Record<'blocked' | 'ansi2' | 'accent' | 'popover', C>} t @param {AskButton} id
- * @param {boolean} isFocused @returns {{ tone: C, ring: C }}
- */
-export const askButtonLook = (t, id, isFocused) => ({
-    ring: isFocused ? t.accent : t.popover,
-    tone: id === 'close' ? t.blocked : t.ansi2,
-});
-
 /** the button focused as the dialog opens: Keep, always, so a bare Enter keeps; nothing opens it on Close @returns {AskButton} */
 export const askFocusFirst = () => 'keep';
 

@@ -63,26 +63,37 @@ export function effortDots(t, effort) {
 }
 
 /**
- * a hotkey as key caps: a chord's keys joined by «+», a sequence's keys side by side
- * @param {Record<string, any>} t @param {string[]} keys @param {{ isSequence?: boolean }} [opts]
+ * a hotkey as key caps, as T11 and T15 draw them: an 18 px cap, an ink 30 % edge on white 70 %, 12 px in muted ink; on
+ * an ink button a white 50 % edge and white words. a chord's keys joined by «+», a sequence's keys side by side
+ * @param {Record<string, any>} t @param {string[]} keys @param {{ isSequence?: boolean, isOnInk?: boolean }} [opts]
  */
-export function keyCaps(t, keys, { isSequence = false } = {}) {
+export function keyCaps(t, keys, { isSequence = false, isOnInk = false } = {}) {
     const cap = (/** @type {string} */ key) =>
         div()
             .flex_none()
-            .min_w(20)
-            .h(20)
-            .px(5)
+            .min_w(18)
+            .h(18)
+            .px(4)
             .flex()
             .items_center()
             .justify_center()
             .rounded(5)
             .border_1()
-            .border_color(t.border)
-            .bg(t.raised)
+            .border_color(
+                /** @type {import('gpui-kit').Color} */ (
+                    isOnInk ? `${t.solid_foreground}80` : `${t.foreground}4d`
+                ),
+            )
+            .when(!isOnInk, (el) =>
+                el.bg(
+                    /** @type {import('gpui-kit').Color} */ (`${t.raised}b3`),
+                ),
+            )
             .font_family(sans())
-            .text_size(SIZE.label)
-            .text_color(t.foreground)
+            .font_normal()
+            .text_size(SIZE.small)
+            .line_height('18px')
+            .text_color(isOnInk ? t.solid_foreground : t.muted)
             .child(key);
     return h_flex()
         .flex_none()

@@ -1,16 +1,13 @@
-// the keep-first dialog every close of ours asks with: Keep green and focused first, Close red; Tab
-// moves the focus, Enter or Space presses the focused button, Esc keeps; the tab or pane is the one captured at the press
+// the keep-first dialog every close of ours asks with, as T15's «the close questions» draws it: a 440 × 180 box, its
+// title and one line, then «close» in red outline and «keep ⏎» in ink, Keep holding the keyboard first. Tab moves it,
+// Enter or Space presses the button that holds it, Esc keeps; the tab or pane is the one captured at the press. the
+// button holding the keyboard looks as under the pointer and wears T20's short ink bar under it, never a ring
 
 import { h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
 
-import {
-    ASK_CONTEXT,
-    ASK_KEYS,
-    askAction,
-    askButtonLook,
-    askKeyStep,
-} from './pills.js';
+import { keyCaps } from './parts.js';
+import { ASK_CONTEXT, ASK_KEYS, askAction, askKeyStep } from './pills.js';
 import { SIZE } from './ui-type.js';
 
 /** @typedef {import('./close-press.js').CloseTarget & { title: string, detail: string }} CloseAsk the dialog's props */
@@ -25,31 +22,51 @@ import { SIZE } from './ui-type.js';
  *   button the keys press, read at each key: two Tabs inside one frame each move it
  */
 export function askDialog(t, ask, handle, act, focus) {
-    // its colour on the button's own border and label; the focus ring sits around it in the accent, so both show
     /** @param {import('./pills.js').AskButton} id @param {string} label */
     const button = (id, label) => {
-        const look = askButtonLook(t, id, focus.get() === id);
+        const isKeep = id === 'keep';
+        const look = isKeep ? inkLook(t) : outlineLook(t);
+        const isFocused = focus.get() === id;
         return div()
-            .p(2)
-            .rounded(11)
-            .border_2()
-            .border_color(look.ring)
+            .relative()
+            .flex_none()
             .child(
                 h_flex()
                     .id(id)
                     .h(32)
                     .px(14)
+                    .gap(6)
                     .items_center()
                     .rounded(8)
-                    .border_2()
-                    .border_color(look.tone)
-                    .bg(t.raised)
-                    .text_color(look.tone)
+                    .when(!isKeep, (el) => el.border_1().border_color(t.ansi1))
+                    .bg(isFocused ? look.hover : look.rest)
+                    .text_color(isKeep ? t.solid_foreground : t.ansi1)
+                    .text_size(SIZE.secondary)
                     .font_semibold()
                     .cursor_pointer()
-                    .hover((s) => s.opacity(0.88))
+                    .hover((s) => s.bg(look.hover))
+                    .active((s) => s.bg(look.pressed))
                     .on_click(act[id])
-                    .child(label),
+                    .child(label)
+                    .when(isKeep, (el) =>
+                        el.child(
+                            div()
+                                .ml(2)
+                                .child(keyCaps(t, ['⏎'], { isOnInk: true })),
+                        ),
+                    ),
+            )
+            .when(isFocused, (el) =>
+                el.child(
+                    div()
+                        .absolute()
+                        .left(3)
+                        .right(3)
+                        .bottom(-5)
+                        .h(2)
+                        .rounded(2)
+                        .bg(t.foreground),
+                ),
             );
     };
     /** @param {any} el @param {string} key */
@@ -67,14 +84,15 @@ export function askDialog(t, ask, handle, act, focus) {
     )
         .size_full()
         .min_h(0)
-        .p(18)
-        .gap(12)
-        .rounded(8)
+        .pt(18)
+        .px(20)
+        .pb(16)
+        .gap(6)
         .bg(t.popover)
-        .text_size(SIZE.secondary)
         .child(
             div()
                 .text_size(SIZE.main)
+                .line_height('22px')
                 .font_semibold()
                 .text_color(t.foreground)
                 .child(ask.title),
@@ -84,6 +102,8 @@ export function askDialog(t, ask, handle, act, focus) {
                 .flex_1()
                 .min_h(0)
                 .overflow_y_scrollbar()
+                .text_size(SIZE.secondary)
+                .line_height('20px')
                 .text_color(t.muted)
                 .child(ask.detail),
         )
@@ -91,8 +111,36 @@ export function askDialog(t, ask, handle, act, focus) {
             h_flex()
                 .justify_end()
                 .gap(8)
-                .text_size(SIZE.small)
                 .child(button('close', 'close'))
                 .child(button('keep', 'keep')),
         );
+}
+
+// T20's «under the pointer, and pressed»: an outlined button's ground steps ink 6 % then 12 %; the ink button's fill
+// steps lighter, then darker (#2c3338, #0f1215 over #1b2024: 8 % white, 45 % black, each within 1 of the board)
+/** @param {Record<string, any>} t */
+const outlineLook = (t) => ({
+    hover: /** @type {import('gpui-kit').Color} */ (`${t.foreground}0f`),
+    pressed: /** @type {import('gpui-kit').Color} */ (`${t.foreground}1f`),
+    rest: t.raised,
+});
+/** @param {Record<string, any>} t */
+const inkLook = (t) => ({
+    hover: mix(t.solid, t.solid_foreground, 0.08),
+    pressed: mix(t.solid, '#000000', 0.45),
+    rest: t.solid,
+});
+
+/** a share of `to` laid over `from`, both #rrggbb @param {string} from @param {string} to @param {number} share */
+function mix(from, to, share) {
+    const channel = (/** @type {string} */ hex, /** @type {number} */ at) =>
+        Number.parseInt(hex.slice(at, at + 2), 16);
+    const out = [1, 3, 5].map((at) =>
+        Math.round(
+            channel(from, at) + (channel(to, at) - channel(from, at)) * share,
+        )
+            .toString(16)
+            .padStart(2, '0'),
+    );
+    return /** @type {import('gpui-kit').Color} */ (`#${out.join('')}`);
 }

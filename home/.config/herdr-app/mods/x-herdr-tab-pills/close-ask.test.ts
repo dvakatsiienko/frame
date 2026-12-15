@@ -1,11 +1,12 @@
 import { expect, test, vi } from 'vitest';
 
-vi.mock('herdr', () => ({ settings: () => ({}) }));
+vi.mock('herdr', () => ({ settings: () => ({}), shared: () => null }));
 
 // the close dialog drawn into a stand-in element tree: each element keeps its id, its colours and its key handlers,
 // so a row reads what the dialog draws and presses its keys (FRM-711:W5–W7)
 type El = {
     actions: Map<string, (e: unknown, cx: unknown) => void>;
+    bg: string | null;
     border: string[];
     id: string | null;
     kids: El[];
@@ -15,6 +16,7 @@ const { make } = vi.hoisted(() => ({
     make: (): unknown => {
         const el: El = {
             actions: new Map(),
+            bg: null,
             border: [],
             id: null,
             kids: [],
@@ -26,6 +28,7 @@ const { make } = vi.hoisted(() => ({
                 return (...args: unknown[]) => {
                     const [a, b] = args;
                     if (name === 'id') target.id = String(a);
+                    else if (name === 'bg') target.bg = String(a);
                     else if (name === 'border_color')
                         target.border.push(String(a));
                     else if (name === 'text_color') target.text = String(a);
@@ -53,13 +56,14 @@ const { askAction } = await import('./pills.js');
 
 const t = {
     accent: 'accent',
-    ansi2: 'green',
-    blocked: 'red',
+    ansi1: 'red',
     dim: 'dim',
     foreground: 'fg',
     muted: 'muted',
     popover: 'popover',
-    raised: 'raised',
+    raised: '#ffffff',
+    solid: '#1b2024',
+    solid_foreground: '#ffffff',
 };
 const ask = { detail: 'it ends its agent', tab: 'tbA', title: 'Close clio?' };
 
@@ -85,30 +89,33 @@ function drawn(focus: { now: 'keep' | 'close' }, did: string[] = []) {
         el.kids.forEach(walk);
     };
     walk(root);
-    /** a button by id: its own colours, and the ring drawn around it */
+    /** a button by id: its words' colour, and whether T20's ink bar sits under it */
     const button = (id: string) => {
-        const ring = all.find((el) => el.kids.some((k) => k.id === id));
+        const holder = all.find((el) => el.kids.some((k) => k.id === id));
         const own = all.find((el) => el.id === id);
-        return { ring: ring?.border.at(-1), tone: own?.text };
+        return {
+            hasBar: Boolean(holder?.kids.some((k) => k.bg === 'fg')),
+            tone: own?.text,
+        };
     };
     const press = (key: string) =>
         root.actions.get(askAction(key))?.({}, { notify: () => {} });
     return { button, press };
 }
 
-test('Close is drawn red and Keep green, Keep wearing the focus ring as it opens', () => {
+test('Close is drawn red and Keep in paper on ink, Keep holding the keyboard as it opens', () => {
     const { button } = drawn({ now: 'keep' });
-    expect(button('close')).toEqual({ ring: 'popover', tone: 'red' });
-    expect(button('keep')).toEqual({ ring: 'accent', tone: 'green' });
+    expect(button('close')).toEqual({ hasBar: false, tone: 'red' });
+    expect(button('keep')).toEqual({ hasBar: true, tone: '#ffffff' });
 });
 
-test('after one Tab the ring sits on Close, and Enter presses Close', () => {
+test('after one Tab the bar sits under Close, and Enter presses Close', () => {
     const focus = { now: 'keep' as const } as { now: 'keep' | 'close' };
     const did: string[] = [];
     drawn(focus, did).press('tab');
     const again = drawn(focus, did);
-    expect(again.button('close').ring).toBe('accent');
-    expect(again.button('keep').ring).toBe('popover');
+    expect(again.button('close').hasBar).toBe(true);
+    expect(again.button('keep').hasBar).toBe(false);
     again.press('enter');
     expect(did).toEqual(['close']);
 });
