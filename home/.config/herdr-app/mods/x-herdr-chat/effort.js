@@ -31,10 +31,6 @@ export function slideEffort(popover, way) {
     return { ...popover, at: Math.min(EFFORTS.length - 1, Math.max(0, at)) };
 }
 
-/** an effort level as people read it: «medium» → «Medium» @param {string} level */
-export const effortWord = (level) =>
-    level.charAt(0).toUpperCase() + level.slice(1);
-
 /**
  * the picker's name, as T11 writes it: the model in lowercase, its effort drawn as dots beside it; a pick still
  * landing reads «…»

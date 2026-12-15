@@ -9,7 +9,6 @@ import { agents, hc } from 'herdr';
 import {
     EFFORTS,
     effortKey,
-    effortWord,
     isPickWaiting,
     pickerName,
     slideEffort,
@@ -27,6 +26,7 @@ import {
     pickIn,
     runsAtAfter,
 } from './picker.js';
+import { tint } from './tint.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
 /** @typedef {import('./chat-types.js').Theme} Theme */
@@ -221,7 +221,7 @@ export function createPickers({
      */
     function picker(t) {
         const ready = status() !== 'blocked';
-        const { effort, isApplied, model, pending, shownEffort, shownModel } =
+        const { isApplied, model, pending, shownEffort, shownModel } =
             pickNow();
         // T11: the name, the effort as five dots, a fold; it reads darker while open, just picked or hovered
         const trigger = h_flex()
@@ -243,17 +243,21 @@ export function createPickers({
             .child(pickerName(model, pending))
             .child(effortDots(t, shownEffort))
             .child(svg(ICONS.chevron).size(11).text_color(t.muted));
+        // T11's «model and effort»: a 32 px option row, 10 px in, 13 px muted; the picked one ink, semibold, tinted 6 %
         /** @param {string} value */
         const row = (value) =>
             h_flex()
                 .id(`chat-pick-model-${value}`)
                 .gap(10)
-                .px(9)
-                .h(31)
+                .px(10)
+                .h(32)
                 .items_center()
-                .rounded(7)
+                .rounded(6)
                 .text_size(13)
                 .text_color(value === shownModel ? t.foreground : t.muted)
+                .when(value === shownModel, (el) =>
+                    el.font_semibold().bg(tint(t.foreground, '0f')),
+                )
                 .when(value !== shownModel && ready, (el) =>
                     el
                         .cursor_pointer()
@@ -273,7 +277,7 @@ export function createPickers({
                 .when(value === shownModel && pending?.kind === 'model', (el) =>
                     el.text_color(t.accent),
                 )
-                .child(div().flex_1().child(value))
+                .child(div().flex_1().child(value.toLowerCase()))
                 .child(
                     div()
                         .w(14)
@@ -281,31 +285,30 @@ export function createPickers({
                         .text_color(t.foreground)
                         .child(value === shownModel ? '✓' : ''),
                 );
-        /** @param {string} text */
-        const head = (text) =>
-            div().px(9).pt(8).pb(4).text_size(11).text_color(t.dim).child(text);
         const chosenEffort =
             EFFORTS[effortPop?.at ?? -1] ?? shownEffort ?? null;
         // each level as wide as its word, the room left shared out, the chosen one raised (shepherdr's segments)
+        // T11's effort switch: an ink 6 % track, 3 px in, 4 px between, radius 9, set 2 4 4 in; each level 28 px at 12 px
         const levels = h_flex()
+            .mt(2)
             .mx(4)
-            .my(3)
-            .h(28)
-            .gap(2)
-            .p(2)
-            .rounded(7)
-            .bg(t.selected)
+            .mb(4)
+            .gap(4)
+            .p(3)
+            .rounded(9)
+            .bg(tint(t.foreground, '0f'))
             .children(
                 EFFORTS.map((level) =>
                     div()
                         .id(`chat-pick-level-${level}`)
                         .flex_auto()
-                        .h_full()
+                        .h(28)
+                        .px(10)
                         .flex()
                         .items_center()
                         .justify_center()
-                        .rounded(5)
-                        .text_size(11.5)
+                        .rounded(6)
+                        .text_size(12)
                         .when(level === chosenEffort, (el) =>
                             el
                                 .bg(isApplied ? t.solid : t.popover)
@@ -336,7 +339,7 @@ export function createPickers({
                                     cx.notify();
                                 }),
                         )
-                        .child(effortWord(level)),
+                        .child(level),
                 ),
             );
         return Popover.new('chat-pick')
@@ -383,19 +386,18 @@ export function createPickers({
                     })
                     .relative()
                     .w(340)
-                    .p(5)
+                    .p(6)
+                    .gap(2)
                     .mb(6)
                     .rounded(10)
                     .bg(t.popover)
                     .border(1)
-                    .border_color(t.border)
+                    .border_color(tint(t.foreground, '2e'))
                     .shadow_md()
-                    .child(head('Model'))
                     .children(MODELS.map(([, label]) => row(label ?? '')))
-                    .child(div().mx(4).my(4).h(1).bg(t.border))
-                    .child(head('Reasoning'))
+                    .child(rule(t))
                     .child(levels)
-                    .child(div().mx(4).my(4).h(1).bg(t.border))
+                    .child(rule(t))
                     .child(permissionsRow(t, ready))
                     .when(isPermsOpen, (el) =>
                         el.child(permissionsMenu(t, ready)),
@@ -410,10 +412,10 @@ export function createPickers({
         return h_flex()
             .id('chat-permissions')
             .gap(10)
-            .px(9)
-            .h(31)
+            .px(10)
+            .h(32)
             .items_center()
-            .rounded(7)
+            .rounded(6)
             .text_size(13)
             .text_color(ready ? t.foreground : t.dim)
             .when(isPermsOpen, (el) => el.bg(t.hover))
@@ -426,12 +428,12 @@ export function createPickers({
                         cx.notify();
                     }),
             )
-            .child(div().flex_1().child('Permissions'))
+            .child(div().flex_1().child('permissions'))
             .child(
                 div()
                     .text_size(12)
                     .text_color(permissionAsked ? t.accent : t.muted)
-                    .child(label),
+                    .child(label.toLowerCase()),
             )
             .child(div().text_color(t.dim).child('›'));
     }
@@ -451,8 +453,8 @@ export function createPickers({
                     h_flex()
                         .id(`chat-permission-${id}`)
                         .gap(10)
-                        .px(9)
-                        .h(29)
+                        .px(10)
+                        .h(32)
                         .items_center()
                         .rounded(6)
                         .text_size(13)
@@ -472,7 +474,7 @@ export function createPickers({
                                     }
                                 }),
                         )
-                        .child(div().flex_1().child(label))
+                        .child(div().flex_1().child(label.toLowerCase()))
                         .child(
                             div()
                                 .w(14)
@@ -689,3 +691,7 @@ export function createPickers({
         view: picker,
     };
 }
+
+// T11's rule between a pop-up's parts: ink 12 %, 4 px over and 2 under, 6 px in from each side
+/** @param {Theme} t */
+const rule = (t) => div().mt(4).mx(6).mb(2).h(1).bg(tint(t.foreground, '1f'));

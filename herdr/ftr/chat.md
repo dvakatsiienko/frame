@@ -361,8 +361,8 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 
 - ⬜ ⌘⇧E picks the effort, the picker switches model and effort
   - given the Chat view shows a thread
-  - when dima presses ⌘⇧E, or clicks «Opus 5.5 · Medium ⌄» left of send
-  - then the picker opens: the «Model» list (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5, ✓ on the thread's own) over «Reasoning», one strip of five words, Low, Medium, High, Xhigh, Max, the thread's live level raised, over «Permissions»
+  - when dima presses ⌘⇧E, or clicks «opus 5.5 ●●○○○ ⌄» left of send
+  - then the picker opens as T11 draws it: the models (fable 5.2, opus 5.5, sonnet 5.5, haiku 5.5), the thread's own tinted, semibold and ✓, a rule, one switch of five words, low, medium, high, xhigh, max, the thread's live level raised, a rule, then «permissions»
   - and ⌘⇧E again, Enter or a click on a stop applies; ← → move the raised one; Esc closes with nothing changed
   - and a pick mid-turn applies for this session at once; the button reads it in the accent with «…» until it lands, an effort until a reply runs at it, which then flashes solid for 2 s (FRM-588:W7)
   - and a thread asking him something gets no picker, a note says to answer first

@@ -91,7 +91,7 @@ vi.mock('herdr', () => ({
     setShared: (key: string, value: unknown) => at.shared.set(key, value),
     settings: () => ({}),
     shared: (key: string) => at.shared.get(key),
-    theme: () => ({}),
+    theme: () => ({ foreground: '#1b2024' }),
     watchFolder: vi.fn(),
     writeTextFile: vi.fn(),
 }));
@@ -353,7 +353,9 @@ describe('Esc in the quill', () => {
             isOpen: () => Boolean(isOpen.mini),
         };
         at.made.length = 0;
-        (view.quill as never as { view: Handler }).view({});
+        (view.quill as never as { view: Handler }).view({
+            foreground: '#1b2024',
+        });
         at.made
             .find((el) => el.handlers.has('x_herdr_chat_quill_escape'))
             ?.handlers.get('x_herdr_chat_quill_escape')?.({}, cx);
@@ -473,7 +475,7 @@ describe('the quill-mini', () => {
         at.typed = 'the quill’s own';
         quill.focus(true);
         at.made.length = 0;
-        quill.view({});
+        quill.view({ foreground: '#1b2024' });
         const on = (name: string) =>
             at.made.find((el) => el.handlers.has(name))?.handlers.get(name);
         at.box.get('submit')?.({ secondary: true }, cx);
