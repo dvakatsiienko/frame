@@ -502,6 +502,19 @@ export function orbitOp(
             };
         }
         case 'follow': {
+            // a round counts what dima is shown: a hiding follow adds none, and a hidden ask keeps the words he last saw
+            const nextRound = (a: OrbitAsk, isHide: boolean) => ({
+                asked: a.steer ?? a.asked,
+                before: a.hidden
+                    ? a.before
+                    : {
+                          body: a.body,
+                          pick: a.pick,
+                          text: a.text,
+                          title: a.title,
+                      },
+                round: (a.round ?? 1) + (isHide ? 0 : 1),
+            });
             const id = typeof input.id === 'string' ? input.id : '';
             const was = o.asks.find((a) => a.id === id);
             const said = askFields({ ...input, kind: '' }, was);
@@ -534,6 +547,7 @@ export function orbitOp(
                             ? {
                                   ...a,
                                   ...told.origin,
+                                  ...nextRound(a, isHide),
                                   // a retired `text` replaces the whole question, its title and body with it
                                   body: undefined,
                                   hidden: isHide ? {} : undefined,

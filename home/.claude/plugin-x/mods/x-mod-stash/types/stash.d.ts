@@ -40,6 +40,18 @@ export type PublishedAsk = Omit<AskOrigin, 'from'> & {
     mark?: 'accepted' | 'rejected';
     steer?: string;
     isLocked?: boolean;
+    // from round two on (FRM-591 G): the round, the words he saw last round and the steer this round answers
+    round?: number;
+    before?: AskWords;
+    asked?: string;
+};
+
+// an ask's words as one round showed them to dima
+export type AskWords = {
+    title?: string;
+    body?: string;
+    text: string;
+    pick: string;
 };
 
 // a press dima made on herdr's board, read from its ticks file for the session to take in
@@ -244,6 +256,11 @@ export type OrbitAsk = AskOrigin & {
     rev?: number;
     isLocked?: boolean;
     isChanged?: boolean;
+    // the round dima sees: 1 at its add, one more per follow that shows it; a hiding follow counts none
+    round?: number;
+    // the words of the last round he saw, and his steer the newest round answers
+    before?: AskWords;
+    asked?: string;
     isResolved?: boolean;
     // when a mark came in from another board, which x-mod-guard reads as the press's time
     markedAt?: number;

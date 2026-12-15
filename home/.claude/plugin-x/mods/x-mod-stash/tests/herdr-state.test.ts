@@ -103,6 +103,34 @@ test("a codie's ask lands in its own state file, under its name, for dima's boar
     ]);
 });
 
+test('a round counts only the follows dima is shown, each keeping the words he saw before it', async ($, on) => {
+    const s = await session($, on);
+    const follow = (text: string, why: string) =>
+        orbit($, { id: 'o1', op: 'follow', text, why });
+    await orbit($, {
+        asks: [
+            { area: 'mods', pick: 'yes', text: 'look: the card', why: 'a b' },
+        ],
+        op: 'add',
+    });
+    const rounds: unknown[] = [];
+    const read = () => {
+        const a = s.read(A).asks[0] ?? {};
+        rounds.push([a.round, a.before?.text]);
+    };
+    read();
+    await follow('look: the card, wider', 'it reads better');
+    read();
+    await follow('look: the card, wider still', 'fixing the wrap');
+    await follow('look: the card, wrapped', 'it holds now');
+    read();
+    expect(rounds).toEqual([
+        [undefined, undefined],
+        [2, 'look: the card'],
+        [3, 'look: the card, wider'],
+    ]);
+});
+
 test("a hidden ask leaves the file's asks and stays named in hiddenAsks until it shows or is resolved", async ($, on) => {
     const s = await session($, on);
     const follow = (why: string) =>

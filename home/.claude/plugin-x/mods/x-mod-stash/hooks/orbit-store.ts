@@ -100,6 +100,9 @@ export async function saveOrbit(
                     ...(a.mark ? { mark: a.mark } : {}),
                     ...(a.steer ? { steer: a.steer } : {}),
                     ...(a.isLocked ? { isLocked: true } : {}),
+                    ...((a.round ?? 1) > 1
+                        ? { asked: a.asked, before: a.before, round: a.round }
+                        : {}),
                 })),
                 label: identity.label,
                 name: await sessionName($),
