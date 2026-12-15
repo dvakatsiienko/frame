@@ -99,11 +99,11 @@ alias bnb='bun run build'                          # `bun build` is bun's bundle
 
 # llms
 alias cc='claude --remote-control "💻 cc"'
-# a plain cc in its own herdr tab, kept: hc run alone starts it tabless, and a lost core or a reboot resumes it (FRM-730)
+# a plain cc in its own herdr tab, kept (claude flags after the name): hc run alone starts it tabless, and a lost core or a reboot resumes it (FRM-730)
 cc-herdr() {
   local t name=${2:-💻 cc}
   t=$(hc run --bg --no-parent --no-notify --keep --json --name "cc-$(date +%H%M%S)" --cwd "${1:-$HOME/frame}" -- \
-    env HERDR_RESUME_FLAGS='--remote-control' claude -n "$name" --remote-control "$name" | jq -er .address) || { echo "cc-herdr: hc run gave no terminal" >&2; return 1; }
+    env HERDR_RESUME_FLAGS='--remote-control' claude -n "$name" --remote-control "$name" "${@:3}" | jq -er .address) || { echo "cc-herdr: hc run gave no terminal" >&2; return 1; }
   bun ~/frame/home/.claude/plugin-x/skills/herdr/scripts/thread-tab.ts "$t" "$name" >/dev/null \
     || { echo "cc-herdr: $t runs but got no herdr tab" >&2; return 1; }
   echo "$name is open in herdr as $t"
@@ -113,10 +113,10 @@ alias clio='cd ~/frame/_clio && claude -n "🦉 clio" --remote-control "🦉 cli
 alias clio-herdr='~/frame/_clio/script/clio-start.sh'   # clio in a herdr tab, no first message
 alias clio-list='~/frame/_clio/.claude/hooks/boot-prefetch.sh'
 alias clio-revive='~/frame/_clio/script/clio-revive.sh'   # a dead clio thread back in its own tab: clio-revive main | wing <N>
-# summon a thread: who (c clio, k cc), then where (t this terminal, h a herdr tab), one key each; `smn c h` skips both; a cc takes a name, `smn k h '🔥 firelink'`
+# summon a thread: who (c clio, k cc, l a lean cc: no memory, plugins, hooks or mcp), then where (t this terminal, h a herdr tab), one key each; `smn c h` skips both; a cc takes a name, `smn k h '🔥 firelink'`
 smn() {
   local who=$1 where=$2 name=${3:-💻 cc}
-  [[ -n $who ]] || { print -n '🔮 summon  c 🦉 clio · k 💻 cc  › '; read -k1 who; print; }
+  [[ -n $who ]] || { print -n '🔮 summon  c 🦉 clio · k 💻 cc · l 🫧 lean  › '; read -k1 who; print; }
   [[ -n $where ]] || { print -n '   where   t terminal · h herdr  › '; read -k1 where; print; }
   [[ $who == k && -z $3 ]] && { local typed; print -n '   name    enter keeps 💻 cc  › '; read -r typed; [[ -n $typed ]] && name=$typed; }
   case "$who$where" in
@@ -124,7 +124,9 @@ smn() {
     ch) clio-herdr ;;
     kt) claude -n "$name" --remote-control "$name" ;;
     kh) cc-herdr "$HOME/frame" "$name" ;;
-    *) print "smn: «$who $where» — who is c or k, where is t or h" >&2; return 1 ;;
+    lt) cc-lean ;;
+    lh) cc-herdr "$(mktemp -d)" '🫧 lean' --safe-mode --strict-mcp-config ;;
+    *) print "smn: «$who $where» — who is c, k or l, where is t or h" >&2; return 1 ;;
   esac
 }
 alias hk='bun --cwd ~/frame --silent hotkeys:top'   # which chords + apps i actually use
