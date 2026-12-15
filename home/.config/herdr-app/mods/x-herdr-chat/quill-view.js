@@ -525,8 +525,9 @@ export function createQuill({
                             .bg(t.working),
                     ),
                 )
-                // T11: mid-turn the working strip breathes on the bell's left edge; with reduce motion on it stands still
-                .when(isTurn && fill === 0, (el) =>
+                // T11: mid-turn the working strip breathes on the bell's left edge, 🍕 and 😋 too while the turn runs (dima,
+                // 15 Dec 14:30); with reduce motion on it stands still
+                .when(isTurnRunning() && fill === 0, (el) =>
                     el.child(
                         div()
                             .absolute()
