@@ -3,10 +3,10 @@ id: PK-496
 title: >-
   always-on clio: 24h keep hot, compacted between sessions, a door for Duet
   (research)
-status: open
+status: done
 assignee: []
 created_date: '2026-12-13T12:47:11Z'
-updated_date: '2026-12-14T23:08:37Z'
+updated_date: '2026-12-15T14:20:55Z'
 labels:
   - s
 dependencies: []
@@ -73,4 +73,9 @@ PK-496:W16 (2026-12-15 00:17, dima): in the morning you report how many tokens y
 ❓ PK-496:W17 (2026-12-15 00:17, dima): what is the full list of skills that currently stick to you and get through the compaction?
 
 01:08 clio: dima at 01:08 leans to a dedicated 24 h thread, maybe as an option, to be calculated; the skill pile (23 after a day) blurs attention, boot and halt stay loaded all day
+
+16:20 moved to linear: FRM-754 (someday), his 16:17 word: fold the trial, no actions now
+
+ticket: FRM-754
+close: folded into FRM-754 as a someday ticket on dima's 16:17 word
 <!-- SECTION:NOTES:END -->
