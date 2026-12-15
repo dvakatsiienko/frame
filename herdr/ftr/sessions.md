@@ -52,7 +52,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
 - ⬜ a glide card shows each lane's steps as the stash ticked them
   - given a lane in `~/.claude/shelf/lanes.json` that has not ended
   - when dima opens its card
-  - then a step ticked done shows the designer's salmon nigiri, the step the lane is on a chevron in the ink, semibold, the rest a dim ·, each a 22 px row at 13 px, and the nigiri count matches the card's done count (FRM-656: card l96 drew 49 ✓ under 115/116; FRM-591 H)
+  - then a step ticked done shows the designer's salmon nigiri, the step the lane is on 🔪 with its words semibold, each step still to come 🐟 (dima's pick, 15 Dec 17:35), each a 22 px row at 13 px, and the nigiri count matches the card's done count (FRM-656: card l96 drew 49 ✓ under 115/116; FRM-591 H)
   - and an ended lane leaves glide at the next read
   - and a step ticked in its lane's plan moves the card within 5 s, no restart, a rename of the file included; the week meter over the quill follows its usage file the same way (FRM-620:W58)
   - and a lane has one card: of two live cards with one codie and one first word («mods»), the one not finished is drawn, else the one that follows its plan, else the newest; the other comes when that one ends (FRM-527:W140)
@@ -61,7 +61,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - and a card is T7's: white at 80 % in a 10 px round edge, its 14 px semibold title, the 20 px ticket pill and the count in the muted ink at 12
 - ⬜ a glide card whose codie waits says on whom, and since when (FRM-591 H, exit 9)
   - given a lane whose linked codie's state file reads `waiting`, with its `wait` and `since`
-  - then the card wears T11's pale 4 px strip at its left and, in place of its step, «⏳ waiting on **who** since HH:MM», wrapped whole however narrow the column
+  - then the card wears T11's pale 4 px strip at its left and, in place of its step, «🔭 waiting on **who** since HH:MM» (T11 draws ⏳, dima's pick is 🔭, 15 Dec 17:26), wrapped whole however narrow the column
   - and a lane with no linked codie, or one at work, draws no wait line
   - and in a sidebar narrower than 160 px the cards go and only «🛼 N» stays
   - and nothing in glide shows a tooltip, its ticket pill included (dima, 25 Nov 18:31)

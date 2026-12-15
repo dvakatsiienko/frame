@@ -2,7 +2,7 @@
 // sidebar's bottom, reads lanes.json on its own, and sizes its block to its cards so it grows up as lanes join
 
 import { TextView, h_flex, v_flex } from 'gpui-base';
-import { div, image, svg } from 'gpui-kit';
+import { div, image } from 'gpui-kit';
 import { exec, run, shared, theme } from 'herdr';
 
 import { createListDrag } from './drag-view.js';
@@ -28,7 +28,6 @@ import { sans } from './ui-type.js';
 /** @typedef {import('./lanes.js').LaneItem} LaneItem */
 
 const DIR = 'mods/x-herdr-glide';
-const CHEVRON = `${DIR}/chevron-right.svg`;
 /** a card's white, over the column's glass (T7) */
 const WHITE = '#ffffff';
 
@@ -125,7 +124,7 @@ export function createGlide(block, store = localStorage) {
         const now = items[current];
         const ticketId = laneTicket(l);
         const ticket = ticketUrl(ticketId);
-        /** T7's step row: 22 px at 13, the nigiri for a done step, the chevron for the one we are on, a dot for the rest @param {LaneItem} item @param {number} i */
+        /** T7's step row: 22 px at 13, the nigiri for a done step, 🔪 for the one we are on, 🐟 for the rest @param {LaneItem} item @param {number} i */
         const step = (item, i) =>
             h_flex()
                 .h(22)
@@ -146,13 +145,11 @@ export function createGlide(block, store = localStorage) {
                                         .h('14px')
                                         .flex_none(),
                                 );
-                            if (mark === '▸')
-                                return el.child(
-                                    svg(CHEVRON)
-                                        .size(12)
-                                        .text_color(t.foreground),
-                                );
-                            return el.text_color(t.dim).child(mark);
+                            // dima's pick, 15 Dec 17:35: 🔪 the step we are on, 🐟 each still to come; herdr draws an emoji a
+                            // fifth larger, so 11 draws the nigiri's 14
+                            return el
+                                .text_size(11)
+                                .child(mark === '▸' ? '🔪' : '🐟');
                         }),
                 )
                 .child(
@@ -245,7 +242,8 @@ export function createGlide(block, store = localStorage) {
                         .line_height('20px')
                         .text_color(t.foreground)
                         .child(
-                            div().w(16).flex_none().text_center().child('⏳'),
+                            // T11 draws ⏳; dima's pick for every wait line is 🔭 (15 Dec 17:26)
+                            div().w(16).flex_none().text_center().child('🔭'),
                         )
                         .child(
                             div()
