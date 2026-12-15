@@ -5,7 +5,6 @@ import {
     attachmentsOf,
     cardFiles,
     pressPicture,
-    previewSize,
     viewerOf,
 } from './pictures.js';
 
@@ -84,31 +83,33 @@ describe('what the card draws for each file', () => {
         WHERE,
     );
 
-    test('a found picture previews from its copy, a found file is a row, a missing one says so', () => {
+    test('a found picture previews from its cut thumb, a found file is a pill, a missing one says so', () => {
         const found = new Map<string, unknown>([
-            ['/tmp/a.png', { h: 600, rel: 'data/p/a.png', w: 800 }],
-            ['/tmp/b.jpg', { h: 100, rel: 'data/p/b.png', w: 100 }],
+            [
+                '/tmp/a.png',
+                { rel: 'data/p/a.png', thumb: 'data/p/thumb-a.png' },
+            ],
+            [
+                '/tmp/b.jpg',
+                { rel: 'data/p/b.png', thumb: 'data/p/thumb-b.png' },
+            ],
             ['/tmp/c.pdf', true],
             ['/tmp/gone.md', false],
         ]);
         expect(cardFiles(files, found)).toEqual([
             {
-                h: 600,
                 isLink: true,
                 kind: 'picture',
                 name: 'a.png',
                 path: '/tmp/a.png',
-                rel: 'data/p/a.png',
-                w: 800,
+                rel: 'data/p/thumb-a.png',
             },
             {
-                h: 100,
                 isLink: false,
                 kind: 'picture',
                 name: 'b.jpg',
                 path: '/tmp/b.jpg',
-                rel: 'data/p/b.png',
-                w: 100,
+                rel: 'data/p/thumb-b.png',
             },
             { isLink: false, kind: 'file', name: 'c.pdf', path: '/tmp/c.pdf' },
             {
@@ -148,30 +149,12 @@ describe('what the card draws for each file', () => {
     });
 });
 
-describe('a preview shows the whole picture at one height, never taller than 120 px nor wider than the card', () => {
-    test('a tall shot and a wide one stand the same height, under the cap', () => {
-        const tall = previewSize(288, 480, 300);
-        const wide = previewSize(480, 240, 300);
-        expect(tall.h).toBe(wide.h);
-        expect(tall.h).toBeLessThanOrEqual(120);
-        expect(tall.w / tall.h).toBeCloseTo(288 / 480, 1);
-    });
-
-    test('a shot wider than the card shrinks to its width, keeping its shape', () => {
-        expect(previewSize(480, 120, 200)).toEqual({ h: 50, w: 200 });
-    });
-
-    test('a small picture is never blown up', () => {
-        expect(previewSize(40, 30, 300)).toEqual({ h: 30, w: 40 });
-    });
-});
-
 describe("a click opens the viewer on that picture, ← → through the ask's others", () => {
     const shown = cardFiles(
         attachmentsOf(ask('/tmp/c.pdf /tmp/b.jpg', '/tmp/a.png'), WHERE),
         new Map<string, unknown>([
-            ['/tmp/a.png', { h: 1, rel: 'r/a', w: 1 }],
-            ['/tmp/b.jpg', { h: 1, rel: 'r/b', w: 1 }],
+            ['/tmp/a.png', { rel: 'r/a', thumb: 'r/a' }],
+            ['/tmp/b.jpg', { rel: 'r/b', thumb: 'r/b' }],
             ['/tmp/c.pdf', true],
         ]),
     );
@@ -197,8 +180,8 @@ describe("a preview's press brings the chat into view, then asks its viewer", ()
     const shown = cardFiles(
         attachmentsOf(ask('/tmp/b.jpg', '/tmp/a.png'), WHERE),
         new Map<string, unknown>([
-            ['/tmp/a.png', { h: 1, rel: 'r/a', w: 1 }],
-            ['/tmp/b.jpg', { h: 1, rel: 'r/b', w: 1 }],
+            ['/tmp/a.png', { rel: 'r/a', thumb: 'r/a' }],
+            ['/tmp/b.jpg', { rel: 'r/b', thumb: 'r/b' }],
         ]),
     );
 

@@ -190,10 +190,19 @@ export function createOrbitView(deps) {
                         ),
                 ),
             )
-            .when(linkOf(ask.link)?.kind === 'web', (el) =>
-                el.child(linkLine(t, ask, `link-${key}`)),
+            .children(
+                deps
+                    .files()
+                    .view(
+                        t,
+                        ask,
+                        key,
+                        s.cwd,
+                        linkOf(ask.link)?.kind === 'web'
+                            ? [linkLine(t, ask, `link-${key}`)]
+                            : [],
+                    ),
             )
-            .children(deps.files().view(t, ask, key, s.cwd))
             .children(deps.chipsOf(t, key, isLocked))
             // T11: a write that failed says why in red, with «try again» under it, until his next press
             .when(failed !== null && record !== undefined, (el) =>
@@ -361,6 +370,7 @@ export function createOrbitView(deps) {
             h_flex()
                 .id(`head-${key}`)
                 .w_full()
+                .min_h(22)
                 .gap(PILL.gap)
                 .items_start()
                 .when(Boolean(emoji), (el) =>
@@ -368,7 +378,8 @@ export function createOrbitView(deps) {
                         div()
                             .flex_none()
                             .min_w(19)
-                            .text_size(15)
+                            // herdr draws an emoji a fifth larger than a browser: 12.5 draws T8's 15
+                            .text_size(12.5)
                             .line_height('20px')
                             .child(emoji ?? ''),
                     ),
@@ -492,7 +503,8 @@ export function createOrbitView(deps) {
     }
 
     /**
-     * the ask's web or app link, one line under its pick: it opens outside; a file link is a button with the others
+     * the ask's web or app link on its files' row, as T20 draws it: «🔗 », then its host or its app underlined in ink;
+     * it opens outside; a file link is a pill with the others
      * @param {Theme} t @param {Ask} ask @param {string} id
      */
     function linkLine(t, ask, id) {
@@ -500,17 +512,22 @@ export function createOrbitView(deps) {
         return h_flex()
             .id(id)
             .tab_stop(false)
-            .gap(6)
+            .flex_none()
+            .gap(4)
             .items_center()
             .text_size(SIZE.secondary)
-            .text_color(t.accent)
+            .text_color(t.foreground)
             .cursor_pointer()
-            .hover((st) => st.underline())
+            .hover((st) => st.text_color(t.accent))
             .on_click((_e, cx) =>
                 openWebLink(ask.link ?? '', (url) => cx.open_url(url), exec),
             )
             .child('🔗')
-            .child(shown?.label ?? '');
+            .child(
+                div()
+                    .underline()
+                    .child(shown?.label ?? ''),
+            );
     }
 
     /** a section's heading, the thread its asks come from @param {Theme} t @param {Row} s */

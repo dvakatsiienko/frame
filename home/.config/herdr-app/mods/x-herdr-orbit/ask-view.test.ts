@@ -760,9 +760,10 @@ describe('a file or link an ask names opens by the chat’s rule', () => {
         symlinkSync(join(dir, 'gone.md'), join(dir, 'dangling.md'));
         const ask = linked(`${dir}/dangling.md`);
         await files.look([{ asks: [ask] }] as never);
-        expect(find(drawn(ask), 'chip-s1:o9-0').kids).toEqual([
-            'not found: dangling.md',
-        ]);
+        const chip = find(drawn(ask), 'chip-s1:o9-0');
+        expect(chip.kids).toEqual(['dangling.md']);
+        expect(chip.calls.has('line_through')).toBe(true);
+        expect(chip.calls.get('tooltip')).toEqual(['not found']);
     });
 
     test('one gone between the look and his click reads «not found»', async () => {
@@ -781,15 +782,65 @@ describe('a file or link an ask names opens by the chat’s rule', () => {
             },
         );
         await vi.waitFor(() => expect(c.notify).toHaveBeenCalled());
-        expect(find(drawn(ask), 'chip-s1:o9-0').kids).toEqual([
-            'not found: brief.md',
-        ]);
+        expect(find(drawn(ask), 'chip-s1:o9-0').kids).toEqual(['brief.md']);
+    });
+
+    test('a page link sits on the files’ row, after the files', async () => {
+        const ask = {
+            ...linked('https://a.b/c'),
+            text: `see ${dir}/real.md`,
+        };
+        await files.look([{ asks: [ask] }] as never);
+        const card = drawn(ask);
+        const row = all(card).find((d) =>
+            d.kids.includes(find(card, 'link-s1:o9') as never),
+        );
+        expect(
+            ((row?.kids ?? []) as Drawn[]).map(
+                (k) => k.calls.get('id')?.[0] ?? k.args[0],
+            ),
+        ).toEqual(['chip-s1:o9-0', 'link-s1:o9']);
     });
 
     test('a link that would run something draws none', () => {
         expect(
             ids(drawn(linked('shortcuts://run-shortcut?name=x'))),
         ).not.toContain('link-s1:o9');
+    });
+});
+
+// T20: pictures on one row, two of them and «+N» for the rest
+describe('an ask with more pictures than two', () => {
+    const paths = ['a', 'b', 'c', 'd'].map((n) => `/tmp/fold-${n}.png`);
+    const many = {
+        ...(look as object),
+        id: 'o5',
+        text: `look: shots\n\n${paths.join(' ')}`,
+    };
+    const tiles = (card: unknown) =>
+        ids(card).filter((id) => String(id).startsWith('tile-')).length;
+
+    test('shows two and «+2»; a press opens the rest and «less» folds them back', () => {
+        const card = drawn(many);
+        expect(tiles(card)).toBe(2);
+        const fold = find(card, 'fold-s1:o5');
+        expect(fold.kids).toEqual(['+2']);
+        expect(fold.calls.get('tooltip')).toEqual(['show 2 more pictures']);
+        fire(fold, 'on_click', {}, cx());
+        const open = drawn(many);
+        expect(tiles(open)).toBe(4);
+        expect(find(open, 'fold-s1:o5').kids).toEqual(['less']);
+        fire(find(open, 'fold-s1:o5'), 'on_click', {}, cx());
+        expect(tiles(drawn(many))).toBe(2);
+    });
+
+    test('two pictures draw whole, with no fold', () => {
+        const two = {
+            ...many,
+            text: `look: shots\n\n${paths.slice(0, 2).join(' ')}`,
+        };
+        expect(tiles(drawn(two))).toBe(2);
+        expect(ids(drawn(two))).not.toContain('fold-s1:o5');
     });
 });
 

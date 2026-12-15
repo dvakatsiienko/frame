@@ -1,6 +1,7 @@
-// an orbit card's files, drawn (FRM-676): a picture previews from a scaled copy under the app dir (image() reads only
-// there) and a click opens the chat's viewer, a file is a row that opens it, a missing one says «not found»; the
-// rules live in pictures.js
+// an orbit card's files, drawn (FRM-676) as T20 draws what a message carries: pictures on one row, two of them and
+// «+N» for the rest, files and links on the next; a picture previews from a copy under the app dir (image() reads only
+// there) and a click opens the chat's viewer, a file is a pill that opens it, a missing one struck through; the rules
+// live in pictures.js
 
 import { mkdir, unlink } from 'fs/promises';
 import { h_flex, v_flex } from 'gpui-base';
@@ -8,23 +9,26 @@ import { div, image } from 'gpui-kit';
 import { appHome, exec, home, layout, run, setShared } from 'herdr';
 
 import { CHAT_VIEW, chatSelectArgs } from './chat-asks.js';
-import { SIZE, drawnSize } from './look.js';
+import { SIZE } from './look.js';
 import { openPath } from './open-path.js';
 import {
     attachmentsOf,
     cardFiles,
     isPictureName,
     pressPicture,
-    previewSize,
     spanFiles,
 } from './pictures.js';
 import { filesListed, repoFilesArgs } from './span-files.js';
+import { tint } from './tint.js';
 
 const PREVIEW_DIR = 'data/x-herdr-orbit/previews';
-// a preview is drawn at most 104 points tall: three pixels a point keep it sharp on a retina screen
+// the whole picture's copy, for the steer box's thumb and the viewer
 const COPY_PX = 480;
-// the card's inner width before it is measured
-const ROOM_GUESS = 240;
+// T20: a card's picture is 132 × 75, cut to fill; its copy at three pixels a point keeps it sharp on a retina screen
+const THUMB = { h: 75, w: 132 };
+const THUMB_PX = 3;
+// T20: two pictures show, «+N» opens the rest
+const FOLD_AT = 2;
 
 /** a copy's name no other path shares @param {string} path */
 function copyName(path) {
@@ -45,13 +49,15 @@ const sips = async (args) => {
 };
 
 /**
- * a picture's preview copy, the whole picture scaled down; named by its change time too, so a picture shot again at
- * the same path gets a new copy (herdr's image() keeps a file it drew by its name); a file sips can't read is a plain
- * file, its row, never «not found»
+ * a picture's preview copies: the whole picture scaled down, and the card's thumb cut from it to fill 132 × 75; named by
+ * its change time too, so a picture shot again at the same path gets new copies (herdr's image() keeps a file it drew by
+ * its name); a file sips can't read is a plain file, its pill, never missing
  * @param {string} path @param {string} time
  */
 async function previewCopy(path, time) {
-    const rel = `${PREVIEW_DIR}/${copyName(`${path}@${time}`)}`;
+    const name = copyName(`${path}@${time}`);
+    const rel = `${PREVIEW_DIR}/${name}`;
+    const thumb = `${PREVIEW_DIR}/thumb-${name}`;
     const out = `${appHome()}/${rel}`;
     await mkdir(`${appHome()}/${PREVIEW_DIR}`, { recursive: true });
     const made = await sips([
@@ -68,14 +74,35 @@ async function previewCopy(path, time) {
     const size = await sips(['-g', 'pixelWidth', '-g', 'pixelHeight', out]);
     const w = Number(/pixelWidth: (\d+)/.exec(size ?? '')?.[1]);
     const h = Number(/pixelHeight: (\d+)/.exec(size ?? '')?.[1]);
-    return w && h ? { h, rel, w } : true;
+    if (!w || !h) return true;
+    // scaled until both sides cover the thumb, then cut from the middle
+    const isWide = w / h > THUMB.w / THUMB.h;
+    const cut = await sips([
+        isWide ? '--resampleHeight' : '--resampleWidth',
+        String((isWide ? THUMB.h : THUMB.w) * THUMB_PX),
+        out,
+        '--out',
+        `${appHome()}/${thumb}`,
+    ]);
+    const isCut =
+        cut !== null &&
+        (await sips([
+            '-c',
+            String(THUMB.h * THUMB_PX),
+            String(THUMB.w * THUMB_PX),
+            `${appHome()}/${thumb}`,
+        ])) !== null;
+    return { rel, thumb: isCut ? thumb : rel };
 }
 
-/** removes a copy this deck made, never anything outside its own folder @param {unknown} got */
+/** removes the copies this deck made, never anything outside its own folder @param {unknown} got */
 async function dropCopy(got) {
-    const rel = /** @type {{ rel?: unknown }} */ (got)?.rel;
-    if (typeof rel === 'string' && rel.startsWith(`${PREVIEW_DIR}/`))
-        await unlink(`${appHome()}/${rel}`).catch(() => {});
+    const { rel, thumb } = /** @type {{ rel?: unknown, thumb?: unknown }} */ (
+        got ?? {}
+    );
+    for (const copy of new Set([rel, thumb]))
+        if (typeof copy === 'string' && copy.startsWith(`${PREVIEW_DIR}/`))
+            await unlink(`${appHome()}/${copy}`).catch(() => {});
 }
 
 /** what git answers, null when it refuses @param {string[]} args */
@@ -102,6 +129,11 @@ async function changeTimes(paths) {
     return times;
 }
 
+/** a theme colour by its name, our own `ask_*` ones included @param {import('./deck-types.js').Theme} t @param {string} name */
+const paintOf = (t, name) =>
+    /** @type {Record<string, import('gpui-kit').Color>} */ (t)[name] ??
+    t.border;
+
 const chatDoors = {
     askView: (/** @type {unknown} */ ask) => setShared(CHAT_VIEW, ask),
     selectChat: () => {
@@ -118,7 +150,8 @@ export function createCardFiles(deps) {
     const seen = new Map();
     /** the one file of a name in a thread's repo, by `<cwd>\0<name>`, null for several: asked of git at each look, so a new file or a moved one counts @type {Map<string, string | null>} */
     const inRepo = new Map();
-    let room = ROOM_GUESS;
+    /** the cards whose pictures he opened past the fold, by card key @type {Set<string>} */
+    const unfolded = new Set();
     /** a look runs alone: one asked meanwhile runs after it, with the newest rows */
     let isLooking = false;
     /** @type {[Rows, string[]] | null} */
@@ -237,35 +270,38 @@ export function createCardFiles(deps) {
     }
 
     /**
-     * the card's file lines, or none
+     * the card's attachments as T20 draws them: its pictures on one row, its files and its link on the next; none
+     * when it has neither
      * @param {import('./deck-types.js').Theme} t @param {Asked} ask @param {string} key
      * @param {string | null} [cwd] its thread's folder
+     * @param {ReturnType<typeof h_flex>[]} [links] the ask's link, on the files' row
      */
-    function view(t, ask, key, cwd) {
+    function view(t, ask, key, cwd, links = []) {
         const shown = cardFiles(attachmentsOf(ask, where(cwd)), found);
-        if (!shown.length) return [];
+        if (!shown.length && !links.length) return [];
         const pictures = shown.filter(
             (f) =>
                 f.kind === 'picture' ||
                 (f.kind === 'reading' && isPictureName(f.name)),
         );
         const rest = shown.filter((f) => !pictures.includes(f));
+        const isOpen = unfolded.has(key);
+        const folded = pictures.length - FOLD_AT;
+        const drawn =
+            folded > 0 && !isOpen ? pictures.slice(0, FOLD_AT) : pictures;
         /** @param {import('./pictures.js').CardFile} f @param {number} i */
         const tile = (f, i) => {
-            const size =
-                f.kind === 'picture'
-                    ? previewSize(f.w, f.h, room)
-                    : { h: 104, w: 104 };
+            // T20's ring is a 1 px shadow outside the picture: here a 1 px edge around it, so the box is 2 px wider
             const frame = div()
                 .id(`tile-${key}-${i}`)
                 .tab_stop(false)
-                .w(size.w)
-                .h(size.h)
+                .w(THUMB.w + 2)
+                .h(THUMB.h + 2)
                 .flex_none()
-                .rounded(8)
+                .rounded(9)
                 .overflow_hidden()
                 .border_1()
-                .border_color(t.border)
+                .border_color(tint(t.foreground, '24'))
                 .bg(t.background);
             if (f.kind !== 'picture') return frame;
             return frame
@@ -283,59 +319,95 @@ export function createCardFiles(deps) {
                 )
                 .child(image(f.rel).size_full());
         };
+        const fold = div()
+            .id(`fold-${key}`)
+            .tab_stop(false)
+            .w(44)
+            .h(THUMB.h)
+            // the pictures' edges sit 1 px out: the press lines up with the pictures themselves
+            .mt(1)
+            .ml(1)
+            .flex_none()
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded(8)
+            .bg(tint(t.foreground, '0f'))
+            .text_size(SIZE.secondary)
+            .text_color(t.muted)
+            .cursor_pointer()
+            .hover((st) => st.text_color(t.foreground))
+            .tooltip(
+                isOpen
+                    ? 'show fewer pictures'
+                    : `show ${folded} more picture${folded === 1 ? '' : 's'}`,
+            )
+            .on_click((_e, cx) => {
+                if (isOpen) unfolded.delete(key);
+                else unfolded.add(key);
+                cx.notify();
+            })
+            .child(isOpen ? 'less' : `+${folded}`);
+        /** T20's file pill: 20 px tall, 6 px in, 5 px round @param {string} id */
+        const pill = (id) =>
+            h_flex()
+                .id(id)
+                .tab_stop(false)
+                .flex_none()
+                .h(20)
+                .px(6)
+                .gap(4)
+                .items_center()
+                .rounded(5)
+                .border_1()
+                .whitespace_nowrap()
+                .text_size(SIZE.small);
         /** @param {import('./pictures.js').CardFile} f @param {number} i */
         const chip = (f, i) => {
             const id = `chip-${key}-${i}`;
-            const base = h_flex()
-                .id(id)
-                .tab_stop(false)
-                .gap(6)
-                .items_center()
-                .px(10)
-                .py(4)
-                .rounded(8)
-                .border_1()
-                .border_color(t.border)
-                .bg(t.background)
-                .text_size(SIZE.secondary);
             if (f.kind === 'file' || f.kind === 'folder')
-                return base
-                    .text_color(t.foreground)
+                return pill(id)
+                    .border_color(paintOf(t, 'ask_pill_edge'))
+                    .bg(paintOf(t, 'ask_pill'))
+                    .text_color(t.muted)
                     .cursor_pointer()
                     .hover((st) => st.border_color(t.accent))
+                    .tooltip(`open ${f.name}`)
                     .on_click((_e, cx) => openFile(f.path, cx))
                     .child(f.kind === 'folder' ? '📁' : '📄')
                     .child(f.name);
-            return base
+            const isMissing = f.kind === 'missing';
+            return pill(id)
+                .border_color(t.input ?? t.border)
+                .when(isMissing, (el) => el.border_dashed().line_through())
                 .text_color(t.dim)
-                .child(
-                    f.kind === 'missing'
-                        ? `not found: ${f.name}`
-                        : `reading ${f.name}…`,
-                );
+                .when(isMissing, (el) => el.tooltip('not found'))
+                .child(isMissing ? f.name : `reading ${f.name}…`);
         };
         return [
             v_flex()
                 .gap(8)
                 .w_full()
-                .on_size_change((size, cx) => {
-                    const next = Math.round(drawnSize(size.width));
-                    if (next > 0 && next !== room) {
-                        room = next;
-                        cx.notify();
-                    }
-                })
                 .when(pictures.length > 0, (el) =>
                     el.child(
                         h_flex()
                             .flex_wrap()
-                            .gap(8)
-                            .children(pictures.map(tile)),
+                            .gap(6)
+                            .ml(-1)
+                            .mt(-1)
+                            .items_start()
+                            .children(drawn.map(tile))
+                            .when(folded > 0, (row) => row.child(fold)),
                     ),
                 )
-                .when(rest.length > 0, (el) =>
+                .when(rest.length + links.length > 0, (el) =>
                     el.child(
-                        h_flex().flex_wrap().gap(6).children(rest.map(chip)),
+                        h_flex()
+                            .flex_wrap()
+                            .gap(8)
+                            .items_center()
+                            .children(rest.map(chip))
+                            .children(links),
                     ),
                 ),
         ];

@@ -151,13 +151,14 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - decision: his word, 14:57: «remove this border entirely for all buttons»; 16:09: the steer boxes lose their tooltips
 - ⬜ a picture an ask names previews in its card, a click opens the chat's viewer (FRM-676 slice A)
   - given an ask whose link, or a path in its text, ends in png, jpg, jpeg, gif or webp
-  - then the card shows the pictures as a strip, each whole at one height under 120 px and never wider than the card, the link first, then the text's paths
-  - and the ask's text names each path by its file name alone; any other file, the link's too, is a 📄 button under the text that opens it in his app (a text file in MacVim)
-  - and a file that does not exist reads «not found: <name>», the rest of the card as ever
+  - then the card shows its pictures on one row, each 132 × 75 cut to fill, the link first, then the text's paths; past two, the row shows two and «+N», whose press opens the rest in place and «less» folds them back (T20, FRM-591 G)
+  - and the ask's text names each path by its file name alone; any other file, the link's too, is a «📄 name» pill on the next row that opens it in his app (a text file in MacVim), a web link after them as «🔗 host»
+  - and a file that does not exist is its name struck through on a dashed edge, «not found» on hover, the rest of the card as ever
   - and until it is looked at, a picture is an empty square and a file reads «reading <name>…»; a picture that cannot be previewed is a 📄 button; one changed on disk gets a new preview
   - when he clicks a preview
   - then the chat comes into view and its picture viewer opens on it, ← → through the ask's other pictures; with ⌘ held his desktop app opens it, CleanShot annotate when that setting is on
   - decision: his «looks ugly» (20:54) and «ugly text» (20:59): a strip of whole pictures over stacked previews, a path in the text shrunk to its name, its button under the text (herdr's text view takes no button inside a sentence)
+  - decision: pictures on one row, files and links on the next, one size each as T20 draws them (dima, FRM-591:W67: «much better»)
   - decision: orbit asks the chat's own viewer through the shared value `chat.view`, one viewer for both, nothing moved to `_shared/` but the path finder (clio's spec, 20 Nov)
 - ⬜ files join an ask's steer, dropped or pasted (FRM-676 slice B)
   - makes: a pasted picture saved as a png in `data/x-herdr-orbit/pasted` under herdr's app folder; each file's path on its own line under his words in the press

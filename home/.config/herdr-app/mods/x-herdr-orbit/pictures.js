@@ -9,8 +9,6 @@ import { spanPlace } from './span-files.js';
 
 // the pictures Claude Code reads from a path, the ones a card previews
 const PICTURE = /\.(?:png|jpe?g|gif|webp)$/i;
-// a preview's height in points: every picture of a card one height, under the spec's 120
-const STRIP_H = 104;
 
 /** a file the card previews as a picture, by its name or path @param {string} name */
 export const isPictureName = (name) => PICTURE.test(name);
@@ -88,35 +86,11 @@ export function cardFiles(files, found) {
         if (got === undefined) return { isLink, kind: 'reading', name, path };
         if (got === false) return { isLink, kind: 'missing', name, path };
         if (got === 'folder') return { isLink, kind: 'folder', name, path };
-        const copy =
-            /** @type {{ rel?: unknown, w?: unknown, h?: unknown }} */ (got);
-        if (
-            isPicture &&
-            typeof copy.rel === 'string' &&
-            typeof copy.w === 'number' &&
-            typeof copy.h === 'number'
-        )
-            return {
-                h: copy.h,
-                isLink,
-                kind: 'picture',
-                name,
-                path,
-                rel: copy.rel,
-                w: copy.w,
-            };
+        const copy = /** @type {{ thumb?: unknown }} */ (got);
+        if (isPicture && typeof copy.thumb === 'string')
+            return { isLink, kind: 'picture', name, path, rel: copy.thumb };
         return { isLink, kind: 'file', name, path };
     });
-}
-
-/**
- * a preview's size in a card's strip: the whole picture at one height, shrunk further only when it is wider than the
- * card; never blown up past its own pixels
- * @param {number} w @param {number} h the copy's pixels @param {number} room the card's inner width
- */
-export function previewSize(w, h, room) {
-    const scale = Math.min(STRIP_H / h, room / w, 1);
-    return { h: Math.round(h * scale), w: Math.round(w * scale) };
 }
 
 /**
@@ -145,7 +119,7 @@ export function pressPicture(shown, path, isCmd, now, doors) {
 /** @typedef {{ home: string, cwd: string | null, inRepo: (cwd: string, name: string) => string | null }} Where his home, for a `~` path; the asking thread's folder; the one file of a name in its repo, null until looked for and for several */
 /** @typedef {{ path: string, name: string, isLink: boolean, isPicture: boolean, isSpan: boolean }} Attachment `isSpan`: only a code span names it */
 /**
- * @typedef {{ kind: 'picture', path: string, name: string, isLink: boolean, rel: string, w: number, h: number }
+ * @typedef {{ kind: 'picture', path: string, name: string, isLink: boolean, rel: string }
  *   | { kind: 'file' | 'folder' | 'missing' | 'reading', path: string, name: string, isLink: boolean }} CardFile
  */
 /** @typedef {{ files: string[], at: number, isDesktop: boolean }} ViewerAsk */
