@@ -5,8 +5,6 @@ description: Load on /handoff-ingest or "grab/pull/ingest handoff" — bare, a t
 
 # Handoff-ingest (requester)
 
-**lane** — `cc`: `x handoff`, below.
-
 Ingest a CST per [CST-SPEC.md](../../CST-SPEC.md) — read it first; its Ingest section is the
 consumer contract (silent ingest, ≤2-line confirmation, META first-acts before anything else,
 persist `C→memory:` lines, honor R/D, delete-on-ingest unless `-shared`). This skill adds the
@@ -14,7 +12,7 @@ Claude Code acquisition mechanics. Counterpart: `handoff`.
 
 The argument is empty, `cloud-chat`, `file`, or a topic keyword ("bg2ee", "the sline one"); the
 store is also the pickup path for `cloud-chat`-produced handoffs. A thread that stated what it is
-for uses that only to pick the file (a written CST can't be re-weighted).
+for uses that only to pick the file.
 
 ## the ingest
 
@@ -38,7 +36,7 @@ one; an ingest without `--for` is refused. x does the mechanics and refuses rath
 `list --for <audience>` and `peek <slug>` look without consuming, when the pick is unclear.
 
 Then: ingest per spec. **Verify live-state claims before acting on them** (tickets by query,
-sessions by pid). Confirm ≤2 lines, proceed as the old thread. Nothing pending → one line;
+sessions by pid). Confirm ≤2 lines, then work the first-acts in the same turn: ending on the plan parks the thread. Nothing pending → one line;
 suggest the sender side (`/handoff` in the old thread). A slug the store no longer holds, when this
 thread's context already carries that CST (a second wind's queued ingest arriving after it was taken):
 end the turn with no reply.
