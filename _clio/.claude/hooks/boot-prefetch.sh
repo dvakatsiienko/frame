@@ -123,7 +123,7 @@ echo "-- fleet: live sessions · worktrees · codie prs --"
 # the name is what SendMessage and the board use; a cwd count alone hid a peer editing frame (2026-09-27)
 # a lane codie's desktop thread (a mods codie) is clio's, archived at its lane's end; any other interactive non-clio session is dima's: 👤, never on a stop list.
 # the rest of the fleet (codies, sixth senses, probes) is summoned with --bg; crow is a desktop tab the halt stops, matched by name
-live=$(jq -r '"\(.cwd // "?") · \(.name // "unnamed") · \(.entrypoint // .kind // "?")\(if (.name // "") | test("crow") then " · the fleet'"'"'s — the halt stops her" elif (.name // "") | test("^(⚡️?|🌗|🌘) .* (codie|code):") and (.entrypoint // "") == "claude-desktop" then " · a lane codie clio started — archived at its lane'"'"'s end" elif .kind == "interactive" and ((.name // "") | test("clio") | not) then " · 👤 dima'"'"'s — never stop" else "" end)"' "$HOME"/.claude/sessions/*.json 2>/dev/null | sort)
+live=$(jq -r '"\(.cwd // "?") · \(.name // "unnamed") · \(.entrypoint // .kind // "?")\(if (.name // "") | test("crow") then " · the fleet'"'"'s — the halt stops her" elif (.name // "") | test("^(⚡️?|🌗|🌘) |tilde") then " · the fleet'"'"'s, clio summoned it — the halt stops it" elif .kind == "interactive" and ((.name // "") | test("clio") | not) then " · 👤 dima'"'"'s — never stop" else "" end)"' "$HOME"/.claude/sessions/*.json 2>/dev/null | sort)
 [ -n "$live" ] && echo "$live" || echo "no live sessions registered"
 # a full boot starts crow (clio:boot step 4); a whole day ran without her once (9 Dec)
 printf '%s\n' "$live" | grep -q 'crow' || echo "🐦‍⬛ crow: not running — a full boot starts her now (bun --cwd ~/frame crow:start opus --pane); a mini boot skips"
