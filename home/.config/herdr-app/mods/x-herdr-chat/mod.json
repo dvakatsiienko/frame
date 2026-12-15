@@ -19,6 +19,7 @@
         "open-path.js",
         "orbit-cards.js",
         "orbit-order.js",
+        "parts.js",
         "phase-rules.js",
         "popup-toggle.js",
         "press-button.js",
@@ -29,7 +30,8 @@
         "thread-keys.js",
         "ticks-file.js",
         "tint.js",
-        "ui-type.js"
+        "ui-type.js",
+        "wind-lines.js"
     ],
     "title": "Chat"
 }

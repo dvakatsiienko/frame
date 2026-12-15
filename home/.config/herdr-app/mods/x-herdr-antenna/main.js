@@ -25,7 +25,7 @@ import {
 } from 'herdr';
 
 import { busyCounts, busyHint, dotsOf } from './busy.js';
-import { WIND, WIND_STORE, rowDetails, rowFacts, windOf } from './details.js';
+import { rowDetails, rowFacts } from './details.js';
 import { createListDrag } from './drag-view.js';
 import { HOT_HOURS_ROW_HEIGHT, hotHoursRow } from './hot-hours.js';
 import { contextBar } from './meter.js';
@@ -64,6 +64,7 @@ import {
     sessionName,
 } from './thread-names.js';
 import { HEADER_HEIGHT, SIZE, sans } from './ui-type.js';
+import { WIND, WIND_STORE, windOf } from './wind-lines.js';
 
 /** @typedef {Record<string, import('gpui-kit').Color> & import('./drag-view.js').DragTheme} Theme */
 /** @typedef {import('gpui-kit').Context} Context */

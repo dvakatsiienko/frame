@@ -17,7 +17,8 @@
         "tab-loop.js",
         "thread-facts.js",
         "thread-keys.js",
-        "ui-type.js"
+        "ui-type.js",
+        "wind-lines.js"
     ],
     "title": "Antenna"
 }

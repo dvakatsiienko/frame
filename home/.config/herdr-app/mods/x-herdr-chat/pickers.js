@@ -11,9 +11,11 @@ import {
     effortKey,
     effortWord,
     isPickWaiting,
-    pickerLabel,
+    pickerName,
     slideEffort,
 } from './effort.js';
+import { ICONS } from './icons.js';
+import { effortDots } from './parts.js';
 import {
     MODELS,
     NO_RUNS_AT,
@@ -221,28 +223,26 @@ export function createPickers({
         const ready = status() !== 'blocked';
         const { effort, isApplied, model, pending, shownEffort, shownModel } =
             pickNow();
+        // T11: the name, the effort as five dots, a fold; it reads darker while open, just picked or hovered
         const trigger = h_flex()
             .id('chat-pick-trigger')
             .flex_none()
-            .gap(4)
-            .px(6)
+            .gap(6)
             .h(24)
             .items_center()
-            .rounded(6)
-            .when(isPickOpen, (el) => el.bg(t.hover))
             .cursor_pointer()
             .text_size(12)
-            .text_color(pending ? t.accent : t.muted)
-            .when(isApplied, (el) =>
-                el.bg(t.solid).text_color(t.solid_foreground),
+            .text_color(
+                pending
+                    ? t.accent
+                    : isPickOpen || isApplied
+                      ? t.foreground
+                      : t.muted,
             )
-            .hover((style) => style.bg(t.hover).text_color(t.foreground))
-            .child(pickerLabel(model, effort, pending))
-            .child(
-                svg('mods/workspace-chrome/chevron-down.svg')
-                    .size(12)
-                    .text_color(t.dim),
-            );
+            .hover((style) => style.text_color(t.foreground))
+            .child(pickerName(model, pending))
+            .child(effortDots(t, shownEffort))
+            .child(svg(ICONS.chevron).size(11).text_color(t.muted));
         /** @param {string} value */
         const row = (value) =>
             h_flex()

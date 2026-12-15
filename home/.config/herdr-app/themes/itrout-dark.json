@@ -34,6 +34,8 @@
         "ask_test": "#5fb384",
         "ask_test_edge": "#2c4a37",
         "ask_test_ground": "#1d2e24",
+        "band_edge": "#3a3745",
+        "band_ground": "#26262f",
         "blocked": "#e8853a",
         "border": "#3a4148",
         "canvas": "#14181b",

@@ -751,6 +751,8 @@ export function createQuillMini(deps) {
             box?.focus();
         },
         isOpen: () => open !== null,
+        /** reduce motion is on in macOS, as read at start */
+        isReduced: () => isReduced,
         movedOn,
         noteChanged,
         openNote,

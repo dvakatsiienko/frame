@@ -4,8 +4,8 @@
 import { h_flex } from 'gpui-base';
 import { Background, PathBuilder, div } from 'gpui-kit';
 
-import { WIND, meterLevel } from './details.js';
 import { SIZE } from './ui-type.js';
+import { WIND, meterLevel } from './wind-lines.js';
 
 // herdr fills a box with one plain colour only: a gradient is painted as a path over the whole box
 const WHOLE = () =>
@@ -30,7 +30,7 @@ const ROUND_LEFT = () =>
 
 /** @typedef {Record<string, import('gpui-kit').Color>} Theme */
 
-/** @typedef {import('./details.js').Wind} Wind */
+/** @typedef {import('./wind-lines.js').Wind} Wind */
 
 /**
  * a whole row's foot as T7 draws it (FRM-591 C): a 6 px track, lilac to the second wind's notice line, amber to its

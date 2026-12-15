@@ -325,8 +325,10 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and when a message cannot be sent again, or Claude's box cannot be emptied, what was pulled comes back to the quill and the line over the meters says so
   - decision: FRM-563 builds the undo on his waiting row, after his 01:39 «looks ugly, and half baked»
   - decision: Claude Code's vim normal mode: the chat presses `i` before ↑ (probed 2026-11-12)
-- ✅ the quill is a stacked card with send in its corner
-  - ⬜ then the text card, + at its bottom left, rests on a narrower card holding the thread's status and the band's buttons, the meters' card as narrow on top of it; a round 🛎️ send sits in the text card's bottom right, the model and effort picker just left of it (shots 2026-11-18, the quill crops)
+- ⬜ the quill is the dock's middle card, as T11 draws it (FRM-591 D)
+  - then the band's card sits 16 px in from each side over the quill, its foot under it; the ledge sits 12 px in under it, its top under it; the quill holds his words, then a row of + at the left and, at the right, the model as «opus 5.5», five dots for its effort and a fold, then the bell, 44 × 28, ink, 🛎️ at rest
+  - and holding the keyboard, its edge turns ink with a 3 px halo
+  - given a turn running and no words marked, then the bell reads 💨 and the working blue strip on its left edge breathes; with reduce motion on it stands still
   - and the quill shows no placeholder
 - 🔎 the / menu lists commands and every skill (FRM-638 slice 6, FRM-593)
   - given the quill holds «/» at its start, or after a space or a line break, and part of a name
@@ -378,19 +380,22 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 
 ## the band and the status bar
 
-- ✅ a thread's status sits in the quill's bottom bar (FRM-610)
-  - ⬜ given a thread working, then left of the band's buttons a calm breathing dot (FRM-618, his o6 steer), what it does, its turn clock in whole minutes («<1 min», «4 min») and Stop
+- ✅ a thread's status sits in the ledge under the quill (FRM-610)
+  - ⬜ given a thread working, then the ledge's blue strip down its left edge (still, as T11 draws it), what it does, its turn clock in whole minutes («<1 min», «4 min»), the band's buttons, a rule and «stop» far right (FRM-591 D)
   - ⬜ given a thread idle, then the bar reads ○ and what it waits on, «○ Idle» with nothing (shots 2026-11-18, the quill crops)
   - ⬜ given a thread asking him, then it reads «○ Waiting on you»; a line cut short is whole on hover
   - ⬜ when he presses Stop, then Claude's turn gets Esc; a turn still working 3 s later says for 8 s, with no Stop, that Esc only stops Claude's own turn and a background task is stopped in the terminal
   - decision: whole minutes, never seconds: each redraw drops a text selection in progress
-- ⬜ the meters sit right above the quill (FRM-565)
-  - then the ⛽ 5h window, 🧠 context and 🫙 week bars sit over the quill, in that order; the 5h from the shelf's usage file at each write, red over the pace and green under it, the other two from orbit's shared `x-herdr-orbit.threads`, dimmed when older than 2 min 15 s (FRM-736)
-  - and the 🧠 and 🫙 bars turn from the accent to the theme's alert colour at his levels, set in x-herdr-settings (60 % and 80 % by default), whose rows say «turns amber»; in the iTrout themes the bars turn from ink to orange
+- ⬜ the meters sit right above the quill, as T8 draws them (FRM-565, FRM-591 D)
+  - then the ⛽ 5h window, 🧠 context and 🫙 week sit over the quill as soft pearl bars, in that order; the 5h from the shelf's usage file at each write, the other two from orbit's shared `x-herdr-orbit.threads`, their numbers dimmed when older than 2 min 15 s (FRM-736)
+  - and ⛽ is mint, all coral once the spend runs past the pace, a mark every fifth of the window, a blue jellyfish riding the bar where the pace stands
+  - and 🧠 is lilac to the second wind's heads-up line, amber to its must line, coral past it, a mark on each line; 🫙 is sea blue whatever it holds
+  - and a number turns red past its limit: ⛽ over the pace, 🧠 past the must line, 🫙 past his «week number turns red at»
+  - when he picks «meters: side by side», then the three sit in one row with a rule between them
   - and each bar ends in its number, «—» while it is not read; a hover says what it measures, «usage: 5-hour window», «thread context», «usage: weekly», or that it is old; the 5h bar is missing until its file is read
 - ⬜ the band's buttons (FRM-565, FRM-568, FRM-625)
   - makes: one line `{at, button, on, sid?}` per press in `~/.claude/shelf/band-presses/band.jsonl`
-  - then 🐦‍🔥 🍃 🔥 ⏰ 💨 🔓 🎛️ 🚦 sit on the lower card, emoji only, each named in its tooltip, a lit 🔥 with «on since HH:MM»; filled when on, 🔓 red when on
+  - then 🐦‍🔥 🍃 🔥 ⏰ 💨 🔓 🎛️ 🚦 sit on the ledge as T11's toggles, emoji only, each named in its tooltip, a lit 🔥 with «on since HH:MM»; off a faint edge and a faded emoji, on white with an ink edge, 🔓 orange when on
   - and 🐦‍🔥 or 🔥 is taken by that thread alone; ⏰, 💨 and 🔓 set every thread; a press draws the state it asked for at once and goes back when the stash has not answered in 20 s, 🍃 alone waits for what was read back
   - and 🍃 flips the thread's `second-wind-auto` through x-mod-stash's own door, and is gone with «auto second wind» off
   - and the 🐦‍🔥 becomes 🥚 once asked, ✍️ while the thread writes its handoff, 🌀 while it compacts, ↩️ when cancelled, 🛑 when refused, its tooltip saying the same; a press while 🥚 or ✍️ takes it back
@@ -452,7 +457,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and one head over both columns, «settings» and the page's name at one size, stays with its ✕ while the rows scroll (dima, 10 Dec 10:37)
   - and a change lands in the file at once and the chat applies it; a value off its row's range reads as the default; a key no row reads is kept through every write
   - and ⚙️ general holds font, tab status, tabs, tab emoji, look and test cards (top or bottom of orbit, top by default), open pictures in (cleanshot or macos preview), open audio in (iina, quicktime, vlc, macos default), metal hud, leave out of parked
-  - and ⚓ dock holds «🧠 ctx turns amber at» and «🫙 week turns amber at» (30 to 95 %, 60 and 80 by default), «hold starts after» (50 to 500 ms, 100) and «hold to send» (500 to 3000 ms, 1000)
+  - and ⚓ dock holds «meters» (stacked or side by side, stacked by default), «🫙 week number turns red at» (30 to 95 %, 80 by default), «hold starts after» (50 to 500 ms, 100) and «hold to send» (500 to 3000 ms, 1000)
   - and 💬 chat holds show more (on), his word for each of the seven reactions and every emoji (off); 🧩 claude code mods holds the groups below; ⌨️ keys is told under «keys»
   - and a number row has − and +, its range and default on hover, the one at its end dim; a one-line box keeps his word on Enter or on leaving it, empty bringing the default back
   - and a note box says where it stands beside its buttons, «the default», «your text» or «not saved yet», save and reset fading when there is nothing to do

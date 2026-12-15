@@ -91,13 +91,6 @@ export const turnClock = (ms) => {
         : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`;
 };
 
-// a meter's lit cells: any use lights one, so 1 % never reads as empty
-/** @param {number | null} pct @param {number} cells @returns {number} */
-export const meterCells = (pct, cells) =>
-    pct == null || pct <= 0
-        ? 0
-        : Math.min(cells, Math.max(1, Math.round((pct / 100) * cells)));
-
 // the number beside a meter: the week rounds up as the desktop app's usage page does (FRM-720), the context to nearest
 /** @param {string} name @param {number | null} pct */
 export const meterNumber = (name, pct) =>
@@ -105,7 +98,7 @@ export const meterNumber = (name, pct) =>
         ? '—'
         : `${name === 'week' ? Math.ceil(pct) : Math.round(pct)}%`;
 
-/** @typedef {{ name: string, pct: number | null, isOver?: boolean }} MeterRow */
+/** @typedef {{ name: string, pct: number | null, isOver?: boolean, pace?: number | null }} MeterRow `pace`: ⛽'s share of the window gone */
 
 /**
  * the band's meters top to bottom: the 5h window (his W4: «on top as the third bar»), then context, then the week; its
@@ -117,10 +110,68 @@ export function meterRows(meters, five) {
     /** @type {MeterRow[]} */
     const rows = [];
     if (five)
-        rows.push({ isOver: fivePace(five).isOver, name: '5h', pct: five.pct });
+        rows.push({
+            isOver: fivePace(five).isOver,
+            name: '5h',
+            pace: five.pace,
+            pct: five.pct,
+        });
     rows.push({ name: 'ctx', pct: meters.context });
     rows.push({ name: 'week', pct: meters.week });
     return rows;
+}
+
+/** @typedef {{ from: number, to: number, hue: 'mint' | 'lilac' | 'amber' | 'coral' | 'sea' }} MeterPart a stretch of a meter's fill, in % */
+
+/**
+ * a meter's fill, left to right, as T8 draws it: ⛽ mint, all coral once the spend runs past the pace; 🧠 lilac to the
+ * second wind's heads-up line, amber to its must line, coral past it; 🫙 sea, whatever it holds
+ * @param {MeterRow} row @param {import('./wind-lines.js').Wind} wind @returns {MeterPart[]}
+ */
+export function meterParts(row, wind) {
+    const share = Math.max(0, Math.min(row.pct ?? 0, 100));
+    if (share === 0) return [];
+    if (row.name === '5h')
+        return [{ from: 0, hue: row.isOver ? 'coral' : 'mint', to: share }];
+    if (row.name !== 'ctx') return [{ from: 0, hue: 'sea', to: share }];
+    /** @type {MeterPart[]} */
+    const parts = [{ from: 0, hue: 'lilac', to: Math.min(share, wind.notice) }];
+    if (share > wind.notice)
+        parts.push({
+            from: wind.notice,
+            hue: 'amber',
+            to: Math.min(share, wind.must),
+        });
+    if (share > wind.must)
+        parts.push({ from: wind.must, hue: 'coral', to: share });
+    return parts;
+}
+
+/** @typedef {{ at: number, shift: number, ink: string }} MeterMark a mark at `at` %, moved `shift` px, its ink's alpha as two hex digits */
+
+/**
+ * a meter's marks: ⛽ a fifth of the window each, 🧠 the second wind's two lines, 🫙 none. T8 lays each later 🧠
+ * stretch a pixel over the one before, so its line sits a pixel further left, on that seam
+ * @param {MeterRow} row @param {import('./wind-lines.js').Wind} wind @returns {MeterMark[]}
+ */
+export function meterMarks(row, wind) {
+    if (row.name === '5h')
+        return [20, 40, 60, 80].map((at) => ({ at, ink: '6b', shift: 0 }));
+    if (row.name !== 'ctx' || row.pct == null) return [];
+    return [
+        { at: wind.notice, ink: '9e', shift: -1 },
+        { at: wind.must, ink: '9e', shift: -2 },
+    ];
+}
+
+/**
+ * the number turns red past its limit: ⛽ over the pace, 🧠 past the second wind's must line, 🫙 past his row
+ * @param {MeterRow} row @param {import('./wind-lines.js').Wind} wind @param {number} weekWarn
+ */
+export function isMeterOver(row, wind, weekWarn) {
+    if (row.pct == null) return false;
+    if (row.name === '5h') return row.isOver === true;
+    return row.name === 'ctx' ? row.pct >= wind.must : row.pct >= weekWarn;
 }
 
 // the row shows the number; the tooltip names what the bar measures (his 17:18 shot: «remove % in tool tip»)
@@ -135,6 +186,9 @@ export const meterTip = (name, pct) =>
     pct == null
         ? `${METER_WHAT[name] ?? name}: not read yet`
         : (METER_WHAT[name] ?? name);
+
+// T11's ledge under the quill: 48 px tall, its top 10 px under the quill
+export const LEDGE = { height: 48, under: 10 };
 
 // the operator override's store, the one x-mod-guard, the stash and `x` read
 export const OVERRIDE_STORE = '.local/state/x/operator-override.json';

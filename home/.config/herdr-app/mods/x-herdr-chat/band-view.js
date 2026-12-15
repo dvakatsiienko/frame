@@ -23,8 +23,8 @@ import {
 
 import {
     AUTO_WIND_DOOR,
+    LEDGE,
     OVERRIDE_STORE,
-    WIND_STORE,
     autoWind,
     autoWindAfterRead,
     autoWindFlipped,
@@ -32,8 +32,10 @@ import {
     bandOf,
     bandStatus,
     isIdleStatus,
-    meterCells,
+    isMeterOver,
+    meterMarks,
     meterNumber,
+    meterParts,
     meterRows,
     meterTip,
     overrideOf,
@@ -53,37 +55,23 @@ import {
 import { settingsOverlay } from './chat-asks.js';
 import { deckNode, toggleDeck } from './deck-block.js';
 import { fiveHourOf } from './five-hour.js';
+import { ICONS } from './icons.js';
+import { cornerStrip } from './parts.js';
+import { pearlMeter } from './pearl-meter.js';
 import { USAGE, json, onShelfWrite } from './shelf.js';
 import { THREADS_KEY } from './thread-facts.js';
 import { sans } from './ui-type.js';
+import { WIND, WIND_STORE, windOf } from './wind-lines.js';
 
 /** @typedef {import('./chat-types.js').Color} Color */
 /** @typedef {import('./chat-types.js').Context} Context */
 /** @typedef {import('./chat-types.js').Theme} Theme */
 
-// a meter's cells, as the old chat drew them
-const METER_CELLS = 48;
-const CHIP_SIZE = 26;
-// his quill's two cards sit one layer under it, a little narrower, flush against it (the old chat's PK-384 pick)
-const NEST_INSET = 14;
 // a 🍃 pressed on the cc band reaches no file herdr watches: the shown thread's key is asked again this often, and a
 // read that failed this soon, never a minute of grey; a door that hangs (a lock, a prompt) ends at its timeout
 const AUTO_WIND_MS = 60 * 1000;
 const AUTO_WIND_RETRY_MS = 10 * 1000;
 const AUTO_WIND_DOOR_MS = 10 * 1000;
-
-/** one of the quill's two cards, above or under it @param {Theme} t @param {'top' | 'bottom'} side */
-export const nestedCard = (t, side) => {
-    const card = v_flex()
-        .px(12)
-        .bg(t.raised)
-        .border_color(t.border)
-        .border_l(1)
-        .border_r(1);
-    return side === 'top'
-        ? card.pt(8).pb(8).rounded_t(12).border_t(1)
-        : card.pt(6).pb(6).rounded_b(12).border_b(1);
-};
 
 /**
  * @param {{
@@ -94,8 +82,12 @@ export const nestedCard = (t, side) => {
  * }} deps the shown thread's terminal and Claude, when its turn started, the chat's column width
  */
 export function createBand({ shownAddress, pid, turnStart, column }) {
-    /** how full a meter gets before it warns: his two settings rows, their defaults until read */
-    let meterWarn = { ctx: 60, week: 80 };
+    /** how full the week gets before its number turns red: his settings row, its default until read */
+    let weekWarn = 80;
+    /** his «meters» row: the three stacked, or side by side in one row */
+    let isSideBySide = false;
+    /** the second wind's lines, 🧠's marks, as the stash applies them @type {import('./wind-lines.js').Wind} */
+    let wind = WIND;
     /** the shown thread's band facts, as the stash wrote them @type {(import('./band.js').ThreadState & { sid: string }) | null} */
     let bandThread = null;
     /** the fleet's afk and waker, as the stash wrote them @type {import('./band.js').FleetState | null} */
@@ -245,9 +237,11 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
                 store = JSON.parse(text ?? 'null');
             } catch {}
             override = overrideOf(store, Date.now());
-            windNotice = windNoticeOf(
-                await readTextFile(`${home()}/${WIND_STORE}`).catch(() => null),
-            );
+            const windText = await readTextFile(
+                `${home()}/${WIND_STORE}`,
+            ).catch(() => null);
+            windNotice = windNoticeOf(windText);
+            wind = windOf(windText);
             if (JSON.stringify(drawnNow(Date.now())) !== bandKey) cx.notify();
         });
     }
@@ -327,229 +321,286 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
     }
 
     /**
-     * the card over the quill: the 5h, context and week meters, their numbers beside them; the 5h pace and reset
-     * ride the status bar (his 14:28 shot)
+     * the card over the quill, as T8 draws it: ⛽ the 5h window with its jellyfish at the pace, 🧠 the context with the
+     * second wind's marks, 🫙 the week; stacked, or side by side with a rule between (his «meters» row)
      * @param {ReturnType<typeof bandNow>} now
      * @param {Theme} t
      */
     function band({ five, meters }, t) {
         /** @param {import('./band.js').MeterRow} row */
-        const fill = (row) => {
-            if (row.name === '5h') return row.isOver ? t.blocked : t.ansi2;
-            if (meters.isStale) return t.dim;
-            const warnAt = row.name === 'ctx' ? meterWarn.ctx : meterWarn.week;
-            return row.pct != null && row.pct >= warnAt ? t.blocked : t.accent;
+        const meter = (row) => {
+            const isStale = row.name !== '5h' && meters.isStale;
+            return (
+                h_flex()
+                    .id(`chat-meter-${row.name}`)
+                    .flex_1()
+                    .min_w(0)
+                    .min_h(16)
+                    .gap(8)
+                    .items_center()
+                    .tooltip(
+                        isStale
+                            ? 'The deck has not read this thread for over 2 minutes'
+                            : meterTip(row.name, row.pct),
+                    )
+                    // herdr draws an emoji a fifth larger than a browser: 11.7 draws T8's 14
+                    .child(
+                        div()
+                            .flex_none()
+                            .text_size(11.7)
+                            .line_height('14px')
+                            .child(METER_EMOJI[row.name] ?? '🫙'),
+                    )
+                    .child(
+                        pearlMeter(t, {
+                            ground: t.band_ground,
+                            marks: meterMarks(row, wind),
+                            pace: row.name === '5h' ? (row.pace ?? null) : null,
+                            parts: meterParts(row, wind),
+                        }),
+                    )
+                    .child(
+                        div()
+                            .flex_none()
+                            .min_w(32)
+                            .text_right()
+                            .text_size(13)
+                            .font_semibold()
+                            .text_color(
+                                isStale
+                                    ? t.dim
+                                    : isMeterOver(row, wind, weekWarn)
+                                      ? t.ansi1
+                                      : t.foreground,
+                            )
+                            .child(meterNumber(row.name, row.pct)),
+                    )
+            );
         };
-        /** @param {import('./band.js').MeterRow} row */
-        const meter = (row) =>
-            h_flex()
-                .id(`chat-meter-${row.name}`)
-                .gap(8)
-                .items_center()
-                .tooltip(
-                    row.name !== '5h' && meters.isStale
-                        ? 'The deck has not read this thread for over 2 minutes'
-                        : meterTip(row.name, row.pct),
-                )
-                .child(
-                    div()
-                        .w(20)
-                        .flex_none()
-                        .text_size(12)
-                        .text_color(t.dim)
-                        .child(
-                            row.name === '5h'
-                                ? '⛽'
-                                : row.name === 'ctx'
-                                  ? '🧠'
-                                  : '🫙',
-                        ),
-                )
-                .child(
-                    div()
-                        .flex_1()
-                        .child(meterBar(t, row.pct, fill(row))),
-                )
-                .child(
-                    div()
-                        .w(36)
-                        .flex_none()
-                        .flex()
-                        .justify_end()
-                        .text_size(12)
-                        .text_color(row.name === '5h' ? t.foreground : t.dim)
-                        .child(meterNumber(row.name, row.pct)),
-                );
-        return nestedRow(
-            'chat-band-row',
-            nestedCard(t, 'top')
-                .gap(3)
-                // 5h on top (his W4), ctx above week (dima: «move ctx meter over the week»)
-                .children(meterRows(meters, five).map(meter)),
-        );
-    }
-
-    /**
-     * a card nested under the quill, in the list's column, as wide as the quill less its inset
-     * @param {string} id @param {ReturnType<typeof v_flex>} card
-     */
-    function nestedRow(id, card) {
+        const rows = meterRows(meters, five).map(meter);
         return h_flex()
-            .id(id)
+            .id('chat-band-row')
             .w_full()
             .flex_none()
             .justify_center()
             .px(18)
             .on_mouse_down('left', (_event, cx) => cx.stop_propagation())
             .child(
-                v_flex().w_full().max_w(column()).px(NEST_INSET).child(card),
+                div()
+                    .w_full()
+                    .max_w(column())
+                    .px(16)
+                    // the card's foot slides 10 px under the quill, which draws after it and so over it
+                    .mb(-10)
+                    .child(
+                        h_flex()
+                            .items_center()
+                            .pt(12)
+                            .px(16)
+                            .pb(22)
+                            .rounded_t(12)
+                            .bg(t.band_ground)
+                            .border_t(1)
+                            .border_l(1)
+                            .border_r(1)
+                            .border_color(t.band_edge)
+                            .child(
+                                isSideBySide
+                                    ? h_flex()
+                                          .flex_1()
+                                          .min_w(0)
+                                          .items_center()
+                                          .children(
+                                              rows.flatMap((row, i) =>
+                                                  i === 0
+                                                      ? [row]
+                                                      : [meterRule(t), row],
+                                              ),
+                                          )
+                                    : v_flex()
+                                          .flex_1()
+                                          .min_w(0)
+                                          .gap(5)
+                                          .children(rows),
+                            ),
+                    ),
             );
     }
 
     /**
-     * one chip: plain off, the accent's edge and tint on, 🔓 on loud red; a button whose press herdr cannot prove is
-     * greyed, and a live one is a click, never a key (a keyed command is any shell's)
-     * @param {import('./band.js').BandButton} btn
-     * @param {Theme} t
+     * a band button as T11's toggles: off, an ink 16 % edge on no ground and a faded emoji; on, white with a 1.5 px ink
+     * edge; the override on is his hazard, orange; near its second wind, a still blue edge (FRM-620:W47)
+     * @param {import('./band.js').BandButton} btn @param {Theme} t
      */
     function bandChip(btn, t) {
         const isOverride = btn.key === 'override';
-        // near its second wind, a still amber ring and a soft lift: drawn once, never animated (FRM-620:W47)
         const edge = btn.isNear
             ? t.working
             : btn.isOn
               ? isOverride
                   ? t.blocked
-                  : t.accent
-              : t.border;
-        return div()
-            .id(`chat-band-${btn.key}`)
-            .size(CHIP_SIZE)
-            .flex_none()
-            .flex()
-            .items_center()
-            .justify_center()
-            .rounded(6)
-            .border(1)
-            .border_color(edge)
-            .bg(btn.isOn ? (isOverride ? t.blocked : t.selected) : t.background)
-            .when(Boolean(btn.isNear), (el) => el.border(2).shadow_md())
-            .text_size(13)
-            .tooltip(btn.isNear ? `${btn.tip}: near, it runs soon` : btn.tip)
-            .when(!btn.isLive, (el) => el.opacity(0.4).cursor_not_allowed())
-            .when(btn.isLive, (el) =>
-                el
-                    .cursor_pointer()
-                    .hover((style) =>
-                        style.border_color(btn.isOn ? edge : t.muted),
-                    )
-                    .on_click((_event, cx) => pressBand(btn, cx)),
-            )
-            .child(btn.emoji);
+                  : t.foreground
+              : /** @type {Color} */ (`${t.foreground}29`);
+        return (
+            div()
+                .id(`chat-band-${btn.key}`)
+                .size(28)
+                .flex_none()
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(8)
+                .border(btn.isOn || btn.isNear ? 1.5 : 1)
+                .border_color(edge)
+                .when(btn.isOn, (el) =>
+                    el.bg(isOverride ? t.blocked : t.background),
+                )
+                .tooltip(
+                    btn.isNear ? `${btn.tip}: near, it runs soon` : btn.tip,
+                )
+                .when(!btn.isLive, (el) => el.opacity(0.4).cursor_not_allowed())
+                .when(btn.isLive, (el) =>
+                    el
+                        .cursor_pointer()
+                        .hover((style) =>
+                            style.border_color(btn.isOn ? edge : t.muted),
+                        )
+                        .on_click((_event, cx) => pressBand(btn, cx)),
+                )
+                // herdr draws an emoji a fifth larger than a browser: 12.5 draws T11's 15
+                .child(
+                    div()
+                        .text_size(12.5)
+                        .when(!btn.isOn, (el) => el.opacity(0.45))
+                        .child(btn.emoji),
+                )
+        );
     }
 
     /**
-     * the card under the quill: the thread's state, its turn clock and Stop, which stays pressable while the line
-     * truncates in a narrow window, then the band's buttons on the right
+     * the ledge under the quill, as T11 draws it: the thread's state strip and line, its turn clock, the band's buttons,
+     * a rule, and Stop far right; its top 10 px lie under the quill, which the caller draws after it
      * @param {ReturnType<typeof barNow>} now
      * @param {ReturnType<typeof bandNow>['buttons']} buttons
      * @param {Theme} t
      */
-    function bar({ clock, hasStop, isWorking, line, mark }, buttons, t) {
-        return nestedRow(
-            'chat-bar-row',
-            nestedCard(t, 'bottom')
-                .flex_row()
-                .px(8)
-                .gap(6)
+    function bar({ clock, hasStop, isWorking, line }, buttons, t) {
+        return (
+            h_flex()
+                .id('chat-bar-row')
+                .absolute()
+                .left(12)
+                .right(12)
+                .bottom(0)
+                .h(LEDGE.height)
+                .overflow_hidden()
                 .items_center()
+                .gap(10)
+                .pt(LEDGE.under)
+                .pr(8)
+                .pl(18)
+                .rounded_b(12)
+                .bg(t.band_ground)
+                .border_b(1)
+                .border_l(1)
+                .border_r(1)
+                .border_color(t.band_edge)
+                .on_mouse_down('left', (_event, cx) => cx.stop_propagation())
+                // the strip is cut by the ledge's round foot; its top, as tall again, lies under the quill
                 .child(
-                    h_flex()
-                        .flex_1()
-                        .min_w(0)
-                        .h(26)
-                        .gap(8)
-                        .items_center()
-                        .text_size(12)
-                        .text_color(t.muted)
+                    div()
+                        .absolute()
+                        .left(0)
+                        .top(-LEDGE.height)
                         .child(
-                            mark === 'spinner'
-                                ? div()
-                                      .size(7)
-                                      .mx(1.5)
-                                      .flex_none()
-                                      .rounded_full()
-                                      .bg(t.muted)
-                                      .loop('opacity', {
-                                          from: 0.3,
-                                          period: 2000,
-                                          to: 1,
-                                      })
-                                : div()
-                                      .size(10)
-                                      .flex_none()
-                                      .rounded_full()
-                                      .border(1)
-                                      .border_color(t.dim),
-                        )
-                        .child(
-                            div()
-                                .id('chat-bar-line')
-                                .flex_1()
-                                .min_w(0)
-                                .truncate()
-                                .text_color(isWorking ? t.foreground : t.muted)
-                                .tooltip(line.replaceAll('**', ''))
-                                // a wait is markdown, its fleet names bold (FRM-618:W41)
-                                .child(
-                                    isWorking
-                                        ? line
-                                        : div()
-                                              .h(18)
-                                              .overflow_hidden()
-                                              .child(
-                                                  TextView.markdown(
-                                                      'chat-bar-wait',
-                                                      line,
-                                                  )
-                                                      .font_family(sans())
-                                                      .text_color(t.muted),
-                                              ),
-                                ),
-                        )
-                        .when(clock !== null, (el) =>
-                            el.child(
-                                div()
-                                    .flex_none()
-                                    .text_color(t.dim)
-                                    .child(clock ?? ''),
-                            ),
-                        )
-                        .when(hasStop, (el) =>
-                            el.child(
-                                div()
-                                    .id('chat-stop')
-                                    .flex_none()
-                                    .px(10)
-                                    .py(3)
-                                    .rounded(6)
-                                    .bg(t.raised)
-                                    .text_color(t.foreground)
-                                    .cursor_pointer()
-                                    .hover((style) => style.bg(t.border))
-                                    .tooltip("Stop Claude's turn")
-                                    .child('Stop')
-                                    .on_click((_event, cx) => stop(cx)),
+                            cornerStrip(
+                                t,
+                                isWorking ? 'working' : 'idle',
+                                LEDGE.height * 2 - 1,
+                                11,
+                                { breath: null },
                             ),
                         ),
                 )
                 .child(
+                    div()
+                        .id('chat-bar-line')
+                        .flex_1()
+                        .min_w(0)
+                        .truncate()
+                        .text_size(13)
+                        .text_color(t.foreground)
+                        .tooltip(line.replaceAll('**', ''))
+                        // a wait is markdown, its fleet names bold (FRM-618:W41)
+                        .child(
+                            isWorking
+                                ? line
+                                : div()
+                                      .h(18)
+                                      .overflow_hidden()
+                                      .child(
+                                          TextView.markdown(
+                                              'chat-bar-wait',
+                                              line,
+                                          )
+                                              .font_family(sans())
+                                              .text_color(t.muted),
+                                      ),
+                        ),
+                )
+                .when(clock !== null, (el) =>
+                    el.child(
+                        div()
+                            .flex_none()
+                            .text_size(13)
+                            .text_color(t.dim)
+                            .child(clock ?? ''),
+                    ),
+                )
+                .child(
                     h_flex()
                         .flex_none()
-                        .gap(4)
-                        .children(buttons.map((btn) => bandChip(btn, t))),
-                ),
-        ).pb(10);
+                        .gap(6)
+                        .items_center()
+                        .children(buttons.map((btn) => bandChip(btn, t)))
+                        .when(hasStop, (el) =>
+                            el
+                                .child(
+                                    div()
+                                        .flex_none()
+                                        .w(1)
+                                        .h(16)
+                                        .mx(4)
+                                        .bg(
+                                            /** @type {Color} */ (
+                                                `${t.foreground}1f`
+                                            ),
+                                        ),
+                                )
+                                .child(
+                                    h_flex()
+                                        .id('chat-stop')
+                                        .flex_none()
+                                        .h(28)
+                                        .gap(5)
+                                        .px(9)
+                                        .items_center()
+                                        .rounded(8)
+                                        .border(1)
+                                        .border_color(t.input)
+                                        .bg(t.background)
+                                        .text_size(12)
+                                        .text_color(t.foreground)
+                                        .cursor_pointer()
+                                        .hover((style) => style.bg(t.hover))
+                                        .tooltip('Stop the turn')
+                                        .child(svg(ICONS.stop).size(12))
+                                        .child('stop')
+                                        .on_click((_event, cx) => stop(cx)),
+                                ),
+                        ),
+                )
+        );
     }
 
     /**
@@ -625,10 +676,8 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
         age: ageBand,
         /** his settings rows the band reads @param {Record<string, unknown>} values */
         applySettings(values) {
-            meterWarn = {
-                ctx: Number(values['chatter.meter.ctx.warn']),
-                week: Number(values['chatter.meter.week.warn']),
-            };
+            weekWarn = Number(values['chatter.meter.week.warn']);
+            isSideBySide = values['chatter.meters'] === 'side';
             hasAutoWind = values['stash.second-wind-auto'] === true;
         },
         bar,
@@ -706,27 +755,15 @@ async function autoWindDoor(args) {
 /** a layout without the deck reads as shown, so 🚦 offers a hide */
 const isDeckShown = () => !deckNode(layout())?.hidden;
 
-/**
- * a meter as a row of matte cells in a recessed rail, the lit ones in one colour (the old chat's, PK-384)
- * @param {Theme} t @param {number | null} pct @param {Color} fill
- */
-const meterBar = (t, pct, fill) => {
-    const lit = meterCells(pct, METER_CELLS);
-    return h_flex()
-        .h(9)
-        .p(2)
-        .gap(2)
-        .rounded(4)
-        .bg(t.background)
-        .border(1)
-        .border_color(t.border)
-        .children(
-            Array.from({ length: METER_CELLS }, (_, i) =>
-                div()
-                    .flex_1()
-                    .h_full()
-                    .rounded(1)
-                    .bg(i < lit ? fill : t.border),
-            ),
-        );
-};
+// the meters' emoji, as T8 sets them
+/** @type {Record<string, string>} */
+const METER_EMOJI = { '5h': '⛽', ctx: '🧠', week: '🫙' };
+
+/** the rule between side-by-side meters, as T8 draws it @param {Theme} t */
+const meterRule = (t) =>
+    div()
+        .flex_none()
+        .w(1)
+        .h(18)
+        .mx(16)
+        .bg(/** @type {Color} */ (`${t.foreground}29`));

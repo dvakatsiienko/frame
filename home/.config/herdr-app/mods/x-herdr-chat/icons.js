@@ -1,9 +1,13 @@
 // every emoji and glyph the chat draws, in one place: a swap is one line here (FRM-638)
 export const ICONS = {
+    /** the quill's add-a-file button: T11's plus */
+    attach: 'mods/x-herdr-chat/plus.svg',
     /** his message sent, waiting for a turn: T7's single check */
     checkSent: 'mods/x-herdr-chat/check-sent.svg',
     /** his message a turn took, on its dim line: T7's double check */
     checkTaken: 'mods/x-herdr-chat/check-taken.svg',
+    /** the model picker's fold: T11's chevron */
+    chevron: 'mods/x-herdr-chat/chevron-down.svg',
     /** a file a reply names, under the reply */
     file: '📂',
     /** back to the newest message */
@@ -18,6 +22,10 @@ export const ICONS = {
     sendRest: '🛎️',
     /** the send button for a moment after a turn took the words */
     sendTaken: '😋',
+    /** the send button while a turn runs: his words join it cheaply (T11) */
+    sendTurn: '💨',
+    /** the ledge's Stop: T11's square */
+    stop: 'mods/x-herdr-chat/stop.svg',
     /** a run of tool calls, folded (PK-432:W3) */
     tools: '🛠️',
 };

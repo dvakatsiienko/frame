@@ -206,15 +206,16 @@ export const pages = [
                 rows: [
                     {
                         control: {
-                            kind: 'stepper',
-                            max: 95,
-                            min: 30,
-                            step: 5,
-                            unit: '%',
+                            kind: 'choice',
+                            options: [
+                                { label: 'stacked', value: 'stacked' },
+                                { label: 'side by side', value: 'side' },
+                            ],
                         },
-                        default: 60,
-                        key: 'chatter.meter.ctx.warn',
-                        title: '🧠 ctx turns amber at',
+                        default: 'stacked',
+                        key: 'chatter.meters',
+                        title: 'meters',
+                        why: 'the band over the quill: three rows, or one',
                     },
                     {
                         control: {
@@ -226,7 +227,8 @@ export const pages = [
                         },
                         default: 80,
                         key: 'chatter.meter.week.warn',
-                        title: '🫙 week turns amber at',
+                        title: '🫙 week number turns red at',
+                        why: '🧠 turns at the second wind’s lines, ⛽ past the pace',
                     },
                 ],
             },

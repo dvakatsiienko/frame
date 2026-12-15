@@ -32,28 +32,34 @@ export function modelPill(t, model, effort) {
             .text_color(t.muted)
             .tooltip(effort ? `${model}, ${effort} effort` : model)
             .child(model)
-            .when(level > 0, (pill) =>
-                pill.child(
-                    h_flex()
-                        .gap(2.5)
-                        .items_center()
-                        .children(
-                            EFFORT_STEPS.map((_, i) =>
-                                div()
-                                    .size(5)
-                                    .rounded_full()
-                                    .bg(
-                                        i < level
-                                            ? t.foreground
-                                            : /** @type {import('gpui-kit').Color} */ (
-                                                  `${t.foreground}33`
-                                              ),
-                                    ),
-                            ),
-                        ),
-                ),
-            )
+            .when(level > 0, (pill) => pill.child(effortDots(t, effort)))
     );
+}
+
+/**
+ * the effort as five ink dots, filled to its level: the antenna's model pill and the quill's picker (T7, T11)
+ * @param {Record<string, any>} t @param {string | null} effort
+ */
+export function effortDots(t, effort) {
+    const level = effort ? EFFORT_STEPS.indexOf(effort) + 1 : 0;
+    return h_flex()
+        .flex_none()
+        .gap(2.5)
+        .items_center()
+        .children(
+            EFFORT_STEPS.map((_, i) =>
+                div()
+                    .size(5)
+                    .rounded_full()
+                    .bg(
+                        i < level
+                            ? t.foreground
+                            : /** @type {import('gpui-kit').Color} */ (
+                                  `${t.foreground}33`
+                              ),
+                    ),
+            ),
+        );
 }
 
 /**
@@ -176,9 +182,19 @@ export function stateStrip(t, state, { height = '100%' } = {}) {
  * herdr clips a box square, so the strip is painted as the box's own left edge
  * @param {Record<string, any>} t @param {string | null | undefined} state @param {number} height the box's, px
  * @param {number} radius the box's corner, px
+ * @param {{ width?: number, breath?: { from: number, period: number } | null }} [opts] wider than a state's own, or
+ *   a working strip's breath as its board draws it: none where it stands still
  */
-export function cornerStrip(t, state, height, radius) {
-    const width = !state || state === 'idle' ? 2 : 4;
+export function cornerStrip(
+    t,
+    state,
+    height,
+    radius,
+    {
+        width = !state || state === 'idle' ? 2 : 4,
+        breath = { from: 0.35, period: 2000 },
+    } = {},
+) {
     // the corner's curve at each x across the strip: how far down from the top it starts
     const xs = Array.from({ length: width * 2 + 1 }, (_, i) => i / 2);
     const inset = (/** @type {number} */ x) =>
@@ -197,8 +213,12 @@ export function cornerStrip(t, state, height, radius) {
         .flex_none()
         .w(width)
         .h(height)
-        .when(state === 'working', (bar) =>
-            bar.loop('opacity', { from: 0.35, period: 2000, to: 1 }),
+        .when(breath !== null && state === 'working', (bar) =>
+            bar.loop('opacity', {
+                from: breath?.from ?? 0.35,
+                period: breath?.period ?? 2000,
+                to: 1,
+            }),
         )
         .child(
             globalThis.window
@@ -207,45 +227,5 @@ export function cornerStrip(t, state, height, radius) {
                     stateColor(t, state),
                 )
                 .size_full(),
-        );
-}
-
-/**
- * a pearl bar: one meter colour filled to the share, notches every 20 %, a rounded track
- * @param {Record<string, any>} t @param {number} percent @param {'lilac' | 'amber' | 'coral' | 'mint' | 'sea'} hue
- * @param {{ width?: import('gpui-kit').Length, height?: number }} [size]
- */
-export function pearlBar(t, percent, hue, { width = '100%', height = 6 } = {}) {
-    const share = Math.max(0, Math.min(percent, 100));
-    return div()
-        .relative()
-        .flex_1()
-        .min_w(0)
-        .w(width)
-        .h(height)
-        .rounded_full()
-        .overflow_hidden()
-        .bg(t.border)
-        .child(
-            div()
-                .absolute()
-                .left('0px')
-                .top('0px')
-                .h_full()
-                .w(`${share}%`)
-                .rounded_full()
-                // a div fills with one plain colour only: the ramp's full stop
-                .bg(t[`meter_${hue}`] ?? t.dim),
-        )
-        .children(
-            [20, 40, 60, 80].map((at) =>
-                div()
-                    .absolute()
-                    .top('0px')
-                    .left(`${at}%`)
-                    .w('1px')
-                    .h_full()
-                    .bg(t.chrome),
-            ),
         );
 }

@@ -11,8 +11,10 @@ import {
     bandOf,
     bandStatus,
     isIdleStatus,
-    meterCells,
+    isMeterOver,
+    meterMarks,
     meterNumber,
+    meterParts,
     meterTip,
     overrideOf,
     pendingOf,
@@ -362,17 +364,46 @@ describe('the status in the text box’s bottom bar (FRM-610)', () => {
 });
 
 describe('the meters: no words, the numbers in a tooltip (PK-384)', () => {
-    test('a meter fills its cells to the percent, rounded and clamped', () => {
-        expect(meterCells(28, 40)).toBe(11);
-        expect(meterCells(0, 40)).toBe(0);
-        expect(meterCells(100, 40)).toBe(40);
-        expect(meterCells(140, 40)).toBe(40);
-        expect(meterCells(-5, 40)).toBe(0);
-        expect(meterCells(null, 40)).toBe(0);
+    const wind = { must: 55, notice: 45 };
+    const hues = (row: {
+        name: string;
+        pct: number | null;
+        isOver?: boolean;
+    }) => meterParts(row, wind).map((p) => [p.hue, p.from, p.to]);
+
+    test('🧠 turns amber at the heads-up line and coral at the must line', () => {
+        expect(hues({ name: 'ctx', pct: 61 })).toEqual([
+            ['lilac', 0, 45],
+            ['amber', 45, 55],
+            ['coral', 55, 61],
+        ]);
     });
 
-    test('a little use still lights one cell', () => {
-        expect(meterCells(1, 40)).toBe(1);
+    test('⛽ over the pace turns its whole fill coral', () => {
+        expect(hues({ isOver: true, name: '5h', pct: 31 })).toEqual([
+            ['coral', 0, 31],
+        ]);
+    });
+
+    test('an empty or unread meter draws no fill', () => {
+        expect(hues({ name: 'week', pct: 0 })).toEqual([]);
+        expect(hues({ name: 'ctx', pct: null })).toEqual([]);
+    });
+
+    test('🧠 marks the wind lines on the seams, a pixel further left each', () => {
+        expect(meterMarks({ name: 'ctx', pct: 20 }, wind)).toEqual([
+            { at: 45, ink: '9e', shift: -1 },
+            { at: 55, ink: '9e', shift: -2 },
+        ]);
+    });
+
+    test('the number turns red past its own limit', () => {
+        expect(isMeterOver({ name: 'ctx', pct: 61 }, wind, 80)).toBe(true);
+        expect(isMeterOver({ name: 'ctx', pct: 50 }, wind, 80)).toBe(false);
+        expect(isMeterOver({ name: 'week', pct: 80 }, wind, 80)).toBe(true);
+        expect(
+            isMeterOver({ isOver: true, name: '5h', pct: 31 }, wind, 80),
+        ).toBe(true);
     });
 
     test('the week number rounds up as the usage page does, the context to nearest', () => {

@@ -36,20 +36,16 @@ export const effortWord = (level) =>
     level.charAt(0).toUpperCase() + level.slice(1);
 
 /**
- * the picker's trigger, shepherdr's «Opus 5.5 · Medium» (dima's o13, 2026-11-13); a part still landing reads «…»
- * @param {string | null} model @param {string | null} effort
+ * the picker's name, as T11 writes it: the model in lowercase, its effort drawn as dots beside it; a pick still
+ * landing reads «…»
+ * @param {string | null} model
  * @param {{ kind: string, value: string } | null} pending the shown thread's pick in flight
  */
-export function pickerLabel(model, effort, pending) {
-    const m =
-        pending?.kind === 'model' ? `${pending.value}…` : (model ?? 'Model');
-    const e =
-        pending?.kind === 'effort'
-            ? `${effortWord(pending.value)}…`
-            : effort
-              ? effortWord(effort)
-              : 'Effort';
-    return `${m} · ${e}`;
+export function pickerName(model, pending) {
+    const name = (
+        pending?.kind === 'model' ? pending.value : (model ?? 'model')
+    ).toLowerCase();
+    return pending ? `${name}…` : name;
 }
 
 /**

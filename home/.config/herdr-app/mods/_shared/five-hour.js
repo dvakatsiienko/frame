@@ -5,7 +5,7 @@ const FIVE_HOUR_MS = 5 * 3600 * 1000;
 // the shared key x-herdr-status's usage popup sets as it closes, for the ⛽ pill that opens it (x-herdr-fleet-stats)
 export const USAGE_CLOSED_AT = 'status.usage-closed-at';
 
-/** @typedef {{ pct: number, gap: number | null, resetsIn: number | null }} FiveHour */
+/** @typedef {{ pct: number, pace: number | null, gap: number | null, resetsIn: number | null }} FiveHour `pace`: the share of the window gone, where ⛽'s jellyfish rides */
 
 /**
  * the pace is the share of the window gone (x-mod-stash's `paceOf`), the gap how far used runs ahead of it; a window
@@ -18,7 +18,7 @@ export function fiveHourOf(file, now) {
     const resetsAt =
         typeof w.resets_at === 'number' ? w.resets_at * 1000 : null;
     if (resetsAt !== null && resetsAt <= now)
-        return { gap: null, pct: 0, resetsIn: null };
+        return { gap: null, pace: null, pct: 0, resetsIn: null };
     const pace =
         resetsAt === null
             ? null
@@ -30,6 +30,7 @@ export function fiveHourOf(file, now) {
               );
     return {
         gap: pace === null ? null : Math.round(w.used_percentage - pace),
+        pace,
         pct: w.used_percentage,
         // whole minutes, the unit ⏳ shows: a raw ms count changes every tick and redraws each one
         resetsIn:

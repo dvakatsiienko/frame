@@ -155,6 +155,8 @@ export default class Chat extends View {
     quill = createQuill({
         column: () => this.list.column(),
         flash: (note, ms, cx) => this.flashNote(note, cx, ms),
+        isReduced: () => this.quillMini.isReduced(),
+        isTurnRunning: () => !this.band.isIdle(),
         leave: (cx) => this.leaveQuill(cx),
         messages: () =>
             this.model.rows
@@ -760,8 +762,12 @@ export default class Chat extends View {
                     el.child(this.blocked.view(t)),
                 )
                 .child(this.band.view(drawn.band, t))
-                .child(this.quill.view(t) ?? div())
-                .child(this.band.bar(drawn.bar, drawn.band.buttons, t))
+                .child(
+                    this.quill.view(
+                        t,
+                        this.band.bar(drawn.bar, drawn.band.buttons, t),
+                    ) ?? div(),
+                )
                 // find floats over the list, so opening it moves no message (dima, 18:39)
                 .when(this.findBar.find.state.isOpen, (el) =>
                     el.child(this.findBar.view(t)),

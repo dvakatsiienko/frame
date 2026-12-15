@@ -3,18 +3,20 @@
 // quill.js
 
 import { Textarea, TextareaState, h_flex, v_flex } from 'gpui-base';
-import { div } from 'gpui-kit';
+import { div, svg } from 'gpui-kit';
 import { appHome } from 'herdr';
 
 import { chooseFiles, isImagePath } from './attach.js';
 import { readClipboard } from './attach-files.js';
 import { attachRow } from './attach-row.js';
 import { createAttachments } from './attachments.js';
+import { LEDGE } from './band.js';
 import { focusBorder } from './focus-ring.js';
 import { ICONS } from './icons.js';
 import { enterHoldStep } from './joins.js';
 import { createKeyPress } from './keypress.js';
 import { pastedText } from './lists.js';
+import { cornerStrip } from './parts.js';
 import { createQuills } from './quill.js';
 import { submitted } from './send.js';
 import {
@@ -28,6 +30,7 @@ import { createSlashMenu, listedSkills, menuNames } from './slash.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
 /** @typedef {import('./chat-types.js').Theme} Theme */
+/** @typedef {import('./chat-types.js').Color} Color */
 
 export const QUILL_ENTER = 'x_herdr_chat_quill_enter';
 // Tab and shift-Tab in the quill go to orbit's first and last steer box, never herdr's hidden stops (FRM-620 slice 5c)
@@ -35,7 +38,8 @@ const QUILL_TAB = 'x_herdr_chat_quill_tab';
 const QUILL_BACK = 'x_herdr_chat_quill_back';
 // Esc in the quill closes the open viewer, else hands the keyboard back to the chat, as a press outside it does
 const QUILL_ESCAPE = 'x_herdr_chat_quill_escape';
-const SEND_SIZE = 28;
+// T11's bell: 44 × 28, its working strip 5 px
+const BELL = { h: 28, strip: 5, w: 44 };
 // how long a paste's «nothing there» note stays
 const PASTE_NOTE_MS = 6000;
 const NO_IMAGE = 'No image on the clipboard';
@@ -67,10 +71,12 @@ const ATTACH_IO = {
  *   tab: ReturnType<typeof import('./tab-loop.js').createTabMember>,
  *   pressEscape: (cx: Context) => void,
  *   leave: (cx: Context) => void,
+ *   isTurnRunning: () => boolean,
+ *   isReduced: () => boolean,
  * }} deps the shown thread's transcript, the chat's column width, the pickers drawn in the quill, the send path, the
  *   picture viewer, the note under the quill (said, or shown for a while), and the thread's messages as written, where a
  *   paste finds its list markers, the chat's seat in the Tab loop, and Esc in the quill, and the keyboard leaving it
- *   on a press outside
+ *   on a press outside, whether the shown thread runs a turn, and whether reduce motion is on
  */
 export function createQuill({
     shownFile,
@@ -84,6 +90,8 @@ export function createQuill({
     tab,
     pressEscape,
     leave,
+    isTurnRunning,
+    isReduced,
 }) {
     /** the box: herdr draws its text itself, so a key typed in it draws nothing of ours; made at start @type {import('gpui-base').TextareaState | null} */
     let box = null;
@@ -226,11 +234,12 @@ export function createQuill({
     }
 
     /**
-     * his text box, in the list's column
+     * his text box, in the list's column, the ledge under it
      * @param {import('gpui-base').TextareaState} box
      * @param {Theme} t
+     * @param {ReturnType<typeof div> | null} ledge
      */
-    function quill(box, t) {
+    function quill(box, t, ledge) {
         return (
             h_flex()
                 .id('chat-quill-row')
@@ -238,92 +247,120 @@ export function createQuill({
                 .flex_none()
                 .justify_center()
                 .px(18)
+                .pb(10)
                 // opened as a window, a press herdr is not told to keep drags it: only the head row moves it
                 .on_mouse_down('left', (_event, cx) => cx.stop_propagation())
                 .child(
+                    // the ledge is drawn first, so the quill lies over its top 10 px as T11's does
                     div()
                         .w_full()
                         .max_w(column())
                         .relative()
-                        .px(14)
-                        .pt(12)
-                        // the send button sits in the card's bottom right corner, the text keeps clear of it
-                        .pb(SEND_SIZE + 12)
-                        .rounded(12)
-                        .bg(t.background)
-                        .border(1)
-                        .border_color(focusBorder(isQuillFocused, t, t.border))
-                        .key_context('XChatQuill')
-                        // Enter runs the send button's hold (FRM-628 W12): a tap joins on its release, a hold fills
-                        // the disc and pushes; its repeats keep the one hold going
-                        .on_action(QUILL_TAB, () => tabFromQuill(false))
-                        .on_action(QUILL_BACK, () => tabFromQuill(true))
-                        .on_action(QUILL_ESCAPE, (_event, cx) =>
-                            pressEscape(cx),
+                        .when(ledge !== null, (el) =>
+                            el
+                                .pb(LEDGE.height - LEDGE.under)
+                                .child(ledge ?? div()),
                         )
-                        .on_mouse_down_out((_event, cx) => {
-                            if (isQuillFocused) leave(cx);
-                        })
-                        .on_action(QUILL_ENTER, (_event, cx) => {
-                            if (quillKeys.pressed() === 'act')
-                                sendPath().press(box, cx, 'enter');
-                        })
-                        // the box never tells Enter's key-down (FRM-628 round 2 trace): its key-up ends a press
-                        .on_key_up((e, cx) => {
-                            if (e.key !== 'enter') return;
-                            quillKeys.released();
-                            const event = enterHoldStep(
-                                sendPath().hold(),
-                                'keyUp',
-                            );
-                            if (event) sendPath().holdStep(box, event, cx);
-                        })
-                        .on_modifiers_changed((e) => {
-                            if (!e.modifiers.platform)
-                                quillKeys.modifiersReleased();
-                        })
-                        .child(slashList(t))
-                        .child(attachmentsRow(t))
-                        // while the / menu shows, its keys come before the box's own
+                        .child(quillCard(box, t)),
+                )
+        );
+    }
+
+    /**
+     * the quill as T11 draws it: the words, then a row of the add-a-file button and, at the right, the picker and the
+     * bell; holding the keyboard, its edge turns ink with a 3 px halo
+     * @param {import('gpui-base').TextareaState} box
+     * @param {Theme} t
+     */
+    function quillCard(box, t) {
+        return (
+            v_flex()
+                .w_full()
+                .relative()
+                .gap(4)
+                .pt(9)
+                .pr(10)
+                .pb(8)
+                .pl(16)
+                .rounded(12)
+                .bg(t.background)
+                .border(1)
+                .border_color(focusBorder(isQuillFocused, t, t.border))
+                .when(isQuillFocused, (el) =>
+                    el.child(
+                        div()
+                            .absolute()
+                            .top(-4)
+                            .left(-4)
+                            .right(-4)
+                            .bottom(-4)
+                            .rounded(15)
+                            .border(3)
+                            .border_color(
+                                /** @type {Color} */ (`${t.foreground}14`),
+                            ),
+                    ),
+                )
+                .key_context('XChatQuill')
+                // Enter runs the send button's hold (FRM-628 W12): a tap joins on its release, a hold fills
+                // the disc and pushes; its repeats keep the one hold going
+                .on_action(QUILL_TAB, () => tabFromQuill(false))
+                .on_action(QUILL_BACK, () => tabFromQuill(true))
+                .on_action(QUILL_ESCAPE, (_event, cx) => pressEscape(cx))
+                .on_mouse_down_out((_event, cx) => {
+                    if (isQuillFocused) leave(cx);
+                })
+                .on_action(QUILL_ENTER, (_event, cx) => {
+                    if (quillKeys.pressed() === 'act')
+                        sendPath().press(box, cx, 'enter');
+                })
+                // the box never tells Enter's key-down (FRM-628 round 2 trace): its key-up ends a press
+                .on_key_up((e, cx) => {
+                    if (e.key !== 'enter') return;
+                    quillKeys.released();
+                    const event = enterHoldStep(sendPath().hold(), 'keyUp');
+                    if (event) sendPath().holdStep(box, event, cx);
+                })
+                .on_modifiers_changed((e) => {
+                    if (!e.modifiers.platform) quillKeys.modifiersReleased();
+                })
+                .child(slashList(t))
+                .child(attachmentsRow(t))
+                // while the / menu shows, its keys come before the box's own
+                .child(
+                    div()
+                        .w_full()
+                        .when(slashShown().list.length > 0, (el) =>
+                            el.key_context('ChatSlash'),
+                        )
+                        .on_action('x_herdr_chat_slash_down', (_e, cx) =>
+                            slashKey('down', cx),
+                        )
+                        .on_action('x_herdr_chat_slash_up', (_e, cx) =>
+                            slashKey('up', cx),
+                        )
+                        .on_action('x_herdr_chat_slash_fill', (_e, cx) =>
+                            slashKey('fill', cx),
+                        )
+                        .on_action('x_herdr_chat_slash_close', (_e, cx) =>
+                            slashKey('close', cx),
+                        )
+                        .child(Textarea.new(box)),
+                )
+                .child(
+                    h_flex()
+                        .items_center()
+                        .gap(6)
+                        .ml(-6)
+                        .child(attachButton(t))
                         .child(
-                            div()
-                                .w_full()
-                                .when(slashShown().list.length > 0, (el) =>
-                                    el.key_context('ChatSlash'),
-                                )
-                                .on_action(
-                                    'x_herdr_chat_slash_down',
-                                    (_e, cx) => slashKey('down', cx),
-                                )
-                                .on_action('x_herdr_chat_slash_up', (_e, cx) =>
-                                    slashKey('up', cx),
-                                )
-                                .on_action(
-                                    'x_herdr_chat_slash_fill',
-                                    (_e, cx) => slashKey('fill', cx),
-                                )
-                                .on_action(
-                                    'x_herdr_chat_slash_close',
-                                    (_e, cx) => slashKey('close', cx),
-                                )
-                                .child(Textarea.new(box)),
-                        )
-                        .child(
-                            div()
-                                .absolute()
-                                .left(8)
-                                .bottom(10)
-                                .child(attachButton(t)),
-                        )
-                        .child(
-                            // the picker sits left of send, as shepherdr's does
-                            div()
-                                .absolute()
-                                .right(8 + SEND_SIZE + 6)
-                                .bottom(10)
-                                .child(pickersView(t)),
-                        )
-                        .child(sendButton(box, t)),
+                            h_flex()
+                                .ml_auto()
+                                .items_center()
+                                .gap(8)
+                                .child(pickersView(t))
+                                .child(sendButton(box, t)),
+                        ),
                 )
         );
     }
@@ -361,21 +398,21 @@ export function createQuill({
     function attachButton(t) {
         return div()
             .id('chat-attach')
-            .size(24)
+            .size(28)
+            .flex_none()
             .flex()
             .items_center()
             .justify_center()
-            .rounded_full()
-            .text_size(16)
+            .rounded(6)
             .text_color(t.muted)
             .cursor_pointer()
-            .hover((s) => s.bg(t.raised).text_color(t.foreground))
-            .tooltip('Attach files')
+            .hover((s) => s.bg(t.hover).text_color(t.foreground))
+            .tooltip('Add a file')
             .on_click((_e, cx) => {
                 const file = shownFile();
                 cx.spawn(async (cx) => addFiles(await chooseFiles(), cx, file));
             })
-            .child('+');
+            .child(svg(ICONS.attach).size(15));
     }
 
     /** what waits over the quill, drawn as every attach row is (attach-row.js) @param {Theme} t */
@@ -409,51 +446,80 @@ export function createQuill({
      */
     function sendButton(box, t) {
         const mark = sendPath().magic.markOf(shownFile());
-        const icon = !mark
-            ? ICONS.sendRest
-            : mark.state === 'joined'
-              ? ICONS.sendTaken
-              : ICONS.sendReady;
-        return div()
-            .id('chat-send')
-            .absolute()
-            .right(8)
-            .bottom(8)
-            .size(SEND_SIZE)
-            .rounded(SEND_SIZE / 2)
-            .flex()
-            .items_center()
-            .justify_center()
-            .overflow_hidden()
-            .bg(t.raised)
-            .text_size(13)
-            .cursor_pointer()
-            .hover((style) => style.bg(t.border))
-            .tooltip(
-                mark?.state === 'pending'
-                    ? 'Take it back (Enter), hold to send now'
-                    : 'Join the turn (Enter), hold to send now (⌘Enter)',
-            )
-            .on_mouse_down('left', (_event, cx) => sendPath().press(box, cx))
-            .on_mouse_up('left', (_event, cx) =>
-                sendPath().holdStep(box, 'release', cx),
-            )
-            .on_hover((isOver, cx) => {
-                if (!isOver) sendPath().holdStep(box, 'cancel', cx);
-            })
-            .when(sendPath().holdFill() > 0, (el) =>
-                // a disc grows from the centre while the hold runs
-                el.child(
-                    div()
-                        .absolute()
-                        .left((SEND_SIZE / 2) * (1 - sendPath().holdFill()))
-                        .top((SEND_SIZE / 2) * (1 - sendPath().holdFill()))
-                        .size(SEND_SIZE * sendPath().holdFill())
-                        .rounded(SEND_SIZE / 2)
-                        .bg(t.accent),
-                ),
-            )
-            .child(div().relative().child(icon));
+        const isTurn = !mark && isTurnRunning();
+        const icon = mark
+            ? mark.state === 'joined'
+                ? ICONS.sendTaken
+                : ICONS.sendReady
+            : isTurn
+              ? ICONS.sendTurn
+              : ICONS.sendRest;
+        const fill = sendPath().holdFill();
+        return (
+            div()
+                .id('chat-send')
+                .relative()
+                .flex_none()
+                .w(BELL.w)
+                .h(BELL.h)
+                .rounded(8)
+                .border(1)
+                .border_color(t.solid)
+                .bg(t.solid)
+                .flex()
+                .items_center()
+                .justify_center()
+                .overflow_hidden()
+                .cursor_pointer()
+                .hover((style) => style.opacity(0.85))
+                .tooltip(
+                    mark?.state === 'pending'
+                        ? 'Take it back (Enter), hold to send now'
+                        : isTurn
+                          ? 'Your words join the running turn (Enter), hold to send now (⌘Enter)'
+                          : 'Join the turn (Enter), hold to send now (⌘Enter)',
+                )
+                .on_mouse_down('left', (_event, cx) =>
+                    sendPath().press(box, cx),
+                )
+                .on_mouse_up('left', (_event, cx) =>
+                    sendPath().holdStep(box, 'release', cx),
+                )
+                .on_hover((isOver, cx) => {
+                    if (!isOver) sendPath().holdStep(box, 'cancel', cx);
+                })
+                // a hold fills the bell with the working blue, left to right, until it sends
+                .when(fill > 0, (el) =>
+                    el.child(
+                        div()
+                            .absolute()
+                            .left(0)
+                            .top(0)
+                            .h_full()
+                            .w(`${Math.round(fill * 100)}%`)
+                            .bg(t.working),
+                    ),
+                )
+                // T11: mid-turn the working strip breathes on the bell's left edge; with reduce motion on it stands still
+                .when(isTurn && fill === 0, (el) =>
+                    el.child(
+                        div()
+                            .absolute()
+                            .left(0)
+                            .top(0)
+                            .child(
+                                cornerStrip(t, 'working', BELL.h - 2, 7, {
+                                    breath: isReduced()
+                                        ? null
+                                        : { from: 0.3, period: 1800 },
+                                    width: BELL.strip,
+                                }),
+                            ),
+                    ),
+                )
+                // herdr draws an emoji a fifth larger than a browser: 11.7 draws T11's 14
+                .child(div().relative().text_size(11.7).child(icon))
+        );
     }
 
     /** the thread's skill listing, wherever its line is read: the tail or an earlier page @param {string[]} lines */
@@ -576,6 +642,7 @@ export function createQuill({
         showDraft,
         start,
         /** @param {Theme} t */
-        view: (t) => (box ? quill(box, t) : null),
+        /** @param {Theme} t @param {ReturnType<typeof div> | null} [ledge] the ledge under it, drawn first */
+        view: (t, ledge = null) => (box ? quill(box, t, ledge) : null),
     };
 }

@@ -5,7 +5,7 @@ import {
     effortKey,
     isPickWaiting,
     pickTaken,
-    pickerLabel,
+    pickerName,
     slideEffort,
 } from './effort.js';
 
@@ -81,31 +81,18 @@ describe('slideEffort', () => {
     });
 });
 
-describe("the picker trigger reads like shepherdr's (dima's o13)", () => {
-    test('the model and the capitalised effort', () => {
-        expect(pickerLabel('Opus 5.5', 'medium', null)).toBe(
-            'Opus 5.5 · Medium',
+describe('the picker names the model as T11 does', () => {
+    test('the model reads in lowercase', () => {
+        expect(pickerName('Opus 5.5', null)).toBe('opus 5.5');
+    });
+
+    test('a pick still landing reads with «…»', () => {
+        expect(
+            pickerName('Opus 5.5', { kind: 'model', value: 'Haiku 5.5' }),
+        ).toBe('haiku 5.5…');
+        expect(pickerName('Opus 5.5', { kind: 'effort', value: 'high' })).toBe(
+            'opus 5.5…',
         );
-        expect(pickerLabel('Opus 5.5', 'xhigh', null)).toBe('Opus 5.5 · Xhigh');
-    });
-
-    test('a part still landing reads with «…»', () => {
-        expect(
-            pickerLabel('Opus 5.5', 'medium', {
-                kind: 'effort',
-                value: 'high',
-            }),
-        ).toBe('Opus 5.5 · High…');
-        expect(
-            pickerLabel('Opus 5.5', 'medium', {
-                kind: 'model',
-                value: 'Haiku 5.5',
-            }),
-        ).toBe('Haiku 5.5… · Medium');
-    });
-
-    test('an unknown part names itself', () => {
-        expect(pickerLabel(null, null, null)).toBe('Model · Effort');
     });
 });
 

@@ -212,7 +212,7 @@ export const MINI_HEIGHT = 28;
 /**
  * a mini row (FRM-591 C, dima's «rows: mini»): the strip, the name cut, the idle time, a short context bar and its number
  * @param {{ t: Record<string, any>, name: string, isQuiet: boolean, state: string, idle: string | null,
- *   context: number | null, wind: import('./details.js').Wind }} row
+ *   context: number | null, wind: import('./wind-lines.js').Wind }} row
  * @returns {(el: NativeElement) => NativeElement}
  */
 export function miniBody({ t, name, isQuiet, state, idle, context, wind }) {

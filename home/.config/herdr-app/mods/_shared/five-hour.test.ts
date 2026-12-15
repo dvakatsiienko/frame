@@ -40,6 +40,7 @@ describe('the 5h pace beside the window', () => {
         });
         expect(fiveHourOf(passed, NOW)).toEqual({
             gap: null,
+            pace: null,
             pct: 0,
             resetsIn: null,
         });
