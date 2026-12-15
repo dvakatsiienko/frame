@@ -1,10 +1,12 @@
 ---
 id: PK-499
-title: 'recipes: move the not-yet-cooked ones into a test-drive folder'
+title: >-
+  recipes: too many, optimize them; first move the not-yet-cooked ones into a
+  test-drive folder
 status: open
 assignee: []
 created_date: '2026-12-15T10:10:25Z'
-updated_date: '2026-12-15T10:10:34Z'
+updated_date: '2026-12-15T10:11:36Z'
 labels:
   - s
 dependencies: []
