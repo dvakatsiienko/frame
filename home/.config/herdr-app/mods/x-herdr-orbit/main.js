@@ -131,6 +131,21 @@ function forgetPasted(paths) {
 // how long a press given up by time says so: long enough to be seen when he looks back at the board
 const GIVEN_UP_NOTE_MS = 30 * 1000;
 
+/**
+ * a press that never reached its thread, in T11's words («could not reach 🔧 herdr codie: its thread is closed»), never
+ * the raw error
+ * @param {string} name @param {unknown} err
+ */
+export function notSent(name, err) {
+    const said = err instanceof Error ? err.message : String(err);
+    const why = /permission denied|read-only/i.test(said)
+        ? 'its tick file is locked'
+        : /no space/i.test(said)
+          ? 'the disk is full'
+          : 'its tick file could not be written';
+    return `could not reach ${name}: ${why}`;
+}
+
 export default class Deck extends View {
     /** the asker under the pointer, which ⌘⇧K ticks first @type {{ at: number, sid: string } | null} */
     hover = null;
@@ -627,7 +642,7 @@ export default class Deck extends View {
         } catch (err) {
             this.pressStep(key, {
                 at,
-                reason: `not sent: ${err instanceof Error ? err.message : err}`,
+                reason: notSent(s.name, err),
                 type: 'writeFailed',
             });
         }
@@ -738,7 +753,7 @@ export default class Deck extends View {
             for (const a of takes)
                 this.pressStep(`${s.sid}:${a.id}`, {
                     at,
-                    reason: `tick all not sent: ${err instanceof Error ? err.message : err}`,
+                    reason: notSent(s.name, err),
                     type: 'writeFailed',
                 });
         }

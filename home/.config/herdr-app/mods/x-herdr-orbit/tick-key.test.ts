@@ -102,7 +102,7 @@ vi.stubGlobal('localStorage', {
 
 const { CHAT_SHOWN, DECK_TOGGLED } = await import('../_shared/chat-asks.js');
 const { PIDS_KEY } = await import('./orbit-order.js');
-const { default: Deck } = await import('./main.js');
+const { default: Deck, notSent } = await import('./main.js');
 
 const cx: Record<string, unknown> = {
     bind_keys: () => {},
@@ -240,4 +240,17 @@ test('look and test cards of one sender draw under its one heading', () => {
     expect(deck.words().filter((w) => w === 'thread clio')).toEqual([
         'thread clio',
     ]);
+});
+
+test.each([
+    [
+        new Error('`herdr.writeTextFile`: Permission denied (os error 13)'),
+        'its tick file is locked',
+    ],
+    [new Error('No space left on device (os error 28)'), 'the disk is full'],
+    ['mkdir exited 1', 'its tick file could not be written'],
+])('a press that failed on «%s» says it in plain words', (err, why) => {
+    expect(notSent('🔧 herdr codie', err)).toBe(
+        `could not reach 🔧 herdr codie: ${why}`,
+    );
 });
