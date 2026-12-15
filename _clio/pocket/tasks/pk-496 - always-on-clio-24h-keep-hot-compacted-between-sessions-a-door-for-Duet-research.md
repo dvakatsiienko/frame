@@ -6,7 +6,7 @@ title: >-
 status: done
 assignee: []
 created_date: '2026-12-13T12:47:11Z'
-updated_date: '2026-12-15T14:20:55Z'
+updated_date: '2026-12-15T14:21:01Z'
 labels:
   - s
 dependencies: []
@@ -78,4 +78,6 @@ PK-496:W16 (2026-12-15 00:17, dima): in the morning you report how many tokens y
 
 ticket: FRM-754
 close: folded into FRM-754 as a someday ticket on dima's 16:17 word
+
+close: PK-496:W1–W17 moved to FRM-754 as FRM-754:W1–W17, his 16:17 words joined as W18–W19
 <!-- SECTION:NOTES:END -->
