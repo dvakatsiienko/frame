@@ -6,7 +6,7 @@ title: >-
 status: done
 assignee: []
 created_date: '2026-12-01T10:12:05Z'
-updated_date: '2026-12-15T14:58:38Z'
+updated_date: '2026-12-15T14:58:49Z'
 labels:
   - xs
 dependencies: []
@@ -37,4 +37,6 @@ kept: 2026-12-08 — rides the tilde cut grill (main f214, later: dima)
 kept: 2026-12-14 — his topic for the full boot after the Monday reset; the week's usage is spent tonight
 
 16:58 close: PK-477:W1 answered by dima 15 Dec 12:47–12:49: tilde is the lane coordinator, clio stays a full coordinator and runs any lane herself when tilde is absent (rules/fleet-identity.md)
+
+close: PK-477:W1 answered by dima 15 Dec 12:47: clio stays a full coordinator beside tilde
 <!-- SECTION:NOTES:END -->
