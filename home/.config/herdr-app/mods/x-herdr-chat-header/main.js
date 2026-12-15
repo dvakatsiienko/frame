@@ -25,6 +25,7 @@ import {
     pressOf,
     shownPanelIn,
 } from './header-model.js';
+import { hinted } from './hint.js';
 import { createPopupToggle } from './popup-toggle.js';
 import { SIZE, sans } from './ui-type.js';
 
@@ -225,31 +226,31 @@ function statusMark(t, status) {
  * @param {Theme} t @param {Control} c @param {string} paneId @param {(e: any, cx: any) => void} onClick
  */
 function controlButton(t, c, paneId, onClick) {
-    return (
-        h_flex()
-            .id(`head-${c.kind}-${paneId}`)
-            .h(26)
-            .when(c.hasText, (el) => el.px(8).gap(6).text_size(SIZE.secondary))
-            .when(!c.hasText, (el) => el.w(26).justify_center())
-            .flex_none()
-            .items_center()
-            .rounded(6)
-            .cursor_pointer()
-            .text_color(c.isOn ? t.foreground : t.muted)
-            .when(c.isOn, (el) => el.bg(t.selected))
-            .hover((s) =>
-                s.bg(c.isOn ? t.selected : t.hover).text_color(t.foreground),
-            )
-            .when(!c.hasText, (el) => el.tooltip(c.label))
-            // search acts on the press, while the chat's find, closing on that same press outside it, still reads open:
-            // a click would land after the close and open it again
-            .when(c.kind === 'search', (el) =>
-                el.on_mouse_down('left', onClick),
-            )
-            .when(c.kind !== 'search', (el) => el.on_click(onClick))
-            .child(svg(c.icon).size(15))
-            .when(c.hasText, (el) => el.child(c.label))
-    );
+    const button = h_flex()
+        .id(`head-${c.kind}-${paneId}`)
+        .h(26)
+        .when(c.hasText, (el) => el.px(8).gap(6).text_size(SIZE.secondary))
+        .when(!c.hasText, (el) => el.w(26).justify_center())
+        .flex_none()
+        .items_center()
+        .rounded(6)
+        .cursor_pointer()
+        .text_color(c.isOn ? t.foreground : t.muted)
+        .when(c.isOn, (el) => el.bg(t.selected))
+        .hover((s) =>
+            s.bg(c.isOn ? t.selected : t.hover).text_color(t.foreground),
+        )
+        .when(!c.hasText && !c.keys, (el) => el.tooltip(c.label))
+        // search acts on the press, while the chat's find, closing on that same press outside it, still reads open:
+        // a click would land after the close and open it again
+        .when(c.kind === 'search', (el) => el.on_mouse_down('left', onClick))
+        .when(c.kind !== 'search', (el) => el.on_click(onClick))
+        .child(svg(c.icon).size(15))
+        .when(c.hasText, (el) => el.child(c.label));
+    // a hint with its hotkey is our card, the key as caps (FRM-591, exit line 4)
+    return c.keys && !c.hasText
+        ? hinted(t, `head-${c.kind}-${paneId}-hint`, button, [c.label, c.keys])
+        : button;
 }
 
 /**

@@ -136,7 +136,7 @@ export function createMessageRows(deps) {
                 .py(10)
                 .text_xs()
                 .text_color(t.muted)
-                .child('Start of thread');
+                .child('start of thread');
         const { hits, isOpen } = deps.find().state;
         const base = row.id.replace(/#.*$/, '');
         const hit = !isOpen

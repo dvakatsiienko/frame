@@ -3,6 +3,8 @@
     "shared": [
         "chat-asks.js",
         "close-press.js",
+        "hint.js",
+        "parts.js",
         "popup-toggle.js",
         "ui-type.js"
     ],

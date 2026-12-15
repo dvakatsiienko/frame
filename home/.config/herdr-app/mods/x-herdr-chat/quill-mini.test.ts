@@ -6,6 +6,7 @@ vi.mock('herdr', () => ({
     // reduce motion is off: macOS has no key for it
     exec: vi.fn(async () => ({ code: 1, stdout: '' })),
     settings: () => ({ zoom: at.zoom }),
+    shared: () => null,
 }));
 vi.mock('gpui-kit', () => ({ div: make }));
 vi.mock('gpui-base', () => ({
@@ -377,9 +378,9 @@ describe('its keys (A5)', () => {
         w.type('mine');
         w.press(ENTER);
         await settle();
-        expect(w.words()).toContain(
-            'Joins are off for this thread: ⌘Enter sends it now',
-        );
+        // ⌘ and ⏎ draw as caps between the words
+        expect(w.words()).toContain('joins are off for this thread:');
+        expect(w.words()).toContain('sends it now');
         expect([w.said.sent, w.rows()]).toEqual([[], '']);
     });
 

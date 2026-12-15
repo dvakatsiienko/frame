@@ -167,9 +167,9 @@ export class Picker {
 
     const row = (r) => {
       if (r.kind === "head") {
-        // the space's mark sits on the rows' left edge, its name bold, 1 px over the rows' 13 (dima, 16:59)
+        // T11: rows sit 6 px in, the card's own padding; the space's mark sits on the rows' left edge, its name bold, 1 px over the rows' 13 (dima, 16:59)
         return h_flex()
-          .px(4)
+          .px(0)
           .pt(8)
           .pb(2)
           .gap(8)
@@ -201,7 +201,7 @@ export class Picker {
         const label = r.kind === "new" ? "new tab" : r.machine ? `new space on ${r.machine}` : "new space";
         return h_flex()
           .id(r.kind === "new" ? "pk-new" : `pk-space-${r.machine ?? "here"}`)
-          .mx(4)
+          .mx(0)
           .when(r.kind === "new", (el) => el.mt(4))
           .px(10)
           .h(32)
@@ -221,7 +221,7 @@ export class Picker {
         .id(`pk-${r.ctx.id}`)
         .relative()
         .overflow_hidden()
-        .mx(4)
+        .mx(0)
         .pl(14)
         .pr(10)
         .h(32)
@@ -260,9 +260,12 @@ export class Picker {
         cx.notify();
       })
       .child(
-        h_flex().h(32).flex_none().mt(2).mx(2).mb(4).px(10).gap(8).items_center().rounded(8).border_1().border_color(t.foreground).bg(t.popover)
-          .child(svg("mods/workspace-chrome/search.svg").size(14).text_color(t.dim))
-          .child(Input.new(this.input).flex_1().h_full().text_size(13).text_color(t.foreground)),
+        // T11: the field's ring, 3 px of ink at 8 % round its edge as the board's box-shadow draws it, off the layout
+        div().flex_none().mt(-1).mx(-1).mb(1).rounded(11).border(3).border_color(`${t.foreground}14`).child(
+          h_flex().h(32).px(10).gap(8).items_center().rounded(8).border_1().border_color(t.foreground).bg(t.popover)
+            .child(svg("mods/workspace-chrome/search.svg").size(14).text_color(t.dim))
+            .child(Input.new(this.input).flex_1().h_full().text_size(13).text_color(t.foreground)),
+        ),
       )
       .child(
         v_flex()

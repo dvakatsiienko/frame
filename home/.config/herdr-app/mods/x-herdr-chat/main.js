@@ -720,7 +720,7 @@ export default class Chat extends View {
                     .justify_between()
                     .items_center()
                     .border_color(t.border)
-                    .child(div().text_color(t.muted).child('The new chat'))
+                    .child(div().text_color(t.muted).child('the new chat'))
                     .child(
                         div()
                             .id('chat-close')
@@ -728,7 +728,7 @@ export default class Chat extends View {
                             .py(3)
                             .rounded(6)
                             .bg(t.raised)
-                            .child('Close')
+                            .child('close')
                             .on_click(() => closeOverlay(overlay)),
                     ),
             );

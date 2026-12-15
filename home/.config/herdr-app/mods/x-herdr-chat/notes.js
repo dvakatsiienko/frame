@@ -34,7 +34,7 @@ import { sidOf } from './thread.js';
 /** @typedef {import('./magic.js').Joins} Joins what the thread's state lists of its joins */
 
 export const NOTES = 'notes:';
-export const JOINS_OFF = 'Joins are off for this thread: ⌘Enter sends it now';
+export const JOINS_OFF = 'joins are off for this thread: ⌘ + ⏎ sends it now';
 /** why a draft he did not open is there: a turn took the note he was typing in */
 export const NEW_NOTE = 'It joined first, this is a new note';
 const JOINED_FIRST = 'It joined the turn first';

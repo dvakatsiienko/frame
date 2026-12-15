@@ -14,7 +14,7 @@
  * @typedef {{ view: View, pane: PaneLike | null, home: string, panels: string[], shownPanel: Panel | null,
  *   hasTabButtons: boolean, isFirstOfTab: boolean, isFindOpen: boolean, hasViews: boolean }} HeaderInput
  */
-/** @typedef {{ kind: ControlKind, label: string, icon: string, isOn: boolean, isHoverOnly: boolean, hasText: boolean }} Control */
+/** @typedef {{ kind: ControlKind, label: string, icon: string, isOn: boolean, isHoverOnly: boolean, hasText: boolean, keys?: string[] }} Control */
 /** @typedef {{ name: string, place: string, status: 'blocked' | 'done' | null, controls: Control[], hasSwitch: boolean }} Header */
 /**
  * one thing a press does: a herdr command, a popup to open, an ask to the chat on screen, or a pane's close, which the tab bar asks about
@@ -63,7 +63,7 @@ const statusMark = (status) =>
 
 /**
  * @param {ControlKind} kind @param {string} label @param {string} icon
- * @param {Partial<Pick<Control, 'isOn' | 'isHoverOnly' | 'hasText'>>} [is]
+ * @param {Partial<Pick<Control, 'isOn' | 'isHoverOnly' | 'hasText' | 'keys'>>} [is]
  * @returns {Control}
  */
 const control = (kind, label, icon, is = {}) => ({
@@ -123,12 +123,10 @@ export function headerOf(at) {
     }
     if (!isTerminal)
         controls.push(
-            control(
-                'search',
-                'Search this chat (⌘F)',
-                `${CHROME_ICON}/search.svg`,
-                { isOn: at.isFindOpen },
-            ),
+            control('search', 'search this chat', `${CHROME_ICON}/search.svg`, {
+                isOn: at.isFindOpen,
+                keys: ['⌘', 'F'],
+            }),
         );
     if (isClaude)
         controls.push(

@@ -26,7 +26,7 @@ export function hinted(t, id, trigger, parts, anchor = 'top_center') {
         .trigger(trigger)
         .content(
             // T11: white, a 1 px ink 22 % edge, 6 round, 3 × 8 in, 12 px on 18, ink words; a cap 2 px after a word.
-            // the board's 0 2 6 shadow has no match in herdr: shadow_md is its nearest
+            // herdr can't draw the board's 0 2 6 ink 10 % shadow: shadow_sm reaches nearest its 6 px (md ~11 px out)
             h_flex()
                 .flex_none()
                 .gap(2)
@@ -41,7 +41,7 @@ export function hinted(t, id, trigger, parts, anchor = 'top_center') {
                     ),
                 )
                 .bg(t.popover)
-                .shadow_md()
+                .shadow_sm()
                 .font_family(sans())
                 .font_normal()
                 .text_size(SIZE.small)

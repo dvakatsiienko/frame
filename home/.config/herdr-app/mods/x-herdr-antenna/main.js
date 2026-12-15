@@ -42,7 +42,7 @@ import {
     tabsFirst,
     toggledPin,
 } from './order.js';
-import { stateStrip } from './parts.js';
+import { keyCaps, stateStrip } from './parts.js';
 import { createPopupToggle, popupClosed } from './popup-toggle.js';
 import {
     MINI_HEIGHT,
@@ -511,14 +511,9 @@ export default class Antenna extends View {
                     .child(
                         div()
                             .flex_1()
-                            .child(isPinned ? 'Unpin' : 'Pin'),
+                            .child(isPinned ? 'unpin' : 'pin'),
                     )
-                    .child(
-                        div()
-                            .text_size(SIZE.label)
-                            .text_color(t.dim)
-                            .child('⌘⌥P'),
-                    ),
+                    .child(keyCaps(t, ['⌘', '⌥', 'P'])),
             )
             .when(Boolean(hot), (el) =>
                 el.child(

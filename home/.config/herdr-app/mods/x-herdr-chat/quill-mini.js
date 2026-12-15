@@ -13,6 +13,7 @@ import { retextWait } from './magic.js';
 import { MINI_MOTION_MS, createMiniMotion } from './mini-motion.js';
 import { isEmpty, isHotWake, isLocked, stateWord } from './note-states.js';
 import { quoteOf } from './note-text.js';
+import { keyCaps } from './parts.js';
 import { pressButton } from './press-button.js';
 import {
     PARTS,
@@ -153,6 +154,19 @@ export function createQuillMini(deps) {
         said?.at === stateWord(note)
             ? said.words
             : noteWord(note, deps.notes.isRefused(note.id));
+
+    /** a line naming ⌘ + ⏎ draws them as caps (FRM-591, exit line 4) @param {Theme} t @param {string} word */
+    const wordWithCaps = (t, word) => {
+        const [before, after] = word.split(' ⌘ + ⏎ ');
+        return after === undefined
+            ? word
+            : h_flex()
+                  .gap(4)
+                  .items_center()
+                  .child(before ?? '')
+                  .child(keyCaps(t, ['⌘', '⏎']))
+                  .child(after);
+    };
 
     /** the thread has it, or herdr may be handing it over now @param {Note} note */
     const isClosed = (note) => isLocked(note) || sending.has(note.id);
@@ -682,7 +696,7 @@ export function createQuillMini(deps) {
                                 .truncate()
                                 .text_size(12)
                                 .text_color(t.muted)
-                                .child(wordNow(note)),
+                                .child(wordWithCaps(t, wordNow(note))),
                         )
                         // as orbit's tick: 🛎️, 🍕 while it waits and a press takes it back, 😋 still once the thread has it
                         .child(

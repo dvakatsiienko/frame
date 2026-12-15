@@ -26,6 +26,7 @@ import { openWebLink } from './open-path.js';
 import { cardPaint, cardText, tickAllTakes } from './orbit.js';
 import { CARD_DEFAULTS } from './orbit-cards.js';
 import { cardKind, orbitSections, orbitTabOrder } from './orbit-order.js';
+import { keyCaps } from './parts.js';
 import { askText } from './pictures.js';
 import { pressLabel } from './press.js';
 import { pressButton } from './press-button.js';
@@ -633,11 +634,7 @@ export function createOrbitView(deps) {
                                         )
                                         .gap(6)
                                         .child('🛎️ tick all')
-                                        .child(
-                                            div()
-                                                .text_color(t.muted)
-                                                .child('⌘⇧K'),
-                                        ),
+                                        .child(keyCaps(t, ['⌘', '⇧', 'K'])),
                                 ),
                             ),
                     )
