@@ -615,7 +615,7 @@ export default class Chat extends View {
         );
         const isTabbed = tabbed === 'quill';
         if (tabbed === 'chat-ask')
-            _cx.timer.after(0, () => this.blocked.focus());
+            _cx.timer.after(0, () => this.blocked.focus(_cx));
         if (tabbed === MINI_STOP)
             _cx.timer.after(0, () => this.quillMini.focus(this.tab.cameBack()));
         const isAsked = isTabbed || (acts.isFocus && !this.pictures.isOpen());

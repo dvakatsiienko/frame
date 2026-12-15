@@ -39,8 +39,11 @@ export function createBlockedPanel({ address, isBlocked, tab }) {
     let keys = null;
     let isAboutOpen = false;
 
-    /** the card takes the keyboard (the Tab loop's «ask» stop) */
-    const focus = () => keys?.focus();
+    /** the card takes the keyboard (the Tab loop's «ask» stop); herdr sends no focus event, so its ink edge draws now @param {Context} cx */
+    const focus = (cx) => {
+        keys?.focus();
+        cx.notify();
+    };
 
     /** @param {Context} cx */
     function start(cx) {
@@ -150,7 +153,7 @@ export function createBlockedPanel({ address, isBlocked, tab }) {
             .bg(t.raised)
             // holding the keyboard, its edge turns ink: a digit answers now
             .border_color(isFocused ? t.foreground : tint(t.foreground, '33'))
-            .on_mouse_down('left', () => focus())
+            .on_mouse_down('left', (_e, cx) => focus(cx))
             .on_action('x_herdr_chat_ask_tab', () => tab.ask('chat-ask', false))
             .on_action('x_herdr_chat_ask_back', () => tab.ask('chat-ask', true))
             .child(body);
