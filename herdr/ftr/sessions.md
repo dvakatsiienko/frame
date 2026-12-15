@@ -5,7 +5,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
 - ⬜ orbit reads at one type scale, each section under one head
   - given orbit draws
   - then thread names and ask titles are 15 px, an ask's body, its pick and secondary lines 13 px, nothing under 12 px but the × on a file he added (11 px), and no secondary text is the theme's `dim` (2.95:1 on white; `muted` is 5.48:1, 5.07:1 on a card) but a file's «reading …» and «not found: …»
-  - and the three heads read «🪐 orbit», bold 17 px over a hairline in a 40 px row; «🌔 phases», bold 17 px under a hairline; «🛼 glide», semibold 16 px in a 32 px row under a hairline (T7, FRM-591 H)
+  - and the three heads read «🪐 orbit», bold 17 px over a hairline in a 40 px row; «🌗 phases», semibold 16 px in a 38 px row under a hairline, its tick 40 × 26 and its steer box 150 × 26 at the right, each phase a 24 px row at 13 with its moon, the first two in the ink and the rest dim, a lead word bold; «🛼 glide», semibold 16 px in a 32 px row under a hairline (T7, FRM-591 H)
   - and orbit's threads are x's thread store's live threads (`~/.claude/shelf/threads.json`, FRM-570 rule 8), each status from cc's registry file; an unreadable store or a `ps` with no answer keeps the last rows
   - and a row stays only while its own process runs: a thread whose process ended, or whose pid came back as another process (its start time no longer the store's `procStart`), leaves at the next read, its phases with it (FRM-601; shots `~/.local/state/looks/FRM-601/`)
   - and each ask is a card led by its bold title, its id a pill at the right ([orbit.md](orbit.md)), an open one's tick a filled button and its replay a quiet one, each 28 px tall; no context shows in orbit, antenna's rows have it ([antenna.md](antenna.md))

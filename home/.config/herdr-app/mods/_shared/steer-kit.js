@@ -28,13 +28,14 @@ export const LOCKED_TIP = 'joined: the session took it';
  * @param {{ id: string, box: import('gpui-base').InputState, isFocused: boolean, isLocked?: boolean, tabIndex: number,
  *   keyContext: string,
  *   onEnter: (cx: Context, isCmd: boolean) => void, onTab: (isBack: boolean) => void, onEnterUp: () => void,
- *   onCmdUp: () => void, onCopy?: (cx: Context) => void, tip?: string }} it `onCopy` none: ⌘⇧C does nothing here;
+ *   onCmdUp: () => void, onCopy?: (cx: Context) => void, tip?: string, height?: number }} it `onCopy` none: ⌘⇧C does nothing here;
  *   `tip` the box's hover words, none: no tooltip
  */
 export const steerBox = (
     t,
     {
         box,
+        height = 28,
         id,
         isFocused,
         isLocked = false,
@@ -53,7 +54,7 @@ export const steerBox = (
         .flex_1()
         .min_w(0)
         // T8's steer box, the phases' with it (T7): 9 px in, 8 px round, its edge the input's
-        .h(28)
+        .h(height)
         .px(9)
         .flex()
         .items_center()

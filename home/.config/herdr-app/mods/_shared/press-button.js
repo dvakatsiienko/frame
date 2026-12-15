@@ -14,6 +14,14 @@ import { focusBorder } from './focus-ring.js';
 const SIZES = /** @type {const} */ ({
     ask: { h: 28, px: 0, radius: 8, text: 11, w: { outline: 36, primary: 44 } },
     md: { h: 28, px: 12, radius: 6, text: 13, w: null },
+    // T7's phases tick, 40 × 26
+    plan: {
+        h: 26,
+        px: 0,
+        radius: 8,
+        text: 11,
+        w: { outline: 40, primary: 40 },
+    },
     sm: { h: 24, px: 10, radius: 6, text: 12, w: null },
 });
 

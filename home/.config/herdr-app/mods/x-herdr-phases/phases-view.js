@@ -12,6 +12,7 @@ import { pressButton } from './press-button.js';
 import { TICKS } from './shelf.js';
 import { LOCKED_TIP } from './steer-kit.js';
 import { planPress, savePress } from './ticks-file.js';
+import { tint } from './tint.js';
 
 /** @typedef {import('./deck-types.js').Context} Context */
 /** @typedef {import('./deck-types.js').Theme} Theme */
@@ -60,6 +61,7 @@ export function createPhasesView(deps) {
                     label: pressLabel(isTicked ? 'ticked' : 'open', null).tick,
                     lockedTip: LOCKED_TIP,
                     onClick: (cx) => cx.spawn((cx) => view.pressPlan(cx, key)),
+                    size: 'plan',
                     tip: isTicked
                         ? 'queued for its next turn: click to take it back'
                         : 'tick: agree with the plan',
@@ -68,7 +70,7 @@ export function createPhasesView(deps) {
             )
             .child(
                 div()
-                    .w(200)
+                    .w(150)
                     .flex_none()
                     .flex()
                     .child(
@@ -133,133 +135,167 @@ export function createPhasesView(deps) {
     /**
      * the phases shown: a group per thread under its name; past its height it scrolls on its own, so orbit above it
      * never vanishes
-     * @param {Theme} t @param {import('./phases-shown.js').PhaseGroup[]} groups @param {(text: string) => any} header
+     * @param {Theme} t @param {import('./phases-shown.js').PhaseGroup[]} groups
      */
-    function phasesBlock(t, groups, header) {
+    function phasesBlock(t, groups) {
         const planKey = groups.length === 1 ? `${groups[0]?.sid}:plan` : null;
         // one thread's plan carries no name: antenna and the tabs already say which (dima, 19:26); several keep a name each
         const isOne = groups.length === 1;
-        const head = header('🌔 phases');
-        return v_flex()
-            .id('x-herdr-phases-list')
-            .flex_none()
-            .max_h(320)
-            .overflow_y_scroll()
-            .pb(8)
+        // T7's head: a 38 px row, the 🌗 at its 17 px (herdr draws an emoji a fifth larger) and «phases» at 16
+        const head = h_flex()
+            .h(38)
+            .gap(8)
+            .items_center()
             .child(
-                planKey && deps.steers().has(planKey)
-                    ? view.planHead(t, head, planKey)
-                    : head,
+                div()
+                    .flex_none()
+                    .text_size(17 / 1.2)
+                    .child('🌗'),
             )
-            .children(
-                groups.map((g, i) =>
-                    v_flex()
-                        .px(12)
-                        .py(4)
-                        .gap(2)
-                        .when(!isOne, (el) =>
-                            el.child(
-                                line(t.foreground, SIZE.secondary)
-                                    .font_semibold()
-                                    .child(g.name),
-                            ),
-                        )
-                        .children(
-                            g.phases.map((phase, j) => {
-                                // the moon fills by nearness, the later lines dim, only the first lead green (the
-                                // stash board's look, dima's 66d)
-                                const p = phaseParts(phase, j);
-                                const color = j > 1 ? t.muted : t.foreground;
-                                // one entry per drawn line: its uncut copy measures again whenever its text changes width
-                                const key = `${i}-${j}`;
-                                const w = phaseW.get(key);
-                                const isCut = Boolean(
-                                    w && w.full > w.box + 0.5,
-                                );
-                                /** @param {'box' | 'full'} side @param {number} px @param {Context} cx */
-                                const measured = (side, px, cx) => {
-                                    const was = phaseW.get(key) ?? {
-                                        box: 0,
-                                        full: 0,
+            .child(
+                div()
+                    .text_size(16)
+                    .font_semibold()
+                    .text_color(t.foreground)
+                    .child('phases'),
+            );
+        return (
+            v_flex()
+                .id('x-herdr-phases-list')
+                .flex_none()
+                .max_h(320)
+                .overflow_y_scroll()
+                // T7: a hairline over the block, 4 px above the head, 12 px round the rest, the rows 2 px apart
+                .border_t_1()
+                .border_color(tint(t.foreground, '1f'))
+                .pt(4)
+                .px(12)
+                .pb(12)
+                .gap(2)
+                .child(
+                    planKey && deps.steers().has(planKey)
+                        ? view.planHead(t, head, planKey)
+                        : head,
+                )
+                .children(
+                    groups.map((g, i) =>
+                        v_flex()
+                            .gap(2)
+                            .when(!isOne, (el) =>
+                                el.child(
+                                    line(t.foreground, SIZE.secondary)
+                                        .font_semibold()
+                                        .child(g.name),
+                                ),
+                            )
+                            .children(
+                                g.phases.map((phase, j) => {
+                                    // the moon fills by nearness, the later lines dim (T7: the first two in the ink)
+                                    const p = phaseParts(phase, j);
+                                    const color = j > 1 ? t.dim : t.foreground;
+                                    // one entry per drawn line: its uncut copy measures again whenever its text changes width
+                                    const key = `${i}-${j}`;
+                                    const w = phaseW.get(key);
+                                    const isCut = Boolean(
+                                        w && w.full > w.box + 0.5,
+                                    );
+                                    /** @param {'box' | 'full'} side @param {number} px @param {Context} cx */
+                                    const measured = (side, px, cx) => {
+                                        const was = phaseW.get(key) ?? {
+                                            box: 0,
+                                            full: 0,
+                                        };
+                                        if (Math.abs(was[side] - px) < 0.5)
+                                            return;
+                                        phaseW.set(key, {
+                                            ...was,
+                                            [side]: px,
+                                        });
+                                        cx.notify();
                                     };
-                                    if (Math.abs(was[side] - px) < 0.5) return;
-                                    phaseW.set(key, {
-                                        ...was,
-                                        [side]: px,
-                                    });
-                                    cx.notify();
-                                };
-                                // one line, cut with «…» at the card's edge so the card never grows; the full line
-                                // shows on hover only while it is cut, measured again on every resize (rider 4e)
-                                return h_flex()
-                                    .pl(8)
-                                    .gap(6)
-                                    .items_center()
-                                    .text_size(SIZE.secondary)
-                                    .child(div().flex_none().child(p.moon))
-                                    .when(Boolean(p.lead), (el) =>
-                                        el.child(
+                                    // one line, cut with «…» at the card's edge so the card never grows; the full line
+                                    // shows on hover only while it is cut, measured again on every resize (rider 4e)
+                                    return h_flex()
+                                        .h(24)
+                                        .gap(8)
+                                        .items_center()
+                                        .text_size(SIZE.secondary)
+                                        .child(
                                             div()
                                                 .flex_none()
-                                                .font_semibold()
-                                                .text_color(
-                                                    j === 0 ? t.ansi2 : color,
-                                                )
-                                                .child(p.lead),
-                                        ),
-                                    )
-                                    .child(
-                                        div()
-                                            .id(`phase-${i}-${j}`)
-                                            .relative()
-                                            .flex_1()
-                                            .min_w(0)
-                                            // one line tall whatever the text view does, so the card never grows
-                                            .h(20)
-                                            .overflow_hidden()
-                                            .on_size_change((size, cx) =>
-                                                measured('box', size.width, cx),
-                                            )
-                                            .when(isCut, (el) =>
-                                                el.tooltip(phase),
-                                            )
-                                            // a text view, so he can select a phase to copy or read aloud (F4, 18:51)
-                                            .child(
-                                                prose(
-                                                    `phase-text-${i}-${j}`,
-                                                    p.text,
-                                                    color,
-                                                    SIZE.secondary,
-                                                )
-                                                    .whitespace_nowrap()
-                                                    .overflow_hidden()
-                                                    .text_ellipsis(),
-                                            )
-                                            .child(
+                                                .text_size(SIZE.secondary / 1.2)
+                                                .child(p.moon),
+                                        )
+                                        .when(Boolean(p.lead), (el) =>
+                                            el.child(
                                                 div()
-                                                    .id(`phase-full-${i}-${j}`)
-                                                    .absolute()
-                                                    .top(0)
-                                                    .left(0)
-                                                    .h(0)
-                                                    .overflow_hidden()
-                                                    .whitespace_nowrap()
-                                                    .text_color('#00000000')
-                                                    .on_size_change(
-                                                        (size, cx) =>
-                                                            measured(
-                                                                'full',
-                                                                size.width,
-                                                                cx,
-                                                            ),
-                                                    )
-                                                    .child(p.text),
+                                                    .flex_none()
+                                                    // one space's room to its words, as T7's «<b>tails:</b> …»
+                                                    .mr(-4)
+                                                    .font_bold()
+                                                    .text_color(color)
+                                                    .child(p.lead),
                                             ),
-                                    );
-                            }),
-                        ),
-                ),
-            );
+                                        )
+                                        .child(
+                                            div()
+                                                .id(`phase-${i}-${j}`)
+                                                .relative()
+                                                .flex_1()
+                                                .min_w(0)
+                                                // one line tall whatever the text view does, so the card never grows
+                                                .h(20)
+                                                .overflow_hidden()
+                                                .on_size_change((size, cx) =>
+                                                    measured(
+                                                        'box',
+                                                        size.width,
+                                                        cx,
+                                                    ),
+                                                )
+                                                .when(isCut, (el) =>
+                                                    el.tooltip(phase),
+                                                )
+                                                // a text view, so he can select a phase to copy or read aloud (F4, 18:51)
+                                                .child(
+                                                    prose(
+                                                        `phase-text-${i}-${j}`,
+                                                        p.text,
+                                                        color,
+                                                        SIZE.secondary,
+                                                    )
+                                                        .whitespace_nowrap()
+                                                        .overflow_hidden()
+                                                        .text_ellipsis(),
+                                                )
+                                                .child(
+                                                    div()
+                                                        .id(
+                                                            `phase-full-${i}-${j}`,
+                                                        )
+                                                        .absolute()
+                                                        .top(0)
+                                                        .left(0)
+                                                        .h(0)
+                                                        .overflow_hidden()
+                                                        .whitespace_nowrap()
+                                                        .text_color('#00000000')
+                                                        .on_size_change(
+                                                            (size, cx) =>
+                                                                measured(
+                                                                    'full',
+                                                                    size.width,
+                                                                    cx,
+                                                                ),
+                                                        )
+                                                        .child(p.text),
+                                                ),
+                                        );
+                                }),
+                            ),
+                    ),
+                )
+        );
     }
 
     const view = { phasesBlock, planHead, pressPlan };

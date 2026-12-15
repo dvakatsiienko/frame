@@ -21,7 +21,7 @@ import {
 import { keep, kept } from './kept-store.js';
 import { createKeyPress } from './keypress.js';
 import { carryDeckValues } from './legacy.js';
-import { SIZE, sectionHeader } from './look.js';
+import { SIZE } from './look.js';
 import { PIDS_KEY, focusedOf, inReadOrder } from './orbit-order.js';
 import { phasesShown } from './phases-shown.js';
 import { phasesResize } from './phases-size.js';
@@ -234,6 +234,8 @@ export default class Phases extends View {
     steerOf(t, key, tabIndex, isLocked) {
         return steerBox(t, {
             box: /** @type {InputState} */ (this.steers.get(key)),
+            // T7's phases steer box is 26 px, orbit's 28
+            height: 26,
             id: `steer-${key}`,
             isFocused: this.steerFocus === key,
             isLocked,
@@ -306,11 +308,7 @@ export default class Phases extends View {
                             ),
                         )
                         .when(groups.length > 0, (el) =>
-                            el.child(
-                                this.view.phasesBlock(t, groups, (text) =>
-                                    sectionHeader(t, text),
-                                ),
-                            ),
+                            el.child(this.view.phasesBlock(t, groups)),
                         ),
                 )
         );
