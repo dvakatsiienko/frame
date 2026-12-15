@@ -358,7 +358,7 @@ export function createQuill({
                             el.child(
                                 div()
                                     .absolute()
-                                    .top(3.5)
+                                    .top(-1.5)
                                     .left(4)
                                     .right(0)
                                     .h(24)
