@@ -16,7 +16,7 @@ import { ICONS } from './icons.js';
 import { enterHoldStep } from './joins.js';
 import { createKeyPress } from './keypress.js';
 import { pastedText } from './lists.js';
-import { cornerStrip } from './parts.js';
+import { cornerStrip, keyCaps } from './parts.js';
 import { createQuills } from './quill.js';
 import { submitted } from './send.js';
 import {
@@ -27,6 +27,8 @@ import {
     saveShots,
 } from './shots.js';
 import { createSlashMenu, listedSkills, menuNames } from './slash.js';
+import { tint } from './tint.js';
+import { mono } from './ui-type.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
 /** @typedef {import('./chat-types.js').Theme} Theme */
@@ -587,41 +589,90 @@ export function createQuill({
     }
 
     /** the / menu over the quill: a name and what it does per match, the pick marked (slice 6) @param {Theme} t */
+    // T11's «the / list»: a pop-up card 6 px over the quill, each command a two-line row, its name in the terminal's
+    // font and what it does under it; the one the keys are on tinted ink 6 %, its name semibold; the keys as caps under
     function slashList(t) {
         const { at, list } = slashShown();
-        return v_flex()
-            .when(list.length > 0, (el) => el.pb(8))
-            .children(
-                list.map(([name, about], i) =>
-                    h_flex()
-                        .id(`chat-slash-${name}`)
-                        .gap(10)
-                        .px(8)
-                        .py(4)
-                        .rounded(6)
-                        .items_center()
-                        .cursor_pointer()
-                        .when(i === at, (el) => el.bg(t.raised))
-                        .hover((style) => style.bg(t.border))
-                        .on_click((_e, cx) => slashFill(name, cx))
-                        .child(
-                            div()
-                                .w(180)
-                                .flex_none()
-                                .truncate()
-                                .text_color(t.foreground)
-                                .child(`/${name}`),
-                        )
-                        .child(
-                            div()
-                                .flex_1()
-                                .min_w(0)
-                                .truncate()
-                                .text_size(12)
-                                .text_color(t.dim)
-                                .child(about),
+        if (!list.length) return div();
+        return div()
+            .absolute()
+            .left(0)
+            .right(0)
+            .bottom_full()
+            .mb(6)
+            .child(
+                v_flex()
+                    .p(6)
+                    .gap(2)
+                    .rounded(10)
+                    .border_1()
+                    .border_color(tint(t.foreground, '2e'))
+                    .bg(t.popover)
+                    .shadow_md()
+                    .children(
+                        list.map(([name, about], i) =>
+                            v_flex()
+                                .id(`chat-slash-${name}`)
+                                .px(10)
+                                .py(6)
+                                .rounded(6)
+                                .cursor_pointer()
+                                .when(i === at, (el) =>
+                                    el.bg(tint(t.foreground, '0f')),
+                                )
+                                .hover((style) =>
+                                    style.bg(tint(t.foreground, '0f')),
+                                )
+                                .on_click((_e, cx) => slashFill(name, cx))
+                                .child(
+                                    div()
+                                        .truncate()
+                                        .font_family(mono())
+                                        .text_size(13)
+                                        .line_height('20px')
+                                        .text_color(t.foreground)
+                                        .when(i === at, (el) =>
+                                            el.font_semibold(),
+                                        )
+                                        .child(`/${name}`),
+                                )
+                                .child(
+                                    div()
+                                        .truncate()
+                                        .text_size(12)
+                                        .line_height('16px')
+                                        .text_color(t.dim)
+                                        .child(about),
+                                ),
                         ),
-                ),
+                    )
+                    .child(
+                        h_flex()
+                            .pt(6)
+                            .px(8)
+                            .pb(2)
+                            .gap(8)
+                            .items_center()
+                            .text_size(12)
+                            .text_color(t.dim)
+                            .children(
+                                /** @type {[string[], string][]} */ ([
+                                    [['↑', '↓'], 'move'],
+                                    [['⏎'], 'pick'],
+                                    [['esc'], 'close'],
+                                ]).map(([keys, word]) =>
+                                    h_flex()
+                                        .gap(4)
+                                        .items_center()
+                                        .child(
+                                            keyCaps(t, keys, {
+                                                isSequence: true,
+                                            }),
+                                        )
+                                        .child(word),
+                                ),
+                            ),
+                    ),
             );
     }
 

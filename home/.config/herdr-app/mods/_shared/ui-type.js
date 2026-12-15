@@ -8,6 +8,9 @@ export const UI_FONT = 'ui.font';
 export const sans = () =>
     String(shared(UI_FONT) ?? settings().ui_font_family ?? 'Geist');
 
+// the terminal's font, the boards' mono: commands, code and the / list's names
+export const mono = () => String(settings().font_family ?? 'JetBrains Mono');
+
 // every column opens with a head this tall, its hairline under it, so the three columns' lines meet in one row: T7's
 // 40 px head plus its 1 px line, which herdr draws inside the box
 export const HEADER_HEIGHT = 41;

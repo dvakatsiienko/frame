@@ -338,7 +338,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given the quill empty, then it reads «write to <the thread's name>…» in dim words, gone at the first key (T7, T11; herdr's own placeholder is fixed at the box's birth, so these are drawn over it)
 - 🔎 the / menu lists commands and every skill (FRM-638 slice 6, FRM-593)
   - given the quill holds «/» at its start, or after a space or a line break, and part of a name
-  - then a list over the quill shows Claude Code's commands, the thread's skills and its plugins' skills, filtered as he types, a match on the part after the colon too
+  - then a card 6 px over the quill (T11's «the / list») shows, each row the name in the terminal's font over what it does, the one the keys are on tinted and semibold, and ↑ ↓ move, ⏎ pick, esc close as key caps under them: Claude Code's commands, the thread's skills and its plugins' skills, filtered as he types, a match on the part after the colon too
   - and ↑ ↓ move the pick, Enter or Tab fills «/name » with the caret after it, Esc closes it for this word, a click on a row fills it too
   - ⬜ and it shows eight at most, each name with what it does, his own skills too, a name that starts with his letters first; ↑ ↓ wrap, and with no match the list is gone
 - ⬜ a slash command he sends is his message (FRM-638 slice 6)

@@ -5,10 +5,9 @@
 
 import { Editor, EditorState, h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
-import { settings } from 'herdr';
 
 import { tint } from './tint.js';
-import { SIZE } from './ui-type.js';
+import { SIZE, mono } from './ui-type.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
 /** @typedef {import('./chat-types.js').Theme} Theme */
@@ -40,9 +39,6 @@ const INK_KINDS = [
 const SHELLS = new Set(['', 'sh', 'bash', 'zsh', 'shell', 'console']);
 
 /** @typedef {{ start: number, end: number, color: Theme['dim'] }} Paint a ground behind words, by place in the block's text */
-
-/** the terminal's font, the board's mono */
-const mono = () => String(settings().font_family ?? 'JetBrains Mono');
 
 /**
  * a shell block that opens on a `$ ` line: the command and the lines it printed, drawn as the board's command block

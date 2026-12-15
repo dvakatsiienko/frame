@@ -3,13 +3,13 @@
 
 import { TextView, h_flex, v_flex } from 'gpui-base';
 import { div, svg } from 'gpui-kit';
-import { hc, props, run as runCommand, settings } from 'herdr';
+import { hc, props, run as runCommand } from 'herdr';
 
 import { answeredLine, asWritten, toolFields } from './blocked-look.js';
 import { createBlockedState } from './blocked-state.js';
 import { ICONS } from './icons.js';
 import { tint } from './tint.js';
-import { SIZE } from './ui-type.js';
+import { SIZE, mono } from './ui-type.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
 /** @typedef {import('./chat-types.js').Theme} Theme */
@@ -353,9 +353,6 @@ function askParts(card, ask, t, isAboutOpen, toggleAbout) {
         );
     }
 }
-
-/** the terminal's font, the board's mono */
-const mono = () => String(settings().font_family ?? 'JetBrains Mono');
 
 /** the command as it is, to select and copy: a fence longer than any in it, on the board's ink-6 % ground @param {string} id @param {string} text @param {Theme} t */
 function codeBox(id, text, t) {
