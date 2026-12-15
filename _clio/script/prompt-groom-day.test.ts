@@ -156,6 +156,13 @@ describe('--day', () => {
         ).toBe(0);
     });
 
+    test.each([
+        'x-mod-stash keep-hot ping: answer with one emoji from this set, nothing else: 🐋 🐬',
+        '🔋 burn: 2 % used, 80 % under pace, 0h 55m left',
+    ])('a mod ping alone passes: %s', (ping) => {
+        expect(run({ prompts: `## 10:00\n\n${ping}\n\n` }).status).toBe(0);
+    });
+
     test('a prep note opening with a W-id is no W-line', () => {
         const out = run({
             grooms: {

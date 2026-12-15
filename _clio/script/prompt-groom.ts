@@ -293,7 +293,11 @@ export function ungroomedPrompts(
                 )
                 .split('\n')
                 .filter((line) => line.trim() && line.trim() !== '---')
-                .every((line) => /^\s*(?:\/|<local-command)/.test(line))
+                .every((line) =>
+                    /^\s*(?:\/|<local-command|x-mod-stash keep-hot ping:|🔋 burn:)/.test(
+                        line,
+                    ),
+                )
         )
             return [];
         return [{ hhmm, key: noWishKey(hhmm, text), text }];
