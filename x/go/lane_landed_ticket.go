@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-var wishItem = regexp.MustCompile(`(?m)^\s*(?:[*-]\s+(?:\[?(?:PK|FRM|BYT)-\d+\]?(?:\([^)\s]*\))?:)?|\[?(?:PK|FRM|BYT)-\d+\]?(?:\([^)\s]*\))?:)W\d+\b`)
+var wishItem = regexp.MustCompile(`(?m)^\s*(?:[*-]\s+(?:from\s+)?(?:\[?(?:PK|FRM|BYT)-\d+\]?(?:\([^)\s]*\))?:)?|\[?(?:PK|FRM|BYT)-\d+\]?(?:\([^)\s]*\))?:)W\d+\b`)
 
 var (
 	habitsHead = regexp.MustCompile(`(?m)^## 🪢 habits[ \t]*$`)
