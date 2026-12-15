@@ -5,7 +5,7 @@ import { TextView, h_flex, v_flex } from 'gpui-base';
 import { div, svg } from 'gpui-kit';
 import { hc, props, run as runCommand, settings } from 'herdr';
 
-import { answeredLine, toolFields } from './blocked-look.js';
+import { answeredLine, asWritten, toolFields } from './blocked-look.js';
 import { createBlockedState } from './blocked-state.js';
 import { ICONS } from './icons.js';
 import { tint } from './tint.js';
@@ -309,7 +309,7 @@ function askParts(card, ask, t, isAboutOpen, toggleAbout) {
         card.child(
             div()
                 .text_size(SIZE.secondary)
-                .line_height(20)
+                .line_height('20px')
                 .text_color(t.foreground)
                 .child(ask.notes),
         );
@@ -352,11 +352,6 @@ const mono = () => String(settings().font_family ?? 'JetBrains Mono');
 
 /** the command as it is, to select and copy: a fence longer than any in it, on the board's ink-6 % ground @param {string} id @param {string} text @param {Theme} t */
 function codeBox(id, text, t) {
-    const ticks = Math.max(
-        2,
-        ...(text.match(/`+/g) ?? []).map((run) => run.length),
-    );
-    const fence = '`'.repeat(ticks + 1);
     return div()
         .id(`${id}-box`)
         .max_h(200)
@@ -366,14 +361,10 @@ function codeBox(id, text, t) {
         .rounded(8)
         .bg(tint(t.foreground, '0f'))
         .text_size(SIZE.secondary)
-        .line_height(20)
+        .line_height('20px')
         .font_family(mono())
         .text_color(t.foreground)
-        .child(
-            TextView.markdown(id, `${fence}\n${text}\n${fence}`).selectable(
-                true,
-            ),
-        );
+        .child(TextView.markdown(id, asWritten(text)).selectable(true));
 }
 
 /** a tool's fields, one row each: the name in a 52 px column, the value wrapping where it must @param {[string, string][]} fields @param {Theme} t */
@@ -387,7 +378,7 @@ function fieldsBox(fields, t) {
         .rounded(8)
         .bg(tint(t.foreground, '0f'))
         .text_size(SIZE.secondary)
-        .line_height(20)
+        .line_height('20px')
         .font_family(mono())
         .text_color(t.foreground)
         .children(
@@ -405,7 +396,7 @@ function fieldsBox(fields, t) {
                             .child(
                                 TextView.markdown(
                                     `chat-blocked-field-${i}`,
-                                    value.replace(/[\\`*_[\]<>]/g, '\\$&'),
+                                    asWritten(value),
                                 ).selectable(true),
                             ),
                     ),
@@ -418,7 +409,7 @@ const quiet = (id, text, color) =>
     div()
         .id(id)
         .text_size(SIZE.secondary)
-        .line_height(20)
+        .line_height('20px')
         .text_color(color)
         .child(text);
 

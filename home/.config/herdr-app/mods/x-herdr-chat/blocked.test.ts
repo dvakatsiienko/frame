@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 
 import { isSameAsk, readAsk, screenTail } from './blocked.js';
-import { answeredLine, toolFields } from './blocked-look.js';
+import { answeredLine, asWritten, toolFields } from './blocked-look.js';
 import { createBlockedState } from './blocked-state.js';
 
 const solid = '─'.repeat(92);
@@ -420,4 +420,10 @@ test('a one-line command folds beside «claude asked to run»; other asks keep t
         asked: 'claude asked to read all comments',
         code: '',
     });
+});
+
+test('a command shows as written: its marks, list starts and indents kept as plain words, a line each', () => {
+    expect(asWritten('git log *.md\n1. Yes\n- a\n  done')).toBe(
+        'git log \\*.md  \n1\\. Yes  \n\\- a  \n  done',
+    );
 });

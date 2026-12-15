@@ -79,6 +79,12 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and a click on one call opens it alone to its input, a second click closes it; every fold opens, whatever its count
   - ⬜ and a lone call's row reads its name alone, «› 🧰 Bash»; an open call's card shows its input up to 4,000 characters, and a click in the card closes nothing, so its words can be selected
   - ⬜ and a call looks the same while it runs, once it is done and when it failed
+- ⬜ a reply's code block reads as the «code» board draws it (FRM-591 F)
+  - given a reply with a fenced block, then it sits in a 10 px round edge under a 34 px head on the band's ground: its language as a small pill, «📋 copy» at the right, which copies the block
+  - and its lines are herdr's own read-only editor at 13 px, line numbers, selectable, in four colours at most: keywords, strings, functions, comments in the dim ink, every other word in the ink
+  - and a shell block that opens on «$ » is the board's command block instead: a faint ground, «$ » dim, the command in the ink, what it printed muted, its copy taking the command alone
+  - and a block find or his notes mark draws as plain text in the same frame and height, so the marks paint
+  - decision: the editor's line numbers wear herdr's own colour; its gutter takes no colour from a mod
 - ⬜ a long reply of an earlier turn folds behind «Show more» (FRM-638 slice 7, FRM-607)
   - given «show more» on in x-herdr-settings, then a reply past ~40 lines in an earlier turn shows its first ~24 and «▾ Show more · N more lines»; a click on it opens it whole where it is
   - and the turn he reads now never folds, nor a search hit; off, every reply reads whole, and on again the same reply folds at once

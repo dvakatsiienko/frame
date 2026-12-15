@@ -56,6 +56,7 @@ const STEPPED_INK = '59';
 /**
  * @typedef {object} MessageRowsDeps
  * @property {() => number} column the readable column's width
+ * @property {ReturnType<typeof import('./code-block.js').createCodeBlocks>} code a reply's code blocks, each over herdr's editor
  * @property {() => number} room the width a row may take: the list's, at most the column
  * @property {(row: Row) => readonly import('./note-states.js').Note[]} notesOn his notes on a row
  * @property {(row: Row) => readonly string[]} reactionsOn the agent's reactions on a message of his, oldest first
@@ -343,6 +344,10 @@ export function createMessageRows(deps) {
                 )
                 .child(viewAt(0, drawnBlocks(row)[0] ?? ''));
         const { size } = deps.look();
+        // find's hits and his notes paint a text view: a block they mark draws as one, not as the editor
+        const isMarked =
+            deps.find().state.hits.some((h) => h.id === row.id) ||
+            marksOf(row).length > 0;
         return v_flex().children(
             (foldOf(row)?.shown ?? replyBlocks(row)).map((block, i) => {
                 const view = viewAt(i, blockSource(block));
@@ -352,13 +357,12 @@ export function createMessageRows(deps) {
                     ? div().mt(gap).child(view)
                     : div()
                           .mt(gap)
-                          .px(10)
-                          .py(8)
-                          .rounded(8)
-                          .bg(t.background)
-                          .border(1)
-                          .border_color(t.border)
-                          .child(view);
+                          .child(
+                              deps.code.view(block, `${row.id}-${i}`, t, {
+                                  isPlain: !isShown || isMarked,
+                                  lines: view,
+                              }),
+                          );
             }),
         );
     }

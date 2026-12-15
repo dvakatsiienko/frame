@@ -31,6 +31,7 @@ import {
     chatDropOf,
     chatViewOf,
 } from './chat-asks.js';
+import { createCodeBlocks } from './code-block.js';
 import { readableTheme } from './contrast.js';
 import { onDisk } from './disk.js';
 import { hitOffset } from './find.js';
@@ -91,6 +92,8 @@ const typingInto = new Set();
 const BAND_AGE_MS = 5000;
 // a blocked thread's screen is read this often while it asks, so the question card follows its cursor
 const ASK_READ_MS = 1000;
+/** how soon a code block seen in a render gets its editor */
+const CODE_PREPARE_MS = 50;
 // how often the two second wind rows are held against the pair in force
 const WIND_SYNC_MS = 5000;
 // the settings folder is looked for again this often while it does not exist
@@ -294,7 +297,10 @@ export default class Chat extends View {
                 ?.id ?? null,
     });
     /** each row as drawn, and the rows the list shows of the model's */
+    /** a reply's code blocks: herdr's editor under each, its state made outside a render */
+    codeBlocks = createCodeBlocks();
     rows = createMessageRows({
+        code: this.codeBlocks,
         column: () => this.list.column(),
         find: () => this.findBar.find,
         heldIn: (id) => this.list.heldIn(id),
@@ -445,6 +451,10 @@ export default class Chat extends View {
         this.pictures.start(cx);
         this.findBar.start(cx);
         this.blocked.start(cx);
+        // the editors a render asked for are made here, between frames: herdr refuses one made inside a render
+        cx.timer.every(CODE_PREPARE_MS, (later) =>
+            this.codeBlocks.prepare(later),
+        );
         // a check draws one frame and must read no thread
         if (checking()) return;
         cx.timer.every(ASK_READ_MS, (later) => this.blocked.read(later));

@@ -290,7 +290,7 @@ describe('the quills of every thread, kept and shown by one owner', () => {
     });
 
     // x-herdr-settings' note boxes are its own text boxes, never a quill
-    test('the quill is written in one place: no file of the chat but quill.js sets its text, the quill-mini and the settings their own', () => {
+    test('the quill is written in one place: no file of the chat but quill.js sets its text, the quill-mini and the settings their own, a code block its read-only editor', () => {
         const dir = new URL('.', import.meta.url).pathname;
         const writers = readdirSync(dir)
             .filter((name) => name.endsWith('.js'))
@@ -299,6 +299,7 @@ describe('the quills of every thread, kept and shown by one owner', () => {
             )
             .sort();
         expect(writers).toEqual([
+            'code-block.js',
             'quill-mini.js',
             'quill.js',
             'settings-window.js',

@@ -29,3 +29,20 @@ export function answeredLine(ask) {
         return { asked: asked.replace(/ a command$/, ''), code: ask.body };
     return { asked, code: '' };
 }
+
+/**
+ * words as the terminal shows them, as markdown that draws them plain: no mark read, each line kept, its indent too. a
+ * fence would draw markdown's own code box inside the board's
+ * @param {string} text
+ */
+export const asWritten = (text) =>
+    text
+        .split('\n')
+        .map((line) =>
+            line
+                .replace(/[\\`*_[\]<>#|~&]/g, '\\$&')
+                .replace(/^(\d+)\. /, '$1\\. ')
+                .replace(/^([-+]) /, '\\$1 ')
+                .replace(/^ +/, (lead) => '\u00a0'.repeat(lead.length)),
+        )
+        .join('  \n');

@@ -96,6 +96,17 @@ function createRows() {
         noted,
         notes,
         view: createMessageRows({
+            // a code block draws the text view it is handed, as a marked block does
+            code: {
+                hasPending: () => false,
+                prepare: () => {},
+                view: (
+                    _block: unknown,
+                    _key: string,
+                    _t: unknown,
+                    drawn: { lines: unknown },
+                ) => drawn.lines,
+            } as never,
             column: () => 700,
             find: () => find,
             heldIn: (id: string) => held.get(id) ?? [],
