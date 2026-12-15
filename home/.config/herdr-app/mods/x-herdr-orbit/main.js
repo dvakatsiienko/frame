@@ -901,21 +901,19 @@ export default class Deck extends View {
                 .rounded_t(11)
                 .relative()
                 .bg(t.chrome)
-                // T10: the line trout over three waves, ink at half, held at the panel's centre behind the asks: it never
-                // moves, the cards draw over it (FRM-591:W108; dima, 17:02)
+                // T7: the line trout over three waves, ink at half, 272 × 194, its box 22 px over orbit's foot, right above
+                // phases; held there behind the asks, it never moves and the cards draw over it (FRM-591:W108; dima, 17:02, 17:08)
                 .child(
                     h_flex()
                         .absolute()
-                        .top(0)
                         .left(0)
-                        .size_full()
-                        .overflow_hidden()
-                        .items_center()
+                        .bottom(22)
+                        .w_full()
                         .justify_center()
                         .child(
                             svg('mods/x-herdr-orbit/empty-trout.svg')
-                                .w(300)
-                                .h(214)
+                                .w(272)
+                                .h(194)
                                 .flex_none()
                                 .text_color(t.foreground)
                                 .opacity(0.5),
