@@ -451,7 +451,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - then x-herdr-settings opens in herdr's middle, shaped like shepherdr's: a page list on the left (general, dock, chat, claude code mods, keys; the band opens dock, ⌘⇧, general), the open page highlighted, each row a title and its control, with one short line only where the title leaves a question (dima, 10 Dec 10:37: «most of them tooooo wordy»)
   - and one head over both columns, «settings» and the page's name at one size, stays with its ✕ while the rows scroll (dima, 10 Dec 10:37)
   - and a change lands in the file at once and the chat applies it; a value off its row's range reads as the default; a key no row reads is kept through every write
-  - and ⚙️ general holds font, tab status, look and test cards (top or bottom of orbit, top by default), open pictures in (cleanshot or macos preview), open audio in (iina, quicktime, vlc, macos default), metal hud, leave out of parked
+  - and ⚙️ general holds font, tab status, tabs, tab emoji, look and test cards (top or bottom of orbit, top by default), open pictures in (cleanshot or macos preview), open audio in (iina, quicktime, vlc, macos default), metal hud, leave out of parked
   - and ⚓ dock holds «🧠 ctx turns amber at» and «🫙 week turns amber at» (30 to 95 %, 60 and 80 by default), «hold starts after» (50 to 500 ms, 100) and «hold to send» (500 to 3000 ms, 1000)
   - and 💬 chat holds show more (on), his word for each of the seven reactions and every emoji (off); 🧩 claude code mods holds the groups below; ⌨️ keys is told under «keys»
   - and a number row has − and +, its range and default on hover, the one at its end dim; a one-line box keeps his word on Enter or on leaving it, empty bringing the default back

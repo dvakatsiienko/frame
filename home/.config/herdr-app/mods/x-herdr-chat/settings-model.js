@@ -116,6 +116,19 @@ export const pages = [
                         control: {
                             kind: 'choice',
                             options: [
+                                { label: 'as drawn', value: 'drawn' },
+                                { label: 'larger', value: 'larger' },
+                            ],
+                        },
+                        default: 'larger',
+                        key: 'tabs.emoji',
+                        title: 'tab emoji',
+                        why: 'a card’s emoji at the design’s size, or a step bigger',
+                    },
+                    {
+                        control: {
+                            kind: 'choice',
+                            options: [
                                 { label: 'top', value: 'top' },
                                 { label: 'bottom', value: 'bottom' },
                             ],

@@ -19,6 +19,8 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - and every tab is a white card on the glass bar: a state strip at its left edge (4 px in the thread's state colour, a thin grey line while it idles, breathing while it works), then its name: a thread's own name with its emoji, the member word and the mode emoji dropped, whole on hover; any other tab's name and folder
   - and every card is 36 px tall and hugs its name, 15 px words; the shown card wears a 1.5 px ink edge on white and stays whole up to 360 px; the others sit on a pale ground with a faint edge, each at most 260 px, and cut their names when room runs out, with no scroll and no «more» menu; a hovered one takes a faint wash
   - and with «tab status: hidden» (settings › general) the cards draw no strip, leaving the room to the names
+  - and settings › general › tab emoji «as drawn» sets a card's leading emoji at T7's size, a fifth smaller than the name's; «larger», the default until his pick, keeps it at the name's size (tilde's relay of dima, 15 Dec: «let's try as designed», he likes bigger tabs too)
+  - makes: `tabs.emoji` in `~/.claude/shelf/herdr-settings/settings.json`, `larger` by default
   - and settings › general › tabs switches to the older pills: a pill with its program's tile and a dot on the tile while its thread works, is blocked or is done, on a grey tray, each at most 260 px (dima, 11 Dec: the cards stay the default until his later call)
   - and a split tab's pill speaks for one pane, the focused one, else its agent, else the first: its icon, dot and folder are that pane's, so another pane's «blocked» shows no dot
   - and the × shows only on the shown card, so a closed card hugs its name (T7); the pills keep their × under the pointer

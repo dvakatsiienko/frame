@@ -51,7 +51,9 @@ import { tabItems } from './tab-menu.js';
 import {
     SETTINGS_DIR,
     SETTINGS_FILE,
+    leadEmoji,
     nextChange,
+    tabEmojiIn,
     tabLookIn,
     tabStatusIn,
 } from './tab-status.js';
@@ -187,6 +189,8 @@ export default class TabPills extends View {
         this.tabStatus = 'visible';
         /** @type {import('./tab-status.js').TabLook} */
         this.tabLook = 'cards';
+        /** @type {import('./tab-status.js').TabEmoji} */
+        this.tabEmoji = 'larger';
         cx.spawn(async (cx) => {
             for (;;) {
                 const text = await readTextFile(
@@ -194,9 +198,15 @@ export default class TabPills extends View {
                 ).catch(() => /** @type {string | null} */ (null));
                 const status = tabStatusIn(text);
                 const look = tabLookIn(text);
-                if (status !== this.tabStatus || look !== this.tabLook) {
+                const emoji = tabEmojiIn(text);
+                if (
+                    status !== this.tabStatus ||
+                    look !== this.tabLook ||
+                    emoji !== this.tabEmoji
+                ) {
                     this.tabStatus = status;
                     this.tabLook = look;
+                    this.tabEmoji = emoji;
                     cx.notify();
                 }
                 // a folder not made yet is asked again later, so its first write is still read
@@ -416,6 +426,12 @@ export default class TabPills extends View {
                 .map((x) => x.terminal);
             const name = pillName(c, [p?.terminal, ...others], names);
             const isCloseShown = c.active || this.hovered === c.id;
+            // T7 sets a card's emoji in its name at the name's 15 px; herdr draws an emoji a fifth larger, so «as drawn»
+            // gives it 12.5
+            const lead =
+                isCards && this.tabEmoji === 'drawn'
+                    ? leadEmoji(name.label)
+                    : null;
             const words = () =>
                 h_flex()
                     .when(isCards, (el) => el.flex_shrink(1))
@@ -423,6 +439,16 @@ export default class TabPills extends View {
                     .min_w(0)
                     .gap(6)
                     .truncate()
+                    .when(Boolean(lead), (el) =>
+                        el.child(
+                            div()
+                                .flex_none()
+                                // the name's own space after the emoji, at the name's size
+                                .mr(-2)
+                                .text_size((SIZE.main * 12.5) / 15)
+                                .child(lead?.emoji ?? ''),
+                        ),
+                    )
                     .child(
                         div()
                             .flex_shrink(1)
@@ -431,7 +457,7 @@ export default class TabPills extends View {
                             .text_color(
                                 c.active || isCards ? t.foreground : t.muted,
                             )
-                            .child(name.label),
+                            .child(lead ? lead.words : name.label),
                     )
                     .when(Boolean(where) && !name.isThread, (el) =>
                         el.child(
