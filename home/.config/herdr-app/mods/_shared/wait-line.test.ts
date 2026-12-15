@@ -32,7 +32,7 @@ describe('one wait line on every surface', () => {
     test("the band's line is the wait, bold name and badge kept", () => {
         expect(
             stateLine({ isWorking: false, wait: bandOf(deck, 7, now).wait }),
-        ).toBe(wait);
+        ).toBe(`🔭 ${wait}`);
     });
 
     test("antenna's second line is the same text", () => {

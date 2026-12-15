@@ -286,7 +286,7 @@ export function createQuill({
                 .pb(8)
                 .pl(16)
                 .rounded(12)
-                .bg(t.background)
+                .bg(t.raised)
                 .border(1)
                 .border_color(focusBorder(isQuillFocused, t, t.border))
                 .when(isQuillFocused, (el) =>
@@ -365,7 +365,7 @@ export function createQuill({
                                     .truncate()
                                     .text_size(15)
                                     .line_height('24px')
-                                    .text_color(t.muted)
+                                    .text_color(t.dim)
                                     .child(
                                         `write to ${threadName() || 'the thread'}…`,
                                     ),

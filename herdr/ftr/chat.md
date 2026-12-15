@@ -329,7 +329,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - then the band's card and the quill share one width, the quill under the meters and never past them (dima, 15 Dec), the band's foot under the quill; the ledge sits 12 px in under it, its top under it; the quill holds his words, then a row of + at the left and, at the right, the model as «opus 5.5», five dots for its effort and a fold, then the bell, 44 × 28, ink, 🛎️ at rest
   - and holding the keyboard, its edge turns ink with a 3 px halo
   - given a turn running and no words marked, then the bell reads 💨 and the working blue strip on its left edge breathes; with reduce motion on it stands still
-  - given the quill empty, then it reads «write to <the thread's name>…» in muted words, gone at the first key (T7, T11; herdr's own placeholder is fixed at the box's birth, so these are drawn over it)
+  - given the quill empty, then it reads «write to <the thread's name>…» in dim words, gone at the first key (T7, T11; herdr's own placeholder is fixed at the box's birth, so these are drawn over it)
 - 🔎 the / menu lists commands and every skill (FRM-638 slice 6, FRM-593)
   - given the quill holds «/» at its start, or after a space or a line break, and part of a name
   - then a list over the quill shows Claude Code's commands, the thread's skills and its plugins' skills, filtered as he types, a match on the part after the colon too
@@ -382,7 +382,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 
 - ✅ a thread's status sits in the ledge under the quill (FRM-610)
   - ⬜ given a thread working, then the ledge's blue strip down its left edge (still, as T11 draws it), what it does, its turn clock in whole minutes («<1 min», «4 min»), the band's buttons, a rule and «stop» far right (FRM-591 D)
-  - ⬜ given a thread idle, then the bar reads ○ and what it waits on, «○ Idle» with nothing (shots 2026-11-18, the quill crops)
+  - ⬜ given a thread idle, then the bar reads 🔭 and what it waits on, «○ Idle» with nothing (shots 2026-11-18, the quill crops)
   - ⬜ given a thread asking him, then it reads «○ Waiting on you»; a line cut short is whole on hover
   - ⬜ when he presses Stop, then Claude's turn gets Esc; a turn still working 3 s later says for 8 s, with no Stop, that Esc only stops Claude's own turn and a background task is stopped in the terminal
   - decision: whole minutes, never seconds: each redraw drops a text selection in progress

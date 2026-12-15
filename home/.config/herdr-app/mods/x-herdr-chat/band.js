@@ -67,7 +67,9 @@ export function stateLine({ isWorking, isBlocked, isStuck, msg, wait }) {
     if (isStuck)
         return "Still working: Esc only stops Claude's own turn, not a background task (like /code-review). Stop that in the terminal.";
     if (isWorking) return msg || 'Working…';
-    return wait || 'Idle';
+    // a wait leads with 🔭, as every wait line does (dima, 15 Dec)
+    if (!wait) return 'Idle';
+    return wait.startsWith('🔭') ? wait : `🔭 ${wait}`;
 }
 
 // what the status in the text box's bottom bar draws beside its line (FRM-610): a spinner or an idle ring, the turn

@@ -325,8 +325,14 @@ describe('the state card over the quill (PK-384)', () => {
     test('an idle thread reads its wait line, the old wait row folded in', () => {
         expect(
             stateLine({ isWorking: false, wait: 'waiting on 🦉 clio' }),
-        ).toBe('waiting on 🦉 clio');
+        ).toBe('🔭 waiting on 🦉 clio');
         expect(stateLine({ isWorking: false, wait: null })).toBe('Idle');
+    });
+
+    test('a wait that already leads with 🔭 keeps one', () => {
+        expect(
+            stateLine({ isWorking: false, wait: '🔭 waiting on 🦉 clio' }),
+        ).toBe('🔭 waiting on 🦉 clio');
     });
 
     test('a thread asking him says so, never «Idle»', () => {

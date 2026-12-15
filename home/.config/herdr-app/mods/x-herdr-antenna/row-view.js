@@ -16,7 +16,7 @@ const STATE_WORDS = {
     // dima's pick, 15 Dec: the moon beside working's 🎣
     idle: '🌘 idle',
     unread: 'not read yet',
-    waiting: 'waiting',
+    waiting: '🔭 waiting',
     working: '🎣 working',
 };
 
