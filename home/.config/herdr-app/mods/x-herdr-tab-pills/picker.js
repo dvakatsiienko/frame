@@ -167,14 +167,15 @@ export class Picker {
 
     const row = (r) => {
       if (r.kind === "head") {
+        // the space's mark sits on the rows' left edge, its name bold, 1 px over the rows' 13 (dima, 16:59)
         return h_flex()
-          .px(10)
+          .px(4)
           .pt(8)
           .pb(2)
           .gap(8)
           .items_center()
-          .text_size(12)
-          .font_semibold()
+          .text_size(14)
+          .font_bold()
           .text_color(t.dim)
           .child(h_flex().size(18).rounded(5).bg(spaceColor(t, r.w)).items_center().justify_center().text_size(10.5).font_bold().text_color("#ffffff").child(spaceAvatar(r.w.name)))
           .child(r.w.name);
@@ -241,7 +242,7 @@ export class Picker {
     return v_flex()
       .id("picker")
       .track_focus(this.handle)
-      .w_full()
+      .size_full()
       .min_h(0)
       .p(6)
       .gap(2)
