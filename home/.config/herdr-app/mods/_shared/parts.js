@@ -62,6 +62,50 @@ export function effortDots(t, effort) {
         );
 }
 
+// a small pop-up's head, no board draws it (dima, 15 Dec 16:42: «the heading for settings should be bold at least and
+// slightly bigger … separated from the actual settings content, maybe by a line»): 14 px semibold ink over the rows'
+// 13, then an ink 12 % line across the whole pop-up, as the panels' heads end. it takes this many px
+export const POPUP_HEAD_HEIGHT = 39;
+
+/**
+ * @param {Record<string, any>} t @param {string} title
+ * @param {import('gpui-kit').Element} [trailing] a small action at its right end (the chat look's «reset»)
+ */
+export function popupHead(t, title, trailing) {
+    return div()
+        .flex_none()
+        .child(
+            h_flex()
+                .h(34)
+                .px(10)
+                .pt(2)
+                .items_center()
+                .justify_between()
+                .child(
+                    div()
+                        .text_size(SIZE.secondary + 1)
+                        .line_height('20px')
+                        .font_semibold()
+                        .text_color(t.foreground)
+                        .child(title),
+                )
+                .when(Boolean(trailing), (el) =>
+                    trailing ? el.child(trailing) : el,
+                ),
+        )
+        .child(
+            div()
+                .h(1)
+                .mx(-6)
+                .mb(4)
+                .bg(
+                    /** @type {import('gpui-kit').Color} */ (
+                        `${t.foreground}1f`
+                    ),
+                ),
+        );
+}
+
 /**
  * a hotkey as key caps, as T11 and T15 draw them: an 18 px cap, an ink 30 % edge on white 70 %, 12 px in muted ink; on
  * an ink button a white 50 % edge and white words. a chord's keys joined by «+», a sequence's keys side by side

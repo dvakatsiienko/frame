@@ -192,7 +192,8 @@ export function pressOf(kind, at) {
             return [
                 {
                     overlay: {
-                        height: 352,
+                        // its rows exactly: 6 + the head's 39 + text size 32 + five switch rows of 44 + the colours' 32 + 6
+                        height: 335,
                         kind: 'popup',
                         mod: 'x-herdr-chat-settings',
                         width: 360,

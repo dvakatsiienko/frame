@@ -4,7 +4,7 @@
 import { h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
 
-import { segmented } from './parts.js';
+import { POPUP_HEAD_HEIGHT, popupHead, segmented } from './parts.js';
 import { ANTENNA_KNOBS } from './settings.js';
 import { SIZE } from './ui-type.js';
 
@@ -15,14 +15,15 @@ export const POPUP_WIDTH = 300;
 // a switch's row, and a choice's row: T11's switch 34 px tall, 2 px over it and 4 under, the row's own 2 above and below
 const SWITCH_ROW = 32;
 const CHOICE_ROW = 44;
-// the title, every knob's row and the padding: the popup fits its rows exactly
+// the head, every knob's row and the padding: the popup fits its rows exactly
 export const POPUP_HEIGHT =
-    30 +
+    6 +
+    POPUP_HEAD_HEIGHT +
     ANTENNA_KNOBS.reduce(
         (sum, k) => sum + (k.choices ? CHOICE_ROW : SWITCH_ROW),
         0,
     ) +
-    12;
+    6;
 
 /** @param {Theme} t @param {boolean} isOn */
 const knobSwitch = (t, isOn) =>
@@ -49,15 +50,7 @@ export function settingsPopup(t, values, change) {
         .p(6)
         .bg(t.popover)
         .text_size(SIZE.secondary)
-        .child(
-            div()
-                .px(10)
-                .pt(4)
-                .pb(6)
-                .text_size(SIZE.label)
-                .text_color(t.dim)
-                .child('antenna'),
-        )
+        .child(popupHead(t, 'antenna'))
         .children(
             ANTENNA_KNOBS.map((k) => {
                 const value = values[k.key];

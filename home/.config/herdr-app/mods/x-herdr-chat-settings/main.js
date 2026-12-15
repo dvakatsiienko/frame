@@ -15,7 +15,7 @@ import {
 
 import { createForeground } from './foreground.js';
 import { LOOK_KEY, SIZE_MAX, SIZE_MIN, lookOf, withChange } from './look.js';
-import { segmented } from './parts.js';
+import { popupHead, segmented } from './parts.js';
 import { popupClosed } from './popup-toggle.js';
 import { ROWS } from './rows.js';
 import { SIZE, sans } from './ui-type.js';
@@ -25,7 +25,7 @@ import { SIZE, sans } from './ui-type.js';
 /** @typedef {import('./look.js').Look} Look */
 /** @typedef {import('./rows.js').Row} Row */
 // the theme colours this file reads, each present in every herdr theme
-/** @typedef {Record<'accent' | 'border' | 'dim' | 'foreground' | 'hover' | 'popover' | 'selected' | 'surface', Color>} Theme */
+/** @typedef {Record<'accent' | 'border' | 'dim' | 'foreground' | 'hover' | 'muted' | 'popover' | 'selected' | 'surface', Color>} Theme */
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -84,38 +84,40 @@ export default class ChatSettings extends View {
         const t = /** @type {Theme} */ (theme());
         const look = lookOf(shared(LOOK_KEY));
         return v_flex()
-            .w_full()
+            .size_full()
             .p(6)
             .bg(t.popover)
             .text_size(SIZE.secondary)
             .child(
-                h_flex()
-                    .px(10)
-                    .pt(4)
-                    .pb(6)
-                    .items_center()
-                    .justify_between()
-                    .child(
-                        div()
-                            .text_size(SIZE.label)
-                            .text_color(t.dim)
-                            .child('chat'),
-                    )
-                    .child(
-                        div()
-                            .id('look-reset')
-                            .text_size(SIZE.label)
-                            .text_color(t.dim)
-                            .cursor_pointer()
-                            .hover((style) => style.text_color(t.foreground))
-                            .on_click((_event, cx) => {
-                                setShared(LOOK_KEY, null);
-                                for (const box of this.hex.values())
-                                    box.set_value('');
-                                cx.spawn(() => this.foreground.reset());
-                            })
-                            .child('reset'),
-                    ),
+                popupHead(
+                    t,
+                    'chat',
+                    // a word button at the head's end: muted, inked and tinted 6 % under the pointer (T20)
+                    div()
+                        .id('look-reset')
+                        .h(24)
+                        .px(8)
+                        .mr(-8)
+                        .flex()
+                        .items_center()
+                        .rounded(6)
+                        .text_size(SIZE.secondary)
+                        .text_color(t.muted)
+                        .cursor_pointer()
+                        .hover((style) =>
+                            style
+                                .bg(/** @type {Color} */ (`${t.foreground}0f`))
+                                .text_color(t.foreground),
+                        )
+                        .tooltip('back to the chat look herdr starts with')
+                        .on_click((_event, cx) => {
+                            setShared(LOOK_KEY, null);
+                            for (const box of this.hex.values())
+                                box.set_value('');
+                            cx.spawn(() => this.foreground.reset());
+                        })
+                        .child('reset'),
+                ),
             )
             .children(
                 ROWS.map((row) =>
