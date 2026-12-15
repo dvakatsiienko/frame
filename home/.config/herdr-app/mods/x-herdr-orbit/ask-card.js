@@ -187,12 +187,21 @@ export function changedRanges(before, after) {
             j++;
         } else if (at(i + 1, j) >= at(i, j + 1)) i++;
         else j++;
+    // a rewrite is not marked: past half the words new, the marks would scatter over the whole text (dima, 15 Dec:
+    // «these gray selections … look ugly»); the round pill still says it came back
+    if (isKept.filter((k) => !k).length * 2 > b.length) return [];
+    // one kept word between two changes joins them, so a phrase reads as one mark
+    const isMarked = b.map(
+        (_w, j) =>
+            !isKept[j] ||
+            (j > 0 && j < b.length - 1 && !isKept[j - 1] && !isKept[j + 1]),
+    );
     /** @type {{ start: number, end: number }[]} */
     const ranges = [];
     b.forEach((w, j) => {
-        if (isKept[j]) return;
+        if (!isMarked[j]) return;
         const last = ranges.at(-1);
-        if (last && j > 0 && !isKept[j - 1]) last.end = w.end;
+        if (last && j > 0 && isMarked[j - 1]) last.end = w.end;
         else ranges.push({ end: w.end, start: w.start });
     });
     return ranges;

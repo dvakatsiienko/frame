@@ -669,6 +669,31 @@ describe('an ask his press is on', () => {
     });
 });
 
+// T11: a write that failed says why in red, «try again» under it presses the same verdict again
+test('a press that failed says why in red, and «try again» presses it again', () => {
+    const failing = createOrbitView({
+        ...deps,
+        presses: () =>
+            new Map([
+                [
+                    's1:o3',
+                    {
+                        phase: 'failed',
+                        reason: 'could not reach it',
+                        verdict: 'replay',
+                    },
+                ],
+            ]),
+    } as never);
+    const card = failing.ask(theme, row, plain as never);
+    const why = all(card).find((d) => d.kids.includes('could not reach it'));
+    expect(why?.calls.get('text_color')).toEqual(['ansi1']);
+    press.mockClear();
+    fire(find(card, 'retry-s1:o3'), 'on_click', {}, cx());
+    expect(press.mock.calls.map((c) => c[3])).toEqual(['replay']);
+    press.mockClear();
+});
+
 test('three threads with an o1 each read o1, and a press reaches its own thread', () => {
     const open = { ...(look as object), id: 'o1' };
     for (const [sid, name] of [

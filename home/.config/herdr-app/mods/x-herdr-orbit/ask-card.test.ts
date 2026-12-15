@@ -211,7 +211,19 @@ describe('the words a round changed', () => {
         ['a word added', 'land it', 'land it now', ['now']],
         ['a word gone marks nothing', 'land it now', 'land it', []],
         ['the same words mark nothing', 'land it', 'land it', []],
-        ['a moved word is new where it lands', 'a b c', 'b c a', ['a']],
+        ['a moved word is new where it lands', 'a b c d', 'b c d a', ['a']],
+        [
+            'one kept word between two changes joins them',
+            'tick it to land the fix now',
+            'tick it to push a fix today',
+            ['push a fix today'],
+        ],
+        [
+            'a rewrite past half its words marks nothing',
+            'land it now',
+            'push the fix today',
+            [],
+        ],
     ])('%s', (_what, before, after, words) => {
         expect(marked(before, after)).toEqual(words);
     });

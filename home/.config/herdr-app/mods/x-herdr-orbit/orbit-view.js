@@ -209,7 +209,6 @@ export function createOrbitView(deps) {
                 el.child(
                     v_flex()
                         .gap(8)
-                        .pt(3)
                         .items_start()
                         .child(
                             div()
