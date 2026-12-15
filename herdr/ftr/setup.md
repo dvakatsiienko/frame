@@ -8,10 +8,11 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - decision: the name is his pick, «it is plain but clean» (17:17); each mod keeps its own name (x-herdr-deck, x-herdr-chat, x-herdr-antenna)
   - decision: the right column is `x-herdr-deck` (his tick, 17:46), renamed on every layer: the herdr mod, its folder, data dir and press path, the layout, the manifest and the docs; the cc board pane is `x-cc-deck`. `fleet-board` stays only in dated history, the stash's `OLD_BOARD` that closes a pane opened under the old id, and a trigger word in `x:herdr-customize`
   - decision: the layout rename lands last, as its own ⚠️ ask, after a throwaway herdr home shows what a rename restarts (W416)
-- ⬜ the window's regions, in his light layout (`layouts/itrout-light.json`)
-  - then from the top: the tab bar (38 px), the body, the bottom band (28 px); the body from the left: the sidebar (antenna over glide), the work area, the right column (orbit over phases); 8 px between them, 6 px round the edge, the sidebar, the view and the right column with 11 px round corners
+- ⬜ the window's regions, in his layout (`layouts/itrout.json`), as T7 draws them
+  - then from the top: the tab bar (48 px), the body, the bottom band (32 px); the body from the left: the sidebar (antenna over glide), the work area, the right column (orbit over phases); 10 px between them and round the edge, the sidebar, the view and the right column with 12 px round corners
   - and the work area shows one view at a time, Chat first or Terminal; the side panel (Files or Changes) at its right and the tray under both start hidden
-  - and he drags a boundary to resize: the sidebar from 44 to 480 px (279 at first; under 160 antenna turns into a rail, with » to widen it), the side panel from 280 to 900 (368 at first), the right column with no limit set (517 at first), the tray from 120 px up (300 at first)
+  - and he drags a boundary to resize: the sidebar from 44 to 480 px (330 at first; under 160 antenna turns into a rail, with » to widen it), the side panel from 280 to 900 (368 at first), the right column with no limit set (470 at first), the tray from 120 px up (300 at first)
+  - and the tab bar and the band keep their height: their edges do not drag
   - and glide and phases size themselves to what they hold, up to 480 and 360 px: a drag of their edge springs back
   - and his sizes, what is hidden and the panel shown last survive a restart
   - and there is no system title bar: macOS's three buttons sit at the tab bar's left, a drag on an empty place of the bar moves the window, a double-click maximizes it

@@ -85,7 +85,7 @@
                                                     "min": 44,
                                                     "radius": 12,
                                                     "size": {
-                                                        "px": 279
+                                                        "px": 330
                                                     },
                                                     "type": "column"
                                                 },
@@ -311,7 +311,7 @@
                                                     "id": "deck",
                                                     "radius": 12,
                                                     "size": {
-                                                        "px": 517
+                                                        "px": 470
                                                     },
                                                     "type": "column"
                                                 }
@@ -356,6 +356,7 @@
                                     "gap": 10,
                                     "id": "ground-green",
                                     "padding": [10, 10],
+                                    "resizable": false,
                                     "size": {
                                         "weight": 1
                                     },
