@@ -725,9 +725,9 @@ export function createMessageRows(deps) {
         const isUnderStrip = !isMine && deps.look().replyLook !== 'bubble';
         const card = h_flex()
             .w_full()
-            // T7: the first card 4 px under its message's 22 px line, which stands 3 under the words, so 6.5 below the
-            // line's icons; the next ones 5 apart. a row's own padding and its 2 px find edges stand between
-            .mt(row.note?.isFirst ? 6.5 - rowPad() - 4 : 5 - 4)
+            // T7: the first card 5 px under its reply's foot, the next ones 5 apart (round 4 read 5.5 at 6.5 here); a row's
+            // own padding and its 2 px find edges stand between
+            .mt(row.note?.isFirst ? 6 - rowPad() - 4 : 5 - 4)
             .when(isMine, (el) => el.justify_end())
             .child(
                 h_flex()
@@ -758,16 +758,16 @@ export function createMessageRows(deps) {
                             .child(String(row.note?.number ?? '')),
                     )
                     .child(div().flex_1().min_w(0).child(row.text))
-                    // T7: the emoji at the text's own 12 px glyph, a space's 6.6 px before the word
+                    // T7: the emoji's 12 px glyph, which herdr draws at text size 10 (11 drew 13), 7 px before the word
                     .child(
                         h_flex()
                             .flex_none()
-                            .gap(6)
+                            .gap(7)
                             .items_center()
                             .whitespace_nowrap()
                             .font_semibold()
                             .text_color(t.foreground)
-                            .child(div().text_size(11).child(NOTE_EMOJI[tone]))
+                            .child(div().text_size(10).child(NOTE_EMOJI[tone]))
                             .child(row.note?.word ?? ''),
                     ),
             );
