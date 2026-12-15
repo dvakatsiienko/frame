@@ -19,6 +19,7 @@ import {
 import { isToCoordinator, laneMember, registry } from './roster.ts';
 import {
     MAIN_ROLE,
+    TILDE_ROLE,
     type ThreadRecord,
     WING_ROLE,
     homeDir,
@@ -311,7 +312,7 @@ export async function laneRoundLine(
     const isUncounted = severe === undefined && counted.severe === 0;
     const told = await capTold(
         $,
-        self.sessionId,
+        self,
         capLine(
             scope ? `${key}, all its slices` : key,
             open,
@@ -323,9 +324,13 @@ export async function laneRoundLine(
     );
     return roundLine(open, unknown, told, isUncounted, scope);
 }
-// past the cap, each new round: one line to the lane's coordinator, the live wing whose glide card links this codie,
-// else main clio; the reason it did not go, else undefined
-async function capTold($: EngineInterface, sid: string, text: string) {
+// past the cap, each new round: one line to the lane's coordinator, the live tilde when this codie's record names it,
+// else the live wing whose glide card links this codie, else main clio; the reason it did not go, else undefined
+async function capTold(
+    $: EngineInterface,
+    { coordinator, sessionId: sid }: ThreadRecord,
+    text: string,
+) {
     const threads = (await threadRecords($)).filter(
         (t) => t.pid !== undefined && t.sessionId !== sid,
     );
@@ -345,7 +350,12 @@ async function capTold($: EngineInterface, sid: string, text: string) {
             (t) => t.role === WING_ROLE && bare(runnerOf(t)) === bare(runner),
         );
     }
-    const lead = wing ?? threads.find((t) => t.role === MAIN_ROLE);
+    const lead =
+        (coordinator === TILDE_ROLE
+            ? threads.find((t) => t.role === TILDE_ROLE)
+            : undefined) ??
+        wing ??
+        threads.find((t) => t.role === MAIN_ROLE);
     if (!lead?.sessionId) return 'no live coordinator';
     const sent = await $.session
         .send({

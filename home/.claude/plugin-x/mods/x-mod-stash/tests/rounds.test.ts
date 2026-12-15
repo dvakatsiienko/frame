@@ -1106,6 +1106,23 @@ for (const [why, lanes, peer, to] of [
         expect(w.told.map((t) => t.to)).toEqual([to]);
     });
 
+// a codie whose record names tilde as its coordinator is heard by the live tilde, else by main clio
+for (const [why, record, to] of [
+    ['its record names tilde', { coordinator: 'tilde' }, 'tilde-sid'],
+    ['its record names no coordinator', {}, CLIO.sessionId],
+] as const)
+    test(`past the cap the line goes to ${to === CLIO.sessionId ? 'main clio' : 'tilde'}: ${why}`, async ($, on) => {
+        const w = roundWorld(on, {
+            record,
+            threads: [
+                { pid: 72, sessionId: 'tilde-sid', ...recordOf('🪼 tilde') },
+            ],
+        });
+        await start($);
+        await sendRounds($, 4);
+        expect(w.told.map((t) => t.to)).toEqual([to]);
+    });
+
 test('each round past the cap tells the coordinator again', async ($, on) => {
     const w = roundWorld(on);
     await start($);
