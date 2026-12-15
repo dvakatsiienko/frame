@@ -126,8 +126,9 @@ const outlineLook = (t) => ({
 });
 /** @param {Record<string, any>} t */
 const inkLook = (t) => ({
-    hover: mix(t.solid, t.solid_foreground, 0.08),
-    pressed: mix(t.solid, '#000000', 0.45),
+    // our themes name the palette's steps (dark: white, then #cfd4d8); a theme without them gets the light rule
+    hover: t.solid_hover ?? mix(t.solid, t.solid_foreground, 0.08),
+    pressed: t.solid_pressed ?? mix(t.solid, '#000000', 0.45),
     rest: t.solid,
 });
 

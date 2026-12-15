@@ -99,6 +99,8 @@
         "selected": "#e4e6e6",
         "solid": "#1b2024",
         "solid_foreground": "#ffffff",
+        "solid_hover": "#2c3338",
+        "solid_pressed": "#0f1215",
         "surface": "#ffffff",
         "tab_closed": "#f7f8f7",
         "terminal_foreground": "#1b2024",
