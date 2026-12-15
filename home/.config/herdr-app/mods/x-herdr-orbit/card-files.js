@@ -302,9 +302,9 @@ export function createCardFiles(deps) {
                 .rounded(9)
                 .overflow_hidden()
                 .border_1()
-                .border_color(tint(t.foreground, '24'))
-                .bg(t.background);
-            if (f.kind !== 'picture') return frame;
+                // ink 14 % over the card's own ground, as T20's ring; a picture still being read gets the ground's fill
+                .border_color(tint(t.foreground, '24'));
+            if (f.kind !== 'picture') return frame.bg(t.background);
             return frame
                 .cursor_pointer()
                 .hover((st) => st.border_color(t.accent))

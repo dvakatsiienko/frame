@@ -521,25 +521,32 @@ export function createOrbitView(deps) {
      */
     function linkLine(t, ask, id) {
         const shown = linkOf(ask.link);
-        return h_flex()
-            .id(id)
-            .tab_stop(false)
-            .flex_none()
-            .gap(4)
-            .items_center()
-            .text_size(SIZE.secondary)
-            .text_color(t.foreground)
-            .cursor_pointer()
-            .hover((st) => st.text_color(t.accent))
-            .on_click((_e, cx) =>
-                openWebLink(ask.link ?? '', (url) => cx.open_url(url), exec),
-            )
-            .child('🔗')
-            .child(
-                div()
-                    .underline()
-                    .child(shown?.label ?? ''),
-            );
+        return (
+            h_flex()
+                .id(id)
+                .tab_stop(false)
+                .flex_none()
+                .gap(4)
+                .items_center()
+                .text_size(SIZE.secondary)
+                .text_color(t.foreground)
+                .cursor_pointer()
+                .hover((st) => st.text_color(t.accent))
+                .on_click((_e, cx) =>
+                    openWebLink(
+                        ask.link ?? '',
+                        (url) => cx.open_url(url),
+                        exec,
+                    ),
+                )
+                // herdr draws an emoji a fifth larger than a browser: 10.8 draws T20's 13
+                .child(div().text_size(10.8).child('🔗'))
+                .child(
+                    div()
+                        .underline()
+                        .child(shown?.label ?? ''),
+                )
+        );
     }
 
     /** a section's heading, the thread its asks come from @param {Theme} t @param {Row} s */
