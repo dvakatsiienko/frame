@@ -31,9 +31,11 @@ import { settleTask } from './reply-fix.ts';
 import { bareTo, laneMember, memberOf, registry, rowOfTo } from './roster.ts';
 import {
     MAIN_ROLE,
+    TILDE_ROLE,
     WING_ROLE,
     ownerOf,
     selfRecord,
+    threadRecords,
 } from './session-identity.ts';
 import { quietKindsOff, readSwitch } from './settings-store.ts';
 import { REPLY, type Reply } from './store-keys.ts';
@@ -62,8 +64,18 @@ export async function quietWhy(
         ((await isDonePushing($, body, from, kindsOff, isReport))
             ? 'tag'
             : undefined) ??
-        (isAnswer ? 'answer' : undefined);
+        (isAnswer ? 'answer' : undefined) ??
+        ((await isFromLead($, from)) ? 'lead' : undefined);
     return why;
+}
+// tilde's own clio, main or a wing, always wakes it: two untagged gos held at tilde parked its lane (15 Dec, dima's o3)
+async function isFromLead($: EngineInterface, from: string) {
+    if ((await selfRecord($))?.role !== TILDE_ROLE) return false;
+    const sid = memberOf(await registry($), from)?.base.sid;
+    const role = sid
+        ? (await threadRecords($)).find((t) => t.sessionId === sid)?.role
+        : undefined;
+    return role === MAIN_ROLE || role === WING_ROLE;
 }
 // a middle [done] waits: a lane codie's, while its chunk has build steps left, and anyone's whose next step already sits on
 // dima's board (FRM-748); any other pushes, as one naming «final» does by its words (FRM-727)

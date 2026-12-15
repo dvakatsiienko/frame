@@ -1,3 +1,4 @@
+// size: every row here shares one host start (shared-boot.ts); a split file pays its own boot, counted in boots.tsv
 import {
     CLIO,
     CODIE,
@@ -36,6 +37,7 @@ import {
     world,
 } from './quiet-helpers.ts';
 import { expect, test } from './shared-boot.ts';
+import { THREADS_FILE, recordOf, threadsFile } from './threads.ts';
 
 const ODD = new Date(2026, 9, 13, 15, 0).getTime();
 
@@ -620,6 +622,23 @@ test('tilde holds a note as clio does', async ($, on) => {
     await start($);
     expect((await fromApp($, NOTE)).drop).toBeDefined();
 });
+
+// dima's o3, 15 Dec: an untagged go from clio held at tilde parked its lane twice
+const LEAD = threadsFile([
+    { pid: 4242, sessionId: SID, ...recordOf('🪼 tilde') },
+    { pid: CLIO.pid, sessionId: CLIO.sessionId, ...recordOf('🦉 clio') },
+]);
+for (const [from, n] of [
+    ['🦉 clio', 1],
+    [MEMBER, 0],
+] as const)
+    test(`tilde takes ${from}'s untagged line: ${n} turns`, async ($, on) => {
+        const files = { [THREADS_FILE]: LEAD };
+        const w = world(on, { files, name: '🪼 tilde', peers: [CLIO, CODIE] });
+        await start($);
+        await ping($, 'go: wake codie, the lane resumes', from);
+        expect(w.queued.length).toBe(n);
+    });
 
 /* the sender's line */
 
