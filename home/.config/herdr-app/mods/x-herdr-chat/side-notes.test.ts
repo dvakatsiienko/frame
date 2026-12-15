@@ -163,7 +163,8 @@ describe('the record is read whole lines only', () => {
                 }),
             ].join('\n'),
         );
-        expect(notes).toEqual([PROBE_NOTE]);
+        // the tag the thread wrote is drawn lowercase, as every word herdr shows
+        expect(notes).toEqual([{ ...PROBE_NOTE, tag: 'heads up' }]);
     });
 });
 
@@ -177,7 +178,7 @@ describe('a folded note draws one line: its mark, its tag and its line', () => {
             new Proxy({}, { get: () => '#336699' }) as never,
             '',
         );
-        expect(gpui.words).toEqual(['💡', 'Heads up', `· ${PROBE_NOTE.line}`]);
+        expect(gpui.words).toEqual(['💡', 'heads up', `· ${PROBE_NOTE.line}`]);
     });
 });
 

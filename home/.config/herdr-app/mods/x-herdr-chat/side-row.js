@@ -39,7 +39,7 @@ export function sideFace(row, t, words, pressed) {
             div()
                 .flex_none()
                 .text_color(hue)
-                .child(row.side?.tag ?? 'Heads up'),
+                .child(row.side?.tag ?? 'heads up'),
         );
     if (!words)
         return pressed(

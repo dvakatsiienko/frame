@@ -30,7 +30,11 @@ export function sideNotesOf(text) {
                     typeof n.explanation === 'string' ? n.explanation : '',
                 line: n.line.trim(),
                 shownAt,
-                tag: typeof n.tag === 'string' && n.tag ? n.tag : 'Heads up',
+                // every word herdr shows is lowercase (W36), the tag a thread wrote included
+                tag: (typeof n.tag === 'string' && n.tag
+                    ? n.tag
+                    : 'heads up'
+                ).toLowerCase(),
             });
         } catch {}
     }

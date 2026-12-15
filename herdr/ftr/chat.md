@@ -81,10 +81,10 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - ⬜ and a call looks the same while it runs, once it is done and when it failed
 - ⬜ a reply's code block reads as the «code» board draws it (FRM-591 F)
   - given a reply with a fenced block, then it sits in a 10 px round edge under a 34 px head on the band's ground: its language as a small pill, «📋 copy» at the right, which copies the block
-  - and its lines are herdr's own read-only editor at 13 px, line numbers, selectable, in four colours at most: keywords, strings, functions, comments in the dim ink, every other word in the ink
+  - and its lines are herdr's own read-only editor at 13 px, selectable, in four colours at most: keywords, strings, functions, comments in the dim ink, every other word in the ink; the board's line numbers sit beside them, 18 px wide in the dim ink, the words 14 px after
   - and a shell block that opens on «$ » is the board's command block instead: a faint ground, «$ » dim, the command in the ink, what it printed muted, its copy taking the command alone
-  - and a block find or his notes mark draws as plain text in the same frame and height, so the marks paint
-  - decision: the editor's line numbers wear herdr's own colour; its gutter takes no colour from a mod
+  - and a block find or his notes mark draws its lines as one-colour rows in the same frame, height and column, the marks painted behind their words; a long line is cut at the box, never wrapped
+  - decision: a marked block takes no drag-select, and a note never starts inside a code block: herdr's editor takes no paint and reports no selection (tilde, 15 Dec 15:25)
 - ⬜ a long reply of an earlier turn folds behind «Show more» (FRM-638 slice 7, FRM-607)
   - given «show more» on in x-herdr-settings, then a reply past ~40 lines in an earlier turn shows its first ~24 and «▾ Show more · N more lines»; a click on it opens it whole where it is
   - and the turn he reads now never folds, nor a search hit; off, every reply reads whole, and on again the same reply folds at once

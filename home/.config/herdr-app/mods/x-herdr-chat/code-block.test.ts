@@ -1,20 +1,20 @@
 import { expect, test, vi } from 'vitest';
 
 // an element that keeps its children, so a test can ask what a block draws
-type Node = { kind: string; children: unknown[] };
+type Node = { kind: string; kids: unknown[] };
 function element(kind = 'div'): unknown {
-    const node: Node = { children: [], kind };
+    const node: Node = { kids: [], kind };
     const self: unknown = new Proxy(node, {
         get: (target, name) => {
             if (name in target) return target[name as keyof Node];
             if (name === 'child')
                 return (c: unknown) => {
-                    node.children.push(c);
+                    node.kids.push(c);
                     return self;
                 };
             if (name === 'children')
                 return (cs: unknown[]) => {
-                    node.children.push(...cs);
+                    node.kids.push(...cs);
                     return self;
                 };
             if (name === 'map')
@@ -48,11 +48,11 @@ const has = (tree: unknown, wanted: unknown): boolean =>
     tree === wanted ||
     (typeof tree === 'object' &&
         tree !== null &&
-        (tree as Node).children?.some((c) => has(c, wanted)));
+        (tree as Node).kids?.some((c) => has(c, wanted)));
 const hasEditor = (tree: unknown): boolean =>
     (tree as Node).kind === 'editor' ||
     Boolean(
-        (tree as Node).children?.some(
+        (tree as Node).kids?.some(
             (c) => typeof c === 'object' && c && hasEditor(c),
         ),
     );
@@ -60,25 +60,23 @@ const t = new Proxy({}, { get: () => '#336699' }) as never;
 const cx = { notify() {} } as never;
 const block = { lang: 'js', text: 'const a = 1;' };
 
-test('a block find or a note marks draws its text view, and asks for no editor', () => {
+test('a block find or a note marks draws its words cut at the mark, and asks for no editor', () => {
     const code = createCodeBlocks();
-    const lines = element('lines');
     made.length = 0;
-    const drawn = code.view(block, 'r1-0', t, { isPlain: true, lines });
+    const drawn = code.view(block, 'r1-0', t, {
+        isPlain: true,
+        paints: [{ color: '#ffcc00', end: 11, start: 6 }],
+    });
     code.prepare(cx);
-    expect(has(drawn, lines)).toBe(true);
+    expect(['const ', 'a = 1', ';'].every((w) => has(drawn, w))).toBe(true);
     expect(made).toEqual([]);
 });
 
 test('an unmarked block gets its editor one prepare later, and its row stamp moves', () => {
     const code = createCodeBlocks();
-    const lines = element('lines');
-    expect(
-        hasEditor(code.view(block, 'r1-0', t, { isPlain: false, lines })),
-    ).toBe(false);
+    const drawn = { isPlain: false, paints: [] };
+    expect(hasEditor(code.view(block, 'r1-0', t, drawn))).toBe(false);
     code.prepare(cx);
     expect(code.stampOf('r1')).toBe(1);
-    expect(
-        hasEditor(code.view(block, 'r1-0', t, { isPlain: false, lines })),
-    ).toBe(true);
+    expect(hasEditor(code.view(block, 'r1-0', t, drawn))).toBe(true);
 });

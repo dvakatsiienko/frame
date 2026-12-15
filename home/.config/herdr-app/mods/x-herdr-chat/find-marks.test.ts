@@ -89,23 +89,30 @@ function createRows() {
         string,
         { isJoined?: boolean; quote: string; text: string }
     >();
+    /** each code block's paints, by place in its own lines */
+    const codePaints: [string, number, number][] = [];
     return {
+        codePaints,
         find,
         held,
         made,
         noted,
         notes,
         view: createMessageRows({
-            // a code block draws the text view it is handed, as a marked block does
+            // a code block draws its own rows, its paints handed to it
             code: {
                 prepare: () => {},
                 stampOf: () => 0,
                 view: (
                     _block: unknown,
-                    _key: string,
+                    key: string,
                     _t: unknown,
-                    drawn: { lines: unknown },
-                ) => drawn.lines,
+                    drawn: { paints: { start: number; end: number }[] },
+                ) => {
+                    for (const { end, start } of drawn.paints)
+                        codePaints.push([key, start, end]);
+                    return drawn;
+                },
             } as never,
             column: () => 700,
             find: () => find,
@@ -162,6 +169,7 @@ describe('find moves no row (FRM-699:W3)', () => {
 });
 
 // FRM-699 exit 5: a reply and his own message alike
+// a code block draws its own rows, no text view: his selection starts only in words
 test.each([
     ['a reply', 'reply', 2],
     ['his own message', 'mine', 1],
@@ -177,7 +185,7 @@ test.each([
         blocks.push(block);
         return drawn;
     });
-    expect(blocks).toEqual([0, 1].slice(0, count));
+    expect(blocks).toEqual([0]);
     expect(view.textsCount(at)).toBe(count);
 });
 
@@ -213,9 +221,7 @@ test('each text view reports the words it drew, and its place', () => {
         said.push([block, source]);
         return drawn;
     }) as never);
-    expect(said[0]).toEqual([0, expect.stringContaining('one')]);
-    expect(said.map(([block]) => block)).toEqual(said.map((_s, i) => i));
-    expect(said.map(([, source]) => source).join()).toContain('two');
+    expect(said).toEqual([[0, expect.stringContaining('one')]]);
 });
 
 // FRM-585 B4
@@ -535,8 +541,8 @@ test('a press on a note’s row names its note', () => {
     expect(view.press([row], 'a#note-n1')).toEqual({ id: 'n1', kind: 'note' });
 });
 
-test('a note’s words are painted in their own text view alone', () => {
-    const { notes, view } = createRows();
+test('a note’s words in a code block are painted in its own lines alone', () => {
+    const { codePaints, notes, view } = createRows();
     const source = '```ts\ntwo\n```';
     notes.set('a', [
         {
@@ -555,8 +561,10 @@ test('a note’s words are painted in their own text view alone', () => {
         },
     ]);
     const row = reply('a', `one\n${source}`) as never;
+    gpui.painted.length = 0;
     view.texts(row, t, 'p', true, (drawn) => drawn);
-    expect(gpui.painted.map(({ range }) => range)).toEqual([[6, 9]]);
+    expect(gpui.painted).toEqual([]);
+    expect(codePaints.map(([, start, end]) => [start, end])).toEqual([[0, 3]]);
 });
 
 describe('a click on a message’s pictures', () => {
@@ -625,7 +633,7 @@ describe('each match painted in the drawn message (FRM-699:W3)', () => {
     });
 
     test('each block paints its own', () => {
-        const { find, view } = createRows();
+        const { codePaints, find, view } = createRows();
         const mixed = reply('mix', 'a viewer\n```\nviewer\n```') as never;
         find.open();
         find.search([mixed], 'viewer');
@@ -633,8 +641,8 @@ describe('each match painted in the drawn message (FRM-699:W3)', () => {
         view.row(mixed, t, 'p');
         expect(gpui.painted.map((m) => [m.id, ...m.range])).toEqual([
             ['pmix@1-0', 2, 8],
-            ['pmix@1-1', 4, 10],
         ]);
+        expect(codePaints).toEqual([['mix-1', 0, 6]]);
     });
 
     test('none in the hidden measured copy', () => {

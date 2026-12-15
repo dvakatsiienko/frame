@@ -344,23 +344,24 @@ export function createMessageRows(deps) {
                 )
                 .child(viewAt(0, drawnBlocks(row)[0] ?? ''));
         const { size } = deps.look();
-        // find's hits and his notes paint a text view: a block they mark draws as one, not as the editor
+        // find's hits and his notes paint only plain words: a block they mark draws its own rows, not the editor
         const isMarked =
             deps.find().state.hits.some((h) => h.id === row.id) ||
             marksOf(row).length > 0;
         return v_flex().children(
             (foldOf(row)?.shown ?? replyBlocks(row)).map((block, i) => {
-                const view = viewAt(i, blockSource(block));
                 // a paragraph or list item cut off its prose keeps the room herdr's markdown gave it inside one view
                 const gap = i === 0 ? 0 : gapOf(block, size);
                 return block.kind === 'text'
-                    ? div().mt(gap).child(view)
+                    ? div()
+                          .mt(gap)
+                          .child(viewAt(i, blockSource(block)))
                     : div()
                           .mt(gap)
                           .child(
                               deps.code.view(block, `${row.id}-${i}`, t, {
                                   isPlain: !isShown || isMarked,
-                                  lines: view,
+                                  paints: codePaints(row, i, block, t),
                               }),
                           );
             }),
@@ -513,34 +514,58 @@ export function createMessageRows(deps) {
                 linkedOf(row, block, source).source,
             ).selectable(false);
         const linked = linkedOf(row, block, source);
-        const plain = TextView.markdown(id, linked.source).selectable(true);
-        const view = marksIn(row, block, source).reduce(
-            (el, { end, start, tone }) =>
-                el.highlight_range(
-                    linked.at(start),
-                    linked.at(end),
-                    markColor(tone, t),
-                ),
-            plain,
+        return paintsOf(row, block, source, t).reduce(
+            (el, { color, end, start }) =>
+                el.highlight_range(linked.at(start), linked.at(end), color),
+            TextView.markdown(id, linked.source).selectable(true),
+        );
+    }
+
+    /**
+     * a code block's paints by place in its own lines: its source opens with the fence line
+     * @param {Row} row @param {number} i @param {import('./drawn.js').Block & { kind: 'code' }} block @param {Theme} t
+     */
+    function codePaints(row, i, block, t) {
+        const fence = `\`\`\`${block.lang}\n`.length;
+        return paintsOf(row, i, blockSource(block), t).map((p) => ({
+            ...p,
+            end: p.end - fence,
+            start: p.start - fence,
+        }));
+    }
+
+    /**
+     * the grounds a text view paints behind words, by place in its source: his notes' words, then find's matches, the
+     * stepped match last, so it paints over
+     * @param {Row} row @param {number} block @param {string} source @param {Theme} t
+     */
+    function paintsOf(row, block, source, t) {
+        const notes = marksIn(row, block, source).map(
+            ({ end, start, tone }) => ({
+                color: markColor(tone, t),
+                end,
+                start,
+            }),
         );
         const find = deps.find();
-        if (!find.state.hits.some((h) => h.id === row.id)) return view;
+        if (!find.state.hits.some((h) => h.id === row.id)) return notes;
         const stepped = find.current() === row.id ? find.currentHit()?.n : null;
-        return find
-            .rangesOf(row)
-            .filter((m) => m.block === block)
-            .sort((a, b) => Number(a.n === stepped) - Number(b.n === stepped))
-            .reduce(
-                (el, { end, n, start }) =>
-                    el.highlight_range(
-                        linked.at(start),
-                        linked.at(end),
+        return notes.concat(
+            find
+                .rangesOf(row)
+                .filter((m) => m.block === block)
+                .sort(
+                    (a, b) => Number(a.n === stepped) - Number(b.n === stepped),
+                )
+                .map(({ end, n, start }) => ({
+                    color:
                         n === stepped
                             ? tint(t.foreground, STEPPED_INK)
                             : t.found,
-                    ),
-                view,
-            );
+                    end,
+                    start,
+                })),
+        );
     }
 
     /**

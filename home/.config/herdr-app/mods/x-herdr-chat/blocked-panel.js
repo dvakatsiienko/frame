@@ -146,6 +146,8 @@ export function createBlockedPanel({ address, isBlocked, tab }) {
             .mb(8)
             .rounded(12)
             .border(1)
+            // the board's edge lies over the card's own white, never over the chat's ground
+            .bg(t.raised)
             // holding the keyboard, its edge turns ink: a digit answers now
             .border_color(isFocused ? t.foreground : tint(t.foreground, '33'))
             .on_mouse_down('left', () => focus())
@@ -483,29 +485,33 @@ function answerButton(
                       .text_color(t.muted),
         )
         .child(key);
-    return h_flex()
-        .id(`chat-answer-${key}`)
-        .max_w('100%')
-        .min_h(30)
-        .pl(6)
-        .pr(12)
-        .py(5)
-        .gap(8)
-        .items_center()
-        .rounded(8)
-        .border(1)
-        .border_color(isStrong ? t.solid : t.input)
-        .bg(isStrong ? t.solid : t.raised)
-        .text_size(SIZE.secondary)
-        .text_color(isStrong ? t.solid_foreground : t.foreground)
-        .when(isStrong, (el) => el.font_semibold())
-        .when(isTaken && !isPressed, (el) => el.opacity(0.4))
-        .when(!isTaken, (el) =>
-            el
-                .cursor_pointer()
-                .hover((s) => (isStrong ? s.opacity(0.85) : s.bg(t.hover)))
-                .on_click((_e, cx) => press(cx)),
-        )
-        .child(cap)
-        .child(div().min_w(0).whitespace_normal().child(text));
+    return (
+        h_flex()
+            .id(`chat-answer-${key}`)
+            .max_w('100%')
+            // the board's 30 px: a 20 px line inside 4 px and the edge, the cap 6 px down
+            .min_h(30)
+            .pl(6)
+            .pr(12)
+            .py(4)
+            .line_height('20px')
+            .gap(8)
+            .items_center()
+            .rounded(8)
+            .border(1)
+            .border_color(isStrong ? t.solid : t.input)
+            .bg(isStrong ? t.solid : t.raised)
+            .text_size(SIZE.secondary)
+            .text_color(isStrong ? t.solid_foreground : t.foreground)
+            .when(isStrong, (el) => el.font_semibold())
+            .when(isTaken && !isPressed, (el) => el.opacity(0.4))
+            .when(!isTaken, (el) =>
+                el
+                    .cursor_pointer()
+                    .hover((s) => (isStrong ? s.opacity(0.85) : s.bg(t.hover)))
+                    .on_click((_e, cx) => press(cx)),
+            )
+            .child(cap)
+            .child(div().min_w(0).whitespace_normal().child(text))
+    );
 }

@@ -17,6 +17,11 @@ import { SIZE } from './ui-type.js';
 const CODE_LINE = 20;
 /** the board's room above and below the lines, px */
 const CODE_PAD = 10;
+/** the board's line-number column and the room after it, px */
+const GUTTER = 18;
+const GUTTER_GAP = 14;
+/** the room herdr's editor keeps before its words, px */
+const EDITOR_INSET = 6;
 /** the board's head, px */
 const HEAD = 34;
 /** editors kept at once: a long thread's oldest blocks let theirs go */
@@ -33,6 +38,8 @@ const INK_KINDS = [
     'variable',
 ];
 const SHELLS = new Set(['', 'sh', 'bash', 'zsh', 'shell', 'console']);
+
+/** @typedef {{ start: number, end: number, color: Theme['dim'] }} Paint a ground behind words, by place in the block's text */
 
 /** the terminal's font, the board's mono */
 const mono = () => String(settings().font_family ?? 'JetBrains Mono');
@@ -74,6 +81,55 @@ const copyPill = (t, id, text) =>
         .tooltip('Copy the block')
         .on_click((_e, cx) => cx.write_to_clipboard(text));
 
+/**
+ * a line's words, cut where a paint starts or ends, each piece over its paint; of two, the later one wins
+ * @param {string} line @param {number} from the line's place in its block @param {Paint[]} paints
+ */
+function paintedPieces(line, from, paints) {
+    const cuts = new Set([0, line.length]);
+    for (const { end, start } of paints)
+        for (const at of [start - from, end - from])
+            if (at > 0 && at < line.length) cuts.add(at);
+    const at = [...cuts].sort((a, b) => a - b);
+    return at.slice(1).map((end, i) => {
+        const start = at[i] ?? 0;
+        const over = paints.filter(
+            (p) => p.start <= from + start && p.end >= from + end,
+        );
+        const piece = div().flex_none().child(line.slice(start, end));
+        const paint = over.at(-1);
+        return paint ? piece.bg(paint.color) : piece;
+    });
+}
+
+/**
+ * a block's lines as rows of the board's height that never wrap, each in its ink, the paints behind their words
+ * @param {string} text @param {Paint[]} paints @param {Theme} t
+ * @param {(row: number) => Theme['dim']} inkOf @param {(row: number) => string} [leadOf] dim words before a row
+ */
+function paintedRows(text, paints, t, inkOf, leadOf = () => '') {
+    let from = 0;
+    return text.split('\n').map((line, i) => {
+        const lead = leadOf(i);
+        const row = h_flex()
+            .h(CODE_LINE)
+            .whitespace_nowrap()
+            .text_color(inkOf(i))
+            .when(Boolean(lead), (el) =>
+                el.child(div().flex_none().text_color(t.dim).child(lead)),
+            )
+            .children(
+                paintedPieces(
+                    line.slice(lead.length),
+                    from + lead.length,
+                    paints,
+                ),
+            );
+        from += line.length + 1;
+        return row;
+    });
+}
+
 export function createCodeBlocks() {
     /** @type {Map<string, { state: import('gpui-base').EditorState, text: string }>} */
     const kept = new Map();
@@ -104,7 +160,8 @@ export function createCodeBlocks() {
                     font_family: mono(),
                     font_size: 13,
                     language: lang || 'text',
-                    line_numbers: true,
+                    // the board's own gutter is drawn beside it: herdr's is wider and set in its own ink
+                    line_numbers: false,
                     readonly: true,
                     syntax: colors,
                     value: text,
@@ -126,13 +183,14 @@ export function createCodeBlocks() {
     }
 
     /**
-     * a code block, its head over its lines; `isPlain` draws the lines as one-colour text, which find and notes can mark
+     * a code block, its head over its lines; `isPlain` draws the lines as one-colour rows with find's and his notes'
+     * paints behind their words, since herdr's editor takes no paint
      * @param {{ lang: string, text: string }} block @param {string} key the block's own, kept across renders
-     * @param {Theme} t @param {{ isPlain: boolean, lines: import('gpui-kit').Element }} drawn the text view of its lines
+     * @param {Theme} t @param {{ isPlain: boolean, paints: Paint[] }} drawn
      */
-    function view({ lang, text }, key, t, { isPlain, lines }) {
+    function view({ lang, text }, key, t, { isPlain, paints }) {
         if (isCommand(lang, text))
-            return commandView(text, key, t, isPlain ? lines : null);
+            return commandView(text, key, t, isPlain ? paints : []);
         // the board's four colours at most: every other kind of word stays in the ink, never herdr's own dark palette
         const colors = {
             ...Object.fromEntries(
@@ -150,6 +208,7 @@ export function createCodeBlocks() {
         const height = text.split('\n').length * CODE_LINE;
         return v_flex()
             .id(`code-${key}`)
+            .w_full()
             .rounded(10)
             .border(1)
             .border_color(t.band_edge)
@@ -157,7 +216,8 @@ export function createCodeBlocks() {
             .overflow_hidden()
             .child(
                 h_flex()
-                    .h(HEAD)
+                    // the board's 34 px of fill sit over its 1 px rule
+                    .h(HEAD + 1)
                     .pl(12)
                     .pr(8)
                     .gap(8)
@@ -172,7 +232,9 @@ export function createCodeBlocks() {
                     .child(copyPill(t, `code-copy-${key}`, text)),
             )
             .child(
-                div()
+                h_flex()
+                    .items_start()
+                    .gap(GUTTER_GAP)
                     .py(CODE_PAD)
                     .px(12)
                     .text_size(SIZE.secondary)
@@ -182,19 +244,60 @@ export function createCodeBlocks() {
                     // one height whichever draws it, so the measured copy and the list agree
                     .h(height + CODE_PAD * 2)
                     .overflow_hidden()
-                    .map((el) =>
-                        !isPlain && ready
-                            ? el.child(Editor.new(ready.state).size_full())
-                            : el.child(lines),
+                    .child(
+                        v_flex()
+                            .flex_none()
+                            .w(GUTTER)
+                            .items_end()
+                            .text_color(t.dim)
+                            .children(
+                                text.split('\n').map((_, i) =>
+                                    div()
+                                        .h(CODE_LINE)
+                                        .child(String(i + 1)),
+                                ),
+                            ),
+                    )
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            // a long line never widens the reply: it is cut at the box, as the editor scrolls it
+                            .w(0)
+                            .min_w(0)
+                            .h_full()
+                            .overflow_hidden()
+                            .map((el) =>
+                                !isPlain && ready
+                                    ? el.child(
+                                          // herdr's editor sets its words 6 px in: drawn back to the board's column
+                                          div()
+                                              .ml(-EDITOR_INSET)
+                                              .size_full()
+                                              .child(
+                                                  Editor.new(
+                                                      ready.state,
+                                                  ).size_full(),
+                                              ),
+                                      )
+                                    : el.children(
+                                          paintedRows(
+                                              text,
+                                              paints,
+                                              t,
+                                              () => t.foreground,
+                                          ),
+                                      ),
+                            ),
                     ),
             );
     }
 
-    /** the board's command block: «$ » dim before the command, what it printed muted under it, copy at the right @param {string} text @param {string} key @param {Theme} t @param {import('gpui-kit').Element | null} marked the text view find or a note marks, drawn in place of the two colours */
-    function commandView(text, key, t, marked) {
-        const [first = '', ...rest] = text.split('\n');
+    /** the board's command block: «$ » dim before the command, what it printed muted under it, copy at the right @param {string} text @param {string} key @param {Theme} t @param {Paint[]} paints */
+    function commandView(text, key, t, paints) {
+        const [first = ''] = text.split('\n');
         return h_flex()
             .id(`code-${key}`)
+            .w_full()
             .items_start()
             .gap(10)
             .pt(8)
@@ -206,6 +309,7 @@ export function createCodeBlocks() {
             .child(
                 v_flex()
                     .flex_1()
+                    .w(0)
                     .min_w(0)
                     // one height whichever draws it, so the measured copy and the list agree
                     .h(text.split('\n').length * CODE_LINE)
@@ -213,35 +317,14 @@ export function createCodeBlocks() {
                     .text_size(SIZE.secondary)
                     .line_height('20px')
                     .font_family(mono())
-                    .when(Boolean(marked), (el) =>
-                        el.child(
-                            /** @type {import('gpui-kit').Element} */ (marked),
+                    .children(
+                        paintedRows(
+                            text,
+                            paints,
+                            t,
+                            (row) => (row === 0 ? t.foreground : t.muted),
+                            (row) => (row === 0 ? '$ ' : ''),
                         ),
-                    )
-                    .when(!marked, (el) =>
-                        el
-                            .child(
-                                h_flex()
-                                    .child(
-                                        div()
-                                            .flex_none()
-                                            .text_color(t.dim)
-                                            .child('$ '),
-                                    )
-                                    .child(
-                                        div()
-                                            .min_w(0)
-                                            .text_color(t.foreground)
-                                            .child(first.slice(2)),
-                                    ),
-                            )
-                            .when(rest.length > 0, (el) =>
-                                el.child(
-                                    div()
-                                        .text_color(t.muted)
-                                        .child(rest.join('\n')),
-                                ),
-                            ),
                     ),
             )
             .child(copyPill(t, `code-copy-${key}`, first.slice(2)));
