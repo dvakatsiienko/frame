@@ -1,10 +1,10 @@
 ---
 id: PK-494
 title: 'smn: one door to summon clio or cc, terminal or herdr (inbox W4)'
-status: done
+status: open
 assignee: []
 created_date: '2026-12-13T11:39:07Z'
-updated_date: '2026-12-15T14:58:49Z'
+updated_date: '2026-12-15T14:59:03Z'
 labels:
   - s
 dependencies: []
@@ -69,4 +69,6 @@ done: W9 W10 W12 (df19d668, f7641283, e1992ca7); W11 W13 wait for the x version 
 16:58 close: PK-494:W1–W5 done: `smn` in aliases.zsh summons clio or cc (c, k), in a terminal or herdr (t, h), one key each, cc's name asked with «💻 cc» as default; 15 Dec it also opens a lean cc (l)
 
 close: PK-494:W1–W5 done by smn (aliases.zsh)
+
+16:59 reopened: the 16:58 close was wrong; W6, W8, W11, W13 wait for the x version of smn (after the mods work and turbo)
 <!-- SECTION:NOTES:END -->
