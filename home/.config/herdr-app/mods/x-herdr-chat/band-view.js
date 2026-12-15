@@ -348,12 +348,12 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
                         div()
                             .flex_none()
                             .text_size(11.7)
-                            .line_height('14px')
+                            .line_height('16px')
                             .child(METER_EMOJI[row.name] ?? '🫙'),
                     )
                     .child(
                         pearlMeter(t, {
-                            ground: t.band_ground,
+                            ground: t.band_ground ?? t.raised,
                             marks: meterMarks(row, wind),
                             pace: row.name === '5h' ? (row.pace ?? null) : null,
                             parts: meterParts(row, wind),
@@ -365,6 +365,7 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
                             .min_w(32)
                             .text_right()
                             .text_size(13)
+                            .line_height('16px')
                             .font_semibold()
                             .text_color(
                                 isStale
@@ -399,11 +400,11 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
                             .px(16)
                             .pb(22)
                             .rounded_t(12)
-                            .bg(t.band_ground)
+                            .bg(t.band_ground ?? t.raised)
                             .border_t(1)
                             .border_l(1)
                             .border_r(1)
-                            .border_color(t.band_edge)
+                            .border_color(t.band_edge ?? t.border)
                             .child(
                                 isSideBySide
                                     ? h_flex()
@@ -500,11 +501,11 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
                 .pr(8)
                 .pl(18)
                 .rounded_b(12)
-                .bg(t.band_ground)
+                .bg(t.band_ground ?? t.raised)
                 .border_b(1)
                 .border_l(1)
                 .border_r(1)
-                .border_color(t.band_edge)
+                .border_color(t.band_edge ?? t.border)
                 .on_mouse_down('left', (_event, cx) => cx.stop_propagation())
                 // the strip is cut by the ledge's round foot; its top, as tall again, lies under the quill
                 .child(

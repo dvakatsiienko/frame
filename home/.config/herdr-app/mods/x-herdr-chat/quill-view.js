@@ -330,6 +330,8 @@ export function createQuill({
                 .child(
                     div()
                         .w_full()
+                        // herdr's box pads its one 24 px line 3.5 px each way: T11's line is the card's whole row
+                        .my(-3.5)
                         .when(slashShown().list.length > 0, (el) =>
                             el.key_context('ChatSlash'),
                         )
