@@ -1,6 +1,8 @@
 // @ts-nocheck
 // vendored: herdr's own `picker` mod (mods/picker/main.js, herdr-app 0.1.21), kept as herdr writes it so an update is a plain diff.
 // changed: ctrl+d goes through this mod's close question, and the class is drawn by main.js, so it is no View of its own.
+// ours: the look in render()'s row() and its frame, T11's «go to a thread» (FRM-591 J): a search field, 32 px rows with
+// their state strip, «here» on the open tab, «needs you», and the keys as caps under the list; the logic stays herdr's.
 //
 // Go to a tab. Drops from the Terminals layout's space chip (popup, at: "top"). Spaces with
 // something that needs you come first, quiet spaces (no agent running)
@@ -13,6 +15,7 @@ import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { agents, spaces, terminals, run, hc, theme, settings, props, closeOverlay, shared, setShared } from "herdr";
 
 import { pressClose } from "./close-press.js";
+import { keyCaps, needsYouPill, stateStrip } from "./parts.js";
 
 const MARK = { ansi6: "#22a99a", ansi3: "#e3814f", ansi4: "#5b8def", ansi5: "#8b7cf6", ansi2: "#3fae6a", ansi1: "#d9649a" };
 
@@ -51,7 +54,7 @@ function spaceAvatar(name) {
 export class Picker {
   init(_props, cx) {
     this.filter = "";
-    this.input = InputState.new({ placeholder: "Go to a tab, space or agent…" });
+    this.input = InputState.new({ placeholder: "go to a thread…" });
     this.input.on("change", (_e, cx) => {
       this.filter = this.input.value();
       this.at = this.filter ? Math.max(0, this.rows().filter(r => r.kind !== "head").findIndex(r => r.kind === "ctx")) : 0;
@@ -131,11 +134,6 @@ export class Picker {
     else if (r.kind === "space") run("space.new", { machine: r.machine ?? "" });
   }
 
-  glyph(t, st) {
-    if (st === "working") return svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900);
-    return div().w(12).flex_none().text_color(t[st] ?? t.dim).child(st === "idle" ? "○" : st ? "●" : "·");
-  }
-
   render() {
     const t = theme();
     const rows = this.rows();
@@ -147,7 +145,7 @@ export class Picker {
     // One continuous strip: each row (and the group title before it) at a fixed
     // y. Scrolling moves the strip only as far as it takes to keep the selected
     // row in view, so the arrows can't run the selection off the list.
-    const H = { head: 29, earlier: 35, new: 36, ctx: 32, space: 32 };
+    const H = { head: 28, earlier: 35, new: 36, ctx: 32, space: 32 };
     const tops = [];
     let y = 0;
     rows.forEach((r) => { tops.push(y); y += H[r.kind] ?? 32; });
@@ -171,11 +169,11 @@ export class Picker {
       if (r.kind === "head") {
         return h_flex()
           .px(10)
-          .pt(10)
-          .pb(3)
+          .pt(8)
+          .pb(2)
           .gap(8)
           .items_center()
-          .text_size(11)
+          .text_size(12)
           .font_semibold()
           .text_color(t.dim)
           .child(h_flex().size(18).rounded(5).bg(spaceColor(t, r.w)).items_center().justify_center().text_size(10.5).font_bold().text_color("#ffffff").child(spaceAvatar(r.w.name)))
@@ -207,35 +205,37 @@ export class Picker {
           .px(10)
           .h(32)
           .items_center()
-          .rounded(7)
+          .rounded(6)
           .gap(8)
           .text_color(t.muted)
           .cursor_pointer()
-          .when(on, (el) => el.bg(t.hover))
-          .hover((s) => s.bg(t.hover))
+          .when(on, (el) => el.bg(`${t.foreground}0f`))
+          .hover((s) => s.bg(`${t.foreground}0f`))
           .on_click(() => this.go(r))
           .child(div().w(12).child("+"))
           .child(label);
       }
-      const who = r.mine.map((a) => a.program?.name ?? "agent").join(" · ");
       const here = r.w.active && r.ctx.active;
       return h_flex()
         .id(`pk-${r.ctx.id}`)
+        .relative()
+        .overflow_hidden()
         .mx(4)
-        .px(10)
-.h(32)
-        .rounded(7)
-        .gap(10)
+        .pl(14)
+        .pr(10)
+        .h(32)
+        .rounded(6)
+        .gap(8)
         .items_center()
         .cursor_pointer()
-        .when(on, (el) => el.bg(t.hover))
-        .hover((s) => s.bg(t.hover))
+        .when(on || here, (el) => el.bg(`${t.foreground}0f`))
+        .hover((s) => s.bg(`${t.foreground}0f`))
         .on_click(() => this.go(r))
-        .child(this.glyph(t, r.ctx.status))
-        .child(div().flex_1().truncate().text_color(t.foreground).when(here, (d) => d.font_semibold()).child(r.ctx.name))
-        .when(r.ctx.status === "blocked", (el) => el.child(div().text_size(11).text_color(t.blocked).child("needs you")))
-        .when(r.ctx.status === "done", (el) => el.child(div().text_size(11).text_color(t.done).child("finished")))
-        .child(div().text_size(11).text_color(t.dim).child(who + (r.team ? `  +${r.team}` : "")));
+        .child(div().absolute().left(0).top(0).bottom(0).child(stateStrip(t, r.ctx.status)))
+        .child(div().flex_1().min_w(0).truncate().text_color(t.foreground).when(here, (d) => d.font_semibold()).child(r.ctx.name))
+        .when(r.ctx.status === "blocked", (el) => el.child(needsYouPill(t)))
+        .when(r.ctx.status === "done", (el) => el.child(div().text_size(12).text_color(t.dim).child("finished")))
+        .when(here, (el) => el.child(div().text_size(12).text_color(t.dim).child("here")));
     };
 
     return v_flex()
@@ -243,8 +243,8 @@ export class Picker {
       .track_focus(this.handle)
       .w_full()
       .min_h(0)
-      .p(18)
-      .gap(10)
+      .p(6)
+      .gap(2)
       .bg(t.popover)
       .text_size(13)
       .on_key_down((e, cx) => {
@@ -258,11 +258,10 @@ export class Picker {
         cx.stop_propagation();
         cx.notify();
       })
-      .child(h_flex().items_center().child(div().flex_1().text_size(15).font_semibold().text_color(t.foreground).child("Go to…")).child(div().id("picker-esc").px(6).py(2).rounded(5).text_size(11).text_color(t.dim).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground)).on_click(() => this.close()).child("Esc")))
       .child(
-        h_flex().h(36).flex_none().px(10).gap(8).items_center().rounded(9).border_1().border_color(t.accent).bg(t.background)
-          .child(svg("mods/workspace-chrome/search.svg").size(15).text_color(t.dim))
-          .child(Input.new(this.input).flex_1().h_full().text_size(12.8).text_color(t.foreground)),
+        h_flex().h(32).flex_none().mt(2).mx(2).mb(4).px(10).gap(8).items_center().rounded(8).border_1().border_color(t.foreground).bg(t.popover)
+          .child(svg("mods/workspace-chrome/search.svg").size(14).text_color(t.dim))
+          .child(Input.new(this.input).flex_1().h_full().text_size(13).text_color(t.foreground)),
       )
       .child(
         v_flex()
@@ -273,7 +272,6 @@ export class Picker {
           })
           .h(Math.min(320, total))
           .min_h(0)
-          .mb(6)
           .when(fixed, (el) =>
             el.overflow_hidden().on_scroll_wheel((e, cx) => {
               this.scroll = Math.max(0, Math.min(this.scroll - e.delta.y, maxScroll));
@@ -283,6 +281,11 @@ export class Picker {
               cx.notify();
             }))
           .children(rows.map((r, i) => (visible(i) ? place(row(r), i) : null)).filter(Boolean)),
+      )
+      .child(
+        h_flex().flex_none().pt(6).px(8).pb(2).gap(8).items_center().text_size(12).text_color(t.dim)
+          .children([[["↑", "↓"], "move"], [["⏎"], "go"], [["esc"], "close"]].map(([keys, word]) =>
+            h_flex().gap(4).items_center().child(keyCaps(t, keys, { isSequence: true })).child(word))),
       );
   }
 }

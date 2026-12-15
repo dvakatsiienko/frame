@@ -236,6 +236,29 @@ export function segmented(t, id, choices, value, pick) {
         );
 }
 
+/**
+ * «needs you», as T7 draws it: an orange pill, 20 px, its edge the strip's orange, semibold ink 12 px; it lights only on
+ * claude code's own permission question @param {Record<string, any>} t
+ */
+export function needsYouPill(t) {
+    return div()
+        .flex_none()
+        .h(20)
+        .px(6)
+        .flex()
+        .items_center()
+        .rounded(10)
+        .bg(t.needs_you ?? t.blocked)
+        .border_1()
+        .border_color(t.blocked)
+        .font_family(sans())
+        .text_size(SIZE.small)
+        .font_semibold()
+        .text_color(t.foreground)
+        .whitespace_nowrap()
+        .child('needs you');
+}
+
 /** a state's colour: «waiting» reads as done, an unknown state as idle
  * @param {Record<string, any>} t @param {string | null | undefined} state */
 export const stateColor = (t, state) =>

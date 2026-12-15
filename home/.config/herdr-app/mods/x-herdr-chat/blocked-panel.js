@@ -8,6 +8,7 @@ import { hc, props, run as runCommand } from 'herdr';
 import { answeredLine, asWritten, toolFields } from './blocked-look.js';
 import { createBlockedState } from './blocked-state.js';
 import { ICONS } from './icons.js';
+import { needsYouPill } from './parts.js';
 import { tint } from './tint.js';
 import { SIZE, mono } from './ui-type.js';
 
@@ -256,23 +257,7 @@ function head(t, ask) {
         .min_h(22)
         .gap(8)
         .items_center()
-        .child(
-            div()
-                .flex_none()
-                .h(20)
-                .px(6)
-                .flex()
-                .items_center()
-                .rounded(10)
-                .bg(t.needs_you)
-                .border(1)
-                .border_color(t.blocked)
-                .text_size(SIZE.small)
-                .font_semibold()
-                .text_color(t.foreground)
-                .whitespace_nowrap()
-                .child('needs you'),
-        )
+        .child(needsYouPill(t))
         .child(
             div()
                 .min_w(0)

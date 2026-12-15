@@ -6,7 +6,13 @@ import { div } from 'gpui-kit';
 
 import { waitRuns } from './details.js';
 import { contextBar } from './meter.js';
-import { cornerStrip, modelPill, stateColor, stateStrip } from './parts.js';
+import {
+    cornerStrip,
+    modelPill,
+    needsYouPill,
+    stateColor,
+    stateStrip,
+} from './parts.js';
 import { SIZE, sans } from './ui-type.js';
 
 /** @typedef {import('gpui-kit').NativeElement} NativeElement */
@@ -57,22 +63,7 @@ export function rowBody({
 }) {
     // «needs you» lights only on claude code's own permission question: the blocked dot (FRM-591 C); it sits on the wait
     // line, or on the name line when that is off. T7: an orange pill with ink words
-    const needsYou = () =>
-        div()
-            .flex_none()
-            .px(6)
-            .h(20)
-            .flex()
-            .items_center()
-            .rounded(10)
-            .bg(t.needs_you ?? t.blocked)
-            .border_1()
-            .border_color(t.blocked)
-            .text_size(SIZE.label + 1)
-            .font_family(sans())
-            .font_semibold()
-            .text_color(t.foreground)
-            .child('needs you');
+    const needsYou = () => needsYouPill(t);
     const time = () =>
         div()
             .flex_none()

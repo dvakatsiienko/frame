@@ -42,9 +42,9 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - decision: the tab's close button is our own × in x-herdr-tab-pills, so it follows the same rule; herdr's native tab bar is not drawn in his layouts
   - decision: a layout without x-herdr-tab-pills has no copy listening, so ⌘W there does nothing: a dead key, never an unasked close
   - not checked: the real ⌘W, Esc and Enter by his hand in his window
-- ⬜ the picker, «Go to…», over every space and tab (FRM-723)
+- ⬜ the picker, «go to a thread…», over every space and tab (FRM-723)
   - given ⌘P, or a press on the space chip, then it drops from the top, 640 px wide, its search box holding the keyboard, the shown tab chosen
-  - and each space heads its tabs: a state mark (a turning ring while one works), herdr's own tab name, never the thread's name the pill shows, «needs you» or «finished», its agents
+  - and each space heads its tabs as T11 draws them: 32 px rows with the thread's state strip at the left edge, herdr's own tab name, never the thread's name the pill shows, the open tab tinted and semibold with «here», «needs you» as its orange pill or «finished»; ↑ ↓ move, ⏎ go, esc close as key caps under the list
   - and busy spaces come first, the quiet ones fold under «earlier: N quiet spaces»; the last rows make a new tab or a new space
   - and typing filters, ↑ ↓ and Enter or a click go there; Esc, ⌘P again or a click beside it closes it
   - and ⌃D closes the chosen tab by the ×'s rule: the picker goes, then the keep-first dialog asks about a tab that runs something
