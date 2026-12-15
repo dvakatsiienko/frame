@@ -13,7 +13,7 @@
       "!assets", // generated readme art: mac.svg keeps ascii spacing under xml:space, a reformat breaks it
       "!home/.claude/sline/showcase/sline.svg", // rendered by render-svg.ts, never hand-edited
       "!brand", // generated avatar and brand art (svg + png), never hand-formatted
-      "!home/.config/herdr-app/mods/x-herdr-orbit/siesta.svg", // orbit's empty-board picture, hand-drawn art
+      "!home/.config/herdr-app/mods/x-herdr-orbit/empty-trout.svg", // T10's line trout over waves, the designer's art as drawn
       "!home/.config/herdr-app/mods/x-herdr-chat/jellyfish.svg", // T8's pace mark, the designer's art as drawn
       "!home/.config/herdr-app/mods/x-herdr-glide/nigiri.svg", // glide's done step, the designer's art as drawn
       "!home/.config/herdr-app/backgrounds", // the window's ground, the designer's pictures as drawn

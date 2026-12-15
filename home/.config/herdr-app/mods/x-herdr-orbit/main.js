@@ -3,8 +3,8 @@
 // x-herdr-glide and x-herdr-phases. MODULES.md names the module that owns each part.
 
 import { readdir, unlink } from 'fs/promises';
-import { InputState, v_flex } from 'gpui-base';
-import { View, div, image } from 'gpui-kit';
+import { InputState, h_flex, v_flex } from 'gpui-base';
+import { View, div, svg } from 'gpui-kit';
 import {
     agents,
     appHome,
@@ -871,21 +871,25 @@ export default class Deck extends View {
                 ),
             )
             .child(panelHeader(t, '🪐 orbit'))
-            .when(asks === 0, (el) =>
-                // nothing waits on him: a siesta picture instead of a «no asks» line (dima, 8 Dec)
-                el.child(
-                    div()
-                        .px(14)
-                        .pt(14)
-                        .child(
-                            image('mods/x-herdr-orbit/siesta.svg')
-                                .w_full()
-                                .h(180)
-                                .rounded(10),
-                        ),
-                ),
-            )
             .children(orbitRows)
+            // T10: the room under the asks holds the line trout over three waves, ink at half, centred; it gives way
+            // as asks fill the column (FRM-591:W108, replacing the siesta picture)
+            .child(
+                h_flex()
+                    .flex_1()
+                    .min_h(0)
+                    .overflow_hidden()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        svg('mods/x-herdr-orbit/empty-trout.svg')
+                            .w(300)
+                            .h(214)
+                            .flex_none()
+                            .text_color(t.foreground)
+                            .opacity(0.5),
+                    ),
+            )
             .when(Boolean(this.pressNote), (el) =>
                 el.child(
                     div()
