@@ -848,8 +848,8 @@ export default class Chat extends View {
 
     /** what the view says while it has no row to draw */
     emptyLine() {
-        if (this.feed.pid() === null) return 'No thread is shown here yet';
-        if (!this.feed.file()) return 'Opening the thread…';
+        if (this.feed.pid() === null) return 'no thread is shown here yet';
+        if (!this.feed.file()) return 'opening the thread…';
         return this.feed.isRead()
             ? 'nothing to show in this thread yet'
             : 'reading the thread…';
