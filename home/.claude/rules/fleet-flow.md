@@ -36,6 +36,7 @@ member's own orbit ask.
   - talks to any thread by a cross-session message to its Remote Control name
   - hears back typed into Duet's window and sent by `x:drive-desktop`'s `duet-send.sh`
   - the loop runs itself, back and forth until the job is done: no side waits for dima to relay
+  - a batch of jobs from Duet joins clio's flyway, one line each, solved in order, never all at once (dima, 2026-12-14)
 - **fork** (of a member)
   - talks to dima in its own tab
   - its closing report lists «dima's asks here» and every external write
