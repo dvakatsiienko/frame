@@ -17,20 +17,20 @@ export function tabItems(target, overlay) {
         {
             icon: 'square-pen',
             key: 'tab.rename',
-            label: 'Rename',
+            label: 'rename',
             pick: runs('tab.rename', { id: target.id }),
         },
         {
             icon: 'plus',
             key: 'tab.new',
-            label: 'New tab',
+            label: 'new tab',
             pick: runs('tab.new', { space: target.space }),
         },
         {
             icon: 'x',
             isApart: true,
             key: 'x-herdr-tab-pills.close',
-            label: 'Close',
+            label: 'close',
             pick: () => pressClose({ tab: target.id }, overlay),
         },
     ];

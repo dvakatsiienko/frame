@@ -174,7 +174,7 @@ export function createUsageView(deps) {
                             .id('usage-page')
                             .cursor_pointer()
                             .hover((s) => s.text_color(t.foreground))
-                            .tooltip("Open claude.ai's usage page")
+                            .tooltip("open claude.ai's usage page")
                             .on_click((_e, cx) =>
                                 cx.open_url('https://claude.ai/settings/usage'),
                             )

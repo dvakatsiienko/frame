@@ -74,7 +74,7 @@ const copyPill = (t, id, text) =>
         .id(id)
         .cursor_pointer()
         .hover((s) => s.text_color(t.foreground))
-        .tooltip('Copy the block')
+        .tooltip('copy the block')
         .on_click((_e, cx) => cx.write_to_clipboard(text));
 
 /**

@@ -28,7 +28,7 @@ beforeEach(() => {
     at.labels = {};
 });
 
-test('«Close pane» leaves the pane clicked to the question and ends nothing', () => {
+test('«close pane» leaves the pane clicked to the question and ends nothing', () => {
     terminalItems({ pane: 'p2', terminal: 't2' }, 'ov1').at(-1)?.pick();
     expect(at.did).toEqual([
         ['closeOverlay', 'ov1'],
@@ -50,7 +50,11 @@ test('every other row runs on the pane clicked', () => {
 });
 
 test('the tray’s terminal has no pane: only where right-clicks go', () => {
-    expect(labels('tray-block', 't1')).toEqual(['Send right-clicks to pane']);
+    expect(labels('tray-block', 't1')).toEqual([
+        'send right-clicks to the pane',
+    ]);
     at.labels = { 'herdr.right-click': 'program' };
-    expect(labels('tray-block', 't1')).toEqual(['Use Herdr right-click menu']);
+    expect(labels('tray-block', 't1')).toEqual([
+        "use herdr's right-click menu",
+    ]);
 });

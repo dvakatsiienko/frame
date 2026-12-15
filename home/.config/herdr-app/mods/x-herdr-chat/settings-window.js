@@ -13,6 +13,7 @@ import {
 import { div } from 'gpui-kit';
 import { closeOverlay, notify, theme, watchFolder } from 'herdr';
 
+import { hinted } from './hint.js';
 import { rebind } from './hotkeys.js';
 import {
     keysView,
@@ -409,24 +410,28 @@ function head(t, w, page) {
         )
         .child(div().flex_1().min_w(0).px(PAGE_X).child(word(page.title)))
         .child(
-            div()
-                .id('chat-settings-close')
-                .size(28)
-                .mr(12)
-                .text_size(TEXT.heading)
-                .flex_none()
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded(6)
-                .text_color(t.muted)
-                .cursor_pointer()
-                .hover((/** @type {any} */ x) =>
-                    x.bg(t.hover).text_color(t.foreground),
-                )
-                .tooltip('close · esc')
-                .on_click(() => w.close())
-                .child('✕'),
+            hinted(
+                t,
+                'chat-settings-close-hint',
+                div()
+                    .id('chat-settings-close')
+                    .size(28)
+                    .mr(12)
+                    .text_size(TEXT.heading)
+                    .flex_none()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded(6)
+                    .text_color(t.muted)
+                    .cursor_pointer()
+                    .hover((/** @type {any} */ x) =>
+                        x.bg(t.hover).text_color(t.foreground),
+                    )
+                    .on_click(() => w.close())
+                    .child('✕'),
+                ['close', ['esc']],
+            ),
         );
 }
 
@@ -880,17 +885,12 @@ function keysPage(t, w) {
     /** @param {string} key @param {string} what */
     const cap = (key, what) => {
         const isRecording = w.recording === key;
-        return div()
+        const capEl = div()
             .id(`chat-settings-key-${key}`)
             .flex_none()
             .cursor_pointer()
             .rounded(6)
             .hover((/** @type {any} */ x) => x.opacity(0.8))
-            .tooltip(
-                isRecording
-                    ? 'press the new keys · esc to cancel'
-                    : `change the key for ${what}`,
-            )
             .on_click((/** @type {any} */ _e, /** @type {any} */ cx) => {
                 cx.stop_propagation();
                 w.startRecording(key, cx);
@@ -902,6 +902,13 @@ function keysPage(t, w) {
                     isRecording,
                 ),
             );
+        return isRecording
+            ? hinted(t, `chat-settings-key-${key}-hint`, capEl, [
+                  'press the new keys ·',
+                  ['esc'],
+                  'to cancel',
+              ])
+            : capEl.tooltip(`change the key for ${what}`);
     };
     /** @param {any} capEl @param {string} title @param {string | null} line */
     const keyRow = (capEl, title, line) =>

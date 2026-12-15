@@ -97,7 +97,7 @@ export function askEnd() {
  * gives the ask back, or ⌘W and × would stay silent until a reload. a space's last tab always asks: its close takes the
  * space with it
  * @param {{ panes: { program: Parameters<typeof closeAsks>[0], terminal: string | null | undefined }[],
- *   read: (terminal: string) => Promise<HcReply>, isGone: () => boolean, ask: () => void, close: () => void,
+ *   read: (terminal: string) => Promise<HcReply>, isGone: () => boolean, ask: (isRunning: boolean) => void, close: () => void,
  *   isLastTab?: boolean }} step
  * @returns {Promise<'gone' | 'closed' | 'asked'>}
  */
@@ -109,7 +109,7 @@ export async function closeOrAsk({
     close,
     isLastTab = false,
 }) {
-    let isAsked = isLastTab;
+    let isAsked = false;
     for (const p of panes) {
         if (isAsked) break;
         const got =
@@ -119,13 +119,13 @@ export async function closeOrAsk({
         isAsked = closeAsks(p.program, p.terminal, got);
     }
     if (isGone()) return 'gone';
-    if (!isAsked) {
+    if (!isAsked && !isLastTab) {
         askEnd();
         close();
         return 'closed';
     }
     try {
-        ask();
+        ask(isAsked);
     } catch (err) {
         askEnd();
         throw err;
@@ -203,24 +203,31 @@ export const swallow = (_e, cx) => cx.stop_propagation();
 
 /**
  * the confirm dialog's words for a tab or a pane that asks, lowercase as all his ui text (FRM-591:W36); a space's last
- * tab names the space it takes along
- * @param {string} name @param {number} agentCount @param {'tab' | 'pane'} [what] @param {string | null} [space]
+ * tab says the space goes with it, in T15's words
+ * @param {string} name @param {number} agentCount @param {'tab' | 'pane'} [what] @param {boolean} [isLastTab]
+ * @param {boolean} [isRunning] something in the tab asked on its own
  */
-export const closeWords = (name, agentCount, what = 'tab', space = null) => ({
-    detail: space
-        ? `the last tab: closing it closes the space ${space}${
-              agentCount > 1
-                  ? ` and ends ${agentCount} agents`
-                  : agentCount === 1
-                    ? ' and ends its agent'
-                    : ''
-          }.`
-        : `closing the ${what} ends ${
-              agentCount > 1
-                  ? `${agentCount} agents`
-                  : agentCount === 1
-                    ? 'its agent'
-                    : 'the program running in it'
-          }.`,
-    title: `close ${name}?`,
-});
+export const closeWords = (
+    name,
+    agentCount,
+    what = 'tab',
+    isLastTab = false,
+    isRunning = true,
+) => {
+    // T15: a last tab with nothing running reads «it is the last tab, so the space closes too.»
+    if (isLastTab && !isRunning)
+        return {
+            detail: 'it is the last tab, so the space closes too.',
+            title: `close ${name}?`,
+        };
+    const ends =
+        agentCount > 1
+            ? `${agentCount} agents`
+            : agentCount === 1
+              ? 'its agent'
+              : 'the program running in it';
+    return {
+        detail: `closing the ${what} ends ${ends}${isLastTab ? ', and the space closes too' : ''}.`,
+        title: `close ${name}?`,
+    };
+};

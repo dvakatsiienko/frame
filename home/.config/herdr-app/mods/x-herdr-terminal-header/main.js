@@ -24,6 +24,7 @@ import {
     theme,
 } from 'herdr';
 
+import { hinted } from './hint.js';
 import { SIZE, sans } from './ui-type.js';
 
 const LABEL = 'x-herdr-terminal';
@@ -308,24 +309,28 @@ export default class QuickTerm extends View {
                     .truncate()
                     .text_size(SIZE.small)
                     .text_color(t.dim)
-                    .child(this.starting ? 'Starting…' : (space?.name ?? '')),
+                    .child(this.starting ? 'starting…' : (space?.name ?? '')),
             )
             .child(
-                div()
-                    .id('qt-hide')
-                    .w(22)
-                    .h(20)
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded(4)
-                    .text_size(SIZE.main)
-                    .text_color(t.dim)
-                    .cursor_pointer()
-                    .hover((s) => s.bg(t.hover).text_color(t.foreground))
-                    .tooltip('Hide (Ctrl+J); the terminal keeps running')
-                    .on_click(() => run('layout.hide', { id: 'tray' }))
-                    .child('×'),
+                hinted(
+                    t,
+                    'qt-hide-hint',
+                    div()
+                        .id('qt-hide')
+                        .w(22)
+                        .h(20)
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .rounded(4)
+                        .text_size(SIZE.main)
+                        .text_color(t.dim)
+                        .cursor_pointer()
+                        .hover((s) => s.bg(t.hover).text_color(t.foreground))
+                        .on_click(() => run('layout.hide', { id: 'tray' }))
+                        .child('×'),
+                    ['hide', ['⌃', 'J'], '· the terminal keeps running'],
+                ),
             );
     }
 }

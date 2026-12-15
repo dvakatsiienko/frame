@@ -449,7 +449,7 @@ export function createMessageList(deps) {
                             .rounded(10)
                             .bg(t.raised)
                             .text_color(t.muted)
-                            .tooltip('Go to the newest')
+                            .tooltip('go to the newest')
                             .child(ICONS.newest)
                             .on_click((_event, cx) => {
                                 stopHoldWatch();

@@ -28,6 +28,7 @@ import { askDialog } from './close-ask.js';
 import { closePressAfter, closePressedAt } from './close-press.js';
 import { createListDrag } from './drag-view.js';
 import { focusedLine } from './focused-line.js';
+import { hinted } from './hint.js';
 import { itemMenu, menuHeight } from './item-menu.js';
 import { cornerStrip, stateStrip } from './parts.js';
 import { Picker } from './picker.js';
@@ -227,6 +228,8 @@ export default class TabPills extends View {
         });
         /** @type {string | null} the pill under the pointer: its × shows */
         this.hovered = null;
+        /** @type {string | null} the pill whose × the pointer is on: its name's tooltip gives way to the ×'s */
+        this.overClose = null;
     }
 
     // a tab named by its id, captured at the press, called in the ask as its pill is
@@ -240,7 +243,8 @@ export default class TabPills extends View {
         const lead = leadPane(mine, id);
         const others = mine.filter((p) => p !== lead).map((p) => p.terminal);
         const name = this.nameOf(tab.name, [lead?.terminal, ...others]);
-        this.closeAsking({ tab: id }, mine, name, cx);
+        const space = spaces().find((s) => s.tabs.some((c) => c.id === id));
+        this.closeAsking({ tab: id }, mine, name, cx, space?.tabs.length === 1);
     }
 
     // one pane of a split; a tab's only pane is the tab. with no pane (the tray's terminal holds the keyboard) nothing closes
@@ -268,8 +272,8 @@ export default class TabPills extends View {
     // shell closes at once. A read that fails asks: the safe side. One ask at a time: a press while one is checked or
     // shown does nothing.
     /** @param {import('./close-press.js').CloseTarget} target @param {PaneInfo[]} mine @param {string} name
-     * @param {import('gpui-kit').Context} cx */
-    closeAsking(target, mine, name, cx) {
+     * @param {import('gpui-kit').Context} cx @param {boolean} [isLastTab] its close takes the space along */
+    closeAsking(target, mine, name, cx, isLastTab = false) {
         if (!askBegin()) return;
         // a copy that closes mid-read (a layout switch) gives the ask back in close(), and its check then opens nothing
         this.isChecking = true;
@@ -278,7 +282,7 @@ export default class TabPills extends View {
         this.hovered = null;
         cx.spawn(async () => {
             await closeOrAsk({
-                ask: () =>
+                ask: (isRunning) =>
                     openOverlay({
                         height: 180,
                         kind: 'dialog',
@@ -286,13 +290,20 @@ export default class TabPills extends View {
                         props: {
                             closeAsk: {
                                 ...target,
-                                ...closeWords(name, agentCount, what),
+                                ...closeWords(
+                                    name,
+                                    agentCount,
+                                    what,
+                                    isLastTab,
+                                    isRunning,
+                                ),
                             },
                         },
                         width: 440,
                     }),
                 close: () => run(...closeCommand(target)),
                 isGone: () => this.isClosed,
+                isLastTab,
                 panes: mine,
                 read: (terminal) => hc(['get', terminal, '--json']),
             }).catch(() => {});
@@ -554,7 +565,9 @@ export default class TabPills extends View {
                     .when(!(isCards && !c.active), (el) => el.border_1())
                     .cursor_pointer()
                     .when(isCards && c.active, (el) => el.font_semibold())
-                    .when(this.drag.isIdle(), (el) => el.tooltip(name.full))
+                    .when(this.drag.isIdle() && this.overClose !== c.id, (el) =>
+                        el.tooltip(name.full),
+                    )
                     .when(c.active, (el) =>
                         isCards
                             ? el.border(1.5).border_color(t.foreground)
@@ -613,45 +626,60 @@ export default class TabPills extends View {
                     )
                     .child(words())
                     // T7: a card carries its × only while open, so a closed card hugs its name; a pill keeps its hover ×
-                    .when(!isCards || c.active, (card) =>
-                        card.child(
-                            div()
-                                .id(`pill-close-${c.id}`)
-                                .size(20)
-                                // T7's × is 12 px, 9 px after the name and 15 px before the edge: the 20 px press area
-                                // hangs 4 px past the icon on each side
-                                .when(isCards, (el) => el.mx(-4))
-                                .flex()
-                                .flex_none()
-                                .items_center()
-                                .justify_center()
-                                .rounded(6)
-                                .text_color(t.dim)
-                                .cursor_pointer()
-                                .opacity(isCloseShown ? 1 : 0)
-                                .hover((s) =>
-                                    s.bg(t.hover).text_color(t.foreground),
-                                )
-                                .when(this.drag.isIdle(), (el) =>
-                                    el.tooltip('Close tab'),
-                                )
-                                // a hidden × takes no click: a press there selects the pill
-                                // a shown × owns its press, so it never lifts the pill and leaves no drag armed
-                                .when(isCloseShown, (el) =>
-                                    el
-                                        .on_mouse_down('left', swallow)
-                                        .on_click((_e, cx) => {
-                                            cx.stop_propagation();
-                                            this.closeTab(c.id, cx);
-                                        }),
-                                )
-                                .child(
-                                    svg(
-                                        'mods/x-herdr-tab-pills/close.svg',
-                                    ).size(12),
+                    .when(!isCards || c.active, (card) => {
+                        const closeX = div()
+                            .id(`pill-close-${c.id}`)
+                            .size(20)
+                            // T7's × is 12 px, 9 px after the name and 15 px before the edge: the 20 px press area
+                            // hangs 4 px past the icon on each side
+                            .when(isCards, (el) => el.mx(-4))
+                            .flex()
+                            .flex_none()
+                            .items_center()
+                            .justify_center()
+                            .rounded(6)
+                            .text_color(t.dim)
+                            .cursor_pointer()
+                            .opacity(isCloseShown ? 1 : 0)
+                            .hover((s) =>
+                                s.bg(t.hover).text_color(t.foreground),
+                            )
+                            .when(this.drag.isIdle() && !c.active, (el) =>
+                                el.tooltip('close tab'),
+                            )
+                            // the pill's own name steps aside while the pointer is on its ×, so one hint shows
+                            .on_hover((isOver, cx) => {
+                                const next = isOver ? c.id : null;
+                                if (isOver || this.overClose === c.id) {
+                                    this.overClose = next;
+                                    cx.notify();
+                                }
+                            })
+                            // a hidden × takes no click: a press there selects the pill
+                            // a shown × owns its press, so it never lifts the pill and leaves no drag armed
+                            .when(isCloseShown, (el) =>
+                                el
+                                    .on_mouse_down('left', swallow)
+                                    .on_click((_e, cx) => {
+                                        cx.stop_propagation();
+                                        this.closeTab(c.id, cx);
+                                    }),
+                            )
+                            .child(
+                                svg('mods/x-herdr-tab-pills/close.svg').size(
+                                    12,
                                 ),
-                        ),
-                    )
+                            );
+                        // ⌘W closes the shown tab, so only its × names the key
+                        return card.child(
+                            this.drag.isIdle() && c.active
+                                ? hinted(t, `pill-hint-${c.id}`, closeX, [
+                                      'close tab',
+                                      ['⌘', 'W'],
+                                  ])
+                                : closeX,
+                        );
+                    })
             );
         };
 

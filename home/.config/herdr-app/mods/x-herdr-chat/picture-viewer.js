@@ -7,6 +7,7 @@ import { appHome, exec } from 'herdr';
 
 import { pictureOpenArgs } from './attach.js';
 import { isOnDisk } from './disk.js';
+import { hinted } from './hint.js';
 import { ICONS } from './icons.js';
 import { copyPicture, viewCopy } from './shots.js';
 import { tint } from './tint.js';
@@ -161,8 +162,8 @@ export function createPictureViewer({
         const roomH = Math.max(120, room().height - 24 - 52 - (38 + 14));
         const fit = Math.min(1, roomW / shown.w, roomH / shown.h);
         const scale = fit * state.zoom;
-        /** @param {string} id @param {string} hint @param {Step} action */
-        const press = (id, hint, action) =>
+        /** @param {string} id @param {Step} action */
+        const press = (id, action) =>
             div()
                 .id(`chat-viewer-${id}`)
                 .flex_none()
@@ -170,23 +171,25 @@ export function createPictureViewer({
                 .items_center()
                 .justify_center()
                 .cursor_pointer()
-                .tooltip(hint)
                 .on_click((_e, cx) => {
                     cx.stop_propagation();
                     step(action, cx);
                 });
-        /** the pill's round − and + @param {string} id @param {string} glyph @param {string} hint @param {Step} action */
-        const zoomButton = (id, glyph, hint, action) =>
-            press(id, hint, action)
+        /** a finished button with its hint card @param {string} id @param {import('gpui-kit').Element} el @param {(string | string[])[]} parts */
+        const hint = (id, el, parts) =>
+            hinted(t, `chat-viewer-${id}-hint`, el, parts);
+        /** the pill's round − and + @param {string} id @param {string} glyph @param {Step} action */
+        const zoomButton = (id, glyph, action) =>
+            press(id, action)
                 .size(30)
                 .rounded_full()
                 .text_size(16)
                 .text_color(t.foreground)
                 .hover((s) => s.bg(t.hover))
                 .child(glyph);
-        /** ‹ or › beside the picture @param {'prev' | 'next'} id @param {string} hint @param {Step} action */
-        const stepButton = (id, hint, action) =>
-            press(id, hint, action)
+        /** ‹ or › beside the picture @param {'prev' | 'next'} id @param {Step} action */
+        const stepButton = (id, action) =>
+            press(id, action)
                 .size(36)
                 .rounded_full()
                 .bg(t.raised)
@@ -237,39 +240,57 @@ export function createPictureViewer({
                 ),
             )
             .child(rule())
-            .child(zoomButton('out', '−', 'smaller (−)', 'zoom out'))
             .child(
-                press('level', 'fit (0)', 'fit')
-                    .min_w(38)
-                    .child(viewerLevel(state)),
+                hint('out', zoomButton('out', '−', 'zoom out'), [
+                    'smaller',
+                    ['−'],
+                ]),
             )
-            .child(zoomButton('in', '+', 'bigger (+)', 'zoom in'))
+            .child(
+                hint(
+                    'level',
+                    press('level', 'fit').min_w(38).child(viewerLevel(state)),
+                    ['fit', ['0']],
+                ),
+            )
+            .child(
+                hint('in', zoomButton('in', '+', 'zoom in'), ['bigger', ['+']]),
+            )
             .child(rule())
             .child(
-                press('copy', 'copy picture (⌘C)', 'copy')
-                    .h(28)
-                    .px(10)
-                    .rounded(14)
-                    .hover((s) => s.bg(t.hover))
-                    .child('📋 copy'),
+                hint(
+                    'copy',
+                    press('copy', 'copy')
+                        .h(28)
+                        .px(10)
+                        .rounded(14)
+                        .hover((s) => s.bg(t.hover))
+                        .child('📋 copy'),
+                    ['copy picture', ['⌘', 'C']],
+                ),
             )
             // no board draws these two: kept from the old pill, in its copy button's look (FRM-591 F)
             .child(
-                press(
+                hint(
                     'open',
-                    isCleanShot()
-                        ? 'open in CleanShot (⌘-click a square)'
-                        : 'open in Preview (⌘-click a square)',
-                    'open',
-                )
-                    .h(28)
-                    .px(8)
-                    .rounded(14)
-                    .hover((s) => s.bg(t.hover))
-                    .child('↗'),
+                    press('open', 'open')
+                        .h(28)
+                        .px(8)
+                        .rounded(14)
+                        .hover((s) => s.bg(t.hover))
+                        .child('↗'),
+                    [
+                        isCleanShot()
+                            ? 'open in CleanShot ·'
+                            : 'open in Preview ·',
+                        ['⌘'],
+                        'click a square',
+                    ],
+                ),
             )
             .child(
-                press('folder', 'show in Finder', 'folder')
+                press('folder', 'folder')
+                    .tooltip('show in Finder')
                     .h(28)
                     .px(8)
                     .rounded(14)
@@ -298,14 +319,25 @@ export function createPictureViewer({
             // a link under the picture follows on a mouse-up
             .on_mouse_up('left', (_e, cx) => cx.stop_propagation())
             .child(
-                press('close', 'close (Esc)', 'close')
+                div()
                     .absolute()
                     .top(10)
                     .right(10)
-                    .size(32)
-                    .rounded_full()
-                    .hover((s) => s.bg(t.hover))
-                    .child(svg(ICONS.close).size(16).text_color(t.foreground)),
+                    .child(
+                        hint(
+                            'close',
+                            press('close', 'close')
+                                .size(32)
+                                .rounded_full()
+                                .hover((s) => s.bg(t.hover))
+                                .child(
+                                    svg(ICONS.close)
+                                        .size(16)
+                                        .text_color(t.foreground),
+                                ),
+                            ['close', ['esc']],
+                        ),
+                    ),
             )
             .child(
                 h_flex()
@@ -315,11 +347,10 @@ export function createPictureViewer({
                     .items_center()
                     .when(isMany, (el) =>
                         el.child(
-                            stepButton(
-                                'prev',
-                                'the picture before (←)',
-                                'previous',
-                            ),
+                            hint('prev', stepButton('prev', 'previous'), [
+                                'the picture before',
+                                ['←'],
+                            ]),
                         ),
                     )
                     .child(
@@ -342,7 +373,10 @@ export function createPictureViewer({
                     )
                     .when(isMany, (el) =>
                         el.child(
-                            stepButton('next', 'the next picture (→)', 'next'),
+                            hint('next', stepButton('next', 'next'), [
+                                'the next picture',
+                                ['→'],
+                            ]),
                         ),
                     ),
             )

@@ -56,6 +56,7 @@ vi.mock('gpui-kit', () => ({
 }));
 vi.mock('gpui-base', () => ({
     Button: { new: element },
+    HoverCard: { new: element },
     InputState: { new: () => quiet() },
     Popover: { new: element },
     Switch: { new: element },

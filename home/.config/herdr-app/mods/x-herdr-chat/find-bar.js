@@ -5,6 +5,7 @@ import { Input, InputState, h_flex } from 'gpui-base';
 import { div, svg } from 'gpui-kit';
 
 import { FIND_SETTLE_MS, createFind, findCount, hitShare } from './find.js';
+import { hinted } from './hint.js';
 import { ICONS } from './icons.js';
 import { tint } from './tint.js';
 import { SIZE } from './ui-type.js';
@@ -75,28 +76,32 @@ export function createFindBar({ rows, show, isAllLoaded, focusQuill }) {
     /** the bar over the chat, the board's field: an ink edge and its ring, the steps as key caps @param {Theme} t */
     function view(t) {
         const count = findCount(find.state);
-        /** a key cap that also takes a press @param {string} id @param {string} key @param {string} hint @param {(cx: Context) => void} act */
+        /** a key cap that also takes a press @param {string} id @param {string} key @param {(string | string[])[]} hint @param {(cx: Context) => void} act */
         const cap = (id, key, hint, act) =>
-            div()
-                .id(id)
-                .flex_none()
-                .ml(2)
-                .min_w(18)
-                .h(18)
-                .px(4)
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded(5)
-                .border(1)
-                .border_color(tint(t.foreground, '4d'))
-                .bg(tint(t.raised, 'b3'))
-                .text_size(SIZE.small)
-                .text_color(t.muted)
-                .cursor_pointer()
-                .tooltip(hint)
-                .on_click((_e, cx) => act(cx))
-                .child(key);
+            hinted(
+                t,
+                `${id}-hint`,
+                div()
+                    .id(id)
+                    .flex_none()
+                    .ml(2)
+                    .min_w(18)
+                    .h(18)
+                    .px(4)
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded(5)
+                    .border(1)
+                    .border_color(tint(t.foreground, '4d'))
+                    .bg(tint(t.raised, 'b3'))
+                    .text_size(SIZE.small)
+                    .text_color(t.muted)
+                    .cursor_pointer()
+                    .on_click((_e, cx) => act(cx))
+                    .child(key),
+                hint,
+            );
         /** @param {import('gpui-kit').Element[]} caps @param {string} word */
         const keys = (caps, word) =>
             h_flex()
@@ -152,13 +157,13 @@ export function createFindBar({ rows, show, isAllLoaded, focusQuill }) {
                         cap(
                             'chat-find-newer',
                             '↑',
-                            'newer match (↑ ⇧Enter)',
+                            ['newer match', ['↑'], 'or', ['⇧', '⏎']],
                             (cx) => showHit(find.step('newer'), cx),
                         ),
                         cap(
                             'chat-find-older',
                             '↓',
-                            'older match (↓ Enter)',
+                            ['older match', ['↓'], 'or', ['⏎']],
                             (cx) => showHit(find.step('older'), cx),
                         ),
                     ],
@@ -168,8 +173,11 @@ export function createFindBar({ rows, show, isAllLoaded, focusQuill }) {
             .child(
                 keys(
                     [
-                        cap('chat-find-close', 'esc', 'close (Esc)', (cx) =>
-                            close(cx),
+                        cap(
+                            'chat-find-close',
+                            'esc',
+                            ['close', ['esc']],
+                            (cx) => close(cx),
                         ),
                     ],
                     'close',

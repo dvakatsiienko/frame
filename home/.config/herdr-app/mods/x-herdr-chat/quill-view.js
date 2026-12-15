@@ -12,6 +12,7 @@ import { attachRow } from './attach-row.js';
 import { createAttachments } from './attachments.js';
 import { DOCK_INSET, LEDGE } from './band.js';
 import { focusBorder } from './focus-ring.js';
+import { hinted } from './hint.js';
 import { ICONS } from './icons.js';
 import { enterHoldStep } from './joins.js';
 import { createKeyPress } from './keypress.js';
@@ -434,7 +435,7 @@ export function createQuill({
             .text_color(t.muted)
             .cursor_pointer()
             .hover((s) => s.bg(t.hover).text_color(t.foreground))
-            .tooltip('Add a file')
+            .tooltip('add a file')
             .on_click((_e, cx) => {
                 const file = shownFile();
                 cx.spawn(async (cx) => addFiles(await chooseFiles(), cx, file));
@@ -482,71 +483,77 @@ export function createQuill({
               ? ICONS.sendTurn
               : ICONS.sendRest;
         const fill = sendPath().holdFill();
-        return (
-            div()
-                .id('chat-send')
-                .relative()
-                .flex_none()
-                .w(BELL.w)
-                .h(BELL.h)
-                .rounded(8)
-                .border(1)
-                .border_color(t.solid)
-                .bg(t.solid)
-                .flex()
-                .items_center()
-                .justify_center()
-                .overflow_hidden()
-                .cursor_pointer()
-                .hover((style) => style.opacity(0.85))
-                .tooltip(
-                    mark?.state === 'pending'
-                        ? 'Take it back (Enter), hold to send now'
-                        : isTurn
-                          ? 'Your words join the running turn (Enter), hold to send now (⌘Enter)'
-                          : 'Join the turn (Enter), hold to send now (⌘Enter)',
-                )
-                .on_mouse_down('left', (_event, cx) =>
-                    sendPath().press(box, cx),
-                )
-                .on_mouse_up('left', (_event, cx) =>
-                    sendPath().holdStep(box, 'release', cx),
-                )
-                .on_hover((isOver, cx) => {
-                    if (!isOver) sendPath().holdStep(box, 'cancel', cx);
-                })
-                // a hold fills the bell with the working blue, left to right, until it sends
-                .when(fill > 0, (el) =>
-                    el.child(
-                        div()
-                            .absolute()
-                            .left(0)
-                            .top(0)
-                            .h_full()
-                            .w(`${Math.round(fill * 100)}%`)
-                            .bg(t.working),
-                    ),
-                )
-                // T11: mid-turn the working strip breathes on the bell's left edge, 🍕 and 😋 too while the turn runs (dima,
-                // 15 Dec 14:30); with reduce motion on it stands still
-                .when(isTurnRunning() && fill === 0, (el) =>
-                    el.child(
-                        div()
-                            .absolute()
-                            .left(0)
-                            .top(0)
-                            .child(
-                                cornerStrip(t, 'working', BELL.h - 2, 7, {
-                                    breath: isReduced()
-                                        ? null
-                                        : { from: 0.3, period: 1800 },
-                                    width: BELL.strip,
-                                }),
-                            ),
-                    ),
-                )
-                // herdr draws an emoji a fifth larger than a browser: 11.7 draws T11's 14
-                .child(div().relative().text_size(11.7).child(icon))
+        const bell = div()
+            .id('chat-send')
+            .relative()
+            .flex_none()
+            .w(BELL.w)
+            .h(BELL.h)
+            .rounded(8)
+            .border(1)
+            .border_color(t.solid)
+            .bg(t.solid)
+            .flex()
+            .items_center()
+            .justify_center()
+            .overflow_hidden()
+            .cursor_pointer()
+            .hover((style) => style.opacity(0.85))
+            .on_mouse_down('left', (_event, cx) => sendPath().press(box, cx))
+            .on_mouse_up('left', (_event, cx) =>
+                sendPath().holdStep(box, 'release', cx),
+            )
+            .on_hover((isOver, cx) => {
+                if (!isOver) sendPath().holdStep(box, 'cancel', cx);
+            })
+            // a hold fills the bell with the working blue, left to right, until it sends
+            .when(fill > 0, (el) =>
+                el.child(
+                    div()
+                        .absolute()
+                        .left(0)
+                        .top(0)
+                        .h_full()
+                        .w(`${Math.round(fill * 100)}%`)
+                        .bg(t.working),
+                ),
+            )
+            // T11: mid-turn the working strip breathes on the bell's left edge, 🍕 and 😋 too while the turn runs (dima,
+            // 15 Dec 14:30); with reduce motion on it stands still
+            .when(isTurnRunning() && fill === 0, (el) =>
+                el.child(
+                    div()
+                        .absolute()
+                        .left(0)
+                        .top(0)
+                        .child(
+                            cornerStrip(t, 'working', BELL.h - 2, 7, {
+                                breath: isReduced()
+                                    ? null
+                                    : { from: 0.3, period: 1800 },
+                                width: BELL.strip,
+                            }),
+                        ),
+                ),
+            )
+            // herdr draws an emoji a fifth larger than a browser: 11.7 draws T11's 14
+            .child(div().relative().text_size(11.7).child(icon));
+        return hinted(
+            t,
+            'chat-send-hint',
+            bell,
+            mark?.state === 'pending'
+                ? ['take it back', ['⏎'], '· hold to send now']
+                : [
+                      isTurn
+                          ? 'your words join the running turn'
+                          : 'join the turn',
+                      ['⏎'],
+                      '· hold to send now',
+                      ['⌘', '⏎'],
+                  ],
+            // the bell sits at the window's foot: its card opens above it
+            'bottom_center',
         );
     }
 

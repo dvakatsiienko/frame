@@ -16,6 +16,7 @@
         "drag-view.js",
         "drag.js",
         "focus-ring.js",
+        "hint.js",
         "item-menu.js",
         "parts.js",
         "tab-drops.js",

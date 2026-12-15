@@ -16,7 +16,7 @@ herdr replaces its own mods at every start, so no edit of ours in them holds: th
   - and the first file's diff is open under the list; a click on another shows that one, a click on the open one closes it
   - and a message box and «Commit» sit at the foot: Enter or the button commits every change, not only the open file's; a refusal shows in red over the box, the message kept
 - ⬜ the right-click menu in a terminal; a pill's is ours ([tabs.md](tabs.md))
-  - given a right-click in a Terminal pane, then: Rename, Split right, Split down, Zoom, «Send right-clicks to pane», «Send back to …» for a helper, Close pane; in the tray only where right-clicks go
+  - given a right-click in a Terminal pane, then, all lowercase: rename, split right, split down, zoom, «send right-clicks to the pane», «send back to …» for a helper, close pane; in the tray only where right-clicks go
   - and once right-clicks go to the program, ⇧right-click still opens it
   - and ↑ ↓ and Enter or a click pick, Esc closes; the keys' row and the hovered row can both be lit
 - ⬜ the mac's menu bar

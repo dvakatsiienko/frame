@@ -167,12 +167,12 @@ describe('the × asks before it closes', () => {
         expect(closeWords('pair', 2).detail).toContain('2 agents');
     });
 
-    test("a space's last tab names the space it closes", () => {
-        expect(closeWords('🦉 clio', 1, 'tab', 'frame').detail).toBe(
-            'the last tab: closing it closes the space frame and ends its agent.',
+    test("a space's last tab says the space goes too, in T15's words", () => {
+        expect(closeWords('🧪 haiku probe', 1, 'tab', true).detail).toBe(
+            'closing the tab ends its agent, and the space closes too.',
         );
-        expect(closeWords('logs', 0, 'tab', 'frame').detail).toBe(
-            'the last tab: closing it closes the space frame.',
+        expect(closeWords('🐦‍⬛ crow', 0, 'tab', true, false).detail).toBe(
+            'it is the last tab, so the space closes too.',
         );
     });
 });

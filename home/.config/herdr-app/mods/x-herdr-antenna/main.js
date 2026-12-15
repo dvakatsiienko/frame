@@ -1014,7 +1014,7 @@ export default class Antenna extends View {
                                             ),
                                         ),
                                     )
-                                    .tooltip('Antenna settings')
+                                    .tooltip('antenna settings')
                                     .on_click(() => pressSettings())
                                     .child(
                                         svg(
@@ -1071,7 +1071,7 @@ export default class Antenna extends View {
                                     .text_color(t.dim)
                                     .cursor_pointer()
                                     .hover((s) => s.text_color(t.foreground))
-                                    .tooltip('Widen the sidebar')
+                                    .tooltip('widen the sidebar')
                                     .on_click(toggleSidebar)
                                     .child('»'),
                             ),

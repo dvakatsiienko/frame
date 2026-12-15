@@ -42,7 +42,7 @@ export function attachRow(
             .text_size(SIZE.label)
             .text_color(t.foreground)
             .cursor_pointer()
-            .tooltip('Remove')
+            .tooltip('remove')
             .on_click((_e, cx) => {
                 cx.stop_propagation();
                 onRemove(path, cx);

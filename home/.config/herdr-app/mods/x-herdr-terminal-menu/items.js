@@ -32,29 +32,29 @@ export function terminalItems(target, overlay) {
     const items = [];
     if (isInTab)
         items.push(
-            row('Rename', 'square-pen', 'pane.rename', { pane }),
+            row('rename', 'square-pen', 'pane.rename', { pane }),
             row(
-                'Split right',
+                'split right',
                 'panel-right',
                 'pane.split',
                 { direction: 'right', pane },
                 'pane.split:right',
             ),
             row(
-                'Split down',
+                'split down',
                 'panel-bottom',
                 'pane.split',
                 { direction: 'down', pane },
                 'pane.split:down',
             ),
-            row('Zoom', 'square', 'pane.zoom', { pane }),
+            row('zoom', 'square', 'pane.zoom', { pane }),
         );
     if (term)
         items.push(
             row(
                 isToProgram
-                    ? 'Use Herdr right-click menu'
-                    : 'Send right-clicks to pane',
+                    ? "use herdr's right-click menu"
+                    : 'send right-clicks to the pane',
                 'terminal',
                 'terminal.right_click',
                 {
@@ -67,7 +67,7 @@ export function terminalItems(target, overlay) {
     if (parent)
         items.push(
             row(
-                `Send back to ${parent.name || parent.address}`,
+                `send back to ${parent.name || parent.address}`,
                 'terminal',
                 'terminal.park',
                 { terminal: target.terminal },
@@ -78,7 +78,7 @@ export function terminalItems(target, overlay) {
             icon: 'x',
             isApart: true,
             key: 'x-herdr-tab-pills.closepane',
-            label: 'Close pane',
+            label: 'close pane',
             pick: () => pressClose({ pane }, overlay),
         });
     return items;

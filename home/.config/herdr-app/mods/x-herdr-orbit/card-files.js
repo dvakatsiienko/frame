@@ -10,6 +10,7 @@ import { appHome, exec, home, layout, run, setShared } from 'herdr';
 
 import { PILL } from './ask-card.js';
 import { CHAT_VIEW, chatSelectArgs } from './chat-asks.js';
+import { hinted } from './hint.js';
 import { SIZE } from './look.js';
 import { openPath } from './open-path.js';
 import {
@@ -305,10 +306,9 @@ export function createCardFiles(deps) {
                 // ink 14 % over the card's own ground, as T20's ring; a picture still being read gets the ground's fill
                 .border_color(tint(t.foreground, '24'));
             if (f.kind !== 'picture') return frame.bg(t.background);
-            return frame
+            const tile = frame
                 .cursor_pointer()
                 .hover((st) => st.border_color(t.accent))
-                .tooltip(`view ${f.name}, ⌘-click opens your app`)
                 .on_click((e, _cx) =>
                     pressPicture(
                         shown,
@@ -319,6 +319,11 @@ export function createCardFiles(deps) {
                     ),
                 )
                 .child(image(f.rel).size_full());
+            return hinted(t, `tile-${key}-${i}-hint`, tile, [
+                `view ${f.name} ·`,
+                ['⌘'],
+                'click opens your app',
+            ]);
         };
         const fold = div()
             .id(`fold-${key}`)

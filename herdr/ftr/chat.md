@@ -257,7 +257,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and files copied in Finder paste as their paths, the way a drop does, never as the file's icon; a text paste stays text
   - and a paste with no text, picture or file says «No image on the clipboard» for 6 s
   - and a picture waiting over the quill is still there after the chat reloads
-  - and a click on a picture's square, over the quill, under his message or in a reply's file row, opens the viewer over the chat on the whole picture, framed on a veil as its board draws it: ✕ in the corner, round ‹ › beside the picture among its siblings, and one pill under it with the name, «n of N», − its level (a click fits) +, «📋 copy», then open and Show in Finder, which no board draws (FRM-591 F); keys ← → + − 0 ⌘C Esc (FRM-638 slice 5, W33/W35); Esc closes it wherever in the chat the keyboard sits, and with nothing open closes nothing (dima, 25 Nov 16:31)
+  - and a click on a picture's square, over the quill, under his message or in a reply's file row, opens the viewer over the chat on the whole picture, framed on a veil as its board draws it: ✕ in the corner, round ‹ › beside the picture among its siblings, and one pill under it with the name, «n of N», − its level (a click fits) +, «📋 copy», then open and Show in Finder, which no board draws (FRM-591 F); keys ← → + − 0 ⌘C Esc (FRM-638 slice 5, W33/W35), each button's hint card naming its key as a cap; Esc closes it wherever in the chat the keyboard sits, and with nothing open closes nothing (dima, 25 Nov 16:31)
   - and each picture opens fitted to the room, never past its real size, and zooms from 25 % to 400 % of that, a larger one scrolling; ← → stop at the first and the last; a click beside the picture closes nothing; each tool names itself and its key on hover
   - and a picture whose file is gone shows from the copy an earlier opening left, marked «earlier copy», its tools on that copy, and a ⌘-click opens it there too; else a note says which file is no longer where, or cannot be read (FRM-620)
   - and the viewer's open, or a ⌘-click on any picture square, starts CleanShot X annotate on the file, or Preview, as «open pictures in» says in x-herdr-settings (FRM-587 W1, dima 16:59)
@@ -308,7 +308,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and a picture waiting over the quill joins as its path and stays, as the words do, until a turn takes it
   - and with the quill empty the button keeps its face: a click, Enter or a hold there does nothing, no disc (dima, 20:30)
   - Shift+Enter breaks the line
-  - ⬜ and the send button says on hover «Join the turn (Enter), hold to send now (⌘Enter)», and «Take it back (Enter), hold to send now» under 🍕
+  - ⬜ and the send button's hint card, above it, says «join the turn ⏎ · hold to send now ⌘ + ⏎», «your words join the running turn …» mid-turn, and «take it back ⏎ · hold to send now» under 🍕, each key a cap (T11 «hints»)
   - ⬜ and the text card's border is the accent while the quill has the keyboard; a press outside it, or Esc with nothing open to close, takes the keyboard out
   - ⬜ and what became of a send is one dim line between the list and the meters, a refusal and a success alike, until the next send or a thread switch
   - and one press of Enter acts once: a held Enter, or one press herdr reports twice, marks once (FRM-628)

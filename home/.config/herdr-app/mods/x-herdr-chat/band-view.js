@@ -341,7 +341,7 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
                     .items_center()
                     .tooltip(
                         isStale
-                            ? 'The deck has not read this thread for over 2 minutes'
+                            ? 'the deck has not read this thread for over 2 minutes'
                             : meterTip(row.name, row.pct),
                     )
                     // herdr draws an emoji a fifth larger than a browser: 11.7 draws T8's 14
@@ -597,7 +597,7 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
                                         .text_color(t.foreground)
                                         .cursor_pointer()
                                         .hover((style) => style.bg(t.hover))
-                                        .tooltip('Stop the turn')
+                                        .tooltip('stop the turn')
                                         .child(svg(ICONS.stop).size(12))
                                         .child('stop')
                                         .on_click((_event, cx) => stop(cx)),

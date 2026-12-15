@@ -814,9 +814,9 @@ no shot: his own terminals stand there; the shots hold nothing of his
 
 ### tray head
 no shot: his own terminals stand there; the shots hold nothing of his
-- **starting** — a terminal is starting: «Starting…» in grey on the right
+- **starting** — a terminal is starting: «starting…» in grey on the right
 - **ready** — a terminal shows: the space's name in grey
-- **start failed** — the start returned no terminal: «Starting…» stays until something else redraws the head (looks the same as starting)
+- **start failed** — the start returned no terminal: «starting…» stays until something else redraws the head (looks the same as starting)
 - **terminal focused or not** — the keyboard: no difference
 - **local** — always chosen today: the selected wash, near-black, medium. it takes no click
 - **other segment** — only with a dev container: grey
@@ -1141,7 +1141,7 @@ no shot: herdr's own, opened by his hand alone; its look is the theme's colours 
 33. glide card: all steps done and in progress. lane health is never drawn.
 34. close-tab question: close focused and close at rest, both orange.
 35. selected and hover washes, almost the same grey: menu keys' choice and pointer row (right-click menu, pin menu, worktree), the antenna rail's open row and hover, his reaction and hover in the seven, the picker's chosen row and hover (the same wash exactly).
-36. terminal pane focused and not. tray head focused and not. tray starting, failed to start, and a head left on «Starting…».
+36. terminal pane focused and not. tray head focused and not. tray starting, failed to start, and a head left on «starting…».
 37. plan usage popup: loading and empty.
 38. orbit thread group: at rest, under the pointer, and ⌘⇧K's target.
 39. count pills in the band: loading and never answered. old numbers and fresh ones. pr link: draft and open, and none, loading, failed, no repo and other machine.

@@ -4,7 +4,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
 
 - ⬜ orbit's free room holds T10's line trout over three waves (FRM-591:W108)
   - given orbit with no ask, or asks that leave room under them
-  - then the line trout over three ink waves at half sits where T7 draws it, 272 × 194, its box 22 px over orbit's foot, right above phases; it never moves, and asks draw over it (dima, 15 Dec 17:02, 17:08)
+  - then the line trout over three ink waves at half sits where T7 draws it, 272 × 194, its box 22 px over orbit's foot, right above phases, its middle on the golden line 61.8 % across; it never moves, and asks draw over it (dima, 15 Dec 17:02, 17:08)
   - decision: it replaces the siesta picture of 8 Dec (dima's tick, 15:56)
 - ⬜ a plain ask's tick is a toggle: 🛎️ → 🍕 → 😋
   - given dima ticked a plain ask and its thread has not taken the press yet
