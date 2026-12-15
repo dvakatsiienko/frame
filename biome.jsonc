@@ -15,6 +15,7 @@
       "!brand", // generated avatar and brand art (svg + png), never hand-formatted
       "!home/.config/herdr-app/mods/x-herdr-orbit/siesta.svg", // orbit's empty-board picture, hand-drawn art
       "!home/.config/herdr-app/mods/x-herdr-chat/jellyfish.svg", // T8's pace mark, the designer's art as drawn
+      "!home/.config/herdr-app/backgrounds", // the window's ground, the designer's pictures as drawn
       "!home/.config/herdr-app/mods/x-herdr-tab-pills/picker.js", // vendored herdr code, kept as herdr writes it so an update is a plain diff
       "!!cc", // a symlink to home/.claude: biome 2.6.9 walks it, where none of the home/.claude exclusions match
       "!logos/marks", // brand marks and app icons fetched by art-kit logo.ts, byte-for-byte what the brand ships

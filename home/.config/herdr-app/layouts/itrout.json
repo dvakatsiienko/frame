@@ -1,35 +1,16 @@
 {
-    "background": "ground_base",
+    "background": {
+        "fit": "cover",
+        "image": "backgrounds/ground-day.svg"
+    },
     "children": [
         {
-            "background": {
-                "angle": 45,
-                "gradient": ["ground_sand_wash", "ground_sand_clear"]
-            },
             "children": [
                 {
-                    "background": {
-                        "angle": 315,
-                        "gradient": ["ground_blue_wash", "ground_blue_clear"]
-                    },
                     "children": [
                         {
-                            "background": {
-                                "angle": 250,
-                                "gradient": [
-                                    "ground_pink_wash",
-                                    "ground_pink_clear"
-                                ]
-                            },
                             "children": [
                                 {
-                                    "background": {
-                                        "angle": 135,
-                                        "gradient": [
-                                            "ground_green_wash",
-                                            "ground_green_clear"
-                                        ]
-                                    },
                                     "children": [
                                         {
                                             "content": {
