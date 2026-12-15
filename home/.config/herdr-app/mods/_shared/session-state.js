@@ -3,7 +3,8 @@
 import { pinRank } from './orbit-order.js';
 
 // `title` and `body` are what `text` was built from; an ask sent the old way has neither, its `text` the whole
-/** @typedef {{ id: string | null, text: string, title: string | null, area: string | null, areaEmoji: string | null, body: string | null, pick: string | null, link: string | null, mark: string | null, isLocked: boolean, origin: string | null }} Ask `origin`: who relayed it, one line */
+/** @typedef {{ id: string | null, text: string, title: string | null, area: string | null, areaEmoji: string | null, body: string | null, pick: string | null, link: string | null, mark: string | null, isLocked: boolean, origin: string | null, round: number | null, before: AskWords | null, asked: string | null }} Ask `origin`: who relayed it, one line; from round two (x-mod-stash counts it) `round`, the words of the round he saw last and the steer the new round answers */
+/** @typedef {{ title: string | null, body: string | null, text: string, pick: string | null }} AskWords */
 
 /**
  * the open asks in a session's state file (`~/.claude/shelf/herdr-state/<sid>.json`, which x-mod-stash writes); an
@@ -12,6 +13,16 @@ import { pinRank } from './orbit-order.js';
  * @returns {Ask[]}
  */
 export function asksOf(state) {
+    /** @param {any} w @returns {AskWords | null} */
+    const wordsOf = (w) =>
+        typeof w?.text === 'string'
+            ? {
+                  body: typeof w.body === 'string' ? w.body : null,
+                  pick: typeof w.pick === 'string' ? w.pick : null,
+                  text: w.text,
+                  title: typeof w.title === 'string' ? w.title : null,
+              }
+            : null;
     return (Array.isArray(state?.asks) ? state.asks : [])
         .filter(
             (/** @type {any} */ a) =>
@@ -23,6 +34,8 @@ export function asksOf(state) {
                     area: typeof a.area === 'string' ? a.area : null,
                     areaEmoji:
                         typeof a.areaEmoji === 'string' ? a.areaEmoji : null,
+                    asked: typeof a.asked === 'string' ? a.asked : null,
+                    before: wordsOf(a.before),
                     body: typeof a.body === 'string' ? a.body : null,
                     id: a.id,
                     isLocked: a.isLocked === true,
@@ -30,6 +43,10 @@ export function asksOf(state) {
                     mark: a.mark ?? null,
                     origin: originOf(a.from),
                     pick: a.pick ?? null,
+                    round:
+                        Number.isInteger(a.round) && a.round > 1
+                            ? a.round
+                            : null,
                     text: a.text,
                     title:
                         typeof a.title === 'string' && a.title.trim()

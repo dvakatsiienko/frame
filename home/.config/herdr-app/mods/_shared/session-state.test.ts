@@ -133,6 +133,26 @@ describe('pinned asks draw first', () => {
         ).toEqual(['o2', 'o1']);
     });
 
+    test('an ask keeps its round only from round two on', () => {
+        expect(
+            asksOf({
+                asks: [
+                    { id: 'o1', round: 1, text: 'push FRM-1' },
+                    {
+                        asked: 'quieter',
+                        before: { pick: 'yes', text: 'the start screen' },
+                        id: 'o2',
+                        round: 2,
+                        text: 'the start screen, quieter',
+                    },
+                ],
+            }).map((a) => [a.round, a.before?.text ?? null, a.asked]),
+        ).toEqual([
+            [null, null, null],
+            [2, 'the start screen', 'quieter'],
+        ]);
+    });
+
     test('a word that only starts like look pins nothing', () => {
         expect(
             ids([

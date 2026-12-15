@@ -53,6 +53,8 @@ const SID = 's1';
 const ask: Ask = {
     area: null,
     areaEmoji: null,
+    asked: null,
+    before: null,
     body: null,
     id: 'o1',
     isLocked: false,
@@ -60,6 +62,7 @@ const ask: Ask = {
     mark: null,
     origin: null,
     pick: 'yes',
+    round: null,
     text: 'push FRM-1',
     title: null,
 };
