@@ -137,7 +137,7 @@ export function createFindBar({ rows, show, isAllLoaded, focusQuill }) {
                         .text_color(t.dim)
                         .when(!isAllLoaded(), (el) =>
                             el.tooltip(
-                                'Counts the history loaded so far: scroll up for older',
+                                'counts the history loaded so far: scroll up for older',
                             ),
                         )
                         .child(count),
@@ -152,13 +152,13 @@ export function createFindBar({ rows, show, isAllLoaded, focusQuill }) {
                         cap(
                             'chat-find-newer',
                             '↑',
-                            'Newer match (↑ ⇧Enter)',
+                            'newer match (↑ ⇧Enter)',
                             (cx) => showHit(find.step('newer'), cx),
                         ),
                         cap(
                             'chat-find-older',
                             '↓',
-                            'Older match (↓ Enter)',
+                            'older match (↓ Enter)',
                             (cx) => showHit(find.step('older'), cx),
                         ),
                     ],
@@ -168,7 +168,7 @@ export function createFindBar({ rows, show, isAllLoaded, focusQuill }) {
             .child(
                 keys(
                     [
-                        cap('chat-find-close', 'esc', 'Close (Esc)', (cx) =>
+                        cap('chat-find-close', 'esc', 'close (Esc)', (cx) =>
                             close(cx),
                         ),
                     ],

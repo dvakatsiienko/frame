@@ -203,7 +203,7 @@ export function createPictureViewer({
         const count = viewerCount(state);
         const pill = h_flex()
             .flex_none()
-            .h(38)
+            .h(40)
             .pl(14)
             .pr(6)
             .gap(6)
@@ -237,16 +237,16 @@ export function createPictureViewer({
                 ),
             )
             .child(rule())
-            .child(zoomButton('out', '−', 'Smaller (−)', 'zoom out'))
+            .child(zoomButton('out', '−', 'smaller (−)', 'zoom out'))
             .child(
-                press('level', 'Fit (0)', 'fit')
+                press('level', 'fit (0)', 'fit')
                     .min_w(38)
                     .child(viewerLevel(state)),
             )
-            .child(zoomButton('in', '+', 'Bigger (+)', 'zoom in'))
+            .child(zoomButton('in', '+', 'bigger (+)', 'zoom in'))
             .child(rule())
             .child(
-                press('copy', 'Copy picture (⌘C)', 'copy')
+                press('copy', 'copy picture (⌘C)', 'copy')
                     .h(28)
                     .px(10)
                     .rounded(14)
@@ -258,8 +258,8 @@ export function createPictureViewer({
                 press(
                     'open',
                     isCleanShot()
-                        ? 'Open in CleanShot (⌘-click a square)'
-                        : 'Open in Preview (⌘-click a square)',
+                        ? 'open in CleanShot (⌘-click a square)'
+                        : 'open in Preview (⌘-click a square)',
                     'open',
                 )
                     .h(28)
@@ -269,7 +269,7 @@ export function createPictureViewer({
                     .child('↗'),
             )
             .child(
-                press('folder', 'Show in Finder', 'folder')
+                press('folder', 'show in Finder', 'folder')
                     .h(28)
                     .px(8)
                     .rounded(14)
@@ -298,7 +298,7 @@ export function createPictureViewer({
             // a link under the picture follows on a mouse-up
             .on_mouse_up('left', (_e, cx) => cx.stop_propagation())
             .child(
-                press('close', 'Close (Esc)', 'close')
+                press('close', 'close (Esc)', 'close')
                     .absolute()
                     .top(10)
                     .right(10)
@@ -317,7 +317,7 @@ export function createPictureViewer({
                         el.child(
                             stepButton(
                                 'prev',
-                                'The picture before (←)',
+                                'the picture before (←)',
                                 'previous',
                             ),
                         ),
@@ -342,7 +342,7 @@ export function createPictureViewer({
                     )
                     .when(isMany, (el) =>
                         el.child(
-                            stepButton('next', 'The next picture (→)', 'next'),
+                            stepButton('next', 'the next picture (→)', 'next'),
                         ),
                     ),
             )
