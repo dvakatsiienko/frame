@@ -758,11 +758,11 @@ export function createMessageRows(deps) {
                             .child(String(row.note?.number ?? '')),
                     )
                     .child(div().flex_1().min_w(0).child(row.text))
-                    // T7: the emoji's 12 px glyph, which herdr draws at text size 10 (11 drew 13), 7 px before the word
+                    // T7: the emoji's 12 px glyph, which herdr draws at text size 10 (11 drew 13), 6 px before the word
                     .child(
                         h_flex()
                             .flex_none()
-                            .gap(7)
+                            .gap(6)
                             .items_center()
                             .whitespace_nowrap()
                             .font_semibold()
