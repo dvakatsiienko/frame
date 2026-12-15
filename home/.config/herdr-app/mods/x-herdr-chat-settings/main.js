@@ -15,7 +15,7 @@ import {
 
 import { createForeground } from './foreground.js';
 import { LOOK_KEY, SIZE_MAX, SIZE_MIN, lookOf, withChange } from './look.js';
-import { popupHead, segmented } from './parts.js';
+import { popupHead, popupHeadAction, segmented } from './parts.js';
 import { popupClosed } from './popup-toggle.js';
 import { ROWS } from './rows.js';
 import { SIZE, sans } from './ui-type.js';
@@ -92,31 +92,11 @@ export default class ChatSettings extends View {
                 popupHead(
                     t,
                     'chat',
-                    // a word button at the head's end: muted, inked and tinted 6 % under the pointer (T20)
-                    div()
-                        .id('look-reset')
-                        .h(24)
-                        .px(8)
-                        .mr(-8)
-                        .flex()
-                        .items_center()
-                        .rounded(6)
-                        .text_size(SIZE.secondary)
-                        .text_color(t.muted)
-                        .cursor_pointer()
-                        .hover((style) =>
-                            style
-                                .bg(/** @type {Color} */ (`${t.foreground}0f`))
-                                .text_color(t.foreground),
-                        )
-                        .tooltip('back to the chat look herdr starts with')
-                        .on_click((_event, cx) => {
-                            setShared(LOOK_KEY, null);
-                            for (const box of this.hex.values())
-                                box.set_value('');
-                            cx.spawn(() => this.foreground.reset());
-                        })
-                        .child('reset'),
+                    popupHeadAction(t, 'look-reset', 'reset', (cx) => {
+                        setShared(LOOK_KEY, null);
+                        for (const box of this.hex.values()) box.set_value('');
+                        cx.spawn(() => this.foreground.reset());
+                    }),
                 ),
             )
             .children(

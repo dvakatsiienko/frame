@@ -4,7 +4,12 @@
 import { h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
 
-import { POPUP_HEAD_HEIGHT, popupHead, segmented } from './parts.js';
+import {
+    POPUP_HEAD_HEIGHT,
+    popupHead,
+    popupHeadAction,
+    segmented,
+} from './parts.js';
 import { ANTENNA_KNOBS } from './settings.js';
 import { SIZE } from './ui-type.js';
 
@@ -43,14 +48,21 @@ const knobSwitch = (t, isOn) =>
  * @param {Theme} t
  * @param {Record<string, unknown>} values
  * @param {(key: string, value: unknown) => void} change
+ * @param {() => void} reset every knob back to its default
  */
-export function settingsPopup(t, values, change) {
+export function settingsPopup(t, values, change, reset) {
     return v_flex()
         .w_full()
         .p(6)
         .bg(t.popover)
         .text_size(SIZE.secondary)
-        .child(popupHead(t, 'antenna'))
+        .child(
+            popupHead(
+                t,
+                'antenna',
+                popupHeadAction(t, 'antenna-reset', 'reset', () => reset()),
+            ),
+        )
         .children(
             ANTENNA_KNOBS.map((k) => {
                 const value = values[k.key];

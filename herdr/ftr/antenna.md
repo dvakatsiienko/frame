@@ -40,6 +40,8 @@ wish: FRM-618 · legend and the other areas: [FTR.md](../FTR.md)
   - then a small popup opens (never the settings window) with group by space, show tabs, sync order with tabs, idle time, rows (whole, mini or auto), wait line (on by default, his o2) and keep hot 🔥, all lowercase (FRM-591:W36); each flip redraws antenna while the popup stays open, and the values live in `~/.claude/shelf/herdr-settings/settings.json` (PK-349:W1270, PK-349:W1271)
   - and with Group by space off the rows list ungrouped in his one order, the pinned ones still on top; each detail off leaves that detail alone (PK-349:W1267)
   - and every switch starts on
+  - and its head reads «antenna» in bold over a line, with «reset» at its end: a press puts every knob back to its default (dima, 15 Dec 16:47)
+  - and a second click on ⚙️ closes it, a third opens it again (FRM-591:W99)
   - decision: Context fill, Context meter, Model, Row look and Row height retired on dima's tick (11 Dec, FRM-591 C): the context bar shows whenever the context is known, the model pill whenever the model is; a file still holding one of them reads none
 - ⬜ antenna's head counts the threads, busy of all
   - given ten threads, four of them working

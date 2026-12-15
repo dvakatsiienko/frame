@@ -52,7 +52,11 @@ import {
     rowHeightOf,
 } from './row-view.js';
 import { antennaRows, stopOf, tabStops } from './rows.js';
-import { antennaSettings, antennaSettingsText } from './settings.js';
+import {
+    ANTENNA_KNOBS,
+    antennaSettings,
+    antennaSettingsText,
+} from './settings.js';
 import { POPUP_HEIGHT, POPUP_WIDTH, settingsPopup } from './settings-view.js';
 import { createTabMember } from './tab-loop.js';
 import { HOT_ASK, THREADS_KEY } from './thread-facts.js';
@@ -102,14 +106,15 @@ function isJson(text) {
     }
 }
 
-/** a knob's change saved beside every other row: the write holds only against the text it read, so one retry @param {string} key @param {unknown} value */
-async function saveSetting(key, value) {
+/** knobs' changes saved beside every other row: the write holds only against the text it read, so one retry
+ * @param {Record<string, unknown>} changes */
+async function saveSettings(changes) {
     await exec('mkdir', ['-p', SETTINGS.slice(0, SETTINGS.lastIndexOf('/'))]);
     for (const _ of [1, 2]) {
         const text = await readTextFile(SETTINGS);
         // a file that does not parse holds his other rows: antenna never writes over it
         if (text !== null && !isJson(text)) return;
-        const next = antennaSettingsText(text, { [key]: value });
+        const next = antennaSettingsText(text, changes);
         try {
             await writeTextFile(SETTINGS, next, text);
             setShared(SETTINGS_KEY, antennaSettings(next));
@@ -632,7 +637,18 @@ export default class Antenna extends View {
     draw(cx) {
         const t = /** @type {Theme} */ (theme());
         const knobs = settingsNow();
-        if (this.isPopup) return settingsPopup(t, knobs, saveSetting);
+        if (this.isPopup)
+            return settingsPopup(
+                t,
+                knobs,
+                (key, value) => saveSettings({ [key]: value }),
+                () =>
+                    saveSettings(
+                        Object.fromEntries(
+                            ANTENNA_KNOBS.map((k) => [k.key, k.default]),
+                        ),
+                    ),
+            );
         if (props()?.pinMenu) return this.pinMenu(t);
         const press = /** @type {PinPress | null} */ (shared(PIN_PRESS));
         if (press && press.at > this.pinSeen) {

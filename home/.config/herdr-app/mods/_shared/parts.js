@@ -107,6 +107,37 @@ export function popupHead(t, title, trailing) {
 }
 
 /**
+ * a word button at a pop-up head's end («reset»): muted, inked and tinted 6 % under the pointer (T20)
+ * @param {Record<string, any>} t @param {string} id @param {string} label @param {(cx: any) => void} press
+ */
+export function popupHeadAction(t, id, label, press) {
+    return div()
+        .id(id)
+        .h(24)
+        .px(8)
+        .mr(-8)
+        .flex()
+        .items_center()
+        .rounded(6)
+        .text_size(SIZE.secondary)
+        .text_color(t.muted)
+        .cursor_pointer()
+        .hover((style) =>
+            style
+                .bg(
+                    /** @type {import('gpui-kit').Color} */ (
+                        `${t.foreground}0f`
+                    ),
+                )
+                .text_color(t.foreground),
+        )
+        .on_click((/** @type {unknown} */ _event, /** @type {any} */ cx) =>
+            press(cx),
+        )
+        .child(label);
+}
+
+/**
  * a hotkey as key caps, as T11 and T15 draw them: an 18 px cap, an ink 30 % edge on white 70 %, 12 px in muted ink; on
  * an ink button a white 50 % edge and white words. a chord's keys joined by «+», a sequence's keys side by side
  * @param {Record<string, any>} t @param {string[]} keys @param {{ isSequence?: boolean, isOnInk?: boolean }} [opts]
