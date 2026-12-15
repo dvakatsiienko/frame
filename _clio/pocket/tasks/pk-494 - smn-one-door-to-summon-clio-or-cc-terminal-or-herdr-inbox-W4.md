@@ -4,7 +4,7 @@ title: 'smn: one door to summon clio or cc, terminal or herdr (inbox W4)'
 status: open
 assignee: []
 created_date: '2026-12-13T11:39:07Z'
-updated_date: '2026-12-15T14:59:03Z'
+updated_date: '2026-12-15T15:27:36Z'
 labels:
   - s
 dependencies: []
@@ -71,4 +71,6 @@ done: W9 W10 W12 (df19d668, f7641283, e1992ca7); W11 W13 wait for the x version 
 close: PK-494:W1–W5 done by smn (aliases.zsh)
 
 16:59 reopened: the 16:58 close was wrong; W6, W8, W11, W13 wait for the x version of smn (after the mods work and turbo)
+
+17:27 dima: the x smn after itrout, maybe after cc mods are fully solved, before the home folder
 <!-- SECTION:NOTES:END -->
