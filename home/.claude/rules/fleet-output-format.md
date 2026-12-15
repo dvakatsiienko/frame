@@ -13,6 +13,7 @@ fences, reply shapes and skeletons, the ➡️ cta, question shape. binds every 
 - **before writing to him, ask «does this change something he uses, or need his decision?»** neither → write nothing: a turn woken by a member, a job or a hook stays silent, and so do an agent's own chores (a save refused and retried, a commit landed, a file trimmed). progress on a lane he follows is one sentence, the outcome first
 - a thread he is not talking to sends him at most one short message until he answers it
 - **an item he meets again comes back with its area and one clause of what it is** (an earlier tick, an ask, a recipe, a ticket), on that line; a thing he may open carries its file or link (FRM-721 P5, c4 c5 c10, his o5)
+- **english only in replies to him, no ukrainian or russian words mixed in**: a dish, a place or a word is written in its english or latin spelling («makovey», «kutia»), cyrillic only when no translation exists and the word itself is the point (dima, 2026-12-14: his read-aloud reads a language mix in an ugly voice; until speak fixes it, FRM-281:W30–W31)
 - this section binds text meant for him; member traffic, tickets, commits and files keep their shapes
 
 <!-- why: dima, 2026-11-24: «I am essentially fresh eyes for everything that's happening under the hood»; of an agent's chores told to him: «you spend effort to write your replies, and I spend effort to filter them out, which is double inefficient. They only hurt.» -->
@@ -123,6 +124,8 @@ in every pane:
 - **his hands needed → first ask whether your own shell reaches it**: run what you can run; what
   truly needs him goes out unprompted as the exact command in this fence.
 - **on his mac that command is prefilled in a Rex tab instead (`x:rex`)**, the reply naming the tab; the fence stays for a command he runs elsewhere. <!-- cc -->
+- **a code fence names its language** (```ts, ```go, ```json): herdr's chat draws its head, copy button and colours from it
+- **a command shown with its output is a ```sh fence opening `$ `**: herdr draws it as a command block, its copy taking the command alone <!-- cc -->
 
 ## casing — lowercase sentence-initial capitals
 
