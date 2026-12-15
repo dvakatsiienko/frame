@@ -154,6 +154,11 @@ const find = (card: unknown, id: string) => {
 };
 const ids = (card: unknown) =>
     all(card).map((d) => d.calls.get('id')?.[0] ?? d.args[0]);
+/** a pill's words as he reads them: its emoji element, then its words */
+const textOf = (d: Drawn): string =>
+    d.kids
+        .map((k) => (typeof k === 'string' ? k : textOf(k as Drawn)))
+        .join(' ');
 /** the emoji drawn before a card's title */
 const emojiOf = (card: unknown) =>
     (find(card, 'head-s1:o12').kids[0] as Drawn).kids as unknown[];
@@ -230,7 +235,9 @@ describe('an ask in three parts', () => {
         const card = drawn(areaed);
         const tag = find(card, 'area-s1:o12');
         const pill = find(card, 'id-s1:o12');
-        expect(tag.kids).toEqual(['🐑 herdr']);
+        expect(textOf(tag)).toBe('🐑 herdr');
+        // herdr draws an emoji a fifth larger: 10 draws T8's 12
+        expect((tag.kids[0] as Drawn).calls.get('text_size')).toEqual([10]);
         const head = find(card, 'head-s1:o12').kids as Drawn[];
         expect(head.indexOf(pill) - head.indexOf(tag)).toBe(1);
         for (const call of ['h', 'px', 'rounded', 'text_size', 'border_color'])
@@ -471,7 +478,7 @@ describe('a file in a code span opens', () => {
             copies: drawnIds.filter((id) => id.startsWith('copy-')).length,
             rows: drawnIds
                 .filter((id) => id.startsWith('chip-'))
-                .map((id) => find(card, id).kids.join(' ')),
+                .map((id) => textOf(find(card, id))),
         };
     };
 

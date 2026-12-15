@@ -17,7 +17,8 @@ export const CARD = {
     strip: 4,
 };
 // T8's pills beside a title: 20 px tall, 6 px in, 7 apart and 7 from the title
-export const PILL = { gap: 7, height: 20, padX: 6, radius: 5 };
+// emoji: herdr draws an emoji a fifth larger than a browser, so 10 draws T8's 12
+export const PILL = { emoji: 10, gap: 7, height: 20, padX: 6, radius: 5 };
 // how long a copied id's ✓ stays
 export const COPIED_MS = 1500;
 

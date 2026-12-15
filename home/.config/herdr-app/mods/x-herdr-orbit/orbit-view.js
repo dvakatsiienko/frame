@@ -302,9 +302,13 @@ export function createOrbitView(deps) {
         );
     }
 
-    /** T8's pill: 20 px tall, 6 px in, 5 px round, white glass on an ink edge @param {Theme} t @param {string} id @param {string} label */
-    const pill = (t, id, label) =>
-        h_flex()
+    /**
+     * T8's pill: 20 px tall, 6 px in, 5 px round, white glass on an ink edge; its leading emoji at 10, which herdr draws
+     * at the board's 12 @param {Theme} t @param {string} id @param {string} label
+     */
+    const pill = (t, id, label) => {
+        const { emoji, words } = titleSplit(label, null);
+        return h_flex()
             .id(id)
             .flex_none()
             .h(PILL.height)
@@ -318,7 +322,15 @@ export function createOrbitView(deps) {
             .whitespace_nowrap()
             .text_size(SIZE.small)
             .text_color(t.muted)
-            .child(label);
+            .when(Boolean(emoji), (el) =>
+                el.child(
+                    div()
+                        .text_size(PILL.emoji)
+                        .child(emoji ?? ''),
+                ),
+            )
+            .child(words);
+    };
 
     /**
      * an ask in T8's rows: its emoji, the title wrapping beside it, never cut, and its pills (the round from two on, the

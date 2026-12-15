@@ -8,6 +8,7 @@ import { h_flex, v_flex } from 'gpui-base';
 import { div, image } from 'gpui-kit';
 import { appHome, exec, home, layout, run, setShared } from 'herdr';
 
+import { PILL } from './ask-card.js';
 import { CHAT_VIEW, chatSelectArgs } from './chat-asks.js';
 import { SIZE } from './look.js';
 import { openPath } from './open-path.js';
@@ -374,7 +375,11 @@ export function createCardFiles(deps) {
                     .hover((st) => st.border_color(t.accent))
                     .tooltip(`open ${f.name}`)
                     .on_click((_e, cx) => openFile(f.path, cx))
-                    .child(f.kind === 'folder' ? '📁' : '📄')
+                    .child(
+                        div()
+                            .text_size(PILL.emoji)
+                            .child(f.kind === 'folder' ? '📁' : '📄'),
+                    )
                     .child(f.name);
             const isMissing = f.kind === 'missing';
             return pill(id)
