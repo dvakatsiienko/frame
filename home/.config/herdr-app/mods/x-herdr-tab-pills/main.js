@@ -23,11 +23,12 @@ import {
     watchFolder,
 } from 'herdr';
 
-import { banner, lineTrout } from './banner.js';
+import { banner, isDark, lineTrout } from './banner.js';
 import { askDialog } from './close-ask.js';
 import { closePressAfter, closePressedAt } from './close-press.js';
 import { createListDrag } from './drag-view.js';
 import { focusedLine } from './focused-line.js';
+import { groundFollow } from './ground.js';
 import { hinted } from './hint.js';
 import { itemMenu, menuHeight } from './item-menu.js';
 import { cornerStrip, stateStrip } from './parts.js';
@@ -380,6 +381,12 @@ export default class TabPills extends View {
                     ? this.closePane(press.pane, cx)
                     : this.closeTab(press.tab, cx),
             );
+        }
+        const isNight = isDark(/** @type {Theme} */ (theme()));
+        if (this.isBar() && isNight !== this.wasNight) {
+            this.wasNight = isNight;
+            // a command waits for the draw to end, as the close question's does
+            cx.timer.after(0, () => groundFollow(isNight));
         }
         return this.draw().font_family(sans());
     }
