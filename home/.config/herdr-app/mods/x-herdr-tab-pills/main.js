@@ -443,8 +443,12 @@ export default class TabPills extends View {
                         el.child(
                             div()
                                 .flex_none()
-                                // the name's own space after the emoji, at the name's size
-                                .mr(-2)
+                                // where T7's browser sets it: its ink 3 px further left and 2 px lower, the name
+                                // where it was
+                                .relative()
+                                .top(2)
+                                .ml(-3)
+                                .mr(1)
                                 .text_size((SIZE.main * 12.5) / 15)
                                 .child(lead?.emoji ?? ''),
                         ),
