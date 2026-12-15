@@ -33,6 +33,7 @@ read by the lane's coordinator: clio, and tilde (🪼, FRM-368). tilde reads thi
 ## a member's done
 
 - a done with a next signed chunk gets that chunk the same turn, after its peek and gate; late evening it goes to dima's orbit first → clio only: `clio:shape-lane-dispatch` § 6
+- a clean slice starts the next one the same turn: a look card waits for dima's eyes, never parks the lane (dima, 2026-12-15)
 - a park with nothing queued gets a «next?» ask on dima's orbit the same turn → [watching.md](watching.md) § lifetime and stopping
 - a codie's last act at a chunk's end is its retro; the ask names the angles → [watching.md](watching.md)
 - a member compacted between chunks re-inits by role before its next chunk → [SKILL.md](SKILL.md) § pick-ups
