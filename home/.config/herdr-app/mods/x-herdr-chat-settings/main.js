@@ -91,7 +91,8 @@ export default class ChatSettings extends View {
             .child(
                 h_flex()
                     .px(10)
-                    .py(4)
+                    .pt(4)
+                    .pb(6)
                     .items_center()
                     .justify_between()
                     .child(
@@ -119,10 +120,12 @@ export default class ChatSettings extends View {
             .children(
                 ROWS.map((row) =>
                     h_flex()
-                        // a row of choices as T11's small pop-ups draw it: the label, then their switch filling the row
-                        .h(row.kind === 'pills' ? 40 : 34)
+                        // T11's «rows» row: the label, then the switch of its choices filling the row; a row no
+                        // board draws takes the 32 px of a pop-up's option row
+                        .h(row.kind === 'pills' ? 44 : 32)
                         .pl(10)
                         .pr(row.kind === 'pills' ? 4 : 8)
+                        .py(row.kind === 'pills' ? 2 : 0)
                         .gap(10)
                         .items_center()
                         .child(
@@ -157,15 +160,30 @@ export default class ChatSettings extends View {
                 this.step('look-bigger', 'A+', look.size + 1, t),
             ]);
         if (row.kind === 'pills')
-            return segmented(t, `look-${row.key}`, choices, value, (choice) => {
-                setLook({ [row.key]: choice });
-                // a surface picked here leaves no hex of his own in the colour box
-                this.hex.get(row.key)?.set_value('');
-            });
+            return h_flex()
+                .flex_1()
+                .min_w(0)
+                .mt(2)
+                .mb(4)
+                .mx(4)
+                .child(
+                    segmented(
+                        t,
+                        `look-${row.key}`,
+                        choices,
+                        value,
+                        (choice) => {
+                            setLook({ [row.key]: choice });
+                            // a surface picked here leaves no hex of his own in the colour box
+                            this.hex.get(row.key)?.set_value('');
+                        },
+                    ),
+                );
         const box = this.hex.get(row.key);
+        // 5 px between the colours keeps the «#hex» box inside the row's right edge
         return h_flex()
             .flex_none()
-            .gap(6)
+            .gap(5)
             .items_center()
             .children(
                 choices.map(([choice, name]) =>

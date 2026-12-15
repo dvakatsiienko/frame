@@ -18,34 +18,34 @@
 
 /** @type {[string, string][]} */
 const TEXTS = [
-    ['theme', "Theme's"],
-    ['#e6edf3', 'Soft white'],
-    ['#c9d1d9', 'Gray'],
-    ['#f0dfbf', 'Cream'],
-    ['#24292f', 'Ink'],
-    ['#000000', 'Black'],
+    ['theme', "theme's"],
+    ['#e6edf3', 'soft white'],
+    ['#c9d1d9', 'gray'],
+    ['#f0dfbf', 'cream'],
+    ['#24292f', 'ink'],
+    ['#000000', 'black'],
 ];
 
 /** @type {Row[]} */
 export const ROWS = [
-    { key: 'size', kind: 'step', label: 'Text size' },
+    { key: 'size', kind: 'step', label: 'text size' },
     {
         choices: [
-            ['ui', 'Sans'],
-            ['mono', 'Mono'],
+            ['ui', 'sans'],
+            ['mono', 'mono'],
         ],
         key: 'font',
         kind: 'pills',
-        label: 'Font',
+        label: 'font',
     },
     {
         choices: [
-            ['full', 'Full'],
-            ['narrow', 'Narrow'],
+            ['full', 'full'],
+            ['narrow', 'narrow'],
         ],
         key: 'width',
         kind: 'pills',
-        label: 'Width',
+        label: 'width',
     },
     {
         choices: [
@@ -58,27 +58,27 @@ export const ROWS = [
     },
     {
         choices: [
-            ['show', 'Show'],
-            ['hide', 'Hide'],
+            ['show', 'show'],
+            ['hide', 'hide'],
         ],
         key: 'tools',
         kind: 'pills',
-        label: 'Tool calls',
+        label: 'tool calls',
     },
     {
         choices: TEXTS,
         key: 'fg',
         kind: 'colors',
-        label: 'Text (all of herdr)',
+        label: 'text (all of herdr)',
     },
     {
         choices: [
-            ['tight', 'Tight'],
-            ['normal', 'Normal'],
-            ['roomy', 'Roomy'],
+            ['tight', 'tight'],
+            ['normal', 'normal'],
+            ['roomy', 'roomy'],
         ],
         key: 'space',
         kind: 'pills',
-        label: 'Spacing',
+        label: 'spacing',
     },
 ];

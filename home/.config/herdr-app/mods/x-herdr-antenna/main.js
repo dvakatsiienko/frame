@@ -975,23 +975,35 @@ export default class Antenna extends View {
                             .child(
                                 div()
                                     .id('an-settings')
-                                    .size(26)
+                                    // T20's bare icon: a 28 px square in ink, tinted 6 % under the pointer, 12 % pressed
+                                    .size(28)
                                     .flex()
                                     .flex_none()
                                     .items_center()
                                     .justify_center()
                                     .rounded(6)
-                                    .text_color(t.muted)
+                                    .text_color(t.foreground)
                                     .cursor_pointer()
                                     .hover((s) =>
-                                        s.bg(t.hover).text_color(t.foreground),
+                                        s.bg(
+                                            /** @type {import('gpui-kit').Color} */ (
+                                                `${t.foreground}0f`
+                                            ),
+                                        ),
+                                    )
+                                    .active((s) =>
+                                        s.bg(
+                                            /** @type {import('gpui-kit').Color} */ (
+                                                `${t.foreground}1f`
+                                            ),
+                                        ),
                                     )
                                     .tooltip('Antenna settings')
                                     .on_click(() => pressSettings())
                                     .child(
                                         svg(
                                             'mods/x-herdr-antenna/sliders.svg',
-                                        ).size(15),
+                                        ).size(16),
                                     ),
                             ),
                     ),
