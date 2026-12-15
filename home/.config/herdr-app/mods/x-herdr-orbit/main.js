@@ -100,6 +100,7 @@ import {
     savePress,
     withPending,
 } from './ticks-file.js';
+import { isFirstAsk, leapStepAt } from './trout-leap.js';
 import { sans } from './ui-type.js';
 
 /** @typedef {import('./deck-types.js').Context} Context */
@@ -130,6 +131,64 @@ function forgetPasted(paths) {
 }
 // how long a press given up by time says so: long enough to be seen when he looks back at the board
 const GIVEN_UP_NOTE_MS = 30 * 1000;
+// the trout's picture is drawn at 272 × 194 (T7), the leap's steps in its 280 × 200 units
+const LEAP_SCALE = 272 / 280;
+
+/**
+ * one step of the trout's leap, in the rest picture's place: the still waves, the trout moved and cut at the waterline,
+ * the rings it leaves; ink at half, as the rest picture
+ * @param {Theme} t @param {import('./trout-leap.js').LeapStep | null} step
+ */
+function leapView(t, step) {
+    const [, left, top, picture, cutAt, rings] = step ?? [
+        0,
+        0,
+        0,
+        'level',
+        160,
+        [],
+    ];
+    const at = (/** @type {number} */ n) => n * LEAP_SCALE;
+    return div()
+        .relative()
+        .ml(-136)
+        .w(272)
+        .h(194)
+        .flex_none()
+        .text_color(t.foreground)
+        .opacity(0.5)
+        .child(svg('mods/x-herdr-orbit/leap-scene.svg').absolute().size_full())
+        .when(picture !== null, (el) =>
+            el.child(
+                div()
+                    .absolute()
+                    .left(0)
+                    .top(0)
+                    .w(272)
+                    .h(at(cutAt))
+                    .overflow_hidden()
+                    .child(
+                        svg(`mods/x-herdr-orbit/leap-${picture}.svg`)
+                            .absolute()
+                            .left(at(left))
+                            .top(at(top))
+                            .w(272)
+                            .h(194),
+                    ),
+            ),
+        )
+        .children(
+            rings.map(([cx, cy, w, h, fade]) =>
+                svg('mods/x-herdr-orbit/leap-ring.svg')
+                    .absolute()
+                    .left(at(cx - w / 2))
+                    .top(at(cy - h / 2))
+                    .w(at(w))
+                    .h(at(h))
+                    .opacity(fade),
+            ),
+        );
+}
 
 /**
  * a press that never reached its thread, in T11's words («could not reach 🔧 herdr codie: its thread is closed»), never
@@ -160,6 +219,12 @@ export default class Deck extends View {
     reloads = createSerial(Date.now);
     // no read before the deck's drafts are carried: a box made empty would hide its draft until the next load
     isCarried = false;
+    // the trout leaps once as orbit gets its first ask (T10, dima's 16:31 tick): the count it last read, null before the
+    // first read so a load with asks plays nothing; the leap's start
+    /** @type {number | null} */
+    asksBefore = null;
+    /** @type {number | null} */
+    leapAt = null;
     // Enter in every steer box, one press at a time: a held key's repeats act once
     steerKeys = createKeyPress();
     steerCmdKeys = createCmdEnter();
@@ -322,9 +387,32 @@ export default class Deck extends View {
             );
             // drawn once the chain holds the read's end: settled, failed or let go as stalled
             cx.notify();
+            const asks = this.rows.reduce((n, s) => n + s.asks.length, 0);
+            if (isFirstAsk(this.asksBefore, asks)) await this.leap(cx);
+            this.asksBefore = asks;
             if (await this.files.look(this.rows ?? [], this.steeredPaths()))
                 cx.notify();
         });
+    }
+
+    /** the trout's leap, a frame each 20 ms until its last step @param {AsyncContext} cx */
+    async leap(cx) {
+        const motion = await exec('defaults', [
+            'read',
+            'com.apple.universalaccess',
+            'reduceMotion',
+        ]).catch(() => null);
+        // macOS's reduced motion plays none; no key is off
+        if (motion?.code === 0 && motion.stdout.trim() === '1') return;
+        const at = Date.now();
+        this.leapAt = at;
+        const frame = (/** @type {Context} */ later) => {
+            if (this.leapAt !== at) return;
+            if (leapStepAt(Date.now() - at) === null) this.leapAt = null;
+            else later.timer.after(20, frame);
+            later.notify();
+        };
+        cx.timer.after(0, frame);
     }
 
     /** the steer as it leaves: his words, then each file's path on its own line @param {string} key */
@@ -925,13 +1013,18 @@ export default class Deck extends View {
                         .left('61.8%')
                         .bottom(22)
                         .child(
-                            svg('mods/x-herdr-orbit/empty-trout.svg')
-                                .ml(-136)
-                                .w(272)
-                                .h(194)
-                                .flex_none()
-                                .text_color(t.foreground)
-                                .opacity(0.5),
+                            this.leapAt === null
+                                ? svg('mods/x-herdr-orbit/empty-trout.svg')
+                                      .ml(-136)
+                                      .w(272)
+                                      .h(194)
+                                      .flex_none()
+                                      .text_color(t.foreground)
+                                      .opacity(0.5)
+                                : leapView(
+                                      t,
+                                      leapStepAt(Date.now() - this.leapAt),
+                                  ),
                         ),
                 )
                 .child(scrolling)
