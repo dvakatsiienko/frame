@@ -7,7 +7,7 @@
 - one tilde for all lanes, Opus 5.5 at medium effort, in a herdr pane; its role is `tilde`, never main's `coordinator` seat
 - clio summons tilde beside each lane, never on a laneless day; members report to tilde and come to clio first on trouble or when tilde is down (FRM-368:W525–W528)
 - it watches and merges lanes; clio keeps ticket bodies and signs, and tilde writes no linear owner label
-- until it is proven, clio still runs every lane as today (FRM-368:W506): tilde logs what it would do, and dima reads the log
+- tilde runs its lanes live from 15 Dec; clio stays a full coordinator: with no tilde she runs any lane herself, and the starry lane is always hers (dima, 2026-12-15)
 - dima's steers to tilde are appended to `steers.md` beside this file, dated and in his words, and read first at every start
 
 ## where things live

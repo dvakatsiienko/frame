@@ -56,3 +56,5 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 
 
 ⏰ 🧾 fop tax quarter: on the 26th of jan, apr, jul and oct, file the declaration in taxer by the 9th of the next month (a zero one with no income), then pay єп 5 % + вз 1 % within 10 days ([taxer events](https://taxer.ua/ru/my/events/current)); the timed ping is the global cloud scheduled task «🧾 tax ping» ([trig_017RFigMkKnNWsETd9of7UCJ](https://claude.ai/code/routines/trig_017RFigMkKnNWsETd9of7UCJ)), a push notification — set 2026-12-13 · due: 2027-01-26
+
+⏰ 🦉 crow on tilde: with dima, reconsider wiring crow's wakes to tilde's thread, read against tilde's first week; his o6 steer: «tilde is a very important point in the flows, so crow should watch it» — set 2026-12-15 · due: 2026-12-22

@@ -1,5 +1,5 @@
 ---
-status: live
+status: adopted
 until: 2026-12-15
 kill-read: 2026-12-08 not fired: every probe pass line held (install, ci, turbo twice with a full cache hit, six vercel previews READY); the task-hash line differs on all 34 tasks as a new lockfile must; one bytes CI red since 1 Dec (#187, ~20 min, a lucide pin mismatch, not bun); the verdict at the 15 Dec end
 dies-when: the verdict line below is written
@@ -80,3 +80,5 @@ each pair measured the same way in a detached tree of each ref, one after anothe
 - **a week of gate test runs, the cpu that is left** (the bun codie's re-measure, 1 Dec, relayed; its home is FRM-652's park line): about 51.2k cpu-seconds for vitest on the mac, about 47.9k for the go suite on the vm · lighter per run, not gone: the vitest cpu chunk (FRM-710) is next
 
 ## verdict
+
+- 2026-12-15 · **adopted** (dima's o3 tick: «a very good tool, looks like a better tool than pnpm») · a cold install about 9× faster (14.5 s → 1.6 s), a script start about 6× faster (156 → 27 ms), the vitest suite about 40 % faster on 40 % less cpu; a commit's gate p50 24.8 s → 18.0 s over the 1,088 commits of 1–15 Dec (p90 46.5 → 41.7 s), so the first day's 2.5× read settled at about a quarter faster; no breakage in two weeks
