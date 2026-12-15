@@ -111,7 +111,7 @@ export function rowBody({
                 .when(hot !== null, (el) => el.child(hot?.() ?? '')),
         );
     // plain runs, a fleet name bold (W41), one line, clipped: a row is clicked and dragged, never selected, so no text
-    // view and no I-beam here (dima, 18:34 and 18:51); T7 says what the thread does in plain words, no emoji
+    // view and no I-beam here (dima, 18:34 and 18:51); a wait leads with 🔭 and idle with 🌘, his picks over T7's plain words
     const waitLine = () =>
         h_flex()
             .h(20)

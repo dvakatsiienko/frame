@@ -23,6 +23,7 @@ import {
 
 import {
     AUTO_WIND_DOOR,
+    DOCK_INSET,
     LEDGE,
     OVERRIDE_STORE,
     autoWind,
@@ -390,7 +391,8 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
                 div()
                     .w_full()
                     .max_w(column())
-                    .px(16)
+                    .flex_none()
+                    .px(DOCK_INSET)
                     // the card's foot slides 10 px under the quill, which draws after it and so over it
                     .mb(-10)
                     .child(
@@ -490,8 +492,8 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
             h_flex()
                 .id('chat-bar-row')
                 .absolute()
-                .left(12)
-                .right(12)
+                .left(DOCK_INSET + LEDGE.inset)
+                .right(DOCK_INSET + LEDGE.inset)
                 .bottom(0)
                 .h(LEDGE.height)
                 .overflow_hidden()

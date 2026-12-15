@@ -130,7 +130,7 @@ describe("a row's activity from the state file", () => {
 describe('a wait line', () => {
     test('splits into bold and regular runs', () => {
         expect(waitRuns('waiting on **🔧 codie**, **🙋‍♂️ dima**')).toEqual([
-            { isBold: false, text: 'waiting on ' },
+            { isBold: false, text: '🔭 waiting on ' },
             { isBold: true, text: '🔧 codie' },
             { isBold: false, text: ', ' },
             { isBold: true, text: '🙋‍♂️ dima' },
@@ -139,8 +139,14 @@ describe('a wait line', () => {
 
     test('with no bold is one regular run', () => {
         expect(waitRuns('waiting on the push')).toEqual([
-            { isBold: false, text: 'waiting on the push' },
+            { isBold: false, text: '🔭 waiting on the push' },
         ]);
+    });
+
+    test('leads with one 🔭, never two', () => {
+        expect(waitRuns('🔭 waiting on the push')[0]?.text).toBe(
+            '🔭 waiting on the push',
+        );
     });
 });
 

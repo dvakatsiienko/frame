@@ -90,7 +90,8 @@ export function rowDetails(settings, facts, time) {
  * @param {string} wait @returns {{ isBold: boolean, text: string }[]}
  */
 export function waitRuns(wait) {
-    return wait
+    // a wait leads with 🔭, as idle leads with 🌘 (dima, 15 Dec)
+    return (wait.startsWith('🔭') ? wait : `🔭 ${wait}`)
         .split(/\*\*(.+?)\*\*/)
         .map((text, i) => ({ isBold: i % 2 === 1, text }))
         .filter((run) => run.text);

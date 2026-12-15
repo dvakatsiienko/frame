@@ -187,8 +187,11 @@ export const meterTip = (name, pct) =>
         ? `${METER_WHAT[name] ?? name}: not read yet`
         : (METER_WHAT[name] ?? name);
 
-// T11's ledge under the quill: 48 px tall, its top 10 px under the quill
-export const LEDGE = { height: 48, under: 10 };
+// T11's ledge under the quill: 48 px tall, its top 10 px under the quill, 12 px in from each side of it
+export const LEDGE = { height: 48, inset: 12, under: 10 };
+// the band and the quill stand this far in from the column, one width: the quill sits under the meters, never past
+// them (dima, 15 Dec 13:45; T8 drew the band 16 px narrower than the quill)
+export const DOCK_INSET = 16;
 
 // the operator override's store, the one x-mod-guard, the stash and `x` read
 export const OVERRIDE_STORE = '.local/state/x/operator-override.json';

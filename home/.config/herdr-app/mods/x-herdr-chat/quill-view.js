@@ -10,7 +10,7 @@ import { chooseFiles, isImagePath } from './attach.js';
 import { readClipboard } from './attach-files.js';
 import { attachRow } from './attach-row.js';
 import { createAttachments } from './attachments.js';
-import { LEDGE } from './band.js';
+import { DOCK_INSET, LEDGE } from './band.js';
 import { focusBorder } from './focus-ring.js';
 import { ICONS } from './icons.js';
 import { enterHoldStep } from './joins.js';
@@ -258,6 +258,7 @@ export function createQuill({
                         .w_full()
                         .max_w(column())
                         .relative()
+                        .px(DOCK_INSET)
                         .when(ledge !== null, (el) =>
                             el
                                 .pb(LEDGE.height - LEDGE.under)

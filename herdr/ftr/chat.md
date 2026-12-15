@@ -326,7 +326,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - decision: FRM-563 builds the undo on his waiting row, after his 01:39 «looks ugly, and half baked»
   - decision: Claude Code's vim normal mode: the chat presses `i` before ↑ (probed 2026-11-12)
 - ⬜ the quill is the dock's middle card, as T11 draws it (FRM-591 D)
-  - then the band's card sits 16 px in from each side over the quill, its foot under it; the ledge sits 12 px in under it, its top under it; the quill holds his words, then a row of + at the left and, at the right, the model as «opus 5.5», five dots for its effort and a fold, then the bell, 44 × 28, ink, 🛎️ at rest
+  - then the band's card and the quill share one width, the quill under the meters and never past them (dima, 15 Dec), the band's foot under the quill; the ledge sits 12 px in under it, its top under it; the quill holds his words, then a row of + at the left and, at the right, the model as «opus 5.5», five dots for its effort and a fold, then the bell, 44 × 28, ink, 🛎️ at rest
   - and holding the keyboard, its edge turns ink with a 3 px halo
   - given a turn running and no words marked, then the bell reads 💨 and the working blue strip on its left edge breathes; with reduce motion on it stands still
   - given the quill empty, then it reads «write to <the thread's name>…» in muted words, gone at the first key (T7, T11; herdr's own placeholder is fixed at the box's birth, so these are drawn over it)

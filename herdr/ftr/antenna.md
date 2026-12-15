@@ -24,7 +24,7 @@ wish: FRM-618 · legend and the other areas: [FTR.md](../FTR.md)
 - ⬜ a row's second line says what the thread waits on, and for how long
   - given Wait line and Idle time on (their defaults)
   - when antenna draws
-  - then every row is two lines tall: a waiting thread's second line reads 🔭 and what it waits on, a thread's name in it bold, clipped at the row's end; a working one «🎣 working», a blocked one «✋ needs your answer» (its 🔭 wait instead, while one is still on record), an idle one «🌘 idle» (dima's pick, 15 Dec)
+  - then every row is two lines tall: a waiting thread's second line leads with 🔭, then what it waits on, a thread's name in it bold, clipped at the row's end; a working one «🎣 working», a blocked one «✋ needs your answer» (its 🔭 wait instead, while one is still on record), an idle one «🌘 idle» (dima's pick, 15 Dec)
   - and at that line's right end stands how long it has waited or sat idle, «waiting 2m», «idle 54m», then hours, then days, in capitals and the state's colour; a working or blocked thread shows none (FRM-618 W22)
   - and a wait on a background command shows its first words, never the raw command, or «waiting on a background task» when almost nothing is left
   - and with Wait line off the row is one line, the time on the name's line
