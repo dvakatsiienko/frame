@@ -94,13 +94,22 @@ export function askEnd() {
 /**
  * a held ask's check, after the press: each pane's program read, then the tab closes at once or the dialog opens. a
  * copy closed mid-read gave the ask back already, so it opens nothing and closes nothing; a dialog that fails to open
- * gives the ask back, or ⌘W and × would stay silent until a reload
+ * gives the ask back, or ⌘W and × would stay silent until a reload. a space's last tab always asks: its close takes the
+ * space with it
  * @param {{ panes: { program: Parameters<typeof closeAsks>[0], terminal: string | null | undefined }[],
- *   read: (terminal: string) => Promise<HcReply>, isGone: () => boolean, ask: () => void, close: () => void }} step
+ *   read: (terminal: string) => Promise<HcReply>, isGone: () => boolean, ask: () => void, close: () => void,
+ *   isLastTab?: boolean }} step
  * @returns {Promise<'gone' | 'closed' | 'asked'>}
  */
-export async function closeOrAsk({ panes, read, isGone, ask, close }) {
-    let isAsked = false;
+export async function closeOrAsk({
+    panes,
+    read,
+    isGone,
+    ask,
+    close,
+    isLastTab = false,
+}) {
+    let isAsked = isLastTab;
     for (const p of panes) {
         if (isAsked) break;
         const got =
@@ -131,7 +140,8 @@ export async function closeOrAsk({ panes, read, isGone, ask, close }) {
 export const closeCommand = (target) =>
     'pane' in target
         ? ['pane.close', { pane: target.pane }]
-        : ['tab.close', { id: target.tab }];
+        : // our question already asked: herdr's own for a space's last tab never follows it (FRM-591, exit line 5)
+          ['tab.close', { confirmed: true, id: target.tab }];
 
 /**
  * the dialog's two choices: Close ends the tab or pane captured at the press, never the one focused now (focus may have moved
@@ -192,16 +202,25 @@ export function askKeyStep(focus, key) {
 export const swallow = (_e, cx) => cx.stop_propagation();
 
 /**
- * the confirm dialog's words for a tab or a pane that asks, lowercase as all his ui text (FRM-591:W36)
- * @param {string} name @param {number} agentCount @param {'tab' | 'pane'} [what]
+ * the confirm dialog's words for a tab or a pane that asks, lowercase as all his ui text (FRM-591:W36); a space's last
+ * tab names the space it takes along
+ * @param {string} name @param {number} agentCount @param {'tab' | 'pane'} [what] @param {string | null} [space]
  */
-export const closeWords = (name, agentCount, what = 'tab') => ({
-    detail: `closing the ${what} ends ${
-        agentCount > 1
-            ? `${agentCount} agents`
-            : agentCount === 1
-              ? 'its agent'
-              : 'the program running in it'
-    }.`,
+export const closeWords = (name, agentCount, what = 'tab', space = null) => ({
+    detail: space
+        ? `the last tab: closing it closes the space ${space}${
+              agentCount > 1
+                  ? ` and ends ${agentCount} agents`
+                  : agentCount === 1
+                    ? ' and ends its agent'
+                    : ''
+          }.`
+        : `closing the ${what} ends ${
+              agentCount > 1
+                  ? `${agentCount} agents`
+                  : agentCount === 1
+                    ? 'its agent'
+                    : 'the program running in it'
+          }.`,
     title: `close ${name}?`,
 });

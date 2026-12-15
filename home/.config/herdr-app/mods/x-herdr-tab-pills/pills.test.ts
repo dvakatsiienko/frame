@@ -166,6 +166,15 @@ describe('the × asks before it closes', () => {
         expect(closeWords('🦉 clio', 1).detail).toContain('its agent');
         expect(closeWords('pair', 2).detail).toContain('2 agents');
     });
+
+    test("a space's last tab names the space it closes", () => {
+        expect(closeWords('🦉 clio', 1, 'tab', 'frame').detail).toBe(
+            'the last tab: closing it closes the space frame and ends its agent.',
+        );
+        expect(closeWords('logs', 0, 'tab', 'frame').detail).toBe(
+            'the last tab: closing it closes the space frame.',
+        );
+    });
 });
 
 test('a press or a wheel on the bar goes no further', () => {
@@ -253,6 +262,13 @@ describe("a held ask's check", () => {
         expect(did).toEqual(['close']);
         expect(askBegin()).toBe(true);
     });
+
+    test("a space's last tab asks with nothing running", async () => {
+        askBegin();
+        const { did, step } = stepOf({ isLastTab: true, panes: plain });
+        expect(await closeOrAsk(step)).toBe('asked');
+        expect(did).toEqual(['ask']);
+    });
 });
 
 // FRM-711 exit 7: focus moves to another tab while the dialog is open; Close still ends the tab the press asked about
@@ -272,7 +288,7 @@ describe("the close dialog's choices", () => {
         acts.close();
         expect(calls).toEqual([
             ['closeOverlay', 'ov1'],
-            ['tab.close', { id: 'tbA' }],
+            ['tab.close', { confirmed: true, id: 'tbA' }],
         ]);
     });
 
