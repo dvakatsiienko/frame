@@ -353,13 +353,13 @@ export function createQuill({
                         )
                         .child(Textarea.new(box))
                         // herdr's box takes its placeholder once, at its birth: T11's words follow the shown thread,
-                        // so they are drawn over the empty box, gone at the first key
+                        // so they are drawn over the empty box, gone at the first key; they start past the 2 px caret
                         .when(typedNow === '', (el) =>
                             el.child(
                                 div()
                                     .absolute()
                                     .top(3.5)
-                                    .left(0)
+                                    .left(4)
                                     .right(0)
                                     .h(24)
                                     .truncate()
