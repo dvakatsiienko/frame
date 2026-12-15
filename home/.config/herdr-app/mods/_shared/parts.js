@@ -16,7 +16,7 @@ export function modelPill(t, model, effort) {
     return (
         h_flex()
             .flex_none()
-            // T7: 22 px, 8 in, 6 between the name and the dots, an ink 16 % edge on white at 72 %, 12 px muted words
+            // T7: 22 px, 8 in, 6 between the name and the dots, an ink 16 % edge on white at 72 % (dark: at 8 %), 12 px muted words
             .h(22)
             .px(8)
             .gap(6)
@@ -26,7 +26,7 @@ export function modelPill(t, model, effort) {
             .border_color(
                 /** @type {import('gpui-kit').Color} */ (`${t.foreground}29`),
             )
-            .bg(/** @type {import('gpui-kit').Color} */ ('#ffffffb8'))
+            .bg(t.model_pill ?? t.surface)
             .font_family(sans())
             .text_size(SIZE.small)
             .text_color(t.muted)

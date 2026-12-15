@@ -28,8 +28,6 @@ import { sans } from './ui-type.js';
 /** @typedef {import('./lanes.js').LaneItem} LaneItem */
 
 const DIR = 'mods/x-herdr-glide';
-/** a card's white, over the column's glass (T7) */
-const WHITE = '#ffffff';
 
 // a read that gave nothing is asked again this soon, with no write to wake it
 const REREAD_MS = 2000;
@@ -284,8 +282,15 @@ export function createGlide(block, store = localStorage) {
                 .min_w(0)
                 .rounded(10)
                 .border_1()
-                .border_color(tint(WHITE, 'f2'))
-                .bg(tint(WHITE, 'cc'))
+                // T7's white card, the dark board's 8 % white: our own theme names
+                .border_color(
+                    /** @type {Record<string, any>} */ (t).lane_card_edge ??
+                        t.border,
+                )
+                .bg(
+                    /** @type {Record<string, any>} */ (t).lane_card ??
+                        t.raised,
+                )
                 .cursor_pointer()
                 .hover((st) => st.bg(t.hover))
                 .on_size_change((size) => heights.set(key, size.height)),
