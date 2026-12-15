@@ -1,7 +1,7 @@
 // one message row as the chat draws it: his bubble, a reply with its fold, a run of tool calls, a file; and the rows
 // the list shows of the model's, with which replies he opened and which tool calls are open
 import { TextView, h_flex, v_flex } from 'gpui-base';
-import { div } from 'gpui-kit';
+import { div, svg } from 'gpui-kit';
 import { home } from 'herdr';
 
 import { replyEdge } from './contrast.js';
@@ -603,23 +603,22 @@ export function createMessageRows(deps) {
      * @param {import('gpui-kit').Entity | null} body
      */
     function relayRow(row, t, pre, isShown, body) {
-        const { hue, isOut, state, who } = relayLook(row, t);
-        const most = Math.max(240, Math.floor(deps.room() * BUBBLE_SHARE));
+        const { ground, edge, isOut } = relayLook(row, t);
         const isOpen = row.look !== 'fold';
-        const frame = (isOpen ? v_flex() : h_flex())
-            .max_w(most)
+        // T's «messages between threads»: in on the left on sky blue, out on the right on lilac, 86 % wide, one
+        // folded 30 px line that opens to the whole text
+        const bubble = v_flex()
+            .w('86%')
             .min_w(0)
+            .pl(12)
+            .pr(8)
             .rounded(8)
-            .bg(tint(hue, '14'))
-            .when(isOut, (el) => el.border_r_3())
-            .when(!isOut, (el) => el.border_l_3())
-            .border_color(tint(hue, 'b3'));
-        const bubble = isOpen
-            ? frame
-                  .px(12)
-                  .py(8)
-                  .child(
-                      body ??
+            .bg(ground)
+            .border(1)
+            .border_color(edge)
+            .child(
+                isOpen
+                    ? (body ??
                           relayOpen(
                               row,
                               t,
@@ -627,31 +626,9 @@ export function createMessageRows(deps) {
                               isShown,
                               (el) => el,
                               undefined,
-                          ),
-                  )
-            : frame
-                  .gap(6)
-                  .items_center()
-                  .px(10)
-                  .py(3)
-                  .cursor_pointer()
-                  .hover((st) => st.bg(tint(hue, '24')))
-                  .text_size(12)
-                  .text_color(t.muted)
-                  .child(div().flex_none().text_color(hue).child(who))
-                  .child(
-                      div()
-                          .min_w(0)
-                          .truncate()
-                          .child(`· ${firstWords(row.text)}`),
-                  )
-                  // the time and the state stay whole: long words give way
-                  .child(
-                      div()
-                          .flex_none()
-                          .child(`· ${clockOf(row.at)}`),
-                  )
-                  .children(state ? [state] : []);
+                          ))
+                    : relayHead(row, t, false),
+            );
         return h_flex()
             .w_full()
             .when(isOut, (el) => el.justify_end())
@@ -659,32 +636,61 @@ export function createMessageRows(deps) {
     }
 
     /**
-     * an open relay's head, which folds it, over its whole message
+     * a relay's 30 px line: «from» or «to», the thread's name bold, its first words while folded, the send's state, the
+     * time and a fold mark
+     * @param {Row} row @param {Theme} t @param {boolean} isOpen
+     */
+    function relayHead(row, t, isOpen) {
+        const { label, name, state } = relayLook(row, t);
+        return h_flex()
+            .h(30)
+            .gap(8)
+            .items_center()
+            .cursor_pointer()
+            .text_size(13)
+            .text_color(t.foreground)
+            .child(div().flex_none().text_color(t.dim).child(label))
+            .child(div().flex_none().font_semibold().child(name))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w(0)
+                    .truncate()
+                    .text_color(t.muted)
+                    .child(isOpen ? '' : firstWords(row.text)),
+            )
+            .children(state ? [state] : [])
+            .child(
+                div()
+                    .flex_none()
+                    .text_size(12)
+                    .text_color(t.dim)
+                    .child(clockOf(row.at)),
+            )
+            .child(
+                svg(isOpen ? ICONS.fold : ICONS.chevron)
+                    .flex_none()
+                    .size(13)
+                    .text_color(t.dim),
+            );
+    }
+
+    /**
+     * an open relay's head, which folds it, over its whole message at 14/22
      * @param {Row} row @param {Theme} t @param {string} pre @param {boolean} isShown
      * @param {import('./message-body.js').Pressing} pressing
      * @param {import('./message-body.js').Reporting | undefined} reporting
      */
     function relayOpen(row, t, pre, isShown, pressing, reporting) {
-        const { hue, state, who } = relayLook(row, t);
-        const head = h_flex()
-            .gap(6)
-            .items_center()
-            .cursor_pointer()
-            .text_size(12)
-            .text_color(t.muted)
-            .child(div().flex_none().text_color(hue).child(who))
-            .child(clockOf(row.at))
-            .children(state ? [state] : [])
-            .child(div().text_color(t.dim).child('▴'));
         return v_flex()
-            .gap(6)
-            .child(pressing(head, RELAY_FOLD))
+            .pb(8)
+            .child(pressing(relayHead(row, t, true), RELAY_FOLD))
             .child(texts(row, t, pre, isShown, reporting));
     }
 
     /**
-     * what tells a relay apart: in, «from» another thread; out, «sent to» one; a send not yet answered or refused says
-     * so
+     * what tells a relay apart: in, «from» another thread on sky blue; out, «to» one on lilac; a send not yet answered
+     * or refused says so (T's «not delivered» has no try again: herdr holds no door to send it again)
      * @param {Row} row @param {Theme} t
      */
     function relayLook(row, t) {
@@ -696,17 +702,26 @@ export function createMessageRows(deps) {
                 : relay.state === 'failed'
                   ? div()
                         .flex_none()
-                        .text_color(t.blocked)
-                        .child('· not delivered')
-                  : div().flex_none().text_color(t.dim).child('· sending');
+                        .text_size(12)
+                        .font_semibold()
+                        .text_color(t.ansi1)
+                        .child('not delivered')
+                  : div()
+                        .flex_none()
+                        .text_size(12)
+                        .text_color(t.dim)
+                        .child('sending');
         return {
-            hue: isOut ? t.ansi5 : t.ansi4,
+            edge: isOut
+                ? (t.band_edge ?? t.border)
+                : (t.message_in_edge ?? t.border),
+            ground: isOut
+                ? (t.band_ground ?? t.raised)
+                : (t.message_in_ground ?? t.raised),
             isOut,
+            label: isOut ? 'to' : 'from',
+            name: (isOut ? relay?.to : relay?.from) ?? 'another thread',
             state,
-            who:
-                relay?.dir === 'out'
-                    ? `sent to ${relay.to}`
-                    : `from ${relay?.from ?? 'another thread'}`,
         };
     }
 

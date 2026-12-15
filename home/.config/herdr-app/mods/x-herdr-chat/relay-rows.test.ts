@@ -266,19 +266,21 @@ describe('a relay draws folded, in and out told apart by its words and its side'
     test('a received one reads «from» its sender, the first words and the time, on the left', () => {
         const { styles, words } = drawn([IN_AT_START]);
         expect(words).toEqual([
-            'from 🦉 clio',
-            '· [steer] two things, both in the spec now; put each under your lane…',
-            `· ${clockOf('2026-12-03T12:08:54.837Z')}`,
+            'from',
+            '🦉 clio',
+            '[steer] two things, both in the spec now; put each under your lane…',
+            clockOf('2026-12-03T12:08:54.837Z'),
         ]);
         expect(styles).not.toContain('justify_end');
     });
 
-    test('a sent one reads «sent to» its receiver, on the right, and says when no thread took it', () => {
+    test('a sent one reads «to» its receiver, on the right, and says when no thread took it', () => {
         const { styles, words } = drawn([REFUSED_CALL, REFUSED_RESULT]);
         expect(words).toEqual(
             expect.arrayContaining([
-                'sent to ⚡ 🔎 herdr | FRM-654',
-                '· not delivered',
+                'to',
+                '⚡ 🔎 herdr | FRM-654',
+                'not delivered',
             ]),
         );
         expect(styles).toContain('justify_end');

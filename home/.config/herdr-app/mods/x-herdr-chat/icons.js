@@ -10,6 +10,8 @@ export const ICONS = {
     chevron: 'mods/x-herdr-chat/chevron-down.svg',
     /** a file a reply names, under the reply */
     file: '📂',
+    /** an open fold's mark: the chevron turned up */
+    fold: 'mods/x-herdr-chat/chevron-up.svg',
     /** back to the newest message */
     newest: '↓',
     /** a picture a reply names, under the reply */
