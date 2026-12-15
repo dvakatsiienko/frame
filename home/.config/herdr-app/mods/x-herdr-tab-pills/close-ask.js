@@ -123,7 +123,8 @@ const outlineLook = (t) => ({
     hover: /** @type {import('gpui-kit').Color} */ (`${t.foreground}0f`),
     pressed: /** @type {import('gpui-kit').Color} */ (`${t.foreground}1f`),
     rest: t.raised,
-    // «close» on a wash: dark's red reads 3.9:1 there, so our themes lift it to the palette's bright red
+    // «close» on a wash, pressed included, keeps 4.5:1: our themes step the red (light a shade darker, dark the
+    // palette's bright red)
     words: t.error_on_wash ?? t.ansi1,
 });
 /** @param {Record<string, any>} t */
