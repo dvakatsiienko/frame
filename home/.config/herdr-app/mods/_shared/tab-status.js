@@ -45,16 +45,17 @@ export const TAB_EMOJI_ROW = 'tabs.emoji';
 /** @typedef {'drawn' | 'larger'} TabEmoji */
 
 /**
- * his «tab emoji» size: the boards' own, or the larger one herdr draws at the name's size, unless he stored «drawn»
+ * his «tab emoji» size: the boards' own, unless he stored «larger», the one herdr draws at the name's size (dima,
+ * 15 Dec: «let's have tabs as designer drawn»)
  * @param {string | null} text @returns {TabEmoji}
  */
 export function tabEmojiIn(text) {
     try {
-        return JSON.parse(text ?? '')?.rows?.[TAB_EMOJI_ROW] === 'drawn'
-            ? 'drawn'
-            : 'larger';
+        return JSON.parse(text ?? '')?.rows?.[TAB_EMOJI_ROW] === 'larger'
+            ? 'larger'
+            : 'drawn';
     } catch {
-        return 'larger';
+        return 'drawn';
     }
 }
 

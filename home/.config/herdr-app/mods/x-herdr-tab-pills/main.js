@@ -190,7 +190,7 @@ export default class TabPills extends View {
         /** @type {import('./tab-status.js').TabLook} */
         this.tabLook = 'cards';
         /** @type {import('./tab-status.js').TabEmoji} */
-        this.tabEmoji = 'larger';
+        this.tabEmoji = 'drawn';
         cx.spawn(async (cx) => {
             for (;;) {
                 const text = await readTextFile(

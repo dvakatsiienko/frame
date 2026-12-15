@@ -120,7 +120,7 @@ export const pages = [
                                 { label: 'larger', value: 'larger' },
                             ],
                         },
-                        default: 'larger',
+                        default: 'drawn',
                         key: 'tabs.emoji',
                         title: 'tab emoji',
                         why: 'a card’s emoji at the design’s size, or a step bigger',
