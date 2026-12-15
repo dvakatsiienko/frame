@@ -5,9 +5,11 @@ import {
     askMarkdown,
     askPick,
     askTitle,
+    changedRanges,
     copyTexts,
     pickCommand,
     titleMarkdown,
+    titleSplit,
 } from './ask-card.js';
 import { askRounds } from './orbit.js';
 import { asksOf } from './session-state.js';
@@ -164,6 +166,54 @@ describe('a title', () => {
 
     test('is bold, its own signs as typed', () => {
         expect(titleMarkdown('a *b* `c`')).toBe('**a \\*b\\* \\`c\\`**');
+    });
+
+    test('a bold inside it shows no signs: the whole title is bold already', () => {
+        expect(titleMarkdown('push **FRM-1** now')).toBe(
+            '**push FRM\\-1 now**',
+        );
+    });
+});
+
+// T8: the title row draws its lead emoji apart from the words, 🔁 in its place from round two
+describe('a title split for its row', () => {
+    test.each([
+        [
+            'its lead emoji apart',
+            '👀 🐑 path links',
+            null,
+            '👀',
+            '🐑 path links',
+        ],
+        ['a joined emoji whole', '🐦‍⬛ crow note', null, '🐦‍⬛', 'crow note'],
+        ['no emoji, words alone', 'path links', null, null, 'path links'],
+        [
+            'from round two, 🔁 for its emoji',
+            '👀 path links',
+            2,
+            '🔁',
+            'path links',
+        ],
+    ])('%s', (_what, title, round, emoji, words) => {
+        expect(titleSplit(title, round)).toEqual({ emoji, words });
+    });
+});
+
+// T11: a new round marks the words it changed
+describe('the words a round changed', () => {
+    const marked = (before: string, after: string) =>
+        changedRanges(before, after).map(({ end, start }) =>
+            after.slice(start, end),
+        );
+
+    test.each([
+        ['a word swapped', 'tick to land it', 'tick to push it', ['push']],
+        ['a word added', 'land it', 'land it now', ['now']],
+        ['a word gone marks nothing', 'land it now', 'land it', []],
+        ['the same words mark nothing', 'land it', 'land it', []],
+        ['a moved word is new where it lands', 'a b c', 'b c a', ['a']],
+    ])('%s', (_what, before, after, words) => {
+        expect(marked(before, after)).toEqual(words);
     });
 });
 

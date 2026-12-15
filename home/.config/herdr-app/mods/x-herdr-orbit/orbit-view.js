@@ -6,31 +6,25 @@ import { div } from 'gpui-kit';
 import { exec, home, settings, shared } from 'herdr';
 
 import {
-    CARD_PAD,
+    CARD,
     COPIED_MS,
     PILL,
     areaTag,
     askMarkdown,
     askPick,
     askTitle,
+    changedRanges,
     copyTexts,
     fencedParts,
     pickCommand,
-    pillTop,
-    titleInset,
     titleMarkdown,
+    titleSplit,
 } from './ask-card.js';
 import { copyRow } from './copy-press.js';
-import {
-    SIZE,
-    drawnSize,
-    leadingRoom,
-    line,
-    markdownText,
-    prose,
-} from './look.js';
+import { SIZE, line, markdownText } from './look.js';
 import { openWebLink } from './open-path.js';
-import { cardText, pressedEdge, tickAllTakes } from './orbit.js';
+import { cardPaint, cardText, tickAllTakes } from './orbit.js';
+import { CARD_DEFAULTS } from './orbit-cards.js';
 import { cardKind, orbitSections, orbitTabOrder } from './orbit-order.js';
 import { askText } from './pictures.js';
 import { pressLabel } from './press.js';
@@ -40,22 +34,16 @@ import { ORDER_KEY } from './thread-keys.js';
 import { linkOf } from './ticket-link.js';
 import { tint } from './tint.js';
 
-// an ask's title and body sizes, two looks for his pick: A the title at today's size, the body a step under it; B the
-// title a step larger, the body at today's size
-const LOOKS = {
-    a: { body: SIZE.secondary, title: SIZE.main },
-    b: { body: SIZE.main, title: SIZE.main + 2 },
-};
-const LOOK = LOOKS.a;
-// the room between the area pill and the id pill
-const TAG_GAP = 6;
-// how strong a pressed card's edge is, in its verdict's hue
-const PRESSED_EDGE = 'b3';
+// T8: a card a turn took fades to 72 %
+const TAKEN_OPACITY = 0.72;
+// T11: the words a new round changed sit on ink at 10 %
+const CHANGED_MARK = '1a';
 // a quoted command's font: his terminal's, as the chat's mono look reads it
 const MONO = () => String(settings().font_family ?? 'JetBrains Mono');
 
 /** @typedef {import('./deck-types.js').AsyncContext} AsyncContext */
 /** @typedef {import('./deck-types.js').Context} Context */
+/** @typedef {import('gpui-kit').Color} Color */
 /** @typedef {import('./deck-types.js').Theme} Theme */
 /** @typedef {import('./session-state.js').Ask} Ask */
 /** @typedef {import('./shelf.js').Row} Row */
@@ -86,16 +74,6 @@ const MONO = () => String(settings().font_family ?? 'JetBrains Mono');
 
 /** @param {OrbitViewDeps} deps */
 export function createOrbitView(deps) {
-    /** @type {Map<string, number>} each ask id label's drawn width */
-    const labelW = new Map();
-    /** each id pill's drawn width @type {Map<string, number>} */
-    const pillW = new Map();
-    /** each card's inner width, by its ask: a look's border takes two pixels of it @type {Map<string, number>} */
-    const cardW = new Map();
-    /** each title's width on one line, by its ask @type {Map<string, number>} */
-    const titleW = new Map();
-    /** each area tag's drawn width, by its ask @type {Map<string, number>} */
-    const tagW = new Map();
     /** the id or text copied last, its ✓ shown for a moment; each copy its own record @type {{ key: string } | null} */
     let copied = null;
     /** a copy by one press: the text to the clipboard, its ✓ for `COPIED_MS` @param {Context} cx @param {string} key @param {string} text */
@@ -125,26 +103,10 @@ export function createOrbitView(deps) {
             ),
         ];
     };
-    /** the title row's height and the id pill's, every card's the same; 0 until drawn */
-    const heights = { pill: 0, title: 0 };
-    /** a height herdr reports, kept as drawn @param {'pill' | 'title'} of */
-    const keepHeight =
-        (of) =>
-        (/** @type {{ height: number }} */ size, /** @type {Context} */ cx) => {
-            const height = drawnSize(size.height);
-            if (Math.abs(heights[of] - height) < 0.5) return;
-            heights[of] = height;
-            cx.notify();
-        };
-    /** a width herdr reports, kept as drawn; one that moved draws again @param {Map<string, number>} widths @param {string} key */
-    const keepWidth =
-        (widths, key) =>
-        (/** @type {{ width: number }} */ size, /** @type {Context} */ cx) => {
-            const width = drawnSize(size.width);
-            if (Math.abs((widths.get(key) ?? 0) - width) < 0.5) return;
-            widths.set(key, width);
-            cx.notify();
-        };
+
+    /** a theme colour by its name, our own `ask_*` ones included @param {Theme} t @param {string} name @returns {Color} */
+    const paintOf = (t, name) =>
+        /** @type {Record<string, Color>} */ (t)[name] ?? t.border;
 
     /** @param {Theme} t @param {Row} s @param {Ask} ask */
     function ask(t, s, ask) {
@@ -156,68 +118,55 @@ export function createOrbitView(deps) {
         const failed =
             record?.phase === 'failed' ? (record.reason ?? '') : null;
         const isLocked = state === 'locked';
-        const kind = cardKind(ask.text);
+        const kind = cardKind(ask.text) ?? null;
         const labels = pressLabel(state, ask.mark);
-        const pressed = pressedEdge(state, ask.mark);
         const copies = copiesOf(s, ask);
+        const paint = cardPaint({
+            isHazard: /^\s*⚠/u.test(ask.title ?? ask.text),
+            kind,
+            // his row at its default keeps the board's own colour
+            picked:
+                kind && deps.cards()[kind].color !== CARD_DEFAULTS[kind].color
+                    ? deps.cards()[kind].color
+                    : null,
+            round: ask.round,
+            state,
+        });
         /** @param {string} id @param {string} label @param {string} tip @param {(cx: Context) => void} onClick @param {boolean} [isPrimary] */
         const button = (id, label, tip, onClick, isPrimary = false) =>
             pressButton(t, {
-                // tick is black and replay white in every state: the emoji and the card's edge tell it (dima, 10 Dec)
+                // tick is black and replay an edge in every state: the emoji and the card's strip tell it (dima, 10 Dec)
                 fadesLocked: false,
                 id: `${id}-${key}`,
                 isLocked,
                 label,
                 lockedTip: LOCKED_TIP,
                 onClick,
+                size: 'ask',
                 tip,
                 variant: isPrimary ? 'primary' : 'outline',
             });
-        // an ask is a card: the section head carries the 🪐
+        // T8's card: inside its 1 px edge a 4 px strip that follows the round corner (a left border does; a painted bar
+        // under herdr's square clip would not), then the ground and the words
         const card = v_flex()
-            .relative()
             .flex_1()
             .min_w(0)
-            .p(CARD_PAD)
-            .gap(8)
-            .bg(t.raised)
-            .border_color(pressed ? tint(t[pressed], PRESSED_EDGE) : t.border)
-            .when(!kind, (el) => el.rounded(8).border_1())
-            // a kind's card leaves its left edge to the colour strip around it
-            .when(Boolean(kind), (el) =>
-                el
-                    .rounded_tr(8)
-                    .rounded_br(8)
-                    .border_t(1)
-                    .border_r(1)
-                    .border_b(1),
-            )
+            .gap(CARD.gap)
+            .pt(CARD.padTop)
+            .pr(CARD.padRight)
+            .pb(CARD.padBottom)
+            .pl(CARD.padLeft)
+            .rounded(CARD.radius - 1)
+            .border_l(CARD.strip)
+            .border_color(paintOf(t, paint.strip))
+            .bg(paintOf(t, paint.ground))
             // a file dropped anywhere on the card joins its steer: the box's own text field swallows a drop (his 19:33 test)
             .when(Boolean(steer) && !isLocked, (el) =>
                 el.on_drop((e, cx) =>
                     deps.addSteerFiles(cx, key, e?.paths ?? []),
                 ),
             )
-            // the id sits outside the selectable text, so a double-click or a drag takes the ask alone (his F4 reads
-            // the selection aloud, dima 16:33); it lies over the text's first line, held free by leading em spaces,
-            // so the next lines run the full width (16:35: no hanging gap under the id)
-            .children(
-                ask.title
-                    ? view.askParts(t, s, ask, key)
-                    : [
-                          view.askLine(t, s, ask, `ask-${key}`),
-                          ...(ask.pick
-                              ? [
-                                    prose(
-                                        `pick-${key}`,
-                                        ask.pick,
-                                        t.muted,
-                                        SIZE.secondary,
-                                    ),
-                                ]
-                              : []),
-                      ],
-            )
+            .children(askParts(t, s, ask, key))
             .when(copies.length > 0, (el) =>
                 el.child(
                     copyRow(t, {
@@ -242,14 +191,50 @@ export function createOrbitView(deps) {
                 ),
             )
             .when(linkOf(ask.link)?.kind === 'web', (el) =>
-                el.child(view.linkLine(t, ask, `link-${key}`)),
+                el.child(linkLine(t, ask, `link-${key}`)),
             )
             .children(deps.files().view(t, ask, key, s.cwd))
             .children(deps.chipsOf(t, key, isLocked))
+            // T11: a write that failed says why in red, with «try again» under it, until his next press
+            .when(failed !== null && record !== undefined, (el) =>
+                el.child(
+                    v_flex()
+                        .gap(8)
+                        .pt(3)
+                        .items_start()
+                        .child(
+                            div()
+                                .text_size(SIZE.secondary)
+                                .line_height('20px')
+                                .font_semibold()
+                                .text_color(t.ansi1)
+                                .child(failed ?? ''),
+                        )
+                        .child(
+                            pill(t, `retry-${key}`, 'try again')
+                                .font_semibold()
+                                .cursor_pointer()
+                                .hover((st) => st.border_color(t.accent))
+                                .on_click((_e, cx) =>
+                                    cx.spawn((cx) =>
+                                        deps.press(
+                                            cx,
+                                            s,
+                                            ask,
+                                            record?.verdict === 'replay'
+                                                ? 'replay'
+                                                : 'tick',
+                                        ),
+                                    ),
+                                ),
+                        ),
+                ),
+            )
             .when(Boolean(ask.id), (el) =>
                 el.child(
                     h_flex()
-                        .gap(8)
+                        .gap(6)
+                        .pt(3)
                         .items_center()
                         .child(
                             button(
@@ -294,133 +279,174 @@ export function createOrbitView(deps) {
                         .text_color(t.muted)
                         .child(deps.keyNotes().get(key)?.text ?? ''),
                 ),
-            )
-            // a write that failed says why under its box until his next press
-            .when(failed !== null, (el) =>
-                el.child(
-                    div()
-                        .text_size(SIZE.secondary)
-                        .text_color(t.blocked)
-                        .child(`⚠️ ${failed}`),
-                ),
-            )
-            // last, so they lie over the card
-            .when(Boolean(ask.title && ask.id), (el) =>
-                el.child(view.idPill(t, s, ask)),
-            )
-            .when(Boolean(ask.title && areaTag(ask)), (el) =>
-                el.child(areaPill(t, s, ask)),
             );
-        // a white card, its kind read from a strip of its colour down the left edge, as antenna's rows (dima, 8 Dec):
-        // the strip is the frame's own rounded fill, so it follows the card's curve; a child bar stuck out of it
-        return kind
-            ? h_flex()
-                  .w_full()
-                  .min_w(0)
-                  .rounded(8)
-                  .pl(4)
-                  .bg(t[deps.cards()[kind].color])
-                  .child(card)
-            : card;
+        return (
+            h_flex()
+                .w_full()
+                .min_w(0)
+                .rounded(CARD.radius)
+                .border_1()
+                .border_color(paintOf(t, paint.edge))
+                // T8: a card a turn took fades
+                .when(paint.isFaded, (el) => el.opacity(TAKEN_OPACITY))
+                .child(card)
+        );
     }
 
-    /** @param {Row} s @param {Ask} ask */
-    const pillLabel = (s, ask) =>
-        `${deps.updated()?.has(`${s.sid}:${ask.id}`) ? '🆕 ' : ''}${ask.id ?? ''}`;
-
-    /** the id pill's width as drawn, guessed wide until it is @param {string} key @param {string} label */
-    const pillWidth = (key, label) =>
-        pillW.get(key) ?? label.length * 0.75 * SIZE.small + 2 * PILL.padX + 2;
+    /** T8's pill: 20 px tall, 6 px in, 5 px round, white glass on an ink edge @param {Theme} t @param {string} id @param {string} label */
+    const pill = (t, id, label) =>
+        h_flex()
+            .id(id)
+            .flex_none()
+            .h(PILL.height)
+            .px(PILL.padX)
+            .gap(4)
+            .items_center()
+            .rounded(PILL.radius)
+            .border_1()
+            .border_color(paintOf(t, 'ask_pill_edge'))
+            .bg(paintOf(t, 'ask_pill'))
+            .whitespace_nowrap()
+            .text_size(SIZE.small)
+            .text_color(t.muted)
+            .child(label);
 
     /**
-     * an ask in its three parts (FRM-620 slice 7): the title, bold on one line that ends before the id, its body as
-     * small markdown, the pick in grey
+     * an ask in T8's rows: its emoji, the title wrapping beside it, never cut, and its pills (the round from two on, the
+     * area, the id) on the title's first line; the body in grey, the ➡️ pick in ink; from round two the words that
+     * changed marked and his steer it answers under the pick (T11)
      * @param {Theme} t @param {Row} s @param {Ask} ask @param {string} key
      */
     function askParts(t, s, ask, key) {
-        const title = askTitle(
-            { ...ask, title: askText(ask.title ?? '', home()) },
-            deps.cards(),
-        );
+        const full = ask.title
+            ? askTitle(
+                  { ...ask, title: askText(ask.title, home()) },
+                  deps.cards(),
+              )
+            : cardText(askText(ask.text, home()), deps.cards());
+        const { emoji, words } = titleSplit(full, ask.round);
         const tag = areaTag(ask);
-        const inset = titleInset(
-            pillWidth(key, pillLabel(s, ask)) +
-                (tag ? tagWidth(key, tag) + TAG_GAP : 0),
-        );
-        const isWhole =
-            (titleW.get(key) ?? Number.POSITIVE_INFINITY) <=
-            (cardW.get(key) ?? 0) - inset;
+        const before = ask.round
+            ? (ask.before?.body ?? ask.before?.text)
+            : null;
         // a fenced block stays a fence, so herdr draws its own code box, its lines exact; the words around it as small markdown
-        const body = fencedParts(ask.body ?? '').map((part, i) => {
-            const id = i === 0 ? `body-${key}` : `body-${key}-${i}`;
-            return part.kind === 'words'
-                ? markdownText(
-                      id,
-                      askMarkdown(askText(part.text, home())),
-                      t.foreground,
-                      LOOK.body,
-                  )
-                : markdownText(
-                      id,
-                      `\`\`\`${part.lang}\n${part.text}\n\`\`\``,
-                      t.foreground,
-                      LOOK.body,
-                  );
-        });
+        const body = ask.title
+            ? fencedParts(ask.body ?? '').map((part, i) => {
+                  const id = i === 0 ? `body-${key}` : `body-${key}-${i}`;
+                  if (part.kind !== 'words')
+                      return bodyText(
+                          id,
+                          `\`\`\`${part.lang}\n${part.text}\n\`\`\``,
+                          t.muted,
+                      );
+                  const md = askMarkdown(askText(part.text, home()));
+                  const view = bodyText(id, md, t.muted);
+                  return before === null || before === undefined
+                      ? view
+                      : changedRanges(
+                            askMarkdown(askText(before, home())),
+                            md,
+                        ).reduce(
+                            (el, { end, start }) =>
+                                el.highlight_range(
+                                    start,
+                                    end,
+                                    tint(t.foreground, CHANGED_MARK),
+                                ),
+                            view,
+                        );
+              })
+            : [];
         return [
             h_flex()
-                .w_full()
-                .pr(inset)
                 .id(`head-${key}`)
-                .relative()
-                .overflow_hidden()
-                .on_size_change((size, cx) => {
-                    keepWidth(cardW, key)(size, cx);
-                    keepHeight('title')(size, cx);
-                })
-                // unseen, it tells the title's width: one that fits is text he can select, which ends in no «…»
-                .child(
-                    div()
-                        .id(`title-width-${key}`)
-                        .absolute()
-                        .top(0)
-                        .left(0)
-                        .opacity(0)
-                        .whitespace_nowrap()
-                        .font_bold()
-                        .text_size(LOOK.title)
-                        .on_size_change(keepWidth(titleW, key))
-                        .child(title),
+                .w_full()
+                .gap(PILL.gap)
+                .items_start()
+                .when(Boolean(emoji), (el) =>
+                    el.child(
+                        div()
+                            .flex_none()
+                            .min_w(19)
+                            .text_size(15)
+                            .line_height('20px')
+                            .child(emoji ?? ''),
+                    ),
                 )
                 .child(
-                    isWhole
-                        ? div()
-                              .flex_1()
-                              .min_w(0)
-                              .overflow_hidden()
-                              .whitespace_nowrap()
-                              .child(
-                                  markdownText(
-                                      `title-${key}`,
-                                      titleMarkdown(title),
-                                      t.foreground,
-                                      LOOK.title,
-                                  ),
-                              )
-                        : line(t.foreground, LOOK.title)
-                              .id(`title-cut-${key}`)
-                              .font_bold()
-                              .tooltip(title)
-                              .child(title),
-                ),
+                    div()
+                        .flex_1()
+                        .min_w(0)
+                        .child(
+                            markdownText(
+                                `title-${key}`,
+                                titleMarkdown(words),
+                                t.foreground,
+                                SIZE.secondary + 1,
+                            ).line_height('20px'),
+                        ),
+                )
+                .when((ask.round ?? 0) > 1, (el) =>
+                    el.child(pill(t, `round-${key}`, `🔁 ${ask.round}`)),
+                )
+                .when(Boolean(tag), (el) =>
+                    el.child(pill(t, `area-${key}`, tag ?? '')),
+                )
+                .when(Boolean(ask.id), (el) => el.child(idPill(t, s, ask))),
             ...body,
             ...(ask.pick ? [pickLine(t, ask.pick, key)] : []),
+            ...(ask.round && ask.asked
+                ? [
+                      div()
+                          .id(`asked-${key}`)
+                          .text_size(SIZE.small)
+                          .line_height('18px')
+                          .text_color(t.dim)
+                          .child(`🔁 you asked: «${ask.asked}»`),
+                  ]
+                : []),
         ];
     }
 
+    /** an ask's body or pick as T8 sets it: 13 px words on 20 px lines @param {string} id @param {string} md @param {Color} color */
+    const bodyText = (id, md, color) =>
+        markdownText(id, md, color, SIZE.secondary).line_height('20px');
+
+    /** the ask's id as the title row's last pill; a click copies it bare, its ✓ over the id so the row never moves @param {Theme} t @param {Row} s @param {Ask} ask */
+    function idPill(t, s, ask) {
+        const key = `${s.sid}:${ask.id}`;
+        const isCopied = copied?.key === key;
+        return pill(t, `id-${key}`, '')
+            .relative()
+            .tab_stop(false)
+            .cursor_pointer()
+            .hover((st) => st.text_color(t.foreground).border_color(t.accent))
+            .tooltip('copy')
+            .on_mouse_down('left', (_e, cx) => cx.stop_propagation())
+            .on_click((_e, cx) => {
+                cx.stop_propagation();
+                copy(cx, key, ask.id ?? '');
+            })
+            .child(
+                div()
+                    .opacity(isCopied ? 0 : 1)
+                    .child(ask.id ?? ''),
+            )
+            .when(isCopied, (el) =>
+                el.child(
+                    h_flex()
+                        .absolute()
+                        .inset_0()
+                        .justify_center()
+                        .items_center()
+                        .child('✓'),
+                ),
+            );
+    }
+
     /**
-     * the grey ➡️ line; a quoted command under its words, monospace, wrapped at the card's edge, never one run past it
-     * (FRM-620:W15) @param {Theme} t @param {string} pick @param {string} key
+     * the ➡️ line in ink, as T8 draws it; a quoted command under its words, monospace, wrapped at the card's edge, never
+     * one run past it (FRM-620:W15) @param {Theme} t @param {string} pick @param {string} key
      */
     function pickLine(t, pick, key) {
         const parts = pickCommand(pick);
@@ -428,16 +454,16 @@ export function createOrbitView(deps) {
             return markdownText(
                 `pick-${key}`,
                 askMarkdown(askPick(pick)),
-                t.muted,
+                t.foreground,
                 SIZE.secondary,
-            );
+            ).line_height('20px');
         return h_flex()
             .id(`pick-${key}`)
             .w_full()
             .items_start()
             .gap(6)
             .text_size(SIZE.secondary)
-            .text_color(t.muted)
+            .text_color(t.foreground)
             .child(div().flex_none().child('➡️'))
             .child(
                 v_flex()
@@ -449,7 +475,7 @@ export function createOrbitView(deps) {
                             markdownText(
                                 `pick-words-${key}`,
                                 askMarkdown(parts.words),
-                                t.muted,
+                                t.foreground,
                                 SIZE.secondary,
                             ),
                         ),
@@ -458,86 +484,11 @@ export function createOrbitView(deps) {
                         markdownText(
                             `pick-command-${key}`,
                             askMarkdown(parts.command),
-                            t.muted,
+                            t.foreground,
                             SIZE.secondary,
                         ).font_family(MONO()),
                     ),
             );
-    }
-
-    /** an area tag's width as drawn, guessed wide until it is @param {string} key @param {string} tag */
-    const tagWidth = (key, tag) =>
-        tagW.get(key) ??
-        [...tag].length * 0.75 * SIZE.small + 2 * PILL.padX + 2;
-
-    /**
-     * the ask's area beside its id pill, the same size, so a title's own emoji never meets it (dima, 3 Dec 14:08)
-     * @param {Theme} t @param {Row} s @param {Ask} ask
-     */
-    function areaPill(t, s, ask) {
-        const key = `${s.sid}:${ask.id}`;
-        return div()
-            .id(`area-${key}`)
-            .absolute()
-            .top(pillTop(heights))
-            .right(
-                PILL.right +
-                    (ask.id ? pillWidth(key, pillLabel(s, ask)) + TAG_GAP : 0),
-            )
-            .px(PILL.padX)
-            .rounded(4)
-            .border_1()
-            .border_color(t.border)
-            .bg(t.background)
-            .whitespace_nowrap()
-            .text_size(SIZE.small)
-            .text_color(t.muted)
-            .on_size_change(keepWidth(tagW, key))
-            .child(areaTag(ask) ?? '');
-    }
-
-    /** the ask's id over the card's top right corner; a click copies it bare, and is no press on the card @param {Theme} t @param {Row} s @param {Ask} ask */
-    function idPill(t, s, ask) {
-        const key = `${s.sid}:${ask.id}`;
-        const label = pillLabel(s, ask);
-        const isCopied = copied?.key === key;
-        return (
-            div()
-                .id(`id-${key}`)
-                .tab_stop(false)
-                .absolute()
-                // its middle on the title's
-                .top(pillTop(heights))
-                .right(PILL.right)
-                .px(PILL.padX)
-                .rounded(4)
-                .border_1()
-                .border_color(t.border)
-                .bg(t.background)
-                .text_size(SIZE.small)
-                .text_color(t.muted)
-                .cursor_pointer()
-                .hover((st) =>
-                    st.text_color(t.foreground).border_color(t.accent),
-                )
-                .tooltip('copy')
-                // the ✓ takes the id's own room, so the title beside it does not move
-                .when(isCopied, (el) =>
-                    el.w(pillWidth(key, label)).text_center(),
-                )
-                .when(!isCopied, (el) =>
-                    el.on_size_change((size, cx) => {
-                        keepWidth(pillW, key)(size, cx);
-                        keepHeight('pill')(size, cx);
-                    }),
-                )
-                .on_mouse_down('left', (_e, cx) => cx.stop_propagation())
-                .on_click((_e, cx) => {
-                    cx.stop_propagation();
-                    copy(cx, key, ask.id ?? '');
-                })
-                .child(isCopied ? '✓' : label)
-        );
     }
 
     /**
@@ -560,43 +511,6 @@ export function createOrbitView(deps) {
             )
             .child('🔗')
             .child(shown?.label ?? '');
-    }
-
-    /** @param {Theme} t @param {Row} s @param {Ask} ask @param {string} id */
-    function askLine(t, s, ask, id) {
-        if (!ask.id)
-            return prose(
-                id,
-                cardText(askText(ask.text, home()), deps.cards()),
-                t.foreground,
-                SIZE.main,
-            );
-        const isUpdated = deps.updated()?.has(`${s.sid}:${ask.id}`);
-        const label = `${isUpdated ? '🆕 ' : ''}${ask.id}`;
-        const width = (labelW.get(id) ?? label.length * 0.62 * SIZE.main) + 6;
-        return div()
-            .relative()
-            .w_full()
-            .child(
-                prose(
-                    id,
-                    `${leadingRoom(width, SIZE.main)}${cardText(askText(ask.text, home()), deps.cards())}`,
-                    t.foreground,
-                    SIZE.main,
-                ),
-            )
-            .child(
-                div()
-                    .id(`${id}-label`)
-                    .absolute()
-                    .top(0)
-                    .left(0)
-                    .font_semibold()
-                    .text_size(SIZE.main)
-                    .text_color(t.foreground)
-                    .on_size_change(keepWidth(labelW, id))
-                    .child(label),
-            );
     }
 
     /** a section's heading, the thread its asks come from @param {Theme} t @param {Row} s */
@@ -710,12 +624,8 @@ export function createOrbitView(deps) {
 
     const view = {
         ask,
-        askLine,
-        askParts,
         copiesOf,
         copyFirst,
-        idPill,
-        linkLine,
         orbit,
     };
     return view;

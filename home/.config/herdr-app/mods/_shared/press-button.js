@@ -7,12 +7,14 @@ import { Button } from 'gpui-base';
 import { focusBorder } from './focus-ring.js';
 
 /** @typedef {`#${string}`} Color */
-/** @typedef {{ accent: Color, border: Color, foreground: Color, hover: Color, solid: Color, solid_foreground: Color, raised: Color, surface?: Color }} PressTheme */
+/** @typedef {{ accent: Color, border: Color, foreground: Color, hover: Color, solid: Color, solid_foreground: Color, raised: Color, surface?: Color, input?: Color }} PressTheme */
 
-// how tall, how wide its sides, how large its words
+// how tall, how wide its sides, how large its words, how round; `ask` is T8's card buttons: a 44 px tick, a 36 px replay,
+// an outline drawn as an edge on no ground
 const SIZES = /** @type {const} */ ({
-    md: { h: 28, px: 12, text: 13 },
-    sm: { h: 24, px: 10, text: 12 },
+    ask: { h: 28, px: 0, radius: 8, text: 11, w: { outline: 36, primary: 44 } },
+    md: { h: 28, px: 12, radius: 6, text: 13, w: null },
+    sm: { h: 24, px: 10, radius: 6, text: 12, w: null },
 });
 
 /**
@@ -39,21 +41,37 @@ export function pressButton(
 ) {
     const isPrimary = variant === 'primary';
     const s = SIZES[size];
+    const isAsk = size === 'ask';
     return (
         Button.new(id)
             // a box's own keys press these, so Tab skips them (his 14:12 steer)
             .tab_stop(false)
             .h(s.h)
             .px(s.px)
+            // a browser centres an emoji's advance, wider than its ink: T8's sits 2 px left of the middle
+            .when(isAsk, (el) => el.pr(4))
+            .when(Boolean(s.w), (el) =>
+                el.w(s.w?.[variant] ?? s.h).justify_center(),
+            )
             .flex_none()
             .flex()
             .items_center()
-            .rounded(6)
+            .rounded(s.radius)
             .border_1()
             .border_color(
-                focusBorder(isFocused, t, isPrimary ? t.solid : t.border),
+                focusBorder(
+                    isFocused,
+                    t,
+                    isPrimary
+                        ? t.solid
+                        : isAsk
+                          ? (t.input ?? t.border)
+                          : t.border,
+                ),
             )
-            .bg(isPrimary ? t.solid : (t.surface ?? t.raised))
+            .when(isPrimary || !isAsk, (el) =>
+                el.bg(isPrimary ? t.solid : (t.surface ?? t.raised)),
+            )
             .text_size(s.text)
             .text_color(isPrimary ? t.solid_foreground : t.foreground)
             .when(isPrimary, (el) => el.font_semibold())

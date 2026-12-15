@@ -37,7 +37,6 @@ const at = vi.hoisted(() => ({
     home: '/Users/me',
     opened: [] as string[][],
     urls: [] as string[],
-    zoom: 1,
 }));
 const { element } = vi.hoisted(() => ({
     element: (kind: string, ...args: unknown[]) => {
@@ -95,7 +94,7 @@ vi.mock('herdr', () => ({
     layout: () => null,
     run: vi.fn(),
     setShared: vi.fn(),
-    settings: () => ({ zoom: at.zoom }),
+    settings: () => ({}),
     shared: () => null,
     theme: () => ({}),
 }));
@@ -155,6 +154,15 @@ const find = (card: unknown, id: string) => {
 };
 const ids = (card: unknown) =>
     all(card).map((d) => d.calls.get('id')?.[0] ?? d.args[0]);
+/** the emoji drawn before a card's title */
+const emojiOf = (card: unknown) =>
+    (find(card, 'head-s1:o12').kids[0] as Drawn).kids as unknown[];
+/** the id an id pill shows, under the ✓ while a copy holds it */
+const idOf = (pill: Drawn) => (pill.kids[1] as Drawn).kids;
+/** a pill's ✓ over its id, the id kept beneath at no opacity so the row never moves */
+const isTicked = (pill: Drawn) =>
+    (pill.kids[1] as Drawn).calls.get('opacity')?.[0] === 0 &&
+    (pill.kids[2] as Drawn | undefined)?.kids[0] === '✓';
 const cx = () => ({
     notify: vi.fn(),
     // herdr's own throws on any other scheme
@@ -173,70 +181,34 @@ const fire = (d: Drawn, name: string, e: unknown, c: unknown) => {
     if (typeof handler !== 'function') throw new Error(`no ${name}`);
     return handler(e, c);
 };
-/** every element that reports its width gets the one it would draw at, window pixels as herdr reports them */
-const measure = (
-    ask: unknown,
-    widths: { card: number; pill: number; title: number },
-) => {
-    for (const d of all(view.ask(theme, row, ask as never))) {
-        const id = String(d.calls.get('id')?.[0]);
-        const width = id.startsWith('head-')
-            ? widths.card - 24
-            : id.startsWith('id-')
-              ? widths.pill
-              : id.startsWith('title-width-')
-                ? widths.title
-                : null;
-        if (width !== null && d.calls.has('on_size_change'))
-            fire(
-                d,
-                'on_size_change',
-                {
-                    height: (id.startsWith('id-') ? 18 : 24) * at.zoom,
-                    width: width * at.zoom,
-                },
-                cx(),
-            );
-    }
-    return view.ask(theme, row, ask as never);
-};
-/** the card as it draws once its widths are known */
-const drawn = (ask: unknown, card = 480) =>
-    measure(ask, { card, pill: 60, title: 110 });
+/** the card as herdr would draw it */
+const drawn = (ask: unknown) => view.ask(theme, row, ask as never);
 
 beforeEach(() => {
-    at.zoom = 1;
     at.opened.length = 0;
     at.urls.length = 0;
 });
 
 describe('an ask in three parts', () => {
-    test('its title is bold on one line he can select, a look’s 👀 first', () => {
-        const title = find(drawn(look), 'title-s1:o12');
-        expect(title.args[1]).toBe('**👀 🐑 path links**');
+    test('its title is bold words he can select, a look’s 👀 drawn before them', () => {
+        const card = drawn(look);
+        const title = find(card, 'title-s1:o12');
+        expect(title.args[1]).toBe('**🐑 path links**');
         expect(title.calls.has('selectable')).toBe(true);
+        expect(emojiOf(card)).toEqual(['👀']);
     });
 
-    test('a title past the edge is one line ending in «…», whole in its tooltip', () => {
-        const cut = find(drawn(look, 160), 'title-cut-s1:o12');
-        expect(cut.calls.has('text_ellipsis')).toBe(true);
-        expect(cut.calls.has('whitespace_nowrap')).toBe(true);
-        expect(cut.calls.has('font_bold')).toBe(true);
-        expect(cut.calls.get('tooltip')).toEqual(['👀 🐑 path links']);
+    test('its title wraps, never cut', () => {
+        const title = find(drawn(look), 'title-s1:o12');
+        expect(title.calls.has('text_ellipsis')).toBe(false);
+        expect(title.calls.has('whitespace_nowrap')).toBe(false);
     });
 
-    test('a new title of the same width, which herdr does not report, stays whole', () => {
-        drawn(look);
-        const renamed = { ...(look as object), title: '🐑 links path' };
-        const card = view.ask(theme, row, renamed as never);
-        expect(find(card, 'title-s1:o12').args[1]).toBe('**👀 🐑 links path**');
-    });
-
-    test('its body is small markdown, a step smaller than the title', () => {
+    test('its body is grey markdown, a step smaller than the title', () => {
         const card = drawn(look);
         const body = find(card, 'body-s1:o12');
         expect(body.args[1]).toBe('it **opens** `it`\\:\n\n- one\n- two');
-        expect(body.calls.get('text_color')).toEqual(['foreground']);
+        expect(body.calls.get('text_color')).toEqual(['muted']);
         expect(body.calls.get('text_size')?.[0]).toBeLessThan(
             find(card, 'title-s1:o12').calls.get('text_size')?.[0] as number,
         );
@@ -250,40 +222,26 @@ describe('an ask in three parts', () => {
         };
         const card = drawn(named);
         expect(find(card, 'body-s1:o12').args[1]).toBe('read notes\\.md');
-        expect(find(card, 'title-s1:o12').args[1]).toBe('**👀 🐑 a\\.md**');
+        expect(find(card, 'title-s1:o12').args[1]).toBe('**🐑 a\\.md**');
     });
 
-    test('its area is a pill just left of the id pill, sized like it, its emoji not again in the title', () => {
+    test('its area is a pill in the title row just before the id pill, sized like it, its emoji not again in the title', () => {
         const areaed = { ...(look as object), area: 'herdr', areaEmoji: '🐑' };
         const card = drawn(areaed);
         const tag = find(card, 'area-s1:o12');
         const pill = find(card, 'id-s1:o12');
         expect(tag.kids).toEqual(['🐑 herdr']);
-        expect(ids(find(card, 'head-s1:o12'))).not.toContain('area-s1:o12');
-        // the id pill's right, its 60 px, then a 6 px gap
-        expect(tag.calls.get('right')).toEqual([76]);
-        expect(tag.calls.get('top')).toEqual(pill.calls.get('top'));
-        for (const call of ['px', 'rounded', 'text_size', 'border_color'])
+        const head = find(card, 'head-s1:o12').kids as Drawn[];
+        expect(head.indexOf(pill) - head.indexOf(tag)).toBe(1);
+        for (const call of ['h', 'px', 'rounded', 'text_size', 'border_color'])
             expect(tag.calls.get(call)).toEqual(pill.calls.get(call));
-        expect(find(card, 'title-s1:o12').args[1]).toBe('**👀 path links**');
+        expect(find(card, 'title-s1:o12').args[1]).toBe('**path links**');
         expect(ids(drawn(look))).not.toContain('area-s1:o12');
     });
 
-    test('the title ends before both pills', () => {
-        const areaed = { ...(look as object), area: 'herdr', areaEmoji: '🐑' };
-        const bare = find(drawn(look), 'head-s1:o12').calls.get('pr')?.[0];
-        const withArea = find(drawn(areaed), 'head-s1:o12').calls.get(
-            'pr',
-        )?.[0];
-        expect(Number(withArea) - Number(bare)).toBeGreaterThan(6);
-    });
-
-    test('a quoted command in its pick wraps inside the card, monospace and grey, the ➡️ first', () => {
+    test('a quoted command in its pick wraps inside the card, monospace, the ➡️ first', () => {
         const command = `x thread rename 'a' 'b' ${'c'.repeat(120)}`;
-        const card = drawn(
-            { ...(look as object), pick: `run \`${command}\`` },
-            220,
-        );
+        const card = drawn({ ...(look as object), pick: `run \`${command}\`` });
         const pick = find(card, 'pick-s1:o12');
         expect(pick.kids[0]).toMatchObject({ kids: ['➡️'] });
         const body = pick.kids[1] as Drawn;
@@ -294,24 +252,23 @@ describe('an ask in three parts', () => {
             `x thread rename \\'a\\' \\'b\\' ${'c'.repeat(120)}`,
         );
         expect(shown.calls.get('font_family')).toEqual(['JetBrains Mono']);
-        expect(shown.calls.get('text_color')).toEqual(['muted']);
+        expect(shown.calls.get('text_color')).toEqual(['foreground']);
         expect(shown.calls.has('whitespace_nowrap')).toBe(false);
         expect(find(card, 'pick-words-s1:o12').args[1]).toBe('run');
     });
 
-    test('its pick is the grey ➡️ line', () => {
+    test('its pick is the ➡️ line in ink', () => {
         const pick = find(drawn(look), 'pick-s1:o12');
         expect(pick.args[1]).toBe('➡️ both work');
-        expect(pick.calls.get('text_color')).toEqual(['muted']);
+        expect(pick.calls.get('text_color')).toEqual(['foreground']);
     });
 });
 
-test('an ask sent the old way draws as before: its id first, its text, its pick bare', () => {
+test('an ask sent the old way draws its text as the title, its id as a pill', () => {
     const card = drawn(plain);
-    expect(find(card, 'ask-s1:o3').args[1]).toMatch(/^\s+push \*\*FRM-1\*\*$/);
-    expect(find(card, 'ask-s1:o3-label').kids).toEqual(['o3']);
-    expect(find(card, 'pick-s1:o3').args[1]).toBe('push it');
-    expect(ids(card)).not.toContain('id-s1:o3');
+    expect(find(card, 'title-s1:o3').args[1]).toBe('**push FRM\\-1**');
+    expect(idOf(find(card, 'id-s1:o3'))).toEqual(['o3']);
+    expect(find(card, 'pick-s1:o3').args[1]).toBe('➡️ push it');
 });
 
 test('a relayed ask names who started it on one muted line with no tooltip; a session’s own ask has no line', () => {
@@ -335,13 +292,12 @@ test('a relayed ask names who started it on one muted line with no tooltip; a se
 });
 
 describe('the id pill', () => {
-    test('sits over the card’s far top right, its id plain in every thread, 🆕 first', () => {
-        const pill = find(drawn(look), 'id-s1:o12');
-        expect(pill.kids).toEqual(['🆕 o12']);
+    test('ends the title row, its id plain, no 🆕: the round pill says it came back', () => {
+        const card = drawn(look);
+        const pill = find(card, 'id-s1:o12');
+        expect(idOf(pill)).toEqual(['o12']);
         expect(pill.calls.get('tooltip')).toEqual(['copy']);
-        expect([...pill.calls.keys()]).toEqual(
-            expect.arrayContaining(['absolute', 'top', 'right']),
-        );
+        expect(find(card, 'head-s1:o12').kids.at(-1)).toBe(pill);
     });
 
     test('a press copies the bare id and goes no further than the pill', () => {
@@ -353,10 +309,9 @@ describe('the id pill', () => {
         expect(down.stop_propagation).toHaveBeenCalled();
         expect(click.stop_propagation).toHaveBeenCalled();
         expect(press).not.toHaveBeenCalled();
-        // the ✓ takes the id's own width
-        const ticked = find(view.ask(theme, row, look as never), 'id-s1:o12');
-        expect(ticked.kids).toEqual(['✓']);
-        expect(ticked.calls.get('w')).toEqual([60]);
+        expect(
+            isTicked(find(view.ask(theme, row, look as never), 'id-s1:o12')),
+        ).toBe(true);
     });
 });
 
@@ -613,7 +568,7 @@ describe('an ask his press is on', () => {
             get: (_t, name) =>
                 ({ ansi2: '#22803c', ansi4: '#2563eb', solid: '#111111' })[
                     String(name)
-                ] ?? '#ffffff',
+                ] ?? String(name),
         },
     ) as never;
     /** what tells a card from an open one, as his presses and each read of the shelf leave it */
@@ -626,13 +581,14 @@ describe('an ask his press is on', () => {
             unpress,
         } as never);
         const card = own.ask(colors, row, { ...plain, mark } as never);
+        const frame = card as never as Drawn;
         return {
-            bg: (card as never as Drawn).calls.get('bg')?.[0],
             buttons: ['tick', 'replay'].map((id) => {
                 const { calls } = find(card, `${id}-s1:o3`);
                 return [calls.get('bg')?.[0], calls.get('opacity')?.[0]];
             }),
-            edge: (card as never as Drawn).calls.get('border_color')?.[0],
+            faded: frame.calls.get('opacity')?.[0],
+            ground: (frame.kids[0] as Drawn).calls.get('bg')?.[0],
             label: ['tick', 'replay'].map((id) =>
                 find(card, `${id}-s1:o3`).kids.join(''),
             ),
@@ -646,6 +602,7 @@ describe('an ask his press is on', () => {
                         spawn: (job: (c: unknown) => unknown) => job(cx()),
                     },
                 ),
+            strip: stripOf(card)?.[0],
             unpress,
         };
     };
@@ -676,8 +633,8 @@ describe('an ask his press is on', () => {
         for (let i = 0; i <= steps.length; i++) {
             const now = look([...pressed('tick'), ...steps.slice(0, i)]);
             expect(now.label).toEqual(['🍕', '🔁']);
-            expect(now.edge).not.toBe(open.edge);
-            expect(now.bg).toBe(open.bg);
+            expect([now.strip, open.strip]).toEqual(['note_waits', 'blocked']);
+            expect(now.ground).toBe(open.ground);
             expect(now.buttons).toEqual(open.buttons);
         }
         const taken = look(
@@ -685,19 +642,16 @@ describe('an ask his press is on', () => {
             'accepted',
         );
         expect(taken.label).toEqual(['😋', '🔁']);
-        expect(taken.edge).toBe(look(pressed('tick')).edge);
-        // black and white, unfaded, in every state (dima, 10 Dec)
+        expect([taken.strip, taken.faded]).toEqual(['idle', 0.72]);
+        expect(open.faded).toBeUndefined();
+        // black and an outline, unfaded, in every state (dima, 10 Dec)
         expect(taken.buttons).toEqual(open.buttons);
-        expect(open.buttons).toEqual([
-            ['#111111', undefined],
-            ['#ffffff', undefined],
-        ]);
     });
 
-    test('a replayed one reads so in a hue of its own', () => {
+    test('a replayed one waits in the same strip, its 🍕 on replay', () => {
         const replayed = look(pressed('replay'));
         expect(replayed.label).toEqual(['🛎️', '🍕']);
-        expect(replayed.edge).not.toBe(look(pressed('tick')).edge);
+        expect(replayed.strip).toBe('note_waits');
         expect(replayed.buttons).toEqual(look([read({})]).buttons);
     });
 
@@ -718,13 +672,13 @@ test('three threads with an o1 each read o1, and a press reaches its own thread'
         const thread = { asks: [open], name, sid } as never;
         const card = view.ask(theme, thread, open as never);
         const pill = find(card, `id-${sid}:o1`);
-        expect(pill.kids).toEqual(['o1']);
+        expect(idOf(pill)).toEqual(['o1']);
         const copy = cx();
         fire(pill, 'on_click', {}, copy);
         expect(copy.write_to_clipboard).toHaveBeenCalledWith('o1');
         const old = { id: 'o1', pick: 'go', text: 'old' };
         const oldCard = view.ask(theme, thread, old as never);
-        expect(find(oldCard, `ask-${sid}:o1-label`).kids).toEqual(['o1']);
+        expect(idOf(find(oldCard, `id-${sid}:o1`))).toEqual(['o1']);
         press.mockClear();
         fire(find(card, `tick-${sid}:o1`), 'on_click', {}, cx());
         expect(press.mock.calls.map(([, row]) => row.sid)).toEqual([sid]);
@@ -745,42 +699,9 @@ test('a second copy keeps its ✓ its own whole moment', () => {
     fire(pill(), 'on_click', {}, clock);
     fire(pill(), 'on_click', {}, clock);
     ends[0]?.();
-    expect(pill().kids).toEqual(['✓']);
+    expect(isTicked(pill())).toBe(true);
     ends[1]?.();
-    expect(pill().kids).toEqual(['🆕 o12']);
-});
-
-// exit 3: a 45-char title and a three-digit id at each width, zoomed or not
-describe.each([1, 0.8, 1.5])('at herdr’s zoom %f', (zoom) => {
-    const long = {
-        ...(look as object),
-        id: 'o123',
-        title: `🐑 ${'m'.repeat(43)}`,
-    };
-    test.each([
-        [240, 62, true],
-        [420, 62, true],
-        [504, 96, true],
-        [520, 62, false],
-        [640, 96, false],
-    ])(
-        'in a card %i wide the title ends before a pill of %i',
-        (card, pill, isCut) => {
-            at.zoom = zoom;
-            const el = measure(long, { card, pill, title: 420 });
-            const padding = find(el, 'head-s1:o123').calls.get(
-                'pr',
-            )?.[0] as number;
-            const right = find(el, 'id-s1:o123').calls.get(
-                'right',
-            )?.[0] as number;
-            const titleEnd = card - 12 - padding;
-            expect(card - right - pill - titleEnd).toBe(8);
-            expect(ids(el).includes('title-cut-s1:o123')).toBe(isCut);
-            // the pill's middle on the title's
-            expect(find(el, 'id-s1:o123').calls.get('top')).toEqual([15]);
-        },
-    );
+    expect(isTicked(pill())).toBe(false);
 });
 
 // exit 5: the sixth sense's find, a bare `open` ran an app an ask named
@@ -872,10 +793,10 @@ describe('a file or link an ask names opens by the chat’s rule', () => {
     });
 });
 
-// FRM-654 B: each card kind's emoji and colour are his settings rows, today's 👀, 🧪, ansi5 and ansi6 when untouched
-// a card's kind reads from the strip around its left edge: the frame's own fill, its kind's colour
-const barColor = (card: { calls: Map<string, unknown[]> }) =>
-    card.calls.get('bg');
+// FRM-654 B: each card kind's emoji and colour are his settings rows; untouched, the board's own pink and green
+/** a card's strip: the left border of the frame inside its edge */
+const stripOf = (card: unknown) =>
+    ((card as Drawn).kids[0] as Drawn).calls.get('border_color');
 
 describe('a card drawn from his card rows', () => {
     const [testAsk] = asksOf({
@@ -893,18 +814,18 @@ describe('a card drawn from his card rows', () => {
         'stash.orbit.look.emoji': '🔍',
     });
 
-    test('an untouched file paints a look card magenta and a test card cyan', () => {
+    test('an untouched file paints a look and a test in the board’s own colours', () => {
         looks = cardLooks({});
-        expect(barColor(drawn(look))).toEqual(['ansi5']);
-        expect(barColor(drawn(testAsk))).toEqual(['ansi6']);
+        expect(stripOf(drawn(look))).toEqual(['ask_look']);
+        expect(stripOf(drawn(testAsk))).toEqual(['ask_test']);
     });
 
     test('a look opens with his emoji, once, and a test takes his colour', () => {
         looks = set;
-        expect(find(drawn(look), 'title-s1:o12').args[1]).toBe(
-            '**🔍 🐑 path links**',
-        );
-        expect(barColor(drawn(testAsk))).toEqual(['ansi2']);
+        const card = drawn(look);
+        expect(emojiOf(card)).toEqual(['🔍']);
+        expect(find(card, 'title-s1:o12').args[1]).toBe('**🐑 path links**');
+        expect(stripOf(drawn(testAsk))).toEqual(['ansi2']);
         looks = CARD_DEFAULTS;
     });
 });

@@ -6,9 +6,18 @@ import { cardKind, wordsOf } from './orbit-order.js';
 
 /** @typedef {import('./orbit-cards.js').CardLooks} CardLooks */
 
-// the card's own padding, and where the id pill sits over its top right corner
-export const CARD_PAD = 12;
-export const PILL = { gap: 8, padX: 6, right: 10 };
+// T8's card: its 1 px edge, the 4 px strip inside it, then the padding to the words, and the gaps between its rows
+export const CARD = {
+    gap: 5,
+    padBottom: 11,
+    padLeft: 12,
+    padRight: 12,
+    padTop: 10,
+    radius: 10,
+    strip: 4,
+};
+// T8's pills beside a title: 20 px tall, 6 px in, 7 apart and 7 from the title
+export const PILL = { gap: 7, height: 20, padX: 6, radius: 5 };
 // how long a copied id's ✓ stays
 export const COPIED_MS = 1500;
 
@@ -129,17 +138,68 @@ export const copyTexts = (text) =>
 // a code span opens and closes on backtick runs of one length, so «`` a `b` c ``» is one span
 export const SPAN = /(?<!`)(`+)(?!`)([^\n]*?[^`\n])\1(?!`)/gu;
 
-/** the room on a title's right that the pill takes, the card's padding counted @param {number} pillW */
-export const titleInset = (pillW) =>
-    Math.max(0, pillW + PILL.right - CARD_PAD + PILL.gap);
+const LEAD_EMOJI =
+    /^(\p{Extended_Pictographic}\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*)\s*/u;
 
-/** the pill's top in the card, its middle on the title's @param {{ pill: number, title: number }} heights as drawn, 0 until they are */
-export const pillTop = ({ pill, title }) =>
-    CARD_PAD + (pill && title ? (title - pill) / 2 : 0);
+/**
+ * a title's own emoji apart from its words, as T8 draws it: the emoji in its 19 px column, the words wrapping beside it;
+ * a round from two on leads with 🔁 in its place (T11) @param {string} title @param {number | null} round
+ * @returns {{ emoji: string | null, words: string }}
+ */
+export function titleSplit(title, round) {
+    const lead = title.match(LEAD_EMOJI);
+    const words = lead ? title.slice(lead[0].length) : title;
+    return { emoji: round ? '🔁' : (lead?.[1] ?? null), words };
+}
 
-/** the title's markdown: bold, every sign of it literal @param {string} title */
+/**
+ * the words of `after` that `before` did not hold, as UTF-16 ranges of `after`: T11 marks what a new round changed
+ * @param {string} before @param {string} after @returns {{ start: number, end: number }[]}
+ */
+export function changedRanges(before, after) {
+    /** @param {string} text */
+    const words = (text) =>
+        [...text.matchAll(/\S+/gu)].map((m) => ({
+            end: (m.index ?? 0) + m[0].length,
+            start: m.index ?? 0,
+            word: m[0],
+        }));
+    const a = words(before);
+    const b = words(after);
+    // the longest run the two share, word by word: lcs[i][j] for a from i and b from j; a word of `after` outside it is new
+    const lcs = Array.from({ length: a.length + 1 }, () =>
+        new Array(b.length + 1).fill(0),
+    );
+    /** @param {number} i @param {number} j @returns {number} */
+    const at = (i, j) => lcs[i]?.[j] ?? 0;
+    for (let i = a.length - 1; i >= 0; i--)
+        for (let j = b.length - 1; j >= 0; j--)
+            /** @type {number[]} */ (lcs[i])[j] =
+                a[i]?.word === b[j]?.word
+                    ? 1 + at(i + 1, j + 1)
+                    : Math.max(at(i + 1, j), at(i, j + 1));
+    const isKept = b.map(() => false);
+    for (let i = 0, j = 0; i < a.length && j < b.length; )
+        if (a[i]?.word === b[j]?.word) {
+            isKept[j] = true;
+            i++;
+            j++;
+        } else if (at(i + 1, j) >= at(i, j + 1)) i++;
+        else j++;
+    /** @type {{ start: number, end: number }[]} */
+    const ranges = [];
+    b.forEach((w, j) => {
+        if (isKept[j]) return;
+        const last = ranges.at(-1);
+        if (last && j > 0 && !isKept[j - 1]) last.end = w.end;
+        else ranges.push({ end: w.end, start: w.start });
+    });
+    return ranges;
+}
+
+/** the title's markdown: bold, every sign of it literal; a **bold** inside it is bold already, so its signs go @param {string} title */
 export const titleMarkdown = (title) =>
-    `**${[...title].map(literal).join('')}**`;
+    `**${[...title.replace(/\*\*(.+?)\*\*/gu, '$1')].map(literal).join('')}**`;
 
 const PUNCTUATION = /[!-/:-@[-`{-~]/;
 const literal = (/** @type {string} */ c) =>

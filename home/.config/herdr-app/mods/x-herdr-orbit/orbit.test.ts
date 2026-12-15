@@ -4,6 +4,7 @@ import { createKeyPress } from '../_shared/keypress.js';
 import {
     READ_STALL_MS,
     askRounds,
+    cardPaint,
     createSerial,
     hotOf,
     hotPresses,
@@ -557,5 +558,72 @@ describe('Enter then ⌘Enter in a steer box: the replay takes over from the tic
         expect(
             steerKeyAct(rows, `${SID}:gone`, false, () => 'open'),
         ).toBeNull();
+    });
+});
+
+// FRM-591 G, T8 and T11: a card's ground and edge say what it is, its strip where it stands
+describe('a card’s paint', () => {
+    const paint = (over: Partial<Parameters<typeof cardPaint>[0]>) =>
+        cardPaint({
+            isHazard: false,
+            kind: null,
+            round: null,
+            state: 'open',
+            ...over,
+        });
+
+    test.each([
+        [
+            'a plain open ask: glass, his move',
+            {},
+            ['ask_ground', 'panel_edge', 'blocked'],
+        ],
+        [
+            'a look: pink, its own strip',
+            { kind: 'look' },
+            ['ask_look_ground', 'ask_look_edge', 'ask_look'],
+        ],
+        [
+            'a test: green, its own strip',
+            { kind: 'test' },
+            ['ask_test_ground', 'ask_test_edge', 'ask_test'],
+        ],
+        [
+            'a hazard: amber',
+            { isHazard: true },
+            ['ask_hazard_ground', 'ask_hazard_edge', 'blocked'],
+        ],
+        [
+            'a look back for round two: sky blue',
+            { kind: 'look', round: 2 },
+            ['ask_round_ground', 'ask_round_edge', 'working'],
+        ],
+        [
+            'a ticked one waits',
+            { state: 'ticked' },
+            ['ask_ground', 'panel_edge', 'note_waits'],
+        ],
+        [
+            'a replayed one waits',
+            { state: 'replayed' },
+            ['ask_ground', 'panel_edge', 'note_waits'],
+        ],
+        [
+            'a taken look goes grey',
+            { kind: 'look', state: 'locked' },
+            ['ask_look_ground', 'ask_look_edge', 'idle'],
+        ],
+        [
+            'a look in his own colour',
+            { kind: 'look', picked: 'ansi2' },
+            ['ask_look_ground', 'ask_look_edge', 'ansi2'],
+        ],
+    ] as const)('%s', (_what, over, [ground, edge, strip]) => {
+        expect(paint(over)).toMatchObject({ edge, ground, strip });
+    });
+
+    test('only a taken card fades', () => {
+        expect(paint({ state: 'locked' }).isFaded).toBe(true);
+        expect(paint({ state: 'ticked' }).isFaded).toBe(false);
     });
 });

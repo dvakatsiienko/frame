@@ -8,22 +8,21 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - then the press leaves the ticks file and 🛎️ tick shows again; once the thread takes it, the button reads 😋
   - and a press waiting on an idle thread stays 🍕 however long it waits; 😋 shows only once the published ask is locked, which a turn does, never the stash's 4 s read of the press (his hand-test, 20:52)
   - and his second click takes a tick back until a turn takes it: a press the stash has not read leaves the ticks file, one it has read gets an untick line (`{id, verdict: "untick", at}`) the stash answers by dropping the mark; the card reads open at once, with no word in between (dima: «ticked and able to untick until you actually receive them»)
-  - and from the press until the turn that took it ends, the card reads as pressed, with no moment back to open; an ask that turn left unanswered is open again: a green edge and 🍕, no fill and no word; a replayed one's edge is blue; once a turn took it, 😋 (dima, 10 Dec 09:56: the fill was «too aggressive») (FRM-723:W23: he ticked one twice)
-  - and the tick button is black and the replay button white in every state (dima, 10 Dec 11:54)
+  - and from the press until the turn that took it ends, the card reads as pressed, with no moment back to open: its strip turns indigo, ticked or replayed alike, and the button reads 🍕; once a turn took it, 😋, the strip grey and the card faded (T8, FRM-591 G) (FRM-723:W23: he ticked one twice)
+  - and the tick button is black and the replay button an outline in every state (dima, 10 Dec 11:54)
   - not checked: the stash's side of the untick line, in his window
   - not checked: the click itself, by his hand
-- 🔎 an ask reads as a card in three parts (FRM-620 slice 7, W64–W76)
+- ⬜ an ask reads as a card in three parts (FRM-620 slice 7, W64–W76; T8's rows, FRM-591 G)
   - given a thread's ask sent with a title and a body
-  - then its title draws bold on one line with its emoji first (a look's 👀, a test's 🧪 before it), then its body a step smaller, then its pick in grey behind one ➡️
+  - then its title row draws its emoji apart (a look's 👀, a test's 🧪), then the title bold, then its pills; then its body a step smaller in grey, then its pick in ink behind one ➡️
   - and the body draws `**bold**`, backticks, `- ` and `1.` lists, each number as typed, and a line per line; a heading, a link, an image, a table or an unclosed `**` reads as typed
-  - and a title past the card's edge ends in «…», whole in its tooltip; a title that fits can be selected, as the body and the pick can
-  - and an ask sent the old way draws as it did
-  - not checked: his look, A (the title at today's size) against B (the title a step larger, `LOOK` in orbit-view.js)
-- 🔎 an ask's id is a pill at the card's far top right, over the card (FRM-620 slice 7, W73)
+  - and a long title wraps beside its emoji, never cut; the title, the body and the pick can be selected
+  - and an ask sent the old way draws its text as the title, a `**bold**` in it bold with no signs
+- ⬜ an ask's id is the title row's last pill (FRM-620 slice 7, W73; FRM-591 G)
   - given an ask in three parts
-  - then its title ends before the pill, which reads `o12` in every thread (dima, 25 Nov 16:44), 🆕 first on a new round, its hover word «copy» (dima, 25 Nov 16:33)
+  - then the pill reads `o12` in every thread (dima, 25 Nov 16:44), its hover word «copy» (dima, 25 Nov 16:33); a new round shows as its own «🔁 2» pill, no 🆕
   - when dima clicks the pill
-  - then `o12` is on his clipboard, the pill shows ✓ in its place, the same width, for a moment, and the card is not pressed
+  - then `o12` is on his clipboard, the pill shows ✓ over the id for a moment, the row never moving, and the card is not pressed
 - ⬜ each code span and code block in an ask is one copy press, a file's span aside (FRM-654 slice A, W1 W2 W4)
   - makes: the span's or the block's exact text on his clipboard, no backticks
   - given an ask whose title, body or pick holds a code span or a code block
@@ -40,12 +39,12 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - then the block draws in herdr's own code box, its language at its corner, its lines exact; the words around it draw as before, its ``` lines never as words
 - ✅ an ask's area is a pill beside its id (FRM-670:W16; moved by dima, 3 Dec 14:08)
   - given an ask in three parts that names an area, «herdr» with 🐑
-  - then a pill «🐑 herdr» draws at the title row's right end, just left of the id pill and sized like it; the title opens with its own emoji, and one opening with 🐑 draws without it, so the emoji shows once (a joiner or a variation selector never makes two emoji differ)
+  - then a pill «🐑 herdr» draws in the title row just before the id pill, sized like it; the title opens with its own emoji, and one opening with 🐑 draws without it, so the emoji shows once (a joiner or a variation selector never makes two emoji differ)
   - decision: beside the id, never before the title: there it was too large and met the title's own emoji (dima, 3 Dec 14:08)
   - and an ask with no area draws as before
 - ✅ a command quoted in a pick wraps inside the card (FRM-620:W15)
   - given a pick that quotes a command in backticks, a program and its arguments
-  - then the ➡️ leads, the pick's words follow, and the command draws under them in his terminal's monospace, grey, wrapped at the card's edge, never one line past it
+  - then the ➡️ leads, the pick's words follow, and the command draws under them in his terminal's monospace, wrapped at the card's edge, never one line past it
   - and a pick with no quoted command, or a backtick span with no space, draws as before
 - ⬜ under a relayed ask, a muted line says who started it (FRM-670:W5–W8)
   - given an ask crow relayed, then the line reads «🐦‍⬛ crow»; one a codie relayed, its area and ticket, «🔧 herdr | FRM-569»
@@ -64,10 +63,10 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - and an https, linear or obsidian note link opens; a link of any other scheme draws nothing
   - and such a link is one line under the words, «🔗 » and its host or its app in the accent colour, underlined under the pointer, no tooltip
   - decision: one shared rule, `_shared/open-path.js`, no copy (the sixth sense's find, 25 Nov)
-- ⬜ an ask sent the old way leads with its id, so dima can name it
+- ⬜ an ask sent the old way is a card like any other, so dima can name it
   - given a thread has an open ask with an id and no title
-  - then the ask reads «**o36** <text>», no 🪐 and no colon, each asker's name semibold at the name size; the 🪐 is in orbit's head alone, «🪐 orbit» with no count, once «🪐 orbit: N asks» (dima, 2026-11-16 18:26: «quiter»)
-  - and it has no id pill and no area pill, so a click copies no id; its pick is grey with no ➡️
+  - then its text is the card's title and its id the title row's pill; each asker's name semibold at the name size; the 🪐 is in orbit's head alone, «🪐 orbit» with no count, once «🪐 orbit: N asks» (dima, 2026-11-16 18:26: «quiter»)
+  - and its pick is the ➡️ line in ink, as any card's
   - and the asker's suggestion sits under the ask in its own words, with no «pick:» before it (dima, 2026-11-16 20:17: «remove the pick: part everywhere. just print what you suggest: yes: …»)
 - ⬜ a plain ask ticks from orbit
   - makes: one press line in `~/.claude/shelf/orbit-ticks/<session id>.jsonl`, carrying the ask's text and, when it has one, its pick (FRM-661)
@@ -86,10 +85,11 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - given a turn took dima's 🛎️ or 🔁 press
   - then both buttons stay, still and in their own colours, the taken one reading 😋, and the steer box stays with his words, no longer editable, until the ask leaves orbit, or opens again when that turn ends without answering it
   - decision: dima, 21:03
-- ✅ an ask its thread updates under the same id shows 🆕 and starts clean (FRM-620 slice 1)
+- ⬜ an ask its thread updates under the same id comes back as a new round and starts clean (FRM-620 slice 1; T11, FRM-591 G)
   - given an ask in orbit, with or without his steer typed or his tick on it
   - when its thread follows it up: a new text or pick under the same id
-  - then 🆕 leads its label, its steer box is empty, and it reads open, his old tick gone; 🆕 stays until he presses it or the ask leaves (W1, W2, W13)
+  - then its card turns sky blue, 🔁 stands for its emoji and a «🔁 2» pill before its area, the words that changed are marked, and «🔁 you asked: «…»» quotes his steer under the pick; its steer box is empty and it reads open, his old tick gone (W1, W2, W13)
+  - decision: herdr shows the round, cc's own board keeps its 🆕 (spec G)
 - ⬜ look and 🧪 test cards from every thread draw first, as one pinned group (FRM-620 slices 2, 3)
   - given asks in orbit from clio main and wing 1: plain asks, a look card («look: …»), a 🧪 test card («test: …»), «try a) or b)?» staying plain, and a ⚠️ ask
   - then the pinned group leads, every thread's look and test cards in antenna's order, under its thread's one heading, the same as a section's (W63); then clio main's section, its ⚠️ asks first, then its plain asks; then wing 1's (W16, W17, W18)
@@ -98,8 +98,8 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - given his «general › orbit › look and test cards» row in settings set to bottom
   - then the same pinned group sits last, the threads' sections above in their order
   - decision: the pinned group holds look and 🧪 cards only; a ⚠️ ask leads its own thread's section (clio, 13:14)
-  - and a look card opens with 👀, a 🧪 card with 🧪, each a card like any other with a 4 px strip of its colour down its left edge, purple for a look, teal for a test, no tint; his press colours the other three edges, the strip stays; no word in orbit says «pinned» (FRM-620 slice 3b, W21–W28)
-  - given his «🪐 orbit cards» rows in settings set (the look emoji 🔍, the test colour green), then a look card opens with 🔍 once, an ask stored before the change included, and a test card's strip is green; a row empty or unfit draws today's emoji and colour (FRM-654 B)
+  - and a look card opens with 👀, a 🧪 card with 🧪, each in T8's colours: a look pink-purple, a test green, ground, edge and its 4 px strip down the left edge; a ⚠️ ask amber; no word in orbit says «pinned» (FRM-620 slice 3b, W21–W28; FRM-591 G)
+  - given his «🪐 orbit cards» rows in settings set (the look emoji 🔍, the test colour green), then a look card opens with 🔍 once, an ask stored before the change included, and a test card's strip is green; a row empty, unfit or at its default draws the board's own emoji and colour (FRM-654 B)
   - decision: tint plus border, picked over a tint alone and a border alone (shots `~/.local/state/looks/FRM-620/1344-a|b|c.png`); look purple (his 13:44 swap), 🧪 teal (his 13:47 pick, beside the flask's green); no gradient: a card's background takes one colour (`gpui-kit.d.ts` `bg(value: Color)`)
   - decision: a strip down the left edge, as antenna's rows have, in place of that tint and border (dima, 8 Dec)
   - decision: the draw sorts, the store's order stays untouched; a pinned ask leaves the group when it leaves orbit, as any ask

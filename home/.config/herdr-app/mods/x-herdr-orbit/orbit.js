@@ -17,17 +17,27 @@ import { pressOf, rewrite, withPress } from './ticks-file.js';
 /** @typedef {ReturnType<typeof import('./press.js').pressState>} PressState */
 
 /**
- * the edge of a card his press is on, so it is told from an open one at a glance (FRM-723:W23: he ticked an ask twice):
- * its verdict's hue and nothing else, no fill and no word on the button (dima, 10 Dec 09:56: «too aggressive»); null
- * while it is open
- * @param {PressState} state @param {string | null} [mark] the stash's mark, which says what a turn took
- * @returns {'ansi2' | 'ansi4' | null}
+ * a card's paint as T8 and T11 draw it, by theme name: one job a colour (FRM-591 G). its ground and edge say what it
+ * is: sky blue for an ask back for another round, whatever its kind; pink-purple a look, green a test, amber a hazard,
+ * white glass the rest. its strip says where it stands: orange while it is his move, indigo while his press waits for a
+ * turn, grey and the card faded once a turn took it; a look, a test or a round keeps its own strip until taken, a look or
+ * test in his own colour once his settings row picks one
+ * @param {{ kind: 'look' | 'test' | null, state: PressState, round: number | null, isHazard: boolean, picked?: string | null }} card
+ * @returns {{ ground: string, edge: string, strip: string, isFaded: boolean }}
  */
-export function pressedEdge(state, mark) {
-    if (state === 'open') return null;
-    const isTick =
-        state === 'ticked' || (state === 'locked' && mark === 'accepted');
-    return isTick ? 'ansi2' : 'ansi4';
+export function cardPaint({ kind, state, round, isHazard, picked = null }) {
+    const job = round ? 'round' : (kind ?? (isHazard ? 'hazard' : null));
+    const isTaken = state === 'locked';
+    const isWaiting = state === 'ticked' || state === 'replayed';
+    const own = round ? 'working' : kind ? (picked ?? `ask_${kind}`) : null;
+    return {
+        edge: job ? `ask_${job}_edge` : 'panel_edge',
+        ground: job ? `ask_${job}_ground` : 'ask_ground',
+        isFaded: isTaken,
+        strip: isTaken
+            ? 'idle'
+            : (own ?? (isWaiting ? 'note_waits' : 'blocked')),
+    };
 }
 
 /** a card's text as drawn: a look card opens with its emoji, 👀 by default, a test card with 🧪, once (FRM-620:W25)
