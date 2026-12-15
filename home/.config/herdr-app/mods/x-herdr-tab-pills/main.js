@@ -438,7 +438,7 @@ export default class TabPills extends View {
                     .when(!isCards, (el) => el.flex_1())
                     .min_w(0)
                     .gap(6)
-                    .truncate()
+                    // no clip here: the emoji sits 3 px left and 2 px low of its box, the words cut themselves
                     .when(Boolean(lead), (el) =>
                         el.child(
                             div()
