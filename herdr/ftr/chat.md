@@ -74,10 +74,10 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - decision: inline code keeps its chips, and the fix waits on gpui-kit (his tick, 18:35): [gpui-kit#3933](https://github.com/longbridge/gpui-kit/issues/3933)
 - 🔎 the tool-call fold shows each call (FRM-638 slice 6, PK-432)
   - given a reply turn ran tool calls in a row
-  - then one row reads «▸ 🛠️ N tool calls: Read 2, Bash 1», folded
+  - then one row reads «› 🧰 N tool calls: Read 2, Bash 1», folded, T7's 24 px line at 13 px in the dim ink with a chevron that turns down open (FRM-591 F)
   - when he clicks it, then one row a call follows, its name and what it did (a path, a command, a pattern)
   - and a click on one call opens it alone to its input, a second click closes it; every fold opens, whatever its count
-  - ⬜ and a lone call's row reads its name alone, «▸ 🛠️ Bash»; an open call's card shows its input up to 4,000 characters, and a click in the card closes nothing, so its words can be selected
+  - ⬜ and a lone call's row reads its name alone, «› 🧰 Bash»; an open call's card shows its input up to 4,000 characters, and a click in the card closes nothing, so its words can be selected
   - ⬜ and a call looks the same while it runs, once it is done and when it failed
 - ⬜ a long reply of an earlier turn folds behind «Show more» (FRM-638 slice 7, FRM-607)
   - given «show more» on in x-herdr-settings, then a reply past ~40 lines in an earlier turn shows its first ~24 and «▾ Show more · N more lines»; a click on it opens it whole where it is
@@ -221,7 +221,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ⬜ a side note cc showed sits under the reply it followed (FRM-717:W1, W6, W7)
   - given cc's «You should know» shows a note in a thread where the plugin is on, copied by x-mod-stash to `~/.claude/shelf/you-should-know/<sid>.jsonl`
   - then one line sits under the reply it showed after, on the left: 💡, its tag («Heads up» or «You should know») in its hue, its line cut to one row, a bar and tint of that hue
-  - when he clicks it, then it opens to its line and explanation as markdown he can select, under a head with 💡, its tag and ▴; it stays open while the thread is shown
+  - when he clicks it, then it opens to its line and explanation as markdown he can select, under a head with 💡, its tag and an up chevron, at 13 px as T7's tool fold, since no board draws it (FRM-591 F); it stays open while the thread is shown
   - and every line of an open note wraps inside the bubble's right edge, at the Chat view's narrowest and widest (FRM-717:W8)
   - when he clicks an open note's head, then it folds back; a click in its words selects them (FRM-717:W9)
   - and a note takes no keyboard focus: no Tab stop, no ring; a click folds and opens it (dima, 8 Dec 14:54)
@@ -251,7 +251,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and files copied in Finder paste as their paths, the way a drop does, never as the file's icon; a text paste stays text
   - and a paste with no text, picture or file says «No image on the clipboard» for 6 s
   - and a picture waiting over the quill is still there after the chat reloads
-  - and a click on a picture's square, over the quill, under his message or in a reply's file row, opens the viewer over the chat on the whole picture: zoom out, its level (a click fits), zoom in, copy, open, Show in Finder, ← → with «n / N» among its siblings, ✕; keys ← → + − 0 ⌘C Esc (FRM-638 slice 5, W33/W35); Esc closes it wherever in the chat the keyboard sits, and with nothing open closes nothing (dima, 25 Nov 16:31)
+  - and a click on a picture's square, over the quill, under his message or in a reply's file row, opens the viewer over the chat on the whole picture, framed on a veil as its board draws it: ✕ in the corner, round ‹ › beside the picture among its siblings, and one pill under it with the name, «n of N», − its level (a click fits) +, «📋 copy», then open and Show in Finder, which no board draws (FRM-591 F); keys ← → + − 0 ⌘C Esc (FRM-638 slice 5, W33/W35); Esc closes it wherever in the chat the keyboard sits, and with nothing open closes nothing (dima, 25 Nov 16:31)
   - and each picture opens fitted to the room, never past its real size, and zooms from 25 % to 400 % of that, a larger one scrolling; ← → stop at the first and the last; a click beside the picture closes nothing; each tool names itself and its key on hover
   - and a picture whose file is gone shows from the copy an earlier opening left, marked «earlier copy», its tools on that copy, and a ⌘-click opens it there too; else a note says which file is no longer where, or cannot be read (FRM-620)
   - and the viewer's open, or a ⌘-click on any picture square, starts CleanShot X annotate on the file, or Preview, as «open pictures in» says in x-herdr-settings (FRM-587 W1, dima 16:59)
@@ -372,7 +372,10 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - then a card above the quill says the cache is lost, with «Switch to <model>» and «Keep»; a new thread switches at once
 - ⬜ Claude asking for a permission, answered in the chat (FRM-638 slice 7)
   - given the thread blocked on a permission prompt, then a card over the band says what it wants («claude asks to run a command», «claude asks to read all comments» with «a tool of claude artifacts»), the line claude gave it, the command or the fields, any warning, and the tool's own explanation quiet under them; long ones scroll, the command can be selected
-  - and it has one button per answer the ask has, claude's number and its words («1 yes», «2 no»), the first one strong, a long one on more lines; they never scroll away
+  - and it has one button per answer the ask has, claude's number as a key cap and its words («1 yes», «2 no»), the first one ink, a long one on more lines; they never scroll away
+  - ⬜ and it wears the «claude is asking» board: the orange strip down its left inside a 12 px round edge, «needs you» in orange before what it wants, a tool's server beside it, the command on an ink-6 % box, a tool's fields as name and value rows, the tool's own words two lines tall with «show all» and «show less» (FRM-591 F)
+  - ⬜ when a click or Tab puts the keyboard on the card, then its edge turns ink, a digit presses that answer through the same re-read, a digit with no answer does nothing, and the quill keeps its own digits; Tab and ⇧Tab walk on to the quill (FRM-591 F, exit 8)
+  - ⬜ when his answer went and the thread runs on, then the card folds to one line: «claude asked to run» and the command, «you said **yes**», two ticks, the time; another ask or another thread takes it away (FRM-591 F)
   - when he clicks one, then that number goes to the thread, once; the screen is read again first, and when the ask is no longer the one he read nothing is sent, the new one shows and the card says so (FRM-591:W78, W79)
   - and an ask whose answers can't be read for sure (a question, a plan) shows its text with no answer button; one taller than its terminal says how many lines are above
   - and «open terminal» shows the Terminal view on that thread
@@ -426,16 +429,18 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given the chat shows a thread
   - ⬜ when he presses ⌘F anywhere in the window but a terminal, which keeps its own ⌘F, or the header's search, then a find bar floats at the chat's top right with the keyboard in it, and no message moves (dima, 17:58, 18:39)
   - and ⌘F over open x-herdr-settings, a dialog or a popup does nothing (dima, 18:28)
-  - and his query settles 150 ms, then «n / N» counts each match, any case, and the newest hit's row scrolls to the view's top
-  - ⬜ and the empty box reads «Find in this chat», a query with no hit «No match»; each opening starts blank
+  - ⬜ and the bar is the board's field: the lens, his query at 14 px, the count, a rule, key caps ↑ ↓ «step» and esc «close» that also take a click, inside an ink edge with its 3 px ring (FRM-591 F)
+  - and his query settles 150 ms, then «n of N» counts each match, any case, and the newest hit's row scrolls to the view's top
+  - ⬜ and the empty box reads «Find in this chat», a query with no hit «no match»; each opening starts blank
   - and Enter or ↓ steps to the next older match, ⇧Enter or ↑ to the newer, wrapping
   - and Esc, ✕ or a press anywhere outside the bar closes it and gives the keyboard back to the quill; a thread switch closes it (dima, 18:11, 18:18, 21:04)
-  - and an open find re-counts when an older page lands or a reply grows, and its «n / N» says on hover that it counts the history loaded so far
+  - and an open find re-counts when an older page lands or a reply grows, and its «n of N» says on hover that it counts the history loaded so far
   - decision: it searches the rows loaded so far, never pages further up
 - ⬜ find marks its matches inside the drawn message (FRM-699:W3, over FRM-638:W131's plain words)
   - given find is open on a query
   - when it counts and when he steps
-  - then every match in a reply, his message or an open call's card is painted behind its words, its bold, code and links kept, the stepped one stronger; a tool line or a file is found by its row's tint alone
+  - then every match in a reply, his message or an open call's card is painted behind its words in the board's found blue, its bold, code and links kept, the stepped one on ink at 35 %; a tool line or a file is found by its row's blue alone, the stepped one with an ink edge
+  - decision: the board turns the stepped word ink with white words; herdr's highlight paints only behind the text, so ink at 35 % under ink words is the nearest (tilde's steer, 15 Dec 14:18)
   - and it counts what the message draws: a link's address or definition, a fence line, a tag, a rule and a mark around words are no match, a list's dash and a table's pipe are; his own message and code match as typed; a match stays inside one line
   - and a step moves no row and redraws none another way; a folded reply unfolds once, when it becomes a match
   - and a reply taller than the view comes in at its stepped match, about a third down the view, by how far down the reply's words the match sits; a reply the view holds whole comes in at its top (FRM-655)

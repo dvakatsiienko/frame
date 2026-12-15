@@ -2,9 +2,11 @@
 // the ask he read: the screen is read again before the key, and one press is taken per ask
 
 import { isSameAsk, readAsk, screenTail } from './blocked.js';
+import { clockOf } from './relay.js';
 
 /** @typedef {import('./blocked.js').Ask} Ask */
 /** @typedef {import('./chat-types.js').Context} Context */
+/** @typedef {{ ask: Ask, text: string, clock: string }} Answered the ask, his answer's words, when it went */
 /**
  * @typedef {{ kind: 'reading' } | { kind: 'failed' } | { kind: 'text', text: string } | { kind: 'ask', ask: Ask }} Shown
  *   `text`: an ask whose answers can't be read for sure
@@ -28,11 +30,18 @@ export function createBlockedState({ address, hc, isBlocked, now = Date.now }) {
     let drawn = 0;
     /** @type {{ text: string, at: number } | null} */
     let note = null;
+    /** the last ask his answer went to, which the card folds to until another ask or thread @type {Answered | null} */
+    let answered = null;
 
-    const clear = () => {
+    /** the ask is gone: the card has nothing to show or press */
+    const reset = () => {
         shown = { kind: 'reading' };
         pressed = null;
         note = null;
+    };
+    const clear = () => {
+        reset();
+        answered = null;
     };
 
     /** @param {string} from @returns {Promise<Shown>} */
@@ -50,6 +59,12 @@ export function createBlockedState({ address, hc, isBlocked, now = Date.now }) {
         const was = JSON.stringify([shown, pressed, note]);
         // another ask, or none: his press is answered
         if (JSON.stringify(next) !== JSON.stringify(shown)) pressed = null;
+        if (
+            next.kind === 'ask' &&
+            answered &&
+            !isSameAsk(next.ask, answered.ask)
+        )
+            answered = null;
         if (pressed?.sentAt && now() - pressed.sentAt > PRESS_MS)
             pressed = null;
         if (note && now() - note.at > NOTE_MS) note = null;
@@ -58,6 +73,7 @@ export function createBlockedState({ address, hc, isBlocked, now = Date.now }) {
     }
 
     return {
+        answered: () => answered,
         /** a new thread is shown: nothing of the old one's ask may act on it */
         clear,
         note: () => note?.text ?? null,
@@ -95,7 +111,16 @@ export function createBlockedState({ address, hc, isBlocked, now = Date.now }) {
                     return cx.notify();
                 }
                 const sent = await hc(['keys', to, key]).catch(() => null);
-                if (sent?.code === 0) mine.sentAt = now();
+                if (sent?.code === 0) {
+                    mine.sentAt = now();
+                    answered = {
+                        ask: read,
+                        clock: clockOf(new Date(now()).toISOString()),
+                        text:
+                            read.answers.find((a) => a.key === key)?.text ??
+                            key,
+                    };
+                }
                 if (sent?.code === 0 || pressed !== mine) return;
                 pressed = null;
                 note = {
@@ -111,7 +136,7 @@ export function createBlockedState({ address, hc, isBlocked, now = Date.now }) {
             const from = address();
             if (!from || !isBlocked()) {
                 if (shown.kind !== 'reading' || pressed || note) {
-                    clear();
+                    reset();
                     cx.notify();
                 }
                 return;

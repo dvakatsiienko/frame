@@ -293,7 +293,7 @@ test('his notes’ words are painted under find’s hits, the stepped one last, 
     expect(gpui.sources).toEqual(['one [viewer](note:b)²']);
     find.open();
     find.search(rows, 'viewer');
-    expect(paint()).toEqual([...mine, ['#336699b3', 5, 11]]);
+    expect(paint()).toEqual([...mine, ['#33669959', 5, 11]]);
     find.close();
     expect(paint()).toEqual(mine);
     gpui.painted.length = 0;
@@ -595,21 +595,21 @@ describe('each match painted in the drawn message (FRM-699:W3)', () => {
         const { find, view } = createRows();
         find.open();
         find.search(rows, 'viewer');
-        expect(draw(2)(view)).toEqual([['pnew@1-0', 4, 10, '#336699b3']]);
+        expect(draw(2)(view)).toEqual([['pnew@1-0', 4, 10, '#33669959']]);
         expect(draw(0)(view)).toEqual([
-            ['pold@1-0', 4, 10, '#3366994d'],
-            ['pold@1-0', 13, 19, '#3366994d'],
+            ['pold@1-0', 4, 10, '#336699'],
+            ['pold@1-0', 13, 19, '#336699'],
         ]);
         find.step('newer');
         // wrapped to the oldest row's last match, then to its first
         expect(draw(0)(view)).toEqual([
-            ['pold@1-0', 4, 10, '#3366994d'],
-            ['pold@1-0', 13, 19, '#336699b3'],
+            ['pold@1-0', 4, 10, '#336699'],
+            ['pold@1-0', 13, 19, '#33669959'],
         ]);
         find.step('newer');
         expect(draw(0)(view)).toEqual([
-            ['pold@1-0', 13, 19, '#3366994d'],
-            ['pold@1-0', 4, 10, '#336699b3'],
+            ['pold@1-0', 13, 19, '#336699'],
+            ['pold@1-0', 4, 10, '#33669959'],
         ]);
     });
 

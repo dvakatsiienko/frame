@@ -52,7 +52,7 @@ describe('find in the chat (FRM-638 slice 6)', () => {
         find.open();
         find.search(rows, 'viewer');
         expect(find.current()).toBe('d');
-        expect(findCount(find.state)).toBe('1 / 3');
+        expect(findCount(find.state)).toBe('1 of 3');
     });
 
     test('Enter steps older, ⇧Enter newer, both wrap', () => {
@@ -62,13 +62,13 @@ describe('find in the chat (FRM-638 slice 6)', () => {
         expect(find.step('older')).toBe('a');
         expect(find.step('older')).toBe('d');
         expect(find.step('newer')).toBe('a');
-        expect(findCount(find.state)).toBe('3 / 3');
+        expect(findCount(find.state)).toBe('3 of 3');
     });
 
     test('no match says so; no query says nothing; a step with no hit shows nothing', () => {
         const find = createFind();
         find.search(rows, 'zebra');
-        expect(findCount(find.state)).toBe('No match');
+        expect(findCount(find.state)).toBe('no match');
         expect(find.step('older')).toBeNull();
         find.search(rows, '');
         expect(findCount(find.state)).toBe('');
@@ -288,7 +288,7 @@ describe('find over history as pages land (FRM-638 slice 6b)', () => {
             ...rows,
         ]);
         expect(find.current()).toBe('c');
-        expect(findCount(find.state)).toBe('2 / 5');
+        expect(findCount(find.state)).toBe('2 of 5');
     });
 
     test('a transcript read anew paints its own matches, never the old row’s at the same id and version', () => {
@@ -306,7 +306,7 @@ describe('find over history as pages land (FRM-638 slice 6b)', () => {
         find.search([row('w1', 'viewer'), row('w2', 'viewer')], 'viewer');
         find.step('older');
         find.recount([row('m1', 'viewer'), row('w2', 'viewer')]);
-        expect(findCount(find.state)).toBe('2 / 2');
+        expect(findCount(find.state)).toBe('2 of 2');
     });
 
     test('with no query or no hit left, a recount shows the newest', () => {
@@ -316,7 +316,7 @@ describe('find over history as pages land (FRM-638 slice 6b)', () => {
         expect(findCount(find.state)).toBe('');
         find.search(rows, 'viewer');
         find.recount([row('x', 'nothing')]);
-        expect(findCount(find.state)).toBe('No match');
+        expect(findCount(find.state)).toBe('no match');
     });
 });
 
@@ -355,7 +355,7 @@ describe('find over a page that joins a row (sixth sense, slice 6b round 1)', ()
             { from: 'top', to: 'page-1' },
         );
         expect(find.currentHit()).toEqual({ id: 'page-1', n: 1 });
-        expect(findCount(find.state)).toBe('3 / 3');
+        expect(findCount(find.state)).toBe('3 of 3');
     });
 });
 

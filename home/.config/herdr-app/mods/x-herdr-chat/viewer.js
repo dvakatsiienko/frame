@@ -50,10 +50,10 @@ export function viewerAfter(state, step) {
 export const openViewer = (pictures, at) =>
     pictures[at] ? { at, pictures, zoom: FIT } : null;
 
-/** «2 / 5», none for a single picture @param {ViewerState} state */
+/** «2 of 5», none for a single picture @param {ViewerState} state */
 export const viewerCount = (state) =>
     state.pictures.length > 1
-        ? `${state.at + 1} / ${state.pictures.length}`
+        ? `${state.at + 1} of ${state.pictures.length}`
         : '';
 
 /**

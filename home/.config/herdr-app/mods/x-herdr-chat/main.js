@@ -280,6 +280,7 @@ export default class Chat extends View {
     blocked = createBlockedPanel({
         address: () => this.feed.address(),
         isBlocked: () => this.statusNow() === 'blocked',
+        tab: this.tab,
     });
     /** his «Show more» switch: a long reply of an earlier turn shows its first lines (FRM-607) */
     isShowMore = true;
@@ -443,6 +444,7 @@ export default class Chat extends View {
         this.pickers.start(cx);
         this.pictures.start(cx);
         this.findBar.start(cx);
+        this.blocked.start(cx);
         // a check draws one frame and must read no thread
         if (checking()) return;
         cx.timer.every(ASK_READ_MS, (later) => this.blocked.read(later));
@@ -587,13 +589,20 @@ export default class Chat extends View {
             _cx.timer.after(0, (later) => this.findBar.open(later));
         // the quill is the chat's Tab stop while the chat shows, the quill-mini one more while open; the loop asks for one, or
         // a reload hands it back. a «you should know» note is no stop: a click folds it (dima, 8 Dec 14:54)
-        const stops = this.quillMini.isOpen()
-            ? ['quill', MINI_STOP]
-            : ['quill'];
+        // claude's ask over the quill is a stop before it: with the keyboard on the card a digit answers (FRM-591 F)
+        const isAsking =
+            this.statusNow() === 'blocked' && this.blocked.isAsking();
+        const stops = [
+            ...(isAsking ? ['chat-ask'] : []),
+            'quill',
+            ...(this.quillMini.isOpen() ? [MINI_STOP] : []),
+        ];
         const tabbed = this.tab.draw(isShown ? stops : [], (run) =>
             _cx.timer.after(0, run),
         );
         const isTabbed = tabbed === 'quill';
+        if (tabbed === 'chat-ask')
+            _cx.timer.after(0, () => this.blocked.focus());
         if (tabbed === MINI_STOP)
             _cx.timer.after(0, () => this.quillMini.focus(this.tab.cameBack()));
         const isAsked = isTabbed || (acts.isFocus && !this.pictures.isOpen());
@@ -759,9 +768,12 @@ export default class Chat extends View {
         return (
             root
                 .relative()
-                .when(this.statusNow() === 'blocked', (el) =>
-                    el.child(this.blocked.view(t)),
-                )
+                .map((el) => {
+                    if (this.statusNow() === 'blocked')
+                        return el.child(this.blocked.view(t));
+                    const answered = this.blocked.answeredView(t);
+                    return answered ? el.child(answered) : el;
+                })
                 .child(this.band.view(drawn.band, t))
                 .child(
                     this.quill.view(

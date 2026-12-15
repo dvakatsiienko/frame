@@ -1,9 +1,11 @@
 // a «You should know» note's bubble (FRM-717): folded, one line; open, a head that folds it back over the note's words,
 // which wrap inside the bubble (W8, W9). a click folds and opens it; it takes no keyboard focus (dima, 8 Dec 14:54)
 import { h_flex, v_flex } from 'gpui-base';
-import { div } from 'gpui-kit';
+import { div, svg } from 'gpui-kit';
 
+import { ICONS } from './icons.js';
 import { tint } from './tint.js';
+import { SIZE } from './ui-type.js';
 
 /** @typedef {import('./row-model.js').Row} Row */
 /** @typedef {import('./chat-types.js').Theme} Theme */
@@ -24,9 +26,15 @@ export function sideFace(row, t, words, pressed) {
         .gap(6)
         .items_center()
         .cursor_pointer()
-        .text_size(12)
+        // no board draws it: T7's tool fold gives the line, 13 px words and a 13 px chevron
+        .text_size(SIZE.secondary)
         .text_color(t.muted)
-        .child('💡')
+        .child(
+            div()
+                .flex_none()
+                .text_size(13 / 1.2)
+                .child('💡'),
+        )
         .child(
             div()
                 .flex_none()
@@ -41,7 +49,13 @@ export function sideFace(row, t, words, pressed) {
         .w_full()
         .min_w(0)
         .gap(6)
-        .child(pressed(head.child(div().text_color(t.dim).child('▴'))))
+        .child(
+            pressed(
+                head.child(
+                    svg(ICONS.fold).flex_none().size(13).text_color(t.dim),
+                ),
+            ),
+        )
         .child(words);
 }
 

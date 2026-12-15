@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 
 import { isSameAsk, readAsk, screenTail } from './blocked.js';
+import { answeredLine, toolFields } from './blocked-look.js';
 import { createBlockedState } from './blocked-state.js';
 
 const solid = '─'.repeat(92);
@@ -368,4 +369,55 @@ test('a thread that waits no more shows nothing of its ask', async () => {
     state.read(cx);
 
     expect(state.shown()).toEqual({ kind: 'reading' });
+});
+
+test('an answered ask stays folded while the thread runs on, and goes for the next ask', async () => {
+    const { at, cx, state } = world(twoAnswers);
+    await state.read(cx);
+    await state.press('1', cx);
+    expect(state.answered()).toMatchObject({ text: 'yes' });
+
+    at.isBlocked = false;
+    await state.read(cx);
+    expect(state.answered()).toMatchObject({ text: 'yes' });
+
+    at.isBlocked = true;
+    at.screen = threeAnswers();
+    await state.read(cx);
+    expect(state.answered()).toBeNull();
+});
+
+test('an answer that did not go folds nothing', async () => {
+    const { at, cx, state } = world(twoAnswers);
+    await state.read(cx);
+    at.keysCode = 1;
+    await state.press('1', cx);
+    expect(state.answered()).toBeNull();
+});
+
+test('a tool body reads as fields, its quotes off; a body with one other line reads as it stands', () => {
+    expect(toolFields('slug: "a3f3"\nthread: "3d40"')).toEqual([
+        ['slug', 'a3f3'],
+        ['thread', '3d40'],
+    ]);
+    expect(toolFields('slug: "a3f3"\nnot a field')).toBeNull();
+});
+
+test('a one-line command folds beside «claude asked to run»; other asks keep their words', () => {
+    const ask = readAsk(twoAnswers);
+    if (!ask) throw new Error('no ask');
+    expect(
+        answeredLine({
+            ...ask,
+            body: 'git push origin main',
+            title: 'claude asks to run a command',
+        }),
+    ).toEqual({
+        asked: 'claude asked to run',
+        code: 'git push origin main',
+    });
+    expect(answeredLine(ask)).toEqual({
+        asked: 'claude asked to read all comments',
+        code: '',
+    });
 });

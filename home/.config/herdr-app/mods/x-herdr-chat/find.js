@@ -242,8 +242,8 @@ export function hitOffset(share, rowH, viewH) {
 export function findCount(state) {
     if (!state.q.trim()) return '';
     return state.hits.length
-        ? `${state.at + 1} / ${state.hits.length}`
-        : 'No match';
+        ? `${state.at + 1} of ${state.hits.length}`
+        : 'no match';
 }
 
 export function createFind() {

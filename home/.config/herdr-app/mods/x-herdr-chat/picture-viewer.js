@@ -2,11 +2,12 @@
 // zoom, step, copy, open and Finder; it holds the keyboard while open. the steps' rules live in viewer.js
 
 import { h_flex, v_flex } from 'gpui-base';
-import { div, image } from 'gpui-kit';
+import { div, image, svg } from 'gpui-kit';
 import { appHome, exec } from 'herdr';
 
 import { pictureOpenArgs } from './attach.js';
 import { isOnDisk } from './disk.js';
+import { ICONS } from './icons.js';
 import { copyPicture, viewCopy } from './shots.js';
 import { tint } from './tint.js';
 import {
@@ -35,6 +36,9 @@ const VIEWER_KEYS = /** @type {const} */ ([
 ]);
 /** @param {Step} step */
 const viewerAction = (step) => `x_herdr_chat_viewer_${step.replace(' ', '_')}`;
+
+/** a picture's file name, as the pill shows it @param {string} path */
+const nameOf = (path) => path.slice(path.lastIndexOf('/') + 1);
 
 /** the file a tool acts on: the picture's own, or the copy shown once that is gone @param {import('./viewer.js').Shown} shown */
 const fileShown = ({ file, isEarlier, rel }) =>
@@ -142,34 +146,136 @@ export function createPictureViewer({
         cx.notify();
     }
 
-    /** the picture viewer over the whole chat @param {Theme} t */
+    /** the picture viewer over the whole chat, as its board draws it: the picture framed on a veil, ‹ › beside it, ✕ in the corner,
+     * one pill under it with its name, its place, the zoom and copy @param {Theme} t */
     function view(t) {
         const state = viewer;
         const shown = state?.pictures[state.at];
         if (!state || !shown) return div();
-        const roomW = Math.max(120, room().width - 48);
-        const roomH = Math.max(120, room().height - 24);
+        const isMany = state.pictures.length > 1;
+        // the room left by the ‹ › buttons and their gap at each side, the ✕ above and the pill below
+        const roomW = Math.max(
+            120,
+            room().width - 48 - (isMany ? 2 * (36 + 18) : 0),
+        );
+        const roomH = Math.max(120, room().height - 24 - 52 - (38 + 14));
         const fit = Math.min(1, roomW / shown.w, roomH / shown.h);
         const scale = fit * state.zoom;
-        /** @param {string} id @param {string} glyph @param {string} hint @param {Step} action */
-        const button = (id, glyph, hint, action) =>
+        /** @param {string} id @param {string} hint @param {Step} action */
+        const press = (id, hint, action) =>
             div()
                 .id(`chat-viewer-${id}`)
-                .h(28)
-                .min_w(28)
-                .px(8)
+                .flex_none()
                 .flex()
                 .items_center()
                 .justify_center()
-                .rounded_full()
                 .cursor_pointer()
-                .hover((style) => style.bg(t.border))
                 .tooltip(hint)
                 .on_click((_e, cx) => {
                     cx.stop_propagation();
                     step(action, cx);
-                })
+                });
+        /** the pill's round − and + @param {string} id @param {string} glyph @param {string} hint @param {Step} action */
+        const zoomButton = (id, glyph, hint, action) =>
+            press(id, hint, action)
+                .size(30)
+                .rounded_full()
+                .text_size(16)
+                .text_color(t.foreground)
+                .hover((s) => s.bg(t.hover))
                 .child(glyph);
+        /** ‹ or › beside the picture @param {'prev' | 'next'} id @param {string} hint @param {Step} action */
+        const stepButton = (id, hint, action) =>
+            press(id, hint, action)
+                .size(36)
+                .rounded_full()
+                .bg(t.raised)
+                .border(1)
+                .border_color(tint(t.foreground, '2e'))
+                .hover((s) => s.bg(t.hover))
+                .child(
+                    svg(id === 'prev' ? ICONS.before : ICONS.after)
+                        .size(16)
+                        .text_color(t.foreground),
+                );
+        const rule = () =>
+            div().flex_none().w(1).h(16).mx(4).bg(tint(t.foreground, '1f'));
+        const count = viewerCount(state);
+        const pill = h_flex()
+            .flex_none()
+            .h(38)
+            .pl(14)
+            .pr(6)
+            .gap(6)
+            .items_center()
+            .rounded(20)
+            .bg(t.raised)
+            .border(1)
+            .border_color(tint(t.foreground, '2e'))
+            .shadow_md()
+            .text_size(13)
+            .text_color(t.foreground)
+            .child(
+                div()
+                    .max_w(170)
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_ellipsis()
+                    .child(nameOf(shown.file)),
+            )
+            .when(Boolean(count), (el) =>
+                el.child(div().flex_none().text_color(t.dim).child(count)),
+            )
+            .when(shown.isEarlier, (el) =>
+                el.child(
+                    div()
+                        .id('chat-viewer-earlier')
+                        .flex_none()
+                        .text_color(t.dim)
+                        .tooltip(missingNote(shown.file, false))
+                        .child('earlier copy'),
+                ),
+            )
+            .child(rule())
+            .child(zoomButton('out', '−', 'Smaller (−)', 'zoom out'))
+            .child(
+                press('level', 'Fit (0)', 'fit')
+                    .min_w(38)
+                    .child(viewerLevel(state)),
+            )
+            .child(zoomButton('in', '+', 'Bigger (+)', 'zoom in'))
+            .child(rule())
+            .child(
+                press('copy', 'Copy picture (⌘C)', 'copy')
+                    .h(28)
+                    .px(10)
+                    .rounded(14)
+                    .hover((s) => s.bg(t.hover))
+                    .child('📋 copy'),
+            )
+            // no board draws these two: kept from the old pill, in its copy button's look (FRM-591 F)
+            .child(
+                press(
+                    'open',
+                    isCleanShot()
+                        ? 'Open in CleanShot (⌘-click a square)'
+                        : 'Open in Preview (⌘-click a square)',
+                    'open',
+                )
+                    .h(28)
+                    .px(8)
+                    .rounded(14)
+                    .hover((s) => s.bg(t.hover))
+                    .child('↗'),
+            )
+            .child(
+                press('folder', 'Show in Finder', 'folder')
+                    .h(28)
+                    .px(8)
+                    .rounded(14)
+                    .hover((s) => s.bg(t.hover))
+                    .child('📁'),
+            );
         const root = v_flex()
             .id('chat-viewer')
             .track_focus(/** @type {import('gpui-kit').FocusHandle} */ (keys))
@@ -178,137 +284,69 @@ export function createPictureViewer({
             .top(0)
             .left(0)
             .size_full()
+            .items_center()
+            .justify_center()
+            .gap(14)
+            .rounded(12)
             .bg(tint(t.background, 'f2'))
+            .border(1)
+            .border_color(tint(t.foreground, '1f'))
             .on_mouse_down('left', (_e, cx) => {
                 cx.stop_propagation();
                 keys?.focus();
             })
             // a link under the picture follows on a mouse-up
             .on_mouse_up('left', (_e, cx) => cx.stop_propagation())
-            // the tools sit centred on a pill of their own, so they read apart from the picture (dima, 17:40)
             .child(
-                h_flex()
-                    .flex_none()
-                    .w_full()
-                    .py(10)
-                    .justify_center()
-                    .child(
-                        h_flex()
-                            .px(8)
-                            .py(4)
-                            .gap(2)
-                            .items_center()
-                            .rounded_full()
-                            .bg(t.raised)
-                            .border(1)
-                            .border_color(t.border)
-                            .text_color(t.foreground)
-                            .child(
-                                button('out', '−', 'Zoom out (−)', 'zoom out'),
-                            )
-                            .child(
-                                div()
-                                    .id('chat-viewer-level')
-                                    .min_w(48)
-                                    .flex()
-                                    .justify_center()
-                                    .text_size(12)
-                                    .text_color(t.muted)
-                                    .cursor_pointer()
-                                    .tooltip('Fit (0)')
-                                    .on_click((_e, cx) => step('fit', cx))
-                                    .child(viewerLevel(state)),
-                            )
-                            .child(button('in', '+', 'Zoom in (+)', 'zoom in'))
-                            .child(div().w(1).h(16).mx(6).bg(t.border))
-                            .child(
-                                button(
-                                    'copy',
-                                    '⧉',
-                                    'Copy picture (⌘C)',
-                                    'copy',
-                                ),
-                            )
-                            .child(
-                                button(
-                                    'open',
-                                    '↗',
-                                    isCleanShot()
-                                        ? 'Open in CleanShot (⌘-click a square)'
-                                        : 'Open in Preview (⌘-click a square)',
-                                    'open',
-                                ),
-                            )
-                            .child(
-                                button(
-                                    'folder',
-                                    '📁',
-                                    'Show in Finder',
-                                    'folder',
-                                ),
-                            )
-                            .when(state.pictures.length > 1, (el) =>
-                                el
-                                    .child(div().w(1).h(16).mx(6).bg(t.border))
-                                    .child(
-                                        button(
-                                            'prev',
-                                            '←',
-                                            'Previous (←)',
-                                            'previous',
-                                        ),
-                                    )
-                                    .child(
-                                        div()
-                                            .min_w(40)
-                                            .flex()
-                                            .justify_center()
-                                            .text_size(12)
-                                            .text_color(t.muted)
-                                            .child(viewerCount(state)),
-                                    )
-                                    .child(
-                                        button('next', '→', 'Next (→)', 'next'),
-                                    ),
-                            )
-                            .when(shown.isEarlier, (el) =>
-                                el
-                                    .child(div().w(1).h(16).mx(6).bg(t.border))
-                                    .child(
-                                        div()
-                                            .id('chat-viewer-earlier')
-                                            .px(6)
-                                            .text_size(12)
-                                            .text_color(t.muted)
-                                            .tooltip(
-                                                missingNote(shown.file, false),
-                                            )
-                                            .child('earlier copy'),
-                                    ),
-                            )
-                            .child(div().w(1).h(16).mx(6).bg(t.border))
-                            .child(
-                                button('close', '✕', 'Close (Esc)', 'close'),
-                            ),
-                    ),
+                press('close', 'Close (Esc)', 'close')
+                    .absolute()
+                    .top(10)
+                    .right(10)
+                    .size(32)
+                    .rounded_full()
+                    .hover((s) => s.bg(t.hover))
+                    .child(svg(ICONS.close).size(16).text_color(t.foreground)),
             )
             .child(
-                div()
-                    .id('chat-viewer-room')
-                    .flex_1()
+                h_flex()
+                    .max_w_full()
                     .min_h(0)
-                    .overflow_scroll()
-                    .flex()
+                    .gap(18)
                     .items_center()
-                    .justify_center()
+                    .when(isMany, (el) =>
+                        el.child(
+                            stepButton(
+                                'prev',
+                                'The picture before (←)',
+                                'previous',
+                            ),
+                        ),
+                    )
                     .child(
                         div()
-                            .flex_none()
-                            .w(Math.round(shown.w * scale))
-                            .h(Math.round(shown.h * scale))
-                            .child(image(shown.rel).size_full()),
+                            .id('chat-viewer-room')
+                            .max_w(roomW)
+                            .max_h(roomH)
+                            .overflow_scroll()
+                            .rounded(10)
+                            .border(1)
+                            .border_color(tint(t.foreground, '24'))
+                            .shadow_lg()
+                            .child(
+                                div()
+                                    .flex_none()
+                                    .w(Math.round(shown.w * scale))
+                                    .h(Math.round(shown.h * scale))
+                                    .child(image(shown.rel).size_full()),
+                            ),
+                    )
+                    .when(isMany, (el) =>
+                        el.child(
+                            stepButton('next', 'The next picture (→)', 'next'),
+                        ),
                     ),
-            );
+            )
+            .child(pill);
         for (const action of new Set(VIEWER_KEYS.map(([, step]) => step)))
             root.on_action(viewerAction(action), (_e, cx) => step(action, cx));
         return root;

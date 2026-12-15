@@ -25,6 +25,7 @@ import {
     isCardRow,
     withCallRows,
 } from './tool-folds.js';
+import { SIZE } from './ui-type.js';
 
 /** @typedef {import('./row-model.js').Row} Row */
 /** @typedef {import('./chat-types.js').Theme} Theme */
@@ -48,8 +49,9 @@ const gapOf = (block, size) => {
 // about how wide a character of a reply is, in px: the fold counts a bubble's lines from its width
 const CHAR_PX = 7.5;
 // how strong find paints a match, and the one it stepped to
-const HIT_ALPHA = '4d';
-const STEPPED_ALPHA = 'b3';
+/** the found word you are on: the board turns it ink with white words, which herdr's highlight cannot draw (paint only),
+ * so ink at this strength under the words, nearest it reads */
+const STEPPED_INK = '59';
 
 /**
  * @typedef {object} MessageRowsDeps
@@ -73,6 +75,8 @@ const STEPPED_ALPHA = 'b3';
 // a note card's state as T7 says it: the bell's emoji for where it stands, and its strip's colour
 /** @type {Record<'joined' | 'parked' | 'ready', string>} */
 const NOTE_EMOJI = { joined: '😋', parked: '🛎️', ready: '🍕' };
+/** herdr draws an emoji a fifth larger than a browser: a 13 px board emoji is set at this size */
+const EMOJI_13 = 13 / 1.2;
 /** @param {'joined' | 'parked' | 'ready'} tone @param {Theme} t @returns {import('gpui-kit').Color} */
 const noteStripColor = (tone, t) => {
     const theme = /** @type {Record<string, any>} */ (t);
@@ -141,6 +145,7 @@ export function createMessageRows(deps) {
               : hits.some((h) => h.id === row.id || h.id === base)
                 ? 'match'
                 : null;
+        const hasWords = Boolean(hit) && deps.find().rangesOf(row).length > 0;
         const column = (/** @type {import('gpui-kit').Element} */ el) =>
             h_flex()
                 .w_full()
@@ -155,12 +160,14 @@ export function createMessageRows(deps) {
                         .rounded(10)
                         .border(2)
                         .border_color(tint(t.background, '00'))
-                        // find marks every row it matched, the one shown in his accent (dima, 17:34)
-                        .when(hit === 'match', (e) =>
-                            e.bg(tint(t.accent, '1f')),
-                        )
-                        .when(hit === 'current', (e) =>
-                            e.bg(tint(t.accent, '38')).border_color(t.accent),
+                        // a row drawn as plain labels (a tool line, a file) has no word to mark: the whole row takes the
+                        // board's found blue, the one shown its ink edge; a prose row marks only its words
+                        .when(Boolean(hit) && !hasWords, (e) =>
+                            e
+                                .bg(t.found)
+                                .when(hit === 'current', (c) =>
+                                    c.border_color(t.foreground),
+                                ),
                         )
                         .child(el),
                 );
@@ -425,6 +432,8 @@ export function createMessageRows(deps) {
             find.current() === row.id ? find.currentHit()?.n : '',
             ...row.pictures.map((p) => deps.sent.relOf(p) ?? ''),
             t.accent,
+            t.foreground,
+            t.found,
             t.ansi1,
             t.ansi2,
             t.ansi4,
@@ -520,10 +529,9 @@ export function createMessageRows(deps) {
                     el.highlight_range(
                         linked.at(start),
                         linked.at(end),
-                        tint(
-                            t.accent,
-                            n === stepped ? STEPPED_ALPHA : HIT_ALPHA,
-                        ),
+                        n === stepped
+                            ? tint(t.foreground, STEPPED_INK)
+                            : t.found,
                     ),
                 view,
             );
@@ -537,14 +545,32 @@ export function createMessageRows(deps) {
      */
     function toolRow(row, t, pre, isShown = true) {
         const isOpen = toolFolds.isOpen(row.id);
-        const line = (/** @type {string} */ mark, /** @type {string} */ text) =>
+        // T7's fold: a 24 px line, a 13 px chevron, the 🧰 and its words at 13 in the dim ink
+        const line = (
+            /** @type {string} */ text,
+            /** @type {boolean} */ hasKit,
+        ) =>
             h_flex()
+                .h(24)
                 .gap(6)
                 .items_center()
-                .text_size(12)
+                .text_size(SIZE.secondary)
                 .text_color(t.dim)
                 .cursor_pointer()
-                .child(div().flex_none().w(12).child(mark))
+                .child(
+                    svg(isOpen ? ICONS.chevron : ICONS.after)
+                        .flex_none()
+                        .size(13)
+                        .text_color(t.dim),
+                )
+                .when(hasKit, (el) =>
+                    el.child(
+                        div()
+                            .flex_none()
+                            .text_size(EMOJI_13)
+                            .child(ICONS.tools),
+                    ),
+                )
                 .child(div().truncate().child(text));
         if (isCardRow(row.id))
             return div()
@@ -566,11 +592,8 @@ export function createMessageRows(deps) {
                             }),
                         ),
                 );
-        if (!isCallRow(row.id))
-            return line(isOpen ? '▾' : '▸', `${ICONS.tools} ${row.text}`);
-        return div()
-            .pl(18)
-            .child(line(isOpen ? '▾' : '▸', row.text));
+        if (!isCallRow(row.id)) return line(row.text, true);
+        return div().pl(18).child(line(row.text, false));
     }
 
     /**

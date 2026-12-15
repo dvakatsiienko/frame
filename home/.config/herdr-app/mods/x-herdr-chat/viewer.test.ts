@@ -21,7 +21,7 @@ describe('the picture viewer steps through a message’s pictures (FRM-638 slice
         const state = openViewer(three, 1);
         expect(state?.at).toBe(1);
         expect(state && viewerLevel(state)).toBe('100%');
-        expect(state && viewerCount(state)).toBe('2 / 3');
+        expect(state && viewerCount(state)).toBe('2 of 3');
     });
 
     test('a single picture shows no count', () => {

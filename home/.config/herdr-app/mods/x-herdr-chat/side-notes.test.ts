@@ -36,6 +36,7 @@ vi.mock('herdr', () => ({ home: () => '/Users/me' }));
 vi.mock('gpui-kit', () => ({
     div: () => gpui.make(),
     image: () => gpui.make(),
+    svg: () => gpui.make(),
 }));
 vi.mock('gpui-base', () => ({
     TextView: {
@@ -304,7 +305,7 @@ describe('an open note folds back from its head, by a press (FRM-717:W9)', () =>
 });
 
 describe("an open note's body hands its head to the fold press", () => {
-    test('the ▴ head carries the fold press, and the note takes no focus (dima, 8 Dec 14:54)', () => {
+    test('the fold head carries the fold press, and the note takes no focus (dima, 8 Dec 14:54)', () => {
         const { shown, view } = shownWith(line(PROBE_NOTE));
         view.press(shown(), NOTE_ID);
         const open = shown().find((r) => r.id === NOTE_ID);

@@ -2,10 +2,12 @@
 // marks from; the search rules live in find.js
 
 import { Input, InputState, h_flex } from 'gpui-base';
-import { div } from 'gpui-kit';
+import { div, svg } from 'gpui-kit';
 
 import { FIND_SETTLE_MS, createFind, findCount, hitShare } from './find.js';
+import { ICONS } from './icons.js';
 import { tint } from './tint.js';
+import { SIZE } from './ui-type.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
 /** @typedef {import('./chat-types.js').Theme} Theme */
@@ -70,44 +72,69 @@ export function createFindBar({ rows, show, isAllLoaded, focusQuill }) {
         cx.notify();
     }
 
-    /** the bar over the chat @param {Theme} t */
+    /** the bar over the chat, the board's field: an ink edge and its ring, the steps as key caps @param {Theme} t */
     function view(t) {
         const count = findCount(find.state);
-        /** @param {string} id @param {string} glyph @param {string} hint @param {(cx: Context) => void} act */
-        const button = (id, glyph, hint, act) =>
+        /** a key cap that also takes a press @param {string} id @param {string} key @param {string} hint @param {(cx: Context) => void} act */
+        const cap = (id, key, hint, act) =>
             div()
                 .id(id)
-                .h(28)
-                .min_w(28)
-                .px(8)
+                .flex_none()
+                .ml(2)
+                .min_w(18)
+                .h(18)
+                .px(4)
                 .flex()
                 .items_center()
                 .justify_center()
-                .rounded_full()
+                .rounded(5)
+                .border(1)
+                .border_color(tint(t.foreground, '4d'))
+                .bg(tint(t.raised, 'b3'))
+                .text_size(SIZE.small)
+                .text_color(t.muted)
                 .cursor_pointer()
-                .hover((style) => style.bg(t.border))
                 .tooltip(hint)
                 .on_click((_e, cx) => act(cx))
-                .child(glyph);
-        // the count and the steps sit beside his query on one pill, as the picture viewer's tools do (dima, 18:12)
-        // the tools sit on a pill of their own inside the bar, apart from his query (dima, 18:46)
-        const steps = h_flex()
-            .flex_none()
-            .px(4)
-            .py(2)
-            .gap(2)
+                .child(key);
+        /** @param {import('gpui-kit').Element[]} caps @param {string} word */
+        const keys = (caps, word) =>
+            h_flex()
+                .flex_none()
+                .gap(4)
+                .items_center()
+                .text_size(SIZE.small)
+                .text_color(t.dim)
+                .children(caps)
+                .child(word);
+        const bar = h_flex()
+            .h(36)
+            .pl(10)
+            .pr(8)
+            .gap(8)
             .items_center()
-            .rounded_full()
-            .bg(t.background)
+            .rounded(12)
+            .bg(t.raised)
             .border(1)
-            .border_color(t.border)
+            .border_color(t.foreground)
+            .child(svg(ICONS.find).flex_none().size(14).text_color(t.dim))
+            .child(
+                Input.new(/** @type {import('gpui-base').InputState} */ (box))
+                    .flex_1()
+                    .h(34)
+                    .px(0)
+                    .border_0()
+                    .bg(tint(t.raised, '00'))
+                    .text_size(14)
+                    .text_color(t.foreground),
+            )
             .when(Boolean(count), (el) =>
                 el.child(
                     div()
                         .id('find-count')
-                        .px(6)
-                        .text_size(12)
-                        .text_color(t.muted)
+                        .flex_none()
+                        .text_size(SIZE.small)
+                        .text_color(t.dim)
                         .when(!isAllLoaded(), (el) =>
                             el.tooltip(
                                 'Counts the history loaded so far: scroll up for older',
@@ -117,23 +144,39 @@ export function createFindBar({ rows, show, isAllLoaded, focusQuill }) {
                 ),
             )
             .child(
-                button('chat-find-newer', '↑', 'Newer match (↑ ⇧Enter)', (cx) =>
-                    showHit(find.step('newer'), cx),
+                div().flex_none().w(1).h(16).mx(4).bg(tint(t.foreground, '1f')),
+            )
+            .child(
+                keys(
+                    [
+                        cap(
+                            'chat-find-newer',
+                            '↑',
+                            'Newer match (↑ ⇧Enter)',
+                            (cx) => showHit(find.step('newer'), cx),
+                        ),
+                        cap(
+                            'chat-find-older',
+                            '↓',
+                            'Older match (↓ Enter)',
+                            (cx) => showHit(find.step('older'), cx),
+                        ),
+                    ],
+                    'step',
                 ),
             )
             .child(
-                button('chat-find-older', '↓', 'Older match (↓ Enter)', (cx) =>
-                    showHit(find.step('older'), cx),
-                ),
-            )
-            .child(div().w(1).h(16).mx(6).bg(t.border))
-            .child(
-                button('chat-find-close', '✕', 'Close (Esc)', (cx) =>
-                    close(cx),
+                keys(
+                    [
+                        cap('chat-find-close', 'esc', 'Close (Esc)', (cx) =>
+                            close(cx),
+                        ),
+                    ],
+                    'close',
                 ),
             );
         return (
-            h_flex()
+            div()
                 .id('chat-find')
                 .key_context('ChatFind')
                 // a press anywhere else closes it (dima, 21:04)
@@ -145,34 +188,16 @@ export function createFindBar({ rows, show, isAllLoaded, focusQuill }) {
                     showHit(find.step('older'), cx),
                 )
                 .absolute()
-                .top(10)
-                .right(20)
-                .w(460)
-                .pl(14)
-                .pr(8)
-                .py(4)
-                .gap(6)
-                .items_center()
-                .rounded_full()
-                // lifted off the chat: the popover surface, an accent edge and a shadow (dima, 18:46: «blended with the chat»)
-                .bg(t.popover)
-                .border(1)
-                .border_color(tint(t.accent, '66'))
-                .shadow_lg()
+                .top(7)
+                .right(17)
+                .w(466)
+                // the field's ring: 3 px of ink at 8 % round the edge, as the board's box-shadow draws it
+                .rounded(15)
+                .border(3)
+                .border_color(tint(t.foreground, '14'))
                 // a press on the bar stays on it: the list under it never takes the click
                 .on_mouse_down('left', (_e, cx) => cx.stop_propagation())
-                .child(
-                    div()
-                        .flex_1()
-                        .child(
-                            Input.new(
-                                /** @type {import('gpui-base').InputState} */ (
-                                    box
-                                ),
-                            ),
-                        ),
-                )
-                .child(steps)
+                .child(bar)
         );
     }
 
