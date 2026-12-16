@@ -4,7 +4,7 @@ title: 'orbit: an ask wakes the one who waits on it (his «for now, keep it»)'
 status: open
 assignee: []
 created_date: '2026-12-15T11:25:27Z'
-updated_date: '2026-12-16T12:53:19Z'
+updated_date: '2026-12-16T13:02:41Z'
 labels:
   - s
 dependencies: []
@@ -25,4 +25,6 @@ PK-500:W5 (2026-12-16 14:52, dima): the quill has push two ways: press and hold 
 PK-500:W6 (2026-12-16 14:52, dima): in orbit, enter ticks (slipstream) and cmd+enter does the replay today; steer the hotkeys: maybe move replay to option+enter, and make enter / cmd+enter behave as in the quill; keep a press-and-hold on the orbit tick button with the left mouse button to push.
 PK-500:W7 (2026-12-16 14:52, dima): the important part is reuse: the push/slipstream functionality is essentially the same in the quill and orbit, so extract it into a reusable part shared by both; the elements themselves should probably be reused too, since they are very similar with some differences.
 PK-500:W8 (2026-12-16 14:52, dima): the quill's send button has a dynamic indicator that shows the hold progress; maybe it can travel to orbit as well (❓ heard «won't be nice to have»: in or out?)
+
+PK-500:W9 (2026-12-16 15:01, dima, o11 steer): cmd+opt+enter pushes a replay.
 <!-- SECTION:NOTES:END -->
