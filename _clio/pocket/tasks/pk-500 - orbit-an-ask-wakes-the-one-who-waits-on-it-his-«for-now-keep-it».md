@@ -4,7 +4,7 @@ title: 'orbit: an ask wakes the one who waits on it (his «for now, keep it»)'
 status: open
 assignee: []
 created_date: '2026-12-15T11:25:27Z'
-updated_date: '2026-12-16T13:19:15Z'
+updated_date: '2026-12-16T13:28:15Z'
 labels:
   - s
 dependencies: []
@@ -37,4 +37,9 @@ PK-500:W15 (2026-12-16 15:01, dima): ❓ how does baseball work, in short: its p
 
 PK-500:W16 (2026-12-16 15:10, dima): the 🛎️ bell is «ready», the default state: nothing pitched and nothing pushed, but ready to either push or pitch.
 PK-500:W17 (2026-12-16 15:10, dima): I am almost okay with the new words, but I do not like «caught»: it sounds like coughing, like a fish bone in the throat; ❓ can it be named differently, can we use «catch» instead of «caught»?
+
+PK-500:W18 (2026-12-16 15:26, dima): the states: 🛎️ ready (nothing pitched or pushed yet), 🍕 pitch (slipstreamed, waiting for a turn), 💥 push (wakes the thread at once), 😋 catch (a turn took it).
+PK-500:W19 (2026-12-16 15:26, dima): keep «catch», not «caught»: it sounds better and is shorter, so I can say «the message you caught» or tell that a message I pitched was caught.
+PK-500:W20 (2026-12-16 15:26, dima): 💨, designer drawn, shows on the quill button while you are mid-turn; it has no function, it only says the thread is mid-turn; it should go to orbit too, so in a set of asks from different threads the idle ones show 🛎️ and the active ones 💨; ❓ what is a good official name for this state, to match the set?
+PK-500:W21 (2026-12-16 15:26, dima): ❓ orbit asks show new highlights that look strange and ugly, like broken backtick formatting: how do they work, is it something unfinished?
 <!-- SECTION:NOTES:END -->
