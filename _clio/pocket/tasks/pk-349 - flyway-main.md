@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-16T12:18:47Z'
+updated_date: '2026-12-16T12:23:55Z'
 labels:
   - s
   - clio-main
@@ -132,4 +132,9 @@ PK-349:W2944 (2026-12-16 14:16, dima) when you are fully tail free, park: I star
 PK-349:W2945 (2026-12-16 14:18, dima) an idea about smn: I have another script I use often, fl-ats-recipes, for the game I play now; I may often have scripts like it, whenever a game could support them, because I often find parts of games not properly implemented, so I build my own steers.
 PK-349:W2946 (2026-12-16 14:18, dima) ❓ could stuff like this live in one unified verb of my own, or is it better kept separate? 🤔
 PK-349:W2947 (2026-12-16 14:18, dima) the hotkeys idea in smn is a very good one: I now use smn to summon you, and no longer the clio-herdr alias.
+
+14:23 14:22:
+PK-349:W2948 (2026-12-16 14:22, dima) okay, I agree to keep the game scripts separate, but I'm not fully ok with fl-*: it is verbose and clunky.
+PK-349:W2949 (2026-12-16 14:22, dima) ❓ can it have a better ux and look for me, and evolve into my game cli utility for future games too?
+PK-349:W2950 (2026-12-16 14:22, dima) ❓ can it have hotkeys supported, similar to how smn does?
 <!-- SECTION:NOTES:END -->
