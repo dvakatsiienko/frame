@@ -34,8 +34,16 @@ asked=0
 pick '🔥 fl' 'a:ats:🌪️' 'v:vm:🖥️'
 case $choice in
   ats)
-    pick '  tool' 'r:recipes:📜' 'p:peek:💾'
+    pick '  tool' 'g:game:🎮' 'r:recipes:📜' 'p:peek:💾'
     case $choice in
+      game)
+        pick '  do' 'r:restart:🔁' 's:start:▶️' 'q:quit:⏹️'
+        ats=steam:1336490
+        case $choice in
+          start) cmd=(highball play $ats) ;;
+          quit) cmd=(highball quit --keep-app) ;;
+          restart) cmd=(zsh -c "highball quit --keep-app && highball play $ats") ;;
+        esac ;;
       recipes)
         pick '  do' 'e:export:📤' 'i:import:📥' 's:status:🔎' 'o:show:📋' 'r:restore:⏪'
         cmd=($here/fl-ats-recipes.py $choice) ;;
