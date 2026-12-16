@@ -4,7 +4,7 @@ title: 'orbit: an ask wakes the one who waits on it (his «for now, keep it»)'
 status: open
 assignee: []
 created_date: '2026-12-15T11:25:27Z'
-updated_date: '2026-12-16T13:02:41Z'
+updated_date: '2026-12-16T13:03:37Z'
 labels:
   - s
 dependencies: []
@@ -27,4 +27,11 @@ PK-500:W7 (2026-12-16 14:52, dima): the important part is reuse: the push/slipst
 PK-500:W8 (2026-12-16 14:52, dima): the quill's send button has a dynamic indicator that shows the hold progress; maybe it can travel to orbit as well (❓ heard «won't be nice to have»: in or out?)
 
 PK-500:W9 (2026-12-16 15:01, dima, o11 steer): cmd+opt+enter pushes a replay.
+
+PK-500:W10 (2026-12-16 15:01, dima): 🐞 fl ats game start, then fl ats game restart: highball showed «Against the Storm is already running».
+PK-500:W11 (2026-12-16 15:01, dima): rethink how quill and orbit message states are named: they are tricky and hard to describe; today only pizza, bell and the smiley face; I want a short, clear, straightforward naming system for them.
+PK-500:W12 (2026-12-16 15:01, dima): borrow from baseball: a message ticked in the quill, orbit or an annotation is pitched; when it reaches you it is caught.
+PK-500:W13 (2026-12-16 15:01, dima): the naming has three layers: the underlying code names, the keywords for message states, and the emoji; I like the pizza, bell and smiley, but with new code names, propose a top 7 emoji set that reflects them.
+PK-500:W14 (2026-12-16 15:01, dima): ❓ the states I see: push(ed) 🛎️, pitch(ed) 🍕, catch(ed) 😋; is that all of them, or do I miss one?
+PK-500:W15 (2026-12-16 15:01, dima): ❓ how does baseball work, in short: its point, the roles, what the person with the bat is called.
 <!-- SECTION:NOTES:END -->
