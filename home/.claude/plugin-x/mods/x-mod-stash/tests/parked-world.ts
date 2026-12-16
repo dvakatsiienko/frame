@@ -8,6 +8,7 @@ import {
     MIN,
     PID,
     SID,
+    busyReply,
     laneCard,
     start,
     world,
@@ -57,6 +58,10 @@ export const sixth = (over: Partial<ParkedMember> = {}): ParkedMember => ({
     ...over,
 });
 export const WORKING = { status: 'busy' } as const;
+// the store of a member whose last reply ended on a task up, at its last word: no 🔭 wait, yet no quiet member either
+export const busy = (m: ParkedMember, now = EVEN) => ({
+    [`reply:${m.sid}`]: busyReply(m.at ?? now - (m.ago ?? 9) * MIN),
+});
 export const onDialog = (
     statusUpdatedAt: number,
     waitingFor = 'permission prompt',

@@ -67,6 +67,8 @@ const parkedUnreadLogged = new Map<string, string>();
 const PARKED_STEPS_LEFT = 2;
 // a reviewer's wait, and how long a 🔭 wait on anyone but the runner is taken as one
 const REVIEWER_WAKE_MS = 30 * 60_000;
+// a builder whose last reply named no wait and ran no task has nothing it could be waiting on (the «slice D next» stall)
+const QUIET_STALL_MS = 3 * 60_000;
 const WIND_STUCK_MS = 3 * 60_000;
 const PEEK_MS = 8000;
 
@@ -159,8 +161,21 @@ async function waitOf(
     const reply = (await $.store.get(REPLY + m.sid)) as Reply | undefined;
     const said = reply?.tasks ? undefined : reply?.wait;
     const isOnOther = said && !isAsking && !namesRunner(said, runners);
-    return { onOther: isOnOther ? said : undefined, said };
+    const isQuiet = !reply?.wait && !reply?.tasks?.length;
+    return { isQuiet, onOther: isOnOther ? said : undefined, said };
 }
+
+// how long a member with steps left may sit idle before it wakes the runner: a builder that named no wait, ran no task and
+// has no [ask] open is quiet, and sooner; the rest stand at the row
+const stallAfter = (
+    m: Parked,
+    wait: Awaited<ReturnType<typeof waitOf>>,
+    tag: Ping | undefined,
+    wakeAfter: number,
+) =>
+    m.role === 'codie' && wait.isQuiet && tag?.tag !== 'ask'
+        ? Math.min(QUIET_STALL_MS, wakeAfter)
+        : wakeAfter;
 
 // the member's own rules, the first that holds (FRM-692's order); `left` is the card's open steps; herdr's row is a builder's
 // alone, a reviewer's 30 min and a wait's stand whatever it says
@@ -212,9 +227,13 @@ function memberHold(
             : undefined;
     const ask = isAsking ? ', its [ask] unanswered' : '';
     const ping = isAsking ? tag?.at : undefined;
-    const on = ask || (wait.said ? `, ${wait.said}` : '');
+    const isQuiet = stallAfter(m, wait, tag, wakeAfter) < wakeAfter;
+    const on =
+        ask ||
+        (wait.said ? `, ${wait.said}` : '') ||
+        (isQuiet ? ', its last reply named no wait' : '');
     if (m.role === 'codie')
-        return idle >= wakeAfter
+        return idle >= stallAfter(m, wait, tag, wakeAfter)
             ? {
                   about: [m],
                   ping,
@@ -613,7 +632,10 @@ export async function wakeForParkedLanes($: EngineInterface, view: ViewDoors) {
                 isAsking,
             );
             const idle = now - m.at;
-            if (idle < wakeAfter || (wait.onOther && idle < REVIEWER_WAKE_MS))
+            if (
+                idle < stallAfter(m, wait, tag, wakeAfter) ||
+                (wait.onOther && idle < REVIEWER_WAKE_MS)
+            )
                 isParked = false;
             const hold =
                 (shown('stash.second-wind')

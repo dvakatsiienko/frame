@@ -1,6 +1,7 @@
 import {
     DISPATCH,
     WORKING,
+    busy,
     codie,
     onDialog,
     parked,
@@ -859,3 +860,32 @@ test('an unknown word is said again after a known one', async ($, on) => {
     await pass($, w, 1, 5);
     expect(alarmLog(w).length).toBe(2);
 });
+
+/* a builder whose last reply named no wait and ran no task is quiet: 3 min, not the row */
+
+test('a builder idle 4 min whose last reply named no wait and ran no task wakes the runner', async ($, on) => {
+    const w = parkedWorld(on, [codie({ ago: 2 })], {
+        card: FOUR,
+        store: { [`reply:${C}`]: { at: EVEN - 2 * MIN } },
+    });
+    expect(await parked($, w, 2)).toEqual([
+        // the poll that crossed the 3 min line on its way to the 4th
+        '⚡ 🔧 mods | FRM-1 idle 3 min with 4 steps left, its last reply named no wait.',
+    ]);
+});
+
+for (const [why, store] of [
+    ['a 🔭 wait on the reviewer', said(C, 'waiting on 🔎 sixth sense', 2)],
+    ['a task up', busy(codie({ ago: 2 }))],
+    [
+        'an [ask] sent a minute ago',
+        {
+            [`reply:${C}`]: { at: EVEN - 2 * MIN },
+            ...tagged(C, 'ask', EVEN - MIN),
+        },
+    ],
+] as const)
+    test(`a builder idle 4 min whose last reply ran ${why} wakes nobody`, async ($, on) => {
+        const w = parkedWorld(on, [codie({ ago: 2 })], { card: FOUR, store });
+        expect(await parked($, w, 2)).toEqual([]);
+    });

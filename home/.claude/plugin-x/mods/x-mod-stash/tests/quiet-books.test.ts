@@ -13,6 +13,7 @@ import {
     SID,
     alarmWorld,
     answering,
+    busyWorld,
     codiePeer,
     fromApp,
     fromAppText,
@@ -785,7 +786,7 @@ test('quiet off raises no silent alarm', async ($, on) => {
 });
 
 test('under afk a silent member takes no turn of clio', async ($, on) => {
-    const w = silentWorld(on);
+    const w = busyWorld(on);
     await start($);
     w.store.set('afk', { on: true });
     await w.skip(4 * MIN);
@@ -795,7 +796,7 @@ test('under afk a silent member takes no turn of clio', async ($, on) => {
 /* a lane parked: open steps, every live member idle */
 
 test('under a shift a silent member wakes clio once', async ($, on) => {
-    const w = silentWorld(on);
+    const w = busyWorld(on);
     const row = turnRows(on, w.files);
     await start($);
     w.store.set(`pace:${SID}`, { since: EVEN });
@@ -832,7 +833,7 @@ test('under a shift a busy clio takes the wake when her turn ends', async ($, on
 
 test('under a shift a refused wake asks again at the next poll', async ($, on) => {
     let tries = 0;
-    const w = silentWorld(on, {
+    const w = busyWorld(on, {
         dropSubmit: (t) => t.includes(' silent ') && ++tries === 1,
     });
     await start($);

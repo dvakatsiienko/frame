@@ -6,6 +6,7 @@ import { halfWrites } from './half-write.ts';
 import {
     DISPATCH,
     WORKING,
+    busy,
     codie,
     parked,
     parkedWorld,
@@ -19,9 +20,10 @@ import {
     MIN,
     POLL,
     alarmWorld,
+    busyReply,
+    busyWorld,
     codiePeer,
     laneCard,
-    silentWorld,
     start,
     steps,
     world,
@@ -97,7 +99,7 @@ const parkedWakes = (w: { submitted: string[] }) =>
     w.submitted.filter((text) => text.includes('🅿️ parked lane'));
 
 test('a lane whose members sit idle 10 min wakes its clio once, no shift needed', async ($, on) => {
-    const w = silentWorld(on, { wait: 60 });
+    const w = busyWorld(on, { wait: 60 });
     const row = turnRows(on, w.files);
     await start($);
     await w.skip(9 * MIN);
@@ -118,7 +120,7 @@ const idleLane = async (
 };
 
 test('a parked lane two steps from its end whose next chunk is unsigned wakes once, naming the lane and the ticket', async ($, on) => {
-    const w = silentWorld(on, {
+    const w = busyWorld(on, {
         card: steps('FRM-1', 'FRM-1', 'FRM-2'),
         labels: { 'FRM-2': ['agent'] },
         wait: 60,
@@ -132,7 +134,7 @@ test('a parked lane two steps from its end whose next chunk is unsigned wakes on
 });
 
 test('a parked lane with nothing queued past its chunk wakes once: nothing queued, sign the next', async ($, on) => {
-    const w = silentWorld(on, { card: steps('FRM-1', 'FRM-1'), wait: 60 });
+    const w = busyWorld(on, { card: steps('FRM-1', 'FRM-1'), wait: 60 });
     await idleLane($, w);
     expect(parkedWakes(w)).toEqual([
         expect.stringContaining(
@@ -151,7 +153,7 @@ test('a parked lane counts only the open steps of its chunk: a done one after th
         ...card.items[2],
         isDone: true,
     } as (typeof card.items)[number];
-    const w = silentWorld(on, {
+    const w = busyWorld(on, {
         card,
         labels: { 'FRM-2': ['agent'] },
         wait: 60,
@@ -165,7 +167,7 @@ test('a parked lane counts only the open steps of its chunk: a done one after th
 });
 
 test("a parked lane's chunk ends where another ticket's steps start", async ($, on) => {
-    const w = silentWorld(on, {
+    const w = busyWorld(on, {
         card: steps('FRM-1', 'FRM-2', 'FRM-2', 'FRM-1', 'FRM-1'),
         labels: { 'FRM-2': ['agent'] },
         wait: 60,
@@ -179,7 +181,7 @@ test("a parked lane's chunk ends where another ticket's steps start", async ($, 
 });
 
 test('a parked hand-made card with no tickets keeps the idle wake', async ($, on) => {
-    const w = silentWorld(on, {
+    const w = busyWorld(on, {
         card: {
             items: [1, 2, 3].map((i) => ({ done: false, text: `step ${i}` })),
         },
@@ -192,7 +194,7 @@ test('a parked hand-made card with no tickets keeps the idle wake', async ($, on
 });
 
 test('a member speaking again re-arms the parked wake', async ($, on) => {
-    const w = silentWorld(on, { wait: 60 });
+    const w = busyWorld(on, { wait: 60 });
     await start($);
     await w.skip(11 * MIN);
     await $.turn.complete({
@@ -208,7 +210,7 @@ test('a member speaking again re-arms the parked wake', async ($, on) => {
 });
 
 test('a member still working wakes nobody', async ($, on) => {
-    const w = silentWorld(on, {
+    const w = busyWorld(on, {
         peer: { ...codiePeer, status: 'busy' },
         wait: 60,
     });
@@ -219,7 +221,7 @@ test('a member still working wakes nobody', async ($, on) => {
 
 test("a live wing's lane wakes nobody here", async ($, on) => {
     const wing = '🦉🪽 clio: wing 9';
-    const w = silentWorld(on, {
+    const w = busyWorld(on, {
         also: [{ name: wing, pid: 779, sessionId: 'w9', status: 'idle' }],
         card: { runner: wing },
         wait: 60,
@@ -230,7 +232,7 @@ test("a live wing's lane wakes nobody here", async ($, on) => {
 });
 
 test("a dead wing's lane falls to main", async ($, on) => {
-    const w = silentWorld(on, {
+    const w = busyWorld(on, {
         card: { runner: '🦉🪽 clio: wing 9' },
         wait: 60,
     });
@@ -240,7 +242,7 @@ test("a dead wing's lane falls to main", async ($, on) => {
 });
 
 test('a ping moving the last word back wakes no second time', async ($, on) => {
-    const w = silentWorld(on, { wait: 60 });
+    const w = busyWorld(on, { wait: 60 });
     await start($);
     await w.skip(11 * MIN);
     await $.turn.complete({
@@ -381,6 +383,7 @@ test('a codie and a sixth sense both idle past 10 min wake once, again only afte
         lastWrite: () => spoke.at,
     });
     w.store.set('quiet-wait', 60);
+    w.store.set(`reply:${CODIE_SID}`, busyReply(EVEN));
     await start($);
     await w.skip(9 * MIN);
     const early = parkedWakes(w).length;
@@ -390,6 +393,7 @@ test('a codie and a sixth sense both idle past 10 min wake once, again only afte
     }
     const quiet = parkedWakes(w).length;
     spoke.at = EVEN + 22 * MIN;
+    w.store.set(`reply:${CODIE_SID}`, busyReply(spoke.at));
     await w.skip(12 * MIN);
     expect([early, quiet, parkedWakes(w).length]).toEqual([0, 1, 2]);
 });
@@ -401,7 +405,7 @@ const herdrRows = (rows: Record<string, unknown>) =>
 
 // herdr's «lane idle alarm after» row: the wakes counted at minutes 4, 6, 11, 24 and 26 of a silence
 async function parkedAfter($: Engine, on: On, settings?: string) {
-    const w = silentWorld(on, {
+    const w = busyWorld(on, {
         files: settings === undefined ? {} : { [HERDR_SETTINGS]: settings },
         wait: 60,
     });
@@ -447,7 +451,7 @@ test('an empty or broken lane idle row keeps the 10 min line', () => {
 
 test('a lane idle row edited mid-silence counts at the next poll', async ($, on) => {
     const files: Record<string, string> = {};
-    const w = silentWorld(on, { files, wait: 60 });
+    const w = busyWorld(on, { files, wait: 60 });
     await start($);
     await w.skip(6 * MIN);
     await turnEnd($);
@@ -727,14 +731,21 @@ for (const [left, card, tickets] of [
     ['4 steps', FOUR, { 'FRM-2': DISPATCHED }],
 ] as const)
     test(`a builder idle past the row with ${left} left wakes the runner once, naming it`, async ($, on) => {
-        const w = parkedWorld(on, [codie(), sixth(WORKING)], { card, tickets });
+        const w = parkedWorld(on, [codie(), sixth(WORKING)], {
+            card,
+            store: busy(codie()),
+            tickets,
+        });
         expect(await parked($, w, 2, 5)).toEqual([
             `⚡ 🔧 mods | FRM-1 idle 10 min with ${left} left.`,
         ]);
     });
 
 test('a builder idle under the row wakes nobody', async ($, on) => {
-    const w = parkedWorld(on, [codie({ ago: 2 })], { card: FOUR });
+    const w = parkedWorld(on, [codie({ ago: 2 })], {
+        card: FOUR,
+        store: busy(codie({ ago: 2 })),
+    });
     expect(await parked($, w, 7)).toEqual([]);
 });
 
@@ -899,7 +910,7 @@ test('a [done] under the row since its member spoke is no open one yet', async (
     const w = parkedWorld(on, [codie()], {
         card: FOUR,
         store: {
-            [`reply:${C}`]: { at: EVEN - 5 * MIN },
+            [`reply:${C}`]: busyReply(EVEN - 5 * MIN),
             ...tagged(C, 'done', EVEN - 12 * MIN),
         },
     });
@@ -968,7 +979,10 @@ test('a turn that ended with no reply counts as the last one', async ($, on) => 
     const w = parkedWorld(on, [codie()], {
         card: FOUR,
         store: {
-            [`reply:${C}`]: { at: EVEN - 50 * MIN, turnAt: EVEN - 5 * MIN },
+            [`reply:${C}`]: {
+                ...busyReply(EVEN - 50 * MIN),
+                turnAt: EVEN - 5 * MIN,
+            },
         },
     });
     expect([await parked($, w, 4), (await pass($, w, 2), w.wakes())]).toEqual([
@@ -992,7 +1006,7 @@ for (const [why, member, store, wakes] of [
         },
         1,
     ],
-    ['a builder', codie({ ago: 29 }), {}, 0],
+    ['a builder', codie({ ago: 29 }), busy(codie({ ago: 29 })), 0],
 ] as const)
     test(`herdr's row at 60 min: ${why} idle 31 min wakes ${wakes}`, async ($, on) => {
         const w = parkedWorld(on, [member], {
@@ -1094,7 +1108,7 @@ for (const [why, over, at, handoffs] of [
         const w = parkedWorld(on, [codie(over)], {
             card: FOUR,
             handoffs: [...handoffs],
-            store: refused(C, at),
+            store: { ...busy(codie(over)), ...refused(C, at) },
         });
         expect(await parked($, w, 5)).toEqual([]);
     });
@@ -1104,7 +1118,7 @@ test('a peek that failed is tried at the next poll', async ($, on) => {
         card: FOUR,
         handoffs: ['mods-9'],
         peeksDown: 1,
-        store: refused(C),
+        store: { ...busy(codie(AT)), ...refused(C) },
     });
     expect([await parked($, w, 2), (await pass($, w, 1), w.wakes())]).toEqual([
         [],
@@ -1116,7 +1130,7 @@ test('a peek that reads several handoffs is tried at the next poll', async ($, o
     const w = parkedWorld(on, [codie(AT)], {
         card: FOUR,
         peekSays: 'several pending handoffs match',
-        store: refused(C),
+        store: { ...busy(codie(AT)), ...refused(C) },
     });
     await parked($, w, 2);
     w.handoffs.push('mods-9');
@@ -1150,7 +1164,10 @@ test('a refresh that dropped its slug is compacting, no stuck wind', async ($, o
     const w = parkedWorld(on, [codie(AT)], {
         card: FOUR,
         handoffs: ['mods-9'],
-        store: { [`wind:${C}`]: { at: EVEN - MIN, state: 'refreshing' } },
+        store: {
+            ...busy(codie(AT)),
+            [`wind:${C}`]: { at: EVEN - MIN, state: 'refreshing' },
+        },
     });
     expect(await parked($, w, 5)).toEqual([]);
 });
@@ -1159,7 +1176,11 @@ test('second wind switched off, a stuck one wakes nobody', async ($, on) => {
     const w = parkedWorld(on, [codie(AT)], {
         card: FOUR,
         handoffs: ['mods-9'],
-        store: { ...refused(C), shown: { 'stash.second-wind': false } },
+        store: {
+            ...busy(codie(AT)),
+            ...refused(C),
+            shown: { 'stash.second-wind': false },
+        },
     });
     expect(await parked($, w, 5)).toEqual([]);
 });

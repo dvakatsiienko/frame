@@ -575,6 +575,12 @@ export const laneCard = (over = {}) => ({
     ...over,
 });
 
+// a reply that ended on a background task up: it names no 🔭 wait, and the member is no quiet one to the parked wake
+export const busyReply = (at: number) => ({
+    at,
+    tasks: [{ description: 'a build', id: 't', type: 'monitor' }],
+});
+
 // a one-minute wait: three waits are 3 min, so a row's clock stays short of its 5 s budget at load
 export function silentWorld(
     on: On,
@@ -599,5 +605,26 @@ export function silentWorld(
         peer,
     });
     w.store.set('quiet-wait', wait);
+    return { ...w, spoke };
+}
+
+// silentWorld whose codie's last reply ended on a task up, so the parked wake takes it for no quiet builder: a word of its
+// own moves the reply with it
+export function busyWorld(
+    on: On,
+    over: Parameters<typeof silentWorld>[1] = {},
+) {
+    const w = silentWorld(on, over);
+    const reply = `reply:${over.peer?.sessionId ?? CODIE_SID}`;
+    w.store.set(reply, busyReply(w.spoke.at));
+    const spoke = {
+        get at() {
+            return w.spoke.at;
+        },
+        set at(at: number) {
+            w.spoke.at = at;
+            w.store.set(reply, busyReply(at));
+        },
+    };
     return { ...w, spoke };
 }

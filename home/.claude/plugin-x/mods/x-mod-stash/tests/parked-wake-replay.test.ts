@@ -1,5 +1,6 @@
 import {
     WORKING,
+    busy,
     codie,
     parked,
     parkedWorld,
@@ -57,6 +58,7 @@ test('16:18, the mods card near its end, FRM-658 signed and not dispatched: one 
         {
             card: steps('FRM-596', 'FRM-596', 'FRM-658'),
             now: at(16, 18),
+            store: busy({ ...modsCodie, at: at(16, 18) }),
             tickets: { 'FRM-658': { labels: ['agent', 'signed'] } },
         },
     );
@@ -161,6 +163,7 @@ for (const [why, member, over] of [
         const w = parkedWorld(on, [member], {
             card: HUNT,
             now: at(18, 0),
+            store: busy(member, at(18, 0)),
             ...over,
         });
         expect(await parked($, w, 7)).toEqual([]);
