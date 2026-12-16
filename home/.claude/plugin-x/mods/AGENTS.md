@@ -4,6 +4,8 @@ the x marketplace lists x-mod-stash, the one worth sharing; the others stay loca
 
 load `x:guide-code` and `x:guide-typescript` before the first edit.
 
+these mods are the backend of a full stack whose frontend is herdr's mods (`~/frame/home/.config/herdr-app/mods/AGENTS.md`): a change to a shelf file a herdr mod reads changes their contract, so its herdr reader moves in the same chunk.
+
 ## the doors
 
 - a mod runs from source: `CLAUDE_CODE_PLUGIN_DIRS` in `~/.claude/settings.json` `env` names each mod folder, so a save reloads it at the end of the turn, no bump, no `/reload-plugins`; the installed `<mod>@x` stays disabled. a new mod joins that list. proof: `claude -p --debug-file <f> ok` prints `hooks module <mod>@inline loaded`; the env reaches only sessions started after the edit

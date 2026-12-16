@@ -7,6 +7,7 @@ read first, in order:
 - `~/frame/AGENTS.md` § the boundary: what is built here, what is a cc mod's, what is an `x` verb
 - `~/.config/herdr-app/AGENTS.md`: herdr's own guide, whole once; its `.d.ts` files are the api's truth
 - the skills `x:herdr-customize` and `x:herdr`, then `x:guide-code` and `x:guide-ui-ux` before the first edit
+- herdr mods are the frontend, the cc mods (`~/frame/home/.claude/plugin-x/mods/`) the backend, the shelf files between them the contract: a chunk that draws or presses what a cc mod writes reads that mod's `FTR.md` and its source first, and its herdr FTR line names the cc mod line it draws (dima, 2026-12-16)
 
 ## what he wants in every chunk
 
