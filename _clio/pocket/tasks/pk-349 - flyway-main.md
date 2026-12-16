@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-16T11:28:29Z'
+updated_date: '2026-12-16T11:44:38Z'
 labels:
   - s
   - clio-main
@@ -113,4 +113,10 @@ PK-349:W2931 (2026-12-16 13:23, dima) beside the regular retro, focus it on tild
 PK-349:W2932 (2026-12-16 13:23, dima) ❓ are those fixes universal: will they work, help and break nothing if tilde goes away, or do they only work with tilde present?
 PK-349:W2933 (2026-12-16 13:23, dima) ❓ I assume the tails plan is mostly done by you (mechanical)?
 PK-349:W2934 (2026-12-16 13:23, dima) proceed with everything you can, stop only when I'm needed, and tell me when done; then I drop other chore asks on you.
+
+13:44 the 13:44 notes:
+PK-349:W2935 (2026-12-16 13:44, dima) on the starting-context baseline false alarm: then ok, fix it.
+PK-349:W2936 (2026-12-16 13:44, dima) ❓ we already processed that cc update's details, yesterday I think: how do we avoid duplicate action items on watched items?
+PK-349:W2937 (2026-12-16 13:44, dima) ❓ on the herdr redesign's nine misses, all from checks run off my real window: how would you fix this? propose.
+PK-349:W2938 (2026-12-16 13:44, dima) ❓ on the 3-minute stall alarm: from what I recall, yesterday you also fixed this with a habit steer; do both fixes sit well together?
 <!-- SECTION:NOTES:END -->
