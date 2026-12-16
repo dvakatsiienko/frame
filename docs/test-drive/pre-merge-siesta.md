@@ -286,3 +286,4 @@ Ticket: none
 - 2026-12-10 · siesta 13:02, medium · 253k tokens · 1 high, 6 medium, 1 low · the high real: y · 7 of 7 acted
 - 2026-12-10 18:02, main, the checkpoint-5 read, medium · 94k tokens · 1 high, 2 medium, 1 low · the high real: y (an ask open in the designer's thread) · 3 of 3 acted
 - 2026-12-16 14:28, main, the tails boot batch, medium · 80k tokens · 0 high, 2 medium, 3 low · no high · 2 of 2 acted
+- 2026-12-16 15:39, main, the fl and orbit-push batch, medium on the api credit (/opt/homebrew/bin/zsh.72) · tokens not reported · 0 high, 4 medium · no high · 3 of 4 acted, 1 wrong (questions it read as unanswered were answered)
