@@ -4,7 +4,7 @@ title: 'orbit: an ask wakes the one who waits on it (his «for now, keep it»)'
 status: open
 assignee: []
 created_date: '2026-12-15T11:25:27Z'
-updated_date: '2026-12-16T13:03:37Z'
+updated_date: '2026-12-16T13:19:15Z'
 labels:
   - s
 dependencies: []
@@ -34,4 +34,7 @@ PK-500:W12 (2026-12-16 15:01, dima): borrow from baseball: a message ticked in t
 PK-500:W13 (2026-12-16 15:01, dima): the naming has three layers: the underlying code names, the keywords for message states, and the emoji; I like the pizza, bell and smiley, but with new code names, propose a top 7 emoji set that reflects them.
 PK-500:W14 (2026-12-16 15:01, dima): ❓ the states I see: push(ed) 🛎️, pitch(ed) 🍕, catch(ed) 😋; is that all of them, or do I miss one?
 PK-500:W15 (2026-12-16 15:01, dima): ❓ how does baseball work, in short: its point, the roles, what the person with the bat is called.
+
+PK-500:W16 (2026-12-16 15:10, dima): the 🛎️ bell is «ready», the default state: nothing pitched and nothing pushed, but ready to either push or pitch.
+PK-500:W17 (2026-12-16 15:10, dima): I am almost okay with the new words, but I do not like «caught»: it sounds like coughing, like a fish bone in the throat; ❓ can it be named differently, can we use «catch» instead of «caught»?
 <!-- SECTION:NOTES:END -->
