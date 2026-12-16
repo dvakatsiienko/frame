@@ -26,7 +26,8 @@ read by the lane's coordinator: clio, and tilde (🪼, FRM-368). tilde reads thi
 - every steer to a member also lands in the lane plan's `## not greenlit` that turn; a steer that changes the how lands in the spec too → [briefing.md](briefing.md)
 - a wish of dima's mid-lane goes into the ticket as a wish line first, never a bare message to the member → clio only: `clio:shape-lane-dispatch` § 6
 - a signed chunk from a milestone the lane walks joins the running lane as a new spec section, steered by one message → clio only: `clio:shape-lane-dispatch` § 6
-- relay a steer whole and name its source → [briefing.md](briefing.md)
+- relay a steer whole and name its source → [briefing.md](briefing.md); a relayed shot goes by its file path, every mark on it named
+- a lesson said as «from now on» lands in its file the turn it is said, its path in the reply, never in chat alone
 - a member that did not start under this coordinator is checked against who started it before anyone moves → [SKILL.md](SKILL.md) § pick-ups
 - a wind order to a member says «context reset, keep working» → [watching.md](watching.md) § lifetime and stopping
 
