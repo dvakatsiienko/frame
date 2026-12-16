@@ -29,6 +29,9 @@ dima's values are standing rules here (PRODUCT.md § the values quotes them). a 
 
 - grade the look by taste, from the shot: a UI you would not want to use fails, with what is off in one line
 - check each rule above beside the exit lines
+- a rendered claim is proven only on a shot of his real window in his live theme, never a plain ground or a mock; a relayed shot goes by its file path, every mark on it named; the probe kit clicks only tabs it opened
+
+<!-- 15 Dec: nine misses dima caught himself, all checked off his real window (a caret arrow lost in a relay, dark theme shot on a plain ground, the probe clicking his live tab); his o9 tick, 16 Dec. -->
 
 ## the loop after every change
 
