@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-16T11:21:03Z'
+updated_date: '2026-12-16T11:28:29Z'
 labels:
   - s
   - clio-main
@@ -105,4 +105,12 @@ PK-349:W2928 (2026-12-16 13:17, dima) let's solve your tails: a boot focused on 
 
 13:21 the 13:17 groom again, W2927 on its own line so the checks read it:
 PK-349:W2927 (2026-12-16 13:17, dima) no lanes yet; maybe later today, or not at all.
+
+13:28 the 13:23 notes on the boot board:
+PK-349:W2929 (2026-12-16 13:23, dima) ❓ on «reset clio's starting-context baseline after the cc update»: what is it, and why?
+PK-349:W2930 (2026-12-16 13:23, dima) yes, let's do the retro over yesterday.
+PK-349:W2931 (2026-12-16 13:23, dima) beside the regular retro, focus it on tilde, on how the itrout redesign went (its misses), and on the few coordination misses (lane hangs) we planned fixes for.
+PK-349:W2932 (2026-12-16 13:23, dima) ❓ are those fixes universal: will they work, help and break nothing if tilde goes away, or do they only work with tilde present?
+PK-349:W2933 (2026-12-16 13:23, dima) ❓ I assume the tails plan is mostly done by you (mechanical)?
+PK-349:W2934 (2026-12-16 13:23, dima) proceed with everything you can, stop only when I'm needed, and tell me when done; then I drop other chore asks on you.
 <!-- SECTION:NOTES:END -->
