@@ -32,7 +32,7 @@ write the day's post: `_clio/gazette/YYYY-MM-DD-<short-slug>.md`.
 - fleet voice. only facts that changed something; a fact links its ticket, never restates the
   body; dates absolute, never «today».
 - dedup: read the previous post before writing.
-- every post ends with a `## trail` section: three bullets, `shipped:` / `open:` / `state:`, one line each — the only part that stays resident. after writing, run `_clio/.claude/hooks/gazette-trail.sh` (from the frame root): it regenerates `gazette/_trail.md`, which the memory barrel imports into every clio boot
+- every post ends with a `## trail` section: three bullets, `shipped:` / `open:` / `state:`, one line each. after writing, run `_clio/.claude/hooks/gazette-trail.sh` (from the frame root): it regenerates `gazette/_trail.md`, read on demand, never at boot
 
 ## phase 2 — the wire (gated)
 
