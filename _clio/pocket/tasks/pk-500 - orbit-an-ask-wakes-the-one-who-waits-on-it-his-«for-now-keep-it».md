@@ -4,7 +4,7 @@ title: 'orbit: an ask wakes the one who waits on it (his «for now, keep it»)'
 status: open
 assignee: []
 created_date: '2026-12-15T11:25:27Z'
-updated_date: '2026-12-15T11:25:42Z'
+updated_date: '2026-12-16T12:53:19Z'
 labels:
   - s
 dependencies: []
@@ -17,4 +17,12 @@ ordinal: 102000
 
 <!-- SECTION:NOTES:BEGIN -->
 PK-500:W1 (2026-12-15 13:06, dima): I think look cards should be non-blocking, but this is not a wisp, because everyone was parked by design. orbit asks are slipstreamed by default, which is fine, I want them like this; but in this specific case the ask should wake the one who expected it. it is kind of complicated to fix and design, so I don't want to do this now. let's just keep it like this for now
+
+PK-500:W2 (2026-12-16 14:45, dima): the problem: codie posted me an ask, I replied, but codie was not active then and did not react; the interaction felt unnatural. orbit's slipstream fights with a parked codie: slipstream is orbit's strong side by design, but it expects an active thread, so something should have woken codie to pick up the ask.
+PK-500:W3 (2026-12-16 14:52, dima): push mode should join orbit asks and work the same way as the quill does; on the herdr side the engine should be shared between at least the quill and orbit.
+PK-500:W4 (2026-12-16 14:52, dima): annotations stay slipstream-only until I have a real case for push there.
+PK-500:W5 (2026-12-16 14:52, dima): the quill has push two ways: press and hold the send button with the mouse (a progress bar fills, then it pushes), and enter sends slipstream while cmd+enter pushes.
+PK-500:W6 (2026-12-16 14:52, dima): in orbit, enter ticks (slipstream) and cmd+enter does the replay today; steer the hotkeys: maybe move replay to option+enter, and make enter / cmd+enter behave as in the quill; keep a press-and-hold on the orbit tick button with the left mouse button to push.
+PK-500:W7 (2026-12-16 14:52, dima): the important part is reuse: the push/slipstream functionality is essentially the same in the quill and orbit, so extract it into a reusable part shared by both; the elements themselves should probably be reused too, since they are very similar with some differences.
+PK-500:W8 (2026-12-16 14:52, dima): the quill's send button has a dynamic indicator that shows the hold progress; maybe it can travel to orbit as well (❓ heard «won't be nice to have»: in or out?)
 <!-- SECTION:NOTES:END -->
