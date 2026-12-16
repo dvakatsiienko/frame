@@ -1,10 +1,10 @@
 ---
 id: PK-500
 title: 'orbit: an ask wakes the one who waits on it (his «for now, keep it»)'
-status: open
+status: done
 assignee: []
 created_date: '2026-12-15T11:25:27Z'
-updated_date: '2026-12-16T13:34:05Z'
+updated_date: '2026-12-16T13:41:26Z'
 labels:
   - s
 dependencies: []
@@ -44,4 +44,7 @@ PK-500:W20 (2026-12-16 15:26, dima): 💨, designer drawn, shows on the quill bu
 PK-500:W21 (2026-12-16 15:26, dima): ❓ orbit asks show new highlights that look strange and ugly, like broken backtick formatting: how do they work, is it something unfinished?
 
 PK-500:W22 (2026-12-16 15:33, dima): name the 💨 state plain «midturn»: «inning» is too far from my understanding, it only applies to baseball; or propose a better name yourself.
+
+ticket: FRM-757, FRM-758
+close: 15:41 shaped in three grills, filed as two signed chunks (push on orbit, then the pitcher engine and the rename)
 <!-- SECTION:NOTES:END -->
