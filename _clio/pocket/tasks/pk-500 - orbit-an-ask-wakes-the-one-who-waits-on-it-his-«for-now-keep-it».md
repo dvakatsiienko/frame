@@ -4,7 +4,7 @@ title: 'orbit: an ask wakes the one who waits on it (his «for now, keep it»)'
 status: done
 assignee: []
 created_date: '2026-12-15T11:25:27Z'
-updated_date: '2026-12-16T13:41:40Z'
+updated_date: '2026-12-16T13:41:59Z'
 labels:
   - s
 dependencies: []
@@ -49,4 +49,6 @@ ticket: FRM-757, FRM-758
 close: 15:41 shaped in three grills, filed as two signed chunks (push on orbit, then the pitcher engine and the rename)
 
 close: 15:41 W1–W9, W11–W22 moved to FRM-757 (push) and FRM-758 (the pitcher and the rename); W10 (the fl restart «already running» bug) done in FRM-756, fixed in fl.sh
+
+ticket: FRM-756 (W10 only)
 <!-- SECTION:NOTES:END -->
