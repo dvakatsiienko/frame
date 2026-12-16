@@ -12,8 +12,7 @@ type TurnState = {
     activeAt: number;
     bookkeptAt: number;
     endedAt?: number;
-    // this turn's wrap_up carried an ask, and the Q numbers its orbit adds opened with: the Stop checks read both (FRM-427)
-    gridQs: string[];
+    // this turn's wrap_up carried an ask: the Stop check reads it (FRM-427)
     isBusy: boolean;
     isNudged: boolean;
     isPrimed: boolean;
@@ -30,7 +29,6 @@ const loaded = (): TurnState => ({
     activeAt: 0,
     bookkeptAt: 0,
     endedAt: undefined,
-    gridQs: [],
     isBusy: false,
     isNudged: false,
     isPrimed: false,
@@ -90,7 +88,6 @@ export const markNudged = () => {
 // a stop hook reads the wrap_up marks once: the next stop starts clean
 export const clearWrap = () => {
     state.isWrapAsked = false;
-    state.gridQs = [];
 };
 // the main turn completed: idle at once, its end stamped once the bookkeeping after it is done
 export const endBusy = () => {
@@ -114,7 +111,6 @@ export async function endUserTurn($: EngineInterface) {
 // a turn starts: dima's, a peer's or the mod's own; every per-turn mark resets
 function beginTurn(isUser: boolean, isPing: boolean) {
     Object.assign(state, {
-        gridQs: [],
         isBusy: true,
         isNudged: false,
         isUserTurn: isUser,
@@ -138,10 +134,6 @@ export async function beginQueuedTurn($: EngineInterface) {
 export function countTool() {
     state.turnTools += 1;
     return state.turnTools;
-}
-
-export function addGridQs(...qs: string[]) {
-    state.gridQs.push(...qs);
 }
 
 export async function markActive($: EngineInterface) {

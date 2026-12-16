@@ -25,29 +25,19 @@ import { REPLY, type Reply } from './store-keys.ts';
 import { clearWrap, endUserTurn, turn } from './turn.ts';
 import { STALE_MS, onOneLine } from './util.ts';
 
-// the Stop's two reds, once a turn (FRM-427): a wrap_up ask while an orbit ask is open (PK-227, one home for the next
-// move), and an orbit add opening «Q<n>» whose round the reply never printed as «❓ **Q<n>**» (the 10-25 rider); a --bg
-// session draws no board, so its asks go to its coordinator and neither applies
+// the Stop's red, once a turn (FRM-427): a wrap_up ask while an orbit ask is open (PK-227, one home for the next move);
+// a --bg session draws no board, so its asks go to its coordinator and it never applies. a grill round's «❓ **Q<n>**»
+// is told at the orbit add instead, before the reply, since a Stop red re-prompts and duplicates it (PK-349:W2941)
 export const WRAP_UP_TOOL = 'mcp__ccd_turn__wrap_up';
-export async function stopRed($: EngineInterface, reply: string) {
+export async function stopRed($: EngineInterface) {
     if (!(await partsShown($))('stash.orbit') || (await isBgSelf($)))
         return undefined;
     const open = (await currentOrbit($)).asks.filter(
         (a) => !a.isResolved && isShown(a),
     );
-    // a title inside the bold still printed the round; a false red here makes the model print it twice (PK-351:W54)
-    const lost = turn.gridQs.filter(
-        (n) => !new RegExp(`❓ \\*\\*Q${n}\\b`).test(reply),
-    );
-    const reds = [
-        turn.isWrapAsked && open.length
-            ? `your wrap_up asks dima a question while orbit holds ${open.map((a) => `${a.id} «${onOneLine(a.text)}»`).join(', ')} open: one home for the next move — resolve or follow the orbit ask, or drop the wrap_up ask`
-            : '',
-        lost.length
-            ? `you added ${lost.map((n) => `Q${n}`).join(', ')} to orbit, but the reply never printed ${lost.map((n) => `❓ **Q${n}**`).join(', ')}: a grill's asks go out with their round, so print the round in the reply`
-            : '',
-    ].filter(Boolean);
-    return reds.length ? reds.join('\n') : undefined;
+    return turn.isWrapAsked && open.length
+        ? `your wrap_up asks dima a question while orbit holds ${open.map((a) => `${a.id} «${onOneLine(a.text)}»`).join(', ')} open: one home for the next move — resolve or follow the orbit ask, or drop the wrap_up ask`
+        : undefined;
 }
 // a Stop may still list a task whose own status says it ended: read as the end notice would
 function listedTasks(tasks: readonly BackgroundTask[] | undefined) {
@@ -198,9 +188,7 @@ export async function settleReply(
 ) {
     const r = await next(e);
     await closeBoot($, e.session_id, e.last_assistant_message ?? '');
-    const red = e.stop_hook_active
-        ? undefined
-        : await stopRed($, e.last_assistant_message ?? '');
+    const red = e.stop_hook_active ? undefined : await stopRed($);
     clearWrap();
     // a keep-hot ping's one-character reply never clears what the session waits on; it only stamps the warm cache
     const was = turn.pinged

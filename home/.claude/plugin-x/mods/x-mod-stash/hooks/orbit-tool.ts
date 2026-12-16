@@ -44,7 +44,7 @@ import {
     readNumber,
     turnParts,
 } from './settings-store.ts';
-import { addGridQs, turn } from './turn.ts';
+import { turn } from './turn.ts';
 import { noteAsks } from './turn-log.ts';
 import { STALE_TURNS } from './turn-notes.ts';
 import {
@@ -348,16 +348,18 @@ async function orbitCall(
     });
     if ('deny' in op) return { deny: op.deny };
     await noteAsks($, asked);
-    if (input.op === 'add')
-        addGridQs(
-            ...(Array.isArray(input.asks) ? input.asks : []).flatMap((x) => {
-                const said = (x ?? {}) as { text?: unknown; title?: unknown };
-                const n = pastOpening(oneLine(said.title ?? said.text)).match(
-                    /^Q(\d+)\b/,
-                )?.[1];
-                return n ? [n] : [];
-            }),
-        );
+    // a grill's Q asks go out with their round: told at the add, before the reply is written, so no Stop re-prompt
+    // duplicates the reply (dima, PK-349:W2941–W2942)
+    const gridQs =
+        input.op === 'add' && Array.isArray(input.asks)
+            ? input.asks.flatMap((x) => {
+                  const said = (x ?? {}) as { text?: unknown; title?: unknown };
+                  const n = pastOpening(oneLine(said.title ?? said.text)).match(
+                      /^Q(\d+)\b/,
+                  )?.[1];
+                  return n ? [`❓ **Q${n}**`] : [];
+              })
+            : [];
     const name = isPlan && step !== undefined && (await sessionName($));
     if (name)
         await $.store.set(LANE_STEP + bare(name), {
@@ -369,7 +371,7 @@ async function orbitCall(
         !read.areas.length &&
         (input.op === 'add' || input.area !== undefined);
     return {
-        result: `${op.result}${isUnread ? `; the area list ${AREAS_FILE} could not be read, so the area stands as typed` : ''}`,
+        result: `${op.result}${gridQs.length ? `; a grill round: this reply prints each, its own line led by ${gridQs.join(', ')}, its options on lines below it` : ''}${isUnread ? `; the area list ${AREAS_FILE} could not be read, so the area stands as typed` : ''}`,
     };
 }
 

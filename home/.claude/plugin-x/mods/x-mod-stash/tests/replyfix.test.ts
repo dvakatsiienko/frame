@@ -179,8 +179,8 @@ test('a --bg session passes: its asks go to its coordinator', async ($, on) => {
     expect((await stop($)).block).toBeUndefined();
 });
 
-// the 10-25 rider: a grill's Q asks go out with their round — an add opening «Q<n>» needs «❓ **Q<n>**» in the reply
-test('an orbit add opening «Q2» passes, and a reply lacking «❓ **Q2**» reds the Stop', async ($, on) => {
+// the 10-25 rider: a grill's Q asks go out with their round, told at the add, before the reply (PK-349:W2941–W2942)
+test('an orbit add opening «Q2» tells the reply to print «❓ **Q2**»', async ($, on) => {
     world(on);
     await start($);
     await say($, 'grill me');
@@ -202,13 +202,13 @@ test('an orbit add opening «Q2» passes, and a reply lacking «❓ **Q2**» red
         ],
         op: 'add',
     });
-    expect([r.deny, (await stop($, 'asked in orbit.')).block]).toEqual([
+    expect([r.deny, r.result]).toEqual([
         undefined,
-        expect.stringMatching(/Q2, Q3 .*❓ \*\*Q2\*\*.*❓ \*\*Q3\*\*/s),
+        expect.stringMatching(/❓ \*\*Q2\*\*, ❓ \*\*Q3\*\*/),
     ]);
 });
 
-test('a reply printing «❓ **Q2**» passes the Stop', async ($, on) => {
+test('a reply that lost its round never re-prompts at the Stop', async ($, on) => {
     world(on);
     await start($);
     await say($, 'grill me');
@@ -223,49 +223,7 @@ test('a reply printing «❓ **Q2**» passes the Stop', async ($, on) => {
         ],
         op: 'add',
     });
-    expect(
-        (await stop($, '❓ **Q2** which door?\n- a) state\n- b) file')).block,
-    ).toBeUndefined();
-});
-
-test('a round with its title inside the bold passes the Stop, no reprint', async ($, on) => {
-    world(on);
-    await start($);
-    await say($, 'grill me');
-    await orbit($, {
-        asks: [
-            {
-                area: 'mods',
-                pick: 'a',
-                text: 'Q2 which door for the tick record?',
-                why: 'a test ask',
-            },
-        ],
-        op: 'add',
-    });
-    expect(
-        (await stop($, '❓ **Q2 - which door**: state or file?')).block,
-    ).toBeUndefined();
-});
-
-test('a printed «❓ **Q20**» does not stand in for «Q2»', async ($, on) => {
-    world(on);
-    await start($);
-    await say($, 'grill me');
-    await orbit($, {
-        asks: [
-            {
-                area: 'mods',
-                pick: 'a',
-                text: 'Q2 which door for the tick record?',
-                why: 'a test ask',
-            },
-        ],
-        op: 'add',
-    });
-    expect((await stop($, '❓ **Q20** another question')).block).toMatch(
-        /Q2.*❓ \*\*Q2\*\*/s,
-    );
+    expect((await stop($, 'asked in orbit.')).block).toBeUndefined();
 });
 
 /* the fleet words, bold */
