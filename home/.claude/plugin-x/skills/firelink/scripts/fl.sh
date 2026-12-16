@@ -37,13 +37,14 @@ case $choice in
     pick '  tool' 'g:game:🎮' 'r:recipes:📜' 'p:peek:💾'
     case $choice in
       game)
-        pick '  do' 'r:restart:🔁' 's:start:▶️' 'q:quit:⏹️'
+        pick '  do' 'r:restart:🔁' 'p:play:▶️' 's:stop:⏹️'
         ats=steam:1336490
         case $choice in
-          start) cmd=(highball play $ats) ;;
-          quit) cmd=(highball quit --keep-app) ;;
-          # quit returns before the game's wine process is gone, and a play then meets highball's «already running»
-          restart) cmd=(zsh -c "highball quit --keep-app; for i in {1..60}; do pgrep -qf 'Against the Storm.exe' || break; sleep 0.5; done; highball play $ats") ;;
+          play) cmd=(highball play $ats) ;;
+          stop) cmd=(highball quit --keep-app) ;;
+          # quit returns before the game's wine process is gone, and a play then meets highball's «already running»:
+          # play the moment it is gone, checked every 0.1 s, 30 s at most
+          restart) cmd=(zsh -c "highball quit --keep-app; for i in {1..300}; do pgrep -qf 'Against the Storm.exe' || break; sleep 0.1; done; highball play $ats") ;;
         esac ;;
       recipes)
         pick '  do' 'e:export:📤' 'i:import:📥' 's:status:🔎' 'o:show:📋' 'r:restore:⏪'
