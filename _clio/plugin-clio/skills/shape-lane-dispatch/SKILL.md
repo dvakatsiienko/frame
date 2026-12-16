@@ -57,5 +57,6 @@ an exit line whose check reads shared state (a live session, `~/.local/state`, t
 - **two sealed ahead** (dima, 2026-11-23: «seal two ahead, just in case. if the scope changes, reseal»), since 24 Nov the current and one up front (PK-468:W91); a member behind an unsealed one gets read-only prep that turn, the seal my next act
 - **no unsigned ticket at a halt**: i sign each before it, or it carries his word that its grill waits (FRM-693)
 - **a member that parks after its chunk gets the next signed chunk the same turn**, after `clio:lowtide-peek-chunk` and its gate, or a wait with its date; late evening it goes to orbit first, and a wind-down takes none (his o181 steer, 2026-11-12)
+- **a merge** runs by [references/land.md](references/land.md)
 
 **done** = each picked chunk, a joiner included, has its spec section with sealed exit lines, its `🚀 dispatched` line, a summoned codie (a sixth sense unless his pick said no), and a greenlit lane plan.

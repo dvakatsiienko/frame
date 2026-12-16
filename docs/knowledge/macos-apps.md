@@ -14,6 +14,10 @@ when:
 
 read when adopting, installing or removing a mac app; `rules/fleet-tooling.md` (app removal) points here.
 
+- **app removal, a cask** → `brew uninstall --zap --cask <name>`
+- **app removal, anything else** (app store, dmg, hand-installed) → `mo uninstall` (mole): takes the root-owned bundle and its residue in one pass, where `trash` is refused
+- **archives → keka's bundled binaries**, `/Applications/Keka.app/Contents/MacOS/Keka --cli <bin>` — `7z`, `unar`, `unrar`, `zstd` and friends. macos ships no `unrar` and no 7z at all, so this is the only door to those; plain `zip`/`tar`/`ditto` still handle the ordinary cases
+
 ## brew casks
 
 - `brew install --cask --adopt` is the way to bring a hand-installed app under brew, and it has

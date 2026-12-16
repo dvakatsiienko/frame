@@ -8,8 +8,8 @@ Shared files are Dima's living space.
 
 ## the pocket — clio's local work pool (Backlog.md in `~/frame/_clio/pocket/`)
 
-one `pk-N` task per item (born green by `node script/pocket-add.ts`, moved between priorities by `node script/pocket-move.ts <PK-N> now|next|later`, both picking the band's ordinal; else `backlog task edit|list --plain --sort ordinal`, from a script `BACKLOG_CWD=~/frame/_clio`): status open · claimed · waiting · done, the `ordinal` is the order, a size label xs · s · m; a spec-sized item gets its spec in the target repo's `.scratch/`.
-**a note is appended, never replaced**: `backlog task edit <id> --append-notes "…"`, its clock `$(date +%H:%M)` in the command; `pocket-check` reds a note line lost since HEAD, and the pocket hook commits every pocket write in the background, so HEAD is the last write (dima's o37).
+one `pk-N` task per item, born by `node script/pocket-add.ts`, its `ordinal` the order; the commands, statuses and note syntax: `clio:boot` `references/pocket.md`.
+**a note is appended, never replaced**: `pocket-check` reds a note line lost since HEAD (dima's o37).
 <!-- failure: a `--notes` close replaced PK-90's and PK-141's notes, dima's quoted steers (memory-sweep log, wishkeeper siesta rounds 7–13); `--notes` replaces every note -->
 
 **what the pocket is for** (dima, 2026-10-25, W219–W237): clio's by-hand stash for quick iteration, pulled from first — the inbox parse lands every item here before any resolution, and the main lane's current scope lives here when no linear ticket owns it (one or more related items, no length cap); clio's own open questions and shapeless ideas may stay too. everything planned for any time that is not the main lane's current progress lives in linear; nothing ever moves from linear to the pocket. side-lane chunks never enter it. «unload the pocket first, always, so it stays as empty as possible» (his board note).
@@ -19,15 +19,15 @@ one `pk-N` task per item (born green by `node script/pocket-add.ts`, moved betwe
 - the freebie pre-check: moving an item to linear is never its solve, only a postponement (dima, 2026-10-10), so the freebie test (`craft-pm` § the freebie rule) runs first: a pass is solved that turn with no pocket item, the commit and the reply its record (dima, 2026-10-23, o156; an inbox drop still gets its item at the parse)
 - an ask of his born anywhere — a grill, a sweep plan, a log or test-drive line — gets a home, never with that line as its only one
 **promotion is one-way**: an item that needs a sign or codie moves to linear and dies here with `ticket: FRM-N` and a `close:` line. a wait on a lane, a window or a date is linear's, never a pocket `waiting` or `parked` item; a pocket wait ends today or tomorrow.
-**staleness, by hand** (W223, W224): every 3 days the boot lists the items untouched for 2 days; each is revalidated by hand — still main lane, or out to linear; a stayer carries `kept: <date> — <why>`, and an item carrying his words is asked at the halt. a done item is set `done` the turn it closes and filed by the halt (`backlog task archive`) after the day's gazette carries it — no stale state. `pocket-check` reds every breach and runs on every status move (`onStatusChange`, a notification when red); a red pocket runs before the main lane.
+**staleness, by hand** (W223, W224): every 3 days the boot lists the items untouched for 2 days, each revalidated by hand (`references/pocket.md`); an item carrying his words is asked at the halt; a red pocket runs before the main lane.
 
-**an item that gets a ticket carries a `ticket: FRM-N` line**; `pocket-check` (the boot runs it) reds any open item carrying one, unless a `held: <date> — FRM-N <step>` line dated within 3 days names its own ticket and the step it waits for (dima o80; `kept:` is only a stale item that stays); a closed ticket reds it all the same (dima, 2026-10-09, after pk-44 stayed open behind a closed FRM-371: «keep your pocket up to date»).
+**an item that gets a ticket carries a `ticket: FRM-N` line**, and `pocket-check` reds it while open, unless a fresh `held:` line names the step it waits for (`references/pocket.md`); a closed ticket reds it all the same (dima, 2026-10-09: «keep your pocket up to date»).
 
 ## the flyway — a clio lane's live plan
 
 - one pocket item per thread, always live: `flyway: main` + `clio-main`, `flyway: wing 2` + `clio-wing-2`; none yet: `node script/pocket-add.ts "flyway: wing 2" --wing 2`
 - order: open lines (most important first; one that needs him ends `— with: dima`), then ⏳ near (`— waits for: <one thing>`), then 📅 dated (`— on: YYYY-MM-DD`, by date), then 🦥 (`— later: dima <time>`); a cleared wait moves up
-- a finished line leaves the turn it ticks: `node script/flyway-done.ts <PK> <fN>`, its note to `pocket/archive/notes/`, where a hook sweeps every older note; a line joins by `--add '<line>'`, a stray order by `--sort`; the pass: `clio:lowtide-flyway-sync`
+- a finished line leaves in the same step as its solve, before the reply that says so, never at a siesta or a handoff (dima, 2026-12-11: «always cleaned up immediately … never postponed»): `node script/flyway-done.ts <PK> <fN>`, its note to `pocket/archive/notes/`, where a hook sweeps every older note; a line joins by `--add '<line>'`, a stray order by `--sort`; the pass: `clio:lowtide-flyway-sync`
 - **a line reads in one glance** (dima, 2026-11-12: «make flyway more readable for me»): ≤120 chars, subject first, one outcome, the detail in the item's notes; a dima wait ends `— waits for: dima oN`; chores go to a wing's flyway. pocket-check reds the breaks each prompt
 - a parked wing's flyway waits for the next wing of its number; dima may flip its number
 - an action that folds an item into another area reads every flyway for its id and yanks the line that turn (dima, 2026-11-07: «sanity check across flyways, yank it out of flyway plan so no confusions»); `pocket-check` reds a PK id left behind
