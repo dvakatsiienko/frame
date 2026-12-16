@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-16T11:19:07Z'
+updated_date: '2026-12-16T11:21:03Z'
 labels:
   - s
   - clio-main
@@ -102,4 +102,7 @@ PK-349:W2926 (2026-12-13 14:10, dima): ❓ the credit runner script sits outside
 
 13:19 PK-349:W2927 (2026-12-16 13:17, dima) no lanes yet; maybe later today, or not at all.
 PK-349:W2928 (2026-12-16 13:17, dima) let's solve your tails: a boot focused on tails solving, the lane paused for now.
+
+13:21 the 13:17 groom again, W2927 on its own line so the checks read it:
+PK-349:W2927 (2026-12-16 13:17, dima) no lanes yet; maybe later today, or not at all.
 <!-- SECTION:NOTES:END -->
