@@ -13,7 +13,7 @@ const RUN_TIMEOUT_MS = 60_000;
 // x linear list caps at 50 and has no page flag, so the pages come through the raw graphql door
 const QUERY = `query ($after: String, $teams: [String!], $states: [String!]) {
   issues(first: 100, after: $after, filter: {team: {key: {in: $teams}}, state: {name: {in: $states}}}) {
-    nodes { identifier title description state { name } labels { nodes { name } } }
+    nodes { identifier title description state { name } labels { nodes { name } } inverseRelations { nodes { type issue { state { type } } } } }
     pageInfo { hasNextPage endCursor }
   }
 }`;
@@ -23,6 +23,7 @@ export function unsignedTickets(tickets: Ticket[]) {
         (t) =>
             STATES.includes(t.state) &&
             !t.labels.some((label) => SKIPPED_LABELS.includes(label)) &&
+            !t.isBlocked &&
             !isSigned(t.description),
     );
     // a mark holds only while the ticket waits in Todo: one that started work unsigned is red
@@ -57,6 +58,12 @@ function fetchOpenTickets() {
             tickets.push({
                 description: n.description ?? '',
                 id: n.identifier,
+                // a ticket another open ticket blocks waits on it, its wait seen from outside (dima, 16 Dec)
+                isBlocked: n.inverseRelations.nodes.some(
+                    (r) =>
+                        r.type === 'blocks' &&
+                        !['completed', 'canceled'].includes(r.issue.state.type),
+                ),
                 labels: n.labels.nodes.map((label) => label.name),
                 state: n.state.name,
                 title: n.title,
@@ -92,6 +99,7 @@ if (import.meta.main) {
 export type Ticket = {
     description: string;
     id: string;
+    isBlocked?: boolean;
     labels: string[];
     state: string;
     title: string;
@@ -103,6 +111,12 @@ type Reply = {
             nodes: {
                 description: string | null;
                 identifier: string;
+                inverseRelations: {
+                    nodes: {
+                        issue: { state: { type: string } };
+                        type: string;
+                    }[];
+                };
                 labels: { nodes: { name: string }[] };
                 state: { name: string };
                 title: string;

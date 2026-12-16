@@ -28,6 +28,12 @@ describe('unsignedTickets', () => {
         ).toEqual([]);
     });
 
+    test('a ticket an open ticket blocks waits, never red', () => {
+        expect(
+            redIds([ticket('BYT-1', '## wish', { isBlocked: true })]),
+        ).toEqual([]);
+    });
+
     test('a body with no signed block, or a sign line outside it, is red', () => {
         const outside =
             '✍️ signed 2026-11-23\n\n## signed\n\nnothing yet\n\n## out\n\n✍️ signed 2026-11-23';

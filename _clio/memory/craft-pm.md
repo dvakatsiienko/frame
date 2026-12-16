@@ -52,6 +52,15 @@ comparison brief).
 - **a grill runs through shape-idea**: the rule and every grill habit live in `clio:shape-idea` `references/grill.md`
 - **a wish herdr can't do yet folds into FRM-655 unasked** (dima, 2026-11-19: «you auto fold there, without me asking»): its W-line under the upstream issue's section, the issue watched; a doable half gets its own ticket
 
+## the shelf states — snoozed and someday (dima, 2026-12-16)
+
+two layers past a live ticket, each a state, never only a linear label: a pocket item and a flyway line take them too.
+
+- **🥥 snoozed**: alive and relevant, but he has no capacity for it now; first to wake when he has time. its why: «you keep pulling out tickets that I don't have the capacity or time to solve right now … I keep repeating that it is not the right time»
+- **someday**: further out than snoozed, less relevant, closer to dropped; woken only once no snoozed is left
+- a lowtide, a strays hunt or a «what's next» list never offers either; he unsnoozes, never me
+- a wait on another ticket is a `blocks` relation, seen from outside, never a line read only inside the body («the postpone line will be visible only if you read the ticket»)
+
 ## milestones first — initiatives → 🎑 milestones → our flow
 
 dima, 2026-10-22 (PK-103): «keep milestones as a first resident of your flows.» the pm's order for him and clio; a lane's order is its `lane-plan.md`.

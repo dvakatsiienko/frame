@@ -26,6 +26,14 @@ describe('the cli', () => {
                 { state: 'open', text: 'a gap' },
             ],
         });
+        const day = new Date().toLocaleDateString('sv-SE');
+        const log = readFileSync(
+            join(home, `.claude/shelf/flawlog/${day}-siesta.md`),
+            'utf8',
+        );
+        expect(log).toMatch(
+            /#wishkeeper-caught a hole\n.*#wishkeeper-caught a gap\n/,
+        );
         run(home, ['high', '2', 'parked', 'FRM-9 holds it']);
         expect(siesta(home).highs[1]).toEqual({
             state: 'parked',

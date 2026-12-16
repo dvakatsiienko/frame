@@ -545,6 +545,25 @@ function recordedMain(home: string, sessionId: string) {
     return !recorded || recorded === sessionId ? MAIN : undefined;
 }
 
+// a card's highs reach the day's flawlog, so the halt's flush sees what the siestas caught (dima's o3, 16 Dec)
+function logHighsToFlawlog(home: string, highs: string[]) {
+    if (!highs.length) return;
+    const dir = path.join(home, '.claude/shelf/flawlog');
+    const day = new Date().toLocaleDateString('sv-SE');
+    const today = existsSync(dir)
+        ? readdirSync(dir)
+              .filter((f) => f.startsWith(day) && f.endsWith('.md'))
+              .sort()
+        : [];
+    const file = path.join(dir, today.at(-1) ?? `${day}-siesta.md`);
+    mkdirSync(dir, { recursive: true });
+    const clock = new Date().toTimeString().slice(0, 5);
+    appendFileSync(
+        file,
+        highs.map((h) => `- ${clock} #wishkeeper-caught ${h}\n`).join(''),
+    );
+}
+
 function threadDir(home: string, thread: Thread) {
     return path.join(stateDir(home), thread.dir);
 }
@@ -687,6 +706,7 @@ function door(home: string, [verb, ...args]: string[]) {
             state.card_printed = true;
             state.card_at = new Date().toISOString();
             state.highs = args.map((text) => ({ state: 'open', text }));
+            logHighsToFlawlog(home, args);
             break;
         case 'high': {
             const [n = '', mark = '', ...why] = args;
