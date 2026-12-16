@@ -42,6 +42,22 @@ describe('stampBody', () => {
         expect(seen).toEqual([above]);
     });
 
+    test('a stamp lands inside the block when a closing word follows it', () => {
+        const head = 'body\n\n## signed\n✍️ signed 2026-11-01 · body aaaaaaaa\n';
+        const tail = '\n## closing word\n\nshipped\n';
+        expect(
+            stampBody(
+                `${head}${tail}`,
+                'changed',
+                'a typo',
+                '2026-12-16',
+                hashOf,
+            ),
+        ).toBe(
+            `${head}✏️ changed 2026-12-16 — a typo, no re-sign: tiny · body ${hashOf('body\n\n')}\n${tail}`,
+        );
+    });
+
     test('a tiny change names itself no re-sign', () => {
         expect(
             stampBody(

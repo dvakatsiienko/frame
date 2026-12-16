@@ -48,10 +48,14 @@ export function stampBody(
             : kind === 're-signed'
               ? `✍️ re-signed ${today} — ${what} · body ${hash}`
               : `✏️ changed ${today} — ${what}${/re-sign/.test(what) ? '' : ', no re-sign: tiny'} · body ${hash}`;
-    const signed = body.includes(`\n${HEADING}`)
-        ? body.slice(above.length).trimEnd()
-        : `${HEADING}\n`;
-    return `${above}${signed}\n${line}\n`;
+    if (!body.includes(`\n${HEADING}`)) {
+        return `${above}${HEADING}\n\n${line}\n`;
+    }
+    const rest = body.slice(above.length);
+    // a section after the block (a closing word) stays after it: the stamp joins the block's own lines
+    const next = rest.indexOf('\n## ', HEADING.length);
+    if (next === -1) return `${above}${rest.trimEnd()}\n${line}\n`;
+    return `${above}${rest.slice(0, next).trimEnd()}\n${line}\n${rest.slice(next)}`;
 }
 
 function main([id, kind, what = ''] = process.argv.slice(2)) {
