@@ -21,6 +21,7 @@
         "wispr:add": "bun ./script/wispr-add.ts",
         "x-changedetector:watch-add": "bun ./schedule/jobs/x-changedetector/watch-add.ts",
         "x-changedetector:watch-remove": "bun ./schedule/jobs/x-changedetector/watch-remove.ts",
+        "x-changedetector:watch-viewed": "bun ./schedule/jobs/x-changedetector/watch-viewed.ts",
         "github:agent-token": "bun ./script/github-agent-token.ts",
         "commit:agent-trailer": "bun ./script/commit-agent-trailer.ts",
         "autoclean-screenshots:build": "mkdir -p ./schedule/jobs/x-autoclean-screenshots/bin && swiftc -O ./schedule/jobs/x-autoclean-screenshots/main.swift -o ./schedule/jobs/x-autoclean-screenshots/bin/x-autoclean-screenshots && ./script/lib/sign.sh ./schedule/jobs/x-autoclean-screenshots/bin/x-autoclean-screenshots",
