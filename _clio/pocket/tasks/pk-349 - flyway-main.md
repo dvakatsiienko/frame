@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-15T14:33:49Z'
+updated_date: '2026-12-16T11:19:07Z'
 labels:
   - s
   - clio-main
@@ -99,4 +99,7 @@ PK-349:W2926 (2026-12-13 14:10, dima): ❓ the credit runner script sits outside
 17:36 — f276 adds: trash script/skill-memory-sync-mirror.ts and its package.json line (his 17:36 «delete it»; its only reader was memory-update); keep script/lib/memory-sync-mirror.ts, memory-sync:copy reads it
 
 16:30 f268 dropped on dima's 16:30 word: siesta is fine as it is; the 2 h wishkeeper reminder stays a line in clio:siesta § when, no gate code
+
+13:19 PK-349:W2927 (2026-12-16 13:17, dima) no lanes yet; maybe later today, or not at all.
+PK-349:W2928 (2026-12-16 13:17, dima) let's solve your tails: a boot focused on tails solving, the lane paused for now.
 <!-- SECTION:NOTES:END -->
