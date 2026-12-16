@@ -37,10 +37,10 @@ case $choice in
     pick '  tool' 'g:game:🎮' 'r:recipes:📜' 'p:peek:💾'
     case $choice in
       game)
-        pick '  do' 'r:restart:🔁' 'p:play:▶️' 's:stop:⏹️'
+        pick '  do' 'r:restart:🔁' 's:start:▶️' 't:stop:⏹️'
         ats=steam:1336490
         case $choice in
-          play) cmd=(highball play $ats) ;;
+          start) cmd=(highball play $ats) ;;
           stop) cmd=(highball quit --keep-app) ;;
           # highball's own running.json lists the game for a moment after its process dies, and a play then meets
           # «already running»: play the moment both are clear, checked every 0.1 s, 30 s at most
@@ -52,9 +52,9 @@ case $choice in
       peek) cmd=($here/fl-ats-peek-save.sh) ;;
     esac ;;
   vm)
-    pick '  do' 'p:play:🎮' 'u:update:⬆️'
+    pick '  do' 's:start:🎮' 'u:update:⬆️'
     case $choice in
-      play) cmd=($here/fl-steamac-play.sh) ;;
+      start) cmd=($here/fl-steamac-play.sh) ;;
       update) cmd=($here/fl-steamac-update.sh) ;;
     esac ;;
 esac
