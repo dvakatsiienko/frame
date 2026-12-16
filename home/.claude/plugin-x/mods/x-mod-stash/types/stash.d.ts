@@ -94,13 +94,7 @@ export type StashMember = {
 // 📊 one row of the turn log (FRM-639), `~/.claude/shelf/events/<day>/<sid>.<start>.json`: a closed list of words and
 // numbers, never a prompt, a tool argument, a path or an ask title
 export type TurnStarter =
-    | 'typed'
-    | 'member'
-    | 'task'
-    | 'schedule'
-    | 'summon'
-    | 'mod'
-    | 'unknown';
+    'typed' | 'member' | 'task' | 'schedule' | 'summon' | 'mod' | 'unknown';
 // what the mod's own prompt was for
 export type TurnModReason =
     | 'keep-hot'

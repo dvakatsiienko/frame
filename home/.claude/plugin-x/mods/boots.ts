@@ -482,8 +482,7 @@ if (import.meta.main) {
 // biome-ignore lint/suspicious/noExplicitAny: a parsed node's fields depend on its type
 type Node = any;
 type Count =
-    | { boots: number; why?: undefined }
-    | { boots?: undefined; why: string };
+    { boots: number; why?: undefined } | { boots?: undefined; why: string };
 type Cap = { cpu: string; suite: string; tick?: string };
 type Pin = { hash?: string; tick?: string };
 type Row = { boots: number; file: string; mod: string; tick?: string };
