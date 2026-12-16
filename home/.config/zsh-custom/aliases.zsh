@@ -139,5 +139,12 @@ alias pk='BACKLOG_CWD=~/frame/_clio backlog'   # clio's pocket (Backlog.md): pk 
 alias duet-mac-door='~/frame/_clio/script/duet-mac-door.sh'   # Duet's mac door: tailscaled + Desktop Commander behind a key, started in rex tabs when down
 
 # games
-alias fl-ats-peek-save='~/frame/home/.claude/plugin-x/skills/firelink/scripts/fl-ats-peek-save.sh'  # against the storm: last autosave, clock + in-game time
-alias fl-ats-recipes='~/frame/home/.claude/plugin-x/skills/firelink/scripts/fl-ats-recipes.py'  # against the storm: carry recipe inputs + priorities map to map (export, import, show, restore)
+# fl — the game tools, one key each like smn: `fl` asks, `fl a r i` or `fl ats recipes import` runs straight; a line the wizard built joins history, so ↑ enter repeats it
+fl() {
+  local f=$(mktemp "${TMPDIR:-/tmp}/fl.XXXX")
+  FL_LINE_FILE=$f ~/frame/home/.claude/plugin-x/skills/firelink/scripts/fl.sh "$@"
+  local rc=$?
+  [[ -s $f ]] && print -s -- "$(<$f)"
+  command rm -f -- "$f"
+  return $rc
+}
