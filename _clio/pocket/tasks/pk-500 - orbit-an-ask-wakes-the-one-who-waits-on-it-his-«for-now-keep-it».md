@@ -4,7 +4,7 @@ title: 'orbit: an ask wakes the one who waits on it (his «for now, keep it»)'
 status: open
 assignee: []
 created_date: '2026-12-15T11:25:27Z'
-updated_date: '2026-12-16T13:28:15Z'
+updated_date: '2026-12-16T13:34:05Z'
 labels:
   - s
 dependencies: []
@@ -42,4 +42,6 @@ PK-500:W18 (2026-12-16 15:26, dima): the states: 🛎️ ready (nothing pitched 
 PK-500:W19 (2026-12-16 15:26, dima): keep «catch», not «caught»: it sounds better and is shorter, so I can say «the message you caught» or tell that a message I pitched was caught.
 PK-500:W20 (2026-12-16 15:26, dima): 💨, designer drawn, shows on the quill button while you are mid-turn; it has no function, it only says the thread is mid-turn; it should go to orbit too, so in a set of asks from different threads the idle ones show 🛎️ and the active ones 💨; ❓ what is a good official name for this state, to match the set?
 PK-500:W21 (2026-12-16 15:26, dima): ❓ orbit asks show new highlights that look strange and ugly, like broken backtick formatting: how do they work, is it something unfinished?
+
+PK-500:W22 (2026-12-16 15:33, dima): name the 💨 state plain «midturn»: «inning» is too far from my understanding, it only applies to baseball; or propose a better name yourself.
 <!-- SECTION:NOTES:END -->
