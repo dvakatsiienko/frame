@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-16T11:44:38Z'
+updated_date: '2026-12-16T12:08:39Z'
 labels:
   - s
   - clio-main
@@ -119,4 +119,10 @@ PK-349:W2935 (2026-12-16 13:44, dima) on the starting-context baseline false ala
 PK-349:W2936 (2026-12-16 13:44, dima) ❓ we already processed that cc update's details, yesterday I think: how do we avoid duplicate action items on watched items?
 PK-349:W2937 (2026-12-16 13:44, dima) ❓ on the herdr redesign's nine misses, all from checks run off my real window: how would you fix this? propose.
 PK-349:W2938 (2026-12-16 13:44, dima) ❓ on the 3-minute stall alarm: from what I recall, yesterday you also fixed this with a habit steer; do both fixes sit well together?
+
+14:08 the 14:08 prompt:
+PK-349:W2939 (2026-12-16 14:08, dima) proceed with the grill: I accept it.
+PK-349:W2940 (2026-12-16 14:08, dima) ❓ the output differs between herdr and the claude desktop app: the desktop app shows the grill's formatted question lists properly, herdr mangles them, which is ugly and very bad because it makes the output unreadable. why is it mangled in herdr, and how do we fix it?
+PK-349:W2941 (2026-12-16 14:08, dima) the duplicated message: I have asked about this about ten times. it seems to happen often, and it is very bad and inconvenient, because you essentially duplicate your output.
+PK-349:W2942 (2026-12-16 14:08, dima) for fixes like this, where claude code re-prompts you, I want them to happen earlier, before you print the output, so the check fixes your output and I get no duplicated messages.
 <!-- SECTION:NOTES:END -->
