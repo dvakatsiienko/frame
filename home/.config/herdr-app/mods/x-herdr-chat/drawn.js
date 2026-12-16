@@ -29,8 +29,12 @@ export function replyBlocks(row) {
 /** a block as one text view's markdown: code goes back into its fence @param {Block} block */
 export const blockSource = (block) =>
     block.kind === 'text'
-        ? block.text
+        ? keptBreaks(block.text)
         : `\`\`\`${block.lang}\n${block.text}\n\`\`\``;
+
+// a single line break inside a paragraph stays a break, as the desktop app draws it: strict markdown joined the lines
+/** @param {string} text */
+const keptBreaks = (text) => text.replace(/([^\n])\n(?=[^\n])/g, '$1  \n');
 
 /** an open tool call's input as it draws @param {Row} row */
 const cardSource = (row) =>

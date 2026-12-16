@@ -23,6 +23,13 @@ describe('the markdown a row draws', () => {
         ).toEqual(['see log', '```ts\nrun()\n```', 'bye']);
     });
 
+    test('a single line break in a reply stays a break, a blank line stays a paragraph', () => {
+        expect(drawnBlocks(row('reply', 'Q1 one\nQ2 two\n\nnext'))).toEqual([
+            'Q1 one  \nQ2 two',
+            'next',
+        ]);
+    });
+
     test('a reply that grew is cut anew', () => {
         const at = { id: 'a', kind: 'reply', text: 'one' };
         expect(drawnBlocks(at as never)).toEqual(['one']);
