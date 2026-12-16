@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-16T12:08:39Z'
+updated_date: '2026-12-16T12:18:47Z'
 labels:
   - s
   - clio-main
@@ -125,4 +125,11 @@ PK-349:W2939 (2026-12-16 14:08, dima) proceed with the grill: I accept it.
 PK-349:W2940 (2026-12-16 14:08, dima) ❓ the output differs between herdr and the claude desktop app: the desktop app shows the grill's formatted question lists properly, herdr mangles them, which is ugly and very bad because it makes the output unreadable. why is it mangled in herdr, and how do we fix it?
 PK-349:W2941 (2026-12-16 14:08, dima) the duplicated message: I have asked about this about ten times. it seems to happen often, and it is very bad and inconvenient, because you essentially duplicate your output.
 PK-349:W2942 (2026-12-16 14:08, dima) for fixes like this, where claude code re-prompts you, I want them to happen earlier, before you print the output, so the check fixes your output and I get no duplicated messages.
+
+14:18 14:15–14:18:
+PK-349:W2943 (2026-12-16 14:15, dima) let's continue solving until you are fully tail free.
+PK-349:W2944 (2026-12-16 14:16, dima) when you are fully tail free, park: I start dropping my side asks.
+PK-349:W2945 (2026-12-16 14:18, dima) an idea about smn: I have another script I use often, fl-ats-recipes, for the game I play now; I may often have scripts like it, whenever a game could support them, because I often find parts of games not properly implemented, so I build my own steers.
+PK-349:W2946 (2026-12-16 14:18, dima) ❓ could stuff like this live in one unified verb of my own, or is it better kept separate? 🤔
+PK-349:W2947 (2026-12-16 14:18, dima) the hotkeys idea in smn is a very good one: I now use smn to summon you, and no longer the clio-herdr alias.
 <!-- SECTION:NOTES:END -->
