@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-16T12:23:55Z'
+updated_date: '2026-12-16T14:55:31Z'
 labels:
   - s
   - clio-main
@@ -16,15 +16,14 @@ ordinal: 1000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 f106 ⏳ herdr-lane-3 spec archives with its last open section — waits for: FRM-620
-- [ ] #2 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
-- [ ] #3 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
-- [ ] #4 f279 ⏳ ⏰ waker test: a lane resumes by itself after a real 100 % stop — waits for: a 5h window at 100 %
-- [ ] #5 f217 ⏳ slice trial: at most two slices a pr (W2601), read its effect on merges at a halt — waits for: a lane's merge
-- [ ] #6 f227 🦥 FRM-697 glide rethink: the shape-idea grill with dima — later: dima 18:10 («later, not in the mood right now»)
-- [ ] #7 f253 🦥 vellum (FRM-614): after the cv website, or after trophy-sys — later: dima 12:45
-- [ ] #8 f254 🦥 board redraws: frozen until vellum draws them (FRM-614) — later: dima 12:46
-- [ ] #9 f260 🦥 Mac overload hunt: Spotlight under real load, then the paused-sessions test (FRM-525) — later: dima 12:46
+- [ ] #1 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
+- [ ] #2 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
+- [ ] #3 f279 ⏳ ⏰ waker test: a lane resumes by itself after a real 100 % stop — waits for: a 5h window at 100 %
+- [ ] #4 f217 ⏳ slice trial: at most two slices a pr (W2601), read its effect on merges at a halt — waits for: a lane's merge
+- [ ] #5 f227 🦥 FRM-697 glide rethink: the shape-idea grill with dima — later: dima 18:10 («later, not in the mood right now»)
+- [ ] #6 f253 🦥 vellum (FRM-614): after the cv website, or after trophy-sys — later: dima 12:45
+- [ ] #7 f254 🦥 board redraws: frozen until vellum draws them (FRM-614) — later: dima 12:46
+- [ ] #8 f260 🦥 Mac overload hunt: Spotlight under real load, then the paused-sessions test (FRM-525) — later: dima 12:46
 <!-- AC:END -->
 
 ## Implementation Notes
