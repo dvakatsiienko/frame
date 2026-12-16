@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-09T16:26:09Z'
-updated_date: '2026-12-14T13:59:31Z'
+updated_date: '2026-12-16T14:29:13Z'
 labels:
   - m
 dependencies: []
@@ -126,4 +126,6 @@ PK-483:W75 (2026-12-09 19:31, dima): go (the halt with the wire).
 kept: 2026-12-14 — his topic for the full boot after the Monday reset; the week's usage is spent tonight
 
 15:59 order, dima 15:59: tilde, then the mods codie on turbo (FRM-740), then the herdr redesign; the home-folder (private frame) half resumes after the redesign, his call then
+
+16:29 note (W45, W49): CI's turbo remote cache, planned inside FRM-740 (fleet, 🐉 the mac runs tests cheaper), is one door to the CI budget gap; link it when this item becomes a ticket at its grill
 <!-- SECTION:NOTES:END -->
