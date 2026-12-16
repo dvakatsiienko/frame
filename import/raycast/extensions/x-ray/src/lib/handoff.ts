@@ -119,5 +119,4 @@ interface Deleted {
 }
 
 type Envelope<Data> =
-    | { data: Data; ok: true }
-    | { error: string; next?: string; ok: false };
+    { data: Data; ok: true } | { error: string; next?: string; ok: false };

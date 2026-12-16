@@ -40,9 +40,7 @@ export async function setWind($: EngineInterface, sid: string, on: boolean) {
 // a row's phase, «refreshing» told apart by its slug: named (the handoff named, the compact waits for the turn's end) or
 // compacting (the run compacts and ingests); the stored word stays «refreshing», which herdr's band reads
 export type WindPhase =
-    | Exclude<StashWind['state'], 'refreshing'>
-    | 'named'
-    | 'compacting';
+    Exclude<StashWind['state'], 'refreshing'> | 'named' | 'compacting';
 export const windPhase = (row: StashWind | undefined): WindPhase | undefined =>
     row?.state === 'refreshing'
         ? row.slug
