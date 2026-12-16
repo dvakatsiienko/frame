@@ -2,6 +2,7 @@
 status: live
 fits: clio
 until: 2026-12-29
+kill-read: 2026-12-22
 dies-when: the verdict line below is written
 ---
 
@@ -16,3 +17,4 @@ Ticket: [FRM-368](https://linear.app/x-com/issue/FRM-368)
 ## the log — one round a run day
 
 - 2026-12-15 · run 1, the herdr look lane (FRM-591), tilde from 12:23 · starting context: tilde ~69k (33.2k read + 35.6k written), clio ~127k · lane pings to clio after the switch: one member ask (codie's, routed back to tilde) and tilde's own lines; the full day's count at the halt
+- 2026-12-15 · run 1, the whole day (raw: [day 1](tilde/2026-12-15-day1.md)) · member messages after 12:23: tilde received 47 (codie 29, sixth sense 18), clio 4 (codie 3, sixth sense 1), plus 9 from tilde · compactions: tilde 0, clio 2 · tilde's context 69k → 287k with no compaction, clio's last request 289k · verdict pending: lane traffic left clio's thread; tilde's context grew to clio's size in one day, a second run day decides
