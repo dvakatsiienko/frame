@@ -69,7 +69,10 @@ async function initRowOf(file: string, sid: string, dir: string) {
             if (!usage || !model || model === '<synthetic>') continue;
             // a fork's file opens with its parent's entries, which carry the parent's session id
             if (entry.sessionId !== sid) return undefined;
-            const thread = threadOf(dir, firstText);
+            // a headless `claude -p` run (a crow critique, a credit card) shares clio's folder but is no thread start
+            const thread = entry.entrypoint?.startsWith('sdk')
+                ? 'other'
+                : threadOf(dir, firstText);
             return {
                 at: entry.timestamp ?? '',
                 chars: firstChars ?? 0,
@@ -487,6 +490,7 @@ export type TraceRow = {
 };
 
 type Entry = {
+    entrypoint?: string;
     isSidechain?: boolean;
     message?: {
         content?: unknown;

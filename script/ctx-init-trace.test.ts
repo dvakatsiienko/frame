@@ -69,6 +69,16 @@ function fixture() {
 }
 
 describe('the init-context scan', () => {
+    it('files a headless run in clio folder under other, never clio', async () => {
+        const f = fixture();
+        f.put('-Users-dima-frame--clio', 's9', [
+            user('critique this plan'),
+            assistant('s9', { entrypoint: 'sdk-cli' }),
+        ]);
+        await scan(f.file, f.projects);
+        expect(readTrace(f.file).map((r) => r.seat)).toEqual(['other']);
+    });
+
     it('writes a row with the session thread, model, init number', async () => {
         const f = fixture();
         f.put('-Users-dima-frame-cclio', 's1', [user('hi'), assistant('s1')]);
