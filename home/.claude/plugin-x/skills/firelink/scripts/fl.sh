@@ -42,7 +42,8 @@ case $choice in
         case $choice in
           start) cmd=(highball play $ats) ;;
           quit) cmd=(highball quit --keep-app) ;;
-          restart) cmd=(zsh -c "highball quit --keep-app && highball play $ats") ;;
+          # quit returns before the game's wine process is gone, and a play then meets highball's «already running»
+          restart) cmd=(zsh -c "highball quit --keep-app; for i in {1..60}; do pgrep -qf 'Against the Storm.exe' || break; sleep 0.5; done; highball play $ats") ;;
         esac ;;
       recipes)
         pick '  do' 'e:export:📤' 'i:import:📥' 's:status:🔎' 'o:show:📋' 'r:restore:⏪'
