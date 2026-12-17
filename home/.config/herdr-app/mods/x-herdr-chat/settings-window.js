@@ -70,6 +70,8 @@ const PAGE_X = 28;
  */
 export function createSettingsWindow(at, cx) {
     const s = {
+        /** the box that holds the keyboard, null for none: a press elsewhere in the card takes the keyboard back */
+        boxFocus: /** @type {any} */ (null),
         isNotesReady: false,
         keyCapture: cx.focus_handle(),
         keys: /** @type {KeysShown} */ (keysView({})),
@@ -85,6 +87,15 @@ export function createSettingsWindow(at, cx) {
         windowKeys: cx.focus_handle(),
         /** a one-line box per word row: his word for a reaction, kept at Enter or when he leaves the box */
         wordBoxes: /** @type {Map<string, any>} */ (new Map()),
+    };
+    /** keeps which box holds the keyboard @param {any} box */
+    const heldBy = (box) => {
+        box.on('focus', () => {
+            s.boxFocus = box;
+        });
+        box.on('blur', () => {
+            if (s.boxFocus === box) s.boxFocus = null;
+        });
     };
     // a box per note row, made here since a text state is never made while drawing
     for (const r of settingRows) {
@@ -109,6 +120,7 @@ export function createSettingsWindow(at, cx) {
             };
             box.on('submit', keep);
             box.on('blur', keep);
+            heldBy(box);
             s.wordBoxes.set(r.key, box);
             continue;
         }
@@ -135,11 +147,13 @@ export function createSettingsWindow(at, cx) {
             };
             box.on('submit', keep);
             box.on('blur', keep);
+            heldBy(box);
             s.wordBoxes.set(r.key, box);
             continue;
         }
         if (r.control.kind !== 'text') continue;
         const box = TextareaState.new({});
+        heldBy(box);
         box.set_auto_grow(3, 10);
         box.on('change', (/** @type {any} */ _e, /** @type {any} */ cx) =>
             cx.notify(),
@@ -324,7 +338,7 @@ export function createSettingsWindow(at, cx) {
  *   keys: KeysShown, keysNote: string, keyCapture: any, recording: string | null,
  *   change: (key: string, value: unknown, cx: any) => void, close: () => void, pickPage: (id: string, cx: any) => void,
  *   recordKey: (keystroke: string, cx: any) => void, saveNote: (key: string, isReset: boolean, cx: any) => void,
- *   startRecording: (key: string, cx: any) => void, windowKeys: any }} WindowState
+ *   startRecording: (key: string, cx: any) => void, windowKeys: any, boxFocus: any }} WindowState
  */
 
 /** @param {any} t @param {WindowState} w */
@@ -343,10 +357,12 @@ function settingsWindow(t, w) {
         .bg(t.popover)
         .shadow_lg()
         .overflow_hidden()
-        // a click inside stays inside: only one beside the card closes it
-        .on_click((/** @type {any} */ _e, /** @type {any} */ cx) =>
-            cx.stop_propagation(),
-        )
+        // a click inside stays inside: only one beside the card closes it. one that lands off a box takes the keyboard
+        // back, so Esc closes again after a click elsewhere in herdr took it (FRM-753, his wisp 16:29)
+        .on_click((/** @type {any} */ _e, /** @type {any} */ cx) => {
+            cx.stop_propagation();
+            if (!w.boxFocus && !w.recording) w.windowKeys.focus();
+        })
         .child(head(t, w, page))
         .child(
             h_flex()
