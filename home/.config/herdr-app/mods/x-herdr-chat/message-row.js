@@ -10,6 +10,7 @@ import { fileAt, isUnsendRow, withFileRows } from './files.js';
 import { replyFold } from './fold.js';
 import { ICONS } from './icons.js';
 import { createMessageRowFiles, hisColumn } from './message-row-files.js';
+import { dotNoteOf } from './note-dots.js';
 import { linkNotes } from './note-links.js';
 import { markColor, noteMarks, toneColor } from './note-marks.js';
 import { noteIdOf, noteRows } from './note-rows.js';
@@ -240,7 +241,9 @@ export function createMessageRows(deps) {
         if (deps.look().replyLook !== 'bubble') {
             // T7: the strip runs down the words and the line under them, and on down his notes' cards when they follow,
             // to the row's edge, where the first card's row takes it up
-            const hasCards = deps.notesOn(row).some((n) => !isEmpty(n));
+            const hasCards =
+                deps.look().notes !== 'hover' &&
+                deps.notesOn(row).some((n) => !isEmpty(n));
             return column(
                 v_flex()
                     .relative()
@@ -936,7 +939,7 @@ export function createMessageRows(deps) {
         press(rows, key, picture = null) {
             const id = key.replace(/#(?:above|below)$/, '');
             const pressed = rows.find((r) => r.id === id);
-            const note = pressed && noteIdOf(id);
+            const note = (pressed && noteIdOf(id)) || dotNoteOf(picture);
             if (note) return { id: note, kind: 'note' };
             if (pressed && isUnsendRow(id)) {
                 if (!pressed.queued) return null;
@@ -999,7 +1002,10 @@ export function createMessageRows(deps) {
                     fileRows,
                     (row) => {
                         return [
-                            ...noteRows(row, deps.notesOn(row)),
+                            // the hover version draws his notes as dots in the dim line, no card under the message
+                            ...(look.notes === 'hover'
+                                ? []
+                                : noteRows(row, deps.notesOn(row))),
                             ...(sides.get(row.id) ?? []).map((note) => {
                                 const id = `${row.id}#side-${note.shownAt}`;
                                 return sideNoteRow(

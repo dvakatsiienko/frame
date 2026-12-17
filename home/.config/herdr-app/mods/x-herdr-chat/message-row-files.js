@@ -8,10 +8,12 @@ import { messageDetails } from './details.js';
 import { isSentRow, isUnsendRow } from './files.js';
 import { REACT_PRESS } from './his-reactions.js';
 import { ICONS } from './icons.js';
+import { noteDots, numberedNotes } from './note-dots.js';
+import { toneOf } from './note-states.js';
 
 /** @typedef {import('./row-model.js').Row} Row */
 /** @typedef {import('./chat-types.js').Theme} Theme */
-/** @typedef {Pick<import('./message-row.js').MessageRowsDeps, 'column' | 'hisReactionsOn' | 'reactionsOn' | 'sent'>} MessageRowFilesDeps */
+/** @typedef {Pick<import('./message-row.js').MessageRowsDeps, 'column' | 'hisReactionsOn' | 'notesOn' | 'reactionsOn' | 'sent'>} MessageRowFilesDeps */
 
 // a picture his message sent or a reply names, a square under the words
 const SENT_THUMB = 96;
@@ -164,6 +166,7 @@ export function createMessageRowFiles(deps) {
                   REACT_PRESS,
               )
             : div().size(REACT_ICON);
+        const dots = noteDots(t, row.id, deps.notesOn(row), pressing);
         const line = h_flex()
             .h(22)
             .px(4)
@@ -174,10 +177,12 @@ export function createMessageRowFiles(deps) {
         // a waiting message has no reactions yet, and its ↩️ stands beside its time
         if (isUnsendRow(row.id)) return line.children(state);
         // under a reply T7 draws the time, the button, then the reactions: one landing goes at the end, nothing moves
-        if (isReply) return line.children([...state, react, ...given]);
+        if (isReply) return line.children([...dots, ...state, react, ...given]);
         // under his own message the line sits at the right as T7 draws it, reactions, the icon, then the state: a reaction
         // comes and goes on the left, so the state at the right edge stands still (FRM-723:W22, W53)
-        return line.justify_end().children([...given, react, ...state]);
+        return line
+            .justify_end()
+            .children([...dots, ...given, react, ...state]);
     }
 
     /** a bubble's dim line drawn in a view of its own, the one place a press is heard (herdr-app#894) @param {Row} row */
@@ -197,6 +202,10 @@ export function createMessageRowFiles(deps) {
             messageDetails(row, Date.now()),
             deps.reactionsOn(row),
             deps.hisReactionsOn(row),
+            numberedNotes(deps.notesOn(row)).map(({ note }) => [
+                note.id,
+                toneOf(note),
+            ]),
         ]);
 
     /**
