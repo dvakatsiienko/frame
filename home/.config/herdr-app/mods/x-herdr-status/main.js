@@ -151,7 +151,8 @@ export default class WorkspaceStatus extends View {
             h_flex()
                 .size_full()
                 .px(14)
-                .gap(16)
+                // T7: 8 px between the band's parts
+                .gap(8)
                 .items_center()
                 // the band's left end: one rounded glass strip with fleet-stats beside it
                 .bg(t.chrome)
@@ -165,7 +166,8 @@ export default class WorkspaceStatus extends View {
                         t.chrome,
                 )
                 .text_size(SIZE.small)
-                .text_color(t.muted)
+                // T7 and T14: the band's words in the theme's dim, never muted
+                .text_color(t.dim)
                 // T7's wave and trout drawn in ink at 28 %, the band's left end
                 .child(
                     svg('mods/x-herdr-status/band-wave.svg')

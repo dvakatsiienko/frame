@@ -16,7 +16,7 @@ import { createUsagePopup } from './usage-popup.js';
 
 /** @typedef {import('gpui-kit').Context} Context */
 /** @typedef {import('gpui-kit').AsyncContext} AsyncContext */
-/** @typedef {Record<'ansi2' | 'blocked' | 'border' | 'chrome' | 'foreground' | 'hover' | 'muted', import('gpui-kit').Color>} Theme */
+/** @typedef {Record<'ansi2' | 'blocked' | 'border' | 'chrome' | 'dim' | 'foreground' | 'hover' | 'muted', import('gpui-kit').Color> & { stat_ahead?: import('gpui-kit').Color }} Theme */
 /** @typedef {import('./fleet-stats.js').StatList} StatList */
 
 const MOD = 'x-herdr-fleet-stats';
@@ -63,8 +63,9 @@ const stat = (lead, value, color) =>
         .items_center()
         .when(Boolean(lead), (el) => el.child(div().child(lead)))
         .child(
+            // T7's numbers are <b>: bold, never semibold
             div()
-                .font_semibold()
+                .font_bold()
                 .text_color(color)
                 .whitespace_nowrap()
                 .child(value),
@@ -203,7 +204,8 @@ export default class FleetStats extends View {
                         t.chrome,
                 )
                 .text_size(SIZE.small)
-                .text_color(t.muted)
+                // T7 and T14: the band's words in the theme's dim (#5d656a, #959da3), never muted
+                .text_color(t.dim)
                 // the 5h window is the plan's, the rest the fleet's: its own pill, a rule between them (his 14:32 shot)
                 .when(Boolean(pace.pace || pace.reset), (el) =>
                     el.child(
@@ -220,7 +222,9 @@ export default class FleetStats extends View {
                                     stat(
                                         '⛽',
                                         pace.pace ?? '',
-                                        pace.isOver ? t.blocked : t.ansi2,
+                                        pace.isOver
+                                            ? t.blocked
+                                            : (t.stat_ahead ?? t.ansi2),
                                     ),
                                 ),
                             )
