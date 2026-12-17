@@ -319,7 +319,7 @@ export type QuietLogLine = {
     arm: 'on' | 'off';
     deliveryTest?: string;
     // why a passed line pushed; on a flushed line, `late`: a riding line its wait pushed
-    why?: 'tag' | 'for-dima' | 'decision' | 'answer' | 'late' | 'lead';
+    why?: 'tag' | 'for-dima' | 'decision' | 'answer' | 'late' | 'lead' | 'lane';
     // the sender's session id when the registry names it, so a rename mid-day never loses its lines
     sid?: string;
     // a [done] that handed its chunk over to a review or a merge: «final», or its pr's link

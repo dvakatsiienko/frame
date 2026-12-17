@@ -489,7 +489,7 @@ for (const [what, line, words] of [
     [
         'a file for dima goes in link, named in the body',
         'add',
-        'a file or page in link (https, localhost, obsidian or path), named in words in body; pictures to compare: one in link, the rest as paths in body.',
+        'a file or page in link (https, localhost, obsidian or path), named in words in body; pictures: each by its full path in body or link, never a bare name.',
     ],
     [
         'an ask is a title, its topic, and a body, the fact that decides',
@@ -1126,4 +1126,44 @@ test('a counter lock another thread holds refuses the add, never mints a local i
     await start($);
     const r = (await add($, ['push FRM-1', 'yes'])) as { deny?: string };
     expect(r.deny).toMatch(/ask counter is held/);
+});
+
+// FRM-729:W24, W25: a picture named with no folder attaches nowhere in herdr's card, so the add is refused naming it
+const LEAP = '/Users/dima/.local/state/looks/FRM-591/1138-leap-0-asks.png';
+for (const [field, value] of [
+    ['body', 'the leap at rest: 1138-leap-0-asks.png'],
+    ['link', '1138-leap-0-asks.png'],
+] as const)
+    test(`an add naming a picture with no folder in its ${field} is refused naming it`, async ($, on) => {
+        world(on);
+        await start($);
+        const r = await orbit($, {
+            asks: [{ ...TITLED, [field]: value }],
+            op: 'add',
+        });
+        expect((r as { deny?: string }).deny).toMatch(
+            /orbit add: «1138-leap-0-asks\.png» names a picture with no folder.*give its full path/,
+        );
+    });
+
+test('an add naming a picture by its full path passes', async ($, on) => {
+    world(on);
+    await start($);
+    const r = await orbit($, {
+        asks: [{ ...TITLED, body: `the leap at rest: ${LEAP}` }],
+        op: 'add',
+    });
+    expect((r as { deny?: string }).deny).toBeUndefined();
+});
+
+test('a follow naming a picture with no folder is refused', async ($, on) => {
+    world(on);
+    await start($);
+    await orbit($, { asks: [TITLED], op: 'add' });
+    const r = await orbit($, {
+        body: 'now: 1138-leap-0-asks.png',
+        id: 'o1',
+        op: 'follow',
+    });
+    expect((r as { deny?: string }).deny).toMatch(/orbit follow: «1138/);
 });

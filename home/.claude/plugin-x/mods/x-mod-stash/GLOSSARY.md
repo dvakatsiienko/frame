@@ -119,8 +119,20 @@ what a slipstream message is, from the one list in `hooks/quiet.ts` (`MESSAGE_KI
 _Avoid_: tag (the quiet log's stored word), message type, category
 
 **Riding line**:
-a held line of a tagged kind that waits instead of pushing ([answer], [progress], a bare [done], the round counter's escalate on a round that named no count); past its own wait (its row's `waitMin`, else the quiet wait) while clio is idle it starts her turn once, the **late push**, logged `why: late`; an untagged line or a switched-off kind's never does (FRM-727).
+a held line of a tagged kind that waits instead of pushing ([answer], [progress], a bare [done], the round counter's escalate on a round that named no count); past its own wait (its row's `waitMin`, else the quiet wait) while clio is idle it starts her turn once, the **late push**, logged `why: late`; an untagged line or a switched-off kind's never does (FRM-727), unless its lane is still.
 _Avoid_: soft push, delayed push
+
+**Still lane**:
+a held line's sender and every member of the sender's running lanes not busy in cc's registry, its receiver idle: the held line, no ack, then pushes once past the quiet wait, an untagged one or an [answer] included (FRM-729:W22).
+_Avoid_: dead lane, hung lane, all-parked
+
+**Lane work**:
+a line that moves a lane whatever its tag: a member's round verdict to its coordinator, tilde's summon, close or merge ask to main clio; it pushes at once, logged `why: lane` (FRM-729:W22).
+_Avoid_: verdict tag, lane ping
+
+**Ack**:
+a short reply that only acknowledges («ok», «thanks», «noted», no question, 12 words or fewer); it wakes nobody, a clio's line to tilde included.
+_Avoid_: ok line, bare reply
 
 **Herdr join**:
 a message dima writes in herdr's chatter for a thread, a row `{id, text, kind?}` in `~/.claude/shelf/herdr-joins/<sid>.jsonl`, a `typed`, `annotation`, `grade`, `slash` or `reaction` row in `MESSAGE_KINDS`, a kind no row names joining as «unknown kind» with an error logged: it joins through the one door, `slipstreamNotes` (FRM-712), and joins the thread's next turn or tool step, never starts one, reads `joined` in the thread's state file only once that turn completed, and goes back to herdr (`herdr-joins/back/<sid>.jsonl`) when the thread ends first (FRM-584), a reaction row aside: it is dropped (FRM-582).

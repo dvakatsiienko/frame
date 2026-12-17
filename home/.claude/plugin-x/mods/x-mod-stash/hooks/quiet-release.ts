@@ -17,12 +17,19 @@ import {
     saveHeld,
 } from './held.ts';
 import { type ViewDoors, armHot, prepareTurn } from './keep-warm.ts';
+import { readLanes } from './lanes-store.ts';
 import { PREFIX } from './orbit-store.ts';
 import { ticketOf } from './parse.ts';
-import { isNeedingClio, messageKind, rideWaitMs } from './quiet.ts';
+import { isAck, isNeedingClio, messageKind, rideWaitMs } from './quiet.ts';
 import { quietFlushed } from './quiet-books.ts';
-import { memberOf, registry } from './roster.ts';
-import { currentId } from './session-identity.ts';
+import { laneMember, memberOf, registry } from './roster.ts';
+import {
+    MAIN_ROLE,
+    TILDE_ROLE,
+    WING_ROLE,
+    currentId,
+    threadRecords,
+} from './session-identity.ts';
 import { partsShown, quietKindsOff, readNumber } from './settings-store.ts';
 import { selfSubmit } from './turn.ts';
 import { bare } from './util.ts';
@@ -116,13 +123,65 @@ async function quietDue($: EngineInterface) {
 async function rideMsOf($: EngineInterface, waitMs: number, held: QuietPing[]) {
     const kindsOff = await quietKindsOff($);
     const onBoard = new Set<QuietPing>();
-    for (const p of held)
+    const still = new Set<QuietPing>();
+    for (const p of held) {
         if (p.tag === 'done' && (await isOnHisBoard($, p.from, p.at, p.text)))
             onBoard.add(p);
-    return (p: QuietPing) =>
-        p.isPushed || onBoard.has(p)
-            ? undefined
-            : rideWaitMs(p, waitMs, kindsOff);
+        else if (
+            !kindsOff.includes(p.tag ?? '') &&
+            !isAck(p.text) &&
+            (await isLaneStill($, p.from))
+        )
+            still.add(p);
+    }
+    return (p: QuietPing) => {
+        if (p.isPushed || onBoard.has(p)) return undefined;
+        const ms = rideWaitMs(p, waitMs, kindsOff);
+        return still.has(p) ? Math.min(ms ?? waitMs, waitMs) : ms;
+    };
+}
+// the safety net (FRM-729:W19–W22): the sender and every member of its running lanes parked, so the held line is all that
+// moves the lane; a member's lanes are its cards, a coordinator's (tilde or a clio) every running card
+async function isLaneStill($: EngineInterface, from: string) {
+    const rows = (await registry($)).filter((r) => r.isAlive);
+    const sid = memberOf(rows, from)?.base.sid;
+    if (!sid) return false;
+    const role = (await threadRecords($)).find(
+        (t) => t.sessionId === sid,
+    )?.role;
+    const isCoordinator = [MAIN_ROLE, TILDE_ROLE, WING_ROLE].includes(
+        role ?? '',
+    );
+    const lane = new Set([sid]);
+    let isOnCard = false;
+    for (const card of await readLanes($)) {
+        if (card.endedAt) continue;
+        const members: string[] = [];
+        for (const r of ['codie', 'sixth-sense'] as const) {
+            const m = (await laneMember($, rows, card, r)).sid;
+            if (m) members.push(m);
+        }
+        if (!isCoordinator && !members.includes(sid)) continue;
+        isOnCard = true;
+        for (const m of members) lane.add(m);
+    }
+    lane.delete((await currentId($)) ?? '');
+    return (
+        isOnCard &&
+        rows.every((r) => !lane.has(r.base.sid) || r.base.status !== 'busy')
+    );
+}
+// a member of a running lane: its verdict is the lane's work, whatever its tag
+export async function isOnLane($: EngineInterface, from: string) {
+    const rows = (await registry($)).filter((r) => r.isAlive);
+    const sid = memberOf(rows, from)?.base.sid;
+    if (!sid) return false;
+    for (const card of await readLanes($)) {
+        if (card.endedAt) continue;
+        for (const r of ['codie', 'sixth-sense'] as const)
+            if ((await laneMember($, rows, card, r)).sid === sid) return true;
+    }
+    return false;
 }
 // how close before a [done] its sender's orbit must have changed for the ask to be the [done]'s next step
 const BOARD_FRESH_MS = 30 * 60_000;

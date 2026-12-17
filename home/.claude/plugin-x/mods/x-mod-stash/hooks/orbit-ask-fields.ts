@@ -10,6 +10,26 @@ import {
     oneLine,
 } from './util.ts';
 
+// a picture named by its file name alone, no folder: herdr's card finds a picture only by its full path, so it attaches
+// nowhere (FRM-729:W24, W25: 1138-leap-0-asks.png reached dima as a word)
+const BARE_PICTURE = /(?<![\w/~.-])[\w-][\w.-]*\.(?:png|jpe?g|gif|webp)\b/giu;
+const ASK_TEXTS = ['title', 'body', 'pick', 'link', 'text'] as const;
+export function barePictureNames(input: Record<string, unknown>) {
+    const asks =
+        input.op === 'add' && Array.isArray(input.asks)
+            ? (input.asks as Record<string, unknown>[])
+            : input.op === 'follow'
+              ? [input]
+              : [];
+    const names = asks.flatMap((a) =>
+        ASK_TEXTS.flatMap((k) =>
+            typeof a?.[k] === 'string'
+                ? ((a[k] as string).match(BARE_PICTURE) ?? [])
+                : [],
+        ),
+    );
+    return [...new Set(names)];
+}
 export const RETIRED_TEXT = `; text is retired: title (the topic, ≤${ORBIT_TITLE_WORDS} words) and body`;
 const SHAPE = 'an ask is { title, body, pick, area, why }';
 export const NO_FIELDS = `«no title»: title is missing; body is missing; ${SHAPE}`;

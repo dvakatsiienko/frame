@@ -467,3 +467,120 @@ test("a lane's sixth sense's [done] pushes beside an open ask of its own", async
     await ping($, '[done] FRM-591 is clean', SENSE.name);
     expect(w.queued.length).toBe(1);
 });
+
+/* the still lane (FRM-729:W19–W22) */
+// FRM-729:W19–W22, 15 and 17 Dec: a lane stalled when every member sat parked and the ping that moved it was held in its
+// parked receiver, an [answer] or an untagged line; the quiet wait appended it hidden and started no turn
+const LANE_CODIE = '⚡ 🔧 herdr | FRM-591';
+const LANE_SENSE = '⚡ 🔎 herdr | FRM-591';
+const LANE_TILDE = '🪼 tilde';
+const lanePeer = (name: string, pid: number, status = 'idle') => ({
+    name,
+    pid,
+    sessionId: `${pid}-sid`,
+    status,
+});
+const laneFiles = {
+    [LANES]: JSON.stringify({
+        lanes: [
+            laneCard({
+                members: { codie: LANE_CODIE, 'sixth-sense': LANE_SENSE },
+            }),
+        ],
+    }),
+};
+// tilde's own session, its lane's two members beside it
+const atTilde = (on: Parameters<typeof world>[0], codieStatus = 'idle') =>
+    world(on, {
+        files: { ...laneFiles },
+        name: LANE_TILDE,
+        peers: [
+            lanePeer(LANE_CODIE, 901, codieStatus),
+            lanePeer(LANE_SENSE, 902),
+            lanePeer('🦉 clio', 904),
+        ],
+    });
+// main clio, tilde and the lane's members parked
+const atClio = (on: Parameters<typeof world>[0]) =>
+    world(on, {
+        files: { ...laneFiles },
+        peers: [
+            lanePeer(LANE_CODIE, 901),
+            lanePeer(LANE_SENSE, 902),
+            lanePeer(LANE_TILDE, 903),
+        ],
+    });
+const turnsOf = (w: ReturnType<typeof world>) =>
+    w.queued.length + w.submitted.length;
+
+test('every member parked: a held [answer] wakes tilde past the quiet wait', async ($, on) => {
+    const w = atTilde(on);
+    await start($);
+    await ping($, '[answer] the probe window is free now', LANE_SENSE);
+    const atOnce = turnsOf(w);
+    await w.clock.advance(11 * MIN);
+    expect([atOnce, turnsOf(w), stored(w)]).toEqual([0, 1, []]);
+});
+
+test("a sixth sense's verdict tagged [answer] wakes a parked tilde at once", async ($, on) => {
+    const w = atTilde(on);
+    await start($);
+    await ping(
+        $,
+        '[answer] FRM-591 slice K round 2 on fb5ac5a5: clean so far, only the live leap left',
+        LANE_SENSE,
+    );
+    expect([w.queued.length, stored(w)]).toEqual([1, []]);
+});
+
+test("tilde's summon ask wakes a parked clio at once", async ($, on) => {
+    const w = atClio(on);
+    await start($);
+    await ping(
+        $,
+        'tilde: FRM-591 slice K round-1 final is in, please summon the sixth sense',
+        LANE_TILDE,
+    );
+    expect([w.queued.length, stored(w)]).toEqual([1, []]);
+});
+
+test('a [progress] rides while codie works: no wake past the wait', async ($, on) => {
+    const busy = atTilde(on, 'busy');
+    await start($);
+    await ping($, '[progress] slice B: the tests run', LANE_CODIE);
+    await busy.clock.advance(11 * MIN);
+    expect(turnsOf(busy)).toBe(0);
+});
+
+test('a [progress] held with every member parked wakes tilde past the wait', async ($, on) => {
+    const w = atTilde(on);
+    await start($);
+    await ping($, '[progress] slice B: the tests run', LANE_CODIE);
+    await w.clock.advance(11 * MIN);
+    expect(turnsOf(w)).toBe(1);
+});
+
+test("tilde: a [done], then clio's ack: one wake over 10 minutes", async ($, on) => {
+    const w = atTilde(on);
+    await start($);
+    await ping($, '[done] FRM-591 slice K, final: fb5ac5a5 pushed', LANE_CODIE);
+    await ping($, 'ok, noted', '🦉 clio');
+    await w.clock.advance(10 * MIN);
+    expect(turnsOf(w)).toBe(1);
+});
+
+test("clio: tilde's close ask, then its thanks: one wake over 10 minutes", async ($, on) => {
+    const w = atClio(on);
+    await start($);
+    await ping($, 'tilde: FRM-591 is ready to close', LANE_TILDE);
+    await ping($, 'tilde: thanks', LANE_TILDE);
+    await w.clock.advance(10 * MIN);
+    expect(turnsOf(w)).toBe(1);
+});
+
+test('a member [ask] to a parked tilde starts its turn at once', async ($, on) => {
+    const w = atTilde(on);
+    await start($);
+    await ping($, '[ask] lane-plan ready to greenlight', LANE_SENSE);
+    expect(w.queued).toHaveLength(1);
+});

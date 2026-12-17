@@ -13,6 +13,7 @@ import {
 } from './lanes-rules.ts';
 import { LANE_STEP } from './lanes-store.ts';
 import { CHANGED_MARK, PLAN_MAX, orbitOp } from './orbit.ts';
+import { barePictureNames } from './orbit-ask-fields.ts';
 import { isShown, pastOpening } from './orbit-ask-kind.ts';
 import {
     AREAS_FILE,
@@ -97,7 +98,7 @@ export const orbitAbout = (areas: AskArea[]) =>
         "who: a pick only dima can make, or his hands, is your own ask here, a lane member's too, never a park; a plan question goes to your coordinator.",
         'a pick names its whole outcome, so a tick needs no follow-up: a rename carries the new name, a choice its option, never the verb alone. a reply names an ask by its subject in plain words; its oN id stays on the board, never in the reply. another round is a follow, never a second add.',
         'guard: a command x-mod-guard refuses, or would: the first ask names its target in plain words, the pick quotes it whole in one backtick span, any length, never in words, and his one tick runs exactly that once within 2 h.',
-        `op add, asks: title: the topic, led by its area's emoji, ≤${ORBIT_TITLE_WORDS} words, ≤${ORBIT_TITLE_MAX} chars, no backtick; body ≤${ORBIT_BODY_MAX} chars, the fact that decides, crew names and deciding words **bold**, readable alone (no «above», «this»), plain: what happens for him, no plan number («(24)») or unexplained label; pick: your recommendation, the action; area, required: ${areaWords(areas) || 'one word'}; why, required: 2+ words; from: a starter not you, { who: ${STARTER_WORDS} }, a codie or sixth sense + lane and ticket or topic; kind: look (ready, only his check is left) or test (he probes something), both pinned; an ask for his hands: its link opens the place itself, ≤3 steps in the body, more in a steps file whose every place is a link; a code span only for what he pastes (a command, a value) or a path he opens, never a name he reads; hiddenNote: yours alone, source and a tick's meaning, never what he must read or pick; a list for him is bullets or numbers in the body, a longer one in a file; a file or page in link (https, localhost, obsidian or path), named in words in body; pictures to compare: one in link, the rest as paths in body. irreversible (trash, push, close, merge) → lead with ⚠️, name the exact target.`,
+        `op add, asks: title: the topic, led by its area's emoji, ≤${ORBIT_TITLE_WORDS} words, ≤${ORBIT_TITLE_MAX} chars, no backtick; body ≤${ORBIT_BODY_MAX} chars, the fact that decides, crew names and deciding words **bold**, readable alone (no «above», «this»), plain: what happens for him, no plan number («(24)») or unexplained label; pick: your recommendation, the action; area, required: ${areaWords(areas) || 'one word'}; why, required: 2+ words; from: a starter not you, { who: ${STARTER_WORDS} }, a codie or sixth sense + lane and ticket or topic; kind: look (ready, only his check is left) or test (he probes something), both pinned; an ask for his hands: its link opens the place itself, ≤3 steps in the body, more in a steps file whose every place is a link; a code span only for what he pastes (a command, a value) or a path he opens, never a name he reads; hiddenNote: yours alone, source and a tick's meaning, never what he must read or pick; a list for him is bullets or numbers in the body, a longer one in a file; a file or page in link (https, localhost, obsidian or path), named in words in body; pictures: each by its full path in body or link, never a bare name. irreversible (trash, push, close, merge) → lead with ⚠️, name the exact target.`,
         'op resolve, ids, words { id: closing word }: the asks answered this turn; they leave at its end, a worded one dim a turn more. ticked: «as ticked», or «changed: <what>» plus a follow or add.',
         'ops [{ op, … }]: several ops in one call, a result line each.',
         `op follow, id, title, body, pick, area, why, from|null: another round on an answered ask, same id and place, marked ${CHANGED_MARK}; on a look or test a why opening «fixing» hides it, your next follow shows it.`,
@@ -261,6 +262,14 @@ async function mintAsks<T>(
         if (isLocked) await $.process.run(['rmdir', lock]);
     }
 }
+// the first picture an add or a follow names by its file name alone that no file beside the session's root answers
+async function barePicture($: EngineInterface, input: Record<string, unknown>) {
+    const root = await $.session.root().catch(() => '');
+    for (const name of barePictureNames(input))
+        if (!root || !(await $.fs.exists(`${root}/${name}`).catch(() => false)))
+            return name;
+    return undefined;
+}
 // one orbit op, as the tool takes it alone or as one item of `ops`
 async function orbitCall(
     $: EngineInterface,
@@ -278,6 +287,11 @@ async function orbitCall(
         return 'deny' in r ? r : { result: r.result };
     }
     if (input.op === 'glide') return laneCall($, input);
+    const named = await barePicture($, input);
+    if (named)
+        return {
+            deny: `orbit ${String(input.op)}: «${named}» names a picture with no folder, so it attaches nowhere; give its full path`,
+        };
     // the turn as $.state holds it: a call that lands before a mid-turn reload's start reads a default isBusy
     const isTurn = (await $.state.get(TURN)).value?.isBusy ?? turn.isBusy;
     const step = input.step;

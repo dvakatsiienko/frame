@@ -14,10 +14,13 @@ import { noticeOf } from './parse.ts';
 import {
     QUIET_DELIVERY_TEST,
     QUIET_NOTICE,
+    isAck,
+    isClioMove,
     isGreenEnd,
     isHandedOver,
     isOwnJob,
     isQuietAnswer,
+    isRoundVerdict,
     peerPing,
     quietGlued,
     quietIdleNotices,
@@ -26,7 +29,7 @@ import {
     quietTag,
 } from './quiet.ts';
 import { quietKeepTagged, quietLog, quietLogAll } from './quiet-books.ts';
-import { isOnHisBoard, quietOf, saveQuiet } from './quiet-release.ts';
+import { isOnHisBoard, isOnLane, quietOf, saveQuiet } from './quiet-release.ts';
 import { settleTask } from './reply-fix.ts';
 import { bareTo, laneMember, memberOf, registry, rowOfTo } from './roster.ts';
 import {
@@ -65,8 +68,23 @@ export async function quietWhy(
             ? 'tag'
             : undefined) ??
         (isAnswer ? 'answer' : undefined) ??
-        ((await isFromLead($, from)) ? 'lead' : undefined);
+        ((await isLaneWork($, from, body)) ? 'lane' : undefined) ??
+        (!isAck(body) && (await isFromLead($, from)) ? 'lead' : undefined);
     return why;
+}
+// lane work by its words (FRM-729:W22): a lane member's round verdict to its coordinator, whatever its tag, and tilde's
+// summon or close ask to main clio
+async function isLaneWork($: EngineInterface, from: string, body: string) {
+    if (isRoundVerdict(body) && (await isOnLane($, from))) return true;
+    if (!isClioMove(body) || (await selfRecord($))?.role !== MAIN_ROLE)
+        return false;
+    const sid = memberOf(await registry($), from)?.base.sid;
+    return (
+        sid !== undefined &&
+        (await threadRecords($)).some(
+            (t) => t.sessionId === sid && t.role === TILDE_ROLE,
+        )
+    );
 }
 // tilde's own clio, main or a wing, always wakes it: two untagged gos held at tilde parked its lane (15 Dec, dima's o3)
 async function isFromLead($: EngineInterface, from: string) {
