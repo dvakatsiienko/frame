@@ -32,6 +32,8 @@ export type Context = {
     mergedBranches?: Set<string>;
     // the checkouts (rules.ts's checkoutKey) whose paths git found clean: `git status --porcelain` printed nothing
     cleanCheckouts?: Set<string>;
+    // the dirs a `git stash` sets work aside in whose checkout another live session works, read from its registry `cwd`
+    sharedCheckouts?: Set<string>;
 };
 // wrappers: the peeled heads (`sudo`, `env`); writes: the targets of its `>` redirects; bodies: its heredocs
 type Peeled = {

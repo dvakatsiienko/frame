@@ -8,6 +8,7 @@ import {
     gitDir,
     gitParts,
     hasFlag,
+    isFlag,
     operands,
     resolve,
 } from './command.ts';
@@ -218,6 +219,40 @@ export function isForegroundOk(command: string) {
     return parse(command).comments.some((c) => /^\s*fg-ok:\s*\S/.test(c));
 }
 
+// FRM-729:W23 (codie's 11:02 stash in ~/frame, dima's o13 pick a): a stash that sets the whole tree aside in a checkout
+// another live session works in takes that session's uncommitted work too; a hint, nothing refused
+export const STASH_HINT =
+    'x-mod-guard hint: another live session works in this checkout, so `git stash` sets its uncommitted work aside too; `git stash push -- <your paths>` takes only yours';
+const STASH_OPS = new Set([
+    'apply',
+    'branch',
+    'clear',
+    'create',
+    'drop',
+    'list',
+    'pop',
+    'push',
+    'save',
+    'show',
+    'store',
+]);
+// a `git stash` that sets the whole tree aside: bare, `push` or `save`, flags allowed; a push with a pathspec takes only
+// those paths
+function isStashSet(c: Command) {
+    if (c.name !== 'git') return false;
+    const { sub, subArgs } = gitParts(c.args);
+    if (sub !== 'stash') return false;
+    const first = subArgs.find((w) => !isFlag(w.text))?.text ?? '';
+    const op = STASH_OPS.has(first) ? first : '';
+    if (op === 'save' || op === '') return true;
+    return op === 'push' && !subArgs.some((w) => w.text === '--');
+}
+// the dirs a command's whole-tree stashes act in, for the shared-checkout lookup
+export function stashDirs(command: string, cwd: string, ctx: Context) {
+    return commands(parse(command), cwd)
+        .filter(isStashSet)
+        .map((c) => gitDir(c, ctx));
+}
 // a hint, never a rewrite: the raw command runs as typed, one context line names the x verb that covers it
 export function hints(command: string, cwd: string, ctx: Context) {
     const found = new Set<string>();
@@ -281,6 +316,8 @@ export function hints(command: string, cwd: string, ctx: Context) {
         if (c.name === 'gh' && isGhJq(c.args)) found.add(JQ_HINT);
         if (c.name === 'rg' && ctx.home && rgMissesDots(c, ctx))
             found.add(RG_HINT);
+        if (isStashSet(c) && ctx.sharedCheckouts?.has(gitDir(c, ctx)))
+            found.add(STASH_HINT);
         if (c.name === 'git') {
             const git = gitParts(c.args).sub;
             if (

@@ -1,9 +1,9 @@
-import type { On } from 'claude-code';
+import type { FsEntry, On } from 'claude-code';
 
 import { type Engine, expect, mock, test } from './shared-boot.ts';
 import { liveStore } from './store.ts';
 
-function world(on: On, cwd = '/repo') {
+function world(on: On, cwd = '/repo', listed: FsEntry[] = []) {
     mock.clock(on, { now: 1_000_000 });
     mock.store(on);
     const ran: string[] = [];
@@ -11,7 +11,7 @@ function world(on: On, cwd = '/repo') {
     on('session.cwd', () => ({ value: cwd }));
     on('env.get', () => ({ value: '/home' }));
     on('fs.exists', () => ({ value: true }));
-    on('fs.list', () => ({ value: [] }));
+    on('fs.list', () => ({ value: listed }));
     on('tool.call', (_$, e) => {
         ran.push('command' in e ? String(e.command) : '');
         return { result: {}, text: 'ran' };
@@ -266,3 +266,70 @@ for (const [cwd, typed] of RG_FINE)
         expect(hinted((await bash($, typed)).context, 'rg')).toHaveLength(0);
         expect(w.ran).toEqual([typed]);
     });
+
+/* FRM-729:W23: a whole-tree stash in a checkout another live session works in hints, nothing refused */
+function stashWorld(on: On, { cwd = '/repo/sub', isAlive = true } = {}) {
+    const w = world(on, '/repo', [
+        { isLink: false, kind: 'file', mtimeMs: 0, name: '7.json', size: 1 },
+    ]);
+    on('fs.read', (_$, e) =>
+        e.path === '/home/.claude/sessions/7.json'
+            ? { value: JSON.stringify({ cwd, pid: 7, sessionId: 'other' }) }
+            : { deny: 'ENOENT' },
+    );
+    on('process.run', (_$, e) => {
+        const out = (stdout: string) => ({
+            value: {
+                exitCode: 0,
+                isStderrTruncated: false,
+                isStdoutTruncated: false,
+                stderr: '',
+                stdout,
+            },
+        });
+        if (e.argv[0] === 'ps') return out(isAlive ? '    7\n' : '');
+        const dir = String(e.argv[2]);
+        return out(
+            dir.startsWith('/repo/.claude/worktrees/x')
+                ? '/repo/.claude/worktrees/x\n'
+                : '/repo\n',
+        );
+    });
+    return w;
+}
+const stashHint = (context: readonly string[] | undefined) =>
+    (context ?? []).filter((l) =>
+        l.includes('sets its uncommitted work aside'),
+    );
+for (const typed of [
+    'git stash',
+    'git stash -u',
+    'git stash push',
+    'git stash push -u -m wip',
+    'git stash save wip',
+] as const)
+    test(`a whole-tree stash in a shared checkout runs with the hint: ${typed}`, async ($, on) => {
+        const w = stashWorld(on);
+        const r = await bash($, typed);
+        expect([w.ran, stashHint(r.context).length]).toEqual([[typed], 1]);
+    });
+for (const typed of [
+    'git stash list',
+    'git stash show',
+    'git stash pop',
+    'git stash apply',
+    'git stash push -- a.ts',
+] as const)
+    test(`${typed} in a shared checkout runs with no stash hint`, async ($, on) => {
+        const w = stashWorld(on);
+        const r = await bash($, typed);
+        expect([w.ran, stashHint(r.context)]).toEqual([[typed], []]);
+    });
+test('a stash beside a session in its own worktree runs with no stash hint', async ($, on) => {
+    stashWorld(on, { cwd: '/repo/.claude/worktrees/x' });
+    expect(stashHint((await bash($, 'git stash')).context)).toEqual([]);
+});
+test('a stash beside a dead session record runs with no stash hint', async ($, on) => {
+    stashWorld(on, { isAlive: false });
+    expect(stashHint((await bash($, 'git stash')).context)).toEqual([]);
+});

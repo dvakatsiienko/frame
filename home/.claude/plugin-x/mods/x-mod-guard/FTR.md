@@ -90,6 +90,10 @@
   - given `x`, `gh`, `git` or `claude` (every verb parses `--help`), `obsidian` (refused instead), a script runner, or a shell word, then no hint
   - given `pnpm dlx biome check --help`, `npx biome check --help` or `pnpx biome check --help` (also `bunx`, `pnpm exec`), then the hint names the package's own cli — `biome --help`, bare — never the runner (FRM-426)
   - proof: tests/help.test.ts (every other clause, and `obsidian --help` / `obsidian x --help` in the no-hint list)
+- ⬜ a whole-tree `git stash` in a checkout another live session works in gets a hint, nothing refused (FRM-729:W23, dima's o13 pick a: codie's 11:02 stash in ~/frame set aside ~10 files of other sessions)
+  - given `git stash`, `stash -u`, `stash push` or `stash save`, and another session whose process runs and whose registry record (`~/.claude/sessions/<pid>.json`, its `cwd`) sits in the same checkout by `git rev-parse --show-toplevel`, then it runs as typed and the model reads: another live session works in this checkout, so `git stash` sets its uncommitted work aside too; `git stash push -- <your paths>` takes only yours
+  - given `list`, `show`, `pop`, `apply`, a `push` with a `--` pathspec, a session only in a worktree of its own, or a dead session's record, then no hint; `drop` and `clear` keep their floor refusal
+  - proof: tests/hint.test.ts::a whole-tree stash in a shared checkout runs with the hint: …; ::… in a shared checkout runs with no stash hint; ::a stash beside a session in its own worktree runs with no stash hint; ::a stash beside a dead session record runs with no stash hint
 - ✅ a worktree command cc core refuses carries the scratch-script door (FRM-428 exit 4)
   - given a worktree session's Bash names git or `github` where cc core's isolation check refuses it (a heredoc body, a `gh api repos/...` path), then the refusal the model reads is core's, followed by: write the command into a scratch script and run that script by path; git itself goes through `x lane <verb>`
   - given a command core lets run, then no door

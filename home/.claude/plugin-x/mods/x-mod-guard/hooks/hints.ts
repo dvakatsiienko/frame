@@ -6,6 +6,7 @@ import {
     bareHelps,
     helpScripts,
     hints,
+    stashDirs,
     verbHelps,
 } from './rules/hint.ts';
 
@@ -66,7 +67,80 @@ async function hintFacts(
     const { value: helped = [] } = await $.state
         .get(HELPED)
         .catch(() => ({ value: [] }));
-    return { ...ctx, helped: new Set(helped), helpless };
+    return {
+        ...ctx,
+        helped: new Set(helped),
+        helpless,
+        sharedCheckouts: await sharedCheckouts($, command, cwd, ctx),
+    };
+}
+
+// a stash's checkout is shared when another live session's registry record (`~/.claude/sessions/<pid>.json`, its `cwd`)
+// sits in the same checkout, by `git rev-parse --show-toplevel`: a worktree inside it is a checkout of its own
+async function sharedCheckouts(
+    $: EngineInterface,
+    command: string,
+    cwd: string,
+    ctx: Context,
+) {
+    const shared = new Set<string>();
+    const dirs = stashDirs(command, cwd, ctx);
+    if (!dirs.length || !ctx.home) return shared;
+    const others = await otherCwds($, `${ctx.home}/.claude/sessions`);
+    const tops = new Map<string, string | undefined>();
+    for (const dir of dirs) {
+        const top = await topOf($, tops, dir);
+        if (!top) continue;
+        for (const other of others)
+            if ((await topOf($, tops, other)) === top) {
+                shared.add(dir);
+                break;
+            }
+    }
+    return shared;
+}
+// the cwds of the other sessions whose process still runs
+async function otherCwds($: EngineInterface, dir: string) {
+    const me = await $.session.id().catch(() => '');
+    const byPid = new Map<number, string>();
+    for (const f of await $.fs.list(dir).catch(() => [])) {
+        if (!f.name.endsWith('.json')) continue;
+        const row = await $.fs
+            .read(`${dir}/${f.name}`)
+            .then((t) => JSON.parse(t) as Record<string, unknown>)
+            .catch(() => undefined);
+        if (
+            typeof row?.cwd === 'string' &&
+            typeof row.pid === 'number' &&
+            row.sessionId !== me
+        )
+            byPid.set(row.pid, row.cwd);
+    }
+    if (!byPid.size) return [];
+    const ps = await $.process
+        .run(['ps', '-o', 'pid=', '-p', [...byPid.keys()].join(',')])
+        .catch(() => null);
+    const live = new Set(
+        (ps?.stdout ?? '').split('\n').map((l) => Number(l.trim())),
+    );
+    return [...byPid].filter(([pid]) => live.has(pid)).map(([, c]) => c);
+}
+// a dir's checkout root, read once a call; a dir git cannot read has none
+async function topOf(
+    $: EngineInterface,
+    tops: Map<string, string | undefined>,
+    dir: string,
+) {
+    if (!tops.has(dir)) {
+        const run = await $.process
+            .run(['git', '-C', dir, 'rev-parse', '--show-toplevel'])
+            .catch(() => null);
+        tops.set(
+            dir,
+            run?.exitCode === 0 ? run.stdout.trim() || undefined : undefined,
+        );
+    }
+    return tops.get(dir);
 }
 
 // a clio session's own code edits: the 8th gets one note that a bigger job belongs to a helper
