@@ -22,6 +22,8 @@ type World = {
     cwd?: 'throws' | 'slow';
     // the session's id now: a `/clear` mints a new one for the same process
     sid?: string;
+    // dima's ticks, as x-mod-stash keeps them
+    ticks?: { at: number; id: string; targets: string[]; text: string }[];
 };
 
 function world(on: On, opts: World = {}) {
@@ -34,6 +36,11 @@ function world(on: On, opts: World = {}) {
     };
     const ran: string[] = [];
     const logged: string[] = [];
+    on('state.get', (_$, e, next) =>
+        e.plugin === 'x-mod-stash' && e.key === 'ticks'
+            ? { value: { value: opts.ticks ?? [], version: 1 } }
+            : next(e),
+    );
     on('session.id', () => ({ value: opts.sid ?? SID }));
     on('session.cwd', async () => {
         if (opts.cwd === 'throws') return { deny: 'planted throw' };
@@ -223,6 +230,53 @@ test('on, plain rm stays refused with the trash door', async ($, on) => {
     const { ran } = world(on, { files: { [REAL]: ALL_ON } });
     const r = await bash($, 'rm x');
     expect([r.deny?.includes('trash'), ran]).toEqual([true, []]);
+});
+
+// FRM-729 E: a herdr close whose target the guard cannot read ends whatever herdr picks, so the switch never opens it
+const UNREADABLE = [
+    'herdr-app do tab.close',
+    'herdr-app do tab.close --id $T',
+    `herdr-app do tab.close '{"id":`,
+];
+for (const command of UNREADABLE) {
+    test(`on, an unreadable herdr close stays refused, its door named: ${command}`, async ($, on) => {
+        const { ran } = world(on, { files: { [REAL]: ALL_ON } });
+        const r = await bash($, command);
+        expect([r.deny?.includes('orbit ask for dima’s tick'), ran]).toEqual([
+            true,
+            [],
+        ]);
+    });
+    test(`on, his tick quoting the unreadable close runs it once: ${command}`, async ($, on) => {
+        const { ran } = world(on, {
+            files: { [REAL]: ALL_ON },
+            ticks: [
+                {
+                    at: NOW - 1,
+                    id: 'o4',
+                    targets: [command],
+                    text: `⚠️ close the probe tab: \`${command}\``,
+                },
+            ],
+        });
+        const first = await bash($, command);
+        const second = await bash($, command);
+        expect([
+            first.deny,
+            second.deny?.includes('orbit ask'),
+            ran.length,
+        ]).toEqual([undefined, true, 1]);
+    });
+}
+
+test('on, a readable herdr close runs with a warn as before', async ($, on) => {
+    const { ran } = world(on, { files: { [REAL]: ALL_ON } });
+    const r = await bash($, 'hc kill t5');
+    expect([
+        r.deny,
+        ran,
+        JSON.stringify(r.context ?? []).includes('operator-override is on'),
+    ]).toEqual([undefined, ['hc kill t5'], true]);
 });
 
 test('on, a raw merge runs while the brake is off', async ($, on) => {

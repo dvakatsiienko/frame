@@ -294,7 +294,10 @@ export const register: Register = (on) => {
             if (stops.length) {
                 const rm = stops.find(isRm);
                 if (rm) return refuse(rm);
-                const whole = master
+                // a close the guard cannot read fails closed under the switch too; his tick on it still opens it once
+                const unreadable = stops.find((r) => r.isUnreadable);
+                const opener = unreadable ? undefined : master;
+                const whole = opener
                     ? undefined
                     : await tickFor(
                           $,
@@ -311,7 +314,7 @@ export const register: Register = (on) => {
                     t.targets.find((q) => tickedRest(command, q.trim()));
                 // a brake release on the line is judged whole, never past a tick on another part of it
                 const inLine =
-                    master || whole || stops.some(isBrake)
+                    opener || whole || stops.some(isBrake)
                         ? undefined
                         : await tickFor(
                               $,
@@ -343,8 +346,8 @@ export const register: Register = (on) => {
                         stops.find(isBrake) ?? RELEASE_BRAKE,
                         `nothing in this command ran — x-mod-guard stopped this one command. instead: ${RELEASE_BRAKE.door}. why: ${RELEASE_BRAKE.why}, and operator-override never takes it off`,
                     );
-                if (!master && !tick) {
-                    const [first] = stops;
+                if (!opener && !tick) {
+                    const [first] = unreadable ? [unreadable] : stops;
                     if (first) return refuse(first);
                 }
                 // his tick or the switch opens a raw merge, never past a brake that reads on
@@ -360,20 +363,20 @@ export const register: Register = (on) => {
                 const targets = stops.flatMap((r) => r.targets).join(', ');
                 await record($, {
                     command,
-                    door: master
-                        ? `operator-override ${master.scope}, by ${master.by} at ${master.at}`
+                    door: opener
+                        ? `operator-override ${opener.scope}, by ${opener.by} at ${opener.at}`
                         : `dima's tick on ${tick?.id}`,
-                    kind: master ? 'warned' : 'escaped',
+                    kind: opener ? 'warned' : 'escaped',
                     rule: rules,
                     target: targets,
-                    why: master
+                    why: opener
                         ? stops.map((r) => r.why).join('; ')
                         : (tick?.text ?? ''),
                 });
-                if (master) {
+                if (opener) {
                     await overrideLogPass(
                         $,
-                        master,
+                        opener,
                         `let through: ${command}`,
                     ).catch(() => undefined);
                     warns.push(
@@ -441,9 +444,11 @@ export const register: Register = (on) => {
         const stops =
             verdict?.stops ?? [unjudgedStop(typed)].filter((r) => !!r);
         const hard = stops.find((r) => isRm(r) || isBrake(r));
+        const unreadable = stops.find((r) => r.isUnreadable);
+        const opener = unreadable ? undefined : master;
         const spends: string[] = [];
         const tick =
-            hard || master || !stops.length
+            hard || opener || !stops.length
                 ? undefined
                 : await tickFor(
                       $,
@@ -451,11 +456,12 @@ export const register: Register = (on) => {
                       quotesCommand(typed),
                       spends,
                   ).catch(() => undefined);
-        const stop = hard ?? (master || tick ? undefined : stops[0]);
+        const stop =
+            hard ?? (opener || tick ? undefined : (unreadable ?? stops[0]));
         if (!stop) {
             if (tick) await spend($, spends).catch(() => undefined);
-            if (master && stops.length)
-                await overrideLogPass($, master, `let through: ${typed}`).catch(
+            if (opener && stops.length)
+                await overrideLogPass($, opener, `let through: ${typed}`).catch(
                     () => undefined,
                 );
             return next(e);

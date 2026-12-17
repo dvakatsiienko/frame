@@ -95,6 +95,7 @@ export function herdrClose(c: Command, ctx: Context): Refusal | undefined {
     if (!close.target || close.target.includes('$'))
         return {
             door,
+            isUnreadable: true,
             rule: 'herdr-close',
             targets: [close.verb],
             why: `\`${close.verb}\` names no target the guard can read, so herdr picks one, and a bare \`herdr-app do overlay.close\` killed main and wing 1 at 19:41`,

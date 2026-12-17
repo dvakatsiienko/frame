@@ -7,6 +7,8 @@ export type Refusal = {
     why: string;
     door: string;
     targets: string[];
+    // the guard cannot read what it ends, so operator-override never opens it; only his tick does (FRM-729 E)
+    isUnreadable?: true;
 };
 // what the rules read off the machine: the job's own dir, home, and the facts the hook looked up before the call
 export type Context = {

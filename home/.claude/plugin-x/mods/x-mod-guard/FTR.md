@@ -203,12 +203,14 @@
   - decision: guard reads stash's knob rather than keeping its own — one 🎛️ view; any plugin reads another's `$.state`, only its owner writes it
   - proof: tests/silent.test.ts
 
-- ✅ the off switch turns the floor to warn-only, plain rm and the brake aside (FRM-581)
+- ✅ the off switch turns the floor to warn-only, plain rm, the brake and an unreadable herdr close aside (FRM-581)
   - given his whole prompt `operator-override all`, or `operator-override all until HH:MM`, in any case, a closing period allowed, typed in `composer` or `bridge` (a bg session: `bridge` only) in a session whose registry row reads, then the store gains `all` (`by: word`) and the model is told; bare, it ends when that session's registry row goes or its pid stops; with an until, at the next HH:MM, local
   - given his band 🔓 press, then the `prs` grant x-mod-stash writes (`by: band`) is the switch too, until he presses off, or its until when his band setting asks for the 2 h window; one rule for every reader
   - decision: no timer on his press: «yes, only i decide when override on and off, no timers» (dima, 2026-11-23 15:12, reversing FRM-581's 12 h)
   - given `operator-override off`, then the store empties, every switch off
   - given the switch on, when any seat runs a floor command, then it runs with a warn line naming the rule, and one «let through» line lands in `~/.local/state/x/operator-override.log`; plain rm stays refused with the trash door, the brake still stops a raw merge, and a release of the brake stays refused
+  - and a herdr close whose target the guard cannot read (none, one behind a `$`, a json it cannot parse) stays refused under the switch, its orbit door named, in a Bash call and in a skill's shell command alike; his tick quoting the whole command runs it once; a close with a readable target warns and runs as before (FRM-729 E: herdr picks the target of an unread close, and a bare one killed main and wing 1)
+  - proof: tests/override.test.ts::on, an unreadable herdr close stays refused, its door named: …; ::on, his tick quoting the unreadable close runs it once: …; ::on, a readable herdr close runs with a warn as before
   - and the switch is read before any rule, so a rule that throws or hangs never locks him out
   - given `operator-override prs` typed, then x lands every pr through merge-auto; the floor still refuses
   - decision: the store's path comes from `id -P`, the system's user record, never `HOME`, read once a process, never a spawn per call (FRM-703 H10; proof: tests/override.test.ts::three calls cost at most one user record read)
