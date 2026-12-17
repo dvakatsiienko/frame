@@ -1,8 +1,7 @@
-// the quill-mini's grade row (FRM-630): 👍🏼 👎🏼 and «whole message» beside the join and send; one thumb lit at a time,
+// the quill-mini's grade row (FRM-630): 👍🏼 👎🏼 and «cite | full» beside the join and send; one thumb lit at a time,
 // the note a reply-grade while one is. under a lit 👎🏼 a draft shows its level, halt, siesta or hot (FRM-722). the box's
 // own Tab walks its text and every part of the row, the level one stop, then the loop
 
-import { Checkbox } from 'gpui-base';
 import { div } from 'gpui-kit';
 
 import { focusBorder } from './focus-ring.js';
@@ -72,46 +71,36 @@ export function gradeParts(
         thumb('good'),
         thumb('bad'),
         withKeys(
-            Checkbox.new('chat-mini-whole')
-                .checked(isWhole)
-                .accessibility_label('the grade is of the whole message')
-                .h(24)
+            div()
                 .flex()
                 .flex_none()
                 .items_center()
-                .gap(6)
-                .text_size(12)
-                .text_color(isLocked ? t.dim : t.muted)
-                .when(!isLocked, (el) =>
-                    el
-                        .cursor_pointer()
-                        .on_change((checked, cx) => onWhole(checked, cx)),
-                )
-                .child(
-                    div()
-                        .size(14)
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .rounded(3)
-                        .border_1()
-                        .border_color(
-                            focusBorder(
-                                isFocused('whole'),
-                                t,
-                                isWhole ? t.solid : t.border,
-                            ),
-                        )
-                        .bg(isWhole ? t.solid : t.raised)
-                        .text_size(10)
-                        .text_color(t.solid_foreground)
-                        .child(isWhole ? '✓' : ''),
-                )
-                .child('whole message'),
+                .gap(4)
+                .children(
+                    SPANS.map(({ isFull, label, tip }) =>
+                        pressButton(t, {
+                            id: `chat-mini-${label}`,
+                            isFocused: isFocused('whole') && isFull === isWhole,
+                            isLocked,
+                            label,
+                            name: tip,
+                            onClick: (cx) => onWhole(isFull, cx),
+                            size: 'sm',
+                            tip,
+                            variant: isFull === isWhole ? 'primary' : 'outline',
+                        }),
+                    ),
+                ),
             keysOf('whole'),
         ),
     ];
 }
+
+/** «cite | full», the grade's reach: the cited words, or the whole message (FRM-753:W7); one Tab stop, Enter flips it */
+const SPANS = /** @type {const} */ ([
+    { isFull: false, label: 'cite', tip: 'the grade is of the cited words' },
+    { isFull: true, label: 'full', tip: 'the grade is of the whole message' },
+]);
 
 /** the lit thumb is filled, the other plain @param {{ grade?: Grade | null }} note @param {Grade} grade @returns {'primary' | 'outline'} */
 export const thumbVariant = (note, grade) =>

@@ -13,6 +13,7 @@ export const CHOICES = {
     fg: ['theme'],
     font: ['ui', 'mono'],
     mine: ['bubble', 'box', 'tint', 'bar'],
+    notes: ['hover', 'inline'],
     replies: ['open', 'folded'],
     replyLook: ['strip', 'bubble'],
     space: ['tight', 'normal', 'roomy'],
@@ -28,6 +29,7 @@ export const CHOICES = {
  * @property {string} fg `theme` or a `#rrggbb` he picked
  * @property {'ui' | 'mono'} font
  * @property {'bubble' | 'box' | 'tint' | 'bar'} mine how his own messages are drawn
+ * @property {'hover' | 'inline'} notes his notes on a hover over their dots, or as cards under the message (FRM-753 A)
  * @property {'open' | 'folded'} replies Claude's replies in earlier turns
  * @property {'strip' | 'bubble'} replyLook a reply as bare text with a thin strip at its left, or in a bubble (FRM-591:W66)
  * @property {number} size the text size, SIZE_MIN to SIZE_MAX
@@ -44,6 +46,7 @@ export const LOOK_DEFAULT = {
     fg: 'theme',
     font: 'ui',
     mine: 'bubble',
+    notes: 'hover',
     replies: 'open',
     replyLook: 'strip',
     size: 13,
@@ -88,6 +91,7 @@ export function lookOf(stored) {
         fg: choiceOf(from, 'fg', true),
         font: choiceOf(from, 'font'),
         mine: choiceOf(from, 'mine'),
+        notes: choiceOf(from, 'notes'),
         replies: choiceOf(from, 'replies'),
         replyLook: choiceOf(from, 'replyLook'),
         size:

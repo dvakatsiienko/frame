@@ -63,7 +63,7 @@ test('the lit thumb is filled, the other plain', () => {
 
 // FRM-630 exit 5
 describe('the grade row', () => {
-    test('Tab walks text, 👍🏼, 👎🏼, whole message, join, send, then the loop', () => {
+    test('Tab walks text, 👍🏼, 👎🏼, cite | full, join, send, then the loop', () => {
         const w = world();
         w.f6();
         w.type('why');
@@ -100,7 +100,7 @@ describe('the grade row', () => {
         expect(at.box.focused).toBe(before + 1);
     });
 
-    test('Enter on a part presses it: the thumb, then «whole message»', () => {
+    test('Enter on a part presses it: the thumb, then «cite | full» flips to full', () => {
         const w = world();
         w.f6();
         w.act(TAB);
@@ -110,6 +110,21 @@ describe('the grade row', () => {
         w.act(PART_TAB);
         w.act(PART_PRESS);
         expect(w.note()?.isWhole).toBe(true);
+    });
+
+    // FRM-753 A: «cite | full» in place of the «whole message» checkbox, «cite» lit by default
+    test('the grade row shows «cite | full» with «cite» lit and no checkbox; «full» lights on a press', () => {
+        const w = world();
+        w.f6();
+        const lit = () =>
+            ['cite', 'full'].filter((id) => w.byId(`chat-mini-${id}`)?.isBold);
+        const before = [lit(), Boolean(w.byId('chat-mini-whole'))];
+        w.button('chat-mini-full');
+        expect([before, w.note()?.isWhole, lit()]).toEqual([
+            [['cite'], false],
+            true,
+            ['full'],
+        ]);
     });
 
     test('a held Enter on a part presses it once', () => {
