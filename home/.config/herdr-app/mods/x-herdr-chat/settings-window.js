@@ -562,64 +562,68 @@ function row(t, w, r) {
     const note = w.notes[r.key];
     const line = note ?? words.why;
     const isText = r.control.kind === 'text';
-    return v_flex()
-        .w_full()
-        .gap(10)
-        .py(12)
-        .min_h(64)
-        .justify_center()
-        .border_b(1)
-        .border_color(ink(t, '1f'))
-        .child(
-            h_flex()
-                .w_full()
-                .gap(16)
-                .items_center()
-                .child(
-                    v_flex()
-                        .flex_1()
-                        .min_w(0)
-                        .gap(2)
-                        .child(
-                            div()
-                                .text_size(14)
-                                .font_medium()
-                                .text_color(t.foreground)
-                                .child(words.title),
-                        )
-                        .when(Boolean(line), (/** @type {any} */ el) =>
-                            el.child(
+    return (
+        v_flex()
+            .w_full()
+            .gap(10)
+            .py(12)
+            // a set min height drops the row's own content floor: without flex_none the list shrinks long rows into each other
+            .flex_none()
+            .min_h(64)
+            .justify_center()
+            .border_b(1)
+            .border_color(ink(t, '1f'))
+            .child(
+                h_flex()
+                    .w_full()
+                    .gap(16)
+                    .items_center()
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            .min_w(0)
+                            .gap(2)
+                            .child(
                                 div()
-                                    .text_size(TEXT.label)
-                                    .line_height('18px')
-                                    .text_color(note ? t.blocked : t.dim)
-                                    .when(
-                                        Boolean(note),
-                                        (/** @type {any} */ x) =>
-                                            x.font_semibold(),
-                                    )
-                                    .child(line ?? ''),
+                                    .text_size(14)
+                                    .font_medium()
+                                    .text_color(t.foreground)
+                                    .child(words.title),
+                            )
+                            .when(Boolean(line), (/** @type {any} */ el) =>
+                                el.child(
+                                    div()
+                                        .text_size(TEXT.label)
+                                        .line_height('18px')
+                                        .text_color(note ? t.blocked : t.dim)
+                                        .when(
+                                            Boolean(note),
+                                            (/** @type {any} */ x) =>
+                                                x.font_semibold(),
+                                        )
+                                        .child(line ?? ''),
+                                ),
                             ),
+                    )
+                    .when(!isText, (/** @type {any} */ el) =>
+                        el.child(
+                            div()
+                                .flex_none()
+                                .child(control(t, w, r)),
                         ),
-                )
-                .when(!isText, (/** @type {any} */ el) =>
-                    el.child(
-                        div()
-                            .flex_none()
-                            .child(control(t, w, r)),
+                    ),
+            )
+            .when(isText, (/** @type {any} */ el) =>
+                el.child(
+                    noteBox(
+                        t,
+                        w,
+                        r,
+                        r.control.kind === 'text' ? r.control.needs : [],
                     ),
                 ),
-        )
-        .when(isText, (/** @type {any} */ el) =>
-            el.child(
-                noteBox(
-                    t,
-                    w,
-                    r,
-                    r.control.kind === 'text' ? r.control.needs : [],
-                ),
-            ),
-        );
+            )
+    );
 }
 
 /** @param {any} t @param {WindowState} w @param {Row} r */
@@ -628,20 +632,24 @@ export function control(t, w, r) {
     const c = r.control;
     const word = w.wordBoxes.get(r.key);
     if (c.kind === 'word' && word)
-        return div()
-            .id(`chat-settings-${r.key}`)
-            .w(240)
-            .h(30)
-            .px(10)
-            .flex()
-            .flex_col()
-            .justify_center()
-            .rounded(8)
-            .border_1()
-            .border_color(t.input)
-            .bg(t.background)
-            .text_size(TEXT.body)
-            .child(Input.new(word));
+        return (
+            div()
+                .id(`chat-settings-${r.key}`)
+                .w(240)
+                // the board's 30 for one line; a long text grows the box, never spills over the rows under it
+                .min_h(30)
+                .py(4)
+                .px(10)
+                .flex()
+                .flex_col()
+                .justify_center()
+                .rounded(8)
+                .border_1()
+                .border_color(t.input)
+                .bg(t.background)
+                .text_size(TEXT.body)
+                .child(Input.new(word))
+        );
     if (c.kind === 'emoji' && word)
         return div()
             .id(`chat-settings-${r.key}`)
