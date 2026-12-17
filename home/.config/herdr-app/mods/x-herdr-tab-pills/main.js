@@ -461,9 +461,9 @@ export default class TabPills extends View {
                     ? leadEmoji(name.label)
                     : null;
             const words = () =>
+                // the words take the card's spare width, so in «roomy» and «fill» the × stands at the right edge
                 h_flex()
-                    .when(isCards, (el) => el.flex_shrink(1))
-                    .when(!isCards, (el) => el.flex_1())
+                    .flex_1()
                     .min_w(0)
                     .gap(6)
                     // no clip here: the emoji sits 3 px left and 2 px low of its box, the words cut themselves
