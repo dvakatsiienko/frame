@@ -37,7 +37,8 @@ import { tint } from './tint.js';
 
 // T8: a card a turn took fades to 72 %
 const TAKEN_OPACITY = 0.72;
-// T11: the words a new round changed sit on ink at 10 %
+// the words a new round changed: a highlighter's yellow (FRM-753:W19, T11's ink at 10 % read as broken code spans);
+// a theme with no `ask_changed` keeps the board's ink
 const CHANGED_MARK = '1a';
 // a quoted command's font: his terminal's, as the chat's mono look reads it
 const MONO = () => String(settings().font_family ?? 'JetBrains Mono');
@@ -376,7 +377,9 @@ export function createOrbitView(deps) {
                                 el.highlight_range(
                                     start,
                                     end,
-                                    tint(t.foreground, CHANGED_MARK),
+                                    /** @type {Record<string, Color>} */ (t)
+                                        .ask_changed ??
+                                        tint(t.foreground, CHANGED_MARK),
                                 ),
                             view,
                         );

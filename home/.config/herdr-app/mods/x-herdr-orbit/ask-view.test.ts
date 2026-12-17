@@ -928,3 +928,15 @@ describe('a card drawn from his card rows', () => {
         looks = CARD_DEFAULTS;
     });
 });
+
+// FRM-753:W19: the words a follow changed wear a highlighter, never T11's ink box that read as a broken code span
+test('the words a follow changed are painted in the theme’s changed colour', () => {
+    const followed = {
+        ...(look as object),
+        before: { body: 'it opens a file', text: 'look' },
+        body: 'it opens a folder',
+        round: 2,
+    };
+    const body = find(drawn(followed), 'body-s1:o12');
+    expect(body.calls.get('highlight_range')?.[2]).toBe('ask_changed');
+});

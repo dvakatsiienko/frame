@@ -21,6 +21,7 @@
     "colors": {
         "accent": "#1b2024",
         "accent_foreground": "#ffffff",
+        "ask_changed": "#fdeaa0",
         "ask_ground": "#ffffffcc",
         "ask_hazard_edge": "#f1d2ab",
         "ask_hazard_ground": "#fff6ea",
