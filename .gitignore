@@ -71,9 +71,6 @@ home/.claude/shelf/yt-transcripts/
 home/.claude/shelf/sounds/*
 !home/.claude/shelf/sounds/audition.sh
 
-# The clio-mode snapshot is a build (script/skill-clio-mode-snapshot.ts), recompiled at every halt.
-home/.claude/shelf/clio-mode-snapshot.md
-
 home/.claude/shelf/memory-sync-mirror/
 __pycache__/
 home/.claude/shelf/ci-seen.json
