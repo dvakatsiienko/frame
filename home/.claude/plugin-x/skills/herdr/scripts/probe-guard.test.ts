@@ -250,15 +250,19 @@ describe("a click on his window's layout", () => {
         { id: 'tbProbe', name: 'probe' },
     ];
     const clickAt = (x: number, y: number) => {
-        const done = spawnSync('python3', [
-            '-I',
-            fileURLToPath(new URL('./window-map.py', import.meta.url)),
-            '--block-at',
-            fixture('itrout.json.txt'),
-            '1500x900',
-            String(x),
-            String(y),
-        ]);
+        const done = spawnSync(
+            'python3',
+            [
+                '-I',
+                fileURLToPath(new URL('./window-map.py', import.meta.url)),
+                '--block-at',
+                fixture('itrout.json.txt'),
+                '1500x900',
+                String(x),
+                String(y),
+            ],
+            { timeout: 10_000 },
+        );
         return targetRefusal({
             at: { x, y },
             block: JSON.parse(String(done.stdout)),
