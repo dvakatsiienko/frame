@@ -50,6 +50,7 @@
         "dim": "#5d656a",
         "done": "#177a45",
         "error_on_wash": "#b52e35",
+        "foreground": "#1b2024",
         "found": "#d0e2f2",
         "glide_bar": "#97bdee",
         "glide_bar_soft": "#aecdf3",
