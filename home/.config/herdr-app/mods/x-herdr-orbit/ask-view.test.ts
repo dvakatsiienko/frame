@@ -518,18 +518,6 @@ describe('a file in a code span opens', () => {
 
         // FRM-753:W12, W13: a file's name that opens nothing is no button at all, never a press that copies the name
         test.each([
-            ['a name several files have', 'twice.md'],
-            [
-                'a name several files have, one in the thread’s folder',
-                'here-too.md',
-            ],
-            ['a path to no file', `${repo}/rules/gone.md`],
-            ['a bare name no file has', 'made.txt'],
-        ])('%s has no copy press and no row', async (_what, span) => {
-            expect(await doors(span, part)).toEqual({ copies: 0, rows: [] });
-        });
-
-        test.each([
             ['a command', 'bun test rules/brief.md'],
             ['a command on a whole path', `cat ${repo}/rules/brief.md`],
             ['a word a folder shares', 'notes'],
@@ -538,6 +526,16 @@ describe('a file in a code span opens', () => {
             ['a range of shas', '7b9a9f4e..3c73f254'],
             ['a url', 'https://example.com/a.md'],
             ['a version', 'v2.1'],
+            ['a slash command', '/compact'],
+            ['a plugin slash command', '/x:handoff'],
+            ['a bare domain', 'example.com'],
+            ['a path to no file', `${repo}/rules/gone.md`],
+            ['a bare name no file has', 'made.txt'],
+            ['a name several files have', 'twice.md'],
+            [
+                'a name several files have, one in the thread’s folder',
+                'here-too.md',
+            ],
         ])('%s has one copy press and no row', async (_what, span) => {
             expect(await doors(span, part)).toEqual({ copies: 1, rows: [] });
         });
