@@ -35,7 +35,6 @@ export const rowHeightOf = (hasWaitLine, hasFoot = false) =>
  * @param {{
  *   t: Record<string, any>,
  *   name: string,
- *   isQuiet: boolean,
  *   more: { idle: string | null, wait: string | null },
  *   hasWaitLine: boolean,
  *   state: string,
@@ -51,7 +50,6 @@ export const rowHeightOf = (hasWaitLine, hasFoot = false) =>
 export function rowBody({
     t,
     name,
-    isQuiet,
     more,
     hasWaitLine,
     state,
@@ -87,7 +85,7 @@ export function rowBody({
                         .text_size(SIZE.main - 1)
                         .font_family(sans())
                         .font_semibold()
-                        .text_color(isQuiet ? t.muted : t.foreground)
+                        .text_color(t.foreground)
                         .child(name),
                 )
                 .when(!hasWaitLine && state === 'blocked', (el) =>
@@ -136,9 +134,7 @@ export function rowBody({
                                         div()
                                             .flex_none()
                                             .when(run.isBold, (b) =>
-                                                b
-                                                    .font_semibold()
-                                                    .text_color(t.foreground),
+                                                b.font_semibold(),
                                             )
                                             .child(run.text),
                                     ),
@@ -203,11 +199,11 @@ export const MINI_HEIGHT = 28;
 
 /**
  * a mini row (FRM-591 C, dima's «rows: mini»): the strip, the name cut, the idle time, a short context bar and its number
- * @param {{ t: Record<string, any>, name: string, isQuiet: boolean, state: string, idle: string | null,
+ * @param {{ t: Record<string, any>, name: string, state: string, idle: string | null,
  *   context: number | null, wind: import('./wind-lines.js').Wind }} row
  * @returns {(el: NativeElement) => NativeElement}
  */
-export function miniBody({ t, name, isQuiet, state, idle, context, wind }) {
+export function miniBody({ t, name, state, idle, context, wind }) {
     return (el) =>
         el
             .child(stateStrip(t, state, { height: 18 }))
@@ -219,7 +215,7 @@ export function miniBody({ t, name, isQuiet, state, idle, context, wind }) {
                     .text_size(SIZE.main)
                     .font_family(sans())
                     .font_semibold()
-                    .text_color(isQuiet ? t.muted : t.foreground)
+                    .text_color(t.foreground)
                     .child(name),
             )
             .when(Boolean(idle), (row) =>

@@ -182,6 +182,7 @@ export function createMessageRowFiles(deps) {
         // comes and goes on the left, so the state at the right edge stands still (FRM-723:W22, W53)
         return line
             .justify_end()
+            .pr(0)
             .children([...dots, ...given, react, ...state]);
     }
 

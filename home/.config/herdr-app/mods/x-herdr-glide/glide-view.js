@@ -36,7 +36,7 @@ const REREAD_MS = 2000;
 const RAIL_PX = 160;
 
 // the space between two cards, which the drag slides a card by
-const CARD_GAP = 8;
+const CARD_GAP = 6;
 
 /**
  * @param {string} block the layout node glide sizes, the copy's `props.block`
@@ -182,7 +182,7 @@ export function createGlide(block, store = localStorage) {
                                 .rounded(5)
                                 .border_1()
                                 .border_color(tint(t.foreground, '38'))
-                                .bg(tint(t.raised, '99'))
+                                .bg(t.chip_ground)
                                 .text_size(SIZE.small)
                                 .text_color(t.muted)
                                 .cursor_pointer()

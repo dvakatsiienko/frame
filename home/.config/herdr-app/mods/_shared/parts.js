@@ -348,15 +348,15 @@ export function needsYouPill(t) {
         .font_family(sans())
         .text_size(SIZE.small)
         .font_semibold()
-        .text_color(t.foreground)
+        .text_color(t.needs_you_ink ?? t.foreground)
         .whitespace_nowrap()
         .child('needs you');
 }
 
-/** a state's colour: «waiting» reads as done, an unknown state as idle
+/** a state's colour: «waiting» takes glide's wait blue, an unknown state reads as idle
  * @param {Record<string, any>} t @param {string | null | undefined} state */
 export const stateColor = (t, state) =>
-    (state === 'waiting' ? t.done : t[state ?? 'idle']) ?? t.idle;
+    (state === 'waiting' ? t.glide_wait : t[state ?? 'idle']) ?? t.idle;
 
 /**
  * a thread's state strip at a row's or card's left edge: 4 px in its state colour, a 2 px grey line when it idles,
@@ -378,7 +378,13 @@ export function stateStrip(
             .h(height)
             // a full-height strip is square, cut only by its row's or card's corners, as T7 draws it
             .when(height !== '100%', (bar) => bar.rounded(2))
-            .bg(isIdle && isOnSelected ? t.muted : stateColor(t, state))
+            .bg(
+                isIdle
+                    ? isOnSelected
+                        ? t.muted
+                        : `${t.foreground}4d`
+                    : stateColor(t, state),
+            )
             .when(state === 'working', (bar) =>
                 bar.loop('opacity', { from: 0.35, period: 2000, to: 1 }),
             )

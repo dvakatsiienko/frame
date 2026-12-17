@@ -446,7 +446,7 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
             : btn.isOn
               ? isOverride
                   ? t.blocked
-                  : t.foreground
+                  : t.start_edge
               : /** @type {Color} */ (`${t.foreground}29`);
         return (
             div()
@@ -460,7 +460,7 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
                 .border(btn.isOn || btn.isNear ? 1.5 : 1)
                 .border_color(edge)
                 .when(btn.isOn, (el) =>
-                    el.bg(isOverride ? t.blocked : t.background),
+                    el.bg(isOverride ? t.blocked : t.raised),
                 )
                 .tooltip(
                     btn.isNear ? `${btn.tip}: near, it runs soon` : btn.tip,
@@ -595,7 +595,7 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
                                         .rounded(8)
                                         .border(1)
                                         .border_color(t.input)
-                                        .bg(t.background)
+                                        .bg(t.raised)
                                         .text_size(12)
                                         .text_color(t.foreground)
                                         .cursor_pointer()

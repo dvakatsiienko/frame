@@ -558,7 +558,13 @@ export function createOrbitView(deps) {
 
     /** a section's heading, the thread its asks come from @param {Theme} t @param {Row} s */
     const senderName = (t, s) =>
-        line(t.foreground, SIZE.main).flex_1().font_semibold().child(s.name);
+        line(t.foreground, SIZE.secondary)
+            .h(24)
+            .flex()
+            .items_center()
+            .flex_1()
+            .font_semibold()
+            .child(s.name);
 
     // look and 🧪 cards from every thread lead (or close, by his setting), then each thread in the agents list's order
     /** @param {Theme} t */
@@ -621,17 +627,17 @@ export function createOrbitView(deps) {
                                 row.child(
                                     Button.new(`tick-all-${s.sid}`)
                                         .tab_stop(false)
-                                        .h(24)
-                                        .px(10)
+                                        .h(22)
+                                        .px(8)
                                         .flex_none()
                                         .flex()
                                         .items_center()
-                                        .rounded(6)
+                                        .rounded(5)
                                         .border_1()
-                                        .border_color(t.border)
-                                        .bg(t.surface)
-                                        .text_size(SIZE.secondary)
-                                        .text_color(t.foreground)
+                                        .border_color(t.input)
+                                        .bg(t.chip_ground)
+                                        .text_size(SIZE.small)
+                                        .text_color(t.muted)
                                         .cursor_pointer()
                                         .hover((st) => st.bg(t.hover))
                                         .on_click((_e, cx) =>
@@ -639,7 +645,7 @@ export function createOrbitView(deps) {
                                                 deps.pressAll(cx, s),
                                             ),
                                         )
-                                        .gap(6)
+                                        .gap(5)
                                         .child('🛎️ tick all')
                                         .child(keyCaps(t, ['⌘', '⇧', 'K'])),
                                 ),

@@ -5,6 +5,7 @@ import { h_flex, v_flex } from 'gpui-base';
 import { div, svg } from 'gpui-kit';
 import { keys } from 'herdr';
 
+import { keyCaps } from './parts.js';
 import { SIZE } from './ui-type.js';
 
 /**
@@ -12,9 +13,10 @@ import { SIZE } from './ui-type.js';
  * @typedef {{ label: string, icon: string, key: string, isApart?: boolean, pick: () => void }} MenuItem
  */
 
-const ROW = 31;
-const PAD = 5;
-const RULE = 9;
+// T11 and T17's small pop-up: 6 px padding, 32 px rows, a 1 px rule with 4 px above and 2 below
+const ROW = 32;
+const PAD = 6;
+const RULE = 7;
 
 /** how tall a menu of these rows draws @param {Pick<MenuItem, 'isApart'>[]} items */
 export const menuHeight = (items) =>
@@ -43,7 +45,7 @@ export function keyHint(action) {
 }
 
 /**
- * @param {Record<'border' | 'dim' | 'foreground' | 'hover' | 'muted' | 'popover', import('gpui-kit').Color>} t
+ * @param {Record<string, any>} t
  * @param {MenuItem[]} items
  * @param {import('gpui-kit').FocusHandle} handle
  * @param {() => void} leave
@@ -70,19 +72,35 @@ export function itemMenu(t, items, handle, leave, lit) {
             items.map((item, i) =>
                 v_flex()
                     .when(item.isApart === true, (el) =>
-                        el.child(div().mx(7).my(4).h(1).bg(t.border)),
+                        el.child(
+                            div()
+                                .mx(6)
+                                .mt(4)
+                                .mb(2)
+                                .h(1)
+                                .bg(
+                                    /** @type {import('gpui-kit').Color} */ (
+                                        `${t.foreground}1f`
+                                    ),
+                                ),
+                        ),
                     )
                     .child(
                         h_flex()
                             .id(`item-menu-${i}`)
                             .h(ROW)
-                            .px(8)
+                            .px(10)
                             .gap(9)
-                            .rounded(7)
+                            .rounded(6)
                             .items_center()
                             .cursor_pointer()
-                            .text_color(t.foreground)
-                            .when(i === lit.get(), (el) => el.bg(t.hover))
+                            .text_color(t.muted)
+                            .when(i === lit.get(), (el) =>
+                                el
+                                    .bg(t.hover)
+                                    .text_color(t.foreground)
+                                    .font_semibold(),
+                            )
                             .on_hover((isHovered, cx) => {
                                 if (!isHovered) return;
                                 lit.set(i);
@@ -96,11 +114,8 @@ export function itemMenu(t, items, handle, leave, lit) {
                                     .text_color(t.muted),
                             )
                             .child(div().flex_1().child(item.label))
-                            .child(
-                                div()
-                                    .text_size(SIZE.label)
-                                    .text_color(t.dim)
-                                    .child(keyHint(item.key)),
+                            .when(Boolean(keyHint(item.key)), (el) =>
+                                el.child(keyCaps(t, [keyHint(item.key)])),
                             ),
                     ),
             ),

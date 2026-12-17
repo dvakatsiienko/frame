@@ -4,6 +4,6 @@
         "version": "0.1.21"
     },
     "place": "none",
-    "shared": ["close-press.js", "item-menu.js", "ui-type.js"],
+    "shared": ["close-press.js", "item-menu.js", "parts.js", "ui-type.js"],
     "title": "terminal menu"
 }

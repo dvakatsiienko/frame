@@ -228,7 +228,8 @@ export function createPickers({
             .id('chat-pick-trigger')
             .flex_none()
             .gap(6)
-            .h(24)
+            .h(28)
+            .px(6)
             .items_center()
             .cursor_pointer()
             .text_size(12)
@@ -385,7 +386,7 @@ export function createPickers({
                         cx.notify();
                     })
                     .relative()
-                    .w(340)
+                    .w(280)
                     .p(6)
                     .gap(2)
                     .mb(6)

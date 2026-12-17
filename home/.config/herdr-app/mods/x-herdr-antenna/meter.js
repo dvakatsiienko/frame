@@ -76,7 +76,7 @@ export function contextBar(t, percent, wind = WIND) {
                     .left(from > 0 ? 0 : 3)
                     .right(0)
                     .h(1.5)
-                    .bg(/** @type {import('gpui-kit').Color} */ ('#ffffff61')),
+                    .bg(t.bar_top_light),
             )
             .child(
                 div()
@@ -170,8 +170,10 @@ export function contextBar(t, percent, wind = WIND) {
                 .min_w(30)
                 .text_right()
                 .text_size(SIZE.small)
-                .font_semibold()
-                .text_color(isHot ? t.ansi1 : t.muted)
+                .when(percent !== null, (el) => el.font_semibold())
+                .text_color(
+                    percent === null ? t.dim : isHot ? t.ansi1 : t.muted,
+                )
                 .child(percent === null ? '—' : `${percent}%`),
         );
 }

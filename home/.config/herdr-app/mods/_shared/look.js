@@ -75,11 +75,7 @@ export function bar(t, pct, width, color, soft = color) {
                             .left(2.5)
                             .right(0)
                             .h(1.5)
-                            .bg(
-                                /** @type {import('gpui-kit').Color} */ (
-                                    '#ffffff61'
-                                ),
-                            ),
+                            .bg(t.bar_top_light),
                     )
                     .child(
                         div()
@@ -113,7 +109,7 @@ export const panelHeader = (t, text) =>
         .flex_none()
         .flex()
         .items_center()
-        .px(14)
+        .px(12)
         .border_b_1()
         // T7: a head's line is ink at 12 % over the glass
         .border_color(

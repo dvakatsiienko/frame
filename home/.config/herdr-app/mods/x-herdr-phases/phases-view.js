@@ -53,7 +53,7 @@ export function createPhasesView(deps) {
         return head
             .flex()
             .items_center()
-            .gap(8)
+            .gap(6)
             .child(div().flex_1())
             .child(
                 pressButton(t, {
@@ -232,7 +232,7 @@ export function createPhasesView(deps) {
                                                     .flex_none()
                                                     // one space's room to its words, as T7's «<b>tails:</b> …»
                                                     .mr(-4)
-                                                    .font_bold()
+                                                    .font_semibold()
                                                     .text_color(color)
                                                     .child(p.lead),
                                             ),

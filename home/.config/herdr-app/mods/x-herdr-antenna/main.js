@@ -556,7 +556,7 @@ export default class Antenna extends View {
             .border(isOn ? 1.5 : 1)
             .border_color(
                 isOn
-                    ? t.foreground
+                    ? t.start_edge
                     : /** @type {import('gpui-kit').Color} */ (
                           `${t.foreground}29`
                       ),
@@ -802,7 +802,6 @@ export default class Antenna extends View {
                                 .child(`${state?.context}%`),
                         ),
                     );
-            const isQuiet = shown.dot === 'idle' && !a.focused;
             const isMini = isMiniOf(shown.dot);
             const context =
                 typeof state?.context === 'number' ? state.context : null;
@@ -817,7 +816,6 @@ export default class Antenna extends View {
                 ? miniBody({
                       context,
                       idle: shown.time,
-                      isQuiet,
                       name: r.name,
                       state: shown.dot,
                       t,
@@ -833,7 +831,6 @@ export default class Antenna extends View {
                                   ? () => this.hotButton(t, state)
                                   : () => unreadHot(t)
                               : null,
-                      isQuiet,
                       model: state?.model ?? null,
                       more,
                       name: r.name,
@@ -922,7 +919,7 @@ export default class Antenna extends View {
                     .when(isMini, (el) => el.px(8).gap(9))
                     .when(!isMini, (el) => el.pl(14).pr(10).pt(7).pb(8))
                     .rounded(8)
-                    .when(a.focused, (el) => el.bg(t.raised)),
+                    .when(a.focused, (el) => el.bg(t.row_picked)),
             );
         });
         // empty space keeps the arrow: with no cursor of its own the block showed the I-beam (dima, 17:57); a row's
@@ -995,14 +992,14 @@ export default class Antenna extends View {
                             .child(
                                 div()
                                     .id('an-settings')
-                                    // T20's bare icon: a 28 px square in ink, tinted 6 % under the pointer, 12 % pressed
-                                    .size(28)
+                                    // T20's bare icon: a 26 px square, its 15 px icon muted, tinted 6 % under the pointer, 12 % pressed
+                                    .size(26)
                                     .flex()
                                     .flex_none()
                                     .items_center()
                                     .justify_center()
                                     .rounded(6)
-                                    .text_color(t.foreground)
+                                    .text_color(t.muted)
                                     .cursor_pointer()
                                     .hover((s) =>
                                         s.bg(
@@ -1023,7 +1020,7 @@ export default class Antenna extends View {
                                     .child(
                                         svg(
                                             'mods/x-herdr-antenna/sliders.svg',
-                                        ).size(16),
+                                        ).size(15),
                                     ),
                             ),
                     ),
