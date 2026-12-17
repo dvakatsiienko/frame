@@ -15,8 +15,6 @@ written, no tickets touched, no inbox item worked. the opening board ends with a
 processing order and STOPS for dima's word. resolution then runs as labeled sub-batches with a
 siesta after each (`habit-dima-comms`); heavy queries fire at the step that needs them.
 
-📱 dima on mobile (his boot prompt says so) → read `x:mobile-mode` and run the session in it; it is user-only, so this line is its one automatic trigger.
-
 🚦 **a spawn in the boot never ends its turn**: the board is the one stop (guard: FRM-426). **no wing opens by default, pending flyways included** (PK-351:W80): a full boot opens one by `clio:wing` only on his word at the boot or a `summon wings: <which>` first-act in the CST, at the first possible point; fresh unless he says fork, a fork before the boot reads anything, and the boot runs on.
 
 ## 1. healthcheck — the digest, not a ritual

@@ -7,7 +7,6 @@
 
 - **🪐 orbit — asks for dima.** an ask goes through the tool `mcp__x-mod-stash__orbit`, never into a reply; the tool's own text holds its ops and every rule of an ask, read there.
   - orbit switched off in 🎛️ settings → every member puts its asks in the reply as one ➡️ line each, the subject first, the pick naming its whole outcome
-  - in mobile mode the board is out of his reach: open asks and phases print in the ⏳ fence (`x:mobile-mode`)
 - **🌔 phases — the session's own plan, live.** every session keeps its next moves (≤7) through orbit's `plan` op (`lines`), reset at a turn end whenever they moved: codie's coding plan, sixth sense's review plan, the coordinator's lane plan; parked → what it waits on. dima opens any thread and sees where it is.
   - a new session seeds them the turn it starts, from its brief, spec or tickets; nothing to do yet → empty is right
   - a `--bg` session writes no phases: no board draws them (PK-364: 95 % of `--bg` orbit calls, ~165k tokens in the wing days); its asks still go to orbit, where glide shows them

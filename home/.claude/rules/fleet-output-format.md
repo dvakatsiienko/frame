@@ -157,7 +157,7 @@ file he names.
 - **the ➡️ line carries the take or the need** — an insight, an opinion, a proposal, or what the thread needs from him; pure status gets none, never a second closer.
 - when he answers a round and skips a question, the omission means he accepts the recommendation.
   proceed. never re-ask to confirm.
-- **no board in reach (cloud chat always; cc with orbit off or in mobile mode), the reply ends with the asks fence**: «⏳ waiting on
+- **no board in reach (cloud chat always; cc with orbit off), the reply ends with the asks fence**: «⏳ waiting on
   your word:», then a fence holding one ask per line, numbered `1.` `2.`: the item, the ➡️ recommendation, and the line's end
   free for his `←` (dima, 2026-10-20: cloud chat has no orbit).
 - **a choice prints as `a) … b) …`**, each option with its consequence in his words, ≤15 words; never
