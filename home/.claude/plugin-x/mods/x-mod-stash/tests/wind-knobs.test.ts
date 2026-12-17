@@ -51,13 +51,14 @@ test("the coordinator's thread with 🍃 off hears one line at 65 %, proposing t
     ]);
 });
 
-test("a wind the coordinator proposed with 🍃 off is taken on dima's yes: it counts as his", async ($, on) => {
+// FRM-729 G: a proposal is its own count, so «by hand» on the pill is dima's alone
+test('a wind the coordinator proposed with 🍃 off counts as the proposal, never as his', async ($, on) => {
     const w = coordinator(on);
     w.store.set(AUTO, PRESSED_OFF);
     await start($);
     await turnAt($, w, 70);
     await ready($, SLUG);
-    expect(w.store.get(`wind:${SID}`)).not.toHaveProperty('by');
+    expect(w.store.get(`wind:${SID}`)).toHaveProperty('by', 'proposal');
 });
 
 test("💨 afk on turns the coordinator's 🍃 on at read time, and afk off shows the stored value again", async ($, on) => {

@@ -59,7 +59,7 @@ export type WindEvent =
     | { type: 'steerHeld' }
     | { type: 'turnTook' }
     | { type: 'givenBack'; was: StashWind }
-    | { type: 'named'; slug: string; by?: 'mod' | 'self' }
+    | { type: 'named'; slug: string; by?: 'mod' | 'proposal' | 'self' }
     | { type: 'workStarted'; what: string }
     | { type: 'turnEnded'; blocked?: string }
     | { type: 'compacted' }

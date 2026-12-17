@@ -23,6 +23,7 @@ const answer = {
                 askedAt65: 0,
                 byDima: [61, 58],
                 byMod: [66, 65, 65],
+                byProposal: [64],
                 bySelf: [55, 45, 55],
             },
         },
@@ -102,7 +103,7 @@ const lineOf = (l: unknown) =>
 describe('the band (FRM-735)', () => {
     test('one part per group, second winds, messages, parked, empty wakes', () => {
         expect(bandParts(list, answer.data).map((p) => p.text)).toEqual([
-            '🐣3 🐦‍🔥5',
+            '🐣3 🐦‍🔥2 🪶3 💫1',
             '🍕123 📣57 🪐19 🫟4',
             '🅿️32h 23m • 2m',
             '🫥33',
@@ -112,7 +113,7 @@ describe('the band (FRM-735)', () => {
     // dima, 8 Dec 16:53 and 16:55: the bar holds emoji and numbers, the hover names the area, then each number's words, lowercase
     test('the hover of each pill names its area, then one line a number', () => {
         expect(bandParts(list, answer.data).map((p) => p.tip)).toEqual([
-            'second winds\n🐣 3 auto\n🐦‍🔥 5 by hand',
+            "second winds\n🐣 3 auto\n🐦‍🔥 2 by hand\n🪶 3 taken by the thread\n💫 1 on a coordinator's proposal",
             'messages\n🍕 123 slipstreamed\n📣 57 pushed\n🪐 19 orbit asks\n🫟 4 reactions',
             'parking\n🅿️ total: 32h 23m\n🅿️ now: 2m',
             'empty wakes\n🫥 33 turns',
@@ -126,10 +127,28 @@ describe('the band (FRM-735)', () => {
         expect(words).toEqual([...new Set(words)]);
     });
 
+    // FRM-729 G: «by hand» is his alone; a wind the thread took or a coordinator proposed counts apart
+    test("«by hand» counts only his winds, the thread's and a proposal's each on their own line", () => {
+        const winds = { ...answer.data.fleet.winds, byDima: [] };
+        const fleet = { ...answer.data.fleet, winds };
+        expect(bandParts(list, { fleet }).map((p) => p.text)[0]).toBe(
+            '🐣3 🐦‍🔥0 🪶3 💫1',
+        );
+    });
+
     test('a summed piece missing one of its fields is left out, never a part sum', () => {
+        const summed = {
+            rows: [
+                {
+                    fields: ['fleet.winds.byDima', 'fleet.winds.bySelf'],
+                    lead: '🐦‍🔥',
+                    unit: 'length',
+                },
+            ],
+        };
         const winds = { ...answer.data.fleet.winds, bySelf: undefined };
         const fleet = { ...answer.data.fleet, winds };
-        expect(bandParts(list, { fleet }).map((p) => p.text)[0]).toBe('🐣3');
+        expect(bandParts(summed as never, { fleet })).toEqual([]);
     });
 
     test('a field the answer lacks leaves its piece out, never a 0', () => {
@@ -161,7 +180,7 @@ describe('the band (FRM-735)', () => {
             ...answer.data,
             fleet: { ...answer.data.fleet, keepHot: 2 },
         }).map((p) => p.text);
-        expect(texts[0]).toBe('🐣3 🐦‍🔥5 2 kept hot');
+        expect(texts[0]).toBe('🐣3 🐦‍🔥2 🪶3 💫1 2 kept hot');
         expect(texts.at(-1)).toBe('24 hours read');
     });
 

@@ -39,10 +39,24 @@
             "unit": "length"
         },
         {
-            "fields": ["fleet.winds.byDima", "fleet.winds.bySelf"],
+            "field": "fleet.winds.byDima",
             "group": "winds",
             "lead": "🐦‍🔥",
             "tip": "🐦‍🔥 {v} by hand",
+            "unit": "length"
+        },
+        {
+            "field": "fleet.winds.bySelf",
+            "group": "winds",
+            "lead": "🪶",
+            "tip": "🪶 {v} taken by the thread",
+            "unit": "length"
+        },
+        {
+            "field": "fleet.winds.byProposal",
+            "group": "winds",
+            "lead": "💫",
+            "tip": "💫 {v} on a coordinator's proposal",
             "unit": "length"
         },
         {

@@ -111,7 +111,7 @@ export type TurnModReason =
     | 'steer'
     | 'wind'
     | 'command';
-export type TurnWindBy = 'dima' | 'mod' | 'self';
+export type TurnWindBy = 'dima' | 'mod' | 'proposal' | 'self';
 // one tick or replay a turn took: its pick, whether it carried a steer, the seconds from the ask's opening to the press
 export type TurnTick = {
     pick: 'tick' | 'replay';
@@ -158,8 +158,9 @@ export type StashWind = {
         | 'stopped';
     at: number;
     slug?: string;
-    // the mod asked it, past the wind line, or the thread named its handoff unasked; dima's press leaves this out
-    by?: 'mod' | 'self';
+    // the mod asked it, past the wind line, the coordinator proposed it, or the thread named its handoff unasked; dima's
+    // press leaves this out
+    by?: 'mod' | 'proposal' | 'self';
     // work started after «pending: none» and before the compact: the wind refuses, and says what
     blocked?: string;
     // stopped before its compact: the handoff had left the store, so the context is whole and the handoff is gone

@@ -86,10 +86,11 @@ type statsFold struct {
 }
 
 type statsWinds struct {
-	ByDima  []*int `json:"byDima"`
-	ByMod   []*int `json:"byMod"`
-	BySelf  []*int `json:"bySelf"`
-	AskedAt int    `json:"askedAt65"`
+	ByDima     []*int `json:"byDima"`
+	ByMod      []*int `json:"byMod"`
+	ByProposal []*int `json:"byProposal"`
+	BySelf     []*int `json:"bySelf"`
+	AskedAt    int    `json:"askedAt65"`
 }
 
 type statsAnswer struct {
@@ -283,7 +284,7 @@ func statsFoldAt(dir, sessions, reactions string, now time.Time, hours int, only
 }
 
 func newStatsFold() *statsFold {
-	return &statsFold{AskWaitS: []int{}, Cards: map[string]int{}, Starters: map[string]int{}, Winds: statsWinds{ByDima: []*int{}, ByMod: []*int{}, BySelf: []*int{}}}
+	return &statsFold{AskWaitS: []int{}, Cards: map[string]int{}, Starters: map[string]int{}, Winds: statsWinds{ByDima: []*int{}, ByMod: []*int{}, ByProposal: []*int{}, BySelf: []*int{}}}
 }
 
 func (f *statsFold) add(row turnRow) {
@@ -302,6 +303,9 @@ func (f *statsFold) add(row turnRow) {
 			f.Winds.ByMod = append(f.Winds.ByMod, w.Ctx)
 		case "self":
 			f.Winds.BySelf = append(f.Winds.BySelf, w.Ctx)
+		// a coordinator's proposal: its own count, so byDima holds only his press (FRM-729 G)
+		case "proposal":
+			f.Winds.ByProposal = append(f.Winds.ByProposal, w.Ctx)
 		default:
 			f.Winds.ByDima = append(f.Winds.ByDima, w.Ctx)
 		}
