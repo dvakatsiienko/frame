@@ -4,7 +4,7 @@ title: 'next summon plan: frame, bytes, designer and starry lanes'
 status: open
 assignee: []
 created_date: '2026-12-09T16:06:42Z'
-updated_date: '2026-12-15T15:27:35Z'
+updated_date: '2026-12-17T10:04:33Z'
 labels:
   - s
 dependencies: []
@@ -69,4 +69,6 @@ PK-482:W2 (2026-12-14 02:34, dima, o1 tick): sign FRM-686 (the messaging table) 
 11:05 the order (dima 11:05, FRM-740:W2877): cc mods chunks → FRM-740 turbo in frame, commits through turbo too → clio probes turbo → herdr redesign
 
 17:27 dima's plan (15 Dec 17:25): finish itrout and every cc mods tail born today; then the home folder (frame turns home); the cv website at some point, designed first, its timing his; lanes run while the week is spent to ~60–70 % (now 52 %), then he pauses them and the usage goes to chores, plans, ticket and plan grooming, and job search with his refined cv; today itrout as far as possible, maybe tomorrow
+
+kept: 2026-12-17 — the live summon plan the lanes run today (herdr → mods → cli → home folder)
 <!-- SECTION:NOTES:END -->

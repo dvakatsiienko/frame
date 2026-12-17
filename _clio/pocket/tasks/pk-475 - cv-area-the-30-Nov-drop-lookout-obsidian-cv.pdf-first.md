@@ -4,7 +4,7 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-13T23:15:56Z'
+updated_date: '2026-12-17T10:04:33Z'
 labels:
   - s
 dependencies: []
@@ -723,4 +723,6 @@ kept: 2026-12-08 — the cv work waits on dima's own session (wing 1 f193, f207,
 11:58 kept: 2026-12-11 — the cv work comes after herdr's build, his order; his raw drop lives here
 
 kept: 2026-12-14 — his topic for the full boot after the Monday reset; the week's usage is spent tonight
+
+kept: 2026-12-17 — his cv topic, waits for the lanes he named first (herdr, mods, cli, home)
 <!-- SECTION:NOTES:END -->
