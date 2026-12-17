@@ -26,6 +26,7 @@ import {
     shownPanelIn,
 } from './header-model.js';
 import { hinted } from './hint.js';
+import { needsYouPill } from './parts.js';
 import { createPopupToggle } from './popup-toggle.js';
 import { SIZE, sans } from './ui-type.js';
 
@@ -205,19 +206,7 @@ function isTabLead(pane) {
 
 /** blocked asks for him, done is a dot until he looks @param {Theme} t @param {'blocked' | 'done' | null} status */
 function statusMark(t, status) {
-    if (status === 'blocked')
-        return div()
-            .flex_none()
-            .px(6)
-            .h(18)
-            .flex()
-            .items_center()
-            .rounded(5)
-            .bg(/** @type {Color} */ (`${t.blocked}26`))
-            .text_size(SIZE.label)
-            .font_semibold()
-            .text_color(t.blocked)
-            .child('needs you');
+    if (status === 'blocked') return needsYouPill(t);
     return div().size(7).flex_none().rounded(4).bg(t.done);
 }
 
