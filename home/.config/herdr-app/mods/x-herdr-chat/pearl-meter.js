@@ -88,7 +88,7 @@ export function pearlMeter(t, { parts, marks, pace = null, ground }) {
                     .left(0)
                     .right(0)
                     .h(1.5)
-                    .bg(/** @type {Color} */ ('#ffffff61')),
+                    .bg(t.bar_top_light),
             )
             .child(
                 div()

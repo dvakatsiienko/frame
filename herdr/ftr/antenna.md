@@ -6,7 +6,7 @@ wish: FRM-618 · legend and the other areas: [FTR.md](../FTR.md)
   - given threads in two spaces and his saved order
   - when antenna draws
   - then each thread shows once, grouped under its space name in his order, the spaces in the order of their first thread, the pinned ones in a group of their own on top, each row its name and its state's mark, never a spinner (PK-349:W1266)
-  - and a click on a row opens its thread; the open thread's row is filled, a hovered one lit, an idle one's name muted unless it is open; a long name is cut with «…», no hover gives it whole
+  - and a click on a row opens its thread; the open thread's row is filled white (`row_picked`), a hovered one lit, every name in ink, an idle one's included (FRM-753 G, the boards); a long name is cut with «…», no hover gives it whole
   - and a thread he renames shows its new name by itself, within about half a minute
   - and no state change moves a row: a new thread joins at the end, or at its tab's place with Sync order with tabs on; one restarted in a new terminal takes its old place by name; a herdr start that reads no threads yet changes nothing
   - and the list scrolls under a head that stays («📡 antenna»); with no thread it reads «No threads yet. A thread shows here once it reports its status.»
@@ -87,7 +87,7 @@ wish: FRM-618 · legend and the other areas: [FTR.md](../FTR.md)
 - ⬜ Tab reaches the threads, Enter opens one
   - given the keyboard in the quill or orbit
   - when he presses Tab
-  - then focus walks into antenna's rows, each outlined in the accent, and Enter focuses that thread (FRM-618:W1288)
+  - then focus walks into antenna's rows, each outlined in the held edge (`start_edge`), and Enter focuses that thread (FRM-618:W1288)
   - and ⌘] and ⌘[ open the next and the previous thread in the order antenna draws, the pins first, then each space's group when he groups (his tick, 10 Dec 13:10)
 - ⬜ a narrow sidebar turns antenna into a rail of one-line rows (FRM-591 C)
   - given the sidebar's edge dragged under 160 px

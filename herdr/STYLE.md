@@ -29,7 +29,7 @@ the live look since 8 Dec; six mods still draw without `look.js` and drift (x-he
 
 - from `theme()` only, never a hex in a mod
 - the status colours are the theme's `working`, `blocked`, `done`, `idle`, the same in every panel
-- the palette is aperture's, crisp and neutral: white for the chat, the white glass `chrome` for the side columns and the tab bar, ink for text, badges and the accent (the contract's «accent = ink»), orange only for a thread that needs him (`blocked`); the light half lives in `themes/itrout-light.json`; pastel tints and salmon were tried and turned down
+- the palette is aperture's, crisp and neutral: white for the chat, the white glass `chrome` for the side columns and the tab bar, ink for text, badges and the accent (the contract's «accent = ink»), orange only for a thread that needs him (`blocked`); a held or focused box takes `start_edge` (ink in light, a softer grey in dark), a picked row `row_picked`, a small chip `chip_ground`, a bar's top light `bar_top_light`, all in both themes (FRM-753 G); the light half lives in `themes/itrout-light.json`; pastel tints and salmon were tried and turned down
 
 ## shapes
 

@@ -149,7 +149,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
 - ⬜ Tab walks orbit, its ring always in sight (FRM-620 slice 4)
   - given orbit's asks, the look and 🧪 cards drawn first
   - when dima presses Tab, or shift+Tab
-  - then focus walks each ask's steer box in the drawn order, the one he is in wearing an accent border; Enter ticks, ⌘Enter replays
+  - then focus walks each ask's steer box in the drawn order, the one he is in wearing the held edge (`start_edge`); Enter ticks, ⌘Enter replays
   - and no button, asker head or link takes a Tab, so one Tab moves him from one steer box to the next
   - decision: tick and replay take no focus, the steer box's keys press them (his 14:12 steer)
 - ⬜ no ring on a pressed button, and no tooltip on a steer box but ⌘⇧C's
