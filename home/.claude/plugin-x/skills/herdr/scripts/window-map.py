@@ -85,6 +85,29 @@ def part_boxes(spec, layout, width, height):
     return visible, hidden
 
 
+def block_at(layout, width, height, x, y):
+    """The innermost visible block under the point (x, y), as {id, mod}, or None: a pane block's mod reads «pane»."""
+    boxes = {}
+    solve(layout, (0, 0, width, height), boxes)
+    hit = None
+
+    def walk(node):
+        nonlocal hit
+        if node.get("hidden"):
+            return
+        rect = boxes.get(node.get("id"))
+        if not rect or not (rect[0] <= x < rect[2] and rect[1] <= y < rect[3]):
+            return
+        if node.get("type") == "block":
+            content = node.get("content") or {}
+            hit = {"id": node["id"], "mod": content.get("mod") or ("pane" if "pane" in content else None)}
+        for kid in node.get("children", []):
+            walk(kid)
+
+    walk(layout)
+    return hit
+
+
 def font(size):
     from PIL import ImageFont
 
@@ -153,8 +176,16 @@ if __name__ == "__main__":
         visible, _ = part_boxes(spec, json.loads(Path(sys.argv[2]).read_text()), width, height)
         print(json.dumps({part["node"] + (f"+{part['top']}" if "top" in part else ""): box for part, box in visible}))
         sys.exit(0)
+    if len(sys.argv) == 6 and sys.argv[1] == "--block-at":
+        width, height = (float(n) for n in sys.argv[3].split("x"))
+        layout = json.loads(Path(sys.argv[2]).read_text())
+        print(json.dumps(block_at(layout, width, height, float(sys.argv[4]), float(sys.argv[5]))))
+        sys.exit(0)
     if len(sys.argv) < 2:
-        sys.exit("usage: window-map.py <out.png> [shot.png] | --boxes <layout.json> <width>x<height>")
+        sys.exit(
+            "usage: window-map.py <out.png> [shot.png] | --boxes <layout.json> <width>x<height>"
+            " | --block-at <layout.json> <width>x<height> <x> <y>"
+        )
     draw_map(
         spec,
         json.loads(shown_layout().read_text()),

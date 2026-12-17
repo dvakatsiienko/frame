@@ -1,3 +1,6 @@
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -8,6 +11,7 @@ import {
     dragRefusal,
     keyRefusal,
     restRefusal,
+    targetRefusal,
 } from './probe-guard.ts';
 
 const run: ProbeRun = { dialogFor: null, made: ['tbProbe'] };
@@ -230,5 +234,46 @@ describe('a hover’s rest', () => {
         expect(restRefusal({ hid: 1.1, sinceMove: 1.6 })).toMatch(
             'his hands moved 1.1 s ago',
         );
+    });
+});
+
+describe("a click on his window's layout", () => {
+    const fixture = (name: string) =>
+        fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url));
+    // his tab list as `herdr-app ls` printed it on 17 Dec, and the kit's own tab beside it
+    const tabs = [
+        ...(
+            JSON.parse(readFileSync(fixture('ls-tabs.json'), 'utf8')) as {
+                spaces: { tabs: { id: string; name: string }[] }[];
+            }
+        ).spaces.flatMap((space) => space.tabs),
+        { id: 'tbProbe', name: 'probe' },
+    ];
+    const clickAt = (x: number, y: number) => {
+        const done = spawnSync('python3', [
+            '-I',
+            fileURLToPath(new URL('./window-map.py', import.meta.url)),
+            '--block-at',
+            fixture('itrout.json.txt'),
+            '1500x900',
+            String(x),
+            String(y),
+        ]);
+        return targetRefusal({
+            at: { x, y },
+            block: JSON.parse(String(done.stdout)),
+            run,
+            tabs,
+        });
+    };
+
+    it('is refused on the tab pills, naming his live tabs', () => {
+        expect(clickAt(40, 30)).toMatch(
+            /block «tabs» \(x-herdr-tab-pills\).*«🦉 clio»/,
+        );
+    });
+
+    it("goes in the focused tab's own pane", () => {
+        expect(clickAt(600, 400)).toBeNull();
     });
 });

@@ -20,6 +20,7 @@ import {
     dragRefusal,
     keyRefusal,
     restRefusal,
+    targetRefusal,
 } from './probe-guard.ts';
 
 // a second herdr on its own scratch home, so a change is clicked by a script before dima's hands: his window kept its
@@ -81,7 +82,9 @@ its three parts:
      yes, no ask; off, ask him in orbit. the probe comes to the front, then his pointer and the app he had in front go
      back
      a click is refused unless the probe's focused tab is one this run made, or the open dialog is one a guarded close
-     opened for such a tab
+     opened for such a tab; with no dialog open, a click also lands only in a block that draws the focused tab or the
+     kit's own part (chat, its header, orbit, phases, a pane, the playground, a probe mod): pills, the antenna, glide and
+     the status band list his tabs too, so a click there is refused, naming the block and his tabs
   3. the commands and keys: do <command> [--expect <tab>] ['<json args>'] | key <cmd-w|ctrl-d|up|escape|enter> --expect <tab>
      | type <text> --expect <tab>: up to 60 plain characters into the part that holds the keyboard, guarded as a key
      every do holds the app he had in front while it runs and 1.5 s after, so a command that raises the probe never
@@ -663,10 +666,20 @@ function click(opts: Pointer) {
     // the focus and his hands are read at the press, never before the raise; his AFK too, read fresh each press
     console.error(readAfkLine());
     const run = readRun();
+    const now = probeNow(run);
     const refused =
         awayRefusal(humanIdle(run)) ??
-        clickRefusal({ ...probeNow(run), run }) ??
-        ('to' in opts ? dragRefusal(shownLayout()) : null);
+        clickRefusal({ ...now, run }) ??
+        ('to' in opts
+            ? dragRefusal(shownLayout())
+            : now.overlayCount > 0
+              ? null
+              : targetRefusal({
+                    at: local,
+                    block: blockAt(local, bounds),
+                    run,
+                    tabs: probeTabs(),
+                }));
     if (refused) {
         pointer('raise', front);
         throw new Error(`refused: ${refused}`);
@@ -736,15 +749,49 @@ const PROBE_ENV = { HERDR_APP_HOME: PROBE_HOME };
 
 /** the probe's focused tab and open overlays; a dialog that went clears the run's dialogFor */
 /** the planted layout the probe shows, null when its file is not there */
-function shownLayout(): unknown {
+// the probe's shown layout file, or null when the probe answers no status
+function shownLayoutFile() {
     const done = spawnRun('herdr-app', ['status'], PROBE_ENV);
     if (done.code !== 0) return null;
-    const file = join(
+    return join(
         PROBE_HOME,
         'layouts',
         `${basename(String(JSON.parse(done.out).layout))}.json`,
     );
-    return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
+}
+
+function shownLayout(): unknown {
+    const file = shownLayoutFile();
+    return file && existsSync(file)
+        ? JSON.parse(readFileSync(file, 'utf8'))
+        : null;
+}
+
+// the innermost block of the shown layout under a point of the probe window, solved by the window map's own solver
+function blockAt(at: Point, bounds: number[]) {
+    const file = shownLayoutFile();
+    if (!file || !existsSync(file)) return null;
+    const done = spawnRun('python3', [
+        '-I',
+        join(HERE, 'window-map.py'),
+        '--block-at',
+        file,
+        `${bounds[2]}x${bounds[3]}`,
+        String(at.x),
+        String(at.y),
+    ]);
+    if (done.code !== 0) throw new Error(`no block for the click: ${done.out}`);
+    return JSON.parse(done.out) as { id: string; mod: string | null } | null;
+}
+
+function probeTabs() {
+    const done = spawnRun('herdr-app', ['ls'], PROBE_ENV);
+    if (done.code !== 0) throw new Error(`no probe tab list: ${done.out}`);
+    return (
+        JSON.parse(done.out) as {
+            spaces: { tabs: { id: string; name: string }[] }[];
+        }
+    ).spaces.flatMap((space) => space.tabs);
 }
 
 function probeNow(run: ProbeRun) {

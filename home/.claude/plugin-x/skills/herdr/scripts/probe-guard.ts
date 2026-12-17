@@ -64,6 +64,35 @@ export function dragRefusal(layout: unknown) {
 }
 
 /**
+ * the blocks a click may land in: each draws only the focused tab or the kit's own part. any other lists or acts on
+ * every tab and thread (pills, the antenna, glide, the status band), and the probe's core is his: a click on a drawn
+ * pill's × closed nothing of the kit's but nearly his clio tab (15 Dec)
+ */
+const CLICK_MODS =
+    /^(pane|x-herdr-chat|x-herdr-chat-header|x-herdr-chat-settings|x-herdr-orbit|x-herdr-phases|x-herdr-terminal-header|x-herdr-terminal-menu|x-herdr-playground|probe-[a-z-]+|repro-[a-z-]+)$/;
+
+/**
+ * why a click at a point is refused for the block under it, or null
+ * @param block the innermost block there, as `window-map.py --block-at` prints it, null for none
+ * @param tabs the tabs herdr lists now, `herdr-app ls`'s spaces' tabs, his among them
+ */
+export function targetRefusal(o: {
+    at: { x: number; y: number };
+    block: { id: string; mod: string | null } | null;
+    run: ProbeRun;
+    tabs: { id: string; name: string }[];
+}) {
+    if (o.block?.mod && CLICK_MODS.test(o.block.mod)) return null;
+    const his = o.tabs
+        .filter((tab) => !o.run.made.includes(tab.id))
+        .map((tab) => `«${tab.name}»`);
+    const where = o.block
+        ? `block «${o.block.id}» (${o.block.mod ?? 'no mod'})`
+        : 'no block of the shown layout';
+    return `(${o.at.x}, ${o.at.y}) lands on ${where}, outside the tabs this run made: it may reach his ${his.join(', ') || 'tabs'}: no click`;
+}
+
+/**
  * the commands the kit passes, where each acts (`none` makes a new tab, `id` the tab named by its id argument, `focus`
  * the focused tab, `layout` the probe home's own shown layout) and the arguments it may carry: an argument that names a pane, overlay or space would aim it past
  * its tab. anything unlisted (a rename, settle, move, resize, a layout or app command) is refused
