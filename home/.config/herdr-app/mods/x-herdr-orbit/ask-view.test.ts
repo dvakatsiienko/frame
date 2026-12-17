@@ -1,6 +1,7 @@
 import {
     mkdirSync,
     mkdtempSync,
+    readFileSync,
     realpathSync,
     symlinkSync,
     unlinkSync,
@@ -45,6 +46,7 @@ const { element } = vi.hoisted(() => ({
             calls: new Map(),
             kids: [] as unknown[],
             kind,
+            log: [] as [string, unknown[]][],
         };
         const self: unknown = new Proxy(drawn, {
             get(_t, name: string) {
@@ -61,6 +63,7 @@ const { element } = vi.hoisted(() => ({
                         is ? then(self) : self;
                 return (...a: unknown[]) => {
                     drawn.calls.set(name, a);
+                    drawn.log.push([name, a]);
                     return self;
                 };
             },
@@ -530,6 +533,11 @@ describe('a file in a code span opens', () => {
             ['a command', 'bun test rules/brief.md'],
             ['a command on a whole path', `cat ${repo}/rules/brief.md`],
             ['a word a folder shares', 'notes'],
+            ['a ref', 'origin/main'],
+            ['a key path', 'stash.hot.hours'],
+            ['a range of shas', '7b9a9f4e..3c73f254'],
+            ['a url', 'https://example.com/a.md'],
+            ['a version', 'v2.1'],
         ])('%s has one copy press and no row', async (_what, span) => {
             expect(await doors(span, part)).toEqual({ copies: 1, rows: [] });
         });
@@ -939,4 +947,41 @@ test('the words a follow changed are painted in the theme’s changed colour', (
     };
     const body = find(drawn(followed), 'body-s1:o12');
     expect(body.calls.get('highlight_range')?.[2]).toBe('ask_changed');
+});
+
+// FRM-753 exit 7: a follow that changed three words paints exactly those three, in both themes' own key
+test('a follow that changed three words paints exactly those three', () => {
+    const before = 'it opens the file once the tray has gone quiet';
+    const after = 'it shows the file once the deck has gone still';
+    const followed = {
+        ...(look as object),
+        before: { body: before, text: 'look' },
+        body: after,
+        round: 2,
+    };
+    const body = find(drawn(followed), 'body-s1:o12');
+    const painted = (body as unknown as { log: [string, unknown[]][] }).log
+        .filter(([name]) => name === 'highlight_range')
+        .map(([, [start, end, color]]) => [
+            after.slice(start as number, end as number),
+            color,
+        ]);
+    expect(painted).toEqual([
+        ['shows', 'ask_changed'],
+        ['deck', 'ask_changed'],
+        ['still', 'ask_changed'],
+    ]);
+    const themes = ['light', 'dark'].map(
+        (name) =>
+            JSON.parse(
+                readFileSync(
+                    join(
+                        import.meta.dirname,
+                        `../../themes/itrout-${name}.json`,
+                    ),
+                    'utf8',
+                ),
+            ).colors.ask_changed,
+    );
+    expect(themes).toEqual(['#fdeaa0', '#5a4a14']);
 });

@@ -457,14 +457,29 @@ export function createCardFiles(deps) {
     }
 
     /**
-     * whether a code span names a file, found or not: its row opens it, and a name is never a copy press (FRM-753:W13)
+     * whether a code span names a file: one found there, or one shaped like a file (a path from / or ~, a name with
+     * one extension); its row opens it and its name is never a copy press (FRM-753:W13). a ref, a range, a key path
+     * or a url keeps its copy press, found or not
      * @param {string} span @param {string | null} [cwd] its thread's folder
      */
-    const isFileSpan = (span, cwd) =>
-        spanPlace(span, home(), cwd ?? null) !== null;
+    const isFileSpan = (span, cwd) => {
+        const place = spanPlace(span, home(), cwd ?? null);
+        return (
+            place !== null &&
+            (Boolean(found.get(place.path)) || isFileShaped(span.trim()))
+        );
+    };
 
     return { isFileSpan, look, openPicture, previewOf, view };
 }
+
+/** a path from / or ~, or a last part with one extension that opens with a letter: `made.txt`, `a/b.md`, never
+ * `origin/main`, `stash.hot.hours`, `v2.1` or `a..b` @param {string} text */
+const isFileShaped = (text) =>
+    !text.includes('://') &&
+    !text.includes('..') &&
+    (/^[~/]/.test(text) ||
+        /^[^.]+\.[a-z][a-z0-9]{0,5}$/i.test(text.split('/').pop() ?? ''));
 
 /* Types */
 
