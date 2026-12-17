@@ -61,7 +61,7 @@ const SENSE_OF_LANE = {
 };
 
 const KIND_HELD = (kind: string) =>
-    `slipstreamed: joins clio's next turn. [${kind}] is switched off, so resending changes nothing`;
+    `held: joins clio's next turn, or wakes her once every member of the lane is parked. [${kind}] is switched off, so resending changes nothing`;
 
 // the sends the 11-04 ledger missed, copied from clio's transcript
 for (const [at, body, tag] of [

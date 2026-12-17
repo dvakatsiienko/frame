@@ -134,7 +134,7 @@ export async function quietSendEnd(
             : kindsOff.includes(tag)
               ? quietKindHeld(tag)
               : quietSenderLine(
-                    'slipstreamed',
+                    'held',
                     rows,
                     isDefaultHolds(send.message) ? 'progress' : tag,
                 );

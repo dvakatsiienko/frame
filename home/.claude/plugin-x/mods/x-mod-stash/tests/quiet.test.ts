@@ -59,7 +59,7 @@ test('a row added to the table shows in the sender line, a row with no tag does 
         reads: 'opens with [wish]',
         who: 'any member',
     } as const;
-    const line = quietSenderLine('slipstreamed', [
+    const line = quietSenderLine('held', [
         ...MESSAGE_KINDS,
         { ...row, isTag: true },
         { ...row, does: 'no tag of its own', kind: 'plain' },
@@ -71,8 +71,8 @@ test('a row added to the table shows in the sender line, a row with no tag does 
 });
 
 test('the sender line of a table with no tag left names none', () => {
-    expect(quietSenderLine('slipstreamed', [])).toBe(
-        "slipstreamed: joins clio's next turn.",
+    expect(quietSenderLine('held', [])).toBe(
+        "held: joins clio's next turn, or wakes her once every member of the lane is parked.",
     );
 });
 
@@ -260,12 +260,12 @@ for (const text of [
     });
 
 test("the sender's line names both riding tags, and a riding tag's sender reads no door", () => {
-    const line = quietSenderLine('slipstreamed');
+    const line = quietSenderLine('held');
     expect([
         line.includes('[answer] (an answer to her question)'),
         line.includes('[progress] (a status line: where the work stands)'),
         line.includes('resend it opening [ask]'),
-        quietSenderLine('slipstreamed', MESSAGE_KINDS, 'answer').includes(
+        quietSenderLine('held', MESSAGE_KINDS, 'answer').includes(
             'resend it opening [ask]',
         ),
     ]).toEqual([true, true, true, false]);

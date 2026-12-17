@@ -287,9 +287,10 @@ const SW_DONE_LINE = new RegExp(
 
 export const QUIET_LOGGED_LINE = 'logged, the coordinator never reads it';
 const VERDICTS = {
+    // FRM-727 C: the sender reads its line was held, and what will carry it
+    held: "held: joins clio's next turn, or wakes her once every member of the lane is parked.",
     logged: `${QUIET_LOGGED_LINE}.`,
     pushed: "pushed: starts clio's turn.",
-    slipstreamed: "slipstreamed: joins clio's next turn.",
 } as const;
 export const QUIET_HELD_LINE = "held, delivered at clio's next turn";
 // the line a sender reads after its result, every word past its verdict from the table's rows; a riding tag's sender
@@ -395,6 +396,9 @@ export const isAck = (text: string) => {
 };
 const spannedWords = (text: string) =>
     text.replace(FENCE, '').replace(QUOTED, '');
+// a question to the coordinator by its shape, whatever its tag (FRM-727:W4): a sentence or line that ends in «?», outside
+// code, quotes and urls
+export const isAsking = (text: string) => /\?(?=\s|$)/u.test(ownWords(text));
 export const isRoundVerdict = (text: string) =>
     !isAck(text) && ROUND_VERDICT.test(spannedWords(text));
 export const isClioMove = (text: string) =>
@@ -414,7 +418,7 @@ export function rideWaitMs(
 }
 // advising the tag that just held would send them round again
 export const quietKindHeld = (kind: string) =>
-    `${VERDICTS.slipstreamed} [${kind}] is switched off, so resending changes nothing`;
+    `${VERDICTS.held} [${kind}] is switched off, so resending changes nothing`;
 const REPLY_MS = 30 * 60_000;
 
 // the coordinator's own job whose green end rides her next turn: a commit or a push, never a watch or a merge (FRM-729);

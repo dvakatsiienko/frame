@@ -685,7 +685,7 @@ for (const body of [
     '[answer] per chunk',
     '[ask] I go on with slice C unless you stop me',
 ])
-    test(`a riding line reads as slipstreamed, no door named: ${body}`, async ($, on) => {
+    test(`a riding line reads as held, no door named: ${body}`, async ($, on) => {
         member(on);
         await start($);
         const r = await send($, '🦉 clio', body);
@@ -706,7 +706,7 @@ test('with a kind switched off, the line names neither it nor its door', async (
     expect(r.context?.join()).not.toContain('[ask]');
 });
 
-test('a bare sw done in an open slot reads as slipstreamed to its sender', async ($, on) => {
+test('a bare sw done in an open slot reads as held to its sender', async ($, on) => {
     const w = member(on);
     await start($);
     w.store.set('quiet-asked', { '🔧codie:mods': EVEN - MIN });
@@ -725,7 +725,7 @@ test('a bare sw done reads as logged to its sender, its door named', async ($, o
     ]);
 });
 
-test('a push reads as pushed, never as slipstreamed', async ($, on) => {
+test('a push reads as pushed, never as held', async ($, on) => {
     member(on);
     await start($);
     const r = await send($, '🦉 clio', '[escalate] the gate refuses');
@@ -822,7 +822,7 @@ test('a delivered send keeps its own words with a held line in the log', async (
     expect(r.result.message).toBe('delivered');
 });
 
-test('an answer past 30 min reads as slipstreamed', async ($, on) => {
+test('an answer past 30 min reads as held', async ($, on) => {
     const w = member(on);
     await start($);
     w.store.set('quiet-asked', { '🔧codie:mods': EVEN - 31 * MIN });

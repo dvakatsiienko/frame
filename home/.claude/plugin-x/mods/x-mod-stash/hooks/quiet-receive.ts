@@ -15,6 +15,7 @@ import {
     QUIET_DELIVERY_TEST,
     QUIET_NOTICE,
     isAck,
+    isAsking,
     isClioMove,
     isGreenEnd,
     isHandedOver,
@@ -69,6 +70,9 @@ export async function quietWhy(
             : undefined) ??
         (isAnswer ? 'answer' : undefined) ??
         ((await isLaneWork($, from, body)) ? 'lane' : undefined) ??
+        ((await isToOwnCoordinator($, from, body, kindsOff))
+            ? 'question'
+            : undefined) ??
         (!isAck(body) && (await isFromLead($, from)) ? 'lead' : undefined);
     return why;
 }
@@ -85,6 +89,29 @@ async function isLaneWork($: EngineInterface, from: string, body: string) {
         return !(self === MAIN_ROLE && sender?.coordinator === TILDE_ROLE);
     return (
         isClioMove(body) && self === MAIN_ROLE && sender?.role === TILDE_ROLE
+    );
+}
+// a member asking its own coordinator a question pushes, whatever its tag (FRM-727:W4: an [answer] asking tilde sat held,
+// the lane parked); a tilde-run member's question reaching main clio is a copy, as its verdict is; a switched-off kind holds
+async function isToOwnCoordinator(
+    $: EngineInterface,
+    from: string,
+    body: string,
+    kindsOff: readonly string[],
+) {
+    if (!isAsking(body) || kindsOff.includes(quietTag(body))) return false;
+    const sid = memberOf(await registry($), from)?.base.sid;
+    const sender = sid
+        ? (await threadRecords($)).find((t) => t.sessionId === sid)
+        : undefined;
+    if (
+        !sender ||
+        [MAIN_ROLE, TILDE_ROLE, WING_ROLE].includes(sender.role ?? '')
+    )
+        return false;
+    return !(
+        (await selfRecord($))?.role === MAIN_ROLE &&
+        sender.coordinator === TILDE_ROLE
     );
 }
 // tilde's own clio, main or a wing, always wakes it: two untagged gos held at tilde parked its lane (15 Dec, dima's o3)

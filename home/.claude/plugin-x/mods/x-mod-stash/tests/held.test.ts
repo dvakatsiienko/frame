@@ -562,6 +562,14 @@ test("a sixth sense's verdict tagged [answer] wakes a parked tilde at once", asy
     expect([w.queued.length, stored(w)]).toEqual([1, []]);
 });
 
+// FRM-727:W4: a member's question to its coordinator pushes whatever its tag (codie's 15:55 [answer] sat held at tilde)
+test('a member asking a parked tilde a question in an [answer] wakes it at once', async ($, on) => {
+    const w = atTilde(on);
+    await start($);
+    await ping($, '[answer] slice C is built; B first, or C?', LANE_CODIE);
+    expect([w.queued.length, stored(w)]).toEqual([1, []]);
+});
+
 test("tilde's summon ask wakes a parked clio at once", async ($, on) => {
     const w = atClio(on);
     await start($);
