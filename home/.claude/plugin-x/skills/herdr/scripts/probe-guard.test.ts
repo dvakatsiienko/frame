@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 
 import {
     type ProbeRun,
@@ -286,32 +286,56 @@ describe("a click on his window's layout", () => {
         expect(clickAt(600, 400)).toBeNull();
     });
 
-    it('is refused on a pane pinned to a tab of its own', () => {
-        const dir = mkdtempSync(join(process.env.TMPDIR ?? '/tmp', 'pin-'));
-        const file = join(dir, 'pinned.json');
+    // a layout of one row, its blocks side by side across 1500 px, each 1500 / n wide
+    const dir = mkdtempSync(join(process.env.TMPDIR ?? '/tmp', 'guard-'));
+    afterAll(() => rmSync(dir, { force: true, recursive: true }));
+    const rowOf = (name: string, children: unknown[]) => {
+        const file = join(dir, `${name}.json`);
         writeFileSync(
             file,
-            JSON.stringify({
-                children: [
-                    {
-                        content: {
-                            pane: {},
-                            tab: 'tb76ebcb56f8ca467bb53cbac6d671164b',
-                        },
-                        id: 'pinned',
-                        type: 'block',
-                    },
-                ],
-                id: 'root',
-                type: 'row',
-            }),
+            JSON.stringify({ children, id: 'root', type: 'row' }),
         );
-        try {
-            expect(clickAt(600, 400, file)).toMatch(
-                /block «pinned» \(pane of tab tb76/,
-            );
-        } finally {
-            rmSync(dir, { force: true, recursive: true });
-        }
+        return file;
+    };
+    const block = (id: string, content: unknown) => ({
+        content,
+        id,
+        type: 'block',
+    });
+
+    it('is refused on a pane pinned to a tab of its own', () => {
+        const file = rowOf('pinned', [
+            block('pinned', {
+                pane: {},
+                tab: 'tb76ebcb56f8ca467bb53cbac6d671164b',
+            }),
+        ]);
+        expect(clickAt(600, 400, file)).toMatch(
+            /block «pinned» \(pane of tab tb76/,
+        );
+    });
+
+    it.each([
+        ['orbit', 'x-herdr-orbit'],
+        ['phases', 'x-herdr-phases'],
+    ])('is refused on %s, which draws his real asks', (id, mod) => {
+        expect(clickAt(600, 400, rowOf(id, [block(id, { mod })]))).toMatch(
+            `block «${id}» (${mod})`,
+        );
+    });
+
+    it("is refused on a stack's shown child, though a later child shares its box", () => {
+        const file = rowOf('stack', [
+            {
+                active: 'pills',
+                children: [
+                    block('pills', { mod: 'x-herdr-tab-pills' }),
+                    block('chat', { mod: 'x-herdr-chat' }),
+                ],
+                id: 'views',
+                type: 'stack',
+            },
+        ]);
+        expect(clickAt(600, 400, file)).toMatch('block «pills»');
     });
 });

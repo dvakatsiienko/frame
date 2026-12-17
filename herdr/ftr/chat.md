@@ -20,6 +20,16 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ⬜ a transcript past 64 MB draws
   - then the chat reads it a slice at a time with `tail | head`, since herdr's readFile refuses a bigger file (a 93 MB thread drew empty under the old chat, 21:02)
 
+## the opening screen
+
+- ⬜ with no thread shown, the chat opens on the salmon run and a start card in the quill's place (FRM-591:W71, W72, W73, W76)
+  - given the focused tab holds no Claude Code thread
+  - then T10's picture (day, or night in dark) sits centred, 760 × 430 at most with 24 px round it, smaller as the column shrinks; under it ⛽ and 🫙 over the start card, which reads «no thread is open yet»
+  - when he presses «+ new thread» (⌘ + T), then a new tab opens in this space
+  - when he presses «start 🦉 clio» or Enter on the card, then a live main clio's tab takes the focus; with none, `clio:start` opens one; a clio running with no tab is said on the card, never started twice
+  - decision: no reopen and no pre-filled boot with a handoff: he starts clio himself (W71, W73, W76)
+  - decision: the thread header stays over it for its working controls, so the picture draws 758 × 428, 2 px under T10 (tilde, 17 Dec)
+
 ## the list — reading a thread
 
 - ⬜ the chat reads a thread, in a list that never moves without him (FRM-638, FRM-562:W18, W19)

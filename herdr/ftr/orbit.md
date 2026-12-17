@@ -6,6 +6,10 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - given orbit with no ask, or asks that leave room under them
   - then the line trout over three ink waves at half sits where T7 draws it, 272 × 194, its box 22 px over orbit's foot, right above phases, its middle on the golden line 61.8 % across; it never moves, and asks draw over it (dima, 15 Dec 17:02, 17:08)
   - decision: it replaces the siesta picture of 8 Dec (dima's tick, 15:56)
+- ⬜ the trout leaps out of the water to the right when orbit gets its first ask (dima's tick, 15 Dec 16:31)
+  - given orbit with no ask
+  - when the first ask arrives
+  - then the line trout leaps once to the right and settles; with reduced motion it stays still; keep it or keep it static is his call on the test card
 - ⬜ a plain ask's tick is a toggle: 🛎️ → 🍕 → 😋
   - given dima ticked a plain ask and its thread has not taken the press yet
   - when he clicks its 🍕

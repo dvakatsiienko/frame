@@ -96,6 +96,7 @@ its three parts:
      reports; every other command is refused. a key or click waits for his hands still 30 s, and a click on a dialog
      needs the focus still on the tab its close asked about; a refusal exits 1, so a script under set -e stops there
   4. the look: shot <file.png> | status | close (the probe's own pid, never his)
+     a made-up orbit ask: probe-scene/orbit-leap.sh <layout.json> <out dir> fires one into a scene home, never his shelf
      a selection proof: one throwaway click on empty chat, then the aiming shot, then the presses and a shot before
      the right press; probe-shot-changed.py on that shot says «invalid» when the press drew no selection`;
 

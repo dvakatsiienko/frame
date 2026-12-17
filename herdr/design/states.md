@@ -264,7 +264,8 @@ shot: [thread-header](states/thread-header.png)
 
 ### empty view
 shot: [chat-empty](states/chat-empty.png)
-- **no claude, opening, reading, empty** — nothing to draw: one centred dark grey line (muted), no motion. the four differ by their words alone
+- **no claude** — the opening screen (T10): the salmon run centred, and under it the start card in the quill's place, «+ new thread» and «start 🦉 clio» (ftr/chat.md § the opening screen)
+- **opening, reading, empty** — nothing to draw: one centred dark grey line (muted), no motion. the three differ by their words alone
 - **error, no rows** — the read failed: the same centred line (looks the same as empty)
 
 ### error strip

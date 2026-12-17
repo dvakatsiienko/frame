@@ -66,10 +66,11 @@ export function dragRefusal(layout: unknown) {
 /**
  * the blocks a click may land in: each draws only the focused tab or the kit's own part. any other lists or acts on
  * every tab and thread (pills, the antenna, glide, the status band), and the probe's core is his: a click on a drawn
- * pill's × closed nothing of the kit's but nearly his clio tab (15 Dec)
+ * pill's × closed nothing of the kit's but nearly his clio tab (15 Dec). orbit and phases draw his real asks from
+ * ~/.claude/shelf, which the probe shares, and a tick there writes his press file
  */
 const CLICK_MODS =
-    /^(pane|x-herdr-chat|x-herdr-chat-header|x-herdr-chat-settings|x-herdr-orbit|x-herdr-phases|x-herdr-terminal-header|x-herdr-terminal-menu|x-herdr-playground|probe-[a-z-]+|repro-[a-z-]+)$/;
+    /^(pane|x-herdr-chat|x-herdr-chat-header|x-herdr-chat-settings|x-herdr-terminal-header|x-herdr-terminal-menu|x-herdr-playground|probe-[a-z-]+|repro-[a-z-]+)$/;
 
 /**
  * why a click at a point is refused for the block under it, or null

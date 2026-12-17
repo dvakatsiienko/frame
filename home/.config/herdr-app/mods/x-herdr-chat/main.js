@@ -280,9 +280,10 @@ export default class Chat extends View {
             this.list.restore(id, hitOffset(share, h.row, h.view));
         },
     });
-    /** a blocked thread's ask with the keys that answer it, over the quill */
+    /** the opening screen while no thread shows: the salmon run and the start card */
     opening = createOpening();
 
+    /** a blocked thread's ask with the keys that answer it, over the quill */
     blocked = createBlockedPanel({
         address: () => this.feed.address(),
         isBlocked: () => this.statusNow() === 'blocked',
