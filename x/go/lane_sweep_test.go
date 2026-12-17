@@ -141,3 +141,31 @@ func TestLandedApplySweepsATreeOfAnotherLane(t *testing.T) {
 		t.Errorf("the lane's tree gone: %v, another lane's clean tree gone: %v\n%s", !exists(squashed), !exists(other), got.stdout)
 	}
 }
+
+// a squash merge whose branch github deleted leaves the tree's commits on no remote: only the merged pr github names vouches
+func TestDecampSweepTakesASquashMergedTreeOnlyWhenItsPrIsMerged(t *testing.T) {
+	t.Parallel()
+	for _, isMerged := range []bool{true, false} {
+		t.Run("merged pr "+strconv.FormatBool(isMerged), func(t *testing.T) {
+			t.Parallel()
+			w := newMergeWorld(t, "script/foo.ts")
+			w.withPackageManager(t, "exit 0")
+			tip := w.sideBranch(t, "codie/FRM-1-old", "first line", "second line")
+			w.squashOntoMain(t, "codie/FRM-1-old")
+			gitT(t, w.seed, "push", "-q", "origin", "--delete", "codie/FRM-1-old")
+			gitT(t, w.clone, "fetch", "-q", "--prune", "origin")
+			if isMerged {
+				w.hub.pages[repoPath+"/commits/"+tip+"/pulls"] = `[{"number":6,"merged_at":"2026-11-19T12:00:00Z","head":{"ref":"codie/FRM-1-old","sha":"` + tip + `"}}]`
+			}
+			tree := filepath.Join(w.clone, ".claude/worktrees/old")
+			gitT(t, w.clone, "worktree", "add", "-q", tree, "codie/FRM-1-old")
+			ageTree(t, tree)
+
+			got := xIn(t, w.clone, w.env, "lane", "decamp", "--sweep", "--apply")
+
+			if exists(tree) == isMerged || (!isMerged && !strings.Contains(got.stdout, "old stays: 2 commits on no remote")) {
+				t.Fatalf("merged pr %v: tree kept %v, exit %d\n%s", isMerged, exists(tree), got.code, got.stdout)
+			}
+		})
+	}
+}
