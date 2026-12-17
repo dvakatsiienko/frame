@@ -14,6 +14,8 @@ case "${1:-main}" in
     [[ -n "${3:-}" ]] && first=("$3") ;;
   *) echo "$usage" >&2; exit 2 ;;
 esac
+herdr-app status 2>/dev/null | jq -e '.space != null' >/dev/null \
+  || { echo "clio-start: herdr has no space open, so the thread would get no tab; open one in herdr, or start clio in this terminal (smn c t)" >&2; exit 1; }
 line="hc run --bg --no-parent --keep --cwd $HOME/frame/_clio -- env HERDR_RESUME_FLAGS='' claude -n ${(qq)name}"
 (( $#first )) && line+=" ${(qq)first[1]}"
 line+=' --remote-control'
