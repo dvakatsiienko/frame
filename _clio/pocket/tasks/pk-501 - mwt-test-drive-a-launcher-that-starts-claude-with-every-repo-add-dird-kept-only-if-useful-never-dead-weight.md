@@ -15,3 +15,10 @@ ordinal: 23000
 ---
 
 
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+PK-501:W1 (2026-12-17 17:23, dima): let's fold mwt into the pocket to test drive; keep the criteria: useful, not dead weight.
+source: [draftcode/mwt](https://github.com/draftcode/mwt), `mwt start` launches claude with every repo --add-dir'd; Duet's research `docs/research-log/2026-12-17-claude-code.md` § 5; the trial's flow is clio:shape-test-drive (a test card, a kill rule)
+<!-- SECTION:NOTES:END -->
