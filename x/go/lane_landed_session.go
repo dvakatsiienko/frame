@@ -16,9 +16,17 @@ import (
 )
 
 // the session registry names each session's pid; a file left by a dead pid says nothing, and the registry's cwd may be
-// where the session started, so the process's own cwd says where it sits. the session sitting in tree, named, or ""
-func liveSessionIn(tree string) string {
-	files, _ := filepath.Glob(filepath.Join(sessionsDir(), "*.json"))
+// where the session started, so the process's own cwd says where it sits. the session sitting in tree, named, or "";
+// a registry or a row that does not read is unread, a stay reason, since what cannot be read says nothing (FRM-729 F)
+func liveSessionIn(tree string) (who, unread string) {
+	dir := sessionsDir()
+	if dir == "" {
+		return "", ""
+	}
+	if _, err := os.ReadDir(dir); err != nil {
+		return "", "the session registry did not read"
+	}
+	files, _ := filepath.Glob(filepath.Join(dir, "*.json"))
 	root := resolved(tree)
 	for _, file := range files {
 		var session struct {
@@ -28,7 +36,12 @@ func liveSessionIn(tree string) string {
 			ID   string `json:"sessionId"`
 		}
 		raw, err := os.ReadFile(file)
-		if err != nil || json.Unmarshal(raw, &session) != nil || session.Pid <= 0 {
+		if err == nil && json.Unmarshal(raw, &session) == nil && session.Pid <= 0 {
+			// cc names each row by its pid
+			session.Pid, _ = strconv.Atoi(strings.TrimSuffix(filepath.Base(file), ".json"))
+		}
+		if session.Pid <= 0 {
+			unread = "the session file " + filepath.Base(file) + " did not read"
 			continue
 		}
 		if err := syscall.Kill(session.Pid, 0); err != nil && !errors.Is(err, syscall.EPERM) {
@@ -36,11 +49,11 @@ func liveSessionIn(tree string) string {
 		}
 		for _, at := range []string{cmp.Or(processCwd(session.Pid), session.Cwd), transcriptCwd(session.ID)} {
 			if cwd := resolved(at); at != "" && (cwd == root || strings.HasPrefix(cwd, root+string(filepath.Separator))) {
-				return fmt.Sprintf("%s (pid %d)", cmp.Or(session.Name, session.ID, "unnamed"), session.Pid)
+				return fmt.Sprintf("%s (pid %d)", cmp.Or(session.Name, session.ID, "unnamed"), session.Pid), ""
 			}
 		}
 	}
-	return ""
+	return "", unread
 }
 
 // a Bash cd moves no process (probed on a bare cc, 2026-11-05); cc stamps the cwd it carried on every transcript row, so the last row says where the session went

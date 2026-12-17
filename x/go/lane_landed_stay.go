@@ -18,8 +18,12 @@ func treeStay(e worktreeEntry, main string, selves []string, mergedHead string) 
 		// git worktree lock: a session working in it, git refuses to remove it either way
 		reason = strings.TrimPrefix(reason+", "+lockSays(e), ", ")
 	}
-	if session := liveSessionIn(e.path); session != "" {
-		reason = strings.TrimPrefix(reason+", a live session sits in it: "+session, ", ")
+	who, unread := liveSessionIn(e.path)
+	if who != "" {
+		reason = strings.TrimPrefix(reason+", a live session sits in it: "+who, ", ")
+	}
+	if unread != "" {
+		reason = strings.TrimPrefix(reason+", "+unread, ", ")
 	}
 	return reason
 }

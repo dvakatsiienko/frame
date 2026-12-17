@@ -445,10 +445,11 @@
 - ✅ `x lane decamp --sweep` removes every worktree that is truly done, and no other
   - given trees under the repo's `.claude/worktrees/`, when `x lane decamp --sweep` runs, then it prints each tree with «goes» or «stays: <why>» and removes nothing; with `--apply` it removes each «goes» tree and points the hook shims home once
   - then a tree goes only when landed's own clean read passes it (no change, no `.scratch/` file, no ignored file outside build output, every commit on an origin ref or on main by a squash, no lock, no live session's working folder in it, its git dir untouched for 2 h); a detached tree at a sha on origin/main goes
-  - and a `clio-wing-*` tree, a wing's home, is never read, named or removed
-  - and `x lane landed --apply` runs the same sweep after its own trees, so a finished lane leaves no clutter (dima, 17 Dec 14:40: «all worktrees should be removed automatically when the lane is fully finished, but in a non-destructive way»)
+  - and a `clio-wing-*` tree, a wing's home, is never read, named or removed; a `verify-*` tree still under review stays, named
+  - and `--apply` reads each tree again first: one written to between the plan and the yes (a commit, a `.scratch/` file, a session) stays, named with why; a session registry or row that does not read keeps every tree, named
+  - and `x lane landed --apply` sweeps the other trees its plan named, each read again, after its own trees, so a finished lane leaves no clutter (dima, 17 Dec 14:40: «all worktrees should be removed automatically when the lane is fully finished, but in a non-destructive way»)
   - decision: the clean read's `git status` takes no optional lock, so a read never rewrites a tree's index and reads it as touched this minute (FRM-729 F)
-  - proof: x/go/lane_sweep_test.go::TestDecampSweepRemovesOnlyTreesLandedsCleanReadPasses; ::TestLandedApplySweepsATreeOfAnotherLane
+  - proof: x/go/lane_sweep_test.go::TestDecampSweepRemovesOnlyTreesLandedsCleanReadPasses; ::TestLandedApplySweepsATreeOfAnotherLane; ::TestSweepRemoveKeepsATreeWrittenToAfterThePlan; ::TestDecampSweepKeepsTreesWhenTheSessionRegistryDoesNotRead
 - ⬜ `x lane decamp` and `x lane landed` read a tree's lock against its holder
   - given a tree whose `git worktree lock` reason names a pid and a start time, as cc writes it
   - when the pid is dead, or alive with another start time, then `x lane decamp` keeps the tree, the line says the lock is stale and names `git worktree unlock <path>`

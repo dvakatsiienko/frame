@@ -44,6 +44,8 @@ type landedPlan struct {
 	mergedRef, mergedHead, ghRepo string
 	// the merged lane-family branches, each with the tips its delete leases on
 	worktreeDrops []worktreeDrop
+	// the other lanes' trees the plan named as swept: --apply takes only these, each read again first
+	swept []string
 }
 
 type worktreeDrop struct {
@@ -195,11 +197,8 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 	// every other tree landed's clean read passes goes too, so a finished lane leaves no clutter; a tree that will not go
 	// is named and never fails the landing (FRM-729 F)
 	_ = r.Step("sweep", "every other tree landed's clean read passes", func() (string, error) {
-		gone, _, err := sweepTrees(plan.main)
-		if err != nil {
-			return "", err
-		}
-		return sweepRemove(plan.main, gone)
+		removed, held, err := sweepRemove(plan.main, plan.swept)
+		return strings.Join(sweepLines(removed, held), "\n"), err
 	})
 	again, err := landedPlanOf(r, args, flags)
 	if err != nil {

@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -68,6 +69,8 @@ func TestDecampSweepRemovesOnlyTreesLandedsCleanReadPasses(t *testing.T) {
 	write(t, filepath.Join(ignored, "key.secret"), "his\n")
 	live := detached("live")
 	wing := branch("clio-wing-1", "clio-wing-1", true)
+	// touched inside the 2 h fence: every other tree is aged past it
+	fresh := detached("fresh")
 	for _, tree := range []string{merged, verify, review, dirty, local, scratch, ignored, live, wing} {
 		ageTree(t, tree)
 	}
@@ -102,12 +105,14 @@ func TestDecampSweepRemovesOnlyTreesLandedsCleanReadPasses(t *testing.T) {
 		scratch: "holds a file in .scratch/",
 		ignored: "ignored files no build or seed makes: key.secret",
 		live:    "a live session sits in it: ⚡ 🔧 probe",
+		fresh:   "recently touched: its git dir changed",
+		review:  "a verify tree still under review",
 	} {
 		if !exists(tree) || !strings.Contains(got.stdout, filepath.Base(tree)+" stays: "+why) {
 			t.Errorf("%s must stay, named with «%s»:\n%s", filepath.Base(tree), why, got.stdout)
 		}
 	}
-	for _, tree := range []string{wing, review} {
+	for _, tree := range []string{wing} {
 		if !exists(tree) || strings.Contains(got.stdout, filepath.Base(tree)) {
 			t.Errorf("%s must stay unread and unnamed:\n%s", filepath.Base(tree), got.stdout)
 		}
@@ -165,6 +170,79 @@ func TestDecampSweepTakesASquashMergedTreeOnlyWhenItsPrIsMerged(t *testing.T) {
 
 			if exists(tree) == isMerged || (!isMerged && !strings.Contains(got.stdout, "old stays: 2 commits on no remote")) {
 				t.Fatalf("merged pr %v: tree kept %v, exit %d\n%s", isMerged, exists(tree), got.code, got.stdout)
+			}
+		})
+	}
+}
+
+// a done tree under main's .claude/worktrees/, aged past the touch fence, in a repo whose origin/main is its head
+func sweepWorld(t *testing.T) (main, tree string) {
+	t.Helper()
+	main = repo(t)
+	write(t, filepath.Join(main, ".gitignore"), ".claude/\n.scratch/\n")
+	gitT(t, main, "add", ".gitignore")
+	gitT(t, main, "commit", "-q", "-m", "ignore")
+	gitT(t, main, "update-ref", "refs/remotes/origin/main", "HEAD")
+	tree = filepath.Join(main, ".claude/worktrees/done")
+	gitT(t, main, "worktree", "add", "-q", "--detach", tree, "origin/main")
+	ageTree(t, tree)
+	return main, tree
+}
+
+// FRM-729 F: decamp's yes can come long after its plan; a tree written to in between is read again and stays
+func TestSweepRemoveKeepsATreeWrittenToAfterThePlan(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name, why string
+		write     func(t *testing.T, tree string)
+	}{
+		{"a scratch file", "holds a file in .scratch/", func(t *testing.T, tree string) { write(t, filepath.Join(tree, ".scratch/plan.md"), "a plan\n") }},
+		{"a detached commit", "1 commit on no remote", func(t *testing.T, tree string) {
+			write(t, filepath.Join(tree, "work.txt"), "work\n")
+			gitT(t, tree, "add", "work.txt")
+			gitT(t, tree, "commit", "-q", "-m", "work")
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			main, tree := sweepWorld(t)
+			planned, _, err := sweepTrees(main)
+			if err != nil || !slices.Contains(planned, tree) {
+				t.Fatalf("the plan must pass the done tree: %v, %v", planned, err)
+			}
+			c.write(t, tree)
+
+			removed, held, err := sweepRemove(main, planned)
+
+			if !exists(tree) || len(removed) > 0 || len(held) != 1 || !strings.Contains(held[0].reason, c.why) {
+				t.Errorf("the tree must stay, named «%s»: kept %v, removed %v, held %v, err %v", c.why, exists(tree), removed, held, err)
+			}
+		})
+	}
+}
+
+// FRM-729 F: a session registry that does not read says nothing of who sits in a tree, so the tree stays
+func TestDecampSweepKeepsTreesWhenTheSessionRegistryDoesNotRead(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name, why string
+		sessions  func(t *testing.T) string
+	}{
+		{"a missing registry", "the session registry did not read", func(t *testing.T) string { return filepath.Join(t.TempDir(), "gone") }},
+		{"a row that does not parse", "the session file 2.json did not read", func(t *testing.T) string {
+			dir := t.TempDir()
+			write(t, filepath.Join(dir, "2.json"), `{"pid":`)
+			return dir
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			main, tree := sweepWorld(t)
+
+			got := xIn(t, main, []string{stubPackageManager(t), "X_SESSIONS=" + c.sessions(t)}, "lane", "decamp", "--sweep", "--apply")
+
+			if !exists(tree) || !strings.Contains(got.stdout, "done stays: "+c.why) {
+				t.Errorf("the tree must stay, named «%s»: kept %v, exit %d\n%s", c.why, exists(tree), got.code, got.stdout)
 			}
 		})
 	}

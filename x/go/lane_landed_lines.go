@@ -168,7 +168,7 @@ func roundsLine(frame, id string) landedLine {
 func treesLine(repo string, plan *landedPlan, refs laneRefs) landedLine {
 	id, main := plan.id, plan.main
 	trees := landedLine{name: "trees", ok: true, detail: "no lane tree under .claude/worktrees/"}
-	plan.clean, plan.unlocks = nil, nil
+	plan.clean, plan.unlocks, plan.swept = nil, nil, nil
 	var notes, infos []string
 	found, terr := laneTrees(main, repo, id, refs)
 	for _, tree := range found {
@@ -196,6 +196,7 @@ func treesLine(repo string, plan *landedPlan, refs laneRefs) landedLine {
 		for _, tree := range gone {
 			if !slices.ContainsFunc(found, func(t laneTree) bool { return t.path == tree }) {
 				infos = append(infos, home(tree)+" is done, swept on --apply")
+				plan.swept = append(plan.swept, tree)
 			}
 		}
 	}
