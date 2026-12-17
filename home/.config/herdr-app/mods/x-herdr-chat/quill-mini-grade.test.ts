@@ -290,7 +290,7 @@ describe('the level under 👎🏼', () => {
         ).toEqual([
             'halt: fixed at the halt, the default',
             'siesta: fixed at the next pause',
-            'hot: wakes the thread, fixed the turn it lands',
+            'now: wakes the thread, fixed the turn it lands',
         ]);
     });
 });

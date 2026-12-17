@@ -205,7 +205,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - decision: one press button for orbit, the phases and the quill-mini, `_shared/press-button.js`, with a size and a variant — dima, 26 Nov 17:37: «i think it is a good point to have it since orbit uses it, phases and now this mini annotation box»
 - ✅ a 👎🏼 carries its level: halt, siesta or hot (FRM-722:W1, W2)
   - given the box open on words of a reply, a draft
-  - when he lights 👎🏼, then a row under the thumbs reads «fix at» and three stops, halt, siesta, hot, with halt lit; with 👍🏼 or no thumb the row is hidden
+  - when he lights 👎🏼, then a row under the thumbs shows three stops, halt, siesta, now, with halt lit (no «fix at» lead; «now» is the level stored and sent as «hot», dima 17 Dec 17:13); with 👍🏼 or no thumb the row is hidden
   - and a stop pressed lights it; lighting 👍🏼 or clearing the thumb puts it back to halt, and the next note's 👎🏼 starts at halt
   - and once the note joins, the row hides; it shows again when he takes the note back
   - and the row is one Tab stop after 👎🏼, left and right move the lit stop round the three, and each stop's tooltip says when it is fixed: halt at the halt, siesta at the next pause, hot the turn it lands

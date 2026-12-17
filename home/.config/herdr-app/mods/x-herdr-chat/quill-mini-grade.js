@@ -120,10 +120,17 @@ export const withKeys = (el, keys) =>
               .child(el)
         : el;
 
+/** a stop's word: «hot» is stored and sent as is, he reads it as «now» (dima, 17 Dec 17:13) */
+const LEVEL_LABELS = /** @type {const} */ ({
+    halt: 'halt',
+    hot: 'now',
+    siesta: 'siesta',
+});
+
 /** when each level is fixed, the comms log's meanings, as its stop's tooltip says */
 const LEVEL_TIPS = /** @type {const} */ ({
     halt: 'halt: fixed at the halt, the default',
-    hot: 'hot: wakes the thread, fixed the turn it lands',
+    hot: 'now: wakes the thread, fixed the turn it lands',
     siesta: 'siesta: fixed at the next pause',
 });
 
@@ -158,14 +165,13 @@ export function levelRow(t, { isFocused, isLocked, keys, note, onLevel }) {
             .gap(4)
             .text_size(12)
             .text_color(t.muted)
-            .child(div().mr(2).child('fix at'))
             .children(
                 LEVELS.map((level) =>
                     pressButton(t, {
                         id: `chat-mini-level-${level}`,
                         isFocused: isFocused && level === lit,
                         isLocked,
-                        label: level,
+                        label: LEVEL_LABELS[level],
                         name: LEVEL_TIPS[level],
                         onClick: (cx) => onLevel(level, cx),
                         size: 'sm',
