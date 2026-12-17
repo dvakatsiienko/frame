@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-16T14:59:31Z'
+updated_date: '2026-12-17T14:23:44Z'
 labels:
   - s
   - clio-main
@@ -16,13 +16,14 @@ ordinal: 1000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
-- [ ] #2 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
-- [ ] #3 f279 ⏳ ⏰ waker test: a lane resumes by itself after a real 100 % stop — waits for: a 5h window at 100 %
-- [ ] #4 f227 🦥 FRM-697 glide rethink: the shape-idea grill with dima — later: dima 18:10 («later, not in the mood right now»)
-- [ ] #5 f253 🦥 vellum (FRM-614): after the cv website, or after trophy-sys — later: dima 12:45
-- [ ] #6 f254 🦥 board redraws: frozen until vellum draws them (FRM-614) — later: dima 12:46
-- [ ] #7 f260 🦥 Mac overload hunt: Spotlight under real load, then the paused-sessions test (FRM-525) — later: dima 12:46
+- [ ] #1 f280 pace-park proof right before the halt: hang-heal stays quiet through a real 5h park (FRM-729 slice A) — with: dima
+- [ ] #2 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
+- [ ] #3 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
+- [ ] #4 f279 ⏳ ⏰ waker test: a lane resumes by itself after a real 100 % stop — waits for: a 5h window at 100 %
+- [ ] #5 f227 🦥 FRM-697 glide rethink: the shape-idea grill with dima — later: dima 18:10 («later, not in the mood right now»)
+- [ ] #6 f253 🦥 vellum (FRM-614): after the cv website, or after trophy-sys — later: dima 12:45
+- [ ] #7 f254 🦥 board redraws: frozen until vellum draws them (FRM-614) — later: dima 12:46
+- [ ] #8 f260 🦥 Mac overload hunt: Spotlight under real load, then the paused-sessions test (FRM-525) — later: dima 12:46
 <!-- AC:END -->
 
 ## Implementation Notes
