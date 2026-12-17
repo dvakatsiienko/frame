@@ -191,6 +191,14 @@ func treesLine(repo string, plan *landedPlan, refs laneRefs) landedLine {
 			trees.fix = "settle " + home(tree.path) + " (" + tree.reason + "), then x lane decamp " + home(tree.path) + " --apply"
 		}
 	}
+	// the plan names what the sweep takes on --apply, so his yes covers every tree it removes (FRM-729 F)
+	if gone, _, serr := sweepTrees(main); serr == nil {
+		for _, tree := range gone {
+			if !slices.ContainsFunc(found, func(t laneTree) bool { return t.path == tree }) {
+				infos = append(infos, home(tree)+" is done, swept on --apply")
+			}
+		}
+	}
 	switch {
 	case terr != nil:
 		trees.ok, trees.detail, trees.fix = false, "the worktree list did not read: "+terr.Error(), "git -C "+home(main)+" worktree list"

@@ -50,8 +50,9 @@ func treeDirt(tree, branch, main string, selves []string, mergedHead string) str
 	if slices.Contains(selves, resolved(tree)) {
 		reasons = append(reasons, "x runs from it")
 	}
-	// worktree remove deletes ignored files too: only build, install and seed output goes with the tree
-	status, _ := gitIn(tree, "status", "--porcelain", "--ignored=matching")
+	// worktree remove deletes ignored files too: only build, install and seed output goes with the tree. a read writes
+	// nothing: a status that refreshed the index would read as the tree touched this minute (FRM-729 F)
+	status, _ := gitIn(tree, "--no-optional-locks", "status", "--porcelain", "--ignored=matching")
 	var changed, ignored []string
 	for line := range strings.SplitSeq(status.out, "\n") {
 		// run trims stdout, so the first line may have lost its leading status blank

@@ -1,0 +1,143 @@
+package main
+
+import (
+	"io/fs"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+)
+
+// a tree whose git admin dir last changed 3 h ago, past landed's 2 h touch fence
+func ageTree(t *testing.T, tree string) {
+	t.Helper()
+	pointer, err := os.ReadFile(filepath.Join(tree, ".git"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	admin := strings.TrimPrefix(strings.TrimSpace(string(pointer)), "gitdir: ")
+	old := time.Now().Add(-3 * time.Hour)
+	if err := filepath.WalkDir(admin, func(path string, _ fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		return os.Chtimes(path, old, old)
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// FRM-729 F: the sweep removes a tree only when landed's own clean read passes it, and never reads a wing's home
+func TestDecampSweepRemovesOnlyTreesLandedsCleanReadPasses(t *testing.T) {
+	t.Parallel()
+	main := repo(t)
+	write(t, filepath.Join(main, ".gitignore"), "*.secret\n.claude/\n.scratch/\n")
+	gitT(t, main, "add", ".gitignore")
+	gitT(t, main, "commit", "-q", "-m", "ignore")
+	gitT(t, main, "update-ref", "refs/remotes/origin/main", "HEAD")
+	at := func(name string) string { return filepath.Join(main, ".claude/worktrees", name) }
+	branch := func(name, ref string, isPushed bool) string {
+		tree := at(name)
+		gitT(t, main, "worktree", "add", "-q", tree, "-b", ref)
+		write(t, filepath.Join(tree, name+".txt"), name+"\n")
+		gitT(t, tree, "add", name+".txt")
+		gitT(t, tree, "commit", "-q", "-m", name)
+		if isPushed {
+			gitT(t, tree, "update-ref", "refs/remotes/origin/"+ref, "HEAD")
+		}
+		return tree
+	}
+	detached := func(name string) string {
+		tree := at(name)
+		gitT(t, main, "worktree", "add", "-q", "--detach", tree, "origin/main")
+		return tree
+	}
+	merged := branch("merged", "codie/FRM-1-merged", true)
+	// a spent verify tree: named for the sha origin/main holds; one named for a pr is under review, another lane's
+	verify := detached("verify-" + gitT(t, main, "rev-parse", "--short=8", "origin/main"))
+	review := detached("verify-pr-9")
+	dirty := detached("dirty")
+	write(t, filepath.Join(dirty, "left.txt"), "uncommitted\n")
+	local := branch("local", "codie/FRM-2-local", false)
+	scratch := detached("scratch")
+	write(t, filepath.Join(scratch, ".scratch/plan.md"), "a plan\n")
+	ignored := detached("ignored")
+	write(t, filepath.Join(ignored, "key.secret"), "his\n")
+	live := detached("live")
+	wing := branch("clio-wing-1", "clio-wing-1", true)
+	for _, tree := range []string{merged, verify, review, dirty, local, scratch, ignored, live, wing} {
+		ageTree(t, tree)
+	}
+	// a live session whose working folder is the tree: a git that waits on its stdin until the test ends
+	sleeper := exec.Command("git", "cat-file", "--batch")
+	sleeper.Dir = live
+	stdin, err := sleeper.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := sleeper.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = stdin.Close(); _ = sleeper.Wait() })
+	sessions := t.TempDir()
+	write(t, filepath.Join(sessions, "1.json"), `{"pid":`+strconv.Itoa(sleeper.Process.Pid)+`,"name":"⚡ 🔧 probe","sessionId":"s-live"}`)
+	env := []string{stubPackageManager(t), "X_SESSIONS=" + sessions}
+
+	planned := xIn(t, main, env, "lane", "decamp", "--sweep")
+	if !exists(merged) || !exists(verify) {
+		t.Fatalf("--sweep with no --apply removed a tree, exit %d\n%s", planned.code, planned.stdout)
+	}
+
+	got := xIn(t, main, env, "lane", "decamp", "--sweep", "--apply")
+
+	if exists(merged) || exists(verify) {
+		t.Errorf("the merged tree gone: %v, the detached tree on origin/main gone: %v, exit %d\n%s", !exists(merged), !exists(verify), got.code, got.stdout)
+	}
+	for tree, why := range map[string]string{
+		dirty:   "changes in left.txt",
+		local:   "1 commit on no remote",
+		scratch: "holds a file in .scratch/",
+		ignored: "ignored files no build or seed makes: key.secret",
+		live:    "a live session sits in it: ⚡ 🔧 probe",
+	} {
+		if !exists(tree) || !strings.Contains(got.stdout, filepath.Base(tree)+" stays: "+why) {
+			t.Errorf("%s must stay, named with «%s»:\n%s", filepath.Base(tree), why, got.stdout)
+		}
+	}
+	for _, tree := range []string{wing, review} {
+		if !exists(tree) || strings.Contains(got.stdout, filepath.Base(tree)) {
+			t.Errorf("%s must stay unread and unnamed:\n%s", filepath.Base(tree), got.stdout)
+		}
+	}
+}
+
+func TestLandedApplySweepsATreeOfAnotherLane(t *testing.T) {
+	t.Parallel()
+	w := newLandedWorld(t)
+	gitT(t, w.repo, "remote", "add", "origin", "https://github.com/o/r.git")
+	squashed := w.laneTree(t, "squashed")
+	write(t, filepath.Join(squashed, "y.txt"), "the pr\n")
+	gitT(t, squashed, "add", "y.txt")
+	gitT(t, squashed, "commit", "-q", "-m", "the pr")
+	merged := gitT(t, squashed, "rev-parse", "HEAD")
+	// another lane's tree, long done: it sits at origin/main with nothing of its own
+	other := filepath.Join(w.repo, ".claude/worktrees/other-lane")
+	gitT(t, w.repo, "worktree", "add", "-q", "--detach", other, "origin/main")
+	ageTree(t, other)
+	server, _ := fakeGithub(t, map[string]string{repoPath + "/pulls/7": `{"merged":true,"head":{"ref":"codie/FRM-1-squashed","sha":"` + merged + `"}}`})
+	keys := keysFixture(t, map[string]string{
+		"keychain:x-token-gh-x-codie-cc:x": farFuture + ":ghs_coder",
+		"keychain:x-token-linear-codie:x":  farFuture + ":tok-codie",
+		"keychain:x-token-linear-clio:x":   farFuture + ":tok-clio",
+	})
+
+	got := runAs(t, []string{"X_KEYS=" + keys, "X_GITHUB_URL=" + server.URL, "X_LINEAR_URL=" + w.server.URL, "X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubPackageManager(t)},
+		"lane", "landed", "FRM-1", "--repo", w.repo, "--pr", "7", "--apply")
+
+	if exists(squashed) || exists(other) {
+		t.Errorf("the lane's tree gone: %v, another lane's clean tree gone: %v\n%s", !exists(squashed), !exists(other), got.stdout)
+	}
+}

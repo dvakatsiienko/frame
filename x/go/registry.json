@@ -294,12 +294,16 @@
                 "list-stale": {
                     "description": "print each worktree-* and codie/* branch with merged or not and its age; removes nothing, needs no --apply",
                     "type": "boolean"
+                },
+                "sweep": {
+                    "description": "every tree under .claude/worktrees/ that landed's clean read passes, each that stays named with why; a clio-wing-* tree is never read; --apply removes them",
+                    "type": "boolean"
                 }
             },
             "name": "lane decamp",
             "needsApply": true,
             "purpose": "remove a linked worktree and a fork's branch main holds, then point the shared lefthook shims back at the main checkout",
-            "steps": ["tree", "remove", "hooks", "branch", "read"]
+            "steps": ["tree", "remove", "decamp", "hooks", "branch", "read"]
         },
         {
             "args": [
@@ -373,7 +377,8 @@
                 "closing",
                 "thread",
                 "archive",
-                "decamp"
+                "decamp",
+                "sweep"
             ],
             "touches": [
                 "~/.claude/sessions/ — who sits in a tree, read",

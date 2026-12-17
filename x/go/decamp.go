@@ -72,12 +72,22 @@ const forkBranch = "worktree-fork-"
 
 func listingStale(flags Flags) bool { return flags["list-stale"] == true }
 
+// the sweep's plan: the trees landed's clean read passes, and each that stays with why
+type sweepPlan struct {
+	Lines []string `json:"lines"`
+	main  string
+	gone  []string
+}
+
 func decampPlan(r *Run, args []string, flags Flags) (any, error) {
 	if listingStale(flags) {
 		return listStale(r)
 	}
+	if flags["sweep"] == true {
+		return planSweep(r)
+	}
 	if len(args) == 0 {
-		return nil, usageFail("x lane decamp takes a worktree to remove, or --list-stale", "x lane decamp <path> --apply")
+		return nil, usageFail("x lane decamp takes a worktree to remove, --sweep or --list-stale", "x lane decamp <path> --apply")
 	}
 	r.Open(args[0])
 	var tree, main, branch string
@@ -192,11 +202,40 @@ func listStale(r *Run) (any, error) {
 	return ordered{{"count", len(branches)}, {"branches", branches}}, nil
 }
 
+func planSweep(r *Run) (any, error) {
+	repo, err := top()
+	if err != nil {
+		return nil, err
+	}
+	main := mainCheckout(repo)
+	r.Open(home(main) + "'s worktrees")
+	var plan sweepPlan
+	if err := r.Step("tree", "each worktree by landed's clean read", func() (string, error) {
+		gone, stays, err := sweepTrees(main)
+		plan = sweepPlan{Lines: sweepLines(gone, stays), main: main, gone: gone}
+		return plural(len(gone), "tree") + " to remove, " + plural(len(stays), "tree") + " stay", err
+	}); err != nil {
+		return nil, err
+	}
+	r.Done(strings.Join(plan.Lines, "\n"), "")
+	return plan, nil
+}
+
 func askDecamp(plan any) string {
+	if sweep, ok := plan.(sweepPlan); ok {
+		return "remove " + plural(len(sweep.gone), "worktree") + " landed's clean read passes?"
+	}
 	return "remove the worktree " + home(plan.(ordered)[0].value.(string)) + "?"
 }
 
 func decamp(r *Run, _ []string, _ Flags, plan any) (any, error) {
+	if sweep, ok := plan.(sweepPlan); ok {
+		if err := r.Step("decamp", plural(len(sweep.gone), "tree"), func() (string, error) { return sweepRemove(sweep.main, sweep.gone) }); err != nil {
+			return nil, err
+		}
+		r.Done(strings.Join(sweep.Lines, "\n"), "")
+		return sweep, nil
+	}
 	fields := plan.(ordered)
 	tree, main := fields[0].value.(string), fields[1].value.(string)
 	if err := r.Step("remove", "git worktree remove", func() (string, error) { return "removed", removeTree(main, tree) }); err != nil {
