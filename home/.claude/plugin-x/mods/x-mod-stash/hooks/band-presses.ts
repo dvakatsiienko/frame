@@ -8,7 +8,7 @@ import {
     type ViewDoors,
     WAKER_KEY,
     armHot,
-    endAfkByTyping,
+    endAfkByPress,
     setAfk,
     setHot,
     setWaker,
@@ -103,7 +103,7 @@ export async function takeBandPresses($: EngineInterface, view: ViewDoors) {
     for (const p of presses) {
         // judged by the typed rule, grace included: a letter inside the grace after his 💨 press keeps AFK on
         if (p.button === 'afk-typed') {
-            await endAfkByTyping($, p.at);
+            await endAfkByPress($, p.at);
             continue;
         }
         const isOwn = p.button === 'wind' || p.button === 'hot';

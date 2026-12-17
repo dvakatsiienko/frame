@@ -458,3 +458,66 @@ test('a plain tick after the grace leaves afk on', async ($, on) => {
     await say($);
     expect(await tickedFromHerdr($, s, {})).toBe(true);
 });
+
+// FRM-755 B: his first letter in a herdr chat box ends 💨 outside any turn; the «afk off» note waits for his next typed
+// turn, in whichever thread it lands, and a turn a member's message starts first does not take it
+const PRESSES = '/home/.claude/shelf/band-presses/band.jsonl';
+async function letterPressed(s: World) {
+    // the poll reads presses for a thread the registry knows, from its start on
+    s.files.set(
+        '/home/.claude/sessions/100.json',
+        JSON.stringify({ pid: 100, sessionId: A, startedAt: -60_000 }),
+    );
+    s.store.set('afk', {
+        at: s.clock.now() - 60_000,
+        on: true,
+        wakerBefore: false,
+    });
+    s.files.set(
+        PRESSES,
+        JSON.stringify({ at: s.clock.now(), button: 'afk-typed', on: false }),
+    );
+    // one stash poll reads the press
+    await s.clock.advance(4_000);
+}
+
+test('a herdr letter press turns afk off within one poll, and his next typed line carries «afk off» once', async ($, on) => {
+    const s = await session($, on);
+    await letterPressed(s);
+    const offAfterPoll = isAfk(s);
+    await say($, 'back');
+    await endTurn($);
+    await say($, 'again');
+    expect([offAfterPoll, lines(s, 0), lines(s, 1)]).toEqual([
+        false,
+        [expect.stringMatching(/^afk off: dima typed at \d\d:\d\d$/)],
+        [],
+    ]);
+});
+
+test("a member's message turn before his line leaves the «afk off» note for his line", async ($, on) => {
+    const s = await session($, on);
+    await letterPressed(s);
+    await prompt($, 'peer');
+    await endTurn($);
+    await say($, 'back');
+    expect([lines(s, 0), lines(s, 1)]).toEqual([
+        [],
+        [expect.stringMatching(/^afk off: /)],
+    ]);
+});
+
+test('afk on again drops an «afk off» note no typed turn took', async ($, on) => {
+    const s = await session($, on);
+    await letterPressed(s);
+    // his 💨 press comes after the poll that turned it off
+    await s.clock.advance(2_000);
+    s.files.set(
+        PRESSES,
+        JSON.stringify({ at: s.clock.now() - 1_000, button: 'afk', on: true }),
+    );
+    await s.clock.advance(4_000);
+    const isOnAgain = isAfk(s);
+    await say($, 'hi');
+    expect([isOnAgain, lines(s, 0)]).toEqual([true, []]);
+});

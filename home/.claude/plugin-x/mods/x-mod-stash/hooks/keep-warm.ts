@@ -143,6 +143,8 @@ export async function setAfk($: EngineInterface, on: boolean, at?: number) {
             ? { wakerBefore: was?.on ? was.wakerBefore : wakerWas?.on === true }
             : {}),
     });
+    // afk on again: a «afk off» no typed turn took yet is stale
+    if (on) await $.store.delete(AFK_PRESS_OFF_KEY);
     if (on || was?.wakerBefore !== undefined) {
         state.isWaker = on || was?.wakerBefore === true;
         await writeWaker($, state.isWaker, stamp);
@@ -155,6 +157,8 @@ export async function setAfk($: EngineInterface, on: boolean, at?: number) {
 // his last line inside the grace lives under its own key, so its write never rewrites the afk key a press from another
 // session may have just changed; one from an earlier press is older than the new press, and counts for nothing
 const AFK_TYPED_KEY = 'afk-typed';
+// 💨 a herdr letter press turned off, outside any turn: the «afk off» his next typed turn says, in whichever thread
+const AFK_PRESS_OFF_KEY = 'afk-press-off';
 async function awayOf($: EngineInterface) {
     const away = (await $.store.get(AFK_KEY).catch(() => undefined)) as
         | { at?: number; on?: boolean }
@@ -187,10 +191,28 @@ export async function afkOffByTyping(
     ...times: (number | undefined)[]
 ) {
     const typedAt = Math.max(...times.map((t) => t ?? 0));
-    if (!typedAt || !(await endAfkByTyping($, typedAt))) return undefined;
-    // the turn already knows: its next step adds no «back from afk» line
-    setTurnAfk(false);
-    return `afk off: dima typed at ${new Date(typedAt).toTimeString().slice(0, 5)}`;
+    if (!typedAt) return undefined;
+    if (await endAfkByTyping($, typedAt)) {
+        // the turn already knows: its next step adds no «back from afk» line
+        setTurnAfk(false);
+        return afkOffLine(typedAt);
+    }
+    const pressAt = await takePressOff($, typedAt);
+    return pressAt === undefined ? undefined : afkOffLine(pressAt);
+}
+const afkOffLine = (at: number) =>
+    `afk off: dima typed at ${new Date(at).toTimeString().slice(0, 5)}`;
+// the note a herdr press left, taken once by the first turn he typed after it; every other session finds none
+async function takePressOff($: EngineInterface, typedAt: number) {
+    const pressAt = await $.store.get(AFK_PRESS_OFF_KEY).catch(() => undefined);
+    if (typeof pressAt !== 'number' || typedAt < pressAt) return undefined;
+    await $.store.delete(AFK_PRESS_OFF_KEY);
+    return pressAt;
+}
+// his first letter or paste in a herdr chat box (FRM-755): ends 💨 by the typed rule, grace included, and leaves the
+// «afk off» note for his next typed turn
+export async function endAfkByPress($: EngineInterface, at: number) {
+    if (await endAfkByTyping($, at)) await $.store.set(AFK_PRESS_OFF_KEY, at);
 }
 // his typing at `typedAt` ends 💨 when its grace has passed, inside the grace it is kept as his last typing; whether
 // 💨 went off. a herdr press ends it here too, outside any turn, so a running turn still hears «back» at its next step
