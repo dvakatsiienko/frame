@@ -19,7 +19,7 @@ each chunk his pick names gets `clio:lowtide-peek-chunk` and its gate before the
 read matt's `to-spec` and follow it whole; the spec is wholly mine (dima, 2026-11-05): its «check with the user» is my seam check, never a wait on him:
 - the spec sits in `.scratch/<feature>/spec.md`, one section per chunk, each section opening with its own `wish: <ticket>` line; every lane with a member gets one, a quick lane too
 - a chunk's whole signed scope is sliced at dispatch: every scope line lands in a named slice (A of N, B of N…), never a first slice with the rest left for later (dima, 2026-11-20 16:30: «I expected that since antenna started, you brought us the full spec for the entire antenna»); a pr holds at most two slices, reviewed from the first ready (W2601; gain unproven)
-- a `wisphunter` card reads the spec's paths, premises, «already exists» claims and each chunk's `decided` against live code, its brief naming the spec file and opening «no diff exists», each finding folded before the seal (FRM-503); a signed `decided` the code has broken is asked as a question when the choice is his, else signed again (`clio:shape-lane`); in a shift an asked one parks with its reason in the spec and the next chunk runs
+- a `wisphunter` card reads the spec's paths, premises, «already exists» claims and each chunk's `decided` against live code, its brief naming the spec file and opening «no diff exists», each finding folded before the seal; a signed `decided` the code has broken is asked as a question when the choice is his, else signed again (`clio:shape-lane`); in a shift an asked one parks with its reason in the spec and the next chunk runs
 - `PRODUCT.md` is born at shape-idea; a chunk that changes what an app, a skill or a fleet tool does gets a «`PRODUCT.md` refreshed» exit line, its new lines opening with his words
 - every rider rides in the spec, named at dispatch or added as a steer; a rider found only in a commit is a sixth sense finding
 - a decided line that names a door by reference («the door `sign-untick` uses», «the same clears») lists that door's cases or says «only these»
@@ -49,13 +49,14 @@ an exit line whose check reads shared state (a live session, `~/.local/state`, t
 ## 6 · while it runs
 
 - **a joiner**: a signed chunk from a milestone the lane walks joins a running lane as a new spec section and lane-plan lines, gets § 5's marks in the turn of the steer (its sixth sense a `next:` message at the chunk's pr or codie's final, never at the steer: it carries that sha, `x:crew-sixth-sense` § the next chunk), and codie hears it as a steer naming that section plus a `## not greenlit` line, then re-runs `to-tickets` on it; an unsigned one is groomed and signed first
+- **his reorder tick**: seal, steer at once
 - **a wish of dima's mid-lane** goes into the ticket's wish block as W-lines, its chunk signed again and resealed that turn, and the spec cites them; never a bare message; every steer to a lane's codie also lands in its lane plan's `## not greenlit` that turn (`x:crew-lead` briefing); one changing the how, the spec too; a one-chunk lane has no lane plan: its steer goes into the spec section
 - **a ↩️ back-to-Todo ticket** returns by a re-sign naming its left asks, which puts `signed` back so the offer carries it
 - **a re-sign after 🚀** never puts the `signed` label back (the chunk is running), unless a ↩️ follows the 🚀 (the line above): that turn `to-spec` runs over its section alone, the spec's top following, its `wish:` line records `body <hash>`, § 3–4 re-run, codie is steered to the changed lines
 - **a re-seal** lands on disk before its ping and re-reads its sibling lines
 - **a park** — his weekly window out, the 5h pace, his pause, a decision only he can make — writes its reason into the spec; a shift then takes the next signed chunk, and a merge his override covers never stops it; the next siesta back on pace resumes a pace park
 - **two sealed ahead** (dima, 2026-11-23: «seal two ahead, just in case. if the scope changes, reseal»), since 24 Nov the current and one up front (PK-468:W91); a member behind an unsealed one gets read-only prep that turn, the seal my next act
-- **no unsigned ticket at a halt**: i sign each before it, or it carries his word that its grill waits (FRM-693)
+- **no unsigned ticket at a halt**: signed, or his word that its grill waits
 - **a member that parks after its chunk gets the next signed chunk the same turn**, after `clio:lowtide-peek-chunk` and its gate, or a wait with its date; late evening it goes to orbit first, and a wind-down takes none (his o181 steer, 2026-11-12)
 - **a merge** runs by [references/land.md](references/land.md)
 
