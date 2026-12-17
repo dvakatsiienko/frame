@@ -51,7 +51,7 @@ _Avoid_: coordinator terminal, clio pane
 **Lead label**:
 A terminal's `lead=<terminal id>` label, set at its spawn: the thread in that herdr terminal (its `HC_TERMINAL_ID`) may end it.
 
-**Operator-override**: x's word, defined in `x/GLOSSARY.md`; here its `all` scope, or his band press, is the off switch: the floor warns and runs, plain rm and the brake aside, until its end.
+**Operator-override**: x's word, defined in `x/GLOSSARY.md`; here its `all` scope, or his band press, is the off switch: the floor warns and runs, plain rm, the brake and a herdr close with no target the guard can read aside, until its end.
 
 **Tick**:
 Dima's 🛎️ on an orbit ask quoting a whole floor command: it runs that command once within 2 h, plain rm never.

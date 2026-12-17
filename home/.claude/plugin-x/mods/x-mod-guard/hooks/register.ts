@@ -114,15 +114,18 @@ async function judge($: EngineInterface, typed: string) {
 
 const isRm = (r: Refusal) => r.rule === 'rm';
 const isBrake = (r: Refusal) => r.targets.includes('merge-brake');
-// a line the judge never finished is read again with no disk fact: plain rm, a raw merge and a brake release in it stay
-// refused, whatever the switch says; a line even that read throws on is matched by its words alone
+// a line the judge never finished is read again with no disk fact: plain rm, a raw merge, a brake release and a herdr close
+// with no target it can read stay refused, whatever the switch says; a line even that read throws on is matched by its words alone
 const RM_WORD =
     /(^|[\s;&|(`$/\\'"])(rm|unlink)(['"]?)(\s|$)|\s-delete\b|-exec\s+\S*rm\b/;
 const MERGE_WORD = /\bmerge\b|--release-brake|graphql/;
 function unjudgedStop(typed: string): Refusal | undefined {
     try {
-        const rm = refusals(typed, '/', {}).find(isRm);
+        const read = refusals(typed, '/', {});
+        const rm = read.find(isRm);
         if (rm) return rm;
+        const unreadable = read.find((r) => r.isUnreadable);
+        if (unreadable) return unreadable;
         const merged = rawMergeRefused(rawMerges(typed, '/'));
         if (merged) return merged;
         return releasesBrake(typed, '/') ? RELEASE_BRAKE : undefined;
@@ -154,7 +157,7 @@ async function unchecked(
 ) {
     const stop = ran ? undefined : unjudgedStop(typed);
     const line = stop
-        ? `x-mod-guard: its own check ${why}, and ${stop.rule === 'rm' ? 'a delete' : 'a merge, which the brake may hold,'} stays refused when the guard crashes`
+        ? `x-mod-guard: its own check ${why}, and ${stop.rule === 'rm' ? 'a delete' : stop.isUnreadable ? 'a herdr close with no target it can read' : 'a merge, which the brake may hold,'} stays refused when the guard crashes`
         : `x-mod-guard: its own check ${why}, so this ran unchecked; tell clio`;
     try {
         $.ui.log(line);

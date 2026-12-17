@@ -269,6 +269,31 @@ for (const command of UNREADABLE) {
     });
 }
 
+// the same close in a skill's load (skillRuns below): PreToolUse never fires for it
+test("on, an unreadable herdr close in a skill's load stays blocked", async ($, on) => {
+    world(on, { files: { [REAL]: ALL_ON } });
+    on('classic.PreSkillShellCommand', () => ({}));
+    expect((await skillRuns($, 'herdr-app do tab.close')).block).toContain(
+        'orbit ask',
+    );
+});
+test("on, his tick quoting the close opens it in a skill's load", async ($, on) => {
+    const command = 'herdr-app do tab.close';
+    world(on, {
+        files: { [REAL]: ALL_ON },
+        ticks: [
+            {
+                at: NOW - 1,
+                id: 'o4',
+                targets: [command],
+                text: `\`${command}\``,
+            },
+        ],
+    });
+    on('classic.PreSkillShellCommand', () => ({}));
+    expect((await skillRuns($, command)).block).toBeUndefined();
+});
+
 test('on, a readable herdr close runs with a warn as before', async ($, on) => {
     const { ran } = world(on, { files: { [REAL]: ALL_ON } });
     const r = await bash($, 'hc kill t5');
@@ -308,6 +333,12 @@ test('on, a check that throws lets ls run with a warn', async ($, on) => {
         ['ls'],
         expect.stringContaining('ran unchecked'),
     ]);
+});
+
+test('on, a check that throws still refuses an unreadable herdr close', async ($, on) => {
+    const { ran } = world(on, { cwd: 'throws', files: { [REAL]: ALL_ON } });
+    const r = await bash($, 'herdr-app do tab.close');
+    expect([r.deny?.includes('orbit ask'), ran]).toEqual([true, []]);
 });
 
 test('on, a check that throws still refuses plain rm', async ($, on) => {

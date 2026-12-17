@@ -654,13 +654,14 @@ export async function wakeForParkedLanes($: EngineInterface, view: ViewDoors) {
             else over.set(m.sid, isOver);
         }
         const holds: Hold[] = [];
-        // a builder with a background run still up is at work, whatever its registry row says
+        // a builder with a background run still up is at work, whatever its registry row says; a run that ended stays listed
+        // with its state, and holds nothing
         let isBuilderIdle = false;
         for (const m of members.filter((b) => b.role === 'codie')) {
             const reply = (await $.store.get(REPLY + m.sid)) as
                 | Reply
                 | undefined;
-            isBuilderIdle = m.isIdle && !reply?.tasks?.length;
+            isBuilderIdle = m.isIdle && !reply?.tasks?.some((t) => !t.state);
             if (!isBuilderIdle) break;
         }
         let isParked = true;

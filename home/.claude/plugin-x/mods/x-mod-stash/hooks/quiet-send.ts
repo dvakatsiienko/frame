@@ -37,6 +37,7 @@ import {
     currentId,
     isLaneOwner,
     ownerOf,
+    runnerOf,
     selfRecord,
     sessionName,
     threadRecords,
@@ -162,15 +163,14 @@ export async function quietSendEnd(
           }
         : { line };
 }
-// the coordinator a sender's line names: its record's display, so a member of tilde's lane reads tilde (FRM-729 C)
+// the coordinator a sender's line names: its role's display, which a title rename leaves alone, so a member of tilde's
+// lane reads tilde (FRM-729 C); only a coordinator with a record gets here, so the fallback is never read in practice
 async function receiverOf($: EngineInterface, to: string) {
     const sid = rowOfTo(await registry($), to)?.base.sid;
-    return (
-        (sid &&
-            (await threadRecords($)).find((t) => t.sessionId === sid)
-                ?.display) ||
-        QUIET_RECEIVER
-    );
+    const record = sid
+        ? (await threadRecords($)).find((t) => t.sessionId === sid)
+        : undefined;
+    return (record && runnerOf(record)) || QUIET_RECEIVER;
 }
 async function quietSentTo($: EngineInterface, to: string) {
     const sid = rowOfTo(await registry($), to)?.base.sid;
