@@ -27,6 +27,8 @@ ai are essentially free research tools).» dima, 2026-10-20: «i want to spawn o
 
 ## per surface
 
+- **until: 2027-01-08 — the fleet's research goes to 🕊️ Duet** (dima, 2026-12-17: its trial credit pays): the asker writes the brief file, then sends Duet its path through `duet-send.sh`; Duet runs `research:lanes` on the mac and its own opus source lane, folds into `docs/research-log/`, and messages back; a run that cannot wait for Duet runs here as below
+
 - **cc anywhere** (codie, a plain thread): the lanes command as above, the `researcher` agent as the source lane
 - **cloud chat**: the lanes run on dima's mac through Desktop Commander (the `mcp__remote-devices__` one), wrapped as `zsh -lc 'bun run --cwd ~/frame research:lanes <brief> <out>'`; the brief file is written there first; the source lane is cloud chat's own reading
 - **duet**: the same lanes command on the mac through `x-mcp-duet-mac-door`'s `start_process`; the source lane is duet's own reading
