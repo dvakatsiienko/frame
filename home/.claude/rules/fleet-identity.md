@@ -26,7 +26,7 @@ the invariant, refusals and house rules live in root `CLAUDE.md`; the shared wor
   flow, docs first.
 - ☁️ **`cloud chat`** — a desktop app (Cowork) thread, not code, over the device bridge; a peer: either side opens.
 - ☁️ **`cloud code`** — Claude Code on Anthropic's machines, on a test drive (`docs/test-drive/cc-cloud.md`, `x:crew-cloud`).
-- 🕊️ **`duet`** — Claude Duet, dima's mac and iphone app: his door to clio and a helper; memory `_duet/AGENTS.md`, shell the `duet-mac-door` connector; a thread reaches its window through `agent-desktop` (`x:drive-desktop`).
+- 🕊️ **`duet`** — Claude Duet, dima's mac and iphone app: his door to clio and a helper; memory `_duet/AGENTS.md`, shell the `x-mcp-duet-mac-door` connector; a thread reaches its window through `agent-desktop` (`x:drive-desktop`).
 
 ## the subagents — in-process cards, spawned by name (`Agent` tool); no prefix; they print per `fleet-output-format` § emoji
 - any member spawns one; any `Agent` call loads `x:crew-subagent` first. every card runs without fleet memory (`omitClaudeMd`) and lives in `home/.claude/agents/` (wishkeeper: `_clio/.claude/agents/`)

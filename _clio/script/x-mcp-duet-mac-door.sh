@@ -8,13 +8,13 @@ GATEWAY=4.4.0
 PORT=8765
 S=$(rex client ls --json | jq -er '[.clients[]|select(.info.kind=="app")|.session_ids[]?]|unique|if length==1 then .[0] else empty end') ||
   S=$(rex ls --json | jq -er '.sessions|if length==1 then .[0].session_id else empty end') ||
-  { echo "duet-mac-door: no single rex session, start it by hand"; exit 1; }
+  { echo "x-mcp-duet-mac-door: no single rex session, start it by hand"; exit 1; }
 if curl -s -o /dev/null "http://127.0.0.1:$PORT/healthz"; then
-  echo "duet-mac-door: up on $PORT"
+  echo "x-mcp-duet-mac-door: up on $PORT"
   exit 0
 fi
-rex run -s "$S" -c "$HOME" --label duet-mac-door --keep-open --focus=false --json -- \
+rex run -s "$S" -c "$HOME" --label x-mcp-duet-mac-door --keep-open --focus=false --json -- \
   "$HOME/frame/script/op-run.sh" npx -y "supergateway@$GATEWAY" \
   --stdio "npx -y @wonderwhy-er/desktop-commander@$DC" \
   --outputTransport streamableHttp --stateful --host 127.0.0.1 --port "$PORT" >/dev/null
-echo "duet-mac-door: started on 127.0.0.1:$PORT in the rex tab duet-mac-door"
+echo "x-mcp-duet-mac-door: started on 127.0.0.1:$PORT in the rex tab x-mcp-duet-mac-door"

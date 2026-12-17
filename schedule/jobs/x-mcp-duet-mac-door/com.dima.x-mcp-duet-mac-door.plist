@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  🕊️ x-duet-mac-door — keeps Duet's shell door on the mac running across reboots: Desktop Commander's stdio server
+  🕊️ x-mcp-duet-mac-door — keeps Duet's shell door on the mac running across reboots: Desktop Commander's stdio server
   behind supergateway's key check on 127.0.0.1:8765, published by the Tailscale app's Funnel.
 
   - schedule — always on: RunAtLoad plus KeepAlive, relaunch throttled to one start per 10s
   - serves — http://127.0.0.1:8765, public at https://afgrundsvisioner.tail5f5887.ts.net (Funnel, kept by the app)
-  - output — ~/.local/share/x-duet-mac-door/daemon.log, daemon.err.log for stderr
-  - source — the same line `_clio/script/duet-mac-door.sh` runs in a rex tab when this job is not loaded; the versions
+  - output — ~/.local/share/x-mcp-duet-mac-door/daemon.log, daemon.err.log for stderr
+  - source — the same line `_clio/script/x-mcp-duet-mac-door.sh` runs in a rex tab when this job is not loaded; the versions
     there and here move together
   - key — op-run.sh resolves op.env through the x-fleet service account, its token in the login keychain
   - gotcha — needs no permission; a second door on 8765 (the rex tab) makes this one fail its bind and retry every 10s
@@ -15,7 +15,7 @@
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>com.dima.x-duet-mac-door</string>
+    <string>com.dima.x-mcp-duet-mac-door</string>
 
     <key>ProgramArguments</key>
     <array>
@@ -54,9 +54,9 @@
     <integer>10</integer>
 
     <key>StandardOutPath</key>
-    <string>/Users/dima/.local/share/x-duet-mac-door/daemon.log</string>
+    <string>/Users/dima/.local/share/x-mcp-duet-mac-door/daemon.log</string>
 
     <key>StandardErrorPath</key>
-    <string>/Users/dima/.local/share/x-duet-mac-door/daemon.err.log</string>
+    <string>/Users/dima/.local/share/x-mcp-duet-mac-door/daemon.err.log</string>
 </dict>
 </plist>
