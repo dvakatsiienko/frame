@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-09T16:26:09Z'
-updated_date: '2026-12-16T14:29:13Z'
+updated_date: '2026-12-17T10:15:06Z'
 labels:
   - m
 dependencies: []
@@ -128,9 +128,9 @@ kept: 2026-12-14 — his topic for the full boot after the Monday reset; the wee
 15:59 order, dima 15:59: tilde, then the mods codie on turbo (FRM-740), then the herdr redesign; the home-folder (private frame) half resumes after the redesign, his call then
 
 16:29 note (W45, W49): CI's turbo remote cache, planned inside FRM-740 (fleet, 🐉 the mac runs tests cheaper), is one door to the CI budget gap; link it when this item becomes a ticket at its grill
-<!-- SECTION:NOTES:END -->
 
 12:05 wish fold:
 PK-483:W76 (2026-12-17 12:00, dima): then i think local CI running is a probe: let's first see if it works and if it will roast my cpu. if it does, we need another solution.
 PK-483:W77 (2026-12-17 12:00, dima): my idea is to connect blacksmith so we could have 2k + 3k ci minutes total, and use blacksmith first, then gh free actions.
 PK-483:W78 (2026-12-17 12:00, dima): ❓ when none are left, not decided how to solve; maybe search for another solid ci runner with a generous free tier?
+<!-- SECTION:NOTES:END -->
