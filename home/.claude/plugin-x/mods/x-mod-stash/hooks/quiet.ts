@@ -289,6 +289,8 @@ export const QUIET_LOGGED_LINE = 'logged, the coordinator never reads it';
 const VERDICTS = {
     // FRM-727 C: the sender reads its line was held, and what will carry it
     held: "held: joins clio's next turn, or wakes her once every member of the lane is parked.",
+    heldSoon:
+        'held: reaches clio in 2 min if she is idle, else joins her next turn.',
     logged: `${QUIET_LOGGED_LINE}.`,
     pushed: "pushed: starts clio's turn.",
 } as const;
@@ -418,7 +420,7 @@ export function rideWaitMs(
 }
 // advising the tag that just held would send them round again
 export const quietKindHeld = (kind: string) =>
-    `${VERDICTS.held} [${kind}] is switched off, so resending changes nothing`;
+    `held: joins clio's next turn. [${kind}] is switched off, so resending changes nothing`;
 const REPLY_MS = 30 * 60_000;
 
 // the coordinator's own job whose green end rides her next turn: a commit or a push, never a watch or a merge (FRM-729);

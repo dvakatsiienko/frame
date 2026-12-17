@@ -697,6 +697,20 @@ for (const body of [
         );
     });
 
+// FRM-727 C: a line that needs her reads when it reaches her
+test('a line that needs clio reads that it reaches her in 2 min', async ($, on) => {
+    member(on);
+    await start($);
+    const r = await send(
+        $,
+        '🦉 clio',
+        '[progress] dima wants you to know the vm is down',
+    );
+    expect(r.context?.join()).toContain(
+        'held: reaches clio in 2 min if she is idle',
+    );
+});
+
 test('with a kind switched off, the line names neither it nor its door', async ($, on) => {
     const w = member(on);
     await start($);

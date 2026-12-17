@@ -444,20 +444,14 @@ test("a delivery test ping's held and flushed lines carry its nonce", async ($, 
     ]);
 });
 
-// a held question 13 min old, pushed once and still unread: past the idle wait + 2 min, so the poll raises its alarm; the
-// log refuses its append so it stays held
+// a held ping 13 min old: past the idle wait + 2 min, so the poll raises its alarm; the log refuses its append so it stays held
 const stuckWorld = (
     on: Parameters<typeof alarmWorld>[0],
     opts: Parameters<typeof alarmWorld>[1] = {},
 ) => {
     const w = alarmWorld(on, { refuseAppend: true, ...opts });
     w.store.set(`quiet-held:${SID}`, [
-        {
-            at: EVEN - 12.2 * MIN,
-            from: '☕️ 🔧 codie: mods',
-            isPushed: true,
-            text: 'which slice goes first?',
-        },
+        { at: EVEN - 12.2 * MIN, from: '☕️ 🔧 codie: mods', text: 'a' },
     ]);
     return w;
 };
@@ -888,9 +882,9 @@ test('a held ping inside the idle wait + 2 min raises none', async ($, on) => {
     expect([w.notified, w.scripted]).toEqual([[], []]);
 });
 
-// FRM-727 B: a riding line waits for clio's next turn by design, so however long it is held it raises no alarm
-test('a riding line held past the idle wait + 2 min raises no alarm', async ($, on) => {
-    const w = alarmWorld(on, { refuseAppend: true });
+// FRM-727 B: a [progress] no longer waits 30 min: the hidden row takes it at the quiet wait, so it is never stuck
+test('a [progress] past the idle wait + 2 min is in the hidden row, no alarm', async ($, on) => {
+    const w = alarmWorld(on);
     const at = EVEN - 12.2 * MIN;
     const from = '☕️ 🔧 codie: mods';
     w.store.set(`quiet-held:${SID}`, [

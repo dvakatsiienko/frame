@@ -9,7 +9,9 @@ import {
     QUIET_HELD_LINE,
     QUIET_LOGGED_LINE,
     QUIET_NOTICE,
+    isAsking,
     isDefaultHolds,
+    isNeedingClio,
     isQuietAnswer,
     isQuietPause,
     isQuietQuestion,
@@ -113,6 +115,7 @@ export async function quietSendEnd(
     const isPush =
         (send.isAnswer && !logged) ||
         quietPush(send.message, kindsOff) !== undefined ||
+        (isAsking(send.message) && !kindsOff.includes(tag)) ||
         (await isDonePushing($, send.message, await sessionName($), kindsOff));
     const rows = MESSAGE_KINDS.filter((r) => !kindsOff.includes(r.kind));
     if (logged && !send.isAnswer) {
@@ -134,7 +137,7 @@ export async function quietSendEnd(
             : kindsOff.includes(tag)
               ? quietKindHeld(tag)
               : quietSenderLine(
-                    'held',
+                    isNeedingClio(send.message) ? 'heldSoon' : 'held',
                     rows,
                     isDefaultHolds(send.message) ? 'progress' : tag,
                 );

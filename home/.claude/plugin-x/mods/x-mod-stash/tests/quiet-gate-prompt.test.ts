@@ -61,7 +61,7 @@ const SENSE_OF_LANE = {
 };
 
 const KIND_HELD = (kind: string) =>
-    `held: joins clio's next turn, or wakes her once every member of the lane is parked. [${kind}] is switched off, so resending changes nothing`;
+    `held: joins clio's next turn. [${kind}] is switched off, so resending changes nothing`;
 
 // the sends the 11-04 ledger missed, copied from clio's transcript
 for (const [at, body, tag] of [
@@ -907,7 +907,13 @@ test('a send the gate held reads held, its kind back on by the end', async ($, o
     w.store.set('quiet-ask', false);
     w.seedLog(DAY, [heldLine(MEMBER, EVEN)]);
     const r = await send($, '🦉 clio', '[ask] a or b?');
-    expect(r.context).toEqual([SLIPSTREAMED]);
+    // a question needs her, so its held line says it reaches her in 2 min
+    expect(r.context).toEqual([
+        SLIPSTREAMED.replace(
+            "joins clio's next turn, or wakes her once every member of the lane is parked.",
+            'reaches clio in 2 min if she is idle, else joins her next turn.',
+        ),
+    ]);
 });
 
 test('a side-sessions notice beside a pushing message leaves that turn', async ($, on) => {

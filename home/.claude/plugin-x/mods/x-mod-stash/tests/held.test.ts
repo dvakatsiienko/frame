@@ -3,6 +3,8 @@ import {
     HELD,
     LANES,
     MIN,
+    PID,
+    SID,
     codiePeer,
     held,
     laneCard,
@@ -564,10 +566,27 @@ test("a sixth sense's verdict tagged [answer] wakes a parked tilde at once", asy
 
 // FRM-727:W4: a member's question to its coordinator pushes whatever its tag (codie's 15:55 [answer] sat held at tilde)
 test('a member asking a parked tilde a question in an [answer] wakes it at once', async ($, on) => {
-    const w = atTilde(on);
+    const w = world(on, {
+        files: {
+            ...laneFiles,
+            [THREADS_FILE]: threadsFile([
+                { pid: PID, sessionId: SID, ...recordOf(LANE_TILDE) },
+                { coordinator: 'tilde', pid: 901, sessionId: '901-sid' },
+            ]),
+        },
+        name: LANE_TILDE,
+        peers: [lanePeer(LANE_CODIE, 901), lanePeer(LANE_SENSE, 902)],
+    });
     await start($);
     await ping($, '[answer] slice C is built; B first, or C?', LANE_CODIE);
     expect([w.queued.length, stored(w)]).toEqual([1, []]);
+});
+
+test('a question from a thread on no lane of the receiver rides', async ($, on) => {
+    const w = atTilde(on);
+    await start($);
+    await ping($, 'the board moved; is that yours?', '🐦‍⬛ crow');
+    expect([w.queued.length, stored(w).length]).toEqual([0, 1]);
 });
 
 test("tilde's summon ask wakes a parked clio at once", async ($, on) => {

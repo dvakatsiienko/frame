@@ -466,6 +466,7 @@ test('rounds naming no slice count per open plan step of their ticket, a named s
     for (const n of [1, 2, 3]) await round(`round ${n} on ${n}abcdef0 (FRM-9)`);
     w.setPlan(plan(4));
     await round('round 4 on 4abcdef0 (FRM-9)');
+    await round('round 3 on 3abcdef0 (FRM-9)');
     await round('round 1 on 5abcdef0 (FRM-9 slice E)');
     w.setPlan(undefined);
     await round('round 1 on 6abcdef0');

@@ -15,6 +15,7 @@ const { isAsking, isNeedingClio, isRoundVerdict, quietPush, quietTag } =
     };
 
 const LANE_MEMBERS: ReadonlySet<string> = new Set(['codie', 'sixth-sense']);
+const ROUND_CAP_LINE = /^\[escalate\] round \d+ of /;
 const path = process.argv[2];
 if (!path) {
     console.error(
@@ -34,6 +35,12 @@ for (const row of lines.map((l) => l.split('\t'))) {
     const text = at(row, 'head');
     const sender = at(row, 'sender');
     const isLane = LANE_MEMBERS.has(sender);
+    if (ROUND_CAP_LINE.test(text)) {
+        unprojected.push(
+            `#${at(row, 'id')} a round-cap escalate: the round rows carry no plan step`,
+        );
+        continue;
+    }
     const projected =
         quietPush(text) !== undefined ||
         (isLane && isRoundVerdict(text)) ||

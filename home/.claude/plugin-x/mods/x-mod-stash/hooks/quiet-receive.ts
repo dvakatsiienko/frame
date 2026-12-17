@@ -34,6 +34,7 @@ import { isOnHisBoard, isOnLane, quietOf, saveQuiet } from './quiet-release.ts';
 import { settleTask } from './reply-fix.ts';
 import { bareTo, laneMember, memberOf, registry, rowOfTo } from './roster.ts';
 import {
+    MAIN_OWNER,
     MAIN_ROLE,
     TILDE_ROLE,
     WING_ROLE,
@@ -92,7 +93,8 @@ async function isLaneWork($: EngineInterface, from: string, body: string) {
     );
 }
 // a member asking its own coordinator a question pushes, whatever its tag (FRM-727:W4: an [answer] asking tilde sat held,
-// the lane parked); a tilde-run member's question reaching main clio is a copy, as its verdict is; a switched-off kind holds
+// the lane parked); only to the coordinator its record names, so a tilde-run member's question reaching main clio is a
+// copy, and crow or a member off every running card rides; a switched-off kind holds
 async function isToOwnCoordinator(
     $: EngineInterface,
     from: string,
@@ -104,14 +106,10 @@ async function isToOwnCoordinator(
     const sender = sid
         ? (await threadRecords($)).find((t) => t.sessionId === sid)
         : undefined;
-    if (
-        !sender ||
-        [MAIN_ROLE, TILDE_ROLE, WING_ROLE].includes(sender.role ?? '')
-    )
-        return false;
-    return !(
-        (await selfRecord($))?.role === MAIN_ROLE &&
-        sender.coordinator === TILDE_ROLE
+    return (
+        !!sender &&
+        (sender.coordinator ?? MAIN_OWNER) === ownerOf(await selfRecord($)) &&
+        (await isOnLane($, from))
     );
 }
 // tilde's own clio, main or a wing, always wakes it: two untagged gos held at tilde parked its lane (15 Dec, dima's o3)

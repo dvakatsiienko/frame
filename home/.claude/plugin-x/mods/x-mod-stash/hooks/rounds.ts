@@ -303,6 +303,20 @@ export async function laneRoundLine(
                 ? planSliceKey(named, plan.steps)
                 : undefined;
         const lane = sliced ?? named;
+        // a resend after the step ticked: its sha sits on the ticket's earlier slice key, so it counts nothing
+        const ticketKey = named.replace(/ slice \S+$/, '');
+        if (
+            sliced &&
+            Object.entries(rounds).some(
+                ([k, v]) =>
+                    (k === ticketKey || k.startsWith(`${ticketKey} slice `)) &&
+                    v.shas.some(
+                        (s) =>
+                            s.startsWith(round.sha) || round.sha.startsWith(s),
+                    ),
+            )
+        )
+            return undefined;
         const kept = roundsSince(
             rounds[lane] ??
                 roundsOf(
