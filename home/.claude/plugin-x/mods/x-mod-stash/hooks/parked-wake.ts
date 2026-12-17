@@ -191,6 +191,7 @@ function memberHold(
     isAsking: boolean,
     isSettled: boolean,
     laneId: string,
+    isBuilderIdle: boolean,
 ): Hold | undefined {
     if (isHandedOver(tag)) return undefined;
     const idle = now - m.at;
@@ -243,7 +244,10 @@ function memberHold(
                   text: `${sat} with ${left} step${left === 1 ? '' : 's'} left${on}`,
               }
             : undefined;
-    return idle >= REVIEWER_WAKE_MS
+    // FRM-729 B: a reviewer that named no wait, ran no task and asks nothing, beside an idle builder, holds the lane up:
+    // the row, never 30 min (15 Dec 14:48, a 27-min stall); beside a working builder it waits on the next round
+    const isQuietStall = wait.isQuiet && !isAsking && isBuilderIdle;
+    return idle >= (isQuietStall ? wakeAfter : REVIEWER_WAKE_MS)
         ? {
               about: [m],
               ping,
@@ -650,6 +654,15 @@ export async function wakeForParkedLanes($: EngineInterface, view: ViewDoors) {
             else over.set(m.sid, isOver);
         }
         const holds: Hold[] = [];
+        // a builder with a background run still up is at work, whatever its registry row says
+        let isBuilderIdle = false;
+        for (const m of members.filter((b) => b.role === 'codie')) {
+            const reply = (await $.store.get(REPLY + m.sid)) as
+                | Reply
+                | undefined;
+            isBuilderIdle = m.isIdle && !reply?.tasks?.length;
+            if (!isBuilderIdle) break;
+        }
         let isParked = true;
         for (const m of members) {
             if (!m.isIdle) {
@@ -684,6 +697,7 @@ export async function wakeForParkedLanes($: EngineInterface, view: ViewDoors) {
                     isAsking,
                     settledAt(m) !== undefined,
                     lane.id,
+                    isBuilderIdle,
                 );
             if (hold) holds.push(hold);
         }

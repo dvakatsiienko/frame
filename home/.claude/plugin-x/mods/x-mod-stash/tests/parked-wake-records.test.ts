@@ -906,3 +906,18 @@ for (const [why, store] of [
         const w = parkedWorld(on, [codie({ ago: 2 })], { card: FOUR, store });
         expect(await parked($, w, 2)).toEqual([]);
     });
+
+// FRM-729 B, 15 Dec 14:48: both members parked, the sixth sense quiet with steps left, a 27-min stall under the old 30
+for (const [why, store, wakes] of [
+    ['named no wait', {}, 1],
+    ['named a wait on codie', said(R, 'waiting on 🔧 codie', 11), 0],
+] as const)
+    test(`a reviewer beside an idle builder, idle 11 min, ${why}: ${wakes} wake at the row`, async ($, on) => {
+        const w = parkedWorld(on, [codie({ ago: 0 }), sixth({ ago: 9 })], {
+            card: FOUR,
+            store: { ...said(C, 'waiting on 🔎 sixth sense', 0), ...store },
+        });
+        expect(
+            (await parked($, w, 2)).filter((l) => l.includes('🔎')),
+        ).toHaveLength(wakes);
+    });

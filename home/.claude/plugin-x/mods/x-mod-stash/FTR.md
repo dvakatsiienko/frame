@@ -975,6 +975,10 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - given `deliver: true` and a watcher stamp under 3 min, then a parked lane's line counts as said with no turn, its holds still on the shelf; a dialog's wake keeps its turn
   - given `deliver` off, or the watcher stopped, then the parked wake's turn is back
   - proof: tests/parked-wake-records.test.ts::hang-heal delivering / off / delivering but stopped …; ::a dialog still wakes its clio while hang-heal delivers
+- ✅ a quiet reviewer beside an idle builder wakes its runner at the row (FRM-729 B: 15 Dec 14:48, a sixth sense quiet 27 min under the 30-min line)
+  - given a sixth sense with steps left on its card whose last reply named no wait, ran no task and has no [ask] open, while its lane's codie is idle with no background run, then it wakes its runner at the lane's row (`stash.park.after`, 10 min), never 30 min
+  - and beside a working codie (busy, or a background run up) it keeps 30 min, waiting on the next round; a reviewer that named a wait keeps 30 min; a codie's quiet stall stays 3 min (tilde's narrowing, 17 Dec)
+  - proof: tests/parked-wake-records.test.ts::a reviewer beside an idle builder, idle 11 min, named no wait: 1 wake at the row; ::… named a wait on codie: 0 wake at the row; tests/parked-wake.test.ts::a reviewer idle 30 min beside a working builder wakes once …
 - ✅ a pace park says no idle line (FRM-729:W26: a lane parked 40–60 min to catch up with the 5h pace drew hang-heal's idle line again and again)
   - given a live clio seat (main or a wing: the pace watch is clio's, never tilde's or a member's) whose stored pace rung for a window not yet reset is a park or a stop (`park-over`, `park-used`, `stop`), when the parked wake polls, then no member or lane hold is said and the holds file is written empty, so hang-heal delivers nothing; the 5h window is the account's, so it quiets every lane, a wing's too
   - and a dialog still wakes its clio; a rung of `resume`, a rung from a past window, or a park held by a seat no longer live quiets nothing, so the next poll after the resume says a member still idle past its row
