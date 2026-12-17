@@ -1,4 +1,7 @@
-import { describe, expect, test } from 'vitest';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, test, vi } from 'vitest';
 
 import type { FleetState, ThreadState } from './band.js';
 import {
@@ -27,6 +30,16 @@ import {
 } from './band.js';
 import { PENDING_MS } from './band-press.js';
 import { THREADS_STALE_MS } from './thread-facts.js';
+
+vi.mock('herdr', () => ({ home: () => '/nowhere' }));
+
+// the band's 🔥 and 🐦‍🔥 come from the fleet's emoji store (FRM-753 F)
+const { loadEmoji } = await import('./emoji.js');
+const STORE = join(
+    import.meta.dirname,
+    '../../../../.claude/plugin-x/mods/emoji.json',
+);
+await loadEmoji(STORE);
 
 const deck = {
     at: 1000,
@@ -202,6 +215,31 @@ describe("the band's buttons, as his crop showed them (FRM-565 slice 2)", () => 
                 'refused',
             ].map(emoji),
         ).toEqual(['🐦‍🔥', '🥚', '✍️', '🌀', '↩️', '🛑']);
+    });
+
+    test("the 🐦‍🔥 and 🔥 are the emoji store's, swapped in a fixture", async () => {
+        const dir = mkdtempSync(join(tmpdir(), 'band-emoji-'));
+        const fixture = join(dir, 'emoji.json');
+        writeFileSync(
+            fixture,
+            JSON.stringify({ 'keep-hot': '🌶️', 'second-wind': '🦅' }),
+        );
+        try {
+            await loadEmoji(fixture);
+            const drawn = bandButtons({
+                ...off,
+                fleet,
+                thread: { hot: null, wind: null },
+            });
+            expect(
+                ['wind', 'hot'].map(
+                    (key) => drawn.find((b) => b.key === key)?.emoji,
+                ),
+            ).toEqual(['🦅', '🌶️']);
+        } finally {
+            await loadEmoji(STORE);
+            rmSync(dir, { force: true, recursive: true });
+        }
     });
 
     test('a wind press waiting on the stash draws the state it asked for', () => {

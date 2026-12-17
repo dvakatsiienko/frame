@@ -356,7 +356,8 @@ export function needsYouPill(t) {
 /** a state's colour: «waiting» takes glide's wait blue, an unknown state reads as idle
  * @param {Record<string, any>} t @param {string | null | undefined} state */
 export const stateColor = (t, state) =>
-    (state === 'waiting' ? t.glide_wait : t[state ?? 'idle']) ?? t.idle;
+    (state === 'waiting' ? (t.glide_wait ?? t.done) : t[state ?? 'idle']) ??
+    t.idle;
 
 /**
  * a thread's state strip at a row's or card's left edge: 4 px in its state colour, a 2 px grey line when it idles,

@@ -446,7 +446,7 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
             : btn.isOn
               ? isOverride
                   ? t.blocked
-                  : t.start_edge
+                  : (t.start_edge ?? t.foreground)
               : /** @type {Color} */ (`${t.foreground}29`);
         return (
             div()

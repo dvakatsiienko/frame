@@ -556,7 +556,7 @@ export default class Antenna extends View {
             .border(isOn ? 1.5 : 1)
             .border_color(
                 isOn
-                    ? t.start_edge
+                    ? (t.start_edge ?? t.foreground)
                     : /** @type {import('gpui-kit').Color} */ (
                           `${t.foreground}29`
                       ),
@@ -919,7 +919,7 @@ export default class Antenna extends View {
                     .when(isMini, (el) => el.px(8).gap(9))
                     .when(!isMini, (el) => el.pl(14).pr(10).pt(7).pb(8))
                     .rounded(8)
-                    .when(a.focused, (el) => el.bg(t.row_picked)),
+                    .when(a.focused, (el) => el.bg(t.row_picked ?? t.raised)),
             );
         });
         // empty space keeps the arrow: with no cursor of its own the block showed the I-beam (dima, 17:57); a row's

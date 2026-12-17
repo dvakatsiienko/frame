@@ -19,6 +19,7 @@ describe("the herdr mods' emoji reader", () => {
         const fixture = join(dir, `emoji-${process.pid}.json`);
         writeFileSync(fixture, JSON.stringify({ 'keep-hot': '🌶️' }));
         await loadEmoji(fixture);
+        rmSync(fixture);
         expect([emoji('keep-hot'), readFileSync(STORE, 'utf8')]).toEqual([
             '🌶️',
             live,

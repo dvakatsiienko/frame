@@ -75,7 +75,12 @@ export function bar(t, pct, width, color, soft = color) {
                             .left(2.5)
                             .right(0)
                             .h(1.5)
-                            .bg(t.bar_top_light),
+                            .bg(
+                                t.bar_top_light ??
+                                    /** @type {import('gpui-kit').Color} */ (
+                                        '#ffffff61'
+                                    ),
+                            ),
                     )
                     .child(
                         div()

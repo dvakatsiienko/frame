@@ -34,6 +34,7 @@ import {
 import { createCodeBlocks } from './code-block.js';
 import { readableTheme } from './contrast.js';
 import { onDisk } from './disk.js';
+import { loadEmoji } from './emoji.js';
 import { hitOffset } from './find.js';
 import { createFindBar } from './find-bar.js';
 import { createHeights } from './heights.js';
@@ -473,6 +474,7 @@ export default class Chat extends View {
         cx.timer.every(BAND_AGE_MS, (later) => this.ageFacts(later));
         this.feed.start(cx);
         cx.timer.after(0, (later) => this.picks.load(later));
+        cx.timer.after(0, (later) => loadEmoji().then(() => later.notify()));
     }
 
     /** @param {Context} _cx */

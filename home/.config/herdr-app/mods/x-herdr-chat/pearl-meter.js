@@ -88,7 +88,12 @@ export function pearlMeter(t, { parts, marks, pace = null, ground }) {
                     .left(0)
                     .right(0)
                     .h(1.5)
-                    .bg(t.bar_top_light),
+                    .bg(
+                        t.bar_top_light ??
+                            /** @type {import('gpui-kit').Color} */ (
+                                '#ffffff61'
+                            ),
+                    ),
             )
             .child(
                 div()

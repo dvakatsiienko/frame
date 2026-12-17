@@ -1,9 +1,11 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
 import { rowDetails } from '../x-herdr-antenna/details.js';
 import { bandOf, stateLine } from '../x-herdr-chat/band.js';
 import { focusedLine } from '../x-herdr-tab-pills/focused-line.js';
 import { threadFacts } from './thread-facts.js';
+
+vi.mock('herdr', () => ({ home: () => '/nowhere' }));
 
 // FRM-618 slice D exit 3: one wait, from one state file, reads the same in the band, antenna and the top bar, its
 // fleet name bold with its badge (W39–W42)

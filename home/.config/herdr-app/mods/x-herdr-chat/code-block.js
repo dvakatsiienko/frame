@@ -58,7 +58,7 @@ const pill = (t, label, emoji = '') =>
         .rounded(5)
         .border(1)
         .border_color(tint(t.foreground, '38'))
-        .bg(t.chip_ground)
+        .bg(t.chip_ground ?? t.raised)
         .text_size(SIZE.small)
         .text_color(t.muted)
         .whitespace_nowrap()

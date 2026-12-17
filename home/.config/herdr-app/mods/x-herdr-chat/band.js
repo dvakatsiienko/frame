@@ -2,6 +2,7 @@
 // share of them, and whether they are too old to show as live
 
 import { PENDING_MS } from './band-press.js';
+import { emoji } from './emoji.js';
 import { fivePace } from './five-hour.js';
 import { THREADS_STALE_MS } from './thread-facts.js';
 
@@ -439,7 +440,7 @@ export function bandButtons({
             {
                 ...pressable(
                     'wind',
-                    (wind && WIND_EMOJI[wind]) ?? '🐦‍🔥',
+                    (wind && WIND_EMOJI[wind]) ?? emoji('second-wind'),
                     'wind',
                 ),
                 isNear,
@@ -452,7 +453,7 @@ export function bandButtons({
                 tip: 'second wind auto',
                 word: 'second wind auto',
             },
-            pressable('hot', '🔥', 'hot'),
+            pressable('hot', emoji('keep-hot'), 'hot'),
             pressable('waker', '⏰', 'waker'),
             pressable('afk', '💨', 'AFK'),
             pressable('override', '🔓', 'override'),

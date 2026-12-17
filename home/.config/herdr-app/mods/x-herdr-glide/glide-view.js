@@ -182,7 +182,7 @@ export function createGlide(block, store = localStorage) {
                                 .rounded(5)
                                 .border_1()
                                 .border_color(tint(t.foreground, '38'))
-                                .bg(t.chip_ground)
+                                .bg(t.chip_ground ?? t.raised)
                                 .text_size(SIZE.small)
                                 .text_color(t.muted)
                                 .cursor_pointer()

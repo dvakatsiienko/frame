@@ -76,7 +76,12 @@ export function contextBar(t, percent, wind = WIND) {
                     .left(from > 0 ? 0 : 3)
                     .right(0)
                     .h(1.5)
-                    .bg(t.bar_top_light),
+                    .bg(
+                        t.bar_top_light ??
+                            /** @type {import('gpui-kit').Color} */ (
+                                '#ffffff61'
+                            ),
+                    ),
             )
             .child(
                 div()

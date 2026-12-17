@@ -325,6 +325,8 @@ export function createSettingsWindow(at, cx) {
         render: () =>
             settingsWindow(theme(), {
                 ...s,
+                // read at the click, never from this draw: a box's focus draws nothing
+                heldBox: () => s.boxFocus,
                 // an accepted change shows at once, before its write is read back
                 values: { ...s.values, ...s.pending },
                 ...view,
@@ -338,7 +340,7 @@ export function createSettingsWindow(at, cx) {
  *   keys: KeysShown, keysNote: string, keyCapture: any, recording: string | null,
  *   change: (key: string, value: unknown, cx: any) => void, close: () => void, pickPage: (id: string, cx: any) => void,
  *   recordKey: (keystroke: string, cx: any) => void, saveNote: (key: string, isReset: boolean, cx: any) => void,
- *   startRecording: (key: string, cx: any) => void, windowKeys: any, boxFocus: any }} WindowState
+ *   startRecording: (key: string, cx: any) => void, windowKeys: any, boxFocus: any, heldBox: () => any }} WindowState
  */
 
 /** @param {any} t @param {WindowState} w */
@@ -361,7 +363,7 @@ function settingsWindow(t, w) {
         // back, so Esc closes again after a click elsewhere in herdr took it (FRM-753, his wisp 16:29)
         .on_click((/** @type {any} */ _e, /** @type {any} */ cx) => {
             cx.stop_propagation();
-            if (!w.boxFocus && !w.recording) w.windowKeys.focus();
+            if (!w.heldBox() && !w.recording) w.windowKeys.focus();
         })
         .child(head(t, w, page))
         .child(

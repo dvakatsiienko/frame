@@ -635,7 +635,7 @@ export function createOrbitView(deps) {
                                         .rounded(5)
                                         .border_1()
                                         .border_color(t.input)
-                                        .bg(t.chip_ground)
+                                        .bg(t.chip_ground ?? t.raised)
                                         .text_size(SIZE.small)
                                         .text_color(t.muted)
                                         .cursor_pointer()

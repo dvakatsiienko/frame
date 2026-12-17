@@ -1,8 +1,10 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
 import { paceOf } from '../../../../.claude/plugin-x/mods/x-mod-stash/hooks/pace.ts';
 import { meterRows } from '../x-herdr-chat/band.js';
 import { fiveHourOf, fivePace } from './five-hour.js';
+
+vi.mock('herdr', () => ({ home: () => '/nowhere' }));
 
 const NOW = Date.UTC(2026, 11, 8, 12, 0);
 const HOUR = 3600 * 1000;

@@ -51,7 +51,6 @@ test.each([true, false])(
             effort: 'medium',
             hasWaitLine,
             hot: element as never,
-            isQuiet: false,
             model: 'opus 5.5',
             more: { idle: 'idle 25m', wait: 'dima' },
             name: 'crow',

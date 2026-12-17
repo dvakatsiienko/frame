@@ -552,7 +552,7 @@ export default class TabPills extends View {
                             .flex_shrink(1)
                             .min_w(0)
                             .when(width.min > 0, (w) => w.w(width.min))
-                            .max_w(width.max ?? 260),
+                            .max_w(width.max),
                     )
                     .when(!isCards, (el) => el.flex_shrink(1).w(260).min_w(0))
                     .when(!(isCards && c.active), (el) => el.h_full())
