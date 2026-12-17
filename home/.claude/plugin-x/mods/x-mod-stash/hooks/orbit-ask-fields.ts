@@ -10,9 +10,10 @@ import {
     oneLine,
 } from './util.ts';
 
-// a picture named by its file name alone, no folder: herdr's card finds a picture only by its full path, so it attaches
-// nowhere (FRM-729:W24, W25: 1138-leap-0-asks.png reached dima as a word)
-const BARE_PICTURE = /(?<![\w/~.%=-])[\w-][\w.-]*\.(?:png|jpe?g|gif|webp)\b/giu;
+// a picture named by its file name alone or a relative path: herdr's card finds a picture only by its absolute or ~
+// path, so it attaches nowhere (FRM-729:W24, W25: 1138-leap-0-asks.png reached dima as a word)
+const BARE_PICTURE =
+    /(?<![\w/~.%=-])[\w.-][\w./-]*\.(?:png|jpe?g|gif|webp)\b/giu;
 // a url, or a full path up to its picture's name, spaces allowed (a mac screenshot's name has them): blanked before the
 // bare names are read
 const FULL =

@@ -593,6 +593,36 @@ test("clio's go that opens with «ok» still wakes a parked tilde at once", asyn
     expect(w.queued).toHaveLength(1);
 });
 
+for (const go of ['yes', 'yes, do it', 'clio: yes', 'sure, on it'])
+    test(`clio's «${go}» answering tilde wakes it at once`, async ($, on) => {
+        const w = atTilde(on);
+        await start($);
+        await ping($, go, '🦉 clio');
+        expect(w.queued).toHaveLength(1);
+    });
+
+for (const verdict of [
+    'verdict: clean\nhead: ab902b1b (verify tree)',
+    'K riders on f39e6d0e: clean so far',
+])
+    test(`a verdict in the sixth sense's own shape wakes a parked tilde at once: ${verdict.slice(0, 20)}`, async ($, on) => {
+        const w = atTilde(on);
+        await start($);
+        await ping($, verdict, LANE_SENSE);
+        expect(w.queued).toHaveLength(1);
+    });
+
+for (const ask of [
+    'tilde: summon the sixth sense now',
+    'tilde: the lane is done, close it',
+])
+    test(`tilde's imperative «${ask.slice(7, 27)}» wakes a parked clio at once`, async ($, on) => {
+        const w = atClio(on);
+        await start($);
+        await ping($, ask, LANE_TILDE);
+        expect(w.queued).toHaveLength(1);
+    });
+
 test('a verdict with its sha in a code span wakes a parked tilde at once', async ($, on) => {
     const w = atTilde(on);
     await start($);

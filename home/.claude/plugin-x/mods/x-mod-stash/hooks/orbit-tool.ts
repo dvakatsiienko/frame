@@ -290,7 +290,7 @@ async function orbitCall(
     const named = await barePicture($, input);
     if (named)
         return {
-            deny: `orbit ${String(input.op)}: «${named}» names a picture with no folder, so it attaches nowhere; give its full path`,
+            deny: `orbit ${String(input.op)}: «${named}» names a picture with no absolute path, so it attaches nowhere; give its full path from / or ~`,
         };
     // the turn as $.state holds it: a call that lands before a mid-turn reload's start reads a default isBusy
     const isTurn = (await $.state.get(TURN)).value?.isBusy ?? turn.isBusy;

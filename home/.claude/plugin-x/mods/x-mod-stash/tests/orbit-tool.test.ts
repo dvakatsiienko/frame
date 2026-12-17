@@ -1128,21 +1128,23 @@ test('a counter lock another thread holds refuses the add, never mints a local i
     expect(r.deny).toMatch(/ask counter is held/);
 });
 
-// FRM-729:W24, W25: a picture named with no folder attaches nowhere in herdr's card, so the add is refused naming it
+// FRM-729:W24, W25: a picture named with no folder or a relative path attaches nowhere in herdr's card, so the add is refused naming it
 const LEAP = '/Users/dima/.local/state/looks/FRM-591/1138-leap-0-asks.png';
-for (const [field, value] of [
-    ['body', 'the leap at rest: 1138-leap-0-asks.png'],
-    ['link', '1138-leap-0-asks.png'],
+for (const [field, value, name] of [
+    ['body', 'the leap at rest: 1138-leap-0-asks.png', '1138-leap-0-asks.png'],
+    ['link', '1138-leap-0-asks.png', '1138-leap-0-asks.png'],
+    ['body', 'the shot: shots/a.png', 'shots/a.png'],
+    ['body', 'the shot: ./shots/a.png', './shots/a.png'],
 ] as const)
-    test(`an add naming a picture with no folder in its ${field} is refused naming it`, async ($, on) => {
+    test(`an add naming ${name} in its ${field} is refused naming it`, async ($, on) => {
         world(on);
         await start($);
         const r = await orbit($, {
             asks: [{ ...TITLED, [field]: value }],
             op: 'add',
         });
-        expect((r as { deny?: string }).deny).toMatch(
-            /orbit add: «1138-leap-0-asks\.png» names a picture with no folder.*give its full path/,
+        expect((r as { deny?: string }).deny).toContain(
+            `orbit add: «${name}» names a picture with no absolute path, so it attaches nowhere; give its full path from / or ~`,
         );
     });
 

@@ -343,49 +343,37 @@ export function isNeedingClio(text: string, from = '') {
     );
 }
 // lane work by its words, never by its tag (FRM-729:W22): a member's round verdict, the 11:27 stall's [answer]; its sha
-// often sits in a code span, so the span stays
+// often sits in a code span, so the span stays; the sha may come before the word, or on the verdict's next line
 const ROUND_VERDICT =
-    /\bround[- ]\d+\b[^\n]{0,60}?\b(?:on|at) `?[0-9a-f]{7,40}\b|\b(?:clean|refuted|not[- ]checkable)\b[^\n]{0,30}?\b(?:on|at) `?[0-9a-f]{7,40}\b/iu;
-// a coordinator asking clio for a move only she makes, the 11:15 stall's summon: an ask's shape, never the word alone
+    /\bround[- ]\d+\b[^\n]{0,60}?\b(?:on|at) `?[0-9a-f]{7,40}\b|\b(?:clean|refuted|not[- ]checkable)\b[^\n]{0,30}?(?:\n[^\n]{0,30}?)?\b(?:on|at|head:) ?`?[0-9a-f]{7,40}\b|\b(?:on|at) `?[0-9a-f]{7,40}\b`?[^\n]{0,30}?\b(?:clean|refuted|not[- ]checkable)\b/iu;
+// a coordinator asking clio for a move only she makes, the 11:15 stall's summon: an ask's shape, never the word alone; a
+// clause that opens with the verb and names its object is the imperative («the lane is done, close it»)
 const CLIO_MOVE =
-    /\b(?:please|ready to|can you|could you|time to|go ahead and)\b[^.\n]{0,40}?\b(?:re-?summon|summon|close|merge)\b|\b(?:re-?summon|summon|close|merge)\b[^.\n]{0,60}\?/iu;
-// a reply that only acknowledges wakes nobody, so two coordinators never wake each other in a loop: every word an ack
-// word, so «ok, go ahead with slice C» is a go
+    /\b(?:please|ready to|can you|could you|time to|go ahead and)\b[^.\n]{0,40}?\b(?:re-?summon|summon|close|merge)\b|\b(?:re-?summon|summon|close|merge)\b[^.\n]{0,60}\?|(?:^|[.,;:!—]\s*)(?:re-?summon|summon|close|merge)\s+(?:it|them|the|this|that|codie|sixth|lane|pr|#?\d|[a-z]{3}-\d)/imu;
+// a reply that only acknowledges wakes nobody, so two coordinators never wake each other in a loop: the whole line asks
+// nothing and carries no go, so «ok, go ahead with slice C» and a «yes» answering a question both wake
+const ACK_PHRASES =
+    /\b(?:will do|on it|got it|thank you|sounds good|standing by|all clear)\b/giu;
 const ACK_WORDS: ReadonlySet<string> = new Set([
     'ok',
     'okay',
     'k',
     'thanks',
-    'thank',
-    'you',
     'thx',
     'ty',
-    'got',
-    'it',
     'noted',
     'ack',
     'acknowledged',
     'roger',
     'seen',
-    'will',
-    'do',
-    'on',
-    'sounds',
     'good',
     'great',
     'understood',
-    'standing',
-    'by',
     'agreed',
     'copy',
     'cool',
-    'sure',
-    'yes',
-    'yep',
     'perfect',
     'nice',
-    'all',
-    'clear',
     'fine',
     '👍',
     '✅',
@@ -401,6 +389,7 @@ export const isAck = (text: string) => {
     const words = own
         .replace(ACK_HEAD, '')
         .toLowerCase()
+        .replace(ACK_PHRASES, ' ')
         .split(/[\s,.!:;—-]+/u)
         .filter(Boolean);
     return (
