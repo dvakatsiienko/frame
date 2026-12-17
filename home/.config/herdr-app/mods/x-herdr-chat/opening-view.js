@@ -124,20 +124,24 @@ export function createOpening() {
                 cx.notify();
             })
             .child(
+                // T10's ring is a 1 px ink 10 % spread round the picture, so it sits outside its 760 × 430 with a 15 px
+                // corner; its 0 10 28 shadow is the nearest of herdr's fixed seven. the picture rounds itself: a parent
+                // that clips leaves an image's corners square
                 div()
                     .flex_none()
-                    .w(size.width)
-                    .h(size.height)
-                    .rounded(14)
-                    .overflow_hidden()
-                    // T10's ring is a 1 px ink 10 % edge; its 0 10 28 shadow is the nearest of herdr's fixed seven
+                    .w(size.width + 2)
+                    .h(size.height + 2)
+                    .rounded(15)
                     .border_1()
                     .border_color(tint(t.foreground, '1a'))
                     .shadow_lg()
                     .child(
                         image(
                             `${DIR}/opening-${isDark(t) ? 'night' : 'day'}.svg`,
-                        ).size_full(),
+                        )
+                            .w(size.width)
+                            .h(size.height)
+                            .rounded(14),
                     ),
             );
     }
