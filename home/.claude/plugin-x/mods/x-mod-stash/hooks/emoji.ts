@@ -41,6 +41,14 @@ export function emoji($: EngineInterface, name: string) {
     return '?';
 }
 
+/** a fleet member's badge, `badge-<name>` in the store (FRM-753 exit 8); nothing before the first read, «?» for a
+ * name the read store lacks */
+export function badge(name: string) {
+    if (!store) return '';
+    const found = store[`badge-${name.replaceAll(' ', '-')}`];
+    return typeof found === 'string' ? found : isRead ? '?' : '';
+}
+
 export function resetEmoji() {
     store = null;
     isRead = false;

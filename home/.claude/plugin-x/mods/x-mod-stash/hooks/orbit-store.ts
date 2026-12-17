@@ -7,6 +7,7 @@ import type {
     StashTick,
 } from '../types/stash.d.ts';
 import { isMobile, readFolds, resumeBoard, setMobile } from './board-state.ts';
+import { badge } from './emoji.ts';
 import { mounted } from './fields-rules.ts';
 import {
     allAsksTicks,
@@ -91,7 +92,7 @@ export async function saveOrbit(
                     ...(a.area ? { area: a.area } : {}),
                     ...(a.areaEmoji ? { areaEmoji: a.areaEmoji } : {}),
                     ...(a.from
-                        ? { from: { ...a.from, line: fromLine(a.from) } }
+                        ? { from: { ...a.from, line: fromLine(a.from, badge) } }
                         : {}),
                     ...(a.kind ? { kind: a.kind } : {}),
                     ...(a.title ? { body: a.body, title: a.title } : {}),

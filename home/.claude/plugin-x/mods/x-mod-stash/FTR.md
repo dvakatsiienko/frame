@@ -492,6 +492,12 @@
   - then each shows the store's emoji, so a tweak in the store shows on the band, the board and in herdr after a start; the wind button's other states (🥚, ✍️, 🌀, ↩️, 🛑, ⚠️) keep their own (FRM-753)
   - and a name the read store lacks draws «?» and logs one line to the debug log, once; a store that never read draws «?» and logs nothing
   - proof: tests/band.test.ts::the band draws keep hot and second wind as the store names them; ::a name the store lacks draws «?»; ::a store that never reads draws «?», never a blank; herdr's `_shared/emoji.test.ts` names row reads both mod families
+- ✅ member badges draw what the emoji store holds
+  - makes: nothing of its own; it reads `badge-<name>` from `home/.claude/plugin-x/mods/emoji.json`, one per fleet member and ask starter
+  - given the store holds a member's badge
+  - when a glide card draws a member's subcard, an ask draws who started it under its pick, or a reply's fleet member is printed bold
+  - then the badge is the store's; the text rules (`parse.ts`, `orbit-ask-origin.ts`) take the reader from their caller, so they read no store themselves; a member the store has no badge for prints bare in a reply, never «?» (FRM-753 exit 8)
+  - proof: x verify red on tests/emoji-store.ts's `badge-codie` (lane-board.test.ts, 2 rows) and `badge-sixth-sense` (board-orbit.test.ts)
 - ✅ a second press takes a second wind back
   - given the button reads 🥚, when dima presses it again, then the ask is gone unseen and the button reads 🐦‍🔥
   - given it reads ✍️, when dima presses it, then it reads ↩️ (`cancelled, tells it at its next turn`), and that turn carries one «second wind cancelled» line; a third press before then asks again

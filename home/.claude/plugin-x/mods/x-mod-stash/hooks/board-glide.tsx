@@ -4,12 +4,12 @@ import type { EngineInterface } from 'claude-code';
 
 import type { OrbitAsk, StashLane } from '../types/stash.d.ts';
 import { type BoardKit, LINE_GAP } from './board-kit.tsx';
+import { badge } from './emoji.ts';
 import { field, writeSteer } from './fields.ts';
 import { steerKey } from './fields-rules.ts';
 import { LANE_ROLES, laneRows, laneSpan } from './lanes-rules.ts';
 import { changeLaneSteer } from './lanes-store.ts';
 import { PALETTE } from './look.ts';
-import { memberBadge } from './parse.ts';
 import { drawn } from './tree.ts';
 
 // 🛼 glide (FRM-385): the fleet's lanes in one shelf file, written only by the session the registry names 🦉 clio, read by
@@ -42,13 +42,13 @@ export async function glideCards($: EngineInterface, k: BoardKit) {
         const asks = laneAsks[lane.memberSids?.[role] ?? member] ?? [];
         const card = `lane:${lane.id}:${role}`;
         const isOpen = !isFolded(card);
-        const badge = memberBadge(role);
+        const roleBadge = badge(role);
         return (
             <Box flexDirection='column' key={card} rowGap={LINE_GAP}>
                 <Box alignItems='center' flexDirection='row' gap={1}>
                     {/* asks waiting read amber with a 🙋, the one colour dima reads as «waits on you» (dima, 19:45) */}
                     <Text bold color={asks.length ? PALETTE.warn : undefined}>
-                        {`${asks.length ? '🙋 ' : ''}${badge} ${role.replace('-', ' ')} · ${asks.length} ask${asks.length === 1 ? '' : 's'}`}
+                        {`${asks.length ? '🙋 ' : ''}${roleBadge} ${role.replace('-', ' ')} · ${asks.length} ask${asks.length === 1 ? '' : 's'}`}
                     </Text>
                     {foldJSX(card)}
                 </Box>

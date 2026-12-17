@@ -65,10 +65,10 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - decision: inter is his font; geist left the setting, since its bold drew flat for him (dima, 10 Dec 10:37: «geist also nice but lacks bolds so it can go then?»)
   - decision: inter and work sans sit in `home/.config/herdr-app/fonts/` with their OFL licenses, ia quattro comes from its brew cask; its variable file is used, since the static bold calls itself regular and all text drew bold
   - decision: a font file added while herdr runs shows after the next layout switch, no restart (probe, 10 Dec)
-- ✅ one emoji store gives herdr's mods and the cc mod x-mod-stash the same 🔥 and 🐦‍🔥
-  - makes: `home/.claude/plugin-x/mods/emoji.json`, a name and its emoji: `keep-hot` and `second-wind`
+- ✅ one emoji store gives herdr's mods and the cc mod x-mod-stash the same 🔥, 🐦‍🔥 and member badges
+  - makes: `home/.claude/plugin-x/mods/emoji.json`, a name and its emoji: `keep-hot`, `second-wind`, and `badge-<member>` for each fleet member and ask starter
   - given the store holds a name
-  - when a herdr mod draws that emoji (antenna's 🔥 square and its «🔥 stops after» row read `keep-hot`), or x-mod-stash draws the band's and the board's 🔥 and the wind button's idle 🐦‍🔥
-  - then it shows what the store holds, so a tweak there shows everywhere after the mod's next start (FRM-753)
+  - when a herdr mod draws that emoji (antenna's 🔥 square and its «🔥 stops after» row read `keep-hot`; the chat band's 🔥 and 🐦‍🔥 read `keep-hot` and `second-wind`), or x-mod-stash draws the band's and the board's 🔥, the wind button's idle 🐦‍🔥, a glide card's member badge, an ask's starter badge or a fleet member's bold badge in a reply
+  - then it shows what the store holds, after the mod's next start (FRM-753); the uses this chunk moved read it, the other emoji are still typed where they draw (their sweep is its own chunk)
   - and a name the store lacks draws «?» and logs once; in herdr a store that never read draws «?» too and logs once, in x-mod-stash it draws «?» and logs nothing, a name asked before the first read nothing yet
   - decision: one json both mod families read, `_shared/emoji.js` for herdr's and `hooks/emoji.ts` for x-mod-stash's (FRM-753 F)

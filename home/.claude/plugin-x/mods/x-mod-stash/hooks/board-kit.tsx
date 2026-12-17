@@ -5,6 +5,7 @@ import type { EngineInterface, RenderInput } from 'claude-code';
 
 import type { OrbitAsk } from '../types/stash.d.ts';
 import { foldedOf, readFolds, toggleFold } from './board-state.ts';
+import { badge } from './emoji.ts';
 import {
     askBox,
     flushFields,
@@ -258,9 +259,12 @@ export async function boardKit($: EngineInterface, e: RenderInput<'Pane'>) {
                             </Text>
                         </Text>
                         {/* who started it, only when the ask names a sender (FRM-670, dima's o4) */}
-                        {originLine(a) ? (
+                        {originLine(a, badge) ? (
                             <Text dimColor>
-                                {linkedJSX(originLine(a), `origin:${a.id}`)}
+                                {linkedJSX(
+                                    originLine(a, badge),
+                                    `origin:${a.id}`,
+                                )}
                             </Text>
                         ) : null}
                     </Box>

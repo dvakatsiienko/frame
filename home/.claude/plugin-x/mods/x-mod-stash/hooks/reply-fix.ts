@@ -4,6 +4,7 @@
 import type { Args, EngineInterface, Next, RenderInput } from 'claude-code';
 
 import { closeBoot } from './boot.ts';
+import { badge } from './emoji.ts';
 import type { ViewDoors } from './keep-warm.ts';
 import { isShown } from './orbit-ask-kind.ts';
 import { currentOrbit } from './orbit-store.ts';
@@ -130,7 +131,7 @@ export async function fixStoredReply(
         if (b.type !== 'text' || typeof b.text !== 'string') return b;
         // the stored row is what the Stop hooks read: a ·-list fixed here never trips reply-check
         const dotted = isOn.bullets ? bulletDots(b.text) : b.text;
-        const bulleted = isOn.bold ? boldFleetWords(dotted) : dotted;
+        const bulleted = isOn.bold ? boldFleetWords(dotted, badge) : dotted;
         if (bulleted !== b.text) isChanged = true;
         const text = bulleted.replace(
             STAMP,
@@ -171,7 +172,7 @@ export async function fixDrawnReply(
         );
         text =
             switches['stash.boldwords'] !== false
-                ? boldFleetWords(fixed)
+                ? boldFleetWords(fixed, badge)
                 : fixed;
     } catch {
         return next(e);

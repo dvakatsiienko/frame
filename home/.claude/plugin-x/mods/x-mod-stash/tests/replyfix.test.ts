@@ -6,9 +6,18 @@ import {
     linkTickets,
     numberCircled,
 } from '../hooks/parse.ts';
+import { EMOJI_STORE } from './emoji-store.ts';
 import { bgWorld } from './orbit-helpers.ts';
 import { SID, add, orbit, say, start, world } from './orbit-world.ts';
 import { type Engine, expect, mock, test } from './shared-boot.ts';
+
+// member badges come from the fleet's emoji store (FRM-753 exit 8), handed to the rule as a reader
+const STORED: Record<string, string> = JSON.parse(EMOJI_STORE);
+const bold = (text: string) =>
+    boldFleetWords(
+        text,
+        (name) => STORED[`badge-${name.replaceAll(' ', '-')}`] ?? '?',
+    );
 
 const L = (id: string) => `[${id}](https://linear.app/x-com/issue/${id})`;
 
@@ -229,35 +238,33 @@ test('a reply that lost its round never re-prompts at the Stop', async ($, on) =
 /* the fleet words, bold */
 
 test('a bare fleet word prints bold with its badge', () => {
-    expect(boldFleetWords('that becomes a wisp.')).toBe(
-        'that becomes a **✨ wisp**.',
-    );
+    expect(bold('that becomes a wisp.')).toBe('that becomes a **✨ wisp**.');
 });
 
 test('a plural keeps its badge', () => {
-    expect(boldFleetWords('two wisps, then a siesta')).toBe(
+    expect(bold('two wisps, then a siesta')).toBe(
         'two **✨ wisps**, then a **🌤️ siesta**',
     );
 });
 
 test('a freebie prints bold with its clover', () => {
-    expect(boldFleetWords('do the freebies')).toBe('do the **🍀 freebies**');
+    expect(bold('do the freebies')).toBe('do the **🍀 freebies**');
 });
 
 test('a wish is bolded as a noun, never as a verb', () => {
-    expect(boldFleetWords('i wish it ran; the wish holds')).toBe(
+    expect(bold('i wish it ran; the wish holds')).toBe(
         'i wish it ran; the **🌠 wish** holds',
     );
 });
 
 test('a fleet member prints bold with its badge', () => {
-    expect(boldFleetWords('clio asks crow; codie and two sixth senses')).toBe(
+    expect(bold('clio asks crow; codie and two sixth senses')).toBe(
         '**🦉 clio** asks **🐦‍⬛ crow**; **🔧 codie** and two **🔎 sixth senses**',
     );
 });
 
 test("dima's name takes his badge, a path through a member's dir keeps its own", () => {
-    expect(boldFleetWords("dima's word, read _clio/AGENTS.md")).toBe(
+    expect(bold("dima's word, read _clio/AGENTS.md")).toBe(
         "**🙋‍♂️ dima**'s word, read _clio/AGENTS.md",
     );
 });
@@ -271,17 +278,15 @@ test("a skill name, a quote, a session name and another member's badge keep thei
         'ping 🌗 🔎 cli lane sixth sense: #12',
         'a 🔎 codie',
     ].join('\n');
-    expect(boldFleetWords(text)).toBe(text);
+    expect(bold(text)).toBe(text);
 });
 
 test('helga prints bold with her badge', () => {
-    expect(boldFleetWords('ask helga to edit')).toBe(
-        'ask **🎀 helga** to edit',
-    );
+    expect(bold('ask helga to edit')).toBe('ask **🎀 helga** to edit');
 });
 
 test('a badged word only gains the bold', () => {
-    expect(boldFleetWords('a ✨ wisp here')).toBe('a **✨ wisp** here');
+    expect(bold('a ✨ wisp here')).toBe('a **✨ wisp** here');
 });
 
 test('code, fences, bold text, quotes, links and names keep their words', () => {
@@ -296,7 +301,7 @@ test('code, fences, bold text, quotes, links and names keep their words', () => 
         'x-mod-wisp and wisp.md',
         'stay in the lane',
     ].join('\n');
-    expect(boldFleetWords(text)).toBe(text);
+    expect(bold(text)).toBe(text);
 });
 
 // the harness keeps no rows: this hook sees what would be stored

@@ -1,6 +1,8 @@
 import type { On } from 'claude-code';
 import { type Engine, mock } from 'claude-code/testing';
 
+import { EMOJI_STORE, isEmojiStore } from './emoji-store.ts';
+
 export const SID = 'o1o1o1o1-orbit';
 export const TOOL = 'mcp__x-mod-stash__orbit';
 
@@ -34,7 +36,9 @@ export function world(on: On, files: Record<string, string> = {}) {
     on('fs.read', (_$, e) =>
         e.path in files
             ? { value: files[e.path] ?? '' }
-            : { deny: 'no such file' },
+            : isEmojiStore(e.path)
+              ? { value: EMOJI_STORE }
+              : { deny: 'no such file' },
     );
     const contexts: string[][] = [];
     const appended: string[] = [];

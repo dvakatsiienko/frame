@@ -2,7 +2,6 @@
 // that is not the thread posting it; pure rules, the reads of the list and the poster are orbit-tool.ts's
 
 import type { AskFrom, OrbitAsk } from '../types/stash.d.ts';
-import { MEMBERS } from './parse.ts';
 import type { ThreadRecord } from './session-identity.ts';
 import { ORBIT_TEXT_MAX, oneLine } from './util.ts';
 
@@ -24,24 +23,28 @@ export const areaWords = (areas: AskArea[]) =>
 // what a check knows beside the call: the list as it stands, and the poster's thread record; none, it cannot be placed
 export type OriginRead = { areas: AskArea[]; self?: ThreadRecord };
 
+// a badge's room when a from line is measured: the widest badge is three code points (🐦‍⬛)
+const BADGE_ROOM = () => 'xxx';
+
+// each starter to its badge's name in the fleet's emoji store (FRM-753 exit 8)
 const STARTERS = {
-    codie: MEMBERS.codie,
-    crow: MEMBERS.crow,
-    designer: MEMBERS.designer,
-    "dima's rule": MEMBERS.dima,
-    'fresh-eyes': '🐣',
-    helper: '🐜',
-    'helper-lite': MEMBERS['helper-lite'],
-    'main clio': MEMBERS.clio,
-    messhunter: '🦝',
-    'plain cc': '💻',
-    researcher: MEMBERS.researcher,
-    retro: '🦡',
-    scout: '🦅',
-    'sixth sense': MEMBERS['sixth sense'],
-    starry: '⭐',
-    wishkeeper: '🐬',
-    wisphunter: '🐆',
+    codie: 'codie',
+    crow: 'crow',
+    designer: 'designer',
+    "dima's rule": 'dima',
+    'fresh-eyes': 'fresh-eyes',
+    helper: 'helper',
+    'helper-lite': 'helper-lite',
+    'main clio': 'clio',
+    messhunter: 'messhunter',
+    'plain cc': 'plain-cc',
+    researcher: 'researcher',
+    retro: 'retro',
+    scout: 'scout',
+    'sixth sense': 'sixth-sense',
+    starry: 'starry',
+    wishkeeper: 'wishkeeper',
+    wisphunter: 'wisphunter',
 } as const;
 type Starter = keyof typeof STARTERS;
 const WING = /^wing (\d+)$/;
@@ -111,7 +114,7 @@ function fromOf(
         ...(lane ? { lane, ticket } : {}),
         ...(topic ? { topic } : {}),
     } as AskFrom;
-    const drawn = [...fromLine(from)].length;
+    const drawn = [...fromLine(from, BADGE_ROOM)].length;
     if (drawn > ORBIT_TEXT_MAX)
         return {
             deny: `from draws ${drawn} chars; keep it ≤${ORBIT_TEXT_MAX}`,
@@ -167,17 +170,26 @@ export function askOrigin(
 }
 
 // who started it, as every surface draws it: «🔧 mods | FRM-662», «🔎 the pill», «🪽 wing 2», «🐦‍⬛ crow: the pill»
-export function fromLine({ lane, ticket, topic, who }: AskFrom) {
+export function fromLine(
+    { lane, ticket, topic, who }: AskFrom,
+    badgeOf: (name: string) => string,
+) {
     // a wing's badge only on a wing: a retired starter kept in an old ask (helga) draws bare
-    const badge = isStarter(who) ? STARTERS[who] : WING.test(who) ? '🪽' : '';
+    const badge = isStarter(who)
+        ? badgeOf(STARTERS[who])
+        : WING.test(who)
+          ? '🪽'
+          : '';
     if (isMember(who)) return `${badge} ${topic ?? `${lane} | ${ticket}`}`;
     const name = who.replace(/^(?:main|plain) /, '');
     return `${badge ? `${badge} ` : ''}${name}${topic ? `: ${topic}` : ''}`;
 }
 
 // the muted line under the pick names only who started it, never the why; an ask with no `from` draws none (dima's o4, 26 Nov)
-export const originLine = ({ from }: Pick<OrbitAsk, 'from'>) =>
-    from ? fromLine(from) : '';
+export const originLine = (
+    { from }: Pick<OrbitAsk, 'from'>,
+    badgeOf: (name: string) => string,
+) => (from ? fromLine(from, badgeOf) : '');
 
 export const areaLine = ({ area, areaEmoji }: OrbitAsk) =>
     [areaEmoji, area].filter(Boolean).join(' ');

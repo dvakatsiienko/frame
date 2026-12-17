@@ -125,38 +125,50 @@ export function dropWaitAside(text: string) {
 // not policed. fences, quotes, inline code, bold text and links keep theirs; «wish» only as a noun, after a determiner.
 // members are rules/fleet-identity.md's, minus the names that are plain english too (helper, retro, classifier,
 // explore, cc) — those would badge a helper function or the retro file
-export const MEMBERS = {
-    clio: '🦉',
-    'cloud chat': '☁️',
-    'cloud-chat': '☁️',
-    codie: '🔧',
-    crow: '🐦‍⬛',
-    designer: '🎨',
-    dima: '🙋‍♂️',
-    helga: '🎀',
-    'helper-lite': '🪶',
-    researcher: '🐝',
-    'sixth sense': '🔎',
-} as const;
-// a lane role key (`sixth-sense`) or a member's name, to the badge the fleet prints it with
-export const memberBadge = (name: string) =>
-    MEMBERS[name.replaceAll('-', ' ') as keyof typeof MEMBERS];
-const BADGES = {
-    ...MEMBERS,
+// their badges live in the fleet's emoji store as `badge-<name>` (FRM-753 exit 8); the caller hands the reader in, since a
+// rule here reads no store
+const MEMBERS = [
+    'clio',
+    'cloud chat',
+    'cloud-chat',
+    'codie',
+    'crow',
+    'designer',
+    'dima',
+    'helga',
+    'helper-lite',
+    'researcher',
+    'sixth sense',
+] as const;
+const WORDS = {
     freebie: '🍀',
     siesta: '🌤️',
     wish: '🌠',
     wisp: '✨',
 } as const;
-type FleetWord = keyof typeof BADGES;
-const WORD = new RegExp(
-    `(?<![\\w\\-/.])(?:(${Object.values(BADGES).join('|')}) )?(${Object.keys(BADGES).join('|')})(s|es)?(?![\\w\\-/]|[.:]\\w)`,
-    'giu',
-);
+// a member the store has not given a badge yet is left bare, never bolded with «?»
+function fleetBadges(
+    badgeOf: (name: string) => string,
+): Record<string, string> {
+    const members = MEMBERS.map(
+        (name) => [name, badgeOf(name)] as const,
+    ).filter(([, b]) => b !== '' && b !== '?');
+    return { ...Object.fromEntries(members), ...WORDS };
+}
+const wordPattern = (badges: Record<string, string>) =>
+    new RegExp(
+        `(?<![\\w\\-/.])(?:(${Object.values(badges).join('|')}) )?(${Object.keys(badges).join('|')})(s|es)?(?![\\w\\-/]|[.:]\\w)`,
+        'giu',
+    );
 const DETERMINER =
     /(?:^|\s)(?:a|an|the|his|her|this|that|each|every|one|new|your|my|our|their|dima's)\s+(?:🌠 )?$/i;
 
-export function boldFleetWords(text: string) {
+export function boldFleetWords(
+    text: string,
+    badgeOf: (name: string) => string,
+) {
+    const BADGES = fleetBadges(badgeOf);
+    const WORD = wordPattern(BADGES);
     let isFence = false;
     const lines = text.split('\n').map((line) => {
         if (/^\s*```/.test(line)) isFence = !isFence;
@@ -171,14 +183,14 @@ export function boldFleetWords(text: string) {
         let from = 0;
         for (const m of masked.matchAll(WORD)) {
             const at = m.index ?? 0;
-            const word = (m[2] ?? '').toLowerCase() as FleetWord;
+            const word = (m[2] ?? '').toLowerCase();
             if (word === 'wish' && !DETERMINER.test(masked.slice(0, at)))
                 continue;
-            const badge = BADGES[word];
+            const wordBadge = BADGES[word];
             // another word's badge before it is someone else's label: leave both
-            if (m[1] && m[1] !== badge) continue;
+            if (m[1] && m[1] !== wordBadge) continue;
             const shown = m[0].slice(m[1] ? m[1].length + 1 : 0);
-            out += `${line.slice(from, at)}**${badge} ${shown}**`;
+            out += `${line.slice(from, at)}**${wordBadge} ${shown}**`;
             from = at + m[0].length;
         }
         return out + line.slice(from);

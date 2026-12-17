@@ -1,6 +1,7 @@
 import type { FsEntry, On } from 'claude-code';
 import { type Engine, mock } from 'claude-code/testing';
 
+import { EMOJI_STORE, isEmojiStore } from './emoji-store.ts';
 import { heldReader } from './held-reader.ts';
 import {
     THREADS_FILE,
@@ -95,14 +96,7 @@ export function fleet(
             })),
     }));
     on('fs.read', (_$, e) => {
-        // the fleet's emoji store as frame holds it
-        if (e.path.endsWith('/plugin-x/mods/emoji.json'))
-            return {
-                value: JSON.stringify({
-                    'keep-hot': '🔥',
-                    'second-wind': '🐦‍🔥',
-                }),
-            };
+        if (isEmojiStore(e.path)) return { value: EMOJI_STORE };
         if (e.path === THREADS_FILE) {
             // a record per registry session as x would have written it, a test's own row for a session winning
             const own = new Set(threads.map((t) => t.sessionId));
