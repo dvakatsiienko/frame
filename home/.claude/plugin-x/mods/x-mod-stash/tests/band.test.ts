@@ -225,6 +225,42 @@ test("a toggle's hover card reads the same after a press", async ($, on) => {
     expect(cards.slice(-3)).toEqual(['afk', 'settings', 'board']);
 });
 
+// FRM-729 D: a shell step's own words («Wait for idle») never reach the row
+const waitForIdle = {
+    description: 'Wait for idle',
+    id: 't9',
+    status: 'running',
+    type: 'shell',
+};
+
+test('a reply with no 🔭 line over a shell task reads a background run', async ($, on) => {
+    world(on);
+    const ui = await band($);
+    await $.classic.Stop({
+        background_tasks: [waitForIdle],
+        last_assistant_message: 'waiting for the peer.',
+        session_id: SID,
+        stop_hook_active: false,
+    });
+    expect((await ui.find({ text: /^🔭/, type: 'Text' }))?.text).toBe(
+        '🔭 waiting on a background run',
+    );
+});
+
+test('a 🔭 line wins over a shell task', async ($, on) => {
+    world(on);
+    const ui = await band($);
+    await $.classic.Stop({
+        background_tasks: [waitForIdle],
+        last_assistant_message: 'pushed.\n\n🔭 waiting on ci',
+        session_id: SID,
+        stop_hook_active: false,
+    });
+    expect((await ui.find({ text: /^🔭/, type: 'Text' }))?.text).toBe(
+        '🔭 waiting on ci',
+    );
+});
+
 test('a reply with no 🔭 line names its background work in the row', async ($, on) => {
     world(on);
     const ui = await band($);
@@ -371,7 +407,7 @@ const task = (id: string, type: string, description: string) => ({
 const ENDED = [
     ['a7a34037b01ca23ed', completedAgent, 'subagent', '🦅 scout done'],
     ['a4c6c8ac8c77cb247', killedAgent, 'subagent', '🦅 scout failed'],
-    ['bsn44h04g', failedCommand, 'shell', 'Serve atelier from failed'],
+    ['bsn44h04g', failedCommand, 'shell', 'a background run failed'],
 ] as const;
 const notice = ($: Engine, text: string) =>
     $.session.receive({ origin: { kind: 'task-notification' }, text });

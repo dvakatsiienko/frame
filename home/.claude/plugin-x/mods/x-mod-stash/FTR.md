@@ -39,6 +39,8 @@
   - given a reply ends with no 🔭 line while a background shell, monitor, subagent or workflow still runs
   - when the turn stops
   - then the row reads «🔭 waiting on <who>», the first task in three words at most, «+n» for the rest; a reply's own 🔭 line wins
+  - and a background shell task is <who> as «a background run», never its description («Wait for idle» is the model's word for a step, not a holder), «+n» and the done or failed tally kept (FRM-729 D)
+  - proof: tests/parse.test.ts::a running shell task reads as a background run; ::two shell tasks read as a background run and a count; ::a shell task beside a finished one keeps the tally; ::a running wishkeeper beside a shell task keeps its badge; tests/band.test.ts::a reply with no 🔭 line over a shell task reads a background run; ::a 🔭 line wins over a shell task
   - and a fleet subagent (`wishkeeper`, `helper`, `researcher`, `retro`, `helper-lite`, `scout`) is <who> as its badge and type, `🐬 wishkeeper`, never its description; only <who> prints bold (dima, 2026-10-11 15:34: «why no emoji? bold only <who>»)
   - decision: short, «waiting on <who>», nothing more (dima's o88, 23:15)
   - given the only tasks running are clio's standing watches — a task whose command runs `watch-once.sh`, else one described «Arm the one-shot pr watch» or «… ci watch» — then the 🔭 reads «not waiting»; beside a real wait they are not counted in the +n

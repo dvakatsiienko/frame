@@ -280,11 +280,12 @@ const AGENT_BADGE: Readonly<Record<string, string>> = {
     wishkeeper: '🐬',
 };
 
+// a shell task's description is the model's own words for a step («Wait for idle»), so it reads as the kind (FRM-729 D)
 const named = (t: BackgroundTask) => {
     const badge = t.agent_type && AGENT_BADGE[t.agent_type];
-    return badge
-        ? `${badge} ${t.agent_type}`
-        : (t.name ?? t.description).trim().split(/\s+/).slice(0, 3).join(' ');
+    if (badge) return `${badge} ${t.agent_type}`;
+    if (t.type === 'shell') return 'a background run';
+    return (t.name ?? t.description).trim().split(/\s+/).slice(0, 3).join(' ');
 };
 
 // the tasks still running read «waiting on <who>»; with none left, the ones that ended read «<who> done» or «<who> failed»,

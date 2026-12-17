@@ -63,6 +63,40 @@ test('a subagent type with no badge keeps the three-word description', () => {
     ).toBe('waiting on scan the logs');
 });
 
+// FRM-729 D: dima saw «⏳ waiting on Wait for idle», a shell step's own words
+test('a running shell task reads as a background run', () => {
+    expect(
+        backgroundWait([{ description: 'Wait for idle', type: 'shell' }]),
+    ).toBe('waiting on a background run');
+});
+
+test('two shell tasks read as a background run and a count', () => {
+    expect(
+        backgroundWait([
+            { description: 'Wait for idle', type: 'shell' },
+            { description: 'Run the stash suite', type: 'shell' },
+        ]),
+    ).toBe('waiting on a background run +1');
+});
+
+test('a shell task beside a finished one keeps the tally', () => {
+    expect(
+        backgroundWait([
+            { description: 'Wait for idle', type: 'shell' },
+            { description: 'Build sline', state: 'done', type: 'shell' },
+        ]),
+    ).toBe('waiting on a background run (1 done)');
+});
+
+test('a running wishkeeper beside a shell task keeps its badge', () => {
+    expect(
+        backgroundWait([
+            { agent_type: 'wishkeeper', description: 'siesta', type: 'agent' },
+            { description: 'Wait for idle', type: 'shell' },
+        ]),
+    ).toBe('waiting on 🐬 wishkeeper +1');
+});
+
 test('more background tasks add a count', () => {
     expect(
         backgroundWait([
