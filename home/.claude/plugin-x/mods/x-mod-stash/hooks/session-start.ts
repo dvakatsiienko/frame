@@ -5,6 +5,7 @@ import type { EngineInterface } from 'claude-code';
 
 import { takeBandPresses } from './band-presses.ts';
 import { relayCrowWake } from './crow-relay.ts';
+import { loadEmoji } from './emoji.ts';
 import { isTypedHere, retakeFields } from './fields.ts';
 import { takeHangEvents } from './hang-heal.ts';
 import { armHeldTells, armRelease, isQuietHome } from './held.ts';
@@ -88,6 +89,7 @@ export async function startSession(
     view: ViewDoors,
 ) {
     await startIdentity($, cwd);
+    await loadEmoji($);
     await seedTurnNo($, identity.selfId).catch(() => undefined);
     await refreshThreads($);
     await seatDefaults($, view, true).catch(() => undefined);

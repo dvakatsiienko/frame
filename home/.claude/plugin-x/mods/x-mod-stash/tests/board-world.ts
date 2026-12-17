@@ -95,6 +95,14 @@ export function fleet(
             })),
     }));
     on('fs.read', (_$, e) => {
+        // the fleet's emoji store as frame holds it
+        if (e.path.endsWith('/plugin-x/mods/emoji.json'))
+            return {
+                value: JSON.stringify({
+                    'keep-hot': '🔥',
+                    'second-wind': '🐦‍🔥',
+                }),
+            };
         if (e.path === THREADS_FILE) {
             // a record per registry session as x would have written it, a test's own row for a session winning
             const own = new Set(threads.map((t) => t.sessionId));

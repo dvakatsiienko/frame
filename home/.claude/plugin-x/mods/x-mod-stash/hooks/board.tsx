@@ -9,6 +9,7 @@ import { LINE_GAP, boardKit } from './board-kit.tsx';
 import { orbitCard } from './board-orbit.tsx';
 import { phasesCard } from './board-phases.tsx';
 import { toggleFold } from './board-state.ts';
+import { emoji } from './emoji.ts';
 import { dropKept, takeFieldsOnce } from './fields.ts';
 import { pressHot } from './keep-warm.ts';
 import {
@@ -36,7 +37,7 @@ import { cleanTree, drawn } from './tree.ts';
 import { meterNow } from './usage.ts';
 import { load, publish, viewDoors } from './view.ts';
 import { flipWind } from './wind.ts';
-import { WIND_EMOJI, windSay } from './wind-run.ts';
+import { windEmoji, windSay } from './wind-run.ts';
 
 const CLIO_ASKS = { key: 'clioAsks', plugin: 'x-mod-stash' } as const;
 // a board card folded to its head row, per session (dima's o5, 17:16)
@@ -381,7 +382,7 @@ export async function drawBoard($: EngineInterface, e: RenderInput<'Pane'>) {
                                                     : {
                                                           plain: true as const,
                                                       })}>
-                                                🔥
+                                                {emoji($, 'keep-hot')}
                                             </Button>
                                         </Box>
                                     ) : null}
@@ -394,11 +395,10 @@ export async function drawBoard($: EngineInterface, e: RenderInput<'Pane'>) {
                                                     pressWind($, m.sid)
                                                 }
                                                 plain>
-                                                {
-                                                    WIND_EMOJI[
-                                                        m.wind?.state ?? 'idle'
-                                                    ]
-                                                }
+                                                {windEmoji(
+                                                    $,
+                                                    m.wind?.state ?? 'idle',
+                                                )}
                                             </Button>
                                         </Box>
                                     ) : null}

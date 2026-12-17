@@ -4,6 +4,7 @@
 import type { Args, EngineInterface, Next } from 'claude-code';
 
 import type { StashWind } from '../types/stash.d.ts';
+import { emoji } from './emoji.ts';
 import {
     WIND_DELAY_MS,
     armRelease,
@@ -61,16 +62,23 @@ import {
     windTextOf,
 } from './wind-store.ts';
 
-// the button's emoji per state; idle draws the bird
-export const WIND_EMOJI = {
+// the button's emoji per state; idle draws the bird, which the emoji store holds
+const WIND_EMOJI = {
     asked: '🥚',
     cancelled: '↩️',
-    idle: '🐦‍🔥',
     refreshing: '🌀',
     refused: '🛑',
     stopped: '⚠️',
     writing: '✍️',
 } as const;
+
+/** the wind button's emoji for a state */
+export function windEmoji(
+    $: EngineInterface,
+    state: keyof typeof WIND_EMOJI | 'idle',
+) {
+    return state === 'idle' ? emoji($, 'second-wind') : WIND_EMOJI[state];
+}
 const WIND_SAY = {
     asked: 'asked, waits for its next turn',
     cancelled: 'cancelled, tells it at its next turn',

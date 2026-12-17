@@ -32,18 +32,28 @@ describe("the herdr mods' emoji reader", () => {
         expect(log).toHaveBeenCalledTimes(1);
     });
 
-    test('every name the herdr mods ask for is in the store', () => {
+    test('every name both mod families ask for is in the store', () => {
         const names = Object.keys(JSON.parse(readFileSync(STORE, 'utf8')));
-        const mods = join(import.meta.dirname, '..');
-        const asked = readdirSync(mods, { recursive: true })
-            .map(String)
-            .filter((f) => f.endsWith('.js'))
-            .flatMap((f) => [
-                ...readFileSync(join(mods, f), 'utf8').matchAll(
-                    /\bemoji\('([^']+)'\)/g,
-                ),
-            ])
-            .map(([, name]) => name);
+        const askedIn = (dir: string, ends: RegExp, call: RegExp) =>
+            readdirSync(dir, { recursive: true })
+                .map(String)
+                .filter((f) => ends.test(f) && !f.includes('.test.'))
+                .flatMap((f) => [
+                    ...readFileSync(join(dir, f), 'utf8').matchAll(call),
+                ])
+                .map(([, name]) => name);
+        const asked = [
+            ...askedIn(
+                join(import.meta.dirname, '..'),
+                /\.js$/,
+                /\bemoji\('([^']+)'\)/g,
+            ),
+            ...askedIn(
+                join(STORE, '../x-mod-stash/hooks'),
+                /\.tsx?$/,
+                /\bemoji\(\$, '([^']+)'\)/g,
+            ),
+        ];
         expect(asked.length).toBeGreaterThan(0);
         expect(asked.filter((n) => !names.includes(n))).toEqual([]);
     });

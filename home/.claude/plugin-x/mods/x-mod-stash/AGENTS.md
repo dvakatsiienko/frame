@@ -1,6 +1,6 @@
 # x-mod-stash — the module map
 
-dima's board, band and orbit in one cc mod; `FTR.md` lists each feature; to change one, read its file below.
+dima's board, band and orbit in one cc mod; `FTR.md` lists each feature.
 
 ## the rules a move or a change keeps
 
@@ -18,7 +18,7 @@ dima's board, band and orbit in one cc mod; `FTR.md` lists each feature; to chan
 an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds it
 
 ### the wiring
-- `register.tsx` — each `on(...)` calls the modules in order; a long body lives in its feature's module
+- `register.tsx` — each `on(...)` calls the modules in order, a long body in its feature's module
 - `session-reset.ts` — a quit resets every module variable
 
 ### the draws — one draw over the view each
@@ -66,6 +66,7 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `board-state.ts` — the board's folds and mobile mode
 - `boot.ts` — clio's `boot:` key
 - `delivery-books.ts` — the delivery ledger
+- `emoji.ts` — the fleet's emoji store
 - `held.ts` — `held:<sid>`, every message held for later
 - `joins.ts` — dima's herdr rows joined into a turn; shelf locks
 - `keep-warm.ts` — 💨 afk, ⏰ waker, 🔥 keep-hot, 🍃 auto wind's read, the pace poll

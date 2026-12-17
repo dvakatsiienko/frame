@@ -383,6 +383,12 @@ test('a watch named only by its watch-once.sh command is not a wait', async ($, 
 // 🐦‍🔥 on the band asks this session alone for a second wind (dima, 10-13 18:01)
 test("the band's 🐦‍🔥 asks this session, and reads its state", async ($, on) => {
     world(on);
+    // the idle bird comes from the fleet's emoji store
+    on('fs.read', (_$, e) =>
+        e.path.endsWith('/plugin-x/mods/emoji.json')
+            ? { value: JSON.stringify({ 'second-wind': '🐦‍🔥' }) }
+            : { deny: 'no such file' },
+    );
     const ui = await band($);
     const before = (await ui.find({ key: 'wind', type: 'Button' }))?.text;
     await ui.press({ key: 'wind' });
@@ -774,4 +780,70 @@ test('an afk press whose first read fails writes nothing back', async ($, on) =>
     await ui.press({ key: 'afk' });
     await clock.advance(10_000);
     expect((store.get('afk') as { on?: boolean }).on).toBe(true);
+});
+
+// FRM-753:W17, W18: the band draws keep hot and second wind from the emoji store, the one json herdr reads too
+const STORE = '/home/frame/home/.claude/plugin-x/mods/emoji.json';
+
+function emojiWorld(on: On, store: Record<string, string> | null) {
+    mock.clock(on);
+    mock.store(on);
+    on('session.id', () => ({ value: 'e1e1e1e1-emoji' }));
+    on('env.get', () => ({ value: '/home' }));
+    on('session.start', (_$, e) => ({ cwd: e.cwd }));
+    on('session.repo', () => ({ value: null }));
+    on('classic.Stop', () => ({}));
+    on('ui.render', ($, e) => $.ui.resolve(e).Box({}));
+    on('tool.register', (_$, e) => ({
+        value: { tool: `mcp__x-mod-stash__${e.name}` },
+    }));
+    on('fs.read', (_$, e) =>
+        e.path === STORE && store
+            ? { value: JSON.stringify(store) }
+            : { deny: 'no such file' },
+    );
+}
+
+async function emojiBand($: Engine) {
+    await $.session.start({
+        cwd: '/tmp',
+        isInteractive: true,
+        surface: 'terminal',
+    });
+    return $.ui.mount({
+        component: 'AbovePrompt',
+        plugin: 'x-mod-stash',
+        props: {
+            bodyColumns: 140,
+            hasSurvey: false,
+            isCollapsed: false,
+            isWorking: false,
+            maxRows: 12,
+            scroll: { bodyRows: 40, offset: 0 },
+            view: {},
+        },
+        surface: 'terminal',
+    });
+}
+
+test('the band draws keep hot and second wind as the store names them', async ($, on) => {
+    emojiWorld(on, { 'keep-hot': '🌶️', 'second-wind': '🦤' });
+    const ui = await emojiBand($);
+    expect([
+        (await ui.find({ text: /🌶️/ }))?.text !== undefined,
+        (await ui.find({ text: /🦤/ }))?.text !== undefined,
+        await ui.find({ text: /🔥/ }),
+    ]).toEqual([true, true, undefined]);
+});
+
+test('a name the store lacks draws «?»', async ($, on) => {
+    emojiWorld(on, { 'second-wind': '🦤' });
+    const ui = await emojiBand($);
+    expect((await ui.find({ text: /^\?/ }))?.text).toBeDefined();
+});
+
+test('a store that never reads draws «?», never a blank', async ($, on) => {
+    emojiWorld(on, null);
+    const ui = await emojiBand($);
+    expect((await ui.find({ text: /^\?/ }))?.text).toBeDefined();
 });

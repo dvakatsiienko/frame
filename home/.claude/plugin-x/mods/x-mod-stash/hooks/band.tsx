@@ -9,6 +9,7 @@ import type {
 } from 'claude-code';
 
 import { flippedOn, pressBandSwitch } from './band-presses.ts';
+import { emoji } from './emoji.ts';
 import { holdHot, restoreAfk, warm, writeWaker } from './keep-warm.ts';
 import {
     BAR_HEIGHT,
@@ -44,7 +45,7 @@ import {
     viewOf,
 } from './view.ts';
 import { windAfterPress } from './wind.ts';
-import { WIND_EMOJI, setAutoWind } from './wind-run.ts';
+import { setAutoWind, windEmoji } from './wind-run.ts';
 
 // the fleet board: cc's registry gives each session's state; each session's stash adds its 🔭 wait and context fill
 // 🎛️ is a pane of its own, which the surface tabs beside 🚦: the band is capped by cc, the list outgrew it (dima's pick a of
@@ -360,10 +361,10 @@ export async function renderBand(
                                                 variant: 'secondary' as const,
                                             }
                                           : { plain: true as const })}>
-                                      {WIND_EMOJI[view.wind ?? 'idle']}
+                                      {windEmoji($, view.wind ?? 'idle')}
                                   </Button>,
                                   leftOf(
-                                      WIND_EMOJI[view.wind ?? 'idle'],
+                                      windEmoji($, view.wind ?? 'idle'),
                                       !!view.wind,
                                   ),
                               )}
@@ -397,9 +398,9 @@ export async function renderBand(
                                                 variant: 'secondary' as const,
                                             }
                                           : { plain: true as const })}>
-                                      🔥
+                                      {emoji($, 'keep-hot')}
                                   </Button>,
-                                  leftOf('🔥', !!view.isHot),
+                                  leftOf(emoji($, 'keep-hot'), !!view.isHot),
                               )}
                         {!isPaceSeat
                             ? null
