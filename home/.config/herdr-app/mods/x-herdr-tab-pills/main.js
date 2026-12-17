@@ -748,6 +748,10 @@ export default class TabPills extends View {
                                     .id('pills-tray')
                                     .relative()
                                     .flex_shrink(1)
+                                    // «fill»: the tray takes the strip's free room, so its cards have room to share
+                                    .when(isCards && width.max === null, (el) =>
+                                        el.flex_1(),
+                                    )
                                     .min_w(0)
                                     .h(36)
                                     // T7: the first card at 365 px, 24 px past the banner, then 10 px between cards
@@ -762,7 +766,13 @@ export default class TabPills extends View {
                             ),
                     ),
                 )
-                .child(div().flex_1())
+                // the free room after the cards; at «fill» the cards take it, stopping 10 px short of the line trout (27 px in,
+                // 62 wide, less the bar's own 8)
+                .child(
+                    isCards && width.max === null
+                        ? div().flex_none().w(91)
+                        : div().flex_1(),
+                )
         );
     }
 }
