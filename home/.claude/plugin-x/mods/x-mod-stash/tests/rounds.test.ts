@@ -448,17 +448,33 @@ test('a key last counted before the dispatch counts this chunk fresh', async ($,
     });
 });
 
-test("a stale open step in the lane plan never keys the count, the record's ticket does", async ($, on) => {
-    const w = roundWorld(on, {
-        plan: [
-            { done: false, text: 'an old chunk left open', ticket: 'FRM-605' },
-            ...PLAN_NEXT,
-        ],
-        record: { ticket: 'FRM-10' },
-    });
+// FRM-727 A: rounds 1–3 on its open step, the tick, then round 4 counts 1 on the next; an old chunk's open step keys
+// nothing (FRM-649); a named slice wins; x failing keys the ticket
+test('rounds naming no slice count per open plan step of their ticket, a named slice wins, a failed read keys the ticket', async ($, on) => {
+    const old = { done: false, text: 'old', ticket: 'FRM-605' };
+    const plan = (done: number) => [
+        old,
+        ...[0, 1, 2, 3, 4].map((i) => ({
+            done: i < done,
+            text: '',
+            ticket: 'FRM-9',
+        })),
+    ];
+    const w = roundWorld(on, { plan: plan(3) });
     await start($);
-    await send($, ROUND_SENSE, 'round 1 on ccccccc');
-    expect(Object.keys(roundsIn(w.files))).toEqual(['mods-lane-5 | FRM-10']);
+    const round = (line: string) => send($, ROUND_SENSE, `${line} · P0/P1: 1`);
+    for (const n of [1, 2, 3]) await round(`round ${n} on ${n}abcdef0 (FRM-9)`);
+    w.setPlan(plan(4));
+    await round('round 4 on 4abcdef0 (FRM-9)');
+    await round('round 1 on 5abcdef0 (FRM-9 slice E)');
+    w.setPlan(undefined);
+    await round('round 1 on 6abcdef0');
+    const count = (k: string) =>
+        (kept(w, `${LANE}${k}`) as { count?: number } | undefined)?.count;
+    expect([5, 6, 'e', ''].map((s) => count(s ? ` slice ${s}` : ''))).toEqual([
+        3, 1, 1, 1,
+    ]);
+    expect(w.told).toEqual([]);
 });
 
 test('a record with no ticket counts nothing and asks a resend', async ($, on) => {

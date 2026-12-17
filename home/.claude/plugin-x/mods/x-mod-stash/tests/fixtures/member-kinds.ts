@@ -37,7 +37,6 @@ export const MEMBER_KINDS = [
         kind: 'answer',
         lands: 'waits',
         reads: 'opens with [answer]',
-        waitMin: 2,
         who: 'any member',
     },
     {

@@ -4,6 +4,8 @@
 import type { EngineInterface } from 'claude-code';
 
 import { whileLocked } from './joins.ts';
+import { readPlanSteps } from './lanes-reads.ts';
+import type { PlanRead } from './lanes-rules.ts';
 import { readLanes } from './lanes-store.ts';
 import {
     ROUND_CAP,
@@ -122,6 +124,22 @@ export function roundKeyFor(
         last ??
         (ticket ? roundKeyOf(rounds, lane, ticket, line.chunk) : undefined)
     );
+}
+
+// FRM-727 A: a round line naming no slice counts on the slice its lane plan is on: the first open, greenlit step of the
+// key's ticket, numbered by its place in the plan, so each step opens a fresh count; a step of another ticket is an old
+// chunk's leftover (FRM-649); undefined when no step is open for the ticket
+export function planSliceKey(
+    key: string,
+    steps: Extract<PlanRead, { steps: unknown }>['steps'],
+) {
+    const ticket = key
+        .slice(key.lastIndexOf(' | ') + 3)
+        .replace(/ slice \S+$/, '');
+    const i = steps.findIndex((s) => !s.done && !s.held && s.ticket === ticket);
+    return i < 0
+        ? undefined
+        : `${key.replace(/ slice \S+$/, '')} slice ${i + 1}`;
 }
 
 // a key last counted before the codie's dispatch is an earlier chunk's: a ticket that comes back opens its count fresh,
@@ -262,17 +280,29 @@ export async function laneRoundLine(
     const chunk = roundChunkOf(text(e.message) ?? '');
     const severe = severeOf(text(e.message) ?? '');
     const now = await $.clock.now();
+    const plan =
+        chunk.slice || !/^[\w.-]+$/.test(self.lane)
+            ? undefined
+            : await readPlanSteps(
+                  $,
+                  `${home}/.local/state/x/lanes/${self.lane}/lane-plan.md`,
+              );
     // a count that could not be taken says so: a silent miss is a cap nobody hears
     // several codies write the one file
     const taken = await whileLocked($, `${roundsPath(home)}.lock`, async () => {
         const rounds = await readRounds($, home);
-        const lane = roundKeyFor(
+        const named = roundKeyFor(
             rounds,
             self.lane ?? '',
             { ...round, chunk },
             self,
         );
-        if (!lane) return NO_TICKET;
+        if (!named) return NO_TICKET;
+        const sliced =
+            plan && 'steps' in plan
+                ? planSliceKey(named, plan.steps)
+                : undefined;
+        const lane = sliced ?? named;
         const kept = roundsSince(
             rounds[lane] ??
                 roundsOf(
@@ -282,7 +312,13 @@ export async function laneRoundLine(
                 ),
             self.dispatchedAt,
         );
-        const after = roundTaken(kept, round, severe, now);
+        // a sixth sense numbers its rounds across the lane, so a plan's slice counts its own rounds from 1
+        const after = roundTaken(
+            kept,
+            sliced ? { ...round, n: kept.count + 1 } : round,
+            severe,
+            now,
+        );
         if (!after) return undefined;
         const written = { ...rounds, [lane]: after };
         await writeWhole(

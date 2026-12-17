@@ -122,10 +122,24 @@ async function heldDone(
     w.store.set('quiet-done', true);
 }
 
-test('a riding line past its wait while clio is idle pushes once: a turn, no hidden row', async ($, on) => {
+// FRM-727 B: a middle [done] past its old wait pushes nothing; it joins her next turn with the rest
+test('a middle [done] past its old wait while clio is idle starts no turn: the hidden row takes it', async ($, on) => {
     const w = world(on);
     await heldDone(w, $);
     await w.clock.advance(11 * MIN);
+    expect([
+        w.submitted,
+        w.appended.filter((a) => /FRM-1 landed[\s\S]*step 2 landed/.test(a))
+            .length,
+        stored(w),
+    ]).toEqual([[], 1, []]);
+});
+
+test('a line that needs clio past its 2 min pushes the whole held list once: a turn, no hidden row', async ($, on) => {
+    const w = world(on);
+    await heldDone(w, $);
+    await ping($, '[progress] dima wants you to know the vm is down');
+    await w.clock.advance(3 * MIN);
     const flushed = logOf(w).filter((l) => l.verdict === 'flushed');
     expect([
         w.submitted.filter((s) => s.includes(NOTE_HEAD)),
@@ -133,11 +147,16 @@ test('a riding line past its wait while clio is idle pushes once: a turn, no hid
         stored(w),
         flushed.map((l) => [l.tag, l.why, l.startedTurn]),
     ]).toEqual([
-        [expect.stringMatching(/\[done\] FRM-1 landed[\s\S]*step 2 landed/)],
+        [
+            expect.stringMatching(
+                /FRM-1 landed[\s\S]*step 2 landed[\s\S]*vm is down/,
+            ),
+        ],
         [],
         [],
         [
-            ['done', 'late', true],
+            ['progress', 'late', true],
+            ['done', undefined, false],
             ['none', undefined, false],
         ],
     ]);
@@ -185,6 +204,7 @@ test("a switched-off kind's line never pushes: it lands in the hidden row", asyn
 test('a refused late push is not tried again: the hidden row takes it', async ($, on) => {
     const w = world(on, { dropSubmit: (text) => text.includes(NOTE_HEAD) });
     await heldDone(w, $);
+    await ping($, '[progress] dima wants you to know the vm is down');
     await w.clock.advance(13 * MIN);
     expect([
         w.submitted.filter((s) => s.includes(NOTE_HEAD)).length,
@@ -209,7 +229,8 @@ test('an [answer] and a [progress] are held, and join her next turn named by the
 
 // FRM-748: a late flush pushes only a line that needs clio; the comms run's 13 late wakes were mostly status lines. an
 // [answer] asking nothing and a parked [done] never push; a [progress] pushes, late, at 30 min (clio's call on round 2)
-test('an [answer] asking nothing and a parked [done] take the hidden row, a [progress] pushes at 30 min', async ($, on) => {
+// FRM-727 B: a [progress] no longer pushes at 30 min (b135415c retired)
+test('an [answer] asking nothing, a parked [done] and a [progress] take the hidden row and never push', async ($, on) => {
     const w = world(on);
     w.store.set('quiet-done', false);
     await start($);
@@ -227,8 +248,15 @@ test('an [answer] asking nothing and a parked [done] take the hidden row, a [pro
         atEleven,
         w.submitted.filter((s) => s.includes(NOTE_HEAD)),
     ]).toEqual([
-        [0, [expect.stringMatching(/parked[\s\S]*the cap/)]],
-        [expect.stringMatching(/\[progress\] slice B landed/)],
+        [
+            0,
+            [
+                expect.stringMatching(
+                    /parked[\s\S]*slice B landed[\s\S]*the cap/,
+                ),
+            ],
+        ],
+        [],
     ]);
 });
 

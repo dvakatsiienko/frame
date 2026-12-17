@@ -119,7 +119,7 @@ what a slipstream message is, from the one list in `hooks/quiet.ts` (`MESSAGE_KI
 _Avoid_: tag (the quiet log's stored word), message type, category
 
 **Riding line**:
-a held line of a tagged kind that waits instead of pushing ([answer], [progress], a bare [done], the round counter's escalate on a round that named no count); past its own wait (its row's `waitMin`, else the quiet wait) while clio is idle it starts her turn once, the **late push**, logged `why: late`; an untagged line or a switched-off kind's never does (FRM-727), unless its lane is still.
+a held line of a tagged kind that waits instead of pushing ([answer], [progress], a bare [done], the round counter's escalate on a round that named no count); it joins clio's next turn and never pushes; only a held line that needs her (a question, crow's, a member's stop, a relay of dima's words) starts her turn once past its 2 min while she is idle, the **late push**, logged `why: late`, whatever its tag; a switched-off kind's line never does (FRM-727), unless its lane is still.
 _Avoid_: soft push, delayed push
 
 **Still lane**:

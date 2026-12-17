@@ -10,6 +10,7 @@ import {
 } from '../hooks/parse.ts';
 import {
     type LaneRounds,
+    planSliceKey,
     roundAlarm,
     roundKeyFor,
     roundOpen,
@@ -197,3 +198,27 @@ for (const [line, slice] of [
     test(`«${line}» keys slice ${slice ?? 'none'}`, () => {
         expect(roundChunkOf(line).slice).toBe(slice);
     });
+
+// FRM-727 A, the plan's side: the first open, greenlit step of the key's ticket, by its place; none keeps the key
+test("a round naming no slice keys on its ticket's open plan step, each lane apart", () => {
+    const steps = [
+        { done: true, text: 'a', ticket: 'FRM-1' },
+        { done: false, text: 'old', ticket: 'FRM-2' },
+        { done: false, held: true, text: 'not greenlit', ticket: 'FRM-1' },
+        { done: false, text: 'b', ticket: 'FRM-1' },
+    ];
+    expect([
+        planSliceKey('l | FRM-1', steps),
+        planSliceKey('m | FRM-1 slice 2', steps),
+        planSliceKey('l | FRM-3', steps),
+        planSliceKey(
+            'l | FRM-1',
+            steps.map((s) => ({ ...s, done: true })),
+        ),
+    ]).toEqual([
+        'l | FRM-1 slice 4',
+        'm | FRM-1 slice 4',
+        undefined,
+        undefined,
+    ]);
+});

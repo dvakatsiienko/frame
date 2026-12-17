@@ -7,7 +7,7 @@ import { UNCOUNTED } from './parse.ts';
 // the one table of slipstream message kinds (FRM-583, FRM-564:W22, FRM-686:W8, FRM-712): every hold names a held message by
 // its kind from here, the tags, which of them push, and the sender's line are read from it, and a kind not on it is no kind. `who` may send
 // it, `reads` is how a message is classified as it, `does` what it is for, `lands` what becomes of it in clio's thread;
-// `isTag` a kind its message opens with, a tag that waits riding past `waitMin` (FRM-727); `door` when a held message's sender resends it opening this tag. dima's own
+// `isTag` a kind its message opens with; `door` when a held message's sender resends it opening this tag. dima's own
 // channels add `label`, the head his input joins under, `nudge`, the must-answer line after it (`{n}` the count, one or
 // many), and `joined`, how herdr marks it joined: a fact a test checks, never a value herdr reads
 // his herdr words and his annotations join under this one head: herdr's chat finds a joined line back only under it
@@ -18,7 +18,6 @@ export const HERDR_WORDS_HEAD = {
 } as const;
 // the short wait of a riding line that needs clio: an [answer] to her question, a stop, crow's
 const SHORT_RIDE_MIN = 2;
-const PROGRESS_LATE_MIN = 30;
 export const MESSAGE_KINDS = [
     {
         does: 'a question for the receiver',
@@ -55,7 +54,6 @@ export const MESSAGE_KINDS = [
         kind: 'answer',
         lands: 'waits',
         reads: 'opens with [answer]',
-        waitMin: SHORT_RIDE_MIN,
         who: 'any member',
     },
     {
@@ -324,9 +322,6 @@ const MEMBER_STOP =
 // a line dima asked the member to pass on: «dima asked me to tell you», «his ask to tell clio»
 const DIMA_RELAY =
     /\bdima(?:['’]s)?\b[^.\n]{0,24}\b(?:asked|asks|wants|ask|says|said)\b(?:[ \t]+(?:me|us|you))?[ \t]+to[ \t]+(?:tell|pass|relay|let|know|hear|see)\b|\bfrom dima[ \t]*:/imu;
-// the member's own park, never a feature named «parked wake»
-const PARKED_LINE =
-    /(?:\bI(?:['’]m| am)?[ \t]+(?:park|parked|parking)\b|\bparked[ \t]+(?:until|till|on)\b|\bparking[ \t]+(?:here|now)\b)/iu;
 // crow's name as cc keeps it, the joiner sometimes a space
 const CROW_NAME = /^\s*🐦(?:\u200D|\s)?⬛/u;
 const ownWords = (text: string) =>
@@ -404,24 +399,18 @@ export const isRoundVerdict = (text: string) =>
     !isAck(text) && ROUND_VERDICT.test(spannedWords(text));
 export const isClioMove = (text: string) =>
     !isAck(text) && CLIO_MOVE.test(ownWords(text));
-// how long a held line waits before it is pushed (FRM-727, FRM-748): a line that needs clio rides the [answer] row's short
-// wait, whatever its tag; a [progress], an [answer] asking nothing, a default-holds [ask] and a parked line ride her next
-// prompt and never push; a
-// middle [done] rides the quiet wait; a switched-off kind's line never pushes
+// how long a held line waits before it is pushed (FRM-727 B): only a line that needs clio, past the short wait, whatever
+// its tag; every other line rides her next prompt and never pushes, a lane all parked aside (`quiet-release.ts`); a
+// switched-off kind's line never pushes
 export function rideWaitMs(
     ping: { from?: string; tag?: string; text: string },
-    quietWaitMs: number,
     kindsOff: readonly string[],
 ) {
     const row = ROWS.find((r) => r.isTag && r.kind === ping.tag);
     if (row && kindsOff.includes(row.kind)) return undefined;
-    if (isNeedingClio(ping.text, ping.from)) return SHORT_RIDE_MIN * 60_000;
-    if (!row || PARKED_LINE.test(ownWords(ping.text))) return undefined;
-    if (['answer', 'ask'].includes(row.kind)) return undefined;
-    // a [progress] no rule reads still reaches her, late: the word lists are the fast path, never the only one (clio's
-    // call on sixth sense round 2)
-    if (row.kind === 'progress') return PROGRESS_LATE_MIN * 60_000;
-    return row.waitMin === undefined ? quietWaitMs : row.waitMin * 60_000;
+    return isNeedingClio(ping.text, ping.from)
+        ? SHORT_RIDE_MIN * 60_000
+        : undefined;
 }
 // advising the tag that just held would send them round again
 export const quietKindHeld = (kind: string) =>
@@ -672,8 +661,6 @@ export type MessageRow = {
     lands: 'logged' | 'pushes' | 'waits';
     nudge?: string | Counted;
     reads: string;
-    // a tag's held line rides: past this many minutes, the quiet wait when unset, it is pushed once
-    waitMin?: number;
     who: 'any member' | 'cc' | 'dima' | 'x-mod-stash';
 };
 

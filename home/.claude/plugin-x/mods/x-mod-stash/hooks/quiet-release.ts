@@ -146,7 +146,7 @@ async function rideMsOf($: EngineInterface, waitMs: number, held: QuietPing[]) {
     }
     return (p: QuietPing) => {
         if (p.isPushed || onBoard.has(p)) return undefined;
-        const ms = rideWaitMs(p, waitMs, kindsOff);
+        const ms = rideWaitMs(p, kindsOff);
         return still.has(p) ? Math.min(ms ?? waitMs, waitMs) : ms;
     };
 }

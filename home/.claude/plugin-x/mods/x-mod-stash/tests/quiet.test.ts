@@ -193,8 +193,9 @@ for (const body of [
         expect(quietLogged(body)).toBe('sw-done');
     });
 
-// FRM-727, FRM-748: an answer and a status ride, each named by its kind; only a line that needs clio pushes, past 2 min
-test('[answer] and [progress] are kinds that ride, and push only when they need clio', () => {
+// FRM-727 B: an answer, a status and a middle [done] ride, each named by its kind; only a line that needs clio pushes,
+// past 2 min; a [progress] no longer pushes at 30 min, nor a middle [done] at the quiet wait
+test('[answer], [progress] and a middle [done] ride, and push only when they need clio', () => {
     expect(
         [
             '[answer] per chunk',
@@ -206,14 +207,14 @@ test('[answer] and [progress] are kinds that ride, and push only when they need 
         ].map((text) => [
             messageKind(text),
             quietPush(text),
-            rideWaitMs({ tag: quietTag(text), text }, 10 * 60_000, []),
+            rideWaitMs({ tag: quietTag(text), text }, []),
         ]),
     ).toEqual([
         ['answer', undefined, undefined],
         ['answer', undefined, 2 * 60_000],
-        ['progress', undefined, 30 * 60_000],
+        ['progress', undefined, undefined],
         ['progress', undefined, 2 * 60_000],
-        ['done', undefined, 10 * 60_000],
+        ['done', undefined, undefined],
         ['done', undefined, undefined],
     ]);
 });
@@ -242,7 +243,7 @@ for (const [text, from] of [
     ['[progress] from dima: drop slice C', 'codie'],
 ] as const)
     test(`a line that needs clio rides 2 min whatever its tag: «${text}»`, () => {
-        expect(rideWaitMs({ from, text }, 10 * 60_000, [])).toBe(2 * 60_000);
+        expect(rideWaitMs({ from, text }, [])).toBe(2 * 60_000);
     });
 
 for (const text of [
@@ -255,7 +256,7 @@ for (const text of [
     'see https://github.com/x/y/pull/3?tab=files',
 ])
     test(`an untagged line that needs nobody never pushes: «${text}»`, () => {
-        expect(rideWaitMs({ text }, 10 * 60_000, [])).toBe(undefined);
+        expect(rideWaitMs({ text }, [])).toBe(undefined);
     });
 
 test("the sender's line names both riding tags, and a riding tag's sender reads no door", () => {
@@ -455,7 +456,7 @@ for (const [body, why] of [
         expect([
             quietPush(body),
             messageKind(body),
-            rideWaitMs({ tag: 'ask', text: body }, 10 * 60_000, []),
+            rideWaitMs({ tag: 'ask', text: body }, []),
         ]).toEqual([
             why,
             'ask',
@@ -463,30 +464,3 @@ for (const [body, why] of [
             body.includes('?') ? 2 * 60_000 : undefined,
         ]);
     });
-
-test('a [done] naming the parked wake is a middle [done], never a parked line', () => {
-    expect(
-        rideWaitMs(
-            {
-                tag: 'done',
-                text: '[done] parked wake fixed for the sixth sense',
-            },
-            10 * 60_000,
-            [],
-        ),
-    ).toBe(10 * 60_000);
-});
-
-// sixth sense round 2: «stopping for» inside a report is no stop, so the line keeps the [progress] row's late wait
-test('a [progress] that reports a stop in its work keeps the late wait', () => {
-    expect(
-        rideWaitMs(
-            {
-                tag: 'progress',
-                text: '[progress] the hook kept stopping for no reason, fixed',
-            },
-            10 * 60_000,
-            [],
-        ),
-    ).toBe(30 * 60_000);
-});
