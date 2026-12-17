@@ -21,7 +21,14 @@ import {
     pressPicture,
     spanFiles,
 } from './pictures.js';
-import { filesListed, repoFilesArgs, spanPlace } from './span-files.js';
+import {
+    fileKinds,
+    filesListed,
+    isFileShaped,
+    repoFilesArgs,
+    repoKindsArgs,
+    spanPlace,
+} from './span-files.js';
 import { tint } from './tint.js';
 
 const PREVIEW_DIR = 'data/x-herdr-orbit/previews';
@@ -153,6 +160,8 @@ export function createCardFiles(deps) {
     const seen = new Map();
     /** the one file of a name in a thread's repo, by `<cwd>\0<name>`, null for several: asked of git at each look, so a new file or a moved one counts @type {Map<string, string | null>} */
     const inRepo = new Map();
+    /** the file extensions each thread folder's repo holds, asked of git once a folder @type {Map<string, Set<string>>} */
+    const kinds = new Map();
     /** the cards whose pictures he opened past the fold, by card key @type {Set<string>} */
     const unfolded = new Set();
     /** a look runs alone: one asked meanwhile runs after it, with the newest rows */
@@ -190,6 +199,11 @@ export function createCardFiles(deps) {
                     names.set(`${cwd}\0${bare}`, { bare, cwd, own: path });
         }
         let isChanged = false;
+        for (const { cwd } of rows) {
+            if (!cwd || kinds.has(cwd)) continue;
+            kinds.set(cwd, fileKinds((await git(repoKindsArgs(cwd))) || ''));
+            isChanged = true;
+        }
         for (const [key, { bare, cwd, own }] of names) {
             const top = await git(['-C', cwd, 'rev-parse', '--show-toplevel']);
             const listed = top && (await git(repoFilesArgs(cwd, bare)));
@@ -457,8 +471,9 @@ export function createCardFiles(deps) {
     }
 
     /**
-     * whether a code span names a real file, found on disk: its row opens it and its name is never a copy press
-     * (FRM-753:W13); every other span copies, whatever its shape: a slash command, a domain, a ref, a missing path
+     * whether a code span names a file, so it is never a copy press (FRM-753:W13, W16): one found on disk, whose row
+     * opens it, or one shaped like a file of its repo that is not there, which draws nothing. every other span copies:
+     * a slash command, a domain, a ref, a range, a key path
      * @param {string} span @param {string | null} [cwd] its thread's folder
      */
     const isFileSpan = (span, cwd) => {
@@ -467,7 +482,10 @@ export function createCardFiles(deps) {
             place?.bare && cwd
                 ? where(cwd).inRepo(cwd, place.bare)
                 : place?.path;
-        return Boolean(path && found.get(path));
+        return (
+            Boolean(path && found.get(path)) ||
+            (place !== null && isFileShaped(span, kinds.get(cwd ?? '')))
+        );
     };
 
     return { isFileSpan, look, openPicture, previewOf, view };

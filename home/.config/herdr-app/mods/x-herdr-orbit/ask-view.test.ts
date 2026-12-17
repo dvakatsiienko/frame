@@ -446,6 +446,7 @@ describe('a file in a code span opens', () => {
         'rules/fleet-identity.md',
         'rules/brief.md',
         'rules/Brewfile',
+        'rules/notes.txt',
         'a/twice.md',
         'b/twice.md',
     ])
@@ -516,7 +517,19 @@ describe('a file in a code span opens', () => {
             expect(await doors(span, part)).toEqual({ copies: 0, rows: [row] });
         });
 
-        // FRM-753:W12, W13: a real file's name is its opener, never a press; a span that resolves to no file copies
+        test.each([
+            ['a name several files have', 'twice.md'],
+            [
+                'a name several files have, one in the thread’s folder',
+                'here-too.md',
+            ],
+            ['a path to no file', `${repo}/rules/gone.md`],
+            ['a bare name no file has', 'made.txt'],
+        ])('%s has no copy press and no row', async (_what, span) => {
+            expect(await doors(span, part)).toEqual({ copies: 0, rows: [] });
+        });
+
+        // FRM-753:W12, W13, W16: a file's name is its opener or nothing, never a press; any other span copies
         test.each([
             ['a command', 'bun test rules/brief.md'],
             ['a command on a whole path', `cat ${repo}/rules/brief.md`],
@@ -529,13 +542,6 @@ describe('a file in a code span opens', () => {
             ['a slash command', '/compact'],
             ['a plugin slash command', '/x:handoff'],
             ['a bare domain', 'example.com'],
-            ['a path to no file', `${repo}/rules/gone.md`],
-            ['a bare name no file has', 'made.txt'],
-            ['a name several files have', 'twice.md'],
-            [
-                'a name several files have, one in the thread’s folder',
-                'here-too.md',
-            ],
         ])('%s has one copy press and no row', async (_what, span) => {
             expect(await doors(span, part)).toEqual({ copies: 1, rows: [] });
         });

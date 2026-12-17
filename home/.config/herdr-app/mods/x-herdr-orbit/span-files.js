@@ -53,3 +53,45 @@ export const repoFilesArgs = (cwd, name) => [
 
 /** the files `git ls-files -z` listed @param {string} listed */
 export const filesListed = (listed) => listed.split('\0').filter(Boolean);
+
+/** the `git` arguments that list every file of a folder's whole repo, from its top: one just written too, an ignored one never @param {string} cwd */
+export const repoKindsArgs = (cwd) => [
+    '-C',
+    cwd,
+    'ls-files',
+    '-z',
+    '--cached',
+    '--others',
+    '--exclude-standard',
+    '--',
+    ':(top)',
+];
+
+/** the file extensions a repo holds, lowercase, from `git ls-files -z` @param {string} listed @returns {Set<string>} */
+export const fileKinds = (listed) =>
+    new Set(
+        filesListed(listed).flatMap((file) => {
+            const kind = extensionOf(file);
+            return kind ? [kind] : [];
+        }),
+    );
+
+/** a path's last part's extension, lowercase: never a dot file's name or a url's @param {string} path */
+const extensionOf = (path) => {
+    if (path.includes('://')) return null;
+    const last = path.replace(LINE, '').split('/').pop() ?? '';
+    const dot = last.lastIndexOf('.');
+    return dot > 0 && dot < last.length - 1
+        ? last.slice(dot + 1).toLowerCase()
+        : null;
+};
+
+/**
+ * whether a code span is shaped like a file of its repo: its last part ends in an extension the repo's own files use,
+ * so `made.txt` is one and `example.com`, `v2.1` or `/compact` are not (FRM-753:W13, W16)
+ * @param {string} span @param {Set<string> | undefined} kinds the repo's extensions, from fileKinds
+ */
+export const isFileShaped = (span, kinds) => {
+    const kind = extensionOf(span.trim());
+    return Boolean(kind && kinds?.has(kind));
+};
