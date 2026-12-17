@@ -707,7 +707,7 @@ test('a line that needs clio reads that it reaches her in 2 min', async ($, on) 
         '[progress] dima wants you to know the vm is down',
     );
     expect(r.context?.join()).toContain(
-        'held: reaches clio in 2 min if she is idle',
+        'held: reaches 🦉 clio in 2 min if idle',
     );
 });
 
@@ -769,7 +769,7 @@ test('a held message reads as held to its sender, never as refused', async ($, o
     w.seedLog(DAY, [heldLine(MEMBER, EVEN)]);
     const r = await send($, '🦉 clio', 'step 2 landed');
     expect(r.result).toEqual({
-        message: "held, delivered at clio's next turn",
+        message: "held, delivered at 🦉 clio's next turn",
         success: true,
     });
 });

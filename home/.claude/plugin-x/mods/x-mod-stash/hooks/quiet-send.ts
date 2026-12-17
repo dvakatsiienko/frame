@@ -6,9 +6,9 @@ import type { EngineInterface } from 'claude-code';
 import { quietLocked } from './held.ts';
 import {
     MESSAGE_KINDS,
-    QUIET_HELD_LINE,
     QUIET_LOGGED_LINE,
     QUIET_NOTICE,
+    QUIET_RECEIVER,
     isAsking,
     isDefaultHolds,
     isNeedingClio,
@@ -16,6 +16,7 @@ import {
     isQuietPause,
     isQuietQuestion,
     isQuietRefusal,
+    quietHeldLine,
     quietKindHeld,
     quietLogged,
     quietPush,
@@ -38,6 +39,7 @@ import {
     ownerOf,
     selfRecord,
     sessionName,
+    threadRecords,
 } from './session-identity.ts';
 import { quietKindsOff, readSwitch } from './settings-store.ts';
 import { memberKey, text } from './util.ts';
@@ -45,7 +47,13 @@ import { memberKey, text } from './util.ts';
 export const SEND_TOOL = 'SendMessage';
 type QuietSend =
     | { isOwner: true; isAsking: boolean; isPause: boolean; to: string }
-    | { at: number; isAnswer: boolean; isOwner: false; message: string };
+    | {
+          at: number;
+          isAnswer: boolean;
+          isOwner: false;
+          message: string;
+          receiver: string;
+      };
 // read before the send goes out: clio's gate spends the open answer the moment it lands
 export async function quietSendStart(
     $: EngineInterface,
@@ -86,6 +94,7 @@ export async function quietSendStart(
         isAnswer,
         isOwner: false,
         message,
+        receiver: await receiverOf($, to),
     };
 }
 // what a finished send adds: clio's question opens its slot; a member reads the line, and a hold reads as a hold
@@ -119,7 +128,7 @@ export async function quietSendEnd(
         (await isDonePushing($, send.message, await sessionName($), kindsOff));
     const rows = MESSAGE_KINDS.filter((r) => !kindsOff.includes(r.kind));
     if (logged && !send.isAnswer) {
-        const line = quietSenderLine('logged', rows);
+        const line = quietSenderLine('logged', rows, undefined, send.receiver);
         return isHeld
             ? {
                   held: {
@@ -133,17 +142,35 @@ export async function quietSendEnd(
     }
     const line =
         isPush && !isHeld
-            ? quietSenderLine('pushed', rows)
+            ? quietSenderLine('pushed', rows, undefined, send.receiver)
             : kindsOff.includes(tag)
-              ? quietKindHeld(tag)
+              ? quietKindHeld(tag, send.receiver)
               : quietSenderLine(
                     isNeedingClio(send.message) ? 'heldSoon' : 'held',
                     rows,
                     isDefaultHolds(send.message) ? 'progress' : tag,
+                    send.receiver,
                 );
     return isHeld
-        ? { held: { ...answer, message: QUIET_HELD_LINE, success: true }, line }
+        ? {
+              held: {
+                  ...answer,
+                  message: quietHeldLine(send.receiver),
+                  success: true,
+              },
+              line,
+          }
         : { line };
+}
+// the coordinator a sender's line names: its record's display, so a member of tilde's lane reads tilde (FRM-729 C)
+async function receiverOf($: EngineInterface, to: string) {
+    const sid = rowOfTo(await registry($), to)?.base.sid;
+    return (
+        (sid &&
+            (await threadRecords($)).find((t) => t.sessionId === sid)
+                ?.display) ||
+        QUIET_RECEIVER
+    );
 }
 async function quietSentTo($: EngineInterface, to: string) {
     const sid = rowOfTo(await registry($), to)?.base.sid;

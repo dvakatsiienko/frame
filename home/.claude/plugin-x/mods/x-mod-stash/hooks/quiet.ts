@@ -286,28 +286,33 @@ const SW_DONE_LINE = new RegExp(
 );
 
 export const QUIET_LOGGED_LINE = 'logged, the coordinator never reads it';
+// the main seat's display, the coordinator a held or pushed line names when the send's receiver has no record (FRM-729 C)
+export const QUIET_RECEIVER = '🦉 clio';
 const VERDICTS = {
     // FRM-727 C: the sender reads its line was held, and what will carry it
-    held: "held: joins clio's next turn, or wakes her once every member of the lane is parked.",
-    heldSoon:
-        'held: reaches clio in 2 min if she is idle, else joins her next turn.',
-    logged: `${QUIET_LOGGED_LINE}.`,
-    pushed: "pushed: starts clio's turn.",
+    held: (to: string) =>
+        `held: joins ${to}'s next turn, or wakes ${to} once every member of the lane is parked.`,
+    heldSoon: (to: string) =>
+        `held: reaches ${to} in 2 min if idle, else joins ${to}'s next turn.`,
+    logged: () => `${QUIET_LOGGED_LINE}.`,
+    pushed: (to: string) => `pushed: starts ${to}'s turn.`,
 } as const;
-export const QUIET_HELD_LINE = "held, delivered at clio's next turn";
+export const quietHeldLine = (to = QUIET_RECEIVER) =>
+    `held, delivered at ${to}'s next turn`;
 // the line a sender reads after its result, every word past its verdict from the table's rows; a riding tag's sender
 // chose to ride, so it reads no door (FRM-727: an [answer] is never told to resend as [ask])
 export function quietSenderLine(
     verdict: keyof typeof VERDICTS,
     rows: readonly MessageRow[] = ROWS,
     tag?: string,
+    to = QUIET_RECEIVER,
 ) {
     const isRiding =
         rows.find((r) => r.isTag && r.kind === tag)?.lands === 'waits';
     const tags = rows.flatMap((r) =>
         r.isTag ? [`[${r.kind}] (${r.does})`] : [],
     );
-    if (!tags.length) return VERDICTS[verdict];
+    if (!tags.length) return VERDICTS[verdict](to);
     const list = [tags.slice(0, -1).join(', '), tags.at(-1)]
         .filter(Boolean)
         .join(' or ');
@@ -316,7 +321,7 @@ export function quietSenderLine(
             ? [`; ${r.door}, resend it opening [${r.kind}]`]
             : [],
     );
-    return `${VERDICTS[verdict]} send only ${list}, the tag first${doors.join('')}`;
+    return `${VERDICTS[verdict](to)} send only ${list}, the tag first${doors.join('')}`;
 }
 // a member stopping its work: a pace stop, the 5h limit, «I stop here»
 // a stop is the member's own, so the mod's feature names («the 5h limit banner», «pace stop») say none
@@ -419,8 +424,8 @@ export function rideWaitMs(
         : undefined;
 }
 // advising the tag that just held would send them round again
-export const quietKindHeld = (kind: string) =>
-    `held: joins clio's next turn. [${kind}] is switched off, so resending changes nothing`;
+export const quietKindHeld = (kind: string, to = QUIET_RECEIVER) =>
+    `held: joins ${to}'s next turn. [${kind}] is switched off, so resending changes nothing`;
 const REPLY_MS = 30 * 60_000;
 
 // the coordinator's own job whose green end rides her next turn: a commit or a push, never a watch or a merge (FRM-729);

@@ -35,9 +35,11 @@ import {
     noteOf,
     notice,
     ping,
+    pushedTo,
     quiet,
     say,
     send,
+    slipstreamedTo,
     start,
     stored,
     world,
@@ -60,8 +62,8 @@ const SENSE_OF_LANE = {
     ],
 };
 
-const KIND_HELD = (kind: string) =>
-    `held: joins clio's next turn. [${kind}] is switched off, so resending changes nothing`;
+const KIND_HELD = (kind: string, to = '🦉 clio') =>
+    `held: joins ${to}'s next turn. [${kind}] is switched off, so resending changes nothing`;
 
 // the sends the 11-04 ledger missed, copied from clio's transcript
 for (const [at, body, tag] of [
@@ -571,7 +573,7 @@ test('a sender of a held kind reads the held line', async ($, on) => {
     w.seedLog(DAY, [heldLine(MEMBER, EVEN)]);
     const r = await send($, '🦉 clio', '[ask] a or b?');
     expect([r.result.message, r.context]).toEqual([
-        "held, delivered at clio's next turn",
+        "held, delivered at 🦉 clio's next turn",
         [KIND_HELD('ask')],
     ]);
 });
@@ -910,8 +912,8 @@ test('a send the gate held reads held, its kind back on by the end', async ($, o
     // a question needs her, so its held line says it reaches her in 2 min
     expect(r.context).toEqual([
         SLIPSTREAMED.replace(
-            "joins clio's next turn, or wakes her once every member of the lane is parked.",
-            'reaches clio in 2 min if she is idle, else joins her next turn.',
+            "joins 🦉 clio's next turn, or wakes 🦉 clio once every member of the lane is parked.",
+            "reaches 🦉 clio in 2 min if idle, else joins 🦉 clio's next turn.",
         ),
     ]);
 });
@@ -958,7 +960,7 @@ test('a flip off mid-send reads held, never pushed', async ($, on) => {
     w.seedLog(DAY, [heldLine(MEMBER, EVEN)]);
     const r = await send($, '🦉 clio', '[ask] a or b?');
     expect([r.result.message, r.context]).toEqual([
-        "held, delivered at clio's next turn",
+        "held, delivered at 🦉 clio's next turn",
         [KIND_HELD('ask')],
     ]);
 });
@@ -1010,4 +1012,67 @@ test("the coordinator's line on a round that named no count is held, its kind es
         [],
         expect.stringContaining('(escalate): [escalate] round 4'),
     ]);
+});
+
+// FRM-729 C: a sender's held or pushed line names the coordinator it sent to, never a fixed clio
+const TILDE = {
+    hostSessionId: 'local_tilde',
+    name: '🪼 tilde',
+    pid: 71,
+    sessionId: 'tilde-sid',
+};
+const ofTilde = (
+    on: Parameters<typeof world>[0],
+    sent?: Record<string, unknown>,
+) =>
+    world(on, {
+        name: MEMBER,
+        peers: [CLIO, TILDE],
+        ...(sent ? { sent } : {}),
+    });
+
+test('a held send to tilde names tilde in its line and its message', async ($, on) => {
+    const w = ofTilde(on, REFUSED);
+    await start($);
+    w.seedLog(DAY, [heldLine(MEMBER, EVEN)]);
+    const r = await send($, '🪼 tilde', 'step 2 landed');
+    expect([r.result.message, r.context]).toEqual([
+        "held, delivered at 🪼 tilde's next turn",
+        expect.arrayContaining([slipstreamedTo('🪼 tilde')]),
+    ]);
+});
+
+test("a pushed send to tilde starts tilde's turn", async ($, on) => {
+    ofTilde(on);
+    await start($);
+    const r = await send($, '🪼 tilde', '[escalate] the gate refuses');
+    expect(r.context).toContain(pushedTo('🪼 tilde'));
+});
+
+test('a line that needs its coordinator names tilde when sent to tilde', async ($, on) => {
+    ofTilde(on);
+    await start($);
+    const r = await send(
+        $,
+        '🪼 tilde',
+        '[progress] dima wants you to know the vm is down',
+    );
+    expect(r.context?.join()).toContain(
+        "held: reaches 🪼 tilde in 2 min if idle, else joins 🪼 tilde's next turn.",
+    );
+});
+
+test('a switched-off kind sent to tilde names tilde', async ($, on) => {
+    const w = ofTilde(on);
+    await start($);
+    w.store.set('quiet-ask', false);
+    const r = await send($, '🪼 tilde', '[ask] a or b?');
+    expect(r.context).toEqual([KIND_HELD('ask', '🪼 tilde')]);
+});
+
+test('a send to the main seat names its display', async ($, on) => {
+    ofTilde(on);
+    await start($);
+    const r = await send($, '🦉 clio', '[escalate] the gate refuses');
+    expect(r.context).toContain(pushedTo('🦉 clio'));
 });

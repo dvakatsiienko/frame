@@ -72,7 +72,7 @@ test('a row added to the table shows in the sender line, a row with no tag does 
 
 test('the sender line of a table with no tag left names none', () => {
     expect(quietSenderLine('held', [])).toBe(
-        "held: joins clio's next turn, or wakes her once every member of the lane is parked.",
+        "held: joins 🦉 clio's next turn, or wakes 🦉 clio once every member of the lane is parked.",
     );
 });
 
