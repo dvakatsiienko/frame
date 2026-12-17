@@ -233,14 +233,16 @@ func decamp(r *Run, _ []string, _ Flags, plan any) (any, error) {
 	if sweep, ok := plan.(sweepPlan); ok {
 		var removed []string
 		var held []laneTree
-		if err := r.Step("decamp", plural(len(sweep.gone), "tree"), func() (string, error) {
+		err := r.Step("decamp", plural(len(sweep.gone), "tree"), func() (string, error) {
 			var err error
 			removed, held, err = sweepRemove(sweep.main, sweep.gone)
 			return plural(len(removed), "tree") + " removed", err
-		}); err != nil {
-			return nil, err
-		}
+		})
+		// a tree that failed to go still leaves every stay named
 		sweep.Lines = sweepLines(removed, append(held, sweep.stays...))
+		if err != nil {
+			return nil, &Fail{Msg: err.Error() + "\n" + strings.Join(sweep.Lines, "\n"), Next: "x lane decamp --sweep"}
+		}
 		r.Done(strings.Join(sweep.Lines, "\n"), "")
 		return sweep, nil
 	}

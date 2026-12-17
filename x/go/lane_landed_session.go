@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -36,6 +37,10 @@ func liveSessionIn(tree string) (who, unread string) {
 			ID   string `json:"sessionId"`
 		}
 		raw, err := os.ReadFile(file)
+		if errors.Is(err, fs.ErrNotExist) {
+			// the session ended between the list and the read
+			continue
+		}
 		if err == nil && json.Unmarshal(raw, &session) == nil && session.Pid <= 0 {
 			// cc names each row by its pid
 			session.Pid, _ = strconv.Atoi(strings.TrimSuffix(filepath.Base(file), ".json"))

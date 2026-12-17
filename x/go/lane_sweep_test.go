@@ -247,3 +247,27 @@ func TestDecampSweepKeepsTreesWhenTheSessionRegistryDoesNotRead(t *testing.T) {
 		})
 	}
 }
+
+// cc names each registry row <pid>.json; a row with no pid field is read by its file name
+func TestDecampSweepReadsASessionRowsPidFromItsFileName(t *testing.T) {
+	t.Parallel()
+	main, tree := sweepWorld(t)
+	sleeper := exec.Command("git", "cat-file", "--batch")
+	sleeper.Dir = tree
+	stdin, err := sleeper.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := sleeper.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = stdin.Close(); _ = sleeper.Wait() })
+	sessions := t.TempDir()
+	write(t, filepath.Join(sessions, strconv.Itoa(sleeper.Process.Pid)+".json"), `{"name":"⚡ 🔧 probe","sessionId":"s-live"}`)
+
+	got := xIn(t, main, []string{stubPackageManager(t), "X_SESSIONS=" + sessions}, "lane", "decamp", "--sweep", "--apply")
+
+	if !exists(tree) || !strings.Contains(got.stdout, "done stays: a live session sits in it: ⚡ 🔧 probe") {
+		t.Errorf("the tree must stay, its session named: kept %v, exit %d\n%s", exists(tree), got.code, got.stdout)
+	}
+}
