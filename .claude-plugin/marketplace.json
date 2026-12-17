@@ -7,9 +7,9 @@
   "description": "dima's frame marketplace — the x plugin, synced from the repo",
   "plugins": [
     {
-      "name": "x-cloud-chat",
-      "source": "./home/.claude/plugin-x-cloud-chat",
-      "description": "Dima's skills curated for cloud-chat / claude desktop — notes, research, the code guides, cmt, the mac doors, helpers and naming"
+      "name": "x-duet",
+      "source": "./home/.claude/plugin-x-duet",
+      "description": "Dima's skills curated for Duet — notes, research, the code guides, cmt, the mac doors, helpers and naming"
     }
   ]
 }

@@ -1,7 +1,7 @@
 {
-  "name": "x-cloud-chat",
-  "version": "0.2.51",
-  "description": "the x skill set curated for cloud-chat (claude desktop) — symlinks into plugin-x, plus cloud-chat-only skills as real dirs",
+  "name": "x-duet",
+  "version": "0.3.0",
+  "description": "the x skill set curated for Duet (Claude Duet, the cloud coordinator) — symlinks into plugin-x",
   "author": {
     "name": "Dima Vakatsiienko",
     "email": "imagnum.satellite@gmail.com"

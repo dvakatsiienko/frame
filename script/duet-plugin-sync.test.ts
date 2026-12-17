@@ -11,10 +11,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const script = join(import.meta.dirname, 'cloud-chat-plugin-sync.ts');
+const script = join(import.meta.dirname, 'duet-plugin-sync.ts');
 
 function setup() {
-    const root = mkdtempSync(join(tmpdir(), 'cloud-chat-plugin-sync-'));
+    const root = mkdtempSync(join(tmpdir(), 'duet-plugin-sync-'));
     const shared = join(root, 'shared');
     mkdirSync(shared);
     writeFileSync(join(shared, 'SKILL.md'), '# notes\n');
@@ -32,7 +32,7 @@ function setup() {
     return { installed, repo, run };
 }
 
-describe('cloud-chat-plugin-sync', () => {
+describe('duet-plugin-sync', () => {
     it('reads green when the installed copy matches the repo through its symlinks', () => {
         const { run } = setup();
         const { status, stdout } = run();
