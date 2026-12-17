@@ -133,6 +133,16 @@ kept: 2026-12-14 — his topic for the full boot after the Monday reset; the wee
 PK-483:W76 (2026-12-17 12:00, dima): then i think local CI running is a probe: let's first see if it works and if it will roast my cpu. if it does, we need another solution.
 PK-483:W77 (2026-12-17 12:00, dima): my idea is to connect blacksmith so we could have 2k + 3k ci minutes total, and use blacksmith first, then gh free actions.
 PK-483:W78 (2026-12-17 12:00, dima): ❓ when none are left, not decided how to solve; maybe search for another solid ci runner with a generous free tier?
-<!-- SECTION:NOTES:END -->
+16:32 wish fold:
 PK-483:W79 (2026-12-17 16:21, dima) until Duet's trial credit ends (8 Jan 2027), Duet runs the fleet's research: it starts the exa and parallel lanes on the mac through `research:lanes` over x-mcp-duet-mac-door, runs the researcher lane as its own opus helper on the credit, and folds the results into frame as clio would (research-log entry, topics, look-again-when, ticket links), then messages clio; clio refreshes her side (the research skill, her memory) so fitting research routes to Duet, and tells Duet where the files land and how they link to tickets.
 PK-483:W80 (2026-12-17 16:21, dima) first request, formulated properly for Duet: the home folder plan. making frame private cuts free GitHub Actions to 2,000 min a month; dima's idea is Blacksmith as a backup runner, its free tier about 3,000 min a month for about 5,000 total, to verify; also find solid alternatives with generous free tiers, cover every other question the home folder story needs to succeed, and propose what else to research along the way; everything researched at once, in a few branches if needed; the finished brief(s) sent to Duet.
+16:53 research landed (Duet, 218f3308): → research says `docs/research-log/2026-12-17-home-repo.md` (branches 1–3: cut ci triggers first ~15,560 → ~3,950 min; Blacksmith is org-only; private Free loses the gate, auto-merge, rulesets and renovate's env secret; codeberg mirror, bytes' renovate preset and the marketplace url break on the flip; grill-1 Q2 reopens, filter-repo vs subtree) and `docs/research-log/2026-12-17-claude-code.md` (branches 4–6: keep the AGENTS.md hook, meta stays the pick, turbo already live, read 31 Dec)
+17:11 wish fold:
+PK-483:W81 (2026-12-17 17:11, dima): I would actually like to keep Codeberg, because it's my backup place in case GitHub dies, so I have copies of my source code there.
+PK-483:W82 (2026-12-17 17:11, dima): ❓ no matter how we decide further, are there any gains from the Mac VM runner trick? will it make stuff simpler, faster, or just exchange one effort for another?
+17:14 wish fold:
+PK-483:W83 (2026-12-17 17:12, dima, on asking Codeberg for more private storage): let's try
+PK-483:W84 (2026-12-17 17:12, dima, on the Mac VM runner): let's probe, measure first
+PK-483:W85 (2026-12-17 17:12, dima, on cutting the triggers first): let's try
+the trigger cut and the Mac VM probe → FRM-760 (born 17:14)
+<!-- SECTION:NOTES:END -->
