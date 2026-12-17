@@ -77,3 +77,27 @@ export function leadEmoji(label) {
  * @param {() => Promise<unknown>} watch @param {() => Promise<unknown>} wait
  */
 export const nextChange = (watch, wait) => watch().catch(() => wait());
+
+export const TAB_SIZE_ROW = 'tabs.size';
+
+/** @typedef {'hug' | 'wide' | 'pill'} TabSize */
+
+/** a card's width at each size: its least, and its most while closed (FRM-753:W3, the pills' 260 px the far end) */
+export const CARD_WIDTHS = /** @type {const} */ ({
+    hug: { max: 260, min: 0 },
+    pill: { max: 260, min: 260 },
+    wide: { max: 260, min: 180 },
+});
+
+/**
+ * his «tab size» for the cards: as drawn, hugging the name, unless he stored a wider one
+ * @param {string | null} text @returns {TabSize}
+ */
+export function tabSizeIn(text) {
+    try {
+        const size = JSON.parse(text ?? '')?.rows?.[TAB_SIZE_ROW];
+        return size === 'wide' || size === 'pill' ? size : 'hug';
+    } catch {
+        return 'hug';
+    }
+}

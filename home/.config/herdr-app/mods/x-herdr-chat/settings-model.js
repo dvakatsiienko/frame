@@ -129,6 +129,20 @@ export const pages = [
                         control: {
                             kind: 'choice',
                             options: [
+                                { label: 'as drawn', value: 'hug' },
+                                { label: 'wide', value: 'wide' },
+                                { label: 'pill wide', value: 'pill' },
+                            ],
+                        },
+                        default: 'hug',
+                        key: 'tabs.size',
+                        title: 'tab size',
+                        why: 'a card hugs its name, or stands wider, up to the pills’ width',
+                    },
+                    {
+                        control: {
+                            kind: 'choice',
+                            options: [
                                 { label: 'top', value: 'top' },
                                 { label: 'bottom', value: 'bottom' },
                             ],

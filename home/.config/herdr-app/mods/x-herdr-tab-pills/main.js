@@ -51,12 +51,14 @@ import {
 import { tabDrops } from './tab-drops.js';
 import { tabItems } from './tab-menu.js';
 import {
+    CARD_WIDTHS,
     SETTINGS_DIR,
     SETTINGS_FILE,
     leadEmoji,
     nextChange,
     tabEmojiIn,
     tabLookIn,
+    tabSizeIn,
     tabStatusIn,
 } from './tab-status.js';
 import { THREADS_KEY } from './thread-facts.js';
@@ -194,6 +196,8 @@ export default class TabPills extends View {
         this.tabLook = 'cards';
         /** @type {import('./tab-status.js').TabEmoji} */
         this.tabEmoji = 'drawn';
+        /** @type {import('./tab-status.js').TabSize} */
+        this.tabSize = 'hug';
         cx.spawn(async (cx) => {
             for (;;) {
                 const text = await readTextFile(
@@ -202,14 +206,17 @@ export default class TabPills extends View {
                 const status = tabStatusIn(text);
                 const look = tabLookIn(text);
                 const emoji = tabEmojiIn(text);
+                const size = tabSizeIn(text);
                 if (
                     status !== this.tabStatus ||
                     look !== this.tabLook ||
-                    emoji !== this.tabEmoji
+                    emoji !== this.tabEmoji ||
+                    size !== this.tabSize
                 ) {
                     this.tabStatus = status;
                     this.tabLook = look;
                     this.tabEmoji = emoji;
+                    this.tabSize = size;
                     cx.notify();
                 }
                 // a folder not made yet is asked again later, so its first write is still read
@@ -424,6 +431,8 @@ export default class TabPills extends View {
         const isStatusShown = this.tabStatus === 'visible';
         // his «tabs: pills / cards» row: the cards by default, the older pills a press away
         const isCards = this.tabLook === 'cards';
+        // his «tab size» (FRM-753:W3): the cards hug their names, or stand wider toward the pills
+        const width = CARD_WIDTHS[this.tabSize];
         const knobs = /** @type {Record<string, unknown> | null} */ (
             shared(ANTENNA_SETTINGS)
         );
@@ -533,10 +542,14 @@ export default class TabPills extends View {
                     // the open tab shows whole; the others give way and cut their names
                     // T7: a card hugs its name; the open one never shrinks, the others cut their names when room runs out
                     .when(isCards && c.active, (el) =>
-                        el.flex_none().max_w(360),
+                        el.flex_none().min_w(width.min).max_w(360),
                     )
                     .when(isCards && !c.active, (el) =>
-                        el.flex_shrink(1).min_w(0).max_w(260),
+                        el
+                            .flex_shrink(1)
+                            .min_w(0)
+                            .when(width.min > 0, (w) => w.w(width.min))
+                            .max_w(width.max),
                     )
                     .when(!isCards, (el) => el.flex_shrink(1).w(260).min_w(0))
                     .when(!(isCards && c.active), (el) => el.h_full())
