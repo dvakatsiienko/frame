@@ -7,12 +7,14 @@ import type { LaneRole, StashLane } from '../types/stash.d.ts';
 import { dialogsSaid, dueDialogs } from './dialog-wake.ts';
 import { isHangDelivering } from './hang-heal.ts';
 import {
+    PACE_RUNG,
     type ViewDoors,
     armHot,
     isWindowSpent,
     prepareTurn,
 } from './keep-warm.ts';
 import { readLanes } from './lanes-store.ts';
+import { isPaceHeld } from './pace.ts';
 import { logAlarmShadow, writeParkedHolds } from './parked-shelf.ts';
 import { unbold } from './parse.ts';
 import {
@@ -498,6 +500,33 @@ async function isTildeLane(
 
 // the one idle alarm of a lane (PK-351:W44, FRM-692): its members are read one by one, and one turn of the clio running it
 // names every rule that holds, each once per silence, shift or not; a busy turn or a refused wake asks again at the next read
+// FRM-729:W26: a pace park or stop is a wait the fleet chose, so no idle line while it stands: a live clio seat's (main or a
+// wing, whose pace watch it is) stored rung for a window not yet reset; the 5h window is the account's, so it quiets
+// every lane. a dead seat's rung, or one from a past window, quiets nothing
+async function isPaceParked(
+    $: EngineInterface,
+    rows: readonly Registered[],
+    threads: readonly ThreadRecord[],
+    now: number,
+) {
+    for (const t of threads) {
+        if (t.role !== MAIN_ROLE && t.role !== WING_ROLE) continue;
+        if (!rows.some((r) => r.base.sid === t.sessionId)) continue;
+        const kept = (await $.store
+            .get(PACE_RUNG + t.sessionId)
+            .catch(() => undefined)) as
+            | { resetsAt?: unknown; rung?: unknown }
+            | undefined;
+        if (
+            typeof kept?.resetsAt === 'number' &&
+            now < kept.resetsAt &&
+            typeof kept.rung === 'string' &&
+            isPaceHeld(kept.rung)
+        )
+            return true;
+    }
+    return false;
+}
 export async function wakeForParkedLanes($: EngineInterface, view: ViewDoors) {
     const now = await $.clock.now();
     if (now - parkedReadAt < LEDGER_EVERY_MS) return;
@@ -529,6 +558,10 @@ export async function wakeForParkedLanes($: EngineInterface, view: ViewDoors) {
     const books = await quietBooksOf($, now, lanes);
     const tagOf = isBooked ? books.open : () => undefined;
     await wakeForDialogs($, { now, rows, self, threads }, view);
+    if (await isPaceParked($, rows, threads, now)) {
+        await writeParkedHolds($, ownerOf(self), now, []);
+        return;
+    }
     const onCard = new Set<string>();
     // a member reused before its old card is ended is idle on the card with steps left, never on the finished one
     const onOpenCard = new Set(

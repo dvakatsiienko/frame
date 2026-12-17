@@ -7,8 +7,9 @@ import {
     pass,
     sixth,
 } from './parked-world.ts';
-import { MIN, steps } from './quiet-helpers.ts';
+import { EVEN, MIN, SID, steps } from './quiet-helpers.ts';
 import { expect, test } from './shared-boot.ts';
+import { recordOf } from './threads.ts';
 
 /* FRM-692:W4, the probe: the idle stretches of 23 Nov 2026 as `docs/knowledge/fleet-stories/lane-members-idle-and-waste-time/story.md` names
    them, minute by minute. four nobody was told of, each one wake now; four that were fine, each none */
@@ -199,4 +200,101 @@ test('a finished card and a second member on a stuck wind: one wake naming both,
             /finished, nothing queued for 🌗 🔧 speak.*said second wind «speak-hunt-2»/,
         ),
     ]);
+});
+
+/* FRM-729:W26: a pace park or stop is a wait the fleet chose; hang-heal says nothing while it stands */
+
+const HOLDS = '/home/.claude/shelf/parked-holds/clio-main.json';
+const rungOf = (rung: string, resetsAt = EVEN + 3 * 60 * MIN, sid = SID) => ({
+    [`pace-rung:${sid}`]: { resetsAt, rung },
+});
+const paceLane = (
+    on: Parameters<typeof parkedWorld>[0],
+    store: Record<string, unknown>,
+    opts: Parameters<typeof parkedWorld>[2] = {},
+) =>
+    parkedWorld(
+        on,
+        [
+            { ...modsCodie, ago: 0 },
+            { ...modsSixth, ago: 0 },
+        ],
+        {
+            card: steps('FRM-596', 'FRM-596', 'FRM-596'),
+            store,
+            ...opts,
+        },
+    );
+
+for (const rung of ['park-over', 'park-used', 'stop'])
+    test(`main's rung ${rung}: a lane idle past the row says nothing, its holds empty`, async ($, on) => {
+        const w = paceLane(on, rungOf(rung));
+        expect(await parked($, w, 15, 20)).toEqual([]);
+        expect(JSON.parse(w.files[HOLDS] ?? '{}').holds).toEqual([]);
+    });
+
+for (const [why, store] of [
+    ['a resume', rungOf('resume')],
+    ['a park from a past window', rungOf('park-over', EVEN - MIN)],
+    [
+        'a park of a seat no longer live',
+        rungOf('park-over', undefined, 'gone-wing'),
+    ],
+] as const)
+    test(`${why} quiets nothing: the idle lane wakes`, async ($, on) => {
+        const w = paceLane(on, store, {
+            threads: [
+                {
+                    pid: 999,
+                    sessionId: 'gone-wing',
+                    ...recordOf('🦉🪽 clio: wing 2'),
+                },
+            ],
+        });
+        expect((await parked($, w, 15, 20)).length).toBeGreaterThan(0);
+    });
+
+// the control first: the wing's own lane wakes with no park, so the quiet below is the park's
+for (const isParked of [false, true])
+    test(`a wing's lane ${isParked ? 'stays quiet while' : 'wakes with no park, nor'} main's rung is parked`, async ($, on) => {
+        const main = {
+            name: '🦉 clio',
+            pid: 555,
+            sessionId: 'main0001',
+            status: 'idle',
+        };
+        const w = parkedWorld(
+            on,
+            [
+                { ...modsCodie, ago: 0 },
+                { ...modsSixth, ago: 0 },
+            ],
+            {
+                card: {
+                    ...steps('FRM-596', 'FRM-596', 'FRM-596'),
+                    runner: '🦉🪽 clio: wing 1',
+                },
+                name: '🦉🪽 clio: wing 1',
+                sessions: [main],
+                store: isParked
+                    ? rungOf('park-over', undefined, 'main0001')
+                    : {},
+                threads: [
+                    { pid: 555, sessionId: 'main0001', ...recordOf('🦉 clio') },
+                ],
+            },
+        );
+        expect((await parked($, w, 15, 20)).length > 0).toBe(!isParked);
+    });
+
+// the want line: 40 parked minutes, no idle line; the rung moves to resume, and the idle lane wakes within one poll
+test('a 40-minute pace park says nothing, the resume wakes an idle lane at the next poll', async ($, on) => {
+    const w = paceLane(on, rungOf('park-over'));
+    const parkedFor40 = await parked($, w, 10, 10, 10, 10);
+    w.store.set(`pace-rung:${SID}`, {
+        resetsAt: EVEN + 3 * 60 * MIN,
+        rung: 'resume',
+    });
+    await pass($, w, 2);
+    expect([parkedFor40, w.wakes().length > 0]).toEqual([[], true]);
 });

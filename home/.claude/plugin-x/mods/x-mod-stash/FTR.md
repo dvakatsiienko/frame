@@ -975,6 +975,10 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - given `deliver: true` and a watcher stamp under 3 min, then a parked lane's line counts as said with no turn, its holds still on the shelf; a dialog's wake keeps its turn
   - given `deliver` off, or the watcher stopped, then the parked wake's turn is back
   - proof: tests/parked-wake-records.test.ts::hang-heal delivering / off / delivering but stopped …; ::a dialog still wakes its clio while hang-heal delivers
+- ✅ a pace park says no idle line (FRM-729:W26: a lane parked 40–60 min to catch up with the 5h pace drew hang-heal's idle line again and again)
+  - given a live clio seat (main or a wing: the pace watch is clio's, never tilde's or a member's) whose stored pace rung for a window not yet reset is a park or a stop (`park-over`, `park-used`, `stop`), when the parked wake polls, then no member or lane hold is said and the holds file is written empty, so hang-heal delivers nothing; the 5h window is the account's, so it quiets every lane, a wing's too
+  - and a dialog still wakes its clio; a rung of `resume`, a rung from a past window, or a park held by a seat no longer live quiets nothing, so the next poll after the resume says a member still idle past its row
+  - proof: tests/parked-wake-replay.test.ts::main's rung park-over / park-used / stop: a lane idle past the row says nothing, its holds empty; ::a resume / a park from a past window / a park of a seat no longer live quiets nothing; ::a wing's lane stays quiet while main's rung is parked; ::a 40-minute pace park says nothing, the resume wakes an idle lane at the next poll; tests/parked-wake-records.test.ts::a dialog still wakes its clio while the pace is parked
 
 ## the prompt — the tickets it names
 

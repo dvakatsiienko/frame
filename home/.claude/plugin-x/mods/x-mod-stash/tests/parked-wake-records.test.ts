@@ -567,6 +567,23 @@ test('a dialog still wakes its clio while hang-heal delivers', async ($, on) => 
     expect(w.wakes()).toEqual([WAKE]);
 });
 
+// FRM-729:W26: a pace park quiets the idle lines, never a dialog
+test('a dialog still wakes its clio while the pace is parked', async ($, on) => {
+    const w = parkedWorld(on, [stuck], {
+        ...asks,
+        card: ENDED,
+        store: {
+            [`pace-rung:${SID}`]: {
+                resetsAt: EVEN + 60 * MIN,
+                rung: 'park-over',
+            },
+        },
+    });
+    await parked($, w, 1, 1);
+    await pass($, w, 1, 1);
+    expect(w.wakes()).toEqual([WAKE]);
+});
+
 test('a question dialog wakes the same, herdr asked only then', async ($, on) => {
     const w = parkedWorld(on, [codie(onDialog(EVEN, 'input needed'))], {
         ...asks,
