@@ -14,8 +14,13 @@ case "${1:-main}" in
     [[ -n "${3:-}" ]] && first=("$3") ;;
   *) echo "$usage" >&2; exit 2 ;;
 esac
-herdr-app status 2>/dev/null | jq -e '.space != null' >/dev/null \
-  || { echo "clio-start: herdr has no space open, so the thread would get no tab; open one in herdr, or start clio in this terminal (smn c t)" >&2; exit 1; }
+# right after a reboot herdr may be closed, or open with no space: a thread started then gets no tab
+has_space() { herdr-app status 2>/dev/null | jq -e '.space != null' >/dev/null; }
+if ! has_space; then
+  pgrep -xq Herdr || { open -a Herdr; for _ in {1..30}; do herdr-app status >/dev/null 2>&1 && break; sleep 1; done; sleep 2; }
+  has_space || herdr-app do space.new --name frame --folder ~/frame >/dev/null
+  has_space || { echo "clio-start: herdr opened no space in time; open one in herdr, or start clio in this terminal (smn c t)" >&2; exit 1; }
+fi
 line="hc run --bg --no-parent --keep --cwd $HOME/frame/_clio -- env HERDR_RESUME_FLAGS='' claude -n ${(qq)name}"
 (( $#first )) && line+=" ${(qq)first[1]}"
 line+=' --remote-control'
