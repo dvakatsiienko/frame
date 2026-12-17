@@ -52,11 +52,9 @@ vi.mock('gpui-base', () => ({
 const { createFind } = await import('./find.js');
 const { createMessageRows } = await import('./message-row.js');
 const { createRowModel } = await import('./row-model.js');
-const { dotNoteOf, noteDots, notesWord, numberedNotes } = await import(
-    './note-dots.js'
-);
+const { dotNoteOf, noteDots, numberedNotes } = await import('./note-dots.js');
 
-// FRM-753 A: his notes as numbered dots and an «n notes» chip in the dim line, cards under the message only inline
+// FRM-753 A: his notes as numbered dots in the dim line, cards under the message only inline
 const TRANSCRIPT = [
     '{"parentUuid":null,"type":"user","uuid":"u1","timestamp":"2026-12-03T16:14:06.161Z","promptId":"p1","origin":{"kind":"human"},"message":{"id":null,"role":"user","content":"why does it fail"}}',
     '{"parentUuid":"u1","type":"assistant","uuid":"r1","timestamp":"2026-12-03T16:14:08.534Z","message":{"id":"m1","role":"assistant","content":[{"type":"text","text":"the retry runs twice, so the count doubles"}]}}',
@@ -99,7 +97,6 @@ describe('his notes as dots in the dim line', () => {
             ['n1', 1],
             ['n3', 3],
         ]);
-        expect([notesWord(1), notesWord(2)]).toEqual(['1 note', '2 notes']);
     });
 
     test('the hover version draws no card under the message; inline does', () => {
@@ -108,7 +105,7 @@ describe('his notes as dots in the dim line', () => {
         expect([cards('hover'), cards('inline')]).toEqual([0, 2]);
     });
 
-    test('the reply’s dim line draws a dot per live note and the chip, each dot pressed as its note', () => {
+    test('the reply’s dim line draws a dot per live note and no count, each dot pressed as its note', () => {
         const { rows, view } = rowsWith('hover');
         const reply = rows.find((r) => r.id === 'r1');
         const pressed: string[] = [];
@@ -125,7 +122,7 @@ describe('his notes as dots in the dim line', () => {
             gpui.words.filter((w) => /^\d|note/.test(w)),
             pressed.sort(),
         ]).toEqual([
-            ['1', '3', '2 notes'],
+            ['1', '3'],
             ['note-dot:n1', 'note-dot:n3', 'react:icon'],
         ]);
     });

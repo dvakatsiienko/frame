@@ -1,4 +1,5 @@
-// his notes on a message as numbered dots and an «n notes» chip in its dim line (FRM-753 A): a dot opens its note's box.
+// his notes on a message as numbered dots in its dim line (FRM-753 A): a dot opens its note's box. no count beside
+// them: the dots already say how many (dima, 17 Dec).
 // they sit in the line, not beside the words: herdr hovers no TextView range and shows no tooltip in a list row
 // (herdr-app#598), and a press in a row is heard only through the line's own press door (herdr-app#894)
 
@@ -27,11 +28,8 @@ export const numberedNotes = (notes) =>
         .map((note, i) => ({ note, number: i + 1 }))
         .filter(({ note }) => !isEmpty(note));
 
-/** @param {number} count */
-export const notesWord = (count) => `${count} note${count === 1 ? '' : 's'}`;
-
 /**
- * the dots and the chip, none for a message with no live note; with no press door (the measured copy) they keep their room
+ * the dots, none for a message with no live note; with no press door (the measured copy) they keep their room
  * @param {Theme} t @param {string} rowId @param {readonly Note[]} notes @param {Pressing | null} pressing
  * @returns {import('gpui-kit').Element[]}
  */
@@ -57,19 +55,5 @@ export function noteDots(t, rowId, notes, pressing) {
             .child(String(number));
         return pressing ? pressing(dot, `${DOT_PRESS}${note.id}`) : dot;
     });
-    return [
-        h_flex().gap(3).items_center().children(dots),
-        div()
-            .id(`note-chip-${rowId}`)
-            .h(18)
-            .px(6)
-            .flex()
-            .items_center()
-            .rounded(9)
-            .border_1()
-            .border_color(t.border)
-            .text_size(11)
-            .text_color(t.muted)
-            .child(notesWord(live.length)),
-    ];
+    return [h_flex().gap(3).items_center().children(dots)];
 }
