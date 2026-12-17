@@ -150,4 +150,12 @@ PK-483:W86 (2026-12-17 17:23, dima): the research results are surprising, not pl
 PK-483:W87 (2026-12-17 17:23, dima): ❓ tell your impression of the updates: how could we move on from this state, given the research results?
 PK-483:W88 (2026-12-17 17:23, dima): my initial take: split frame more aggressively and move parts of it into bytes instead; for example the cli could move to bytes fully, and everything else possible, like scripts maybe; leave in frame only the essentials that should not move to bytes. think from that state.
 PK-483:W89 (2026-12-17 17:23, dima): I'm not a fan of the organization idea just to get Blacksmith's free tier: too much effort for too little gain.
+17:30 wish fold:
+PK-483:W90 (2026-12-17 17:28, dima): the cli can likely travel to bytes easily; the mods probably need some tricks, not so straightforward. either way, save these ideas for future thinking.
+PK-483:W91 (2026-12-17 17:28, dima): even if we decide to move, first probe whether the cc mods and the herdr mods can be moved into bytes at all; a good move either way, since I'd like everything coding in bytes and frame kept only for the meta threads, like clio, tilde and crow.
+PK-483:W92 (2026-12-17 17:28, dima): coders will be easier to share across folders, since they will mostly be born in bytes.
+17:34 wish fold (turbo → FRM-760 proposed 5; the mods probe → FRM-761, due 24 Dec):
+PK-483:W93 (2026-12-17 17:32, dima): a fresh history for frame is questionable: I want to keep my commit history and still have a backup option; to solve later.
+PK-483:W94 (2026-12-17 17:32, dima): maybe there are alternatives to Codeberg: I thought it a reliable one, but it has this private restriction, and it often fails with 500s, so look for better ones out there.
+PK-483:W95 (2026-12-17 17:32, dima): the turbo optimizations proposed elsewhere fold into the lane scope; it is a home folder story or milestone, right? ❓
 <!-- SECTION:NOTES:END -->
