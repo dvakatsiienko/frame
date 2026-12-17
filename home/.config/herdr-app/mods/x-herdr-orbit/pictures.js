@@ -74,17 +74,19 @@ export function askText(text, home) {
 
 /**
  * what the card draws for each file, from what the view found on disk: a picture's preview copy, `true` for a file
- * that exists, 'folder' for a folder, `false` for none; a file not looked at yet reads. a code span's draws only once it
- * is there
+ * that exists, 'folder' for a folder, 'gone' for one that was there and is not now, `false` for one never there, which
+ * draws nothing (FRM-753:W12); a file not looked at yet reads, but a code span's draws only once it is there
  * @param {Attachment[]} files @param {Map<string, unknown>} found
  * @returns {CardFile[]}
  */
 export function cardFiles(files, found) {
-    const drawn = files.filter((f) => !f.isSpan || found.get(f.path));
+    const drawn = files.filter((f) =>
+        f.isSpan ? found.get(f.path) : found.get(f.path) !== false,
+    );
     return drawn.map(({ isLink, isPicture, name, path }) => {
         const got = found.get(path);
         if (got === undefined) return { isLink, kind: 'reading', name, path };
-        if (got === false) return { isLink, kind: 'missing', name, path };
+        if (got === 'gone') return { isLink, kind: 'missing', name, path };
         if (got === 'folder') return { isLink, kind: 'folder', name, path };
         const copy = /** @type {{ thumb?: unknown }} */ (got);
         if (isPicture && typeof copy.thumb === 'string')

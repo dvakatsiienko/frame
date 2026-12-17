@@ -1,6 +1,7 @@
 // an orbit card's files, drawn (FRM-676) as T20 draws what a message carries: pictures on one row, two of them and
 // «+N» for the rest, files and links on the next; a picture previews from a copy under the app dir (image() reads only
-// there) and a click opens the chat's viewer, a file is a pill that opens it, a missing one struck through; the rules
+// there) and a click opens the chat's viewer, a file is a pill that opens it, one gone since struck through, one never
+// there none (FRM-753:W12); the rules
 // live in pictures.js
 
 import { mkdir, unlink } from 'fs/promises';
@@ -20,7 +21,7 @@ import {
     pressPicture,
     spanFiles,
 } from './pictures.js';
-import { filesListed, repoFilesArgs } from './span-files.js';
+import { filesListed, repoFilesArgs, spanPlace } from './span-files.js';
 import { tint } from './tint.js';
 
 const PREVIEW_DIR = 'data/x-herdr-orbit/previews';
@@ -231,8 +232,11 @@ export function createCardFiles(deps) {
         for (const [path, isPicture] of named) {
             const { isFolder = false, time } = times.get(path) ?? {};
             if (found.has(path) && seen.get(path) === time) continue;
+            // a file seen once and gone since keeps its pill, struck; one never there draws nothing
             const got = !time
-                ? false
+                ? found.get(path)
+                    ? 'gone'
+                    : false
                 : isFolder
                   ? 'folder'
                   : isPicture
@@ -427,7 +431,7 @@ export function createCardFiles(deps) {
     function openFile(path, cx) {
         cx.spawn(async (cx) => {
             if (await openPath(path, deps.audioApp(), exec)) return;
-            found.set(path, false);
+            found.set(path, 'gone');
             seen.delete(path);
             cx.notify();
         });
@@ -452,15 +456,14 @@ export function createCardFiles(deps) {
         });
     }
 
-    /** the code spans of an ask a file row opens, so they need no copy press @param {Asked} ask @param {string | null} [cwd] its thread's folder */
-    const openedSpans = (ask, cwd) =>
-        new Set(
-            spanFiles(ask, where(cwd))
-                .filter((f) => found.get(f.path))
-                .map((f) => f.span),
-        );
+    /**
+     * whether a code span names a file, found or not: its row opens it, and a name is never a copy press (FRM-753:W13)
+     * @param {string} span @param {string | null} [cwd] its thread's folder
+     */
+    const isFileSpan = (span, cwd) =>
+        spanPlace(span, home(), cwd ?? null) !== null;
 
-    return { look, openPicture, openedSpans, previewOf, view };
+    return { isFileSpan, look, openPicture, previewOf, view };
 }
 
 /* Types */

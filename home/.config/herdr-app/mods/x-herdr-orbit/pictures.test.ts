@@ -83,7 +83,7 @@ describe('what the card draws for each file', () => {
         WHERE,
     );
 
-    test('a found picture previews from its cut thumb, a found file is a pill, a missing one says so', () => {
+    test('a found picture previews from its cut thumb, a found file is a pill, one gone since says so', () => {
         const found = new Map<string, unknown>([
             [
                 '/tmp/a.png',
@@ -94,7 +94,7 @@ describe('what the card draws for each file', () => {
                 { rel: 'data/p/b.png', thumb: 'data/p/thumb-b.png' },
             ],
             ['/tmp/c.pdf', true],
-            ['/tmp/gone.md', false],
+            ['/tmp/gone.md', 'gone'],
         ]);
         expect(cardFiles(files, found)).toEqual([
             {
@@ -121,20 +121,19 @@ describe('what the card draws for each file', () => {
         ]);
     });
 
-    test('a link that names a missing file is «not found», never an error', () => {
+    test('a file never there draws nothing, a link to one included (FRM-753:W12)', () => {
         expect(
             cardFiles(
-                attachmentsOf(ask('look', '/tmp/nope.png'), WHERE),
-                new Map([['/tmp/nope.png', false]]),
+                attachmentsOf(
+                    ask('look at /tmp/gone.md', '/tmp/nope.png'),
+                    WHERE,
+                ),
+                new Map([
+                    ['/tmp/nope.png', false],
+                    ['/tmp/gone.md', false],
+                ]),
             ),
-        ).toEqual([
-            {
-                isLink: true,
-                kind: 'missing',
-                name: 'nope.png',
-                path: '/tmp/nope.png',
-            },
-        ]);
+        ).toEqual([]);
     });
 
     test('a file not looked at yet draws as reading', () => {

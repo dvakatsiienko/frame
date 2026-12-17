@@ -513,16 +513,23 @@ describe('a file in a code span opens', () => {
             expect(await doors(span, part)).toEqual({ copies: 0, rows: [row] });
         });
 
+        // FRM-753:W12, W13: a file's name that opens nothing is no button at all, never a press that copies the name
         test.each([
             ['a name several files have', 'twice.md'],
             [
                 'a name several files have, one in the thread’s folder',
                 'here-too.md',
             ],
+            ['a path to no file', `${repo}/rules/gone.md`],
+            ['a bare name no file has', 'made.txt'],
+        ])('%s has no copy press and no row', async (_what, span) => {
+            expect(await doors(span, part)).toEqual({ copies: 0, rows: [] });
+        });
+
+        test.each([
             ['a command', 'bun test rules/brief.md'],
             ['a command on a whole path', `cat ${repo}/rules/brief.md`],
             ['a word a folder shares', 'notes'],
-            ['a path to no file', `${repo}/rules/gone.md`],
         ])('%s has one copy press and no row', async (_what, span) => {
             expect(await doors(span, part)).toEqual({ copies: 1, rows: [] });
         });
@@ -788,12 +795,21 @@ describe('a file or link an ask names opens by the chat’s rule', () => {
         expect(at.opened).toEqual(opened);
     });
 
-    test('one gone since reads «not found», a link to none too', async () => {
+    test('a link to a file never there draws no row', async () => {
         symlinkSync(join(dir, 'gone.md'), join(dir, 'dangling.md'));
         const ask = linked(`${dir}/dangling.md`);
         await files.look([{ asks: [ask] }] as never);
+        expect(ids(drawn(ask)).map(String)).not.toContain('chip-s1:o9-0');
+    });
+
+    test('one gone since the look reads «not found», struck', async () => {
+        writeFileSync(join(dir, 'went.md'), '');
+        const ask = linked(`${dir}/went.md`);
+        await files.look([{ asks: [ask] }] as never);
+        unlinkSync(join(dir, 'went.md'));
+        await files.look([{ asks: [ask] }] as never);
         const chip = find(drawn(ask), 'chip-s1:o9-0');
-        expect(chip.kids).toEqual(['dangling.md']);
+        expect(chip.kids).toEqual(['went.md']);
         expect(chip.calls.has('line_through')).toBe(true);
         expect(chip.calls.get('tooltip')).toEqual(['not found']);
     });

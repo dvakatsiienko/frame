@@ -89,9 +89,9 @@ export function createOrbitView(deps) {
             cx.notify();
         });
     }
-    /** what in an ask he copies, each text once, in its order; a span its file row opens is none @param {Row} s @param {Ask} ask */
+    /** what in an ask he copies, each text once, in its order; a span that names a file is none @param {Row} s @param {Ask} ask */
     const copiesOf = (s, ask) => {
-        const opened = deps.files().openedSpans(ask, s.cwd);
+        const files = deps.files();
         return [
             ...new Set(
                 (ask.title
@@ -99,7 +99,11 @@ export function createOrbitView(deps) {
                     : [ask.text, ask.pick ?? '']
                 )
                     .flatMap(copyTexts)
-                    .filter((c) => c.kind === 'block' || !opened.has(c.text))
+                    .filter(
+                        (c) =>
+                            c.kind === 'block' ||
+                            !files.isFileSpan(c.text, s.cwd),
+                    )
                     .map((c) => c.text),
             ),
         ];
