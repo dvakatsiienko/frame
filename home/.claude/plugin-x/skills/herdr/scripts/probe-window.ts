@@ -64,7 +64,9 @@ its three parts:
      --shared plants its keys in the probe's shared store (a chat look: {"chat.look": {...}}), the launch's own
      keys on top
      lands each named chat-side mod from frame's source into ${PROBE_HOME}; --kit adds this kit's own probe mods
-     (probe-grow, probe-note-box, probe-aim, probe-triple), each logging under <home>/data/; reads his window's
+     (probe-grow, probe-note-box, probe-aim, probe-triple, probe-settings), each logging under <home>/data/; probe-settings
+     opens the chat's settings window on the page --shared names ({"probe.settings.page": "<id>"}), its layout
+     probe-settings/layout.json, so a shot needs no click; reads his window's
      status before and after, prints whether it kept its process; the new window takes the front by itself, so the
      app he had there gets it back at once, and «focus» says how often and for how long it was taken
   2. the clicks: click <x> <y> <left|right> [count] [--shot <file.png>], in the probe window's own points, or in that
