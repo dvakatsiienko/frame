@@ -60,7 +60,8 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - given the settings window open on any page, in the light or the dark appearance
   - then it matches T9 (`~/projects/studio/jobs/herdr/takes/project/r3-settings.dc.html`) in light and T22 (`r8-settings-dark.dc.html`) in dark: the aside's ground runs the full height under «settings», the picked page and the picked choice wear a 1.5 ring outside their fill, the group headings and rows sit at the board's heights
   - and `bun design:board-diff` on a probe-window shot pairs a heading and a row under 0.5 %; the head differs only by the logo, a nav item and a choice by up to 1 pt of glyph placement
-  - decision: the stepper follows T11 and T20, the newer boards; the itrout logo before «settings» is not drawn yet
+  - and the aside wears the itrout mark beside «settings» and the line trout over waves at its foot, facing left
+  - decision: the stepper follows T11 and T20, the newer boards
 - ✅ «font» on herdr's settings (⚙️ general, look) changes the font of the chat and every panel of ours (FRM-723:W28)
   - makes: `ui.font` in `~/.claude/shelf/herdr-settings/settings.json`, `Barlow` by default
   - given his settings window
