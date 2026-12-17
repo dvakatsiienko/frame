@@ -149,3 +149,13 @@ test('every description fits one line', () => {
         .filter((row) => (rowWords(row, {}).why ?? '').length > 80);
     expect(long.map((row) => row.key)).toEqual([]);
 });
+
+// FRM-762: a restyle of the window moves no row: its pages, groups and rows stay as they were
+test('the settings pages list their groups and rows as before the restyle', () => {
+    expect(
+        pages.map((p) => [
+            p.id,
+            p.groups.map((g) => [g.heading, g.rows.map((r) => r.key)]),
+        ]),
+    ).toMatchSnapshot();
+});

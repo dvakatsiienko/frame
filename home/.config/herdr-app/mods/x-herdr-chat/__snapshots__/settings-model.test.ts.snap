@@ -1,0 +1,140 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the settings pages list their groups and rows as before the restyle 1`] = `
+[
+  [
+    "general",
+    [
+      [
+        "look",
+        [
+          "ui.font",
+          "tabs.status",
+          "tabs.look",
+          "tabs.emoji",
+          "tabs.size",
+          "orbit.pin",
+        ],
+      ],
+      [
+        "opening files",
+        [
+          "chatter.pictures.cleanshot",
+          "chatter.audio.app",
+        ],
+      ],
+      [
+        "numbers",
+        [
+          "chatter.metalHud",
+          "fleetStats.skip",
+        ],
+      ],
+    ],
+  ],
+  [
+    "dock",
+    [
+      [
+        "meters",
+        [
+          "chatter.meters",
+          "chatter.meter.week.warn",
+        ],
+      ],
+      [
+        "magic send",
+        [
+          "chatter.send.holdDelay",
+          "chatter.send.holdPush",
+        ],
+      ],
+    ],
+  ],
+  [
+    "chatter",
+    [
+      [
+        "replies",
+        [
+          "chatter.showMore",
+        ],
+      ],
+      [
+        "🫟 reactions",
+        [
+          "react.🚄.label",
+          "react.👍.label",
+          "react.👎.label",
+          "react.✅.label",
+          "react.👀.label",
+          "react.🤔.label",
+          "react.🎉.label",
+          "react.fullPicker",
+        ],
+      ],
+    ],
+  ],
+  [
+    "cc",
+    [
+      [
+        "🐦‍🔥 second wind",
+        [
+          "stash.second-wind",
+          "stash.second-wind-auto",
+          "stash.wind.notice",
+          "stash.wind.must",
+          "stash.wind.text.notice",
+          "stash.wind.text.at",
+          "stash.wind.text.at.coordinator",
+          "stash.wind.text.propose",
+          "stash.wind.text.press",
+        ],
+      ],
+      [
+        "💨 afk",
+        [
+          "stash.afk.grace",
+          "stash.afk.ends",
+        ],
+      ],
+      [
+        "🔥 keep hot",
+        [
+          "stash.hot.hours",
+        ],
+      ],
+      [
+        "🪐 orbit",
+        [
+          "stash.orbit.text.tick",
+          "stash.orbit.text.plan-stale",
+          "stash.orbit.text.lane-stale",
+        ],
+      ],
+      [
+        "🪐 orbit cards",
+        [
+          "stash.orbit.look.emoji",
+          "orbit.look.color",
+          "stash.orbit.look.how",
+          "stash.orbit.test.emoji",
+          "orbit.test.color",
+          "stash.orbit.test.how",
+        ],
+      ],
+      [
+        "lanes",
+        [
+          "stash.park.after",
+        ],
+      ],
+    ],
+  ],
+  [
+    "keys",
+    [],
+  ],
+]
+`;

@@ -63,7 +63,7 @@ const HEAD_H = 57;
 const NAV_W = 220;
 const PAGE_X = 28;
 
-// the boards' hairlines and grounds are ink at an alpha: T9's in light, the dark board's (T22) a step softer in dark
+// the boards' hairlines and grounds are an ink at an alpha: T9's the theme's ink, T22's white, a step softer
 /** @type {Map<string, string>} */
 const DARK_ALPHA = new Map([
     ['09', '08'],
@@ -73,9 +73,11 @@ const DARK_ALPHA = new Map([
     ['2e', '2e'],
     ['4d', '4d'],
 ]);
-/** the theme's ink at a board's alpha @param {any} t @param {string} alpha two hex digits, the light board's */
+/** a board's ink at its alpha @param {any} t @param {string} alpha two hex digits, the light board's */
 const ink = (t, alpha) =>
-    tint(t.foreground, isDark(t) ? (DARK_ALPHA.get(alpha) ?? alpha) : alpha);
+    isDark(t)
+        ? tint('#ffffff', DARK_ALPHA.get(alpha) ?? alpha)
+        : tint(t.foreground, alpha);
 
 /** @typedef {import('./settings-model.js').Row} Row */
 /** @typedef {import('./settings-model.js').Page} Page */
@@ -670,7 +672,7 @@ export function control(t, w, r) {
                 .rounded(8)
                 .border_1()
                 .border_color(t.input)
-                .bg(t.background)
+                .bg(t.popover)
                 .text_size(TEXT.body)
                 .child(Input.new(word))
         );
@@ -683,7 +685,7 @@ export function control(t, w, r) {
             .rounded(6)
             .border_1()
             .border_color(t.input)
-            .bg(t.background)
+            .bg(t.popover)
             .text_size(TEXT.heading)
             .tooltip('one emoji; Enter keeps it, empty brings the default back')
             .child(Input.new(word));
