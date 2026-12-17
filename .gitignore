@@ -4,7 +4,6 @@ node_modules
 todo.md
 
 # Build artifacts
-home/.claude/mcp-x-cloud-chat/dist
 home/.claude/sline/bin
 x/go/bin
 home/.claude/sline/sline

@@ -9,7 +9,7 @@
     {
       "name": "x-cloud-chat",
       "source": "./home/.claude/plugin-x-cloud-chat",
-      "description": "Dima's skills curated for cloud-chat / claude desktop — handoff, notes, research, the code guides, cmt, the mac doors, helpers and naming"
+      "description": "Dima's skills curated for cloud-chat / claude desktop — notes, research, the code guides, cmt, the mac doors, helpers and naming"
     }
   ]
 }

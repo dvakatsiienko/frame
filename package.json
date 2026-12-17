@@ -59,7 +59,6 @@
         "jev:test": "./script/op-run.sh bun ./script/jev-test.ts",
         "jev:vet": "bun ./script/jev-vet.ts",
         "macos:setup": "bun ./script/macos-setup.ts",
-        "mcp:build": "bun run --filter mcp-x-cloud-chat build",
         "cloud-chat:plugin-sync": "bun ./script/cloud-chat-plugin-sync.ts",
         "mods:live": "node ./home/.claude/plugin-x/mods/live.ts",
         "mods:set": "node ./home/.claude/plugin-x/mods/set.ts",
@@ -158,10 +157,6 @@
         }
     },
     "packageManager": "bun@1.4.5",
-    "workspaces": [
-        "home/.claude/mcp-x-cloud-chat",
-        "logos",
-        "import/raycast/extensions/x-ray"
-    ],
+    "workspaces": ["logos", "import/raycast/extensions/x-ray"],
     "trustedDependencies": ["esbuild", "lefthook"]
 }
