@@ -70,6 +70,12 @@ func TestMain(m *testing.M) {
 	_ = os.Setenv("TMPDIR", dir)
 	// no child reads or writes dima's real ~/.local/state/x — a stats run there would trash real days
 	_ = os.Setenv("X_STATE", filepath.Join(dir, "state"))
+	// an empty session registry: x reads no registry it is not given as nobody's, and keeps every tree
+	sessions := filepath.Join(dir, "sessions")
+	if err := os.Mkdir(sessions, 0o755); err != nil {
+		panic(err)
+	}
+	_ = os.Setenv("X_SESSIONS", sessions)
 	// the child carries this test binary's own tags, so `go test -tags nostacks` tests a binary without the add-on
 	tags := "xpanic"
 	if info, ok := debug.ReadBuildInfo(); ok {

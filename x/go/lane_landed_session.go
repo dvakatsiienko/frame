@@ -18,11 +18,11 @@ import (
 
 // the session registry names each session's pid; a file left by a dead pid says nothing, and the registry's cwd may be
 // where the session started, so the process's own cwd says where it sits. the session sitting in tree, named, or "";
-// a registry or a row that does not read is unread, a stay reason, since what cannot be read says nothing (FRM-729 F)
+// no registry known, or a registry or a row that does not read, is unread, a stay reason, since what cannot be read says nothing (FRM-729 F)
 func liveSessionIn(tree string) (who, unread string) {
 	dir := sessionsDir()
 	if dir == "" {
-		return "", ""
+		return "", "no session registry is known"
 	}
 	if _, err := os.ReadDir(dir); err != nil {
 		return "", "the session registry did not read"

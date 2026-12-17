@@ -228,6 +228,7 @@ func TestDecampSweepKeepsTreesWhenTheSessionRegistryDoesNotRead(t *testing.T) {
 		name, why string
 		sessions  func(t *testing.T) string
 	}{
+		{"no registry known", "no session registry is known", func(t *testing.T) string { return "" }},
 		{"a missing registry", "the session registry did not read", func(t *testing.T) string { return filepath.Join(t.TempDir(), "gone") }},
 		{"a row that does not parse", "the session file 2.json did not read", func(t *testing.T) string {
 			dir := t.TempDir()
