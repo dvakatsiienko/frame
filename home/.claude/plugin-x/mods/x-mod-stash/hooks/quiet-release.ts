@@ -122,17 +122,27 @@ async function quietDue($: EngineInterface) {
 // dima's board never
 async function rideMsOf($: EngineInterface, waitMs: number, held: QuietPing[]) {
     const kindsOff = await quietKindsOff($);
+    const now = await $.clock.now();
     const onBoard = new Set<QuietPing>();
     const still = new Set<QuietPing>();
+    // one registry read a sender, and only for a line past the wait the net could push
+    const isStill = new Map<string, boolean>();
     for (const p of held) {
         if (p.tag === 'done' && (await isOnHisBoard($, p.from, p.at, p.text)))
             onBoard.add(p);
         else if (
+            !p.isPushed &&
+            now - p.at >= waitMs &&
             !kindsOff.includes(p.tag ?? '') &&
-            !isAck(p.text) &&
-            (await isLaneStill($, p.from))
-        )
-            still.add(p);
+            !isAck(p.text)
+        ) {
+            if (!isStill.has(p.from))
+                isStill.set(
+                    p.from,
+                    await isLaneStill($, p.from).catch(() => false),
+                );
+            if (isStill.get(p.from)) still.add(p);
+        }
     }
     return (p: QuietPing) => {
         if (p.isPushed || onBoard.has(p)) return undefined;

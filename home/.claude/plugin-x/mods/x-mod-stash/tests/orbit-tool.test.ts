@@ -1167,3 +1167,27 @@ test('a follow naming a picture with no folder is refused', async ($, on) => {
     });
     expect((r as { deny?: string }).deny).toMatch(/orbit follow: «1138/);
 });
+
+for (const body of [
+    'the shot: /Users/dima/Desktop/screenshots/CleanShot 2026-12-17 at 11.38.02.png',
+    'in obsidian: obsidian://open?vault=v&file=pics%2Fshot.png',
+    'served: https://example.com/a/shot.png?f=leap.png',
+])
+    test(`a picture by its full path or url passes: ${body.slice(0, 30)}`, async ($, on) => {
+        world(on);
+        await start($);
+        const r = await orbit($, { asks: [{ ...TITLED, body }], op: 'add' });
+        expect((r as { deny?: string }).deny).toBeUndefined();
+    });
+
+test('a bare picture name a file beside the session root answers passes', async ($, on) => {
+    world(on);
+    on('session.root', () => ({ value: '/repo' }));
+    on('fs.exists', (_$, e) => ({ value: e.path === '/repo/leap.png' }));
+    await start($);
+    const r = await orbit($, {
+        asks: [{ ...TITLED, body: 'the leap: leap.png' }],
+        op: 'add',
+    });
+    expect((r as { deny?: string }).deny).toBeUndefined();
+});

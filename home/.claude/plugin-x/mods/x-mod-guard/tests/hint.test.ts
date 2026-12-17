@@ -319,6 +319,10 @@ for (const typed of [
     'git stash pop',
     'git stash apply',
     'git stash push -- a.ts',
+    'git stash push -m wip a.ts',
+    'git stash -- a.ts',
+    'git stash push --staged',
+    'git stash -p',
 ] as const)
     test(`${typed} in a shared checkout runs with no stash hint`, async ($, on) => {
         const w = stashWorld(on);
@@ -331,5 +335,9 @@ test('a stash beside a session in its own worktree runs with no stash hint', asy
 });
 test('a stash beside a dead session record runs with no stash hint', async ($, on) => {
     stashWorld(on, { isAlive: false });
+    expect(stashHint((await bash($, 'git stash')).context)).toEqual([]);
+});
+test('a stash beside a session outside the checkout runs with no stash hint', async ($, on) => {
+    stashWorld(on, { cwd: '/elsewhere' });
     expect(stashHint((await bash($, 'git stash')).context)).toEqual([]);
 });

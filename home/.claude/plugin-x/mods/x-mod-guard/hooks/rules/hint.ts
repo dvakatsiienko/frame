@@ -236,16 +236,27 @@ const STASH_OPS = new Set([
     'show',
     'store',
 ]);
-// a `git stash` that sets the whole tree aside: bare, `push` or `save`, flags allowed; a push with a pathspec takes only
-// those paths
+// the stash flags that take the next word, and the ones that set only part of the tree aside
+const STASH_VALUED = new Set(['-m', '--message', '--pathspec-from-file']);
+const STASH_PART = new Set(['--staged', '-S', '--patch', '-p', '--']);
+// a `git stash` that sets the whole tree aside: bare, `push` or `save`, flags allowed; a pathspec, `--staged` or
+// `--patch` takes only part
 function isStashSet(c: Command) {
     if (c.name !== 'git') return false;
     const { sub, subArgs } = gitParts(c.args);
     if (sub !== 'stash') return false;
-    const first = subArgs.find((w) => !isFlag(w.text))?.text ?? '';
-    const op = STASH_OPS.has(first) ? first : '';
-    if (op === 'save' || op === '') return true;
-    return op === 'push' && !subArgs.some((w) => w.text === '--');
+    const words: string[] = [];
+    for (let i = 0; i < subArgs.length; i++) {
+        const t = subArgs[i]?.text ?? '';
+        if (STASH_PART.has(t)) return false;
+        if (STASH_VALUED.has(t)) i++;
+        else if (!isFlag(t)) words.push(t);
+    }
+    const [op = '', ...rest] = STASH_OPS.has(words[0] ?? '')
+        ? words
+        : ['', ...words];
+    if (op === 'save') return true;
+    return (op === '' || op === 'push') && !rest.length;
 }
 // the dirs a command's whole-tree stashes act in, for the shared-checkout lookup
 export function stashDirs(command: string, cwd: string, ctx: Context) {

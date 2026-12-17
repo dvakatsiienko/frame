@@ -342,24 +342,77 @@ export function isNeedingClio(text: string, from = '') {
         DIMA_RELAY.test(own)
     );
 }
-// lane work by its words, never by its tag (FRM-729:W22): a member's round verdict, the 11:27 stall's [answer]
+// lane work by its words, never by its tag (FRM-729:W22): a member's round verdict, the 11:27 stall's [answer]; its sha
+// often sits in a code span, so the span stays
 const ROUND_VERDICT =
-    /\bround \d+\b[^\n]{0,60}?\bon [0-9a-f]{7,40}\b|\b(?:clean|refuted|not[- ]checkable)\b[^\n]{0,30}?\b(?:on|at) [0-9a-f]{7,40}\b/iu;
-// a coordinator asking clio for a move only she makes, the 11:15 stall's summon
-const CLIO_MOVE = /\b(?:re-?summon|summon|close|merge)\b/iu;
-// a short reply that only acknowledges wakes nobody, so two coordinators never wake each other in a loop
+    /\bround[- ]\d+\b[^\n]{0,60}?\b(?:on|at) `?[0-9a-f]{7,40}\b|\b(?:clean|refuted|not[- ]checkable)\b[^\n]{0,30}?\b(?:on|at) `?[0-9a-f]{7,40}\b/iu;
+// a coordinator asking clio for a move only she makes, the 11:15 stall's summon: an ask's shape, never the word alone
+const CLIO_MOVE =
+    /\b(?:please|ready to|can you|could you|time to|go ahead and)\b[^.\n]{0,40}?\b(?:re-?summon|summon|close|merge)\b|\b(?:re-?summon|summon|close|merge)\b[^.\n]{0,60}\?/iu;
+// a reply that only acknowledges wakes nobody, so two coordinators never wake each other in a loop: every word an ack
+// word, so «ok, go ahead with slice C» is a go
+const ACK_WORDS: ReadonlySet<string> = new Set([
+    'ok',
+    'okay',
+    'k',
+    'thanks',
+    'thank',
+    'you',
+    'thx',
+    'ty',
+    'got',
+    'it',
+    'noted',
+    'ack',
+    'acknowledged',
+    'roger',
+    'seen',
+    'will',
+    'do',
+    'on',
+    'sounds',
+    'good',
+    'great',
+    'understood',
+    'standing',
+    'by',
+    'agreed',
+    'copy',
+    'cool',
+    'sure',
+    'yes',
+    'yep',
+    'perfect',
+    'nice',
+    'all',
+    'clear',
+    'fine',
+    '👍',
+    '✅',
+    '👀',
+    '👌',
+    '🙏',
+]);
 const ACK_HEAD =
-    /^\s*(?:\[\w+\][ \t]*)?(?:[\p{L}\p{Extended_Pictographic} ]{1,24}:[ \t]*)?(?:ok(?:ay)?|thanks?|thank you|got it|noted|ack(?:nowledged)?|roger|seen|will do|on it|sounds good|👍|✅|👀)(?=$|[\s,.!:;—-])/iu;
+    /^\s*(?:\[\w+\][ \t]*)?(?:[\p{L}\p{Extended_Pictographic} ]{1,24}:[ \t]*)?/u;
 export const isAck = (text: string) => {
     const own = ownWords(text).trim();
+    if (own.includes('?')) return false;
+    const words = own
+        .replace(ACK_HEAD, '')
+        .toLowerCase()
+        .split(/[\s,.!:;—-]+/u)
+        .filter(Boolean);
     return (
-        ACK_HEAD.test(own) &&
-        !own.includes('?') &&
-        own.split(/\s+/u).length <= 12
+        words.length > 0 &&
+        words.length <= 12 &&
+        words.every((w) => ACK_WORDS.has(w))
     );
 };
+const spannedWords = (text: string) =>
+    text.replace(FENCE, '').replace(QUOTED, '');
 export const isRoundVerdict = (text: string) =>
-    !isAck(text) && ROUND_VERDICT.test(ownWords(text));
+    !isAck(text) && ROUND_VERDICT.test(spannedWords(text));
 export const isClioMove = (text: string) =>
     !isAck(text) && CLIO_MOVE.test(ownWords(text));
 // how long a held line waits before it is pushed (FRM-727, FRM-748): a line that needs clio rides the [answer] row's short

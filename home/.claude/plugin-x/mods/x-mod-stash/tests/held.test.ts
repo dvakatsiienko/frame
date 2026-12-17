@@ -14,6 +14,7 @@ import {
     world,
 } from './quiet-helpers.ts';
 import { expect, test } from './shared-boot.ts';
+import { THREADS_FILE, recordOf, threadsFile } from './threads.ts';
 
 test("clio cd'd out of ~/frame/_clio still holds an untagged ping", async ($, on) => {
     const w = world(on, { cwd: '/home/frame/home/.claude/plugin-x/mods' });
@@ -583,4 +584,50 @@ test('a member [ask] to a parked tilde starts its turn at once', async ($, on) =
     await start($);
     await ping($, '[ask] lane-plan ready to greenlight', LANE_SENSE);
     expect(w.queued).toHaveLength(1);
+});
+
+test("clio's go that opens with «ok» still wakes a parked tilde at once", async ($, on) => {
+    const w = atTilde(on);
+    await start($);
+    await ping($, 'ok, go ahead with slice C', '🦉 clio');
+    expect(w.queued).toHaveLength(1);
+});
+
+test('a verdict with its sha in a code span wakes a parked tilde at once', async ($, on) => {
+    const w = atTilde(on);
+    await start($);
+    await ping($, '[answer] round 3 on `c7de955b`: clean', LANE_SENSE);
+    expect(w.queued).toHaveLength(1);
+});
+
+test("tilde's line naming «close» with no ask in it waits at clio", async ($, on) => {
+    const w = atClio(on);
+    await start($);
+    await ping($, '[progress] codie is close to clean on slice B', LANE_TILDE);
+    expect(w.queued).toHaveLength(0);
+});
+
+test("a tilde-run member's verdict reaching main clio waits: tilde moves the lane", async ($, on) => {
+    const w = world(on, {
+        files: {
+            ...laneFiles,
+            [THREADS_FILE]: threadsFile([
+                {
+                    pid: 4242,
+                    sessionId: 'q1q1q1q1-clio',
+                    ...recordOf('🦉 clio'),
+                },
+                { coordinator: 'tilde', pid: 902, sessionId: '902-sid' },
+                { pid: 903, sessionId: '903-sid', ...recordOf(LANE_TILDE) },
+            ]),
+        },
+        peers: [
+            lanePeer(LANE_CODIE, 901, 'busy'),
+            lanePeer(LANE_SENSE, 902),
+            lanePeer(LANE_TILDE, 903),
+        ],
+    });
+    await start($);
+    await ping($, '[answer] round 2 on fb5ac5a5: clean', LANE_SENSE);
+    expect(w.queued).toHaveLength(0);
 });

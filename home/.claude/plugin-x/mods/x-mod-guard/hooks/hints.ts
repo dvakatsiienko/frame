@@ -91,8 +91,12 @@ async function sharedCheckouts(
     for (const dir of dirs) {
         const top = await topOf($, tops, dir);
         if (!top) continue;
+        // only a cwd inside the checkout is asked of git, which tells a worktree nested in it apart
         for (const other of others)
-            if ((await topOf($, tops, other)) === top) {
+            if (
+                (other === top || other.startsWith(`${top}/`)) &&
+                (await topOf($, tops, other)) === top
+            ) {
                 shared.add(dir);
                 break;
             }
@@ -103,7 +107,7 @@ async function sharedCheckouts(
 async function otherCwds($: EngineInterface, dir: string) {
     const me = await $.session.id().catch(() => '');
     const byPid = new Map<number, string>();
-    for (const f of await $.fs.list(dir).catch(() => [])) {
+    for (const f of (await $.fs.list(dir).catch(() => [])).slice(0, 64)) {
         if (!f.name.endsWith('.json')) continue;
         const row = await $.fs
             .read(`${dir}/${f.name}`)

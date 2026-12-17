@@ -127,11 +127,11 @@ a held line's sender and every member of the sender's running lanes not busy in 
 _Avoid_: dead lane, hung lane, all-parked
 
 **Lane work**:
-a line that moves a lane whatever its tag: a member's round verdict to its coordinator, tilde's summon, close or merge ask to main clio; it pushes at once, logged `why: lane` (FRM-729:W22).
+a line that moves a lane whatever its tag: a member's round verdict to its own coordinator, tilde asking main clio to summon, close or merge; it pushes at once, logged `why: lane` (FRM-729:W22).
 _Avoid_: verdict tag, lane ping
 
 **Ack**:
-a short reply that only acknowledges («ok», «thanks», «noted», no question, 12 words or fewer); it wakes nobody, a clio's line to tilde included.
+a short reply whose every word acknowledges («ok», «thanks», «noted», «understood», no question, 12 words or fewer); it wakes nobody, a clio's line to tilde included.
 _Avoid_: ok line, bare reply
 
 **Herdr join**:

@@ -72,18 +72,19 @@ export async function quietWhy(
         (!isAck(body) && (await isFromLead($, from)) ? 'lead' : undefined);
     return why;
 }
-// lane work by its words (FRM-729:W22): a lane member's round verdict to its coordinator, whatever its tag, and tilde's
-// summon or close ask to main clio
+// lane work by its words (FRM-729:W22): a lane member's round verdict to its own coordinator, whatever its tag, and
+// tilde's summon or close ask to main clio
 async function isLaneWork($: EngineInterface, from: string, body: string) {
-    if (isRoundVerdict(body) && (await isOnLane($, from))) return true;
-    if (!isClioMove(body) || (await selfRecord($))?.role !== MAIN_ROLE)
-        return false;
+    const self = (await selfRecord($))?.role;
     const sid = memberOf(await registry($), from)?.base.sid;
+    const sender = sid
+        ? (await threadRecords($)).find((t) => t.sessionId === sid)
+        : undefined;
+    if (isRoundVerdict(body) && (await isOnLane($, from)))
+        // a tilde-run member's verdict reaching main clio is a copy: tilde moves the lane
+        return !(self === MAIN_ROLE && sender?.coordinator === TILDE_ROLE);
     return (
-        sid !== undefined &&
-        (await threadRecords($)).some(
-            (t) => t.sessionId === sid && t.role === TILDE_ROLE,
-        )
+        isClioMove(body) && self === MAIN_ROLE && sender?.role === TILDE_ROLE
     );
 }
 // tilde's own clio, main or a wing, always wakes it: two untagged gos held at tilde parked its lane (15 Dec, dima's o3)
