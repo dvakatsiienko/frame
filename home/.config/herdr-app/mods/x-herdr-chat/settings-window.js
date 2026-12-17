@@ -58,7 +58,8 @@ const TEXT = {
 const CARD_MAX_H = 852;
 // how often an open window looks at the second wind lines in force
 const WIND_LOOK_MS = 2000;
-const HEAD_H = 56;
+// the board's head: 56 of row and its 1 px hairline
+const HEAD_H = 57;
 const NAV_W = 220;
 const PAGE_X = 28;
 
@@ -429,9 +430,6 @@ function head(t, w, page) {
         .w_full()
         .h(HEAD_H)
         .flex_none()
-        .items_center()
-        .border_b(1)
-        .border_color(ink(t, '1f'))
         .child(
             h_flex()
                 .w(NAV_W)
@@ -439,84 +437,108 @@ function head(t, w, page) {
                 .flex_none()
                 .items_center()
                 .px(16)
+                .bg(ink(t, '09'))
                 .border_r(1)
                 .border_color(ink(t, '1f'))
                 .child(word('settings')),
         )
-        .child(div().flex_1().min_w(0).px(PAGE_X).child(word(page.title)))
         .child(
-            hinted(
-                t,
-                'chat-settings-close-hint',
-                div()
-                    .id('chat-settings-close')
-                    .size(28)
-                    .mr(16)
-                    .flex_none()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded(6)
-                    .text_color(t.muted)
-                    .cursor_pointer()
-                    .hover((/** @type {any} */ x) =>
-                        x.bg(t.hover).text_color(t.foreground),
-                    )
-                    .on_click(() => w.close())
-                    .child(svg(ICONS.close).size(15)),
-                ['close', ['esc']],
-            ),
+            h_flex()
+                .flex_1()
+                .min_w(0)
+                .h_full()
+                .items_center()
+                .border_b(1)
+                .border_color(ink(t, '1f'))
+                .child(
+                    div().flex_1().min_w(0).px(PAGE_X).child(word(page.title)),
+                )
+                .child(
+                    hinted(
+                        t,
+                        'chat-settings-close-hint',
+                        div()
+                            .id('chat-settings-close')
+                            .size(28)
+                            .mr(16)
+                            .flex_none()
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .rounded(6)
+                            .text_color(t.muted)
+                            .cursor_pointer()
+                            .hover((/** @type {any} */ x) =>
+                                x.bg(t.hover).text_color(t.foreground),
+                            )
+                            .on_click(() => w.close())
+                            .child(svg(ICONS.close).size(15)),
+                        ['close', ['esc']],
+                    ),
+                ),
         );
 }
 
 /** @param {any} t @param {WindowState} w @param {string} at */
 function nav(t, w, at) {
-    return v_flex()
-        .flex_none()
-        .w(NAV_W)
-        .h_full()
-        .px(10)
-        .pt(10)
-        .pb(14)
-        .gap(4)
-        .bg(ink(t, '09'))
-        .border_r(1)
-        .border_color(ink(t, '1f'))
-        .children(
-            pages.map((p) => {
-                const isOn = p.id === at;
-                return h_flex()
-                    .id(`chat-settings-nav-${p.id}`)
-                    .h(32)
-                    .gap(10)
-                    .px(10)
-                    .flex_none()
-                    .items_center()
-                    .rounded(8)
-                    .border(1.5)
-                    .border_color(isOn ? t.foreground : '#00000000')
-                    .bg(isOn ? t.popover : '#00000000')
-                    .when(!isOn, (/** @type {any} */ el) =>
-                        el
-                            .cursor_pointer()
-                            .hover((/** @type {any} */ x) => x.bg(t.hover)),
-                    )
-                    .on_click((/** @type {any} */ _e, /** @type {any} */ cx) =>
-                        w.pickPage(p.id, cx),
-                    )
-                    .child(div().w(16).flex_none().text_size(15).child(p.icon))
-                    .child(
-                        div()
-                            .flex_1()
-                            .text_size(14)
-                            .text_color(isOn ? t.foreground : t.muted)
-                            .when(isOn, (/** @type {any} */ el) =>
-                                el.font_semibold(),
-                            )
-                            .child(p.title),
-                    );
-            }),
-        );
+    return (
+        v_flex()
+            .flex_none()
+            .w(NAV_W)
+            .h_full()
+            // each item carries a 1.5 ring outside its 32 px fill, as the board's box-shadow: the padding and gap give it back
+            .px(8.5)
+            .pt(1.5)
+            .pb(14)
+            .gap(1)
+            .bg(ink(t, '09'))
+            .border_r(1)
+            .border_color(ink(t, '1f'))
+            .children(
+                pages.map((p) => {
+                    const isOn = p.id === at;
+                    return h_flex()
+                        .id(`chat-settings-nav-${p.id}`)
+                        .h(35)
+                        .gap(10)
+                        .px(10)
+                        .flex_none()
+                        .items_center()
+                        .rounded(9.5)
+                        .border(1.5)
+                        .border_color(isOn ? t.foreground : '#00000000')
+                        .bg(isOn ? t.popover : '#00000000')
+                        .when(!isOn, (/** @type {any} */ el) =>
+                            el
+                                .cursor_pointer()
+                                .hover((/** @type {any} */ x) => x.bg(t.hover)),
+                        )
+                        .on_click(
+                            (/** @type {any} */ _e, /** @type {any} */ cx) =>
+                                w.pickPage(p.id, cx),
+                        )
+                        .child(
+                            // the board's 15 px emoji draws 14 wide in a 19 advance; herdr draws emoji larger, so 11.3 matches its glyph
+                            div()
+                                .w(19)
+                                .flex_none()
+                                .text_size(11.3)
+                                .child(p.icon),
+                        )
+                        .child(
+                            div()
+                                .flex_1()
+                                .text_size(14)
+                                .line_height('17px')
+                                .text_color(isOn ? t.foreground : t.muted)
+                                .when(isOn, (/** @type {any} */ el) =>
+                                    el.font_semibold(),
+                                )
+                                .child(p.title),
+                        );
+                }),
+            )
+    );
 }
 
 /** @param {any} t @param {WindowState} w @param {Page} page */
@@ -550,6 +572,7 @@ const heading = (t, text, isFirst = false) =>
         .pt(isFirst ? 22 : 26)
         .pb(2)
         .text_size(TEXT.heading)
+        .line_height('19px')
         .font_semibold()
         .text_color(t.foreground)
         .child(text);
@@ -569,7 +592,7 @@ function row(t, w, r) {
             .py(12)
             // a set min height drops the row's own content floor: without flex_none the list shrinks long rows into each other
             .flex_none()
-            .min_h(64)
+            .min_h(65)
             .justify_center()
             .border_b(1)
             .border_color(ink(t, '1f'))
@@ -586,6 +609,7 @@ function row(t, w, r) {
                             .child(
                                 div()
                                     .text_size(14)
+                                    .line_height('17px')
                                     .font_medium()
                                     .text_color(t.foreground)
                                     .child(words.title),
@@ -695,11 +719,12 @@ export function control(t, w, r) {
     }
     if (c.kind === 'choice')
         // shepherdr's segmented control: each option as wide as its words, the picked one lifted
+        // each option's 1.5 ring sits outside its 26 px fill, as the board's box-shadow: the padding and gap give it back
         return h_flex()
             .h(32)
             .flex_none()
-            .p(3)
-            .gap(4)
+            .p(1.5)
+            .gap(1)
             .rounded(9)
             .bg(ink(t, '12'))
             .children(
@@ -712,7 +737,7 @@ export function control(t, w, r) {
                         .flex_none()
                         .items_center()
                         .justify_center()
-                        .rounded(6)
+                        .rounded(7.5)
                         .border(1.5)
                         .whitespace_nowrap()
                         .text_size(TEXT.body)
