@@ -7,8 +7,8 @@
   "description": "dima's frame marketplace — the x plugin, synced from the repo",
   "plugins": [
     {
-      "name": "x-duet",
-      "source": "./home/.claude/plugin-x-duet",
+      "name": "x-plugin-duet",
+      "source": "./home/.claude/x-plugin-duet",
       "description": "Dima's skills curated for Duet — notes, research, the code guides, cmt, the mac doors, helpers and naming"
     }
   ]

@@ -1,4 +1,4 @@
-// the repo's plugin-x-duet against the copy the desktop app installed, by sha256 per file (symlinks followed);
+// the repo's x-plugin-duet against the copy the desktop app installed, by sha256 per file (symlinks followed);
 // a «Refresh plugin» never pressed left the desktop 4 days behind (FRM-719). exit 1 on drift or no installed copy
 import { createHash } from 'node:crypto';
 import { globSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { parse } from 'yaml';
 
-const PLUGIN = 'x-duet';
+const PLUGIN = 'x-plugin-duet';
 const RPM_MANIFESTS =
     'Library/Application Support/Claude/local-agent-mode-sessions/*/*/rpm/manifest.json';
 
@@ -15,7 +15,7 @@ const { values } = parseArgs({
     options: { installed: { type: 'string' }, repo: { type: 'string' } },
 });
 const repo =
-    values.repo ?? join(import.meta.dirname, '../home/.claude/plugin-x-duet');
+    values.repo ?? join(import.meta.dirname, '../home/.claude/x-plugin-duet');
 const installed = values.installed ?? installedCopy();
 
 if (!installed) {
