@@ -10,7 +10,7 @@ import {
     h_flex,
     v_flex,
 } from 'gpui-base';
-import { div, svg } from 'gpui-kit';
+import { div, image, svg } from 'gpui-kit';
 import { closeOverlay, notify, theme, watchFolder } from 'herdr';
 
 import { hinted } from './hint.js';
@@ -439,9 +439,15 @@ function head(t, w, page) {
                 .flex_none()
                 .items_center()
                 .px(16)
+                .gap(10)
                 .bg(ink(t, '09'))
                 .border_r(1)
                 .border_color(ink(t, '1f'))
+                .child(
+                    image('mods/x-herdr-chat/settings-mark.svg')
+                        .size(22)
+                        .flex_none(),
+                )
                 .child(word('settings')),
         )
         .child(
@@ -539,6 +545,20 @@ function nav(t, w, at) {
                                 .child(p.title),
                         );
                 }),
+            )
+            // T9's and T22's foot: orbit's line trout over its waves, facing left as the boards draw it, 168 wide in ink at 26 %
+            .child(
+                div()
+                    .mt_auto()
+                    .flex()
+                    .justify_center()
+                    .child(
+                        svg('mods/x-herdr-chat/settings-trout.svg')
+                            .w(168)
+                            .h(120)
+                            .text_color(t.foreground)
+                            .opacity(0.26),
+                    ),
             )
     );
 }
@@ -664,7 +684,7 @@ export function control(t, w, r) {
                 .w(240)
                 // the board's 30 for one line; a long text grows the box, never spills over the rows under it
                 .min_h(30)
-                .py(4)
+                .py(3)
                 .px(10)
                 .flex()
                 .flex_col()

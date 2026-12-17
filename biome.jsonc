@@ -14,6 +14,7 @@
       "!home/.claude/sline/showcase/sline.svg", // rendered by render-svg.ts, never hand-edited
       "!brand", // generated avatar and brand art (svg + png), never hand-formatted
       "!home/.config/herdr-app/mods/x-herdr-orbit/empty-trout.svg", // T10's line trout over waves, the designer's art as drawn
+      "!home/.config/herdr-app/mods/x-herdr-chat/settings-*.svg", // T9's itrout mark and its line trout facing left, the designer's art as drawn
       "!home/.config/herdr-app/mods/x-herdr-orbit/leap-*.svg", // the leaping trout's pictures, the designer's art as drawn
       "!home/.config/herdr-app/mods/x-herdr-chat/jellyfish.svg", // T8's pace mark, the designer's art as drawn
       "!home/.config/herdr-app/mods/x-herdr-chat/opening-*.svg", // T10's salmon run, day and night, the designer's art as drawn
