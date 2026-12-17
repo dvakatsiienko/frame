@@ -21,6 +21,14 @@ if ! has_space; then
   has_space || herdr-app do space.new --name frame --folder ~/frame >/dev/null
   has_space || { echo "clio-start: herdr opened no space in time; open one in herdr, or start clio in this terminal (smn c t)" >&2; exit 1; }
 fi
+# a live thread of this name takes the focus, never a second start; one with no tab gets its tab back
+T=$(hc ls --json | jq -r --arg s "$short" '[.terminals[] | select(.name == $s and .state == "live")][0].address // empty')
+if [[ -n $T ]]; then
+  bun "$HOME/frame/home/.claude/plugin-x/skills/herdr/scripts/thread-tab.ts" "$T" "$name" >/dev/null
+  herdr-app do pane.focus "$(jq -nc --arg t "$T" '{terminal: $t}')" >/dev/null
+  echo "$name already runs as $T: focused"
+  exit 0
+fi
 line="hc run --bg --no-parent --keep --cwd $HOME/frame/_clio -- env HERDR_RESUME_FLAGS='' claude -n ${(qq)name}"
 (( $#first )) && line+=" ${(qq)first[1]}"
 line+=' --remote-control'
