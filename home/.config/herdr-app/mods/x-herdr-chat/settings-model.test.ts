@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
+import { AFK_ENDS, needsAfkTypedPress } from './afk-typed.js';
 import { orbitNoteDefaults, pages, rowWords } from './settings-model.js';
 import { settingsText } from './settings-store.js';
 
@@ -87,6 +88,19 @@ test('the 🔥 keep hot default lands in the shelf file x-mod-stash reads', () =
     expect([row.default, JSON.parse(text).rows['stash.hot.hours']]).toEqual([
         5, 8,
     ]);
+});
+
+test('«AFK ends» sits under «AFK grace», on send by default; only its first-letter option writes a press (FRM-755)', () => {
+    const rows = pages.flatMap((p) => p.groups.flatMap((g) => g.rows));
+    const at = rows.findIndex((r) => r.key === AFK_ENDS);
+    const row = rows[at];
+    const afk = { at: 1, on: true };
+    const control = row.control as { options: { value: string }[] };
+    expect([
+        rows[at - 1].key,
+        needsAfkTypedPress(row.default, afk, null),
+        control.options.map((o) => needsAfkTypedPress(o.value, afk, null)),
+    ]).toEqual(['stash.afk.grace', false, [false, true]]);
 });
 
 // FRM-654 B: a look card and a test card, each its emoji, its colour and how a thread writes one
