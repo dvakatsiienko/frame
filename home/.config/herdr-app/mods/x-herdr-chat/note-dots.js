@@ -5,7 +5,7 @@
 import { h_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
 
-import { toneColor } from './note-marks.js';
+import { markColor } from './note-marks.js';
 import { isEmpty, toneOf } from './note-states.js';
 
 /** @typedef {import('./chat-types.js').Theme} Theme */
@@ -47,9 +47,11 @@ export function noteDots(t, rowId, notes, pressing) {
             .items_center()
             .justify_center()
             .rounded(8)
-            .bg(toneColor(toneOf(note), t))
+            // the ground his note's words are marked with, so a dot and its words read as one (dima, 17 Dec)
+            .bg(markColor(toneOf(note), t))
             .text_size(10)
-            .text_color(t.solid_foreground)
+            .font_medium()
+            .text_color(t.foreground)
             .cursor_pointer()
             .hover((st) => st.opacity(0.8))
             .child(String(number));

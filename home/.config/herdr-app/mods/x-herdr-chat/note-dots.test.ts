@@ -52,7 +52,9 @@ vi.mock('gpui-base', () => ({
 const { createFind } = await import('./find.js');
 const { createMessageRows } = await import('./message-row.js');
 const { createRowModel } = await import('./row-model.js');
-const { dotNoteOf, notesWord, numberedNotes } = await import('./note-dots.js');
+const { dotNoteOf, noteDots, notesWord, numberedNotes } = await import(
+    './note-dots.js'
+);
 
 // FRM-753 A: his notes as numbered dots and an «n notes» chip in the dim line, cards under the message only inline
 const TRANSCRIPT = [
@@ -113,7 +115,7 @@ describe('his notes as dots in the dim line', () => {
         gpui.words.length = 0;
         view.drawLine(
             reply as never,
-            {} as never,
+            T as never,
             (el: unknown, what: string) => {
                 pressed.push(what);
                 return el;
@@ -135,4 +137,24 @@ describe('his notes as dots in the dim line', () => {
             dotNoteOf('react:icon'),
         ]).toEqual([{ id: 'n3', kind: 'note' }, null]);
     });
+});
+
+const T = {
+    foreground: '#1b2024',
+    mark_parked: '#fbe38a',
+    mark_taken: '#cfe8d5',
+    mark_waits: '#e4e5f9',
+};
+
+test('a dot takes the ground its note’s words are marked with, in ink', () => {
+    const [group] = noteDots(T as never, 'r1', NOTES, null);
+    const group_ = gpui.made.get(group as object);
+    const dots = (group_?.calls.find(([n]) => n === 'children')?.[1][0] ??
+        []) as object[];
+    const last = (el: object, name: string) =>
+        gpui.made.get(el)?.calls.findLast(([n]) => n === name)?.[1][0];
+    expect(dots.map((d) => [last(d, 'bg'), last(d, 'text_color')])).toEqual([
+        ['#fbe38a', '#1b2024'],
+        ['#fbe38a', '#1b2024'],
+    ]);
 });
