@@ -39,12 +39,19 @@ export function linkLabel(target: string) {
 const idsOf = (v: unknown) =>
     Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
 
+const wordsOf = (v: unknown) =>
+    v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
+// a resolve names its asks by `ids`, or with none by its `words` keys (FRM-729 H)
+const resolveIds = (input: Record<string, unknown>) =>
+    input.ids === undefined
+        ? Object.keys(wordsOf(input.words))
+        : idsOf(input.ids);
 // the asks an op would close or ask anew
 export const opAskIds = (input: Record<string, unknown>) =>
     input.op === 'follow'
         ? idsOf([input.id])
         : input.op === 'resolve'
-          ? idsOf(input.ids)
+          ? resolveIds(input)
           : [];
 
 const isMergeAsk = (text: string) =>
@@ -462,14 +469,16 @@ export function orbitOp(
             };
         }
         case 'resolve': {
-            const ids = idsOf(input.ids);
+            const ids = resolveIds(input);
             const unknown = ids.filter(
                 (id) => !o.asks.some((a) => a.id === id),
             );
-            const words =
-                input.words && typeof input.words === 'object'
-                    ? (input.words as Record<string, unknown>)
-                    : {};
+            // a words key is the whole call's target, so one naming no ask is refused, never skipped
+            if (input.ids === undefined && unknown.length)
+                return {
+                    deny: `orbit resolve: no open ask ${unknown.join(', ')}; name one from your orbit`,
+                };
+            const words = wordsOf(input.words);
             for (const a of o.asks) {
                 if (!ids.includes(a.id)) continue;
                 if (a.isAlarm && !a.mark)

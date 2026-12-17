@@ -55,6 +55,46 @@ test('a resolved ask leaves orbit when the turn ends', async ($, on) => {
     expect(await asksShown(ui)).toEqual(['o2']);
 });
 
+// FRM-729 H, tilde at 11:48: a resolve with words and no ids resolved nothing
+test('a resolve with words and no ids resolves the asks its words name', async ($, on) => {
+    world(on);
+    await start($);
+    const ui = await board($);
+    await add($, ['push FRM-1', 'yes'], ['trash the probe', 'yes']);
+    await say($, 'go');
+    await orbit($, { op: 'resolve', words: { o1: 'done' } });
+    await endTurn($);
+    await say($, 'next');
+    await endTurn($);
+    expect(await asksShown(ui)).toEqual(['o2']);
+});
+
+test('a words key naming no ask is refused by name', async ($, on) => {
+    world(on);
+    await start($);
+    await add($, ['push FRM-1', 'yes']);
+    expect(
+        await orbit($, { op: 'resolve', words: { o9: 'done' } }),
+    ).toMatchObject({ deny: expect.stringContaining('no open ask o9') });
+});
+
+test('ids beside words resolve only the ids, as before', async ($, on) => {
+    world(on);
+    await start($);
+    const ui = await board($);
+    await add($, ['push FRM-1', 'yes'], ['trash the probe', 'yes']);
+    await say($, 'go');
+    await orbit($, {
+        ids: ['o2'],
+        op: 'resolve',
+        words: { o1: 'x', o2: 'done' },
+    });
+    await endTurn($);
+    await say($, 'next');
+    await endTurn($);
+    expect(await asksShown(ui)).toEqual(['o1']);
+});
+
 test('an ask resolved with a closing word shows dim with it for one more turn, then leaves', async ($, on) => {
     world(on);
     await start($);
