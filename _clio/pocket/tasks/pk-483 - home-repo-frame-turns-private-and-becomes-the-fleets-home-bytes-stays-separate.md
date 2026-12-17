@@ -145,4 +145,9 @@ PK-483:W83 (2026-12-17 17:12, dima, on asking Codeberg for more private storage)
 PK-483:W84 (2026-12-17 17:12, dima, on the Mac VM runner): let's probe, measure first
 PK-483:W85 (2026-12-17 17:12, dima, on cutting the triggers first): let's try
 the trigger cut and the Mac VM probe → FRM-760 (born 17:14)
+17:24 wish fold:
+PK-483:W86 (2026-12-17 17:23, dima): the research results are surprising, not pleasant news: things get more complicated, and we need to rethink how to turn frame into a home folder with private mode support. I don't know how right now, have no ideas yet, and have no time or desire to grill on it now.
+PK-483:W87 (2026-12-17 17:23, dima): ❓ tell your impression of the updates: how could we move on from this state, given the research results?
+PK-483:W88 (2026-12-17 17:23, dima): my initial take: split frame more aggressively and move parts of it into bytes instead; for example the cli could move to bytes fully, and everything else possible, like scripts maybe; leave in frame only the essentials that should not move to bytes. think from that state.
+PK-483:W89 (2026-12-17 17:23, dima): I'm not a fan of the organization idea just to get Blacksmith's free tier: too much effort for too little gain.
 <!-- SECTION:NOTES:END -->
