@@ -10,11 +10,12 @@ import {
     h_flex,
     v_flex,
 } from 'gpui-base';
-import { div } from 'gpui-kit';
+import { div, svg } from 'gpui-kit';
 import { closeOverlay, notify, theme, watchFolder } from 'herdr';
 
 import { hinted } from './hint.js';
 import { rebind } from './hotkeys.js';
+import { ICONS } from './icons.js';
 import { stepper } from './parts.js';
 import {
     keysView,
@@ -44,6 +45,7 @@ import {
     settledPending,
     withoutLostLines,
 } from './settings-store.js';
+import { isDark, tint } from './tint.js';
 import { SIZE } from './ui-type.js';
 
 // the panels' own scale: both words of the head alike, a group's heading a step over its rows, so the two never mix up
@@ -53,12 +55,26 @@ const TEXT = {
     heading: SIZE.main,
     label: SIZE.small,
 };
-const CARD_MAX_H = 760;
+const CARD_MAX_H = 852;
 // how often an open window looks at the second wind lines in force
 const WIND_LOOK_MS = 2000;
-const HEAD_H = 52;
-const NAV_W = 200;
+const HEAD_H = 56;
+const NAV_W = 220;
 const PAGE_X = 28;
+
+// the boards' hairlines and grounds are ink at an alpha: T9's in light, the dark board's (T22) a step softer in dark
+/** @type {Map<string, string>} */
+const DARK_ALPHA = new Map([
+    ['09', '08'],
+    ['12', '0f'],
+    ['1f', '17'],
+    ['29', '24'],
+    ['2e', '2e'],
+    ['4d', '4d'],
+]);
+/** the theme's ink at a board's alpha @param {any} t @param {string} alpha two hex digits, the light board's */
+const ink = (t, alpha) =>
+    tint(t.foreground, isDark(t) ? (DARK_ALPHA.get(alpha) ?? alpha) : alpha);
 
 /** @typedef {import('./settings-model.js').Row} Row */
 /** @typedef {import('./settings-model.js').Page} Page */
@@ -353,9 +369,9 @@ function settingsWindow(t, w) {
         .h_full()
         .max_h(CARD_MAX_H)
         .min_h(0)
-        .rounded(12)
+        .rounded(14)
         .border_1()
-        .border_color(t.border)
+        .border_color(ink(t, '2e'))
         .bg(t.popover)
         .shadow_lg()
         .overflow_hidden()
@@ -405,7 +421,7 @@ function head(t, w, page) {
     /** @param {string} text */
     const word = (text) =>
         div()
-            .text_size(TEXT.head)
+            .text_size(16)
             .font_semibold()
             .text_color(t.foreground)
             .child(text);
@@ -415,16 +431,16 @@ function head(t, w, page) {
         .flex_none()
         .items_center()
         .border_b(1)
-        .border_color(t.border)
+        .border_color(ink(t, '1f'))
         .child(
             h_flex()
                 .w(NAV_W)
                 .h_full()
                 .flex_none()
                 .items_center()
-                .px(20)
+                .px(16)
                 .border_r(1)
-                .border_color(t.border)
+                .border_color(ink(t, '1f'))
                 .child(word('settings')),
         )
         .child(div().flex_1().min_w(0).px(PAGE_X).child(word(page.title)))
@@ -435,8 +451,7 @@ function head(t, w, page) {
                 div()
                     .id('chat-settings-close')
                     .size(28)
-                    .mr(12)
-                    .text_size(TEXT.heading)
+                    .mr(16)
                     .flex_none()
                     .flex()
                     .items_center()
@@ -448,7 +463,7 @@ function head(t, w, page) {
                         x.bg(t.hover).text_color(t.foreground),
                     )
                     .on_click(() => w.close())
-                    .child('✕'),
+                    .child(svg(ICONS.close).size(15)),
                 ['close', ['esc']],
             ),
         );
@@ -460,22 +475,27 @@ function nav(t, w, at) {
         .flex_none()
         .w(NAV_W)
         .h_full()
-        .p(10)
-        .gap(2)
+        .px(10)
+        .pt(10)
+        .pb(14)
+        .gap(4)
+        .bg(ink(t, '09'))
         .border_r(1)
-        .border_color(t.border)
+        .border_color(ink(t, '1f'))
         .children(
             pages.map((p) => {
                 const isOn = p.id === at;
                 return h_flex()
                     .id(`chat-settings-nav-${p.id}`)
-                    .h(30)
+                    .h(32)
                     .gap(10)
                     .px(10)
                     .flex_none()
                     .items_center()
                     .rounded(8)
-                    .bg(isOn ? t.selected : '#00000000')
+                    .border(1.5)
+                    .border_color(isOn ? t.foreground : '#00000000')
+                    .bg(isOn ? t.popover : '#00000000')
                     .when(!isOn, (/** @type {any} */ el) =>
                         el
                             .cursor_pointer()
@@ -484,17 +504,11 @@ function nav(t, w, at) {
                     .on_click((/** @type {any} */ _e, /** @type {any} */ cx) =>
                         w.pickPage(p.id, cx),
                     )
-                    .child(
-                        div()
-                            .w(16)
-                            .flex_none()
-                            .text_size(TEXT.body)
-                            .child(p.icon),
-                    )
+                    .child(div().w(16).flex_none().text_size(15).child(p.icon))
                     .child(
                         div()
                             .flex_1()
-                            .text_size(TEXT.body)
+                            .text_size(14)
                             .text_color(isOn ? t.foreground : t.muted)
                             .when(isOn, (/** @type {any} */ el) =>
                                 el.font_semibold(),
@@ -510,8 +524,8 @@ function content(t, w, page) {
     const body =
         page.id === 'keys'
             ? keysPage(t, w)
-            : page.groups.flatMap((g) => [
-                  heading(t, g.heading),
+            : page.groups.flatMap((g, i) => [
+                  heading(t, g.heading, i === 0),
                   ...g.rows.map((r) => row(t, w, r)),
               ]);
     return div()
@@ -530,11 +544,11 @@ function content(t, w, page) {
         );
 }
 
-/** a heading over a group of rows @param {any} t @param {string} text */
-const heading = (t, text) =>
+/** a heading over a group of rows, 22 under the head and 26 between groups @param {any} t @param {string} text @param {boolean} [isFirst] */
+const heading = (t, text, isFirst = false) =>
     div()
-        .pt(24)
-        .pb(4)
+        .pt(isFirst ? 22 : 26)
+        .pb(2)
         .text_size(TEXT.heading)
         .font_semibold()
         .text_color(t.foreground)
@@ -552,8 +566,10 @@ function row(t, w, r) {
         .w_full()
         .gap(10)
         .py(12)
+        .min_h(64)
+        .justify_center()
         .border_b(1)
-        .border_color(t.border)
+        .border_color(ink(t, '1f'))
         .child(
             h_flex()
                 .w_full()
@@ -563,10 +579,10 @@ function row(t, w, r) {
                     v_flex()
                         .flex_1()
                         .min_w(0)
-                        .gap(3)
+                        .gap(2)
                         .child(
                             div()
-                                .text_size(TEXT.body)
+                                .text_size(14)
                                 .font_medium()
                                 .text_color(t.foreground)
                                 .child(words.title),
@@ -575,8 +591,13 @@ function row(t, w, r) {
                             el.child(
                                 div()
                                     .text_size(TEXT.label)
-                                    .line_height('17px')
-                                    .text_color(note ? t.blocked : t.muted)
+                                    .line_height('18px')
+                                    .text_color(note ? t.blocked : t.dim)
+                                    .when(
+                                        Boolean(note),
+                                        (/** @type {any} */ x) =>
+                                            x.font_semibold(),
+                                    )
                                     .child(line ?? ''),
                             ),
                         ),
@@ -610,9 +631,12 @@ export function control(t, w, r) {
         return div()
             .id(`chat-settings-${r.key}`)
             .w(240)
-            .px(8)
-            .py(4)
-            .rounded(6)
+            .h(30)
+            .px(10)
+            .flex()
+            .flex_col()
+            .justify_center()
+            .rounded(8)
             .border_1()
             .border_color(t.input)
             .bg(t.background)
@@ -642,7 +666,7 @@ export function control(t, w, r) {
             .rounded(10)
             .p(2)
             .flex()
-            .bg(isOn ? t.accent : t.selected)
+            .bg(isOn ? t.accent : ink(t, '29'))
             .when(isOn, (/** @type {any} */ el) => el.justify_end())
             .cursor_pointer()
             .tooltip(isOn ? 'on · press to turn off' : 'off · press to turn on')
@@ -655,39 +679,45 @@ export function control(t, w, r) {
                     .w(16)
                     .h(16)
                     .rounded(8)
-                    .bg(isOn ? t.accent_foreground : t.muted),
+                    .bg(isOn ? t.accent_foreground : t.popover)
+                    .when(!isOn, (/** @type {any} */ el) =>
+                        el.border_1().border_color(ink(t, '4d')),
+                    ),
             );
     }
     if (c.kind === 'choice')
         // shepherdr's segmented control: each option as wide as its words, the picked one lifted
         return h_flex()
-            .h(24)
+            .h(32)
             .flex_none()
-            .p(2)
-            .gap(2)
-            .rounded(6)
-            .bg(t.hover)
+            .p(3)
+            .gap(4)
+            .rounded(9)
+            .bg(ink(t, '12'))
             .children(
                 c.options.map((o) => {
                     const isOn = o.value === value;
                     return h_flex()
                         .id(`chat-settings-${r.key}-${o.label}`)
                         .h_full()
-                        .px(8)
+                        .px(10)
                         .flex_none()
                         .items_center()
                         .justify_center()
-                        .rounded(4)
+                        .rounded(6)
+                        .border(1.5)
                         .whitespace_nowrap()
-                        .text_size(TEXT.label)
+                        .text_size(TEXT.body)
                         .when(isOn, (/** @type {any} */ el) =>
                             el
-                                .bg(t.selected)
+                                .bg(t.popover)
+                                .border_color(t.foreground)
                                 .text_color(t.foreground)
-                                .font_medium(),
+                                .font_semibold(),
                         )
                         .when(!isOn, (/** @type {any} */ el) =>
                             el
+                                .border_color('#00000000')
                                 .text_color(t.muted)
                                 .cursor_pointer()
                                 .hover((/** @type {any} */ x) =>
