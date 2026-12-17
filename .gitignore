@@ -4,6 +4,7 @@ node_modules
 todo.md
 
 # Build artifacts
+home/.claude/mcp-x-cloud-chat/dist
 home/.claude/sline/bin
 x/go/bin
 home/.claude/sline/sline
@@ -69,6 +70,9 @@ home/.claude/shelf/yt-transcripts/
 # state, rebuilt by running the TUI again.
 home/.claude/shelf/sounds/*
 !home/.claude/shelf/sounds/audition.sh
+
+# The clio-mode snapshot is a build (script/skill-clio-mode-snapshot.ts), recompiled at every halt.
+home/.claude/shelf/clio-mode-snapshot.md
 
 home/.claude/shelf/memory-sync-mirror/
 __pycache__/

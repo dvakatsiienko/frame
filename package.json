@@ -59,6 +59,8 @@
         "jev:test": "./script/op-run.sh bun ./script/jev-test.ts",
         "jev:vet": "bun ./script/jev-vet.ts",
         "macos:setup": "bun ./script/macos-setup.ts",
+        "mcp:build": "bun run --filter mcp-x-cloud-chat build",
+        "cloud-chat:plugin-sync": "bun ./script/cloud-chat-plugin-sync.ts",
         "mods:live": "node ./home/.claude/plugin-x/mods/live.ts",
         "mods:set": "node ./home/.claude/plugin-x/mods/set.ts",
         "mods:probe": "node ./home/.claude/plugin-x/mods/probe.ts",
@@ -84,7 +86,9 @@
         "test-drive:check": "bun ./script/test-drive-list.ts --check",
         "schedule:install": "bun ./schedule/install.ts",
         "schedule:restart": "bun ./schedule/restart.ts",
+        "skill:clio-mode-snapshot": "bun ./script/skill-clio-mode-snapshot.ts",
         "skill:evergreen-apps": "bun ./script/skill-evergreen-apps.ts",
+        "skill:memory-sync-mirror": "bun ./script/skill-memory-sync-mirror.ts",
         "sline:build": "cd ./home/.claude/sline && go build -trimpath -buildvcs=false -ldflags \"-s -w\" -o bin .",
         "sline:test": "cd ./home/.claude/sline && go test ./...",
         "index:run": "bash ./script/index-run.sh",
@@ -156,6 +160,10 @@
         }
     },
     "packageManager": "bun@1.4.5",
-    "workspaces": ["logos", "import/raycast/extensions/x-ray"],
+    "workspaces": [
+        "home/.claude/mcp-x-cloud-chat",
+        "logos",
+        "import/raycast/extensions/x-ray"
+    ],
     "trustedDependencies": ["esbuild", "lefthook"]
 }
