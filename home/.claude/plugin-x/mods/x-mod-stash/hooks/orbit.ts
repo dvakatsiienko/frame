@@ -42,10 +42,11 @@ const idsOf = (v: unknown) =>
 const wordsOf = (v: unknown) =>
     v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
 // a resolve names its asks by `ids`, or with none by its `words` keys (FRM-729 H)
+// an empty ids list names nothing, as an absent one: the words keys name the asks
+const isIdsNamed = (input: Record<string, unknown>) =>
+    input.ids !== undefined && idsOf(input.ids).length > 0;
 const resolveIds = (input: Record<string, unknown>) =>
-    input.ids === undefined
-        ? Object.keys(wordsOf(input.words))
-        : idsOf(input.ids);
+    isIdsNamed(input) ? idsOf(input.ids) : Object.keys(wordsOf(input.words));
 // the asks an op would close or ask anew
 export const opAskIds = (input: Record<string, unknown>) =>
     input.op === 'follow'
@@ -470,11 +471,18 @@ export function orbitOp(
         }
         case 'resolve': {
             const ids = resolveIds(input);
+            const isByWords = !isIdsNamed(input);
+            // a words key is the whole call's target, so one naming no open ask is refused, never skipped: a second
+            // resolve would overwrite the word the first one closed it with
             const unknown = ids.filter(
-                (id) => !o.asks.some((a) => a.id === id),
+                (id) =>
+                    !o.asks.some(
+                        (a) =>
+                            a.id === id &&
+                            !(isByWords && (a.isResolved || a.isClosed)),
+                    ),
             );
-            // a words key is the whole call's target, so one naming no ask is refused, never skipped
-            if (input.ids === undefined && unknown.length)
+            if (isByWords && unknown.length)
                 return {
                     deny: `orbit resolve: no open ask ${unknown.join(', ')}; name one from your orbit`,
                 };

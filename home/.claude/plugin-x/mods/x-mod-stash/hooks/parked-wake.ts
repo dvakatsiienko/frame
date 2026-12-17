@@ -163,7 +163,7 @@ async function waitOf(
     const reply = (await $.store.get(REPLY + m.sid)) as Reply | undefined;
     const said = reply?.tasks ? undefined : reply?.wait;
     const isOnOther = said && !isAsking && !namesRunner(said, runners);
-    const isQuiet = !reply?.wait && !hasLiveTask(reply);
+    const isQuiet = !reply?.wait && !reply?.tasks?.length;
     return { isQuiet, onOther: isOnOther ? said : undefined, said };
 }
 
@@ -659,7 +659,7 @@ export async function wakeForParkedLanes($: EngineInterface, view: ViewDoors) {
         }
         const holds: Hold[] = [];
         // a builder with a background run still up is at work, whatever its registry row says; a run that ended stays listed
-        // with its state, and holds nothing
+        // with its state, and holds nothing; a lane with no builder session keeps its reviewer's 30 min
         let isBuilderIdle = false;
         for (const m of members.filter((b) => b.role === 'codie')) {
             const reply = (await $.store.get(REPLY + m.sid)) as

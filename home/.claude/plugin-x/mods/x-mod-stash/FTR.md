@@ -852,8 +852,8 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - then the ask collapses to two dim lines, no card and no controls: an emoji from the word (🗑️ dropped, ▶️ started or queued, ✅ anything else) with its id and text, cut short, then `➡️ <word>` in bold under it, never cut — `✅ o1: <ask>` / `➡️ **landed**` (dima's shots, 20:37, 10-13 18:20)
   - when the turn ends, then it stays, dim, through the next turn; at that turn's end it leaves
   - decision: an ask resolved with no word leaves at its turn end as before (clio's brief 8, 2026-10-12)
-  - given a resolve with `words` and no `ids`, then each key of `words` names an ask it resolves with that word; a key naming no ask refuses the call by name; `ids` beside `words` resolve only the ids, as before (FRM-729 H)
-  - proof: tests/orbit.test.ts::a resolve with words and no ids resolves the asks its words name; ::a words key naming no ask is refused by name; ::ids beside words resolve only the ids, as before
+  - given a resolve with `words` and no `ids`, or an empty `ids`, then each key of `words` names an ask it resolves with that word; a key naming no open ask (none, or one already resolved) refuses the call by name; `ids` beside `words` resolve only the ids, as before (FRM-729 H)
+  - proof: tests/orbit.test.ts::a resolve with words and no ids resolves the asks its words name; ::an empty ids list beside words resolves the asks its words name; ::a words key naming no ask is refused by name; ::a words key naming an ask already resolved is refused, its first word kept; ::ids beside words resolve only the ids, as before
   - proof: tests/orbit.test.ts::a resolved ask reads its closing word on a line of its own under it; ::an ask resolved with a closing word shows dim with it for one more turn, then leaves; ::a closed ask leads with its word's emoji: dropp…
 - ✅ the 🐠 catch shelf is gone (dima, 2026-10-28: «full delete but surgical»)
   - given any session, then orbit has no `catch` op (a call is refused as an unknown op), the board draws no 🐠 card, ⚙️ settings has no `🐠 catch` row, and no prompt carries catch.md

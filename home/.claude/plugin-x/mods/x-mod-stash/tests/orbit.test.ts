@@ -78,6 +78,34 @@ test('a words key naming no ask is refused by name', async ($, on) => {
     ).toMatchObject({ deny: expect.stringContaining('no open ask o9') });
 });
 
+// FRM-729 H, tilde's call on round 1: an empty ids list names nothing, as an absent one
+test('an empty ids list beside words resolves the asks its words name', async ($, on) => {
+    world(on);
+    await start($);
+    const ui = await board($);
+    await add($, ['push FRM-1', 'yes'], ['trash the probe', 'yes']);
+    await say($, 'go');
+    await orbit($, { ids: [], op: 'resolve', words: { o1: 'done' } });
+    await endTurn($);
+    await say($, 'next');
+    await endTurn($);
+    expect(await asksShown(ui)).toEqual(['o2']);
+});
+
+test('a words key naming an ask already resolved is refused, its first word kept', async ($, on) => {
+    world(on);
+    await start($);
+    const ui = await board($);
+    await add($, ['push FRM-1', 'yes'], ['trash the probe', 'yes']);
+    await say($, 'go');
+    await orbit($, { op: 'resolve', words: { o1: 'dropped: superseded' } });
+    const second = await orbit($, { op: 'resolve', words: { o1: 'done' } });
+    expect([second, await texts(ui)]).toMatchObject([
+        { deny: expect.stringContaining('no open ask o1') },
+        expect.stringContaining('🗑️ o1: push FRM-1\n➡️ dropped: superseded'),
+    ]);
+});
+
 test('ids beside words resolve only the ids, as before', async ($, on) => {
     world(on);
     await start($);

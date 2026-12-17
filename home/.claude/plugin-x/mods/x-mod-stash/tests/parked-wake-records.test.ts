@@ -895,6 +895,22 @@ for (const [why, store] of [
     ['a 🔭 wait on the reviewer', said(C, 'waiting on 🔎 sixth sense', 2)],
     ['a task up', busy(codie({ ago: 2 }))],
     [
+        'a task that ended',
+        {
+            [`reply:${C}`]: {
+                at: EVEN - 2 * MIN,
+                tasks: [
+                    {
+                        description: 'Run the suite',
+                        id: 'b1',
+                        state: 'done',
+                        type: 'shell',
+                    },
+                ],
+            },
+        },
+    ],
+    [
         'an [ask] sent a minute ago',
         {
             [`reply:${C}`]: { at: EVEN - 2 * MIN },
