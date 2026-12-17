@@ -8,6 +8,7 @@ import {
     type ViewDoors,
     WAKER_KEY,
     armHot,
+    endAfkByTyping,
     setAfk,
     setHot,
     setWaker,
@@ -100,6 +101,11 @@ export async function takeBandPresses($: EngineInterface, view: ViewDoors) {
     // his press from herdr is an event: the bookkeeping jobs tick at 4 s again
     if (presses.length) await markActive($);
     for (const p of presses) {
+        // judged by the typed rule, grace included: a letter inside the grace after his 💨 press keeps AFK on
+        if (p.button === 'afk-typed') {
+            await endAfkByTyping($, p.at);
+            continue;
+        }
         const isOwn = p.button === 'wind' || p.button === 'hot';
         if (p.button === 'override' || (isOwn && p.sid !== sid)) continue;
         await pressBandSwitch($, sid, { ...p, button: p.button }, view);

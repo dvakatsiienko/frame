@@ -187,26 +187,31 @@ export async function afkOffByTyping(
     ...times: (number | undefined)[]
 ) {
     const typedAt = Math.max(...times.map((t) => t ?? 0));
-    if (!typedAt) return undefined;
+    if (!typedAt || !(await endAfkByTyping($, typedAt))) return undefined;
+    // the turn already knows: its next step adds no «back from afk» line
+    setTurnAfk(false);
+    return `afk off: dima typed at ${new Date(typedAt).toTimeString().slice(0, 5)}`;
+}
+// his typing at `typedAt` ends 💨 when its grace has passed, inside the grace it is kept as his last typing; whether
+// 💨 went off. a herdr press ends it here too, outside any turn, so a running turn still hears «back» at its next step
+export async function endAfkByTyping($: EngineInterface, typedAt: number) {
     try {
-        if (!(await partsShown($))('stash.afk')) return undefined;
+        if (!(await partsShown($))('stash.afk')) return false;
         const a = await awayOf($);
         // a line typed before the press, or one already pushed in, moves nothing
-        if (!a || typedAt <= a.last) return undefined;
+        if (!a || typedAt <= a.last) return false;
         if (typedAt < a.from) {
             await $.store.set(AFK_TYPED_KEY, typedAt);
-            return undefined;
+            return false;
         }
         await setAfk($, false);
+        return true;
     } catch (err) {
         $.ui.log(
             `x-mod-stash: afk did not switch off on his typing: ${errorText(err)}`,
         );
-        return undefined;
+        return false;
     }
-    // the turn already knows: its next step adds no «back from afk» line
-    setTurnAfk(false);
-    return `afk off: dima typed at ${new Date(typedAt).toTimeString().slice(0, 5)}`;
 }
 
 // 💨 afk on keeps every remote-controlled session warm too, as if its 🔥 were on (o161): each session's own stash

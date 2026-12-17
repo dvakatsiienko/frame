@@ -363,6 +363,23 @@ test('a cc AFK press after a herdr one wins over a thread that reads the herdr l
     expect((s.store.get('afk') as { on?: boolean })?.on).toBe(false);
 });
 
+// FRM-755: his first letter in a herdr chat box writes an afk-typed press; the typed rule judges it, grace included
+for (const [what, awayFor, isOnAfter] of [
+    ['past the grace ends afk', 60_000, false],
+    ['inside the grace keeps afk on', 10_000, true],
+] as const)
+    test(`a herdr typing press ${what}`, async ($, on) => {
+        const s = await pressed($, on, () => []);
+        const now = s.clock.now();
+        s.store.set('afk', { at: now - awayFor, on: true });
+        s.files.set(
+            PRESSES,
+            JSON.stringify({ at: now - 1_000, button: 'afk-typed', on: false }),
+        );
+        await s.clock.advance(4_000);
+        expect((s.store.get('afk') as { on?: boolean })?.on).toBe(isOnAfter);
+    });
+
 test('a hot press naming this thread sets its hot', async ($, on) => {
     const s = await pressed($, on, (now) => [
         { at: now - 1_000, button: 'hot', on: true, sid: A },

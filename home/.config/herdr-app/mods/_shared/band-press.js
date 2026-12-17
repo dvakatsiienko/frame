@@ -9,12 +9,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export const PENDING_MS = 20 * 1000;
 
 /** @typedef {'wind' | 'hot' | 'waker' | 'afk' | 'override'} PressKey */
-/** @typedef {{ at: number, button: PressKey, on: boolean, sid?: string, hours?: number | null }} PressLine */
+// `afk-typed` is no band button: his first letter in a herdr chat box while 💨 is on (FRM-755)
+/** @typedef {PressKey | 'afk-typed'} PressButton */
+/** @typedef {{ at: number, button: PressButton, on: boolean, sid?: string, hours?: number | null }} PressLine */
 
 /**
  * one press: wind and hot name the thread they act on, waker and AFK are fleet-wide; `on` is the state it sets, never
  * a flip; a hot press from a thread's menu carries its own cool-off in hours, null for its seat's default
- * @param {PressKey} button
+ * @param {PressButton} button
  * @param {boolean} on
  * @param {string | null} sid
  * @param {number} now

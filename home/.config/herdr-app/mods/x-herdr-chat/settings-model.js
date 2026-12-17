@@ -414,6 +414,22 @@ export const pages = [
                         title: 'AFK grace',
                         why: 'AFK starts after this long with no typing; a line typed restarts it',
                     },
+                    {
+                        control: {
+                            kind: 'choice',
+                            options: [
+                                { label: 'on send', value: 'send' },
+                                {
+                                    label: 'at the first letter',
+                                    value: 'letter',
+                                },
+                            ],
+                        },
+                        default: 'send',
+                        key: 'stash.afk.ends',
+                        title: 'AFK ends',
+                        why: 'the line sent, or its first letter or paste in a herdr chat',
+                    },
                 ],
             },
             {

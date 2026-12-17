@@ -158,6 +158,7 @@ export default class Chat extends View {
     tab = createTabMember('x-herdr-chat', { layout, setShared, shared });
     /** the quill, its drafts, the files waiting over it and its / menu */
     quill = createQuill({
+        afkTyped: (cx) => this.band.typed(cx),
         column: () => this.list.column(),
         flash: (note, ms, cx) => this.flashNote(note, cx, ms),
         isReduced: () => this.quillMini.isReduced(),

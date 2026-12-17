@@ -18,9 +18,9 @@ import {
     shared,
     terminals,
     watchFolder,
-    writeTextFile,
 } from 'herdr';
 
+import { AFK_ENDS, needsAfkTypedPress } from './afk-typed.js';
 import {
     AUTO_WIND_DOOR,
     DOCK_INSET,
@@ -60,6 +60,7 @@ import { fiveHourOf } from './five-hour.js';
 import { ICONS } from './icons.js';
 import { cornerStrip } from './parts.js';
 import { pearlMeter } from './pearl-meter.js';
+import { appendPress } from './press-write.js';
 import { USAGE, json, onShelfWrite } from './shelf.js';
 import { THREADS_KEY } from './thread-facts.js';
 import { sans } from './ui-type.js';
@@ -92,6 +93,10 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
     let wind = WIND;
     /** the shown thread's band facts, as the stash wrote them @type {(import('./band.js').ThreadState & { sid: string }) | null} */
     let bandThread = null;
+    /** his «AFK ends» row, and when this box last wrote its afk-typed press @type {unknown} */
+    let afkEnds = 'send';
+    /** @type {number | null} */
+    let afkTypedAt = null;
     /** the fleet's afk and waker, as the stash wrote them @type {import('./band.js').FleetState | null} */
     let fleet = null;
     /** the band press file, which the deck's presses reach too @type {string | null} */
@@ -665,7 +670,10 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
         cx.notify();
         cx.spawn(async (cx) => {
             try {
-                await appendPress(pressLine(key, on, sid, at));
+                await appendPress(
+                    `${home()}/${PRESS_DIR}`,
+                    pressLine(key, on, sid, at),
+                );
             } catch (error) {
                 const { [key]: _dropped, ...rest } = pressed;
                 pressed = rest;
@@ -686,6 +694,7 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
             weekWarn = Number(values['chatter.meter.week.warn']);
             isSideBySide = values['chatter.meters'] === 'side';
             hasAutoWind = values['stash.second-wind-auto'] === true;
+            afkEnds = values[AFK_ENDS];
         },
         bar,
         /** a new thread is shown: no button shows or presses a thread no longer on screen; the fleet's facts stay */
@@ -719,33 +728,34 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
             bandThread = next.thread;
             return true;
         },
+        /**
+         * his typing in a chat box: at «at the first letter», while 💨 is on, one afk-typed press a period (FRM-755)
+         * @param {Context} cx
+         */
+        typed(cx) {
+            if (!needsAfkTypedPress(afkEnds, fleet?.afk, afkTypedAt)) return;
+            const at = Date.now();
+            afkTypedAt = at;
+            cx.spawn(async () => {
+                try {
+                    await appendPress(
+                        `${home()}/${PRESS_DIR}`,
+                        pressLine('afk-typed', false, null, at),
+                    );
+                } catch (error) {
+                    afkTypedAt = null;
+                    notify({
+                        body: String(error),
+                        level: 'error',
+                        title: 'afk: the typing press was not written',
+                    });
+                }
+            });
+        },
         view: band,
         /** the account's week, for the opening screen's 🫙 @param {number} now */
         week: (now) => weekOf(usage, now),
     };
-}
-
-/**
- * one press appended to the band press file with herdr's compare-and-swap write: a file changed since the read is read
- * again, so no other press is lost
- * @param {import('./band-press.js').PressLine} line
- */
-async function appendPress(line) {
-    const made = await exec('mkdir', ['-p', `${home()}/${PRESS_DIR}`]);
-    if (made.code !== 0) throw new Error(made.stderr.trim() || 'mkdir failed');
-    const path = `${home()}/${PRESS_FILE}`;
-    for (let tries = 2; ; tries--) {
-        const text = await readTextFile(path).catch(() => null);
-        try {
-            return await writeTextFile(
-                path,
-                withBandPress(text, line, line.at),
-                text,
-            );
-        } catch (error) {
-            if (tries <= 1) throw error;
-        }
-    }
 }
 
 /** x-mod-stash's door for a session's 🍃, run in frame where `bun mods:set` lives @param {string[]} args */
