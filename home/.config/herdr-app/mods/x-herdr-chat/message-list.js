@@ -450,7 +450,13 @@ export function createMessageList(deps) {
                             .py(3)
                             .rounded(10)
                             .bg(t.raised)
-                            .text_color(t.muted)
+                            // an edge of the inputs' ink keeps it off the ground; the hover answers like a button's
+                            .border_1()
+                            .border_color(t.input)
+                            .shadow_sm()
+                            .text_color(t.foreground)
+                            .cursor_pointer()
+                            .hover((st) => st.bg(t.hover))
                             .tooltip('go to the newest')
                             .child(ICONS.newest)
                             .on_click((_event, cx) => {
