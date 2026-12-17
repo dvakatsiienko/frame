@@ -975,7 +975,7 @@ export default class Deck extends View {
                         .child(`⚠️ ${this.pressError}`),
                 ),
             )
-            .child(panelHeader(t, '🪐 orbit'))
+            .child(panelHeader(t, '🪐', 'orbit'))
             .children(orbitRows)
             .child(div().flex_1().min_h(0))
             .when(Boolean(this.pressNote), (el) =>

@@ -107,23 +107,35 @@ export const line = (color, size) =>
         .text_size(size)
         .text_color(color);
 
-/** a column's first head: its emoji and name, a hairline under it at the height every column shares @param {Theme} t @param {string} text */
-export const panelHeader = (t, text) =>
+/** a column's first head: its emoji and name as T7 draws them (17 px icon, 8 px gap, 16 px semibold name), a hairline
+ * under it at the height every column shares @param {Theme} t @param {string} icon @param {string} name */
+export const panelHeader = (t, icon, name) =>
     div()
         .h(HEADER_HEIGHT)
         .flex_none()
         .flex()
         .items_center()
+        .gap(8)
         .px(12)
         .border_b_1()
         // T7: a head's line is ink at 12 % over the glass
         .border_color(
             /** @type {import('gpui-kit').Color} */ (`${t.foreground}1f`),
         )
-        .text_size(SIZE.heading)
-        .font_bold()
-        .text_color(t.foreground)
-        .child(text);
+        .child(
+            div()
+                .flex_none()
+                .text_size(SIZE.heading)
+                .line_height(`${SIZE.heading}px`)
+                .child(icon),
+        )
+        .child(
+            div()
+                .text_size(SIZE.heading - 1)
+                .font_semibold()
+                .text_color(t.foreground)
+                .child(name),
+        );
 
 // blank room at a line's start, `width` px wide at `size` px text: em spaces, then sixth-of-an-em spaces for the rest;
 // both are unicode spaces markdown keeps, where it drops leading ascii ones
