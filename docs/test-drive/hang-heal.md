@@ -1,7 +1,7 @@
 ---
 status: live
 until: 2026-12-21
-kill-read: 2026-12-17
+kill-read: 2026-12-17 read, no missed stall, deliver stays on
 dies-when: the verdict line below is written
 ---
 
@@ -60,3 +60,4 @@ the other 8 event lines are the second line of a paired alarm: the watcher write
 - left open, each rare and named: a hold parked in the 3 min after the watcher dies is marked said and told by no one (main clio is woken by the watcher-down line at 3 min); a watcher restart may re-tell a hold the parked wake said while it was down (inference); a pid reused inside a minute hides a crash; `bootTime` 0 (sysctl silent) reads a reboot as crashes, older than this lane
 - sixth sense round 1: a member stopped after its lane landed asked a resume (the record keeps its lane, loses its ticket), a delivery switched off then on flooded what it held back, a gone wing's events had no reader: fixed at `1c1d64b1`
 - local reviews found the dialog wake muted with delivery on (it rode the parked line), a stopped watcher leaving lanes untold, and a refused alarm lost: fixed in `555124f5`
+- kill read, 17 Dec 16:40: no stall the removed alarms would have told and the watcher missed. since the cutover the alarm log holds only the kept quiet-books «silent» lines (the last at 15:48, the herdr codie and sixth sense on the mods hang), and the watcher wrote `parked` events for the same two threads through 16:29; `deliver` stays on
