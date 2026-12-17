@@ -1,7 +1,7 @@
 # reminders — dima's standing hooks
 
 Store contract: the `clio:remind` skill. Both tiers die only when Dima drops them; a 🦉 one of mine dies once its day passed and its check ran.
-⏰ 🦉 `nurture-crew-comms` (the recipe that replaced `weekly-empty-wakes` on his 2026-11-23 tick: the week's messages and wakes graded by content), one run once FRM-686 (the messaging table) lands, to measure it, then it drops (dima's o2 tick, 2026-12-08); born from his o78 and his o58 «ok but do not forget!»; first round 11-16: 49 machine wakes, 7 did nothing; run 1 of the recipe 11-23, run 2 11-30 — due: when FRM-686 is Done
+⏰ 🦉 `nurture-crew-comms` (the recipe that replaced `weekly-empty-wakes` on his 2026-11-23 tick: the week's messages and wakes graded by content), one run once FRM-686 (the messaging table) lands, to measure it, then it drops (dima's o2 tick, 2026-12-08); born from his o78 and his o58 «ok but do not forget!»; first round 11-16: 49 machine wakes, 7 did nothing; run 1 of the recipe 11-23, run 2 11-30 — due: when FRM-686 is Done · due: 2027-01-16
 
 ## legend
 
@@ -12,47 +12,13 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
   - 📜 keeping a doc alive
   - 🔬 a probe to run
 
-
-
-
-
-⏰ 🦉👁️ tart on brew 7 — `brew install cirruslabs/cli/tart` dies on brew 7 (`depends_on :macos` outside `on_macos`, tart.rb:22), [cirruslabs/homebrew-cli#21](https://github.com/cirruslabs/homebrew-cli/issues/21). until then the seed docs carry the checksum-checked 2.32.1 release binary, run from a job tmp. raise when the gh watch (boot digest) fires: `brew install cirruslabs/cli/tart`, and the release-binary line leaves the seed docs — set 2026-09-28
-
-⏰ 🔬 model refresh re-run, 2026-12-24 (12 weeks) — fired 2026-10-07: haiku 5.5 shipped. the re-run rides the next `refresh-crew-coordinator` run; dima 10-07: «don't expect to find much about haiku 5.5 tmrw, because it was just released, and usually at least ~a week passes after a model release before sources are seeded with bench data. but general info about haiku 5.5 won't hurt, as initial info. very curious what haiku 5.5 can do now.» → the haiku 5.5 line below carries the bench-data passes. also re-run the skill router's haiku arm (arm 5, its numbers in FRM-305): haiku 4.5 lost to jev 27 % vs 75 % on 10-05, dima: «we may re-measure it as a potential classifier when it's released» — sonnet 5.5 was 3 days old at the 10-01 run, so its effort/helper-lane data was thin (no edit or research-quality test existed); run `recipes/refresh-crew-coordinator/recipe.md`, latest anthropic models + one generation back. dima 2026-10-01 (inbox): «if the research is very young … set a reminder to do another refresh in 12 weeks» — set 2026-10-01 · due: 2026-12-24
-
-
-
-
-
-
-
-
-
-
-
-  (dima, 2026-11-04, o85: «keep opus for now»; ask again before a real start)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-⏰ 🐬 wishkeeper, later (FRM-491:W1787, his o63, 2026-11-18: «we still have to keep an eye on it, sharpen it, and rethink the cadence with time, but not now. I'm currently overloaded»): when he is less loaded, offer one round: the sharpen and the cadence rethink, regression case 2 replayed (clio-revive not reading a thread's effort, docs/research/wishkeeper-cadence/remeasure.md), and the 4 of 10 skips with no reason — set 2026-11-18 · trigger: dima
-⏰ cc code mode revisit, once cc drops «experimental» from it (dima, 2026-11-25 17:52): read [FRM-682](https://linear.app/x-com/issue/FRM-682)'s revisit list against his W4–W6 — set 2026-11-22
-⏰ 🦉👁️ [herdr-app#942](https://github.com/herdrdev/herdr-app/issues/942) (a handler in a list row) ships → the per-message wrapper of FRM-699 is removed, `message-body.js` deleted, the native handler in; proposed to dima as a small herdr chunk (the x-changedetector watch fires) — set 2026-11-24
+⏰ 🦉👁️ [herdr-app#942](https://github.com/herdrdev/herdr-app/issues/942) (a handler in a list row) ships → the per-message wrapper of FRM-699 is removed, `message-body.js` deleted, the native handler in; proposed to dima as a small herdr chunk (the x-changedetector watch fires) — set 2026-11-24 · due: 2027-01-16
 ⏰ 🦉 n8n stays on the npm 2.x line, which gets only security fixes since 3.x ships as a Docker image alone (dima o11, 2 Dec): re-read its support window and whether a move now pays — due: 2027-01-02
-⏰ 🦉👁️ mods over remote control — [claude-code#99217](https://github.com/anthropics/claude-code/issues/99217) (our 2.1.289 repro is a comment there): mods draw only on the host surface, never in the desktop/iOS view of a `--remote-control` session; also the desktop refuses a mod `Client` module (10 s, CSP). raise when the gh watch fires: re-test breather + stash in a terminal-born session viewed from the Code tab. — set 2026-10-04
-
-
 
 ⏰ 🧾 fop tax quarter: on the 26th of jan, apr, jul and oct, file the declaration in taxer by the 9th of the next month (a zero one with no income), then pay єп 5 % + вз 1 % within 10 days ([taxer events](https://taxer.ua/ru/my/events/current)); the timed ping is the global cloud scheduled task «🧾 tax ping» ([trig_017RFigMkKnNWsETd9of7UCJ](https://claude.ai/code/routines/trig_017RFigMkKnNWsETd9of7UCJ)), a push notification — set 2026-12-13 · due: 2027-01-26
 
 ⏰ 🦉 crow on tilde: with dima, reconsider wiring crow's wakes to tilde's thread, read against tilde's first week; his o6 steer: «tilde is a very important point in the flows, so crow should watch it» — set 2026-12-15 · due: 2026-12-22
+⏰📌 at the halt: tell dima the day's weekly-usage spend (59 % at the 13:18 boot → the halt's reading), his 16:18 ask
+
+⏰ 🦉 turbo 2.11.17 (out 17 Dec) passes bun's 3-day release-age gate: bump frame's pin, `bun install`, rerun the trace line of the turbo-frame test drive (his o1 tick, 17 Dec) — set 2026-12-17 · due: 2026-12-20
+⏰ 🦉 annotations A/B: ask dima «hover or inline?», then the losing version leaves x-herdr-chat (FRM-762:W2, FRM-753 slice A) — set 2026-12-17 · due: 2026-12-22

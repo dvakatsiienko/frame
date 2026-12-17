@@ -101,6 +101,10 @@ while IFS= read -r line; do
   grep -qE '^⏰ [^ ]+ [0-9]{4}-[0-9]{2}-[0-9]{2}:' <<<"$line" && ! grep -qE 'due: [0-9]{4}-[0-9]{2}-[0-9]{2}' <<<"$line" &&
     fail "reminder with a date and no due: field: ${line:0:80}"
 done < <(grep '^⏰' "$reminders" 2>/dev/null | grep -v '^⏰📌')
+# an undated ⏰ line was never raised again: tart sat from 28 Sep to 17 Dec (dima's o4 tick)
+while IFS= read -r line; do
+  grep -qE 'due: [0-9]{4}-[0-9]{2}-[0-9]{2}' <<<"$line" || fail "reminder with no due: review date (≤30 days out): ${line:0:80}"
+done < <(grep '^⏰' "$reminders" 2>/dev/null | grep -v '^⏰📌')
 
 echo "-- met reminders (a ⏰ line's \`check: \`<command>\`\` exited 0; ask dima once to drop each) --"
 # a reminder whose change had landed sat 35 days until a stray chore proved it by hand (@types/react, FRM-715)
