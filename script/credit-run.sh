@@ -6,6 +6,8 @@ cwd="$2"
 tools="$3"
 prompt="$4"
 out="$HOME/.local/state/x/credit"
+# until: 2027-01-01 — the Console's spend limit is hit and lifts on 1 Jan 00:00 UTC (17 Dec); a run before it only burns a turn
+if [ "$(date -u +%Y%m%d)" -lt 20270101 ]; then echo "credit-run: the credit door is closed until 2027-01-01 (Console spend limit); run the card on the plan instead" >&2; exit 3; fi
 # a bare run loads no plugins, so x-mod-guard never sees its shell: a card here gets no Bash (3 Dec, a probe heredoc ran force-push and rm)
 case ",${tools// /}," in *,Bash,*|*,Bash\(*) echo "credit-run: Bash refused on the credit door (no guard loads in a bare run); give the card Read, Grep, Glob, Write (a bare run offers no web tools)" >&2; exit 2 ;; esac
 cd "$cwd" || exit 1
