@@ -4,6 +4,7 @@
 import { h_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
 
+import { emoji } from './emoji.js';
 import { stepper } from './parts.js';
 import { HOT_ASK } from './thread-facts.js';
 
@@ -62,7 +63,11 @@ export function hotHoursRow(t, hot, shown, setShared) {
         .rounded(7)
         .items_center()
         .text_color(t.foreground)
-        .child(div().flex_none().child('🔥 stops after'))
+        .child(
+            div()
+                .flex_none()
+                .child(`${emoji('keep-hot')} stops after`),
+        )
         .child(
             h_flex()
                 .flex_1()

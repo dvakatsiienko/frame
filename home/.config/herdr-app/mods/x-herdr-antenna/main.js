@@ -27,6 +27,7 @@ import {
 import { busyCounts, busyHint, dotsOf } from './busy.js';
 import { rowDetails, rowFacts } from './details.js';
 import { createListDrag } from './drag-view.js';
+import { emoji, loadEmoji } from './emoji.js';
 import { HOT_HOURS_ROW_HEIGHT, hotHoursRow } from './hot-hours.js';
 import { contextBar } from './meter.js';
 import {
@@ -190,7 +191,7 @@ function unreadHot(t) {
         .border_color(t.input)
         .text_size(SIZE.small + 1)
         .tooltip('keep hot: not read yet')
-        .child(div().opacity(0.25).child('🔥'))
+        .child(div().opacity(0.25).child(emoji('keep-hot')))
         .child(
             // herdr's paint door is the runtime's global window; this file's `window` is herdr's window facts
             globalThis.window
@@ -228,6 +229,7 @@ export default class Antenna extends View {
 
     /** @param {unknown} _props @param {import('gpui-kit').Context} cx */
     init(_props, cx) {
+        cx.timer.after(0, (later) => loadEmoji().then(() => later.notify()));
         this.isPopup = Boolean(props()?.settings);
         if (this.isPopup) return;
         if (props()?.pinMenu) {
@@ -574,7 +576,7 @@ export default class Antenna extends View {
             .child(
                 div()
                     .opacity(isOn ? 1 : 0.45)
-                    .child('🔥'),
+                    .child(emoji('keep-hot')),
             );
     }
 

@@ -11,6 +11,7 @@
     "shared": [
         "drag-view.js",
         "drag.js",
+        "emoji.js",
         "joined.js",
         "parts.js",
         "popup-toggle.js",
