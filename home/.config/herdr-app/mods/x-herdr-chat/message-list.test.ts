@@ -11,18 +11,19 @@ vi.mock('herdr', () => ({
 }));
 vi.mock('gpui-kit', () => ({ View: class {}, div: gpui.make }));
 vi.mock('gpui-base', () => ({
+    Scrollbar: { vertical: gpui.bar },
     VirtualListScrollHandle: { new: gpui.handle },
     h_flex: gpui.make,
     v_flex: gpui.make,
     v_virtual_list: (
-        _id: string,
+        id: string,
         _n: number,
         sizes: number[],
         _key: Handler,
         draw: (range: { end: number; start: number }) => unknown,
     ) => {
         const el = gpui.make();
-        gpui.seen.list = { draw, el, sizes };
+        gpui.seen.list = { draw, el, id, sizes };
         return el;
     },
 }));
@@ -109,6 +110,13 @@ test.each([
     w.run(40);
     expect(w.frame.size).toBeGreaterThan(5);
     expect([...w.frame.values()]).not.toContain(false);
+});
+
+// dima, 17 Dec 11:48: the chat had no scrollbar; herdr's list paints none of its own
+test('a scrollbar drives the chat list, found by its id', () => {
+    gpui.seen.bars.length = 0;
+    createWindow(Array(20).fill(60), (px) => px).run(100);
+    expect(gpui.seen.bars).toContain(gpui.seen.list?.id);
 });
 
 test('a thread switch lets every one go', () => {

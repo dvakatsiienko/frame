@@ -1,6 +1,6 @@
 // the chat's message list: the rows on screen, his reading place in them, the width a row may take, and the
 // right-click menu over a message
-import { VirtualListScrollHandle, v_virtual_list } from 'gpui-base';
+import { Scrollbar, VirtualListScrollHandle, v_virtual_list } from 'gpui-base';
 import { div } from 'gpui-kit';
 import { exec, home, settings } from 'herdr';
 
@@ -433,6 +433,8 @@ export function createMessageList(deps) {
                 })
                 .child(list)
                 .child(measurer.view(booked, t, `m${widthGen}-`, plan.measured))
+                // herdr's list paints no bar of its own: this one finds the list by its id (dima, 17 Dec 11:48)
+                .child(Scrollbar.vertical('chat-rows').absolute().inset_0())
                 .when(Boolean(messageMenu.state), (el) =>
                     el.child(menuView.view(t)),
                 )

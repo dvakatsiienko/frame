@@ -5,9 +5,12 @@ type Handler = (...args: never[]) => unknown;
 export const gpui = (() => {
     const seen = {
         asks: [] as string[],
+        /** the scroll area each scrollbar drawn names */
+        bars: [] as string[],
         list: null as null | {
             draw: (range: { end: number; start: number }) => unknown;
             el: unknown;
+            id?: string;
             sizes: number[];
         },
         /** the list's scroll as its handle reads it, all zero before the first frame; the world sets it */
@@ -73,5 +76,10 @@ export const gpui = (() => {
                 : { code: 0, stdout: `${args[0]}\n` };
         return { code: folders.includes(args[1] ?? '') ? 0 : 1, stdout: '' };
     };
-    return { exec, handle, make, opened, seen };
+    /** herdr's placed scrollbar, named for the scroll area it drives */
+    const bar = (id: string) => {
+        seen.bars.push(id);
+        return make();
+    };
+    return { bar, exec, handle, make, opened, seen };
 })();

@@ -21,6 +21,7 @@ vi.mock('gpui-kit', () => ({ View: class {}, div: () => make() }));
 vi.mock('gpui-base', () => ({
     Button: { new: make },
     Checkbox: { new: make },
+    Scrollbar: { vertical: make },
     Textarea: { new: () => 'the box' },
     TextareaState: {
         new: () => ({
