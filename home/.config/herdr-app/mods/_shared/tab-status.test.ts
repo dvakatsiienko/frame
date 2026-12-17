@@ -36,7 +36,7 @@ describe('tab size from the settings file', () => {
         ]).toEqual(['hug', 'hug', 'hug']);
     });
 
-    test('his «wide» and «pill wide» widen a closed card, never past the pills', () => {
+    test('his «roomy» and «pill wide» widen a closed card, never past the pills', () => {
         const widths = ['wide', 'pill'].map(
             (size) => CARD_WIDTHS[tabSizeIn(file({ 'tabs.size': size }))],
         );

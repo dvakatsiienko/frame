@@ -129,8 +129,8 @@ export const pages = [
                         control: {
                             kind: 'choice',
                             options: [
-                                { label: 'as drawn', value: 'hug' },
-                                { label: 'wide', value: 'wide' },
+                                { label: 'compact', value: 'hug' },
+                                { label: 'roomy', value: 'wide' },
                                 { label: 'pill wide', value: 'pill' },
                             ],
                         },
