@@ -516,7 +516,7 @@ describe('a file in a code span opens', () => {
             expect(await doors(span, part)).toEqual({ copies: 0, rows: [row] });
         });
 
-        // FRM-753:W12, W13: a file's name that opens nothing is no button at all, never a press that copies the name
+        // FRM-753:W12, W13: a real file's name is its opener, never a press; a span that resolves to no file copies
         test.each([
             ['a command', 'bun test rules/brief.md'],
             ['a command on a whole path', `cat ${repo}/rules/brief.md`],

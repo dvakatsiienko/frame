@@ -39,7 +39,8 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - when dima clicks a press, or presses ⌘⇧C in the ask's steer box
   - then the text is on his clipboard (⌘⇧C takes the first), that press reads «✓ copied» for a moment, and the card is not ticked, opened or folded
   - and the steer box's hover words name ⌘⇧C when the ask holds code; Tab still goes box to box
-  - and a span that names a file or a folder never has a press: if it is there its file row stands in its place, if it never was there nothing draws; a command or a plain word still copies; an ask with nothing to copy draws no row
+  - and a span that resolves to a real file never has a press: its file row stands in its place; every other span copies, whatever its shape (a slash command, a domain, a ref, a missing path, a name several files have); an ask with nothing to copy draws no row
+  - decision: one rule, no shape list: a press opens only a file found on disk (tilde, FRM-753 round 3, after a shape rule took /compact and example.com for files)
   - decision: the row sits under the pick, never inside the words: herdr's text view takes no button inside a line
   - decision: the keyboard route is ⌘⇧C in the steer box, never a Tab stop (dima's o6 pick, 3 Dec 14:11)
   - not checked: the click and ⌘⇧C on his clipboard, by his hand
