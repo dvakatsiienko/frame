@@ -115,7 +115,8 @@ async function judge($: EngineInterface, typed: string) {
 const isRm = (r: Refusal) => r.rule === 'rm';
 const isBrake = (r: Refusal) => r.targets.includes('merge-brake');
 // a line the judge never finished is read again with no disk fact: plain rm, a raw merge, a brake release and a herdr close
-// with no target it can read stay refused, whatever the switch says; a line even that read throws on is matched by its words alone
+// with no target it can read stay refused, whatever the switch says; a line even that read throws on is matched by its rm
+// and merge words alone
 const RM_WORD =
     /(^|[\s;&|(`$/\\'"])(rm|unlink)(['"]?)(\s|$)|\s-delete\b|-exec\s+\S*rm\b/;
 const MERGE_WORD = /\bmerge\b|--release-brake|graphql/;

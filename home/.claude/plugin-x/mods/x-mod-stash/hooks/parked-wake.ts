@@ -163,9 +163,13 @@ async function waitOf(
     const reply = (await $.store.get(REPLY + m.sid)) as Reply | undefined;
     const said = reply?.tasks ? undefined : reply?.wait;
     const isOnOther = said && !isAsking && !namesRunner(said, runners);
-    const isQuiet = !reply?.wait && !reply?.tasks?.length;
+    const isQuiet = !reply?.wait && !hasLiveTask(reply);
     return { isQuiet, onOther: isOnOther ? said : undefined, said };
 }
+
+// a background run still up; one that ended stays listed with its state, and holds nothing
+const hasLiveTask = (reply: Reply | undefined) =>
+    Boolean(reply?.tasks?.some((t) => !t.state));
 
 // how long a member with steps left may sit idle before it wakes the runner: a builder that named no wait, ran no task and
 // has no [ask] open is quiet, and sooner; the rest stand at the row
@@ -661,7 +665,7 @@ export async function wakeForParkedLanes($: EngineInterface, view: ViewDoors) {
             const reply = (await $.store.get(REPLY + m.sid)) as
                 | Reply
                 | undefined;
-            isBuilderIdle = m.isIdle && !reply?.tasks?.some((t) => !t.state);
+            isBuilderIdle = m.isIdle && !hasLiveTask(reply);
             if (!isBuilderIdle) break;
         }
         let isParked = true;
