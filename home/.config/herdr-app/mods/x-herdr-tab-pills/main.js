@@ -541,15 +541,18 @@ export default class TabPills extends View {
                     .id(`pill-${c.id}`)
                     // the open tab shows whole; the others give way and cut their names
                     // T7: a card hugs its name; the open one never shrinks, the others cut their names when room runs out
-                    .when(isCards && c.active, (el) =>
+                    .when(isCards && width.max === null, (el) =>
+                        el.flex_1().min_w(c.active ? 180 : 0),
+                    )
+                    .when(isCards && width.max !== null && c.active, (el) =>
                         el.flex_none().min_w(width.min).max_w(360),
                     )
-                    .when(isCards && !c.active, (el) =>
+                    .when(isCards && width.max !== null && !c.active, (el) =>
                         el
                             .flex_shrink(1)
                             .min_w(0)
                             .when(width.min > 0, (w) => w.w(width.min))
-                            .max_w(width.max),
+                            .max_w(width.max ?? 260),
                     )
                     .when(!isCards, (el) => el.flex_shrink(1).w(260).min_w(0))
                     .when(!(isCards && c.active), (el) => el.h_full())

@@ -131,13 +131,13 @@ export const pages = [
                             options: [
                                 { label: 'compact', value: 'hug' },
                                 { label: 'roomy', value: 'wide' },
-                                { label: 'pill wide', value: 'pill' },
+                                { label: 'fill', value: 'fill' },
                             ],
                         },
                         default: 'hug',
                         key: 'tabs.size',
                         title: 'tab size',
-                        why: 'a card hugs its name, or stands wider, up to the pills’ width',
+                        why: 'a card hugs its name, stands wider, or the cards share the whole strip',
                     },
                     {
                         control: {

@@ -36,13 +36,13 @@ describe('tab size from the settings file', () => {
         ]).toEqual(['hug', 'hug', 'hug']);
     });
 
-    test('his «roomy» and «pill wide» widen a closed card, never past the pills', () => {
-        const widths = ['wide', 'pill'].map(
+    test('his «roomy» widens a closed card up to the pills, «fill» sets no most', () => {
+        const widths = ['wide', 'fill'].map(
             (size) => CARD_WIDTHS[tabSizeIn(file({ 'tabs.size': size }))],
         );
         expect(widths).toEqual([
             { max: 260, min: 180 },
-            { max: 260, min: 260 },
+            { max: null, min: 0 },
         ]);
     });
 });

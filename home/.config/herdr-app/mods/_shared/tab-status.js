@@ -80,12 +80,15 @@ export const nextChange = (watch, wait) => watch().catch(() => wait());
 
 export const TAB_SIZE_ROW = 'tabs.size';
 
-/** @typedef {'hug' | 'wide' | 'pill'} TabSize */
+/** @typedef {'hug' | 'wide' | 'fill'} TabSize */
 
-/** a card's width at each size: its least, and its most while closed (FRM-753:W3, the pills' 260 px the far end) */
+/**
+ * a card's width at each size: its least, and its most while closed (FRM-753:W3); «fill» has no most: the cards share
+ * the whole strip, all shrinking alike when threads outgrow it (his o3 pick, 17 Dec)
+ */
 export const CARD_WIDTHS = /** @type {const} */ ({
+    fill: { max: /** @type {number | null} */ (null), min: 0 },
     hug: { max: 260, min: 0 },
-    pill: { max: 260, min: 260 },
     wide: { max: 260, min: 180 },
 });
 
@@ -96,7 +99,7 @@ export const CARD_WIDTHS = /** @type {const} */ ({
 export function tabSizeIn(text) {
     try {
         const size = JSON.parse(text ?? '')?.rows?.[TAB_SIZE_ROW];
-        return size === 'wide' || size === 'pill' ? size : 'hug';
+        return size === 'wide' || size === 'fill' ? size : 'hug';
     } catch {
         return 'hug';
     }
