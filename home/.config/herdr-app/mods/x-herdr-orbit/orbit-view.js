@@ -647,7 +647,11 @@ export function createOrbitView(deps) {
                                         )
                                         .gap(5)
                                         .child('🛎️ tick all')
-                                        .child(keyCaps(t, ['⌘', '⇧', 'K'])),
+                                        .child(
+                                            keyCaps(t, ['⌘', '⇧', 'K'], {
+                                                isSequence: true,
+                                            }),
+                                        ),
                                 ),
                             ),
                     )
