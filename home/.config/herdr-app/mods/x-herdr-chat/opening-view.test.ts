@@ -6,9 +6,10 @@ vi.mock('gpui-kit', () => ({
     image: () => null,
     svg: () => null,
 }));
-vi.mock('herdr', () => ({}));
+const run = vi.fn();
+vi.mock('herdr', () => ({ run }));
 
-const { liveClioOf, mainClioOf, pictureSize } = await import(
+const { focusThread, liveClioOf, mainClioOf, pictureSize } = await import(
     './opening-view.js'
 );
 
@@ -29,11 +30,14 @@ describe('the opening picture', () => {
 });
 
 describe('main clio', () => {
-    const agent = (tab_name: string) => ({ pane: `p:${tab_name}`, tab_name });
+    const agent = (tab_name: string) => ({
+        address: `t:${tab_name}`,
+        tab_name,
+    });
 
     test('is the tab clio-start names', () => {
-        expect(mainClioOf([agent('🪼 tilde'), agent('🦉 clio')])?.pane).toBe(
-            'p:🦉 clio',
+        expect(mainClioOf([agent('🪼 tilde'), agent('🦉 clio')])?.address).toBe(
+            't:🦉 clio',
         );
     });
 
@@ -63,5 +67,12 @@ describe('a clio already running', () => {
 
     test('is not a clio that ended', () => {
         expect(liveClioOf(listed('clio', 'exited'))).toBeNull();
+    });
+});
+
+describe('going to clio', () => {
+    test('focuses the pane showing her terminal, by the argument herdr reads', () => {
+        focusThread('t1n5');
+        expect(run).toHaveBeenCalledWith('pane.focus', { terminal: 't1n5' });
     });
 });

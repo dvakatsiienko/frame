@@ -45,12 +45,22 @@ export function pictureSize(area) {
 
 /**
  * the live main clio's thread, or null: its tab is named «🦉 clio» or «clio», never a wing's
- * @param {{ pane: string, tab_name: string }[]} list herdr's `agents()`
+ * @template {{ address: string, tab_name: string }} Agent
+ * @param {Agent[]} list herdr's `agents()`
  */
 export function mainClioOf(list) {
     return (
         list.find((agent) => MAIN_CLIO.includes(agent.tab_name.trim())) ?? null
     );
+}
+
+/**
+ * his window moves to the pane showing that terminal, its tab with it; pane.focus takes `terminal` or `pane`, never
+ * `id`, which it ignored without a word (dima's 🐞, 17 Dec 11:50)
+ * @param {string} address
+ */
+export function focusThread(address) {
+    runCommand('pane.focus', { terminal: address });
 }
 
 /**
@@ -96,7 +106,7 @@ export function createOpening() {
     function startClio(cx) {
         const live = mainClioOf(agents());
         if (live) {
-            runCommand('pane.focus', { id: live.pane });
+            focusThread(live.address);
             return;
         }
         if (state.kind === 'starting') return;
@@ -109,7 +119,7 @@ export function createOpening() {
             if (running) {
                 // a tab under another name still holds her: it takes the focus; none does, so it is said, never doubled
                 const shown = agents().find((a) => a.address === running);
-                if (shown) runCommand('pane.focus', { id: shown.pane });
+                if (shown) focusThread(running);
                 state = shown
                     ? { kind: 'idle' }
                     : {
@@ -130,7 +140,7 @@ export function createOpening() {
             if (out.code === 0) {
                 state = { kind: 'idle' };
                 const opened = mainClioOf(agents());
-                if (opened) runCommand('pane.focus', { id: opened.pane });
+                if (opened) focusThread(opened.address);
             } else
                 state = {
                     kind: 'failed',

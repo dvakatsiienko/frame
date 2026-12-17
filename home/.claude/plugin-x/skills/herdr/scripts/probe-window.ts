@@ -438,6 +438,31 @@ export function probePlace(
     return { at: at ?? side.place, side };
 }
 
+/**
+ * the probe's window moved onto the side screen by accessibility, the moment it exists: herdr 0.1.21 keeps no place in
+ * window.json, so the window opens centred on his main screen (17 Dec); the launch's side-screen check still stands
+ * @param at the place from the side screen's own corner
+ */
+function moveToSide(
+    pid: number,
+    side: NonNullable<ReturnType<typeof sideScreen>>,
+    at: number[],
+) {
+    const [sx = 0, sy = 0] = side.screen;
+    const [x = 0, y = 0, w = 0, h = 0] = at;
+    const script = `tell application "System Events" to tell (first process whose unix id is ${pid})
+    repeat 30 times
+        if (count of windows) > 0 then exit repeat
+        delay 0.1
+    end repeat
+    set position of window 1 to {${sx + x}, ${sy + y}}
+    set size of window 1 to {${w}, ${h}}
+end tell`;
+    const moved = spawnRun('osascript', ['-e', script]);
+    if (moved.code !== 0)
+        console.error(`the probe window was not moved: ${moved.out}`);
+}
+
 function launch(
     opts: Extract<ReturnType<typeof parseProbeArgs>, { verb: 'launch' }>,
 ) {
@@ -521,6 +546,7 @@ function launch(
     const app = { pid: Number(waitForSocketPid()) };
     if (!app.pid) throw new Error('the probe herdr never served its socket');
     writeFileSync(join(PROBE_HOME, 'probe.pid'), String(app.pid));
+    moveToSide(app.pid, side, at);
     writeRun({
         dialogFor: null,
         layouts: planted.map((l) => l.name),

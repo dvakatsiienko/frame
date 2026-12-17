@@ -10,6 +10,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - given orbit with no ask
   - when the first ask arrives
   - then the line trout leaps once to the right and settles; with reduced motion it stays still; keep it or keep it static is his call on the test card
+  - his door to watch it move: `zsh ~/frame/home/.claude/plugin-x/skills/herdr/scripts/probe-scene/orbit-leap.sh ~/.local/state/x/lanes/herdr-look/scene/s-orbit.json --watch`, the probe window on his side screen, 5 s empty, the ask, 20 s held, closed; it reads a made-up home, never his asks
 - ⬜ a plain ask's tick is a toggle: 🛎️ → 🍕 → 😋
   - given dima ticked a plain ask and its thread has not taken the press yet
   - when he clicks its 🍕
