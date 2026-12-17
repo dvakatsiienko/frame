@@ -45,6 +45,7 @@ import {
     stateLine,
     stateParts,
     turnClock,
+    weekOf,
     windNoticeOf,
 } from './band.js';
 import {
@@ -326,8 +327,10 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
      * second wind's marks, 🫙 the week; stacked, or side by side with a rule between (his «meters» row)
      * @param {ReturnType<typeof bandNow>} now
      * @param {Theme} t
+     * @param {{ week: number | null } | null} [opening] the opening screen's: ⛽ and 🫙 only, 🫙 the account's week, the card
+     *   16 px inside the start card as T10 draws it
      */
-    function band({ five, meters }, t) {
+    function band({ five, meters }, t, opening = null) {
         /** @param {import('./band.js').MeterRow} row */
         const meter = (row) => {
             const isStale = row.name !== '5h' && meters.isStale;
@@ -379,7 +382,38 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
                     )
             );
         };
-        const rows = meterRows(meters, five).map(meter);
+        const rows = (
+            opening
+                ? meterRows({ ...meters, week: opening.week }, five).filter(
+                      (row) => row.name !== 'ctx',
+                  )
+                : meterRows(meters, five)
+        ).map(meter);
+        const card = h_flex()
+            .items_center()
+            .pt(12)
+            .px(16)
+            .pb(22)
+            .rounded_t(12)
+            .bg(t.band_ground ?? t.raised)
+            .border_t(1)
+            .border_l(1)
+            .border_r(1)
+            .border_color(t.band_edge ?? t.border)
+            .child(
+                isSideBySide
+                    ? h_flex()
+                          .flex_1()
+                          .min_w(0)
+                          .items_center()
+                          .children(
+                              rows.flatMap((row, i) =>
+                                  i === 0 ? [row] : [meterRule(t), row],
+                              ),
+                          )
+                    : v_flex().flex_1().min_w(0).gap(5).children(rows),
+            );
+        if (opening) return div().flex_none().mx(16).mb(-10).child(card);
         return h_flex()
             .id('chat-band-row')
             .w_full()
@@ -396,38 +430,7 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
                     .px(DOCK_INSET + LEDGE.inset)
                     // the card's foot slides 10 px under the quill, which draws after it and so over it
                     .mb(-10)
-                    .child(
-                        h_flex()
-                            .items_center()
-                            .pt(12)
-                            .px(16)
-                            .pb(22)
-                            .rounded_t(12)
-                            .bg(t.band_ground ?? t.raised)
-                            .border_t(1)
-                            .border_l(1)
-                            .border_r(1)
-                            .border_color(t.band_edge ?? t.border)
-                            .child(
-                                isSideBySide
-                                    ? h_flex()
-                                          .flex_1()
-                                          .min_w(0)
-                                          .items_center()
-                                          .children(
-                                              rows.flatMap((row, i) =>
-                                                  i === 0
-                                                      ? [row]
-                                                      : [meterRule(t), row],
-                                              ),
-                                          )
-                                    : v_flex()
-                                          .flex_1()
-                                          .min_w(0)
-                                          .gap(5)
-                                          .children(rows),
-                            ),
-                    ),
+                    .child(card),
             );
     }
 
@@ -717,6 +720,8 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
             return true;
         },
         view: band,
+        /** the account's week, for the opening screen's 🫙 @param {number} now */
+        week: (now) => weekOf(usage, now),
     };
 }
 

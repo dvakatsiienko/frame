@@ -103,6 +103,7 @@
         "solid_foreground": "#1b2024",
         "solid_hover": "#ffffff",
         "solid_pressed": "#cfd4d8",
+        "start_edge": "#aeb6bc",
         "surface": "#2a3036",
         "tab_closed": "#22282c",
         "terminal_foreground": "#e8eaec",

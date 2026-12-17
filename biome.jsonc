@@ -16,6 +16,7 @@
       "!home/.config/herdr-app/mods/x-herdr-orbit/empty-trout.svg", // T10's line trout over waves, the designer's art as drawn
       "!home/.config/herdr-app/mods/x-herdr-orbit/leap-*.svg", // the leaping trout's pictures, the designer's art as drawn
       "!home/.config/herdr-app/mods/x-herdr-chat/jellyfish.svg", // T8's pace mark, the designer's art as drawn
+      "!home/.config/herdr-app/mods/x-herdr-chat/opening-*.svg", // T10's salmon run, day and night, the designer's art as drawn
       "!home/.config/herdr-app/mods/x-herdr-glide/nigiri.svg", // glide's done step, the designer's art as drawn
       "!home/.config/herdr-app/backgrounds", // the window's ground, the designer's pictures as drawn
       "!home/.config/herdr-app/mods/x-herdr-tab-pills/picker.js", // vendored herdr code, kept as herdr writes it so an update is a plain diff

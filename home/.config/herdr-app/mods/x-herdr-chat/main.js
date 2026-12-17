@@ -47,6 +47,7 @@ import { createNotesByRow } from './note-rows.js';
 import { repliesBelow } from './note-text.js';
 import { createNotes } from './notes.js';
 import { audioAppOf } from './open-path.js';
+import { createOpening } from './opening-view.js';
 import { createPathLinks } from './path-links.js';
 import { createPickers } from './pickers.js';
 import { createPictureViewer } from './picture-viewer.js';
@@ -280,6 +281,8 @@ export default class Chat extends View {
         },
     });
     /** a blocked thread's ask with the keys that answer it, over the quill */
+    opening = createOpening();
+
     blocked = createBlockedPanel({
         address: () => this.feed.address(),
         isBlocked: () => this.statusNow() === 'blocked',
@@ -451,6 +454,7 @@ export default class Chat extends View {
         this.pictures.start(cx);
         this.findBar.start(cx);
         this.blocked.start(cx);
+        this.opening.start(cx);
         // the editors a render asked for are made here, between frames: herdr refuses one made inside a render
         cx.timer.every(CODE_PREPARE_MS, (later) =>
             this.codeBlocks.prepare(later),
@@ -745,6 +749,17 @@ export default class Chat extends View {
                         .child(error),
                 );
             root.child(this.list.view(rows, t, _cx));
+        } else if (this.feed.pid() === null) {
+            const now = Date.now();
+            return root.child(
+                this.opening.view(
+                    t,
+                    this.band.view(this.band.drawn(now).band, t, {
+                        week: this.band.week(now),
+                    }),
+                    _cx,
+                ),
+            );
         } else
             root.child(
                 div()
@@ -755,6 +770,7 @@ export default class Chat extends View {
                     .text_color(t.muted)
                     .child(error ?? this.emptyLine()),
             );
+        this.opening.hide();
         if (!this.feed.file() || !this.quill.box()) return root;
         if (this.note)
             root.child(
@@ -848,7 +864,6 @@ export default class Chat extends View {
 
     /** what the view says while it has no row to draw */
     emptyLine() {
-        if (this.feed.pid() === null) return 'no thread is shown here yet';
         if (!this.feed.file()) return 'opening the thread…';
         return this.feed.isRead()
             ? 'nothing to show in this thread yet'

@@ -19,6 +19,7 @@ read this before a change: find the one module that owns the state you touch, an
 - `note-links.js` — a note's words drawn as a link that opens it, and every offset moved between the markdown as written and as drawn
 - `message-row.js` — each row as drawn (his bubble, a reply and its fold, tool calls, relays, notes), the rows shown of the model's, which replies and tool calls he opened
 - `message-row-files.js` — a message's pictures and files as rows draw them, a file row, and the dim line under a bubble
+- `opening-view.js` — the opening screen while no thread shows (T10): the salmon run, the start card in the quill's place, «+ new thread» and «start 🦉 clio», its Enter
 - `quill-view.js` — the quill: the text box, each thread's draft, the files over it, the + picker, the / menu
 - `send-path.js` — a send: a note's own, the magic send's marks, the hold, a push, a send that did not go coming back
 - `send-retry.js` — what a send herdr stopped at 30 s did: landed, typed in Claude's box, or lost and sent again

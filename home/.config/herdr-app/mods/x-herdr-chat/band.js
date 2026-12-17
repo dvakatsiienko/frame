@@ -121,6 +121,19 @@ export function meterRows(meters, five) {
     return rows;
 }
 
+/**
+ * the account's week from the usage file the statusline writes, for a view with no thread to read it from: 0 once its
+ * window reset, null when the file holds none
+ * @param {any} file the parsed usage file @param {number} now
+ */
+export function weekOf(file, now) {
+    const week = file?.rate_limits?.seven_day;
+    if (typeof week?.used_percentage !== 'number') return null;
+    return typeof week.resets_at === 'number' && week.resets_at * 1000 <= now
+        ? 0
+        : week.used_percentage;
+}
+
 /** @typedef {{ from: number, to: number, hue: 'mint' | 'lilac' | 'amber' | 'coral' | 'sea' }} MeterPart a stretch of a meter's fill, in % */
 
 /**

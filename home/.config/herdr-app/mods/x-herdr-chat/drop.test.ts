@@ -158,6 +158,7 @@ const chat = (over: Record<string, unknown> = {}) => {
         list: quiet(),
         model: { rows: [] },
         note: null,
+        opening: quiet(),
         pickers: quiet({
             confirmView: () => null,
             isOpen: () => false,

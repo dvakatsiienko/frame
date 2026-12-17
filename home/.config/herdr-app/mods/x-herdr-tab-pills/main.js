@@ -23,7 +23,7 @@ import {
     watchFolder,
 } from 'herdr';
 
-import { banner, isDark, lineTrout } from './banner.js';
+import { banner, lineTrout } from './banner.js';
 import { askDialog } from './close-ask.js';
 import { closePressAfter, closePressedAt } from './close-press.js';
 import { createListDrag } from './drag-view.js';
@@ -61,6 +61,7 @@ import {
 } from './tab-status.js';
 import { THREADS_KEY } from './thread-facts.js';
 import { NAMES_KEY } from './thread-keys.js';
+import { isDark } from './tint.js';
 import { SIZE, sans } from './ui-type.js';
 
 // antenna's knobs as it saves them; «show tabs» off draws the focused thread in place of the pills

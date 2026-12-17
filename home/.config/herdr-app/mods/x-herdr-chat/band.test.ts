@@ -22,6 +22,7 @@ import {
     stateParts,
     statesShown,
     turnClock,
+    weekOf,
     windNoticeOf,
 } from './band.js';
 import { PENDING_MS } from './band-press.js';
@@ -682,4 +683,19 @@ test('a thread with no turn running reads idle: the deck’s idle, or herdr’s 
         false,
         false,
     ]);
+});
+
+describe("the opening screen reads the account's week", () => {
+    const now = 1_797_500_000_000;
+    const file = (resets_at: number) => ({
+        rate_limits: { seven_day: { resets_at, used_percentage: 68 } },
+    });
+
+    test('as the usage file holds it', () => {
+        expect(weekOf(file(now / 1000 + 3600), now)).toBe(68);
+    });
+
+    test('as 0 once its window reset', () => {
+        expect(weekOf(file(now / 1000 - 1), now)).toBe(0);
+    });
 });
