@@ -56,6 +56,13 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - then a release moves the tab there (`tab.move`) and the rows settle at once; leaving the tray or Esc springs it home; a click with no drag selects the tab
   - and no tooltip shows while a pill is pressed, dragged or settling
   - not checked: a drag by his hand
+- ✅ «tab size» on x-herdr-settings' general page sets how wide the cards stand (FRM-753)
+  - makes: `tabs.size` in `~/.claude/shelf/herdr-settings/settings.json`, `hug` (read «compact») by default; `wide` reads «roomy», `fill` «fill»
+  - given the tab bar draws cards
+  - when he picks compact, roomy or fill
+  - then at «compact» every card hugs its name; at «roomy» every card stands 180 px at least, a closed one up to 260; at «fill» the cards share the whole strip up to the line trout's room at its right end, the open card never under 180 px, and with many threads all shrink alike, nothing scrolls (FRM-753)
+  - and the older pills ignore it
+  - decision: «compact» and «roomy» say what he gets, not how the design draws it («as drawn», «wide»); «fill» replaced «pill wide», which only set each card to 260 px (dima's o3 pick, 17 Dec)
 - ⬜ «tab status» on x-herdr-settings' general page hides each pill's tile and dot (FRM-664:W6)
   - makes: `tabs.status` in `~/.claude/shelf/herdr-settings/settings.json`, `visible` by default
   - when he picks hidden, then every pill drops its program tile and state dot and the names get the room; visible brings them back

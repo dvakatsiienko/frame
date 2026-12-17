@@ -66,7 +66,9 @@ the words `herdr/FTR.md` and our herdr mods use, each defined once (dima settled
 - **Tab loop** — the one ring Tab and shift-Tab walk across our mods (`_shared/tab-loop.js`): each mod's **Tab stops** (the quill, orbit's steer boxes) in the order the layout places the mods, never herdr's own hidden stops
 - **Tab member** — a mod's seat in the Tab loop: it publishes its Tab stops, asks for the next stop, and focuses its own when asked, or when its mod reloads under the keyboard; a mod joins the loop by making one, with no list to edit
 - **code block** — a fenced block in a reply, drawn in a bordered box, or in an orbit ask's body
-- **copy press** — orbit's button under an ask's words, one per code span and code block in it, but a span that names a file that is there, which has a file row: a click copies that text exactly
+- **copy press** — orbit's button under an ask's words, one per code span and code block in it, but never a span that names a file or a folder, which has a file row when it is there and nothing when it never was: a click copies that text exactly
 - **chip** — inline code in the quill drawn as one monospace token; the caret skips it, one delete removes it
 - **land** — copy a mod from frame into herdr's real mods folder (`bun run herdr-mods:land`); the **watcher** lands each save that passes `herdr-app check`
+- **emoji store** — `home/.claude/plugin-x/mods/emoji.json`, the one json of named emoji (`keep-hot`, `second-wind`) that herdr's mods read through `_shared/emoji.js` and x-mod-stash through `hooks/emoji.ts`; a name it lacks draws «?» and logs once (FRM-753)
+- **tab size** — his «tab size» row on x-herdr-settings' general page, how wide the tab cards stand: **compact** (stored `hug`, the default) each card hugs its name, **roomy** (`wide`) each card stands 180 px at least and a closed one up to 260, **fill** the cards share the whole strip, the open one never under 180 px
 - **zoo** — the third-party setup our chat, layout and clones began from; taken over on 2026-11-12, its mods set aside

@@ -10,13 +10,13 @@ claims: `home/.config/herdr-app/mods/`
 
 ## the areas, one file each
 
-- [the setup — x-herdr](ftr/setup.md) — 9 features
-- [x-herdr-phases and x-herdr-orbit — phases, glide and orbit's reads](ftr/sessions.md) — 10 features
-- [x-herdr-orbit — orbit](ftr/orbit.md) — 28 features
-- [sidebar — antenna](ftr/antenna.md) — 13 features
-- [threads — tabs](ftr/tabs.md) — 10 features
+- [the setup — x-herdr](ftr/setup.md) — 10 features
+- [x-herdr-phases and x-herdr-orbit — phases, glide and orbit's reads](ftr/sessions.md) — 11 features
+- [x-herdr-orbit — orbit](ftr/orbit.md) — 30 features
+- [sidebar — antenna](ftr/antenna.md) — 16 features
+- [threads — tabs](ftr/tabs.md) — 12 features
 - [tray — quick terminal](ftr/tray.md) — 1 feature
-- [chat view — x-herdr-chat](ftr/chat.md) — 64 features
+- [chat view — x-herdr-chat](ftr/chat.md) — 67 features
 - [herdr's own panels he reaches](ftr/herdr-own.md) — 18 features
 - [the playground — x-herdr-playground](ftr/playground.md) — 3 features
 - [scripts](ftr/scripts.md) — 4 features

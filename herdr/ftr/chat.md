@@ -226,6 +226,13 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and find's hits are painted over them, and leave them as they were
   - and a path in them that became a link later is still found; a folded reply paints none past the lines it shows
   - ⬜ when he clicks them with nothing selected, then the box opens on that note under the words he clicked, over them when there is no room below (dima, 26 Nov 14:39); a second click on them closes it, a third opens it with what he typed, and a note's row under its message toggles the same way (FRM-723:W15); a drag or a double click on them selects as anywhere else; of two notes on the same words the click opens the newer, the other by its row; words across bold or a line break open it run by run; in a code block, a code span, a link or a table they are painted but open nothing: once the thread has the note its row is the door, until then the same words selected again (B5, dima 26 Nov 16:23)
+- ✅ a message holding his notes shows a numbered dot for each, in its dim line
+  - given a message holds notes
+  - when the chat draws it
+  - then its dim line shows one small round dot a note, numbered as the note's words and card are, in the order he made them; a dot's ground is the pale colour its note's words are painted with and its number is in ink at a medium weight, so a dot and its words read as one colour (FRM-753)
+  - and no «n notes» chip stands beside the dots: the numbered dots already say how many; an emptied note draws no dot
+  - when he clicks a dot, then that note's box opens
+  - decision: no count beside the dots (dima, 17 Dec, FRM-753 A)
 - ⬜ each of his notes is a card under its message, whatever its state (FRM-585:W2, W10; FRM-591 E2)
   - given notes on a message, then under it and its files comes a card for each note with words, in the order he made them, as T7 draws it: an ink ground, a 3 px strip in its state's colour, its number (the one by its words), its words whole at 13 px, and where it stands with the bell's emoji (😋 joined, sending or sent, 🍕 ready, 🛎️ parked); under a reply drawn with its strip the cards stand at the words' left edge and the strip runs on down beside them, ending 3 px above the last
   - decision: a card for every state — dima, 11 Dec 16:26, «build the annotation cards to T7»; it replaces his 26 Nov «i do not need this» (FRM-585:W73), when a note still his drew none
@@ -474,15 +481,18 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ⬜ x-herdr-settings, «settings» (FRM-638 slice 7, W42, FRM-566)
   - makes: `~/.claude/shelf/herdr-settings/settings.json`, `{v, rows}`
   - when he presses 🎛️ on the band, or ⌘⇧, anywhere (⌘, stays herdr's own settings)
-  - then x-herdr-settings opens in herdr's middle, shaped like shepherdr's: a page list on the left (general, dock, chat, claude code mods, keys; the band opens dock, ⌘⇧, general), the open page highlighted, each row a title and its control, with one short line only where the title leaves a question (dima, 10 Dec 10:37: «most of them tooooo wordy»)
+  - then x-herdr-settings opens in herdr's middle, shaped like shepherdr's: a page list on the left (general, dock, chat, claude code mods, keys; the band opens dock, ⌘⇧, general), the open page highlighted, each row a title and its control, with one short line only where the title leaves a question (dima, 10 Dec 10:37: «most of them tooooo wordy») (FRM-753)
   - and one head over both columns, «settings» and the page's name at one size, stays with its ✕ while the rows scroll (dima, 10 Dec 10:37)
   - and a change lands in the file at once and the chat applies it; a value off its row's range reads as the default; a key no row reads is kept through every write
-  - and ⚙️ general holds font, tab status, tabs, tab emoji, look and test cards (top or bottom of orbit, top by default), open pictures in (cleanshot or macos preview), open audio in (iina, quicktime, vlc, macos default), metal hud, leave out of parked
+  - and ⚙️ general holds font, tab status, tabs, tab emoji, tab size, look and test cards (top or bottom of orbit, top by default), open pictures in (cleanshot or macos preview), open audio in (iina, quicktime, vlc, macos default), metal hud, leave out of parked
   - and ⚓ dock holds «meters» (stacked or side by side, stacked by default), «🫙 week number turns red at» (30 to 95 %, 80 by default), «hold starts after» (50 to 500 ms, 100) and «hold to send» (500 to 3000 ms, 1000)
   - and 💬 chat holds show more (on), his word for each of the seven reactions and every emoji (off); 🧩 claude code mods holds the groups below; ⌨️ keys is told under «keys»
-  - and a number row has − and +, its range and default on hover, the one at its end dim; a one-line box keeps his word on Enter or on leaving it, empty bringing the default back
+  - ✅ and a number row is the shared stepper: a pale track holding − and + as 28 px squares that tint under the pointer, its value between them as a chip (lifted when he set it, plain for the default), its range and default on hover; the end that holds draws dim and takes no press (FRM-753)
+  - and a one-line box keeps his word on Enter or on leaving it, empty bringing the default back
   - and a note box says where it stands beside its buttons, «the default», «your text» or «not saved yet», save and reset fading when there is nothing to do
   - and a change refused says why in the alert colour in place of the row's dim line; one that could not be written raises herdr's error notice, a switch or a number going back
+  - ⬜ and a click back inside the card, off any box, gives the keyboard back to the window, so Esc closes it again after a click elsewhere in herdr took the keyboard away (FRM-753)
+  - not checked: the click back and Esc in herdr itself, where the window's focus moves
   - and Esc, ✕ or a click beside the card closes it; while a key records on the keys page, Esc gives the rebind up and leaves the window open, and the next Esc closes it (dima, 19 Nov 19:11)
   - and ⌘⇧, opens it right after a herdr restart, with nothing opened first (dima, 19 Nov 19:11)
   - decision: the window lives in the chat: a herdr mod cannot import a sibling mod's file (clio, 19:28)

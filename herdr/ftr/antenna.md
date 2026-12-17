@@ -34,6 +34,12 @@ wish: FRM-618 · legend and the other areas: [FTR.md](../FTR.md)
   - then the thread moves to the group «Pinned» above every space, under a small pin icon, a thin line closing the group when other threads follow
   - and the pinned rows keep his one order, not the order he pinned them in; «Unpin» or ⌘⌥P again puts the row back in its old place
   - and the pins stay after a restart, and a thread restarted in a new terminal keeps its pin by name
+- ✅ a thread kept hot sets its own cool-off in its row's menu
+  - given a thread kept hot 🔥, and its row's right-click menu
+  - when the menu opens
+  - then under «pin» (or «unpin») stands one row, «🔥 stops after», 44 px as the ⚙️ popup's choice rows are, with the shared stepper at its right: − and + step through 1, 2, 3, 5, 8, 12, 24, 48, 72 and 168 hours, the value between them «8 h» as a lifted chip once it is the thread's own, «5 h default» plain while the seat's default holds; the end that holds draws dim and takes no press; the menu is as wide as the ⚙️ popup, 300 px (FRM-753)
+  - and a click on its own value gives the thread back to its seat's default; a thread not kept hot has no such row, and its menu stays 180 px
+  - and the 🔥 in the row is read from the emoji store ([GLOSSARY.md](../GLOSSARY.md)), «?» when the store lacks it
 - ⬜ the ⚙️ cog opens antenna's settings, a small popup beside it
   - given antenna's header
   - when he clicks ⚙️

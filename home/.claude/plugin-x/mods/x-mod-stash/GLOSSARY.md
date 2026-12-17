@@ -173,6 +173,10 @@ _Avoid_: wind defaults file
 A session's 🍃 switch on the band: on, the session hears at 45 % that its wind is coming and the mod asks for the wind at 55 %; on for every thread, the coordinator's too; 💨 afk or a shift turn a coordinator's pressed-off one on while they last.
 _Avoid_: refresh, graceful refresh, checkpoint request, molt
 
+**Emoji store**:
+`home/.claude/plugin-x/mods/emoji.json`, the one json of named emoji (`keep-hot`, `second-wind`) that the band and the board read through `hooks/emoji.ts` and herdr's mods read too; a name it lacks draws «?» and logs once to the debug log.
+_Avoid_: emoji file, emoji config
+
 **Turn log**:
 The 📊 rows this mod writes, one per main-loop turn of every session, under `~/.claude/shelf/events/<UTC day>/`, each a closed list of words and numbers, never a prompt, a tool argument, a path or an ask title; `x fleet stats` folds them. A thread's open stamp (`events/open/<sid>.json`) with no row of its start is a lost turn.
 _Avoid_: event log, events, telemetry

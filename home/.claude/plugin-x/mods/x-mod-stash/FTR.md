@@ -485,6 +485,13 @@
 - ✅ the band's 🐦‍🔥 asks this session for a second wind
   - given the band, then a plain 🐦‍🔥 leads the band's buttons, left of 🔥 keep-hot (dima's o8 and o11, 18:29–18:35); it presses as a row's button does, for this session only, and reads its state (🥚, ✍️, 🌀), its hover naming it (dima, 10-13 18:01)
   - proof: tests/band.test.ts::the band's 🐦‍🔥 asks this session, and reads its state
+- ✅ the band's and the board's 🔥 and the wind button's idle 🐦‍🔥 draw what the emoji store holds
+  - makes: nothing of its own; it reads `home/.claude/plugin-x/mods/emoji.json` (`keep-hot`, `second-wind`), the store herdr's mods read too
+  - given the store holds both names
+  - when the band or the board draws its 🔥 button and the wind button at rest
+  - then each shows the store's emoji, so a tweak in the store shows on the band, the board and in herdr after a start; the wind button's other states (🥚, ✍️, 🌀, ↩️, 🛑, ⚠️) keep their own (FRM-753)
+  - and a name the read store lacks draws «?» and logs one line to the debug log, once; a store that never read draws «?» and logs nothing
+  - proof: tests/band.test.ts::the band draws keep hot and second wind as the store names them; ::a name the store lacks draws «?»; ::a store that never reads draws «?», never a blank; herdr's `_shared/emoji.test.ts` names row reads both mod families
 - ✅ a second press takes a second wind back
   - given the button reads 🥚, when dima presses it again, then the ask is gone unseen and the button reads 🐦‍🔥
   - given it reads ✍️, when dima presses it, then it reads ↩️ (`cancelled, tells it at its next turn`), and that turn carries one «second wind cancelled» line; a third press before then asks again
