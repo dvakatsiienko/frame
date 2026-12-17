@@ -388,8 +388,10 @@ export default class Deck extends View {
             // drawn once the chain holds the read's end: settled, failed or let go as stalled
             cx.notify();
             const asks = this.rows.reduce((n, s) => n + s.asks.length, 0);
-            if (isFirstAsk(this.asksBefore, asks)) await this.leap(cx);
+            // counted before the leap's await, so a reload that overlaps it sees the ask as old and leaps no second time
+            const isFirst = isFirstAsk(this.asksBefore, asks);
             this.asksBefore = asks;
+            if (isFirst) await this.leap(cx);
             if (await this.files.look(this.rows ?? [], this.steeredPaths()))
                 cx.notify();
         });

@@ -100,8 +100,14 @@ def block_at(layout, width, height, x, y):
             return
         if node.get("type") == "block":
             content = node.get("content") or {}
-            hit = {"id": node["id"], "mod": content.get("mod") or ("pane" if "pane" in content else None)}
-        for kid in node.get("children", []):
+            # a pane block pinned to a tab of its own shows that tab, which may be his: only the active tab's reads «pane»
+            pane = "pane" if content.get("tab", "active") == "active" else f"pane of tab {content.get('tab')}"
+            hit = {"id": node["id"], "mod": content.get("mod") or (pane if "pane" in content else None)}
+        kids = node.get("children", [])
+        # a stack draws only its active child, though every child shares its box
+        if node.get("type") == "stack":
+            kids = [k for k in kids if k.get("id") == node.get("active")] or kids[:1]
+        for kid in kids:
             walk(kid)
 
     walk(layout)

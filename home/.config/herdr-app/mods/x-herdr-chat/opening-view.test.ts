@@ -8,7 +8,9 @@ vi.mock('gpui-kit', () => ({
 }));
 vi.mock('herdr', () => ({}));
 
-const { mainClioOf, pictureSize } = await import('./opening-view.js');
+const { liveClioOf, mainClioOf, pictureSize } = await import(
+    './opening-view.js'
+);
 
 describe('the opening picture', () => {
     test('keeps T10s 760 × 430 in a roomy area', () => {
@@ -37,5 +39,29 @@ describe('main clio', () => {
 
     test('is never a wing', () => {
         expect(mainClioOf([agent('🦉🪽 clio: wing 2')])).toBeNull();
+    });
+});
+
+describe('a clio already running', () => {
+    // two rows of `hc ls --json` as it printed them on 17 Dec
+    const listed = (name: string, state = 'live') =>
+        JSON.stringify({
+            hidden_finished: 8,
+            terminals: [
+                { address: 't1n7', name: 'tilde', state: 'live' },
+                { address: 't1n5', name, state },
+            ],
+        });
+
+    test('is found by her hc name, with a tab or none', () => {
+        expect(liveClioOf(listed('clio'))).toBe('t1n5');
+    });
+
+    test('is not a wing', () => {
+        expect(liveClioOf(listed('wing-2'))).toBeNull();
+    });
+
+    test('is not a clio that ended', () => {
+        expect(liveClioOf(listed('clio', 'exited'))).toBeNull();
     });
 });

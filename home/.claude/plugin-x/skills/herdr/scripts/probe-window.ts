@@ -672,7 +672,7 @@ function click(opts: Pointer) {
         clickRefusal({ ...now, run }) ??
         ('to' in opts
             ? dragRefusal(shownLayout())
-            : now.overlayCount > 0
+            : now.overlayCount > 0 || !('button' in opts)
               ? null
               : targetRefusal({
                     at: local,

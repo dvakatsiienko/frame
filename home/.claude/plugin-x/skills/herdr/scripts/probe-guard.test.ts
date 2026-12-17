@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -249,14 +250,18 @@ describe("a click on his window's layout", () => {
         ).spaces.flatMap((space) => space.tabs),
         { id: 'tbProbe', name: 'probe' },
     ];
-    const clickAt = (x: number, y: number) => {
+    const clickAt = (
+        x: number,
+        y: number,
+        layout = fixture('itrout.json.txt'),
+    ) => {
         const done = spawnSync(
             'python3',
             [
                 '-I',
                 fileURLToPath(new URL('./window-map.py', import.meta.url)),
                 '--block-at',
-                fixture('itrout.json.txt'),
+                layout,
                 '1500x900',
                 String(x),
                 String(y),
@@ -277,7 +282,36 @@ describe("a click on his window's layout", () => {
         );
     });
 
-    it("goes in the focused tab's own pane", () => {
+    it("goes in the focused tab's own chat, the stack's active child", () => {
         expect(clickAt(600, 400)).toBeNull();
+    });
+
+    it('is refused on a pane pinned to a tab of its own', () => {
+        const dir = mkdtempSync(join(process.env.TMPDIR ?? '/tmp', 'pin-'));
+        const file = join(dir, 'pinned.json');
+        writeFileSync(
+            file,
+            JSON.stringify({
+                children: [
+                    {
+                        content: {
+                            pane: {},
+                            tab: 'tb76ebcb56f8ca467bb53cbac6d671164b',
+                        },
+                        id: 'pinned',
+                        type: 'block',
+                    },
+                ],
+                id: 'root',
+                type: 'row',
+            }),
+        );
+        try {
+            expect(clickAt(600, 400, file)).toMatch(
+                /block «pinned» \(pane of tab tb76/,
+            );
+        } finally {
+            rmSync(dir, { force: true, recursive: true });
+        }
     });
 });

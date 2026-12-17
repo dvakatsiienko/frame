@@ -3,7 +3,7 @@
 
 import { h_flex, v_flex } from 'gpui-base';
 import { div, image, svg } from 'gpui-kit';
-import { agents, exec, home, run as runCommand, spaces } from 'herdr';
+import { agents, exec, hc, home, run as runCommand, spaces } from 'herdr';
 
 import { ICONS } from './icons.js';
 import { keyCaps } from './parts.js';
@@ -53,6 +53,26 @@ export function mainClioOf(list) {
     );
 }
 
+/**
+ * main clio's live terminal, as `hc ls --json` names it (clio-start's `--name clio`), or null: read before a start, since
+ * a start whose tab step failed or outlived its wait leaves her with no «🦉 clio» tab, and a second start doubles her
+ * @param {string} json `hc ls --json`'s output
+ */
+export function liveClioOf(json) {
+    try {
+        const terminals =
+            /** @type {{ address: string, name: string | null, state: string }[]} */ (
+                JSON.parse(json).terminals ?? []
+            );
+        return (
+            terminals.find((t) => t.name === 'clio' && t.state === 'live')
+                ?.address ?? null
+        );
+    } catch {
+        return null;
+    }
+}
+
 /** @typedef {{ kind: 'idle' } | { kind: 'starting' } | { kind: 'failed', why: string }} StartState */
 
 export function createOpening() {
@@ -83,6 +103,22 @@ export function createOpening() {
         state = { kind: 'starting' };
         cx.notify();
         cx.spawn(async (cx) => {
+            const listed = await hc(['ls', '--json']).catch(() => null);
+            const running =
+                listed?.code === 0 ? liveClioOf(listed.stdout) : null;
+            if (running) {
+                // a tab under another name still holds her: it takes the focus; none does, so it is said, never doubled
+                const shown = agents().find((a) => a.address === running);
+                if (shown) runCommand('pane.focus', { id: shown.pane });
+                state = shown
+                    ? { kind: 'idle' }
+                    : {
+                          kind: 'failed',
+                          why: `clio runs as ${running} with no tab: give it one with the herdr skill's thread-tab.ts`,
+                      };
+                cx.notify();
+                return;
+            }
             const out = await exec('bun', ['run', 'clio:start'], {
                 cwd: `${home()}/frame`,
                 timeout: START_MS,
