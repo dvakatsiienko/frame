@@ -234,6 +234,102 @@ export function segmented(t, id, choices, value, pick) {
         );
 }
 
+/** @typedef {(cx: any) => void} Press a press, handed the click's context */
+
+// a number stepped by − and +, drawn from T11's switch and T20's bare icon: the switch's track, the two ends T20's 28 px
+// tint squares (hover ink 6 %), the value its picked chip
+const STEPPER = {
+    button: 28,
+    buttonRadius: 6,
+    gap: 4,
+    inset: 3,
+    radius: 9,
+    textSize: SIZE.small,
+    valueMin: 56,
+};
+
+/**
+ * @param {Record<string, any>} t @param {string} id
+ * @param {{ word: string, isLifted: boolean, less: Press | null, more: Press | null,
+ *   tips: [string, string], valueTip: string, valuePress?: Press }} s
+ *   `less` or `more` null: that end holds, drawn dim; `isLifted`: the value is set, drawn as the picked chip
+ */
+export function stepper(t, id, s) {
+    /** @param {string} end @param {string} label @param {string} tip @param {Press | null} press */
+    const end = (end, label, tip, press) =>
+        div()
+            .id(`${id}-${end}`)
+            .size(STEPPER.button)
+            .flex_none()
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded(STEPPER.buttonRadius)
+            .text_size(SIZE.secondary)
+            .text_color(press ? t.foreground : t.dim)
+            .tooltip(tip)
+            .when(Boolean(press), (el) =>
+                el
+                    .cursor_pointer()
+                    .hover((st) =>
+                        st.bg(
+                            /** @type {import('gpui-kit').Color} */ (
+                                `${t.foreground}0f`
+                            ),
+                        ),
+                    )
+                    .on_click(
+                        (/** @type {any} */ _e, /** @type {any} */ cx) => {
+                            cx.stop_propagation();
+                            press?.(cx);
+                        },
+                    ),
+            )
+            .child(label);
+    return h_flex()
+        .flex_none()
+        .gap(STEPPER.gap)
+        .p(STEPPER.inset)
+        .items_center()
+        .rounded(STEPPER.radius)
+        .bg(/** @type {import('gpui-kit').Color} */ (`${t.foreground}0f`))
+        .child(end('less', '−', s.tips[0], s.less))
+        .child(
+            div()
+                .id(`${id}-value`)
+                .h(STEPPER.button)
+                .min_w(STEPPER.valueMin)
+                .px(10)
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(STEPPER.buttonRadius)
+                .text_size(STEPPER.textSize)
+                .whitespace_nowrap()
+                .when(s.isLifted, (el) =>
+                    el
+                        .bg(t.popover)
+                        .text_color(t.foreground)
+                        .font_weight(500)
+                        .shadow_sm(),
+                )
+                .when(!s.isLifted, (el) => el.text_color(t.muted ?? t.dim))
+                .tooltip(s.valueTip)
+                .when(Boolean(s.valuePress), (el) =>
+                    el
+                        .cursor_pointer()
+                        .on_click(
+                            (/** @type {any} */ _e, /** @type {any} */ cx) => {
+                                cx.stop_propagation();
+                                s.valuePress?.(cx);
+                            },
+                        ),
+                )
+                .child(s.word),
+        )
+        .child(end('more', '+', s.tips[1], s.more));
+}
+
 /**
  * «needs you», as T7 draws it: an orange pill, 20 px, its edge the strip's orange, semibold ink 12 px; it lights only on
  * claude code's own permission question @param {Record<string, any>} t

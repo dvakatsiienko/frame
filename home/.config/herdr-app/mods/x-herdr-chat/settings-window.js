@@ -15,6 +15,7 @@ import { closeOverlay, notify, theme, watchFolder } from 'herdr';
 
 import { hinted } from './hint.js';
 import { rebind } from './hotkeys.js';
+import { stepper } from './parts.js';
 import {
     keysView,
     metalHudNow,
@@ -583,7 +584,7 @@ function row(t, w, r) {
 }
 
 /** @param {any} t @param {WindowState} w @param {Row} r */
-function control(t, w, r) {
+export function control(t, w, r) {
     const value = w.values[r.key] ?? r.default;
     const c = r.control;
     const word = w.wordBoxes.get(r.key);
@@ -697,57 +698,22 @@ function control(t, w, r) {
             );
     if (c.kind !== 'stepper') return div();
     const n = Number(value);
-    /** @param {1 | -1} way @param {string} id @param {string} label */
-    const step = (way, id, label) => {
+    /** @param {1 | -1} way */
+    const press = (way) => {
         const next = nextStep(c, n, way);
-        const isOff = next < c.min || next > c.max;
-        return div()
-            .id(id)
-            .w(24)
-            .h_full()
-            .flex()
-            .items_center()
-            .justify_center()
-            .rounded(4)
-            .text_size(TEXT.body)
-            .text_color(isOff ? t.dim : t.muted)
-            .when(!isOff, (/** @type {any} */ el) =>
-                el
-                    .cursor_pointer()
-                    .hover((/** @type {any} */ x) =>
-                        x.bg(t.selected).text_color(t.foreground),
-                    )
-                    .on_click(
-                        (/** @type {any} */ _e, /** @type {any} */ cx) => {
-                            cx.stop_propagation();
-                            w.change(r.key, next, cx);
-                        },
-                    ),
-            )
-            .child(label);
+        return next < c.min || next > c.max
+            ? null
+            : (/** @type {any} */ cx) => w.change(r.key, next, cx);
     };
-    // drawn like shepherdr's segmented control: a raised track, the value in the middle
-    return h_flex()
-        .h(24)
-        .flex_none()
-        .p(2)
-        .gap(2)
-        .items_center()
-        .rounded(6)
-        .bg(t.hover)
-        .tooltip(`${c.min}–${c.max} ${c.unit}, default ${r.default} ${c.unit}`)
-        .child(step(-1, `chat-settings-${r.key}-down`, '−'))
-        .child(
-            div()
-                .w(56)
-                .flex()
-                .justify_center()
-                .text_size(TEXT.label)
-                .font_medium()
-                .text_color(t.foreground)
-                .child(`${n} ${c.unit}`),
-        )
-        .child(step(1, `chat-settings-${r.key}-up`, '+'));
+    // the antenna's keep-hot row's part (T11's switch, T20's tint squares), so a number steps alike in both places
+    return stepper(t, `chat-settings-${r.key}`, {
+        isLifted: true,
+        less: press(-1),
+        more: press(1),
+        tips: ['less', 'more'],
+        valueTip: `${c.min}–${c.max} ${c.unit}, default ${r.default} ${c.unit}`,
+        word: `${n} ${c.unit}`,
+    });
 }
 
 // one note in full, editable: Save writes its row, Reset brings the default back; a note that lost a word a thread

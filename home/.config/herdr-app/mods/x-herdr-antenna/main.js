@@ -433,7 +433,8 @@ export default class Antenna extends View {
             kind: 'popup',
             mod: 'x-herdr-antenna',
             props: { pinMenu: { address, hot } },
-            width: hot ? 250 : 180,
+            // keep hot's row is the ⚙️ popup's choice row, so the menu takes the popup's width
+            width: hot ? POPUP_WIDTH : 180,
         });
     }
 
