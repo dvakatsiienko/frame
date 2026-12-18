@@ -38,14 +38,7 @@ case $choice in
     case $choice in
       game)
         pick '  do' 'r:restart:🔁' 's:start:▶️' 't:stop:⏹️'
-        ats=steam:1336490
-        case $choice in
-          start) cmd=(highball play $ats) ;;
-          stop) cmd=(highball quit --keep-app) ;;
-          # highball's own running.json lists the game for a moment after its process dies, and a play then meets
-          # «already running»: play the moment both are clear, checked every 0.1 s, 30 s at most
-          restart) cmd=(zsh -c "highball quit --keep-app; r=~/Library/Application\ Support/Highball/running.json; for i in {1..300}; do pgrep -qf 'Against the Storm.exe' || [[ \$(jq -r '.games | index(\"$ats\")' \"\$r\") != null ]] || break; sleep 0.1; done; highball play $ats") ;;
-        esac ;;
+        cmd=($here/fl-ats-game.sh $choice) ;;
       recipes)
         pick '  do' 'e:export:📤' 'i:import:📥' 's:status:🔎' 'o:show:📋' 'r:restore:⏪'
         cmd=($here/fl-ats-recipes.py $choice) ;;
