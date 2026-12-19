@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-19T12:44:26Z'
+updated_date: '2026-12-19T13:04:26Z'
 labels:
   - s
   - clio-main
@@ -208,4 +208,10 @@ PK-349:W3057 (2026-12-19 14:41, dima, on Monday's lanes): When you are fully tai
 PK-349:W3058 (2026-12-19 14:42, dima, on the art skill): Let's do it the other way: bring the skill back to Duet and message him, so he updates his instructions if they need it; maybe the design thread needs an update too, so it warns about it. I'll pull the skill out if it proves not to work instead.
 PK-349:W3059 (2026-12-19 14:43, dima, o2 steer): Can you clarify which chat notes you mean: the annotations, or the highlights in orbit asks? ❓
 PK-349:W3060 (2026-12-19 14:46, dima, o3 steer): Tell Duet that you solved the dupe, and tell him to send you everything he wanted to send you.
+
+PK-349:W3061 (2026-12-19 14:50, dima): I opened the Claude desktop app and still see the second clio. Why did it appear? You told me you fixed it, but it's still here. Fix it. ❓
+PK-349:W3062 (2026-12-19 14:53, dima): Why are tilde and the herdr verifier and codie also listed in the Claude desktop app? I assume they are left from the previous, not full halt. ❓
+PK-349:W3063 (2026-12-19 14:54, dima): It is a wisp: when you stop a thread, it should be stopped on every surface: herdr, the Claude desktop app, the terminal, everywhere. Find where the wisp is and fix it properly, so your stops are automatic and cover all surfaces.
+PK-349:W3064 (2026-12-19 15:00, dima): Yes, do the one stop command, a tool for yourself, and put it in a nice place, so no scattered stuff.
+PK-349:W3065 (2026-12-19 15:01, dima, on removing the dots-only annotations): Ensure this is not forgotten; update your handoff for the next boot and codie's handoff as well, so it's not lost.
 <!-- SECTION:NOTES:END -->
