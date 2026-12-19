@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-19T13:34:25Z'
+updated_date: '2026-12-19T13:39:44Z'
 labels:
   - s
   - clio-main
@@ -259,4 +259,12 @@ PK-349:W3086 (2026-12-19 15:11, dima): On the stop command: will you remember it
 
 PK-349:W3087 (2026-12-19 15:29, dima): I don't have any free API credit any more until it refreshes on 1 Jan 2027. You should have a note telling you about this; I told you to note it last time, but you forgot. Check why, and make one for yourself. Do not forget next time.
 PK-349:W3088 (2026-12-19 15:33, dima): Why are the credit notes scattered so much? ❓ Is it really necessary? ❓ Can you merge them into one place instead, so the note is not scattered and does not drift?
+
+PK-349:W3089 (2026-12-19 15:38, dima): On the credit rule living only in the subagent skill: no, you need it in your memory as well, so you are aware of the API credit. If it is only in the subagent skill, you may skip the credit when it's valuable, e.g. for research or other stuff.
+PK-349:W3090 (2026-12-19 15:38, dima): Can you run wishkeeper, for example, on the API credit, or is the subagent skill enough for you to be aware of it? ❓ What I want: you always know about the API credit when it is needed, use it appropriately, and don't skip the cases where you could use it.
+PK-349:W3091 (2026-12-19 15:38, dima): It should also be easy to toggle, because the credit runs out: it is either available or not. Now it is unavailable until a date, so it should be easy to note this, and you don't propose the credit when it is not available.
+PK-349:W3092 (2026-12-19 15:38, dima): go, on the spec for removing the old alarms.
+PK-349:W3093 (2026-12-19 15:38, dima): Proceed with everything mechanical, and tell me when you are fully tail-free.
+PK-349:W3094 (2026-12-19 15:38, dima): Also tell me when you can do an intermediary halt, not the real one, just a safety net: you can then run until 100 % and stop without halting, because you halted beforehand. Solve all your mechanical stuff, be fully tail-free, and only then do this halt.
+PK-349:W3095 (2026-12-19 15:38, dima): For this intermediary halt, how do we keep crow alive while we still do stuff? ❓
 <!-- SECTION:NOTES:END -->
