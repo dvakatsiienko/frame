@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-19T13:45:10Z'
+updated_date: '2026-12-19T14:08:20Z'
 labels:
   - s
   - clio-main
@@ -269,4 +269,7 @@ PK-349:W3094 (2026-12-19 15:38, dima): Also tell me when you can do an intermedi
 PK-349:W3095 (2026-12-19 15:38, dima): For this intermediary halt, how do we keep crow alive while we still do stuff? ❓
 
 PK-349:W3096 (2026-12-19 15:47, dima): Are you fully finished with all your tails, and is this now the intermediary halt? ❓ Tell me when you are fully done with the tails and the halt, and I will drop my side asks on you.
+
+PK-349:W3097 (2026-12-19 16:07, dima): Did you plan the old alarm removal for codie properly? ❓ Ensure you won't forget it on Monday.
+PK-349:W3098 (2026-12-19 15:46, dima): When will the old alarms removal be solved, and by whom? ❓ Can you still solve it now yourself, or will you delegate it to a lane, for example in herdr between itrout's finish and the cc mods' start? ❓
 <!-- SECTION:NOTES:END -->
