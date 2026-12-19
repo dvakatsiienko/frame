@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-19T13:23:11Z'
+updated_date: '2026-12-19T13:23:55Z'
 labels:
   - s
   - clio-main
@@ -254,4 +254,6 @@ PK-349:W3083 (2026-12-19 15:20, dima): The peek skill's grouping and merging lin
 PK-349:W3084 (2026-12-19 15:20, dima): Do not worry about weekly usage: work efficiently until about 98–99 %. At about 99 % do a full hold so everything is saved and the handoff is fresh, then just continue until you stop at 100 % and I'll close your thread. Next time I boot you, you pick up where you left off.
 
 PK-349:W3085 (2026-12-19 15:20, dima): g (go on the lanes plan)
+
+PK-349:W3086 (2026-12-19 15:11, dima): On the stop command: will you remember it on your next fresh boot, or should it be linked in your habits somewhere? ❓ I think crew-lead needs to know about this script, and maybe your halt. Propose good places to link it if it needs linking, or skip if it is redundant.
 <!-- SECTION:NOTES:END -->
