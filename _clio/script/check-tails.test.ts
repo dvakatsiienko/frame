@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 
-import { tailsOf } from './check-tails.ts';
+import { ciReds, tailsOf } from './check-tails.ts';
 
 const script = join(import.meta.dirname, 'check-tails.ts');
 let dir = '';
@@ -133,5 +133,18 @@ describe('cli', () => {
         expect(run('--add', '').code).toBe(2);
         expect(run('--add', 'a\nb').code).toBe(2);
         expect(readdirSync(dir)).toEqual([]);
+    });
+});
+
+describe('ci reds', () => {
+    test('a clean read owes nothing', () => {
+        expect(ciReds('ci + vercel: no reds in 48 h\n', 0)).toEqual([]);
+    });
+
+    test('a red run, a failed read and an empty one are each told', () => {
+        const red = 'frame · CI · main · failure · https://x';
+        expect(ciReds(`${red}\n`, 0)).toEqual([red]);
+        expect(ciReds('🚨 gh unreachable for a\n', 1)).toHaveLength(1);
+        expect(ciReds('', null)).toEqual(['ci: the read printed nothing']);
     });
 });

@@ -1,6 +1,7 @@
 // the day must not end with an open tail the operator did not keep: one file per day, every day file read.
 // usage: node check-tails.ts [--json] | --add '<text>' | --done '<exact start of a line's text>'
 // CLIO_TAILS_DIR moves the directory, CLIO_TAILS_TODAY=YYYY-MM-DD the clock.
+import { spawnSync } from 'node:child_process';
 import {
     existsSync,
     mkdirSync,
@@ -70,6 +71,14 @@ export function scan(dir: string) {
     return { done, files: names.length, kept, owed };
 }
 
+// a red ci or deploy is an open tail too: «nothing owed» was once said over a ci red for hours (dima, 2026-12-19)
+export function ciReds(output: string, status: number | null): string[] {
+    const lines = output.split('\n').filter((line) => line.trim());
+    if (status === 0 && lines.some((line) => line.includes('no reds')))
+        return [];
+    return lines.length > 0 ? lines : ['ci: the read printed nothing'];
+}
+
 function writeAtomic(file: string, text: string) {
     const temp = `${file}.${process.pid}.tmp`;
     writeFileSync(temp, text);
@@ -126,7 +135,22 @@ if (import.meta.main) {
     } else if (mode === undefined || mode === '--json') {
         const report = scan(dir);
         const { done, files, kept, owed } = report;
-        if (mode === '--json') console.log(JSON.stringify(report));
+        const ci =
+            process.env.CLIO_TAILS_DIR === undefined
+                ? spawnSync(
+                      path.join(
+                          import.meta.dirname,
+                          '../.claude/hooks/watch-ci.sh',
+                      ),
+                      ['--boot'],
+                      { encoding: 'utf8', timeout: 60_000 },
+                  )
+                : undefined;
+        const reds = ci ? ciReds(ci.stdout ?? '', ci.status) : [];
+        if (mode !== '--json')
+            for (const red of reds) console.log(`🔴 ci · ${red}`);
+        if (mode === '--json')
+            console.log(JSON.stringify(ci ? { ...report, ci: reds } : report));
         else if (owed.length === 0)
             console.log(
                 `🟢 tails: nothing owed (${kept} kept, ${done} done, ${files} files)`,
@@ -140,7 +164,7 @@ if (import.meta.main) {
                 `tails: ${owed.length} owed, ${kept} kept, ${done} done, ${files} files`,
             );
         }
-        process.exitCode = owed.length > 0 ? 1 : 0;
+        process.exitCode = owed.length + reds.length > 0 ? 1 : 0;
     } else fail(usage);
 }
 
