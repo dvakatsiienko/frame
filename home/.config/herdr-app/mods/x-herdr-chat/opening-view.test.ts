@@ -102,11 +102,15 @@ describe('a start from the button', () => {
         return out;
     };
 
-    test('gives clio-start a terminal and its own exit code', () => {
-        const out = press('[ -t 0 ] && echo "tty $*"; exit 3');
-        expect(out.stdout).toContain('tty run clio:start');
-        expect(out.status).toBe(3);
-    });
+    // bsd script(1) takes its command as arguments, linux's only through -c, and herdr runs on the mac alone
+    test.runIf(process.platform === 'darwin')(
+        'gives clio-start a terminal and its own exit code',
+        () => {
+            const out = press('[ -t 0 ] && echo "tty $*"; exit 3');
+            expect(out.stdout).toContain('tty run clio:start');
+            expect(out.status).toBe(3);
+        },
+    );
 
     test('tells clio-start’s own line, never bun’s under it', () => {
         expect(
