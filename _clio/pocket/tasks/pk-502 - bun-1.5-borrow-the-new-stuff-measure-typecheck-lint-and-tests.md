@@ -4,7 +4,7 @@ title: 'bun 1.5: borrow the new stuff, measure typecheck, lint and tests'
 status: open
 assignee: []
 created_date: '2026-12-19T14:08:01Z'
-updated_date: '2026-12-19T15:26:50Z'
+updated_date: '2026-12-19T15:33:45Z'
 labels:
   - s
 dependencies: []
@@ -90,4 +90,10 @@ for PK-502:W30, why node: bun's docs (bunfig `run.bun`, `--bun`): bun runs a scr
 what a move needs, a codie chunk: the commit gate runs `vitest related` with our own running reporter (script/test-commit.sh), turbo's tasks run vitest (script/turbo-vitest.ts), ci and `x verify red` too; `bun test --changed` and `--timings` are the stand-ins, not probed; the herdr preload becomes a real file; the flake first
 
 PK-502:W34 (2026-12-19 17:26, dima): How is the probing going, and why does it take so long? ❓
+
+PK-502:W35 (2026-12-19 17:33, dima): In the new race Bun uses Bun for the tests and everything else, and no Node is involved any more, right? ❓ That was for probing; what about the real Bun in the future: will it use Node, or is that fixed? ❓ I don't want any Node involvement.
+PK-502:W36 (2026-12-19 17:33, dima): This is a subtle place for a major flaw: if something silently uses Node at some point, it throws away the whole idea and makes everything much slower for nothing. This silent Node mode is really not a good one.
+PK-502:W37 (2026-12-19 17:33, dima): How do we set it up properly? ❓ Is Node used by default? ❓ That doesn't look good. Why can't Bun use Bun by default? ❓ Are you sure you set up all the configs properly? ❓ The whole idea of Bun is to replace Node, so why would it use Node? ❓
+PK-502:W38 (2026-12-19 17:33, dima): Moving frame's tests to Bun: yes, shape the ticket, to be done after herdr's itrout and before the cc mods part, so the cc mods are built with the new shiny Bun.
+PK-502:W39 (2026-12-19 17:33, dima): When you've shaped the ticket, what else can you do on your side today? ❓
 <!-- SECTION:NOTES:END -->
