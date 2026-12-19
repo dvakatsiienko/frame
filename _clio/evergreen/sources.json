@@ -46,7 +46,7 @@
     {
         "entry": "^[A-Z][a-z]+ \\d{1,2}, \\d{4}$",
         "markedAt": "2026-12-19",
-        "marker": "Dec 1, 2026",
+        "marker": "Dec 18, 2026",
         "name": "claude-desktop",
         "note": "one page for every claude app; read the desktop + cowork lines only",
         "shape": "html",
@@ -125,7 +125,7 @@
     {
         "filter": "Stable Channel Update for Desktop",
         "markedAt": "2026-12-19",
-        "marker": "2026-12-01T17:31",
+        "marker": "2026-12-17T11:56",
         "name": "chrome",
         "note": "every channel mixed; titles repeat, so the marker is the entry date",
         "shape": "rss",
