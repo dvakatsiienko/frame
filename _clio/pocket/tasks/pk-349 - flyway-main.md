@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-19T11:24:32Z'
+updated_date: '2026-12-19T11:24:44Z'
 labels:
   - s
   - clio-main
@@ -160,4 +160,6 @@ PK-349:W3019 (2026-12-19 13:21, dima): The leftovers are maybe names to copy, fo
 PK-349:W3020 (2026-12-19 13:21, dima): How do we help kiri get used? I assume colima is not running all the time in the background, or is it? ❓
 PK-349:W3021 (2026-12-19 13:21, dima): What are the use cases to stress test kiri more often, at least until its test drive ends? ❓
 PK-349:W3022 (2026-12-19 13:21, dima): The new cc hang-heal: is it proven to be better than the previous one? If yes, let's swap and remove the old one.
+
+PK-349:W3023 (2026-12-19 13:21, dima): go, what's next? ❓
 <!-- SECTION:NOTES:END -->
