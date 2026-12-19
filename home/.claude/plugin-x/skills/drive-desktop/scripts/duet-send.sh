@@ -1,16 +1,22 @@
 #!/bin/sh
 # sends one message into Claude Duet's chat, proven: the text is read back in the field before Send, the field is empty after.
-# usage: printf '%s' "$text" | duet-send.sh   exit 0 sent · 2 field not empty (dima typing) · 3 text never landed · 4 still in the field after Send · 5 no chat field on screen
+# usage: printf '%s' "$text" | duet-send.sh [channel]   with a channel it sends only when that one is open; exit 0 sent · 2 field not empty (dima typing) · 3 text never landed · 4 still in the field after Send · 5 no chat field on screen
 set -eu
 S="duet-send-$$"
 APP='Claude Duet'
 text=$(cat)
+# a channel's field reads «Message #<word joiner>lookout», the plain chat's «Message Claude Duet»
+channel=${1:-}
 head=$(printf '%s' "$text" | head -c 40)
 
-field() { agent-desktop find --app "$APP" --role textfield --name 'Message Claude Duet' --session "$S" | jq -c '.data.matches[0] | {ref: .ref_id, value: (.value // "")}'; }
+field() {
+    agent-desktop find --app "$APP" --role textfield --session "$S" | jq -c --arg channel "$channel" '
+        [.data.matches[] | select((.name // "" | gsub("\u2060"; "")) == (if $channel == "" then "Message Claude Duet" else "Message #" + $channel end))][0]
+        | {ref: .ref_id, value: (.value // "")}'
+}
 
 f=$(field)
-[ "$(printf '%s' "$f" | jq -r .ref)" != null ] || { echo "duet-send: Duet's chat field is not on screen (window closed or another view)" >&2; exit 5; }
+[ "$(printf '%s' "$f" | jq -r .ref)" != null ] || { echo "duet-send: Duet's ${channel:+#$channel }chat field is not on screen (window closed or another view)" >&2; exit 5; }
 [ -z "$(printf '%s' "$f" | jq -r .value)" ] || { echo "duet-send: the field holds text already, dima may be typing" >&2; exit 2; }
 
 landed=no
