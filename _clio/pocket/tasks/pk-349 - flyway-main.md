@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-19T11:48:39Z'
+updated_date: '2026-12-19T11:58:09Z'
 labels:
   - s
   - clio-main
@@ -178,4 +178,11 @@ PK-349:W3034 (2026-12-19 13:37, dima, relaying Duet): The vault job/ folder also
 PK-349:W3035 (2026-12-19 13:46, dima, o1 steer): The idea is to avoid duplicating notes in Duet's memory: Duet should prioritize a pointer to lookout. Ideally lookout tells all the details in its AGENTS.md and Duet just points to it; his own instructions carry only the parts that aren't covered by lookout itself.
 PK-349:W3036 (2026-12-19 13:46, dima, o2 steer): Yes, alphasights ghosted: they did not reply.
 PK-349:W3037 (2026-12-19 13:40, dima): When the lookout peek is done, reply to the «lookout» Duet channel.
+
+PK-349:W3038 (2026-12-19 13:39, dima, on folding the mwt launcher into the home folder plan instead of a separate trial): Yes, let's do this instead.
+PK-349:W3039 (2026-12-19 13:56, dima, on the lookout rules): Some of these habits belong to main Duet, I assume: you also gave general advice, like how to run research and writing rules. Good advice and best practices would be better sent to Duet, so he grooms his own instructions; all channels, and main Duet as well, would then inherit those rules.
+PK-349:W3040 (2026-12-19 13:56, dima, on the Svitla list): I did update the note that I already completed that; now Iryna should send me the appropriate JDs I asked about.
+PK-349:W3041 (2026-12-19 13:56, dima, on kiri's memory): Maybe it is a worthwhile trade-off, I'm not sure: let's measure first, measure everything. Memory is fine to spend, I have a lot of it; the bottleneck is actually the CPU.
+PK-349:W3042 (2026-12-19 13:56, dima, on kiri): Let's not rush with throwing out colima fully. First gather enough test drive evidence that swapping to kiri brings good, positive gains, not just swapping A to B: a lot of used-up RAM is not the best idea either, and 12 GB only for cli test runs is quite a lot. Let's make a weighted decision based on the evidence.
+PK-349:W3043 (2026-12-19 13:57, dima, on firelink): Just a sec: first solve everything with main Duet and with lookout.
 <!-- SECTION:NOTES:END -->
