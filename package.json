@@ -127,7 +127,7 @@
     "devDependencies": {
         "@adobe/leonardo-contrast-colors": "1.1.0",
         "@biomejs/biome": "2.6.11",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "@types/culori": "4.0.1",
         "@types/node": "26.6.12",
         "@types/react": "19.3.4",
@@ -147,17 +147,17 @@
         "vitest": "5.1.2",
         "yaml": "2.9.1"
     },
+    "workspaces": ["logos", "import/raycast/extensions/x-ray"],
+    "trustedDependencies": ["esbuild", "lefthook"],
     "engines": {
-        "node": ">=26.13.1"
+        "node": ">=26.15.0"
     },
     "devEngines": {
         "runtime": {
             "name": "node",
-            "version": ">=26.13.1",
+            "version": ">=26.15.0",
             "onFail": "error"
         }
     },
-    "packageManager": "bun@1.4.5",
-    "workspaces": ["logos", "import/raycast/extensions/x-ray"],
-    "trustedDependencies": ["esbuild", "lefthook"]
+    "packageManager": "bun@1.5.0"
 }

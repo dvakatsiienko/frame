@@ -248,7 +248,7 @@ function spawnRun(
             env: { ...process.env, ...env },
         });
         return {
-            code: done.exitCode,
+            code: done.exitCode ?? 1,
             out: `${done.stdout}${done.stderr}`.trim(),
         };
     } catch (error) {
