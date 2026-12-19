@@ -4,7 +4,7 @@ title: 'bun 1.5: borrow the new stuff, measure typecheck, lint and tests'
 status: open
 assignee: []
 created_date: '2026-12-19T14:08:01Z'
-updated_date: '2026-12-19T15:39:15Z'
+updated_date: '2026-12-19T15:39:30Z'
 labels:
   - s
 dependencies: []
@@ -101,4 +101,7 @@ PK-502:W39 (2026-12-19 17:33, dima): When you've shaped the ticket, what else ca
 
 PK-502:W40 (2026-12-19 17:36, dima): After all the optimizations I expected the push to be faster. Why is it so slow? ❓
 19 Dec 17:45 run.bun went back to false: bun's stand-in has no `node --version`, the push check refused (d1c13da2). push walls today: 32 s, 63 s and 70 s when the go or gate scripts' tests run; the biggest part is x's go suite, 53–58 s, not vitest. FRM-763 carries both traps
+
+PK-502:W41 (2026-12-19 17:28, dima): Your background process has been running for 25 minutes, so I moved it to the background. Tell me what's happening there: is it hung or what? ❓
+push walls from the log, correcting the line above: the test part takes 17–18 s when only scripts change, 74 and 86 s when x's go suite and the gate scripts' tests run too (go alone 53–58 s)
 <!-- SECTION:NOTES:END -->
