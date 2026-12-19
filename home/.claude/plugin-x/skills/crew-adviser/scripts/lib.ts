@@ -322,22 +322,6 @@ export function takesSocketLines(
     return Boolean(session?.jobId) || session?.entrypoint === 'cli';
 }
 
-// a pane crow has no job id: its herdr terminal is found by cwd, as hc ls --json lists no pid
-export function findPaneTerminal(cwd: string): string | undefined {
-    try {
-        const listed = Bun.spawnSync(['hc', 'ls', '--json']);
-        if (!listed.success) return undefined;
-        const { terminals }: { terminals: PaneTerminal[] } = JSON.parse(
-            listed.stdout.toString(),
-        );
-        return terminals.find(
-            // herdr names the agent «claude-code» since 0.1.16, «claude» before
-            (terminal) =>
-                terminal.agent?.startsWith('claude') && terminal.cwd === cwd,
-        )?.address;
-    } catch {}
-}
-
 // crow's record goes through x brief summon's caller gate (FRM-579): a pane start takes the session id x mints up front,
 // a --bg start, whose --session-id cc ignores, is recorded by the session id the registry holds for its job
 export function summonAdviser(args: string[]): {
@@ -681,13 +665,6 @@ export interface LiveSession {
     jobId?: string;
     entrypoint?: string;
     messagingSocketPath: string;
-}
-
-// the fields of one `hc ls --json` terminal that the pane stop reads
-interface PaneTerminal {
-    address: string;
-    agent?: string;
-    cwd: string;
 }
 
 export interface Usage {

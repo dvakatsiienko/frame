@@ -1,7 +1,8 @@
+import { join } from 'node:path';
+
 import {
     clearHot,
     fail,
-    findPaneTerminal,
     findSession,
     isAlive,
     readState,
@@ -24,16 +25,15 @@ if (!running) {
 }
 const stash = stashModOf(userPluginDirs());
 const store = stash && storeOf(stash.name);
-// a pane crow has no job id but takes a cli entrypoint: its herdr terminal is killed
+// a pane crow has no job id but takes a cli entrypoint: its program and its app copy end together
 if (!running.jobId && running.entrypoint === 'cli') {
-    const address = findPaneTerminal(running.cwd);
-    if (!address)
-        fail(
-            `crow pid ${running.pid} is a cli session, but no herdr terminal matches cwd ${running.cwd}`,
-        );
-    runOrFail(['hc', 'kill', address]);
     if (store) clearHot(store, running.sessionId);
-    console.log(`crow stopped (herdr terminal ${address})`);
+    runOrFail([
+        'bun',
+        join(import.meta.dirname, '../../herdr/scripts/thread-stop.ts'),
+        String(running.pid),
+    ]);
+    console.log('crow stopped');
     process.exit(0);
 }
 // a desktop tab has no job id: claude stop cannot reach it, and the tab is dima's to close

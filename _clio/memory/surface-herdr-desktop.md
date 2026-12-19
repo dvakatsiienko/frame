@@ -6,8 +6,8 @@ this leaf loaded means this thread runs in herdr (`HC_TERMINAL_ID` set); the Cla
 
 - every thread is a herdr pane; mine is the tab «🦉 clio»; a summon is `hc run`, its tab given by `x:herdr`'s `thread-tab.ts`
 - a wing: the live ones read off their names in `ListAgents`; started by `script/clio-start.sh wing <N> '<first prompt>'` (x's record, the name on every surface, its tab); his typed lines read from its transcript (`clio:wing`)
-- crow starts in a pane (`clio:boot`): `bun --cwd ~/frame crow:start opus --pane`; `crow:stop` kills it
-- a thread at the halt: no card to archive; its tab stays until he closes it; a wing, listed by `ListAgents`, its report folded, stops by `hc kill <t>`, its `<t>` from `hc ls --json` (`x:herdr`, `clio:halt`)
+- crow starts in a pane (`clio:boot`): `bun --cwd ~/frame crow:start opus --pane`; `crow:stop` ends it
+- a stop covers every surface, herdr, the claude apps, the terminal (dima, 2026-12-19), by one door: `bun --cwd ~/frame thread:stop <name or pid>…`; a wing, once its report is folded
 - context and the 5h window: the shelf file and the band; no other door (`habit-ctx-load-balancing`, `clio:shift`)
 - a herdr thread opened in the desktop app through remote control stays a herdr thread: where it runs decides, never where he reads (inference from the env detection, unprobed)
 

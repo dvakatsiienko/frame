@@ -1,0 +1,123 @@
+// stops threads on every surface: the program, its herdr terminal, its copy at claude.ai, its row in the desktop app.
+// cc archives the claude.ai copy on its way out, so it gets SIGTERM and time, never `hc kill`'s hard kill after ~1 s. the
+// desktop app lists an ended terminal thread for two days more, unless its archived.json mark stands beside the transcript
+import {
+    globSync,
+    mkdirSync,
+    readFileSync,
+    readdirSync,
+    writeFileSync,
+} from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
+
+const USAGE =
+    'usage: thread-stop <name or pid>… — ends each thread and archives it in the claude apps';
+const SESSIONS = join(homedir(), '.claude/sessions');
+const PROJECTS = join(homedir(), '.claude/projects');
+const EXIT_WAIT_MS = 20_000;
+
+/** every asked thread found exactly once and none of them the caller, or the reason to stop nothing at all */
+export function pickThreads(
+    asked: string[],
+    sessions: Session[],
+    ownId: string | undefined,
+): Pick {
+    const threads: Session[] = [];
+    for (const key of asked) {
+        const found = sessions.filter(
+            (s) => s.name === key || String(s.pid) === key,
+        );
+        const [thread] = found;
+        if (!thread) return { isOk: false, reason: `no live thread «${key}»` };
+        if (found.length > 1) {
+            const pids = found.map((s) => s.pid).join(', ');
+            return {
+                isOk: false,
+                reason: `«${key}» names several threads, pass a pid: ${pids}`,
+            };
+        }
+        if (thread.sessionId === ownId)
+            return {
+                isOk: false,
+                reason: `«${key}» is the thread running this`,
+            };
+        threads.push(thread);
+    }
+    return { isOk: true, threads: [...new Set(threads)] };
+}
+
+/** the mark the desktop app reads and writes itself; false when the thread left no transcript to mark */
+export function markArchived(sessionId: string, projects = PROJECTS) {
+    const [transcript] = globSync(`*/${sessionId}.jsonl`, { cwd: projects });
+    if (!transcript) return false;
+    const dir = join(projects, dirname(transcript), sessionId);
+    mkdirSync(dir, { recursive: true });
+    const mark = { archived: true, at: new Date().toISOString(), by: 'sdk' };
+    writeFileSync(join(dir, 'archived.json'), JSON.stringify(mark));
+    return true;
+}
+
+if (import.meta.main) {
+    const asked = process.argv.slice(2);
+    if (asked.length === 0 || asked.some((a) => a.startsWith('-'))) {
+        console.error(USAGE);
+        process.exit(2);
+    }
+    const pick = pickThreads(
+        asked,
+        liveSessions(),
+        process.env.CLAUDE_CODE_SESSION_ID,
+    );
+    if (!pick.isOk) {
+        console.error(`thread-stop: ${pick.reason}; nothing stopped`);
+        process.exit(2);
+    }
+    const ended = await Promise.all(pick.threads.map(endProgram));
+    for (const [i, { name, pid, sessionId }] of pick.threads.entries()) {
+        if (!ended[i]) {
+            console.log(`🔴 ${name}: pid ${pid} is still alive, not archived`);
+            continue;
+        }
+        const isMarked = markArchived(sessionId);
+        console.log(
+            `${name}: ended, ${isMarked ? 'archived' : 'no transcript to archive'}`,
+        );
+    }
+    process.exit(ended.every(Boolean) ? 0 : 1);
+}
+
+function liveSessions(): Session[] {
+    return readdirSync(SESSIONS)
+        .filter((file) => file.endsWith('.json'))
+        .map(
+            (file): Session =>
+                JSON.parse(readFileSync(join(SESSIONS, file), 'utf8')),
+        )
+        .filter((session) => isAlive(session.pid));
+}
+
+function isAlive(pid: number) {
+    try {
+        process.kill(pid, 0);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+async function endProgram({ pid }: Session) {
+    process.kill(pid, 'SIGTERM');
+    for (const end = Date.now() + EXIT_WAIT_MS; Date.now() < end; ) {
+        if (!isAlive(pid)) return true;
+        await Bun.sleep(200);
+    }
+    return !isAlive(pid);
+}
+
+/* Types */
+
+type Session = { name?: string; pid: number; sessionId: string };
+
+type Pick =
+    { isOk: false; reason: string } | { isOk: true; threads: Session[] };

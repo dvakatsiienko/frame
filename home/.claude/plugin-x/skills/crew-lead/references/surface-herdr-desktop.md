@@ -18,7 +18,7 @@ herdr is where every thread runs today: clio main and its wings, codie, sixth se
 
 ## stop
 
-- by its terminal id, `hc kill <t>`, never a bare close: a close with no target ends dima's focused thread
+- `bun --cwd ~/frame thread:stop <name or pid>…`, every surface at once, never a bare close: a close with no target ends dima's focused thread
 - a layout switch is safe and stays dima's hand (`herdr/PRODUCT.md`)
 
 ## when herdr is down
