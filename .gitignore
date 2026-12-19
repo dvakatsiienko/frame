@@ -52,6 +52,11 @@ home/.claude/shelf/parked-holds/
 home/.claude/shelf/reactions/
 home/.claude/shelf/you-should-know/
 home/.claude/shelf/lane-rounds.json
+home/.claude/shelf/delivery-ledger/
+# clio:mode's compiled memory, rebuilt on demand
+home/.claude/shelf/clio-mode-snapshot.md
+# impeccable's per-checkout hook state
+/.impeccable/
 # the bypass-allow hook's count of what it let through (FRM-684), one line an allow
 home/.claude/shelf/permission-request-allows.jsonl
 # a stray `go build` output; the x shim builds and runs x/go/bin/x

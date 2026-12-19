@@ -6,7 +6,7 @@ read by codie and the sixth sense when the brief or spec names a design (a studi
 
 - the 🟢 boards are the source of every value; `contract.md` and `decision.md` carry intent, never a size; where a board and a note disagree, the board wins
 - every value means every declaration of the element's style, paint included (gradients, each shadow layer, borders, radius per corner, opacity, `::before` and `::after`), never a chosen few: a hand-picked list leaked a bar's gradient, edges and top light (dima, 2026-12-11: «it is not allowed to make such mistakes»)
-- a 1× shot hides 1 px paint: each part is compared on an 8× nearest-neighbour crop of board beside build
+- a 1× shot hides 1 px paint: each part is compared by `bun --cwd ~/frame design:board-diff <board.html> <build url | window.png> --part '<selector>[@x,y]'…`, its 8× sheet and its list of differences; exit 1 is a miss
 - 1 px off, or a paint layer missing, is a bug
 
 ## codie builds

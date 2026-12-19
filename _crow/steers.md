@@ -106,3 +106,15 @@
 ## 2026-12-04 19:56 · self-lesson, logged (not a dima steer)
 - my 19:55 note said dima never okayed the live kokoro restart; he had reacted 👍 «good, go on» at 19:37 on clio's 19:36 bubble offering it, and the reaction tool counts that as go on the step. a miss.
 - so: before a «no yes of his» note, check his reactions on her bubbles; the packet carries no reactions, a gap that goes to clio as a `packet:` line.
+
+## 2026-12-15 12:45 · self-lesson, logged (not a dima steer)
+- my 12:44 note said tilde was made a member without his word; his 12:36 line «From now on Tilde is an official fleet member … always summon Tilde when any kind of lane is present» sat in the transcript. my `rg` searches were case-sensitive and missed «Tilde»; a miss.
+- so: a «no word of his» search runs `rg -i` over the whole transcript, attachments included, before the note goes.
+
+## 2026-12-15 18:05 · self-lesson, logged (not a dima steer)
+- my 16:32 note said the idle alarm (hang-heal) goes to clio, never to tilde; clio read its log at 16:45: tilde gets every one, she gets a copy. it was vetted «ok» before the check, so the verdict hides a wrong note; it put a wrong ask on his board for 3 min.
+- so: a note naming who a mod sends to reads the mod's own log or code first (`~/.claude/shelf/quiet-log/`, the hook source), never the visible copies in clio's thread.
+
+## 2026-12-16 17:39 · self-lesson, logged (not a dima steer)
+- my 16:32 FRM-288 close check said «every wish line has a verdict»; I counted the verdict labels and never opened the tickets they named; the 17:32 siesta found three «moved» lines whose targets held nothing. a miss.
+- so: a close check reads each «moved (FRM-M)» target for that W-line's text, at least a sample of three, before it passes.
