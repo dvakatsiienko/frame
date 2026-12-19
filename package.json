@@ -139,10 +139,10 @@
         "odiff-bin": "4.5.1",
         "string-width": "9.0.0",
         "style-dictionary": "5.8.0",
-        "turbo": "2.11.14",
+        "turbo": "2.11.15",
         "typescript": "7.0.2",
         "utopia-core": "1.6.0",
-        "vite": "8.4.3",
+        "vite": "8.4.4",
         "vitest": "5.1.2",
         "yaml": "2.9.1"
     },
