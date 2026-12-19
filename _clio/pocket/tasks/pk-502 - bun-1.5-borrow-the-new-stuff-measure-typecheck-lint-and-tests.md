@@ -4,7 +4,7 @@ title: 'bun 1.5: borrow the new stuff, measure typecheck, lint and tests'
 status: open
 assignee: []
 created_date: '2026-12-19T14:08:01Z'
-updated_date: '2026-12-19T14:09:15Z'
+updated_date: '2026-12-19T14:22:15Z'
 labels:
   - s
 dependencies: []
@@ -37,4 +37,16 @@ tests: frame has 355 vitest test files, already on bun's runtime (`bun --bun x v
 lint + format: `bun lint` takes rules from oxlint and reads an oxlint or ESLint config, `bun fmt` builds on oxfmt: choosing the oxlint config first keeps both doors open. the old ticket is BYT-38 (MVP-test oxc stack as Biome replacement), W3–W8 join it at the promotion. oxlint's state not checked
 later idea, never now: `bun compile` (ahead-of-time) for our hot scripts and hooks; type errors fail the build, macros don't work
 order: upgrade Tue 22 Dec → typecheck measure → tests measure in frame → lint research from 2 Jan
+
+PK-502:W14 (2026-12-19 16:22, dima): CI installs: I think installs can be faster on CI if set up properly. Peek into some recent CI runs and see how much time the install step took. I assume everything is much slower on CI, so an install can take a minute or two or more, while an install from my cache takes seconds. Worth peeking into.
+PK-502:W15 (2026-12-19 16:22, dima): Tests: the bytes browser part changes things slightly, but still go and measure when we install it. Browser support is to be double-checked too, maybe Bun supports it after the release: test it, or figure out a way to test in a browser when you get there.
+PK-502:W16 (2026-12-19 16:22, dima): If the config is shared between Bun and oxlint, then once we leave Biome we can use oxlint, bun lint and bun fmt interchangeably with one single config, right? ❓ If so, it's good news, and we can prioritize moving off Biome to any of these, but as the last step of the one Bun 1.5 ticket.
+PK-502:W17 (2026-12-19 16:22, dima): When we get to the linter and formatter, your part is a full-scale research on all the top-tier linting and formatting tools out there, with the freshest data on their state and performance. From what I know: Biome, oxlint, and now Bun with 1.5.
+PK-502:W18 (2026-12-19 16:22, dima): Gather as much data as possible about every tool and report from public info, public tests and benchmarks included. Apart from raw numbers, look for user experience and user satisfaction, specifically Biome versus oxlint, and Bun 1.5 if there is any data.
+PK-502:W19 (2026-12-19 16:22, dima): Why: my own take is that Biome is not the prettiest tool and has some flaws, so I want to know about the UX and the DX too. If Bun and oxlint can share a single config, that is nearly the best case.
+PK-502:W20 (2026-12-19 16:22, dima): Research the maturity of oxlint and Biome and compare them, and compare the roadmaps of all the tools. What are the predictions for Biome, oxlint and Bun as linter and formatter? ❓ Which would be the headliner for all of this, Bun or oxlint? ❓
+PK-502:W21 (2026-12-19 16:22, dima): Look for complementary info too: from what I know, Biome is sponsored by Vercel. Who sponsors oxlint? ❓
+PK-502:W22 (2026-12-19 16:22, dima): I want the full picture, because a linter gets set up, parked and used all the time: a helper tool, but a very important one. Do it well and very carefully, with a weighted decision; I don't want to revise this topic often. Set it up once, set it up well, and it works beside what we do.
+PK-502:W23 (2026-12-19 16:22, dima): bun compile is interesting and worth a probe and a measure. It goes as the step before the very last one in the Bun 1.5 ticket: a probe and test drive, whether we can borrow it to improve our flows; the linter and formatter go after it. Its exit criterion: it must actually help us with positive gains; if it doesn't, we don't adopt it.
+PK-502:W24 (2026-12-19 16:22, dima): go. Are you sure you can't install 1.5 right now, ahead of time, in a force mode or similar, so you could do some initial stuff today? ❓ I have lots of stuff to drop on you about chords, but all of it is less important than this ticket.
 <!-- SECTION:NOTES:END -->
