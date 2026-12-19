@@ -4,7 +4,7 @@ title: 'bun 1.5: borrow the new stuff, measure typecheck, lint and tests'
 status: open
 assignee: []
 created_date: '2026-12-19T14:08:01Z'
-updated_date: '2026-12-19T15:39:30Z'
+updated_date: '2026-12-19T15:45:41Z'
 labels:
   - s
 dependencies: []
@@ -104,4 +104,12 @@ PK-502:W40 (2026-12-19 17:36, dima): After all the optimizations I expected the 
 
 PK-502:W41 (2026-12-19 17:28, dima): Your background process has been running for 25 minutes, so I moved it to the background. Tell me what's happening there: is it hung or what? ❓
 push walls from the log, correcting the line above: the test part takes 17–18 s when only scripts change, 74 and 86 s when x's go suite and the gate scripts' tests run too (go alone 53–58 s)
+
+PK-502:W42 (2026-12-19 17:43, dima): On the ticket's plan for Node: the solution smells. I don't want any workaround to make Bun use Bun and not Node. I asked you to verify with the sources and look up on the internet how to set it up properly.
+PK-502:W43 (2026-12-19 17:43, dima): It should work the other way around: Bun uses Bun by default everywhere, and Node only when asked. That's why I'm doubting your solution.
+PK-502:W44 (2026-12-19 17:43, dima): Go write the spec for the tests ticket, so codie can start it right after herdr.
+PK-502:W45 (2026-12-19 17:50, dima): Do the spec, then peek into the final parts of Bun 1.5 and propose what you could do on the Bun side that isn't gated by the tricky last parts needing research: the linter, the formatter and bun compile. If nothing is doable there, do the evergreen planned for Wednesday right now, ahead of time.
+PK-502:W46 (2026-12-19 17:55, dima): Print a short list of what you extracted from the Bun video and the actual changelog: short, easy-to-read action items, checkmarked, showing what is already done and what is left from the Bun 1.5 borrows and adoptions.
+
+19 Dec 18:00 for PK-502:W42–W43, read in bun's docs (bunfig `run.bun`, the runtime page) and probed on 1.5.0: bun never picks node by itself. a file, a script and a child that say `bun` run bun; node runs only where a command or a shebang says `node`, and ours do (9 package scripts, clio's hooks, 4 shell files, lefthook, 28 ts files). so the fix is our own commands saying `bun`, no alias; `run.bun = true` is bun's documented switch for third-party launchers with a node shebang. the alias never reaches a `bun test` child, `bun --bun test` included. start cost: node 40 ms, bun under 10; siesta-gate 70 → 10 ms, prompt-raw-save 100 → 20 ms, both run on each prompt. `bun test --changed` picks related tests, staged files too (probed, a two-test repo)
 <!-- SECTION:NOTES:END -->
