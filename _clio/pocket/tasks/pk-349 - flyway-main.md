@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-19T11:24:44Z'
+updated_date: '2026-12-19T11:40:23Z'
 labels:
   - s
   - clio-main
@@ -162,4 +162,16 @@ PK-349:W3021 (2026-12-19 13:21, dima): What are the use cases to stress test kir
 PK-349:W3022 (2026-12-19 13:21, dima): The new cc hang-heal: is it proven to be better than the previous one? If yes, let's swap and remove the old one.
 
 PK-349:W3023 (2026-12-19 13:21, dima): go, what's next? ❓
+
+PK-349:W3024 (2026-12-19 13:29, dima): I agree with extending the kiri test drive: I never saw it active, so I can't evaluate it. I have no ideas where we could test drive it, because I rarely use containers too, so let both kiri and colima stay parked until we have some use cases.
+PK-349:W3025 (2026-12-19 13:29, dima): The go tests in kiri are a good idea, let's try: the herdr codie has cc mods work to do and then some cli work, and could use kiri there while we measure along the way. If it works, update a ticket; the next time you dispatch the cli chunk, be aware of it and don't forget to measure kiri on it.
+PK-349:W3026 (2026-12-19 13:29, dima): Let's try switching the always-running machine to kiri: I have a lot of RAM, but why spend 4 GB unnecessarily if we can use kiri instead?
+PK-349:W3027 (2026-12-19 13:29, dima): Go, tell me the numbers.
+PK-349:W3028 (2026-12-19 13:29, dima): What is the launcher that opens Claude with all the repos: meta? Is it connected to the home folder? It would be interesting, but it is a full-scale task to research and build; maybe let's kill all tails first? ❓
+PK-349:W3029 (2026-12-19 13:37, dima): Be aware of this about Duet, at least temporarily: I have $500 per week of free promotional usage in Duet until 8 January 2027. Duet can act as a real cc on my Mac through Tailscale.
+PK-349:W3030 (2026-12-19 13:37, dima): Two probes for Duet: use him as a lookout agent to see how it works there, and turn him into a designer to draw my cv.
+PK-349:W3031 (2026-12-19 13:37, dima): Once all chores are done: go into lookout and inspect whether it is in good shape for Duet to pick up and work there. We shaped lookout for ccs, but Duet is different: he doesn't pick up AGENTS.md by default and he is a cloud VM.
+PK-349:W3032 (2026-12-19 13:37, dima): Duet inspected lookout himself and wrote his instructions; validate them, inspect lookout yourself and tell me if they match from your point of view, as a verification step, so we do it properly.
+PK-349:W3033 (2026-12-19 13:37, dima): Then do the same with firelink, and then with the designer: properly set up instructions for all folders, and actually try out how Duet does the designs.
+PK-349:W3034 (2026-12-19 13:37, dima, relaying Duet): The vault job/ folder also holds «interview questions.md» and an attachments folder that AGENTS.md doesn't name: route them, or are they out on purpose? ❓
 <!-- SECTION:NOTES:END -->

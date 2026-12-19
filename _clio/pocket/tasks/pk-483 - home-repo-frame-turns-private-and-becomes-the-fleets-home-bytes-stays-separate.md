@@ -6,7 +6,7 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-09T16:26:09Z'
-updated_date: '2026-12-17T10:15:06Z'
+updated_date: '2026-12-19T11:40:24Z'
 labels:
   - m
 dependencies: []
@@ -158,4 +158,6 @@ PK-483:W92 (2026-12-17 17:28, dima): coders will be easier to share across folde
 PK-483:W93 (2026-12-17 17:32, dima): a fresh history for frame is questionable: I want to keep my commit history and still have a backup option; to solve later.
 PK-483:W94 (2026-12-17 17:32, dima): maybe there are alternatives to Codeberg: I thought it a reliable one, but it has this private restriction, and it often fails with 500s, so look for better ones out there.
 PK-483:W95 (2026-12-17 17:32, dima): the turbo optimizations proposed elsewhere fold into the lane scope; it is a home folder story or milestone, right? ❓
+
+PK-483:W96 (2026-12-19 13:37, dima): Yes, fold the repo launcher (mwt) into the home folder plan instead of running a separate trial; nothing gets built now.
 <!-- SECTION:NOTES:END -->
