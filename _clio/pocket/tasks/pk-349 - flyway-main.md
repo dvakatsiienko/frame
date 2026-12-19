@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-19T11:40:23Z'
+updated_date: '2026-12-19T11:48:39Z'
 labels:
   - s
   - clio-main
@@ -174,4 +174,8 @@ PK-349:W3031 (2026-12-19 13:37, dima): Once all chores are done: go into lookout
 PK-349:W3032 (2026-12-19 13:37, dima): Duet inspected lookout himself and wrote his instructions; validate them, inspect lookout yourself and tell me if they match from your point of view, as a verification step, so we do it properly.
 PK-349:W3033 (2026-12-19 13:37, dima): Then do the same with firelink, and then with the designer: properly set up instructions for all folders, and actually try out how Duet does the designs.
 PK-349:W3034 (2026-12-19 13:37, dima, relaying Duet): The vault job/ folder also holds «interview questions.md» and an attachments folder that AGENTS.md doesn't name: route them, or are they out on purpose? ❓
+
+PK-349:W3035 (2026-12-19 13:46, dima, o1 steer): The idea is to avoid duplicating notes in Duet's memory: Duet should prioritize a pointer to lookout. Ideally lookout tells all the details in its AGENTS.md and Duet just points to it; his own instructions carry only the parts that aren't covered by lookout itself.
+PK-349:W3036 (2026-12-19 13:46, dima, o2 steer): Yes, alphasights ghosted: they did not reply.
+PK-349:W3037 (2026-12-19 13:40, dima): When the lookout peek is done, reply to the «lookout» Duet channel.
 <!-- SECTION:NOTES:END -->
