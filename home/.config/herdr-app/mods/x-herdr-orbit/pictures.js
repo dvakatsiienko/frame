@@ -1,6 +1,6 @@
 // the files an orbit ask carries (FRM-676): its link when it is a path, then each path its text names; a picture
 // previews in the card and opens the chat's viewer, any other file is a row, a missing one says «not found». a file a
-// code span names has its row in place of its copy press; a span that names none keeps the press and has no row
+// code span names has its row; a span that names none has no row
 
 import { SPAN, copyTexts } from './ask-card.js';
 import { fileLinks } from './file-links.js';

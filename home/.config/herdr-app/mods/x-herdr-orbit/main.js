@@ -744,7 +744,7 @@ export default class Deck extends View {
         const [sid] = key.split(':');
         const s = this.rows.find((r) => r.sid === sid);
         const ask = s?.asks.find((a) => `${sid}:${a.id}` === key);
-        const copies = s && ask ? this.orbitView.copiesOf(s, ask) : [];
+        const copies = s && ask ? this.orbitView.copiesOf(ask) : [];
         return steerBox(t, {
             box: /** @type {InputState} */ (this.steers.get(key)),
             id: `steer-${key}`,
@@ -761,9 +761,9 @@ export default class Deck extends View {
             tabIndex,
             tip:
                 copies.length > 1
-                    ? '⌘⇧C copies the first code here'
+                    ? '⌘⇧C copies the first block here'
                     : copies.length
-                      ? '⌘⇧C copies the code here'
+                      ? '⌘⇧C copies the block here'
                       : undefined,
         });
     }

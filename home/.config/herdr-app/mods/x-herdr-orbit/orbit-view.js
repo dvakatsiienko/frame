@@ -90,25 +90,18 @@ export function createOrbitView(deps) {
             cx.notify();
         });
     }
-    /** what in an ask he copies, each text once, in its order; a span that names a file is none @param {Row} s @param {Ask} ask */
-    const copiesOf = (s, ask) => {
-        const files = deps.files();
-        return [
-            ...new Set(
-                (ask.title
-                    ? [ask.title, ask.body ?? '', ask.pick ?? '']
-                    : [ask.text, ask.pick ?? '']
-                )
-                    .flatMap(copyTexts)
-                    .filter(
-                        (c) =>
-                            c.kind === 'block' ||
-                            !files.isFileSpan(c.text, s.cwd),
-                    )
-                    .map((c) => c.text),
-            ),
-        ];
-    };
+    /** what in an ask he copies: each block once, in its order; a code span is words he reads, never a press @param {Ask} ask */
+    const copiesOf = (ask) => [
+        ...new Set(
+            (ask.title
+                ? [ask.title, ask.body ?? '', ask.pick ?? '']
+                : [ask.text, ask.pick ?? '']
+            )
+                .flatMap(copyTexts)
+                .filter((c) => c.kind === 'block')
+                .map((c) => c.text),
+        ),
+    ];
 
     /** a theme colour by its name, our own `ask_*` ones included @param {Theme} t @param {string} name @returns {Color} */
     const paintOf = (t, name) =>
@@ -126,7 +119,7 @@ export function createOrbitView(deps) {
         const isLocked = state === 'locked';
         const kind = cardKind(ask.text) ?? null;
         const labels = pressLabel(state, ask.mark);
-        const copies = copiesOf(s, ask);
+        const copies = copiesOf(ask);
         const paint = cardPaint({
             isHazard: /^\s*⚠/u.test(ask.title ?? ask.text),
             kind,
@@ -665,11 +658,11 @@ export function createOrbitView(deps) {
     }
 
     /**
-     * ⌘⇧C in an ask's steer box: its first code span or block copied, the ✓ on that press; null when it has none
+     * ⌘⇧C in an ask's steer box: its first block copied, the ✓ on that press; null when it has none
      * @param {Context} cx @param {Row} s @param {Ask} ask
      */
     function copyFirst(cx, s, ask) {
-        const [text] = copiesOf(s, ask);
+        const [text] = copiesOf(ask);
         if (text === undefined) return null;
         copy(cx, `copy-${s.sid}:${ask.id}-0`, text);
         return text;

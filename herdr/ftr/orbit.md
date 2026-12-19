@@ -32,15 +32,15 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - then the pill reads `o12` in every thread (dima, 25 Nov 16:44), its hover word «copy» (dima, 25 Nov 16:33); a new round shows as its own «🔁 2» pill, no 🆕
   - when dima clicks the pill
   - then `o12` is on his clipboard, the pill shows ✓ over the id for a moment, the row never moving, and the card is not pressed
-- ✅ each code span and code block in an ask is one copy press, a file's span aside (FRM-654 slice A, W1 W2 W4)
-  - makes: the span's or the block's exact text on his clipboard, no backticks
-  - given an ask whose title, body or pick holds a code span or a code block
-  - then a row of copy presses draws under the pick, one per text in the ask's order, a text named twice once: «📋 copy», then the text in his terminal's monospace on one line, a block's first line with «+N lines», hover word «copy» (FRM-753)
+- ✅ each code block in an ask is one copy press; a code span is words, with none (FRM-654 slice A, W1 W2 W4; dima, 19 Dec)
+  - makes: the block's exact text on his clipboard, no backticks
+  - given an ask whose body or pick holds a code block
+  - then a row of copy presses draws under the pick, one per block in the ask's order, a text named twice once: «📋 copy», then the text in his terminal's monospace on one line, its first line with «+N lines», hover word «copy» (FRM-753)
   - when dima clicks a press, or presses ⌘⇧C in the ask's steer box
   - then the text is on his clipboard (⌘⇧C takes the first), that press reads «✓ copied» for a moment, and the card is not ticked, opened or folded
-  - and the steer box's hover words name ⌘⇧C when the ask holds code; Tab still goes box to box
-  - and a span that names a file never has a press: if it is there its file row stands in its place, if it never was there nothing draws; a command, a slash command, a domain, a ref or a plain word still copies; an ask with nothing to copy draws no row
-  - decision: a span names a file when it is found on disk, or ends in an extension its thread's repo already uses (`made.txt` in a repo with .txt files); never by its slash or its dot alone, which took /compact and example.com for files (FRM-753 round 3)
+  - and the steer box's hover words name ⌘⇧C when the ask holds a block; Tab still goes box to box
+  - and no code span has a press, a command or a plain name included: one that names a file there has its file row, any other draws nothing more; an ask with no block draws no row
+  - decision: a press means one thing to paste, and he rarely pastes; a press per span bred buttons he never needed (dima, 19 Dec)
   - decision: the row sits under the pick, never inside the words: herdr's text view takes no button inside a line
   - decision: the keyboard route is ⌘⇧C in the steer box, never a Tab stop (dima's o6 pick, 3 Dec 14:11)
   - not checked: the click and ⌘⇧C on his clipboard, by his hand
@@ -63,8 +63,8 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - decision: only who relayed it, never the why — dima, 26 Nov 18:22, of a why under wing 1's own ask: «not needed»
 - ✅ a file named in an ask's code span opens on a press (FRM-723:W23)
   - given an ask whose title, body or pick holds a code span with a whole path, a `~/` path, one with a line number, a file with no extension, a folder, a path from the asking thread's folder, or a bare file name exactly one file in that thread's repo has, one just written too
-  - then one row under the ask opens it, 📄 for a file and 📁 for a folder, and it has no copy press (FRM-753)
-  - and a bare name several files have, a bare name no file has and a path to nothing draw no row and no copy press; a command and a plain word keep their copy press; ⌘⇧C copies the first text that still has a press
+  - then one row under the ask opens it, 📄 for a file and 📁 for a folder (FRM-753)
+  - and a bare name several files have, a bare name no file has and a path to nothing draw no row
   - decision: what opens and what Finder only shows stays the chat's rule: a file with no extension is shown in Finder, so a click never runs one
 - 🔎 a file or a link an ask names opens by the chat's rule (FRM-620 step 138)
   - given an ask naming an app, or a symlink to one, however its path is written, `file://` too

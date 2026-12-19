@@ -518,9 +518,9 @@ for (const [what, line, words] of [
         'an ask for his hands: its link opens the place itself, ≤3 steps in the body',
     ],
     [
-        'a code span holds only what he pastes or opens',
+        'a copy button comes only from a block he must paste',
         'add',
-        'a code span only for what he pastes (a command, a value) or a path he opens',
+        "a fenced block alone draws 📋 copy: only what he must paste and your doors can't do",
     ],
     [
         "a running lane's card stays until its plan is ticked",

@@ -1,5 +1,5 @@
-// the copy presses under an ask's words (FRM-654 slice A): one per code span and fenced block, so a command, a path or a
-// prompt he copies is one press; the press stops its event, so a copy never ticks, opens or folds the card
+// the copy presses under an ask's words (FRM-654 slice A): one per fenced block, what its writer set apart for him to
+// paste; a code span in the words draws none (dima, 2026-12-19); the press stops its event, so a copy never ticks, opens or folds the card
 
 import { Button, h_flex } from 'gpui-base';
 import { div } from 'gpui-kit';

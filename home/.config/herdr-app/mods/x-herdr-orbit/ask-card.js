@@ -119,8 +119,8 @@ export function fencedParts(text) {
 }
 
 /**
- * what in an ask he copies with one press (FRM-654:W1, W4): each fenced block's lines and each inline code span's text,
- * in order, exact, with no backticks; a plain word never
+ * an ask's code, in order, exact, with no backticks: each fenced block's lines, which he copies with one press, and each
+ * inline code span's text, which may name a file
  * @param {string} text @returns {{ kind: 'block' | 'span', text: string }[]}
  */
 export const copyTexts = (text) =>

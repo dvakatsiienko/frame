@@ -329,7 +329,7 @@ describe('the id pill', () => {
 describe('the copy presses', () => {
     const dir = realpathSync(mkdtempSync(join(tmpdir(), 'ask-copy-')));
     writeFileSync(join(dir, 'brief.md'), '');
-    const body = `run \`git status -s\` first:\n\`\`\`sh\nbun test\nbun lint\n\`\`\`\nthe brief: ${dir}/brief.md`;
+    const body = `run \`git status -s\` first:\n\`\`\`sh\nbun test\nbun lint\n\`\`\`\nthe brief: ${dir}/brief.md\n\`\`\`\nx-fleet-key\n\`\`\``;
     const copyAsk = {
         ...(look as object),
         body,
@@ -338,19 +338,19 @@ describe('the copy presses', () => {
         text: `look: 🐑 path links\n\n${body}`,
     };
 
-    test('a span and a block in the body and a span in the pick each draw one, the path keeps its row', async () => {
+    test('each block draws one, a span in the body or the pick none, the path keeps its row', async () => {
         await files.look([{ asks: [copyAsk] }] as never);
         const card = drawn(copyAsk);
         expect(
             find(card, 'copy-s1:o7-0').kids.flatMap((k) => (k as Drawn).kids),
-        ).toEqual(['📋 copy', 'git status -s']);
+        ).toEqual(['📋 copy', 'bun test', '+1 line']);
         expect(
             find(card, 'copy-s1:o7-1').kids.flatMap((k) => (k as Drawn).kids),
-        ).toEqual(['📋 copy', 'bun test', '+1 line']);
-        expect(find(card, 'copy-s1:o7-2').calls.get('tooltip')).toEqual([
+        ).toEqual(['📋 copy', 'x-fleet-key']);
+        expect(find(card, 'copy-s1:o7-1').calls.get('tooltip')).toEqual([
             'copy',
         ]);
-        expect(ids(card)).not.toContain('copy-s1:o7-3');
+        expect(ids(card)).not.toContain('copy-s1:o7-2');
         expect(ids(card)).toContain('chip-s1:o7-0');
     });
 
@@ -365,13 +365,13 @@ describe('the copy presses', () => {
                 },
             },
         };
-        fire(find(drawn(copyAsk), 'copy-s1:o7-1'), 'on_click', {}, clock);
+        fire(find(drawn(copyAsk), 'copy-s1:o7-0'), 'on_click', {}, clock);
         expect(clock.write_to_clipboard).toHaveBeenCalledWith(
             'bun test\nbun lint',
         );
         const mark = () =>
             (
-                find(view.ask(theme, row, copyAsk as never), 'copy-s1:o7-1')
+                find(view.ask(theme, row, copyAsk as never), 'copy-s1:o7-0')
                     .kids[0] as Drawn
             ).kids;
         expect(mark()).toEqual(['✓ copied']);
@@ -379,14 +379,12 @@ describe('the copy presses', () => {
         expect(mark()).toEqual(['📋 copy']);
     });
 
-    test('a press in the pick ticks nothing and goes no further than itself', () => {
+    test('a press ticks nothing and goes no further than itself', () => {
         const [down, click] = [cx(), cx()];
-        const pressCopy = find(drawn(copyAsk), 'copy-s1:o7-2');
+        const pressCopy = find(drawn(copyAsk), 'copy-s1:o7-1');
         fire(pressCopy, 'on_mouse_down', {}, down);
         fire(pressCopy, 'on_click', {}, click);
-        expect(click.write_to_clipboard).toHaveBeenCalledWith(
-            'x lane push --apply',
-        );
+        expect(click.write_to_clipboard).toHaveBeenCalledWith('x-fleet-key');
         expect(down.stop_propagation).toHaveBeenCalled();
         expect(click.stop_propagation).toHaveBeenCalled();
         expect(press).not.toHaveBeenCalled();
@@ -406,12 +404,12 @@ describe('the copy presses', () => {
         );
     });
 
-    test('⌘⇧C in its steer box copies the first code, the ✓ on that press', () => {
+    test('⌘⇧C in its steer box copies the first block, the ✓ on that press', () => {
         const c = cx();
         expect(view.copyFirst(c as never, row, copyAsk as never)).toBe(
-            'git status -s',
+            'bun test\nbun lint',
         );
-        expect(c.write_to_clipboard).toHaveBeenCalledWith('git status -s');
+        expect(c.write_to_clipboard).toHaveBeenCalledWith('bun test\nbun lint');
         const mark = (
             find(view.ask(theme, row, copyAsk as never), 'copy-s1:o7-0')
                 .kids[0] as Drawn
@@ -422,7 +420,7 @@ describe('the copy presses', () => {
         expect(none.write_to_clipboard).not.toHaveBeenCalled();
     });
 
-    test('an ask with no code span draws no copy row', () => {
+    test('an ask with no block draws no copy row', () => {
         expect(
             ids(drawn(plain)).some((id) => String(id).startsWith('copies-')),
         ).toBe(false);
@@ -529,7 +527,7 @@ describe('a file in a code span opens', () => {
             expect(await doors(span, part)).toEqual({ copies: 0, rows: [] });
         });
 
-        // FRM-753:W12, W13, W16: a file's name is its opener or nothing, never a press; any other span copies
+        // dima, 2026-12-19: a name styled as code is words he reads, so it draws no press
         test.each([
             ['a command', 'bun test rules/brief.md'],
             ['a command on a whole path', `cat ${repo}/rules/brief.md`],
@@ -542,9 +540,15 @@ describe('a file in a code span opens', () => {
             ['a slash command', '/compact'],
             ['a plugin slash command', '/x:handoff'],
             ['a bare domain', 'example.com'],
-        ])('%s has one copy press and no row', async (_what, span) => {
-            expect(await doors(span, part)).toEqual({ copies: 1, rows: [] });
-        });
+        ])(
+            '%s is words, with no copy press and no row',
+            async (_what, span) => {
+                expect(await doors(span, part)).toEqual({
+                    copies: 0,
+                    rows: [],
+                });
+            },
+        );
     });
 
     test('a name is looked for again as its files change, and a new answer is drawn', async () => {
@@ -568,21 +572,6 @@ describe('a file in a code span opens', () => {
         // the paths are the same as before: the name's own answer is what changed
         expect(await files.look([thread] as never)).toBe(true);
         expect((await doors(named, 'body')).rows).toEqual([]);
-    });
-
-    test('⌘⇧C copies the first text that still has a press', async () => {
-        const ask = {
-            ...(look as object),
-            body: `\`${repo}/rules/brief.md\` then \`git status\``,
-            id: 'o8',
-        };
-        const thread = { asks: [ask], cwd, name: 'clio', sid: 's1' };
-        const c = cx();
-        const said = { ...ask, text: ask.body };
-        await files.look([{ ...thread, asks: [said] }] as never);
-        expect(view.copyFirst(c as never, thread as never, said as never)).toBe(
-            'git status',
-        );
     });
 });
 
