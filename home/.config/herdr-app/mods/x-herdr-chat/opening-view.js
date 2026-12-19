@@ -20,6 +20,14 @@ const DIR = 'mods/x-herdr-chat';
 const START = 'x_herdr_chat_opening_start';
 /** clio-start waits on a summon and a tab; past this it is told as failed */
 const START_MS = 90_000;
+/**
+ * clio-start on a terminal of its own: x gives a role only to a caller with a tty, and a mod's exec has none. its stdin
+ * is /dev/null since `script` dies on a socket; its two streams come back as one, on stdout
+ */
+export const START_CLIO = [
+    '-c',
+    'exec script -q /dev/null bun run clio:start </dev/null',
+];
 /** main clio's tab, as clio-start names it; a wing's reads «🦉🪽 clio: wing N» */
 const MAIN_CLIO = ['🦉 clio', 'clio'];
 
@@ -83,6 +91,22 @@ export function liveClioOf(json) {
     }
 }
 
+/**
+ * why a start failed, in clio-start's own line; bun's «script exited» line under it says nothing
+ * @param {{ code: number, stderr: string, stdout: string }} out
+ */
+export function startFailure({ code, stderr, stdout }) {
+    const lines = `${stdout}\n${stderr}`
+        .split(/\r?\n/u)
+        .map((line) => line.trim())
+        .filter((line) => line && !line.startsWith('error: script '));
+    return (
+        lines.filter((line) => line.startsWith('clio-start: ')).at(-1) ??
+        lines.at(-1) ??
+        `clio-start ended with ${code}`
+    );
+}
+
 /** @typedef {{ kind: 'idle' } | { kind: 'starting' } | { kind: 'failed', why: string }} StartState */
 
 export function createOpening() {
@@ -129,7 +153,7 @@ export function createOpening() {
                 cx.notify();
                 return;
             }
-            const out = await exec('bun', ['run', 'clio:start'], {
+            const out = await exec('sh', START_CLIO, {
                 cwd: `${home()}/frame`,
                 timeout: START_MS,
             }).catch((/** @type {unknown} */ error) => ({
@@ -144,9 +168,7 @@ export function createOpening() {
             } else
                 state = {
                     kind: 'failed',
-                    why:
-                        out.stderr.trim().split('\n').at(-1) ||
-                        `clio-start ended with ${out.code}`,
+                    why: startFailure(out),
                 };
             cx.notify();
         });

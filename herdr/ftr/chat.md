@@ -27,6 +27,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - then T10's picture (day, or night in dark) sits centred, 760 × 430 at most with 24 px round it, smaller as the column shrinks; under it ⛽ and 🫙 over the start card, which reads «no thread is open yet»
   - when he presses «+ new thread» (⌘ + T), then a new tab opens in this space
   - when he presses «start 🦉 clio» or Enter on the card, then a live main clio's tab takes the focus; with none, `clio:start` opens one; a clio running with no tab is said on the card, never started twice
+  - and `clio:start` runs on a terminal of its own, since `x` gives a role only to a caller with one; a failed start shows its own line on the card
   - decision: no reopen and no pre-filled boot with a handoff: he starts clio himself (W71, W73, W76)
   - decision: the thread header stays over it for its working controls, so the picture draws 758 × 428, 2 px under T10 (tilde, 17 Dec)
 

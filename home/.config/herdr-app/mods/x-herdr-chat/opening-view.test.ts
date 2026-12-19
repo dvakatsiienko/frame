@@ -1,3 +1,7 @@
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, test, vi } from 'vitest';
 
 vi.mock('gpui-base', () => ({ h_flex: () => null, v_flex: () => null }));
@@ -9,9 +13,14 @@ vi.mock('gpui-kit', () => ({
 const run = vi.fn();
 vi.mock('herdr', () => ({ run }));
 
-const { focusThread, liveClioOf, mainClioOf, pictureSize } = await import(
-    './opening-view.js'
-);
+const {
+    focusThread,
+    liveClioOf,
+    mainClioOf,
+    pictureSize,
+    START_CLIO,
+    startFailure,
+} = await import('./opening-view.js');
 
 describe('the opening picture', () => {
     test('keeps T10s 760 × 430 in a roomy area', () => {
@@ -74,5 +83,40 @@ describe('going to clio', () => {
     test('focuses the pane showing her terminal, by the argument herdr reads', () => {
         focusThread('t1n5');
         expect(run).toHaveBeenCalledWith('pane.focus', { terminal: 't1n5' });
+    });
+});
+
+describe('a start from the button', () => {
+    // a stand-in bun on PATH, so the real clio-start never runs
+    const press = (body: string) => {
+        const bin = mkdtempSync(join(tmpdir(), 'opening-start-'));
+        writeFileSync(join(bin, 'bun'), `#!/bin/sh\n${body}\n`, {
+            mode: 0o755,
+        });
+        const out = spawnSync('sh', START_CLIO, {
+            encoding: 'utf8',
+            env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+        });
+        rmSync(bin, { recursive: true });
+        return out;
+    };
+
+    test('gives clio-start a terminal and its own exit code', () => {
+        const out = press('[ -t 0 ] && echo "tty $*"; exit 3');
+        expect(out.stdout).toContain('tty run clio:start');
+        expect(out.status).toBe(3);
+    });
+
+    test('tells clio-start’s own line, never bun’s under it', () => {
+        expect(
+            startFailure({
+                code: 1,
+                stderr: '',
+                stdout: '$ ./clio-start.sh\r\nclio-start: no session\r\nerror: script "clio:start" exited with code 1\r\n',
+            }),
+        ).toBe('clio-start: no session');
+        expect(startFailure({ code: 4, stderr: '', stdout: '' })).toBe(
+            'clio-start ended with 4',
+        );
     });
 });
