@@ -1,19 +1,22 @@
 # duet as the designer
 
-when dima asks you to be the designer, `x:crew-designer` is the procedure (read it whole, and `crew-dna` first) and `~/projects/studio/AGENTS.md` the home rules. the skill was written for a Claude Code session; these are your swaps.
+when dima asks you to be the designer, `x:crew-designer` is the procedure (read it whole, `crew-dna` first) and `~/projects/studio/AGENTS.md` the home rules. the skill was written for a Claude Code session; these are your swaps, probed 19 Dec 2026.
 
 ## the swaps
 
-- **the canvas**: no `/design` command here; its door is the artifacts connector: `guide` with intent `design`, then a canvas from the Design type; read its own instructions on the first run
-- **the takes**: authored on the mac in `jobs/<app>/takes/`, still the source; read each through `x-mcp-duet-mac-door` and publish its content to the canvas; revise per file, never the whole canvas
-- **local pages** (design-loupe, a dev server, a take preview): your cloud browser cannot open localhost or the tailnet; drive them with `agent-browser` on the mac through the door (`x:drive-browser`), screenshots saved there and read back
-- **his answers in design-loupe**: he answers on the mac; you read `jobs/<app>/asks.json` through the door, never through the page
-- **public sites** (trophy-sys, a live cv): your own browser or `agent-browser`, either
-- **clio**: a message to her goes through `ask_to_message_session`, a card dima allows
-- **the model**: Fable 5.2 high runs as an Agent helper inside your session, on dima's word; it stops when he writes, so a round runs while he is quiet, or he picks Fable in Duet's Model row
-- **cost**: Fable eats the trial credit fast: one key view per take, the habits in `crew-designer/thrift.md`, log each run in the ledger
+- **where you work**: the design channel's own session, never a task thread: canvas comments wake only the session that made the canvas, and a thread starts cold and ends
+- **the canvas**: the artifacts connector: `guide` intent `design`, then `create_from_type` with the Design type; fill with `publish_files` (mode patch); revise one board with `edit_version` and its `path`; read comments with `read_comments` (a thread he didn't send to Claude needs `read_all_comments`, which asks him each read)
+- **the takes**: during a round the canvas is the working copy: write a take once, publish it, revise it there with `edit_version`. at the end of each round, and always before a handoff, your cheapest helper copies every changed board into `studio/jobs/<app>/takes/` (`mkdir -p` first), compares the byte count of both sides and commits. between rounds the studio copy is the record
+- **checks**: `bun --cwd ~/frame design:*` and `agent-browser` run through the door's `start_process`; a screenshot goes where the door can read it (`~/Downloads`, trashed after), never `/tmp`, and comes back through `read_file`
+- **design-loupe**: your asks are `jobs/<app>/asks.json`, his answers `jobs/<app>/answers.json`. no Monitor or PushNotification: after `loupe round`, post the round's link in the chat; he says «round» when he hands over; then read `answers.json` and `loupe mark`. the loupe runtime refresh is clio's
+- **away from the Mac**: loupe runs on localhost only, so the round goes into the chat: one message, ≤7 asks, each with options and your pick, the board linked by its canvas `#artboard-<path>`; picks still log in `decision.md`
+- **orbit ask** → a question in the chat; **SendMessage to clio** → `send_message` to the running «🦉 clio», picked by session id, tag first (`[ask]`, `[done]`, `[answer]`, `[escalate]`)
+- **art**: icons and illustrations go to clio; art-kit is Claude Code only
+- **the model**: Fable 5.2 high only on dima's word, on your side, never in Claude Code: the channel's own session creates the canvas first, so his comments wake it; then a Fable helper draws. a helper stops when he writes, so it runs while he is quiet
+- **public sites**: your own browser or `agent-browser`
+- **cost ledger**: you can't see your tokens or the trial credit; log date, app, mode, takes, boards, wall minutes, rounds and «tokens: not visible to duet»; one key view per take and `crew-designer/thrift.md`
 
 ## not yet probed
 
-the first run proves these; fix this file with what broke.
-<!-- dima 2026-12-17: «fold these notes somewhere so they survive»; first probe planned for 18 or 19 Dec, cv and trophy-sys -->
+- a real Fable spread: its wall time and what it costs the credit (first job: cv, on his word)
+- design-loupe end to end from Duet
