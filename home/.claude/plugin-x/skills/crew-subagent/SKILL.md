@@ -15,6 +15,7 @@ a subagent is disposable: it runs inside your session, dies with it, and dima ca
 ## how to spawn
 
 - **a card starts lean**: `helper-lite`, `helper`, `researcher`, `wisphunter`, `retro` and `scout` set `omitClaudeMd` (8–10k on the first request), so the brief carries the whole job — the question, the paths, the output shape. a card without it writes the whole fleet memory (~82k, ~117k from clio)
+- 📌 **no free api credit until 1 Jan 2027**: use the plan
 - **free api credit first** (dima, 2026-12-08): a read-only card (a review, a comparison, a blind read) runs in the background as `~/frame/script/credit-run.sh <name> <cwd> 'Read,Grep,Glob' <brief file>`, outside the 5h window; no Bash, no web (a diff goes in as a file); a credit error → a plan card, said
 - **a card's brief says: every wait in the foreground, end only when done** — else it reports twice (his o2)
 - **a card's brief says: a shell line with a loop, an array or a redirect goes in a script file, run by path** — cc asks dima before one it cannot parse (2026-11-24) — and that it never kills a process: a hung one times out

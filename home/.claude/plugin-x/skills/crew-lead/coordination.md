@@ -51,7 +51,7 @@ read by the lane's coordinator: clio, and tilde (🪼, FRM-368). tilde reads thi
 - park a member by message, never `claude stop`; the park reason goes into the spec so the next signed chunk can run → [watching.md](watching.md)
 - a decision only dima can make parks that chunk with its reason in the spec, the next signed chunk runs; tell him as info, a round-3 stop included
 - resume at the next siesta once back on pace, and only after the window read; a resume says it is a context reset, keep working
-- a read-only card (wishkeeper, retro, helper, researcher) runs on the free credit runner while credit is left → `x:crew-subagent`
+- a read-only card (wishkeeper, retro, helper, researcher) runs on the free credit runner while credit is left (none until 1 Jan 2027) → `x:crew-subagent`
 - the weekly window is dima's to watch; never a self-stop on it
 
 ## the merge gate
