@@ -3,7 +3,8 @@ import { describe, expect, test } from 'vitest';
 import { BATCH, orderOf } from './gate-queue-kit.ts';
 
 describe('gate-queue --long', () => {
-    test.each([
+    // each queues in its own state dir and mostly waits, so they wait side by side
+    test.concurrent.each([
         ['a package’s own suite', ['pnpm', '--filter', 'speak', 'test']],
         ['a package by one word', ['pnpm', '--filter=speak', 'test']],
         ['a timed suite', ['env', 'A=1', 'claude', 'plugin', 'test', 'mod']],

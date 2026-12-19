@@ -5,7 +5,8 @@ import { describe, expect, test } from 'vitest';
 import { BATCH, orderOf, script } from './gate-queue-kit.ts';
 
 describe('gate-queue --long', () => {
-    test.each([
+    // each queues in its own state dir and mostly waits, so they wait side by side
+    test.concurrent.each([
         ['a whole mods suite', ['pnpm', 'mods:test', 'x-mod-stash']],
         ['x’s own suite', ['claude', 'plugin', 'test', 'mod']],
         ['a suite run by its file', ['pnpm', 'node', 'mods/test.ts', 'm']],
@@ -24,7 +25,7 @@ describe('gate-queue --long', () => {
         },
     );
 
-    test('one file of a suite, a red round, a go test by name and a run that only holds a suite’s words keep their order', {
+    test.concurrent('one file of a suite, a red round, a go test by name and a run that only holds a suite’s words keep their order', {
         timeout: 60_000,
     }, async () => {
         expect(
@@ -55,6 +56,18 @@ describe('gate-queue --long', () => {
             'mutants',
             'mutants',
         ]);
+    });
+
+    test.concurrent('two suites keep their order, and a batch behind both waits', {
+        timeout: 30_000,
+    }, async () => {
+        expect(
+            await orderOf([
+                ['batch', BATCH],
+                ['first', ['pnpm', 'mods:test', 'x-mod-stash']],
+                ['second', ['pnpm', 'mods:test', 'x-mod-guard']],
+            ]),
+        ).toEqual(['holder', 'first', 'second', 'batch']);
     });
 
     // the class of a command alone, read by the script's own functions: no queue, no wait
@@ -155,17 +168,5 @@ describe('gate-queue --long', () => {
             { encoding: 'utf8', timeout: 10_000 },
         );
         expect([got.stdout.trim(), got.stderr]).toEqual([kind, '']);
-    });
-
-    test('two suites keep their order, and a batch behind both waits', {
-        timeout: 30_000,
-    }, async () => {
-        expect(
-            await orderOf([
-                ['batch', BATCH],
-                ['first', ['pnpm', 'mods:test', 'x-mod-stash']],
-                ['second', ['pnpm', 'mods:test', 'x-mod-guard']],
-            ]),
-        ).toEqual(['holder', 'first', 'second', 'batch']);
     });
 });
