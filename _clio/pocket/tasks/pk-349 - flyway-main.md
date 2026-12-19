@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-19T13:04:26Z'
+updated_date: '2026-12-19T13:23:11Z'
 labels:
   - s
   - clio-main
@@ -214,4 +214,44 @@ PK-349:W3062 (2026-12-19 14:53, dima): Why are tilde and the herdr verifier and 
 PK-349:W3063 (2026-12-19 14:54, dima): It is a wisp: when you stop a thread, it should be stopped on every surface: herdr, the Claude desktop app, the terminal, everywhere. Find where the wisp is and fix it properly, so your stops are automatic and cover all surfaces.
 PK-349:W3064 (2026-12-19 15:00, dima): Yes, do the one stop command, a tool for yourself, and put it in a nice place, so no scattered stuff.
 PK-349:W3065 (2026-12-19 15:01, dima, on removing the dots-only annotations): Ensure this is not forgotten; update your handoff for the next boot and codie's handoff as well, so it's not lost.
+
+PK-349:W3066 (2026-12-19 14:56, dima): I peeked into the transcripts of each one: their last message was 2 days ago, on 17 December, so I assume they are strays from the previous haul. Why didn't they stop properly everywhere? ❓
+
+PK-349:W3067 (2026-12-19 14:56, dima): It is a wisp: when you stop a thread it should be stopped everywhere, on every surface: herdr, the Claude desktop app and the terminal. Find where the wisp is and how to fix it properly, so your stops are automatic and cover all surfaces.
+
+PK-349:W3068 (2026-12-19 14:56, dima): End your turn at your next step.
+
+PK-349:W3069 (2026-12-19 15:05, dima): On «you've already cleared them»: no, they are still there, and a bunch of probes appeared too. I see them all now, so all of them have to be cleared.
+
+PK-349:W3070 (2026-12-19 15:05, dima): On the one stop command: yes, do this as a tool for yourself and put it in a nice place by hand, so no scattered stuff.
+
+PK-349:W3071 (2026-12-19 15:05, dima): On «finish the stop fix first, then Duet's test message, then lanes prep»: go.
+
+PK-349:W3072 (2026-12-19 15:05, dima): On the annotations switch: ensure this is not forgotten. Maybe update your handoff for the next boot and codie's handoffs as well, so it's not lost.
+
+PK-349:W3073 (2026-12-19 15:05, dima): The desktop app's thread list is clean now, fyi.
+
+PK-349:W3074 (2026-12-19 15:10, dima): Peek the lanes: what's left for herdr, for cc mods, for the x cli, and for the home folder; propose an efficient execution order of everything.
+
+PK-349:W3075 (2026-12-19 15:10, dima): My take on the order: 1. finish what's planned in herdr; 2. the herdr redesign, done fully, so herdr is empty; 3. finish the cc mods scope; 4. the x cli, then the home folder.
+
+PK-349:W3076 (2026-12-19 15:10, dima): Does the lowtide-peek-lanes skill tell you to groom and prep the chunks you show me before you reply? ❓ Your first peek should already show me optimized output with groomed chunks, and you can optimize the chunk order too, so the lane flow is efficient.
+
+PK-349:W3077 (2026-12-19 15:10, dima): E.g. group similar chunks so they go nearby, and consider merging tiny tickets into other small ones, so we save time on reviews. Does the skill tell you about this? ❓ If not, propose how to improve it.
+
+PK-349:W3078 (2026-12-19 15:15, dima): What just bumped your context so much, and why are you not doing a second wind? ❓
+
+PK-349:W3079 (2026-12-19 15:15, dima): About the plan: print it in the main reply instead.
+
+PK-349:W3080 (2026-12-19 15:20, dima): On the herdr redesign look: I do this myself; if I find anything off, I'll tell you. The redesign's tickets being closed and built: ✓.
+
+PK-349:W3081 (2026-12-19 15:20, dima): On FRM-686 with part of FRM-729, and the rest of FRM-729: if they are merged, why do you list them? ❓ Does any check need to be done to fully close them? If yes, how, and can you do this now? ❓
+
+PK-349:W3082 (2026-12-19 15:20, dima): On FRM-727's week of numbers and the probe whether the mods can live in bytes: when can we do this? ❓
+
+PK-349:W3083 (2026-12-19 15:20, dima): The peek skill's grouping and merging lines: ✓. The one stop line in crew-lead: ✓.
+
+PK-349:W3084 (2026-12-19 15:20, dima): Do not worry about weekly usage: work efficiently until about 98–99 %. At about 99 % do a full hold so everything is saved and the handoff is fresh, then just continue until you stop at 100 % and I'll close your thread. Next time I boot you, you pick up where you left off.
+
+PK-349:W3085 (2026-12-19 15:20, dima): g (go on the lanes plan)
 <!-- SECTION:NOTES:END -->
