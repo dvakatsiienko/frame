@@ -96,6 +96,7 @@ describe('a start from the button', () => {
         const out = spawnSync('sh', START_CLIO, {
             encoding: 'utf8',
             env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+            timeout: 10_000,
         });
         rmSync(bin, { recursive: true });
         return out;
