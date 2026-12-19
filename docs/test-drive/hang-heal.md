@@ -1,5 +1,5 @@
 ---
-status: live
+status: adopted
 until: 2026-12-21
 kill-read: 2026-12-17 read, no missed stall, deliver stays on
 dies-when: the verdict line below is written
@@ -62,3 +62,7 @@ the other 8 event lines are the second line of a paired alarm: the watcher write
 - local reviews found the dialog wake muted with delivery on (it rode the parked line), a stopped watcher leaving lanes untold, and a refused alarm lost: fixed in `555124f5`
 - kill read, 17 Dec 16:40: no stall the removed alarms would have told and the watcher missed. since the cutover the alarm log holds only the kept quiet-books «silent» lines (the last at 15:48, the herdr codie and sixth sense on the mods hang), and the watcher wrote `parked` events for the same two threads through 16:29; `deliver` stays on
 - the shadow read for FRM-750, 19 Dec: the 8 alarms since the watcher got its own quiet and held-ping rules (5 silent members, 3 stuck pings, 15–17 Dec) each have a twin in `shadow.jsonl`, at most 1 min apart; no miss. the old alarms can leave once the verdict is adopted
+
+## verdict
+
+- 2026-12-19 · **adopted** (dima's o9 tick: «Is it proven to be better than the previous one? If yes then let's swap and remove the old one») · all 8 old alarms since 15 Dec had a watcher twin, none missed; it also sees what they cannot, a crash and a dialog, each shown live on 14 Dec; hang and loop are proven on fixtures only. the old alarms leave in the next mods lane (FRM-750, steps 4 and 5)
