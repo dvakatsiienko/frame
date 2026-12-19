@@ -4,7 +4,7 @@ title: 'bun 1.5: borrow the new stuff, measure typecheck, lint and tests'
 status: open
 assignee: []
 created_date: '2026-12-19T14:08:01Z'
-updated_date: '2026-12-19T14:58:01Z'
+updated_date: '2026-12-19T15:03:27Z'
 labels:
   - s
 dependencies: []
@@ -75,4 +75,9 @@ open for dima: switch frame's typecheck to `bun check --no-script`; tests stay o
 left: typecheck switch, slow file split, browser tests with bun (not supported yet), bun compile probe, lint research last
 
 19 Dec 16:55 the typecheck switch is on dima's orbit
+
+PK-502:W30 (2026-12-19 17:03, dima): On bun test using the real Node: strange. Why does Bun use Node under the hood and not Bun? ❓ Are you sure you've wired everything up correctly? ❓ It makes no sense that Vitest uses Bun for tests but Bun uses Node. Why is it like this? Verify your approach with the docs and a light web search, using the web search tool.
+PK-502:W31 (2026-12-19 17:03, dima): 15 % less processor work is a large gain, especially given our earlier trouble with CPU roasting, so proceed with this investigation. Measure properly; I want the real numbers. If the CPU saving is that large, we can freely move to Bun: slightly faster and much less CPU is a good thing.
+PK-502:W32 (2026-12-19 17:03, dima): On the CI failure missed: can you fix this so it doesn't happen in the future? ❓ I assume the mini boot should start the CI watch too.
+PK-502:W33 (2026-12-19 17:03, dima): Go with everything (the typecheck switch ticked), measure properly, and tell me the numbers on each step.
 <!-- SECTION:NOTES:END -->
