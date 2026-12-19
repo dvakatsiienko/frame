@@ -1,33 +1,29 @@
-# Issue tracker: Backlog.md, local
+# Issue tracker: local markdown
 
-Specs live as markdown in `.scratch/`; their tickets live as Backlog.md tasks in `.backlog/` (prefix `SP`). Both are gitignored: a spec is a lane's working plan, linear keeps the record. The cli is `backlog` (brew `backlog-md`), run from the repo root or with `BACKLOG_CWD=<repo>`. Never edit a task file by hand: the cli keeps its frontmatter, and a key it does not own is dropped on the next edit.
+Specs live in `.scratch/<feature-slug>/spec.md`, gitignored; their tickets are markdown files in `~/.local/state/x/lanes/<feature>/issues/`, outside every worktree. Both are a lane's working plan, linear keeps the record. The lane plan beside them holds the order and the ticks (`x:crew-codie`'s `how-you-work.md`).
 
 ## Conventions
 
-- One feature per spec: `.scratch/<feature-slug>/spec.md`
-- One task per ticket: `backlog task create "<title>" --ref .scratch/<feature-slug>/spec.md --ac "<exit line>" … -l <size>,<role> --priority next --plain`
-  - each exit line is one `--ac`; Backlog renders them as checkboxes (`--check-ac <n>` ticks one)
-  - size: one of `xs` `s` `m` `l`; role: one of the strings in `triage-labels.md`
-  - the feature's tickets share a parent: create the first as the feature task, the rest with `--parent <its id>`
-- Order: `--ordinal`, banded by priority (`now` 1000–9999, `next` 10000–99999, `later` 100000+); read it with `--sort ordinal`
-- Comments and history go to the task's notes: `backlog task edit <id> --append-notes "<text>"`
-- A finished feature is never deleted: its tasks end `done` with a `--final-summary`, `backlog task complete <id>` files them, and the spec dir moves whole to `.scratch/_archive/<feature-slug>/`
+- One feature per spec, one file per ticket: `<NN>-<slug>.md`, numbered in the order they run
+- A ticket file holds its title, its size, a `Status:` line (the strings in `triage-labels.md`), the exit lines it builds as checkboxes, and `Blocked by:` with the numbers it waits for
+- History goes to the end of the ticket's file, appended
+- A finished feature is never deleted: its spec dir moves whole to `.scratch/_archive/<feature-slug>/`
 
 ## When a skill says "publish to the issue tracker"
 
-Write the spec to `.scratch/<feature-slug>/spec.md`, then create one task per ticket as above. Print the new ids.
+Write the spec to `.scratch/<feature-slug>/spec.md`, then one file per ticket as above. Print the paths.
 
 ## When a skill says "fetch the relevant ticket"
 
-`backlog task <id> --plain`. The user will normally pass the id (`SP-4`) or the feature slug (`backlog search <slug> --plain`).
+Read its file. The user will normally pass the number or the feature slug.
 
 ## Wayfinding operations
 
-Used by `/wayfinder`. The **map** stays a file; each **child** is a task.
+Used by `/wayfinder`. The **map** and its children are files in one folder.
 
-- **Map**: `.scratch/<effort>/map.md` (the Notes / Decisions-so-far / Fog body).
-- **Child ticket**: a task with `--ref .scratch/<effort>/map.md`, the question in its description, `--type` unused; the ticket type (`research`/`prototype`/`grilling`/`task`) is the first word of the title.
-- **Blocking**: `--depends-on <ids>`. A ticket is unblocked when every task it depends on is `done`.
-- **Frontier**: `backlog task list --ready --sort ordinal -s open --plain`; the first one wins.
-- **Claim**: `backlog task edit <id> -s claimed` before any work.
-- **Resolve**: `backlog task edit <id> -s done --final-summary "<the answer>"`, then append a context pointer (gist + id) to the map's Decisions-so-far in `map.md`.
+- **Map**: `.scratch/<effort>/map.md` (the Notes / Decisions-so-far / Fog body)
+- **Child ticket**: `.scratch/<effort>/issues/<NN>-<slug>.md`, the question in its body; the ticket type (`research`/`prototype`/`grilling`/`task`) is the first word of the title
+- **Blocking**: `Blocked by:`. A ticket is unblocked when every ticket it names is done
+- **Frontier**: the lowest number that is open and unblocked
+- **Claim**: `Status: claimed` before any work
+- **Resolve**: `Status: done` with the answer under it, then a context pointer (gist + number) in the map's Decisions-so-far
