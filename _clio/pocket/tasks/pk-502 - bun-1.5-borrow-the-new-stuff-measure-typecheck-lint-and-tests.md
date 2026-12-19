@@ -4,7 +4,7 @@ title: 'bun 1.5: borrow the new stuff, measure typecheck, lint and tests'
 status: open
 assignee: []
 created_date: '2026-12-19T14:08:01Z'
-updated_date: '2026-12-19T14:22:15Z'
+updated_date: '2026-12-19T14:29:39Z'
 labels:
   - s
 dependencies: []
@@ -49,4 +49,14 @@ PK-502:W21 (2026-12-19 16:22, dima): Look for complementary info too: from what 
 PK-502:W22 (2026-12-19 16:22, dima): I want the full picture, because a linter gets set up, parked and used all the time: a helper tool, but a very important one. Do it well and very carefully, with a weighted decision; I don't want to revise this topic often. Set it up once, set it up well, and it works beside what we do.
 PK-502:W23 (2026-12-19 16:22, dima): bun compile is interesting and worth a probe and a measure. It goes as the step before the very last one in the Bun 1.5 ticket: a probe and test drive, whether we can borrow it to improve our flows; the linter and formatter go after it. Its exit criterion: it must actually help us with positive gains; if it doesn't, we don't adopt it.
 PK-502:W24 (2026-12-19 16:22, dima): go. Are you sure you can't install 1.5 right now, ahead of time, in a force mode or similar, so you could do some initial stuff today? ❓ I have lots of stuff to drop on you about chords, but all of it is less important than this ticket.
+
+16:40 first measures, bun 1.5.0 unpacked beside ours (checksum ok), nothing installed; scripts in ~/frame/.scratch/bun-1.5/, the Mac at load 5–14
+typecheck, second and third runs: frame 397 files: tsc 0.25 s, 372 MB → bun check 0.05 s, 160 MB. speak 0.29 → 0.07 s, 390 → 186 MB. chords 0.14 → 0.04 s, 257 → 143 MB. trophy-sys two projects 0.42 → 0.07 s. a file with 12 planted errors: the same 12 codes from both. next typegen && tsc (one app) not tried
+📌 trap: `bun check` in frame runs our own «check» script (biome --write); the type checker needs `--no-script` or the script renamed
+tests, frame: herdr mods, 160 files, 2,795 tests, all pass on both: vitest 4.05 s, 10.6 s user → bun 3.28 s, 3.8 s user. the whole suite, 364 files, 6,592 tests: vitest 43.3 and 38.3 s, bun 48.0 and 47.9 s (`--isolate=modules` 48.4 s), so bun is slower there; the one red row is my temp dir's name in the probe preload, not bun. needs a 20-line preload (the herdr shared files, X_TEST, TMPDIR) and `./` before dot dirs. memory not compared: time -l reads one process, not the sum
+why the whole suite is slower: not known; most of its time is system time (103–106 s on both), so spawned processes, an inference
+CI installs: bytes main job 8, 9 and 13 s of 27, 64 and 58 s; its chromium install 17–19 s is the bigger one; the per-app clean installs 2–4 s; frame's install under 4 s. so a packed cache saves a few seconds at most; caching chromium saves more
+shared config (the 1.5 post): `bun lint` reads .oxlintrc.json and behaves like oxlint; `bun fmt` takes an oxfmt or Prettier config. so one lint config and one format config, each shared by both tools: two files, not one. no language server in bun lint yet
+browser tests (the 1.5 post): «We don't support browser mode … yet»
+his order: upgrade → CI installs → typecheck → tests → browser tests → bun compile probe (adopt only on a real gain) → the full lint/format research, then leave Biome
 <!-- SECTION:NOTES:END -->
