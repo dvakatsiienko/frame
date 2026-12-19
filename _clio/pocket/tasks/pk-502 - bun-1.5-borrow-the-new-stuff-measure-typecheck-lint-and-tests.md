@@ -4,7 +4,7 @@ title: 'bun 1.5: borrow the new stuff, measure typecheck, lint and tests'
 status: open
 assignee: []
 created_date: '2026-12-19T14:08:01Z'
-updated_date: '2026-12-19T15:46:50Z'
+updated_date: '2026-12-19T15:53:18Z'
 labels:
   - s
 dependencies: []
@@ -114,4 +114,13 @@ PK-502:W46 (2026-12-19 17:45, dima): Print a short list of what you extracted fr
 19 Dec 17:45 for PK-502:W42–W43, read in bun's docs (bunfig `run.bun`, the runtime page) and probed on 1.5.0: bun never picks node by itself. a file, a script and a child that say `bun` run bun; node runs only where a command or a shebang says `node`, and ours do (9 package scripts, clio's hooks, 4 shell files, lefthook, 28 ts files). so the fix is our own commands saying `bun`, no alias; `run.bun = true` is bun's documented switch for third-party launchers with a node shebang. the alias never reaches a `bun test` child, `bun --bun test` included. start cost: node 40 ms, bun under 10; siesta-gate 70 → 10 ms, prompt-raw-save 100 → 20 ms, both run on each prompt. `bun test --changed` picks related tests, staged files too (probed, a two-test repo)
 
 19 Dec 17:50 the clock of W45 is 17:44, of W46 17:45, and the Node note is 17:45: the stamps above were guessed. spec written: ~/frame/.scratch/bun-tests/spec.md, FRM-763 signed again
+
+PK-502:W47 (2026-12-19 17:53, dima): The Node cleanup of our own commands goes to codie with everything else. Don't waste your own critiques and effort on it; codie does all the replacements.
+PK-502:W48 (2026-12-19 17:53, dima): So commands that say bun are the cleaner and more appropriate solution, and in the future there will be no subtle silent Node, right? ❓
+PK-502:W49 (2026-12-19 17:53, dima): The same should be done in bytes and everywhere else, in Firelink and Lookout, in all places in my system, so no Node at all.
+PK-502:W50 (2026-12-19 17:53, dima): Maybe we can move everything right away, bytes included, and keep 2 Jan as the date to measure and review whether we had any issues.
+PK-502:W51 (2026-12-19 17:53, dima): Postpone everything about Bun until Monday. On Monday codie starts as planned on herdr's itrout, finishes it, then solves Bun fully, then moves to the cc mods area.
+PK-502:W52 (2026-12-19 17:53, dima): On Monday, right after the boot, the first action point is the Bun research, you and me together, to unblock the gated parts: the browser tests, bun compile, and everything about linting and formatting I asked for. By the time codie switches to Bun he has a groomed scope to codify.
+PK-502:W53 (2026-12-19 17:53, dima): I suppose you folded all my wishes about the linter and formatter, from yesterday and from today. ❓
+PK-502:W54 (2026-12-19 17:53, dima): Now do evergreen as usual instead. If you stop at 100 % and can't finish, it's fine: I do it on Wednesday instead.
 <!-- SECTION:NOTES:END -->
