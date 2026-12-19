@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-19T12:35:25Z'
+updated_date: '2026-12-19T12:44:26Z'
 labels:
   - s
   - clio-main
@@ -20,10 +20,11 @@ ordinal: 1000
 - [ ] #2 f111 ⏳ FRM-407 fresh-eyes: a trial round on speak v2 first screen, then the verdict — waits for: FRM-407
 - [ ] #3 f134 ⏳ herdr wisp: a triple click takes one visual line, fixed upstream, waits a herdr release — waits for: FRM-655
 - [ ] #4 f279 ⏳ ⏰ waker test: a lane resumes by itself after a real 100 % stop — waits for: a 5h window at 100 %
-- [ ] #5 f227 🦥 FRM-697 glide rethink: the shape-idea grill with dima — later: dima 18:10 («later, not in the mood right now»)
-- [ ] #6 f253 🦥 vellum (FRM-614): after the cv website, or after trophy-sys — later: dima 12:45
-- [ ] #7 f254 🦥 board redraws: frozen until vellum draws them (FRM-614) — later: dima 12:46
-- [ ] #8 f260 🦥 Mac overload hunt: Spotlight under real load, then the paused-sessions test (FRM-525) — later: dima 12:46
+- [ ] #5 f281 ⏳ Duet reaches clio: at the halt this session takes its date as a name, then a test line from Duet — waits for: the halt
+- [ ] #6 f227 🦥 FRM-697 glide rethink: the shape-idea grill with dima — later: dima 18:10 («later, not in the mood right now»)
+- [ ] #7 f253 🦥 vellum (FRM-614): after the cv website, or after trophy-sys — later: dima 12:45
+- [ ] #8 f254 🦥 board redraws: frozen until vellum draws them (FRM-614) — later: dima 12:46
+- [ ] #9 f260 🦥 Mac overload hunt: Spotlight under real load, then the paused-sessions test (FRM-525) — later: dima 12:46
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -200,4 +201,11 @@ PK-349:W3053 (2026-12-19 14:34, dima): Duet takes a few things: firelink, lookou
 PK-349:W3054 (2026-12-19 14:34, dima): I assume no habit needs an update on your side about this; maybe a small word somewhere that Duet can do it, or even none. Probably no update is needed. ❓
 
 14:35 kokoro logs read: 619 renders, active 312 MB flat, cache at most 1,238 MB, the memory fix holds (be9392db, pushed)
+
+PK-349:W3055 (2026-12-19 14:40, dima, on Duet's report of two sessions named clio): Why was Duet not able to message you? Fix it, please. ❓
+PK-349:W3056 (2026-12-19 14:40, dima, on the last bytes update PR): Finish it.
+PK-349:W3057 (2026-12-19 14:41, dima, on Monday's lanes): When you are fully tail-free, let's do the lanes prep; tell me when you can.
+PK-349:W3058 (2026-12-19 14:42, dima, on the art skill): Let's do it the other way: bring the skill back to Duet and message him, so he updates his instructions if they need it; maybe the design thread needs an update too, so it warns about it. I'll pull the skill out if it proves not to work instead.
+PK-349:W3059 (2026-12-19 14:43, dima, o2 steer): Can you clarify which chat notes you mean: the annotations, or the highlights in orbit asks? ❓
+PK-349:W3060 (2026-12-19 14:46, dima, o3 steer): Tell Duet that you solved the dupe, and tell him to send you everything he wanted to send you.
 <!-- SECTION:NOTES:END -->
