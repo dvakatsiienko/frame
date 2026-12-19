@@ -17,7 +17,8 @@ import path from 'node:path';
 import { readArchive } from './flyway-notes.ts';
 import { TICKET_LINE } from './pocket-check.ts';
 
-const pocketDirs = ['pocket/tasks', 'pocket/archive/tasks'];
+// backlog 2.0 files a done item in completed/, an unfinished one in archive/tasks/
+const pocketDirs = ['pocket/tasks', 'pocket/completed', 'pocket/archive/tasks'];
 
 // the same line after its bare head gained this home's prefix; another home's prefix is never the same line
 export function prefixWish(line: string, home: string) {
@@ -293,6 +294,7 @@ export function uncoveredSince(
 function pocketItems(root: string) {
     return pocketDirs.flatMap((dir) => {
         const abs = path.join(root, dir);
+        if (!existsSync(abs)) return [];
         return readdirSync(abs).map((file): [string, string] => [
             file,
             `${readFileSync(path.join(abs, file), 'utf8')}\n${readArchive(path.join(root, 'pocket'), file.match(/^pk-\d+/i)?.[0] ?? '')}`,

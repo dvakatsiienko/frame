@@ -786,7 +786,7 @@ export function headFromGit(
         }
     };
     const dirs = {
-        archive: 'archive/tasks',
+        archive: 'completed',
         notes: 'archive/notes',
         tasks: 'tasks',
     } as const;
@@ -949,7 +949,7 @@ if (import.meta.main) {
     problems.push(
         ...auditAgainstHead(
             tasks,
-            readDir(join(root, 'pocket', 'archive', 'tasks')),
+            readDir(join(root, 'pocket', 'completed')),
             head,
             readDir(join(root, 'pocket', 'archive', 'notes')),
         ),

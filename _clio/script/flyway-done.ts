@@ -1,7 +1,13 @@
 // keeps a flyway readable: a finished line leaves into the done note, a new line lands in its kind's place.
 // usage: node flyway-done.ts <PK-N> <n> | <PK-N> --add '<line>' [--his-word] | <PK-N> --sort | <PK-N> --check | --sweep [--today YYYY-MM-DD]
 import { execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import {
+    existsSync,
+    readFileSync,
+    readdirSync,
+    renameSync,
+    writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 
 import {
@@ -334,8 +340,9 @@ function read(id: string): string {
 
 // an archived item has left tasks/, so its state reads as done
 function readMaybe(id: string): string | undefined {
-    for (const sub of ['tasks', path.join('archive', 'tasks')]) {
+    for (const sub of ['tasks', 'completed', path.join('archive', 'tasks')]) {
         const dir = path.join(pocket, 'pocket', sub);
+        if (!existsSync(dir)) continue;
         const file = readdirSync(dir).find((f) =>
             f.toLowerCase().startsWith(`${id.toLowerCase()} `),
         );

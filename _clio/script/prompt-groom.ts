@@ -652,7 +652,7 @@ export function moveWishes(
 const homeText = (home: string): string => {
     if (/^PK-\d+$/i.test(home)) {
         const [file] = globSync(
-            `{tasks,archive/tasks}/${home.toLowerCase()} - *.md`,
+            `{tasks,completed,archive/tasks}/${home.toLowerCase()} - *.md`,
             { cwd: pocketDir },
         );
         if (!file) throw new Error(`no pocket item ${home}`);

@@ -170,7 +170,7 @@ describe('auditAgainstHead', () => {
         try {
             const root = join(repo, 'clio');
             const tasks = join(root, 'pocket', 'tasks');
-            const archive = join(root, 'pocket', 'archive', 'tasks');
+            const archive = join(root, 'pocket', 'completed');
             mkdirSync(tasks, { recursive: true });
             mkdirSync(archive, { recursive: true });
             writeFileSync(join(tasks, 'pk-5 - gone.md'), 'x');
