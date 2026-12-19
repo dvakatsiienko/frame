@@ -205,6 +205,8 @@ jq -r --argjson now "$(date +%s)" '
   + (if ($now - .written_at) > 1800 then " (stale: x-mod-stash writes it on every session.measure — `get_usage` is live)" else "" end)' "$HOME/.claude/shelf/cc-usage-window.json" 2>/dev/null \
   || fail "no usage file — x-mod-stash has not measured yet (shelf/cc-usage-window.json)"
 
+"$HOME/frame/script/credit-run.sh" status || fail "credit-run.sh status did not run"
+
 echo "-- repos vs origin (behind-only on a clean main → pulled here; anything else → the reason it was not) --"
 for repo in "$HOME/frame" "$HOME/projects/bytes"; do
   name=$(basename "$repo")
