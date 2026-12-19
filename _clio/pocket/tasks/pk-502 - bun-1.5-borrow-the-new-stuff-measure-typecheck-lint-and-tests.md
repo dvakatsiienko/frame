@@ -4,7 +4,7 @@ title: 'bun 1.5: borrow the new stuff, measure typecheck, lint and tests'
 status: open
 assignee: []
 created_date: '2026-12-19T14:08:01Z'
-updated_date: '2026-12-19T14:34:25Z'
+updated_date: '2026-12-19T14:57:27Z'
 labels:
   - s
 dependencies: []
@@ -65,4 +65,12 @@ PK-502:W26 (2026-12-19 16:34, dima): Can you still switch to 1.5 now? ❓ I thin
 PK-502:W27 (2026-12-19 16:34, dima): CI: still probe whether caching makes the installs faster, and fix the browser download as well.
 PK-502:W28 (2026-12-19 16:34, dima): On CI failing unseen while I was told you were tail-free: fix.
 PK-502:W29 (2026-12-19 16:34, dima): I have no chords asks right now; proceed with Bun instead.
+
+second round, 19 Dec afternoon. 1.5.0 is live: brew, frame f2a1c24e, bytes 6226f864, ci green in both, no bytes app redeployed. rollback: `brew` keeps 1.4.5 in the Cellar, then packageManager back. @types/bun 1.5: spawnSync's exitCode may be null (one fix). `toolchain:sync` under 1.5 reorders package.json's root keys, bytes' shape check refuses it: put the order back by hand, or fix the sync
+W27, ci: a packed bun cache probed on 3 runners each: restore + unpack + offline install 14–19 s, plain `bun ci` 7–13 s: slower, not adopted. chromium: `--only-shell` without `--with-deps` 3–4 s against 15–32 s, the browser tests green on it: adopted in bytes 814814f6; its own browser step has not run on main yet (nothing affected)
+W28: check-tails.ts reads ci and deploys, the mini boot arms the ci watch
+W25, why bun was not faster on the whole frame suite, two causes, both proven by a rerun: (1) `bun --bun x vitest` swaps every child `node` for bun (7 ms a start), `bun test` runs the real node (46 ms), even with --bun; many of our tests start scripts by `node`: siesta-checks 28.7 s against 5.1 s. swapped by PATH, user cpu fell 134 → 78 s. (2) bun takes files in its own order, so the 35.7 s file (gate-queue-order) starts late; `--timings` fixes it. both fixed: bun 36.4 and 37.7 s, cpu 176 s; vitest 38.3–39.4 s, cpu 203–211 s. so about the same wall, about 15 % less cpu. the floor for both is that one 35.7 s file: splitting it is worth more than the runner
+📌 the children then run bun, not node, as under vitest today: those scripts are never tested on the node they run on live
+open for dima: switch frame's typecheck to `bun check --no-script`; tests stay on vitest until the slow file is split, then race again
+left: typecheck switch, slow file split, browser tests with bun (not supported yet), bun compile probe, lint research last
 <!-- SECTION:NOTES:END -->
