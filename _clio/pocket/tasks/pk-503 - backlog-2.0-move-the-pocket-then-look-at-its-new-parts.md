@@ -4,9 +4,9 @@ title: 'backlog 2.0: move the pocket, then look at its new parts'
 status: open
 assignee: []
 created_date: '2026-12-19T16:00:23Z'
-updated_date: '2026-12-19T16:03:10Z'
+updated_date: '2026-12-19T16:11:08Z'
 field_updated_at:
-  content: '2026-12-19T16:03:10.121Z'
+  content: '2026-12-19T16:11:08.921Z'
 labels:
   - s
 dependencies: []
@@ -30,4 +30,10 @@ PK-503:W2 (2026-12-19 18:01, dima): I peeked into the major release notes of Bac
 19 Dec 18:02 tried on a copy: the first command moves 490 done items from archive/tasks/ to completed/ (2 unfinished stay), adds a 10-line section to _clio/AGENTS.md and puts it back if removed; every command our scripts use works. five scripts learn completed/. new parts to weigh on Monday: Flow (what can start now), Waiting for you (open questions in one place), workspaces (several repos in one board), project decisions, Groma maps
 
 19 Dec 18:03 the move is done: backlog 2.0.0 in brew, 490 done items in completed/, pocket check green, its AGENTS.md section trimmed to one line. left for Monday, after the Bun research: its new parts, listed above
+
+PK-503:W3 (2026-12-19 18:04, dima): Let's take care of the backlog now then.
+PK-503:W4 (2026-12-19 18:06, dima): Go with everything possible on backlog 2 today, and upgrade the read-aloud engine right away too; I listen after.
+PK-503:W5 (2026-12-19 18:08, dima): Backlog doesn't work for me in the terminal: «backlog task list» hangs, and «backlog» alone shows an empty screen in Rex.
+
+19 Dec 18:12 the new parts, weighed: the redrawn board and web page come as they are; Flow shows all 11 items ready, since our waits live in the flyway; questions and «waiting for you» copy orbit; workspaces need a second project on Backlog, we have one, the rest is linear; project decisions copy memory and the adrs; Groma is a map we have no use for yet. none adopted. the empty screen: not reproduced in a new Rex tab (bl-probe) or in a bare terminal at three sizes, his shell dates from 17 Dec, before the upgrade; he tries a new tab
 <!-- SECTION:NOTES:END -->
