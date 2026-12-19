@@ -4,7 +4,7 @@ title: 'bun 1.5: borrow the new stuff, measure typecheck, lint and tests'
 status: open
 assignee: []
 created_date: '2026-12-19T14:08:01Z'
-updated_date: '2026-12-19T15:45:41Z'
+updated_date: '2026-12-19T15:46:50Z'
 labels:
   - s
 dependencies: []
@@ -112,4 +112,6 @@ PK-502:W45 (2026-12-19 17:44, dima): Do the spec, then peek into the final parts
 PK-502:W46 (2026-12-19 17:45, dima): Print a short list of what you extracted from the Bun video and the actual changelog: short, easy-to-read action items, checkmarked, showing what is already done and what is left from the Bun 1.5 borrows and adoptions.
 
 19 Dec 17:45 for PK-502:W42–W43, read in bun's docs (bunfig `run.bun`, the runtime page) and probed on 1.5.0: bun never picks node by itself. a file, a script and a child that say `bun` run bun; node runs only where a command or a shebang says `node`, and ours do (9 package scripts, clio's hooks, 4 shell files, lefthook, 28 ts files). so the fix is our own commands saying `bun`, no alias; `run.bun = true` is bun's documented switch for third-party launchers with a node shebang. the alias never reaches a `bun test` child, `bun --bun test` included. start cost: node 40 ms, bun under 10; siesta-gate 70 → 10 ms, prompt-raw-save 100 → 20 ms, both run on each prompt. `bun test --changed` picks related tests, staged files too (probed, a two-test repo)
+
+19 Dec 17:50 the clock of W45 is 17:44, of W46 17:45, and the Node note is 17:45: the stamps above were guessed. spec written: ~/frame/.scratch/bun-tests/spec.md, FRM-763 signed again
 <!-- SECTION:NOTES:END -->
