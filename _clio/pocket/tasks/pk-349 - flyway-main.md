@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-19T13:23:55Z'
+updated_date: '2026-12-19T13:34:25Z'
 labels:
   - s
   - clio-main
@@ -256,4 +256,7 @@ PK-349:W3084 (2026-12-19 15:20, dima): Do not worry about weekly usage: work eff
 PK-349:W3085 (2026-12-19 15:20, dima): g (go on the lanes plan)
 
 PK-349:W3086 (2026-12-19 15:11, dima): On the stop command: will you remember it on your next fresh boot, or should it be linked in your habits somewhere? ❓ I think crew-lead needs to know about this script, and maybe your halt. Propose good places to link it if it needs linking, or skip if it is redundant.
+
+PK-349:W3087 (2026-12-19 15:29, dima): I don't have any free API credit any more until it refreshes on 1 Jan 2027. You should have a note telling you about this; I told you to note it last time, but you forgot. Check why, and make one for yourself. Do not forget next time.
+PK-349:W3088 (2026-12-19 15:33, dima): Why are the credit notes scattered so much? ❓ Is it really necessary? ❓ Can you merge them into one place instead, so the note is not scattered and does not drift?
 <!-- SECTION:NOTES:END -->
