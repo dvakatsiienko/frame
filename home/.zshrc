@@ -24,7 +24,8 @@ zsh_completion_cached ntn    ntn completions zsh
 # `x __complete` live, so a new verb needs no refresh
 zsh_completion_cached x      env -u CLAUDECODE -u AI_AGENT x completion zsh
 
-fpath=($ZSH_INIT_CACHE_DIR/completions $fpath)
+# brew shellenv exports FPATH, so `exec zsh` after a zsh upgrade inherits the old version's dir, deleted by then
+fpath=($ZSH_INIT_CACHE_DIR/completions ${fpath:#*/Cellar/zsh/*} /opt/homebrew/Cellar/zsh/$ZSH_VERSION/share/zsh/functions(N/))
 autoload -Uz compinit
 if [[ -n ~/.cache/zsh/zcompdump(#qN.mh+24) ]]; then    # full scan once a day
     compinit -d ~/.cache/zsh/zcompdump
