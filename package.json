@@ -139,7 +139,7 @@
         "node-pty": "1.1.0",
         "odiff-bin": "4.5.1",
         "string-width": "9.0.0",
-        "style-dictionary": "5.8.0",
+        "style-dictionary": "5.8.1",
         "turbo": "2.11.15",
         "typescript": "7.0.2",
         "utopia-core": "1.6.0",
@@ -150,12 +150,12 @@
     "workspaces": ["logos", "import/raycast/extensions/x-ray"],
     "trustedDependencies": ["esbuild", "lefthook"],
     "engines": {
-        "node": ">=26.15.0"
+        "node": ">=26.15.1"
     },
     "devEngines": {
         "runtime": {
             "name": "node",
-            "version": ">=26.15.0",
+            "version": ">=26.15.1",
             "onFail": "error"
         }
     },
