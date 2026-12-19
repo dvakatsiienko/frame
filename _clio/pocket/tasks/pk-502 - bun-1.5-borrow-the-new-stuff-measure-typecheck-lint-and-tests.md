@@ -4,7 +4,7 @@ title: 'bun 1.5: borrow the new stuff, measure typecheck, lint and tests'
 status: open
 assignee: []
 created_date: '2026-12-19T14:08:01Z'
-updated_date: '2026-12-19T14:08:19Z'
+updated_date: '2026-12-19T14:09:15Z'
 labels:
   - s
 dependencies: []
@@ -29,4 +29,12 @@ PK-502:W10 (2026-12-19 16:07, dima): Tests: the update claims Bun's testing is n
 PK-502:W11 (2026-12-19 16:07, dima): Start by going through the video and propose a few points you can take care of right now that aren't tricky. Type checking, linting and formatting, and tests need measurement and research, so they go later, especially with so little weekly left today.
 PK-502:W12 (2026-12-19 16:07, dima): Propose what we could borrow and what positive gains we get from it, as the nearest, easier actions.
 PK-502:W13 (2026-12-19 16:07, dima): You have about 2 % weekly left. In any case fold a pocket item about Bun 1.5 with everything I've talked about. If you reach 100 % earlier, just stop, and we proceed with this update somewhere next week.
+
+16:15 clio's read of the video (transit, trashed) and https://bun.com/1.5 (sections read, not the whole changelog). release bun-v1.5.0, 18 Dec 22:02 UTC; our 3-day age gate opens 21 Dec 23:02 local. we run 1.4.5
+first, easy: (1) upgrade frame and bytes to 1.5 (brew, `toolchain:sync`, both lockfiles, CI reads packageManager); it carries security fixes to bun install, run, fetch. (2) sweep our traps: a top-level await that can't settle exits 13; runtime error texts reworded; gzip bytes and `bun pm pack` hashes differ; process.version reads v26; `bun run --filter` prints all output, `--elide-lines` shortens; `bun run check` still runs our own script. (3) `bun install --offline` + `bun pm cache pack` for CI runners; a cache hit measured first. (4) `--cpu-prof`, `--files-from` only with a bun test move. (5) `Bun.diff`, `Bun.archive` zip: only where they replace a package of ours, not searched yet
+measure, 1–2 weeks: typecheck: `bun check` against tsc 7.0.2 (we are on the Go tsc already, so «up to 6x» may shrink; vendor numbers, baseline not named as ours): time, memory, same errors, frame and bytes
+tests: frame has 355 vitest test files, already on bun's runtime (`bun --bun x vitest`); `bun test` reads no vitest.config (options move to bunfig). vendor number 11.3 s against 45.3 s was vitest 3.2.7, ours is 5.1.2. bytes uses vitest browser mode (@vitest/browser-playwright), which `bun test` does not support: bytes can't move whole, so frame first
+lint + format: `bun lint` takes rules from oxlint and reads an oxlint or ESLint config, `bun fmt` builds on oxfmt: choosing the oxlint config first keeps both doors open. the old ticket is BYT-38 (MVP-test oxc stack as Biome replacement), W3–W8 join it at the promotion. oxlint's state not checked
+later idea, never now: `bun compile` (ahead-of-time) for our hot scripts and hooks; type errors fail the build, macros don't work
+order: upgrade Tue 22 Dec → typecheck measure → tests measure in frame → lint research from 2 Jan
 <!-- SECTION:NOTES:END -->
