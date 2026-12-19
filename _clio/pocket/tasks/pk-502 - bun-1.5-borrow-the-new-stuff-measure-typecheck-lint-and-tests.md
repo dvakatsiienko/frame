@@ -4,7 +4,7 @@ title: 'bun 1.5: borrow the new stuff, measure typecheck, lint and tests'
 status: open
 assignee: []
 created_date: '2026-12-19T14:08:01Z'
-updated_date: '2026-12-19T15:34:52Z'
+updated_date: '2026-12-19T15:39:15Z'
 labels:
   - s
 dependencies: []
@@ -98,4 +98,7 @@ PK-502:W38 (2026-12-19 17:33, dima): Moving frame's tests to Bun: yes, shape the
 PK-502:W39 (2026-12-19 17:33, dima): When you've shaped the ticket, what else can you do on your side today? ❓
 
 19 Dec 17:35 PK-502:W35–W37 answered: bun runs a child `node` with the real one unless told, by design, so old scripts keep working; frame's bunfig now has run.bun = true (it was false, set by the 30 Nov pnpm move), pushed. 📌 it does not reach a bare `bun test`, only one started by `bun run <script>` (probed); FRM-763 holds the guard test. bytes keeps node: next.js and vercel run on it, his call later
+
+PK-502:W40 (2026-12-19 17:36, dima): After all the optimizations I expected the push to be faster. Why is it so slow? ❓
+19 Dec 17:45 run.bun went back to false: bun's stand-in has no `node --version`, the push check refused (d1c13da2). push walls today: 32 s, 63 s and 70 s when the go or gate scripts' tests run; the biggest part is x's go suite, 53–58 s, not vitest. FRM-763 carries both traps
 <!-- SECTION:NOTES:END -->
