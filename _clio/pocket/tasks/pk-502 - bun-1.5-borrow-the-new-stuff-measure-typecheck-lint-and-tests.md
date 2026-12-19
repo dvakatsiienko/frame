@@ -4,7 +4,9 @@ title: 'bun 1.5: borrow the new stuff, measure typecheck, lint and tests'
 status: open
 assignee: []
 created_date: '2026-12-19T14:08:01Z'
-updated_date: '2026-12-19T15:53:18Z'
+updated_date: '2026-12-19T16:10:39Z'
+field_updated_at:
+  content: '2026-12-19T16:10:39.537Z'
 labels:
   - s
 dependencies: []
@@ -123,4 +125,7 @@ PK-502:W51 (2026-12-19 17:53, dima): Postpone everything about Bun until Monday.
 PK-502:W52 (2026-12-19 17:53, dima): On Monday, right after the boot, the first action point is the Bun research, you and me together, to unblock the gated parts: the browser tests, bun compile, and everything about linting and formatting I asked for. By the time codie switches to Bun he has a groomed scope to codify.
 PK-502:W53 (2026-12-19 17:53, dima): I suppose you folded all my wishes about the linter and formatter, from yesterday and from today. ❓
 PK-502:W54 (2026-12-19 17:53, dima): Now do evergreen as usual instead. If you stop at 100 % and can't finish, it's fine: I do it on Wednesday instead.
+
+PK-502:W55 (2026-12-19 18:06, dima): On Apollo Server 6 and GraphQL 17 in Space Explorer: yes, let's do this, but only at the point where codie touches bytes anyway, when he moves bytes to Bun's type checking. He does the Space Explorer, Apollo and GraphQL parts at once then, so he doesn't hop back and forth between frame and bytes too many times.
+PK-502:W56 (2026-12-19 18:09, dima): On trying the streaming there: no need. Space Explorer is just a small pet app and doesn't warrant that effort. Just upgrade to the latest versions and that's it.
 <!-- SECTION:NOTES:END -->
