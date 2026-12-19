@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-17T14:23:44Z'
+updated_date: '2026-12-19T11:16:17Z'
 labels:
   - s
   - clio-main
@@ -136,4 +136,21 @@ PK-349:W2947 (2026-12-16 14:18, dima) the hotkeys idea in smn is a very good one
 PK-349:W2948 (2026-12-16 14:22, dima) okay, I agree to keep the game scripts separate, but I'm not fully ok with fl-*: it is verbose and clunky.
 PK-349:W2949 (2026-12-16 14:22, dima) ❓ can it have a better ux and look for me, and evolve into my game cli utility for future games too?
 PK-349:W2950 (2026-12-16 14:22, dima) ❓ can it have hotkeys supported, similar to how smn does?
+
+PK-349:W3007 (2026-12-19 12:54, dima): /clio:boot mini with crow; stay parked and await me.
+PK-349:W3008 (2026-12-19 12:55, dima): The new herdr starting screen shows an error on the «start clio» button: x brief summon says only the coordinator or dima runs it.
+PK-349:W3009 (2026-12-19 12:55, dima): Delete the stuck reminder about the day's weekly-usage spend at the halt: no need anymore.
+PK-349:W2951 (2026-12-19 12:59, dima): let's solve all possible tails and chores you have; you should be fully tail and chore free on the next boot, most likely Monday.
+PK-349:W2952 (2026-12-19 12:59, dima): today's weekly remainder is for chores, cleanups and plans.
+PK-349:W2953 (2026-12-19 12:59, dima): /clio:lowtide: tell me what is solvable from all possible tails.
+PK-349:W2954 (2026-12-19 12:59, dima): when we are done, I have a few side asks for you.
+PK-349:W3010 (2026-12-19 13:01, dima): Hunt for done-but-open tickets, but the lane prepping is by me, manually: I'll tell you to use peek lanes at some point when all chores are solved.
+PK-349:W3011 (2026-12-19 13:01, dima): Merge the five update PRs, ok, but tell me if there are any interesting updates there.
+PK-349:W3012 (2026-12-19 13:01, dima): You can solve item 8 right now, because it's simply cleanups: do the cleanups yourself, automatically.
+PK-349:W3013 (2026-12-19 13:01, dima): An orbit wisp: what is the purpose of the «copy» button and why is it there? ❓
+PK-349:W3014 (2026-12-19 13:01, dima): How do we tune orbit so redundant buttons like this don't appear, but appear when needed? ❓
+PK-349:W3015 (2026-12-19 13:01, dima): If the copy buttons appear for any backticked text in an ask, I don't think that is optimal: it breeds a lot of unnecessary buttons. I only need a copy button when I have to copy-paste something somewhere. How do we turn it into good ux? ❓
+PK-349:W3016 (2026-12-19 13:07, dima): The same three notes and the copy-button questions, groomed under 13:01.
+PK-349:W2955 (2026-12-19 12:59, dima, o1 steer): in terminal mode, you won't be listed in herdr? If yes, there is no point in this. ❓
+PK-349:W2956 (2026-12-19 12:59, dima, o1 steer): the button should fully enable you in herdr mode.
 <!-- SECTION:NOTES:END -->
