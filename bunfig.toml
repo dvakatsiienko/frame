@@ -11,6 +11,7 @@ minimumReleaseAgeExcludes = ["biome-config-polished"]
 
 [run]
 shell = "system"
-# frame's scripts name bun themselves; a tool's own `node` shebang stays on node, and vitest's every door says `bun --bun`
-bun = false
+# no node in a script's children: `node` there is bun (7 ms a start, not 46). 📌 a bare `bun test` still starts the real node,
+# so a suite runs through a package script, `bun run <name>`
+bun = true
 silent = true
