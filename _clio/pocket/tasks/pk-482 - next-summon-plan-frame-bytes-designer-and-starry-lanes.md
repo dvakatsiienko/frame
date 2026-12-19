@@ -4,7 +4,9 @@ title: 'next summon plan: frame, bytes, designer and starry lanes'
 status: open
 assignee: []
 created_date: '2026-12-09T16:06:42Z'
-updated_date: '2026-12-17T10:22:51Z'
+updated_date: '2026-12-19T16:19:53Z'
+field_updated_at:
+  content: '2026-12-19T16:19:53.910Z'
 labels:
   - s
 dependencies: []
@@ -73,4 +75,6 @@ PK-482:W2 (2026-12-14 02:34, dima, o1 tick): sign FRM-686 (the messaging table) 
 kept: 2026-12-17 — the live summon plan the lanes run today (herdr → mods → cli → home folder)
 
 PK-482:W3 (2026-12-17 12:20, dima): i think then, to reduce back and forth: let codie finish everything in cc mods first, then get back to herdr when nothing is left on the cc mods side.
+
+kept: 2026-12-19 — the order today: herdr's rest → Bun whole → one visit to bytes (BYT-137) → cc mods → cli → home folder; W2 is done (FRM-686 closed), W1 and W3 give way to this order
 <!-- SECTION:NOTES:END -->

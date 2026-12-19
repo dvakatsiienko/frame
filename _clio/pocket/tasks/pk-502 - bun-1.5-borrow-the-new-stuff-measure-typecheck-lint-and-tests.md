@@ -4,15 +4,15 @@ title: 'bun 1.5: borrow the new stuff, measure typecheck, lint and tests'
 status: open
 assignee: []
 created_date: '2026-12-19T14:08:01Z'
-updated_date: '2026-12-19T16:10:39Z'
+updated_date: '2026-12-19T16:19:54Z'
 field_updated_at:
-  content: '2026-12-19T16:10:39.537Z'
+  content: '2026-12-19T16:19:54.533Z'
 labels:
   - s
 dependencies: []
-priority: next
+priority: now
 type: task
-ordinal: 24000
+ordinal: 5100
 ---
 
 ## Implementation Notes
