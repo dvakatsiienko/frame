@@ -1,7 +1,7 @@
 # reminders — dima's standing hooks
 
 Store contract: the `clio:remind` skill. Both tiers die only when Dima drops them; a 🦉 one of mine dies once its day passed and its check ran.
-⏰ 🦉 `nurture-crew-comms` (the recipe that replaced `weekly-empty-wakes` on his 2026-11-23 tick: the week's messages and wakes graded by content), one run once FRM-686 (the messaging table) lands, to measure it, then it drops (dima's o2 tick, 2026-12-08); born from his o78 and his o58 «ok but do not forget!»; first round 11-16: 49 machine wakes, 7 did nothing; run 1 of the recipe 11-23, run 2 11-30 — due: when FRM-686 is Done · due: 2027-01-16
+⏰ 🦉 `nurture-crew-comms` (the recipe that replaced `weekly-empty-wakes` on his 2026-11-23 tick: the week's messages and wakes graded by content), run 5 measures FRM-727's round 2 a week after its land, closes it on green, then this drops (dima's o2 tick, 2026-12-08); born from his o78 and his o58 «ok but do not forget!»; first round 11-16: 49 machine wakes, 7 did nothing; run 1 of the recipe 11-23, run 2 11-30 — due: 2026-12-24
 
 ## legend
 

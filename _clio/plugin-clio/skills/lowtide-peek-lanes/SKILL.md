@@ -27,7 +27,7 @@ the reply goes out with my moves already done (dima, 2026-11-24 19:33: «wheneve
 2. a chunk whose scope only his grill can settle joins an open or parked wing's flyway that turn, at its place in the order
 3. walk the 🔴 moves in slot order, mine without asking: `seal (clio)` → `clio:shape-lane-dispatch` § 2–4 on that chunk (the draft to an Opus card, the critic, the preflight); `unblock (clio)` → read the blocker: done → the relation goes; real → the queue is reordered by `chunk-order.md` so the blocker runs first; `queue one (clio)` → the area's next signed chunk joins the chain
 4. a sign or re-sign is mine, done silently (PK-468); a chunk he postpones leaves the lane's first two slots
-5. groom every listed chunk, not only the reds: a built chunk waiting only on a read leaves the queue for its ⏰ due, a chunk whose area he paused gets snoozed into its milestone, two chunks that share a code path and a review get proposed as one; then reorder each lane by `chunk-order.md` (dima, 2026-12-16 15:45: «groom not healthy stuff before printing … resort/organize chunks in an efficient way before reply»)
+5. groom every listed chunk, not only the reds: a built chunk waiting only on a read leaves the queue for its ⏰ due, a chunk whose area he paused gets snoozed into its milestone, chunks are grouped by the code they touch, similar ones side by side, and two that share a code path or several tiny ones get proposed as one, printed «tickets → chunks, reviews saved» (dima, 2026-12-19); then reorder each lane by `chunk-order.md` (dima, 2026-12-16 15:45: «groom not healthy stuff before printing … resort/organize chunks in an efficient way before reply»)
 6. re-run the script: every named lane 🟢, or its red is his
 
 ## the print — the reply is the report

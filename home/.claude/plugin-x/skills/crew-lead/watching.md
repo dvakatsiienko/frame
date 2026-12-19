@@ -32,7 +32,8 @@ A member whose chunk is done **parks**: alive, idle, context kept; `claude stop`
 - **a park with nothing queued gets a «next?» ask on dima's orbit the same turn**, the peeked next chunk its pick (`clio:lowtide-peek-chunk`): a member he has to ask about is idle time already spent (dima, 2026-11-19, o2: four «is X done?» polls that day)
 
 - **a lane whose last member stopped has its 🛼 glide ended at the next siesta or the halt** (`clio:siesta` 2.5, `clio:halt` phase 1.8); a parked lane gets a new card when it resumes
-- 🚨 **stop with `claude stop <jobId>`, never `kill <pid>`** — four rc sessions killed by pid came
+- **a stop goes through one door, `bun --cwd ~/frame thread:stop <name or pid>…`**: it ends the thread and clears it from herdr, the claude apps and the terminal (dima, 2026-12-19)
+- 🚨 **a `--bg` job with no such thread: `claude stop <jobId>`, never `kill <pid>`** — four rc sessions killed by pid came
   back with new pids (2026-08-30, cause unconfirmed). the registry file removes itself on exit,
   so `ls` is the whole verification. never pattern-kill.
 - `TaskStop` reaches only subagents *this* session spawned.
