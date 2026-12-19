@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-19T12:08:45Z'
+updated_date: '2026-12-19T12:35:25Z'
 labels:
   - s
   - clio-main
@@ -192,4 +192,12 @@ PK-349:W3046 (2026-12-19 14:07, dima): Ask Duet to create a new channel for desi
 PK-349:W3047 (2026-12-19 14:07, dima): Before he creates that channel, ask Duet to inspect the system himself as well and confirm your draft from his side. It's tricky: you see the system from one point of view and Duet has a totally different one, so it needs to be set up from both sides.
 PK-349:W3048 (2026-12-19 14:07, dima): I also assume the design interview is not in the Duet plugin. If so, add it to the plugin and slay, so Duet has the skill.
 PK-349:W3049 (2026-12-19 14:02, dima): Main Duet and lookout should be fine, now let us do firelink.
+
+PK-349:W3050 (2026-12-19 14:34, dima): Why did you take the art skill out of Duet's plugin? ❓
+PK-349:W3051 (2026-12-19 14:34, dima): The Duet app is open.
+PK-349:W3052 (2026-12-19 14:34, dima): Aside from the Duet chores, what other leftover chores and tails are left on your side? I want you to solve all your tails first, then I start dropping my side asks on you. Tell me about your chores with all leftovers until you are fully tail-free. ❓
+PK-349:W3053 (2026-12-19 14:34, dima): Duet takes a few things: firelink, lookout and a design probe. I will actually probe if Duet is capable at design; this is unproven yet. It unloads you, since I had planned to do all of this with you today.
+PK-349:W3054 (2026-12-19 14:34, dima): I assume no habit needs an update on your side about this; maybe a small word somewhere that Duet can do it, or even none. Probably no update is needed. ❓
+
+14:35 kokoro logs read: 619 renders, active 312 MB flat, cache at most 1,238 MB, the memory fix holds (be9392db, pushed)
 <!-- SECTION:NOTES:END -->
