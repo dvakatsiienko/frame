@@ -11,7 +11,7 @@ minimumReleaseAgeExcludes = ["biome-config-polished"]
 
 [run]
 shell = "system"
-# no node in a script's children: `node` there is bun (7 ms a start, not 46). 📌 a bare `bun test` still starts the real node,
-# so a suite runs through a package script, `bun run <name>`
-bun = true
+# frame's scripts name bun themselves, and vitest's every door says `bun --bun`, so its child `node` is bun. 📌 true here broke the
+# push: bun's stand-in has no `node --version` (bun 1.5.0, 19 Dec), which turbo.sh and toolchain-sync read
+bun = false
 silent = true
