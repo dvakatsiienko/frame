@@ -1,6 +1,6 @@
 {
   "name": "x-plugin-duet",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "the x skill set curated for Duet (Claude Duet, the cloud coordinator) — symlinks into plugin-x",
   "author": {
     "name": "Dima Vakatsiienko",
