@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-19T11:58:09Z'
+updated_date: '2026-12-19T12:08:45Z'
 labels:
   - s
   - clio-main
@@ -185,4 +185,11 @@ PK-349:W3040 (2026-12-19 13:56, dima, on the Svitla list): I did update the note
 PK-349:W3041 (2026-12-19 13:56, dima, on kiri's memory): Maybe it is a worthwhile trade-off, I'm not sure: let's measure first, measure everything. Memory is fine to spend, I have a lot of it; the bottleneck is actually the CPU.
 PK-349:W3042 (2026-12-19 13:56, dima, on kiri): Let's not rush with throwing out colima fully. First gather enough test drive evidence that swapping to kiri brings good, positive gains, not just swapping A to B: a lot of used-up RAM is not the best idea either, and 12 GB only for cli test runs is quite a lot. Let's make a weighted decision based on the evidence.
 PK-349:W3043 (2026-12-19 13:57, dima, on firelink): Just a sec: first solve everything with main Duet and with lookout.
+
+PK-349:W3044 (2026-12-19 14:07, dima): Go on the designer, but let's do it a different way. I haven't asked Duet to peek into the designer part yet, because I assume it has more parts than firelink and lookout, and some special flow.
+PK-349:W3045 (2026-12-19 14:07, dima): Apart from the designer folder and its instructions, we also have the design interview skill you use to interview me, and maybe other habits I can't recall right now. Find all parts related to how we do designing, prep them into a comprehensive list and send it to main Duet, so he properly sets his instructions for designing.
+PK-349:W3046 (2026-12-19 14:07, dima): Ask Duet to create a new channel for designs and seed his instructions there with your proposed draft.
+PK-349:W3047 (2026-12-19 14:07, dima): Before he creates that channel, ask Duet to inspect the system himself as well and confirm your draft from his side. It's tricky: you see the system from one point of view and Duet has a totally different one, so it needs to be set up from both sides.
+PK-349:W3048 (2026-12-19 14:07, dima): I also assume the design interview is not in the Duet plugin. If so, add it to the plugin and slay, so Duet has the skill.
+PK-349:W3049 (2026-12-19 14:02, dima): Main Duet and lookout should be fine, now let us do firelink.
 <!-- SECTION:NOTES:END -->
