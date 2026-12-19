@@ -4,7 +4,7 @@ title: 'bun 1.5: borrow the new stuff, measure typecheck, lint and tests'
 status: open
 assignee: []
 created_date: '2026-12-19T14:08:01Z'
-updated_date: '2026-12-19T15:03:27Z'
+updated_date: '2026-12-19T15:26:50Z'
 labels:
   - s
 dependencies: []
@@ -80,4 +80,14 @@ PK-502:W30 (2026-12-19 17:03, dima): On bun test using the real Node: strange. W
 PK-502:W31 (2026-12-19 17:03, dima): 15 % less processor work is a large gain, especially given our earlier trouble with CPU roasting, so proceed with this investigation. Measure properly; I want the real numbers. If the CPU saving is that large, we can freely move to Bun: slightly faster and much less CPU is a good thing.
 PK-502:W32 (2026-12-19 17:03, dima): On the CI failure missed: can you fix this so it doesn't happen in the future? ❓ I assume the mini boot should start the CI watch too.
 PK-502:W33 (2026-12-19 17:03, dima): Go with everything (the typecheck switch ticked), measure properly, and tell me the numbers on each step.
+
+third round, 19 Dec 17:04–17:26
+typecheck switched in frame (his tick): `typecheck` 1.24 → 0.28 s, cpu 3.2 → 1.1 s; `mods:typecheck` 1.42 → 0.43 s, cpu 4.6 → 2.1 s; herdr's part 0.84 → 0.18 s. each door red on a planted error. typescript stays until 2 Jan, then bytes
+the slow file: gate-queue-order 35.5 → 17 s, its sibling 20 → 6 s, the tests wait side by side; the longest file now is test-vm-go-leg, 27 s
+whole suite, five alternating rounds each, medians, 6,594 tests, the Mac at load 15–29 (the rounds' own): vitest 33.8 s wall, 208 s cpu; plain `bun test` (real node for child scripts) 37.8 s, 242 s; `bun test` with node swapped for bun, as our vitest run does: 32.3 s, 180 s. so −14 % cpu, −5 % wall, only with the swap
+📌 one bun round of five had 1 red test, name not kept, and one took 43.6 s: a flake to find before any move; vitest had none in ten
+for PK-502:W30, why node: bun's docs (bunfig `run.bun`, `--bun`): bun runs a script's own `node` with the real node unless `--bun` or `run.bun = true` puts a `node` alias first on PATH. our vitest command carries `--bun`; `bun test` has no alias of its own, and `bun --bun test` adds none (probed). the door that works: `bun --bun x --no-install bash -c 'bun test …'`; `bun --bun run bash` does not (probed). so both were wired as their docs say, they were not compared alike
+what a move needs, a codie chunk: the commit gate runs `vitest related` with our own running reporter (script/test-commit.sh), turbo's tasks run vitest (script/turbo-vitest.ts), ci and `x verify red` too; `bun test --changed` and `--timings` are the stand-ins, not probed; the herdr preload becomes a real file; the flake first
+
+PK-502:W34 (2026-12-19 17:26, dima): How is the probing going, and why does it take so long? ❓
 <!-- SECTION:NOTES:END -->
