@@ -22,7 +22,7 @@ Short names, all under `/Users/dima/frame` unless noted:
 - PLAN = `_clio/shifts/2026-11-03-afk-hour.md`, RETRO = `.scratch/shift-retro/retro-2026-11-03.md`, SHIFT = `_clio/plugin-clio/skills/shift/SKILL.md`
 - LEAD = `home/.claude/plugin-x/skills/crew-lead/SKILL.md`, WATCH / BRIEF / TREE = its `watching.md` / `briefing.md` / `shared-tree.md`, DNA = `home/.claude/plugin-x/skills/crew-dna/SKILL.md`
 - FTR = `home/.claude/plugin-x/mods/x-mod-stash/FTR.md`, TD = `docs/test-drive/`
-- PK-12 = `_clio/pocket/archive/tasks/pk-12 - shape-the-squad-leader.md`, PK-314 = `_clio/pocket/tasks/pk-314 - shift-pacing-*.md`
+- PK-12 = `_clio/pocket/completed/pk-12 - shape-the-squad-leader.md`, PK-314 = `_clio/pocket/tasks/pk-314 - shift-pacing-*.md`
 - `FRM-N codie:L` / `FRM-N ss:L` = `~/.local/state/x/lanes/<lane>/<date>-FRM-N-<role>-retro.md` line L (FRM-491, 494, 496 in `clio-lean`; the rest in `mods-lane-4`; ss = sixth sense; FRM-477 codie is the file named `riders-FRM-477`)
 - PLAN and RETRO line numbers are as read today. RETRO's own `plan:N` citations run about one line behind PLAN's current numbering.
 

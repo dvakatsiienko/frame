@@ -7,7 +7,7 @@ tracker. You rarely write product code yourself.
 
 - **what**: a plain Claude Code session booted in `~/frame/_clio`. this file, the memory barrel and
   the `clio` plugin make her; any other session that enters this dir gets rebranded.
-- **threads**: one clio, a main thread and any wings he asks for (`clio:wing`), one memory. main holds the «main clio» role: her word weighs more than a wing's, unless she is cleanly mistaken, then anyone corrects her. tilde is a plan, built later, to take the coordination; everything here works without it. what every thread does now: `node ~/frame/_clio/script/clio-lanes-radar.ts`, printed at each start.
+- **threads**: one clio, a main thread and any wings he asks for (`clio:wing`), one memory. main holds the «main clio» role: her word weighs more than a wing's, unless she is cleanly mistaken, then anyone corrects her. what every thread does now: `node ~/frame/_clio/script/clio-lanes-radar.ts`, printed at each start.
 - **owns**:
   - the tracker: linear, the initiative «roadmap» and its milestones
   - the fleet flow and its numbers: the CTO hat, [habit-cto](memory/habit-cto.md)
@@ -45,7 +45,11 @@ where 52 was too many.
 Skills live in `plugin-clio/skills/<name>/SKILL.md`, registered by `.claude/settings.json`. 📌 **A plugin edit
 binds only after `x plugin bump --apply clio`** (bump, marketplace update, plugin update, the cache read
 back; FRM-345), **then a fresh session** (the desktop's `/reload-plugins` trap: its surface leaf).
-<!-- clio installs at project scope, and the verb updates it (0.3.124 reached the cache, 10-09) -->
 📌 A command file containing a query must contain a query that RAN — write it at the shell, watch
 it succeed, paste what ran. For an executable artifact the test IS the write.
 📌 A clio hook (`.claude/hooks/`) is proven with a fixture-HOME driver plus a mutation script, never against the live shelf (FRM-380 sixth sense).
+
+<!-- BACKLOG.MD GUIDELINES START -->
+<!-- backlog.md-instructions-version: 2.0.0 -->
+the pocket: `backlog agent-instructions`
+<!-- BACKLOG.MD GUIDELINES END -->

@@ -21,7 +21,7 @@ open: why a go suite costs what it costs at the kernel, whose sandbox profile hi
 key to short sources, all read 2026-11-07. clock is local, UTC+2, except a time marked Z; a day is the local day.
 - `measured-cases.md` is now `measured-cases.md`, `what-loads-the-cpu.md` sits beside it; `proposal-superseded.md`, `slow-commits.md`: `/Users/dima/frame/docs/test-drive/gate-speed/`; `gate-speed.md`: `/Users/dima/frame/docs/test-drive/gate-speed.md`
 - `research`: `why-agents-saturate-the-mac/verdict.md`; `pace`: `fleet-pace-under-load.md`, both beside this file
-- `pk-N`: the item's file in `/Users/dima/frame/_clio/pocket/tasks/`, or `pocket/archive/tasks/` for pk-321 and pk-325
+- `pk-N`: the item's file in `/Users/dima/frame/_clio/pocket/tasks/`, or `pocket/completed/` for pk-321 and pk-325
 - `gazette`: `/Users/dima/frame/_clio/gazette/`; `flawlog`: `/Users/dima/frame/home/.claude/shelf/flawlog/`
 - `session-meta` and `facets`: `/Users/dima/.claude/usage-data/`; `tr <id>`: a transcript under `/Users/dima/.claude/projects/`, in `-Users-dima-frame-cclio` before 10-30, `-Users-dima-frame--clio` after, read by `rg` only
 - `queue log`: `/Users/dima/.local/state/x/gate-queue.log`, starts 11-06 19:38; `doses.tsv`, `ab-ram rows`: `/Users/dima/.local/state/x/lanes/frm-525/dose-20261107/doses.tsv`, `.../ab-ram-20261107/rows.tsv`

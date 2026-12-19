@@ -8,7 +8,7 @@ fed-by: incidents
 
 # the zoo base: a feasibility proof that became the foundation, 2026-11-09 → 11-16
 
-times are local (+02:00); transcript times were UTC and are converted. pk-363 = `_clio/pocket/archive/tasks/pk-363 - herder-explore-a-full-move-off-the-desktop-app-mvp-probe.md`, pk-444 = `_clio/pocket/tasks/pk-444 - herdr-foundation-off-the-zoo-base-…md`.
+times are local (+02:00); transcript times were UTC and are converted. pk-363 = `_clio/pocket/completed/pk-363 - herder-explore-a-full-move-off-the-desktop-app-mvp-probe.md`, pk-444 = `_clio/pocket/tasks/pk-444 - herdr-foundation-off-the-zoo-base-…md`.
 
 ## the story, short
 
