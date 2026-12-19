@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-19T13:39:44Z'
+updated_date: '2026-12-19T13:45:10Z'
 labels:
   - s
   - clio-main
@@ -267,4 +267,6 @@ PK-349:W3092 (2026-12-19 15:38, dima): go, on the spec for removing the old alar
 PK-349:W3093 (2026-12-19 15:38, dima): Proceed with everything mechanical, and tell me when you are fully tail-free.
 PK-349:W3094 (2026-12-19 15:38, dima): Also tell me when you can do an intermediary halt, not the real one, just a safety net: you can then run until 100 % and stop without halting, because you halted beforehand. Solve all your mechanical stuff, be fully tail-free, and only then do this halt.
 PK-349:W3095 (2026-12-19 15:38, dima): For this intermediary halt, how do we keep crow alive while we still do stuff? ❓
+
+PK-349:W3096 (2026-12-19 15:47, dima): Are you fully finished with all your tails, and is this now the intermediary halt? ❓ Tell me when you are fully done with the tails and the halt, and I will drop my side asks on you.
 <!-- SECTION:NOTES:END -->
