@@ -4,7 +4,7 @@ title: 'bun 1.5: borrow the new stuff, measure typecheck, lint and tests'
 status: open
 assignee: []
 created_date: '2026-12-19T14:08:01Z'
-updated_date: '2026-12-19T14:29:39Z'
+updated_date: '2026-12-19T14:34:25Z'
 labels:
   - s
 dependencies: []
@@ -59,4 +59,10 @@ CI installs: bytes main job 8, 9 and 13 s of 27, 64 and 58 s; its chromium insta
 shared config (the 1.5 post): `bun lint` reads .oxlintrc.json and behaves like oxlint; `bun fmt` takes an oxfmt or Prettier config. so one lint config and one format config, each shared by both tools: two files, not one. no language server in bun lint yet
 browser tests (the 1.5 post): «We don't support browser mode … yet»
 his order: upgrade → CI installs → typecheck → tests → browser tests → bun compile probe (adopt only on a real gain) → the full lint/format research, then leave Biome
+
+PK-502:W25 (2026-12-19 16:34, dima): Tests: Bun not being faster on the whole suite needs further investigation. The claim is that Bun is faster, so I'd like to know why it isn't here.
+PK-502:W26 (2026-12-19 16:34, dima): Can you still switch to 1.5 now? ❓ I think there is no need to wait 3 days: swap the package version right now, and we roll back if something goes off.
+PK-502:W27 (2026-12-19 16:34, dima): CI: still probe whether caching makes the installs faster, and fix the browser download as well.
+PK-502:W28 (2026-12-19 16:34, dima): On CI failing unseen while I was told you were tail-free: fix.
+PK-502:W29 (2026-12-19 16:34, dima): I have no chords asks right now; proceed with Bun instead.
 <!-- SECTION:NOTES:END -->
