@@ -1,7 +1,7 @@
 /**
  * toolchain-sync — the installed node and bun are the source of truth for every
  * repo's runtime pins: `.node-version` (major only, so fnm resolves whatever patch is
- * installed), `packageManager`, `engines` and `devEngines.runtime` (the installed full node
+ * installed), `packageManager`, `engines` and `devEngines.runtime` (the installed node's minor
  * version, so `bun outdated` lists no node row) and trophy-sys's two
  * node pins in bytes. Renovate is told to leave those alone.
  * `--check` reports drift and exits 1, and also reads each Vercel project's node version
@@ -27,9 +27,11 @@ const pins = [
 
 export function toolchainSync(check: boolean, deps: Deps) {
     const { bunVersion, nodeInstalled, nodeMajor } = deps;
+    // github's runners carry a new patch days after brew, and npm refuses one below this floor (the 19 Dec deploy)
+    const nodeFloor = `>=${nodeInstalled.replace(/\d+$/, '0')}`;
     const want = {
-        devEngines: `>=${nodeInstalled}`,
-        engines: { node: `>=${nodeInstalled}` },
+        devEngines: nodeFloor,
+        engines: { node: nodeFloor },
         nodeVersion: `${nodeMajor}\n`,
         packageManager: `bun@${bunVersion}`,
     };
@@ -254,7 +256,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 export interface Deps {
     install: (repo: string) => void;
     nodeMajor: string;
-    /** the installed node, `26.13.1`: the engines floor, so `bun outdated` has nothing to list for node */
+    /** the installed node, `26.13.1`: its minor is the engines floor, so `bun outdated` has nothing to list for node */
     nodeInstalled: string;
     bunVersion: string;
     /** the fnm-installed node versions (`v26.13.1`, never `system`) and the default one; the removal of one */

@@ -150,12 +150,12 @@
     "workspaces": ["logos", "import/raycast/extensions/x-ray"],
     "trustedDependencies": ["esbuild", "lefthook"],
     "engines": {
-        "node": ">=26.15.1"
+        "node": ">=26.15.0"
     },
     "devEngines": {
         "runtime": {
             "name": "node",
-            "version": ">=26.15.1",
+            "version": ">=26.15.0",
             "onFail": "error"
         }
     },

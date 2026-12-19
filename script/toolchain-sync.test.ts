@@ -36,10 +36,10 @@ beforeEach(() => {
                         runtime: {
                             name: 'node',
                             onFail: 'error',
-                            version: '>=26.13.1',
+                            version: '>=26.13.0',
                         },
                     },
-                    engines: { node: '>=26.13.1' },
+                    engines: { node: '>=26.13.0' },
                     name: 'fixture',
                     packageManager: 'bun@1.4.5',
                 },
@@ -101,9 +101,9 @@ describe('sync', () => {
         expect(manifest.devEngines.runtime).toEqual({
             name: 'node',
             onFail: 'error',
-            version: '>=27.13.1',
+            version: '>=27.13.0',
         });
-        expect(manifest.engines.node).toBe('>=27.13.1');
+        expect(manifest.engines.node).toBe('>=27.13.0');
         expect(Object.keys(manifest)).toEqual([
             'name',
             'engines',
