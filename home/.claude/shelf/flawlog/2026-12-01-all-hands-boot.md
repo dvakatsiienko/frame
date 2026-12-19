@@ -13,3 +13,5 @@ reminders done in part and never stamped: starry's week-1 read (wing 1, 30 Nov),
 - his 17:55 usage rule («if/when we approach 90 % or 95 %, the fleet parks») was read as «reach 90»: two lanes kept building to 90 % and he asked «no one parked?» · cost: one prompt of his · lesson: a threshold he gives with «approach» parks one step early; and a pace ask reads his standing fable plan first (crow's 17:16 note and mine both missed his 17:19 word in wing 1) #dima-caught
 - `prompt-groom.ts --linear` reds ~50 W-lines of tickets from 6–30 Nov at every halt (old folds with no groom file) and four 20 Nov raws · cost: the real red of the day hides in the wall · needs a mechanism: the check reads only prompts inside its window, or the old ones get one bulk no-groom line
 - FRM-730 was signed fast with no crow read, no trial line and no «fast» from him; wishkeeper caught it at the siesta · fixed the same turn · lesson: a sign of new surface runs `crow:plan-critique` before the label goes on, his tick on «a ticket» is not «fast»
+
+read 2026-12-19 in the lowtide: the fixes landed or sit in a ticket, the rest are lessons; nothing here is owed.

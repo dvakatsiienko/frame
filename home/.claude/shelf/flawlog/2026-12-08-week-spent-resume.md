@@ -5,3 +5,5 @@
 - 20:15 my Claude Docs deny probe in `~/frame/.claude/settings.json` cut the running firelink codie's Docs tools mid-build (it logged «blocked by org policy»); second sighting of a probe writing live shared state (see 14:00). a settings probe runs on a copy home or names who it cuts first
 - 20:08 FRM-738: the codie's first commit put his game taste in public frame; the net-diff exit line passed it, history keeps it (his o19: accept); fixed in exit-lines.md (scan each pushed commit)
 - 18:xx (from the afternoon CST) lanes parked late, the 5h window at 94 % before acting on pace; FRM-734 closed ahead of his want-line look, reopened
+
+read 2026-12-19 in the lowtide: the fixes landed or sit in a ticket, the rest are lessons; nothing here is owed.

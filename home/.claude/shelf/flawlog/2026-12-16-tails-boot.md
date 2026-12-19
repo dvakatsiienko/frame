@@ -6,3 +6,5 @@
 - 16:58 #crow-caught the slice-trial keep rested on a count that did not move (2 of 41 → 1 of 33); fixed: told dima, the rule marked unproven
 - 16:30 #self a cooking note's numbers «not seen» by dima: an older twin note (test drive/pan – pork steaks) existed; a new note was written without a vault-wide name search first
 - all day #self the flawlog stayed empty until 17:50 while four flaws landed: dima asked why he no longer sees it
+
+read 2026-12-19 in the lowtide: the fixes landed or sit in a ticket, the rest are lessons; nothing here is owed.
