@@ -4,7 +4,7 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-19T11:16:17Z'
+updated_date: '2026-12-19T11:24:32Z'
 labels:
   - s
   - clio-main
@@ -153,4 +153,11 @@ PK-349:W3015 (2026-12-19 13:01, dima): If the copy buttons appear for any backti
 PK-349:W3016 (2026-12-19 13:07, dima): The same three notes and the copy-button questions, groomed under 13:01.
 PK-349:W2955 (2026-12-19 12:59, dima, o1 steer): in terminal mode, you won't be listed in herdr? If yes, there is no point in this. ❓
 PK-349:W2956 (2026-12-19 12:59, dima, o1 steer): the button should fully enable you in herdr mode.
+
+PK-349:W3017 (2026-12-19 13:21, dima): Copy buttons only for set-apart blocks: ok, but make sure the orbit instructions are written clearly enough for you to put copy buttons at the right times, when I need them.
+PK-349:W3018 (2026-12-19 13:21, dima): Asking me to copy-paste something is a rare case now: most of it you do yourself, through the agent's browser or by prefilling my terminal in Rex.
+PK-349:W3019 (2026-12-19 13:21, dima): The leftovers are maybe names to copy, for example when you still can't create an API key and propose its name to me.
+PK-349:W3020 (2026-12-19 13:21, dima): How do we help kiri get used? I assume colima is not running all the time in the background, or is it? ❓
+PK-349:W3021 (2026-12-19 13:21, dima): What are the use cases to stress test kiri more often, at least until its test drive ends? ❓
+PK-349:W3022 (2026-12-19 13:21, dima): The new cc hang-heal: is it proven to be better than the previous one? If yes, let's swap and remove the old one.
 <!-- SECTION:NOTES:END -->
