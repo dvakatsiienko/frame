@@ -1,18 +1,23 @@
 ---
 id: PK-503
 title: 'backlog 2.0: move the pocket, then look at its new parts'
-status: open
+status: done
 assignee: []
 created_date: '2026-12-19T16:00:23Z'
-updated_date: '2026-12-19T16:11:08Z'
+updated_date: '2026-12-19T16:13:22Z'
 field_updated_at:
-  content: '2026-12-19T16:11:08.921Z'
+  content: '2026-12-19T16:13:22.846Z'
+  status: '2026-12-19T16:13:22.846Z'
 labels:
   - s
 dependencies: []
 priority: now
 type: task
 ordinal: 4100
+workflow_history:
+  - at: '2026-12-19T16:13:22Z'
+    from: open
+    status: done
 ---
 
 ## Description
@@ -36,4 +41,6 @@ PK-503:W4 (2026-12-19 18:06, dima): Go with everything possible on backlog 2 tod
 PK-503:W5 (2026-12-19 18:08, dima): Backlog doesn't work for me in the terminal: «backlog task list» hangs, and «backlog» alone shows an empty screen in Rex.
 
 19 Dec 18:12 the new parts, weighed: the redrawn board and web page come as they are; Flow shows all 11 items ready, since our waits live in the flyway; questions and «waiting for you» copy orbit; workspaces need a second project on Backlog, we have one, the rest is linear; project decisions copy memory and the adrs; Groma is a map we have no use for yet. none adopted. the empty screen: not reproduced in a new Rex tab (bl-probe) or in a bare terminal at three sizes, his shell dates from 17 Dec, before the upgrade; he tries a new tab
+
+19 Dec 18:13 his empty screen is gone («now works»): an old shell from before the zsh upgrade. the October folder ~/frame/.backlog is in the Trash on his tick. all of PK-503 is done
 <!-- SECTION:NOTES:END -->
