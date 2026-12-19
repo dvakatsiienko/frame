@@ -97,7 +97,7 @@
         "x-go:gate": "cd ./x/go && test -z \"$(gofmt -l .)\" && go vet ./... && go vet -tags nostacks ./... && staticcheck ./... && go fix -diff ./... && GIT_CONFIG_GLOBAL=/dev/null ../../script/test-cpu-budget.sh x-go go test -count=1 ./...",
         "x:cli-census": "bun ./script/x-cli-census.ts",
         "x-ray:icon-generate": "bun ./script/x-ray-icon-generate.ts",
-        "typecheck": "tsc --noEmit && bun run herdr-mods:typecheck && bun run --filter '*' typecheck",
+        "typecheck": "bun check --no-script && bun run herdr-mods:typecheck && bun run --filter '*' typecheck",
         "test": "bun --bun x --no-install vitest run",
         "test:commit": "bash script/test-commit.sh bun run test",
         "test:twin": "bash script/runner-twin.sh",

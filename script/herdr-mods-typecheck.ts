@@ -183,7 +183,13 @@ if (import.meta.main) {
                     files: hasHerdrTypes ? [...files, herdrTypes[0]] : files,
                 }),
             );
-            const run = Bun.spawnSync(['tsc', '-p', config]);
+            const run = Bun.spawnSync([
+                'bun',
+                'check',
+                '--no-script',
+                '-p',
+                config,
+            ]);
             process.stdout.write(`${run.stdout}${run.stderr}`);
             tally.checked += files.length;
             tally.mods++;

@@ -1,9 +1,12 @@
-// pnpm mods:typecheck — the scripts beside the mods, then every mod through tsc against the types the engine wrote
+// pnpm mods:typecheck — the scripts beside the mods, then every mod through bun check against the types the engine wrote
 // for it, then one summary line; exit 1 when any is red. a mod whose types the engine has not written yet (a fresh
 // clone) is skipped, but a run that checked no mod at all is red: a green that ran nothing proves nothing (dima's o16)
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+
+// --no-script: frame has its own `check` script, which plain `bun check` would run instead
+const CHECK = ['check', '--no-script'];
 
 export function verdict({ checked, red, skipped }: Tally) {
     const skip = skipped.length
@@ -28,7 +31,9 @@ export function verdict({ checked, red, skipped }: Tally) {
 if (import.meta.main) {
     const root = import.meta.dirname;
     const tally: Tally = { checked: 0, red: [], skipped: [] };
-    const scripts = spawnSync('tsc', ['-p', root], { encoding: 'utf8' });
+    const scripts = spawnSync('bun', [...CHECK, '-p', root], {
+        encoding: 'utf8',
+    });
     process.stdout.write(`${scripts.stdout}${scripts.stderr}`);
     if (scripts.status !== 0) tally.red.push('the scripts beside the mods');
     for (const mod of readdirSync(root).sort()) {
@@ -40,8 +45,9 @@ if (import.meta.main) {
         }
         // the engine's tsconfig leaves out .ts import paths, which every mod writes
         const r = spawnSync(
-            'tsc',
+            'bun',
             [
+                ...CHECK,
                 '-p',
                 dir,
                 '--noEmit',
