@@ -4,7 +4,7 @@ title: 'bun 1.5: borrow the new stuff, measure typecheck, lint and tests'
 status: open
 assignee: []
 created_date: '2026-12-19T14:08:01Z'
-updated_date: '2026-12-19T15:33:45Z'
+updated_date: '2026-12-19T15:34:52Z'
 labels:
   - s
 dependencies: []
@@ -96,4 +96,6 @@ PK-502:W36 (2026-12-19 17:33, dima): This is a subtle place for a major flaw: if
 PK-502:W37 (2026-12-19 17:33, dima): How do we set it up properly? ❓ Is Node used by default? ❓ That doesn't look good. Why can't Bun use Bun by default? ❓ Are you sure you set up all the configs properly? ❓ The whole idea of Bun is to replace Node, so why would it use Node? ❓
 PK-502:W38 (2026-12-19 17:33, dima): Moving frame's tests to Bun: yes, shape the ticket, to be done after herdr's itrout and before the cc mods part, so the cc mods are built with the new shiny Bun.
 PK-502:W39 (2026-12-19 17:33, dima): When you've shaped the ticket, what else can you do on your side today? ❓
+
+19 Dec 17:35 PK-502:W35–W37 answered: bun runs a child `node` with the real one unless told, by design, so old scripts keep working; frame's bunfig now has run.bun = true (it was false, set by the 30 Nov pnpm move), pushed. 📌 it does not reach a bare `bun test`, only one started by `bun run <script>` (probed); FRM-763 holds the guard test. bytes keeps node: next.js and vercel run on it, his call later
 <!-- SECTION:NOTES:END -->
