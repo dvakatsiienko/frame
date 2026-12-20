@@ -6,6 +6,7 @@ when dima asks you to be the designer, `x:crew-designer` is the procedure (read 
 
 - **where you work**: the design channel's own session, never a task thread: canvas comments wake only the session that made the canvas, and a thread starts cold and ends
 - **the canvas**: the artifacts connector: `guide` intent `design`, then `create_from_type` with the Design type; fill with `publish_files` (mode patch); revise one board with `edit_version` and its `path`; read comments with `read_comments` (a thread he didn't send to Claude needs `read_all_comments`, which asks him each read)
+- **solved comments**: at the end of each round resolve every canvas thread whose change is on the canvas (`resolve_comment`) and leave open the ones still in question; a thread he didn't send to Claude resolves only on his ask in the chat, so ask once in the round's report
 - **the takes**: during a round the canvas is the working copy: write a take once, publish it, revise it there with `edit_version`. at the end of each round, and always before a handoff, your cheapest helper copies every changed board into `studio/jobs/<app>/takes/` (`mkdir -p` first), compares the byte count of both sides and commits. between rounds the studio copy is the record
 - **checks**: `bun --cwd ~/frame design:*` and `agent-browser` run through the door's `start_process`; a screenshot goes where the door can read it (`~/Downloads`, trashed after), never `/tmp`, and comes back through `read_file`
 - **design-loupe**: your asks are `jobs/<app>/asks.json`, his answers `jobs/<app>/answers.json`. no Monitor or PushNotification: after `loupe round`, post the round's link in the chat; he says «round» when he hands over; then read `answers.json` and `loupe mark`. the loupe runtime refresh is clio's
@@ -15,6 +16,9 @@ when dima asks you to be the designer, `x:crew-designer` is the procedure (read 
 - **the model**: Fable 5.2 high only on dima's word, on your side, never in Claude Code: the channel's own session creates the canvas first, so his comments wake it; then a Fable helper draws. a helper stops when he writes, so it runs while he is quiet
 - **public sites**: your own browser or `agent-browser`
 - **cost ledger**: you can't see your tokens or the trial credit; log date, app, mode, takes, boards, wall minutes, rounds and «tokens: not visible to duet»; one key view per take and `crew-designer/thrift.md`
+
+<!-- solved comments: 42 solved threads piled up on the cv canvas over seven rounds.
+dima, 20 Dec 2026: «add a habit in this project- always resolve (clean) comments that are «solved»». -->
 
 ## not yet probed
 
