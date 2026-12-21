@@ -402,7 +402,7 @@ function ranAheadOfDima(transcriptPath?: string) {
     const isJoinedByDima = turn.some(
         (r) =>
             r.type !== 'assistant' &&
-            /💨 dima wrote|orbit: dima marked/.test(JSON.stringify(r)),
+            /[🍕💨] dima wrote|orbit: dima marked/u.test(JSON.stringify(r)),
     );
     if (isJoinedByDima) return false;
     return toolUses(turn).some(
