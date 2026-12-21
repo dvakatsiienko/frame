@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-21T12:11:26Z'
+updated_date: '2026-12-21T13:02:27Z'
 field_updated_at:
-  content: '2026-12-21T12:11:26.773Z'
+  content: '2026-12-21T13:02:27.604Z'
 labels:
   - s
   - clio-main
@@ -56,4 +56,6 @@ PK-349:W3121 (2026-12-21 14:02, dima): Crow reached 51 % of its context without 
 14:12 done: the charter and crow's steers held 55 and 65 %, six files held a copy of the numbers; all gone, script/lib/wind-threshold.test.ts refuses a new one (b202e87f)
 
 PK-349:W3122 (2026-12-21 14:11, dima): Make the Turborepo extension update by itself. If that is not possible, delete it fully: it will get old again, and I do not use it much anyway.
+
+PK-349:W3123 (2026-12-21 15:02, dima): Who cleans the shelf, you or codie, when we get to the home folder part? And does codie resume now? ❓
 <!-- SECTION:NOTES:END -->
