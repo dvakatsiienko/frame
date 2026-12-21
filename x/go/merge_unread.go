@@ -27,6 +27,8 @@ type ledgerLine struct {
 	To      string `json:"to"`
 	ToName  string `json:"toName"`
 	Verdict string `json:"verdict"`
+	// the session a line joined from another file addressed, set by threadLedger; empty on the reader's own file
+	receiver string
 }
 
 // one session's ledger and whose turns read it: its own, or after a lane takeover the new coordinator's, from `since` on
@@ -185,8 +187,9 @@ func threadLedger(ledger string, u unreadRead) ([]ledgerLine, map[string]bool, e
 		}
 		for _, l := range other {
 			if l.ToName != "" && nameKey(l.ToName) == nameKey(u.name) {
+				l.receiver = cmp.Or(l.To, strings.TrimSuffix(filepath.Base(f), ".jsonl"))
 				lines = append(lines, l)
-				readers[cmp.Or(l.To, strings.TrimSuffix(filepath.Base(f), ".jsonl"))] = true
+				readers[l.receiver] = true
 			}
 		}
 	}
@@ -278,16 +281,23 @@ func unreadCheck(merger, ticket string, now time.Time) mergeCheck {
 		c.Detail = "the lane's coordinator " + gone + " has no live session, so its unread messages cannot be read: x lane takeover <lane> --to <session> --from <its session id>"
 		return c
 	}
-	var said []string
+	var said, left []string
+	members := laneMembers(ticket, records)
 	for _, u := range reads {
 		sid := u.sid
-		waiting, err := unreadOf(ledgerDir(), statsDir(), u, laneMembers(ticket, records), now)
+		waiting, err := unreadOf(ledgerDir(), statsDir(), u, members, now)
 		if err != nil {
 			c.Detail = err.Error() + ", so unread messages cannot be read"
 			return c
 		}
 		for _, l := range waiting {
-			said = append(said, fmt.Sprintf("%s from %s at %s to %s", cmp.Or(l.Tag, "a message"), cmp.Or(l.From, l.FromSid, "an unnamed sender"), time.UnixMilli(l.At).Format("15:04"), sid[:min(8, len(sid))]))
+			who := cmp.Or(l.Tag, "a message") + " from " + cmp.Or(l.From, l.FromSid, "an unnamed sender")
+			// a lane whose members moved on has none to name: a message held for a stopped session can never be read
+			if ticket != "" && members == nil && u.reader == sid && l.receiver != "" && l.receiver != sid && !u.live[l.receiver] {
+				left = append(left, fmt.Sprintf("%s at %s to %s", who, time.UnixMilli(l.At).Format("2006-01-02 15:04"), l.receiver[:min(8, len(l.receiver))]))
+				continue
+			}
+			said = append(said, fmt.Sprintf("%s at %s to %s", who, time.UnixMilli(l.At).Format("15:04"), sid[:min(8, len(sid))]))
 		}
 	}
 	if len(said) > 0 {
@@ -295,5 +305,8 @@ func unreadCheck(merger, ticket string, now time.Time) mergeCheck {
 		return c
 	}
 	c.OK, c.Detail = true, "no unread message"
+	if len(left) > 0 {
+		c.Detail += "; left for a stopped session: " + strings.Join(left, "; ")
+	}
 	return c
 }

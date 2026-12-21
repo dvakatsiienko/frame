@@ -476,6 +476,39 @@ func TestDispatchWritesTheRecordOfEachThreadItNames(t *testing.T) {
 	}
 }
 
+// a record still on another ticket means that ticket is not stamped: the dispatch warns, dry run and --apply both, and
+// never refuses; a record with no ticket, or already on the dispatched one, draws no warning
+func TestDispatchWarnsOfAnUnstampedTicketItTakesAThreadOff(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name, ticket string
+		warns        bool
+	}{
+		{"a record on another ticket", `,"ticket":"FRM-9"`, true},
+		{"a record with no ticket", "", false},
+		{"a record already on the dispatched ticket", `,"ticket":"FRM-1"`, false},
+	} {
+		for _, apply := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s, apply %v", c.name, apply), func(t *testing.T) {
+				t.Parallel()
+				server := dispatchServer(t, undispatched)
+				store := filepath.Join(t.TempDir(), "threads.json")
+				write(t, store, `{"v":1,"threads":[{"sessionId":"s1","role":"codie"`+c.ticket+`}]}`)
+				argv, code := []string{"lane", "dispatch", "FRM-1", "--session", "s1", "--area", "cli", "--lane", "cli-9"}, 4
+				if apply {
+					argv, code = append(argv, "--apply"), 0
+				}
+				envelope, got := runLinear(t, server, []string{"HOME=" + t.TempDir(), "X_THREADS=" + store}, argv...)
+
+				out := jsonOf(envelope["plan"]) + jsonOf(envelope["data"])
+				if got.code != code || strings.Contains(out, "FRM-9 is not stamped yet and this takes ") != c.warns || c.warns && !strings.Contains(out, "x lane landed FRM-9 --apply first") {
+					t.Errorf("exit %d, want %d and the warning %v:\n%s", got.code, code, c.warns, out)
+				}
+			})
+		}
+	}
+}
+
 // FRM-649 step 118: the lane's sixth sense, summoned before the chunk and not named on its dispatch, takes the
 // chunk's ticket in its name too; a sixth sense on another lane keeps its own
 func TestDispatchNamesTheLanesSixthSenseWithItsTicket(t *testing.T) {

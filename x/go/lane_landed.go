@@ -131,9 +131,16 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 	if line := plan.wishCover; line != nil && !line.ok {
 		return nil, &Fail{Refused: true, Msg: plan.id + " holds W-lines no slice cites, so nothing was closed: " + line.detail, Next: line.fix}
 	}
+	// a message left for a stopped session passes the check: it is named here and in the result, so the stamper sees it
+	left := ""
 	if plan.quick {
-		if unread := unreadCheck(os.Getenv("CLAUDE_CODE_SESSION_ID"), plan.id, time.Now()); !unread.OK {
+		unread := unreadCheck(os.Getenv("CLAUDE_CODE_SESSION_ID"), plan.id, time.Now())
+		if !unread.OK {
 			return nil, &Fail{Refused: true, Msg: "nothing was stamped, archived or decamped: " + unread.Detail, Next: "x lane landed " + plan.id + " --apply"}
+		}
+		if strings.Contains(unread.Detail, "left for a stopped session") {
+			left = unread.Detail
+			_ = r.Step("unread", "the delivery ledger of the merger", func() (string, error) { return left, nil })
 		}
 	}
 	if plan.openClosing != "" {
@@ -206,6 +213,9 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 	}
 	after := again.(landedPlan)
 	after.Lines = append(after.Lines, takenBranches...)
+	if left != "" {
+		after.Lines = append(after.Lines, landedLine{name: "unread", ok: true, detail: left}.String())
+	}
 	// a branch that stays is the re-read's own red line; a gone one leaves no trace there, so it is named here
 	if dropped != "" {
 		after.Lines = append(after.Lines, landedLine{name: "branch", ok: true, detail: dropped}.String())

@@ -158,6 +158,15 @@ func dispatchPlanOf(r *Run, args []string, flags Flags) (any, error) {
 			plan.Threads = append(plan.Threads, named[1]+" → "+threadDisplay(record))
 		}
 	}
+	// landed clears a record's ticket, so one still naming another ticket means that ticket is not stamped: a hint, never a refusal
+	store, _ := readThreadStore(threadStorePath())
+	for _, sid := range []string{session, flagString(flags, "sixth-sense")} {
+		for _, t := range store.Threads {
+			if t.SessionID == sid && sid != "" && t.Ticket != "" && !slices.Contains(args, t.Ticket) {
+				plan.Warnings = append(plan.Warnings, t.Ticket+" is not stamped yet and this takes "+threadDisplay(t)+" off it: x lane landed "+t.Ticket+" --apply first")
+			}
+		}
+	}
 	// the stash reads the lane off the codie's thread record and opens the card itself (FRM-602)
 	plan.Glide = "no lane or no --session: no glide card opens"
 	if dispatched != "" && session != "" {

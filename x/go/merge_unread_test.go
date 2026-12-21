@@ -170,6 +170,71 @@ func TestLandedRefusesAQuickLaneWithAnUnreadMessage(t *testing.T) {
 	}
 }
 
+// a message held for a stopped earlier session of the reader's name refuses only a lane with a member on record: with none
+// (its members moved on to the next ticket) nobody can read it, so the check passes and names it; a live receiver always refuses
+func TestUnreadCheckLeavesAMessageForAStoppedSessionOfAnEndedLane(t *testing.T) {
+	// serial: t.Setenv, the ledger, the events and the store are the check's env
+	const name = "🦉 clio"
+	member := `,{"sessionId":"sid-codie","name":"🔧 codie","role":"codie","ticket":"FRM-1"}`
+	held := func(fromSid, to string) string {
+		return `{"at":` + itoa64(time.Now().UnixMilli()-60_000) + `,"from":"⚡ 🔎 herdr","fromSid":"` + fromSid + `","tag":"answer","verdict":"held","to":"` + to + `","toName":"` + name + `"}`
+	}
+	for _, c := range []struct {
+		name, records, line string
+		ok                  bool
+		want                string
+	}{
+		{"no member record, held for a stopped earlier session", "", held("sid-x", "9738aea2-old"), true, "no unread message; left for a stopped session: answer from ⚡ 🔎 herdr at "},
+		{"no member record, held for the live reader", "", held("sid-x", "sid-reader"), false, "unread: answer from ⚡ 🔎 herdr at "},
+		{"a known member's message held for a stopped session", member, held("sid-codie", "9738aea2-old"), false, "unread: answer from ⚡ 🔎 herdr at "},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			ledger := ledgerOf(t, "sid-reader")
+			write(t, filepath.Join(ledger, "sid-old.jsonl"), c.line+"\n")
+			store := filepath.Join(t.TempDir(), "threads.json")
+			write(t, store, `{"v":1,"threads":[{"sessionId":"sid-reader","name":"`+name+`","role":"coordinator"}`+c.records+`]}`)
+			t.Setenv("X_DELIVERY_LEDGER", ledger)
+			t.Setenv("X_EVENTS", t.TempDir())
+			t.Setenv("X_THREADS", store)
+
+			got := unreadCheck("sid-reader", "FRM-1", time.Now())
+
+			if got.OK != c.ok || !strings.Contains(got.Detail, c.want) {
+				t.Errorf("ok %v, detail %q; want ok %v and %q", got.OK, got.Detail, c.ok, c.want)
+			}
+			if c.ok && !strings.HasSuffix(got.Detail, " to 9738aea2") {
+				t.Errorf("detail %q does not end with the stopped session's first 8 chars", got.Detail)
+			}
+		})
+	}
+}
+
+// the same message held for a stopped earlier session does not hold a stamp: it goes through and the output names it
+func TestLandedStampsAQuickLaneAndNamesAMessageLeftForAStoppedSession(t *testing.T) {
+	t.Parallel()
+	w, head := quickWorld(t)
+	*w.body = strings.ReplaceAll(*w.body, ", sixth sense s2", "")
+	body, _ := json.Marshal("- **proven**: go test ok\n- **not checked**: his eyes\nverified: " + short(head))
+	*w.comments = `[{"body":` + string(body) + `}]`
+	write(t, filepath.Join(w.repo, "docs/test-drive/review-rounds.md"), "- FRM-1 · codie · 2 rounds\n")
+	*w.body += lookSent
+	ledger := ledgerOf(t, "sid-lander")
+	write(t, filepath.Join(ledger, "sid-old.jsonl"), `{"at":`+itoa64(time.Now().UnixMilli()-60_000)+`,"from":"⚡ 🔎 herdr","tag":"answer","verdict":"held","to":"9738aea2-old","toName":"🦉 clio"}`+"\n")
+	store := filepath.Join(t.TempDir(), "threads.json")
+	write(t, store, `{"v":1,"threads":[{"sessionId":"sid-lander","name":"🦉 clio","role":"coordinator"}]}`)
+
+	envelope, got := runLinear(t, w.server, []string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubTools(t, wishCoverGreen),
+		"X_DELIVERY_LEDGER=" + ledger, "X_EVENTS=" + t.TempDir(), "X_THREADS=" + store, "CLAUDE_CODE_SESSION_ID=sid-lander"},
+		"lane", "landed", "FRM-1", "--repo", w.repo, "--apply")
+
+	if out := linesOf(envelope); got.code != 0 || !strings.Contains(out, "left for a stopped session: answer from ⚡ 🔎 herdr at ") || !strings.Contains(out, " to 9738aea2") {
+		t.Fatalf("exit %d, want the stamp through, naming the left message:\n%s", got.code, out)
+	}
+	if exists(filepath.Join(w.repo, ".scratch/lane-1/spec.md")) {
+		t.Error("the spec stayed unarchived")
+	}
+}
+
 // clio's round-1 call b: only the lane's own members' messages count, matched by session id or, after their /clear, by
 // name; with no lane or no member known, every sender counts
 func TestUnreadOfCountsOnlyTheLanesOwnMembers(t *testing.T) {
