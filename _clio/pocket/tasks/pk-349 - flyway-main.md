@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-21T16:02:13Z'
+updated_date: '2026-12-21T16:47:11Z'
 field_updated_at:
-  content: '2026-12-21T16:02:13.228Z'
+  content: '2026-12-21T16:47:11.560Z'
 labels:
   - s
   - clio-main
@@ -126,4 +126,8 @@ PK-349:W3164 (2026-12-21 16:29, dima): Let's test AFK turning on by itself today
 PK-349:W3165 (2026-12-21 16:35, dima): Ask me up front everything that needs my attention, so everyone is unblocked for at least 2 hours AFK. ❓ AFK should turn on and off gracefully, be maximally visible to everyone, always, and cheap to read: is it like this now, set efficiently? If not, what should be tweaked?
 
 PK-349:W3166 (2026-12-21 17:07, dima): I go AFK now. The mess hunt put us far ahead of the 5h window, so today's stop is roughly 95 % of it: you need a short stretch left to stop everyone and halt. If you don't, I wait many hours and there is no room even for keep hot. If you reach 90 % or more while I'm still AFK, park, stop everyone and do the halt in wind-down mode. wire+ for today's halt.
+
+PK-349:W3167 (2026-12-21 18:35, dima): Starting to park everyone at 88 % of the 5h window is too early. You can start at 92 %.
+
+PK-349:W3168 (2026-12-21 18:36, dima): At the wind-down point, do everything yourself, so I check in only to approve the halt flush and your stop point.
 <!-- SECTION:NOTES:END -->
