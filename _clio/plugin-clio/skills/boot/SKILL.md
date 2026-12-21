@@ -70,6 +70,7 @@ and the next ticket from it; never re-query what it already printed.
 
 ## 5. reminders ⏰📌
 the digest prints every `⏰📌` and every `⏰` whose `due:` has come; each gets its own board line (the `clio:remind` contract: a stuck one is raised at every boot, unprompted, and dies only when dima says drop it). none → say nothing.
+- **an open rest day in the digest** (a day with no prompt of his) → an orbit ask naming the days: push our own dates by that many? its body: `bun date-gates:push <days> --dry`'s counts; his tick runs `bun date-gates:push <days>`, his no `bun date-gates:push 0`; nothing moves without it (dima, 2026-12-21)
 
 ## 6. self-grill 🥊
 read the 🥊 pair in the ingested CST's META and act on it this session; it never prints on the board, the CST is its record.

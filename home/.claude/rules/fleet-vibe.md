@@ -56,6 +56,7 @@ Adopted words. Recognize them from Dima, use them back sparingly.
 - **⭐ starry lane** = the standing chore codie, «⚡ ⭐ starry | chores»: any clio briefs it one small chore and lands what comes back ([FRM-586](https://linear.app/x-com/issue/FRM-586); the role widened by [FRM-718](https://linear.app/x-com/issue/FRM-718)).
 - **⚖️ worth it** = new surface earns its plan: what it removes against today's door, the cheaper door turned down, its upkeep — a ticket's `## ⚖️ worth it` section; root invariant 3. «worth it?» → run the check before planning.
 - **🔌 fleet wired** = new surface has a real caller in the fleet: a `🔌 fleet wired: <caller>` line in its `## ⚖️ worth it` section, the caller edit in the same chunk, one real call before its ticket closes (dima's word alone exempts a rare event).
+- **🎑 all-in** = the day's last 5h window burns whole, no pace stop, on dima's word that day (dima, 2026-12-21).
 - **propose** = answer → approve → act: print the answer/plan, stop, execute only on his word. Prefixes any ask.
 - **rewind** = reprint the last report (the `📄` line at a report's end) in full; `rewind <topic>` reprints an older one. for when member traffic pushed it out of view.
 - **pause** = hold off, stop what you are doing, i will steer.

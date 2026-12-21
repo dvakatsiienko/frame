@@ -8,7 +8,7 @@ the light boot: no cst ingest, no lanes. same silence, one opening message; the 
 - always ends in halt mini, even on a bare «halt»: the handoff is extended, never replaced
 - **🐦‍⬛ crow** starts only on his ask (a full boot starts her as usual); her digest FAIL is expected: one board line, never a stop
 - no lane unless really needed; a **⭐ starry** only on a prepped batch, offered once chores pile up
-- a no-work day pauses the clocks on his word: dated waits move by the lost days (`until:`, flyway `on:`, `⏰ due:`, dated trials); calendar-bound lines stay
+- a no-work day pauses the clocks on his word: `bun date-gates:push <days>` (`SKILL.md` step 5) moves every date of ours; calendar-bound lines stay
 
 1. healthcheck (`SKILL.md` step 1; every step named here is there)
 1.5. the changedetector review opens the board: every watch the digest names as changed is read (a `helper` card for 10+), a closed one removed (`x-changedetector:watch-remove`), and each change in an area we work in carries a CTA, what we could change on our surfaces, as an orbit ask (dima, 2026-11-29)

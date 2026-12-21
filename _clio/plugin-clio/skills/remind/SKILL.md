@@ -10,7 +10,7 @@ a reminder lives in `_clio/memory/_reminders.md` (git-backed), one line each, ne
 
 ## the line
 
-`⏰ <the thing, his words folded (craft-pm § wishes)> — set <YYYY-MM-DD>`, plus ` · due: <YYYY-MM-DD>` always, a review date ≤30 days out when it has none (his o4, 17 Dec; the boot fails a line without), ` · check: \`<command>\`` when one proves it met, ` · trigger: dima` when only his word fires it; else a linked ticket or issue (siesta checks). the legend at the file's head: `⏰📌` stuck, `🦉` set by clio for herself (then 👁️ a watch, 📜 a doc kept alive, 🔬 a probe). a trial's date lives in its test-drive file, never here.
+`⏰ <the thing, his words folded (craft-pm § wishes)> — set <YYYY-MM-DD>`, plus ` · due: <YYYY-MM-DD>` always, a review date ≤30 days out when it has none (his o4, 17 Dec; the boot fails a line without), ` · check: \`<command>\`` when one proves it met, ` · trigger: dima` when only his word fires it, ` · calendar` on a real calendar day, `date-gates:push` skips it; else a linked ticket or issue (siesta checks). the legend at the file's head: `⏰📌` stuck, `🦉` set by clio for herself (then 👁️ a watch, 📜 a doc kept alive, 🔬 a probe). a trial's date lives in its test-drive file, never here.
 
 ## verbs — confirm each in one line
 
@@ -24,13 +24,13 @@ a reminder lives in `_clio/memory/_reminders.md` (git-backed), one line each, ne
 
 ## raising
 
-- **`⏰📌`** — at every boot, unprompted, its own line on the board; then an ordinary reminder for the session
+- **`⏰📌`** — at every boot, unprompted, its own line on the board; then ordinary
 - **`⏰`** — on its `due:` day by the boot, else once when the work touches it; one line
 - his dies only on his drop — never on being raised, looking handled, or answered; a 🦉 one of mine dies the turn its day passed and its check ran (dima's o174)
 - a reminder's work done → its line leaves the file that turn, his named to him in one line for his drop; part done → `done <date>: <step>` appended to its line that turn, read before any work on it (dima, 2026-12-02: «reminders are your dated todos … otherwise you will do double work»)
 
 ## a time is not a reminder
 
-a reminder with a time he named also wants a timed ping; `CronCreate` sits in `permissions.deny`, so say plainly that only the line exists.
+a reminder with a time he named wants a timed ping; `CronCreate` sits in `permissions.deny`, only the line exists.
 
 done: the line is in the file and the one-line confirmation printed.

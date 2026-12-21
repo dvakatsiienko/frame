@@ -20,7 +20,7 @@ one shift, day or night; how it drives follows the band's afk switch (💨, x-mo
 
 ## the 5h ladder — no lane runs far ahead of pace
 
-pace = the elapsed share of the 5h window; over = used − pace. read after every step, in every mode, until he says «go» for a burn day; when two rungs hold, the higher wins: 97 % › ≤ 55 min › 90 % › +10 › +5 › resume; the first 10 % of a fresh window parks nobody:
+pace = the elapsed share of the 5h window; over = used − pace. read after every step, in every mode, until he says 🎑 all-in: then only 97 % holds; when two rungs hold, the higher wins: 97 % › ≤ 55 min › 90 % › +10 › +5 › resume; the first 10 % of a fresh window parks nobody:
 - **+5 over pace** (the band's -5 %) → my own extra work parks (cards, wide reads, a second lane); the one building lane keeps going (dima, 2026-12-08: «fix the wisp so no one is parked for no reason»); the mod's `pace-over` is 10
 - **+10 over pace** → the building lane parks at a pit stop and resumes itself at −2 (the band's +2 %), never waiting for my word
 - **90 % used** → everyone parks

@@ -418,6 +418,9 @@ else
   fail "test-drive:check could not run: $(printf '%s' "$out" | head -1)"
 fi
 
+echo "-- rest days (bun date-gates:push; an open one is asked on the board, clio:boot step 5) --"
+if out=$(bun "$HOME/frame/script/date-gates-push.ts" 2>&1); then echo "$out"; else fail "date-gates:push could not run: $(printf '%s' "$out" | head -1)"; fi
+
 echo "-- pocket (Backlog.md, _clio/script/pocket-check.ts; a red is drift to fix today, not a broken boot) --"
 # the halt archives the day's done items; one it missed, done before today, is archived here (PK-349:W1251)
 today=$(date +%Y-%m-%d)
