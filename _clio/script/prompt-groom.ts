@@ -35,12 +35,17 @@ const groomRoot =
     process.env.PROMPT_GROOM_DIR ?? path.join(home, '.local/state/clio/grooms');
 const groomDir = path.join(groomRoot, thread);
 // a groom is written to its own thread's folder and read from every thread's: one made in main counts in a wing
-const groomDirs = () => [
-    groomRoot,
-    ...(existsSync(groomRoot) ? readdirSync(groomRoot) : [])
-        .filter((name) => /^wing-\d+$/.test(name))
-        .map((name) => path.join(groomRoot, name)),
-];
+// listed once a run: the root holds thousands of grooms, and one pocket check asks 661 times
+let listedGroomDirs: string[] | undefined;
+const groomDirs = () => {
+    listedGroomDirs ??= [
+        groomRoot,
+        ...(existsSync(groomRoot) ? readdirSync(groomRoot) : [])
+            .filter((name) => /^wing-\d+$/.test(name))
+            .map((name) => path.join(groomRoot, name)),
+    ];
+    return listedGroomDirs;
+};
 const pocketDir =
     process.env.POCKET_DIR ?? path.join(import.meta.dirname, '../pocket');
 // the check binds every fold from the day the rules landed (dima's o61–o63) through today
