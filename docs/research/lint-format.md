@@ -35,6 +35,13 @@ his Biome `organizeImports` groups rebuilt as `sortImports` in `.oxfmtrc.json`, 
 - one custom group per line of his list, `newlinesBetween: false` globally and `{ "newlinesBetween": true }` between his three blocks; `style` is a reserved group name, so the style helpers' group is `styling`
 - his Biome group `["motion"]` matches the bare name only, so `motion/react` sorts among the other packages today; the oxfmt groups name `motion/**` too
 
+## passes, speed and the missing rules (tried 2026-12-21)
+
+- one format and one fix settle all the look rules but one: sorting JSX props moves lines, so it needs a second round
+- one file, two rounds: bun 111 ms, oxlint + oxfmt 568 ms, Biome today 65 ms (medians of 7); so the edit hook is a job for `bun fmt` + `bun lint`
+- `perfectionist/sort-classes` covers the class member order; `eslint-plugin-react` loads in oxlint for `boolean-prop-naming`; `@typescript-eslint/eslint-plugin` does not load on TypeScript 7
+- `oxfmt` orders import lines but neither merges two imports of one package nor sorts the names inside braces, both of which Biome does; `perfectionist/sort-named-imports` sorts the names, `import/no-duplicates` reports the double import without fixing it
+
 ## the comparison, source lane (2026-12-21)
 
 Every link was opened on 2026-12-21, unless a line says otherwise. «try» = my own run on 21 Dec: bun 1.5.0, oxlint 1.98.0 and 1.87.0, oxfmt 0.83.0 and 0.72.0, Biome 2.6.11, on copies only. Scripts and raw output: `/private/tmp/claude-501/s/207370557019/scratchpad/lint/`. «guess» marks my own judgement, «?» marks a thing I could not verify.
