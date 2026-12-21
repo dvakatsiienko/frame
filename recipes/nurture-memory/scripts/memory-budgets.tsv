@@ -129,7 +129,7 @@ home/.claude/plugin-x/skills/firelink/SKILL.md	11950	dima 2026-12-16 FRM-756: +1
 home/.claude/plugin-x/skills/github-contrib/SKILL.md	9000	+0 2026-11-26: posts go up unasked by default (dima 2026-11-26 19:39); seed 2026-10-16, today's size + 15 %
 home/.claude/plugin-x/skills/guide-code/references/review-lessons.md	3900	seed 2026-11-15, its size + 15 %
 home/.claude/plugin-x/skills/guide-code/references/state.md	1600	seed 2026-11-18, its size + 15 %
-home/.claude/plugin-x/skills/guide-code/SKILL.md	5100	raised 2026-11-19: +600, the file-size rule with its checker.ts exception (FRM-629 decided, his o1–o2); 2026-11-18: his agent-friendly line (PK-449) lands whole, no rule cut to fit
+home/.claude/plugin-x/skills/guide-code/SKILL.md	5700	raised 2026-12-21: +600, the tests section from our two cpu freezes (dima's o4 tick, PK-502:W75); raised 2026-11-19: +600, the file-size rule with its checker.ts exception (FRM-629 decided, his o1–o2); 2026-11-18: his agent-friendly line (PK-449) lands whole, no rule cut to fit
 home/.claude/plugin-x/skills/guide-conventions/SKILL.md	1700	seed 2026-10-16, today's size + 15 %
 home/.claude/plugin-x/skills/guide-go/SKILL.md	6000	seed 2026-10-16, today's size + 15 %
 home/.claude/plugin-x/skills/guide-react/SKILL.md	7500	seed 2026-10-16, today's size + 15 %

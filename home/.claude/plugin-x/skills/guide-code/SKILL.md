@@ -55,8 +55,8 @@ their head.
   thing drift, and the next fix lands in only one.
 - **Every use site.** Before a rename or a change to a shared name, find every caller with grep.
 - **Agent-friendly by default.** Every shipment keeps its project files (`AGENTS.md`, `FTR.md`, README) current with the code, the code tidy, no half-scrapped files, unless the design rules it out (dima, PK-449).
-- **Smallest proof.** Targeted tests and typecheck for what you touched; CI owns the full
-  suite — no repo-wide checks unasked.
+- **Smallest proof.** A commit runs the typecheck and the tests its change reaches. A whole suite runs once, on the
+  finished work, through the test queue, or in CI; never per commit, never unasked.
 - **A red proof edits the existing line.** Prove a test by mutating the line it reads, never by adding a sibling
   key — biome sorts keys on save and the original silently wins, so the test reads «hollow» when it is not.
   `x verify red <file> <anchor> <replacement> <test>` runs the test on the file as it is, then on the swap, off the
@@ -64,6 +64,17 @@ their head.
 - **A red proof covers each allow, exemption and parse branch**, not only the refusal branch — a parser or
   lint gets ten hostile inputs (`--flag=true`, a spread, a quote, a variable path) before its first green.
 - **A rule that must hold starts as an allow-list** — the short list of what may pass; a list of what may not leaks a hole per round.
+
+## Tests stay cheap
+
+One badly shaped suite fills the Mac alone, whatever the number of agents.
+
+- **Few processes.** Pure logic is tested with none; the tests of one file share one start.
+- **No real waiting.** A wait gets a short limit the test sets itself.
+- **Nothing twice.** A new test proves what no other test does; a feature that goes takes its tests with it.
+- **Nothing left behind.** A process a test starts dies with the test, on a failure too.
+- **A cost that turns red.** A suite that can fill the Mac has a cpu limit. A test that times out and runs again is
+  built wrong: reshape it, never raise the limit.
 - **A test reads fixtures, never live state** — no real `origin/main`, no real registry; a fixture plants
   its own.
 - **A test that spawns a paid or networked script runs a copy with the spender stubbed**, never the
