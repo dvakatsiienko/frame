@@ -4,9 +4,9 @@ title: 'bun 1.5: borrow the new stuff, measure typecheck, lint and tests'
 status: open
 assignee: []
 created_date: '2026-12-19T14:08:01Z'
-updated_date: '2026-12-21T05:45:31Z'
+updated_date: '2026-12-21T05:46:14Z'
 field_updated_at:
-  content: '2026-12-21T05:45:31.800Z'
+  content: '2026-12-21T05:46:14.984Z'
 labels:
   - s
 dependencies: []
@@ -147,4 +147,6 @@ PK-502:W70 (2026-12-21 07:44, dima): When the research lands, make sure you prin
 PK-502:W71 (2026-12-21 07:44, dima): Subagents: let's have no cap. The processor was roasted by tests before, but because of an improperly set up testing system and poorly written tests, not because of a large number of threads. I think we shouldn't cap the maximum number of agents.
 PK-502:W72 (2026-12-21 07:44, dima): Instead we should pay more attention to appropriate ways to write tests, with scalability and a lot of parallel runs in mind.
 PK-502:W73 (2026-12-21 07:44, dima): So, what could you do now? Start the research? ❓
+
+moved: PK-502:W3 → BYT-38:W4, PK-502:W4 → BYT-38:W5, PK-502:W5 → BYT-38:W6, PK-502:W6 → BYT-38:W7, PK-502:W7 → BYT-38:W8, PK-502:W8 → BYT-38:W9, PK-502:W16 → BYT-38:W10, PK-502:W17 → BYT-38:W11, PK-502:W18 → BYT-38:W12, PK-502:W19 → BYT-38:W13, PK-502:W20 → BYT-38:W14, PK-502:W21 → BYT-38:W15, PK-502:W22 → BYT-38:W16, PK-502:W64 → BYT-38:W17
 <!-- SECTION:NOTES:END -->
