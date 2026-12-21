@@ -3,18 +3,23 @@ id: PK-483
 title: >-
   home repo: frame turns private and becomes the fleet's home (bytes stays
   separate)
-status: open
+status: done
 assignee: []
 created_date: '2026-12-09T16:26:09Z'
-updated_date: '2026-12-21T05:10:09Z'
+updated_date: '2026-12-21T11:32:46Z'
 field_updated_at:
-  content: '2026-12-21T05:10:09.793Z'
+  content: '2026-12-21T11:32:46.806Z'
+  status: '2026-12-21T11:32:46.806Z'
 labels:
   - m
 dependencies: []
 priority: next
 type: task
 ordinal: 23000
+workflow_history:
+  - at: '2026-12-21T11:32:46Z'
+    from: open
+    status: done
 ---
 
 ## Description
@@ -164,4 +169,8 @@ PK-483:W95 (2026-12-17 17:32, dima): the turbo optimizations proposed elsewhere 
 PK-483:W96 (2026-12-19 13:37, dima): Yes, fold the repo launcher (mwt) into the home folder plan instead of running a separate trial; nothing gets built now.
 
 kept: 2026-12-21 — the home folder comes after the cli, by his 19 Dec order; moved to next
+
+13:32 ticket: FRM-769
+
+close: moved whole to FRM-769 on dima's o2 tick (21 Dec 13:29), every line PK-483:W1–W96 is FRM-769:W1–W96; the raw notes stay here
 <!-- SECTION:NOTES:END -->
