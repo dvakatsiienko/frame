@@ -19,4 +19,3 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 
 ⏰ 🦉 crow on tilde: with dima, reconsider wiring crow's wakes to tilde's thread, read against tilde's first week; his o6 steer: «tilde is a very important point in the flows, so crow should watch it» — set 2026-12-15 · due: 2026-12-22
 
-⏰ 🦉 turbo 2.11.17 (out 17 Dec) passes bun's 3-day release-age gate: bump frame's pin, `bun install`, rerun the trace line of the turbo-frame test drive (his o1 tick, 17 Dec) — set 2026-12-17 · due: 2026-12-20

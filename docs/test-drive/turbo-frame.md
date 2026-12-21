@@ -96,7 +96,7 @@ the commit's two whole-tree gates are turbo tasks in the index copy: `typecheck`
 - a replay, 14 Dec 19:00, load 20: typecheck 1.2 to 2.0 s, the related tests 1.3 s, the index copy included
 - a miss costs turbo's hashing on top, under 1 s at that load
 
-**trace-based test picking (turbo 2.11.14, experimental): dropped for now.** one run, 14 Dec 18:54: `TURBO_EXPERIMENTAL_TRACE=1 turbo trace affected --changed script/lib/turbo-tasks.ts --json` took 1.0 s and picked 590 tests (435 vitest files, 346 of them only because a name matched, 97 it could not read; 146 go tests by file), where `vitest related` picks one file in 0.5 s. it reads none of frame's `bun`-run test tasks (6 uncovered, the commit's own among them). the related pick stays; a later turbo release earns one rerun of the same line.
+**trace-based test picking (turbo 2.11.14, experimental): dropped for now.** one run, 14 Dec 18:54: `TURBO_EXPERIMENTAL_TRACE=1 turbo trace affected --changed script/lib/turbo-tasks.ts --json` took 1.0 s and picked 590 tests (435 vitest files, 346 of them only because a name matched, 97 it could not read; 146 go tests by file), where `vitest related` picks one file in 0.5 s. it reads none of frame's `bun`-run test tasks (6 uncovered, the commit's own among them). the related pick stays; a later turbo release earns one rerun of the same line. rerun on 2.11.17, 21 Dec: 0.75 s, 600 picks (354 by a name match, 97 unread), the same shape: still dropped.
 
 ### the want line, 14 Dec 19:06 (slice 08)
 
