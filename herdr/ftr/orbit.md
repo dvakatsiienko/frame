@@ -148,6 +148,9 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - when dima holds 🛎️ or 🔁 until its blue fill reaches the end, or presses ⌘Enter or ⌘⌥Enter in its steer box
   - then the button reads 💥 and the thread's turn starts, reading the tick and its steer once; once it took it, 😋; a mod reload before that shows 🍕
   - and a tap or Enter alone still waits as 🍕 and starts no turn; a hold let go midway does nothing; a push on a 🍕 pushes it, and a 💥 is not taken back, though the other button still replaces it
+  - and a push whose thread stands idle 20 s after its line went, the queued line lost to an Esc or a ✕, is a 🍕 again, «could not wake codie: no turn took it» and «try again» under it, every key answering
+  - and a push waits for his words from the quill on their way into the same terminal, and they for it, so two lines never type into one prompt; one held past 45 s says so and goes again on «try again», his words back in the quill
+  - and a press from an empty steer box leaves a steer he typed on the cc board as it is; it clears only the one his own last press here brought
   - and a thread mid-turn gets it as a quill's push: the running turn's next step reads the tick, the line waits in its queue
   - and a send his next press replaced, or whose ask a turn took meanwhile, goes no more; two pushes into one thread go one after the other
   - and a hold ends when he lets go anywhere in the window; an ask that left or got a new round under his hold takes nothing

@@ -21,10 +21,13 @@ import {
 import { sendBlocked } from './send.js';
 import { hasLandedSince } from './send-landed.js';
 import { sidOf } from './thread.js';
+import { takeTurn } from './typing-into.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
 
 const NOT_IN_HERDR = 'this thread does not run in herdr: nothing was sent';
+const PUSH_HOLDS =
+    'Not sent: a push from orbit is still typing into this thread';
 
 /**
  * @param {{
@@ -36,6 +39,7 @@ const NOT_IN_HERDR = 'this thread does not run in herdr: nothing was sent';
  *   pushed: (text: string, at: number) => void,
  *   say: (note: string | null, cx: Context) => void,
  *   typingInto: import('./typing-into.js').TypingInto,
+ *   sendingInto: import('./typing-into.js').TypingInto,
  *   isPushedInto?: (address: string) => boolean,
  *   popped: () => string[],
  *   resetPopped: () => void,
@@ -56,6 +60,7 @@ export function createSendPath({
     pushed,
     say,
     typingInto,
+    sendingInto,
     isPushedInto = () => false,
     popped,
     resetPopped,
@@ -80,7 +85,31 @@ export function createSendPath({
     });
     /** his words on their way now, each send its own entry @type {Set<{ address: string }>} */
     const onWay = new Set();
+    /** every send under way, a note's too @type {Set<{ address: string }>} */
+    const sends = new Set();
     let lastKeyAt = 0;
+
+    /**
+     * one message to the thread, after a push of orbit's that is typing there and before the next one
+     * @param {string} address @param {string} message @param {string | null} file
+     * @returns {Promise<string | null>} why it did not go
+     */
+    async function sendInTurn(address, message, file) {
+        const going = { address };
+        sends.add(going);
+        try {
+            const isTaken = await takeTurn({
+                isBusy: () => isPushedInto(address),
+                sleep: joinIo.sleep,
+                take: () => sendingInto.add(address),
+            });
+            return isTaken ? await deliver(address, message, file) : PUSH_HOLDS;
+        } finally {
+            sends.delete(going);
+            if (![...sends].some((o) => o.address === address))
+                sendingInto.delete(address);
+        }
+    }
 
     /** the mark of the shown thread against its state: taken by a turn, or by none in a minute @param {Context} cx */
     function settle(cx) {
@@ -179,7 +208,7 @@ export function createSendPath({
         sending(cx);
         const out = await notes.release(file, id, back);
         if ('reason' in out) return out.reason;
-        const reason = await deliver(address, out.line, file);
+        const reason = await sendInTurn(address, out.line, file);
         if (reason) notes.returned(file, id, reason);
         else notes.landed(file, id);
         return reason;
@@ -210,7 +239,7 @@ export function createSendPath({
         const going = { address };
         onWay.add(going);
         cx.spawn(async (cx) => {
-            const reason = await deliver(address, message, file);
+            const reason = await sendInTurn(address, message, file);
             onWay.delete(going);
             cx.notify();
             if (!reason) return;

@@ -213,6 +213,7 @@ export default class Deck extends View {
             cx.timer.after(GIVEN_UP_NOTE_MS + 1, (l) => l.notify());
         },
         io: { read: readTextFile, write: writeTextFile },
+        isSentInto: (address) => isTypedInto('chatSends', shared, address),
         isTypedInto: (address) => isTypedInto('chat', shared, address),
         makeDir: async () => {
             const made = await exec('mkdir', ['-p', TICKS]);

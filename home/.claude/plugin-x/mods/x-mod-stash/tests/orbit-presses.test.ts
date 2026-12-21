@@ -69,7 +69,8 @@ for (const [when, isBusy] of [
         ]).toEqual([1, 1]);
     });
 
-// the prompt his push sends is queued behind a running turn, its hook run at once: the tick waits for a step
+// the prompt his push sends is queued behind a running turn, its hook run at once: the tick waits for a step, and
+// with none left it goes to the queued turn as the running one ends
 for (const [how, isStopped] of [
     ['lands', false],
     ['is stopped with Esc', true],
@@ -96,16 +97,57 @@ for (const [how, isStopped] of [
         });
         const step = async () =>
             (await $.tool.call({ command: 'ls', tool: 'Bash' })).context ?? [];
-        const steps = [...(await step()), ...(await step())].join('\n');
-        const heard = [joined(w.contexts).join('\n'), steps];
+        const heard = [
+            joined(w.contexts),
+            w.appended,
+            [...(await step()), ...(await step())],
+        ].map((lines) => lines.join('\n'));
         expect(
             heard.map((h) => h.match(/o1 ↩️ rejected from herdr/g)?.length),
-        ).toEqual([undefined, 1]);
+        ).toEqual([undefined, 1, undefined]);
         expect(heard.map((h) => h.match(/kiwi first/g)?.length)).toEqual([
             undefined,
             1,
+            undefined,
         ]);
     });
+
+test('a push queued behind a turn, its row refused by the engine, is read at the next step', async ($, on) => {
+    const files: Record<string, string> = {};
+    const w = world(on, files);
+    await start($);
+    await add($, ['push FRM-1', 'yes']);
+    await say($, 'write a story');
+    files[HERDR_FILE] = press({
+        at: w.clock.now(),
+        id: 'o1',
+        steer: 'kiwi first',
+        verdict: 'tick',
+    });
+    await say($, '💥 o1 ticked');
+    w.appends.isRefused = true;
+    await endTurn($);
+    const steps =
+        (await $.tool.call({ command: 'ls', tool: 'Bash' })).context ?? [];
+    expect(
+        [w.appended, steps].map(
+            (lines) => lines.join('\n').match(/kiwi first/g)?.length,
+        ),
+    ).toEqual([undefined, 1]);
+});
+
+test('a tick with no prompt queued behind the turn goes to no row at its end', async ($, on) => {
+    const files: Record<string, string> = {};
+    const w = world(on, files);
+    await start($);
+    await add($, ['push FRM-1', 'yes']);
+    await say($, 'write a story');
+    files[HERDR_FILE] = press({ at: w.clock.now(), id: 'o1', verdict: 'tick' });
+    await endTurn($);
+    expect(w.appended).toEqual([]);
+    await say($, 'next');
+    expect(joined(w.contexts).join('\n')).toContain('o1 🛎️ accepted');
+});
 
 test('a steer cleared before the push is not read: the words his pitch brought are gone', async ($, on) => {
     const files: Record<string, string> = {};

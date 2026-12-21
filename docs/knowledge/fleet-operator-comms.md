@@ -19,7 +19,7 @@ what the 10-10 ledger measured (37 days, 2,512 prompts), the numbers a comms cha
 - replies grew 1,000 → 1,518 chars median over 3 weeks; a long reply goes with uncertainty
 - 15 of 179 next prompts stop to decode a label
 
-landed since: the reply budget, glosses, orbit asks, phases, glide, 🐠 catch, quiet comms (💨 slipstream). open: the decision log consulted before an ask (the re-ask fix), the labeller re-run against these numbers.
+landed since: the reply budget, glosses, orbit asks, phases, glide, 🐠 catch, quiet comms (🍕 slipstream). open: the decision log consulted before an ask (the re-ask fix), the labeller re-run against these numbers.
 
 the rest: per-week trends, the labelling method and gold set, the research behind each lever.
 
@@ -66,7 +66,7 @@ kept by `recipes/refresh-fleet-operator-comms`; each run merges its numbers here
 
 - landed 2026-11-09 (his yes, PK-364): the 1,500 cap in every thread, the ➡️ line carries the take or the need, a risk never softened, styles tone-only (`output-fun` → `output-crew`, glados guarded identical), --bg writes no phases, wings start in glados; open: [FRM-540](https://linear.app/x-com/issue/FRM-540) --bg phases in the mod, [FRM-541](https://linear.app/x-com/issue/FRM-541) the grill guard, [FRM-542](https://linear.app/x-com/issue/FRM-542) every thread's prompt log, [FRM-543](https://linear.app/x-com/issue/FRM-543) the wish check on briefs
 - landed 2026-10-10 (his yes): the reply budget, one home for the next move, «ok» accepts the fence, glosses, proof in commits, a)/b) choices, push + commit batched per siesta
-- landed 2026-10-10 → 10-12, mod-shaped: asks in orbit, phases, glide lane cards, 🐠 catch, quiet comms (💨 slipstream); still open: the plugin-reload friction
+- landed 2026-10-10 → 10-12, mod-shaped: asks in orbit, phases, glide lane cards, 🐠 catch, quiet comms (🍕 slipstream); still open: the plugin-reload friction
 
 ## what the research says (run 1, 2026-10-10; exa, parallel, researcher)
 

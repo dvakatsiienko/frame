@@ -41,7 +41,7 @@ import { resetModules } from './session-reset.ts';
 import { startSession } from './session-start.ts';
 import { drawSettingsPane } from './settings-pane.tsx';
 import { partsShown, setSettingsOpen } from './settings-store.ts';
-import { onToolCall } from './step-notes.ts';
+import { marksToQueuedTurn, onToolCall } from './step-notes.ts';
 import { beginQueuedTurn, endBusy, endStop, markActive } from './turn.ts';
 import {
     endRow,
@@ -168,6 +168,11 @@ export const register: Register = (on) => {
         await refreshThreads($);
         await inMarking(async () =>
             saveOrbit($, turnEnded(await currentOrbit($), isLanded)),
+        );
+        await marksToQueuedTurn($).catch((err: unknown) =>
+            $.ui.log(
+                `x-mod-stash: a queued turn's marks wait: ${errorText(err)}`,
+            ),
         );
         await keepShelf($);
         await windAfterTurn($, viewDoors($)).catch(() => undefined);

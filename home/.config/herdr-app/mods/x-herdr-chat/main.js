@@ -90,6 +90,8 @@ const NOTE_CLICK = 'chat.note-click';
 // the terminals a pick is typing keys into, model, effort or permission: it outlives a thread switch, so a second pick
 // never types beside it
 const typingInto = createTypingInto('chat', setShared);
+/** the terminals his words are on their way into, for orbit's push to wait on */
+const sendingInto = createTypingInto('chatSends', setShared);
 // the operator override changes with no event herdr watches, and a deck that stopped publishing changes nothing: the
 // band's facts that age are read again this often
 const BAND_AGE_MS = 5000;
@@ -198,6 +200,7 @@ export default class Chat extends View {
         resetPopped: () => this.model.resetPopped(),
         say: (note, cx) => this.say(note, cx),
         sending: (cx) => this.list.resumeFollow(cx),
+        sendingInto,
         shownAddress: () => this.feed.address(),
         shownFile: () => this.feed.file(),
         typingInto,
@@ -441,7 +444,10 @@ export default class Chat extends View {
             return;
         }
         // what the chat before a reload typed into is over
-        cx.timer.after(0, () => typingInto.publish());
+        cx.timer.after(0, () => {
+            typingInto.publish();
+            sendingInto.publish();
+        });
         // his settings rows, read at start and at every change of their folder, so a change applies at once
         cx.spawn(async (cx) => {
             for (;;) {

@@ -7,13 +7,14 @@ import { PITCH } from './pitcher.js';
 
 /** @typedef {'tick' | 'replay' | 'untick'} Verdict */
 /** @typedef {'local' | 'written' | 'read' | 'catch' | 'failed' | 'given-up'} PressPhase */
-/** @typedef {{ verdict: Verdict | null, phase: PressPhase, at: number, shelf: Verdict | null, isPush?: boolean, reason?: string, tried?: { verdict: Verdict, isPush: boolean } }} PressRecord
- *   `isPush` it goes to wake its thread, `reason` why it did not reach it, `tried` the press «try again» makes */
+/** @typedef {{ verdict: Verdict | null, phase: PressPhase, at: number, shelf: Verdict | null, isPush?: boolean, sentAt?: number, reason?: string, tried?: { verdict: Verdict, isPush: boolean } }} PressRecord
+ *   `isPush` it goes to wake its thread, `sentAt` when its line reached the prompt, `reason` why it did not reach it, `tried` the press «try again» makes */
 /**
  * @typedef {{ type: 'pressed', verdict: Verdict, at: number, isPush?: boolean }
  *   | { type: 'writeOk', at: number }
  *   | { type: 'timedOut', at: number }
  *   | { type: 'writeFailed', at: number, reason: string }
+ *   | { type: 'pushSent', at: number, sentAt: number }
  *   | { type: 'pushFailed', at: number, reason: string }
  *   | { type: 'shelfRead', pending: Verdict | null | undefined, mark: string | null | undefined, isLocked: boolean, isGone: boolean }} PressEvent
  */
@@ -102,7 +103,11 @@ export function next(record, event) {
             ...(event.isPush ? { isPush: true } : {}),
         };
     }
-    // the press is written and waits as a pitch does: only the send that would wake its thread did not go
+    if (event.type === 'pushSent')
+        return record?.isPush && record.at === event.at
+            ? { ...record, sentAt: event.sentAt }
+            : record;
+    // the press is written and waits as a pitch does: only the wake did not come, its send refused or lost
     if (event.type === 'pushFailed') {
         if (!record?.verdict || !record.isPush || record.at !== event.at)
             return record;

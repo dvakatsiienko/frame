@@ -39,6 +39,7 @@ function sent(message: string) {
         sending: () => {
             sendings += 1;
         },
+        sendingInto: new Set(),
         shownAddress: () => 't1',
         shownFile: () => '/t/a.jsonl',
         typingInto: new Set(),
@@ -183,12 +184,15 @@ describe('a note sent now', () => {
         quills.apply(THREAD, { text: 'in the quill', type: 'typed' });
         const take = vi.fn(() => ['/a.png']);
         const typingInto = new Set<string>();
+        const sendingInto = new Set<string>();
+        const pushedInto = new Set<string>();
         const popped: string[] = [];
         const said: (string | null)[] = [];
         const told = { sendings: 0 };
         const path = createSendPath({
             attachments: { of: () => [], take } as never,
             editorMode: () => null,
+            isPushedInto: (a) => pushedInto.has(a),
             notePulled: (file, words) => notes.pulled(file, words),
             popped: () => popped,
             pushed: () => {},
@@ -201,6 +205,7 @@ describe('a note sent now', () => {
             sending: () => {
                 told.sendings += 1;
             },
+            sendingInto,
             shownAddress: () => address,
             shownFile: () => THREAD,
             typingInto,
@@ -220,8 +225,10 @@ describe('a note sent now', () => {
             notes,
             path,
             popped,
+            pushedInto,
             quills,
             said,
+            sendingInto,
             take,
             told,
             typingInto,
@@ -288,6 +295,33 @@ describe('a note sent now', () => {
             state: 'draft',
             text: 'why?',
         });
+    });
+
+    // two hc sends into one prompt type into each other (sixth sense round 1)
+    test('waits for a push of orbit’s to be out, and orbit reads it on its way', async () => {
+        const w = await waiting();
+        w.pushedInto.add('t1');
+        const onItsWay: boolean[] = [];
+        vi.mocked(hc).mockImplementationOnce(async () => {
+            onItsWay.push(w.sendingInto.has('t1'));
+            return { code: 0, stderr: '', stdout: '' } as never;
+        });
+        const sent = w.path.sendNote(w.notes, w.id, 2, CX);
+        for (let i = 0; i < 10; i++) await Promise.resolve();
+        expect(vi.mocked(hc)).not.toHaveBeenCalled();
+        w.pushedInto.delete('t1');
+        expect(await sent).toBeNull();
+        expect([...onItsWay, w.sendingInto.has('t1')]).toEqual([true, false]);
+    });
+
+    test('a push of orbit’s that never ends: not sent, a draft with why', async () => {
+        const w = await waiting();
+        w.pushedInto.add('t1');
+        expect(await w.path.sendNote(w.notes, w.id, 2, CX)).toContain(
+            'a push from orbit is still typing',
+        );
+        expect(vi.mocked(hc)).not.toHaveBeenCalled();
+        expect(w.note()).toMatchObject({ state: 'draft', text: 'why?' });
     });
 
     test('while a pick types into the thread it waits where it is', async () => {

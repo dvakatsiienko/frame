@@ -131,7 +131,10 @@ export function world(on: On, files: Record<string, string> = {}) {
         contexts.push([...(e.context ?? [])]);
         return { text: e.text };
     });
+    // a test flips it to refuse the next rows, as a policy above would
+    const appends = { isRefused: false };
     on('session.append', (_$, e, next) => {
+        if (appends.isRefused) return { deny: 'planted' };
         for (const b of e.message.content)
             if (b.type === 'text') appended.push(String(b.text));
         return next(e);
@@ -153,6 +156,7 @@ export function world(on: On, files: Record<string, string> = {}) {
     on('skill.prompt', (_$, e) => ({ text: e.text }));
     return {
         appended,
+        appends,
         clock,
         contexts,
         files,

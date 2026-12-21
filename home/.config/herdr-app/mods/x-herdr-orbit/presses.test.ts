@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterAll, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { addressOf } from '../_shared/orbit-order.js';
 import { pressAct, pressState } from '../_shared/press.js';
@@ -35,9 +35,10 @@ function world() {
         writeError: null as Error | null,
     };
     const store = new Map<string, unknown>();
-    const typer = (who: 'chat' | 'orbit') =>
+    const typer = (who: 'chat' | 'chatSends' | 'orbit') =>
         createTypingInto(who, (key, value) => store.set(key, value));
     const typingInto = typer('chat');
+    const sendingInto = typer('chatSends');
     const presses = createPresses({
         addressOf: (s) => addressOf(at.pids, s.pid),
         deliver: async (address, message, _s, isWanted) => {
@@ -61,6 +62,8 @@ function world() {
                 at.log.push(`write ${path}`);
             },
         },
+        isSentInto: (address) =>
+            isTypedInto('chatSends', (k) => store.get(k), address),
         isTypedInto: (address) =>
             isTypedInto('chat', (k) => store.get(k), address),
         makeDir: () => at.makingDir(),
@@ -71,6 +74,7 @@ function world() {
     });
     const cx = {
         notify: () => {},
+        sleep: () => new Promise((done) => setTimeout(done, 1)),
         spawn: (run: (c: unknown) => unknown) => run(cx),
         timer: { after: () => ({ cancel: () => {} }) },
     };
@@ -98,13 +102,18 @@ function world() {
             // the send runs past the write
             for (let i = 0; i < 20; i++) await Promise.resolve();
         },
+        pressAll: () => presses.pressAll(cx as never, row as never),
         presses,
         /** a read of the shelf, the press as the file or the stash has it */
-        read(over: { isLocked?: boolean; mark?: string; pending?: string }) {
+        read(
+            over: { isLocked?: boolean; mark?: string; pending?: string },
+            state = 'working',
+        ) {
             presses.shelfRead(
                 [
                     {
                         ...row,
+                        activity: { state },
                         asks: [{ ...ask, ...over }],
                         pending: new Map(
                             over.pending ? [['o3', over.pending]] : [],
@@ -115,6 +124,7 @@ function world() {
             );
         },
         record,
+        sendingInto,
         state: () => pressState(record()),
         typingInto,
     };
@@ -249,6 +259,74 @@ describe('a push that cannot reach its thread', () => {
         w.at.steer = undefined;
         await w.press(PUSH);
         expect(w.lines().at(-1)).not.toHaveProperty('steer');
+    });
+
+    // his steer typed on the cc board stands under a press from an empty box here (sixth sense round 1)
+    test('an empty box says nothing of a steer, by a press or by «tick all»', async () => {
+        w.at.steer = '';
+        await w.press(TICK);
+        expect(w.lines().at(-1)).not.toHaveProperty('steer');
+        w = world();
+        w.at.steer = '';
+        await w.pressAll();
+        expect(w.lines().at(-1)).not.toHaveProperty('steer');
+    });
+
+    test('clears his last steer once: a clear the thread read goes in no press after it', async () => {
+        await w.press(TICK);
+        w.at.steer = '';
+        await w.press(PUSH_REPLAY);
+        expect(w.lines().at(-1)).toMatchObject({ steer: '' });
+        w.read({ mark: 'rejected' });
+        await w.press(TICK);
+        expect(w.lines().at(-1)).not.toHaveProperty('steer');
+    });
+
+    test('a steer a turn took is not cleared by the next round’s press', async () => {
+        await w.press(TICK);
+        w.read({ isLocked: true, mark: 'accepted' });
+        w.read({});
+        w.at.steer = '';
+        await w.press(TICK);
+        expect(w.lines().at(-1)).not.toHaveProperty('steer');
+    });
+
+    test('waits for his words from the quill on their way into the same terminal', async () => {
+        w.sendingInto.add('t7');
+        await w.press(PUSH);
+        const sends = () => w.at.log.filter((l) => l.startsWith('send'));
+        expect(sends()).toEqual([]);
+        expect(w.isPushedInto()).toBe(false);
+        w.sendingInto.delete('t7');
+        await vi.waitFor(() => expect(sends()).toHaveLength(1));
+    });
+
+    describe('sent, and no turn took it', () => {
+        const at = Date.now();
+        const clock = vi.spyOn(Date, 'now');
+        beforeEach(() => clock.mockReturnValue(at));
+        afterAll(() => clock.mockRestore());
+        test.each([
+            ['an idle thread', 'idle', 21_000, 'pitch'],
+            ['one that waits on others', 'waiting', 21_000, 'pitch'],
+            ['an idle one a moment after the send', 'idle', 19_000, 'push'],
+            ['a working one', 'working', 600_000, 'push'],
+            ['a blocked one', 'blocked', 600_000, 'push'],
+        ])('%s', async (_what, state, ms, shown) => {
+            await w.press(PUSH);
+            w.read({ mark: 'accepted' }, 'working');
+            clock.mockReturnValue(at + ms);
+            w.read({ mark: 'accepted' }, state);
+            expect(w.state()).toBe(shown);
+            const isLost = shown === 'pitch';
+            expect(w.record()?.reason).toBe(
+                isLost ? 'could not wake 🔧 codie: no turn took it' : undefined,
+            );
+            // every key answers again
+            expect(pressAct(w.record(), PUSH as never)).toEqual(
+                isLost ? PUSH : null,
+            );
+        });
     });
 
     test('waits for the send before it into the same terminal', async () => {

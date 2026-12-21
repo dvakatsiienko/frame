@@ -65,6 +65,7 @@ import { slipstreamNotes } from './slipstream.ts';
 import {
     idleTurn,
     markActive,
+    markQueuedPrompt,
     oweBack,
     setPrimed,
     startTurn,
@@ -441,6 +442,7 @@ export async function composePrompt(
         if (!isQueued) await idleTurn($);
         return sent;
     }
+    if (isQueued && isUser) markQueuedPrompt();
     toldOrbitAs(told?.key);
     toldHowAs(how);
     if (isOwner && isOn('stash.glide')) toldStaleAs(staleNow.map(staleKey));

@@ -41,7 +41,7 @@ case "click":
         usleep(15_000)
         if args.count > 5 {
             usleep(useconds_t(number(5) * 500))
-            post(.leftMouseDragged, CGPoint(x: at.x + 1, y: at.y), .left)
+            post(isRight ? .rightMouseDragged : .leftMouseDragged, CGPoint(x: at.x + 1, y: at.y), isRight ? .right : .left)
             usleep(useconds_t(number(5) * 500))
         }
         post(isRight ? .rightMouseUp : .leftMouseUp, at, isRight ? .right : .left, Int64(n))
