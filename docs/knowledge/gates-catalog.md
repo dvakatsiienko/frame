@@ -58,8 +58,8 @@ Ticket: FRM-530. A ⛩️ gate is a check that refuses: it stops a commit, a pus
 
 ## bytes — when you commit
 
-- **format**: the staged code is tidy (biome)
-- **oxc-polish**: the same for the packages on oxc, plus dima's look
+- **oxc-polish**: the staged code is tidy (oxfmt), plus dima's look
+- **oxlint**: the code rules hold; an error stops the commit, a warning passes
 - **package-json-shape**: a manifest keeps our shape
 - **apps-essentials**: an app keeps its required parts
 
