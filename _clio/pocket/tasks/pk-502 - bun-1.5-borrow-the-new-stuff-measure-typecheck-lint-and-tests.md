@@ -4,9 +4,9 @@ title: 'bun 1.5: borrow the new stuff, measure typecheck, lint and tests'
 status: open
 assignee: []
 created_date: '2026-12-19T14:08:01Z'
-updated_date: '2026-12-19T16:19:54Z'
+updated_date: '2026-12-21T05:06:04Z'
 field_updated_at:
-  content: '2026-12-19T16:19:54.533Z'
+  content: '2026-12-21T05:06:04.037Z'
 labels:
   - s
 dependencies: []
@@ -128,4 +128,10 @@ PK-502:W54 (2026-12-19 17:53, dima): Now do evergreen as usual instead. If you s
 
 PK-502:W55 (2026-12-19 18:06, dima): On Apollo Server 6 and GraphQL 17 in Space Explorer: yes, let's do this, but only at the point where codie touches bytes anyway, when he moves bytes to Bun's type checking. He does the Space Explorer, Apollo and GraphQL parts at once then, so he doesn't hop back and forth between frame and bytes too many times.
 PK-502:W56 (2026-12-19 18:09, dima): On trying the streaming there: no need. Space Explorer is just a small pet app and doesn't warrant that effort. Just upgrade to the latest versions and that's it.
+
+PK-502:W57 (2026-12-21 07:03, dima): Summon the herdr lane as part of your boot and let it move right away. I'm AFK for ~10–15 minutes and read your boot reply when I'm back.
+PK-502:W58 (2026-12-21 07:03, dima): Propose what to solve and in what order.
+PK-502:W59 (2026-12-21 07:03, dima): The important one is the Bun 1.5 research we planned to do before the herdr lane moves to the Bun part, after its itrout v2 part. See what's on your side and propose what to do before the research, or open with it.
+PK-502:W60 (2026-12-21 07:03, dima): Remind me what else is left on the Bun 1.5 side to fully adopt all the parts we planned and discussed before. A previous research file should be parked somewhere, and you can refresh your knowledge from the release notes.
+PK-502:W61 (2026-12-21 07:03, dima): It's a big update with lots of neat stuff, so let's seek the parts to borrow and adopt properly. The previous borrows and adoptions already showed very good gains, so let's see what else we can improve in our stuff.
 <!-- SECTION:NOTES:END -->
