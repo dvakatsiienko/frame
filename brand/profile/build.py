@@ -34,14 +34,14 @@ def panels(out, data):
     subprocess.run(['bun', str(HERE / 'redraw.ts'), '--data', str(data), '--out', str(out)], check=True)
 
 # ---------- stack: one grid of linked icons ----------
-STACK = ('typescript swift react nextdotjs vite reactquery zustand graphql prisma drizzle convex clerk betterauth vitest prettier '
-         'oxc jotai bun nodedotjs pnpm turborepo homebrew tailwindcss shadcnui motion anthropic claude cursor neovim raycast linear '
+STACK = ('typescript swift go react nextdotjs vite reactquery zustand jotai graphql prisma drizzle convex clerk betterauth zod vitest prettier '
+         'bun nodedotjs pnpm turborepo oxc homebrew tailwindcss shadcnui motion anthropic claude cursor neovim raycast linear '
          'vercel railway docker').split()
 LABEL = dict(claude='claude code', cursor='grok build')
 WIDE = {'jotai'}
 HOME = dict(typescript='https://www.typescriptlang.org', react='https://react.dev', nextdotjs='https://nextjs.org', vite='https://vite.dev',
  reactquery='https://tanstack.com/query', graphql='https://graphql.org', prisma='https://www.prisma.io', drizzle='https://orm.drizzle.team',
- clerk='https://clerk.com', betterauth='https://www.better-auth.com', vitest='https://vitest.dev', prettier='https://prettier.io', oxc='https://oxc.rs',
+ clerk='https://clerk.com', betterauth='https://www.better-auth.com', vitest='https://vitest.dev', prettier='https://prettier.io', oxc='https://oxc.rs', go='https://go.dev', zod='https://zod.dev',
  nodedotjs='https://nodejs.org', bun='https://bun.sh', pnpm='https://pnpm.io', tailwindcss='https://tailwindcss.com', shadcnui='https://ui.shadcn.com',
  neovim='https://neovim.io', claude='https://www.anthropic.com/claude-code', anthropic='https://www.anthropic.com', vercel='https://vercel.com', railway='https://railway.com', docker='https://www.docker.com',
  zustand='https://zustand.docs.pmnd.rs', jotai='https://jotai.org', swift='https://www.swift.org', convex='https://www.convex.dev',
@@ -67,7 +67,7 @@ FRUIT = '🍒 hey 🥝 привіт 🍓 привет 🫐 konnichiwa 🍀'
 TOUR_TITLE = 'around the camp'
 TOURS = [('frame', frame_icon), ('bytes', bytes_icon)]
 GAZETTE = f'{GH}/frame/tree/main/_clio/gazette'
-COLS = 18  # grid units: jotai's wordmark takes two, so 34 icons fill 17 + 17
+COLS = 19  # grid units of 44 px, the profile's column holds 19 (846 px); jotai's wordmark takes two
 
 def picture(name, alt, width, light, dark=None):
     (README / 'assets' / f'{name}{"-light" if dark else ""}.svg').write_text(light)
@@ -83,7 +83,7 @@ def round_hero(svg, r=12):
 
 # ink box (x0, y0, x1, y1) and coverage per icon, measured once by drawing each icon on a 200 px canvas;
 # re-measure after adding an icon: a missing entry fails the build
-INK = {'anthropic': (0, 0.145, 1, 0.855, 0.342), 'betterauth': (0, 0.14, 1, 0.86, 0.534), 'oxc': (0, 0.195, 1, 0.805, 0.25), 'bun': (0.055, 0.175, 0.945, 0.855, 0.479), 'claude': (0, 0, 1, 1, 0.397), 'clerk': (0.095, 0, 0.905, 1, 0.415), 'convex': (0.01, 0, 0.99, 1, 0.465), 'cursor': (0.06, 0, 0.94, 1, 0.474), 'docker': (0, 0.14, 1, 0.86, 0.376), 'drizzle': (0, 0.235, 1, 0.765, 0.122), 'graphql': (0.055, 0, 0.945, 1, 0.276), 'homebrew': (0.175, 0, 0.825, 1, 0.223), 'linear': (0, 0, 1, 1, 0.596), 'motion': (0, 0, 1, 1, 0.958), 'neovim': (0.09, 0, 0.91, 1, 0.364), 'nextdotjs': (0, 0, 1, 1, 0.691), 'nodedotjs': (0.055, 0, 0.945, 1, 0.296), 'pnpm': (0, 0, 1, 1, 0.697), 'prettier': (0.07, 0, 0.93, 1, 0.268), 'prisma': (0.085, 0, 0.915, 1, 0.276), 'railway': (0, 0, 1, 1, 0.595), 'raycast': (0, 0, 1, 1, 0.302), 'react': (0, 0.055, 1, 0.945, 0.294), 'reactquery': (0.075, 0.03, 0.925, 0.97, 0.576), 'shadcnui': (0, 0, 1, 1, 0.166), 'swift': (0, 0, 1, 1, 0.754), 'tailwindcss': (0, 0.2, 1, 0.8, 0.204), 'turborepo': (0, 0, 1, 1, 0.473), 'typescript': (0, 0, 1, 1, 0.816), 'vercel': (0, 0.07, 1, 0.935, 0.432), 'vite': (0, 0.02, 1, 0.98, 0.469), 'vitest': (0, 0.022, 1, 0.978, 0.475), 'zustand': (0.08, 0.12, 0.92, 0.94, 0.53)}
+INK = {'anthropic': (0, 0.145, 1, 0.855, 0.342), 'betterauth': (0, 0.14, 1, 0.86, 0.534), 'oxc': (0, 0.195, 1, 0.805, 0.25), 'go': (0, 0.3125, 1, 0.6875, 0.18), 'zod': (0, 0.0875, 1, 0.9125, 0.315), 'bun': (0.055, 0.175, 0.945, 0.855, 0.479), 'claude': (0, 0, 1, 1, 0.397), 'clerk': (0.095, 0, 0.905, 1, 0.415), 'convex': (0.01, 0, 0.99, 1, 0.465), 'cursor': (0.06, 0, 0.94, 1, 0.474), 'docker': (0, 0.14, 1, 0.86, 0.376), 'drizzle': (0, 0.235, 1, 0.765, 0.122), 'graphql': (0.055, 0, 0.945, 1, 0.276), 'homebrew': (0.175, 0, 0.825, 1, 0.223), 'linear': (0, 0, 1, 1, 0.596), 'motion': (0, 0, 1, 1, 0.958), 'neovim': (0.09, 0, 0.91, 1, 0.364), 'nextdotjs': (0, 0, 1, 1, 0.691), 'nodedotjs': (0.055, 0, 0.945, 1, 0.296), 'pnpm': (0, 0, 1, 1, 0.697), 'prettier': (0.07, 0, 0.93, 1, 0.268), 'prisma': (0.085, 0, 0.915, 1, 0.276), 'railway': (0, 0, 1, 1, 0.595), 'raycast': (0, 0, 1, 1, 0.302), 'react': (0, 0.055, 1, 0.945, 0.294), 'reactquery': (0.075, 0.03, 0.925, 0.97, 0.576), 'shadcnui': (0, 0, 1, 1, 0.166), 'swift': (0, 0, 1, 1, 0.754), 'tailwindcss': (0, 0.2, 1, 0.8, 0.204), 'turborepo': (0, 0, 1, 1, 0.473), 'typescript': (0, 0, 1, 1, 0.816), 'vercel': (0, 0.07, 1, 0.935, 0.432), 'vite': (0, 0.02, 1, 0.98, 0.469), 'vitest': (0, 0.022, 1, 0.978, 0.475), 'zustand': (0.08, 0.12, 0.92, 0.94, 0.53)}
 INK_MEDIAN = sorted(v[4] for v in INK.values())[len(INK) // 2]
 
 def placement(n, box=32, cell=44):
