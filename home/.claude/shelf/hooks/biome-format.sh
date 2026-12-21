@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# PostToolUse hook — formats a file right after an edit, with the biome that the edited
-# file's OWN repo installs.
+# PostToolUse hook — formats a file right after an edit, with the formatter the edited file's
+# OWN repo installs: `oxc-polish` where the nearest config is oxfmt's, biome elsewhere.
 #
 # Why walk up for the config instead of running one global biome: every repo pins its own
 # biome version and rule set, so formatting with the wrong one writes a diff that repo's
@@ -25,7 +25,9 @@ path="$dir/$(basename "$path")"
 
 # A nested `"root": false` config only extends the root one; biome resolves it itself once it
 # runs from the root, so the walk skips it.
+# A folder holding both configs is still on biome: bytes' root oxfmt config only guards editors.
 root=""
+polished=""
 while [ -n "$dir" ]; do
     for cfg in "$dir/biome.json" "$dir/biome.jsonc"; do
         [ -f "$cfg" ] || continue
@@ -33,9 +35,23 @@ while [ -n "$dir" ]; do
         root=$dir
         break 2
     done
+    if [ -f "$dir/oxfmt.config.ts" ]; then
+        polished=$dir
+        break
+    fi
     [ "$dir" = "/" ] && break
     dir=$(dirname "$dir")
 done
+
+# the formatter and the look, never the code rules: those run at the commit
+if [ -n "$polished" ]; then
+    while [ "$dir" != "/" ]; do
+        polish="$dir/node_modules/.bin/oxc-polish"
+        [ -x "$polish" ] && { "$polish" "$path" >/dev/null 2>&1; break; }
+        dir=$(dirname "$dir")
+    done
+    exit 0
+fi
 [ -n "$root" ] || exit 0
 
 biome="$root/node_modules/.bin/biome"
