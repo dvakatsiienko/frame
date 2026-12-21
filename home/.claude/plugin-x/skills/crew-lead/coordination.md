@@ -46,11 +46,12 @@ read by the lane's coordinator: clio, and tilde (🪼, FRM-368). tilde reads thi
 - read it at every summon, at every member's done and before every resume
 - the number itself stays out of every message to dima
 - the plan's load is the coordinator plus one side or quick lane; more burns the window too fast
-- 🎑 all-in, on dima's word: the day's last 5h window burns whole, no pace stop, only the 97 % pause; every other window keeps the two lines below
+- 🎑 all-in, on dima's word: the day's last 5h window burns whole, no pace stop, only the 95 % pause; every other window keeps the two lines below
 - ahead of pace by +5: the coordinator's own extra work parks, one line to dima, no ask
 - ahead of pace by +10: the lane parks at a pit stop, one line to dima, no chunk finishes first → clio only: `clio:shift` § the 5h ladder
 - park a member by message, never `claude stop`; the park reason goes into the spec so the next signed chunk can run → [watching.md](watching.md)
 - a decision only dima can make parks that chunk with its reason in the spec, the next signed chunk runs; tell him as info, a round-3 stop included
+- a new window: tilde resumes her own members, main clio everyone else; the waker's line only states the window
 - resume at the next siesta once back on pace, and only after the window read; a resume says it is a context reset, keep working
 - a read-only card (wishkeeper, retro, helper, researcher): where it runs → `x:crew-subagent` § how to spawn
 - the weekly window is dima's to watch; never a self-stop on it

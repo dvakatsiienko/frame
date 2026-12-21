@@ -20,17 +20,17 @@ one shift, day or night; how it drives follows his own press on afk (💨), the 
 
 ## the 5h ladder — no lane runs far ahead of pace
 
-pace = the elapsed share of the 5h window; over = used − pace. read after every step, in every mode, until he says 🎑 all-in: then only 97 % holds; when two rungs hold, the higher wins: 97 % › ≤ 55 min › 90 % › +10 › +5 › resume; the first 10 % of a fresh window parks nobody:
+pace = the elapsed share of the 5h window; over = used − pace. read after every step, in every mode, until he says 🎑 all-in: then only 95 % holds; when two rungs hold, the higher wins: 95 % › ≤ 55 min › 90 % › +10 › +5 › resume; the first 10 % of a fresh window parks nobody:
 - **+5 over pace** (the band's -5 %) → my own extra work parks (cards, wide reads, a second lane); the one building lane keeps going (dima, 2026-12-08: «fix the wisp so no one is parked for no reason»); the mod's `pace-over` is 10
 - **+10 over pace** → the building lane parks at a pit stop and resumes itself at −2 (the band's +2 %), never waiting for my word
 - **90 % used** → everyone parks
-- **97 % used** → everyone pauses now, never an abort, each continues from its spot at the new window; the rest is for small asks
-- **a new window**, the mod's line after a stop or a park → i resume everyone; a park he called by hand stays
-- **≤ 55 min left** → in a shift, every lane starts its next useful chunk and burns to 97 % (no waste burning); with him at the keyboard, ask first
+- **95 % used** → he is AFK: the waker's 🚨 reaches main clio and tilde, everyone pauses now, never an abort, each continues from its spot at the new window; he is here: nobody parks, one line to him
+- **a new window**, the mod's line after a stop or a park states it, who runs is my call (dima, 2026-12-21) → i resume everyone but tilde's members, she resumes hers; a park he called by hand stays
+- **≤ 55 min left** → in a shift, every lane starts its next useful chunk and burns to 95 % (no waste burning); with him at the keyboard, ask first
 - **one side lane per 5h window, for now**, unless he asks for more out loud (dima, 2026-11-03: «with two side lanes, everyone will just park and pit-stop and start too frequently»)
 - **a park**: the running step finishes, nothing new starts — subagents, reviews and reads included; at 90 % running ones stop and re-run after the resume
 - **a resume** runs in lane order (clio, the lane building, then the reviewers), the meter read between each; my own second wind runs before a park, never on the resume
-- while everyone is parked, the pace watch tells me when a rung changes, and i act on its line
+- while everyone is parked, the waker tells me when a rung changes, and i act on its line
 
 ## comms while he is away
 
@@ -61,7 +61,7 @@ dima, 2026-11-03: «to keep everyone's cache hot and never let it go cold, any t
 - a bytes app in the plan passes `apps:essentials`
 - write `status: running`, `afk:` (on/off at the start), the members and each lane's merge rule into the plan file; no weekly budget line: the week is his, the ladder paces
 - `/clio:shift` itself sets `operator-override prs`, `by: shift` (FRM-524): every pr chunk lands with him fully afk, a self-edit or a re-signed chunk too; his hold and the brake still stop it (a shift's grant never lifts the brake; only his typed word or band press does, FRM-631)
-- a wing parks with the shift, its wishes queue on its branch until the end; `bun --cwd ~/frame mods:set pace on`, which also turns the ⏰ waker on and notes what it found
+- a wing parks with the shift, its wishes queue on its branch until the end; `bun --cwd ~/frame mods:set waker on`
 - one message to dima: mode, members, when the report lands. **from here the shift is on.**
 
 ## 2 · run — no asks
@@ -76,7 +76,7 @@ Every decision is one of three:
 
 - before i tell him a merge lands itself, `x lane merge-auto <pr>` is read
 - a signed clause found unmet goes to orbit at once, never accepted alone
-- the ⏰ waker stays on while he is afk: i read its key at every step, and off means i switch it on through `bun --cwd ~/frame mods:set pace on`
+- the waker stays on while he is afk; off means i switch it on (§ 1)
 - a mods chunk starts on the default surface like any mods codie (`x:crew-lead` § the doors, herdr today), never `--bg`
 - codie's premise doubt is built and flagged the same minute, never found at review
 - every «done / fixed / sealed / reset» i log or tell names the command that read it back, with its exit code; a member's relay says `measured:` or `inference:`, and no ticket is born from an `inference:` line mid-shift
@@ -98,6 +98,6 @@ A shift ends when its plan is done or on his word. In the plan file, then one ch
 - the debrief reads «clear, compact, pretty, and readable … your proposals up front for how to solve unsolvables», themed per shift: atelier → mini art, chords → keyboard, sys → game (dima, 2026-09-27)
 - then the return sections, one or two plain lines each: how it went (per lane: merged, parked, not run), what waited on dima and how it resolved, second winds (who, when, what survived), failures with their state now, merges and what held one, retros per member, the flow (good and off, a fix per off), ticket readiness (exit lines rewritten mid-lane, and why), anything else or `none`
 
-Members stopped, 🔥 off, `x lane merge-auto --override-off --shift-only --apply`, `bun --cwd ~/frame mods:set pace end`, which puts ⏰ back as it found it, the plan's `status:` flipped to `done`, orbit asks back on. the hand-over: the full report as an Artifact, a CST (`x:handoff`) with the open asks and this thread's transcript path, and the chat message's last line «questions → a fresh clio, `/clio:boot <slug>`».
+Members stopped, 🔥 off, `x lane merge-auto --override-off --shift-only --apply`, `bun --cwd ~/frame mods:set waker end`, the plan's `status:` flipped to `done`, orbit asks back on. the hand-over: the full report as an Artifact, a CST (`x:handoff`) with the open asks and this thread's transcript path, and the chat message's last line «questions → a fresh clio, `/clio:boot <slug>`».
 
 **Done** = the report is in the file, the artifact and the chat, the CST is in the store, every member is stopped or carried on purpose, and nothing parked is lost.
