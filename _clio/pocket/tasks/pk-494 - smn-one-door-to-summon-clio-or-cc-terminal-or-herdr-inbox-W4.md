@@ -4,9 +4,9 @@ title: 'smn: one door to summon clio or cc, terminal or herdr (inbox W4)'
 status: open
 assignee: []
 created_date: '2026-12-13T11:39:07Z'
-updated_date: '2026-12-19T16:19:54Z'
+updated_date: '2026-12-21T05:10:10Z'
 field_updated_at:
-  content: '2026-12-19T16:19:54.286Z'
+  content: '2026-12-21T05:10:10.193Z'
 labels:
   - s
 dependencies: []
@@ -81,4 +81,6 @@ kept: 2026-12-17 — the x smn one door, after itrout and the cc mods by his 15 
 PK-494:W14 (2026-12-17 12:05, dima): ❓ is it worth wiring herdr's «start clio» button to my smn, to avoid breeding doors for the same operation, so that a change to how you run lands in one place? or better to keep them separate here?
 
 kept: 2026-12-19 — W14, herdr's start button through smn, waits for the cli chunk after the cc mods
+
+kept: 2026-12-21 — waits for the cli chunk after the cc mods
 <!-- SECTION:NOTES:END -->

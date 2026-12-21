@@ -4,9 +4,9 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: open
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-19T16:19:54Z'
+updated_date: '2026-12-21T05:10:09Z'
 field_updated_at:
-  content: '2026-12-19T16:19:54.088Z'
+  content: '2026-12-21T05:10:09.988Z'
 labels:
   - s
 dependencies: []
@@ -729,4 +729,6 @@ kept: 2026-12-14 — his topic for the full boot after the Monday reset; the wee
 kept: 2026-12-17 — his cv topic, waits for the lanes he named first (herdr, mods, cli, home)
 
 kept: 2026-12-19 — his cv topic, after the lanes he named first
+
+kept: 2026-12-21 — his cv topic, after the lanes he named first
 <!-- SECTION:NOTES:END -->

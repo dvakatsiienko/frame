@@ -6,13 +6,15 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-09T16:26:09Z'
-updated_date: '2026-12-19T11:40:24Z'
+updated_date: '2026-12-21T05:10:09Z'
+field_updated_at:
+  content: '2026-12-21T05:10:09.793Z'
 labels:
   - m
 dependencies: []
-priority: now
+priority: next
 type: task
-ordinal: 3100
+ordinal: 23000
 ---
 
 ## Description
@@ -160,4 +162,6 @@ PK-483:W94 (2026-12-17 17:32, dima): maybe there are alternatives to Codeberg: I
 PK-483:W95 (2026-12-17 17:32, dima): the turbo optimizations proposed elsewhere fold into the lane scope; it is a home folder story or milestone, right? ❓
 
 PK-483:W96 (2026-12-19 13:37, dima): Yes, fold the repo launcher (mwt) into the home folder plan instead of running a separate trial; nothing gets built now.
+
+kept: 2026-12-21 — the home folder comes after the cli, by his 19 Dec order; moved to next
 <!-- SECTION:NOTES:END -->
