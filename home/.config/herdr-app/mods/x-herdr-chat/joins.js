@@ -178,9 +178,10 @@ export function dropJoin(file, id) {
         .join('\n');
 }
 
-// x-mod-stash hands joins into a turn as one model-only context line (slipstream.ts `slipstreamNotes`)
+// x-mod-stash hands joins into a turn as one model-only context line (slipstream.ts `slipstreamNotes`), headed 🍕; a
+// transcript from before FRM-758 heads it 💨
 const JOINED_HEAD =
-    /^💨 dima wrote (?:this|these \d+, in order,) in herdr while you worked; it joins this turn as his own words:\n/;
+    /^(?:🍕|💨) dima wrote (?:this|these \d+, in order,) in herdr while you worked; it joins this turn as his own words:\n/;
 
 /**
  * the joins a transcript record carries, in order: the chat draws each as his own message

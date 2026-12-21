@@ -69,12 +69,27 @@ describe('transcriptDelta', () => {
         );
     });
 
-    test('keeps a line dima typed in herdr mid-turn, slipstreamed as hook context', () => {
-        const row = readLines(
-            join(import.meta.dirname, 'fixtures/herdr-typed-line.jsonl'),
-        );
-        expect(transcriptDelta(row, 0).dimaText).toContain('do yourself now');
-    });
+    test.each([
+        ['💨', 'this'],
+        ['🍕', 'this'],
+        ['🍕', 'these 2, in order,'],
+    ])(
+        'keeps a line dima typed in herdr mid-turn, headed «%s dima wrote %s»',
+        (head, count) => {
+            const row = readLines(
+                join(import.meta.dirname, 'fixtures/herdr-typed-line.jsonl'),
+            ).map((line) =>
+                line.replace(
+                    '💨 dima wrote this',
+                    `${head} dima wrote ${count}`,
+                ),
+            );
+            expect(row.join('')).toContain(`${head} dima wrote ${count}`);
+            expect(transcriptDelta(row, 0).dimaText).toContain(
+                'do yourself now',
+            );
+        },
+    );
 
     test('leaves out a peer message queued mid-turn', () => {
         const queued = [

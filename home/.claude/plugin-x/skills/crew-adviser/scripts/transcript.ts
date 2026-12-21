@@ -231,11 +231,14 @@ function dimaTextOf(entry: TranscriptEntry) {
     return withoutHarness(textOf(entry.message?.content));
 }
 
-// his orbit ticks, and the lines he typed in herdr mid-turn, which the stash slipstreams as hook context (a 💨 line)
+// his orbit ticks, and the lines he typed in herdr mid-turn, which the stash slipstreams as hook context (a 🍕 line,
+// 💨 before FRM-758)
 function isDimaContext(line: string) {
     return (
         line.startsWith('orbit: dima marked') ||
-        line.startsWith('💨 dima wrote this in herdr')
+        /^(?:🍕|💨) dima wrote (?:this|these \d+, in order,) in herdr/u.test(
+            line,
+        )
     );
 }
 

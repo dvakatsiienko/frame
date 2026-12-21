@@ -189,11 +189,12 @@ describe('a join the thread took shows in the chat as his own message, read off 
         },
         type: 'attachment',
     });
-    test('one join, its lines kept', () => {
+    // 💨 headed the line before FRM-758: a transcript keeps it for good
+    test.each(['🍕', '💨'])('one join headed %s, its lines kept', (head) => {
         expect(
             joinedTexts(
                 entry([
-                    '💨 dima wrote this in herdr while you worked; it joins this turn as his own words:\n«buttn run away fyi:\n/Users/dima/shot.png»',
+                    `${head} dima wrote this in herdr while you worked; it joins this turn as his own words:\n«buttn run away fyi:\n/Users/dima/shot.png»`,
                 ]),
             ),
         ).toEqual(['buttn run away fyi:\n/Users/dima/shot.png']);
@@ -202,7 +203,7 @@ describe('a join the thread took shows in the chat as his own message, read off 
         expect(
             joinedTexts(
                 entry([
-                    '💨 dima wrote these 2, in order, in herdr while you worked; it joins this turn as his own words:\n«say the word alpha»\n«then say the word beta»',
+                    '🍕 dima wrote these 2, in order, in herdr while you worked; it joins this turn as his own words:\n«say the word alpha»\n«then say the word beta»',
                 ]),
             ),
         ).toEqual(['say the word alpha', 'then say the word beta']);
