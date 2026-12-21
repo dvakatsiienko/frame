@@ -11,9 +11,9 @@ labels: ["xs", "s", "m"]
 # question = something dima asked, answered in place
 types: ["task", "research", "grill", "test-drive", "idea", "wish", "question"]
 priorities: ["now", "next", "later"]
-date_format: yyyy-mm-dd
+date_format: dd/mm/yyyy
 max_column_width: 20
-default_editor: "nvim"
+default_editor: 'nvim'
 auto_open_browser: false
 default_port: 6420
 remote_operations: false
@@ -26,3 +26,4 @@ task_prefix: "pk"
 backlog_directory: "pocket"
 # a red pocket-check after any status move raises a notification (backlog swallows the hook's stdout, probed 2026-10-10)
 onStatusChange: 'node /Users/dima/frame/_clio/script/pocket-check.ts > /dev/null || osascript -e "display notification \"$TASK_ID moved to $NEW_STATUS — run pocket-check\" with title \"🔴 pocket\""'
+hide_empty_columns: true

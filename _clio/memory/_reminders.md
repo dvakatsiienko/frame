@@ -24,10 +24,11 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 ⏰ 🦉 crow on tilde, with dima: wire her wakes to tilde's thread? his o6: «tilde is a very important point in the flows, so crow should watch it» — set 2026-12-15 · due: 2026-12-22
 
 
-⏰ 🦉👁️ [claude-code#100193](https://github.com/anthropics/claude-code/issues/100193) is stale: comment before the bot closes it — set 2026-12-21 · due: 2026-12-27
 
 ⏰ 🦉🔬 sign and place the probe of our mods from bytes (FRM-761) — set 2026-12-21 · due: 2026-12-24
 
 ⏰ review the move to Bun with dima: numbers, any trouble (PK-502:W50) — set 2026-12-21 · due: 2027-01-02
 
 ⏰ more autonomy for the fleet: pick the talk up again (FRM-644:W1268) — set 2026-12-21 · due: 2027-01-04
+
+⏰ ask dima whether the wings go for good: none was needed since tilde took the lanes (PK-349:W3101) — set 2026-12-21 · due: 2027-01-04
