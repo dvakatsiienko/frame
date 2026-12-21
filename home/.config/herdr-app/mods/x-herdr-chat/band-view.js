@@ -50,12 +50,7 @@ import {
     weekOf,
     windNoticeOf,
 } from './band.js';
-import {
-    PRESS_DIR,
-    PRESS_FILE,
-    pressLine,
-    withBandPress,
-} from './band-press.js';
+import { PRESS_DIR, PRESS_FILE, pressLine } from './band-press.js';
 import { settingsOverlay } from './chat-asks.js';
 import { deckNode, toggleDeck } from './deck-block.js';
 import { fiveHourOf } from './five-hour.js';
@@ -95,8 +90,9 @@ export function createBand({
     column,
     isReduced,
 }) {
-    /** the step line's width as last drawn, the shimmer's way across it */
-    let lineWidth = 0;
+    /** the step line's words as last drawn, the shimmer's way across them */
+    let wordsWidth = 0;
+
     /** how full the week gets before its number turns red: his settings row, its default until read */
     let weekWarn = 80;
     /** his «meters» row: the three stacked, or side by side in one row */
@@ -111,6 +107,27 @@ export function createBand({
     let letterAt = null;
     /** the fleet's afk and waker, as the stash wrote them @type {import('./band.js').FleetState | null} */
     let fleet = null;
+
+    /** as wide as its words, so the shimmer never crosses the empty rest of the row
+     * @param {string} line @param {any} t */
+    const workingWords = (line, t) =>
+        div()
+            .id('chat-bar-words')
+            .relative()
+            .min_w(0)
+            .truncate()
+            .on_size_change((size, cx) => {
+                // herdr's sizes are window px, the line's own are not
+                const drawn = size.width / (Number(settings().zoom) || 1);
+                if (Math.abs(drawn - wordsWidth) < 1) return;
+                wordsWidth = drawn;
+                cx.notify();
+            })
+            .child(line)
+            .when(wordsWidth > 0 && !isReduced(), (el) =>
+                el.child(stepShimmer(wordsWidth, t.band_ground ?? t.raised)),
+            );
+
     /** the band press file, which the deck's presses reach too @type {string | null} */
     let pressText = null;
     /** this band's own presses, until the state reads them @type {import('./band.js').Pending} */
@@ -555,21 +572,13 @@ export function createBand({
                         .flex_1()
                         .min_w(0)
                         .truncate()
-                        .on_size_change((size, cx) => {
-                            // herdr's sizes are window px, the line's own are not
-                            const drawn =
-                                size.width / (Number(settings().zoom) || 1);
-                            if (Math.abs(drawn - lineWidth) < 1) return;
-                            lineWidth = drawn;
-                            cx.notify();
-                        })
                         .text_size(13)
                         .text_color(t.foreground)
                         .tooltip(line.replaceAll('**', ''))
                         // a wait is markdown, its fleet names bold (FRM-618:W41)
                         .child(
                             isWorking
-                                ? line
+                                ? h_flex().child(workingWords(line, t))
                                 : div()
                                       .h(18)
                                       .overflow_hidden()
@@ -581,16 +590,6 @@ export function createBand({
                                               .font_family(sans())
                                               .text_color(t.muted),
                                       ),
-                        )
-                        .when(
-                            isWorking && lineWidth > 0 && !isReduced(),
-                            (el) =>
-                                el.child(
-                                    stepShimmer(
-                                        lineWidth,
-                                        t.band_ground ?? t.raised,
-                                    ),
-                                ),
                         ),
                 )
                 .when(clock !== null, (el) =>

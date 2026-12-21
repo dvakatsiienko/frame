@@ -17,7 +17,7 @@ const whole = () =>
         .close()
         .build();
 
-/** @param {number} width the line's, px @param {string} ground the ledge's colour, `#rrggbb` */
+/** @param {number} width the words', px @param {string} ground the ledge's colour, `#rrggbb` */
 export function stepShimmer(width, ground) {
     const clear = /** @type {import('gpui-kit').Color} */ (`${ground}00`);
     const veil = /** @type {import('gpui-kit').Color} */ (`${ground}b8`);

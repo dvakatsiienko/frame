@@ -36,7 +36,7 @@ const WORKING = {
 };
 const IDLE = { ...WORKING, clock: null, hasStop: false, isWorking: false };
 
-/** the ledge, drawn once so its line has a width, then again */
+/** the ledge, drawn once so its words have a width, then again */
 function ledge(now: typeof WORKING | typeof IDLE, isReduced = false) {
     const band = createBand({
         column: () => 800,
@@ -46,10 +46,11 @@ function ledge(now: typeof WORKING | typeof IDLE, isReduced = false) {
         turnStart: () => null,
     });
     const draw = () => band.bar(now as never, [], theme);
-    byId(draw(), 'chat-bar-line').handler('on_size_change')?.(
-        { height: 20, width: 900 },
-        cx,
-    );
+    if (now.isWorking)
+        byId(draw(), 'chat-bar-words').handler('on_size_change')?.(
+            { height: 20, width: 900 },
+            cx,
+        );
     const row = draw();
     const ids = (d: ReturnType<typeof byId>): (string | null)[] => [
         d.id,
@@ -63,7 +64,7 @@ beforeEach(() => {
 });
 
 describe('the step line', () => {
-    test('shimmers across its own width while the thread works', () => {
+    test('shimmers across its words alone while the thread works', () => {
         const { row } = ledge(WORKING);
         expect(byId(row, 'chat-bar-shimmer').calls).toContainEqual([
             'loop',
