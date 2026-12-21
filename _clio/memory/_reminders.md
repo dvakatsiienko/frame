@@ -1,7 +1,7 @@
 # reminders — dima's standing hooks
 
 Store contract: the `clio:remind` skill. Both tiers die only when Dima drops them; a 🦉 one of mine dies once its day passed and its check ran.
-⏰ 🦉 `nurture-crew-comms` (the week's messages and wakes, graded), run 5 measures FRM-727's round 2 a week after its land, closes it on green, then this drops (dima's o2 tick, 2026-12-08); born from his o78 and his o58 «ok but do not forget!» — due: 2026-12-24
+⏰ 🦉 `nurture-crew-comms` run 5: measure FRM-727's round 2, close it on green, then this drops (his o2; o58 «ok but do not forget!») — due: 2026-12-24
 
 ## legend
 
@@ -12,14 +12,20 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
   - 📜 keeping a doc alive
   - 🔬 a probe to run
 
-⏰ 🦉👁️ [herdr-app#942](https://github.com/herdrdev/herdr-app/issues/942) (a handler in a list row) ships → the per-message wrapper of FRM-699 is removed, `message-body.js` deleted, the native handler in; proposed to dima as a small herdr chunk (the x-changedetector watch fires) — set 2026-11-24 · due: 2027-01-16
-⏰ 🦉 n8n stays on the npm 2.x line, which gets only security fixes since 3.x ships as a Docker image alone (dima o11, 2 Dec): re-read its support window and whether a move now pays — due: 2027-01-02
+⏰ 🦉👁️ [herdr-app#942](https://github.com/herdrdev/herdr-app/issues/942) ships → propose a chunk: FRM-699's wrapper `message-body.js` out, the native handler in — set 2026-11-24 · due: 2027-01-16
+⏰ 🦉 n8n on npm 2.x gets security fixes alone, 3.x is Docker only (his o11): does a move pay — due: 2027-01-02
 
 ⏰ 🧾 fop tax quarter: on the 26th of jan, apr, jul and oct, file the declaration in taxer by the 9th of the next month (a zero one with no income), then pay єп 5 % + вз 1 % within 10 days ([taxer events](https://taxer.ua/ru/my/events/current)); the timed ping is the global cloud scheduled task «🧾 tax ping» ([trig_017RFigMkKnNWsETd9of7UCJ](https://claude.ai/code/routines/trig_017RFigMkKnNWsETd9of7UCJ)), a push notification — set 2026-12-13 · due: 2027-01-26
 
-⏰ 🦉👁️ measure the three programs moved to Bun 1.5, tell him the numbers (PK-502's last note) — due: 2026-12-22
+⏰ 🦉👁️ measure the 3 programs moved to Bun 1.5, tell him (PK-502) — due: 2026-12-22
 
 ⏰ rerun the `refresh-lint-format` recipe: is `bun lint` worth it a month after its release? — set 2026-12-21 · due: 2027-01-20
 
-⏰ 🦉 crow on tilde: with dima, reconsider wiring crow's wakes to tilde's thread, read against tilde's first week; his o6 steer: «tilde is a very important point in the flows, so crow should watch it» — set 2026-12-15 · due: 2026-12-22
+⏰ 🦉 crow on tilde, with dima: wire her wakes to tilde's thread? his o6: «tilde is a very important point in the flows, so crow should watch it» — set 2026-12-15 · due: 2026-12-22
 
+
+⏰ 🦉👁️ [claude-code#100193](https://github.com/anthropics/claude-code/issues/100193) is stale: comment before the bot closes it — set 2026-12-21 · due: 2026-12-27
+
+⏰ 🦉🔬 sign and place the probe of our mods from bytes (FRM-761) — set 2026-12-21 · due: 2026-12-24
+
+⏰ review the move to Bun with dima: numbers, any trouble (PK-502:W50) — set 2026-12-21 · due: 2027-01-02
