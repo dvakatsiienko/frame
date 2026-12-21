@@ -23,8 +23,7 @@ Part of the `x:crew-codie` contract, binding in full; read at step 0 and again a
   their tdd step skipped. they are user-only: read each `SKILL.md`
   (`~/.claude/plugins/cache/mattpocock/mattpocock-skills/<version>/skills/engineering/`) and follow it.
 - **a bug ticket starts with `mattpocock-skills:diagnosing-bugs`** (reproduce, a tight signal, hypotheses,
-  red then green, `mattpocock-skills:tdd`) before any edit. a complete brief mutes the skill router, so
-  these load by this line.
+  red then green, `mattpocock-skills:tdd`) before any edit. these load by this line.
 - **a library the job leans on is built from its docs**, scoped to the part you build: its feature list,
   examples and recipes. the report names the features you used and one you skipped on purpose. the door is
   `ctx7` (`rules/fleet-tooling.md`).

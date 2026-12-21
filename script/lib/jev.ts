@@ -19,7 +19,7 @@ const usdPerMtok = { 'jev-1.13.0': 0.042 } as const satisfies Record<
     string,
     number
 >;
-export const usdPerToken = usdPerMtok[model] / 1_000_000;
+const usdPerToken = usdPerMtok[model] / 1_000_000;
 export const CAP_USD = 4;
 const CYCLE_DAY = 18;
 // one line per paid call: `ts · input tokens · usd`; JEV_SPEND_LOG points tests and probes elsewhere

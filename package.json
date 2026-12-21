@@ -54,8 +54,6 @@
         "hotkeys:scan": "bun ./hotkeys/scan.ts",
         "hotkeys:stamp": "bun ./hotkeys/stamp.ts",
         "hotkeys:top": "bun ./hotkeys/top.ts",
-        "jev:route": "./script/op-run.sh bun ./script/skill-route.ts",
-        "jev:router": "bun ./script/jev-router.ts",
         "jev:report": "./script/op-run.sh bun ./script/jev-report.ts",
         "jev:test": "./script/op-run.sh bun ./script/jev-test.ts",
         "jev:vet": "bun ./script/jev-vet.ts",

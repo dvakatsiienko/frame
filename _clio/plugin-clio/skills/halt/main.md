@@ -90,7 +90,6 @@ pair into the CST META. the next boot reads it and acts on it, never printed, an
 absent, never invented.
 
 ## phase 3b — vet verdicts + the trial board
-**the jev router, only while it is on** (`bun jev:router status`): its day's loads (`shelf/jev/route.log` vs the flawlog's «skill not loaded» lines) get one `bun jev:vet ok|miss skill-router <why>`; a miss rewords its criterion in `script/lib/jev-questions.ts` the same halt, `RUNS=3`; then `bun jev:report` — a p95 over 2 s or a rising avg is a finding, since every prompt waits on it.
 **then the trial board — everything on trial, not only jev** (dima, 2026-09-25, «let's try»): one
 line per item — name · state (vetting n/14, open, due) · days left · today's evidence — built from
 two sources, each read, never recalled: `shelf/jev/vet.json` (the flows, after today's verdicts) and

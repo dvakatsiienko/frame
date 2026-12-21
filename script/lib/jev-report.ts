@@ -5,7 +5,7 @@
  */
 
 /* Core */
-import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { Registry, Verdict } from './jev-vet.ts';
@@ -13,74 +13,10 @@ import type { Registry, Verdict } from './jev-vet.ts';
 import { VET_DIR, cleanDays } from './jev-vet.ts';
 
 const RUNS_LOG = join(VET_DIR, 'runs.log');
-const ROUTE_LOG = join(VET_DIR, 'route.log');
-/** the router's kill switch: the file exists → `skill-route.sh` exits before any jev call */
-export const ROUTER_OFF = join(VET_DIR, 'router.off');
-export const isRouterOff = (path = ROUTER_OFF) => existsSync(path);
 // a pick inside the band is a near-miss: neither confident nor rejected (verdictBand's numbers)
 const BAND = { high: 0.7, low: 0.3 } as const;
 
-/** every jev caller appends one line per run: `ts · flow · items · tokens · picks` */
-export const runsLog = (
-    flow: string,
-    items: number,
-    tokens: number,
-    picks: Pick[],
-) =>
-    appendFileSync(
-        RUNS_LOG,
-        `${new Date().toISOString()}\t${flow}\t${items}\t${tokens}\t${picks.map((p) => `${p.name}:${p.conf.toFixed(2)}`).join(',') || '-'}\n`,
-    );
-
 const dayOf = (line: string) => line.slice(0, 10);
-
-/**
- * route.log: `ts · top pick+conf · loads · prompt[ · ms]` — the trailing ms column arrived
- * 2026-09-22, older lines have four columns and no latency
- */
-export const routeParse = (text: string, today?: string): RouteRow[] =>
-    text
-        .split('\n')
-        .filter((l) => l && (!today || dayOf(l) === today))
-        .map((l) => {
-            const [ts = '', top = '', loads = '-', prompt = '', ms] =
-                l.split('\t');
-            const at = top.lastIndexOf(' ');
-            return {
-                conf: Number(top.slice(at + 1)),
-                loads: loads === '-' ? [] : loads.split(','),
-                ms: ms === undefined ? undefined : Number(ms),
-                prompt,
-                top: top.slice(0, at),
-                ts,
-            };
-        });
-
-export const routeRead = (today?: string, path = ROUTE_LOG) =>
-    routeParse(existsSync(path) ? readFileSync(path, 'utf8') : '', today);
-
-export const latencyStats = (rows: RouteRow[]): Latency | undefined => {
-    const ms = rows
-        .flatMap((r) => (r.ms === undefined ? [] : [r.ms]))
-        .sort((a, b) => a - b);
-    if (!ms.length) return undefined;
-    return {
-        avg: Math.round(ms.reduce((n, x) => n + x, 0) / ms.length),
-        p95: ms[Math.min(ms.length - 1, Math.ceil(ms.length * 0.95) - 1)] ?? 0,
-        runs: ms.length,
-    };
-};
-
-export const routerHealth = (isOff: boolean, stats: Latency | undefined) =>
-    isOff
-        ? 'router: OFF'
-        : stats
-          ? `router: on · avg ${stats.avg} ms · p95 ${stats.p95} ms (today)`
-          : 'router: on · no runs today';
-
-/** the last n prompts whose top pick sat in the band — the probes worth replaying */
-export const nearMisses = (rows: RouteRow[], n: number) =>
-    rows.filter((r) => r.conf >= BAND.low && r.conf < BAND.high).slice(-n);
 
 export const runsRead = (today: string, path = RUNS_LOG): Run[] =>
     (existsSync(path) ? readFileSync(path, 'utf8') : '')
@@ -106,31 +42,20 @@ export const runsRead = (today: string, path = RUNS_LOG): Run[] =>
             };
         });
 
-/**
- * a flow's verdict log: `ts · verdict · note · prompt` — the prompt column arrived 2026-09-22,
- * so every line written before it has three columns and none
- */
+/** a flow's verdict log: `ts · verdict · note` */
 export const verdictParse = (text: string): VerdictLine[] =>
     text
         .split('\n')
         .filter(Boolean)
         .map((l) => {
-            const [ts = '', verdict = 'ok', note = '-', prompt] = l.split('\t');
-            return { note, prompt, ts, verdict: verdict as Verdict };
+            const [ts = '', verdict = 'ok', note = '-'] = l.split('\t');
+            return { note, ts, verdict: verdict as Verdict };
         });
 
 export const verdictsOf = (flow: string, dir = VET_DIR) => {
     const path = join(dir, `${flow}.log`);
     return verdictParse(existsSync(path) ? readFileSync(path, 'utf8') : '');
 };
-
-/** the last n prompts a miss recorded — what `jev:route --misses` replays */
-export const missPrompts = (rows: readonly VerdictLine[], n: number) =>
-    rows
-        .flatMap((row) =>
-            row.verdict === 'miss' && row.prompt ? [row.prompt] : [],
-        )
-        .slice(-n);
 
 export const verdictsRead = (
     registry: Registry,
@@ -159,7 +84,6 @@ export const reportLines = (
         api: true,
         fixture: true,
         key: true,
-        router: 'router: on · no runs today',
     },
 ) => {
     const lines: string[] = [];
@@ -232,7 +156,7 @@ export const reportLines = (
         ? `${health.budget} (api not probed)`
         : `api ${ok(health.api)}, key ${ok(health.key)}, fixture probe ${ok(health.fixture)}`;
     lines.push(
-        `🚦 **health** — ${probe}, verdicts missing: ${missing.join(', ') || 'none'}, ${health.router}`,
+        `🚦 **health** — ${probe}, verdicts missing: ${missing.join(', ') || 'none'}`,
     );
     return lines;
 };
@@ -250,22 +174,11 @@ export type VerdictLine = {
     ts: string;
     verdict: Verdict;
     note: string;
-    prompt: string | undefined;
 };
 export type Health = {
     api: boolean;
     key: boolean;
     fixture: boolean;
-    router: string;
     /** the spend gate refused the probe: the api went unasked, which is not a failure */
     budget?: string;
 };
-export type RouteRow = {
-    ts: string;
-    top: string;
-    conf: number;
-    loads: string[];
-    prompt: string;
-    ms: number | undefined;
-};
-export type Latency = { avg: number; p95: number; runs: number };

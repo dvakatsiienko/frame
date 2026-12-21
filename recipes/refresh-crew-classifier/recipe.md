@@ -51,10 +51,10 @@ keeps the classifier thread true: the engine (jev today, unless a better one win
 ### analysis
 
 1. the vet: `bun run jev:vet` streaks and every miss since the last run (`shelf/jev/<flow>.log`) — a miss pattern is a rubric to reword
-2. the router: `bun run jev:report` health (avg, p95 against the hook's 8 s timeout), `bun run jev:route --from-log` near-misses, fixture coverage (every skill with ≥ 1 positive, the held-out split)
+2. `bun run jev:report` health, fixture coverage (every lane with ≥ 1 positive, the held-out split)
 3. the rubrics: `script/lib/jev-questions.ts` — every flow against the guide's rules; a rule the code breaks is a finding
 4. the guide: is every rule in it still true on our numbers?
-5. **a living eval set** — each run hand-labels ~10 fresh prompts from `route.log` (and the inputs of every other flow) and adds every real miss as a fixture, so the fixtures follow how dima talks instead of freezing
+5. **a living eval set** — each run hand-labels ~10 fresh inputs of every flow and adds every real miss as a fixture, so the fixtures follow how dima talks instead of freezing
 6. **a cheap baseline, every run** — the same fixtures through a small model with a schema (haiku) beside jev: «is jev still worth it» gets a number each run
 7. **the flow inventory** — every jev flow in the fleet on one list: owner, vet state, last tuned, weekly cost; a flow nobody reads or tunes is cut
 8. **the budget gate** — what stops a replay or a bulk run from overspending again (the 10-05 freeze: $4.43 in a day on a $5 monthly credit), which flows are fail-soft when the engine is down or out of credit, and which engine each flow could fall back to
@@ -63,7 +63,7 @@ keeps the classifier thread true: the engine (jev today, unless a better one win
 
 ## artifacts
 
-- `docs/knowledge/jev.md`: the rules codie loads when touching jev, the router, the vet policy, the sharpening loop; the rules move to a `guide-classification` skill once it exists
+- `docs/knowledge/jev.md`: the rules codie loads when touching jev, the vet policy, the sharpening loop; the rules move to a `guide-classification` skill once it exists
 - `script/lib/jev-questions.ts` — every rubric, model pinned
 
 ## findings

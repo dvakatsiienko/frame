@@ -11,15 +11,7 @@ import { join } from 'node:path';
 /* Instruments */
 import { JevBudgetError, judge } from './lib/jev.ts';
 import { inboxQuestions } from './lib/jev-questions.ts';
-import {
-    isRouterOff,
-    latencyStats,
-    reportLines,
-    routeRead,
-    routerHealth,
-    runsRead,
-    verdictsRead,
-} from './lib/jev-report.ts';
+import { reportLines, runsRead, verdictsRead } from './lib/jev-report.ts';
 import { VET_DIR, registryRead } from './lib/jev-vet.ts';
 
 const today = new Date().toISOString().slice(0, 10);
@@ -72,17 +64,16 @@ const probe = async () => {
     }
 };
 
-const router = routerHealth(isRouterOff(), latencyStats(routeRead(today)));
-const health = { ...(await probe()), router };
+const health = await probe();
 if (process.argv.includes('--health')) {
     // a spent budget is a known state until the 18th, not a broken api
     const isOk =
         Boolean(health.budget) || (health.api && health.key && health.fixture);
     console.log(
         health.budget
-            ? `${health.budget} (api not probed), ${router}`
+            ? `${health.budget} (api not probed)`
             : isOk
-              ? `api ok, key ok, fixture probe ok, ${router}`
+              ? 'api ok, key ok, fixture probe ok'
               : health.why,
     );
     process.exit(isOk ? 0 : 1);
