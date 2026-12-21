@@ -327,11 +327,36 @@ const unqueued = (
     }),
     queue: o.queue?.filter((q) => !isOut(q.n)),
 });
+// Claude Code keeps a record as a prompt enters its queue, and one as it leaves for the running turn or his prompt box,
+// each with its words alone (probed 21 Dec, cc 2.1.353); one that leaves to start a turn has none
+export function queueMoved(o: StashOrbit, text: string): StashOrbit {
+    const said = o.queue?.filter((q) => q.text.trim() === text.trim()) ?? [];
+    const moved = said.find((q) => !q.at) ?? said.find((q) => q.at === 'in');
+    if (!moved) return o;
+    return {
+        ...o,
+        queue: o.queue?.map((q) =>
+            q.n === moved.n ? { ...q, at: q.at ? 'out' : 'in' } : q,
+        ),
+    };
+}
+// a prompt of his that left the queue and landed in no turn before his next one: he took it back, so his next carries its marks
+export function takenBack(o: StashOrbit): StashOrbit {
+    const out = new Set(o.queue?.flatMap((q) => (q.at === 'out' ? [q.n] : [])));
+    return out.size ? unqueued(o, (n) => out.has(n)) : o;
+}
 // a queued prompt reached a turn, the first with those words: its marks lock to it, the others ride on, and a mark he
-// pressed anew since stays his next answer. with no words the queue is empty, he took the rest back: every mark is fresh
-export function rideOver(o: StashOrbit, landed?: string): StashOrbit {
-    if (landed === undefined) return unqueued(o, () => true);
-    const n = o.queue?.find((q) => isSaidIn(landed, q.text))?.n;
+// pressed anew since stays his next answer. of two that say the same, one that went into the running turn has left the
+// queue, one that starts a turn has not
+export function rideOver(
+    o: StashOrbit,
+    landed: string,
+    door: 'delivery' | 'prompt',
+): StashOrbit {
+    const said = o.queue?.filter((q) => isSaidIn(landed, q.text)) ?? [];
+    const n = (
+        said.find((q) => (q.at === 'out') === (door === 'delivery')) ?? said[0]
+    )?.n;
     if (n === undefined) return o;
     const read = o.asks.filter(
         (a) =>
@@ -340,6 +365,8 @@ export function rideOver(o: StashOrbit, landed?: string): StashOrbit {
     );
     return unqueued(lockJoined(o, read), (x) => x === n);
 }
+// the queue is empty, he took the rest back: every mark is fresh
+export const queueEmptied = (o: StashOrbit) => unqueued(o, () => true);
 // the prompt queued last never went in: a hook below dropped it
 export const rideGivenBack = (o: StashOrbit, text: string): StashOrbit => {
     const n = o.queue?.findLast((q) => q.text === text)?.n;

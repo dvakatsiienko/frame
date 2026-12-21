@@ -355,8 +355,9 @@ export type StashOrbit = {
     next: number;
     turns: number;
     plan?: StashPlan;
-    // his prompts queued behind the running turn, in order, by number
-    queue?: { n: number; text: string }[];
+    // his prompts queued behind the running turn, in order, by number; `at` as Claude Code's queue records tell it: in the
+    // queue, or out of it, on its way into the turn or back in his prompt box
+    queue?: { n: number; text: string; at?: 'in' | 'out' }[];
 };
 
 // the session's phases: its next moves, the turn count they were set at, and what dima did to them on the board — a

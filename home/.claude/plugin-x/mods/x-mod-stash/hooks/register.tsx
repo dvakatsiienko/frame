@@ -17,7 +17,7 @@ import {
     seatDefaults,
 } from './keep-warm.ts';
 import { turnEnded } from './orbit.ts';
-import { landRiding } from './orbit-presses.ts';
+import { landRiding, noteQueueMove } from './orbit-presses.ts';
 import {
     EMPTY_ORBIT,
     currentOrbit,
@@ -154,7 +154,7 @@ export const register: Register = (on) => {
         const r = await next(e);
         if (!e.agentId) {
             await noteDelivery($, e.origin.kind).catch(() => undefined);
-            await landTyped($, e);
+            await landTyped($, e, 'delivery');
         }
         return r;
     });
@@ -163,7 +163,13 @@ export const register: Register = (on) => {
     // names the last alone (probed 21 Dec, cc 2.1.353)
     on('session.append', { door: 'prompt' }, async ($, e, next) => {
         const r = await next(e);
-        if (!e.agentId) await landTyped($, e);
+        if (!e.agentId) await landTyped($, e, 'prompt');
+        return r;
+    });
+    on('session.append', { door: 'queue' }, async ($, e, next) => {
+        const r = await next(e);
+        if (!e.agentId)
+            await noteQueueMove($, wordsOf(e)).catch(() => undefined);
         return r;
     });
 
@@ -325,14 +331,14 @@ export const register: Register = (on) => {
 // a prompt of his reached a turn: the marks it carries lock to it
 async function landTyped(
     $: EngineInterface,
-    e: {
-        message: { content: readonly { type: string; text?: unknown }[] };
-        origin: { kind: string };
-    },
+    e: Row & { origin: { kind: string } },
+    door: 'delivery' | 'prompt',
 ) {
     if (starterOf(e.origin.kind, false) !== 'typed') return;
-    const words = e.message.content
-        .map((b) => (b.type === 'text' ? b.text : ''))
-        .join('\n');
-    await landRiding($, words).catch(() => undefined);
+    await landRiding($, wordsOf(e), door).catch(() => undefined);
 }
+type Row = {
+    message: { content: readonly { type: string; text?: unknown }[] };
+};
+const wordsOf = (e: Row) =>
+    e.message.content.map((b) => (b.type === 'text' ? b.text : '')).join('\n');

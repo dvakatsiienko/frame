@@ -20,9 +20,12 @@ import {
     lockJoined,
     marksGivenBack,
     planTaken,
+    queueEmptied,
+    queueMoved,
     ridden,
     rideGivenBack,
     rideOver,
+    takenBack,
 } from './orbit.ts';
 import { isShown, isStranded, strandedLine } from './orbit-ask-kind.ts';
 import {
@@ -131,7 +134,7 @@ export function takeMarks(
 // his marks go with a prompt of his queued behind the running turn: its context is told wherever it lands
 export function rideMarks($: EngineInterface, text: string) {
     return inMarking(async () => {
-        const o = await currentOrbit($);
+        const o = takenBack(await currentOrbit($));
         const asks = o.asks.filter(isRideable);
         await saveOrbit($, ridden(o, asks, text));
         await noteTicks($, asks.map(tickOf));
@@ -142,14 +145,30 @@ export function rideMarks($: EngineInterface, text: string) {
         return asks;
     });
 }
-// the prompt a turn got, by its words; none: the queue is empty. answers whether any mark moved
-export function landRiding($: EngineInterface, landed?: string) {
-    return inMarking(async () => {
+async function withQueue(
+    $: EngineInterface,
+    change: (o: StashOrbit) => StashOrbit,
+) {
+    await inMarking(async () => {
         const o = await currentOrbit($);
-        if (!o.queue?.length) return false;
-        await saveOrbit($, rideOver(o, landed));
-        return true;
+        if (!o.queue?.length) return;
+        const next = change(o);
+        if (next !== o) await saveOrbit($, next);
     });
+}
+// a queued prompt of his reached a turn, by its words
+export function landRiding(
+    $: EngineInterface,
+    landed: string,
+    door: 'delivery' | 'prompt',
+) {
+    return withQueue($, (o) => rideOver(o, landed, door));
+}
+export function freeRiding($: EngineInterface) {
+    return withQueue($, queueEmptied);
+}
+export function noteQueueMove($: EngineInterface, text: string) {
+    return withQueue($, (o) => queueMoved(o, text));
 }
 export function giveBackRide($: EngineInterface, text: string) {
     return inMarking(async () =>

@@ -1,8 +1,8 @@
-import { tickLog } from './orbit-helpers.ts';
+import { HERDR_FILE, press, tickLog } from './orbit-helpers.ts';
 import {
-    SID,
     add,
     board,
+    endTurn,
     joined,
     nextRequest,
     orbit,
@@ -11,12 +11,11 @@ import {
     start,
     world,
 } from './orbit-world.ts';
-import { expect, test } from './shared-boot.ts';
+import { type Engine, expect, test } from './shared-boot.ts';
 
 // FRM-661: an ask's text caps at 90 chars, so its pick quotes the command whole, any length, and his tick runs that
 const CLEANUP =
     'git -C ~/frame worktree remove --force .claude/worktrees/x-herdr-deck-rename && git -C ~/frame branch -D codie/x-herdr-deck-rename';
-const HERDR_FILE = `/home/.claude/shelf/orbit-ticks/${SID}.jsonl`;
 
 test("a 🛎️ press records the command the ask's pick quotes, 130 characters long", async ($, on) => {
     world(on);
@@ -214,4 +213,410 @@ test('a tick record that cannot be written still marks the ask', async ($, on) =
     await ui.press({ key: 'orbit:accepted:o1' });
     await say($, 'go');
     expect(joined(w.contexts).join('\n')).toMatch(/o1 🛎️ accepted/);
+});
+
+// the prompt his push sends is queued behind a running turn, its hook run at once: its own context carries the tick,
+// wherever it lands (sixth sense round 1: a queued turn with no tool step read nothing)
+type Queued = {
+    $: Engine;
+    files: Record<string, string>;
+    w: ReturnType<typeof world>;
+};
+async function pushQueued(
+    $: Engine,
+    on: Parameters<typeof world>[0],
+): Promise<Queued> {
+    const files: Record<string, string> = {};
+    const w = world(on, files);
+    on('turn.start', (_$, e) => ({ turnId: e.turnId }));
+    await start($);
+    await add($, ['push FRM-1', 'yes']);
+    await say($, 'write a story');
+    files[HERDR_FILE] = press({
+        at: w.clock.now(),
+        id: 'o1',
+        steer: 'kiwi first',
+        verdict: 'tick',
+    });
+    await say($, '💥 o1 ticked');
+    return { $, files, w };
+}
+const step = async ($: Engine) =>
+    (await $.tool.call({ command: 'ls', tool: 'Bash' })).context ?? [];
+const filed = (
+    $: Engine,
+    door: 'delivery' | 'prompt' | 'queue',
+    text: string,
+) =>
+    $.session.append({
+        door,
+        message: {
+            content: [{ text, type: 'text' }],
+            role: 'user',
+            type: 'user',
+        },
+        origin: { kind: door === 'queue' ? 'engine' : 'composer' },
+        uuid: `u-${text}`,
+    } as never);
+const delivered = ($: Engine, text = '💥 o1 ticked') =>
+    filed(
+        $,
+        'delivery',
+        `<system-reminder>\nThe user sent a new message while you were working:\n${text}\n\nThis is how Claude Code surfaces messages the user sends mid-turn\n</system-reminder>`,
+    );
+// what queued waits for the turn's end, then starts one turn: a row each, and a start naming the last (probed 21 Dec)
+async function startQueued($: Engine, ...texts: string[]) {
+    for (const text of texts) await filed($, 'prompt', text);
+    await $.turn.start({ text: texts.at(-1) ?? '', turnId: `t-${texts}` });
+}
+const kiwis = (lines: readonly string[]) =>
+    lines.join('\n').match(/kiwi first/g)?.length ?? 0;
+
+for (const [how, isStopped] of [
+    ['lands', false],
+    ['is stopped with Esc', true],
+] as const)
+    test(`a push queued behind a turn with no step left, the turn then ${how}: read once, in its own prompt`, async ($, on) => {
+        const { w } = await pushQueued($, on);
+        await $.turn.complete({
+            answer: '',
+            durationMs: 1,
+            isAborted: isStopped,
+            reason: isStopped ? 'aborted' : 'answer',
+            turnId: 't',
+        });
+        await startQueued($, '💥 o1 ticked');
+        const steps = [...(await step($)), ...(await step($))];
+        await endTurn($);
+        await say($, 'next');
+        expect([
+            kiwis(w.contexts.flat()),
+            kiwis(w.contexts[1] ?? []),
+            kiwis(steps),
+        ]).toEqual([1, 1, 0]);
+    });
+
+test('a push queued, then delivered into the running turn: no step reads it beside its own prompt, and that turn spends it', async ($, on) => {
+    const { w } = await pushQueued($, on);
+    const before = await step($);
+    await delivered($);
+    const steps = [...before, ...(await step($))];
+    await endTurn($);
+    await say($, 'next');
+    expect([kiwis(w.contexts.flat()), kiwis(steps)]).toEqual([1, 0]);
+});
+
+test('a queued push he took back leaves its tick for his next prompt', async ($, on) => {
+    const { w } = await pushQueued($, on);
+    await endTurn($);
+    await say($, 'next');
+    expect(kiwis(w.contexts.at(-1) ?? [])).toBe(1);
+});
+
+test('a replay pressed over a queued push is read after it, never lost with it', async ($, on) => {
+    const { files, w } = await pushQueued($, on);
+    await w.clock.advance(1_000);
+    files[HERDR_FILE] += press({
+        at: w.clock.now(),
+        id: 'o1',
+        verdict: 'replay',
+    });
+    const before = await step($);
+    await delivered($);
+    const after = await step($);
+    expect(
+        [before, after].map((l) => l.join('\n').includes('o1 ↩️ rejected')),
+    ).toEqual([false, true]);
+});
+
+// sixth sense round 2: two pushes on one ask behind the same turn, each a turn of its own with no tool step
+async function pushTwice($: Engine, on: Parameters<typeof world>[0]) {
+    const { files, w } = await pushQueued($, on);
+    await add($, ['push FRM-2', 'yes']);
+    await w.clock.advance(1_000);
+    files[HERDR_FILE] += press({
+        at: w.clock.now(),
+        id: 'o1',
+        steer: 'mango second',
+        verdict: 'replay',
+    });
+    files[HERDR_FILE] += press({
+        at: w.clock.now(),
+        id: 'o2',
+        verdict: 'tick',
+    });
+    await say($, '💥 o1 replay');
+    return w;
+}
+const marksIn = (lines: readonly string[] = []) =>
+    lines.join('\n').match(/o\d (🛎️ accepted|↩️ rejected)/g) ?? [];
+
+for (const [how, turns] of [
+    ['one turn', [['💥 o1 ticked', '💥 o1 replay']]],
+    ['a turn each', [['💥 o1 ticked'], ['💥 o1 replay']]],
+] as const)
+    test(`two pushes on one ask behind a turn, then ${how}: each read in its own prompt, neither again`, async ($, on) => {
+        const w = await pushTwice($, on);
+        const steps: string[] = [];
+        for (const texts of turns) {
+            await endTurn($);
+            await startQueued($, ...texts);
+            steps.push(...(await step($)));
+        }
+        await endTurn($);
+        await say($, 'next');
+        expect([
+            ...[1, 2, 3].map((n) => marksIn(w.contexts[n])),
+            marksIn(steps),
+            w.contexts[2]?.join('\n').includes('mango second'),
+        ]).toEqual([
+            ['o1 🛎️ accepted'],
+            ['o1 ↩️ rejected', 'o2 🛎️ accepted'],
+            [],
+            [],
+            true,
+        ]);
+    });
+
+test('two pushes on two asks that start one turn are both read once', async ($, on) => {
+    const { files, w } = await pushQueued($, on);
+    await add($, ['push FRM-2', 'yes']);
+    await w.clock.advance(1_000);
+    files[HERDR_FILE] += press({
+        at: w.clock.now(),
+        id: 'o2',
+        verdict: 'tick',
+    });
+    await say($, '💥 o2 ticked');
+    await endTurn($);
+    await startQueued($, '💥 o1 ticked', '💥 o2 ticked');
+    const steps = await step($);
+    await endTurn($);
+    await say($, 'next');
+    expect([marksIn(w.contexts.flat()), marksIn(steps)]).toEqual([
+        ['o1 🛎️ accepted', 'o2 🛎️ accepted'],
+        [],
+    ]);
+});
+
+for (const [how, land] of [
+    [
+        'started its own turn',
+        async ($: Engine) => {
+            await endTurn($);
+            await startQueued($, '💥 o1 ticked');
+        },
+    ],
+    ['went into the running turn', ($: Engine) => delivered($)],
+] as const)
+    test(`the first of two queued pushes ${how}, the second taken back: its marks go with his next prompt`, async ($, on) => {
+        const w = await pushTwice($, on);
+        await land($);
+        const steps = await step($);
+        await endTurn($);
+        await say($, 'next');
+        expect([marksIn(steps), marksIn(w.contexts.at(-1))]).toEqual([
+            [],
+            ['o1 ↩️ rejected', 'o2 🛎️ accepted'],
+        ]);
+    });
+
+// sixth sense round 3: a landing names its prompt by its words, and another queued one may say the same or be in them.
+// `queued` after the push of o1 (kiwi): his words, and the ask he ticked just before them
+for (const [how, queued, landed, left] of [
+    ['the same words', [['💥 o1 ticked', 'o1']], ['💥 o1 ticked'], ['o1 plum']],
+    [
+        'the same words, both landed',
+        [['💥 o1 ticked', 'o1']],
+        ['💥 o1 ticked', '💥 o1 ticked'],
+        [],
+    ],
+    [
+        'words inside another’s',
+        [['yes please, and tidy up'], ['yes', 'o2']],
+        ['💥 o1 ticked', 'yes please, and tidy up'],
+        ['o2 plum'],
+    ],
+    [
+        'words that are a paragraph of another’s',
+        [['yes\n\nplease'], ['yes', 'o2']],
+        ['💥 o1 ticked', 'yes\n\nplease'],
+        ['o2 plum'],
+    ],
+    [
+        'more words than one before it that he took back',
+        [['yes', 'o2'], ['yes please, and tidy up']],
+        ['💥 o1 ticked', 'yes please, and tidy up'],
+        ['o2 plum'],
+    ],
+    [
+        'a word Claude Code wraps a prompt in',
+        [['message', 'o2']],
+        ['💥 o1 ticked'],
+        ['o2 plum'],
+    ],
+] as const)
+    for (const door of ['delivery', 'prompt'] as const)
+        test(`a later queued prompt with ${how}, by its ${door} row: only what landed is spent`, async ($, on) => {
+            const { files, w } = await pushQueued($, on);
+            await add($, ['push FRM-2', 'yes']);
+            for (const [text, id] of queued) {
+                await w.clock.advance(1_000);
+                if (id)
+                    files[HERDR_FILE] += press({
+                        at: w.clock.now(),
+                        id,
+                        steer: 'plum',
+                        verdict: 'tick',
+                    });
+                await say($, text);
+            }
+            if (door === 'prompt') await endTurn($);
+            if (door === 'prompt') await startQueued($, ...landed);
+            else for (const text of landed) await delivered($, text);
+            const steps = await step($);
+            await endTurn($);
+            await say($, 'next');
+            const next = w.contexts.at(-1)?.join('\n') ?? '';
+            expect([
+                marksIn(steps),
+                [...next.matchAll(/(o\d) 🛎️ .*steer: «(\w+)»/g)].map(
+                    (m) => `${m[1]} ${m[2]}`,
+                ),
+            ]).toEqual([[], left]);
+        });
+
+test('a queued prompt another hook drops gives its marks to the running turn', async ($, on) => {
+    const { files, w } = await pushQueued($, on);
+    await add($, ['push FRM-2', 'yes']);
+    await w.clock.advance(1_000);
+    files[HERDR_FILE] += press({
+        at: w.clock.now(),
+        id: 'o2',
+        verdict: 'tick',
+    });
+    w.prompts.isDropped = true;
+    await say($, '💥 o2 ticked');
+    w.prompts.isDropped = false;
+    expect(marksIn(await step($))).toEqual(['o2 🛎️ accepted']);
+});
+
+test('a push queued before the turn it waits behind has started still rides its own prompt', async ($, on) => {
+    const { w } = await pushQueued($, on);
+    await $.turn.start({ text: 'write a story', turnId: 't' });
+    const steps = [...(await step($))];
+    await endTurn($);
+    await startQueued($, '💥 o1 ticked');
+    steps.push(...(await step($)));
+    expect([kiwis(w.contexts.flat()), kiwis(steps)]).toEqual([1, 0]);
+});
+
+test("a peer's queued prompt that lands first leaves his push riding its own", async ($, on) => {
+    const { w } = await pushQueued($, on);
+    await endTurn($);
+    await $.turn.start({ text: 'a line of a peer', turnId: 't2' });
+    const steps = [...(await step($))];
+    await $.turn.complete({
+        answer: '',
+        durationMs: 1,
+        isAborted: true,
+        reason: 'aborted',
+        turnId: 't2',
+    });
+    await startQueued($, '💥 o1 ticked');
+    steps.push(...(await step($)));
+    await endTurn($);
+    await say($, 'next');
+    expect([kiwis(w.contexts.flat()), kiwis(steps)]).toEqual([1, 0]);
+});
+
+// sixth sense round 4: he takes the queued push back and sends it again while the same turn runs. Claude Code files a
+// record as a prompt enters its queue and one as it leaves (probed 21 Dec, cc 2.1.353)
+const PUSHED = '💥 o1 ticked';
+for (const [how, resent] of [
+    ['as it was', PUSHED],
+    ['edited', '💥 o1 ticked, now'],
+] as const)
+    for (const door of ['delivery', 'prompt'] as const)
+        test(`a queued push taken back and sent again ${how}, by its ${door} row: read in the one that landed`, async ($, on) => {
+            const { w } = await pushQueued($, on);
+            await filed($, 'queue', PUSHED);
+            await filed($, 'queue', PUSHED);
+            await say($, resent);
+            await filed($, 'queue', resent);
+            if (door === 'prompt') {
+                await endTurn($);
+                await startQueued($, resent);
+            } else {
+                await filed($, 'queue', resent);
+                await delivered($, resent);
+            }
+            const steps = await step($);
+            await endTurn($);
+            await say($, 'next');
+            expect([
+                kiwis(w.contexts[2] ?? []),
+                kiwis(steps),
+                kiwis(w.contexts.at(-1) ?? []),
+            ]).toEqual([1, 0, 0]);
+        });
+
+test('a push delivered with its queue records is read once, one that says the same riding on', async ($, on) => {
+    const { files, w } = await pushQueued($, on);
+    await filed($, 'queue', PUSHED);
+    await w.clock.advance(1_000);
+    files[HERDR_FILE] += press({
+        at: w.clock.now(),
+        id: 'o1',
+        steer: 'mango second',
+        verdict: 'tick',
+    });
+    await say($, PUSHED);
+    await filed($, 'queue', PUSHED);
+    await filed($, 'queue', PUSHED);
+    await delivered($);
+    const steps = [...(await step($))];
+    await endTurn($);
+    await startQueued($, PUSHED);
+    steps.push(...(await step($)));
+    await endTurn($);
+    await say($, 'next');
+    expect([
+        kiwis(w.contexts.flat()),
+        w.contexts
+            .flat()
+            .join('\n')
+            .match(/mango second/g)?.length,
+        marksIn(steps),
+        marksIn(w.contexts.at(-1)),
+    ]).toEqual([1, 1, [], []]);
+});
+
+test('two queued prompts that say the same, one taken back: the other spends the marks it carried', async ($, on) => {
+    const { files, w } = await pushQueued($, on);
+    await filed($, 'queue', PUSHED);
+    await w.clock.advance(1_000);
+    files[HERDR_FILE] += press({
+        at: w.clock.now(),
+        id: 'o1',
+        steer: 'mango second',
+        verdict: 'tick',
+    });
+    await say($, PUSHED);
+    await filed($, 'queue', PUSHED);
+    await filed($, 'queue', PUSHED);
+    await endTurn($);
+    await startQueued($, PUSHED);
+    await endTurn($);
+    await say($, 'next');
+    expect(marksIn(w.contexts.at(-1))).toEqual([]);
+});
+
+test('a prompt queued after two that say the same carries nothing they hold', async ($, on) => {
+    const { w } = await pushQueued($, on);
+    await filed($, 'queue', PUSHED);
+    await say($, PUSHED);
+    await filed($, 'queue', PUSHED);
+    await say($, 'and one more thing');
+    expect(kiwis(w.contexts.flat())).toBe(1);
 });
