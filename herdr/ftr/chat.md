@@ -520,7 +520,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ⬜ a «lane idle alarm after» row on the claude Code mods page (FRM-605 rider)
   - makes: `stash.park.after` in `settings.json`, minutes, 10 by default, 5 to 60
 - ⬜ an «AFK ends» row on the claude Code mods page, under «AFK grace»: «on send» (the default) or «at the first letter» (FRM-755)
-  - given «at the first letter» and 💨 on, when he types a letter or pastes (a dictated line lands as a paste) into any herdr chat box, then one press goes to `band-presses/band.jsonl` and 💨 goes off within one poll; a second letter writes none until 💨 is on again
+  - given «at the first letter» and 💨 on, when he types a letter or pastes (a dictated line lands as a paste) into any herdr chat box, then one press goes to `band-presses/band.jsonl` and 💨 goes off within one poll; the letters after it write none; a letter inside the grace keeps 💨 on, so a letter 30 s or more later asks again
   - given a chord, an arrow, Tab, Enter or a restored draft, then no press; at «on send», no letter writes one and 💨 goes off when the line is sent
   - decision: herdr only reports the typing; the stash judges it by its own grace (x-mod-stash `FTR.md`, «a letter typed in a herdr chat box can end afk»)
 - ⬜ Apple's Metal HUD from x-herdr-settings' general page

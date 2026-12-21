@@ -17,14 +17,18 @@ export function isTyping(was, now, { isChord, clipboard }) {
     return !isChord || Boolean(clipboard && added === clipboard);
 }
 
+// the stash reads a press within this, an idle thread's slowest poll; 💨 still on after it means the letter fell inside
+// his grace, so his next one asks again
+const JUDGED_MS = 30 * 1000;
+
 /**
- * whether a typed letter writes the afk-typed press: only at «at the first letter», only while 💨 is on, and once a
- * period: the box's own last press is older than the period's start, so a restart never doubles one
+ * whether a typed letter writes the afk-typed press: only at «at the first letter», only while 💨 is on, and only once
+ * the box's own last press is from before the period or was judged and left 💨 on
  * @param {unknown} ends his «AFK ends» row @param {{ on: boolean, at: number | null } | null | undefined} afk the fleet state's 💨
- * @param {number | null} lastPressAt
+ * @param {number | null} lastPressAt @param {number} now
  */
-export const needsAfkTypedPress = (ends, afk, lastPressAt) =>
+export const needsAfkTypedPress = (ends, afk, lastPressAt, now) =>
     ends === 'letter' &&
     Boolean(afk?.on) &&
     typeof afk?.at === 'number' &&
-    (lastPressAt ?? 0) < afk.at;
+    ((lastPressAt ?? 0) < afk.at || now - (lastPressAt ?? 0) >= JUDGED_MS);

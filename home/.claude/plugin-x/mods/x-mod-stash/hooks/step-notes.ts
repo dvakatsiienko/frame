@@ -7,11 +7,12 @@ import { bootNote } from './boot.ts';
 import { flushFields, isTypedHere } from './fields.ts';
 import { joinsLocked, takeJoins, typedJoinAt } from './joins.ts';
 import {
+    AFK_OFF,
     type ViewDoors,
     afkOffByTyping,
     afkSince,
+    backNote,
     paceStep,
-    shiftParks,
     steerTypedAt,
 } from './keep-warm.ts';
 import { takeLaneMoves } from './lanes-follow.ts';
@@ -40,7 +41,6 @@ import { orbitTexts, tickSentence } from './turn-notes.ts';
 import { errorText, oneLine } from './util.ts';
 import { noteTaskStop, takeFill, takeWind, windBlock } from './wind-run.ts';
 
-const BACK_NOTE = 'dima is back from afk: orbit and pings reach him again';
 // the running turn, so a mid-turn reload still knows it is busy
 const TURN = { key: 'turn', plugin: 'x-mod-stash' } as const;
 const NUDGE_AT = 3;
@@ -186,14 +186,17 @@ export async function onToolCall(
         if (round) notes.push(round);
     }
     // afk in effect, its grace passed: a press inside a turn reaches it once the grace ends
+    let back: string | undefined;
     if (turn.turnAfk !== undefined) {
         const isAfk = (await afkSince($).catch(() => undefined)) !== undefined;
         if (turn.turnAfk !== isAfk) {
             setTurnAfk(isAfk);
-            if (isOn('stash.afk'))
-                notes.push(
-                    (await awayNote($)) ?? `${BACK_NOTE}${await shiftParks($)}`,
-                );
+            if (isOn('stash.afk')) {
+                const away = await awayNote($);
+                back = away ? undefined : await backNote($);
+                const told = away ?? back;
+                if (told) notes.push(told);
+            }
         }
     }
     const boot = await bootNote($, e.tool as string, isOn);
@@ -252,6 +255,9 @@ export async function onToolCall(
     const afkOff = await afkOffByTyping($, await typedJoinAt($, joins));
     if (afkOff) notes.push(afkOff);
     notes.push(...slipstreamNotes({ rows: joins }), ...seat);
+    // «afk off» says it already
+    if (back && notes.some((n) => n.startsWith(AFK_OFF)))
+        notes.splice(notes.indexOf(back), 1);
     if (!notes.length) return answer;
     await markSeatTold($, seatNote).catch(() => undefined);
     return { ...answer, context: [...(r.context ?? []), ...notes] };

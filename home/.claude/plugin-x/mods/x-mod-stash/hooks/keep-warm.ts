@@ -202,8 +202,17 @@ export async function afkOffByTyping(
         ? undefined
         : `${afkOffLine(pressAt)}${await shiftParks($)}`;
 }
+const BACK_NOTE = 'dima is back from afk: orbit and pings reach him again';
+// a turn that knew him away learns he is back
+export async function backNote($: EngineInterface) {
+    return `${BACK_NOTE}${await shiftParks($)}`;
+}
+// a shift idle between turns when 💨 went off has no step to tell: its next turn, whoever starts it, parks
+export async function shiftBackNote($: EngineInterface) {
+    return (await shiftParks($)) ? await backNote($) : undefined;
+}
 // what a line saying he is back adds in a thread whose shift runs (FRM-755): the step it is in ends first, then it parks
-export async function shiftParks($: EngineInterface) {
+async function shiftParks($: EngineInterface) {
     const sid = await currentId($);
     const key = (await $.store.get(PACE + sid).catch(() => undefined)) as
         | { since?: number }
@@ -212,14 +221,19 @@ export async function shiftParks($: EngineInterface) {
         ? '. your shift finishes the step it is in, then parks'
         : '';
 }
+export const AFK_OFF = 'afk off: ';
 const afkOffLine = (at: number) =>
-    `afk off: dima typed at ${new Date(at).toTimeString().slice(0, 5)}`;
+    `${AFK_OFF}dima typed at ${new Date(at).toTimeString().slice(0, 5)}`;
 // the note a herdr press left, taken once by the first turn he typed after it; every other session finds none
 async function takePressOff($: EngineInterface, typedAt: number) {
     const pressAt = await $.store.get(AFK_PRESS_OFF_KEY).catch(() => undefined);
     if (typeof pressAt !== 'number' || typedAt < pressAt) return undefined;
-    await $.store.delete(AFK_PRESS_OFF_KEY);
-    return pressAt;
+    try {
+        await $.store.delete(AFK_PRESS_OFF_KEY);
+        return pressAt;
+    } catch {
+        return undefined;
+    }
 }
 // his first letter or paste in a herdr chat box (FRM-755): ends 💨 by the typed rule, grace included, and leaves the
 // «afk off» note for his next typed turn
@@ -238,7 +252,8 @@ export async function endAfkByTyping($: EngineInterface, typedAt: number) {
             await $.store.set(AFK_TYPED_KEY, typedAt);
             return false;
         }
-        await setAfk($, false);
+        // his typing's own time: a ⏰ or 💨 press he made after it, read in the same poll, still wins
+        await setAfk($, false, typedAt);
         return true;
     } catch (err) {
         $.ui.log(

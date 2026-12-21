@@ -175,7 +175,10 @@ export function createQuill({
             else if (act === 'click') sendPath().click(made, cx);
         });
         // a paste with no text: the clipboard's image saved as a png, or files copied in Finder by their paths (FRM-613)
-        made.on('paste_other', (_event, cx) => pasteFiles(cx));
+        made.on('paste_other', (_event, cx) => {
+            afkTyped(cx);
+            pasteFiles(cx);
+        });
         // one owner from the start: what loads joins what he added meanwhile
         cx.spawn(async (cx) => {
             const restored = attachments.restore(await loadShots());
@@ -184,6 +187,8 @@ export function createQuill({
         });
         made.on('focus', (_event, cx) => {
             isQuillFocused = true;
+            // a ⌘ let go while another app or box held the keyboard was never told here
+            isChord = false;
             tab.held('quill');
             cx.notify();
         });

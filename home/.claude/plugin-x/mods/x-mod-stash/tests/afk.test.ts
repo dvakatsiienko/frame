@@ -561,3 +561,65 @@ test('a line he sent mid-turn parks a running shift the same way, in its «afk o
         `afk off: dima typed at HH:MM${PARKS}`,
     );
 });
+
+for (const isShift of [true, false])
+    test(`afk off between turns: ${isShift ? 'an idle shift hears «then parks» in its next turn, once' : 'a thread with no shift hears nothing'}`, async ($, on) => {
+        const s = await session($, on);
+        if (isShift) shiftOn(s);
+        afkOn(s);
+        await s.clock.advance(31_000);
+        await prompt($, 'peer');
+        await endTurn($);
+        await letterPressed(s);
+        for (let i = 0; i < 2; i++) {
+            await prompt($, 'peer');
+            await endTurn($);
+        }
+        const backs = s.contexts.map((c) =>
+            c.filter((l) => l.startsWith(BACK)),
+        );
+        expect(backs).toEqual([[], isShift ? [`${BACK}${PARKS}`] : [], []]);
+    });
+
+test('a line he sent in the same step as his letter tells the turn once, as «afk off»', async ($, on) => {
+    const s = await session($, on);
+    afkOn(s);
+    await s.clock.advance(31_000);
+    await prompt($, 'peer');
+    await step($);
+    await letterPressed(s);
+    s.files.set(JOINS, row('j1', 'still here'));
+    s.mtimes.set(JOINS, s.clock.now());
+    const told = (await step($))
+        .split('\n')
+        .filter((l) => /^(?:afk off|dima is back)/.test(l));
+    expect(told).toEqual([expect.stringMatching(/^afk off: /)]);
+});
+
+test('a ⏰ press he made after his letter, read in the same poll, stands', async ($, on) => {
+    const s = await session($, on);
+    s.files.set(
+        '/home/.claude/sessions/100.json',
+        JSON.stringify({ pid: 100, sessionId: A, startedAt: -60_000 }),
+    );
+    s.store.set('afk', {
+        at: s.clock.now() - 60_000,
+        on: true,
+        wakerBefore: false,
+    });
+    const at = s.clock.now();
+    s.files.set(
+        PRESSES,
+        [
+            { at: at + 1_000, button: 'afk-typed', on: false },
+            { at: at + 2_000, button: 'waker', on: true },
+        ]
+            .map((p) => JSON.stringify(p))
+            .join('\n'),
+    );
+    await s.clock.advance(4_000);
+    expect([isAfk(s), (s.store.get('waker') as { on?: boolean }).on]).toEqual([
+        false,
+        true,
+    ]);
+});

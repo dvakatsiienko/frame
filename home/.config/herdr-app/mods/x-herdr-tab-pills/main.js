@@ -30,7 +30,11 @@ import {
     closePressedAt,
     confirmClose,
 } from './close-press.js';
-import { closeEndingThreads } from './close-threads.js';
+import {
+    closeEndingThreads,
+    isClosing,
+    resumeCloses,
+} from './close-threads.js';
 import { createListDrag } from './drag-view.js';
 import { focusedLine } from './focused-line.js';
 import { groundFollow } from './ground.js';
@@ -183,6 +187,7 @@ export default class TabPills extends View {
         }
         /** @type {number} the last close pressed elsewhere that this bar took up */
         this.closeSeen = closePressedAt();
+        cx.timer.after(0, (cx) => cx.spawn(() => resumeCloses()));
         // ⌘W's command and ⇧⌘W's: the focused tab, or the focused pane alone, closes by the ×'s rule
         cx.spawn(async (cx) => {
             for (;;) {
@@ -258,7 +263,8 @@ export default class TabPills extends View {
         const others = mine.filter((p) => p !== lead).map((p) => p.terminal);
         const name = this.nameOf(tab.name, [lead?.terminal, ...others]);
         const space = spaces().find((s) => s.tabs.some((c) => c.id === id));
-        this.closeAsking({ tab: id }, mine, name, cx, space?.tabs.length === 1);
+        const left = space?.tabs.filter((c) => !isClosing(c.id));
+        this.closeAsking({ tab: id }, mine, name, cx, left?.length === 1);
     }
 
     // one pane of a split; a tab's only pane is the tab. with no pane (the tray's terminal holds the keyboard) nothing closes
@@ -767,10 +773,10 @@ export default class TabPills extends View {
                                     .when(!isCards, (el) => el.bg(t.chrome)),
                             )
                             .children(
-                                // a tab put away (a close still ending its thread) is out of the strip; the others keep
-                                // their places for a drag
+                                // a tab whose thread still leaves is out of the strip; the others keep their places for
+                                // a drag
                                 space.tabs.flatMap((c, i) =>
-                                    c.settled ? [] : [pill(c, i)],
+                                    isClosing(c.id) ? [] : [pill(c, i)],
                                 ),
                             )
                             .children(

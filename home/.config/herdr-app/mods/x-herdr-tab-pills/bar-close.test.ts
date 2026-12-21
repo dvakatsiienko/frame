@@ -24,6 +24,7 @@ vi.mock('herdr', () => ({
     hc: async () => null,
     home: () => '/Users/me',
     nextCommand: () => new Promise((take) => at.commands.push(take)),
+    notify: vi.fn(),
     openOverlay: (spec: (typeof at.opened)[number]) => at.opened.push(spec),
     // clio alone in her tab, codie beside a second agent in a split
     panes: () =>
@@ -42,6 +43,7 @@ vi.mock('herdr', () => ({
     props: () => null,
     readTextFile: async () => null,
     run: (...args: unknown[]) => at.ran.push(args),
+    setShared: (key: string, value: unknown) => at.shared.set(key, value),
     settings: () => ({}),
     shared: (key: string) => at.shared.get(key) ?? null,
     // no shown space: the bar draws nothing, only its take-up runs
@@ -118,6 +120,17 @@ test('his «close» in the question ends the tab asked about, with no second que
         expect(at.ran).toEqual([['tab.close', { confirmed: true, id: 'tbA' }]]),
     );
     expect(at.opened).toEqual([]);
+});
+
+test('with the other tab still closing, the one left is the last and asks for the space too', () => {
+    const view = bar();
+    at.shared.set('x-herdr-tab-pills.closing', [{ tab: 'tbB' }]);
+    at.shared.set(CLOSE_PRESS, { at: 10, tab: 'tbA' });
+    view.render(cx as never);
+    settle();
+    expect(at.opened.map((o) => o.props.closeAsk.detail)).toEqual([
+        'closing the tab ends its agent, and the space closes too.',
+    ]);
 });
 
 test('a press from before the bar started asks nothing', () => {

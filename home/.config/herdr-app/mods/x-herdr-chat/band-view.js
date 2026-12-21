@@ -729,12 +729,13 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
             return true;
         },
         /**
-         * his typing in a chat box: at «at the first letter», while 💨 is on, one afk-typed press a period (FRM-755)
+         * his typing in a chat box: at «at the first letter», while 💨 is on, one afk-typed press until the stash judged it (FRM-755)
          * @param {Context} cx
          */
         typed(cx) {
-            if (!needsAfkTypedPress(afkEnds, fleet?.afk, afkTypedAt)) return;
             const at = Date.now();
+            if (!needsAfkTypedPress(afkEnds, fleet?.afk, afkTypedAt, at))
+                return;
             afkTypedAt = at;
             cx.spawn(async () => {
                 try {

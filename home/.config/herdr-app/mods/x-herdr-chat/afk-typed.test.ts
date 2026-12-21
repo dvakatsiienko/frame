@@ -4,14 +4,79 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
+// his typing in the real quill and the real band over a stand-in herdr: what writes the afk-typed press (FRM-755)
+type Handler = (event: unknown, cx: unknown) => void;
+const { at, make } = vi.hoisted(() => {
+    const at = {
+        box: {} as Record<string, Handler>,
+        clipboard: undefined as string | undefined,
+        home: '',
+        text: '',
+        wrapper: {} as Record<string, Handler>,
+    };
+    // every element call answers the element; the quill's own modifier handler is kept for a row to fire
+    const make = (): unknown => {
+        const self: unknown = new Proxy(
+            {},
+            {
+                get:
+                    (_t, name) =>
+                    (...args: unknown[]) => {
+                        if (name === 'on_modifiers_changed')
+                            at.wrapper.modifiers = args[0] as Handler;
+                        return self;
+                    },
+            },
+        );
+        return self;
+    };
+    return { at, make };
+});
+vi.mock('gpui-kit', () => ({
+    View: class {},
+    div: make,
+    image: make,
+    svg: make,
+}));
+vi.mock('gpui-base', () => {
+    const box = {
+        focus: () => {},
+        on: (event: string, run: Handler) => {
+            at.box[event] = run;
+        },
+        selected_range: () => ({ end: at.text.length, start: at.text.length }),
+        set_auto_grow: () => {},
+        set_placeholder: () => {},
+        set_selected_range: () => {},
+        set_value: (text: string) => {
+            at.text = text;
+        },
+        value: () => at.text,
+    };
+    return {
+        HoverCard: { new: make },
+        Input: { new: make },
+        InputState: { new: () => box },
+        TextView: { markdown: make },
+        Textarea: { new: make },
+        TextareaState: { new: () => box },
+        h_flex: make,
+        v_flex: make,
+    };
+});
 vi.mock('herdr', async () => {
     const { mkdirSync } = await import('node:fs');
-    return {
+    const herdr: Record<string, unknown> = {
+        appHome: () => at.home,
         exec: async (_cmd: string, args: string[]) => {
-            mkdirSync(args[1], { recursive: true });
+            mkdirSync(String(args[1]), { recursive: true });
             return { code: 0, stderr: '', stdout: '' };
         },
+        home: () => at.home,
         readTextFile: (path: string) => readFile(path, 'utf8'),
+        settings: () => ({}),
+        shared: () => null,
+        theme: () => ({}),
         // herdr's compare-and-swap write: a file changed since its read is refused
         writeTextFile: async (
             path: string,
@@ -23,95 +88,197 @@ vi.mock('herdr', async () => {
             await writeFile(path, text);
         },
     };
+    return herdr;
 });
+vi.stubGlobal('localStorage', {
+    getItem: () => null,
+    removeItem: () => {},
+    setItem: () => {},
+});
+const { createBand } = await import('./band-view.js');
+const { createQuill } = await import('./quill-view.js');
 
-const { isTyping, needsAfkTypedPress } = await import('./afk-typed.js');
-const { pressLine } = await import('./band-press.js');
-const { appendPress } = await import('./press-write.js');
-
-const AFK_AT = 1_000;
-const afkOn = { at: AFK_AT, on: true };
+const NOON = 1_000_000;
+const noop: unknown = new Proxy(() => undefined, {
+    get: () => () => null,
+});
+// the send path as a quill with nothing sent or held reads it
+const sendPath = new Proxy(
+    {},
+    { get: (_t, name) => (name === 'magic' ? noop : () => null) },
+);
+const cx = {
+    bind_keys: () => {},
+    notify: () => {},
+    read_from_clipboard: () => at.clipboard,
+    spawn: (run: (cx: unknown) => unknown) => void run(cx),
+    timer: { after: () => {} },
+};
 
 let dir: string;
 beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'afk-typed-'));
+    at.home = dir;
+    at.text = '';
+    at.clipboard = undefined;
+    vi.useFakeTimers({ now: NOON, toFake: ['Date'] });
 });
-afterEach(() => rmSync(dir, { force: true, recursive: true }));
+afterEach(() => {
+    vi.useRealTimers();
+    rmSync(dir, { force: true, recursive: true });
+});
 
-/** one box as band-view's typed() runs it: each change judged, a press written when it is his first letter */
-function box(ends: string, start = '') {
-    let lastAt: number | null = null;
-    let text = start;
-    let clock = AFK_AT;
-    return async (
-        now: string,
-        keys: { isChord?: boolean; clipboard?: string } = {},
-    ) => {
-        const was = text;
-        text = now;
-        if (
-            !isTyping(was, now, {
-                clipboard: keys.clipboard,
-                isChord: Boolean(keys.isChord),
-            })
-        )
-            return;
-        if (!needsAfkTypedPress(ends, afkOn, lastAt)) return;
-        clock += 1;
-        lastAt = clock;
-        await appendPress(dir, pressLine('afk-typed', false, null, clock));
+/** a chat box drawn once while 💨 is on since a minute ago, his «AFK ends» row at `ends` */
+function chatBox(ends = 'letter') {
+    const band = createBand({
+        column: () => 800,
+        pid: () => null,
+        shownAddress: () => null,
+        turnStart: () => null,
+    });
+    band.applySettings({ 'stash.afk.ends': ends });
+    const setAfk = (on: boolean, since = NOON - 60_000) =>
+        band.takeState({
+            fleet: {
+                afk: { at: since, on },
+                waker: { at: null, on: false },
+            },
+            thread: null,
+        });
+    setAfk(true);
+    const quill = createQuill({
+        afkTyped: (c: never) => band.typed(c),
+        column: () => 800,
+        flash: noop,
+        isReduced: () => false,
+        isTurnRunning: () => false,
+        leave: noop,
+        messages: () => [],
+        pickersView: () => null,
+        pressEscape: noop,
+        say: noop,
+        sendPath: () => sendPath,
+        showPictures: noop,
+        shownFile: () => null,
+        tab: noop,
+        threadName: () => 'clio',
+    } as never);
+    quill.start(cx as never);
+    quill.view({ foreground: '#000000' } as never);
+    const modifiers = (held: Record<string, boolean>) =>
+        at.wrapper.modifiers?.(
+            { modifiers: { alt: false, control: false, ...held } },
+            cx,
+        );
+    return {
+        change: (text: string) => {
+            at.text = text;
+            at.box.change?.({}, cx);
+        },
+        focus: () => at.box.focus?.({}, cx),
+        modifiers,
+        pasteFile: () => at.box.paste_other?.({}, cx),
+        quill,
+        setAfk,
     };
 }
 
-const presses = () => {
-    const text = (() => {
-        try {
-            return readFileSync(join(dir, 'band.jsonl'), 'utf8');
-        } catch {
-            return '';
-        }
-    })();
-    return text
-        .split('\n')
-        .filter(Boolean)
-        .map((line) => JSON.parse(line));
+const presses = async () => {
+    // the press is written after a mkdir and a read of its own
+    await new Promise((done) => setTimeout(done, 30));
+    try {
+        return readFileSync(
+            join(dir, '.claude/shelf/band-presses/band.jsonl'),
+            'utf8',
+        )
+            .split('\n')
+            .filter(Boolean)
+            .map((line) => JSON.parse(line));
+    } catch {
+        return [];
+    }
 };
+const press = expect.objectContaining({ button: 'afk-typed', on: false });
 
 describe('«AFK ends at the first letter» writes one afk-typed press (FRM-755 exits 1–3)', () => {
-    test('the first letter writes one press asking afk off, a second letter writes none', async () => {
-        const type = box('letter');
-        await type('h');
-        await type('hi');
-        expect(presses()).toEqual([
-            expect.objectContaining({ button: 'afk-typed', on: false }),
-        ]);
+    test('the first letter writes one press asking afk off, the letters after it none', async () => {
+        const box = chatBox();
+        box.change('h');
+        vi.setSystemTime(NOON + 200);
+        box.change('hi');
+        expect(await presses()).toEqual([press]);
     });
 
-    test('a paste writes one press', async () => {
-        await box('letter')('pasted words', {
-            clipboard: 'pasted words',
-            isChord: true,
-        });
-        expect(presses()).toHaveLength(1);
+    test('a letter inside his grace leaves the next one, once he is back, its own press', async () => {
+        const box = chatBox();
+        box.change('i');
+        await presses();
+        // the stash kept 💨 on: the letter was inside the grace
+        vi.setSystemTime(NOON + 10 * 60_000);
+        box.change('ib');
+        expect(await presses()).toEqual([press, press]);
     });
 
-    test('a chord that adds text writes none', async () => {
-        await box('letter')('z', { clipboard: 'other', isChord: true });
-        expect(presses()).toHaveLength(0);
+    test('a period with 💨 off writes none, and the next period its own', async () => {
+        const box = chatBox();
+        box.change('h');
+        await presses();
+        box.setAfk(false);
+        vi.setSystemTime(NOON + 60_000);
+        box.change('hi');
+        expect(await presses()).toEqual([press]);
+        box.setAfk(true, NOON + 61_000);
+        vi.setSystemTime(NOON + 62_000);
+        box.change('hi!');
+        expect(await presses()).toEqual([press, press]);
     });
 
-    test('an arrow, Tab or a restored draft changes no text and writes none', async () => {
-        await box('letter')('');
-        expect(presses()).toHaveLength(0);
+    test('a paste under ⌘ writes one press', async () => {
+        const box = chatBox();
+        at.clipboard = 'pasted words';
+        box.modifiers({ platform: true });
+        box.change('pasted words');
+        expect(await presses()).toEqual([press]);
+    });
+
+    test('a pasted picture writes one press', async () => {
+        chatBox().pasteFile();
+        expect(await presses()).toEqual([press]);
+    });
+
+    test.each(['platform', 'control', 'alt'])(
+        'text a %s chord adds writes none',
+        async (key) => {
+            const box = chatBox();
+            box.modifiers({ [key]: true });
+            box.change('z');
+            expect(await presses()).toEqual([]);
+        },
+    );
+
+    test('a ⌘ let go in another app does not hold back his next letter', async () => {
+        const box = chatBox();
+        box.modifiers({ platform: true });
+        box.focus();
+        box.change('h');
+        expect(await presses()).toEqual([press]);
+    });
+
+    test('a change with the same words (an arrow, Tab) writes none', async () => {
+        const box = chatBox();
+        box.change('');
+        expect(await presses()).toEqual([]);
     });
 
     test('Enter clearing the box writes none', async () => {
-        await box('letter', 'done')('');
-        expect(presses()).toHaveLength(0);
+        const box = chatBox('letter');
+        box.quill.quills.apply(null, { text: 'done', type: 'typed' });
+        box.change('');
+        expect(await presses()).toEqual([]);
     });
 
     test('at «on send» a letter writes none', async () => {
-        await box('send')('h');
-        expect(presses()).toHaveLength(0);
+        chatBox('send').change('h');
+        expect(await presses()).toEqual([]);
     });
 });

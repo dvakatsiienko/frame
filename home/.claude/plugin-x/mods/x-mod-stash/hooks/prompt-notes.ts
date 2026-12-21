@@ -27,6 +27,7 @@ import {
     afkOffByTyping,
     afkSince,
     prepareTurn,
+    shiftBackNote,
     steerTypedAt,
 } from './keep-warm.ts';
 import { takeLaneMoves } from './lanes-follow.ts';
@@ -267,7 +268,9 @@ export async function composePrompt(
     const isQueued = turn.isBusy;
     // 📊 who starts the turn this prompt becomes, or the one it joins (turn-log.ts)
     notePrompt(e.origin?.kind, isUser, e.turnId !== undefined, e.command?.name);
+    const wasAway = turn.turnAfk === true;
     await startTurn($, isUser, e.text === PING, () => prepareTurn($, view));
+    const isBack = wasAway && turn.turnAfk === false;
     // herdr's spinner and antenna's dot read working from the state file, so a turn's start writes it at once
     await keepShelf($);
     const clock = await clockLine($);
@@ -378,6 +381,10 @@ export async function composePrompt(
                 );
     };
     const away = isOn('stash.afk') ? await awayNote($) : undefined;
+    const back =
+        isBack && !afkOff && isOn('stash.afk')
+            ? await shiftBackNote($)
+            : undefined;
     const sent = await next({
         ...e,
         context: [
@@ -385,6 +392,7 @@ export async function composePrompt(
             clock,
             ...(afkOff ? [afkOff] : []),
             ...(away ? [away] : []),
+            ...(back ? [back] : []),
             ...slipstreamNotes({
                 asks: marked,
                 tickSentence: tickSentence(texts, marked.length),

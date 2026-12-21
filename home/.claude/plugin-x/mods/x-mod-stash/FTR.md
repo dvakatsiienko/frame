@@ -119,7 +119,7 @@
   - given a session is mid-turn
   - when dima flips afk
   - then the session's next tool call carries a one-line note with the new afk state
-  - and in a thread whose shift runs, the line that says he is back («back from afk» or «afk off») ends with «your shift finishes the step it is in, then parks» (FRM-755)
+  - and in a thread whose shift runs, the line that says he is back («back from afk» or «afk off») ends with «your shift finishes the step it is in, then parks» (FRM-755); a shift idle between turns when 💨 went off hears it at its next turn's start, whoever starts it
   - decision: once per flip; the note rides the tool result as context, the model reads it and dima does not see it
   - proof: tests/afk.test.ts::an afk flip mid-turn reaches the next tool call once; ::a letter press mid-turn reaches … (2 rows); ::a line he sent mid-turn parks a running shift the same way, in its «afk off» line
 - ✅ afk takes effect after a quiet grace, and switches itself off when dima types (FRM-751)

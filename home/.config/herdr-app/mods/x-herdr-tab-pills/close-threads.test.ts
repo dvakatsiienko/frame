@@ -1,11 +1,18 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
 // a confirmed close against a stand-in herdr: which pids are stopped, and what closes after (PK-506)
-type Pane = { pane: string; tab: string; terminal: string | null };
+type Pane = {
+    pane: string;
+    program?: { agent: boolean };
+    tab: string;
+    terminal: string | null;
+    title?: string;
+};
 const at = vi.hoisted(() => ({
     did: [] as unknown[][],
     panes: [] as Pane[],
     pids: {} as Record<string, { foreground?: { pid: number }; pid: number }>,
+    shared: new Map<string, unknown>(),
     // what a stop does before it answers, and its answer
     stop: async (_pid: string) => ({ code: 0, stderr: '', stdout: '' }),
     threads: [] as number[],
@@ -16,7 +23,7 @@ vi.mock('herdr', () => ({
         return at.stop(args[1] ?? '');
     },
     hc: async ([, terminal = '']: string[]) => ({
-        code: 0,
+        code: at.pids[terminal] ? 0 : 1,
         stdout: JSON.stringify(at.pids[terminal]),
     }),
     home: () => '/Users/me',
@@ -27,12 +34,17 @@ vi.mock('herdr', () => ({
             ? '{}'
             : null,
     run: (...args: unknown[]) => at.did.push(args),
+    setShared: (key: string, value: unknown) => at.shared.set(key, value),
+    shared: (key: string) => at.shared.get(key) ?? null,
 }));
-const { closeEndingThreads } = await import('./close-threads.js');
+const { closeEndingThreads, isClosing, resumeCloses } = await import(
+    './close-threads.js'
+);
 
 const tabClose = (id: string) => ['tab.close', { confirmed: true, id }];
 beforeEach(() => {
     at.did = [];
+    at.shared.clear();
     // clio alone in tbA; codie (typed into a shell) beside a plain shell in tbB
     at.panes = [
         { pane: 'pA', tab: 'tbA', terminal: 't1' },
@@ -104,4 +116,53 @@ test('a stop that fails still closes the tab and says so', async () => {
     };
     await closeEndingThreads({ tab: 'tbA' });
     expect(at.did.at(-1)).toEqual(tabClose('tbA'));
+});
+
+test('a tab is «closing» while its thread leaves, and no longer after', async () => {
+    let during = false;
+    at.stop = async () => {
+        during = isClosing('tbA') && !isClosing('tbB');
+        return { code: 0, stderr: '', stdout: '' };
+    };
+    await closeEndingThreads({ tab: 'tbA' });
+    expect([during, isClosing('tbA')]).toEqual([true, false]);
+});
+
+test('a close its bar never finished is finished by the next bar, once', async () => {
+    // the first bar is gone mid-stop: nothing after its stop ever runs
+    at.stop = () => new Promise(() => {});
+    void closeEndingThreads({ tab: 'tbB' });
+    await vi.waitFor(() => expect(at.did).toHaveLength(2));
+    at.did = [];
+    at.threads = [];
+    await resumeCloses();
+    await resumeCloses();
+    expect(at.did).toEqual([tabClose('tbB')]);
+});
+
+test('a terminal on another machine stops nothing here, though its pid matches a thread', async () => {
+    at.panes = [{ pane: 'pR', tab: 'tbR', terminal: 'mini/t1' }];
+    at.pids['mini/t1'] = { pid: 11 };
+    await closeEndingThreads({ tab: 'tbR' });
+    expect(at.did).toEqual([tabClose('tbR')]);
+});
+
+test('an agent whose process herdr does not tell closes, and the notice says it was not archived', async () => {
+    at.panes = [
+        {
+            pane: 'pA',
+            program: { agent: true },
+            tab: 'tbA',
+            terminal: 't9',
+            title: 'clio',
+        },
+    ];
+    await closeEndingThreads({ tab: 'tbA' });
+    expect(at.did).toEqual([
+        [
+            'notify',
+            'clio: herdr did not tell its process: archive it there by hand',
+        ],
+        tabClose('tbA'),
+    ]);
 });

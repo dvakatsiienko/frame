@@ -2,7 +2,17 @@
 // terminal after about 1 s and leaves no archive mark, so the thread stayed listed in the Claude apps (PK-506); frame's
 // `thread:stop` gives it time to leave and marks it
 
-import { exec, hc, home, notify, panes, readTextFile, run } from 'herdr';
+import {
+    exec,
+    hc,
+    home,
+    notify,
+    panes,
+    readTextFile,
+    run,
+    setShared,
+    shared,
+} from 'herdr';
 
 import { closeCommand } from './pills.js';
 
@@ -10,6 +20,22 @@ import { closeCommand } from './pills.js';
 
 // thread:stop waits up to 20 s for a thread to leave
 const STOP_MS = 30 * 1000;
+// the closes whose threads still leave: herdr drops a bar's pending work with the bar, so the next one takes them up
+const CLOSING_KEY = 'x-herdr-tab-pills.closing';
+
+/** @returns {CloseTarget[]} */
+const closing = () => /** @type {any} */ (shared(CLOSING_KEY)) ?? [];
+/** @param {CloseTarget} a @param {CloseTarget} b */
+const isSame = (a, b) =>
+    'pane' in a
+        ? 'pane' in b && a.pane === b.pane
+        : 'tab' in b && a.tab === b.tab;
+/** a tab he closed whose threads still leave: out of the strip already @param {string} id */
+export const isClosing = (id) => closing().some((c) => isSame(c, { tab: id }));
+
+/** finishes the closes a bar that is gone left half done: a layout switch or a reload during a stop */
+export const resumeCloses = () =>
+    Promise.all(closing().map((target) => closeEndingThreads(target)));
 
 /**
  * closes the tab or pane named, its threads stopped first; the tab leaves his view at once and the stop runs behind it.
@@ -19,20 +45,32 @@ const STOP_MS = 30 * 1000;
 export async function closeEndingThreads(target) {
     const pids = await threadPids(target);
     if (pids.length > 0) {
+        setShared(CLOSING_KEY, [
+            ...closing().filter((c) => !isSame(c, target)),
+            'pane' in target ? { pane: target.pane } : { tab: target.tab },
+        ]);
         if ('tab' in target) run('tab.settle', { id: target.tab });
         const failed = (await Promise.all(pids.map(stopThread))).filter(
             Boolean,
         );
-        for (const why of failed)
-            notify({
-                body: `${why}: archive it there by hand`,
-                level: 'error',
-                title: 'a closed thread may stay in the Claude app',
-            });
+        for (const why of failed) sayUnmarked(why);
     }
     // a program that exits takes its pane along, so the tab may be gone already
     if (panesOf(target).length > 0) run(...closeCommand(target));
+    if (closing().some((c) => isSame(c, target)))
+        setShared(
+            CLOSING_KEY,
+            closing().filter((c) => !isSame(c, target)),
+        );
 }
+
+/** @param {string} why */
+const sayUnmarked = (why) =>
+    notify({
+        body: `${why}: archive it there by hand`,
+        level: 'error',
+        title: 'a closed thread may stay in the Claude app',
+    });
 
 /** @param {CloseTarget} target */
 const panesOf = (target) =>
@@ -42,15 +80,17 @@ const panesOf = (target) =>
 
 /**
  * the pids of the threads that live in the target. Claude Code keeps a file per live thread by its pid, so a shell, another
- * program or a view attached to a background thread has none
+ * program or a view attached to a background thread has none; a terminal on another machine (`machine/t7`) is not ours to
+ * stop, its pid means nothing here
  * @param {CloseTarget} target
  */
 async function threadPids(target) {
     const found = await Promise.all(
-        panesOf(target).map(async ({ terminal }) => {
-            const got = terminal
-                ? await hc(['get', terminal, '--json']).catch(() => null)
-                : null;
+        panesOf(target).map(async ({ program, terminal, title }) => {
+            if (!terminal || terminal.includes('/')) return null;
+            const got = await hc(['get', terminal, '--json']).catch(() => null);
+            if (got?.code !== 0 && program?.agent)
+                sayUnmarked(`${title}: herdr did not tell its process`);
             for (const pid of pidsIn(got?.stdout))
                 if (await isThread(pid)) return pid;
             return null;
