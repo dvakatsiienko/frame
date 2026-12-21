@@ -4,9 +4,9 @@ title: 'bun 1.5: borrow the new stuff, measure typecheck, lint and tests'
 status: open
 assignee: []
 created_date: '2026-12-19T14:08:01Z'
-updated_date: '2026-12-21T05:06:04Z'
+updated_date: '2026-12-21T05:45:31Z'
 field_updated_at:
-  content: '2026-12-21T05:06:04.037Z'
+  content: '2026-12-21T05:45:31.800Z'
 labels:
   - s
 dependencies: []
@@ -134,4 +134,17 @@ PK-502:W58 (2026-12-21 07:03, dima): Propose what to solve and in what order.
 PK-502:W59 (2026-12-21 07:03, dima): The important one is the Bun 1.5 research we planned to do before the herdr lane moves to the Bun part, after its itrout v2 part. See what's on your side and propose what to do before the research, or open with it.
 PK-502:W60 (2026-12-21 07:03, dima): Remind me what else is left on the Bun 1.5 side to fully adopt all the parts we planned and discussed before. A previous research file should be parked somewhere, and you can refresh your knowledge from the release notes.
 PK-502:W61 (2026-12-21 07:03, dima): It's a big update with lots of neat stuff, so let's seek the parts to borrow and adopt properly. The previous borrows and adoptions already showed very good gains, so let's see what else we can improve in our stuff.
+
+PK-502:W62 (2026-12-21 07:44, dima): Bun compile and leaving Biome: are these two parts to research? ❓
+PK-502:W63 (2026-12-21 07:44, dima): As for the linter, I remember telling you a long list of my wishes, why I want to go away from Biome, and asking you to research certain specific topics. I suppose you folded all of them into the ticket. Confirm this. ❓
+PK-502:W64 (2026-12-21 07:44, dima): Linters and formatters are a very important topic to evaluate, compare and pick from: Biome, oxlint, or do everything with Bun instead. I'm very interested in whether Bun would solve the linting and formatting problem. It would be nice.
+PK-502:W65 (2026-12-21 07:44, dima): Bun compile is a fully new thing for me, and I don't know if it will land or not. I suppose this is also a topic for research, right? ❓
+PK-502:W66 (2026-12-21 07:44, dima): The researcher should do both sides: analyze our system on the file system and do web searches as well. He then maps the data from the internet over our system and proposes his verdict: will compile help us or not?
+PK-502:W67 (2026-12-21 07:44, dima): Browser tests are also a topic for research: find out or confirm when browser support for tests in Bun will be present. If it's truly not working currently, maybe there are announcements for the nearest or future releases.
+PK-502:W68 (2026-12-21 07:44, dima): On the first bun compile tries: interesting info. I'd like some test that shows when and where Bun compile shines.
+PK-502:W69 (2026-12-21 07:44, dima): I'd like a researcher to scan my system and find which places on my file system would bring positive gains out of Bun compile. I want to figure out its appropriate usages: when it makes sense and when it doesn't, so we understand when it is dead weight and when it is useful.
+PK-502:W70 (2026-12-21 07:44, dima): When the research lands, make sure you print me a pretty report about everything I'm interested in and curious about, in detail.
+PK-502:W71 (2026-12-21 07:44, dima): Subagents: let's have no cap. The processor was roasted by tests before, but because of an improperly set up testing system and poorly written tests, not because of a large number of threads. I think we shouldn't cap the maximum number of agents.
+PK-502:W72 (2026-12-21 07:44, dima): Instead we should pay more attention to appropriate ways to write tests, with scalability and a lot of parallel runs in mind.
+PK-502:W73 (2026-12-21 07:44, dima): So, what could you do now? Start the research? ❓
 <!-- SECTION:NOTES:END -->
