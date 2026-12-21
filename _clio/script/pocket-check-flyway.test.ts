@@ -38,7 +38,7 @@ describe('checkPocket', () => {
     });
 
     test('a flyway never closes', () => {
-        expect(flyway({ status: 'done' })).toContain('never closes');
+        expect(flyway({ status: 'done' })).toContain('never done');
     });
 
     test('a flyway carries its thread label, main and wing alike', () => {

@@ -128,7 +128,7 @@ export function checkPocket(
                 );
             if (status === 'done')
                 report(
-                    'a flyway never closes: reopen it; its lines are cleaned, the item stays',
+                    'a flyway is never done: reopen it, or archive a wing’s when no wing runs',
                 );
             if (label && !(front.lists.labels ?? []).includes(label))
                 report(`a flyway carries its thread's label, ${label}`);
