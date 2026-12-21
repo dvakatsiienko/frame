@@ -19,6 +19,13 @@ source: `git -C ~/projects/bytes show be570c75^:packages/eslint-config-polished/
 - no match: member ordering in classes, `boolean-prop-naming`, `camelcase`, `smells/no-switch`, `require-atomic-updates`, `jsx-no-leaked-render`
 - turned off by his own later Biome config, so not borrowed back unasked: leaked render, no-console, magic numbers, block statements, type vs interface
 
+## one shared config package (tried 2026-12-21)
+
+a package `oxc-config-polished` on a fake install, oxlint 1.98, oxfmt 0.83, bun 1.5.0:
+
+- `oxlint.config.ts` importing the package works in oxlint and `bun lint`, same findings; `oxfmt.config.ts` works in oxfmt and `bun fmt`
+- a json config extending the bare package name fails in both; only a `./node_modules/…` path works, so the consumers use the `.ts` form
+
 ## the comparison, source lane (2026-12-21)
 
 Every link was opened on 2026-12-21, unless a line says otherwise. «try» = my own run on 21 Dec: bun 1.5.0, oxlint 1.98.0 and 1.87.0, oxfmt 0.83.0 and 0.72.0, Biome 2.6.11, on copies only. Scripts and raw output: `/private/tmp/claude-501/s/207370557019/scratchpad/lint/`. «guess» marks my own judgement, «?» marks a thing I could not verify.
