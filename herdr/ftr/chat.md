@@ -200,9 +200,12 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and «whole message» ticked grades the whole reply, the line quoting its first words
   - and a thumb pressed on a waiting note changes its row; once a turn took it, the note shows the grade the turn got
   - and the thumbs and «whole message» sit in a row under the text; a click on one leaves the keyboard in the text, and never sends
-  - and Tab walks the text, 👍🏼, 👎🏼, «whole message», join and send, then the loop's next stop; Enter or space presses the one it is on
+  - and Tab walks the text, 👍🏼, 👎🏼, «whole message» and join, then the loop's next stop; Enter or space presses the one it is on
   - and a graded note's row under its message leads with its thumb
-  - and join looks and acts as orbit's tick: 🛎️, 💨 on a draft while its thread is in a turn (the press is the same; FRM-758:W23), 🍕 while the note waits (a press takes it back), 😋 still once the thread has it; send reads «send now», 😋 once sent; neither has a tooltip
+  - and join looks and acts as orbit's tick: 🛎️, 💨 on a draft while its thread is in a turn (the press is the same; FRM-758:W23), 🍕 while the note waits (a press takes it back), 💥 as it goes, 😋 still once the thread has it; it has no tooltip
+  - ⬜ and a hold on it, its blue fill full, sends the note now as ⌘Enter does, let go early nothing; the hold takes the quill's two hold rows
+  - ⬜ and on an empty note it looks as lit as any and a tap or a hold does nothing
+  - decision: no «send now» button, no faded one — dima, 21 Dec 12:28: «get rid of send now. make it behave same away as orbit new push mode works now»
   - ⬜ and while its thread is in a turn the join button wears the quill's blue strip breathing down its left edge, 🍕 and 😋 too, still with reduce motion on (dima, 21 Dec 12:16)
   - decision: one press button for orbit, the phases, the quill's bell and the quill-mini, `_shared/press-button.js`, with a size and a variant, the busy strip its own — dima, 26 Nov 17:37: «i think it is a good point to have it since orbit uses it, phases and now this mini annotation box»
 - ✅ a 👎🏼 carries its level: halt, siesta or hot (FRM-722:W1, W2)

@@ -67,18 +67,18 @@ test('the lit thumb is filled, the other plain', () => {
 
 // FRM-630 exit 5
 describe('the grade row', () => {
-    test('Tab walks text, 👍🏼, 👎🏼, cite | full, join, send, then the loop', () => {
+    test('Tab walks text, 👍🏼, 👎🏼, cite | full, join, then the loop', () => {
         const w = world();
         w.f6();
         w.type('why');
         const order: number[] = [];
         w.act(TAB);
-        for (let i = 0; i < 5; i++) {
+        for (let i = 0; i < 4; i++) {
             order.push(at.handles.indexOf(at.held as never));
             w.act(PART_TAB);
         }
         // the level's handle, 2, is no stop without 👎🏼
-        expect(order).toEqual([0, 1, 3, 4, 5]);
+        expect(order).toEqual([0, 1, 3, 4]);
         expect(w.said.tabs).toEqual([['quill-mini', false]]);
     });
 

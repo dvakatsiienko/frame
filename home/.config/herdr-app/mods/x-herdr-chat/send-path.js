@@ -462,13 +462,7 @@ export function createSendPath({
     }
 
     return {
-        /** his settings rows the hold reads @param {Record<string, unknown>} values */
-        applySettings(values) {
-            hold.setTiming({
-                delay: Number(values['chatter.send.holdDelay']),
-                push: Number(values['chatter.send.holdPush']),
-            });
-        },
+        applySettings: hold.applySettings,
         click,
         filesUnderMark,
         hold,

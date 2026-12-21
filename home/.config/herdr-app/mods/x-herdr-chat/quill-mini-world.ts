@@ -1,7 +1,10 @@
 /// <reference types="node" />
 // the quill-mini in memory, for its tests: a test file mocks herdr and gpui with `quill-mini-fakes.ts`, then imports this
 
+import { vi } from 'vitest';
+
 import { createNotes } from './notes.js';
+import { HOLD_DELAY_MS, HOLD_PUSH_MS } from './pitcher.js';
 import { createQuillMini } from './quill-mini.js';
 import { type El, at } from './quill-mini-fakes.ts';
 import type { SelectedAt } from './selection.js';
@@ -65,6 +68,7 @@ export function world() {
     let clock = 0;
     let drawn = 0;
     let pressedAt = 0;
+    const ticks = new Set<() => void>();
     const notes = createNotes({
         dir: '/joins',
         io: {
@@ -116,6 +120,11 @@ export function world() {
                     },
                     is_done: () => !at.timers.includes(timer),
                 };
+            },
+            every: (_ms: number, run: (c: unknown) => void) => {
+                const tick = () => run(cx);
+                ticks.add(tick);
+                return { cancel: () => ticks.delete(tick) };
             },
         },
     };
@@ -183,6 +192,21 @@ export function world() {
             pressedAt += later;
             mini.toggle(() => on, pressedAt, cx as never);
         },
+        /** the join button pressed for so long: a tap, or a hold to its end */
+        hold: (ms: number) => {
+            const press = (name: string) =>
+                byId('chat-mini-join')?.handlers.get(name)?.(
+                    {} as never,
+                    cx as never,
+                );
+            press('on_mouse_down_left');
+            const later = vi
+                .spyOn(Date, 'now')
+                .mockReturnValue(Date.now() + ms);
+            for (const run of [...ticks]) run();
+            press('on_mouse_up_left');
+            later.mockRestore();
+        },
         mini,
         note: (thread = '/t/a.jsonl') => notes.of(thread)[0] ?? null,
         notes,
@@ -209,6 +233,8 @@ export function world() {
         writes,
     };
 }
+export const TAP_MS = 20;
+export const HOLD_MS = HOLD_DELAY_MS + HOLD_PUSH_MS;
 export const ENTER = 'x_herdr_chat_mini_enter';
 export const CMD_ENTER = 'x_herdr_chat_mini_cmd_enter';
 

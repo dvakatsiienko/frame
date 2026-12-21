@@ -702,13 +702,7 @@ export function createOrbitView(deps) {
     }
 
     const view = {
-        /** the quill's two hold rows, read here too: one hold everywhere @param {Record<string, unknown>} values */
-        applySettings(values) {
-            hold.setTiming({
-                delay: Number(values['chatter.send.holdDelay']),
-                push: Number(values['chatter.send.holdPush']),
-            });
-        },
+        applySettings: hold.applySettings,
         ask,
         copiesOf,
         copyFirst,

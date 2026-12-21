@@ -142,6 +142,13 @@ export function createHold() {
     }
 
     return {
+        /** his settings' two hold rows: one hold everywhere @param {Record<string, unknown>} values */
+        applySettings(values) {
+            timing = {
+                delay: Number(values['chatter.send.holdDelay']),
+                push: Number(values['chatter.send.holdPush']),
+            };
+        },
         cancel,
         fill: () => fill,
         hold: () => hold,
@@ -151,10 +158,6 @@ export function createHold() {
             acts = on;
             hold = holdSend(null, 'press', Date.now(), timing, by).hold;
             task = cx.timer.every(HOLD_TICK_MS, (later) => step('tick', later));
-        },
-        /** @param {{ delay: number, push: number }} next */
-        setTiming(next) {
-            timing = next;
         },
         step,
     };

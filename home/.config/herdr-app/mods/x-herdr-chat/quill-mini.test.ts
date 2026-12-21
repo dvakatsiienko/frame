@@ -40,9 +40,16 @@ vi.mock('gpui-base', () => ({
 }));
 const { JOIN_TAKE_MS } = await import('./joins.js');
 const herdr = await import('herdr');
-const { CMD_ENTER, ENTER, pressable, selected, settle, world } = await import(
-    './quill-mini-world.ts'
-);
+const {
+    CMD_ENTER,
+    ENTER,
+    HOLD_MS,
+    TAP_MS,
+    pressable,
+    selected,
+    settle,
+    world,
+} = await import('./quill-mini-world.ts');
 
 beforeEach(() => {
     at.box.focused = 0;
@@ -403,19 +410,21 @@ describe('its keys (A5)', () => {
         expect(w.note()?.state).toBe('waiting');
     });
 
-    test('an empty note neither joins nor goes', async () => {
+    test('an empty note neither joins nor goes, its button as lit as any', async () => {
         const w = world();
         w.f6();
         w.type('  ');
         w.press(ENTER);
         w.act(CMD_ENTER);
+        w.hold(TAP_MS);
+        w.hold(HOLD_MS);
         await settle();
         expect([w.note()?.state, w.said.sent, w.rows()]).toEqual([
             'draft',
             [],
             '',
         ]);
-        expect(w.byId('chat-mini-join')?.handlers.has('on_click')).toBe(false);
+        expect(w.byId('chat-mini-join')?.opacity).toBeUndefined();
     });
 
     test('with joins off Enter says so and sends nothing', async () => {
@@ -462,17 +471,16 @@ describe('its keys (A5)', () => {
         expect(w.words()).not.toContain('Not sent: herdr refused it');
     });
 
-    test('the buttons are the keys', async () => {
+    test('the button is the keys: a tap joins, a hold sends', async () => {
         const w = world();
         w.f6();
         w.type('mine');
-        // no tooltip on either (dima, 26 Nov 17:37)
+        // no tooltip (dima, 26 Nov 17:37)
         expect(w.byId('chat-mini-join')?.tooltip).toBeNull();
-        expect(w.byId('chat-mini-send')?.tooltip).toBeNull();
-        w.button('chat-mini-join');
+        w.hold(TAP_MS);
         await settle();
         expect(w.note()?.state).toBe('waiting');
-        w.button('chat-mini-send');
+        w.hold(HOLD_MS);
         await settle();
         expect(w.note()?.state).toBe('sent');
     });
@@ -589,7 +597,7 @@ describe('a send under way', () => {
     test('keeps the keyboard in the box and goes once', async () => {
         const { answer, w } = await slow();
         expect(w.words()).toContain('the box');
-        w.button('chat-mini-send');
+        w.hold(HOLD_MS);
         await settle();
         expect([w.mini.isOpen(), w.said.sent.length]).toEqual([true, 1]);
         answer();
@@ -636,7 +644,7 @@ describe('a send under way', () => {
         await settle();
         expect(w.words()).toContain('Error: no sleep');
         w.now.broken = null;
-        w.button('chat-mini-send');
+        w.hold(HOLD_MS);
         await settle();
         expect(w.said.sent).toHaveLength(2);
     });
@@ -648,7 +656,7 @@ describe('a send under way', () => {
         w.now.sending = second;
         w.f6(selected('other words', 'r2'));
         w.type('theirs');
-        w.button('chat-mini-send');
+        w.hold(HOLD_MS);
         await settle();
         answer();
         await settle();
@@ -711,7 +719,7 @@ test('a waiting note pressed to go twice goes once, its refusal on screen', asyn
     await settle();
     w.said.sentAnswer = 'Not sent: refused';
     w.act(CMD_ENTER);
-    w.button('chat-mini-send');
+    w.hold(HOLD_MS);
     await settle();
     expect([w.said.sent.length, w.mini.isOpen()]).toEqual([1, true]);
     expect(w.words()).toContain('Not sent: refused');

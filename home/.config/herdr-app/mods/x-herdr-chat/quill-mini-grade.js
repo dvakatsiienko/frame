@@ -20,7 +20,6 @@ export const PARTS = /** @type {const} */ ([
     'level',
     'whole',
     'join',
-    'send',
 ]);
 /** @typedef {(typeof PARTS)[number]} Part */
 

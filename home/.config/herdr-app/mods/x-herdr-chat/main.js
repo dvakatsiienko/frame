@@ -945,6 +945,7 @@ export default class Chat extends View {
     /** his settings rows as the chat uses them @param {Record<string, unknown>} values */
     applySettings(values) {
         this.sendPath.applySettings(values);
+        this.quillMini.applySettings(values);
         this.isCleanShot = values['chatter.pictures.cleanshot'] === true;
         this.audioApp = audioAppOf(values);
         this.band.applySettings(values);

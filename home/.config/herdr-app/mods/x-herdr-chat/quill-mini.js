@@ -15,7 +15,7 @@ import { MINI_MOTION_MS, createMiniMotion } from './mini-motion.js';
 import { isEmpty, isHotWake, isLocked, stateWord } from './note-states.js';
 import { quoteOf } from './note-text.js';
 import { keyCaps } from './parts.js';
-import { PITCH } from './pitcher.js';
+import { PITCH, createHold } from './pitcher.js';
 import { pressButton } from './press-button.js';
 import {
     PARTS,
@@ -138,6 +138,8 @@ export function createQuillMini(deps) {
     let shut = null;
     /** why the last press did nothing, while the note stands where it stood; `isKept`: past his next key too @type {{ words: string, at: string, isKept: boolean } | null} */
     let said = null;
+    /** the join button's press, a tap or a hold */
+    const hold = createHold();
     const typing = createTypingWatch((cx) => deps.afkTyped(cx));
     const enter = createKeyPress();
     const cmdEnter = createCmdEnter();
@@ -173,6 +175,14 @@ export function createQuillMini(deps) {
                   .child(after);
     };
 
+    /** where the note stands, as orbit's tick says it; a draft's tells its thread's turn, as the quill's (FRM-758:W23) @param {Note} note @returns {import('./pitcher.js').PitchState} */
+    function pitchOf(note) {
+        if (sending.has(note.id) || note.state === 'sending') return 'push';
+        if (note.state === 'waiting') return 'pitch';
+        if (note.state === 'draft') return deps.isIdle() ? 'ready' : 'midturn';
+        return 'catch';
+    }
+
     /** the thread has it, or herdr may be handing it over now @param {Note} note */
     const isClosed = (note) => isLocked(note) || sending.has(note.id);
 
@@ -180,6 +190,7 @@ export function createQuillMini(deps) {
     function drop() {
         if (!open) return;
         const { id, thread } = open;
+        hold.cancel();
         typed += 1;
         // a waiting note he emptied comes back as the file is written
         const written = deps.notes
@@ -373,7 +384,6 @@ export function createQuillMini(deps) {
         if (partHeld === 'good' || partHeld === 'bad') grade(partHeld, cx);
         else if (partHeld === 'whole') whole(!noteNow()?.isWhole, cx);
         else if (partHeld === 'join') join(cx);
-        else if (partHeld === 'send') sendNow(cx);
         // the level is a pick, never a press: Enter steps it as → does
         else if (partHeld === 'level') levelArrow(1, cx);
     }
@@ -545,13 +555,6 @@ export function createQuillMini(deps) {
             { h: room.height, w: room.width },
             { h: height, w: width },
         );
-        const isWaiting = note.state === 'waiting';
-        const isTaken = note.state === 'joined' || note.state === 'taken';
-        const canJoin =
-            Boolean(live) &&
-            !sending.has(note.id) &&
-            (isWaiting || (!isLocked(note) && !isEmpty(note)));
-        const canSend = Boolean(live) && !isClosed(note) && !isEmpty(note);
         /** @param {Part} part */
         const partKeys = (part) => (live ? (keys.get(part) ?? null) : null);
         /** @param {Part} part */
@@ -700,48 +703,40 @@ export function createQuillMini(deps) {
                                 .text_color(t.muted)
                                 .child(wordWithCaps(t, wordNow(note))),
                         )
-                        // as orbit's tick: 🛎️, 💨 while its thread is in a turn, 🍕 while it waits and a press takes it back, 😋 still once the thread has it
+                        // orbit's tick (dima, 21 Dec 12:28): a tap joins or takes back, a hold to its end sends it now; 🛎️, 💨 while its
+                        // thread is in a turn, 🍕 while it waits, 💥 on its way, 😋 still once the thread has it. an empty note's
+                        // looks the same and does nothing
                         .child(
                             withKeys(
                                 pressButton(t, {
+                                    fadesLocked: false,
+                                    hold: {
+                                        color: t.working,
+                                        fill: hold.fill(),
+                                        press: (cx) => {
+                                            if (isEmpty(note)) return;
+                                            hold.press(
+                                                { join, push: sendNow },
+                                                cx,
+                                            );
+                                        },
+                                        step: hold.step,
+                                    },
                                     id: 'chat-mini-join',
                                     isFocused: isPartFocused('join'),
-                                    isLocked: !canJoin,
-                                    label: PITCH[
-                                        isWaiting
-                                            ? 'pitch'
-                                            : isTaken
-                                              ? 'catch'
-                                              : // a draft's bell tells its thread's turn, as the quill's (FRM-758:W23)
-                                                note.state === 'draft' &&
-                                                  !deps.isIdle()
-                                                ? 'midturn'
-                                                : 'ready'
-                                    ].emoji,
+                                    isLocked: !live || isClosed(note),
+                                    label: PITCH[pitchOf(note)].emoji,
                                     midturn: deps.isIdle()
                                         ? null
                                         : { isStill: isReduced },
-                                    name: isWaiting ? 'take it back' : 'join',
-                                    onClick: join,
+                                    name:
+                                        note.state === 'waiting'
+                                            ? 'take it back'
+                                            : 'join',
+                                    size: 'ask',
                                     variant: 'primary',
                                 }),
                                 partKeys('join'),
-                            ),
-                        )
-                        .child(
-                            withKeys(
-                                pressButton(t, {
-                                    id: 'chat-mini-send',
-                                    isFocused: isPartFocused('send'),
-                                    isLocked: !canSend,
-                                    label:
-                                        note.state === 'sent'
-                                            ? PITCH.catch.emoji
-                                            : 'send now',
-                                    name: 'send now',
-                                    onClick: sendNow,
-                                }),
-                                partKeys('send'),
                             ),
                         ),
                 )
@@ -764,13 +759,14 @@ export function createQuillMini(deps) {
     }
 
     return {
+        applySettings: hold.applySettings,
         close,
         /** the Tab loop's turn: shift-Tab lands on the row's last part, Tab on the text @param {boolean} [isBack] */
         focus(isBack = false) {
             const note = noteNow();
-            const last = keys.get('send');
+            const last = keys.get('join');
             if (isBack && note && !isClosed(note) && last) {
-                partHeld = 'send';
+                partHeld = 'join';
                 return last.focus();
             }
             box?.focus();

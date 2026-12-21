@@ -115,7 +115,10 @@ describe('one hold run to its end, the pointer’s and Enter’s alike', () => {
 
     test('his settings set how long it takes', () => {
         const { acts, hold, press } = held('pointer');
-        hold.setTiming({ delay: 100, push: 300 });
+        hold.applySettings({
+            'chatter.send.holdDelay': 100,
+            'chatter.send.holdPush': 300,
+        });
         press();
         vi.advanceTimersByTime(450);
         expect(acts).toEqual(['push']);
