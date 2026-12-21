@@ -24,7 +24,7 @@ workflow_history:
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-PK-506:W1 (2026-12-19 22:55 inbox, dima): When I close your tab in herdr, you stay in the Claude desktop app, and then Duet sees two of you. How do we solve it? ❓ (shot: _hq/attachments/CleanShot 2026-12-19 at 22.55.11.jpg)
+PK-506:W1 (2026-12-19 inbox, dima): When I close your tab in herdr, you stay in the Claude desktop app, and then Duet sees two of you. How do we solve it? ❓ (shot: _hq/attachments/CleanShot 2026-12-19 at 22.55.11.jpg)
 PK-506:W2 (2026-12-21 07:03, dima): The inbox holds a wisp about your not fully stopped thread in the Claude desktop app. I left it unarchived so you can clean it up yourself after investigating and fixing. Why is it like this, and how do we fix it? ❓
 raw drop (19 Dec inbox, dima): when i close your tab in herdr, you stay in c desktop app, and then duet sees two of you. how to solve?
 <!-- SECTION:NOTES:END -->
