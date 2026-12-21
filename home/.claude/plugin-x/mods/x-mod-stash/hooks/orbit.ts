@@ -273,55 +273,78 @@ export function joinRows(text: string) {
 
 // a marked ask no turn has taken yet
 export const isFresh = (a: OrbitAsk) =>
-    Boolean(a.mark) && !a.isLocked && !a.isResolved && !a.ride;
+    Boolean(a.mark) && !a.isLocked && !a.isResolved && !a.rides?.length;
 
 // a prompt of his queued behind a running turn carries his marks in its own context, wherever it lands: they ride it,
-// kept from every other step, and lock to the turn that gets it (FRM-757). several may wait in the queue, each a turn of
-// its own, so a ride names its prompt by its words
+// kept from every other step, and lock to the turn that gets it (FRM-757). the orbit keeps the queue as Claude Code does,
+// every prompt of his in order: a landing names its prompt by its words alone, and two may say the same
 const pressTime = (a: OrbitAsk) => a.pressedAt ?? a.markedAt ?? 0;
 export const isRiding = (a: OrbitAsk) =>
-    Boolean(a.ride && a.mark) && !a.isResolved;
-// what a prompt queued now carries: the fresh marks, and one he pressed anew over a mark an earlier queued prompt holds
+    Boolean(a.rides?.length && a.mark) && !a.isResolved;
+// what a prompt queued now carries: every press no prompt before it holds
 export const isRideable = (a: OrbitAsk) =>
-    isFresh(a) || (isRiding(a) && !a.isLocked && a.ride?.at !== pressTime(a));
+    Boolean(a.mark) &&
+    !a.isLocked &&
+    !a.isResolved &&
+    a.rides?.at(-1)?.at !== pressTime(a);
 export function ridden(
     o: StashOrbit,
     asks: OrbitAsk[],
     text: string,
 ): StashOrbit {
     const ids = new Set(asks.map((a) => a.id));
+    const queue = o.queue ?? [];
+    const n = (queue.at(-1)?.n ?? 0) + 1;
     return {
         ...o,
         asks: o.asks.map((a) =>
-            ids.has(a.id) ? { ...a, ride: { at: pressTime(a), text } } : a,
+            ids.has(a.id)
+                ? {
+                      ...a,
+                      rides: [...(a.rides ?? []), { at: pressTime(a), n }],
+                  }
+                : a,
         ),
+        queue: [...queue, { n, text }],
     };
 }
-// the queued prompt whose words are in `landed` reached a turn: its marks lock to it, the others ride on. with no words
-// the queue is empty, he took them back: every mark is fresh again. a mark he pressed over one that rides was never in
-// that prompt, so it is fresh either way
+// a prompt that lands mid-turn comes in Claude Code's own words around his (probed 21 Dec, cc 2.1.353)
+const isSaidIn = (landed: string, text: string) =>
+    landed.trim() === text.trim() ||
+    landed.includes(
+        `while you were working:\n${text}\n\nThis is how Claude Code`,
+    );
+const unqueued = (
+    o: StashOrbit,
+    isOut: (n: number) => boolean,
+): StashOrbit => ({
+    ...o,
+    asks: o.asks.map((a) => {
+        if (!a.rides) return a;
+        const { rides, ...rest } = a;
+        const left = rides.filter((r) => !isOut(r.n));
+        return left.length ? { ...rest, rides: left } : rest;
+    }),
+    queue: o.queue?.filter((q) => !isOut(q.n)),
+});
+// a queued prompt reached a turn, the first with those words: its marks lock to it, the others ride on, and a mark he
+// pressed anew since stays his next answer. with no words the queue is empty, he took the rest back: every mark is fresh
 export function rideOver(o: StashOrbit, landed?: string): StashOrbit {
-    const isOver = (a: OrbitAsk) =>
-        a.ride !== undefined &&
-        (landed === undefined || landed.includes(a.ride.text));
+    if (landed === undefined) return unqueued(o, () => true);
+    const n = o.queue?.find((q) => isSaidIn(landed, q.text))?.n;
+    if (n === undefined) return o;
     const read = o.asks.filter(
         (a) =>
-            landed !== undefined &&
-            isOver(a) &&
             isRiding(a) &&
-            a.ride?.at === pressTime(a),
+            a.rides?.some((r) => r.n === n && r.at === pressTime(a)),
     );
-    const over = new Set(o.asks.filter(isOver).map((a) => a.id));
-    const locked = lockJoined(o, read);
-    return {
-        ...locked,
-        asks: locked.asks.map((a) => {
-            if (!over.has(a.id)) return a;
-            const { ride: _, ...rest } = a;
-            return rest;
-        }),
-    };
+    return unqueued(lockJoined(o, read), (x) => x === n);
 }
+// the prompt queued last never went in: a hook below dropped it
+export const rideGivenBack = (o: StashOrbit, text: string): StashOrbit => {
+    const n = o.queue?.findLast((q) => q.text === text)?.n;
+    return n === undefined ? o : unqueued(o, (x) => x === n);
+};
 
 // a text kept under the fields' old name, «note», before the steer rename (dima's o57, 17:39): read once as its steer
 export function steered<T extends { steer?: string }>(x: T): T {
@@ -375,10 +398,6 @@ export function marksGivenBack(o: StashOrbit, asks: OrbitAsk[]): StashOrbit {
         ...o,
         asks: o.asks.map((a) => {
             const was = asks.find((x) => x.id === a.id);
-            if (was && a.ride) {
-                const { ride: _, ...rest } = a;
-                return rest;
-            }
             return was &&
                 !a.isResolved &&
                 a.text === was.text &&

@@ -132,9 +132,7 @@ export const register: Register = (on) => {
     on('turn.start', async ($, e, next) => {
         if (!e.agentId) {
             const isQueuedTurn = await beginQueuedTurn($).catch(() => false);
-            const isMoved =
-                !isQueuedTurn && (await landRiding($).catch(() => false));
-            if (isQueuedTurn || isMoved) await keepShelf($);
+            if (isQueuedTurn) await keepShelf($);
         }
         if (!e.agentId)
             await startRow($, e.turnId, await isLogOn($)).catch(

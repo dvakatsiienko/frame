@@ -21,6 +21,7 @@ import {
     marksGivenBack,
     planTaken,
     ridden,
+    rideGivenBack,
     rideOver,
 } from './orbit.ts';
 import { isShown, isStranded, strandedLine } from './orbit-ask-kind.ts';
@@ -132,7 +133,6 @@ export function rideMarks($: EngineInterface, text: string) {
     return inMarking(async () => {
         const o = await currentOrbit($);
         const asks = o.asks.filter(isRideable);
-        if (!asks.length) return asks;
         await saveOrbit($, ridden(o, asks, text));
         await noteTicks($, asks.map(tickOf));
         carried(
@@ -146,10 +146,15 @@ export function rideMarks($: EngineInterface, text: string) {
 export function landRiding($: EngineInterface, landed?: string) {
     return inMarking(async () => {
         const o = await currentOrbit($);
-        if (!o.asks.some((a) => a.ride)) return false;
+        if (!o.queue?.length) return false;
         await saveOrbit($, rideOver(o, landed));
         return true;
     });
+}
+export function giveBackRide($: EngineInterface, text: string) {
+    return inMarking(async () =>
+        saveOrbit($, rideGivenBack(await currentOrbit($), text)),
+    );
 }
 export function giveBackMarks($: EngineInterface, asks: OrbitAsk[]) {
     return inMarking(async () => {

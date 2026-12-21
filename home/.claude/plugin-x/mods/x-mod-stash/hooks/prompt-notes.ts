@@ -47,6 +47,7 @@ import {
 import { ORBIT_TOOL, isFresh, planText } from './orbit.ts';
 import {
     giveBackMarks,
+    giveBackRide,
     givePlanMarkBack,
     landRiding,
     rideMarks,
@@ -295,12 +296,14 @@ export async function composePrompt(
     await absorbMarks($, isTypedHere);
     await currentOrbit($);
     const isOn = await turnParts($);
-    const marked =
-        turn.isUserTurn && isOn('stash.orbit')
-            ? isQueued
-                ? await rideMarks($, hold?.text ?? e.text)
-                : await takeMarks($, (o) => o.asks.filter(isFresh))
-            : [];
+    const isMarkable = turn.isUserTurn && isOn('stash.orbit');
+    const isRider = isQueued && isMarkable;
+    const words = hold?.text ?? e.text;
+    const marked = isMarkable
+        ? isRider
+            ? await rideMarks($, words)
+            : await takeMarks($, (o) => o.asks.filter(isFresh))
+        : [];
     const tickets = turn.isUserTurn ? await ticketNote($, e.text) : undefined;
     const texts = await orbitTexts($);
     // with no board the whole reply shape rides every prompt; the board's return then prints the state once
@@ -386,7 +389,9 @@ export async function composePrompt(
         if (isBackOwed) oweBack();
         const backs = await Promise.allSettled([
             afkOff && afkOffGivenBack($, afkOff),
-            marked.length && giveBackMarks($, marked),
+            isRider
+                ? giveBackRide($, words)
+                : marked.length && giveBackMarks($, marked),
             laneMovesGivenBack($, laneMoves),
             laneSteersGivenBack($, laneSteers.taken),
             planMark && givePlanMarkBack($, planMark),
@@ -435,7 +440,7 @@ export async function composePrompt(
             ...(costHint ? [costHint] : []),
             ...(await takeHangNotes($)),
         ],
-        text: hold?.text ?? e.text,
+        text: words,
     }).catch(async (err: unknown) => {
         await giveBack();
         if (!isQueued) await idleTurn($);

@@ -108,7 +108,12 @@ const filed = ($: Engine, door: 'delivery' | 'prompt', text: string) =>
         origin: { kind: 'composer' },
         uuid: `u-${text}`,
     } as never);
-const delivered = ($: Engine) => filed($, 'delivery', '💥 o1 ticked');
+const delivered = ($: Engine, text = '💥 o1 ticked') =>
+    filed(
+        $,
+        'delivery',
+        `<system-reminder>\nThe user sent a new message while you were working:\n${text}\n\nThis is how Claude Code surfaces messages the user sends mid-turn\n</system-reminder>`,
+    );
 // what queued waits for the turn's end, then starts one turn: a row each, and a start naming the last (probed 21 Dec)
 async function startQueued($: Engine, ...texts: string[]) {
     for (const text of texts) await filed($, 'prompt', text);
@@ -266,6 +271,96 @@ for (const [how, land] of [
         ]);
     });
 
+// sixth sense round 3: a landing names its prompt by its words, and another queued one may say the same or be in them.
+// `queued` after the push of o1 (kiwi): his words, and the ask he ticked just before them
+for (const [how, queued, landed, left] of [
+    ['the same words', [['💥 o1 ticked', 'o1']], ['💥 o1 ticked'], ['o1 plum']],
+    [
+        'the same words, both landed',
+        [['💥 o1 ticked', 'o1']],
+        ['💥 o1 ticked', '💥 o1 ticked'],
+        [],
+    ],
+    [
+        'words inside another’s',
+        [['yes please, and tidy up'], ['yes', 'o2']],
+        ['💥 o1 ticked', 'yes please, and tidy up'],
+        ['o2 plum'],
+    ],
+    [
+        'words that are a paragraph of another’s',
+        [['yes\n\nplease'], ['yes', 'o2']],
+        ['💥 o1 ticked', 'yes\n\nplease'],
+        ['o2 plum'],
+    ],
+    [
+        'more words than one before it that he took back',
+        [['yes', 'o2'], ['yes please, and tidy up']],
+        ['💥 o1 ticked', 'yes please, and tidy up'],
+        ['o2 plum'],
+    ],
+    [
+        'a word Claude Code wraps a prompt in',
+        [['message', 'o2']],
+        ['💥 o1 ticked'],
+        ['o2 plum'],
+    ],
+] as const)
+    for (const door of ['delivery', 'prompt'] as const)
+        test(`a later queued prompt with ${how}, by its ${door} row: only what landed is spent`, async ($, on) => {
+            const { files, w } = await pushQueued($, on);
+            await add($, ['push FRM-2', 'yes']);
+            for (const [text, id] of queued) {
+                await w.clock.advance(1_000);
+                if (id)
+                    files[HERDR_FILE] += press({
+                        at: w.clock.now(),
+                        id,
+                        steer: 'plum',
+                        verdict: 'tick',
+                    });
+                await say($, text);
+            }
+            if (door === 'prompt') await endTurn($);
+            if (door === 'prompt') await startQueued($, ...landed);
+            else for (const text of landed) await delivered($, text);
+            const steps = await step($);
+            await endTurn($);
+            await say($, 'next');
+            const next = w.contexts.at(-1)?.join('\n') ?? '';
+            expect([
+                marksIn(steps),
+                [...next.matchAll(/(o\d) 🛎️ .*steer: «(\w+)»/g)].map(
+                    (m) => `${m[1]} ${m[2]}`,
+                ),
+            ]).toEqual([[], left]);
+        });
+
+test('a queued prompt another hook drops gives its marks to the running turn', async ($, on) => {
+    const { files, w } = await pushQueued($, on);
+    await add($, ['push FRM-2', 'yes']);
+    await w.clock.advance(1_000);
+    files[HERDR_FILE] += press({
+        at: w.clock.now(),
+        id: 'o2',
+        verdict: 'tick',
+    });
+    w.prompts.isDropped = true;
+    await say($, '💥 o2 ticked');
+    w.prompts.isDropped = false;
+    expect(marksIn(await step($))).toEqual(['o2 🛎️ accepted']);
+});
+
+test('a push queued before the turn it waits behind has started still rides its own prompt', async ($, on) => {
+    const { w } = await pushQueued($, on);
+    await $.turn.start({ text: 'write a story', turnId: 't' });
+    const steps = [...(await step($))];
+    await endTurn($);
+    await startQueued($, '💥 o1 ticked');
+    steps.push(...(await step($)));
+    expect([kiwis(w.contexts.flat()), kiwis(steps)]).toEqual([1, 0]);
+});
+
 test("a peer's queued prompt that lands first leaves his push riding its own", async ($, on) => {
     const { w } = await pushQueued($, on);
     await endTurn($);
@@ -340,22 +435,6 @@ test('an untick clears the mark before it drops the record', async ($, on) => {
     expect(order.slice(0, 2)).toEqual(['orbit', 'ticks']);
 });
 
-// a throwing state mock is skipped by the harness (engine.md), so a kept value nothing can filter forces the failure
-test('a tick record that cannot be written still marks the ask', async ($, on) => {
-    const w = world(on);
-    on('state.get', (_$, e, next) =>
-        e.key === 'ticks'
-            ? { value: { value: 5, version: 1 } }
-            : next(e as never),
-    );
-    await start($);
-    const ui = await board($);
-    await add($, ['push FRM-1', 'yes']);
-    await ui.press({ key: 'orbit:accepted:o1' });
-    await say($, 'go');
-    expect(joined(w.contexts).join('\n')).toMatch(/o1 🛎️ accepted/);
-});
-
 test('a tool call landing during a press takes its mark whole, record and all', async ($, on) => {
     world(on);
     const writes = tickLog(on);
@@ -425,34 +504,6 @@ test('a 🔁 replay press writes no tick', async ($, on) => {
     await add($, ['push `origin`', 'yes']);
     await ui.press({ key: 'orbit:rejected:o1' });
     expect(writes.flat()).toEqual([]);
-});
-
-test('a 🛎️ press on a followed-up ask writes the tick record with the new text', async ($, on) => {
-    const w = world(on);
-    const writes = tickLog(on);
-    await start($);
-    const ui = await board($);
-    await add($, ['push `git push origin --delete old`', 'yes']);
-    await ui.press({ key: 'orbit:accepted:o1' });
-    await $.tool.call({ command: 'true', tool: 'Bash' });
-    await nextRequest($);
-    await orbit($, { ids: ['o1'], op: 'resolve' });
-    await orbit($, {
-        id: 'o1',
-        op: 'follow',
-        pick: 'yes',
-        text: '⚠️ delete `git push origin --delete cloud/x-help-drift`',
-    });
-    const at = await w.clock.now();
-    await ui.press({ key: 'orbit:accepted:o1' });
-    expect(writes.at(-1)).toEqual([
-        {
-            at,
-            id: 'o1',
-            targets: ['git push origin --delete cloud/x-help-drift'],
-            text: '⚠️ delete `git push origin --delete cloud/x-help-drift`',
-        },
-    ]);
 });
 
 test('a 🛎️ press in orbit ends mobile mode', async ($, on) => {
@@ -577,25 +628,6 @@ test('a second press reading ticks from before the first keeps both records', as
     await ui.press({ key: 'orbit:accepted:o2' });
     race.frozenTicks = undefined;
     expect(race.ticks.map((t) => t.id)).toEqual(['o3', 'o1', 'o2']);
-});
-
-/* FRM-510: ✅ is his word on what it marks, one record per ask; a ⚠️ ask takes its own 🛎️ */
-test('✅ writes one tick record per ask it marks', async ($, on) => {
-    world(on);
-    const writes = tickLog(on);
-    await start($);
-    const ui = await board($);
-    await add($, ['push `origin`', 'yes'], ['push `backup`', 'yes']);
-    await ui.press({ key: 'orbit:all' });
-    expect(
-        (writes.at(-1) as { id: string; targets: string[] }[]).map((t) => [
-            t.id,
-            t.targets,
-        ]),
-    ).toEqual([
-        ['o1', ['origin']],
-        ['o2', ['backup']],
-    ]);
 });
 
 test('✅ on an ask quoting nothing marks it, with a record that unlocks nothing', async ($, on) => {

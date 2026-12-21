@@ -3,6 +3,8 @@ import {
     SID,
     add,
     board,
+    joined,
+    nextRequest,
     orbit,
     registered,
     say,
@@ -149,4 +151,67 @@ test('two presses at once leave no mark and no tick record', async ($, on) => {
         writes.at(-1),
         (await ui.find({ key: 'orbit:accepted:o1' }))?.text,
     ]).toEqual([[], '🛎️ tick']);
+});
+
+test('a 🛎️ press on a followed-up ask writes the tick record with the new text', async ($, on) => {
+    const w = world(on);
+    const writes = tickLog(on);
+    await start($);
+    const ui = await board($);
+    await add($, ['push `git push origin --delete old`', 'yes']);
+    await ui.press({ key: 'orbit:accepted:o1' });
+    await $.tool.call({ command: 'true', tool: 'Bash' });
+    await nextRequest($);
+    await orbit($, { ids: ['o1'], op: 'resolve' });
+    await orbit($, {
+        id: 'o1',
+        op: 'follow',
+        pick: 'yes',
+        text: '⚠️ delete `git push origin --delete cloud/x-help-drift`',
+    });
+    const at = await w.clock.now();
+    await ui.press({ key: 'orbit:accepted:o1' });
+    expect(writes.at(-1)).toEqual([
+        {
+            at,
+            id: 'o1',
+            targets: ['git push origin --delete cloud/x-help-drift'],
+            text: '⚠️ delete `git push origin --delete cloud/x-help-drift`',
+        },
+    ]);
+});
+
+/* FRM-510: ✅ is his word on what it marks, one record per ask; a ⚠️ ask takes its own 🛎️ */
+test('✅ writes one tick record per ask it marks', async ($, on) => {
+    world(on);
+    const writes = tickLog(on);
+    await start($);
+    const ui = await board($);
+    await add($, ['push `origin`', 'yes'], ['push `backup`', 'yes']);
+    await ui.press({ key: 'orbit:all' });
+    expect(
+        (writes.at(-1) as { id: string; targets: string[] }[]).map((t) => [
+            t.id,
+            t.targets,
+        ]),
+    ).toEqual([
+        ['o1', ['origin']],
+        ['o2', ['backup']],
+    ]);
+});
+
+// a throwing state mock is skipped by the harness (engine.md), so a kept value nothing can filter forces the failure
+test('a tick record that cannot be written still marks the ask', async ($, on) => {
+    const w = world(on);
+    on('state.get', (_$, e, next) =>
+        e.key === 'ticks'
+            ? { value: { value: 5, version: 1 } }
+            : next(e as never),
+    );
+    await start($);
+    const ui = await board($);
+    await add($, ['push FRM-1', 'yes']);
+    await ui.press({ key: 'orbit:accepted:o1' });
+    await say($, 'go');
+    expect(joined(w.contexts).join('\n')).toMatch(/o1 🛎️ accepted/);
 });

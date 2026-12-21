@@ -251,8 +251,9 @@ export type OrbitAsk = AskOrigin & {
     shown?: string;
     gen?: number;
     rev?: number;
-    // the prompt of his queued behind a running turn that carries this mark, until it lands: its words and the mark's press time
-    ride?: { at: number; text: string };
+    // the queued prompts of his (`StashOrbit.queue`) that carry a press on this ask, until each lands: the prompt's number
+    // and that press's time, the newest last
+    rides?: { at: number; n: number }[];
     isLocked?: boolean;
     isChanged?: boolean;
     // the round dima sees: 1 at its add, one more per follow that shows it; a hiding follow counts none
@@ -354,6 +355,8 @@ export type StashOrbit = {
     next: number;
     turns: number;
     plan?: StashPlan;
+    // his prompts queued behind the running turn, in order, by number
+    queue?: { n: number; text: string }[];
 };
 
 // the session's phases: its next moves, the turn count they were set at, and what dima did to them on the board — a
