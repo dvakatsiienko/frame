@@ -41,6 +41,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - makes: one press line for the whole plan, with his steer, in the thread's ticks file
   - given one plan shown
   - when he clicks 🛎️ in the head, hover words «tick: agree with the plan», or presses Enter in the «steer…» box beside it
+  - and while the plan's thread is in a turn the button reads 💨 in 🛎️'s place, the press the same (FRM-758)
   - then the button reads 🍕, still filled, and a second click or Enter takes it back; once the thread read it the box empties and 🛎️ is back, no 😋
   - and a plan its thread changes after his tick reads open again; a tick still waiting reads open after a restart
   - and there is no replay, so ⌘Enter does nothing, and the box takes no files; with several plans shown there is no button and no box

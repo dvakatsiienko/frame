@@ -251,7 +251,6 @@ export default class Deck extends View {
         pin: () => this.pin,
         press: (cx, s, ask, verdict) => this.press(cx, s, ask, verdict),
         pressAll: (cx, s) => this.pressAll(cx, s),
-        pressStateOf: (s, id) => this.pressStateOf(s, id),
         presses: () => this.presses,
         rows: () => this.rows,
         setHoverSid: (sid) => {
@@ -432,7 +431,7 @@ export default class Deck extends View {
         // a ticked ask's press is written: a file added now would draw and never ride it, so it is refused and said
         const [sid, id] = key.split(':');
         const s = this.rows.find((r) => r.sid === sid);
-        if (s && this.pressStateOf(s, id ?? '') !== 'open') {
+        if (s && this.pressStateOf(s, id ?? '') !== 'ready') {
             this.keyNotes.set(key, {
                 text: 'already sent: take the tick back to add a file',
                 until: Date.now() + KEY_NOTE_MS,
@@ -466,7 +465,7 @@ export default class Deck extends View {
             if (
                 !this.steers.has(key) ||
                 !s ||
-                this.pressStateOf(s, id ?? '') === 'locked'
+                this.pressStateOf(s, id ?? '') === 'catch'
             )
                 return forgetPasted(pasted);
             if (paths.length) {
@@ -815,7 +814,7 @@ export default class Deck extends View {
         const was = new Map(
             s.asks.map((a) => [a.id, this.pressStateOf(s, a.id)]),
         );
-        const stateOf = (/** @type {string} */ id) => was.get(id) ?? 'open';
+        const stateOf = (/** @type {string} */ id) => was.get(id) ?? 'ready';
         const takes = tickAllTakes(s.asks, stateOf);
         for (const a of takes)
             this.pressMade(cx, `${s.sid}:${a.id}`, 'tick', at);
@@ -887,7 +886,7 @@ export default class Deck extends View {
             : this.steerKeys.pressed();
         if (said === 'repeat') return;
         const step = steerKeyAct(this.rows, key, isCmd, (s, id) =>
-            this.pressStateOf(s, id),
+            this.presses.get(`${s.sid}:${id}`),
         );
         if (!step) return;
         const { act, ask, s } = step;

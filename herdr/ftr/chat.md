@@ -202,7 +202,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and the thumbs and «whole message» sit in a row under the text; a click on one leaves the keyboard in the text, and never sends
   - and Tab walks the text, 👍🏼, 👎🏼, «whole message», join and send, then the loop's next stop; Enter or space presses the one it is on
   - and a graded note's row under its message leads with its thumb
-  - and join looks and acts as orbit's tick: 🛎️, 🍕 while the note waits (a press takes it back), 😋 still once the thread has it; send reads «send now», 😋 once sent; neither has a tooltip
+  - and join looks and acts as orbit's tick: 🛎️, 💨 on a draft while its thread is in a turn (the press is the same; FRM-758:W23), 🍕 while the note waits (a press takes it back), 😋 still once the thread has it; send reads «send now», 😋 once sent; neither has a tooltip
   - decision: one press button for orbit, the phases and the quill-mini, `_shared/press-button.js`, with a size and a variant — dima, 26 Nov 17:37: «i think it is a good point to have it since orbit uses it, phases and now this mini annotation box»
 - ✅ a 👎🏼 carries its level: halt, siesta or hot (FRM-722:W1, W2)
   - given the box open on words of a reply, a draft
@@ -220,8 +220,8 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and Copy on it gives what the bubble shows: the «on» line, then his words
   - and a note that joined a turn draws no bubble at all: its quiet row under the message it is on is the one place it shows (dima's o1, 26 Nov 15:20)
 - ✅ the words he wrote a note on stay highlighted in their message (FRM-585:W2, W50, W51)
-  - ⬜ given notes on a message, then each one's words are painted behind in where the note stands, T7's pale grounds told apart at a glance in his light theme and his dark one: yellow while it is typed and parked, pale blue once he pressed 🛎️ and it waits to join, pale green once the thread has it or is getting it, each followed by the note's small raised number, the one its card carries (FRM-725:W3, W4; FRM-723:W19, W20; FRM-591 E3); opening the box paints them at once
-  - when he marks a parked note ready, or takes a ready one back, then its words turn blue or red in the same redraw; a joined note's never change
+  - ⬜ given notes on a message, then each one's words are painted behind in where the note stands, T7's pale grounds told apart at a glance in his light theme and his dark one: yellow while it is ready (typed, not pitched), pale blue once he pitched it and it waits to join, pale green once the thread has it or is getting it, each followed by the note's small raised number, the one its card carries (FRM-725:W3, W4; FRM-723:W19, W20; FRM-591 E3); opening the box paints them at once
+  - when he pitches a ready note, or takes a pitched one back, then its words turn blue or red in the same redraw; a caught note's never change
   - decision: each state its own colour — dima, 9 Dec 14:49: «every annotation state gets its own consistent, distinguishable style and colour»; T7's own marks (`mark_taken`, `mark_waits`, `mark_parked`) in the itrout themes, a quarter of the state's hue in any other. herdr draws no `<sup>`, so the number is the font's superscript digits
   - and they are found again after the reply grew or an older page landed above it; words that are gone, or stand twice and moved, show none and the note stays
   - and find's hits are painted over them, and leave them as they were
@@ -235,7 +235,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - when he clicks a dot, then that note's box opens
   - decision: no count beside the dots (dima, 17 Dec, FRM-753 A)
 - ⬜ each of his notes is a card under its message, whatever its state (FRM-585:W2, W10; FRM-591 E2)
-  - given notes on a message, then under it and its files comes a card for each note with words, in the order he made them, as T7 draws it: an ink ground, a 3 px strip in its state's colour, its number (the one by its words), its words whole at 13 px, and where it stands with the bell's emoji (😋 joined, sending or sent, 🍕 ready, 🛎️ parked); under a reply drawn with its strip the cards stand at the words' left edge and the strip runs on down beside them, ending 3 px above the last
+  - given notes on a message, then under it and its files comes a card for each note with words, in the order he made them, as T7 draws it: an ink ground, a 3 px strip in its state's colour, its number (the one by its words), its words whole at 13 px, and where it stands with the bell's emoji (😋 catch, sending or sent, 🍕 pitch, 🛎️ ready); under a reply drawn with its strip the cards stand at the words' left edge and the strip runs on down beside them, ending 3 px above the last
   - decision: a card for every state — dima, 11 Dec 16:26, «build the annotation cards to T7»; it replaces his 26 Nov «i do not need this» (FRM-585:W73), when a note still his drew none
   - and where it stands is drawn in its words' hue, so a row and its words never disagree (FRM-725)
   - when he clicks one, then the box opens on that note where he clicked: to edit while the thread has not got it, to read after

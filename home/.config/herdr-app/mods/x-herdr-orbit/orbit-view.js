@@ -28,7 +28,7 @@ import { CARD_DEFAULTS } from './orbit-cards.js';
 import { cardKind, orbitSections, orbitTabOrder } from './orbit-order.js';
 import { keyCaps } from './parts.js';
 import { askText } from './pictures.js';
-import { pressLabel } from './press.js';
+import { isPitched, pressLabel, pressState } from './press.js';
 import { pressButton } from './press-button.js';
 import { LOCKED_TIP } from './steer-kit.js';
 import { ORDER_KEY } from './thread-keys.js';
@@ -61,7 +61,6 @@ const MONO = () => String(settings().font_family ?? 'JetBrains Mono');
  * @property {() => import('./orbit-order.js').OrbitPin} pin
  * @property {(cx: AsyncContext, s: Row, ask: Ask, verdict: 'tick' | 'replay') => Promise<void>} press
  * @property {(cx: AsyncContext, s: Row) => Promise<void>} pressAll
- * @property {(s: Row, id: string | null) => ReturnType<typeof import('./press.js').pressState>} pressStateOf
  * @property {() => Map<string, import('./press.js').PressRecord>} presses
  * @property {() => Row[]} rows
  * @property {(sid: string | null) => void} setHoverSid
@@ -107,18 +106,22 @@ export function createOrbitView(deps) {
     const paintOf = (t, name) =>
         /** @type {Record<string, Color>} */ (t)[name] ?? t.border;
 
+    /** @param {Row} s @param {string | null} id */
+    const stateOf = (s, id) => pressState(deps.presses().get(`${s.sid}:${id}`));
+
     /** @param {Theme} t @param {Row} s @param {Ask} ask */
     function ask(t, s, ask) {
         const key = `${s.sid}:${ask.id}`;
         const steerTab = deps.tabAt().get(`steer-${key}`) ?? 0;
         const steer = deps.steers().get(key);
-        const state = deps.pressStateOf(s, ask.id);
         const record = deps.presses().get(key);
+        const state = pressState(record);
+        const isMidturn = s.activity?.state === 'working';
         const failed =
             record?.phase === 'failed' ? (record.reason ?? '') : null;
-        const isLocked = state === 'locked';
+        const isLocked = state === 'catch';
         const kind = cardKind(ask.text) ?? null;
-        const labels = pressLabel(state, ask.mark);
+        const labels = pressLabel(record, { isMidturn, mark: ask.mark });
         const copies = copiesOf(ask);
         const paint = cardPaint({
             isHazard: /^\s*⚠/u.test(ask.title ?? ask.text),
@@ -247,12 +250,14 @@ export function createOrbitView(deps) {
                             button(
                                 'tick',
                                 labels.tick,
-                                state === 'ticked'
+                                isPitched(record, 'tick')
                                     ? 'queued for its next turn: click to take it back'
-                                    : 'tick: agree',
+                                    : isMidturn
+                                      ? 'tick: agree, it joins the running turn'
+                                      : 'tick: agree',
                                 (cx) =>
                                     cx.spawn((cx) =>
-                                        state === 'ticked'
+                                        isPitched(record, 'tick')
                                             ? deps.unpress(cx, s, ask)
                                             : deps.press(cx, s, ask, 'tick'),
                                     ),
@@ -263,12 +268,12 @@ export function createOrbitView(deps) {
                             button(
                                 'replay',
                                 labels.replay,
-                                state === 'replayed'
+                                isPitched(record, 'replay')
                                     ? 'queued for its next turn: click to take it back'
                                     : 'replay: another round',
                                 (cx) =>
                                     cx.spawn((cx) =>
-                                        state === 'replayed'
+                                        isPitched(record, 'replay')
                                             ? deps.unpress(cx, s, ask)
                                             : deps.press(cx, s, ask, 'replay'),
                                     ),
@@ -572,7 +577,7 @@ export function createOrbitView(deps) {
             sections,
             (s, ask) =>
                 deps.steers().has(`${s.sid}:${ask.id}`) &&
-                deps.pressStateOf(s, ask.id) !== 'locked',
+                stateOf(s, ask.id) !== 'catch',
         );
         // the render publishes these as orbit's Tab stops
         deps.setOrbitStops(stops);
@@ -596,8 +601,7 @@ export function createOrbitView(deps) {
                 );
             const s = section.row;
             const canTickAll =
-                tickAllTakes(s.asks, (id) => deps.pressStateOf(s, id)).length >
-                0;
+                tickAllTakes(s.asks, (id) => stateOf(s, id)).length > 0;
             return (
                 v_flex()
                     .id(`asker-${s.sid}`)

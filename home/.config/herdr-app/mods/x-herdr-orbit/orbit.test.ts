@@ -14,7 +14,7 @@ import {
     tickAllTakes,
 } from './orbit.js';
 import { phasesOf } from './phase-rules.js';
-import { next, pressState } from './press.js';
+import { isPitched, next, pressState } from './press.js';
 import { type Ask, asksOf } from './session-state.js';
 import { withPending } from './ticks-file.js';
 
@@ -182,7 +182,7 @@ describe("«tick all» ticks one thread's open asks (FRM-589)", () => {
         };
     }
     const none = () => undefined;
-    const allOpen = () => 'open' as const;
+    const allOpen = () => 'ready' as const;
     const lines = (text: string | null | undefined) =>
         (text ?? '')
             .trimEnd()
@@ -220,12 +220,12 @@ describe("«tick all» ticks one thread's open asks (FRM-589)", () => {
 
     test('an ask already ticked or replayed is left as it is', () => {
         const shown = new Map([
-            ['o1', 'ticked' as const],
-            ['o2', 'replayed' as const],
+            ['o1', 'pitch' as const],
+            ['o2', 'pitch' as const],
         ]);
         const asks = [open('o1'), open('o2'), open('o3')];
         expect(
-            tickAllTakes(asks, (id) => shown.get(id) ?? 'open').map(
+            tickAllTakes(asks, (id) => shown.get(id) ?? 'ready').map(
                 (a) => a.id,
             ),
         ).toEqual(['o3']);
@@ -283,19 +283,24 @@ describe('an ask updated under its id', () => {
 });
 
 describe('Enter in a steer box ticks, cmd-enter replays, each a second time takes it back (dima, 20:34)', () => {
+    const on = (
+        verdict: 'tick' | 'replay',
+        phase: 'read' | 'catch' = 'read',
+    ) => ({ phase, verdict });
+
     test('Enter ticks an open or replayed ask, and takes a tick back', () => {
-        expect(steerKeyPress('open', false)).toBe('tick');
-        expect(steerKeyPress('replayed', false)).toBe('tick');
-        expect(steerKeyPress('ticked', false)).toBe('untick');
+        expect(steerKeyPress(null, false)).toBe('tick');
+        expect(steerKeyPress(on('replay'), false)).toBe('tick');
+        expect(steerKeyPress(on('tick'), false)).toBe('untick');
     });
     test('cmd-enter replays an open or ticked ask, and takes a replay back', () => {
-        expect(steerKeyPress('open', true)).toBe('replay');
-        expect(steerKeyPress('ticked', true)).toBe('replay');
-        expect(steerKeyPress('replayed', true)).toBe('untick');
+        expect(steerKeyPress(null, true)).toBe('replay');
+        expect(steerKeyPress(on('tick'), true)).toBe('replay');
+        expect(steerKeyPress(on('replay'), true)).toBe('untick');
     });
     test('a locked ask takes no key', () => {
-        expect(steerKeyPress('locked', false)).toBeNull();
-        expect(steerKeyPress('locked', true)).toBeNull();
+        expect(steerKeyPress(on('tick', 'catch'), false)).toBeNull();
+        expect(steerKeyPress(on('tick', 'catch'), true)).toBeNull();
     });
 });
 
@@ -532,7 +537,6 @@ describe('Enter then ⌘Enter in a steer box: the replay takes over from the tic
             type: 'shelfRead',
         });
         const keys = createKeyPress();
-        const stateOf = () => pressState(record);
         const states: string[] = [];
         for (const [at, isCmd] of [
             [1_000, false],
@@ -541,23 +545,27 @@ describe('Enter then ⌘Enter in a steer box: the replay takes over from the tic
         ] as const) {
             keys.released();
             if (keys.pressed() === 'repeat') continue;
-            const step = steerKeyAct(rows, KEY, isCmd, stateOf);
+            const step = steerKeyAct(rows, KEY, isCmd, () => record);
             if (step?.act)
                 record = next(record, {
                     at,
                     type: 'pressed',
                     verdict: step.act,
                 });
-            states.push(stateOf());
+            states.push(
+                isPitched(record, 'tick')
+                    ? 'tick'
+                    : isPitched(record, 'replay')
+                      ? 'replay'
+                      : pressState(record),
+            );
         }
         // the third: ⌘Enter again takes the replay back
-        expect(states).toEqual(['ticked', 'replayed', 'open']);
+        expect(states).toEqual(['tick', 'replay', 'ready']);
     });
 
     test('a key in a box whose ask left does nothing', () => {
-        expect(
-            steerKeyAct(rows, `${SID}:gone`, false, () => 'open'),
-        ).toBeNull();
+        expect(steerKeyAct(rows, `${SID}:gone`, false, () => null)).toBeNull();
     });
 });
 
@@ -568,7 +576,7 @@ describe('a card’s paint', () => {
             isHazard: false,
             kind: null,
             round: null,
-            state: 'open',
+            state: 'ready',
             ...over,
         });
 
@@ -600,17 +608,17 @@ describe('a card’s paint', () => {
         ],
         [
             'a ticked one waits',
-            { state: 'ticked' },
+            { state: 'pitch' },
             ['ask_ground', 'panel_edge', 'note_waits'],
         ],
         [
-            'a replayed one waits',
-            { state: 'replayed' },
-            ['ask_ground', 'panel_edge', 'note_waits'],
+            'a look he answered keeps its own strip',
+            { kind: 'look', state: 'pitch' },
+            ['ask_look_ground', 'ask_look_edge', 'ask_look'],
         ],
         [
             'a taken look goes grey',
-            { kind: 'look', state: 'locked' },
+            { kind: 'look', state: 'catch' },
             ['ask_look_ground', 'ask_look_edge', 'idle'],
         ],
         [
@@ -623,7 +631,7 @@ describe('a card’s paint', () => {
     });
 
     test('only a taken card fades', () => {
-        expect(paint({ state: 'locked' }).isFaded).toBe(true);
-        expect(paint({ state: 'ticked' }).isFaded).toBe(false);
+        expect(paint({ state: 'catch' }).isFaded).toBe(true);
+        expect(paint({ state: 'pitch' }).isFaded).toBe(false);
     });
 });

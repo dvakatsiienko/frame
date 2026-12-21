@@ -41,7 +41,7 @@ the words `herdr/FTR.md` and our herdr mods use, each defined once (dima settled
 - **right column** — the window's right column: orbit on top, drawn by x-herdr-orbit, phases under it, drawn by x-herdr-phases; ⌘E and the band's 🚦 show and hide it; no thread list, antenna holds it
 - **antenna** — the sidebar's list of every thread, once each, in his order, grouped by space or not, its state marked on its row; drawn by `x-herdr-antenna`, its knobs in its ⚙️ popup; it replaced the agents list (FRM-618)
 - **space** — herdr's group of threads, one per repo (frame, bytes, studio) plus one for clio's sidecar (crow); antenna groups by it (dima's o13, 2026-11-26)
-- **orbit** — the asks threads put to dima, in the right column; one ask is **ticked** or **replayed**
+- **orbit** — the asks threads put to dima, in the right column; an ask he answered is a **pitch** until a turn takes it, its verdict a **tick** or a **replay**
 - **phases** — each thread's next moves, the lines it keeps with orbit's plan op; one block pinned under orbit: the focused thread's, or a group per thread in antenna's order with none focused
 - **glide** — one card per running lane, its steps and «we are here»; drawn by its own mod, x-herdr-glide, settled at the sidebar's bottom, stuck there and growing upward
 - **x-herdr-orbit** — our orbit mod: the orbit block; it publishes each thread's facts for antenna, tab-pills and the chat
@@ -50,7 +50,7 @@ the words `herdr/FTR.md` and our herdr mods use, each defined once (dima settled
 - **draft** — what dima has typed in the quill and not yet sent; kept per thread across a reload
 - **mark** — the quill's words marked to join a thread's turn (🍕), kept with the draft by one owner (`quill.js`) until a turn takes them or he takes the mark off
 - **note** — what dima writes on words he selected in a message (FRM-585), one per passage, kept by `notes.js` until a turn takes it or it goes by itself
-  - **parked**, **ready**, **joined** — where a note stands, its words and its row in one hue: parked (red) he typed it and left it, ready (blue) he pressed 🛎️, joined (green) the thread has it or is getting it (FRM-725)
+  - where a note stands takes the pitcher's words, its words and its row in one hue: **ready** (red) he typed it and left it, **pitch** (blue) he pressed 🛎️, **catch** (green) the thread has it or is getting it (FRM-725, FRM-758)
 - **reaction** — an emoji on a message's dim line (FRM-582): an agent's on his message, from x-mod-stash's record; his on any bubble, picked through the smiley there, a reaction row in the thread's join file (his own bubble's kept by the chat); one of his seven carries a fixed kind (yes, replay, mood) and his word for it from settings
 - **side note** — a note cc's builtin «You should know» plugin showed in a thread (FRM-717): a tag, «Heads up» or «You should know», one line and an explanation; the chat draws it under the reply it followed, from x-mod-stash's copy, never from cc's store
 - **relay bubble** — a message between threads (FRM-580), in from another thread or out by this one's `SendMessage`, drawn as one folded line in its direction's hue that opens to the whole message; told from his words and a reply by Claude Code's own record, never by its text

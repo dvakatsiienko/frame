@@ -15,6 +15,7 @@ import { MINI_MOTION_MS, createMiniMotion } from './mini-motion.js';
 import { isEmpty, isHotWake, isLocked, stateWord } from './note-states.js';
 import { quoteOf } from './note-text.js';
 import { keyCaps } from './parts.js';
+import { PITCH } from './pitcher.js';
 import { pressButton } from './press-button.js';
 import {
     PARTS,
@@ -104,7 +105,7 @@ export function noteWord(note, isRefused) {
  * @param {(id: string, back: number, cx: Context) => Promise<string | null>} deps.sendNote why it did not go
  * @param {(note: string, cx: Context) => void} deps.say the chat's line under the quill
  * @param {(cx: Context) => void} deps.settle the shown thread's notes stand by its state
- * @param {() => boolean} deps.isIdle the shown thread runs no turn: a hot grade wakes it
+ * @param {() => boolean} deps.isIdle the shown thread runs no turn: a hot grade wakes it, and the join button reads 🛎️
  * @param {() => { width: number, height: number }} deps.room the list's size
  * @param {ReturnType<typeof import('./tab-loop.js').createTabMember>} deps.tab
  * @param {(cx: Context) => void} deps.pressEscape what is on top of the chat closes
@@ -704,18 +705,24 @@ export function createQuillMini(deps) {
                                 .text_color(t.muted)
                                 .child(wordWithCaps(t, wordNow(note))),
                         )
-                        // as orbit's tick: 🛎️, 🍕 while it waits and a press takes it back, 😋 still once the thread has it
+                        // as orbit's tick: 🛎️, 💨 while its thread is in a turn, 🍕 while it waits and a press takes it back, 😋 still once the thread has it
                         .child(
                             withKeys(
                                 pressButton(t, {
                                     id: 'chat-mini-join',
                                     isFocused: isPartFocused('join'),
                                     isLocked: !canJoin,
-                                    label: isWaiting
-                                        ? '🍕'
-                                        : isTaken
-                                          ? '😋'
-                                          : '🛎️',
+                                    label: PITCH[
+                                        isWaiting
+                                            ? 'pitch'
+                                            : isTaken
+                                              ? 'catch'
+                                              : // a draft's bell tells its thread's turn, as the quill's (FRM-758:W23)
+                                                note.state === 'draft' &&
+                                                  !deps.isIdle()
+                                                ? 'midturn'
+                                                : 'ready'
+                                    ].emoji,
                                     name: isWaiting ? 'take it back' : 'join',
                                     onClick: join,
                                     variant: 'primary',
@@ -731,7 +738,7 @@ export function createQuillMini(deps) {
                                     isLocked: !canSend,
                                     label:
                                         note.state === 'sent'
-                                            ? '😋'
+                                            ? PITCH.catch.emoji
                                             : 'send now',
                                     name: 'send now',
                                     onClick: sendNow,

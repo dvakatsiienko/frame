@@ -9,9 +9,9 @@ import { NO_WHY, THUMBS } from './note-text.js';
 /** @typedef {import('./row-model.js').Row} Row */
 
 const NOTE_ROW = /#note-(.+)$/;
-// T7's cards say where a note stands in the bell's words: a draft is parked, a waiting one ready
+// T7's cards say where a note stands in the bell's words: a draft is ready, a waiting one a pitch, a taken one a catch
 /** @type {Record<string, string>} */
-const CARD_WORDS = { draft: 'parked', waiting: 'ready' };
+const CARD_WORDS = { draft: 'ready', joined: 'catch', waiting: 'pitch' };
 
 /** the note a row stands for, null for any other @param {string} id */
 export const noteIdOf = (id) => NOTE_ROW.exec(id)?.[1] ?? null;

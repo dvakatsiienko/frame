@@ -45,10 +45,9 @@ export function createPhasesView(deps) {
      */
     function planHead(t, head, key) {
         const sid = key.slice(0, -':plan'.length);
-        const plan = deps
-            .rows()
-            .find((r) => r.sid === sid)
-            ?.phases.join('\n');
+        const row = deps.rows().find((r) => r.sid === sid);
+        const plan = row?.phases.join('\n');
+        const isMidturn = row?.activity?.state === 'working';
         const isTicked = deps.planTicked().get(sid) === plan;
         return head
             .flex()
@@ -58,13 +57,18 @@ export function createPhasesView(deps) {
             .child(
                 pressButton(t, {
                     id: `plan-tick-${sid}`,
-                    label: pressLabel(isTicked ? 'ticked' : 'open', null).tick,
+                    label: pressLabel(
+                        isTicked ? { phase: 'read', verdict: 'tick' } : null,
+                        { isMidturn },
+                    ).tick,
                     lockedTip: LOCKED_TIP,
                     onClick: (cx) => cx.spawn((cx) => view.pressPlan(cx, key)),
                     size: 'plan',
                     tip: isTicked
                         ? 'queued for its next turn: click to take it back'
-                        : 'tick: agree with the plan',
+                        : isMidturn
+                          ? 'tick: agree with the plan, it joins the running turn'
+                          : 'tick: agree with the plan',
                     variant: 'primary',
                 }),
             )

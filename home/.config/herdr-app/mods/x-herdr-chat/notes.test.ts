@@ -980,7 +980,7 @@ describe('where a note’s words are painted (FRM-585 B1)', () => {
         expect(slices(on('is cheap'), ['another text'])).toEqual([]);
     });
 
-    test('one the thread has is the quieter, a parked one over a ready one', () => {
+    test('one the thread has is the quieter, a ready one over a pitch', () => {
         const marks = noteMarks(
             [
                 note(on('is cheap'), 'draft', 'a'),
@@ -991,15 +991,15 @@ describe('where a note’s words are painted (FRM-585 B1)', () => {
             [TEXT],
         );
         expect(marks.map(({ id, tone }) => [id, tone])).toEqual([
-            ['c', 'joined'],
-            ['d', 'joined'],
-            ['b', 'ready'],
-            ['a', 'parked'],
+            ['c', 'catch'],
+            ['d', 'catch'],
+            ['b', 'pitch'],
+            ['a', 'ready'],
         ]);
     });
 });
 
-describe('a note shows where it stands: parked red, ready blue, joined green (FRM-725)', () => {
+describe('a note shows where it stands: ready red, a pitch blue, a catch green (FRM-725)', () => {
     const TEXT = 'parked here, ready there, joined at last';
     const at = (words: string) =>
         passage(words, TEXT.indexOf(words), ROW, TEXT);
@@ -1033,9 +1033,9 @@ describe('a note shows where it stands: parked red, ready blue, joined green (FR
     test('three notes, three states, each row the same as its words', async () => {
         const { joined, parked, ready, w } = await three();
         const want = {
-            [joined]: 'joined',
-            [parked]: 'parked',
-            [ready]: 'ready',
+            [joined]: 'catch',
+            [parked]: 'ready',
+            [ready]: 'pitch',
         };
         expect(tones(w)).toEqual({ marks: want, rows: want });
     });
@@ -1044,24 +1044,24 @@ describe('a note shows where it stands: parked red, ready blue, joined green (FR
         const { ready, w } = await three();
         await w.settle({ ...ON, taken: [w.note(ready).joinId ?? ''] });
         expect(w.note(ready).state).toBe('taken');
-        expect(tones(w).marks[ready]).toBe('joined');
+        expect(tones(w).marks[ready]).toBe('catch');
         const row = noteRows(
             { ...ROW, version: 1 } as never,
             w.notes.of(THREAD),
             () => false,
         ).find((r) => noteIdOf(r.id) === ready);
-        expect(row?.note).toMatchObject({ tone: 'joined', word: 'joined' });
+        expect(row?.note).toMatchObject({ tone: 'catch', word: 'catch' });
     });
 
     test('marked ready and back: blue, then red, the joined one never moves', async () => {
         const { joined, parked, w } = await three();
         await w.notes.join(THREAD, parked, 0);
+        expect(tones(w).marks[parked]).toBe('pitch');
+        expect(tones(w).rows[parked]).toBe('pitch');
+        expect(tones(w).marks[joined]).toBe('catch');
+        expect(await w.notes.takeBack(THREAD, parked)).toBeNull();
         expect(tones(w).marks[parked]).toBe('ready');
         expect(tones(w).rows[parked]).toBe('ready');
-        expect(tones(w).marks[joined]).toBe('joined');
-        expect(await w.notes.takeBack(THREAD, parked)).toBeNull();
-        expect(tones(w).marks[parked]).toBe('parked');
-        expect(tones(w).rows[parked]).toBe('parked');
-        expect(tones(w).marks[joined]).toBe('joined');
+        expect(tones(w).marks[joined]).toBe('catch');
     });
 });

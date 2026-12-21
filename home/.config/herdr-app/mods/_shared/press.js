@@ -1,10 +1,12 @@
 // an ask's press, one record per ask, moved only by named events (FRM-648, x:guide-code § state): his press is local
-// until its write lands, written until a read of the shelf shows it, then read; a turn that takes it locks it, a write
+// until its write lands, written until a read of the shelf shows it, then read; a turn that takes it catches it, a write
 // that fails is failed with its reason until his next press, and a press the session never answers is given up. the
 // board draws from the record alone
 
+import { PITCH } from './pitcher.js';
+
 /** @typedef {'tick' | 'replay' | 'untick'} Verdict */
-/** @typedef {'local' | 'written' | 'read' | 'locked' | 'failed' | 'given-up'} PressPhase */
+/** @typedef {'local' | 'written' | 'read' | 'catch' | 'failed' | 'given-up'} PressPhase */
 /** @typedef {{ verdict: Verdict | null, phase: PressPhase, at: number, shelf: Verdict | null, reason?: string }} PressRecord */
 /**
  * @typedef {{ type: 'pressed', verdict: Verdict, at: number }
@@ -17,13 +19,19 @@
 /** a press the session never took is given up after this long; the timer belongs to `local` and `written` */
 export const SENT_MS = 2 * 60 * 1000;
 
-/** @param {PressRecord | null | undefined} record @returns {'open' | 'ticked' | 'replayed' | 'locked'} */
-export function pressState(record) {
-    if (record?.phase === 'locked') return 'locked';
-    if (record?.verdict === 'tick') return 'ticked';
-    if (record?.verdict === 'replay') return 'replayed';
-    return 'open';
+/** what a drawing or a key reads of a record @typedef {Pick<PressRecord, 'phase' | 'verdict'> | null | undefined} Pressed */
+
+/** where his press stands in the pitcher's words; which button he pressed is its verdict @param {Pressed} press @returns {'ready' | 'pitch' | 'catch'} */
+export function pressState(press) {
+    if (press?.phase === 'catch') return 'catch';
+    return press?.verdict === 'tick' || press?.verdict === 'replay'
+        ? 'pitch'
+        : 'ready';
 }
+
+/** that button's press waits for a turn @param {Pressed} press @param {'tick' | 'replay'} verdict */
+export const isPitched = (press, verdict) =>
+    pressState(press) === 'pitch' && press?.verdict === verdict;
 
 /**
  * his press as the shelf shows it: a line in the ticks file the stash has not taken, else the stash's mark
@@ -48,7 +56,7 @@ export function next(record, event) {
         if (event.isLocked)
             return {
                 at: record?.at ?? 0,
-                phase: 'locked',
+                phase: 'catch',
                 shelf,
                 verdict: shelf,
             };
@@ -59,13 +67,15 @@ export function next(record, event) {
             return { ...record, shelf, verdict: shelf };
         if (
             record.phase === 'written' &&
-            pressState(record) !== pressState({ ...record, verdict: shelf })
+            // the verdict beside the state: a replay over a tick is a pitch over a pitch (FRM-628)
+            (pressState(record) !== pressState({ ...record, verdict: shelf }) ||
+                (pressState(record) === 'pitch' && record.verdict !== shelf))
         )
             return { ...record, shelf };
         return { ...record, phase: 'read', shelf, verdict: shelf };
     }
     if (event.type === 'pressed') {
-        if (record?.phase === 'locked') return record;
+        if (record?.phase === 'catch') return record;
         return {
             at: event.at,
             phase: 'local',
@@ -106,28 +116,31 @@ export const untickDoor = (record, mark) =>
  * his second click takes a tick or a replay back until a turn takes it (PK-386: a replay locked at once)
  * @param {PressState} state
  */
-export const canTakeBack = (state) =>
-    state === 'ticked' || state === 'replayed';
+export const canTakeBack = (state) => state === 'pitch';
 
 /**
- * the two buttons' emojis (dima's W63–W67, 21:03): both stay, the pressed one reading 🍕 queued, then 😋 once a turn
- * took it, by the stash's mark of what was taken
- * @param {PressState} state @param {string | null} [mark]
+ * the two buttons' emojis (dima's W63–W67, 21:03): both stay, the pressed one reading 🍕 while it waits, then 😋 once a turn
+ * took it, by the stash's mark of what was taken; an unpressed tick says whether its thread is in a turn (FRM-758:W20)
+ * @param {Pressed} press @param {{ mark?: string | null, isMidturn?: boolean }} [at]
  */
-export function pressLabel(state, mark) {
-    const taken = mark === 'accepted' ? 'tick' : 'replay';
+export function pressLabel(press, { isMidturn = false, mark = null } = {}) {
+    const isCaught = pressState(press) === 'catch';
+    const caught = mark === 'accepted' ? 'tick' : 'replay';
+    /** @param {'tick' | 'replay'} verdict @param {string} rest */
+    const label = (verdict, rest) =>
+        isPitched(press, verdict)
+            ? PITCH.pitch.emoji
+            : isCaught && caught === verdict
+              ? PITCH.catch.emoji
+              : rest;
     return {
-        replay:
-            state === 'replayed'
-                ? '🍕'
-                : state === 'locked' && taken === 'replay'
-                  ? '😋'
-                  : '🔁',
-        tick:
-            state === 'ticked'
-                ? '🍕'
-                : state === 'locked' && taken === 'tick'
-                  ? '😋'
-                  : '🛎️',
+        replay: label('replay', '🔁'),
+        tick: label(
+            'tick',
+            (isMidturn && pressState(press) === 'ready'
+                ? PITCH.midturn
+                : PITCH.ready
+            ).emoji,
+        ),
     };
 }

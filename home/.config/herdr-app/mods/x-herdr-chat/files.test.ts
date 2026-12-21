@@ -239,12 +239,12 @@ describe('a message has a quiet row for each note on it (FRM-585 B2)', () => {
                 .filter((r) => r.kind === 'note')
                 .map((r) => [r.text, r.note?.word]),
         ).toEqual([
-            ['one line', 'joined'],
+            ['one line', 'catch'],
             ['two', 'sent'],
             ['four', 'sending'],
-            ['five', 'parked'],
-            ['six', 'ready'],
-            ['seven', 'joined'],
+            ['five', 'ready'],
+            ['six', 'pitch'],
+            ['seven', 'catch'],
         ]);
     });
 

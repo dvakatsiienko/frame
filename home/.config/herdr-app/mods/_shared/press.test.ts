@@ -33,33 +33,35 @@ const run = (
     ...events: Parameters<typeof next>[1][]
 ) => events.reduce<PressRecord | null>((r, e) => next(r, e), record);
 
-const shown = (record: PressRecord | null) => pressState(record);
+/** his press as drawn: which one waits, else where it stands */
+const shown = (record: PressRecord | null) =>
+    pressState(record) === 'pitch' ? record?.verdict : pressState(record);
 
 // FRM-620 W13: a follow-up drops the ask's mark in the store, so his old tick must not stay drawn
 test('a ticked ask its thread updates reads open again once the store drops the mark', () => {
     expect(
         shown(run(null, read({ mark: 'accepted' }), read({ mark: null }))),
-    ).toBe('open');
+    ).toBe('ready');
 });
 
 describe('a read of the shelf makes and moves the record', () => {
     test('an ask first read is drawn as the shelf has it', () => {
-        expect(shown(run(null, read()))).toBe('open');
-        expect(shown(run(null, read({ pending: 'tick' })))).toBe('ticked');
-        expect(shown(run(null, read({ mark: 'accepted' })))).toBe('ticked');
-        expect(shown(run(null, read({ mark: 'rejected' })))).toBe('replayed');
+        expect(shown(run(null, read()))).toBe('ready');
+        expect(shown(run(null, read({ pending: 'tick' })))).toBe('tick');
+        expect(shown(run(null, read({ mark: 'accepted' })))).toBe('tick');
+        expect(shown(run(null, read({ mark: 'rejected' })))).toBe('replay');
     });
 
     test('an untick line in the file outranks the mark it answers', () => {
         expect(
             shown(run(null, read({ mark: 'accepted', pending: 'untick' }))),
-        ).toBe('open');
+        ).toBe('ready');
     });
 
     test('a locked ask is locked whatever the file still holds', () => {
         expect(
             shown(run(null, read({ isLocked: true, pending: 'untick' }))),
-        ).toBe('locked');
+        ).toBe('catch');
     });
 
     test('an ask that left has no record', () => {
@@ -75,7 +77,7 @@ describe('his press: local, then written, then read', () => {
             verdict: 'tick',
         });
         expect(r?.phase).toBe('local');
-        expect(shown(r)).toBe('ticked');
+        expect(shown(r)).toBe('tick');
     });
 
     test('a read while the write is in flight never flips the press back', () => {
@@ -86,7 +88,7 @@ describe('his press: local, then written, then read', () => {
             read(),
         );
         expect(r?.phase).toBe('local');
-        expect(shown(r)).toBe('ticked');
+        expect(shown(r)).toBe('tick');
     });
 
     test('a written press waits for the shelf to show it, then is read', () => {
@@ -98,7 +100,7 @@ describe('his press: local, then written, then read', () => {
             read(),
         );
         expect(written?.phase).toBe('written');
-        expect(shown(written)).toBe('ticked');
+        expect(shown(written)).toBe('tick');
         expect(run(written, read({ pending: 'tick' }))?.phase).toBe('read');
     });
 
@@ -111,7 +113,7 @@ describe('his press: local, then written, then read', () => {
             read({ mark: 'accepted', pending: 'tick' }),
         );
         expect(r?.phase).toBe('written');
-        expect(shown(r)).toBe('open');
+        expect(shown(r)).toBe('ready');
     });
 
     // sixth sense round 1 (FRM-648 a1): a failed write is its own phase with its reason, never a revert to read
@@ -124,7 +126,7 @@ describe('his press: local, then written, then read', () => {
         );
         expect(r?.phase).toBe('failed');
         expect(r?.reason).toBe('disk full');
-        expect(shown(r)).toBe('open');
+        expect(shown(r)).toBe('ready');
     });
 
     test('a failure stays through the reads after it, so he sees it', () => {
@@ -136,7 +138,7 @@ describe('his press: local, then written, then read', () => {
             read({ mark: 'accepted' }),
         );
         expect(r?.phase).toBe('failed');
-        expect(shown(r)).toBe('ticked');
+        expect(shown(r)).toBe('tick');
     });
 
     test('failed, then pressed again, is local', () => {
@@ -171,7 +173,7 @@ describe('his press: local, then written, then read', () => {
             { at: 1, type: 'pressed', verdict: 'tick' },
             read({ isLocked: true, mark: 'accepted' }),
         );
-        expect(shown(r)).toBe('locked');
+        expect(shown(r)).toBe('catch');
     });
 
     test('a locked ask takes no press', () => {
@@ -192,7 +194,7 @@ describe('a press the session never takes is given up, never silently', () => {
             { at: 1, type: 'timedOut' },
         );
         expect(r?.phase).toBe('given-up');
-        expect(shown(r)).toBe('open');
+        expect(shown(r)).toBe('ready');
         expect(run(r, read())?.phase).toBe('read');
     });
 
@@ -217,7 +219,7 @@ describe('a press the session never takes is given up, never silently', () => {
 // the old rules, each a row on the record
 describe('the rules the press kept through FRM-628, now on the record', () => {
     test('1290ff4a: a tick the stash read shows ticked, so ⌘Enter on it replays', () => {
-        expect(shown(run(null, read({ mark: 'accepted' })))).toBe('ticked');
+        expect(shown(run(null, read({ mark: 'accepted' })))).toBe('tick');
     });
 
     test('Enter, ⌘Enter, ⌘Enter with no read between: ticked, replayed, open', () => {
@@ -228,8 +230,28 @@ describe('the rules the press kept through FRM-628, now on the record', () => {
                 return shown(r);
             },
         );
-        expect(states).toEqual(['ticked', 'replayed', 'open']);
+        expect(states).toEqual(['tick', 'replay', 'ready']);
     });
+
+    // both wait for a turn: told apart by the verdict alone
+    test.each([
+        ['tick', 'replay'],
+        ['replay', 'tick'],
+    ] as const)(
+        'a %s the shelf still shows never takes the %s pressed over it',
+        (was, now) => {
+            const pressed = run(
+                null,
+                read({ pending: was }),
+                { at: 1, type: 'pressed', verdict: now },
+                { at: 1, type: 'writeOk' },
+                read({ pending: was }),
+            );
+            expect([pressed?.phase, shown(pressed)]).toEqual(['written', now]);
+            const after = run(pressed, read({ pending: now }));
+            expect([after?.phase, shown(after)]).toEqual(['read', now]);
+        },
+    );
 
     test('a press over a replay mark draws ticked', () => {
         expect(
@@ -240,7 +262,7 @@ describe('the rules the press kept through FRM-628, now on the record', () => {
                     verdict: 'tick',
                 }),
             ),
-        ).toBe('ticked');
+        ).toBe('tick');
     });
 });
 
@@ -285,30 +307,58 @@ test.each([
 });
 
 describe('a replay can be taken back until a turn takes it (PK-386, dima 14:54)', () => {
+    const on = (
+        verdict: 'tick' | 'replay',
+        phase: PressRecord['phase'] = 'read',
+    ) => ({ phase, verdict });
+
     test('a replay, sent or read by the stash, takes the second click', () => {
-        expect(canTakeBack('replayed')).toBe(true);
+        expect(canTakeBack(pressState(on('replay')))).toBe(true);
     });
 
     test('a tick still does, an open or a locked ask does not', () => {
-        expect(canTakeBack('ticked')).toBe(true);
-        expect(canTakeBack('open')).toBe(false);
-        expect(canTakeBack('locked')).toBe(false);
+        expect(canTakeBack(pressState(on('tick')))).toBe(true);
+        expect(canTakeBack('ready')).toBe(false);
+        expect(canTakeBack('catch')).toBe(false);
     });
 
     test('the pressed button reads 🍕, the other keeps its emoji', () => {
-        expect(pressLabel('open')).toEqual({ replay: '🔁', tick: '🛎️' });
-        expect(pressLabel('ticked')).toEqual({ replay: '🔁', tick: '🍕' });
-        expect(pressLabel('replayed')).toEqual({ replay: '🍕', tick: '🛎️' });
+        expect(pressLabel(null)).toEqual({ replay: '🔁', tick: '🛎️' });
+        expect(pressLabel(on('tick'))).toEqual({ replay: '🔁', tick: '🍕' });
+        expect(pressLabel(on('replay'))).toEqual({ replay: '🍕', tick: '🛎️' });
+    });
+
+    // FRM-758:W20: a set of asks from several threads tells the busy ones
+    test('a thread in a turn shows 💨 on the tick he has not pressed, and on nothing else', () => {
+        const midturn = { isMidturn: true };
+        expect(pressLabel(null, midturn)).toEqual({ replay: '🔁', tick: '💨' });
+        expect(
+            pressLabel({ phase: 'local', verdict: 'untick' }, midturn),
+        ).toEqual({ replay: '🔁', tick: '💨' });
+        expect(pressLabel(on('tick'), midturn).tick).toBe('🍕');
+        expect(pressLabel(on('replay'), midturn)).toEqual({
+            replay: '🍕',
+            tick: '🛎️',
+        });
+        expect(
+            pressLabel(on('tick', 'catch'), { ...midturn, mark: 'accepted' }),
+        ).toEqual({ replay: '🔁', tick: '😋' });
+        expect(
+            pressLabel(on('replay', 'catch'), { ...midturn, mark: 'rejected' })
+                .tick,
+        ).toBe('🛎️');
     });
 
     test('once delivered, the pressed button reads 😋 and both stay (dima, 21:03)', () => {
-        expect(pressLabel('locked', 'accepted')).toEqual({
+        expect(pressLabel(on('tick', 'catch'), { mark: 'accepted' })).toEqual({
             replay: '🔁',
             tick: '😋',
         });
-        expect(pressLabel('locked', 'rejected')).toEqual({
-            replay: '😋',
-            tick: '🛎️',
-        });
+        expect(pressLabel(on('replay', 'catch'), { mark: 'rejected' })).toEqual(
+            {
+                replay: '😋',
+                tick: '🛎️',
+            },
+        );
     });
 });

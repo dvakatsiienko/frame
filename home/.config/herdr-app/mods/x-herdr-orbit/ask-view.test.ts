@@ -20,12 +20,7 @@ import {
 } from 'vitest';
 
 import { macExec } from '../_shared/mac-exec.ts';
-import {
-    type PressEvent,
-    type PressRecord,
-    next,
-    pressState,
-} from '../_shared/press.js';
+import { type PressEvent, type PressRecord, next } from '../_shared/press.js';
 
 // FRM-620 slice 7: the card as it draws, on a stand-in for herdr's elements that keeps each call and child
 type Drawn = {
@@ -136,7 +131,6 @@ const deps = {
     files: () => files,
     keyNotes: () => new Map(),
     press,
-    pressStateOf: () => 'open',
     presses: () => new Map(),
     steers: () => new Map(),
     tabAt: () => new Map(),
@@ -592,7 +586,7 @@ describe('an ask his press is on', () => {
         const unpress = vi.fn();
         const own = createOrbitView({
             ...deps,
-            pressStateOf: () => pressState(record),
+            presses: () => new Map([['s1:o3', record]]),
             unpress,
         } as never);
         const card = own.ask(colors, row, { ...plain, mark } as never);
@@ -675,6 +669,63 @@ describe('an ask his press is on', () => {
         ticked.press();
         expect(ticked.unpress).toHaveBeenCalledTimes(1);
     });
+});
+
+// FRM-758:W20: among several threads' asks, the busy one tells itself
+describe('an ask of a thread in a turn', () => {
+    const thread = (sid: string, state: string | null) => ({
+        activity: state && { since: 1, state },
+        asks: [plain],
+        name: sid,
+        sid,
+    });
+    const tick = (at: unknown) => {
+        const sid = (at as { sid: string }).sid;
+        return find(
+            view.ask(theme, at as never, plain as never),
+            `tick-${sid}:o3`,
+        );
+    };
+
+    test('shows 💨 on its tick, two idle ones and one never read 🛎️, 🔁 the same on all', () => {
+        const rows = [
+            thread('a', 'idle'),
+            thread('b', 'working'),
+            thread('c', 'waiting'),
+            thread('d', null),
+        ];
+        expect(rows.map((r) => tick(r).kids.join(''))).toEqual([
+            '🛎️',
+            '💨',
+            '🛎️',
+            '🛎️',
+        ]);
+        for (const r of rows)
+            expect(
+                find(
+                    view.ask(theme, r as never, plain as never),
+                    `replay-${r.sid}:o3`,
+                ).kids.join(''),
+            ).toBe('🔁');
+    });
+
+    test.each([
+        ['idle', 'working'],
+        ['working', 'idle'],
+    ])(
+        'drawn %s and %s by the press: one tick, to its own thread',
+        (was, now) => {
+            const at = thread('a', was);
+            const button = tick(at);
+            at.activity = { since: 2, state: now };
+            press.mockClear();
+            fire(button, 'on_click', {}, cx());
+            expect(
+                press.mock.calls.map((c) => [c[1].sid, c[2].id, c[3]]),
+            ).toEqual([['a', 'o3', 'tick']]);
+            press.mockClear();
+        },
+    );
 });
 
 // T11: a write that failed says why in red, «try again» under it presses the same verdict again

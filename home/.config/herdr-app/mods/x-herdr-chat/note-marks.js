@@ -12,15 +12,15 @@ import { tint } from './tint.js';
 /** @typedef {PartRange & { id: string, tone: NoteTone }} NoteMark */
 
 // the quieter first, so a stronger one paints over it
-const TONES = /** @type {const} */ (['joined', 'ready', 'parked']);
+const TONES = /** @type {const} */ (['catch', 'pitch', 'ready']);
 
 /**
  * a state's hue: red while only he has it, blue once it waits to join, green once the thread has it. the theme's plain
- * colours, never its status ones: in his light theme `blocked` is the accent itself, so a parked note read as a link
+ * colours, never its status ones: in his light theme `blocked` is the accent itself, so a ready note read as a link
  * (FRM-723:W19) @param {NoteTone} tone @param {import('./chat-types.js').Theme} t
  */
 export const toneColor = (tone, t) =>
-    ({ joined: t.ansi2, parked: t.ansi1, ready: t.ansi4 })[tone];
+    ({ catch: t.ansi2, pitch: t.ansi4, ready: t.ansi1 })[tone];
 
 /**
  * the mark behind a note's words: T7's own pale ground per state; a theme without one tints the state's hue a quarter,
@@ -28,7 +28,7 @@ export const toneColor = (tone, t) =>
  * @param {NoteTone} tone @param {import('./chat-types.js').Theme} t
  */
 export const markColor = (tone, t) =>
-    ({ joined: t.mark_taken, parked: t.mark_parked, ready: t.mark_waits })[
+    ({ catch: t.mark_taken, pitch: t.mark_waits, ready: t.mark_parked })[
         tone
     ] ?? tint(toneColor(tone, t), '40');
 

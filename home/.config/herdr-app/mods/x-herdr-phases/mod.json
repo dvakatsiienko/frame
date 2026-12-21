@@ -11,6 +11,7 @@
         "orbit-order.js",
         "phase-rules.js",
         "pitcher-button.js",
+        "pitcher.js",
         "press-button.js",
         "press.js",
         "session-state.js",

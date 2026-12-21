@@ -6,6 +6,7 @@ import { PENDING_MS } from './band-press.js';
 import { keep, kept } from './kept-store.js';
 import { CARD_DEFAULTS } from './orbit-cards.js';
 import { cardKind, isPinnedCard, wordsOf } from './orbit-order.js';
+import { isPitched, pressState } from './press.js';
 import { pressOf, rewrite, withPress } from './ticks-file.js';
 
 /** @typedef {import('./orbit-cards.js').CardLooks} CardLooks */
@@ -14,7 +15,8 @@ import { pressOf, rewrite, withPress } from './ticks-file.js';
 /** @typedef {import('./kept-store.js').KeptStore} KeptStore */
 /** @typedef {import('./orbit-order.js').OrbitPin} OrbitPin */
 /** @typedef {import('./ticks-file.js').TicksIo} TicksIo */
-/** @typedef {ReturnType<typeof import('./press.js').pressState>} PressState */
+/** @typedef {import('./press.js').Pressed} Pressed */
+/** @typedef {import('./press.js').PressState} PressState */
 
 /**
  * a card's paint as T8 and T11 draw it, by theme name: one job a colour (FRM-591 G). its ground and edge say what it
@@ -27,8 +29,8 @@ import { pressOf, rewrite, withPress } from './ticks-file.js';
  */
 export function cardPaint({ kind, state, round, isHazard, picked = null }) {
     const job = round ? 'round' : (kind ?? (isHazard ? 'hazard' : null));
-    const isTaken = state === 'locked';
-    const isWaiting = state === 'ticked' || state === 'replayed';
+    const isTaken = state === 'catch';
+    const isWaiting = state === 'pitch';
     const own = round ? 'working' : kind ? (picked ?? `ask_${kind}`) : null;
     return {
         edge: job ? `ask_${job}_edge` : 'panel_edge',
@@ -176,7 +178,7 @@ export function createSerial(now) {
 export const tickAllTakes = (asks, stateOf) =>
     asks.filter(
         (a) =>
-            a.id !== null && !isPinnedCard(a.text) && stateOf(a.id) === 'open',
+            a.id !== null && !isPinnedCard(a.text) && stateOf(a.id) === 'ready',
     );
 
 /**
@@ -234,13 +236,13 @@ export function askRounds(seen, rows) {
 /**
  * a key in an ask's steer box: Enter is 🛎️, cmd-enter 🔁, each pressed a second time taking its press back (dima,
  * 20:34)
- * @param {PressState} state @param {boolean} isCmd
+ * @param {Pressed} press @param {boolean} isCmd
  * @returns {'tick' | 'replay' | 'untick' | null}
  */
-export function steerKeyPress(state, isCmd) {
-    if (state === 'locked') return null;
-    if (isCmd) return state === 'replayed' ? 'untick' : 'replay';
-    return state === 'ticked' ? 'untick' : 'tick';
+export function steerKeyPress(press, isCmd) {
+    if (pressState(press) === 'catch') return null;
+    const verdict = isCmd ? 'replay' : 'tick';
+    return isPitched(press, verdict) ? 'untick' : verdict;
 }
 
 /**
@@ -248,14 +250,14 @@ export function steerKeyPress(state, isCmd) {
  * two keys, so Enter then ⌘Enter takes the replay over the tick at once (FRM-628:W1)
  * @template {{ sid: string, asks: Ask[] }} R
  * @param {R[]} rows @param {string} key the box's `sid:id` @param {boolean} isCmd
- * @param {(s: R, id: string | null) => PressState} stateOf
+ * @param {(s: R, id: string | null) => Pressed} pressOf
  * @returns {{ s: R, ask: Ask, act: ReturnType<typeof steerKeyPress> } | null} null: its ask left
  */
-export function steerKeyAct(rows, key, isCmd, stateOf) {
+export function steerKeyAct(rows, key, isCmd, pressOf) {
     for (const s of rows)
         for (const ask of s.asks) {
             if (`${s.sid}:${ask.id}` !== key) continue;
-            return { act: steerKeyPress(stateOf(s, ask.id), isCmd), ask, s };
+            return { act: steerKeyPress(pressOf(s, ask.id), isCmd), ask, s };
         }
     return null;
 }

@@ -58,7 +58,7 @@ const apart = differenceCiede2000();
 describe.each(THEMES)(
     'an annotation on a reply in %s',
     (_name, t, readable) => {
-        const marks = (['parked', 'ready', 'joined'] as const).map((tone) =>
+        const marks = (['ready', 'pitch', 'catch'] as const).map((tone) =>
             formatHex(blend([t.raised, markColor(tone, t as never)])),
         );
 
@@ -73,7 +73,7 @@ describe.each(THEMES)(
         });
 
         test('no state is painted in the accent, a link’s own colour', () => {
-            const hues = (['parked', 'ready', 'joined'] as const).map((tone) =>
+            const hues = (['ready', 'pitch', 'catch'] as const).map((tone) =>
                 formatHex({ ...parse(markColor(tone, t as never)), alpha: 1 }),
             );
             expect(hues).not.toContain(t.accent);

@@ -138,7 +138,7 @@ describe('«tick all» leaves the pinned cards', () => {
             { ...plain, id: 'o2', text: 'look: the dock' },
             { ...plain, id: 'o3', text: 'test: a drag' },
         ];
-        expect(tickAllTakes(asks, () => 'open').map((a) => a.id)).toEqual([
+        expect(tickAllTakes(asks, () => 'ready').map((a) => a.id)).toEqual([
             'o1',
         ]);
     });

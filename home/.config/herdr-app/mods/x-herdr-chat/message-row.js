@@ -16,6 +16,7 @@ import { markColor, noteMarks, toneColor } from './note-marks.js';
 import { noteIdOf, noteRows } from './note-rows.js';
 import { isEmpty } from './note-states.js';
 import { pearlLayers } from './pearl.js';
+import { PITCH } from './pitcher.js';
 import { clockOf, firstWords } from './relay.js';
 import { sideNoteRow, sideNotesByRow } from './side-notes.js';
 import { SIDE_FOLD, sideFace, sideFrame } from './side-row.js';
@@ -75,18 +76,16 @@ const STEPPED_INK = '59';
 // a press on an open relay's head, the one place that folds it: a press in its words selects them
 
 // a note card's state as T7 says it: the bell's emoji for where it stands, and its strip's colour
-/** @type {Record<'joined' | 'parked' | 'ready', string>} */
-const NOTE_EMOJI = { joined: '😋', parked: '🛎️', ready: '🍕' };
 /** herdr draws an emoji a fifth larger than a browser: a 13 px board emoji is set at this size */
 const EMOJI_13 = 13 / 1.2;
-/** @param {'joined' | 'parked' | 'ready'} tone @param {Theme} t @returns {import('gpui-kit').Color} */
+/** @param {import('./note-states.js').NoteTone} tone @param {Theme} t @returns {import('gpui-kit').Color} */
 const noteStripColor = (tone, t) => {
     const theme = /** @type {Record<string, any>} */ (t);
     return (
         {
-            joined: theme.done,
-            parked: theme.note_parked,
-            ready: theme.note_waits,
+            catch: theme.done,
+            pitch: theme.note_waits,
+            ready: theme.note_parked,
         }[tone] ?? toneColor(tone, t)
     );
 };
@@ -788,7 +787,7 @@ export function createMessageRows(deps) {
      * @param {Row} row @param {Theme} t
      */
     const noteRow = (row, t) => {
-        const tone = row.note?.tone ?? 'joined';
+        const tone = row.note?.tone ?? 'catch';
         const ink = /** @type {import('gpui-kit').Color} */ (
             `${t.foreground}0b`
         );
@@ -839,7 +838,7 @@ export function createMessageRows(deps) {
                             .whitespace_nowrap()
                             .font_semibold()
                             .text_color(t.foreground)
-                            .child(div().text_size(10).child(NOTE_EMOJI[tone]))
+                            .child(div().text_size(10).child(PITCH[tone].emoji))
                             .child(row.note?.word ?? ''),
                     ),
             );

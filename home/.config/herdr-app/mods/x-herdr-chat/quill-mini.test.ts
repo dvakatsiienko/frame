@@ -331,6 +331,7 @@ describe('its keys (A5)', () => {
 
     test('Enter joins, again takes it back', async () => {
         const w = world();
+        w.now.isIdle = true;
         w.f6();
         w.type('mine');
         w.press(ENTER);
@@ -345,6 +346,30 @@ describe('its keys (A5)', () => {
         expect([w.note()?.state, w.rows().trim()]).toEqual(['draft', '']);
         expect(w.words()).toContain('🛎️');
     });
+
+    // FRM-758:W23: the bell tells the thread's turn, and the press goes the same way whatever it told
+    test.each([
+        ['idle', 'starts', true, '🛎️', '💨'],
+        ['mid-turn', 'ends', false, '💨', '🛎️'],
+    ] as const)(
+        'its thread %s as drawn, a turn that %s before the press: joined once',
+        async (_was, _then, isIdle, drawn, after) => {
+            const w = world();
+            w.now.isIdle = isIdle;
+            w.f6();
+            w.type('mine');
+            expect(w.words()).toContain(drawn);
+            expect(w.words()).not.toContain(after);
+            w.now.isIdle = !isIdle;
+            w.press(ENTER);
+            await settle();
+            expect(w.words()).toContain('🍕');
+            expect(w.rows().trim().split('\n')).toHaveLength(1);
+            w.press(ENTER);
+            await settle();
+            expect(w.words()).toContain(after);
+        },
+    );
 
     test('a held Enter acts once', async () => {
         const w = world();
