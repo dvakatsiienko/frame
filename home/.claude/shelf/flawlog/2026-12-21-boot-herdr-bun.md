@@ -1,0 +1,11 @@
+# flawlog 2026-12-21, full boot, the herdr lane and Bun
+- 08:18 #wishkeeper-caught the Bun report said all three lanes agreed; parallel asks a pilot first
+- 08:18 #wishkeeper-caught aligned values need two rounds with his key sorting, on an alpha plugin api
+- 08:18 #wishkeeper-caught high
+- 08:18 #wishkeeper-caught 1
+- 08:18 #wishkeeper-caught fixed
+- 08:18 #wishkeeper-caught told to dima, the pick now opens with a one-app trial
+- 08:18 #wishkeeper-caught high
+- 08:18 #wishkeeper-caught 2
+- 08:18 #wishkeeper-caught fixed
+- 08:18 #wishkeeper-caught told to dima with the costs

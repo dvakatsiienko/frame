@@ -288,3 +288,4 @@ Ticket: none
 - 2026-12-16 14:28, main, the tails boot batch, medium · 80k tokens · 0 high, 2 medium, 3 low · no high · 2 of 2 acted
 - 2026-12-16 15:39, main, the fl and orbit-push batch, medium on the api credit (/opt/homebrew/bin/zsh.72) · tokens not reported · 0 high, 4 medium · no high · 3 of 4 acted, 1 wrong (questions it read as unanswered were answered)
 - 2026-12-17 12:16, main, the boot-to-FRM-591-close batch, medium on the plan · ~128k tokens · 2 high, 5 medium, 3 low · both highs real · 2 highs and 5 mediums acted, lows left
+- 2026-12-21 08:18, main, the boot-to-Bun-report batch, medium on the plan · ~236k tokens · 2 high, 4 medium, 2 low · both highs real (a claim of agreement, a claim of one round) · 2 highs and 4 mediums acted, lows not read
