@@ -1,5 +1,5 @@
 #!/bin/bash
-# watch-ci — failed github actions runs + failed vercel deploys, as lines.
+# watch-ci — failed github actions runs + failed vercel and railway deploys, as lines.
 # --boot   one pass over the last 48 h, prints every red (the boot digest calls it)
 # --watch  loops every 5 min, prints only reds not seen before; silence is the normal state,
 #          so a Monitor on it costs the session nothing until something is actually red.
@@ -22,6 +22,13 @@ reds() {
             | select(.conclusion != "success" and .conclusion != "skipped" and .conclusion != "cancelled")
             | "gh:\(.id)\t\(.repository.name) · \(.name) · \(.head_branch) · \(.conclusion) · \(.html_url)"' 2>/dev/null \
       || printf 'fail:gh:%s\t🚨 gh unreachable for %s\n' "$r" "$r"
+  done
+  # railway tells github its deploy state, and no workflow reads it: three failed in a row on 2026-12-21, seen by dima first
+  local id
+  for id in $(gh api "repos/dvakatsiienko/bytes/deployments?per_page=40" 2>/dev/null \
+    | jq -r '[.[] | select(.creator.login == "railway-app[bot]")] | group_by(.environment) | map(max_by(.created_at)) | .[].id'); do
+    gh api "repos/dvakatsiienko/bytes/deployments/$id/statuses?per_page=1" 2>/dev/null \
+      | jq -r --arg id "$id" '.[] | select(.state == "failure" or .state == "error") | "rw:\($id)\t\(.environment) · railway · \(.state) · \(.log_url)"'
   done
   timeout 30 vercel ls --all --limit 40 --json 2>/dev/null \
     | jq -r --argjson s "$since_ms" '[.deployments[] | select(.createdAt > $s)] | group_by(.name + "|" + (.target // "")) | map(max_by(.createdAt)) | .[]
