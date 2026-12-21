@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-21T11:43:31Z'
+updated_date: '2026-12-21T11:58:44Z'
 field_updated_at:
-  content: '2026-12-21T11:43:31.287Z'
+  content: '2026-12-21T11:58:44.781Z'
 labels:
   - s
   - clio-main
@@ -44,4 +44,10 @@ PK-349:W3114 (2026-12-21 13:32, dima): Go peek, tell me what is off there, propo
 PK-349:W3115 (2026-12-21 13:32, dima): Another side ask: why does the Turborepo LSP error out in Grok Build once I open frame in it? ❓
 
 13:36 Turborepo LSP: the editor's extension vercel.turbo-vsc is 2.0.0 (April 2025); its server times out in any repo on this Mac (frame, bytes, an empty one); 2.11.17 answers in 0.5 s in frame and bytes
+
+PK-349:W3116 (2026-12-21 13:56, dima): Is the editor's Turborepo extension not maintained anymore? Why isn't it getting updated? Take a look, and either uninstall it if it's dead or find the replacement if there is one. ❓
+PK-349:W3117 (2026-12-21 13:56, dima): Describe what the slipstream messages fix did. My slipstreamed messages now show in the desktop and mobile apps, while herdr draws them its own way, right beside the initial message. I don't want anything duplicated: are the slipstreamed, pitched messages duplicated now, or not, since I asked for efficiency first? ❓
+PK-349:W3118 (2026-12-21 13:56, dima): We are at about 70 %, ahead of the 5-hour window, so take a fleet-wide pit stop, about 50 minutes.
+PK-349:W3119 (2026-12-21 13:58, dima): Do all the steps in this turn, then the park continues until the 5-hour window cools down.
+PK-349:W3120 (2026-12-21 13:56, dima, o13 steer): The clio mode skill should have been deleted already: it was intended for the Claude desktop app, which I don't use anymore. Delete the skill and everything related to it, leave no stray file, and delete all pointers to it.
 <!-- SECTION:NOTES:END -->

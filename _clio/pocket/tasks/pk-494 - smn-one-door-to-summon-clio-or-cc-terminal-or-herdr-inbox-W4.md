@@ -1,18 +1,23 @@
 ---
 id: PK-494
 title: 'smn: one door to summon clio or cc, terminal or herdr (inbox W4)'
-status: open
+status: done
 assignee: []
 created_date: '2026-12-13T11:39:07Z'
-updated_date: '2026-12-21T05:10:10Z'
+updated_date: '2026-12-21T11:58:44Z'
 field_updated_at:
-  content: '2026-12-21T05:10:10.193Z'
+  content: '2026-12-21T11:58:44.098Z'
+  status: '2026-12-21T11:58:44.098Z'
 labels:
   - s
 dependencies: []
 priority: next
 type: task
 ordinal: 22000
+workflow_history:
+  - at: '2026-12-21T11:58:44Z'
+    from: open
+    status: done
 ---
 
 ## Implementation Notes
@@ -83,4 +88,6 @@ PK-494:W14 (2026-12-17 12:05, dima): ❓ is it worth wiring herdr's «start clio
 kept: 2026-12-19 — W14, herdr's start button through smn, waits for the cli chunk after the cc mods
 
 kept: 2026-12-21 — waits for the cli chunk after the cc mods
+
+close: PK-494:W1–W14 moved whole to FRM-771 on dima's o2 tick (21 Dec 13:56); ticket: FRM-771
 <!-- SECTION:NOTES:END -->
