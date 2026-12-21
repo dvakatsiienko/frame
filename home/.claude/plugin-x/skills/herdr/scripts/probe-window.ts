@@ -71,6 +71,7 @@ its three parts:
      app he had there gets it back at once, and «focus» says how often and for how long it was taken
   2. the clicks: click <x> <y> <left|right> [count] [--shot <file.png>], in the probe window's own points, or in that
      shot's pixels with --shot (the window's scale is read from the shot, never guessed)
+     --hold <ms> keeps the press down that long, the pointer moving 1 px meanwhile as a hand does
      scroll <x> <y> <lines> [--shot <file.png>]: one wheel step at that point, under the same guards as a click;
      on his mac a positive count goes down the page, a negative one up
      drag <x> <y> <to x> <to y> [--shot <file.png>]: a press held from one point to the other, both inside the window,
@@ -148,8 +149,12 @@ export function parseProbeArgs(argv: string[]) {
         const at = rest.indexOf('--shot');
         // a --shot with no file would click its pixels as points
         if (at >= 0 && !shot) return null;
+        const hold = flag('hold');
+        const words = at < 0 ? rest : rest.toSpliced(at, 2);
+        const held = words.indexOf('--hold');
+        if (held >= 0 && !(Number(hold) > 0)) return null;
         const [x, y, button = 'left', count = '1'] =
-            at < 0 ? rest : rest.toSpliced(at, 2);
+            held < 0 ? words : words.toSpliced(held, 2);
         if (Number.isNaN(Number(x)) || Number.isNaN(Number(y))) return null;
         if (button !== 'left' && button !== 'right') return null;
         if (!(Number.isInteger(Number(count)) && Number(count) >= 1))
@@ -157,6 +162,7 @@ export function parseProbeArgs(argv: string[]) {
         return {
             button,
             count: Number(count),
+            ...(hold ? { hold: Number(hold) } : {}),
             shot,
             verb,
             x: Number(x),
@@ -630,6 +636,7 @@ const pngWidth = (file: string) => readFileSync(file).readUInt32BE(16);
 type Click = {
     button: 'left' | 'right';
     count: number;
+    hold?: number;
     shot: string | null;
     x: number;
     y: number;
@@ -656,7 +663,8 @@ function pointerArgs(
     const from = [String(at.x), String(at.y)];
     if ('lines' in opts) return ['scroll', ...from, String(opts.lines)];
     if ('to' in opts) return ['drag', ...from, String(to.x), String(to.y)];
-    return ['click', ...from, opts.button, String(opts.count)];
+    const hold = opts.hold ? [String(opts.hold)] : [];
+    return ['click', ...from, opts.button, String(opts.count), ...hold];
 }
 
 // a hint opens after about half a second of rest
