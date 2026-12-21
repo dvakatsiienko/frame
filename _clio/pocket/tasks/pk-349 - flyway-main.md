@@ -129,7 +129,7 @@ PK-349:W3166 (2026-12-21 17:07, dima): I go AFK now. The mess hunt put us far ah
 
 PK-349:W3167 (2026-12-21 18:35, dima): Starting to park everyone at 88 % of the 5h window is too early. You can start at 92 %.
 
-PK-349:W3168 (2026-12-21 18:47, dima): At the wind-down point, do everything yourself, so I check in only to approve the halt flush and your stop point.
+PK-349:W3168 (2026-12-21 18:36, dima): At the wind-down point, do everything yourself, so I check in only to approve the halt flush and your stop point.
 
 PK-349:W3169 (2026-12-21 18:55, dima): But make it a graceful halt: codie is never interrupted in the middle of something meaningful. Plan ahead, about 2 % either way is fine.
 
