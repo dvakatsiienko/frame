@@ -339,7 +339,7 @@ asked for the canary with no tools.
   `autoCompactWindow`; agent frontmatter `autoCompactWindow` (2.1.296+) only lowers it and is ignored
   under the env var. 🔁 since 2.1.304 the env var takes `k`/`M` suffixes and warns on a bad value; before,
   `200k` silently set a 100K window ([v2.1.304](https://github.com/anthropics/claude-code/releases/tag/v2.1.304)).
-  🔁 since 2.1.334 a 1M model with no knob set auto-compacts near 400K (367K measured, 2–10 Dec), before our 45 %
+  🔁 since 2.1.334 a 1M model with no knob set auto-compacts near 400K (367K measured, 2–10 Dec), before our
   second-wind notice; `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` makes that window 1M again, so user settings carry 60. where quality drops:
   no vendor number; one user's blind recall on Opus 4.6: 24/25 at 200K, 1/25 at 500K
   ([claude-code#34279](https://github.com/anthropics/claude-code/issues/34279)), another model and a worst case.

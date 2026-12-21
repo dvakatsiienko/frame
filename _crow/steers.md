@@ -84,7 +84,7 @@
 - so (crow's reading, dictation: «to fable» read as «no fable»): crow runs Opus 5.5 medium from now, arm `opus`, every vet id ends `-opus`; no move back to Fable 5.2 until his word. a pace note on the fable week is moot: the week is spent, 2 resets left.
 
 ## 2026-11-25 · second wind, unrushed (relayed by clio, his words; the numbers went 2026-12-21)
-- dima: «i exepcted crow to auto-sw before 60% (he have nothing todo except of advising and being parked) but often saw him at ~60% ctx»; then «do not rush sw. it is not-immediately-required by design … when nothing is planned at all, a thread should auto-second-wind right away»
+- dima: «i exepcted crow to auto-sw before 60% (he have nothing todo except of advising and being parked) but often saw him at ~60% ctx»; then «do not rush sw. it is not-immediately-required by design … when nothing is planned at all, a thread should auto-second-wind right away if nothing is pending at 55%»
 - so: the mod's first 🐦‍🔥 notice is the word: nothing pending → crow winds right away, a note in hand → right after it. the mod alone holds the numbers (🎛️ settings); crow keeps none.
 
 ## 2026-12-01 17:57 · self-lesson, logged (not a dima steer)

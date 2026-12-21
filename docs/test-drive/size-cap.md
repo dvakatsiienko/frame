@@ -1,6 +1,6 @@
 ---
 status: live
-until: 2026-12-27
+until: 2026-12-28
 kill-read: 2026-12-12 — read 14 Dec: no wrong refusal and none that blocked dima (one refusal, 26 Nov, judged right), so the rule did not fire; kept
 dies-when: the verdict line below is written
 fits: codie sixth-sense

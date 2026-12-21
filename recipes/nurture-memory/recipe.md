@@ -62,7 +62,6 @@ dima, 2026-08-27, the purpose:
 - what the cuts never touch (10-11): output format, emoji, the main flow frameworks
 - `writing-for-agents` fires first rather than proxying the research; no skillsmith ([DOT-132](https://linear.app/x-com/issue/DOT-132)); the enforceable ruleset is [DOT-127](https://linear.app/x-com/issue/DOT-127)
 - no hook forces skill loads (08-25)
-- cloud chat: cc is the source of truth, cloud chat a derived view, kept by hand, short and pretty (10-02)
 - a check that fires often is a root to fix, never a turn to repeat (10-02)
 
 **skills** (2026-10-11, the old `nurture-skills`, merged here 10-13): every skill reviewed, groomed, trimmed, its load rebalanced, shaped by our skills knowledge:

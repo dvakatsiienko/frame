@@ -12,6 +12,10 @@ const instructions = globSync(
         '_tilde/AGENTS.md',
         '_crow/*.md',
         '_duet/AGENTS.md',
+        '_clio/AGENTS.md',
+        'AGENTS.md',
+        'home/.claude/CLAUDE.md',
+        'home/.claude/plugin-x/mods/x-mod-stash/GLOSSARY.md',
     ],
     { cwd: root },
 );
@@ -27,8 +31,15 @@ test('the second wind thresholds live in the mod settings, never in an instructi
         instructions.flatMap((file) =>
             readFileSync(join(root, file), 'utf8')
                 .split('\n')
-                .flatMap((line, index) =>
-                    holdsWindNumber(line) ? [`${file}:${index + 1}`] : [],
+                .flatMap((line, index, lines) =>
+                    // a sentence wrapped after its number says «wind» on the next line
+                    holdsWindNumber(
+                        /\d ?%$/.test(line)
+                            ? `${line} ${lines[index + 1] ?? ''}`
+                            : line,
+                    )
+                        ? [`${file}:${index + 1}`]
+                        : [],
                 ),
         ),
     ).toEqual([]);

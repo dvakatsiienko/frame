@@ -1,6 +1,6 @@
 ---
 status: live
-until: 2027-01-01
+until: 2027-01-02
 kill-read: 2026-12-14 — read 14 Dec: 10 Dec 12:00 to 13 Dec, 215 commits, median 6.4 s (11 Dec 96 at 5.7 s, 13 Dec 58 at 5.1 s), waited 1.5 and 0.3 s each vs 6.1 on 8 Dec (123) and 1.7 on 9 Dec (61): under 10 s and fell, FRM-741 holds
 dies-when: the verdict line below is written
 fits: codie

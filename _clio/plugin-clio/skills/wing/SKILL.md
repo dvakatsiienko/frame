@@ -33,7 +33,7 @@ herdr first (dima, 11-10), the desktop app the fallback and a forked wing's only
 
 ## the flyway
 
-a wing's plan, thread, tree and branch carry its number and outlive the session, for the next wing of that number: `habit-shared-files` § the flyway.
+a wing's plan, thread, tree and branch carry its number and outlive the session while another wing is planned: `habit-shared-files` § the flyway.
 
 a new tree: `git -C ~/frame -c filter.git-crypt.smudge=cat -c filter.git-crypt.required=false worktree add -b clio-wing-<N> ~/frame/.claude/worktrees/clio-wing-<N> main`, then `x lane seed <tree>`.
 
