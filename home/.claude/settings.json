@@ -362,6 +362,7 @@
     "enabled": true,
     "mode": "hold"
   },
+  "autoContinueAtUsageLimit": false,
   "autoMemoryEnabled": false,
   "autoDreamEnabled": true,
   "skipDangerousModePermissionPrompt": true,

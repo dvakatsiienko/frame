@@ -2,14 +2,30 @@ import { expect, test } from 'vitest';
 
 import { findIdleDays, moveLine } from './date-gates.ts';
 
-test('a rest day is a past day of the last week with no prompt, not closed yet', () => {
+const span = (from: number, to: number) =>
+    Array.from(
+        { length: to - from + 1 },
+        (_, i) => `2026-12-${String(from + i).padStart(2, '0')}`,
+    );
+
+test('a rest day is a past day with no prompt, back to the newest closed one', () => {
     expect(
         findIdleDays({
             closed: ['2026-12-18'],
-            prompted: ['2026-12-15', '2026-12-16', '2026-12-17', '2026-12-19'],
+            prompted: ['2026-12-16', '2026-12-17', '2026-12-19'],
             today: '2026-12-21',
         }),
-    ).toEqual(['2026-12-14', '2026-12-20']);
+    ).toEqual(['2026-12-20']);
+});
+
+test('a long rest is seen whole, and older gaps past five worked days are not', () => {
+    expect(
+        findIdleDays({
+            closed: [],
+            prompted: ['2026-12-05', ...span(8, 12)],
+            today: '2026-12-24',
+        }),
+    ).toEqual(span(13, 23));
 });
 
 const idle = ['2026-12-18', '2026-12-20'];
@@ -39,6 +55,12 @@ test('each home moves its own date, by the rest days after it was set', () => {
     expect(
         move('ticket', '⏰ due: rides a lane; next read by 2026-12-24'),
     ).toBe('⏰ due: rides a lane; next read by 2026-12-26');
+    expect(
+        move(
+            'ticket',
+            '⏰ due: read on 2026-12-24 and its verdict by 2026-12-31',
+        ),
+    ).toBe('⏰ due: read on 2026-12-26 and its verdict by 2027-01-02');
     expect(move('ticket', '⏰ due: 2026-12-24 — his word')).toBe(
         '⏰ due: 2026-12-26 — his word',
     );
