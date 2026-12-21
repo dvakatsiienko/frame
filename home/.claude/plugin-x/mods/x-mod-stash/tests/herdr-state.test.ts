@@ -612,7 +612,7 @@ test('exit 1: two joins written before a turn land in it in order, once, and rea
     await say($);
     expect([said(s), during, s.read(A)?.joins]).toEqual([
         [
-            '💨 dima wrote these 2, in order, in herdr while you worked; it joins this turn as his own words:\n«first»\n«second»',
+            '🍕 dima wrote these 2, in order, in herdr while you worked; it joins this turn as his own words:\n«first»\n«second»',
         ],
         { joined: [], push: [], taken: ['j1', 'j2'], waiting: ['j1', 'j2'] },
         { joined: ['j1', 'j2'], push: [], taken: [], waiting: [] },
@@ -641,7 +641,7 @@ test('exit 1 twins: a broken line, a row with no id and an id written twice each
     await endTurn($);
     expect([said(s), s.read(A)?.joins]).toEqual([
         [
-            '💨 dima wrote these 2, in order, in herdr while you worked; it joins this turn as his own words:\n«one»\n«three»',
+            '🍕 dima wrote these 2, in order, in herdr while you worked; it joins this turn as his own words:\n«one»\n«three»',
         ],
         { joined: ['j1', 'j3'], push: [], taken: [], waiting: [] },
     ]);
@@ -654,7 +654,7 @@ test('a slash row joins the turn like words: herdr pushes none (o3)', async ($, 
     await endTurn($);
     expect([said(s), s.read(A)?.joins]).toEqual([
         [
-            '💨 dima wrote this in herdr while you worked; it joins this turn as his own words:\n«/compact»',
+            '🍕 dima wrote this in herdr while you worked; it joins this turn as his own words:\n«/compact»',
         ],
         { joined: ['j1'], push: [], taken: [], waiting: [] },
     ]);
@@ -712,7 +712,7 @@ test('a grade row between two word rows leaves the words wrapped, in order, and 
     await say($);
     await endTurn($);
     expect(said(s)).toEqual([
-        '💨 dima wrote these 2, in order, in herdr while you worked; it joins this turn as his own words:\n«first»\n«second»',
+        '🍕 dima wrote these 2, in order, in herdr while you worked; it joins this turn as his own words:\n«first»\n«second»',
         GRADE,
         NUDGE_ONE,
     ]);
@@ -911,7 +911,7 @@ test('one dead thread whose hand-back throws leaves the sweep going for the rest
     ]).toEqual([true, false]);
 });
 
-test('with 💨 herdr joins off, the state file draws no joins', async ($, on) => {
+test('with 🍕 herdr joins off, the state file draws no joins', async ($, on) => {
     const s = await session($, on);
     s.store.set('shown', { 'stash.joins': false });
     s.files.set(JOINS, row('j1', 'hi'));
@@ -1242,14 +1242,14 @@ test('the golden joined turn: a grade, an annotation, an orbit tick and a typed 
     ).toEqual([]);
 });
 // the lines the kinds table may reword: the heads and the grade's nudge
-const GOLDEN_HEADS = /^(?:💨 dima wrote|orbit: dima marked|🎚️ dima graded)/u;
+const GOLDEN_HEADS = /^(?:🍕 dima wrote|orbit: dima marked|🎚️ dima graded)/u;
 
 // FRM-712 exits 1 and 3: one door over herdr's join file and orbit's store, each entry from its row of the kinds table
 const ORBIT_TICKS = `/home/.claude/shelf/orbit-ticks/${A}.jsonl`;
 // his 🛎️ on o1 from herdr, a moment after now
 const tickO1 = (now: number) =>
     `${JSON.stringify({ at: now + 1, id: 'o1', pick: 'yes', text: 'ship it', verdict: 'tick' })}\n`;
-const DOOR_HEADS = /^(?:💨|🎚️|orbit: dima marked)/u;
+const DOOR_HEADS = /^(?:🍕|🎚️|orbit: dima marked)/u;
 async function fourQueued($: Engine, s: Awaited<ReturnType<typeof session>>) {
     await orbit($, {
         asks: [
@@ -1276,8 +1276,8 @@ test('exit 1: a grade, an annotation, a tick and a typed line queued while a tur
     await say($, 'next');
     expect(doorEntries(s, -1)).toEqual([
         'orbit: dima marked an ask. answer each in this reply, then call mcp__x-mod-stash__orbit: resolve the answered ids, or follow one that needs another round.\n- o1 🛎️ accepted from herdr: ship it (your pick: yes)',
-        `💨 dima wrote these 2, in order, in herdr while you worked; it joins this turn as his own words:\n«${ANNOTATION}»\n«and also the second one»`,
-        '💨 the line above opening «dima on» is his note on words he selected: answer it in this reply.',
+        `🍕 dima wrote these 2, in order, in herdr while you worked; it joins this turn as his own words:\n«${ANNOTATION}»\n«and also the second one»`,
+        '🍕 the line above opening «dima on» is his note on words he selected: answer it in this reply.',
         GRADE,
         NUDGE_ONE,
     ]);
@@ -1336,7 +1336,7 @@ test('exit 5: a join of a kind no row names joins as an unknown kind and logs an
     s.files.set(JOINS, STICKER_JOIN);
     await say($);
     expect([
-        (s.contexts.at(-1) ?? []).filter((l) => /^(?:❓|💨)/u.test(l)),
+        (s.contexts.at(-1) ?? []).filter((l) => /^(?:❓|🍕)/u.test(l)),
         s.logs.filter((l) => l.includes('error')),
     ]).toEqual([
         [

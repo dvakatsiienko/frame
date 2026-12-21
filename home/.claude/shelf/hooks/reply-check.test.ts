@@ -955,6 +955,12 @@ describe('the woken-turn line, before the reply (FRM-721)', () => {
         ).toBe('');
     });
 
+    it.each(['🍕', '💨'])('stays silent on his %s words joined through the plugin', (mark) => {
+        expect(
+            promptOf(`The x-mod-stash plugin sent a message:\n${mark} dima wrote this in herdr while you worked`),
+        ).toBe('');
+    });
+
     it('stays silent on a prompt dima typed', () => {
         expect(promptOf('empty your message box first')).toBe('');
     });

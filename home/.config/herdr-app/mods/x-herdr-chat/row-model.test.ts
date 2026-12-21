@@ -374,8 +374,8 @@ const joined = (...texts: string[]) => {
     serial += 1;
     const head =
         texts.length === 1
-            ? '💨 dima wrote this in herdr while you worked; it joins this turn as his own words:\n'
-            : `💨 dima wrote these ${texts.length}, in order, in herdr while you worked; it joins this turn as his own words:\n`;
+            ? '🍕 dima wrote this in herdr while you worked; it joins this turn as his own words:\n'
+            : `🍕 dima wrote these ${texts.length}, in order, in herdr while you worked; it joins this turn as his own words:\n`;
     const rest = JSON.stringify({
         attachment: {
             content: [`${head}«${texts.join('»\n«')}»`],
@@ -554,7 +554,7 @@ describe('words that joined a turn are his messages', () => {
 
     test('another hook’s context line is no row', () => {
         const model = createRowModel();
-        const line = joined('x').replace('💨 dima wrote this', 'note:');
+        const line = joined('x').replace('🍕 dima wrote this', 'note:');
         model.add([line]);
         expect(model.rows).toHaveLength(0);
     });

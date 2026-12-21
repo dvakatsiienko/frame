@@ -275,4 +275,4 @@ export const endTurn = ($: Engine, isAborted = false) =>
         turnId: 't',
     });
 export const said = (s: { contexts: string[][] }) =>
-    s.contexts.flat().filter((l) => /^(?:💨 dima wrote|🎚️)/u.test(l));
+    s.contexts.flat().filter((l) => /^(?:🍕 dima wrote|🎚️)/u.test(l));

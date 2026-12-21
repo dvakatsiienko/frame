@@ -49,9 +49,9 @@ test('exit 1: the golden row and a typed row join his words first, the reaction 
     s.files.set(JOINS, `${JSON.stringify(golden)}\n${row('j1', 'and also')}`);
     await say($);
     expect(
-        s.contexts.flat().filter((l) => /^(?:💨 dima wrote|🫟)/u.test(l)),
+        s.contexts.flat().filter((l) => /^(?:🍕 dima wrote|🫟)/u.test(l)),
     ).toEqual([
-        '💨 dima wrote this in herdr while you worked; it joins this turn as his own words:\n«and also»',
+        '🍕 dima wrote this in herdr while you worked; it joins this turn as his own words:\n«and also»',
         `🫟 dima reacted 🚄 «go» (${YES}) to: «${golden.firstWords}» · reacted before your message`,
     ]);
 });

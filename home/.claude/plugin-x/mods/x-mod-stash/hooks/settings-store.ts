@@ -108,7 +108,7 @@ export const PARTS = [
     { group: 'stash · band', key: 'stash.5h', label: '🔥 5h bar (desktop)' },
     { group: 'stash · band', key: 'stash.ctx', label: '🧠 ctx bar (desktop)' },
     { group: 'stash · board', key: 'stash.orbit', label: '🪐 orbit asks' },
-    { group: 'stash · board', key: 'stash.joins', label: '💨 herdr joins' },
+    { group: 'stash · board', key: 'stash.joins', label: '🍕 herdr joins' },
     {
         group: 'stash · board',
         key: 'stash.reactions',

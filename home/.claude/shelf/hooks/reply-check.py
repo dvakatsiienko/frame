@@ -645,7 +645,7 @@ WOKEN_OPENERS = (*MEMBER_OPENERS, "The x-mod-stash plugin sent")
 WOKEN_MIN = 300
 # cc sends an empty turn back for visible text, so one short line is the quietest a woken turn can be (10 Dec)
 WOKEN_LINE = 160
-DIMA_VIA_PLUGIN = re.compile(r"^(?:orbit: dima marked|💨 dima wrote)", re.M)
+DIMA_VIA_PLUGIN = re.compile(r"^(?:orbit: dima marked|[🍕💨] dima wrote)", re.M)
 WOKEN_TURN = "🔕 woken turn: nothing for him → one plain line under 20 words, no 🔭 and no chores (cc refuses an empty turn); more only for a question, a ⚠️/📌 hazard or an orbit ask; a commit, push, memory edit or plan line goes to phases."
 NEEDS_HIM = re.compile(r"[?❓⚠🔴]|\b(?:your (?:board|word|call|tick|hands?)|you can now|for you to|ready for you|needs you)\b", re.I)
 

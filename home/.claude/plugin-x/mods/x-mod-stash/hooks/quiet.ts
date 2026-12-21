@@ -13,8 +13,8 @@ import { UNCOUNTED } from './parse.ts';
 // his herdr words and his annotations join under this one head: herdr's chat finds a joined line back only under it
 // (`JOINED_HEAD`, x-herdr-chat joins.js)
 export const HERDR_WORDS_HEAD = {
-    many: '💨 dima wrote these {n}, in order, in herdr while you worked; it joins this turn as his own words:',
-    one: '💨 dima wrote this in herdr while you worked; it joins this turn as his own words:',
+    many: '🍕 dima wrote these {n}, in order, in herdr while you worked; it joins this turn as his own words:',
+    one: '🍕 dima wrote this in herdr while you worked; it joins this turn as his own words:',
 } as const;
 // the short wait of a riding line that needs clio: an [answer] to her question, a stop, crow's
 const SHORT_RIDE_MIN = 2;
@@ -188,8 +188,8 @@ export const MESSAGE_KINDS = [
         label: HERDR_WORDS_HEAD,
         lands: 'waits',
         nudge: {
-            many: '💨 {n} of the lines above opening «dima on» are his notes on words he selected: answer each in this reply.',
-            one: '💨 the line above opening «dima on» is his note on words he selected: answer it in this reply.',
+            many: '🍕 {n} of the lines above opening «dima on» are his notes on words he selected: answer each in this reply.',
+            one: '🍕 the line above opening «dima on» is his note on words he selected: answer it in this reply.',
         },
         reads: 'a join row with no kind whose text opens `dima on "`',
         who: 'dima',
