@@ -1,6 +1,7 @@
 {
     "place": "none",
     "shared": [
+        "cut-line.js",
         "deck-types.js",
         "focus-ring.js",
         "joined.js",

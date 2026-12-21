@@ -5,6 +5,7 @@ import { TextView, h_flex, v_flex } from 'gpui-base';
 import { div, image } from 'gpui-kit';
 import { exec, run, shared, theme } from 'herdr';
 
+import { createCutLines } from './cut-line.js';
 import { createListDrag } from './drag-view.js';
 import {
     cardKey,
@@ -52,6 +53,7 @@ export function createGlide(block, store = localStorage) {
     const heights = new Map();
     /** the cards opened to every step @type {Set<string>} */
     const open = new Set();
+    const cutLine = createCutLines();
     let width = Infinity;
     // the block's own height and its cards' height, both measured
     let blockPx = 0;
@@ -86,6 +88,17 @@ export function createGlide(block, store = localStorage) {
     };
 
     const keyOf = cardKey;
+
+    /**
+     * a card's one line, its whole words on hover while «…» cuts it; none pops up over a dragged card
+     * @param {string} id @param {import('gpui-kit').Color} color @param {number} size @param {string} text
+     */
+    const words = (id, color, size, text) => {
+        const el = line(color, size).child(text);
+        return drag && !drag.isIdle()
+            ? el
+            : cutLine(id, el, text).text_size(size);
+    };
 
     /**
      * what a card shows, drawn again for its ghost while he drags it: its room and T11's strip with it, so the two agree
@@ -151,16 +164,16 @@ export function createGlide(block, store = localStorage) {
                         }),
                 )
                 .child(
-                    line(
+                    words(
+                        `glide-step-${key}-${i}`,
                         { '·': t.dim, '▸': t.foreground, '✓': t.muted }[
                             stepMark(item, i, current)
                         ],
                         SIZE.secondary,
-                    )
-                        .when(stepMark(item, i, current) === '▸', (el) =>
-                            el.font_semibold(),
-                        )
-                        .child(item.text),
+                        item.text,
+                    ).when(stepMark(item, i, current) === '▸', (el) =>
+                        el.font_semibold(),
+                    ),
                 );
         return el
             .child(
@@ -169,7 +182,12 @@ export function createGlide(block, store = localStorage) {
                     .gap(8)
                     .items_center()
                     .child(
-                        line(t.foreground, 14).font_semibold().child(l.title),
+                        words(
+                            `glide-title-${key}`,
+                            t.foreground,
+                            14,
+                            l.title,
+                        ).font_semibold(),
                     )
                     .when(Boolean(ticket), (el) =>
                         el.child(

@@ -65,7 +65,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - then the card wears T11's pale 4 px strip at its left and, in place of its step, «🔭 waiting on **who** since HH:MM» (T11 draws ⏳, dima's pick is 🔭, 15 Dec 17:26), wrapped whole however narrow the column
   - and a lane with no linked codie, or one at work, draws no wait line
   - and in a sidebar narrower than 160 px the cards go and only «🛼 N» stays
-  - and nothing in glide shows a tooltip, its ticket pill included (dima, 25 Nov 18:31)
+  - and a title or a step cut with «…» shows its full words on hover, one that fits shows none, and none pops up during a drag (dima, 21 Dec 12:36); nothing else in glide has a tooltip, its ticket pill included (dima, 25 Nov 18:31)
   - and a file that would not read keeps the cards and is read again 2 s later, with no write to wake it (FRM-527:W136)
   - decision: `~/.claude/shelf` is a link into frame and herdr names a change by the real path, so `onShelfWrite` (shelf.js) matches a path's end, one reader for glide and the usage file
   - decision: glide and x-mod-stash test one fixture of the file (`x-mod-stash/tests/lanes-shelf.ts`), the writer that every field it writes is there, glide that every field it reads is (FRM-659)

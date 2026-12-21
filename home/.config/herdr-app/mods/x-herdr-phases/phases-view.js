@@ -1,10 +1,11 @@
 // the phases as drawn: each thread's plan under orbit, its header with «tick» and a steer box, and the press that ticks
-// a plan. it owns the lines' widths and the presses being written; the rest comes through `deps`
+// a plan. it owns the presses being written; the rest comes through `deps`
 
 import { h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
 import { exec, readTextFile, writeTextFile } from 'herdr';
 
+import { createCutLines } from './cut-line.js';
 import { SIZE, line, prose } from './look.js';
 import { phaseParts } from './phase-rules.js';
 import { pressLabel } from './press.js';
@@ -34,8 +35,7 @@ import { tint } from './tint.js';
 
 /** @param {PhasesViewDeps} deps */
 export function createPhasesView(deps) {
-    /** @type {Map<string, { box: number, full: number }>} each phase line's box and its uncut text's width */
-    const phaseW = new Map();
+    const cutLine = createCutLines();
     /** the threads whose plan press is being written, so a second press waits for the first @type {Set<string>} */
     const planWriting = new Set();
 
@@ -199,26 +199,6 @@ export function createPhasesView(deps) {
                                     // the moon fills by nearness, the later lines dim (T7: the first two in the ink)
                                     const p = phaseParts(phase, j);
                                     const color = j > 1 ? t.dim : t.foreground;
-                                    // one entry per drawn line: its uncut copy measures again whenever its text changes width
-                                    const key = `${i}-${j}`;
-                                    const w = phaseW.get(key);
-                                    const isCut = Boolean(
-                                        w && w.full > w.box + 0.5,
-                                    );
-                                    /** @param {'box' | 'full'} side @param {number} px @param {Context} cx */
-                                    const measured = (side, px, cx) => {
-                                        const was = phaseW.get(key) ?? {
-                                            box: 0,
-                                            full: 0,
-                                        };
-                                        if (Math.abs(was[side] - px) < 0.5)
-                                            return;
-                                        phaseW.set(key, {
-                                            ...was,
-                                            [side]: px,
-                                        });
-                                        cx.notify();
-                                    };
                                     // one line, cut with «…» at the card's edge so the card never grows; the full line
                                     // shows on hover only while it is cut, measured again on every resize (rider 4e)
                                     return h_flex()
@@ -244,58 +224,23 @@ export function createPhasesView(deps) {
                                             ),
                                         )
                                         .child(
-                                            div()
-                                                .id(`phase-${i}-${j}`)
-                                                .relative()
-                                                .flex_1()
-                                                .min_w(0)
-                                                // one line tall whatever the text view does, so the card never grows
-                                                .h(20)
-                                                .overflow_hidden()
-                                                .on_size_change((size, cx) =>
-                                                    measured(
-                                                        'box',
-                                                        size.width,
-                                                        cx,
-                                                    ),
-                                                )
-                                                .when(isCut, (el) =>
-                                                    el.tooltip(phase),
-                                                )
+                                            cutLine(
+                                                `phase-${i}-${j}`,
                                                 // a text view, so he can select a phase to copy or read aloud (F4, 18:51)
-                                                .child(
-                                                    prose(
-                                                        `phase-text-${i}-${j}`,
-                                                        p.text,
-                                                        color,
-                                                        SIZE.secondary,
-                                                    )
-                                                        .whitespace_nowrap()
-                                                        .overflow_hidden()
-                                                        .text_ellipsis(),
+                                                prose(
+                                                    `phase-text-${i}-${j}`,
+                                                    p.text,
+                                                    color,
+                                                    SIZE.secondary,
                                                 )
-                                                .child(
-                                                    div()
-                                                        .id(
-                                                            `phase-full-${i}-${j}`,
-                                                        )
-                                                        .absolute()
-                                                        .top(0)
-                                                        .left(0)
-                                                        .h(0)
-                                                        .overflow_hidden()
-                                                        .whitespace_nowrap()
-                                                        .text_color('#00000000')
-                                                        .on_size_change(
-                                                            (size, cx) =>
-                                                                measured(
-                                                                    'full',
-                                                                    size.width,
-                                                                    cx,
-                                                                ),
-                                                        )
-                                                        .child(p.text),
-                                                ),
+                                                    .whitespace_nowrap()
+                                                    .overflow_hidden()
+                                                    .text_ellipsis(),
+                                                p.text,
+                                                phase,
+                                            )
+                                                // one line tall whatever the text view does, so the card never grows
+                                                .h(20),
                                         );
                                 }),
                             ),

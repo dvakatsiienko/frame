@@ -8,4 +8,4 @@ read this before a change: find the one module that owns the state you touch, an
 - `glide-size.js` — glide's block height under antenna
 - `lanes.js` — the lanes shown, read from `~/.claude/shelf/lanes.json`
 
-shared, in `../_shared/`, landed beside the mod by `mod.json`'s `shared`: the shelf readers, the look, the drag, the ticket link, and `legacy.js`, the one file that spells the deck's old name
+shared, in `../_shared/`, landed beside the mod by `mod.json`'s `shared`: the shelf readers, the look, `cut-line.js` (a cut line's full words on hover), the drag, the ticket link, and `legacy.js`, the one file that spells the deck's old name

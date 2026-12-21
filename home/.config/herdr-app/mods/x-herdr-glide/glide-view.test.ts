@@ -365,3 +365,31 @@ test('dragged taller than its cards, glide scrolls in the whole block, no strip 
     expect(scroll.calls).toContain('size_full');
     expect(scroll.calls).not.toContain('max_h');
 });
+
+// dima, 21 Dec 12:36
+test('a title or a step cut with «…» shows its full words on hover, one that fits shows none', async () => {
+    const { glide } = await started();
+    const widths = (id: string, box: number, full: number) => {
+        byId(glide, id).on.get('on_size_change')?.({ width: box }, cx());
+        byId(glide, `${id}-full`).on.get('on_size_change')?.(
+            { width: full },
+            cx(),
+        );
+    };
+    const hasTip = (id: string) =>
+        drawn(glide).some((e) => e.id === id && e.calls.includes('tooltip'));
+    widths('glide-title-l1', 200, 320);
+    widths('glide-step-l1-0', 200, 320);
+    widths('glide-title-l2', 200, 120);
+    expect(hasTip('glide-title-l1')).toBe(true);
+    expect(hasTip('glide-step-l1-0')).toBe(true);
+    expect(hasTip('glide-title-l2')).toBe(false);
+    widths('glide-title-l1', 400, 320);
+    expect(hasTip('glide-title-l1')).toBe(false);
+
+    press(glide, 'l3', 200);
+    move(glide, 176);
+    move(glide, 152);
+    expect(hasTip('glide-step-l1-0')).toBe(false);
+    release(glide);
+});
