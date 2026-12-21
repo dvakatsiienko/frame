@@ -330,6 +330,26 @@ describe('a push that cannot reach its thread', () => {
         await vi.waitFor(() => expect(sends()).toHaveLength(1));
     });
 
+    test('his words still on their way past the wait: written, not sent, its reason on the card, and «try again» pushes', async () => {
+        w.sendingInto.add('t7');
+        vi.useFakeTimers();
+        try {
+            const pressed = w.press(PUSH);
+            await vi.advanceTimersByTimeAsync(5_000);
+            await pressed;
+        } finally {
+            vi.useRealTimers();
+        }
+        expect(w.at.log).toEqual(['write /ticks/s1.jsonl']);
+        expect(w.isPushedInto()).toBe(false);
+        expect(w.record()?.reason).toBe(
+            'could not reach 🔧 codie: your last message is still on its way to it',
+        );
+        w.sendingInto.delete('t7');
+        await w.press(PUSH);
+        expect(w.at.log.at(-1)).toBe('send t7 💥 o3 ticked');
+    });
+
     describe('sent, and no turn took it', () => {
         const at = Date.now();
         const clock = vi.spyOn(Date, 'now');

@@ -1,11 +1,11 @@
-import type { On } from 'claude-code';
-
+import { tickLog } from './orbit-helpers.ts';
 import {
     SID,
     add,
     board,
     orbit,
     registered,
+    say,
     start,
     world,
 } from './orbit-world.ts';
@@ -15,17 +15,6 @@ import { expect, test } from './shared-boot.ts';
 const CLEANUP =
     'git -C ~/frame worktree remove --force .claude/worktrees/x-herdr-deck-rename && git -C ~/frame branch -D codie/x-herdr-deck-rename';
 const HERDR_FILE = `/home/.claude/shelf/orbit-ticks/${SID}.jsonl`;
-
-// the tick records x-mod-guard reads, each write as it went
-function tickLog(on: On) {
-    const writes: { targets: string[] }[][] = [];
-    on('state.set', (_$, e, next) => {
-        if (e.plugin === 'x-mod-stash' && e.key === 'ticks')
-            writes.push(e.value as { targets: string[] }[]);
-        return next(e);
-    });
-    return writes;
-}
 
 test("a 🛎️ press records the command the ask's pick quotes, 130 characters long", async ($, on) => {
     world(on);
@@ -88,4 +77,76 @@ test("orbit's guard line puts the command in the pick and never asks for his typ
         guard?.includes('the pick quotes it whole in one backtick span'),
         /too long|typed word/.test(registered.described),
     ]).toEqual([true, false]);
+});
+
+test("a 🛎️ press writes the tick record: the ask's id, text, quoted targets and time", async ($, on) => {
+    const w = world(on);
+    const writes = tickLog(on);
+    await start($);
+    const ui = await board($);
+    await add($, ['⚠️ push `git push --mirror origin` to the backup', 'yes']);
+    const at = await w.clock.now();
+    await ui.press({ key: 'orbit:accepted:o1' });
+    expect(writes.at(-1)).toEqual([
+        {
+            at,
+            id: 'o1',
+            targets: ['git push --mirror origin'],
+            text: '⚠️ push `git push --mirror origin` to the backup',
+        },
+    ]);
+});
+
+test('a press that lands on an ask his prompt already locked keeps the tick record (S1)', async ($, on) => {
+    world(on);
+    const writes = tickLog(on);
+    await start($);
+    const ui = await board($);
+    await add($, ['push `origin`', 'yes']);
+    await ui.press({ key: 'orbit:accepted:o1' });
+    await say($, 'go');
+    await ui.press({ key: 'orbit:accepted:o1' }).catch(() => undefined);
+    expect(writes.at(-1)).toEqual([expect.objectContaining({ id: 'o1' })]);
+});
+
+test('the tick record lands before the mark a running turn can take', async ($, on) => {
+    world(on);
+    const order: string[] = [];
+    on('state.set', (_$, e, next) => {
+        const isMarked =
+            e.key === 'orbit' &&
+            (e.value as { asks: { mark?: string }[] }).asks.some((a) => a.mark);
+        if (e.key === 'ticks' || isMarked) order.push(e.key);
+        return next(e);
+    });
+    await start($);
+    const ui = await board($);
+    await add($, ['push `origin`', 'yes']);
+    await ui.press({ key: 'orbit:accepted:o1' });
+    expect(order.slice(0, 2)).toEqual(['ticks', 'orbit']);
+});
+
+test('two presses at once leave no mark and no tick record', async ($, on) => {
+    const w = world(on);
+    const writes = tickLog(on);
+    // the first press waits inside its record read, so the second lands while it is in flight
+    let open = () => {};
+    const gate = new Promise<void>((resolve) => {
+        open = resolve;
+    });
+    on('state.get', async (_$, e, next) => {
+        if (e.key === 'ticks') await gate;
+        return next(e as never);
+    });
+    await start($);
+    const ui = await board($);
+    await add($, ['push `origin`', 'yes']);
+    await ui.press({ key: 'orbit:accepted:o1' });
+    await ui.press({ key: 'orbit:accepted:o1' });
+    open();
+    await w.clock.advance(1);
+    expect([
+        writes.at(-1),
+        (await ui.find({ key: 'orbit:accepted:o1' }))?.text,
+    ]).toEqual([[], '🛎️ tick']);
 });

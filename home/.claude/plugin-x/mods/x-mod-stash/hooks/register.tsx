@@ -132,9 +132,8 @@ export const register: Register = (on) => {
     on('turn.start', async ($, e, next) => {
         if (!e.agentId) {
             const isQueuedTurn = await beginQueuedTurn($).catch(() => false);
-            const isMoved = await landRiding($, isQueuedTurn).catch(
-                () => false,
-            );
+            const isMoved =
+                !isQueuedTurn && (await landRiding($).catch(() => false));
             if (isQueuedTurn || isMoved) await keepShelf($);
         }
         if (!e.agentId)
@@ -157,9 +156,16 @@ export const register: Register = (on) => {
         const r = await next(e);
         if (!e.agentId) {
             await noteDelivery($, e.origin.kind).catch(() => undefined);
-            if (starterOf(e.origin.kind, false) === 'typed')
-                await landRiding($, true).catch(() => undefined);
+            await landTyped($, e);
         }
+        return r;
+    });
+
+    // prompts queued behind a turn start the next one together, each filed as its own row before that turn's start, which
+    // names the last alone (probed 21 Dec, cc 2.1.353)
+    on('session.append', { door: 'prompt' }, async ($, e, next) => {
+        const r = await next(e);
+        if (!e.agentId) await landTyped($, e);
         return r;
     });
 
@@ -317,3 +323,18 @@ export const register: Register = (on) => {
         renderBand($, e, next),
     );
 };
+
+// a prompt of his reached a turn: the marks it carries lock to it
+async function landTyped(
+    $: EngineInterface,
+    e: {
+        message: { content: readonly { type: string; text?: unknown }[] };
+        origin: { kind: string };
+    },
+) {
+    if (starterOf(e.origin.kind, false) !== 'typed') return;
+    const words = e.message.content
+        .map((b) => (b.type === 'text' ? b.text : ''))
+        .join('\n');
+    await landRiding($, words).catch(() => undefined);
+}

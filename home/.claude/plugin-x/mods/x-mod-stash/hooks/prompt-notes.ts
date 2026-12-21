@@ -291,14 +291,14 @@ export async function composePrompt(
     // only dima's own prompt carries his marks; each joins once and locks until the turn ends. one queued behind a running
     // turn carries them as riders, locked only once it lands, so an Esc on that turn never hands them in twice; a prompt
     // that starts a turn finds the queue empty, so riders left over were on one he took back
-    if (!isQueued) await landRiding($, false);
+    if (!isQueued) await landRiding($);
     await absorbMarks($, isTypedHere);
     await currentOrbit($);
     const isOn = await turnParts($);
     const marked =
         turn.isUserTurn && isOn('stash.orbit')
             ? isQueued
-                ? await rideMarks($)
+                ? await rideMarks($, hold?.text ?? e.text)
                 : await takeMarks($, (o) => o.asks.filter(isFresh))
             : [];
     const tickets = turn.isUserTurn ? await ticketNote($, e.text) : undefined;

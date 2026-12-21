@@ -273,31 +273,53 @@ export function joinRows(text: string) {
 
 // a marked ask no turn has taken yet
 export const isFresh = (a: OrbitAsk) =>
-    Boolean(a.mark) && !a.isLocked && !a.isResolved && a.rideAt === undefined;
+    Boolean(a.mark) && !a.isLocked && !a.isResolved && !a.ride;
 
 // a prompt of his queued behind a running turn carries his marks in its own context, wherever it lands: they ride it,
-// kept from every other step, and lock to the turn that gets it (FRM-757)
+// kept from every other step, and lock to the turn that gets it (FRM-757). several may wait in the queue, each a turn of
+// its own, so a ride names its prompt by its words
 const pressTime = (a: OrbitAsk) => a.pressedAt ?? a.markedAt ?? 0;
 export const isRiding = (a: OrbitAsk) =>
-    a.rideAt !== undefined && Boolean(a.mark) && !a.isResolved;
-export function ridden(o: StashOrbit, asks: OrbitAsk[]): StashOrbit {
+    Boolean(a.ride && a.mark) && !a.isResolved;
+// what a prompt queued now carries: the fresh marks, and one he pressed anew over a mark an earlier queued prompt holds
+export const isRideable = (a: OrbitAsk) =>
+    isFresh(a) || (isRiding(a) && !a.isLocked && a.ride?.at !== pressTime(a));
+export function ridden(
+    o: StashOrbit,
+    asks: OrbitAsk[],
+    text: string,
+): StashOrbit {
     const ids = new Set(asks.map((a) => a.id));
     return {
         ...o,
         asks: o.asks.map((a) =>
-            ids.has(a.id) ? { ...a, rideAt: pressTime(a) } : a,
+            ids.has(a.id) ? { ...a, ride: { at: pressTime(a), text } } : a,
         ),
     };
 }
-// the queued prompt reached a turn (`isRead`): its marks lock to it. it never will, he took it back: they are fresh
-// again. a mark he pressed over one that rides was never in that prompt, so it is fresh either way
-export function rideOver(o: StashOrbit, isRead: boolean): StashOrbit {
+// the queued prompt whose words are in `landed` reached a turn: its marks lock to it, the others ride on. with no words
+// the queue is empty, he took them back: every mark is fresh again. a mark he pressed over one that rides was never in
+// that prompt, so it is fresh either way
+export function rideOver(o: StashOrbit, landed?: string): StashOrbit {
+    const isOver = (a: OrbitAsk) =>
+        a.ride !== undefined &&
+        (landed === undefined || landed.includes(a.ride.text));
     const read = o.asks.filter(
-        (a) => isRead && isRiding(a) && a.rideAt === pressTime(a),
+        (a) =>
+            landed !== undefined &&
+            isOver(a) &&
+            isRiding(a) &&
+            a.ride?.at === pressTime(a),
     );
+    const over = new Set(o.asks.filter(isOver).map((a) => a.id));
+    const locked = lockJoined(o, read);
     return {
-        ...lockJoined(o, read),
-        asks: lockJoined(o, read).asks.map(({ rideAt: _, ...a }) => a),
+        ...locked,
+        asks: locked.asks.map((a) => {
+            if (!over.has(a.id)) return a;
+            const { ride: _, ...rest } = a;
+            return rest;
+        }),
     };
 }
 
@@ -353,8 +375,8 @@ export function marksGivenBack(o: StashOrbit, asks: OrbitAsk[]): StashOrbit {
         ...o,
         asks: o.asks.map((a) => {
             const was = asks.find((x) => x.id === a.id);
-            if (was && a.rideAt !== undefined) {
-                const { rideAt: _, ...rest } = a;
+            if (was && a.ride) {
+                const { ride: _, ...rest } = a;
                 return rest;
             }
             return was &&

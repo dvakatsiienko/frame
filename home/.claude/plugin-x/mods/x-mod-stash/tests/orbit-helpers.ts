@@ -204,10 +204,10 @@ export const herdrPress = (
 
 // FRM-427: dima's 🛎️ press is his word — the tick record lives in this mod's $.state, written by the press alone
 export function tickLog(on: On) {
-    const writes: unknown[] = [];
+    const writes: { id: string; targets: string[]; text: string }[][] = [];
     on('state.set', (_$, e, next) => {
         if (e.plugin === 'x-mod-stash' && e.key === 'ticks')
-            writes.push(e.value);
+            writes.push(e.value as (typeof writes)[number]);
         return next(e);
     });
     return writes;

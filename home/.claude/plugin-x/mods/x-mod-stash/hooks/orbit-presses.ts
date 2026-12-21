@@ -16,7 +16,7 @@ import { type ViewDoors, armHot, prepareTurn } from './keep-warm.ts';
 import {
     hasPlanMark,
     isAllAsksMarkable,
-    isFresh,
+    isRideable,
     lockJoined,
     marksGivenBack,
     planTaken,
@@ -128,12 +128,12 @@ export function takeMarks(
     });
 }
 // his marks go with a prompt of his queued behind the running turn: its context is told wherever it lands
-export function rideMarks($: EngineInterface) {
+export function rideMarks($: EngineInterface, text: string) {
     return inMarking(async () => {
         const o = await currentOrbit($);
-        const asks = o.asks.filter(isFresh);
+        const asks = o.asks.filter(isRideable);
         if (!asks.length) return asks;
-        await saveOrbit($, ridden(o, asks));
+        await saveOrbit($, ridden(o, asks, text));
         await noteTicks($, asks.map(tickOf));
         carried(
             $,
@@ -142,12 +142,12 @@ export function rideMarks($: EngineInterface) {
         return asks;
     });
 }
-// answers whether any mark moved
-export function landRiding($: EngineInterface, isRead: boolean) {
+// the prompt a turn got, by its words; none: the queue is empty. answers whether any mark moved
+export function landRiding($: EngineInterface, landed?: string) {
     return inMarking(async () => {
         const o = await currentOrbit($);
-        if (!o.asks.some((a) => a.rideAt !== undefined)) return false;
-        await saveOrbit($, rideOver(o, isRead));
+        if (!o.asks.some((a) => a.ride)) return false;
+        await saveOrbit($, rideOver(o, landed));
         return true;
     });
 }
