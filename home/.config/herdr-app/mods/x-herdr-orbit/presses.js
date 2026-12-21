@@ -74,6 +74,7 @@ export const hasPushLanded = (lines, message) =>
  * @param {(key: string) => void} deps.pressed an ask was answered: its 🆕 goes
  * @param {(key: string) => void} deps.takenBack an ask is open again: its box stands
  * @param {(key: string, cx: Context) => void} deps.givenUp no turn answered a press in SENT_MS
+ * @param {{ getItem: (key: string) => string | null, setItem: (key: string, text: string) => void, removeItem: (key: string) => void }} deps.store the panel's own, kept over a reload
  * @param {(s: Row) => string | null} deps.addressOf the terminal its thread runs in
  * @param {(address: string) => boolean} deps.isTypedInto the chat types a pick into it now
  * @param {(address: string) => boolean} deps.isSentInto his words from the quill are on their way into it
@@ -90,11 +91,18 @@ export function createPresses(deps) {
     /** each terminal's sends, one at a time: two asks pushed together would type into one prompt @type {Map<string, ReturnType<typeof createTurns>>} */
     const sends = new Map();
     const typing = 'a switch is typing into it, push again in a moment';
-    /**
-     * the asks whose steer the thread may hold from an earlier press, so the next one can clear it: `cleared` once an
-     * empty one went, gone when the thread read it @type {Map<string, 'sent' | 'cleared'>}
-     */
-    const steered = new Map();
+    // the asks whose steer the thread may hold from an earlier press, so the next one can clear it: `cleared` once an
+    // empty one went. in the store, since a reload keeps the thread's steer too
+    const steered = {
+        /** @param {string} key */
+        drop: (key) => {
+            if (steered.get(key)) deps.store.removeItem(`steered:${key}`);
+        },
+        /** @param {string} key */
+        get: (key) => deps.store.getItem(`steered:${key}`),
+        /** @param {string} key @param {'sent' | 'cleared'} what */
+        set: (key, what) => deps.store.setItem(`steered:${key}`, what),
+    };
 
     /**
      * the steer a press carries: his words, '' to clear the ones his last press brought, none when his box was empty all
@@ -107,7 +115,7 @@ export function createPresses(deps) {
             steered.set(key, 'sent');
             return typed;
         }
-        if (!steered.has(key)) return undefined;
+        if (!steered.get(key)) return undefined;
         steered.set(key, 'cleared');
         return '';
     }
@@ -129,6 +137,8 @@ export function createPresses(deps) {
             });
             if (!isTaken) return 'your last message is still on its way to it';
             try {
+                // the wait may outlive the press: a turn his own words started took it
+                if (!isWanted()) return null;
                 return await deps.deliver(address, message, s, isWanted);
             } catch (err) {
                 return said(err);
@@ -259,7 +269,7 @@ export function createPresses(deps) {
         const key = `${s.sid}:${id}`;
         // the steer box comes back with the tick button, at once, never at the next poll
         deps.takenBack(key);
-        steered.delete(key);
+        steered.drop(key);
         const path = `${deps.dir}/${s.sid}.jsonl`;
         // drawn open at once, before the write: the ticks file's last read may still hold the press
         const at = Date.now();
@@ -354,13 +364,14 @@ export function createPresses(deps) {
                         pending: s.pending.get(ask.id ?? ''),
                         type: 'shelfRead',
                     });
-                    // the turn that took the press took its steer with it; a clear the thread read has no more to clear
-                    const isClearRead =
-                        steered.get(key) === 'cleared' &&
+                    // a turn that ended well spent the steer with the mark; one he stopped gave both back
+                    if (
+                        steered.get(key) &&
                         record?.phase === 'read' &&
-                        !s.pending.has(ask.id ?? '');
-                    if (record?.phase === 'catch' || isClearRead)
-                        steered.delete(key);
+                        !s.pending.has(ask.id ?? '') &&
+                        (!ask.mark || steered.get(key) === 'cleared')
+                    )
+                        steered.drop(key);
                     if (
                         record?.isPush &&
                         record.sentAt !== undefined &&
@@ -376,7 +387,7 @@ export function createPresses(deps) {
                 }
             for (const key of [...records.keys()])
                 if (!seen.has(key) && !isUnread(key)) {
-                    steered.delete(key);
+                    steered.drop(key);
                     step(key, {
                         isGone: true,
                         isLocked: false,

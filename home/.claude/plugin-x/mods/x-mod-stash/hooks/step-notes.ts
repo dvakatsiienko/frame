@@ -18,7 +18,7 @@ import {
 } from './keep-warm.ts';
 import { takeLaneMoves } from './lanes-follow.ts';
 import { ORBIT_TOOL, isFresh, planText } from './orbit.ts';
-import { giveBackMarks, takeMarks, takePlanMark } from './orbit-presses.ts';
+import { takeMarks, takePlanMark } from './orbit-presses.ts';
 import { absorbMarks, currentOrbit, unreadAs } from './orbit-store.ts';
 import { orbitToolCall } from './orbit-tool.ts';
 import { awayNote, takeLaneSteers } from './prompt-notes.ts';
@@ -37,7 +37,6 @@ import {
     markWrapAsked,
     setTurnAfk,
     takeBackOwed,
-    takeQueuedPrompt,
     turn,
 } from './turn.ts';
 import { orbitTexts, tickSentence } from './turn-notes.ts';
@@ -91,35 +90,6 @@ async function hearMarks(
               }),
           ]
         : [];
-}
-// a prompt of his queued behind the turn that just ended took no marks (composePrompt), and its own turn gets no second
-// prompt.submit: the marks no step took go as a row that turn's first request carries, or one with no tool step never
-// reads them (FRM-757). at the turn's end, since a row appended at `turn.start` misses the first request (probed 21 Dec,
-// cc 2.1.353); a queued prompt he took back leaves the row for the next turn, whichever starts it
-export async function marksToQueuedTurn($: EngineInterface) {
-    if (!takeQueuedPrompt()) return;
-    const isOn = await turnParts($);
-    if (!isOn('stash.orbit')) return;
-    await absorbMarks($, isTypedHere);
-    const marked = await takeMarks($, (o) => o.asks.filter(isFresh));
-    if (!marked.length) return;
-    try {
-        const afkOff = await afkOffByTyping($, steerTypedAt(marked));
-        const text = [
-            ...(afkOff ? [afkOff.line] : []),
-            ...slipstreamNotes({
-                asks: marked,
-                tickSentence: tickSentence(await orbitTexts($), marked.length),
-            }),
-        ].join('\n\n');
-        const kept = await $.session.append({
-            message: { content: [{ text, type: 'text' }], type: 'user' },
-        });
-        if (kept.deny !== undefined) throw new Error(kept.deny);
-    } catch (err) {
-        await giveBackMarks($, marked);
-        throw err;
-    }
 }
 // every tool call: orbit's own ops, then the notes a step carries back — afk flipped, a tick, a lane steer, the
 // fill, the phases nudge, the pace, herdr's joins

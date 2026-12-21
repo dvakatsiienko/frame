@@ -21,6 +21,7 @@ import {
 import { sendBlocked } from './send.js';
 import { hasLandedSince } from './send-landed.js';
 import { sidOf } from './thread.js';
+import { createTurns } from './ticks-file.js';
 import { takeTurn } from './typing-into.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
@@ -85,8 +86,8 @@ export function createSendPath({
     });
     /** his words on their way now, each send its own entry @type {Set<{ address: string }>} */
     const onWay = new Set();
-    /** every send under way, a note's too @type {Set<{ address: string }>} */
-    const sends = new Set();
+    /** each terminal's sends, a note's too, one at a time in his order @type {Map<string, ReturnType<typeof createTurns>>} */
+    const sends = new Map();
     let lastKeyAt = 0;
 
     /**
@@ -94,21 +95,25 @@ export function createSendPath({
      * @param {string} address @param {string} message @param {string | null} file
      * @returns {Promise<string | null>} why it did not go
      */
-    async function sendInTurn(address, message, file) {
-        const going = { address };
-        sends.add(going);
-        try {
+    function sendInTurn(address, message, file) {
+        const inTurn = sends.get(address) ?? createTurns();
+        sends.set(address, inTurn);
+        // a throw is answered here: a turn runs one a second time, and his words would go twice
+        return inTurn(async () => {
             const isTaken = await takeTurn({
                 isBusy: () => isPushedInto(address),
                 sleep: joinIo.sleep,
                 take: () => sendingInto.add(address),
             });
-            return isTaken ? await deliver(address, message, file) : PUSH_HOLDS;
-        } finally {
-            sends.delete(going);
-            if (![...sends].some((o) => o.address === address))
+            if (!isTaken) return PUSH_HOLDS;
+            try {
+                return await deliver(address, message, file);
+            } catch (error) {
+                return `Not sent: ${String(error)}`;
+            } finally {
                 sendingInto.delete(address);
-        }
+            }
+        });
     }
 
     /** the mark of the shown thread against its state: taken by a turn, or by none in a minute @param {Context} cx */

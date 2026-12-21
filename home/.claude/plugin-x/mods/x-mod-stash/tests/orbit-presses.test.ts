@@ -69,52 +69,20 @@ for (const [when, isBusy] of [
         ]).toEqual([1, 1]);
     });
 
-// the prompt his push sends is queued behind a running turn, its hook run at once: the tick waits for a step, and
-// with none left it goes to the queued turn as the running one ends
-for (const [how, isStopped] of [
-    ['lands', false],
-    ['is stopped with Esc', true],
-] as const)
-    test(`a push queued before the running turn takes a step, the turn then ${how}: its replay and steer read once`, async ($, on) => {
-        const files: Record<string, string> = {};
-        const w = world(on, files);
-        await start($);
-        await add($, ['push FRM-1', 'yes']);
-        await say($, 'run the long job');
-        files[HERDR_FILE] = press({
-            at: w.clock.now(),
-            id: 'o1',
-            steer: 'kiwi first',
-            verdict: 'replay',
-        });
-        await say($, '💥 o1 replay');
-        await $.turn.complete({
-            answer: '',
-            durationMs: 1,
-            isAborted: isStopped,
-            reason: isStopped ? 'aborted' : 'answer',
-            turnId: 't',
-        });
-        const step = async () =>
-            (await $.tool.call({ command: 'ls', tool: 'Bash' })).context ?? [];
-        const heard = [
-            joined(w.contexts),
-            w.appended,
-            [...(await step()), ...(await step())],
-        ].map((lines) => lines.join('\n'));
-        expect(
-            heard.map((h) => h.match(/o1 ↩️ rejected from herdr/g)?.length),
-        ).toEqual([undefined, 1, undefined]);
-        expect(heard.map((h) => h.match(/kiwi first/g)?.length)).toEqual([
-            undefined,
-            1,
-            undefined,
-        ]);
-    });
-
-test('a push queued behind a turn, its row refused by the engine, is read at the next step', async ($, on) => {
+// the prompt his push sends is queued behind a running turn, its hook run at once: its own context carries the tick,
+// wherever it lands (sixth sense round 1: a queued turn with no tool step read nothing)
+type Queued = {
+    $: Engine;
+    files: Record<string, string>;
+    w: ReturnType<typeof world>;
+};
+async function pushQueued(
+    $: Engine,
+    on: Parameters<typeof world>[0],
+): Promise<Queued> {
     const files: Record<string, string> = {};
     const w = world(on, files);
+    on('turn.start', (_$, e) => ({ turnId: e.turnId }));
     await start($);
     await add($, ['push FRM-1', 'yes']);
     await say($, 'write a story');
@@ -125,28 +93,79 @@ test('a push queued behind a turn, its row refused by the engine, is read at the
         verdict: 'tick',
     });
     await say($, '💥 o1 ticked');
-    w.appends.isRefused = true;
+    return { $, files, w };
+}
+const step = async ($: Engine) =>
+    (await $.tool.call({ command: 'ls', tool: 'Bash' })).context ?? [];
+const delivered = ($: Engine) =>
+    $.session.append({
+        door: 'delivery',
+        message: {
+            content: [{ text: '💥 o1 ticked', type: 'text' }],
+            role: 'user',
+            type: 'user',
+        },
+        origin: { kind: 'composer' },
+        uuid: 'u1',
+    } as never);
+const kiwis = (lines: readonly string[]) =>
+    lines.join('\n').match(/kiwi first/g)?.length ?? 0;
+
+for (const [how, isStopped] of [
+    ['lands', false],
+    ['is stopped with Esc', true],
+] as const)
+    test(`a push queued behind a turn with no step left, the turn then ${how}: read once, in its own prompt`, async ($, on) => {
+        const { w } = await pushQueued($, on);
+        await $.turn.complete({
+            answer: '',
+            durationMs: 1,
+            isAborted: isStopped,
+            reason: isStopped ? 'aborted' : 'answer',
+            turnId: 't',
+        });
+        await $.turn.start({ text: '💥 o1 ticked', turnId: 't2' });
+        const steps = [...(await step($)), ...(await step($))];
+        await endTurn($);
+        await say($, 'next');
+        expect([
+            kiwis(w.contexts.flat()),
+            kiwis(w.contexts[1] ?? []),
+            kiwis(steps),
+        ]).toEqual([1, 1, 0]);
+    });
+
+test('a push queued, then delivered into the running turn: no step reads it beside its own prompt, and that turn spends it', async ($, on) => {
+    const { w } = await pushQueued($, on);
+    const before = await step($);
+    await delivered($);
+    const steps = [...before, ...(await step($))];
     await endTurn($);
-    const steps =
-        (await $.tool.call({ command: 'ls', tool: 'Bash' })).context ?? [];
-    expect(
-        [w.appended, steps].map(
-            (lines) => lines.join('\n').match(/kiwi first/g)?.length,
-        ),
-    ).toEqual([undefined, 1]);
+    await say($, 'next');
+    expect([kiwis(w.contexts.flat()), kiwis(steps)]).toEqual([1, 0]);
 });
 
-test('a tick with no prompt queued behind the turn goes to no row at its end', async ($, on) => {
-    const files: Record<string, string> = {};
-    const w = world(on, files);
-    await start($);
-    await add($, ['push FRM-1', 'yes']);
-    await say($, 'write a story');
-    files[HERDR_FILE] = press({ at: w.clock.now(), id: 'o1', verdict: 'tick' });
+test('a queued push he took back leaves its tick for his next prompt', async ($, on) => {
+    const { w } = await pushQueued($, on);
     await endTurn($);
-    expect(w.appended).toEqual([]);
     await say($, 'next');
-    expect(joined(w.contexts).join('\n')).toContain('o1 🛎️ accepted');
+    expect(kiwis(w.contexts.at(-1) ?? [])).toBe(1);
+});
+
+test('a replay pressed over a queued push is read after it, never lost with it', async ($, on) => {
+    const { files, w } = await pushQueued($, on);
+    await w.clock.advance(1_000);
+    files[HERDR_FILE] += press({
+        at: w.clock.now(),
+        id: 'o1',
+        verdict: 'replay',
+    });
+    const before = await step($);
+    await delivered($);
+    const after = await step($);
+    expect(
+        [before, after].map((l) => l.join('\n').includes('o1 ↩️ rejected')),
+    ).toEqual([false, true]);
 });
 
 test('a steer cleared before the push is not read: the words his pitch brought are gone', async ($, on) => {

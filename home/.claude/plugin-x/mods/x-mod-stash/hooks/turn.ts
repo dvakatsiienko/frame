@@ -23,8 +23,6 @@ type TurnState = {
     isWrapAsked: boolean;
     pinged: boolean;
     isBackOwed: boolean;
-    // a prompt of his waits behind the running turn
-    hasQueuedPrompt: boolean;
     turnAfk?: boolean;
     turnTools: number;
 };
@@ -32,7 +30,6 @@ const loaded = (): TurnState => ({
     activeAt: 0,
     bookkeptAt: 0,
     endedAt: undefined,
-    hasQueuedPrompt: false,
     isBackOwed: false,
     isBusy: false,
     isNudged: false,
@@ -93,14 +90,6 @@ export function takeBackOwed() {
 export const oweBack = () => {
     state.isBackOwed = true;
 };
-export const markQueuedPrompt = () => {
-    state.hasQueuedPrompt = true;
-};
-export function takeQueuedPrompt() {
-    const isQueued = state.hasQueuedPrompt;
-    state.hasQueuedPrompt = false;
-    return isQueued;
-}
 export const markWork = () => {
     state.isWorkTurn = true;
 };

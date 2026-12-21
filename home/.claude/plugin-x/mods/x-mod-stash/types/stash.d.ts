@@ -251,6 +251,8 @@ export type OrbitAsk = AskOrigin & {
     shown?: string;
     gen?: number;
     rev?: number;
+    // the press time of the mark a prompt of his queued behind a running turn carries, until that prompt lands
+    rideAt?: number;
     isLocked?: boolean;
     isChanged?: boolean;
     // the round dima sees: 1 at its add, one more per follow that shows it; a hiding follow counts none

@@ -48,6 +48,8 @@ import { ORBIT_TOOL, isFresh, planText } from './orbit.ts';
 import {
     giveBackMarks,
     givePlanMarkBack,
+    landRiding,
+    rideMarks,
     takeMarks,
     takePlanMark,
 } from './orbit-presses.ts';
@@ -65,7 +67,6 @@ import { slipstreamNotes } from './slipstream.ts';
 import {
     idleTurn,
     markActive,
-    markQueuedPrompt,
     oweBack,
     setPrimed,
     startTurn,
@@ -288,13 +289,17 @@ export async function composePrompt(
     await keepShelf($);
     const clock = await clockLine($);
     // only dima's own prompt carries his marks; each joins once and locks until the turn ends. one queued behind a running
-    // turn takes none, as with his joins: an Esc would unlock them and the queued turn hear them twice
+    // turn carries them as riders, locked only once it lands, so an Esc on that turn never hands them in twice; a prompt
+    // that starts a turn finds the queue empty, so riders left over were on one he took back
+    if (!isQueued) await landRiding($, false);
     await absorbMarks($, isTypedHere);
     await currentOrbit($);
     const isOn = await turnParts($);
     const marked =
-        turn.isUserTurn && !isQueued && isOn('stash.orbit')
-            ? await takeMarks($, (o) => o.asks.filter(isFresh))
+        turn.isUserTurn && isOn('stash.orbit')
+            ? isQueued
+                ? await rideMarks($)
+                : await takeMarks($, (o) => o.asks.filter(isFresh))
             : [];
     const tickets = turn.isUserTurn ? await ticketNote($, e.text) : undefined;
     const texts = await orbitTexts($);
@@ -442,7 +447,6 @@ export async function composePrompt(
         if (!isQueued) await idleTurn($);
         return sent;
     }
-    if (isQueued && isUser) markQueuedPrompt();
     toldOrbitAs(told?.key);
     toldHowAs(how);
     if (isOwner && isOn('stash.glide')) toldStaleAs(staleNow.map(staleKey));

@@ -14,6 +14,7 @@ import {
     herdrTicks,
     isFresh,
     isPressOn,
+    isRiding,
     opAskIds,
     planMarked,
     steeredOrbit,
@@ -402,7 +403,9 @@ export function marksRead() {
 // that stands so
 export const lateAsk = (o: StashOrbit, input: Record<string, unknown>) =>
     opAskIds(input).find(
-        (id) => unread.has(id) || o.asks.some((a) => a.id === id && isFresh(a)),
+        (id) =>
+            unread.has(id) ||
+            o.asks.some((a) => a.id === id && (isFresh(a) || isRiding(a))),
     );
 
 export function resetOrbitStore() {

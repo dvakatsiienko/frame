@@ -16,9 +16,12 @@ import { type ViewDoors, armHot, prepareTurn } from './keep-warm.ts';
 import {
     hasPlanMark,
     isAllAsksMarkable,
+    isFresh,
     lockJoined,
     marksGivenBack,
     planTaken,
+    ridden,
+    rideOver,
 } from './orbit.ts';
 import { isShown, isStranded, strandedLine } from './orbit-ask-kind.ts';
 import {
@@ -122,6 +125,30 @@ export function takeMarks(
             asks.map((a) => `orbit:steer:${a.id}`),
         );
         return asks;
+    });
+}
+// his marks go with a prompt of his queued behind the running turn: its context is told wherever it lands
+export function rideMarks($: EngineInterface) {
+    return inMarking(async () => {
+        const o = await currentOrbit($);
+        const asks = o.asks.filter(isFresh);
+        if (!asks.length) return asks;
+        await saveOrbit($, ridden(o, asks));
+        await noteTicks($, asks.map(tickOf));
+        carried(
+            $,
+            asks.map((a) => `orbit:steer:${a.id}`),
+        );
+        return asks;
+    });
+}
+// answers whether any mark moved
+export function landRiding($: EngineInterface, isRead: boolean) {
+    return inMarking(async () => {
+        const o = await currentOrbit($);
+        if (!o.asks.some((a) => a.rideAt !== undefined)) return false;
+        await saveOrbit($, rideOver(o, isRead));
+        return true;
     });
 }
 export function giveBackMarks($: EngineInterface, asks: OrbitAsk[]) {

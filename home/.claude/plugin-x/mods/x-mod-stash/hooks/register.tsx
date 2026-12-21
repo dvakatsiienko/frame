@@ -17,6 +17,7 @@ import {
     seatDefaults,
 } from './keep-warm.ts';
 import { turnEnded } from './orbit.ts';
+import { landRiding } from './orbit-presses.ts';
 import {
     EMPTY_ORBIT,
     currentOrbit,
@@ -41,7 +42,7 @@ import { resetModules } from './session-reset.ts';
 import { startSession } from './session-start.ts';
 import { drawSettingsPane } from './settings-pane.tsx';
 import { partsShown, setSettingsOpen } from './settings-store.ts';
-import { marksToQueuedTurn, onToolCall } from './step-notes.ts';
+import { onToolCall } from './step-notes.ts';
 import { beginQueuedTurn, endBusy, endStop, markActive } from './turn.ts';
 import {
     endRow,
@@ -51,6 +52,7 @@ import {
     pruneTurnLog,
     restoreRow,
     startRow,
+    starterOf,
 } from './turn-log.ts';
 import { measureUsage, noteStep } from './usage.ts';
 import { errorText } from './util.ts';
@@ -128,8 +130,13 @@ export const register: Register = (on) => {
     on('classic.Stop', ($, e, next) => settleReply($, e, next, viewDoors($)));
 
     on('turn.start', async ($, e, next) => {
-        if (!e.agentId && (await beginQueuedTurn($).catch(() => false)))
-            await keepShelf($);
+        if (!e.agentId) {
+            const isQueuedTurn = await beginQueuedTurn($).catch(() => false);
+            const isMoved = await landRiding($, isQueuedTurn).catch(
+                () => false,
+            );
+            if (isQueuedTurn || isMoved) await keepShelf($);
+        }
         if (!e.agentId)
             await startRow($, e.turnId, await isLogOn($)).catch(
                 () => undefined,
@@ -148,8 +155,11 @@ export const register: Register = (on) => {
     // 📊 a prompt or ping queued under the running turn and delivered into it (probed 26 Nov: door `delivery`)
     on('session.append', { door: 'delivery' }, async ($, e, next) => {
         const r = await next(e);
-        if (!e.agentId)
+        if (!e.agentId) {
             await noteDelivery($, e.origin.kind).catch(() => undefined);
+            if (starterOf(e.origin.kind, false) === 'typed')
+                await landRiding($, true).catch(() => undefined);
+        }
         return r;
     });
 
@@ -168,11 +178,6 @@ export const register: Register = (on) => {
         await refreshThreads($);
         await inMarking(async () =>
             saveOrbit($, turnEnded(await currentOrbit($), isLanded)),
-        );
-        await marksToQueuedTurn($).catch((err: unknown) =>
-            $.ui.log(
-                `x-mod-stash: a queued turn's marks wait: ${errorText(err)}`,
-            ),
         );
         await keepShelf($);
         await windAfterTurn($, viewDoors($)).catch(() => undefined);

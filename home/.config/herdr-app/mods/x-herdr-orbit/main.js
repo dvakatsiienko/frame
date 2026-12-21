@@ -224,6 +224,7 @@ export default class Deck extends View {
         },
         pressed: (key) => this.updated?.delete(key),
         steerSent: (key) => this.steerSent(key),
+        store: localStorage,
         takenBack: (key) => {
             if (!this.steers.has(key)) this.makeSteerBox(key);
         },

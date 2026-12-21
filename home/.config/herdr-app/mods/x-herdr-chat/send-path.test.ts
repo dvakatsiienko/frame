@@ -314,6 +314,28 @@ describe('a note sent now', () => {
         expect([...onItsWay, w.sendingInto.has('t1')]).toEqual([true, false]);
     });
 
+    test('two sends held by one push go one after the other, in his order', async () => {
+        const w = await waiting();
+        w.pushedInto.add('t1');
+        const log: string[] = [];
+        vi.mocked(hc).mockImplementation(async (args) => {
+            const said = args.at(-1) ?? '';
+            log.push(`in ${said}`);
+            await settled();
+            log.push(`out ${said}`);
+            return { code: 0, stderr: '', stdout: '' } as never;
+        });
+        w.path.push({ value: () => 'first' } as never, CX);
+        for (let i = 0; i < 10; i++) await Promise.resolve();
+        const note = w.path.sendNote(w.notes, w.id, 2, CX);
+        for (let i = 0; i < 5; i++) await Promise.resolve();
+        w.pushedInto.delete('t1');
+        await note;
+        expect(
+            log.map((l) => l.replace(/dima on.*/, 'note').split('\n')[0]),
+        ).toEqual(['in first', 'out first', 'in note', 'out note']);
+    });
+
     test('a push of orbit’s that never ends: not sent, a draft with why', async () => {
         const w = await waiting();
         w.pushedInto.add('t1');

@@ -273,7 +273,33 @@ export function joinRows(text: string) {
 
 // a marked ask no turn has taken yet
 export const isFresh = (a: OrbitAsk) =>
-    Boolean(a.mark) && !a.isLocked && !a.isResolved;
+    Boolean(a.mark) && !a.isLocked && !a.isResolved && a.rideAt === undefined;
+
+// a prompt of his queued behind a running turn carries his marks in its own context, wherever it lands: they ride it,
+// kept from every other step, and lock to the turn that gets it (FRM-757)
+const pressTime = (a: OrbitAsk) => a.pressedAt ?? a.markedAt ?? 0;
+export const isRiding = (a: OrbitAsk) =>
+    a.rideAt !== undefined && Boolean(a.mark) && !a.isResolved;
+export function ridden(o: StashOrbit, asks: OrbitAsk[]): StashOrbit {
+    const ids = new Set(asks.map((a) => a.id));
+    return {
+        ...o,
+        asks: o.asks.map((a) =>
+            ids.has(a.id) ? { ...a, rideAt: pressTime(a) } : a,
+        ),
+    };
+}
+// the queued prompt reached a turn (`isRead`): its marks lock to it. it never will, he took it back: they are fresh
+// again. a mark he pressed over one that rides was never in that prompt, so it is fresh either way
+export function rideOver(o: StashOrbit, isRead: boolean): StashOrbit {
+    const read = o.asks.filter(
+        (a) => isRead && isRiding(a) && a.rideAt === pressTime(a),
+    );
+    return {
+        ...lockJoined(o, read),
+        asks: lockJoined(o, read).asks.map(({ rideAt: _, ...a }) => a),
+    };
+}
 
 // a text kept under the fields' old name, «note», before the steer rename (dima's o57, 17:39): read once as its steer
 export function steered<T extends { steer?: string }>(x: T): T {
@@ -327,6 +353,10 @@ export function marksGivenBack(o: StashOrbit, asks: OrbitAsk[]): StashOrbit {
         ...o,
         asks: o.asks.map((a) => {
             const was = asks.find((x) => x.id === a.id);
+            if (was && a.rideAt !== undefined) {
+                const { rideAt: _, ...rest } = a;
+                return rest;
+            }
             return was &&
                 !a.isResolved &&
                 a.text === was.text &&

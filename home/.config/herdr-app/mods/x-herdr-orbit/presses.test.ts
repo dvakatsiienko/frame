@@ -24,6 +24,8 @@ function world() {
         file: null as string | null,
         isTypingShown: false,
         isWanted: () => true,
+        /** the panel's store */
+        kept: new Map<string, string>(),
         /** what happened, in order */
         log: [] as string[],
         /** what else happens while the ticks folder is made */
@@ -69,6 +71,11 @@ function world() {
         makeDir: () => at.makingDir(),
         pressed: () => {},
         steerSent: () => at.steer,
+        store: {
+            getItem: (k) => at.kept.get(k) ?? null,
+            removeItem: (k) => at.kept.delete(k),
+            setItem: (k, v) => at.kept.set(k, v),
+        },
         takenBack: () => {},
         typingInto: typer('orbit'),
     });
@@ -289,6 +296,28 @@ describe('a push that cannot reach its thread', () => {
         w.at.steer = '';
         await w.press(TICK);
         expect(w.lines().at(-1)).not.toHaveProperty('steer');
+    });
+
+    test('a steer a stopped turn gave back is cleared by an emptied box, after a reload too', async () => {
+        await w.press(TICK);
+        w.read({ isLocked: true, mark: 'accepted' });
+        w.read({ mark: 'accepted' });
+        const { kept } = w.at;
+        w = world();
+        w.at.kept = kept;
+        w.at.steer = '';
+        await w.press(PUSH_REPLAY);
+        expect(w.lines().at(-1)).toMatchObject({ steer: '' });
+    });
+
+    test('a turn that took the press while it waited leaves nothing to send', async () => {
+        w.sendingInto.add('t7');
+        await w.press(PUSH);
+        w.read({ isLocked: true, mark: 'accepted' });
+        w.sendingInto.delete('t7');
+        await new Promise((done) => setTimeout(done, 20));
+        expect(w.at.log).toEqual(['write /ticks/s1.jsonl']);
+        expect(w.isPushedInto()).toBe(false);
     });
 
     test('waits for his words from the quill on their way into the same terminal', async () => {
