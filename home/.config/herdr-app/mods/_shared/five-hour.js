@@ -48,9 +48,9 @@ const idleMinutes = (over) =>
 export function idleWords(five) {
     const m = five?.idle ?? null;
     if (m === null) return null;
-    if (m === 0) return '✅ no pause needed';
+    if (m === 0) return '⌚ on pace';
     const long = m % 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m / 60}h`;
-    return `⏸️ pause ${m < 60 ? `${m} min` : long} to be on pace`;
+    return `⌚ ${m < 60 ? `${m} min` : long} until on pace`;
 }
 
 /**
