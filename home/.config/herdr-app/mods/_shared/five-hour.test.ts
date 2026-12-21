@@ -22,13 +22,13 @@ const paceOfFile = (file: unknown) => fivePace(fiveHourOf(file, NOW));
 
 describe('how long a pause brings the pace back (FRM-767)', () => {
     test.each([
-        ['30 min idle → on pace', 30],
-        ['34 min idle → on pace', 31.3],
-        ['1 min idle → on pace', 20.3],
-        ['1h 30m idle → on pace', 50],
-        ['2h idle → on pace', 60],
-        ['on pace', 20],
-        ['on pace', 12],
+        ['⏸️ pause 30 min to be on pace', 30],
+        ['⏸️ pause 34 min to be on pace', 31.3],
+        ['⏸️ pause 1 min to be on pace', 20.3],
+        ['⏸️ pause 1h 30m to be on pace', 50],
+        ['⏸️ pause 2h to be on pace', 60],
+        ['✅ no pause needed', 20],
+        ['✅ no pause needed', 12],
     ])('%s at %d % an hour in', (words, used) => {
         expect(idleWords(fiveHourOf(oneHourIn(used), NOW))).toBe(words);
     });
@@ -42,7 +42,7 @@ describe('how long a pause brings the pace back (FRM-767)', () => {
         );
         expect([five?.gap, idleWords(five)]).toEqual([
             12,
-            '34 min idle → on pace',
+            '⏸️ pause 34 min to be on pace',
         ]);
     });
 

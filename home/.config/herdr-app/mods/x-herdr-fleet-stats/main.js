@@ -46,7 +46,7 @@ const fiveTip = (five, pace) =>
               `⛽ ${Math.round(five.pct)}% used`,
               five.gap === null
                   ? null
-                  : `${pace.isOver ? '🪫' : '🔋'} ${Math.abs(five.gap)}% ${pace.isOver ? 'over' : 'under'} the pace of 20% an hour`,
+                  : `${pace.isOver ? '🪫' : '🔋'} ${Math.abs(five.gap)}% ${pace.isOver ? 'over' : 'under'} pace`,
               idleWords(five),
               pace.reset ? `⏳ resets in ${pace.reset}` : null,
           ]
