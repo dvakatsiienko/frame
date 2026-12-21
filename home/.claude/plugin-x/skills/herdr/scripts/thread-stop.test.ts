@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -36,4 +37,20 @@ test('the archive mark lands beside the transcript, and nowhere without one', ()
     const mark = readFileSync(join(projects, '-frame/b/archived.json'), 'utf8');
     expect(JSON.parse(mark)).toMatchObject({ archived: true, by: 'sdk' });
     expect(markArchived('c', projects)).toBe(false);
+});
+
+test('a thread told to end already and gone is only marked', () => {
+    const home = mkdtempSync(join(tmpdir(), 'thread-stop-'));
+    const project = join(home, '.claude/projects/-frame');
+    mkdirSync(project, { recursive: true });
+    mkdirSync(join(home, '.claude/sessions'));
+    writeFileSync(join(project, 'b.jsonl'), '');
+    const run = spawnSync(
+        'bun',
+        [join(import.meta.dirname, 'thread-stop.ts'), '--leaving', 'b'],
+        { encoding: 'utf8', env: { ...process.env, HOME: home } },
+    );
+    expect([run.status, run.stderr]).toEqual([0, '']);
+    const mark = readFileSync(join(project, 'b/archived.json'), 'utf8');
+    expect(JSON.parse(mark)).toMatchObject({ archived: true });
 });

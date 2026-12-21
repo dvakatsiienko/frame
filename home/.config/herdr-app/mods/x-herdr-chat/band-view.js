@@ -93,10 +93,10 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
     let wind = WIND;
     /** the shown thread's band facts, as the stash wrote them @type {(import('./band.js').ThreadState & { sid: string }) | null} */
     let bandThread = null;
-    /** his «AFK ends» row, and when this box last wrote its afk-typed press @type {unknown} */
+    /** his «AFK ends» row, and when he last typed a letter in this box @type {unknown} */
     let afkEnds = 'send';
     /** @type {number | null} */
-    let afkTypedAt = null;
+    let letterAt = null;
     /** the fleet's afk and waker, as the stash wrote them @type {import('./band.js').FleetState | null} */
     let fleet = null;
     /** the band press file, which the deck's presses reach too @type {string | null} */
@@ -729,14 +729,14 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
             return true;
         },
         /**
-         * his typing in a chat box: at «at the first letter», while 💨 is on, one afk-typed press until the stash judged it (FRM-755)
+         * his typing in a chat box: at «at the first letter», while 💨 is on, one afk-typed press at his first letter (FRM-755)
          * @param {Context} cx
          */
         typed(cx) {
             const at = Date.now();
-            if (!needsAfkTypedPress(afkEnds, fleet?.afk, afkTypedAt, at))
-                return;
-            afkTypedAt = at;
+            const isDue = needsAfkTypedPress(afkEnds, fleet?.afk, letterAt, at);
+            letterAt = at;
+            if (!isDue) return;
             cx.spawn(async () => {
                 try {
                     await appendPress(
@@ -744,7 +744,7 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
                         pressLine('afk-typed', false, null, at),
                     );
                 } catch (error) {
-                    afkTypedAt = null;
+                    letterAt = null;
                     notify({
                         body: String(error),
                         level: 'error',

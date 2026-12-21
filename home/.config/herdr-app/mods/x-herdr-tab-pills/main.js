@@ -257,7 +257,7 @@ export default class TabPills extends View {
         const tab = spaces()
             .flatMap((s) => s.tabs)
             .find((c) => c.id === id);
-        if (!tab) return;
+        if (!tab || isClosing(tab.id)) return;
         const mine = panes().filter((p) => p.tab === id);
         const lead = leadPane(mine, id);
         const others = mine.filter((p) => p !== lead).map((p) => p.terminal);

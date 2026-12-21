@@ -13,6 +13,7 @@ import {
     afkSince,
     backNote,
     paceStep,
+    shiftBackNote,
     steerTypedAt,
 } from './keep-warm.ts';
 import { takeLaneMoves } from './lanes-follow.ts';
@@ -35,6 +36,7 @@ import {
     markWork,
     markWrapAsked,
     setTurnAfk,
+    takeBackOwed,
     turn,
 } from './turn.ts';
 import { orbitTexts, tickSentence } from './turn-notes.ts';
@@ -198,6 +200,10 @@ export async function onToolCall(
                 if (told) notes.push(told);
             }
         }
+    }
+    if (takeBackOwed() && !back && isOn('stash.afk')) {
+        back = await shiftBackNote($);
+        if (back) notes.push(back);
     }
     const boot = await bootNote($, e.tool as string, isOn);
     if (boot) notes.push(boot);

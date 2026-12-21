@@ -60,7 +60,14 @@ import { currentId, isLaneOwner } from './session-identity.ts';
 import { keepShelf } from './session-record.ts';
 import { turnParts } from './settings-store.ts';
 import { slipstreamNotes } from './slipstream.ts';
-import { idleTurn, markActive, setPrimed, startTurn, turn } from './turn.ts';
+import {
+    idleTurn,
+    markActive,
+    setPrimed,
+    startTurn,
+    takeBackOwed,
+    turn,
+} from './turn.ts';
 import { notePrompt } from './turn-log.ts';
 import {
     LANE_STALE_TEXT,
@@ -268,9 +275,7 @@ export async function composePrompt(
     const isQueued = turn.isBusy;
     // 📊 who starts the turn this prompt becomes, or the one it joins (turn-log.ts)
     notePrompt(e.origin?.kind, isUser, e.turnId !== undefined, e.command?.name);
-    const wasAway = turn.turnAfk === true;
     await startTurn($, isUser, e.text === PING, () => prepareTurn($, view));
-    const isBack = wasAway && turn.turnAfk === false;
     // herdr's spinner and antenna's dot read working from the state file, so a turn's start writes it at once
     await keepShelf($);
     const clock = await clockLine($);
@@ -382,7 +387,7 @@ export async function composePrompt(
     };
     const away = isOn('stash.afk') ? await awayNote($) : undefined;
     const back =
-        isBack && !afkOff && isOn('stash.afk')
+        takeBackOwed() && !afkOff && isOn('stash.afk')
             ? await shiftBackNote($)
             : undefined;
     const sent = await next({

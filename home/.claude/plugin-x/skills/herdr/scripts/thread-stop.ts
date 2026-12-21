@@ -12,7 +12,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 const USAGE =
-    'usage: thread-stop <name or pid>… — ends each thread and archives it in the claude apps';
+    'usage: thread-stop <name or pid>… — ends each thread and archives it in the claude apps\n       thread-stop --leaving <session id>… — waits for threads already told to end, then archives them';
 const SESSIONS = join(homedir(), '.claude/sessions');
 const PROJECTS = join(homedir(), '.claude/projects');
 const EXIT_WAIT_MS = 20_000;
@@ -60,6 +60,10 @@ export function markArchived(sessionId: string, projects = PROJECTS) {
 
 if (import.meta.main) {
     const asked = process.argv.slice(2);
+    if (asked[0] === '--leaving' && asked.length > 1) {
+        const left = await Promise.all(asked.slice(1).map(markOnceGone));
+        process.exit(left.every(Boolean) ? 0 : 1);
+    }
     if (asked.length === 0 || asked.some((a) => a.startsWith('-'))) {
         console.error(USAGE);
         process.exit(2);
@@ -97,6 +101,16 @@ function liveSessions(): Session[] {
         .filter((session) => isAlive(session.pid));
 }
 
+async function markOnceGone(sessionId: string) {
+    const live = liveSessions().find((s) => s.sessionId === sessionId);
+    if (live && !(await isGone(live.pid))) {
+        console.log(`🔴 pid ${live.pid} is still alive, not archived`);
+        return false;
+    }
+    markArchived(sessionId);
+    return true;
+}
+
 function isAlive(pid: number) {
     try {
         process.kill(pid, 0);
@@ -108,6 +122,10 @@ function isAlive(pid: number) {
 
 async function endProgram({ pid }: Session) {
     process.kill(pid, 'SIGTERM');
+    return isGone(pid);
+}
+
+async function isGone(pid: number) {
     for (const end = Date.now() + EXIT_WAIT_MS; Date.now() < end; ) {
         if (!isAlive(pid)) return true;
         await Bun.sleep(200);

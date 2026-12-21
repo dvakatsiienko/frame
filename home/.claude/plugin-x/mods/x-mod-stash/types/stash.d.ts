@@ -224,6 +224,8 @@ export type StashTurn = {
     isUserTurn: boolean;
     isPinged: boolean;
     afk?: boolean;
+    // 💨 went off between turns and no note said so yet
+    isBackOwed?: boolean;
 };
 
 // one ask to dima in orbit: what is asked and clio's pick, the steer clio keeps for herself, dima's mark and steer;

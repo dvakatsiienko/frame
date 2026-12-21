@@ -31,7 +31,9 @@ vi.mock('herdr', () => ({
     panes: () => at.panes,
     readTextFile: async (path: string) =>
         at.threads.some((pid) => path.endsWith(`/.claude/sessions/${pid}.json`))
-            ? '{}'
+            ? JSON.stringify({
+                  sessionId: `s-${/(\d+)\.json$/.exec(path)?.[1]}`,
+              })
             : null,
     run: (...args: unknown[]) => at.did.push(args),
     setShared: (key: string, value: unknown) => at.shared.set(key, value),
@@ -135,9 +137,14 @@ test('a close its bar never finished is finished by the next bar, once', async (
     await vi.waitFor(() => expect(at.did).toHaveLength(2));
     at.did = [];
     at.threads = [];
+    at.stop = async () => ({ code: 0, stderr: '', stdout: '' });
     await resumeCloses();
     await resumeCloses();
-    expect(at.did).toEqual([tabClose('tbB')]);
+    // told to end already: waited for by its session and marked, never told twice
+    expect(at.did).toEqual([
+        ['bun', 'thread:stop', '--leaving', 's-22'],
+        tabClose('tbB'),
+    ]);
 });
 
 test('a terminal on another machine stops nothing here, though its pid matches a thread', async () => {

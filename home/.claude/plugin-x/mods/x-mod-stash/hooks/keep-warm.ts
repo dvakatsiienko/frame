@@ -209,6 +209,8 @@ export async function backNote($: EngineInterface) {
 }
 // a shift idle between turns when 💨 went off has no step to tell: its next turn, whoever starts it, parks
 export async function shiftBackNote($: EngineInterface) {
+    // 💨 pressed on again, its grace still running: he is leaving, not back
+    if (await awayOf($)) return undefined;
     return (await shiftParks($)) ? await backNote($) : undefined;
 }
 // what a line saying he is back adds in a thread whose shift runs (FRM-755): the step it is in ends first, then it parks

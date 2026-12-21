@@ -219,6 +219,15 @@ describe('«AFK ends at the first letter» writes one afk-typed press (FRM-755 e
         expect(await presses()).toEqual([press, press]);
     });
 
+    test('typing on through the grace asks once, so 💨 is not ended with no pause', async () => {
+        const box = chatBox();
+        for (let s = 0; s <= 60; s += 10) {
+            vi.setSystemTime(NOON + s * 1000);
+            box.change('x'.repeat(s + 1));
+        }
+        expect(await presses()).toEqual([press]);
+    });
+
     test('a period with 💨 off writes none, and the next period its own', async () => {
         const box = chatBox();
         box.change('h');

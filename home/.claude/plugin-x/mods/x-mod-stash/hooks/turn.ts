@@ -22,6 +22,7 @@ type TurnState = {
     isWorkTurn: boolean;
     isWrapAsked: boolean;
     pinged: boolean;
+    isBackOwed: boolean;
     turnAfk?: boolean;
     turnTools: number;
 };
@@ -29,6 +30,7 @@ const loaded = (): TurnState => ({
     activeAt: 0,
     bookkeptAt: 0,
     endedAt: undefined,
+    isBackOwed: false,
     isBusy: false,
     isNudged: false,
     isPrimed: false,
@@ -53,6 +55,7 @@ export function restoreTurn(
     endedAt: number | undefined,
     kept?: {
         afk?: boolean;
+        isBackOwed?: boolean;
         isBusy: boolean;
         isPinged: boolean;
         isUserTurn: boolean;
@@ -61,6 +64,7 @@ export function restoreTurn(
     state.endedAt = endedAt;
     if (!kept) return;
     Object.assign(state, {
+        isBackOwed: kept.isBackOwed === true,
         isBusy: kept.isBusy,
         isUserTurn: kept.isUserTurn,
         pinged: kept.isPinged,
@@ -76,6 +80,12 @@ export const setPrimed = (isPrimed: boolean) => {
 export const setTurnAfk = (afk: boolean) => {
     state.turnAfk = afk;
 };
+// the «he is back» a turn's start could not say, taken once
+export function takeBackOwed() {
+    const isOwed = state.isBackOwed;
+    state.isBackOwed = false;
+    return isOwed;
+}
 export const markWork = () => {
     state.isWorkTurn = true;
 };
@@ -144,6 +154,7 @@ async function keepTurn($: EngineInterface) {
     await $.state
         .set(TURN, {
             afk: state.turnAfk,
+            isBackOwed: state.isBackOwed,
             isBusy: state.isBusy,
             isPinged: state.pinged,
             isUserTurn: state.isUserTurn,
@@ -167,7 +178,10 @@ export async function startTurn(
     prepare: () => Promise<boolean>,
 ) {
     beginTurn(isUser, isPing);
+    const wasAway = state.turnAfk === true;
     state.turnAfk = await prepare();
+    // 💨 went off between turns: owed until a prompt or a tool step can say so, since the mod's own turns carry no note
+    state.isBackOwed = !state.turnAfk && (wasAway || state.isBackOwed);
     await keepTurn($);
 }
 

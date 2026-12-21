@@ -124,13 +124,22 @@ test('his «close» in the question ends the tab asked about, with no second que
 
 test('with the other tab still closing, the one left is the last and asks for the space too', () => {
     const view = bar();
-    at.shared.set('x-herdr-tab-pills.closing', [{ tab: 'tbB' }]);
+    at.shared.set('x-herdr-tab-pills.closing', [{ tab: 'tbB', threads: [] }]);
     at.shared.set(CLOSE_PRESS, { at: 10, tab: 'tbA' });
     view.render(cx as never);
     settle();
     expect(at.opened.map((o) => o.props.closeAsk.detail)).toEqual([
         'closing the tab ends its agent, and the space closes too.',
     ]);
+});
+
+test('a close pressed again on a tab still closing asks nothing', () => {
+    const view = bar();
+    at.shared.set('x-herdr-tab-pills.closing', [{ tab: 'tbA', threads: [] }]);
+    at.shared.set(CLOSE_PRESS, { at: 10, tab: 'tbA' });
+    view.render(cx as never);
+    settle();
+    expect(at.opened).toEqual([]);
 });
 
 test('a press from before the bar started asks nothing', () => {

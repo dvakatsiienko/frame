@@ -623,3 +623,33 @@ test('a ⏰ press he made after his letter, read in the same poll, stands', asyn
         true,
     ]);
 });
+
+test("a turn the mod starts itself says nothing at its start, so a shift hears «then parks» at that turn's first step", async ($, on) => {
+    const s = await session($, on);
+    shiftOn(s);
+    afkOn(s);
+    await s.clock.advance(31_000);
+    await prompt($, 'peer');
+    await endTurn($);
+    s.store.set('hot:' + A, { at: s.clock.now(), on: true });
+    await letterPressed(s);
+    // the keep-hot ping's turn, past this plugin's own prompt hook
+    const sent = s.sent.length;
+    await s.clock.advance(51 * 60_000);
+    const isPinged = s.sent.length > sent;
+    const backs = (await step($)).split('\n').filter((l) => l.startsWith(BACK));
+    expect([isPinged, backs]).toEqual([true, [`${BACK}${PARKS}`]]);
+});
+
+test('💨 on again between turns, its grace running, says no «back»', async ($, on) => {
+    const s = await session($, on);
+    shiftOn(s);
+    afkOn(s);
+    await s.clock.advance(31_000);
+    await prompt($, 'peer');
+    await endTurn($);
+    await letterPressed(s);
+    afkOn(s);
+    await prompt($, 'peer');
+    expect(s.contexts.at(-1)?.some((l) => l.startsWith(BACK))).toBe(false);
+});
