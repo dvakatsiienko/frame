@@ -109,6 +109,17 @@ test('a popup’s close asks about the tab pressed, not the focused one, and onl
     expect(at.ran).toEqual([]);
 });
 
+test('his «close» in the question ends the tab asked about, with no second question', async () => {
+    const view = bar();
+    at.shared.set(CLOSE_PRESS, { at: 10, isConfirmed: true, tab: 'tbA' });
+    view.render(cx as never);
+    settle();
+    await vi.waitFor(() =>
+        expect(at.ran).toEqual([['tab.close', { confirmed: true, id: 'tbA' }]]),
+    );
+    expect(at.opened).toEqual([]);
+});
+
 test('a press from before the bar started asks nothing', () => {
     at.shared.set(CLOSE_PRESS, { at: 10, tab: 'tbA' });
     const view = bar();

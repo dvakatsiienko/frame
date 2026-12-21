@@ -148,9 +148,9 @@ export const closeCommand = (target) =>
  * while the dialog was open: the wing killed on 1 Dec was a close that read the focus); Keep only shuts the dialog.
  * the dialog answers once: a held Enter's repeats, or a click after a key, do nothing more
  * @param {import('./close-press.js').CloseTarget} ask @param {unknown} overlay
- * @param {{ closeOverlay: (overlay: any) => unknown, run: (command: string, args: any) => unknown }} herdr
+ * @param {{ closeOverlay: (overlay: any) => unknown, closeTarget: (target: import('./close-press.js').CloseTarget) => unknown }} doors
  */
-export function dialogActs(ask, overlay, { closeOverlay, run }) {
+export function dialogActs(ask, overlay, { closeOverlay, closeTarget }) {
     let isAnswered = false;
     /** @param {() => void} answer */
     const once = (answer) => () => {
@@ -161,7 +161,7 @@ export function dialogActs(ask, overlay, { closeOverlay, run }) {
     return {
         close: once(() => {
             closeOverlay(overlay);
-            run(...closeCommand(ask));
+            closeTarget(ask);
         }),
         keep: once(() => closeOverlay(overlay)),
     };

@@ -39,6 +39,10 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - when he presses ⌘W, then the focused tab, captured at the press, goes through the ×'s rule: an agent anywhere in it, a split's unfocused pane too, or a shell running a program asks in the keep-first dialog; an idle shell's tab and a tab with no terminal close at once
   - and a second ⌘W while the dialog is open, or while the tab is still being read, opens no second dialog
   - and «close» closes the tab captured at the press, even when focus moved to another tab meanwhile
+  - and a confirmed close of a tab or a pane with a live Claude Code thread ends that thread through `thread:stop` by its pid, then closes what was captured: the tab leaves the strip at once, the stop runs behind it (PK-506)
+  - makes: `archived.json` beside the thread's transcript, the mark the Claude desktop app reads
+  - and a shell, another program or a view attached to a background thread closes with no stop; a stop that fails still closes the tab and shows a red notice naming why
+  - decision: the bar runs the stop, not the dialog: herdr drops whatever a closed dialog's copy still had to run
   - decision: the tab's close button is our own × in x-herdr-tab-pills, so it follows the same rule; herdr's native tab bar is not drawn in his layouts
   - decision: a layout without x-herdr-tab-pills has no copy listening, so ⌘W there does nothing: a dead key, never an unasked close
   - not checked: the real ⌘W, Esc and Enter by his hand in his window

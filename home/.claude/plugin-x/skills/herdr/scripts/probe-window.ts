@@ -87,7 +87,8 @@ its three parts:
      opened for such a tab; with no dialog open, a click also lands only in a block that draws the focused tab or the
      kit's own part (chat, its header, orbit, phases, a pane, the playground, a probe mod): pills, the antenna, glide and
      the status band list his tabs too, so a click there is refused, naming the block and his tabs
-  3. the commands and keys: do <command> [--expect <tab>] ['<json args>'] | key <cmd-w|ctrl-d|up|escape|enter> --expect <tab>
+  3. the commands and keys: do <command> [--expect <tab>] ['<json args>'] | key <cmd-w|ctrl-d|up|escape|tab|enter|cmd-enter|
+     alt-enter|cmd-alt-enter> --expect <tab>
      | type <text> --expect <tab>: up to 60 plain characters into the part that holds the keyboard, guarded as a key
      every do holds the app he had in front while it runs and 1.5 s after, so a command that raises the probe never
      takes his typing; its «focus» says how often and for how long the probe had the front
@@ -103,10 +104,14 @@ its three parts:
      the right press; probe-shot-changed.py on that shot says «invalid» when the press drew no selection`;
 
 const KEYS = {
+    'alt-enter': 'key code 36 using option down',
+    'cmd-alt-enter': 'key code 36 using {command down, option down}',
+    'cmd-enter': 'key code 36 using command down',
     'cmd-w': 'keystroke "w" using command down',
     'ctrl-d': 'keystroke "d" using control down',
     enter: 'key code 36',
     escape: 'key code 53',
+    tab: 'key code 48',
     up: 'key code 126',
 } as const;
 

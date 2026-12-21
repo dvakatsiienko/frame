@@ -277,8 +277,7 @@ describe("the close dialog's choices", () => {
         const calls: unknown[][] = [];
         const acts = dialogActs({ tab: 'tbA' }, 'ov1', {
             closeOverlay: (o: unknown) => calls.push(['closeOverlay', o]),
-            run: (command: string, args: unknown) =>
-                calls.push([command, args]),
+            closeTarget: (target: unknown) => calls.push(['close', target]),
         });
         return { acts, calls };
     };
@@ -288,7 +287,7 @@ describe("the close dialog's choices", () => {
         acts.close();
         expect(calls).toEqual([
             ['closeOverlay', 'ov1'],
-            ['tab.close', { confirmed: true, id: 'tbA' }],
+            ['close', { tab: 'tbA' }],
         ]);
     });
 
@@ -296,9 +295,9 @@ describe("the close dialog's choices", () => {
         const calls: unknown[][] = [];
         dialogActs({ pane: 'p2' }, 'ov1', {
             closeOverlay: () => {},
-            run: (...args: unknown[]) => calls.push(args),
+            closeTarget: (target: unknown) => calls.push([target]),
         }).close();
-        expect(calls).toEqual([['pane.close', { pane: 'p2' }]]);
+        expect(calls).toEqual([[{ pane: 'p2' }]]);
     });
 
     test('a held Enter’s repeat answers nothing more', () => {
@@ -306,7 +305,7 @@ describe("the close dialog's choices", () => {
         acts.close();
         acts.close();
         acts.keep();
-        expect(calls.filter(([c]) => c === 'tab.close')).toHaveLength(1);
+        expect(calls.filter(([c]) => c === 'close')).toHaveLength(1);
         expect(calls).toHaveLength(2);
     });
 

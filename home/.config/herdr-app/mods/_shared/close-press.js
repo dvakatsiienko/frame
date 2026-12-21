@@ -7,7 +7,7 @@ import { closeOverlay, setShared, shared } from 'herdr';
 export const CLOSE_PRESS = 'x-herdr-tab-pills.closePress';
 
 /** @typedef {{ tab: string } | { pane: string }} CloseTarget what a close ends, named at the press */
-/** @typedef {CloseTarget & { at: number }} ClosePress */
+/** @typedef {CloseTarget & { at: number, isConfirmed?: boolean }} ClosePress */
 
 const last = () => /** @type {ClosePress | null} */ (shared(CLOSE_PRESS));
 
@@ -19,6 +19,10 @@ export function pressClose(target, overlay) {
     if (overlay) closeOverlay(overlay);
     setShared(CLOSE_PRESS, { at: Date.now(), ...target });
 }
+
+/** his «close» in the bar's question: the bar ends it, since a closed dialog runs nothing more @param {CloseTarget} target */
+export const confirmClose = (target) =>
+    setShared(CLOSE_PRESS, { at: Date.now(), isConfirmed: true, ...target });
 
 /** the press made after `seen`, or null @param {number} seen @returns {ClosePress | null} */
 export function closePressAfter(seen) {

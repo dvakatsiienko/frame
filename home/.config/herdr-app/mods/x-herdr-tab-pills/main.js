@@ -25,7 +25,12 @@ import {
 
 import { banner, lineTrout } from './banner.js';
 import { askDialog } from './close-ask.js';
-import { closePressAfter, closePressedAt } from './close-press.js';
+import {
+    closePressAfter,
+    closePressedAt,
+    confirmClose,
+} from './close-press.js';
+import { closeEndingThreads } from './close-threads.js';
 import { createListDrag } from './drag-view.js';
 import { focusedLine } from './focused-line.js';
 import { groundFollow } from './ground.js';
@@ -156,7 +161,7 @@ export default class TabPills extends View {
             this.askFocus = askFocusFirst();
             this.askActs = dialogActs(this.ask, props().overlay, {
                 closeOverlay,
-                run,
+                closeTarget: confirmClose,
             });
             this.handle = cx.focus_handle();
             this.handle.focus();
@@ -384,11 +389,12 @@ export default class TabPills extends View {
         if (press) {
             this.closeSeen = press.at;
             // the question opens an overlay, so it waits for this draw to end
-            cx.timer.after(0, (cx) =>
-                'pane' in press
-                    ? this.closePane(press.pane, cx)
-                    : this.closeTab(press.tab, cx),
-            );
+            cx.timer.after(0, (cx) => {
+                if (press.isConfirmed)
+                    cx.spawn(() => closeEndingThreads(press));
+                else if ('pane' in press) this.closePane(press.pane, cx);
+                else this.closeTab(press.tab, cx);
+            });
         }
         const isNight = isDark(/** @type {Theme} */ (theme()));
         if (this.isBar() && isNight !== this.wasNight) {
@@ -760,7 +766,13 @@ export default class TabPills extends View {
                                     .rounded(isCards ? 12 : 16)
                                     .when(!isCards, (el) => el.bg(t.chrome)),
                             )
-                            .children(space.tabs.map(pill))
+                            .children(
+                                // a tab put away (a close still ending its thread) is out of the strip; the others keep
+                                // their places for a drag
+                                space.tabs.flatMap((c, i) =>
+                                    c.settled ? [] : [pill(c, i)],
+                                ),
+                            )
                             .children(
                                 [this.drag.ghost(dragTheme)].filter(Boolean),
                             ),
