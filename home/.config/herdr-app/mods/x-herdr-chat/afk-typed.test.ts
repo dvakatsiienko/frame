@@ -32,6 +32,7 @@ const { at, make } = vi.hoisted(() => {
     };
     return { at, make };
 });
+vi.mock('./midturn-strip.js', () => ({ midturnStrip: () => 'a strip' }));
 vi.mock('gpui-kit', () => ({
     View: class {},
     div: make,
@@ -54,6 +55,7 @@ vi.mock('gpui-base', () => {
         value: () => at.text,
     };
     return {
+        Button: { new: make },
         HoverCard: { new: make },
         Input: { new: make },
         InputState: { new: () => box },

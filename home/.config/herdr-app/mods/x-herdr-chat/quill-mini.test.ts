@@ -8,6 +8,10 @@ vi.mock('herdr', () => ({
     settings: () => ({ zoom: at.zoom }),
     shared: () => null,
 }));
+vi.mock('./midturn-strip.js', () => ({
+    midturnStrip: (_t: unknown, { isStill }: { isStill: boolean }) =>
+        isStill ? 'a still strip' : 'a breathing strip',
+}));
 vi.mock('gpui-kit', () => ({ div: make }));
 vi.mock('gpui-base', () => ({
     Button: { new: make },
@@ -370,6 +374,24 @@ describe('its keys (A5)', () => {
             expect(w.words()).toContain(after);
         },
     );
+
+    test('its button wears the quill’s strip while the thread is in a turn, waiting or not', async () => {
+        const w = world();
+        w.run();
+        await settle();
+        w.f6();
+        w.type('mine');
+        const draft = w.words();
+        w.press(ENTER);
+        await settle();
+        const waiting = w.words();
+        w.now.isIdle = true;
+        expect(
+            [draft, waiting, w.words()].map((words) =>
+                words.includes('a breathing strip'),
+            ),
+        ).toEqual([true, true, false]);
+    });
 
     test('a held Enter acts once', async () => {
         const w = world();

@@ -7,6 +7,10 @@ vi.mock('herdr', () => ({
     exec: vi.fn(async () => ({ code: 1, stdout: '' })),
     settings: () => ({ zoom: at.zoom }),
 }));
+vi.mock('./midturn-strip.js', () => ({
+    midturnStrip: (_t: unknown, { isStill }: { isStill: boolean }) =>
+        isStill ? 'a still strip' : 'a breathing strip',
+}));
 vi.mock('gpui-kit', () => ({ div: make }));
 vi.mock('gpui-base', () => ({
     Button: { new: make },

@@ -17,6 +17,7 @@ vi.mock('herdr', () => ({
     home: () => '/Users/me',
     settings: () => ({ zoom: 1 }),
 }));
+vi.mock('./midturn-strip.js', () => ({ midturnStrip: () => 'a strip' }));
 vi.mock('gpui-kit', () => ({ View: class {}, div: () => make() }));
 vi.mock('gpui-base', () => ({
     Button: { new: make },

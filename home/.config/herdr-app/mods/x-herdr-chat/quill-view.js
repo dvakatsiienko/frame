@@ -17,10 +17,9 @@ import { hinted } from './hint.js';
 import { ICONS } from './icons.js';
 import { createKeyPress } from './keypress.js';
 import { pastedText } from './lists.js';
-import { midturnStrip } from './midturn-strip.js';
 import { keyCaps } from './parts.js';
 import { PITCH, enterHoldStep } from './pitcher.js';
-import { holdable } from './pitcher-button.js';
+import { pressButton } from './press-button.js';
 import { createQuills } from './quill.js';
 import { submitted } from './send.js';
 import {
@@ -44,8 +43,6 @@ const QUILL_TAB = 'x_herdr_chat_quill_tab';
 const QUILL_BACK = 'x_herdr_chat_quill_back';
 // Esc in the quill closes the open viewer, else hands the keyboard back to the chat, as a press outside it does
 const QUILL_ESCAPE = 'x_herdr_chat_quill_escape';
-// T11's bell: 44 × 28
-const BELL = { h: 28, radius: 8, w: 44 };
 // how long a paste's «nothing there» note stays
 const PASTE_NOTE_MS = 6000;
 const NO_IMAGE = 'no image on the clipboard';
@@ -501,43 +498,22 @@ export function createQuill({
                 ? 'midturn'
                 : 'ready';
         const { hold, press } = sendPath();
-        const bell = holdable(
-            div()
-                .id('chat-send')
-                .relative()
-                .flex_none()
-                .w(BELL.w)
-                .h(BELL.h)
-                .rounded(BELL.radius)
-                .border(1)
-                .border_color(t.solid)
-                .bg(t.solid)
-                .flex()
-                .items_center()
-                .justify_center()
-                .overflow_hidden()
-                .cursor_pointer()
-                .hover((style) => style.opacity(0.85)),
-            {
+        const bell = pressButton(t, {
+            hold: {
                 // a hold fills the bell with the working blue, left to right, until it sends
                 color: t.working,
                 fill: hold.fill(),
                 press: (cx) => press(box, cx),
                 step: hold.step,
             },
-        )
+            id: 'chat-send',
+            label: PITCH[state].emoji,
             // 🍕 and 😋 wear it too while the turn runs (dima, 15 Dec 14:30)
-            .when(isTurnRunning() && hold.fill() === 0, (el) =>
-                el.child(
-                    midturnStrip(t, {
-                        height: BELL.h,
-                        isStill: isReduced(),
-                        radius: BELL.radius,
-                    }),
-                ),
-            )
-            // herdr draws an emoji a fifth larger than a browser: 11.7 draws T11's 14
-            .child(div().relative().text_size(11.7).child(PITCH[state].emoji));
+            midturn: isTurnRunning() ? { isStill: isReduced() } : null,
+            name: 'send',
+            size: 'ask',
+            variant: 'primary',
+        });
         return hinted(
             t,
             'chat-send-hint',

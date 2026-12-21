@@ -23,6 +23,7 @@ vi.mock('herdr', () => ({
 }));
 vi.mock('gpui-kit', () => ({ div: element, image: element, svg: element }));
 vi.mock('gpui-base', () => ({
+    Button: { new: (id: string) => (element() as { id: Run }).id(id) },
     HoverCard: { new: element },
     Textarea: { new: element },
     TextareaState: {

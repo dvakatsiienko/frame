@@ -718,6 +718,9 @@ export function createQuillMini(deps) {
                                                 ? 'midturn'
                                                 : 'ready'
                                     ].emoji,
+                                    midturn: deps.isIdle()
+                                        ? null
+                                        : { isStill: isReduced },
                                     name: isWaiting ? 'take it back' : 'join',
                                     onClick: join,
                                     variant: 'primary',

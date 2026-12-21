@@ -203,7 +203,8 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and Tab walks the text, 👍🏼, 👎🏼, «whole message», join and send, then the loop's next stop; Enter or space presses the one it is on
   - and a graded note's row under its message leads with its thumb
   - and join looks and acts as orbit's tick: 🛎️, 💨 on a draft while its thread is in a turn (the press is the same; FRM-758:W23), 🍕 while the note waits (a press takes it back), 😋 still once the thread has it; send reads «send now», 😋 once sent; neither has a tooltip
-  - decision: one press button for orbit, the phases and the quill-mini, `_shared/press-button.js`, with a size and a variant — dima, 26 Nov 17:37: «i think it is a good point to have it since orbit uses it, phases and now this mini annotation box»
+  - ⬜ and while its thread is in a turn the join button wears the quill's blue strip breathing down its left edge, 🍕 and 😋 too, still with reduce motion on (dima, 21 Dec 12:16)
+  - decision: one press button for orbit, the phases, the quill's bell and the quill-mini, `_shared/press-button.js`, with a size and a variant, the busy strip its own — dima, 26 Nov 17:37: «i think it is a good point to have it since orbit uses it, phases and now this mini annotation box»
 - ✅ a 👎🏼 carries its level: halt, siesta or hot (FRM-722:W1, W2)
   - given the box open on words of a reply, a draft
   - when he lights 👎🏼, then a row under the thumbs shows three stops, halt, siesta, now, with halt lit (no «fix at» lead; «now» is the level stored and sent as «hot», dima 17 Dec 17:13); with 👍🏼 or no thumb the row is hidden
