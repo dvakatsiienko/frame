@@ -294,3 +294,4 @@ Ticket: none
 - 2026-12-21 13:08, main, the F4, mess hunt and Railway batch, medium on the plan · ~134k tokens · 0 high, 5 medium, 0 low · no high · 5 of 5 acted
 - 2026-12-21 13:40, main, the FRM-764 close, the home folder ticket and the shelf read, medium on the plan · ~249k tokens · 0 high, 6 medium, 3 low · no high · 6 of 6 acted, lows not read
 - 2026-12-21 15:09, main, the deletions: cloud chat, clio mode, the jev router, the wind numbers, medium on the plan · ~251k tokens · 1 high, 6 medium, 3 low · the high real (a stray script) · 7 of 7 acted, lows not read
+- 2026-12-21 16:11, main, the limit test, the profile row and FRM-772, medium on the plan · tokens not read · 1 high, mediums · the high real (a wrong cause told to dima) · all acted

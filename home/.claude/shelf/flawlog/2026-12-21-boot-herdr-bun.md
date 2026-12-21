@@ -15,3 +15,4 @@
 - 13:08 #wishkeeper-caught told him 79 KB of always-loaded rules, about 72 KB is right; the mess hunt left the cc mods out, now in
 - 13:47 · 8253c755 carries the wrong subject («speak: F4…»), its content is the cloud chat copy's removal: the message file `msg2` was an old one of the same name, since the command that should have rewritten it hung first on an `rg --hidden` over all of frame, and the commit read the leftover. pushed, so it stays; the next commit names it. the root: a message file reused by a fixed name, never read back before the commit → a fresh name per commit
 - 15:09 #wishkeeper-caught clio mode's boot script was left behind
+- 16:19 #wishkeeper-caught told dima as fact that Claude Code wakes itself only in turns he opened
