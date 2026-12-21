@@ -486,6 +486,12 @@ MID_TEXT_MIN = 300
 LIST_LEAD = re.compile(r"^[\s\-*#>]*(?:\d+[.)]\s*)?")
 
 
+def closes_earlier_reply(entry: dict, has_later_tool: bool) -> bool:
+    # a stop hook's context opens the turn again: a message that ended it before a later call was dima's to read already
+    # (12-21 12:30: the hint called such a reply lost, and he got it twice)
+    return has_later_tool and (entry.get("message") or {}).get("stop_reason") == "end_turn"
+
+
 def unreached(path: str, reply: str) -> list[str]:
     # a long text block printed before a tool call may never reach dima; its lines must live on in the last message
     # (the sweep's comms read, 10-16: 8 «where is it» turns; the step list and the top-seven names were lost this way)
@@ -504,6 +510,8 @@ def unreached(path: str, reply: str) -> list[str]:
                 break
             continue
         if entry.get("type") == "assistant" and isinstance(content, list):
+            if closes_earlier_reply(entry, any(kind == "tool" for kind, _ in turn)):
+                break
             for block in reversed(content):
                 if isinstance(block, dict) and block.get("type") == "text":
                     turn.append(("text", block.get("text", "")))
@@ -544,6 +552,8 @@ def lost_round(path: str, reply: str) -> list[str]:
                 break
             continue
         if entry.get("type") == "assistant" and isinstance(content, list):
+            if closes_earlier_reply(entry, any(kind == "tool" for kind, _ in turn)):
+                break
             for block in reversed(content):
                 if isinstance(block, dict) and block.get("type") == "text":
                     turn.append(("text", block.get("text", "")))

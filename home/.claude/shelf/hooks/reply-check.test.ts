@@ -337,6 +337,15 @@ describe('the never-reached text', () => {
         expect(nextPrompt()).not.toContain('never reached dima');
     });
 
+    it('passes a reply that closed its turn before a stop hook opened it again', () => {
+        const path = turnWithText(longList);
+        const lines = readFileSync(path, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+        lines.splice(1, 1, { message: { content: [{ text: longList, type: 'text' }], id: 'm1', stop_reason: 'end_turn' }, type: 'assistant' }, { message: { content: [{ input: {}, name: 'Bash', type: 'tool_use' }], id: 'm2' }, type: 'assistant' });
+        writeFileSync(path, `${lines.map((l) => JSON.stringify(l)).join('\n')}\n`);
+        stopAfter('reminders saved.', path);
+        expect(nextPrompt()).not.toContain('never reached dima');
+    });
+
     it('passes a short mid-turn update', () => {
         stopAfter('done.', turnWithText('checking the gate now, then the commit.'));
         expect(nextPrompt()).not.toContain('never reached dima');
