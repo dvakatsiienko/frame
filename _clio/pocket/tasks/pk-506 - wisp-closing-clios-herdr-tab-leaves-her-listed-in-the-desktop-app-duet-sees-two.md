@@ -7,9 +7,9 @@ status: open
 assignee:
   - '@clio'
 created_date: '2026-12-21T05:06:02Z'
-updated_date: '2026-12-21T06:12:51Z'
+updated_date: '2026-12-21T06:18:28Z'
 field_updated_at:
-  content: '2026-12-21T06:12:51.886Z'
+  content: '2026-12-21T06:18:28.618Z'
 labels:
   - xs
 dependencies: []
@@ -33,4 +33,6 @@ raw drop (19 Dec inbox, dima): when i close your tab in herdr, you stay in c des
 07:27 correction: codie's probe did not bear out the 1 s kill; small threads closed the old way left the app's list. the fix is built (fb114f1e), live after the sixth sense's clean; open until his next real close of a big thread shows it gone from the Claude app and Duet
 
 08:12 the new close is live since 08:01; its spec sits in ~/frame/.scratch/_archive/herdr-753/. left: his next real close of a big clio thread, and one known gap: a tab bar reload right after he presses close loses that close, the tab stays open
+
+08:18 the 19 Dec row left the Claude app's sidebar after its archive mark (seen 08:19); three codie probe rows are there now, tilde has them
 <!-- SECTION:NOTES:END -->
