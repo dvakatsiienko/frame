@@ -20,6 +20,7 @@ const HOOKS = [
     'turn.start',
     'agent.spawn',
     'session.append{door=delivery}',
+    'session.append{door=prompt}',
     'turn.complete',
     'session.compact',
     'session.measure',
