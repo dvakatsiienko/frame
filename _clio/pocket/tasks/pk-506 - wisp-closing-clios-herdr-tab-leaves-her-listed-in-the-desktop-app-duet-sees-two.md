@@ -7,9 +7,9 @@ status: open
 assignee:
   - '@clio'
 created_date: '2026-12-21T05:06:02Z'
-updated_date: '2026-12-21T06:18:28Z'
+updated_date: '2026-12-21T06:20:40Z'
 field_updated_at:
-  content: '2026-12-21T06:18:28.618Z'
+  content: '2026-12-21T06:20:40.797Z'
 labels:
   - xs
 dependencies: []
@@ -35,4 +35,6 @@ raw drop (19 Dec inbox, dima): when i close your tab in herdr, you stay in c des
 08:12 the new close is live since 08:01; its spec sits in ~/frame/.scratch/_archive/herdr-753/. left: his next real close of a big clio thread, and one known gap: a tab bar reload right after he presses close loses that close, the tab stays open
 
 08:18 the 19 Dec row left the Claude app's sidebar after its archive mark (seen 08:19); three codie probe rows are there now, tilde has them
+
+08:20 evidence at last (tilde, ~/frame/.scratch/_archive/herdr-753/close-leak/evidence.md): the three probe rows still listed at 08:19 are the ones closed the old way, with no archive mark; the five closed the new way are gone. reading, not proven: an unmarked row drops, then returns at a later refresh. so the first cause (the bare close leaves no mark) holds, thread size aside
 <!-- SECTION:NOTES:END -->
