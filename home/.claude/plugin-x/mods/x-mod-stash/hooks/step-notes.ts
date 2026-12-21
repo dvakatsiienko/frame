@@ -5,7 +5,8 @@ import type { Args, EngineInterface, Next } from 'claude-code';
 
 import { bootNote } from './boot.ts';
 import { flushFields, isTypedHere } from './fields.ts';
-import { joinsLocked, takeJoins, typedJoinAt } from './joins.ts';
+import { typedJoinAt } from './joins.ts';
+import { joinStep, turnAlive, whileCalling } from './joins-send.ts';
 import {
     AFK_OFF,
     type ViewDoors,
@@ -91,6 +92,21 @@ async function hearMarks(
           ]
         : [];
 }
+// his herdr rows as this call ends: a message goes in as his own prompt, a press joins as context, and one he typed
+// ends afk
+async function herdrJoins($: EngineInterface, isLive: () => boolean) {
+    const { context, fresh } = await joinStep($, isLive).catch(
+        (err: unknown) => {
+            $.ui.log(`x-mod-stash: herdr's joins wait: ${errorText(err)}`);
+            return { context: [], fresh: [] };
+        },
+    );
+    const afkOff = await afkOffByTyping($, await typedJoinAt($, fresh));
+    return [
+        ...(afkOff ? [afkOff.line] : []),
+        ...slipstreamNotes({ rows: context }),
+    ];
+}
 // every tool call: orbit's own ops, then the notes a step carries back — afk flipped, a tick, a lane steer, the
 // fill, the phases nudge, the pace, herdr's joins
 export async function onToolCall(
@@ -99,6 +115,7 @@ export async function onToolCall(
     next: Next<'tool.call'>,
     view: ViewDoors,
 ) {
+    const isLive = turnAlive();
     await flushFields($, view);
     // a seat switch reaches a busy thread at its next step, whatever that step comes to: its prompt hook waits for a
     // prompt (FRM-596 done test line 2); marked told only on the answer that carries it
@@ -135,6 +152,8 @@ export async function onToolCall(
         const r = await orbitToolCall($, input).catch((err: unknown) => ({
             deny: `orbit: ${errorText(err)}`,
         }));
+        if (!isWindCall(input) && !e.agentId && !(await isPingTurn($)))
+            heard.push(...(await herdrJoins($, isLive)));
         if (!heard.length && !seat.length) return r as never;
         await markSeatTold($, seatNote).catch(() => undefined);
         return {
@@ -151,7 +170,7 @@ export async function onToolCall(
                   () => undefined,
               )
             : undefined;
-    const r = await next(e);
+    const r = e.agentId ? await next(e) : await whileCalling(() => next(e));
     // a refusal carries no context: the seat line rides its reason
     if (r.deny !== undefined && seatNote) {
         await markSeatTold($, seatNote).catch(() => undefined);
@@ -255,12 +274,7 @@ export async function onToolCall(
     }
     // a join herdr wrote mid-turn lands at the next tool step, as a tick does; taken after every step that could
     // throw, since a taken row is stamped joined at the turn's end
-    const joins = isPing
-        ? []
-        : await joinsLocked(() => takeJoins($)).catch(() => []);
-    const afkOff = await afkOffByTyping($, await typedJoinAt($, joins));
-    if (afkOff) notes.push(afkOff.line);
-    notes.push(...slipstreamNotes({ rows: joins }), ...seat);
+    notes.push(...(isPing ? [] : await herdrJoins($, isLive)), ...seat);
     // «afk off» says it already
     if (back && notes.some((n) => n.startsWith(AFK_OFF)))
         notes.splice(notes.indexOf(back), 1);

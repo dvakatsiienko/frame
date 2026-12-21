@@ -1,7 +1,8 @@
 // wispr types «Operator override PRs.», so case and a closing period pass; anything else around the words reads as talk about them
 const WORD =
     /^operator[- ]override (all|prs|off)(?: until ([01]?\d|2[0-3])[:.]([0-5]\d))?\.?$/i;
-const SHIFT = /^\/clio:shift\s+\S+$/;
+// one line: words under a blank line are another message
+const SHIFT = /^\/clio:shift[ \t]+\S+$/;
 
 const NOTE_OPEN = '<system-reminder>';
 const NOTE_CLOSE = '</system-reminder>';

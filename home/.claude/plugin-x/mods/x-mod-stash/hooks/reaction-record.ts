@@ -67,7 +67,7 @@ export async function reactToolCall(
         reactWrite($, home, sid, his, input, isOff),
     );
     if ('deny' in r) return r;
-    const { rows } = await joinsOf($, home, sid);
+    const { rows } = await joinsOf($, home, sid).catch(() => ({ rows: [] }));
     return {
         result: `on «${r.target.text.trim().slice(0, 60)}» (${r.target.id}): ${reactionsOn(rows, r.mine, r.target.id)}`,
     };

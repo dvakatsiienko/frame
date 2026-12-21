@@ -11,6 +11,7 @@ import {
     JOIN_DONE,
     JOIN_OWED,
     JOIN_REACTIONS,
+    JOIN_SENT,
     JOIN_TAKEN,
     handBackJoins,
     leaveJoins,
@@ -82,6 +83,7 @@ const SESSION_FAMILIES = [
     JOIN_DONE,
     JOIN_OWED,
     JOIN_REACTIONS,
+    JOIN_SENT,
     JOIN_TAKEN,
     KEPT,
     MODEL,
@@ -112,6 +114,7 @@ const JOIN_FAMILIES = [
     JOIN_DONE,
     JOIN_OWED,
     JOIN_REACTIONS,
+    JOIN_SENT,
     JOIN_TAKEN,
 ] as const;
 const PRUNED_AT = 'pruned-at';

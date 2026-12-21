@@ -85,6 +85,7 @@ function rowsWith(kept = {}) {
         room: () => 700,
         sent: { pathOf: () => null, relOf: () => null },
         sideNotes: () => [],
+        withoutNotes: (row: { text: string }) => row.text,
     } as never);
     return { rows: view.shown(model.rows, look as never), view };
 }

@@ -254,6 +254,12 @@ describe('a join the thread took shows in the chat as his own message, read off 
     ])('a message %s', (_who, origin, said) => {
         expect(joinedTexts(sent(origin))).toEqual(said);
     });
+    test('a skill line the stash sent reads back as he typed it', () => {
+        const his = { asUser: true, kind: 'plugin', name: 'x-mod-stash' };
+        const entry = sent(his);
+        entry.attachment.prompt = 'run /x:cmt y+';
+        expect(joinedTexts(entry)).toEqual(['/x:cmt y+']);
+    });
     test('any other context line or record is none', () => {
         expect(joinedTexts(entry(['orbit holds no open ask']))).toEqual([]);
         expect(joinedTexts({ type: 'user' })).toEqual([]);

@@ -21,6 +21,7 @@ import {
     typedJoinAt,
     untakeJoins,
 } from './joins.ts';
+import { type Leftovers, settleFold, takeLeftovers } from './joins-send.ts';
 import {
     type AfkOff,
     PING,
@@ -353,15 +354,18 @@ export async function composePrompt(
     const quiet = await quietLocked(() => quietTake($));
     // herdr's joins ride any turn but the keep-hot ping, in the order written (FRM-584); a prompt queued behind a
     // running turn takes none, since that turn's end would stamp them before the prompt runs: its tool steps take them
+    const none: Leftovers = { context: [], fold: [], fresh: [], ids: [] };
     const joins =
         turn.pinged || isQueued
-            ? []
-            : await joinsLocked(() => takeJoins($)).catch(() => []);
+            ? none
+            : await joinsLocked(() =>
+                  takeLeftovers($, isUser ? words : undefined),
+              ).catch(() => none);
     const afkOff = await afkOffByTyping(
         $,
         typedNow,
         steerTypedAt(marked),
-        await typedJoinAt($, joins),
+        await typedJoinAt($, joins.fresh),
     );
     // 🐦‍🔥 a board asked this session for a second wind: the note rides this turn, whatever started it
     const costHint =
@@ -396,7 +400,9 @@ export async function composePrompt(
             laneSteersGivenBack($, laneSteers.taken),
             planMark && givePlanMarkBack($, planMark),
             quiet.held.length && quietLocked(() => quietPutBack($, quiet.held)),
-            joins.length && joinsLocked(() => settleJoins($, false)),
+            joins.ids.length &&
+                joinsLocked(() => settleFold($, joins.ids, false)),
+            joins.context.length && joinsLocked(() => settleJoins($, false)),
             taken && heldGivenBack($, taken),
             wind && windGivenBack($, wind.was),
             fill && fillGivenBack($, fill.was),
@@ -432,7 +438,7 @@ export async function composePrompt(
             ...laneSteers.lines,
             ...(planMark ? [planText(planMark)] : []),
             ...(quiet.held.length ? [quietNote(quiet.held)] : []),
-            ...slipstreamNotes({ rows: joins }),
+            ...slipstreamNotes({ rows: joins.context }),
             ...(tickets ? [tickets] : []),
             ...(fill ? [fill.line] : []),
             ...(wind ? [wind.line] : []),
@@ -440,7 +446,7 @@ export async function composePrompt(
             ...(costHint ? [costHint] : []),
             ...(await takeHangNotes($)),
         ],
-        text: words,
+        text: [...joins.fold, words].join('\n\n'),
     }).catch(async (err: unknown) => {
         await giveBack();
         if (!isQueued) await idleTurn($);
@@ -452,6 +458,10 @@ export async function composePrompt(
         if (!isQueued) await idleTurn($);
         return sent;
     }
+    if (joins.ids.length)
+        await joinsLocked(() => settleFold($, joins.ids, true)).catch(
+            () => undefined,
+        );
     toldOrbitAs(told?.key);
     toldHowAs(how);
     if (isOwner && isOn('stash.glide')) toldStaleAs(staleNow.map(staleKey));

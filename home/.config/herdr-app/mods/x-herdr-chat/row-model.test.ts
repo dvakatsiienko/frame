@@ -434,6 +434,17 @@ describe('a message the stash sent as his (FRM-764)', () => {
         ]);
         expect(model.rows.at(-1)?.isJoin).toBe(true);
     });
+
+    test('one that started a turn of its own is his bubble too, another plugin’s is not', () => {
+        const model = createRowModel();
+        const from = (name: string, text: string) =>
+            mine(text, { origin: { asUser: true, kind: 'plugin', name } });
+        model.add([
+            from('x-mod-stash', 'run /x:cmt y'),
+            from('x-other', 'not his'),
+        ]);
+        expect(shown(model)).toEqual(['mine: /x:cmt y']);
+    });
 });
 
 describe('a message sent while the thread works waits at the list’s end', () => {

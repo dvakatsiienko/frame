@@ -7,11 +7,11 @@ dima's board, band and orbit in one cc mod; `FTR.md` lists each feature.
 - an owner reaches the view only through the `view: ViewDoors` its caller passes; only the draws import `view.ts`
 - a module imports only modules below it; the map test reds an upward one
 - a shelf file is named in code by its owner alone; `stash-owners.test.ts` holds the map
-- a `$.state` key is a literal or a const of the file calling `$.state`: one per file, the same string
+- a `$.state` key is a literal or a const of the file calling it, the same string
 - a `$`-using helper past an import is a `function` declaration: validate refuses an arrow
 - a module-level `let` changes only inside its own module; others call its setter (`holdHot`)
 - a module variable resets at a quit, in its module's `reset…`, which `session-reset.ts` calls: a `let` by its own init, an empty Map or Set by `.clear()`, a lock by `.reset()`, an object as `const state = loaded()` by `resetObject(state, loaded())`; any other top-level value is `as const` or Readonly (`script/lib/stash-resets.test.ts`)
-- a sibling module reruns with the entry on a hot reload, its lets reset as register.tsx's (`../engine.md`)
+- a hot reload reruns every module, its lets reset (`../engine.md`)
 
 ## each file's one concern, by layer, top down
 
@@ -41,6 +41,7 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 
 ### the features over the owners
 - `band-presses.ts` — either band's switch press
+- `joins-send.ts` — his herdr words sent into a turn as his
 - `lanes.ts` — 🛼 the glide op: who may write a card, the op on the locked file
 - `lanes-follow.ts` — 🛼 a codie's step, a plan file or a dispatch moving a card
 - `hang-heal.ts` — 🩺 hang-heal's events to their clio
@@ -99,7 +100,7 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `lanes-rules.ts` — 🛼 the lane ops, a plan's steps on a card, a card's window
 - `look.ts` — the board's one palette
 - `orbit-ask-fields.ts` — an ask's title, body and text
-- `orbit-ask-kind.ts` — an ask's kind, a look or a test
+- `orbit-ask-kind.ts` — an ask's kind: look or test
 - `orbit-ask-origin.ts` — an ask's area, why and starter
 - `orbit.ts` — orbit's rules over one session's orbit
 - `pace.ts` — the 5h ladder's numbers and words

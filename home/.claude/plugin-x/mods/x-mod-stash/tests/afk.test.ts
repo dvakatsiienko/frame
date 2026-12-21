@@ -373,9 +373,7 @@ test('a herdr line he typed after the grace turns afk off at the next tool step'
     s.files.set(JOINS, row('j1', 'still here'));
     s.mtimes.set(JOINS, s.clock.now());
     expect([await step($), isAfk(s)]).toEqual([
-        expect.stringMatching(
-            /(?:^|\n)afk off: dima typed at \d\d:\d\d\n🍕 dima wrote/,
-        ),
+        expect.stringMatching(/(?:^|\n)afk off: dima typed at \d\d:\d\d$/),
         false,
     ]);
 });

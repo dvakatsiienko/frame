@@ -75,7 +75,7 @@ async function writeState($: EngineInterface) {
     if (!sid || !home) return;
     const get = (key: string) => $.store.get(key).catch(() => undefined);
     const joins = (await partsShown($))('stash.joins')
-        ? await joinsOf($, home, sid)
+        ? await joinsOf($, home, sid).catch(() => undefined)
         : undefined;
     const entry = (await get(PREFIX + sid)) as StashEntry | undefined;
     const reply = (await get(REPLY + sid)) as Reply | undefined;

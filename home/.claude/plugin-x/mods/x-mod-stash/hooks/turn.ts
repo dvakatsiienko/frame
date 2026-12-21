@@ -11,6 +11,8 @@ type TurnState = {
     // the turn clock: the last press or keystroke, and the poll's last bookkeeping pass (FRM-555)
     activeAt: number;
     bookkeptAt: number;
+    // how many main turns completed: a tool call outliving its own turn is told from one of the turn that runs now
+    endedTurns: number;
     endedAt?: number;
     // this turn's wrap_up carried an ask: the Stop check reads it (FRM-427)
     isBusy: boolean;
@@ -30,6 +32,7 @@ const loaded = (): TurnState => ({
     activeAt: 0,
     bookkeptAt: 0,
     endedAt: undefined,
+    endedTurns: 0,
     isBackOwed: false,
     isBusy: false,
     isNudged: false,
@@ -106,6 +109,7 @@ export const clearWrap = () => {
 // the main turn completed: idle at once, its end stamped once the bookkeeping after it is done
 export const endBusy = () => {
     state.isBusy = false;
+    state.endedTurns += 1;
 };
 export async function endStop($: EngineInterface, endedAt: number) {
     state.endedAt = endedAt;

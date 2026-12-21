@@ -242,6 +242,7 @@ function chatWith(lines: string[], again = lines) {
         room: () => 700,
         sent: { pathOf: () => null, relOf: () => null },
         sideNotes: () => [],
+        withoutNotes: (row: { text: string }) => row.text,
     } as never);
     const shown = () =>
         view.shown(model.rows, { space: 'normal', tools: 'show' } as never);

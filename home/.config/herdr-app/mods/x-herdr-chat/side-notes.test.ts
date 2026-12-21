@@ -95,6 +95,7 @@ function shownWith(record: string, room = 700) {
         room: () => room,
         sent: { pathOf: () => null, relOf: () => null },
         sideNotes: () => sideNotesOf(record),
+        withoutNotes: (row: { text: string }) => row.text,
     } as never);
     const shown = () =>
         view.shown(model.rows, { space: 'normal', tools: 'show' } as never);

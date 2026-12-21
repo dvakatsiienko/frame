@@ -63,6 +63,7 @@ const STEPPED_INK = '59';
  * @property {(row: Row) => readonly import('./note-states.js').Note[]} notesOn his notes on a row
  * @property {(row: Row) => readonly string[]} reactionsOn the agent's reactions on a message of his, oldest first
  * @property {(row: Row) => readonly string[]} hisReactionsOn his own reactions on a bubble, in the order he gave them
+ * @property {(row: Row) => string} withoutNotes a message's words less the joined notes folded on top of it
  * @property {(row: Row) => { quote: string, text: string, isJoined: boolean } | null} noteOf the note a message of his is, by
  *   its records
  * @property {() => ReturnType<typeof import('./find.js').createFind>} find the chat's search, which marks the rows and the words it matched
@@ -383,9 +384,12 @@ export function createMessageRows(deps) {
         if (row.kind !== 'mine') return [row];
         const note = deps.noteOf(row);
         if (note?.isJoined) return [];
-        return note
-            ? [{ ...row, look: 'note', quote: note.quote, text: note.text }]
-            : [row];
+        if (note)
+            return [
+                { ...row, look: 'note', quote: note.quote, text: note.text },
+            ];
+        const text = deps.withoutNotes(row);
+        return text === row.text ? [row] : [{ ...row, look: 'rest', text }];
     }
 
     /**

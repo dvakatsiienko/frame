@@ -8,6 +8,7 @@ import { resetFields } from './fields.ts';
 import { resetHangHeal } from './hang-heal.ts';
 import { resetHeld } from './held.ts';
 import { resetJoins } from './joins.ts';
+import { resetJoinsSend } from './joins-send.ts';
 import { resetKeepWarm } from './keep-warm.ts';
 import { resetLaneReads } from './lanes-reads.ts';
 import { resetLanesStore } from './lanes-store.ts';
@@ -37,6 +38,7 @@ export function resetModules() {
     resetHangHeal();
     resetHeld();
     resetJoins();
+    resetJoinsSend();
     resetReactionRecord();
     resetKeepWarm();
     resetLaneReads();

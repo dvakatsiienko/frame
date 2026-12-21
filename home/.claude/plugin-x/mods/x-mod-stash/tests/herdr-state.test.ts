@@ -603,7 +603,7 @@ test('an override press dated ahead of now is never taken', async ($, on) => {
 
 test('exit 1: two joins written before a turn land in it in order, once, and read joined only after it completes', async ($, on) => {
     const s = await session($, on);
-    s.files.set(JOINS, row('j1', 'first') + row('j2', 'second'));
+    s.files.set(JOINS, row('j1', '/first') + row('j2', '/second'));
     await say($);
     await step($);
     await s.clock.advance(12_000);
@@ -612,22 +612,10 @@ test('exit 1: two joins written before a turn land in it in order, once, and rea
     await say($);
     expect([said(s), during, s.read(A)?.joins]).toEqual([
         [
-            '🍕 dima wrote these 2, in order, in herdr while you worked; it joins this turn as his own words:\n«first»\n«second»',
+            '🍕 dima wrote these 2, in order, in herdr while you worked; it joins this turn as his own words:\n«/first»\n«/second»',
         ],
         { joined: [], push: [], taken: ['j1', 'j2'], waiting: ['j1', 'j2'] },
         { joined: ['j1', 'j2'], push: [], taken: [], waiting: [] },
-    ]);
-});
-
-test('exit 1 twin: a join written mid-turn lands at the next tool step, once', async ($, on) => {
-    const s = await session($, on);
-    await say($);
-    s.files.set(JOINS, row('j1', 'late'));
-    const first = await step($);
-    const second = await step($);
-    expect([first.includes('«late»'), second.includes('«late»')]).toEqual([
-        true,
-        false,
     ]);
 });
 
@@ -635,13 +623,13 @@ test('exit 1 twins: a broken line, a row with no id and an id written twice each
     const s = await session($, on);
     s.files.set(
         JOINS,
-        `${row('j1', 'one')}{"id":"j2","text":"half${'\n'}${JSON.stringify({ text: 'no id' })}\n${row('j1', 'again')}${row('j3', 'three')}`,
+        `${row('j1', '/one')}{"id":"j2","text":"half${'\n'}${JSON.stringify({ text: 'no id' })}\n${row('j1', '/again')}${row('j3', '/three')}`,
     );
     await say($);
     await endTurn($);
     expect([said(s), s.read(A)?.joins]).toEqual([
         [
-            '🍕 dima wrote these 2, in order, in herdr while you worked; it joins this turn as his own words:\n«one»\n«three»',
+            '🍕 dima wrote these 2, in order, in herdr while you worked; it joins this turn as his own words:\n«/one»\n«/three»',
         ],
         { joined: ['j1', 'j3'], push: [], taken: [], waiting: [] },
     ]);
@@ -707,12 +695,12 @@ test('a grade row between two word rows leaves the words wrapped, in order, and 
     const s = await session($, on);
     s.files.set(
         JOINS,
-        row('j1', 'first') + gradeRow('g1') + row('j2', 'second'),
+        row('j1', '/first') + gradeRow('g1') + row('j2', '/second'),
     );
     await say($);
     await endTurn($);
     expect(said(s)).toEqual([
-        '🍕 dima wrote these 2, in order, in herdr while you worked; it joins this turn as his own words:\n«first»\n«second»',
+        '🍕 dima wrote these 2, in order, in herdr while you worked; it joins this turn as his own words:\n«/first»\n«/second»',
         GRADE,
         NUDGE_ONE,
     ]);
@@ -720,7 +708,7 @@ test('a grade row between two word rows leaves the words wrapped, in order, and 
 
 test('exit 2: an Esc after the hand-in stamps nothing, and the rows land again at the next turn, once', async ($, on) => {
     const s = await session($, on);
-    s.files.set(JOINS, row('j1', 'first') + row('j2', 'second'));
+    s.files.set(JOINS, row('j1', '/first') + row('j2', '/second'));
     await say($);
     await endTurn($, true);
     const after = s.read(A)?.joins;
@@ -736,7 +724,7 @@ test('exit 2: an Esc after the hand-in stamps nothing, and the rows land again a
 
 test('exit 3: a join into an idle thread reads waiting and starts no turn, then lands at its next turn', async ($, on) => {
     const s = await session($, on);
-    s.files.set(JOINS, row('j1', 'hi'));
+    s.files.set(JOINS, row('j1', '/hi'));
     await s.clock.advance(60_000);
     const idle = [s.contexts.length, s.read(A)?.joins];
     await say($);
@@ -778,17 +766,17 @@ test('a quill message a ping turn carries lands once, though his prompt meets th
 
 test('exit 4: a thread that ends hands its waiting joins back as herdr wrote them, the joined ones not', async ($, on) => {
     const s = await session($, on);
-    s.files.set(JOINS, row('j1', 'took'));
+    s.files.set(JOINS, row('j1', '/took'));
     await say($);
     await endTurn($);
-    s.files.set(JOINS, row('j1', 'took') + row('j2', 'waits'));
+    s.files.set(JOINS, row('j1', '/took') + row('j2', '/waits'));
     await $.session.end({ reason: 'other', sessionId: A } as never);
     expect([
         s.files.get(BACK),
         s.files.has(JOINS),
         said(s).length,
         s.store.has(`join-done:${A}`),
-    ]).toEqual([row('j2', 'waits'), false, 1, false]);
+    ]).toEqual([row('j2', '/waits'), false, 1, false]);
 });
 
 test('exit 4: a killed thread hands its joins back at the sweep, and while herdr holds the lock it waits for the next', async ($, on) => {
@@ -818,11 +806,11 @@ test('a thread past 500 joins never hands an old one in again', async ($, on) =>
     const s = await session($, on);
     const many = Array.from({ length: 500 }, (_, i) => `x${i}`);
     s.store.set(`join-done:${A}`, ['j0', ...many]);
-    s.files.set(JOINS, row('j0', 'old') + row('j1', 'new'));
+    s.files.set(JOINS, row('j0', '/old') + row('j1', '/new'));
     await say($);
     await endTurn($);
     await say($);
-    expect(said(s).map((l) => l.includes('«old»'))).toEqual([false]);
+    expect(said(s).map((l) => l.includes('«/old»'))).toEqual([false]);
 });
 
 test('a lock a crash left, older than the age herdr reads too, is broken: the rows go back at once', async ($, on) => {
@@ -938,17 +926,19 @@ test('an Esc on a turn with a prompt queued behind it hands the joins in once, a
     s.files.set(JOINS, row('j1', 'first') + row('j2', 'second'));
     await say($, 'queued B');
     await endTurn($, true);
+    // the queued prompt's own turn begins, as Claude Code starts it
+    await $.turn.start({ text: 'queued B', turnId: 't2' });
     const first = await step($);
     const again = await step($);
     await endTurn($);
     expect([
         said(s).length,
-        first.includes('«first»\n«second»'),
-        again.includes('«first»'),
+        s.sends.texts,
+        `${first}${again}`.includes('first'),
         s.read(A)?.joins,
     ]).toEqual([
         0,
-        true,
+        ['first', 'second'],
         false,
         { joined: ['j1', 'j2'], push: [], taken: [], waiting: [] },
     ]);
@@ -1158,7 +1148,7 @@ async function promptAfterEnd(
     await $.session
         .end({ reason, sessionId: A } as never)
         .catch(() => undefined);
-    s.files.set(JOINS, row('j1', 'first'));
+    s.files.set(JOINS, row('j1', '/first'));
     await say($, 'B');
     return said(s).length;
 }
@@ -1234,7 +1224,13 @@ test('the golden joined turn: a grade, an annotation, an orbit tick and a typed 
     );
     s.files.set(ORBIT_TICKS, tickO1(s.clock.now()));
     await say($);
-    const lines = (s.contexts.at(-1) ?? []).flatMap((l) => l.split('\n'));
+    const lines = [
+        ...(s.contexts.at(-1) ?? []),
+        ...s.typed
+            .at(-1)!
+            .split('\n\n')
+            .map((l) => `«${l}»`),
+    ].flatMap((l) => l.split('\n'));
     expect(
         GOLDEN_JOINED_TURN.flatMap((l) => l.split('\n'))
             .filter((l) => !GOLDEN_HEADS.test(l))
@@ -1276,11 +1272,12 @@ test('exit 1: a grade, an annotation, a tick and a typed line queued while a tur
     await say($, 'next');
     expect(doorEntries(s, -1)).toEqual([
         'orbit: dima marked an ask. answer each in this reply, then call mcp__x-mod-stash__orbit: resolve the answered ids, or follow one that needs another round.\n- o1 🛎️ accepted from herdr: ship it (your pick: yes)',
-        `🍕 dima wrote these 2, in order, in herdr while you worked; it joins this turn as his own words:\n«${ANNOTATION}»\n«and also the second one»`,
-        '🍕 the line above opening «dima on» is his note on words he selected: answer it in this reply.',
         GRADE,
         NUDGE_ONE,
     ]);
+    expect(s.typed.at(-1)).toBe(
+        `${ANNOTATION}\n\nand also the second one\n\nnext`,
+    );
 });
 
 test('exit 3: the turn after takes nothing again, and a failed turn hands its joins and ticks in once more, exactly once', async ($, on) => {
@@ -1302,7 +1299,8 @@ test('exit 3: the turn after takes nothing again, and a failed turn hands its jo
         doorEntries(s, -3).length,
         doorEntries(s, -2).length,
         doorEntries(s, -1),
-    ]).toEqual([5, 5, []]);
+        s.typed.slice(-2),
+    ]).toEqual([3, 3, [], ['again', 'last']]);
 });
 
 // FRM-712 exit 5: a new channel is one row of the table, and a kind with no row fails loud
@@ -1393,9 +1391,9 @@ test('a hot grade read at the prompt and again at a tool step joins once', async
     const later = await step($);
     expect([
         s.contexts.flat().filter((l) => l === GRADE).length,
-        later.includes('«and this»'),
+        s.sends.texts,
         later.includes(GRADE),
-    ]).toEqual([1, true, false]);
+    ]).toEqual([1, ['and this'], false]);
 });
 
 test('a hot grade joins its text whole, under the hot nudge', () => {

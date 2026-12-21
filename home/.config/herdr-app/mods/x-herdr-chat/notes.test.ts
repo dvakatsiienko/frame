@@ -523,6 +523,10 @@ test('a message of his is a note by the lines written for it, never by how it re
     expect(
         w.notes.noteOf(THREAD, 'dima on "the retry" (reply 1a2b3c4d): typed'),
     ).toBeNull();
+    // folded on top of his next prompt, with a typed line before it
+    expect(w.notes.withoutNotes(THREAD, `fig\n\n${row?.text}\n\ngo`)).toBe(
+        'fig\n\ngo',
+    );
 });
 
 // the 🔎's round 1 on 154: a line he wrote is a note only once the thread has it

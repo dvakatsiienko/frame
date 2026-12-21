@@ -491,6 +491,17 @@ test('his typed «operator-override prs» opens merges in x, never the floor', a
     expect(ran).toEqual([]);
 });
 
+// FRM-764: x-mod-stash sends a message he wrote in herdr as its own `asUser` prompt, or folds it on top of his next one
+test('the switch’s words written in herdr move nothing, sent into a turn or on top of his prompt', async ($, on) => {
+    const w = world(on);
+    await say($, 'operator-override prs', 'plugin');
+    for (const words of ['prs', 'all', 'off'])
+        await say($, `operator-override ${words}\n\nfix the test`);
+    await say($, '/clio:shift tonight\n\nfix the test');
+    await say($, '/clio:shift\n\nyes');
+    expect(w.files[REAL]).toBeUndefined();
+});
+
 test('a store planted under HOME reads off', async ($, on) => {
     const { ran } = world(on, {
         files: {

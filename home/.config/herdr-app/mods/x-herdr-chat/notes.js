@@ -285,6 +285,28 @@ export function createNotes({
         );
     }
 
+    /** each message a note was written as, by its words as drawn @param {string} thread */
+    function drawnNotes(thread) {
+        const notes = notesOf(thread);
+        let byText = drawn.get(notes);
+        if (!byText) {
+            byText = new Map();
+            for (const n of notes)
+                if (n.state === 'joined' || n.state === 'sent')
+                    for (const s of n.said)
+                        byText.set(drawnOf(s.line), {
+                            isJoined: n.state === 'joined',
+                            quote: quoteOf(n.passage.parts.map((p) => p.words)),
+                            // a grade sent as its own message reads as one: its thumb, its why
+                            text: n.grade
+                                ? `${THUMBS[n.grade]} ${n.text.trim() || NO_WHY}`
+                                : n.text,
+                        });
+            drawn.set(notes, byText);
+        }
+        return byText;
+    }
+
     return {
         addAfter,
         /**
@@ -380,26 +402,7 @@ export function createNotes({
          * @returns {{ quote: string, text: string, isJoined: boolean } | null}
          */
         noteOf(thread, text) {
-            const notes = notesOf(thread);
-            let byText = drawn.get(notes);
-            if (!byText) {
-                byText = new Map();
-                for (const n of notes)
-                    if (n.state === 'joined' || n.state === 'sent')
-                        for (const s of n.said)
-                            byText.set(drawnOf(s.line), {
-                                isJoined: n.state === 'joined',
-                                quote: quoteOf(
-                                    n.passage.parts.map((p) => p.words),
-                                ),
-                                // a grade sent as its own message reads as one: its thumb, its why
-                                text: n.grade
-                                    ? `${THUMBS[n.grade]} ${n.text.trim() || NO_WHY}`
-                                    : n.text,
-                            });
-                drawn.set(notes, byText);
-            }
-            return byText.get(text) ?? null;
+            return drawnNotes(thread).get(text) ?? null;
         },
         /** the thread's notes, in the order he made them @param {string} thread @returns {readonly Note[]} */
         of: notesOf,
@@ -537,6 +540,18 @@ export function createNotes({
         /** @param {string} thread @param {string} id @param {boolean} isWhole @returns {boolean} whether the note changed */
         wholeSet: (thread, id, isWhole) =>
             tell(thread, id, { isWhole, type: 'wholeSet' }),
+        /**
+         * a prompt of his without the joined notes the stash folded on top of it: each has a note row of its own
+         * @param {string} thread @param {string} text @returns {string}
+         */
+        withoutNotes(thread, text) {
+            // asked for each message at every draw
+            if (!text.includes('dima on "')) return text;
+            let rest = text;
+            for (const [line, note] of drawnNotes(thread))
+                if (note.isJoined) rest = rest.replace(`${line}\n\n`, () => '');
+            return rest;
+        },
         write,
     };
 

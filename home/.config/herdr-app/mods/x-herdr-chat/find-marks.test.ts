@@ -129,6 +129,8 @@ function createRows() {
                 relOf: (p: { id: string }) => made.get(p.id) ?? null,
             },
             sideNotes: () => [],
+            withoutNotes: (row: { text: string }) =>
+                row.text.replace(/^dima on [^\n]*\n\n/, ''),
         } as never),
     };
 }
@@ -389,6 +391,10 @@ test('a note that joined a turn draws no bubble of its own', () => {
     noted.set(line, { isJoined: true, quote: 'the retry', text: 'why here?' });
     const mine = { ...reply('m1', line), kind: 'mine' } as never;
     expect(view.shown([mine], { tools: 'show' } as never)).toEqual([]);
+    const topped = { ...reply('m2', `${line}\n\ngo`), kind: 'mine' } as never;
+    expect(
+        view.shown([topped], { tools: 'show' } as never).map((r) => r.text),
+    ).toEqual(['go']);
 });
 
 test('a waiting message leaves at its ↩️, and shows again when the pull ends with it still queued', () => {

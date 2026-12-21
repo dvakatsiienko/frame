@@ -8,6 +8,7 @@ import { openBoot } from './boot.ts';
 import { flushFields, leaveBoxes, returnToBoxes } from './fields.ts';
 import { WIND_DELAY_MS, armRelease } from './held.ts';
 import { joinsLocked, settleJoins } from './joins.ts';
+import { startSendLoop } from './joins-send.ts';
 import {
     capAtMeasure,
     capAtTurnEnd,
@@ -84,6 +85,7 @@ async function isLogOn($: EngineInterface) {
 export const register: Register = (on) => {
     // session.start fires at startup and again on every hot reload; the classic event only at startup
     on('session.start', async ($, e, next) => {
+        void startSendLoop($);
         holdCatchUp(() => pingCatchUp($));
         await startSession($, e.cwd, viewDoors($));
         await keepShelf($);

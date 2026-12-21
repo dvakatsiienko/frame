@@ -1,7 +1,12 @@
 import type { EngineInterface } from 'claude-code';
 
-import { AGENT_LINE, agentText } from './his-messages.ts';
-import { joinRows } from './orbit.ts';
+import {
+    AGENT_LINE,
+    SENT_LINES,
+    agentText,
+    sentAsHis,
+} from './his-messages.ts';
+import { type JoinRow, joinRows } from './orbit.ts';
 import { dropTicks, inMarking, recordTick } from './orbit-store.ts';
 import {
     bookOf,
@@ -25,6 +30,9 @@ import { serial, writeWhole } from './util.ts';
 // completed turn took, which herdr reads as `joined`, kept whole while the thread lives, since its rows stay in the file
 export const JOIN_TAKEN = 'join-taken:';
 export const JOIN_DONE = 'join-done:';
+// `join-sent:<sid>`: his messages sent into a turn as his own prompts (FRM-764), each until its delivery is proven; a sent
+// id is on the taken list too
+export const JOIN_SENT = 'join-sent:';
 // `join-reactions:<sid>`: his reactions' book (reactions.ts `ReactionBook`), so a delivered one stays delivered
 export const JOIN_REACTIONS = 'join-reactions:';
 // `join-owed:<sid>`: an ended thread whose hand-back a held lock refused, retried at the sweep
@@ -34,30 +42,127 @@ const joinsFile = (home: string, sid: string) =>
     `${home}/.claude/shelf/${JOINS_DIR}/${sid}.jsonl`;
 const idsOf = (v: unknown) =>
     Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+// a list the store will not give throws: read as empty, it would hand every row in again
 export async function joinsOf($: EngineInterface, home: string, sid: string) {
     const rows = joinRows(
         await $.fs.read(joinsFile(home, sid)).catch(() => ''),
     );
-    const done = idsOf(
-        await $.store.get(JOIN_DONE + sid).catch(() => undefined),
-    );
-    const taken = idsOf(
-        await $.store.get(JOIN_TAKEN + sid).catch(() => undefined),
-    );
+    const done = idsOf(await $.store.get(JOIN_DONE + sid));
+    const taken = idsOf(await $.store.get(JOIN_TAKEN + sid));
     return { done, rows, taken };
 }
 // a take and a turn's settle both read and write the taken list across awaits: parallel tool calls wait their turn
 export const joinsLocked = serial();
+type SentJoin = { at: number; id: string; text: string };
+async function sentOf($: EngineInterface, sid: string) {
+    const v = await $.store.get(JOIN_SENT + sid);
+    return Array.isArray(v) ? (v as SentJoin[]) : [];
+}
+// the sends whose answer this process still waits for: any other record lost its answer to a reload or a quit
+const awaited = new Set<string>();
+// when a send whose answer is lost may be called dropped: a prompt that starts a turn finds the queue drained and a thread
+// that ends reads no more, but at a step the queue may hold it still
+type ProofAt = 'step' | 'prompt' | 'end';
+// the rows no turn took yet, the sends whose answer was lost settled first
+export async function freshJoins(
+    $: EngineInterface,
+    home: string,
+    sid: string,
+    at: ProofAt = 'step',
+) {
+    await proveSends($, home, sid, at);
+    const { done, rows, taken } = await joinsOf($, home, sid);
+    return {
+        fresh: rows.filter(
+            (r) => !done.includes(r.id) && !taken.includes(r.id),
+        ),
+        taken,
+    };
+}
+// sends about to go: kept before the first leaves, so a reload in between finds them
+export async function holdSends(
+    $: EngineInterface,
+    sid: string,
+    sends: readonly SentJoin[],
+) {
+    const ids = sends.map((s) => s.id);
+    await $.store.set(JOIN_SENT + sid, [...(await sentOf($, sid)), ...sends]);
+    const taken = idsOf(await $.store.get(JOIN_TAKEN + sid));
+    await $.store.set(JOIN_TAKEN + sid, [...taken, ...ids]);
+}
+export const awaitSend = (id: string) => {
+    awaited.add(id);
+};
+// rows that stand in the transcript as his own words read joined for good, whatever becomes of the turn
+export async function landJoins(
+    $: EngineInterface,
+    sid: string,
+    ids: readonly string[],
+) {
+    const done = idsOf(await $.store.get(JOIN_DONE + sid));
+    await $.store.set(JOIN_DONE + sid, [...done, ...ids]);
+    await untake($, sid, ids);
+    await noteHerdrJoins($, ids.length).catch(() => undefined);
+}
+// a send answered: delivered, its row reads joined for good, whatever becomes of the turn; not delivered, it waits again in
+// its place. a record already settled (the thread left meanwhile) is left alone
+export async function settleSends(
+    $: EngineInterface,
+    sid: string,
+    ids: readonly string[],
+    isDelivered: boolean,
+) {
+    for (const id of ids) awaited.delete(id);
+    const sent = await sentOf($, sid);
+    const settled = sent.filter((s) => ids.includes(s.id)).map((s) => s.id);
+    if (!settled.length) return;
+    if (isDelivered) await landJoins($, sid, settled);
+    else await untake($, sid, settled);
+    const left = sent.filter((s) => !settled.includes(s.id));
+    if (left.length) await $.store.set(JOIN_SENT + sid, left);
+    else await $.store.delete(JOIN_SENT + sid);
+}
+// a send whose answer is lost settles by the transcript: its row is the proof
+async function proveSends(
+    $: EngineInterface,
+    home: string,
+    sid: string,
+    at: ProofAt,
+) {
+    // a thread that ends hears no more answers, so one still awaited is proven there too
+    const lost = (await sentOf($, sid)).filter(
+        (s) => at === 'end' || !awaited.has(s.id),
+    );
+    if (!lost.length) return;
+    const read = await $.process.run(['sh', '-c', SENT_LINES, 'sh', home, sid]);
+    if (read.exitCode !== 0) throw new Error('the transcript was not read');
+    const said = sentAsHis(read.stdout);
+    // each transcript row proves one send, so the same words sent twice need two
+    const isSaid = (s: SentJoin) => {
+        const n = said.findIndex(
+            (t) => t.text === s.text.trim() && t.at >= s.at,
+        );
+        if (n >= 0) said.splice(n, 1);
+        return n >= 0;
+    };
+    const delivered = lost.filter(isSaid).map((s) => s.id);
+    const dropped = lost
+        .map((s) => s.id)
+        .filter((id) => !delivered.includes(id));
+    await settleSends($, sid, delivered, true);
+    if (at !== 'step') await settleSends($, sid, dropped, false);
+}
 // the rows no turn took yet, handed into this one in order, and held as taken until it completes; a list that cannot
 // be kept hands nothing in, so a row is never joined unstamped
-export async function takeJoins($: EngineInterface) {
+export async function takeJoins(
+    $: EngineInterface,
+    isMine: (row: JoinRow) => boolean = () => true,
+) {
     const sid = await currentId($);
     const home = await homeDir($).catch(() => undefined);
     if (!sid || !home || !(await partsShown($))('stash.joins')) return [];
-    const { done, rows, taken } = await joinsOf($, home, sid);
-    const fresh = rows.filter(
-        (r) => !done.includes(r.id) && !taken.includes(r.id),
-    );
+    const { fresh: free, taken } = await freshJoins($, home, sid);
+    const fresh = free.filter(isMine);
     if (!fresh.length) return [];
     await $.store.set(JOIN_TAKEN + sid, [...taken, ...fresh.map((r) => r.id)]);
     for (const kind of unknownKinds(fresh))
@@ -142,9 +247,11 @@ async function tickYes(
 export async function settleJoins($: EngineInterface, isLanded: boolean) {
     const sid = await currentId($);
     if (!sid) return;
+    // a sent message settles by its own delivery, never by this turn's end
+    const sent = (await sentOf($, sid)).map((s) => s.id);
     const taken = idsOf(
         await $.store.get(JOIN_TAKEN + sid).catch(() => undefined),
-    );
+    ).filter((id) => !sent.includes(id));
     if (!taken.length) return;
     const book = bookOf(
         await $.store.get(JOIN_REACTIONS + sid).catch(() => undefined),
@@ -156,20 +263,18 @@ export async function settleJoins($: EngineInterface, isLanded: boolean) {
         );
     if (isLanded) {
         await noteHerdrJoins($, taken.length).catch(() => undefined);
-        const done = idsOf(
-            await $.store.get(JOIN_DONE + sid).catch(() => undefined),
-        );
+        const done = idsOf(await $.store.get(JOIN_DONE + sid));
         await $.store.set(JOIN_DONE + sid, [...done, ...taken]);
     }
-    await $.store.delete(JOIN_TAKEN + sid);
+    await untake($, sid, taken);
 }
 // a dropped catch-up's own rows go back, and only those: a row a prompt took meanwhile stays taken by its turn
 export async function untakeJoins($: EngineInterface, ids: readonly string[]) {
     const sid = await currentId($);
-    if (!sid || !ids.length) return;
-    const taken = idsOf(
-        await $.store.get(JOIN_TAKEN + sid).catch(() => undefined),
-    );
+    if (sid && ids.length) await untake($, sid, ids);
+}
+async function untake($: EngineInterface, sid: string, ids: readonly string[]) {
+    const taken = idsOf(await $.store.get(JOIN_TAKEN + sid));
     const kept = taken.filter((id) => !ids.includes(id));
     if (kept.length) await $.store.set(JOIN_TAKEN + sid, kept);
     else await $.store.delete(JOIN_TAKEN + sid);
@@ -181,6 +286,7 @@ async function forgetJoins($: EngineInterface, sid: string) {
     await $.store.delete(JOIN_TAKEN + sid).catch(() => undefined);
     await $.store.delete(JOIN_DONE + sid).catch(() => undefined);
     await $.store.delete(JOIN_REACTIONS + sid).catch(() => undefined);
+    await $.store.delete(JOIN_SENT + sid).catch(() => undefined);
 }
 // a lock dir this old was left by a crash, never by a live writer (both hold it for well under a second): broken and
 // taken. herdr's chat reads the same age (`JOIN_LOCK_STALE_MS` in x-herdr-chat/joins.js:12)
@@ -252,6 +358,7 @@ export async function handBackJoins(
     try {
         // every line no turn joined goes back as herdr wrote it, a line this side could not read included; a reaction
         // never goes to a successor (his tick, 26 Nov): it was on this thread's bubble
+        await proveSends($, home, sid, 'end');
         const { done } = await joinsOf($, home, sid);
         const text = await $.fs.read(file).catch(() => '');
         const joined = new Set(
@@ -306,4 +413,5 @@ export async function leaveJoins($: EngineInterface, sid: string) {
 
 export function resetJoins() {
     joinsLocked.reset();
+    awaited.clear();
 }

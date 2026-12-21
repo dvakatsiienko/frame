@@ -48,12 +48,12 @@ const failTurn = ($: Engine) =>
 
 test('exit 1: the golden row and a typed row join his words first, the reaction its own line, marked before', async ($, on) => {
     const s = await session($, on);
-    s.files.set(JOINS, `${JSON.stringify(golden)}\n${row('j1', 'and also')}`);
+    s.files.set(JOINS, `${JSON.stringify(golden)}\n${row('j1', '/and also')}`);
     await say($);
     expect(
         s.contexts.flat().filter((l) => /^(?:🍕 dima wrote|🫟)/u.test(l)),
     ).toEqual([
-        '🍕 dima wrote this in herdr while you worked; it joins this turn as his own words:\n«and also»',
+        '🍕 dima wrote this in herdr while you worked; it joins this turn as his own words:\n«/and also»',
         `🫟 dima reacted 🚄 «go» (${YES}) to: «${golden.firstWords}» · reacted before your message`,
     ]);
 });
@@ -512,6 +512,18 @@ test('his latest is the herdr message the stash sent as his', async ($, on) => {
     ]);
 });
 
+test('a prompt he typed under a folded note is his', async ($, on) => {
+    const s = await thread($, on);
+    const folded = JSON.stringify({
+        message: { content: 'dima on "a word": why?\n\nship it', role: 'user' },
+        type: 'user',
+        uuid: 'folded-1',
+    });
+    s.files.set(TRANSCRIPT, `${HIS_TRANSCRIPT}\n${folded}\n`);
+    await react$($, { emoji: '✅' });
+    expect(record(s)).toEqual(['folded-1 ✅']);
+});
+
 // dima, 3 Dec 18:47: a reaction lands on a message he typed, never on his note on words he selected
 test('his latest skips his annotation and lands on the message he typed', async ($, on) => {
     const s = await thread($, on);
@@ -696,10 +708,10 @@ test('an add this turn already joined joins no second time at its tool step', as
 test('a reactions book write that fails still joins his typed row and the reaction', async ($, on) => {
     const s = await session($, on);
     s.refused.setPrefix = 'join-reactions:';
-    s.files.set(JOINS, row('t1', 'use the second one') + react('r1', '👍'));
+    s.files.set(JOINS, row('t1', '/use the second one') + react('r1', '👍'));
     await say($);
     expect([
-        s.contexts.flat().some((l) => l.includes('«use the second one»')),
+        s.contexts.flat().some((l) => l.includes('«/use the second one»')),
         reacted(s),
     ]).toEqual([
         true,

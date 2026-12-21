@@ -135,7 +135,7 @@ a short reply whose every word acknowledges («ok», «thanks», «noted», «un
 _Avoid_: ok line, bare reply
 
 **Herdr join**:
-a message dima writes in herdr's chatter for a thread, a row `{id, text, kind?}` in `~/.claude/shelf/herdr-joins/<sid>.jsonl`, a `typed`, `annotation`, `grade`, `slash` or `reaction` row in `MESSAGE_KINDS`, a kind no row names joining as «unknown kind» with an error logged: it joins through the one door, `slipstreamNotes` (FRM-712), and joins the thread's next turn or tool step, never starts one, reads `joined` in the thread's state file only once that turn completed, and goes back to herdr (`herdr-joins/back/<sid>.jsonl`) when the thread ends first (FRM-584), a reaction row aside: it is dropped (FRM-582).
+a message dima writes in herdr's chatter for a thread, a row `{id, text, kind?}` in `~/.claude/shelf/herdr-joins/<sid>.jsonl`, a `typed`, `annotation`, `grade`, `slash` or `reaction` row in `MESSAGE_KINDS`, a kind no row names joining as «unknown kind» with an error logged: it joins through the one door, `slipstreamNotes` (FRM-712), and joins the thread's next turn or tool step, his words at a tool step as his own prompt (FRM-764), never starts one, reads `joined` in the thread's state file only once that turn completed, a sent one as it is delivered, and goes back to herdr (`herdr-joins/back/<sid>.jsonl`) when the thread ends first (FRM-584), a reaction row aside: it is dropped (FRM-582).
 _Avoid_: queued message (herdr's word for a draft it types into the prompt), herdr ping
 
 **Reaction** 🫟:

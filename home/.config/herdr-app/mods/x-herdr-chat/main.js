@@ -336,6 +336,10 @@ export default class Chat extends View {
         room: () => this.list.room(),
         sent: this.sent,
         sideNotes: () => this.feed.sideNotes(),
+        withoutNotes: (row) => {
+            const file = this.feed.file();
+            return file ? this.notes.withoutNotes(file, row.text) : row.text;
+        },
     });
     /** the list on screen and his reading place in it */
     list = createMessageList({

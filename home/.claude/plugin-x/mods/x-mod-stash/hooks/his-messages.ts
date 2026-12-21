@@ -55,11 +55,13 @@ function hisOf(entry: Record<string, unknown>): HisMessage[] {
     if (entry.toolUseResult !== undefined) return [];
     // a prompt a plugin, a peer or a task notice sent: Claude Code names who sent it, and only his is human
     const origin = entry.origin as { kind?: unknown } | undefined;
-    if (origin && origin.kind !== 'human') return [];
+    if (origin && origin.kind !== 'human' && !isSentAsHis(origin)) return [];
     const said = typed(
         saidIn((entry.message as { content?: unknown } | undefined)?.content),
     );
-    if (!said.trim() || NOT_HIS.test(said) || isAnnotation(said)) return [];
+    if (!said.trim() || NOT_HIS.test(said)) return [];
+    // a note alone is no message he typed; one folded on top of his prompt, a blank line between, leaves the prompt his
+    if (isAnnotation(said) && !said.includes('\n\n')) return [];
     return [{ id: entry.uuid, text: said }];
 }
 
@@ -67,6 +69,35 @@ function hisOf(entry: Record<string, unknown>): HisMessage[] {
 export function isSentAsHis(origin: unknown) {
     const o = (origin ?? {}) as Record<string, unknown>;
     return o.kind === 'plugin' && o.name === 'x-mod-stash' && o.asUser === true;
+}
+
+// the transcript lines this mod's sends left, `$1` home, `$2` session id; no transcript yet prints nothing
+export const SENT_LINES = [
+    'f=$(ls -t "$1"/.claude/projects/*/"$2".jsonl 2>/dev/null | head -n 1)',
+    '[ -n "$f" ] || exit 0',
+    'grep -F \'"asUser":true\' "$f" | grep -F \'"name":"x-mod-stash"\' || true',
+].join('\n');
+// each message this mod sent as his that a turn took, by its words and its time: a row's time is when the queue got it
+export function sentAsHis(transcript: string) {
+    return transcript.split('\n').flatMap((line) => {
+        let entry: Record<string, unknown> | null;
+        try {
+            entry = JSON.parse(line) as Record<string, unknown> | null;
+        } catch {
+            return [];
+        }
+        if (!entry || entry.isSidechain) return [];
+        const a = entry.attachment as Record<string, unknown> | undefined;
+        const isQueued =
+            entry.type === 'attachment' && a?.type === 'queued_command';
+        if (!isQueued && entry.type !== 'user') return [];
+        if (!isSentAsHis(isQueued ? a?.origin : entry.origin)) return [];
+        const content = isQueued
+            ? a?.prompt
+            : (entry.message as { content?: unknown } | undefined)?.content;
+        const at = Date.parse(String(entry.timestamp));
+        return [{ at, text: saidIn(content).trim() }];
+    });
 }
 
 function attached(id: string, attachment: unknown): HisMessage[] {

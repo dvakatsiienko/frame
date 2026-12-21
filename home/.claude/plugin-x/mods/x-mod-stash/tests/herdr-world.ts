@@ -1,6 +1,7 @@
 import type { On } from 'claude-code';
 
-import { AGENT_LINE } from '../hooks/his-messages.ts';
+import { AGENT_LINE, SENT_LINES } from '../hooks/his-messages.ts';
+import { QUEUED, SKILL_LISTINGS } from '../hooks/joins-send.ts';
 import { HIS_LINES } from '../hooks/reaction-record.ts';
 import { heldReader } from './held-reader.ts';
 import { type Engine, mock } from './shared-boot.ts';
@@ -30,16 +31,43 @@ export async function session($: Engine, on: On) {
     const state = new Map<string, unknown>();
     // the mod's own prompts' texts, a ping's included, in order
     const sent: string[] = [];
+    // his prompts as they went on, a fold on top
+    const typed: string[] = [];
     // the prompts a hook below drops, by how their text opens
     const dropped = new Set<string>();
-    on('prompt.submit', (_$, e) => {
+    // his messages the mod sent as his own prompts, by their words, in order; `sends.isHeld` keeps each in the queue until the
+    // test answers it
+    const sends = {
+        answers: [] as ((isDropped: boolean) => void)[],
+        isHeld: false,
+        // a tool call that runs until the test ends it
+        onCall: undefined as undefined | (() => Promise<void>),
+        // what happens while the mod waits for the queue
+        onQueue: undefined as undefined | (() => void),
+        texts: [] as string[],
+    };
+    on('prompt.submit', async (_$, e) => {
+        if (e.origin?.kind === 'plugin' && e.origin.asUser) {
+            sends.texts.push(e.text);
+            if (!sends.isHeld) return { text: e.text };
+            const isDropped = await new Promise<boolean>((resolve) => {
+                sends.answers.push(resolve);
+            });
+            return isDropped
+                ? { drop: 'removed from the queue before it ran' }
+                : { text: e.text };
+        }
         if ([...dropped].some((head) => e.text.startsWith(head)))
             return { drop: 'a hook below' };
         if (e.origin?.kind === 'plugin') sent.push(e.text);
         contexts.push([...(e.context ?? [])]);
+        typed.push(e.text);
         return { text: e.text };
     });
-    on('tool.call', () => ({ result: {}, text: 'done' }));
+    on('tool.call', async () => {
+        await sends.onCall?.();
+        return { result: {}, text: 'done' };
+    });
     on('turn.complete', () => ({ text: '' }));
     on('turn.start', (_$, e) => ({ turnId: e.turnId }));
     on('classic.Stop', () => ({}));
@@ -55,10 +83,12 @@ export async function session($: Engine, on: On) {
     const reads: string[] = [];
     on('store.get', (_$, e) => {
         reads.push(e.key);
+        if (refused.getPrefix && e.key.startsWith(refused.getPrefix))
+            return { deny: 'the store is busy' };
         return { value: store.get(e.key) };
     });
     // a full or read-only store refuses a delete, or a write of a key under this prefix
-    const refused = { isDelete: false, setPrefix: '' };
+    const refused = { getPrefix: '', isDelete: false, setPrefix: '' };
     on('store.set', (_$, e) => {
         if (refused.setPrefix && e.key.startsWith(refused.setPrefix))
             return { deny: 'the store is read-only' };
@@ -155,6 +185,20 @@ export async function session($: Engine, on: On) {
             );
             return out(path ? (files.get(path) ?? '') : '');
         }
+        // the queue holds what the loop sent; the transcript's own lines are the test's to write
+        if (cmd === 'sh' && args[1] === QUEUED) {
+            sends.onQueue?.();
+            return out('');
+        }
+        if (
+            cmd === 'sh' &&
+            (args[1] === SENT_LINES || args[1] === SKILL_LISTINGS)
+        )
+            return out(
+                files.get(
+                    `/home/.claude/projects/p/${String(args.at(-1))}.jsonl`,
+                ) ?? '',
+            );
         // the agent's reply a yes lands on: its transcript line by uuid
         if (cmd === 'sh' && args[1] === AGENT_LINE) {
             const [sid, uuid] = [String(args[4]), String(args[5])];
@@ -219,7 +263,10 @@ export async function session($: Engine, on: On) {
         return { value: { tool: `mcp__x-mod-stash__${e.name}` } };
     });
     on('ui.render', ($, e) => $.ui.resolve(e).Box({}));
-    on('ui.log', (_$, e) => (logs.push(e.text), { value: undefined }));
+    on('ui.log', (_$, e) => {
+        logs.push(e.text);
+        return { value: undefined };
+    });
     on('session.end', (_$, e) => e);
     await $.session.start({
         cwd: '/tmp',
@@ -243,6 +290,7 @@ export async function session($: Engine, on: On) {
         },
         reads,
         refused,
+        sends,
         sent,
         setSid: (next: string) => {
             sid = next;
@@ -251,6 +299,7 @@ export async function session($: Engine, on: On) {
         store,
         taps,
         tools,
+        typed,
     };
 }
 

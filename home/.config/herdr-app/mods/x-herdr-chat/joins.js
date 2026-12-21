@@ -185,6 +185,11 @@ const JOINED_HEAD =
 
 // a waiting message the stash handed into the turn as his own prompt (FRM-764); any other plugin's prompt is not his
 const HIS_SENDER = 'x-mod-stash';
+/** @param {any} origin a record's own, the sender Claude Code names */
+export const isSentAsHis = (origin) =>
+    origin?.name === HIS_SENDER && origin.asUser === true;
+// it sends his «/name args» as «run /name args», since Claude Code refuses a prompt that opens with a slash
+export const SENT_AS_RUN = /^run (\/)/;
 
 /**
  * the joins a transcript record carries, in order: the chat draws each as his own message
@@ -193,11 +198,10 @@ const HIS_SENDER = 'x-mod-stash';
 export function joinedTexts(entry) {
     const sent = entry?.type === 'attachment' ? entry.attachment : null;
     if (sent?.type === 'queued_command')
-        return sent.origin?.name === HIS_SENDER &&
-            sent.origin.asUser === true &&
+        return isSentAsHis(sent.origin) &&
             typeof sent.prompt === 'string' &&
             sent.prompt
-            ? [sent.prompt]
+            ? [sent.prompt.replace(SENT_AS_RUN, '$1')]
             : [];
     if (
         entry?.type !== 'attachment' ||

@@ -6,7 +6,7 @@
 // takes it and its own transcript line replaces it: a user line at a turn's start, a queued command mid-turn.
 
 import { isImagePath } from './attach.js';
-import { joinedTexts } from './joins.js';
+import { SENT_AS_RUN, isSentAsHis, joinedTexts } from './joins.js';
 import { COMMAND_OUTPUT } from './picker.js';
 import {
     asTyped,
@@ -346,9 +346,17 @@ function rowsOf(line, settled) {
                     relaySent(block, entry.toolUseResult),
                 );
         // a prompt a plugin submitted in his place, or a command it ran for him: Claude Code names who sent it
-        if (isRecord(entry.origin) && entry.origin.kind !== 'human') return [];
+        if (
+            isRecord(entry.origin) &&
+            entry.origin.kind !== 'human' &&
+            !isSentAsHis(entry.origin)
+        )
+            return [];
         // a paste's tags go after the check: a paste that opens with a tag of its own is still his
-        const said = asTyped(saidIn(content));
+        const typed = asTyped(saidIn(content));
+        const said = isSentAsHis(entry.origin)
+            ? typed.replace(SENT_AS_RUN, '$1')
+            : typed;
         if (COMMAND_OUTPUT.test(said)) return printedRows(said, row);
         // a message another terminal typed in with `hc send`: its words, under who sent it, never the wrapper
         const sent = HC_SENT.exec(said.trim());
