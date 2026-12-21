@@ -29,7 +29,7 @@ import { cardKind, orbitSections, orbitTabOrder } from './orbit-order.js';
 import { keyCaps } from './parts.js';
 import { askText } from './pictures.js';
 import { createHold } from './pitcher.js';
-import { pressAct, pressLabel, pressState } from './press.js';
+import { pressAct, pressLabel, pressState, pushedWords } from './press.js';
 import { pressButton } from './press-button.js';
 import { LOCKED_TIP } from './steer-kit.js';
 import { ORDER_KEY } from './thread-keys.js';
@@ -135,6 +135,7 @@ export function createOrbitView(deps) {
         const state = pressState(record);
         const isMidturn = s.activity?.state === 'working';
         const failed = record?.reason ?? null;
+        const pushed = pushedWords(record);
         const isLocked = state === 'catch';
         const kind = cardKind(ask.text) ?? null;
         const labels = pressLabel(record, { isMidturn, mark: ask.mark });
@@ -291,7 +292,8 @@ export function createOrbitView(deps) {
                         .child(
                             button('tick', labels.tick, 'tick', {
                                 pitch: 'queued for its next turn: click to take it back',
-                                push: 'pushed: its turn starts with your tick',
+                                push:
+                                    pushed ?? 'sending your tick to its thread',
                                 rest: isMidturn
                                     ? 'tick: agree, it joins the running turn'
                                     : 'tick: agree',
@@ -300,13 +302,24 @@ export function createOrbitView(deps) {
                         .child(
                             button('replay', labels.replay, 'replay', {
                                 pitch: 'queued for its next turn: click to take it back',
-                                push: 'pushed: its turn starts with your replay',
+                                push:
+                                    pushed ??
+                                    'sending your replay to its thread',
                                 rest: 'replay: another round',
                             }),
                         )
                         .when(Boolean(steer), (row) =>
                             row.child(deps.steerOf(t, key, steerTab, isLocked)),
                         ),
+                ),
+            )
+            // a push that reached its thread says so until a turn takes it, so 💥 never reads as a slow pitch (FRM-758:W27)
+            .when(pushed !== null, (el) =>
+                el.child(
+                    div()
+                        .text_size(SIZE.secondary)
+                        .text_color(t.muted)
+                        .child(pushed ?? ''),
                 ),
             )
             .when((deps.keyNotes().get(key)?.until ?? 0) > Date.now(), (el) =>

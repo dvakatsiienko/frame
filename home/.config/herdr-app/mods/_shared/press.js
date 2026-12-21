@@ -7,14 +7,14 @@ import { PITCH } from './pitcher.js';
 
 /** @typedef {'tick' | 'replay' | 'untick'} Verdict */
 /** @typedef {'local' | 'written' | 'read' | 'catch' | 'failed' | 'given-up'} PressPhase */
-/** @typedef {{ verdict: Verdict | null, phase: PressPhase, at: number, shelf: Verdict | null, isPush?: boolean, sentAt?: number, reason?: string, tried?: { verdict: Verdict, isPush: boolean } }} PressRecord
- *   `isPush` it goes to wake its thread, `sentAt` when its line reached the prompt, `reason` why it did not reach it, `tried` the press «try again» makes */
+/** @typedef {{ verdict: Verdict | null, phase: PressPhase, at: number, shelf: Verdict | null, isPush?: boolean, sentAt?: number, wasMidturn?: boolean, reason?: string, tried?: { verdict: Verdict, isPush: boolean } }} PressRecord
+ *   `isPush` it goes to wake its thread, `sentAt` when its line reached the prompt, `wasMidturn` its thread was in a turn then, `reason` why it did not reach it, `tried` the press «try again» makes */
 /**
  * @typedef {{ type: 'pressed', verdict: Verdict, at: number, isPush?: boolean }
  *   | { type: 'writeOk', at: number }
  *   | { type: 'timedOut', at: number }
  *   | { type: 'writeFailed', at: number, reason: string }
- *   | { type: 'pushSent', at: number, sentAt: number }
+ *   | { type: 'pushSent', at: number, sentAt: number, wasMidturn: boolean }
  *   | { type: 'pushFailed', at: number, reason: string }
  *   | { type: 'shelfRead', pending: Verdict | null | undefined, mark: string | null | undefined, isLocked: boolean, isGone: boolean }} PressEvent
  */
@@ -34,6 +34,20 @@ export function pressState(press) {
 /** a press that answers its ask, null for none and a take-back @param {Verdict | null | undefined} verdict */
 const answerOf = (verdict) =>
     verdict === 'tick' || verdict === 'replay' ? verdict : null;
+
+/**
+ * what a card says of a push from the moment it reached its thread until a turn takes it, null at any other time: a
+ * push still on its way claims nothing (FRM-758:W27)
+ * @param {PressRecord | null | undefined} record
+ */
+export function pushedWords(record) {
+    if (!record || pressState(record) !== 'push' || record.sentAt === undefined)
+        return null;
+    const said = record.verdict === 'replay' ? 'replay' : 'tick';
+    return record.wasMidturn
+        ? `pushed: it reads your ${said} at its next step`
+        : `pushed: its turn starts with your ${said}`;
+}
 
 /** that button's press waits for a turn @param {Pressed} press @param {'tick' | 'replay'} verdict */
 export const isPitched = (press, verdict) =>
@@ -105,7 +119,11 @@ export function next(record, event) {
     }
     if (event.type === 'pushSent')
         return record?.isPush && record.at === event.at
-            ? { ...record, sentAt: event.sentAt }
+            ? {
+                  ...record,
+                  sentAt: event.sentAt,
+                  wasMidturn: event.wasMidturn,
+              }
             : record;
     // the press is written and waits as a pitch does: only the wake did not come, its send refused or lost
     if (event.type === 'pushFailed') {

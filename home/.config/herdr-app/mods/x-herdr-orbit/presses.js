@@ -248,8 +248,13 @@ export function createPresses(deps) {
             isWanted,
         );
         if (!refused) {
-            step(key, { at, sentAt: Date.now(), type: 'pushSent' });
-            return;
+            step(key, {
+                at,
+                sentAt: Date.now(),
+                type: 'pushSent',
+                wasMidturn: s.activity?.state === 'working',
+            });
+            return cx.notify();
         }
         step(key, {
             at,

@@ -852,6 +852,35 @@ test('a press that failed says why in red, and «try again» presses it again', 
     act.mockClear();
 });
 
+// FRM-758:W27: 💥 alone read as a slow pitch
+test.each([
+    ['tick', false, 'pushed: its turn starts with your tick'],
+    ['tick', true, 'pushed: it reads your tick at its next step'],
+    ['replay', true, 'pushed: it reads your replay at its next step'],
+])(
+    'a pushed %s says so on its card (midturn: %s)',
+    (verdict, wasMidturn, said) => {
+        const cardOf = (over: object) =>
+            createOrbitView({
+                ...deps,
+                recordOf: () => ({
+                    isPush: true,
+                    phase: 'read',
+                    sentAt: 1,
+                    verdict,
+                    wasMidturn,
+                    ...over,
+                }),
+            } as never).ask(theme, row, plain as never);
+        const says = (over: object) =>
+            all(cardOf(over)).filter((d) => d.kids.includes(said)).length;
+        expect(says({})).toBe(1);
+        expect(says({ sentAt: undefined })).toBe(0);
+        expect(says({ isPush: false, reason: 'could not reach it' })).toBe(0);
+        expect(says({ phase: 'catch' })).toBe(0);
+    },
+);
+
 test('three threads with an o1 each read o1, and a press reaches its own thread', () => {
     const open = { ...(look as object), id: 'o1' };
     for (const [sid, name] of [

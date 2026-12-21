@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { addressOf } from '../_shared/orbit-order.js';
-import { pressAct, pressState } from '../_shared/press.js';
+import { pressAct, pressState, pushedWords } from '../_shared/press.js';
 import { createTypingInto, isTypedInto } from '../_shared/typing-into.js';
 import { type Act, createPresses, hasPushLanded } from './presses.js';
 
@@ -32,6 +32,8 @@ function world() {
         makingDir: async () => {},
         pids: { t7: 7 } as Record<string, number>,
         refusal: null as string | null,
+        /** its thread's activity */
+        state: 'idle',
         steer: 'mind the tests' as string | undefined,
         throws: null as Error | null,
         writeError: null as Error | null,
@@ -86,6 +88,9 @@ function world() {
         timer: { after: () => ({ cancel: () => {} }) },
     };
     const row = {
+        get activity() {
+            return { state: at.state };
+        },
         asks: [ask],
         cwd: '/repo',
         name: '🔧 codie',
@@ -170,6 +175,34 @@ describe('a push', () => {
         }
         expect(states).toEqual(['push', 'push', 'push', 'push', 'catch']);
     });
+
+    test.each([
+        ['idle', 'pushed: its turn starts with your tick'],
+        ['working', 'pushed: it reads your tick at its next step'],
+    ])(
+        'to a thread %s says so once its line went, until a turn took it',
+        async (state, said) => {
+            w.at.state = state;
+            let sent = (_why: null) => {};
+            w.at.answer = new Promise((done) => {
+                sent = done;
+            });
+            await w.press(PUSH);
+            const words = [pushedWords(w.record())];
+            sent(null);
+            await vi.waitFor(() => expect(w.record()?.sentAt).toBeDefined());
+            words.push(pushedWords(w.record()));
+            for (const read of [
+                { pending: 'tick' },
+                { mark: 'accepted' },
+                { isLocked: true, mark: 'accepted' },
+            ]) {
+                w.read(read);
+                words.push(pushedWords(w.record()));
+            }
+            expect(words).toEqual([null, said, said, said, null]);
+        },
+    );
 
     // a ⌘Enter held past its first repeat reads as a second press (keypress.js)
     test('held on its key sends once', async () => {
