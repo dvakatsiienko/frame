@@ -11,7 +11,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - when the first ask arrives
   - then the line trout leaps once to the right and settles; with reduced motion it stays still; keep it or keep it static is his call on the test card
   - his door to watch it move: `zsh ~/frame/home/.claude/plugin-x/skills/herdr/scripts/probe-scene/orbit-leap.sh ~/.local/state/x/lanes/herdr-look/scene/s-orbit.json --watch`, the probe window on his side screen, 5 s empty, the ask, 20 s held, closed; it reads a made-up home, never his asks
-- ⬜ a set of asks tells which threads are in a turn (FRM-758:W20)
+- ✅ a set of asks tells which threads are in a turn (FRM-758:W20)
   - given open asks from idle threads and from one mid-turn
   - when orbit draws them
   - then an ask he has not pressed shows 💨 on its tick while its thread's state file reads `working`, 🛎️ otherwise; 🔁 stays, and a pressed one keeps its 🍕 or 😋
@@ -142,7 +142,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - when he clicks its 🍕 again
   - then the ask draws open at once, its steer box and 🛎️ tick back, and his next tick lands on the first click (his hand, 14:57)
   - decision: a tick after an untick is a plain new press, never a drop of the old lines; the drop ate his first click
-- ⬜ a push wakes the thread that asked (FRM-757; x-mod-stash's `FTR.md`, «marked asks join the next prompt»)
+- ✅ a push wakes the thread that asked (FRM-757; x-mod-stash's `FTR.md`, «marked asks join the next prompt»)
   - makes: the press line a pitch writes, then one prompt in the asker's terminal, «💥 o3 ticked» or «💥 o3 replay», never his steer
   - given an ask of a parked thread
   - when dima holds 🛎️ or 🔁 until its blue fill reaches the end, or presses ⌘Enter or ⌘⌥Enter in its steer box

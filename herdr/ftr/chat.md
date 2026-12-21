@@ -413,8 +413,8 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - ⬜ given a thread working, then the ledge's blue strip down its left edge (still, as T11 draws it), what it does, its turn clock in whole minutes («<1 min», «4 min»), the band's buttons, a rule and «stop» far right (FRM-591 D)
   - ⬜ given a thread idle, then the bar reads 🔭 and what it waits on, «○ Idle» with nothing (shots 2026-11-18, the quill crops)
   - ⬜ given a thread asking him, then it reads «○ Waiting on you»; a line cut short is whole on hover
-  - ⬜ given the thread works, then its step line shimmers: a soft patch of the ledge's own ground drifts over the words alone and back every 4.5 s, never the empty rest of the row; idle, or with reduce motion on in macOS, the line is still (PK-422:W3–W5, FRM-758)
-  - ⬜ and Stop is the last thing on the right, after the band's buttons and a rule (PK-422:W12)
+  - ✅ given the thread works, then its step line shimmers: a soft patch of the ledge's own ground drifts over the words alone and back every 4.5 s, never the empty rest of the row; idle, or with reduce motion on in macOS, the line is still (PK-422:W3–W5, FRM-758)
+  - ✅ and Stop is the last thing on the right, after the band's buttons and a rule (PK-422:W12)
   - ⬜ when he presses Stop, then Claude's turn gets Esc; a turn still working 3 s later says for 8 s, with no Stop, that Esc only stops Claude's own turn and a background task is stopped in the terminal
   - decision: whole minutes, never seconds: each redraw drops a text selection in progress
 - ⬜ the meters sit right above the quill, as T8 draws them (FRM-565, FRM-591 D)
@@ -523,7 +523,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - decision: the instructions ride the prompt's orbit note, told again only when they change, never the orbit tool's text, which a thread loads once (FRM-645; the probe the spec asked for answered by its code)
 - ⬜ a «lane idle alarm after» row on the claude Code mods page (FRM-605 rider)
   - makes: `stash.park.after` in `settings.json`, minutes, 10 by default, 5 to 60
-- ⬜ an «AFK ends» row on the claude Code mods page, under «AFK grace»: «on send» (the default) or «at the first letter» (FRM-755)
+- ✅ an «AFK ends» row on the claude Code mods page, under «AFK grace»: «on send» (the default) or «at the first letter» (FRM-755)
   - given «at the first letter» and 💨 on, when he types a letter or pastes (a dictated line lands as a paste) into any herdr chat box, the quill or the box of a note on selected words, then one press goes to `band-presses/band.jsonl` and 💨 goes off within one poll; the letters after it write none; a letter inside the grace keeps 💨 on, so his first letter after a pause of 30 s asks again
   - and his letter puts the 💨 light out at once, as a press does; inside the grace it stays lit, and with no answer from the stash it is back after 35 s, past its slowest poll
   - given a chord, an arrow, Tab, Enter or a restored draft, then no press; at «on send», no letter writes one and 💨 goes off when the line is sent
