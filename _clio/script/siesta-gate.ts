@@ -385,6 +385,17 @@ function unreadResumes(transcriptPath?: string) {
         .map((u) => u.id ?? '?');
 }
 
+// a line he wrote in herdr that x-mod-stash sent into the turn as his own prompt (FRM-764)
+function isSentAsHis(row: object) {
+    const { attachment } = row as {
+        attachment?: { origin?: { asUser?: boolean; name?: string } };
+    };
+    return (
+        attachment?.origin?.asUser === true &&
+        attachment.origin.name === 'x-mod-stash'
+    );
+}
+
 // a hint, never a block (FRM-630, his o21 «a balanced fix»): an event that is not his prompt opened an item that needs him
 function ranAheadOfDima(transcriptPath?: string) {
     const turn = thisTurn(transcriptPath);
@@ -402,7 +413,8 @@ function ranAheadOfDima(transcriptPath?: string) {
     const isJoinedByDima = turn.some(
         (r) =>
             r.type !== 'assistant' &&
-            /[🍕💨] dima wrote|orbit: dima marked/u.test(JSON.stringify(r)),
+            (/[🍕💨] dima wrote|orbit: dima marked/u.test(JSON.stringify(r)) ||
+                isSentAsHis(r)),
     );
     if (isJoinedByDima) return false;
     return toolUses(turn).some(

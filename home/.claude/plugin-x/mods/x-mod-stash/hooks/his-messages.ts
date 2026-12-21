@@ -63,6 +63,12 @@ function hisOf(entry: Record<string, unknown>): HisMessage[] {
     return [{ id: entry.uuid, text: said }];
 }
 
+// a waiting message of his this mod sent into a turn as his own prompt (FRM-764): the engine names the mod, and `asUser`
+export function isSentAsHis(origin: unknown) {
+    const o = (origin ?? {}) as Record<string, unknown>;
+    return o.kind === 'plugin' && o.name === 'x-mod-stash' && o.asUser === true;
+}
+
 function attached(id: string, attachment: unknown): HisMessage[] {
     if (typeof attachment !== 'object' || attachment === null) return [];
     const a = attachment as {
@@ -75,9 +81,10 @@ function attached(id: string, attachment: unknown): HisMessage[] {
     // message or a task notice queued the same way is not his
     if (a.type === 'queued_command') {
         const said = saidIn(a.prompt);
-        return a.origin?.kind === 'human' && said.trim()
-            ? [{ id, text: said }]
-            : [];
+        const isHis =
+            a.origin?.kind === 'human' ||
+            (isSentAsHis(a.origin) && !isAnnotation(said));
+        return isHis && said.trim() ? [{ id, text: said }] : [];
     }
     if (a.type !== 'hook_additional_context' || !Array.isArray(a.content))
         return [];

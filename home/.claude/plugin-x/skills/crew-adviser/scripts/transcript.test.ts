@@ -85,8 +85,9 @@ describe('transcriptDelta', () => {
                 ),
             );
             expect(row.join('')).toContain(`${head} dima wrote ${count}`);
-            expect(transcriptDelta(row, 0).dimaText).toContain(
-                'do yourself now',
+            // the last line is one x-mod-stash sent into the turn as his (FRM-764)
+            expect(transcriptDelta(row, 0).dimaText).toMatch(
+                /do yourself now[\s\S]*## dima.*\nship the kiwi page$/,
             );
         },
     );

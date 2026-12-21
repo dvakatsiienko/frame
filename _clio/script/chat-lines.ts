@@ -47,14 +47,20 @@ function blocksText(content: string | Block[]): string {
     return content.map((block) => block.text ?? '').join('\n');
 }
 
+// his own queued line, or one he wrote in herdr that x-mod-stash sent into the turn as his (FRM-764)
+const isHis = (origin?: Origin) =>
+    origin?.kind === 'human' ||
+    (origin?.kind === 'plugin' &&
+        origin.name === 'x-mod-stash' &&
+        origin.asUser === true);
+
 // the human's own words: a typed turn, or a line typed while a turn ran (a queued command)
-function typedOf(entry: Entry): string {
+export function typedOf(entry: Entry): string {
     const queued = entry.attachment;
     const raw =
         entry.type === 'user' && entry.origin?.kind === 'human'
             ? textOf(entry)
-            : queued?.type === 'queued_command' &&
-                queued.origin?.kind === 'human'
+            : queued?.type === 'queued_command' && isHis(queued.origin)
               ? blocksText(queued.prompt ?? '')
               : '';
     const args = raw.match(/<command-args>([\s\S]*?)<\/command-args>/);
@@ -130,15 +136,21 @@ interface Block {
     type: string;
 }
 
+interface Origin {
+    asUser?: boolean;
+    kind?: string;
+    name?: string;
+}
+
 interface Entry {
     attachment?: {
         content?: string | string[];
-        origin?: { kind?: string };
+        origin?: Origin;
         prompt?: string | Block[];
         type?: string;
     };
     message?: { content?: string | Block[] };
-    origin?: { kind?: string };
+    origin?: Origin;
     timestamp?: string;
     type: string;
 }

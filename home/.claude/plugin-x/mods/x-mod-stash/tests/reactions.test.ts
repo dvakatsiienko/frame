@@ -8,6 +8,8 @@ import {
     JOINED_TRANSCRIPT,
     QUEUED,
     REPLY,
+    SENT,
+    SENT_TRANSCRIPT,
 } from './fixtures/his-transcript.ts';
 import { reactionJoinRow as golden } from './fixtures/reaction-join-row.ts';
 import { reactionSettings } from './fixtures/reaction-settings-row.ts';
@@ -491,6 +493,24 @@ for (const [said, firstWords, landed] of [
         await react$($, { emoji: '✅', firstWords });
         expect(record(s)).toEqual([`${landed} ✅`]);
     });
+
+// FRM-764: a waiting herdr message this mod sent into the turn as his is his; his note and another mod's prompt are not
+test('his latest is the herdr message the stash sent as his', async ($, on) => {
+    const s = await thread($, on);
+    s.files.set(TRANSCRIPT, HIS_TRANSCRIPT + SENT_TRANSCRIPT);
+    await react$($, { emoji: '✅' });
+    const denied = [
+        await react$($, { emoji: '👍', firstWords: 'dima on' }),
+        await react$($, { emoji: '👍', firstWords: 'a word of' }),
+    ].map((r) => r.deny);
+    expect([record(s), denied]).toEqual([
+        [`${SENT} ✅`],
+        [
+            'no message of his opens «dima on»',
+            'no message of his opens «a word of»',
+        ],
+    ]);
+});
 
 // dima, 3 Dec 18:47: a reaction lands on a message he typed, never on his note on words he selected
 test('his latest skips his annotation and lands on the message he typed', async ($, on) => {

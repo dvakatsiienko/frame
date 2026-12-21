@@ -183,11 +183,22 @@ export function dropJoin(file, id) {
 const JOINED_HEAD =
     /^(?:🍕|💨) dima wrote (?:this|these \d+, in order,) in herdr while you worked; it joins this turn as his own words:\n/;
 
+// a waiting message the stash handed into the turn as his own prompt (FRM-764); any other plugin's prompt is not his
+const HIS_SENDER = 'x-mod-stash';
+
 /**
  * the joins a transcript record carries, in order: the chat draws each as his own message
  * @param {any} entry @returns {string[]}
  */
 export function joinedTexts(entry) {
+    const sent = entry?.type === 'attachment' ? entry.attachment : null;
+    if (sent?.type === 'queued_command')
+        return sent.origin?.name === HIS_SENDER &&
+            sent.origin.asUser === true &&
+            typeof sent.prompt === 'string' &&
+            sent.prompt
+            ? [sent.prompt]
+            : [];
     if (
         entry?.type !== 'attachment' ||
         entry.attachment?.type !== 'hook_additional_context'

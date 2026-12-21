@@ -153,7 +153,7 @@ export const register: Register = (on) => {
     on('session.append', { door: 'delivery' }, async ($, e, next) => {
         const r = await next(e);
         if (!e.agentId) {
-            await noteDelivery($, e.origin.kind).catch(() => undefined);
+            await noteDelivery($, e.origin).catch(() => undefined);
             await landTyped($, e, 'delivery');
         }
         return r;

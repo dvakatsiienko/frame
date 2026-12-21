@@ -219,6 +219,35 @@ test('his typed prompt is one row, named typed, its keys the closed list, with a
     ]).toEqual([KEYS, 'typed', 42, PID, 0, 't1']);
 });
 
+// FRM-764: it entered no slot of its own, so its delivery takes nobody else's
+test('a herdr message the stash sent as his leaves the ping queued beside it its own turn', async ($, on) => {
+    const w = world(on);
+    await start($);
+    await type($, 'go');
+    await begin($, 't1');
+    await ping($, 'later', 't1');
+    await $.session.append({
+        door: 'delivery',
+        message: {
+            content: [{ text: 'and this', type: 'text' }],
+            role: 'user',
+            type: 'user',
+        },
+        origin: { asUser: true, kind: 'plugin', name: 'x-mod-stash' },
+        uuid: 'u-sent',
+    } as never);
+    await end($, 't1');
+    await w.clock.advance(1_000);
+    await begin($, 't2');
+    await end($, 't2');
+    const [first, second] = w.rows();
+    expect([first?.typedJoined, first?.pingsJoined, second?.starter]).toEqual([
+        0,
+        0,
+        'member',
+    ]);
+});
+
 test("a prompt and a ping delivered into the running turn count once on it, never on the next, and a task's notice is neither", async ($, on) => {
     const w = world(on);
     await start($);

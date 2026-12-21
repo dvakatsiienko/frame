@@ -410,8 +410,31 @@ const taken = (
     });
     return `{"parentUuid":"p-${serial}",${rest.slice(1)}`;
 };
+// a waiting message the stash sent as his own, as Claude Code writes it (21 Dec, cc 2.1.353): its enqueue record holds no words
+const sentByStash = (prompt: string) => [
+    queueOp('enqueue'),
+    taken(prompt, 'plugin').replace(
+        '"origin":{"kind":"plugin"}',
+        '"origin":{"kind":"plugin","name":"x-mod-stash","asUser":true}',
+    ),
+    queueOp('remove', prompt),
+];
 const waiting = (model: ReturnType<typeof createRowModel>) =>
     model.rows.filter((row) => row.isWaiting).map((row) => row.text);
+
+describe('a message the stash sent as his (FRM-764)', () => {
+    test('is his bubble once, marked as a join', () => {
+        const model = createRowModel();
+        model.add([mine('start'), reply('working on it')]);
+        model.add(sentByStash('also the docs'));
+        expect(shown(model)).toEqual([
+            'mine: start',
+            'reply: working on it',
+            'mine: also the docs',
+        ]);
+        expect(model.rows.at(-1)?.isJoin).toBe(true);
+    });
+});
 
 describe('a message sent while the thread works waits at the list’s end', () => {
     test('it shows as his row, waiting, from the moment Claude Code queues it', () => {

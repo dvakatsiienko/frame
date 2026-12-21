@@ -75,6 +75,26 @@ describe('his items wait for his prompt', () => {
         expect(said(out)).toContain('his items wait');
     });
 
+    test.each([
+        ['x-mod-stash', false],
+        ['x-other', true],
+    ])(
+        'a peer-woken turn a line %s sent as his joined is hinted: %s',
+        (name, isHinted) => {
+            const home = fixtureHome();
+            const sent = {
+                attachment: {
+                    origin: { asUser: true, kind: 'plugin', name },
+                    prompt: 'and ship the kiwi page',
+                    type: 'queued_command',
+                },
+                type: 'attachment',
+            };
+            const out = stop(home, stopOn(home, [peerRow, sent, orbitAdd]));
+            expect((said(out) ?? '').includes('his items wait')).toBe(isHinted);
+        },
+    );
+
     test('a peer-woken turn without an add is not hinted for an earlier turn', () => {
         const home = fixtureHome();
         const earlier = {

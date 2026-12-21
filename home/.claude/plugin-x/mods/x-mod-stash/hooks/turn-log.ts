@@ -7,6 +7,7 @@ import type {
     TurnTick,
     TurnWindBy,
 } from '../types/stash.d.ts';
+import { isSentAsHis } from './his-messages.ts';
 import { currentId, homeDir, procNow } from './session-identity.ts';
 
 // 📊 the turn log (FRM-639): one row per main-loop turn, written whole once at its end, the only code that counts a
@@ -171,7 +172,10 @@ export async function startRow(
 }
 
 // a prompt or ping queued under the running turn and delivered into it
-export async function noteDelivery($: EngineInterface, origin: string) {
+export async function noteDelivery($: EngineInterface, from: { kind: string }) {
+    // a waiting message this mod sent as his own is a join, counted at the turn's end, and never took a slot
+    if (isSentAsHis(from)) return;
+    const origin = from.kind;
     const at = pending.findIndex((s) => s.isQueued);
     if (at !== -1) pending.splice(at, 1);
     if (!open) return;

@@ -11,6 +11,35 @@ export const REPLY = 'a1a1a1a1-3333-4333-8333-333333333333';
 // is not his
 export const JOINED = 'j1j1j1j1-9999-4999-8999-999999999999';
 export const QUEUED = 'q1q1q1q1-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+// a waiting herdr message this mod sent into the turn as his (FRM-764, a real row of 21 Dec, its words made up)
+export const SENT = 's1s1s1s1-dddd-4ddd-8ddd-dddddddddddd';
+const sent = (prompt: string, name: string, uuid: string) =>
+    line({
+        attachment: {
+            commandMode: 'prompt',
+            delivery_id: '849b1647-04fc-4c10-acf0-5e328f845715',
+            origin: { asUser: true, kind: 'plugin', name },
+            prompt,
+            sentAs: 'system',
+            source_uuid: '6b99a419-a856-40a1-9961-f7598ee09525',
+            type: 'queued_command',
+        },
+        type: 'attachment',
+        uuid,
+    });
+export const SENT_TRANSCRIPT = [
+    sent('then ship the kiwi page', 'x-mod-stash', SENT),
+    sent(
+        'dima on "the kiwi page": why green?',
+        'x-mod-stash',
+        's2s2s2s2-dddd-4ddd-8ddd-dddddddddddd',
+    ),
+    sent(
+        'a word of another mod',
+        'x-other',
+        's3s3s3s3-dddd-4ddd-8ddd-dddddddddddd',
+    ),
+].join('');
 export const JOINED_TRANSCRIPT = [
     line({
         attachment: {

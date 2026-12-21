@@ -220,6 +220,40 @@ describe('a join the thread took shows in the chat as his own message, read off 
             ),
         ).toEqual(['say alpha', grade]);
     });
+    // the row's shape copied from a probe thread's transcript, 21 Dec, cc 2.1.353 (FRM-764)
+    const sent = (origin: object, prompt = 'say alpha') => ({
+        attachment: {
+            commandMode: 'prompt',
+            delivery_id: '849b1647-04fc-4c10-acf0-5e328f845715',
+            origin,
+            prompt,
+            sentAs: 'system',
+            source_uuid: '6b99a419-a856-40a1-9961-f7598ee09525',
+            type: 'queued_command',
+        },
+        type: 'attachment',
+    });
+    test.each([
+        [
+            'the stash sent as his',
+            { asUser: true, kind: 'plugin', name: 'x-mod-stash' },
+            ['say alpha'],
+        ],
+        [
+            'the stash sent as its own',
+            { kind: 'plugin', name: 'x-mod-stash' },
+            [],
+        ],
+        [
+            'another plugin sent as his',
+            { asUser: true, kind: 'plugin', name: 'x-other' },
+            [],
+        ],
+        ['he queued himself', { kind: 'human' }, []],
+        ['a peer sent', { kind: 'peer', name: 'x-mod-stash' }, []],
+    ])('a message %s', (_who, origin, said) => {
+        expect(joinedTexts(sent(origin))).toEqual(said);
+    });
     test('any other context line or record is none', () => {
         expect(joinedTexts(entry(['orbit holds no open ask']))).toEqual([]);
         expect(joinedTexts({ type: 'user' })).toEqual([]);
