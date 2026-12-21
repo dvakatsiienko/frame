@@ -143,5 +143,5 @@ for real work. No style-only chore commits.
 
 _Bytes-flavoured; apply where the stack matches._
 
-- **cva** — variants under `/* Styles */`.
+- **cva** — variants below the component.
 - **Forms** — react-hook-form + zod, resolver in its own `resolver.ts` beside the form.
