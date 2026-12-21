@@ -107,7 +107,7 @@ test('a session the registry does not name 🦉 clio is refused', async ($, on) 
     const w = world(on, { name: '☕️ 🔧 codie' });
     await start($);
     expect([(await create($)).deny, w.files[FILE]]).toEqual([
-        'orbit glide: only 🦉 clio writes the lanes; every board shows them',
+        'orbit glide: only 🦉 clio, 🪼 tilde and a wing write the lanes; every board shows them',
         undefined,
     ]);
 });
@@ -232,7 +232,7 @@ test('a session named 🦉clio with no record writes nothing', async ($, on) => 
     await start($);
     expect(
         await denied($, { act: 'create', items: ITEMS, title: 'mods x' }),
-    ).toContain('writes the lanes');
+    ).toContain('write the lanes');
 });
 
 /* a wing writes the card of a lane it runs */
@@ -330,7 +330,7 @@ for (const name of [
         await start($);
         expect(
             await denied($, { act: 'create', items: ITEMS, title: 'mods x' }),
-        ).toContain('writes the lanes');
+        ).toContain('write the lanes');
     });
 
 test('a wing retitled with other spacing still writes its card', async ($, on) => {
@@ -368,7 +368,7 @@ test('a session whose name only ends in clio is not the lane owner', async ($, o
     await start($);
     expect(
         await denied($, { act: 'create', items: ITEMS, title: 'mods x' }),
-    ).toContain('only 🦉 clio writes the lanes');
+    ).toContain('write the lanes');
 });
 
 test('a finished lane holds its topic until it is ended', async ($, on) => {

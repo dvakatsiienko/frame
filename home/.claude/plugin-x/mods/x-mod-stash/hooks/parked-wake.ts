@@ -594,10 +594,11 @@ export async function wakeForParkedLanes($: EngineInterface, view: ViewDoors) {
     // a lane skipped for a busy turn leaves its holds unread, so the shelf keeps the last whole read
     let isWhole = true;
     for (const lane of lanes) {
-        // a dead wing's lane falls to main; a runner is the wing's display, drawn from its record
+        // a dead wing's lane falls to main; a card tilde made is main's too, and tilde wakes for it beside
         const isRunnerLive = threads.some(
             (t) =>
                 t.pid !== undefined &&
+                t.role === WING_ROLE &&
                 bare(runnerOf(t)) === bare(lane.runner ?? ''),
         );
         // tilde wakes for a lane whose members it summoned, beside the clio whose card it is (FRM-368:W506)

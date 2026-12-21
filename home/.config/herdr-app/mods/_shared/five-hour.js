@@ -5,7 +5,7 @@ const FIVE_HOUR_MS = 5 * 3600 * 1000;
 // the shared key x-herdr-status's usage popup sets as it closes, for the ⛽ pill that opens it (x-herdr-fleet-stats)
 export const USAGE_CLOSED_AT = 'status.usage-closed-at';
 
-/** @typedef {{ pct: number, pace: number | null, gap: number | null, resetsIn: number | null }} FiveHour `pace`: the share of the window gone, where ⛽'s jellyfish rides */
+/** @typedef {{ pct: number, pace: number | null, gap: number | null, idle: number | null, resetsIn: number | null }} FiveHour `pace`: the share of the window gone, where ⛽'s jellyfish rides; `idle`: the whole minutes with nobody working that bring the window back to the pace, 0 at or under it */
 
 /**
  * the pace is the share of the window gone (x-mod-stash's `paceOf`), the gap how far used runs ahead of it; a window
@@ -18,18 +18,18 @@ export function fiveHourOf(file, now) {
     const resetsAt =
         typeof w.resets_at === 'number' ? w.resets_at * 1000 : null;
     if (resetsAt !== null && resetsAt <= now)
-        return { gap: null, pace: null, pct: 0, resetsIn: null };
-    const pace =
+        return { gap: null, idle: null, pace: null, pct: 0, resetsIn: null };
+    const gone =
         resetsAt === null
             ? null
-            : Math.round(
-                  Math.min(
-                      100,
-                      Math.max(0, (1 - (resetsAt - now) / FIVE_HOUR_MS) * 100),
-                  ),
+            : Math.min(
+                  100,
+                  Math.max(0, (1 - (resetsAt - now) / FIVE_HOUR_MS) * 100),
               );
+    const pace = gone === null ? null : Math.round(gone);
     return {
         gap: pace === null ? null : Math.round(w.used_percentage - pace),
+        idle: gone === null ? null : idleMinutes(w.used_percentage - gone),
         pace,
         pct: w.used_percentage,
         // whole minutes, the unit ⏳ shows: a raw ms count changes every tick and redraws each one
@@ -38,6 +38,19 @@ export function fiveHourOf(file, now) {
                 ? null
                 : Math.ceil((resetsAt - now) / 60_000) * 60_000,
     };
+}
+
+/** a pause spends nothing while the window goes on, so a share over the pace takes that share of the 5 h @param {number} over never rounded */
+const idleMinutes = (over) =>
+    Math.max(0, Math.round((over / 100) * (FIVE_HOUR_MS / 60_000)));
+
+/** how long a pause brings the pace back, for ⛽'s hover (FRM-767:W2) @param {FiveHour | null} five */
+export function idleWords(five) {
+    const m = five?.idle ?? null;
+    if (m === null) return null;
+    if (m === 0) return 'on pace';
+    const long = m % 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m / 60}h`;
+    return `${m < 60 ? `${m} min` : long} idle → on pace`;
 }
 
 /**

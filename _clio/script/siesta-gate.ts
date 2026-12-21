@@ -489,8 +489,12 @@ function deliveredTicks(home: string, sessionId?: string) {
     return (asks?.items ?? []).filter((a) => a.isLocked).map((a) => a.id);
 }
 
+// his own press alone: a 💨 the Mac's idle clock turned on is a kitchen trip, never a siesta to close (FRM-767)
 function isAfk(home: string) {
-    return (stashStore(home)?.afk as { on?: boolean } | undefined)?.on === true;
+    const afk = stashStore(home)?.afk as
+        | { by?: string; on?: boolean }
+        | undefined;
+    return afk?.on === true && afk.by === 'hand';
 }
 
 // no store file reads empty; one that does not parse is unknown, so a caller keeps what it knew

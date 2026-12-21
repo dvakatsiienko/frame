@@ -91,21 +91,32 @@ describe('the side screen a probe opens on', () => {
 });
 
 describe('the AFK line a press prints (FRM-747)', () => {
-    it('reads his yes from fleet.json when AFK is on, with no ask', () => {
-        expect(afkLine(JSON.stringify({ afk: { at: 1, on: true } }))).toMatch(
-            /^AFK on: .*his yes, no ask/,
-        );
+    it('reads his yes from fleet.json when AFK is on by his press, with no ask', () => {
+        expect(
+            afkLine(JSON.stringify({ afk: { at: 1, by: 'hand', on: true } })),
+        ).toMatch(/^AFK on: .*his yes, no ask/);
+    });
+    it('reads no yes when the clock turned AFK on, or nobody is named', () => {
+        for (const by of ['clock', undefined, null])
+            expect(
+                afkLine(JSON.stringify({ afk: { at: 1, by, on: true } })),
+            ).toBe(
+                'AFK on, but not by his press: no yes of his, this click waits for his hands still 30 s',
+            );
     });
     it('a press reads the file fresh: on, then off once he is back, then a missing file', () => {
         const file = join(
             mkdtempSync(join(tmpdir(), 'probe-afk-')),
             'fleet.json',
         );
-        writeFileSync(file, JSON.stringify({ afk: { at: 1, on: true } }));
+        writeFileSync(
+            file,
+            JSON.stringify({ afk: { at: 1, by: 'hand', on: true } }),
+        );
         const away = readAfkLine(file);
         writeFileSync(file, JSON.stringify({ afk: { at: 2, on: false } }));
         expect([away, readAfkLine(file), readAfkLine(`${file}.gone`)]).toEqual([
-            expect.stringMatching(/^AFK on: /),
+            expect.stringMatching(/^AFK on: .*his yes/),
             'AFK off: this click waits for his hands still 30 s',
             'AFK off: this click waits for his hands still 30 s',
         ]);

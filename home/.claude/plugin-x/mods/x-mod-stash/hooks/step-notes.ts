@@ -10,14 +10,15 @@ import { joinStep, turnAlive, whileCalling } from './joins-send.ts';
 import {
     AFK_OFF,
     type ViewDoors,
+    afkInEffect,
     afkOffByTyping,
-    afkSince,
     backNote,
     paceStep,
     shiftBackNote,
     steerTypedAt,
 } from './keep-warm.ts';
 import { takeLaneMoves } from './lanes-follow.ts';
+import { laneSeat } from './lanes-owner.ts';
 import { ORBIT_TOOL, isFresh, planText } from './orbit.ts';
 import { takeMarks, takePlanMark } from './orbit-presses.ts';
 import { absorbMarks, currentOrbit, unreadAs } from './orbit-store.ts';
@@ -209,9 +210,13 @@ export async function onToolCall(
     // afk in effect, its grace passed: a press inside a turn reaches it once the grace ends
     let back: string | undefined;
     if (turn.turnAfk !== undefined) {
-        const isAfk = (await afkSince($).catch(() => undefined)) !== undefined;
-        if (turn.turnAfk !== isAfk) {
-            setTurnAfk(isAfk);
+        const inEffect = await afkInEffect($).catch(() => undefined);
+        // a 💨 that changed hands is told too: the clock's own is no yes to a real-pointer click
+        if (
+            turn.turnAfk !== (inEffect !== undefined) ||
+            turn.afkBy !== inEffect?.by
+        ) {
+            setTurnAfk(inEffect);
             if (isOn('stash.afk')) {
                 const away = await awayNote($);
                 back = away ? undefined : await backNote($);
@@ -228,8 +233,8 @@ export async function onToolCall(
     if (boot) notes.push(boot);
     notes.push(...(await hearMarks($, isOn)));
     const isPing = await isPingTurn($);
-    // a lane steer dima took while clio's turn runs joins it here too, as an orbit mark does
-    if (!isPing && isOn('stash.glide') && (await isLaneOwner($))) {
+    // a lane steer dima took while its coordinator's turn runs joins it here too, as an orbit mark does
+    if (!isPing && isOn('stash.glide') && (await laneSeat($))) {
         notes.push(...(await takeLaneMoves($)));
         notes.push(...(await takeLaneSteers($)).lines);
     }

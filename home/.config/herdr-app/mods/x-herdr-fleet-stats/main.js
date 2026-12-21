@@ -6,11 +6,19 @@ import { h_flex } from 'gpui-base';
 import { View, div } from 'gpui-kit';
 import { appHome, exec, home, layout, theme, watchFolder, window } from 'herdr';
 
+import { PRESS_DIR, clockPressLine } from './band-press.js';
 import { isBlockShown } from './deck-commands.js';
-import { fiveHourOf, fivePace } from './five-hour.js';
+import { fiveHourOf, fivePace, idleWords } from './five-hour.js';
 import { bandParts, skipWords, statsOf } from './fleet-stats.js';
+import {
+    TOUCH_READ,
+    clockRows,
+    createIdleClock,
+    touchedAtOf,
+} from './idle-clock.js';
+import { appendPress } from './press-write.js';
 import { createStatsRunner } from './runner.js';
-import { USAGE, json, onShelfWrite } from './shelf.js';
+import { STATES, USAGE, json, onShelfWrite } from './shelf.js';
 import { SIZE, sans } from './ui-type.js';
 import { createUsagePopup } from './usage-popup.js';
 
@@ -39,6 +47,7 @@ const fiveTip = (five, pace) =>
               five.gap === null
                   ? null
                   : `${pace.isOver ? '🪫' : '🔋'} ${Math.abs(five.gap)}% ${pace.isOver ? 'over' : 'under'} the pace of 20% an hour`,
+              idleWords(five),
               pace.reset ? `⏳ resets in ${pace.reset}` : null,
           ]
               .filter(Boolean)
@@ -163,6 +172,22 @@ export default class FleetStats extends View {
                 cx.notify();
             }),
         );
+        // his own herdr alone runs AFK's clock: a probe window would press his real 💨
+        if (appHome() === `${home()}/.config/herdr-app`)
+            createIdleClock({
+                afk: async () => (await json(`${STATES}/fleet.json`))?.afk,
+                after: (ms, run) => cx.timer.after(ms, run),
+                log: (reason) => console.error(`${MOD}: ${reason}`),
+                now: Date.now,
+                press: (on, at) =>
+                    appendPress(
+                        `${home()}/${PRESS_DIR}`,
+                        clockPressLine(on, at),
+                    ),
+                rows: async () => clockRows(await json(SETTINGS())),
+                touchedAt: async () =>
+                    touchedAtOf(await exec('/bin/sh', TOUCH_READ)),
+            }).start();
         // the pace and ⏳ move by the minute with no write
         cx.timer.every(POLL_MS, (cx) => {
             live = cx;

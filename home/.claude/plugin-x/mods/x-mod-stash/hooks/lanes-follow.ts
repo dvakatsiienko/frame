@@ -5,6 +5,12 @@ import type { EngineInterface } from 'claude-code';
 
 import type { StashLane } from '../types/stash.d.ts';
 import { laneCall } from './lanes.ts';
+import {
+    laneSeat,
+    lanesRun,
+    newestCodie,
+    ownerByCodie,
+} from './lanes-owner.ts';
 import { PLAN_RETRY_MS, laneShown, readPlanSteps } from './lanes-reads.ts';
 import {
     type LaneChange,
@@ -23,13 +29,8 @@ import {
 import { currentOrbit } from './orbit-store.ts';
 import { type Registered, laneMember, registry } from './roster.ts';
 import {
-    MAIN_ROLE,
     type ThreadRecord,
-    WING_ROLE,
     homeDir,
-    isLaneOwner,
-    runnerOf,
-    selfRecord,
     successorOf,
     threadRecords,
 } from './session-identity.ts';
@@ -39,10 +40,9 @@ import { bare, expandHome } from './util.ts';
 type LaneStep = { at: number; step: number };
 
 // a linked codie's plan step moves its lane forward: a step ahead of the pointer and newer than the lane's last move,
-// never the finish, which stays clio's act; her own step back holds until codie names a step again (todo 6)
+// never the finish, which stays its owner's act; the owner's step back holds until codie names a step again (todo 6)
 export async function followCodies($: EngineInterface) {
-    if (!(await isLaneOwner($)) || !(await partsShown($))('stash.glide'))
-        return;
+    if (!(await laneSeat($)) || !(await partsShown($))('stash.glide')) return;
     const now = await $.clock.now();
     const turns = (await currentOrbit($)).turns;
     // clio asks at every step: a read with no move costs no lock
@@ -61,6 +61,7 @@ async function codieMoves(
 ): Promise<LaneChange> {
     const moves: string[] = [];
     const next: StashLane[] = [];
+    const seat = await laneSeat($);
     for (const lane of lanes) {
         const codie = lane.members.codie;
         const m =
@@ -73,7 +74,8 @@ async function codieMoves(
             !m ||
             m.at <= (lane.history.at(-1)?.at ?? 0) ||
             m.step <= lane.current ||
-            m.step >= lane.items.length
+            m.step >= lane.items.length ||
+            !(await seat?.runs(lane))
         ) {
             next.push(lane);
             continue;
@@ -102,19 +104,17 @@ async function codieMoves(
     return { lanes: next, moves };
 }
 
-// the live hand card linked to a codie dispatched into the lane, its runner's own, the newest of two: it is the lane's
+// the live hand card linked to a codie dispatched into the lane, whoever opened it, the newest of two: it is the lane's
 // card, so the dispatch opens no second one beside it, a resummoned codie's included (FRM-527:W139)
 async function handCardOf(
     $: EngineInterface,
     lanes: StashLane[],
     codies: string[],
-    runner: string,
     live: Registered[],
 ) {
     let hand: StashLane | undefined;
     for (const l of lanes) {
         if (l.endedAt || l.plan) continue;
-        if (bare(l.runner ?? '') !== bare(runner)) continue;
         // a link made before its registry row counts by the id, an old card holding a name alone by its row
         const { linkedSid, row } = await laneMember($, live, l, 'codie');
         if ([linkedSid, row?.base.sid].some((id) => id && codies.includes(id)))
@@ -123,46 +123,74 @@ async function handCardOf(
     return hand;
 }
 
+// a card names who runs its lane now: x drops a stopped codie's record, and the name is what then says whose card it is
+async function runnerKept(
+    $: EngineInterface,
+    card: StashLane | undefined,
+    side: string | undefined,
+) {
+    if (!card || card.runner === side) return;
+    await changeLanes($, (now) => ({
+        lanes: now.map((l) => {
+            if (l.id !== card.id || l.endedAt) return l;
+            const { runner: _was, ...rest } = l;
+            return side ? { ...rest, runner: side } : rest;
+        }),
+    }));
+}
+
+// a card op the follower makes; a refused one is said at the poll's end, never lost
+async function followerCall(
+    $: EngineInterface,
+    refused: string[],
+    input: Parameters<typeof laneCall>[1],
+) {
+    const made = await laneCall($, input);
+    if (!('deny' in made)) return true;
+    refused.push(made.deny);
+    return false;
+}
+
 // a dispatch opens its lane's card (FRM-602): x's record of a live codie names the lane, whose plan file holds the steps,
-// and the clio that dispatched it, whose session opens the card; a record with no dispatching clio (a summon's) opens
-// none. a lane whose card ended after its newest dispatch opens none again, and the newest live codie dispatched into a
+// and its coordinator, whose session opens the card; a record nobody dispatched (a summon's) opens none. a lane whose card ended after its newest dispatch opens none again, and the newest live codie dispatched into a
 // lane holds its link
 export async function openDispatchedLanes($: EngineInterface) {
-    const self = await selfRecord($);
-    const label =
-        self?.role === MAIN_ROLE
-            ? 'clio-main'
-            : self?.role === WING_ROLE && self.wing
-              ? `clio-wing-${self.wing}`
-              : undefined;
-    if (!label || !(await partsShown($))('stash.glide')) return;
-    const runner = self?.role === WING_ROLE ? runnerOf(self) : '';
-    const dispatched = (await threadRecords($)).filter(
+    const seat = await laneSeat($);
+    if (!seat || !(await partsShown($))('stash.glide')) return;
+    const records = await threadRecords($);
+    const live = (await registry($)).filter((r) => r.isAlive);
+    const dispatched = records.filter(
         (t): t is ThreadRecord & { lane: string } =>
             t.role === 'codie' &&
             /^[\w.-]+$/.test(t.lane ?? '') &&
-            t.dispatchedBy === label,
+            Boolean(t.dispatchedBy),
     );
     if (!dispatched.length) return;
     const home = (await homeDir($).catch(() => undefined)) ?? '';
-    const live = (await registry($)).filter((r) => r.isAlive);
-    const newest = new Map<
-        string,
-        { codie: ThreadRecord & { lane: string }; member: Registered }
-    >();
+    const refused: string[] = [];
+    const fleet = { records, rows: live };
     for (const codie of dispatched) {
         const member = live.find((r) => r.base.sid === codie.sessionId);
-        const was = newest.get(codie.lane);
-        if (member && (!was || (codie.at ?? 0) > (was.codie.at ?? 0)))
-            newest.set(codie.lane, { codie, member });
-    }
-    for (const { codie, member } of newest.values()) {
+        if (
+            !member ||
+            newestCodie(codie.lane, fleet) !== codie ||
+            ownerByCodie(codie, fleet) !== seat.label
+        )
+            continue;
         const plan = `~/.local/state/x/lanes/${codie.lane}/lane-plan.md`;
         const path = expandHome(plan, home);
         const lanes = await laneStore($);
         if (!lanes) return;
         const onPlan = lanes.filter((l) => expandHome(l.plan, home) === path);
         const open = onPlan.find((l) => !l.endedAt);
+        const codies = dispatched
+            .filter((t) => t.lane === codie.lane)
+            .map((t) => t.sessionId);
+        await runnerKept(
+            $,
+            open ?? (await handCardOf($, lanes, codies, live)),
+            seat.side,
+        );
         const shown = await laneShown($, codie);
         // a card that took this dispatch's plan keeps the title she gave it, a reload's fresh read included
         const isTaken = open?.history.some(
@@ -175,7 +203,7 @@ export async function openDispatchedLanes($: EngineInterface) {
             shown.title &&
             open.title !== shown.title
         )
-            await laneCall($, {
+            await followerCall($, refused, {
                 act: 'edit',
                 id: open.id,
                 title: shown.title,
@@ -187,7 +215,7 @@ export async function openDispatchedLanes($: EngineInterface) {
             open.linkedIds?.['sixth-sense'] !== sixth &&
             live.some((r) => r.base.sid === sixth)
         )
-            await laneCall($, {
+            await followerCall($, refused, {
                 act: 'link',
                 id: open.id,
                 role: 'sixth-sense',
@@ -202,12 +230,12 @@ export async function openDispatchedLanes($: EngineInterface) {
         if (
             open &&
             isOlders &&
-            (await handCardOf($, lanes, [codie.sessionId], runner, live))
+            (await handCardOf($, lanes, [codie.sessionId], live))
         )
-            await laneCall($, { act: 'end', id: open.id });
+            await followerCall($, refused, { act: 'end', id: open.id });
         else if (open) {
             if (bare(open.members.codie ?? '') !== bare(member.base.name))
-                await laneCall($, {
+                await followerCall($, refused, {
                     act: 'link',
                     id: open.id,
                     role: 'codie',
@@ -225,14 +253,7 @@ export async function openDispatchedLanes($: EngineInterface) {
         // read again: a move of hers may have landed while x answered
         const fresh = await laneStore($);
         if (!fresh) return;
-        const codies = dispatched.filter((t) => t.lane === codie.lane);
-        const hand = await handCardOf(
-            $,
-            fresh,
-            codies.map((t) => t.sessionId),
-            runner,
-            live,
-        );
+        const hand = await handCardOf($, fresh, codies, live);
         if (hand) {
             const at = await $.clock.now();
             // the plan create refuses (no step, one with no ticket) would freeze the card, so it stays by hand
@@ -283,27 +304,31 @@ export async function openDispatchedLanes($: EngineInterface) {
                 ?.replace(/\s+—\s+lane plan\s*$/, '')
                 .trim() ||
             codie.lane;
-        const made = await laneCall($, { act: 'create', plan, title });
-        if ('deny' in made) continue;
+        const input = { act: 'create', plan, title };
+        if (!(await followerCall($, refused, input))) continue;
         const card = (await readLanes($)).find(
             (l) => !l.endedAt && l.plan === plan,
         );
         if (card)
-            await laneCall($, {
+            await followerCall($, refused, {
                 act: 'link',
                 id: card.id,
                 role: 'codie',
                 session: codie.sessionId,
             });
     }
+    // the poll logs a step's error once, until it passes
+    if (refused.length) throw new Error(refused.join('; '));
 }
 
 // a linked card is its lane plan file: each poll its numbered lines are the steps; an unreadable file keeps the last state
 export async function followPlans($: EngineInterface) {
-    if (!(await isLaneOwner($)) || !(await partsShown($))('stash.glide'))
-        return;
-    const lanes = await readLanes($);
-    if (!lanes.some((l) => l.plan && !l.endedAt)) return;
+    if (!(await laneSeat($)) || !(await partsShown($))('stash.glide')) return;
+    const lanes = await lanesRun(
+        $,
+        (await readLanes($)).filter((l) => l.plan && !l.endedAt),
+    );
+    if (!lanes.length) return;
     const home = (await homeDir($).catch(() => undefined)) ?? '';
     const reads = new Map<string, PlanRead>();
     for (const lane of lanes)
@@ -322,7 +347,7 @@ export async function followPlans($: EngineInterface) {
     await changeLanes($, (fresh) => plansFollowed(fresh, reads, now, turns));
 }
 
-// clio's every step: a codie's step first, then the moves held for her turn
+// a lane owner's every step: a codie's step first, then the moves held for her turn
 export async function takeLaneMoves($: EngineInterface) {
     await followCodies($);
     return takeHeldLaneMoves($);

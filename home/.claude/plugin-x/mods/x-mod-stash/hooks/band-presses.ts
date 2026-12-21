@@ -5,10 +5,10 @@ import type { EngineInterface } from 'claude-code';
 
 import {
     AFK_KEY,
+    type PressedBy,
     type ViewDoors,
     WAKER_KEY,
     armHot,
-    endAfkByPress,
     setAfk,
     setHot,
     setWaker,
@@ -32,6 +32,8 @@ export type SwitchPress = {
     button: 'afk' | 'waker' | 'wind' | 'hot';
     on: boolean;
     at?: number;
+    // 💨 alone: who pressed it
+    by?: PressedBy;
     hours?: number | null;
 };
 export async function pressBandSwitch(
@@ -55,7 +57,7 @@ export async function pressBandSwitch(
     )
         return;
     if (p.button === 'waker') return void (await setWaker($, p.on, p.at));
-    return setAfk($, p.on, p.at);
+    return setAfk($, p.on, p.by, p.at);
 }
 // what a cc band press on a flip asks for, read from the store: another session may have flipped it since the last poll
 export async function flippedOn(
@@ -98,14 +100,9 @@ export async function takeBandPresses($: EngineInterface, view: ViewDoors) {
     const presses = bandPressLines(text, after, now).filter(
         (p) => !refused.includes(p.at),
     );
-    // his press from herdr is an event: the bookkeeping jobs tick at 4 s again
-    if (presses.length) await markActive($);
+    // his press from herdr is an event: the bookkeeping jobs tick at 4 s again; the clock's is none, he is away
+    if (presses.some((p) => p.by !== 'clock')) await markActive($);
     for (const p of presses) {
-        // judged by the typed rule, grace included: a letter inside the grace after his 💨 press keeps AFK on
-        if (p.button === 'afk-typed') {
-            await endAfkByPress($, p.at);
-            continue;
-        }
         const isOwn = p.button === 'wind' || p.button === 'hot';
         if (p.button === 'override' || (isOwn && p.sid !== sid)) continue;
         await pressBandSwitch($, sid, { ...p, button: p.button }, view);

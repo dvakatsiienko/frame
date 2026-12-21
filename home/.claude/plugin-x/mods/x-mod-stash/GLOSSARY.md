@@ -45,7 +45,7 @@ One piece of fleet work clio runs, its whole scope as 1–7 plain steps (any cou
 _Avoid_: project, run
 
 **Glide** 🛼:
-A lane's progress card on every board: its steps in order, done ones kept, the current marked, its members' asks beneath; kept in one shelf file, written only by 🦉 clio through orbit op `glide`, drawn until her siesta ends it; a card past seven steps draws the current one with its neighbours and says «4–8 of 11».
+A lane's progress card on every board: its steps in order, done ones kept, the current marked, its members' asks beneath; kept in one shelf file, written by the lane's coordinator (🦉 clio, 🪼 tilde or a wing) through orbit op `glide`, drawn until a siesta ends it; a card past seven steps draws the current one with its neighbours and says «4–8 of 11».
 _Avoid_: lane tracker, lane card
 
 **Plan step**:
@@ -170,7 +170,7 @@ A refresh asked of one session from a board's 🐦‍🔥 button: the session fi
 _Avoid_: wind defaults file
 
 **Second wind auto**:
-A session's 🍃 switch on the band: on, the session hears that its wind is coming and later the mod asks for the wind; on for every thread, the coordinator's too; 💨 afk or a shift turn a coordinator's pressed-off one on while they last.
+A session's 🍃 switch on the band: on, the session hears that its wind is coming and later the mod asks for the wind; on for every thread, the coordinator's too; his own 💨 afk or a shift turn a coordinator's pressed-off one on while they last.
 _Avoid_: refresh, graceful refresh, checkpoint request, molt
 
 **Emoji store**:

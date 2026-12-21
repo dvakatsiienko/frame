@@ -855,7 +855,7 @@ async function rcSession(
     return { ...s, store };
 }
 
-const afkOn = { afk: { at: NOW, on: true } };
+const afkOn = { afk: { at: NOW, by: 'hand', on: true } };
 
 test('with 💨 afk on, a remote-controlled session with 🔥 off gets its keep-hot ping', async ($, on) => {
     const s = await rcSession($, on, { store: { ...afkOn } });
@@ -865,9 +865,17 @@ test('with 💨 afk on, a remote-controlled session with 🔥 off gets its keep-
 
 test('💨 afk switched on while idle warms a remote-controlled session at its next poll', async ($, on) => {
     const s = await rcSession($, on);
-    s.store.afk = { at: NOW, on: true };
+    s.store.afk = { ...afkOn.afk };
     await s.clock.advance(50 * MIN + 5_000);
     expect(s.pings).toEqual([expect.stringContaining('keep-hot ping')]);
+});
+
+test('a 💨 the clock turned on warms no remote-controlled session', async ($, on) => {
+    const s = await rcSession($, on, {
+        store: { afk: { at: NOW, by: 'clock', on: true } },
+    });
+    await s.clock.advance(51 * MIN);
+    expect(s.pings).toEqual([]);
 });
 
 test('with 💨 afk on, a session no remote control holds is never pinged', async ($, on) => {

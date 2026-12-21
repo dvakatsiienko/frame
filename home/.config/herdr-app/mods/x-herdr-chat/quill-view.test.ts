@@ -117,7 +117,6 @@ function bell({
         waitingPaths: () => [],
     };
     const quill = createQuill({
-        afkTyped: () => {},
         column: () => 800,
         flash: noop,
         isReduced: () => isReduced,

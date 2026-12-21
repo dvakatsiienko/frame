@@ -44,6 +44,19 @@ export const HOT = 'hot:';
 export const hotOf = (key: unknown) =>
     key && (key as { off?: boolean }).off !== true ? (key as Hot) : undefined;
 type Hot = { hours?: number; since: number };
+// who pressed 💨: his hand, or the Mac's idle clock (FRM-767). a record without it counts him away and is no yes of his
+export type PressedBy = 'clock' | 'hand';
+// `awayBy`: on an off record, who had turned on the 💨 it ended
+export type Afk = {
+    at?: number;
+    awayBy?: PressedBy;
+    by?: PressedBy;
+    on?: boolean;
+    wakerBefore?: boolean;
+};
+async function readAfk($: EngineInterface) {
+    return (await $.store.get(AFK_KEY)) as Afk | undefined;
+}
 
 const CAP = { key: 'cap', plugin: 'x-mod-stash' } as const;
 // the last real turn's end, kept in `$.state` so a mod reload never re-arms a cooled thread
@@ -52,6 +65,7 @@ const HOT_REAL_END = { key: 'hotRealEnd', plugin: 'x-mod-stash' } as const;
 // the band's three switches as this process holds them: 💨 afk, ⏰ the waker, 🔥 keep-hot; read through `warm`
 const loaded = () => ({
     afk: false,
+    afkBy: undefined as PressedBy | undefined,
     // since: the turn end the next ping counts from; only dima's click turns it off, a 5h reset never does
     hot: undefined as Hot | undefined,
     // the armed 🔥 timer's token: a turn start, a newer ping or a quit takes it over, so an older timer never fires
@@ -67,8 +81,9 @@ const loaded = () => ({
 const state = loaded();
 export const warm: Readonly<typeof state> = state;
 // the module copy alone, no store write: a load's read, a press's flip before its write, and the flip's rollback
-export const holdAfk = (on: boolean) => {
+export const holdAfk = (on: boolean, by?: PressedBy) => {
     state.afk = on;
+    state.afkBy = by;
 };
 export const holdWaker = (on: boolean) => {
     state.isWaker = on;
@@ -121,63 +136,82 @@ export async function writeWaker($: EngineInterface, on: boolean, at?: number) {
 export async function setWaker($: EngineInterface, on: boolean, at?: number) {
     state.isWaker = on;
     await writeWaker($, on, at);
-    const away = (await $.store.get(AFK_KEY)) as
-        | { at?: number; on?: boolean; wakerBefore?: boolean }
-        | undefined;
+    const away = await readAfk($);
     if (away?.on) await $.store.set(AFK_KEY, { ...away, wakerBefore: on });
 }
 
 // 💨 set, never flipped: afk on turns ⏰ on, afk off puts back what ⏰ was before it; a press on ⏰ meanwhile still counts
-export async function setAfk($: EngineInterface, on: boolean, at?: number) {
-    const was = (await $.store.get(AFK_KEY)) as
-        | { at?: number; on?: boolean; wakerBefore?: boolean }
-        | undefined;
+export async function setAfk(
+    $: EngineInterface,
+    on: boolean,
+    by: PressedBy | undefined,
+    at?: number,
+) {
+    const was = await readAfk($);
+    if (by === 'clock' && !(await isClockPressDue($, on, was, at))) return was;
     const wakerWas = (await $.store.get(WAKER_KEY)) as
         | { on?: boolean }
         | undefined;
-    state.afk = on;
+    holdAfk(on, by);
     const stamp = at ?? (await $.clock.now());
     await $.store.set(AFK_KEY, {
         at: stamp,
+        by,
         on,
         ...(on
             ? { wakerBefore: was?.on ? was.wakerBefore : wakerWas?.on === true }
-            : {}),
+            : { awayBy: was?.on ? was.by : was?.awayBy }),
     });
     // afk on again: a «afk off» no typed turn took yet is stale
-    if (on) await $.store.delete(AFK_PRESS_OFF_KEY);
+    if (on) await $.store.delete(AFK_OFF_OWED_KEY);
     if (on || was?.wakerBefore !== undefined) {
         state.isWaker = on || was?.wakerBefore === true;
         await writeWaker($, state.isWaker, stamp);
     }
     return was;
 }
+// the clock turns on only a 💨 that is off, so it never takes his own press, and turns off only one in effect
+async function isClockPressDue(
+    $: EngineInterface,
+    on: boolean,
+    was: Afk | undefined,
+    at?: number,
+) {
+    if (!(await partsShown($))('stash.afk') || on === (was?.on === true))
+        return false;
+    if (on) return true;
+    const away = await awayOf($);
+    return !away || (at ?? (await $.clock.now())) >= away.from;
+}
 
 // 💨 takes effect only after a quiet grace (FRM-751:W4–W5): the press starts it, each line he types inside it starts it
 // again, so «i'm afk» sent right after the press never ends it; once in effect, his next typed line does
 // his last line inside the grace lives under its own key, so its write never rewrites the afk key a press from another
 // session may have just changed; one from an earlier press is older than the new press, and counts for nothing
+// a press by the clock has no grace: he was away for its whole wait
 const AFK_TYPED_KEY = 'afk-typed';
-// 💨 a herdr letter press turned off, outside any turn: the «afk off» his next typed turn says, in whichever thread
-const AFK_PRESS_OFF_KEY = 'afk-press-off';
+// the «afk off» a dropped turn took with it: his next typed turn says it, in whichever thread
+const AFK_OFF_OWED_KEY = 'afk-off-owed';
 async function awayOf($: EngineInterface) {
-    const away = (await $.store.get(AFK_KEY).catch(() => undefined)) as
-        | { at?: number; on?: boolean }
-        | undefined;
+    const away = await readAfk($).catch(() => undefined);
     if (!away?.on || typeof away.at !== 'number') return undefined;
+    if (away.by === 'clock')
+        return { by: away.by, from: away.at, last: away.at };
     const typed = await $.store.get(AFK_TYPED_KEY).catch(() => undefined);
     const last = typeof typed === 'number' ? Math.max(away.at, typed) : away.at;
     const graceMs = (await readNumber($, 'afk-grace')) * 1000;
-    return { from: last + graceMs, last };
+    return { by: away.by, from: last + graceMs, last };
 }
 // when 💨 takes or took effect, for herdr's light: null while it is off
 export async function afkFrom($: EngineInterface) {
     return (await awayOf($))?.from ?? null;
 }
-// since when 💨 is in effect, its grace passed; undefined while he is not away or the grace still runs
-export async function afkSince($: EngineInterface) {
+// 💨 in effect, its grace passed: since when, and who pressed it; undefined while he is not away or the grace still runs
+export async function afkInEffect($: EngineInterface) {
     const a = await awayOf($);
-    return a && (await $.clock.now()) >= a.from ? a.from : undefined;
+    return a && (await $.clock.now()) >= a.from
+        ? { by: a.by, since: a.from }
+        : undefined;
 }
 // a marked ask carrying his steer was typed by its press; a plain tick was not
 export const steerTypedAt = (
@@ -199,25 +233,25 @@ export async function afkOffByTyping(
     if (!typedAt) return undefined;
     if (await endAfkByTyping($, typedAt)) {
         // the turn already knows: its next step adds no «back from afk» line
-        setTurnAfk(false);
+        setTurnAfk(undefined);
         return {
             at: typedAt,
             line: `${afkOffLine(typedAt)}${await shiftParks($)}`,
         };
     }
-    const pressAt = await takePressOff($, typedAt);
-    return pressAt === undefined
+    const owedAt = await takeOffOwed($, typedAt);
+    return owedAt === undefined
         ? undefined
         : {
-              at: pressAt,
-              line: `${afkOffLine(pressAt)}${await shiftParks($)}`,
+              at: owedAt,
+              line: `${afkOffLine(owedAt)}${await shiftParks($)}`,
           };
 }
 export type AfkOff = NonNullable<Awaited<ReturnType<typeof afkOffByTyping>>>;
 // 💨 stays off, he did type; the line a dropped turn took waits for his next typed one, and a shift hears it sooner
 export async function afkOffGivenBack($: EngineInterface, off: AfkOff) {
     oweBack();
-    await $.store.set(AFK_PRESS_OFF_KEY, off.at);
+    await $.store.set(AFK_OFF_OWED_KEY, off.at);
 }
 const BACK_NOTE = 'dima is back from afk: orbit and pings reach him again';
 // a turn that knew him away learns he is back
@@ -230,8 +264,12 @@ export async function shiftBackNote($: EngineInterface) {
     if (await awayOf($)) return undefined;
     return (await shiftParks($)) ? await backNote($) : undefined;
 }
-// what a line saying he is back adds in a thread whose shift runs (FRM-755): the step it is in ends first, then it parks
+// what a line saying he is back adds in a thread whose shift runs (FRM-755): the step it is in ends first, then it parks.
+// a 💨 the clock had turned on never started the shift, so its end parks nothing; the turn's own memory holds his press
+// when the clock pressed again before this thread's next turn
 async function shiftParks($: EngineInterface) {
+    const afk = await readAfk($).catch(() => undefined);
+    if (afk?.awayBy !== 'hand' && turn.awayBy !== 'hand') return '';
     const sid = await currentId($);
     const key = (await $.store.get(PACE + sid).catch(() => undefined)) as
         | { since?: number }
@@ -243,25 +281,20 @@ async function shiftParks($: EngineInterface) {
 export const AFK_OFF = 'afk off: ';
 const afkOffLine = (at: number) =>
     `${AFK_OFF}dima typed at ${new Date(at).toTimeString().slice(0, 5)}`;
-// the note a herdr press left, taken once by the first turn he typed after it; every other session finds none
-async function takePressOff($: EngineInterface, typedAt: number) {
-    const pressAt = await $.store.get(AFK_PRESS_OFF_KEY).catch(() => undefined);
-    if (typeof pressAt !== 'number' || typedAt < pressAt) return undefined;
+// taken once by the first turn he typed after it; every other session finds none
+async function takeOffOwed($: EngineInterface, typedAt: number) {
+    const owedAt = await $.store.get(AFK_OFF_OWED_KEY).catch(() => undefined);
+    if (typeof owedAt !== 'number' || typedAt < owedAt) return undefined;
     try {
-        await $.store.delete(AFK_PRESS_OFF_KEY);
-        return pressAt;
+        await $.store.delete(AFK_OFF_OWED_KEY);
+        return owedAt;
     } catch {
         return undefined;
     }
 }
-// his first letter or paste in a herdr chat box (FRM-755): ends 💨 by the typed rule, grace included, and leaves the
-// «afk off» note for his next typed turn
-export async function endAfkByPress($: EngineInterface, at: number) {
-    if (await endAfkByTyping($, at)) await $.store.set(AFK_PRESS_OFF_KEY, at);
-}
 // his typing at `typedAt` ends 💨 when its grace has passed, inside the grace it is kept as his last typing; whether
-// 💨 went off. a herdr press ends it here too, outside any turn, so a running turn still hears «back» at its next step
-export async function endAfkByTyping($: EngineInterface, typedAt: number) {
+// 💨 went off
+async function endAfkByTyping($: EngineInterface, typedAt: number) {
     try {
         if (!(await partsShown($))('stash.afk')) return false;
         const a = await awayOf($);
@@ -272,7 +305,7 @@ export async function endAfkByTyping($: EngineInterface, typedAt: number) {
             return false;
         }
         // his typing's own time: a ⏰ or 💨 press he made after it, read in the same poll, still wins
-        await setAfk($, false, typedAt);
+        await setAfk($, false, 'hand', typedAt);
         return true;
     } catch (err) {
         $.ui.log(
@@ -282,10 +315,15 @@ export async function endAfkByTyping($: EngineInterface, typedAt: number) {
     }
 }
 
-// 💨 afk on keeps every remote-controlled session warm too, as if its 🔥 were on (o161): each session's own stash
+// his own 💨 afk on, never the clock's, keeps every remote-controlled session warm too, as if its 🔥 were on (o161): each session's own stash
 // pings itself, counted from its last turn end
 export async function isAfkWarm($: EngineInterface) {
-    if (!state.afk || !(await partsShown($))('stash.afk')) return false;
+    if (
+        !state.afk ||
+        state.afkBy !== 'hand' ||
+        !(await partsShown($))('stash.afk')
+    )
+        return false;
     const sid = await currentId($);
     return (await registry($).catch(() => [])).some(
         (r) => r.base.sid === sid && r.isBridged,
@@ -622,11 +660,11 @@ export async function seatDefaults(
 }
 
 // the wiring's share of every turn start: a ping armed before it never fires, the poll's state is read fresh, and the
-// turn keeps whether dima is afk
+// turn keeps who holds 💨 while dima is afk
 export async function prepareTurn($: EngineInterface, view: ViewDoors) {
     state.hotRun = {};
     await view.load();
-    return (await afkSince($).catch(() => undefined)) !== undefined;
+    return afkInEffect($).catch(() => undefined);
 }
 
 // a stray thread stays warm 5 h of pings, about one rewrite of its cache (a read is 0.1×, a write 1.25×); a clio seat
@@ -769,17 +807,14 @@ export async function pressHot(
 }
 
 // a 💨 press whose write failed: the key goes back to what the press read
-export async function restoreAfk(
-    $: EngineInterface,
-    was: { at?: number; on?: boolean; wakerBefore?: boolean } | undefined,
-) {
+export async function restoreAfk($: EngineInterface, was: Afk | undefined) {
     await $.store.set(AFK_KEY, was ?? { on: false }).catch(() => undefined);
 }
 
 export const AUTO_WIND = 'second-wind-auto:';
 export type AutoWind = { on: boolean; at: number };
 // 🍃 second-wind-auto, per session (W1909–W1918, his ticks o38, o40): a press writes `{ on, at }`; unpressed, every
-// thread is on, the coordinator's too (FRM-634, his tick); 💨 afk on or a shift turn a coordinator's pressed-off one on at
+// thread is on, the coordinator's too (FRM-634, his tick); his own 💨 afk on or a shift turn a coordinator's pressed-off one on at
 // read time, never by a write, and a press after the override's start wins until the next one
 export async function isAutoWind($: EngineInterface) {
     if (!(await partsShown($))('stash.second-wind-auto')) return false;
@@ -789,15 +824,14 @@ export async function isAutoWind($: EngineInterface) {
         | AutoWind
         | undefined;
     if ((await selfRecord($))?.role !== MAIN_ROLE) return pressed?.on ?? true;
-    const away = (await $.store.get(AFK_KEY)) as
-        | { on?: boolean; at?: number }
-        | undefined;
+    const away = await readAfk($);
     const shift = (await $.store.get(PACE + sid)) as
         | { since?: number }
         | undefined;
-    const starts = [away?.on ? (away.at ?? 0) : undefined, shift?.since].filter(
-        (t): t is number => typeof t === 'number',
-    );
+    const starts = [
+        away?.on && away.by === 'hand' ? (away.at ?? 0) : undefined,
+        shift?.since,
+    ].filter((t): t is number => typeof t === 'number');
     const since = starts.length ? Math.max(...starts) : undefined;
     if (since !== undefined && (!pressed || pressed.at < since)) return true;
     return pressed?.on ?? true;

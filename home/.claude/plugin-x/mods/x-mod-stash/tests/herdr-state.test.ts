@@ -255,21 +255,40 @@ test("a state file whose pid is dead is pruned at the next poll's sweep", async 
 
 test('the fleet file holds afk and the waker, each with its time', async ($, on) => {
     const s = await session($, on);
-    s.store.set('afk', { at: 5, on: true, wakerBefore: false });
+    s.store.set('afk', { at: 5, by: 'hand', on: true, wakerBefore: false });
     s.store.set('waker', { at: 6, on: true });
     await s.clock.advance(4_000);
     expect(JSON.parse(s.files.get(`${DIR}/fleet.json`) ?? '{}')).toEqual({
-        afk: { at: 5, from: 30_005, on: true },
+        afk: { at: 5, by: 'hand', from: 30_005, on: true },
         v: 1,
         waker: { at: 6, on: true },
     });
     // a line typed inside the grace starts it again
     s.store.set('afk-typed', 4_005);
     await s.clock.advance(4_000);
-    expect(s.read('fleet')?.afk).toEqual({ at: 5, from: 34_005, on: true });
+    expect(s.read('fleet')?.afk).toEqual({
+        at: 5,
+        by: 'hand',
+        from: 34_005,
+        on: true,
+    });
+    // the clock's own is in effect from its press, whatever he typed before it
+    s.store.set('afk', { at: 9, by: 'clock', on: true });
+    await s.clock.advance(4_000);
+    expect(s.read('fleet')?.afk).toEqual({
+        at: 9,
+        by: 'clock',
+        from: 9,
+        on: true,
+    });
     s.store.set('afk', { at: 9_000, on: false });
     await s.clock.advance(4_000);
-    expect(s.read('fleet')?.afk).toEqual({ at: 9_000, from: null, on: false });
+    expect(s.read('fleet')?.afk).toEqual({
+        at: 9_000,
+        by: null,
+        from: null,
+        on: false,
+    });
 });
 
 // FRM-568 slice 5: herdr's band appends his presses; each thread takes what is its own, once, from its start on
@@ -369,23 +388,6 @@ test('a cc AFK press after a herdr one wins over a thread that reads the herdr l
     await s.clock.advance(4_000);
     expect((s.store.get('afk') as { on?: boolean })?.on).toBe(false);
 });
-
-// FRM-755: his first letter in a herdr chat box writes an afk-typed press; the typed rule judges it, grace included
-for (const [what, awayFor, isOnAfter] of [
-    ['past the grace ends afk', 60_000, false],
-    ['inside the grace keeps afk on', 10_000, true],
-] as const)
-    test(`a herdr typing press ${what}`, async ($, on) => {
-        const s = await pressed($, on, () => []);
-        const now = s.clock.now();
-        s.store.set('afk', { at: now - awayFor, on: true });
-        s.files.set(
-            PRESSES,
-            JSON.stringify({ at: now - 1_000, button: 'afk-typed', on: false }),
-        );
-        await s.clock.advance(4_000);
-        expect((s.store.get('afk') as { on?: boolean })?.on).toBe(isOnAfter);
-    });
 
 test('a hot press naming this thread sets its hot', async ($, on) => {
     const s = await pressed($, on, (now) => [

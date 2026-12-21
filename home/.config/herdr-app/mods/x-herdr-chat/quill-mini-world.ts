@@ -39,7 +39,6 @@ export function world() {
     const files = new Map<string, string>();
     const writes: string[] = [];
     const said = {
-        afk: 0,
         chat: [] as (string | null)[],
         escapes: 0,
         isSending: null as boolean | null,
@@ -129,9 +128,6 @@ export function world() {
         },
     };
     const mini = createQuillMini({
-        afkTyped: () => {
-            said.afk += 1;
-        },
         back: () => 2,
         focusQuill: (isSending: boolean) => {
             said.quill += 1;

@@ -10,7 +10,13 @@ import type {
 
 import { flippedOn, pressBandSwitch } from './band-presses.ts';
 import { emoji } from './emoji.ts';
-import { holdHot, restoreAfk, warm, writeWaker } from './keep-warm.ts';
+import {
+    type Afk,
+    holdHot,
+    restoreAfk,
+    warm,
+    writeWaker,
+} from './keep-warm.ts';
 import {
     BAR_HEIGHT,
     BREATH_MS,
@@ -76,13 +82,7 @@ export async function renderBand(
                     );
                 const handleAfkFlip = () => {
                     let isRead = false;
-                    let was:
-                        | {
-                              at?: number;
-                              on?: boolean;
-                              wakerBefore?: boolean;
-                          }
-                        | undefined;
+                    let was: Afk | undefined;
                     return pressSwitch(
                         $,
                         '💨',
@@ -93,7 +93,7 @@ export async function renderBand(
                             was = await pressBandSwitch(
                                 $,
                                 sid,
-                                { button: 'afk', on },
+                                { button: 'afk', by: 'hand', on },
                                 viewDoors($),
                             );
                         },

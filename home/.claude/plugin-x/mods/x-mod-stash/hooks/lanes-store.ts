@@ -14,7 +14,14 @@ import { type LaneChange, laneRolesNow, lanesAged } from './lanes-rules.ts';
 import { steered } from './orbit.ts';
 import { PREFIX } from './orbit-store.ts';
 import { laneMember, registry } from './roster.ts';
-import { homeDir, identity, successorOf } from './session-identity.ts';
+import {
+    MAIN_OWNER,
+    homeDir,
+    identity,
+    ownerOf,
+    selfRecord,
+    successorOf,
+} from './session-identity.ts';
 import { errorText, serial, writeWhole } from './util.ts';
 
 type Entry = StashEntry;
@@ -23,14 +30,18 @@ const LANES = { key: 'lanes', plugin: 'x-mod-stash' } as const;
 const LANE_ASKS = { key: 'laneAsks', plugin: 'x-mod-stash' } as const;
 // 🛼 a member's lane step from its plan op, one key per registry name, written only by that session (todo 6)
 export const LANE_STEP = 'lane-step:';
-// the moves clio's stash made from codie's step, held for her next tool call or prompt
+// the moves a lane owner's stash made from codie's step, held for that thread's next tool call or prompt
 const LANE_MOVES = 'lane-moves';
+async function movesKey($: EngineInterface) {
+    const label = ownerOf(await selfRecord($));
+    return label === MAIN_OWNER ? LANE_MOVES : `${LANE_MOVES}:${label}`;
+}
 // dima's steer on a lane's current step and its 🛎️ tick, one store key per lane: any board writes it, so the shelf file
 // keeps its one writer, clio's lane op
 export const LANE_STEER = 'lane-steer:';
 
 async function heldLaneMoves($: EngineInterface) {
-    const held = await $.store.get(LANE_MOVES).catch(() => undefined);
+    const held = await $.store.get(await movesKey($)).catch(() => undefined);
     return Array.isArray(held) ? (held as string[]) : [];
 }
 
@@ -43,7 +54,7 @@ export async function takeHeldLaneMoves($: EngineInterface) {
     let taken: string[] = [];
     return lanesWrite($, async () => {
         const held = await heldLaneMoves($);
-        if (held.length) await $.store.delete(LANE_MOVES);
+        if (held.length) await $.store.delete(await movesKey($));
         taken = held;
         return held;
     }).catch(() => taken);
@@ -51,7 +62,7 @@ export async function takeHeldLaneMoves($: EngineInterface) {
 export async function laneMovesGivenBack($: EngineInterface, moves: string[]) {
     if (!moves.length) return;
     const giveBack = async () =>
-        $.store.set(LANE_MOVES, [...moves, ...(await heldLaneMoves($))]);
+        $.store.set(await movesKey($), [...moves, ...(await heldLaneMoves($))]);
     await lanesWrite($, giveBack).catch(giveBack);
 }
 
@@ -203,7 +214,7 @@ async function laneWriteAfter<T>(
         if (was.has(l.id) && was.get(l.id) !== l.items[l.current]?.text)
             await $.store.delete(LANE_STEER + l.id).catch(() => undefined);
     if (made.moves?.length)
-        await $.store.set(LANE_MOVES, [
+        await $.store.set(await movesKey($), [
             ...(await heldLaneMoves($)),
             ...made.moves,
         ]);

@@ -4,6 +4,7 @@ import { reactionSettings } from '../../../../.claude/plugin-x/mods/x-mod-stash/
 import type { Row } from './settings-model.js';
 import { settingRows } from './settings-model.js';
 import {
+    boxText,
     nextStep,
     noteHint,
     noteShown,
@@ -456,4 +457,20 @@ describe('a card emoji row', () => {
         );
         expect(storedRows(text)[key]).toBe('🔍');
     });
+});
+
+test.each([
+    ['a row changed elsewhere shows in its box', 10, 12, '10', false, '12'],
+    [
+        'a box he stands in, nothing typed, takes it too',
+        10,
+        12,
+        '10',
+        true,
+        '12',
+    ],
+    ['what he is typing stays', 10, 12, '1', true, null],
+    ['a row that did not move leaves its box', 10, 10, '7', false, null],
+] as const)('%s', (_name, was, now, text, isHeld, shown) => {
+    expect(boxText(was, now, text, isHeld)).toBe(shown);
 });

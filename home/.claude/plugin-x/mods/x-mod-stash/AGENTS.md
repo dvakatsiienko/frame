@@ -42,8 +42,9 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 ### the features over the owners
 - `band-presses.ts` — either band's switch press
 - `joins-send.ts` — his herdr words sent into a turn as his
-- `lanes.ts` — 🛼 the glide op: who may write a card, the op on the locked file
-- `lanes-follow.ts` — 🛼 a codie's step, a plan file or a dispatch moving a card
+- `lanes.ts` — 🛼 the glide op on a locked file
+- `lanes-owner.ts` — 🛼 who runs a lane
+- `lanes-follow.ts` — 🛼 a step, a plan or a dispatch moving a card
 - `hang-heal.ts` — 🩺 hang-heal's events to their clio
 - `herdr-settings.ts` — a row changed in herdr's 🎛️ file, written through the owners' writers
 - `fields.ts` — the steer boxes: drafts, saves, flushes, a thread switch

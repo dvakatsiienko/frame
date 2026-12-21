@@ -21,6 +21,12 @@ export function rowValue(row, value) {
     if (c.kind === 'emoji') return isOneEmoji(value) ? value : row.default;
     if (c.kind === 'choice')
         return c.options.some((o) => o.value === value) ? value : row.default;
+    if (c.kind === 'number')
+        return Number.isInteger(value) &&
+            Number(value) >= c.min &&
+            Number(value) <= c.max
+            ? value
+            : row.default;
     if (c.kind === 'stepper' && c.holds)
         return typeof value === 'number' &&
             value >= c.holds.min &&
@@ -120,6 +126,14 @@ export const withoutLostLines = (pending, stored) =>
         ),
     );
 
+/** what a one-line box shows after its row moved elsewhere, null to leave it: an old value left in it would be written back
+ * at his next Tab, and words he is typing stay his
+ * @param {unknown} was @param {unknown} now @param {string} text @param {boolean} isHeld @returns {string | null} */
+export const boxText = (was, now, text, isHeld) =>
+    was === now || (isHeld && text !== String(was ?? ''))
+        ? null
+        : String(now ?? '');
+
 /** a stepper's next number: cc's 🎛️ takes any number, so one between two steps goes to the nearer step that way
  * @param {{ min: number, step: number }} control @param {number} n @param {1 | -1} way */
 export const nextStep = ({ min, step }, n, way) =>
@@ -148,6 +162,21 @@ export function emojiRefusal(values, key, value) {
     return `🛑 not saved: «${String(value)}» is not one emoji, so the card keeps ${String(rowValue(row, values[key]))}`;
 }
 
+/** why a typed number is not saved: letters, a fraction or a number past its ends leave the last good one in place
+ * @param {Record<string, unknown>} values @param {string} key @param {unknown} value @returns {string | null} */
+export function numberRefusal(values, key, value) {
+    const row = settingRows.find((r) => r.key === key);
+    if (row?.control.kind !== 'number') return null;
+    const { max, min } = row.control;
+    if (Number.isInteger(value) && Number(value) >= min && Number(value) <= max)
+        return null;
+    return `🛑 not saved: a whole number from ${min} to ${max}, so it stays ${String(rowValue(row, values[key]))}`;
+}
+
+/** what a number box's text asks for: nothing typed keeps the last good one @param {string} text @param {unknown} was */
+export const numberTyped = (text, was) =>
+    !text ? was : /^\d+$/.test(text) ? Number(text) : text;
+
 /** one change to a row, judged: what to write (null when refused) and each row's «not saved» line after it; a saved
  * wind line clears the refusal on both lines, since the pair is valid again. `pending` holds the changes already
  * accepted whose write has not been read back yet, so a second press is judged against the first
@@ -157,7 +186,9 @@ export function emojiRefusal(values, key, value) {
 export function settingChange(values, pending, notes, key, value) {
     const now = { ...values, ...pending };
     const refusal =
-        windRefusal(now, { [key]: value }) ?? emojiRefusal(now, key, value);
+        windRefusal(now, { [key]: value }) ??
+        emojiRefusal(now, key, value) ??
+        numberRefusal(now, key, value);
     const isLine = key === NOTICE || key === MUST;
     const rest = Object.fromEntries(
         Object.entries(notes).filter(

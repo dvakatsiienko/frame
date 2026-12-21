@@ -527,12 +527,17 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - decision: the instructions ride the prompt's orbit note, told again only when they change, never the orbit tool's text, which a thread loads once (FRM-645; the probe the spec asked for answered by its code)
 - ⬜ a «lane idle alarm after» row on the claude Code mods page (FRM-605 rider)
   - makes: `stash.park.after` in `settings.json`, minutes, 10 by default, 5 to 60
-- ✅ an «AFK ends» row on the claude Code mods page, under «AFK grace»: «on send» (the default) or «at the first letter» (FRM-755)
-  - given «at the first letter» and 💨 on, when he types a letter or pastes (a dictated line lands as a paste) into any herdr chat box, the quill or the box of a note on selected words, then one press goes to `band-presses/band.jsonl` and 💨 goes off within one poll; the letters after it write none; a letter inside the grace keeps 💨 on, so his first letter after a pause of 30 s asks again
-  - and his letter puts the 💨 light out at once, as a press does; inside the grace it stays lit, and with no answer from the stash it is back after 35 s, past its slowest poll
-  - given a chord, an arrow, Tab, Enter or a restored draft, then no press; at «on send», no letter writes one and 💨 goes off when the line is sent
-  - not told apart: a paste over a selection that only cuts it shorter reads as a deletion, and an undo that brings back just what the clipboard holds reads as a paste
-  - decision: herdr only reports the typing; the stash judges it by its own grace (x-mod-stash `FTR.md`, «a letter typed in a herdr chat box can end afk»)
+- ⬜ AFK turns on and off by itself, three rows on the claude Code mods page under «AFK grace» (FRM-767)
+  - makes: `stash.afk.clock.on` (off by default), `stash.afk.clock.minutes` (10, 1 to 120) and `stash.afk.clock.off` (on) in `settings.json`; a press by the clock in `band-presses/band.jsonl`, `by: "clock"`
+  - given «turns on by itself» on, when nobody has touched the Mac for the minutes, then 💨 goes on and is in effect at once; it goes on once a stretch, so a 💨 he ended stays off until he touches the Mac and the minutes pass again
+  - given «turns off by itself» on and 💨 in effect, when he moves the mouse or presses a key, then 💨 goes off within 10 s; inside his own press's grace a touch does nothing, and steady movement never holds 💨 past it; the Mac asleep and awake again by itself is no touch
+  - given either row off, then the clock presses nothing its way, and a line he sends still ends 💨; a changed row rules the next look, with no restart; a settings file that does not read presses nothing
+  - given an agent's own click or key, or his message from the phone, then 💨 stays: his last touch is the newest event in the Mac's own log of its mice, keyboards and trackpads (`hidutil dump services`), which a posted event never enters
+  - given letters, a fraction or a number past 1–120 in the minutes box, then the row says «not saved: a whole number from 1 to 120, so it stays 10» and the box takes the kept number back; an empty box takes it back in silence
+  - decision: the clock runs in herdr's status bar (`x-herdr-fleet-stats/idle-clock.js`), once a window, never in a probe window; herdr closed, nothing turns by itself. the stash stays 💨's owner (x-mod-stash `FTR.md`, «💨 knows who turned it on»)
+- ⬜ Tab walks a settings page (FRM-767)
+  - given the settings window open, when he presses Tab or ⇧Tab, then the next or the last row's control holds the keyboard, scrolled into view, a ring round it, and past the page's end it goes round; Space or Enter flips a switch, the arrows step a number or a choice, a box takes his typing; each page keeps its own scroll place, and a row changed elsewhere shows in its box
+  - and a click draws no ring; the keys page keeps its own keys, Tab included while a shortcut is recorded
 - ⬜ Apple's Metal HUD from x-herdr-settings' general page
   - when he turns «metal hud» on, then herdr's bundle default `MetalForceHudEnabled` turns on and macOS draws its frame-rate meter over herdr; off turns it off
   - decision: herdr's own gpui-fps meter is refused in his window, Apple's HUD is the meter (dima, o1)

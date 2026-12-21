@@ -12,9 +12,9 @@ A **shift** is a lane built to run without dima (FRM-266). A lane asks and waits
 
 ## presence — his afk switch drives it
 
-one shift, day or night; how it drives follows the band's afk switch (💨, x-mod-stash), which puts an away note on every prompt while on:
+one shift, day or night; how it drives follows his own press on afk (💨), the away note on every prompt while on:
 - **afk on** — nothing waits on him; an ask goes up only by § 2's bar.
-- **afk off** — he is near for now: a y/n ping only for a real decision, batched at a siesta.
+- **afk off**, or on by the clock — he is near for now: a y/n ping only for a real decision, batched at a siesta.
 - a shift started with afk off gets one line: «afk is off — near for now, or a slip?»
 - an approve sent from his phone covers only the act it names, never whatever else is ready
 

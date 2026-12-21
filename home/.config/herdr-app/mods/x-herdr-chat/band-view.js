@@ -21,7 +21,6 @@ import {
     watchFolder,
 } from 'herdr';
 
-import { AFK_ENDS, needsAfkTypedPress } from './afk-typed.js';
 import {
     AUTO_WIND_DOOR,
     DOCK_INSET,
@@ -33,7 +32,6 @@ import {
     bandButtons,
     bandOf,
     bandStatus,
-    isAfkEndedAt,
     isIdleStatus,
     isMeterOver,
     meterMarks,
@@ -101,10 +99,6 @@ export function createBand({
     let wind = WIND;
     /** the shown thread's band facts, as the stash wrote them @type {(import('./band.js').ThreadState & { sid: string }) | null} */
     let bandThread = null;
-    /** his «AFK ends» row, and when he last typed a letter in this box @type {unknown} */
-    let afkEnds = 'send';
-    /** @type {number | null} */
-    let letterAt = null;
     /** the fleet's afk and waker, as the stash wrote them @type {import('./band.js').FleetState | null} */
     let fleet = null;
 
@@ -221,7 +215,6 @@ export function createBand({
             pendingOf(pressText, bandThread?.sid, now),
             bandButtons(state),
             now,
-            fleet,
         );
         return {
             buttons: bandButtons({
@@ -264,7 +257,6 @@ export function createBand({
                 thread: bandThread,
             }),
             Date.now(),
-            fleet,
         );
         cx.spawn(async (cx) => {
             const text = await readTextFile(
@@ -726,7 +718,6 @@ export function createBand({
             weekWarn = Number(values['chatter.meter.week.warn']);
             isSideBySide = values['chatter.meters'] === 'side';
             hasAutoWind = values['stash.second-wind-auto'] === true;
-            afkEnds = values[AFK_ENDS];
         },
         bar,
         /** a new thread is shown: no button shows or presses a thread no longer on screen; the fleet's facts stay */
@@ -759,41 +750,6 @@ export function createBand({
             fleet = next.fleet;
             bandThread = next.thread;
             return true;
-        },
-        /**
-         * his typing in a chat box: at «at the first letter», while 💨 is on, one afk-typed press at his first letter (FRM-755)
-         * @param {Context} cx
-         */
-        typed(cx) {
-            const at = Date.now();
-            const isDue = needsAfkTypedPress(afkEnds, fleet?.afk, letterAt, at);
-            letterAt = at;
-            if (!isDue) return;
-            // the light goes off at the letter, as a pressed button's does; the stash still decides
-            if (isAfkEndedAt(fleet, at)) {
-                pressed = { ...pressed, afk: { at, isTyped: true, on: false } };
-                cx.notify();
-            }
-            cx.spawn(async (cx) => {
-                try {
-                    await appendPress(
-                        `${home()}/${PRESS_DIR}`,
-                        pressLine('afk-typed', false, null, at),
-                    );
-                } catch (error) {
-                    letterAt = null;
-                    if (pressed.afk?.at === at) {
-                        const { afk: _dropped, ...rest } = pressed;
-                        pressed = rest;
-                        cx.notify();
-                    }
-                    notify({
-                        body: String(error),
-                        level: 'error',
-                        title: 'afk: the typing press was not written',
-                    });
-                }
-            });
         },
         view: band,
         /** the account's week, for the opening screen's 🫙 @param {number} now */

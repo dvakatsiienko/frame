@@ -11,7 +11,7 @@ import {
     cardEmojiRow,
 } from './orbit-cards.js';
 
-/** @typedef {{ kind: 'toggle' } | { kind: 'emoji' } | { kind: 'choice', options: { value: unknown, label: string, swatch?: string }[] } | { kind: 'checks', options: { value: string, label: string, isLocked?: boolean }[] } | { kind: 'stepper', min: number, max: number, step: number, unit: string, holds?: { min: number, max: number } } | { kind: 'text', needs: string[] } | { kind: 'word' }} Control */
+/** @typedef {{ kind: 'toggle' } | { kind: 'emoji' } | { kind: 'choice', options: { value: unknown, label: string, swatch?: string }[] } | { kind: 'checks', options: { value: string, label: string, isLocked?: boolean }[] } | { kind: 'stepper', min: number, max: number, step: number, unit: string, holds?: { min: number, max: number } } | { kind: 'number', min: number, max: number, unit: string } | { kind: 'text', needs: string[] } | { kind: 'word' }} Control */
 /** @typedef {{ key: string, title: string, why?: string, control: Control, default: unknown }} Row */
 /** @typedef {{ heading: string, rows: Row[] }} Group */
 /** @typedef {{ id: string, icon: string, title: string, groups: Group[] }} Page */
@@ -412,23 +412,32 @@ export const pages = [
                         default: 30,
                         key: 'stash.afk.grace',
                         title: 'AFK grace',
-                        why: 'AFK starts after this long with no typing; a line typed restarts it',
+                        why: 'your own press starts AFK after this long with no line typed; one restarts it',
+                    },
+                    {
+                        control: { kind: 'toggle' },
+                        default: false,
+                        key: 'stash.afk.clock.on',
+                        title: 'turns on by itself',
+                        why: 'once nobody has touched the Mac for the minutes below',
                     },
                     {
                         control: {
-                            kind: 'choice',
-                            options: [
-                                { label: 'on send', value: 'send' },
-                                {
-                                    label: 'at the first letter',
-                                    value: 'letter',
-                                },
-                            ],
+                            kind: 'number',
+                            max: 120,
+                            min: 1,
+                            unit: 'min',
                         },
-                        default: 'send',
-                        key: 'stash.afk.ends',
-                        title: 'AFK ends',
-                        why: 'the line sent, or its first letter or paste in a herdr chat',
+                        default: 10,
+                        key: 'stash.afk.clock.minutes',
+                        title: 'turns on after',
+                    },
+                    {
+                        control: { kind: 'toggle' },
+                        default: true,
+                        key: 'stash.afk.clock.off',
+                        title: 'turns off by itself',
+                        why: 'at your first key or mouse move; a line you send ends it either way',
                     },
                 ],
             },

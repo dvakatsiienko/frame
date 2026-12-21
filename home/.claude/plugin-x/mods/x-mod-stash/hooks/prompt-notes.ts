@@ -26,14 +26,15 @@ import {
     type AfkOff,
     PING,
     type ViewDoors,
+    afkInEffect,
     afkOffByTyping,
     afkOffGivenBack,
-    afkSince,
     prepareTurn,
     shiftBackNote,
     steerTypedAt,
 } from './keep-warm.ts';
 import { takeLaneMoves } from './lanes-follow.ts';
+import { laneSeat, lanesRun } from './lanes-owner.ts';
 import {
     LANE_STEER,
     type LaneSteer,
@@ -104,18 +105,23 @@ import {
 // mobile mode: mods draw nothing on the phone, so the session prints the open asks as the asks fence instead
 
 // every thread's one AFK line, a member's included (FRM-747): since when, what is the thread's own to do while he is
-// away and what waits for his return (his o4 tick, 14 Dec);
+// away and what waits for his return (his o4 tick, 14 Dec); only his own press hands over a real-pointer click;
 // the store's own key decides, so a process whose poll still holds afk on says nothing once he is back
 export async function awayNote($: EngineInterface) {
-    const at = await afkSince($);
-    if (at === undefined) return undefined;
-    const when = new Date(at);
+    const away = await afkInEffect($);
+    if (!away) return undefined;
+    const when = new Date(away.since);
     const now = new Date(await $.clock.now());
     const day =
         when.toDateString() === now.toDateString()
             ? ''
             : `${when.toDateString().slice(4, 10)} `;
-    return `dima is afk since ${day}${when.toTimeString().slice(0, 5)}: run on your own. anything that waits only on his hands or on him being off the screen (a real-pointer click, a probe, a pick with a clear default) is yours: do it, log it with its undo. what he must see or decide waits for his return: a look or test card, a design call, anything irreversible. send no ping.`;
+    const since = `dima is afk since ${day}${when.toTimeString().slice(0, 5)}`;
+    const waits =
+        'what he must see or decide waits for his return: a look or test card, a design call, anything irreversible. send no ping.';
+    if (away.by === 'hand')
+        return `${since}: run on your own. anything that waits only on his hands or on him being off the screen (a real-pointer click, a probe, a pick with a clear default) is yours: do it, log it with its undo. ${waits}`;
+    return `${since}${away.by === 'clock' ? ', the clock turned it on' : ''}: run on your own. a pick with a clear default is yours: do it, log it with its undo. a real-pointer click still waits for his yes. ${waits}`;
 }
 // dima at the prompt, typing into a background job, on his phone or the web
 const DIMA_ORIGINS = ['composer', 'sdk', 'bridge'] as const;
@@ -128,7 +134,7 @@ export const COST_WORDS =
     /\b(?:tokens?|cach(?:e|ed|ing)|(?:ctx|context) costs?|pricing|mtok)\b/i;
 const COST_HINT =
     "💵 a cost question: read ~/frame/home/.claude/plugin-x/skills/crew-lead/references/model-cards.md before answering (each model's price line, and the «cache reads are where agents spend» bullet), never from recall.";
-// the lane steers dima took with 🛎️, as clio reads them; each leaves the lane once read, and a dropped prompt puts it
+// the steers dima took with 🛎️ on the lanes this thread runs; each leaves the lane once read, and a dropped prompt puts it
 // back (`laneSteersGivenBack`). read and taken under the lanes lock, so the step a steer names is the one the file holds
 // as it goes; none pressed costs no lock, and a lock held past its wait takes them without it, his words never stuck
 export async function takeLaneSteers($: EngineInterface) {
@@ -148,8 +154,9 @@ export async function takeLaneSteers($: EngineInterface) {
         const lanes = await readLanes($);
         const steers = await laneSteers($);
         read = { lanes, steers, taken: [] };
-        for (const l of lanes.filter(
-            (l) => !l.endedAt && steers[l.id]?.isTaken,
+        for (const l of await lanesRun(
+            $,
+            lanes.filter((l) => !l.endedAt && steers[l.id]?.isTaken),
         )) {
             await $.store.delete(LANE_STEER + l.id);
             read.taken.push(l);
@@ -317,15 +324,20 @@ export async function composePrompt(
     const isFirst =
         orbitNow().turns === 0 && !orbitNow().plan && !turn.isPrimed;
     setPrimed(true);
-    // the lanes speak only in clio's thread: a lane stale after LANE_STALE of her turns, and dima's steer on a current step
-    // riding her next prompt once, from any board
+    // a lane speaks only in the thread that runs it: dima's steer on a current step riding its next prompt once, from any
+    // board, and in main a card of her own stale after LANE_STALE of her turns, a count no other thread's moves share
     const isOwner = await isLaneOwner($);
-    const laneMoves =
-        isOwner && isOn('stash.glide') ? await takeLaneMoves($) : [];
-    const lanes = isOwner && isOn('stash.glide') ? await readLanes($) : [];
-    const live = lanes.filter((l) => !l.endedAt);
+    const isSeat = Boolean(await laneSeat($)) && isOn('stash.glide');
+    const laneMoves = isSeat ? await takeLaneMoves($) : [];
+    const live = isSeat
+        ? await lanesRun(
+              $,
+              (await readLanes($)).filter((l) => !l.endedAt),
+          )
+        : [];
     const staleNow = live.filter(
-        (l) => !l.runner && orbitNow().turns - l.movedAt >= LANE_STALE,
+        (l) =>
+            isOwner && !l.runner && orbitNow().turns - l.movedAt >= LANE_STALE,
     );
     // a lane is told stale once, and again only after it moved and went stale anew: the move is in the key, since a
     // turn the mod started itself grows the count with no prompt to clear an id
@@ -340,9 +352,9 @@ export async function composePrompt(
                 title: l.title,
             }),
         );
-    // only the lane owner takes a steer: a member's prompt never carries one
+    // only the thread that runs a lane takes its steer: a member's prompt never carries one
     const laneSteers =
-        turn.isUserTurn && isOwner && isOn('stash.glide')
+        turn.isUserTurn && isSeat
             ? await takeLaneSteers($)
             : { lines: [], taken: [] };
     // dima's own prompt carries his phases mark
@@ -464,7 +476,7 @@ export async function composePrompt(
         );
     toldOrbitAs(told?.key);
     toldHowAs(how);
-    if (isOwner && isOn('stash.glide')) toldStaleAs(staleNow.map(staleKey));
+    if (isSeat) toldStaleAs(staleNow.map(staleKey));
     if (quiet.held.length)
         await quietLocked(() => quietFlushed($, quiet.held)).catch(
             () => undefined,

@@ -72,12 +72,13 @@ test('a keep-hot ping turn never takes a tick', async ($, on) => {
 
 test('a keep-hot ping due while his tick waits carries it in as a real turn (FRM-729:W10)', async ($, on) => {
     const w = world(on);
+    w.store.set('hot-minutes', 2);
     await start($);
     const ui = await board($);
     await add($, ['push FRM-1', 'yes']);
     await endTurn($);
     await ui.press({ key: 'orbit:accepted:o1' });
-    await w.clock.advance(50 * 60_000);
+    await w.clock.advance(2 * 60_000);
     expect(w.sent).toEqual([
         expect.stringMatching(
             /keep-hot ping carries them in[\s\S]*o1 🛎️ accepted/,
@@ -106,12 +107,13 @@ test('a catch-up carries his tick once: the next ping in a row is the plain one'
 // on and the tick taken; the model's own act on it is no harness's to run
 test('dima away: a ticked ask waits, the ping carries its pick in and the tick reads taken', async ($, on) => {
     const w = world(on);
+    w.store.set('hot-minutes', 2);
     await start($);
     const ui = await board($);
     await add($, ['the bird file', 'write pelican to bird.txt']);
     await endTurn($);
     await ui.press({ key: 'orbit:accepted:o1' });
-    await w.clock.advance(50 * 60_000);
+    await w.clock.advance(2 * 60_000);
     const step = await $.tool.call({ command: 'ls', tool: 'Bash' });
     expect([w.sent, /accepted/.test((step.context ?? []).join('\n'))]).toEqual([
         [expect.stringContaining('(your pick: write pelican to bird.txt)')],
@@ -121,13 +123,14 @@ test('dima away: a ticked ask waits, the ping carries its pick in and the tick r
 
 test('a catch-up the engine drops gives his tick back to his next prompt', async ($, on) => {
     const w = world(on);
+    w.store.set('hot-minutes', 2);
     await start($);
     const ui = await board($);
     await add($, ['push FRM-1', 'yes']);
     await endTurn($);
     await ui.press({ key: 'orbit:accepted:o1' });
     w.prompts.isDropped = true;
-    await w.clock.advance(50 * 60_000);
+    await w.clock.advance(2 * 60_000);
     w.prompts.isDropped = false;
     await say($, 'next');
     expect(joined(w.contexts)).toEqual([expect.stringMatching(/o1/)]);

@@ -61,10 +61,19 @@ test('a wind the coordinator proposed with 🍃 off counts as the proposal, neve
     expect(w.store.get(`wind:${SID}`)).toHaveProperty('by', 'proposal');
 });
 
+test("a 💨 the clock turned on leaves the coordinator's 🍃 pressed off", async ($, on) => {
+    const w = coordinator(on);
+    w.store.set(AUTO, PRESSED_OFF);
+    w.store.set('afk', { at: NOW, by: 'clock', on: true });
+    await start($);
+    await turnAt($, w, 56);
+    expect(noticesOf(w.lines).length).toBe(0);
+});
+
 test("💨 afk on turns the coordinator's 🍃 on at read time, and afk off shows the stored value again", async ($, on) => {
     const w = coordinator(on);
     w.store.set(AUTO, PRESSED_OFF);
-    w.store.set('afk', { at: NOW, on: true });
+    w.store.set('afk', { at: NOW, by: 'hand', on: true });
     await start($);
     await turnAt($, w, 56);
     w.store.set('afk', { at: NOW + 1, on: false });
@@ -90,11 +99,11 @@ test("a shift turns the coordinator's 🍃 on, and its end turns it back", async
 
 test('a press during afk wins until the next afk on', async ($, on) => {
     const w = coordinator(on);
-    w.store.set('afk', { at: NOW, on: true });
+    w.store.set('afk', { at: NOW, by: 'hand', on: true });
     w.store.set(AUTO, { at: NOW + 1, on: false });
     await start($);
     await turnAt($, w, 56);
-    w.store.set('afk', { at: NOW + 2, on: true });
+    w.store.set('afk', { at: NOW + 2, by: 'hand', on: true });
     await turnAt($, w, 40);
     await turnAt($, w, 56);
     expect(noticesOf(w.lines)).toHaveLength(1);
@@ -102,7 +111,11 @@ test('a press during afk wins until the next afk on', async ($, on) => {
 
 test('a press on the band 🍃 flips only this session', async ($, on) => {
     const w = world(on);
-    w.store.set('second-wind-auto:other-sid', { at: NOW, on: true });
+    w.store.set('second-wind-auto:other-sid', {
+        at: NOW,
+        by: 'hand',
+        on: true,
+    });
     await start($);
     const ui = await band($);
     await ui.press({ key: 'auto-wind' });
@@ -131,7 +144,7 @@ test('🍃 flipped on past both lines still gives the notice first and the ask a
     w.store.set(AUTO, { at: NOW, on: false });
     await start($);
     await turnAt($, w, 70);
-    w.store.set(AUTO, { at: NOW + 1, on: true });
+    w.store.set(AUTO, { at: NOW + 1, by: 'hand', on: true });
     await turnAt($, w, 70);
     const first = [noticesOf(w.lines).length, w.store.has(`wind:${SID}`)];
     await turnAt($, w, 70);
@@ -143,7 +156,7 @@ test('💨 afk on past the line the coordinator was proposed at still gives her 
     w.store.set(AUTO, PRESSED_OFF);
     await start($);
     await turnAt($, w, 70);
-    w.store.set('afk', { at: NOW + 1, on: true });
+    w.store.set('afk', { at: NOW + 1, by: 'hand', on: true });
     await turnAt($, w, 70);
     const first = [noticesOf(w.lines).length, w.store.has(`wind:${SID}`)];
     await turnAt($, w, 70);
@@ -152,7 +165,7 @@ test('💨 afk on past the line the coordinator was proposed at still gives her 
 
 test("the coordinator's mod-asked wind note carries her checkpoint", async ($, on) => {
     const w = coordinator(on);
-    w.store.set('afk', { at: NOW, on: true });
+    w.store.set('afk', { at: NOW, by: 'hand', on: true });
     await start($);
     for (const fill of [56, 70, 70]) await turnAt($, w, fill);
     const ask = notes(w.lines).find((l) =>
@@ -186,7 +199,7 @@ test("a shift, then afk on, then afk off keeps the coordinator's 🍃 on while t
     w.store.set(`pace:${SID}`, { since: NOW });
     await start($);
     await turnAt($, w, 56);
-    w.store.set('afk', { at: NOW + 1, on: true });
+    w.store.set('afk', { at: NOW + 1, by: 'hand', on: true });
     await turnAt($, w, 40);
     w.store.set('afk', { at: NOW + 2, on: false });
     await turnAt($, w, 56);
@@ -195,7 +208,7 @@ test("a shift, then afk on, then afk off keeps the coordinator's 🍃 on while t
 
 test('afk on, then a press off, then afk off keeps the press', async ($, on) => {
     const w = coordinator(on);
-    w.store.set('afk', { at: NOW, on: true });
+    w.store.set('afk', { at: NOW, by: 'hand', on: true });
     await start($);
     await turnAt($, w, 56);
     w.store.set(AUTO, { at: NOW + 1, on: false });

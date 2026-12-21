@@ -19,7 +19,7 @@ read by the lane's coordinator: clio, and tilde (🪼, FRM-368). tilde reads thi
 - codie drafts the lane plan at `~/.local/state/x/lanes/<feature>/lane-plan.md`; at its `[ask] lane-plan ready to greenlight` the coordinator reorders it against what follows and greenlights it; a step with no exit line gets no 🟢 → `x:crew-codie` `how-you-work.md` § the lane plan
 - greenlight again past a `[progress]` ping that changes the plan
 - a one-chunk lane has no lane plan; its steers go into the spec section
-- a lane's first summon draws a fresh 🛼 glide card that turn, the card names a slice or chunk as dima sees it; codie ticks it → [SKILL.md](SKILL.md) § preflight, the glide
+- whoever runs a lane owns its 🛼 glide card, alone: tilde on tilde's lanes, clio on any she runs herself; neither steps the other's; with tilde down, clio takes tilde's. a lane with no plan gets it by hand at its first summon. starry gets one too, its summoner's: clio's if she summoned it, even with tilde up. it names a slice or chunk as dima sees it; codie ticks it → [SKILL.md](SKILL.md) § preflight, the glide
 
 ## steer
 
@@ -77,7 +77,6 @@ read by the lane's coordinator: clio, and tilde (🪼, FRM-368). tilde reads thi
 - the close turn: wire what the ticket's 🔌 names, land its habit lines, run its done test live, ask dima at once for what needs his hands, close the ticket named → clio only: `clio:pm` `references/closing.md`
 - a ticket stays In Progress only on an open glide step, `needs human` or a blocked-by
 - a push to main is watched by one background job; commit, land and push ride one job, one wake each
-- when its last member stops, the lane's glide card ends at the next siesta or the halt → [watching.md](watching.md)
 
 ## kill
 

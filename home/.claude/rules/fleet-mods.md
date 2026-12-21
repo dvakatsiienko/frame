@@ -11,7 +11,7 @@
   - a new session seeds them the turn it starts, from its brief, spec or tickets; nothing to do yet → empty is right
   - a `--bg` session writes no phases: no board draws them (PK-364: 95 % of `--bg` orbit calls, ~165k tokens in the wing days); its asks still go to orbit, where glide shows them
   - a line leads with its subject; the mod's «no phases yet» nudge after 3 tool calls is the guard
-- **🛼 glide — a lane's progress, fleet-wide.** one card per running lane on every board, its steps in order with «← we are here»; only the coordinator and a wing, on a lane it runs, write it; any other session's call is refused. the card is drawn, never read into a session's context; its subcard shows a member's asks as a read-only view, the asks themselves on dima's orbit (o67; FRM-729:W3)
+- **🛼 glide — a lane's progress, fleet-wide.** one card per running lane on every board, its steps in order with «← we are here»; only clio, and tilde or a wing on a lane it runs, write it; any other call is refused. the card is drawn, never read into a session's context; its subcard shows a member's asks as a read-only view, the asks themselves on dima's orbit (o67; FRM-729:W3)
 - **🫟 reactions — an emoji in place of a reply line.** `mcp__x-mod-stash__react` puts one on a message of dima's; the tool's own text holds when, and what his reaction grants
 - **🐦‍🔥 second wind runs itself** (FRM-505, dima's o175): the mod sends a notice, later a must; nothing pending → wind at the notice; finish the step, write the handoff, the mod compacts and ingests at the turn's end; thresholds: 🎛️ settings alone
 

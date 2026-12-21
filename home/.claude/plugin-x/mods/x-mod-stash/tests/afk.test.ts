@@ -273,9 +273,15 @@ test('an afk flip mid-turn reaches the next tool call once', async ($, on) => {
 // FRM-751: 💨 takes effect after a quiet grace (default 30 s, herdr's «AFK grace» row); each line he types inside it
 // starts it again; once in effect, his next typed line switches it off
 type World = Awaited<ReturnType<typeof session>>;
-const afkOn = (s: World) => {
-    s.store.set('afk', { at: s.clock.now(), on: true, wakerBefore: false });
+type By = 'clock' | 'hand';
+const afkOn = (s: World, by: By = 'hand') => {
+    s.store.set('afk', { at: s.clock.now(), by, on: true, wakerBefore: false });
     s.store.set('waker', { at: s.clock.now(), on: true });
+};
+// 🔥 on, its ping 2 min after the turn: his 50 of them cost a poll every 4 s of mock time
+const pingSoon = (s: World) => {
+    s.store.set('hot-minutes', 2);
+    s.store.set('hot:' + A, { at: s.clock.now(), on: true });
 };
 const isAfk = (s: World) => (s.store.get('afk') as { on?: boolean }).on;
 const lines = (s: World, at: number) =>
@@ -344,16 +350,17 @@ test("herdr's «AFK grace» at 60 s holds afk out of effect for 60 s", async ($,
     expect([at45, await isInEffect($, s)]).toEqual([false, true]);
 });
 
-test('a phone prompt, a peer message and a plugin turn after the grace leave afk on', async ($, on) => {
-    const s = await session($, on);
-    afkOn(s);
-    await s.clock.advance(5 * 60_000);
-    for (const kind of ['bridge', 'peer', 'plugin']) {
-        await prompt($, kind);
-        await endTurn($);
-    }
-    expect(isAfk(s)).toBe(true);
-});
+for (const by of ['hand', 'clock'] as const)
+    test(`a phone prompt, a peer message and a plugin turn after the grace leave afk on, pressed by his ${by}`, async ($, on) => {
+        const s = await session($, on);
+        afkOn(s, by);
+        await s.clock.advance(5 * 60_000);
+        for (const kind of ['bridge', 'peer', 'plugin']) {
+            await prompt($, kind);
+            await endTurn($);
+        }
+        expect(isAfk(s)).toBe(true);
+    });
 
 test('switching afk on again starts a fresh grace', async ($, on) => {
     const s = await session($, on);
@@ -458,64 +465,119 @@ test('a plain tick after the grace leaves afk on', async ($, on) => {
     expect(await tickedFromHerdr($, s, {})).toBe(true);
 });
 
-// FRM-755 B: his first letter in a herdr chat box ends 💨 outside any turn; the «afk off» note waits for his next typed
-// turn, in whichever thread it lands, and a turn a member's message starts first does not take it
+// FRM-767: the Mac's idle clock presses 💨 from the herdr window, on after his minutes away and off at his touch
 const PRESSES = '/home/.claude/shelf/band-presses/band.jsonl';
-async function letterPressed(s: World, afterMs = 60_000) {
+async function pressed(s: World, ...presses: Record<string, unknown>[]) {
     // the poll reads presses for a thread the registry knows, from its start on
     s.files.set(
         '/home/.claude/sessions/100.json',
         JSON.stringify({ pid: 100, sessionId: A, startedAt: -60_000 }),
     );
-    s.store.set('afk', {
-        at: s.clock.now() - afterMs,
-        on: true,
-        wakerBefore: false,
-    });
     s.files.set(
         PRESSES,
-        JSON.stringify({ at: s.clock.now(), button: 'afk-typed', on: false }),
+        presses
+            .map((p) =>
+                JSON.stringify({ at: s.clock.now(), button: 'afk', ...p }),
+            )
+            .join('\n'),
     );
     // one stash poll reads the press
     await s.clock.advance(4_000);
 }
-
-test('a herdr letter press turns afk off within one poll, and his next typed line carries «afk off» once', async ($, on) => {
-    const s = await session($, on);
-    await letterPressed(s);
-    const offAfterPoll = isAfk(s);
-    await say($, 'back');
-    await endTurn($);
-    await say($, 'again');
-    expect([offAfterPoll, lines(s, 0), lines(s, 1)]).toEqual([
-        false,
-        [expect.stringMatching(/^afk off: dima typed at \d\d:\d\d$/)],
-        [],
-    ]);
-});
-
-test("a member's message turn before his line leaves the «afk off» note for his line", async ($, on) => {
-    const s = await session($, on);
-    await letterPressed(s);
+// 💨 pressed on `afterMs` ago, and a touch now
+async function touched(s: World, afterMs = 60_000, by: By = 'hand') {
+    s.store.set('afk', {
+        at: s.clock.now() - afterMs,
+        by,
+        on: true,
+        wakerBefore: false,
+    });
+    await pressed(s, { by: 'clock', on: false });
+}
+const awayLine = async ($: Engine, s: World) => {
     await prompt($, 'peer');
     await endTurn($);
+    return (
+        s.contexts
+            .at(-1)
+            ?.find((l) => l.startsWith('dima is afk'))
+            // the time is the test's own zone's
+            ?.replace(/\d\d:\d\d/, 'HH:MM')
+    );
+};
+
+test('a clock press turns afk on in effect at once, and its away line says so and hands over no real-pointer click', async ($, on) => {
+    const s = await session($, on);
+    await pressed(s, { by: 'clock', on: true });
+    const line = await awayLine($, s);
+    expect(line).toMatch(
+        /^dima is afk since HH:MM, the clock turned it on: run on your own\. a pick with a clear default is yours: .* a real-pointer click still waits for his yes\. .* send no ping\.$/,
+    );
+    expect((s.store.get('waker') as { on?: boolean }).on).toBe(true);
+});
+
+test('a press that names nobody counts him away and is no yes of his', async ($, on) => {
+    const s = await session($, on);
+    await pressed(s, { on: true });
+    await s.clock.advance(31_000);
+    expect(await awayLine($, s)).toMatch(
+        /^dima is afk since HH:MM: run on your own\. .* a real-pointer click still waits for his yes\./,
+    );
+});
+
+test('a clock press never takes the place of his own', async ($, on) => {
+    const s = await session($, on);
+    afkOn(s);
+    const his = s.store.get('afk');
+    await s.clock.advance(60_000);
+    await pressed(s, { by: 'clock', on: true });
+    expect(s.store.get('afk')).toEqual(his);
+});
+
+test('with the 💨 part switched off the clock turns nothing on', async ($, on) => {
+    const s = await session($, on);
+    s.store.set('shown', { 'stash.afk': false });
+    await pressed(s, { by: 'clock', on: true });
+    expect(s.store.get('afk')).toBeUndefined();
+});
+
+for (const [what, afterMs, by, isKept] of [
+    ['inside the grace of his own press leaves afk on', 10_000, 'hand', true],
+    ['past that grace ends it', 60_000, 'hand', false],
+    ['right after a clock press ends it', 1_000, 'clock', false],
+] as const)
+    test(`a touch ${what}`, async ($, on) => {
+        const s = await session($, on);
+        await touched(s, afterMs, by);
+        expect(isAfk(s)).toBe(isKept);
+    });
+
+test('a touch ended it, so the next line he types says nothing of afk', async ($, on) => {
+    const s = await session($, on);
+    await touched(s);
     await say($, 'back');
-    expect([lines(s, 0), lines(s, 1)]).toEqual([
-        [],
+    expect(lines(s, 0)).toEqual([]);
+});
+
+test('a line he sends ends a clock-made afk at once', async ($, on) => {
+    const s = await session($, on);
+    afkOn(s, 'clock');
+    await s.clock.advance(1_000);
+    await say($, 'back');
+    expect([isAfk(s), lines(s, 0)]).toEqual([
+        false,
         [expect.stringMatching(/^afk off: /)],
     ]);
 });
 
-test('afk on again drops an «afk off» note no typed turn took', async ($, on) => {
+test('afk on again drops an «afk off» a dropped turn left', async ($, on) => {
     const s = await session($, on);
-    await letterPressed(s);
-    // his 💨 press comes after the poll that turned it off
-    await s.clock.advance(2_000);
-    s.files.set(
-        PRESSES,
-        JSON.stringify({ at: s.clock.now() - 1_000, button: 'afk', on: true }),
-    );
-    await s.clock.advance(4_000);
+    afkOn(s);
+    await s.clock.advance(60_000);
+    s.dropped.add('lost');
+    await say($, 'lost');
+    await s.clock.advance(1_000);
+    await pressed(s, { by: 'hand', on: true });
     const isOnAgain = isAfk(s);
     await say($, 'hi');
     expect([isOnAgain, lines(s, 0)]).toEqual([true, []]);
@@ -526,16 +588,20 @@ const PARKS = '. your shift finishes the step it is in, then parks';
 const BACK = 'dima is back from afk: orbit and pings reach him again';
 const shiftOn = (s: World) =>
     s.store.set(`pace:${A}`, { on: true, since: s.clock.now() });
-for (const isShift of [true, false])
-    test(`a letter press mid-turn reaches ${isShift ? "a running shift's step with «then parks»" : 'a turn with no shift as a plain «back»'}, once`, async ($, on) => {
+for (const [isShift, by] of [
+    [true, 'hand'],
+    [true, 'clock'],
+    [false, 'hand'],
+] as const)
+    test(`a touch mid-turn tells ${isShift ? 'a running shift' : 'a turn with no shift'} he is back${isShift && by === 'hand' ? ' and it parks' : ''}, afk pressed by his ${by}, once`, async ($, on) => {
         const s = await session($, on);
         if (isShift) shiftOn(s);
-        afkOn(s);
+        afkOn(s, by);
         await s.clock.advance(31_000);
         await prompt($, 'peer');
         const during = await step($);
-        await letterPressed(s);
-        const back = `${BACK}${isShift ? PARKS : ''}`;
+        await touched(s, 60_000, by);
+        const back = `${BACK}${isShift && by === 'hand' ? PARKS : ''}`;
         const backs = async () =>
             (await step($)).split('\n').filter((l) => l.startsWith(BACK));
         expect([during.includes(BACK), await backs(), await backs()]).toEqual([
@@ -544,6 +610,23 @@ for (const isShift of [true, false])
             [],
         ]);
     });
+
+test('a 💨 that passed from his hand to the clock inside one tool call is told once, with no real-pointer yes', async ($, on) => {
+    const s = await session($, on);
+    shiftOn(s);
+    afkOn(s);
+    await s.clock.advance(31_000);
+    await prompt($, 'peer');
+    await touched(s);
+    afkOn(s, 'clock');
+    const told = [await step($), await step($)];
+    await touched(s, 60_000, 'clock');
+    const back = await step($);
+    expect([
+        told.map((t) => t.includes('a real-pointer click still waits')),
+        back.includes(`${BACK}${PARKS}`),
+    ]).toEqual([[true, false], true]);
+});
 
 test('a line he sent mid-turn parks a running shift the same way, in its «afk off» line', async ($, on) => {
     const s = await session($, on);
@@ -569,7 +652,7 @@ for (const isShift of [true, false])
         await s.clock.advance(31_000);
         await prompt($, 'peer');
         await endTurn($);
-        await letterPressed(s);
+        await touched(s);
         for (let i = 0; i < 2; i++) {
             await prompt($, 'peer');
             await endTurn($);
@@ -580,43 +663,41 @@ for (const isShift of [true, false])
         expect(backs).toEqual([[], isShift ? [`${BACK}${PARKS}`] : [], []]);
     });
 
-test('a line he sent in the same step as his letter tells the turn once, as «afk off»', async ($, on) => {
-    const s = await session($, on);
-    afkOn(s);
-    await s.clock.advance(31_000);
-    await prompt($, 'peer');
-    await step($);
-    await letterPressed(s);
-    s.files.set(JOINS, row('j1', 'still here'));
-    s.mtimes.set(JOINS, s.clock.now());
-    const told = (await step($))
-        .split('\n')
-        .filter((l) => /^(?:afk off|dima is back)/.test(l));
-    expect(told).toEqual([expect.stringMatching(/^afk off: /)]);
-});
-
-test('a ⏰ press he made after his letter, read in the same poll, stands', async ($, on) => {
-    const s = await session($, on);
-    s.files.set(
-        '/home/.claude/sessions/100.json',
-        JSON.stringify({ pid: 100, sessionId: A, startedAt: -60_000 }),
-    );
-    s.store.set('afk', {
-        at: s.clock.now() - 60_000,
-        on: true,
-        wakerBefore: false,
+for (const isHeld of [false, true])
+    test(`his own press, his touch, then a clock press ${isHeld ? 'still on at' : 'come and gone before'} an idle shift's next turn: it still hears «then parks», once`, async ($, on) => {
+        const s = await session($, on);
+        shiftOn(s);
+        afkOn(s);
+        await s.clock.advance(31_000);
+        await prompt($, 'peer');
+        await endTurn($);
+        await touched(s);
+        afkOn(s, 'clock');
+        if (isHeld) {
+            await prompt($, 'peer');
+            await endTurn($);
+        }
+        await touched(s, 60_000, 'clock');
+        for (let i = 0; i < 2; i++) {
+            await prompt($, 'peer');
+            await endTurn($);
+        }
+        expect(
+            s.contexts
+                .slice(isHeld ? 2 : 1)
+                .map((c) => c.filter((l) => l.startsWith(BACK))),
+        ).toEqual([[`${BACK}${PARKS}`], []]);
     });
+
+test('a ⏰ press he made after his touch, read in the same poll, stands', async ($, on) => {
+    const s = await session($, on);
+    afkOn(s, 'clock');
     const at = s.clock.now();
-    s.files.set(
-        PRESSES,
-        [
-            { at: at + 1_000, button: 'afk-typed', on: false },
-            { at: at + 2_000, button: 'waker', on: true },
-        ]
-            .map((p) => JSON.stringify(p))
-            .join('\n'),
+    await pressed(
+        s,
+        { at: at + 1_000, by: 'clock', on: false },
+        { at: at + 2_000, button: 'waker', on: true },
     );
-    await s.clock.advance(4_000);
     expect([isAfk(s), (s.store.get('waker') as { on?: boolean }).on]).toEqual([
         false,
         true,
@@ -625,19 +706,64 @@ test('a ⏰ press he made after his letter, read in the same poll, stands', asyn
 
 test("a turn the mod starts itself says nothing at its start, so a shift hears «then parks» at that turn's first step", async ($, on) => {
     const s = await session($, on);
+    pingSoon(s);
     shiftOn(s);
     afkOn(s);
     await s.clock.advance(31_000);
     await prompt($, 'peer');
     await endTurn($);
-    s.store.set('hot:' + A, { at: s.clock.now(), on: true });
-    await letterPressed(s);
+    await touched(s);
     // the keep-hot ping's turn, past this plugin's own prompt hook
     const sent = s.sent.length;
-    await s.clock.advance(51 * 60_000);
+    await s.clock.advance(3 * 60_000);
     const isPinged = s.sent.length > sent;
     const backs = (await step($)).split('\n').filter((l) => l.startsWith(BACK));
     expect([isPinged, backs]).toEqual([true, [`${BACK}${PARKS}`]]);
+});
+
+test("the clock pressing 💨 during the first step of a turn the mod started keeps the shift's «then parks» for his real return", async ($, on) => {
+    const s = await session($, on);
+    pingSoon(s);
+    shiftOn(s);
+    afkOn(s);
+    await s.clock.advance(31_000);
+    await prompt($, 'peer');
+    await endTurn($);
+    await touched(s);
+    await s.clock.advance(3 * 60_000);
+    const pings = s.sent.length;
+    afkOn(s, 'clock');
+    const during = await step($);
+    await touched(s, 60_000, 'clock');
+    const backs = (await step($)).split('\n').filter((l) => l.startsWith(BACK));
+    expect([pings, during.includes(PARKS), backs]).toEqual([
+        1,
+        false,
+        [`${BACK}${PARKS}`],
+    ]);
+});
+
+test('a shift told to park once hears it no more when his line ends a 💨 the clock pressed later', async ($, on) => {
+    const s = await session($, on);
+    pingSoon(s);
+    shiftOn(s);
+    afkOn(s);
+    await s.clock.advance(31_000);
+    await prompt($, 'peer');
+    await touched(s);
+    const told = await step($);
+    await endTurn($);
+    afkOn(s, 'clock');
+    await s.clock.advance(1_000);
+    s.files.set(JOINS, row('j1', 'still here'));
+    s.mtimes.set(JOINS, s.clock.now());
+    await s.clock.advance(3 * 60_000);
+    const ping = JSON.stringify(s.sent.at(-1));
+    expect([
+        told.includes(PARKS),
+        ping.includes('afk off: '),
+        ping.includes(PARKS),
+    ]).toEqual([true, true, false]);
 });
 
 test('💨 on again between turns, its grace running, says no «back»', async ($, on) => {
@@ -647,29 +773,13 @@ test('💨 on again between turns, its grace running, says no «back»', async (
     await s.clock.advance(31_000);
     await prompt($, 'peer');
     await endTurn($);
-    await letterPressed(s);
+    await touched(s);
     afkOn(s);
     await prompt($, 'peer');
     expect(s.contexts.at(-1)?.some((l) => l.startsWith(BACK))).toBe(false);
 });
 
 // sixth sense, round 1: what a dropped prompt took of 💨 is said by the next turn that runs
-test('a dropped line keeps its «afk off» for his next one, 💨 off all the while', async ($, on) => {
-    const s = await session($, on);
-    await letterPressed(s);
-    s.dropped.add('lost');
-    await say($, 'lost');
-    const isStillOff = !isAfk(s);
-    await say($, 'again');
-    await endTurn($);
-    await say($, 'and again');
-    expect([isStillOff, lines(s, 0), lines(s, 1)]).toEqual([
-        true,
-        [expect.stringMatching(/^afk off: /)],
-        [],
-    ]);
-});
-
 test('a dropped line that itself ended afk keeps its «afk off» too', async ($, on) => {
     const s = await session($, on);
     afkOn(s);
@@ -695,7 +805,7 @@ for (const [what, lost] of [
         await s.clock.advance(31_000);
         await prompt($, 'peer');
         await endTurn($);
-        await letterPressed(s);
+        await touched(s);
         s.dropped.add('hi');
         await prompt($, lost);
         s.dropped.clear();
@@ -708,35 +818,19 @@ for (const [what, lost] of [
         ).toEqual([[], [`${BACK}${PARKS}`], []]);
     });
 
-// FRM-755 exit 2: he types on as 💨 comes into effect: his one letter press fell inside the grace, the send ends it
-test('a letter press inside the grace keeps afk on, and the line he sends once it is in effect ends it', async ($, on) => {
-    const s = await session($, on);
-    await letterPressed(s, 10_000);
-    const isKept = isAfk(s);
-    await s.clock.advance(60_000);
-    const isKeptInEffect = isAfk(s);
-    await say($, 'the whole line');
-    expect([isKept, isKeptInEffect, isAfk(s), lines(s, 0)]).toEqual([
-        true,
-        true,
-        false,
-        [expect.stringMatching(/^afk off: /)],
-    ]);
-});
-
 test('a dropped keep-hot ping leaves its «afk off» for the next one, and no step repeats it', async ($, on) => {
     const s = await session($, on);
+    pingSoon(s);
     shiftOn(s);
     afkOn(s);
     await s.clock.advance(31_000);
     await prompt($, 'peer');
     await endTurn($);
-    s.store.set('hot:' + A, { at: s.clock.now(), on: true });
     await s.clock.advance(60_000);
     s.files.set(JOINS, row('j1', 'still here'));
     s.mtimes.set(JOINS, s.clock.now());
     s.dropped.add(CATCH_UP_HEAD);
-    await s.clock.advance(51 * 60_000);
+    await s.clock.advance(3 * 60_000);
     const isDropped = !isAfk(s) && !s.sent.some((t) => t.includes('afk off'));
     s.dropped.clear();
     await s.clock.advance(6 * 60_000);

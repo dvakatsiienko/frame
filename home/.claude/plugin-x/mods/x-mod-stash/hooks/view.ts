@@ -15,6 +15,7 @@ import { isTypingAt } from './fields-rules.ts';
 import { watcherDownMin } from './hang-heal.ts';
 import {
     AFK_KEY,
+    type Afk,
     PACE,
     type ViewDoors,
     WAKER_KEY,
@@ -69,11 +70,12 @@ export const band: Readonly<typeof shown> = shown;
 export async function load($: EngineInterface) {
     if (warm.pressing) return;
     await readOverrideOn($).catch(() => undefined);
-    const flag = (await $.store.get(AFK_KEY)) as { on?: boolean } | undefined;
-    const wasAfk = warm.afk;
-    holdAfk(flag?.on === true);
+    const flag = (await $.store.get(AFK_KEY)) as Afk | undefined;
+    const { afk: wasAfk, afkBy: wasBy } = warm;
+    holdAfk(flag?.on === true, flag?.by);
     // afk flipped from any board re-arms keep-hot here, since afk warms a remote-controlled session
-    if (warm.afk !== wasAfk) await armHot($, viewDoors($));
+    if (warm.afk !== wasAfk || warm.afkBy !== wasBy)
+        await armHot($, viewDoors($));
     const waker = (await $.store.get(WAKER_KEY)) as
         | { on?: boolean }
         | undefined;

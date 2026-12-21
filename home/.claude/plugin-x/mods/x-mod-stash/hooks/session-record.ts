@@ -4,6 +4,7 @@ import type { StashEntry } from '../types/stash.d.ts';
 import { JOIN_OWED, handBackJoins, joinsOf } from './joins.ts';
 import {
     AFK_KEY,
+    type Afk,
     HOT,
     WAKER_KEY,
     afkFrom,
@@ -169,9 +170,13 @@ export async function writeFleet($: EngineInterface) {
         const { at, on } = (v ?? {}) as { at?: unknown; on?: unknown };
         return { at: typeof at === 'number' ? at : null, on: on === true };
     };
+    const afk = (await $.store.get(AFK_KEY).catch(() => undefined)) as
+        | Afk
+        | undefined;
     const fleet = {
         afk: {
-            ...stamped(await $.store.get(AFK_KEY).catch(() => undefined)),
+            ...stamped(afk),
+            by: afk?.by ?? null,
             from: await afkFrom($).catch(() => null),
         },
         v: 1,

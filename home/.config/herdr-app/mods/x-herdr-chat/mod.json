@@ -29,6 +29,7 @@
         "pitcher.js",
         "popup-toggle.js",
         "press-button.js",
+        "press-write.js",
         "queued.js",
         "reduced-motion.js",
         "send-retry.js",

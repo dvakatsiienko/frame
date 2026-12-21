@@ -51,7 +51,7 @@ describe('the siesta closes on dima’s word', () => {
 
     test('afk, an open high keeps it open; fixed or parked with a why closes it', () => {
         const home = fixtureHome();
-        store(home, { afk: { on: true } });
+        store(home, { afk: { by: 'hand', on: true } });
         const card = (state: string, why?: string) =>
             writeSiesta(home, {
                 card_printed: true,
@@ -74,7 +74,7 @@ describe('the siesta closes on dima’s word', () => {
 
     test('afk, a siesta whose card is not printed stays open at her turn end', () => {
         const home = fixtureHome();
-        store(home, { afk: { on: true } });
+        store(home, { afk: { by: 'hand', on: true } });
         writeSiesta(home, { card_printed: false, highs: [], open: true });
         stop(home, stopInput(home));
         expect(siesta(home).open).toBe(true);
@@ -82,7 +82,7 @@ describe('the siesta closes on dima’s word', () => {
 
     test('afk, a settled card closes at her own turn end', () => {
         const home = fixtureHome();
-        store(home, { afk: { on: true } });
+        store(home, { afk: { by: 'hand', on: true } });
         writeSiesta(home, {
             card_printed: true,
             highs: [{ state: 'fixed', text: 'a hole' }],
@@ -90,6 +90,18 @@ describe('the siesta closes on dima’s word', () => {
         });
         stop(home, stopInput(home));
         expect(siesta(home).open).toBe(false);
+    });
+
+    test('a 💨 the clock turned on closes no siesta at her turn end', () => {
+        const home = fixtureHome();
+        store(home, { afk: { by: 'clock', on: true } });
+        writeSiesta(home, {
+            card_printed: true,
+            highs: [{ state: 'fixed', text: 'a hole' }],
+            open: true,
+        });
+        stop(home, stopInput(home));
+        expect(siesta(home).open).toBe(true);
     });
 
     test('the 11-02 shape: three member turns, one hint, closed only by him', () => {

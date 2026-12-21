@@ -96,7 +96,9 @@ exports[`the settings pages list their groups and rows as before the restyle 1`]
         "💨 afk",
         [
           "stash.afk.grace",
-          "stash.afk.ends",
+          "stash.afk.clock.on",
+          "stash.afk.clock.minutes",
+          "stash.afk.clock.off",
         ],
       ],
       [

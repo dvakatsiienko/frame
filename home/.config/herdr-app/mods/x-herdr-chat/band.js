@@ -227,13 +227,13 @@ export function overrideOf(store, now) {
 }
 
 // x-mod-stash writes each thread's drawn state to `<STATE_DIR>/<sid>.json` and the fleet-wide afk and waker to
-// `fleet.json` beside them; the band writes its presses to PRESS_FILE, which only it may write (the guard's
-// `press-write` rule) and the stash reads at its 4 s poll (FRM-568)
+// `fleet.json` beside them; the band writes its presses to PRESS_FILE, which herdr alone
+// writes and the stash reads at its 4 s poll (FRM-568)
 export const STATE_DIR = '.claude/shelf/herdr-state';
 
 /** @typedef {import('./band-press.js').PressKey} PressKey */
 /** @typedef {{ hot: { since: number } | null, wind: string | null, context?: number | null }} ThreadState `context`: how full, in %, as the stash last wrote it */
-/** @typedef {{ at: number, on: boolean, isTyped?: boolean }} Press `isTyped`: his first letter asked AFK off, no button did */
+/** @typedef {{ at: number, on: boolean }} Press */
 /** @typedef {Partial<Record<PressKey, Press>>} Pending */
 /** `from`: since when AFK is in effect, its grace over, as the stash reckons it @typedef {{ afk: { at: number | null, on: boolean, from?: number | null }, waker: { at: number | null, on: boolean } }} FleetState */
 
@@ -484,22 +484,8 @@ export function bandButtons({
     );
 }
 
-// a letter's press waits longer than a button's: an idle stash reads the file every 30 s, and the light must not come
-// back before that read
-const TYPED_WAIT_MS = 35 * 1000;
-
 /** @param {Press} p @param {number} now */
-const isWaiting = (p, now) =>
-    now - p.at < (p.isTyped ? TYPED_WAIT_MS : PENDING_MS);
-
-/**
- * the stash will end AFK on a letter typed now: inside the grace it keeps it on, so the light stays
- * @param {FleetState | null} fleet @param {number} at
- */
-export const isAfkEndedAt = (fleet, at) =>
-    fleet?.afk?.on === true &&
-    typeof fleet.afk.from === 'number' &&
-    at >= fleet.afk.from;
+const isWaiting = (p, now) => now - p.at < PENDING_MS;
 
 /**
  * the presses still waiting on the stash: the band's own and the press file's, the newest per button, less each one
@@ -507,14 +493,12 @@ export const isAfkEndedAt = (fleet, at) =>
  * @param {Pending} own @param {Pending} fromFile
  * @param {BandButton[]} read the buttons as the state alone reads them
  * @param {number} now
- * @param {FleetState | null} [fleet] a letter's press counts only where it ends AFK
  * @returns {Pending}
  */
-export function pressesWaiting(own, fromFile, read, now, fleet = null) {
+export function pressesWaiting(own, fromFile, read, now) {
     /** @type {Pending} */
     const merged = {};
     for (const [key, p] of [fromFile, own].flatMap(Object.entries)) {
-        if (p.isTyped && !isAfkEndedAt(fleet, p.at)) continue;
         const k = /** @type {PressKey} */ (key);
         if (!merged[k] || p.at > merged[k].at) merged[k] = p;
     }
@@ -546,17 +530,12 @@ export function pendingOf(text, sid, now) {
         } catch {
             continue;
         }
-        const isTyped = p?.button === 'afk-typed';
-        const key = /** @type {PressKey} */ (isTyped ? 'afk' : p?.button);
+        const key = /** @type {PressKey} */ (p?.button);
         if (!['wind', 'hot', 'waker', 'afk', 'override'].includes(key))
             continue;
         if ((key === 'wind' || key === 'hot') && p.sid !== sid) continue;
         if (typeof p.at !== 'number') continue;
-        const press = {
-            at: p.at,
-            on: p.on === true,
-            ...(isTyped ? { isTyped } : {}),
-        };
+        const press = { at: p.at, on: p.on === true };
         if (!isWaiting(press, now)) continue;
         if (!pending[key] || p.at > pending[key].at) pending[key] = press;
     }

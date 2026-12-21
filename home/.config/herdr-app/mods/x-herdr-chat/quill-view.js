@@ -6,7 +6,6 @@ import { Textarea, TextareaState, h_flex, v_flex } from 'gpui-base';
 import { div, svg } from 'gpui-kit';
 import { appHome } from 'herdr';
 
-import { createTypingWatch } from './afk-typed.js';
 import { chooseFiles, isImagePath } from './attach.js';
 import { readClipboard } from './attach-files.js';
 import { attachRow } from './attach-row.js';
@@ -77,7 +76,6 @@ const ATTACH_IO = {
  *   isTurnRunning: () => boolean,
  *   isReduced: () => boolean,
  *   threadName: () => string,
- *   afkTyped: (cx: Context) => void,
  * }} deps the shown thread's transcript, the chat's column width, the pickers drawn in the quill, the send path, the
  *   picture viewer, the note under the quill (said, or shown for a while), and the thread's messages as written, where a
  *   paste finds its list markers, the chat's seat in the Tab loop, and Esc in the quill, and the keyboard leaving it
@@ -98,10 +96,7 @@ export function createQuill({
     isTurnRunning,
     isReduced,
     threadName,
-    afkTyped,
 }) {
-    /** his typing or a paste may end 💨 (FRM-755); the band judges his row and the fleet state */
-    const typing = createTypingWatch((cx) => afkTyped(cx));
     /** the box: herdr draws its text itself, so a key typed in it draws nothing of ours; made at start @type {import('gpui-base').TextareaState | null} */
     let box = null;
     // the quill's focus, for its ring (FRM-620 slice 5c)
@@ -138,7 +133,6 @@ export function createQuill({
         made.on('change', (_event, cx) => {
             const was = typedNow;
             const typed = made.value();
-            typing.changed(was, typed, cx);
             // a paste reads plain, its list lines with their markers back, written through the quill's owner; that
             // write tells no change, so this one goes on with the fixed text
             const now = pastedText(
@@ -178,7 +172,6 @@ export function createQuill({
         });
         // a paste with no text: the clipboard's image saved as a png, or files copied in Finder by their paths (FRM-613)
         made.on('paste_other', (_event, cx) => {
-            afkTyped(cx);
             pasteFiles(cx);
         });
         // one owner from the start: what loads joins what he added meanwhile
@@ -189,7 +182,6 @@ export function createQuill({
         });
         made.on('focus', (_event, cx) => {
             isQuillFocused = true;
-            typing.focused();
             tab.held('quill');
             cx.notify();
         });
@@ -340,7 +332,6 @@ export function createQuill({
                     if (event) sendPath().hold.step(event, cx);
                 })
                 .on_modifiers_changed((e) => {
-                    typing.modifiers(e.modifiers);
                     if (!e.modifiers.platform) quillKeys.modifiersReleased();
                 })
                 .child(slashList(t))

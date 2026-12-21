@@ -6,7 +6,7 @@ describe('a press is one line of the band press file', () => {
     const now = Date.parse('2026-11-10T22:00:00Z');
     const day = 24 * 60 * 60 * 1000;
 
-    test('wind and hot name their thread, waker and AFK do not', () => {
+    test('wind and hot name their thread, waker and AFK do not; AFK says his hand pressed it', () => {
         expect(pressLine('hot', true, 'abc', now)).toEqual({
             at: now,
             button: 'hot',
@@ -16,6 +16,7 @@ describe('a press is one line of the band press file', () => {
         expect(pressLine('afk', false, 'abc', now)).toEqual({
             at: now,
             button: 'afk',
+            by: 'hand',
             on: false,
         });
     });

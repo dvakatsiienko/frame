@@ -5,6 +5,7 @@
 import {
     Input,
     InputState,
+    ScrollHandle,
     Textarea,
     TextareaState,
     h_flex,
@@ -13,6 +14,7 @@ import {
 import { div, image, svg } from 'gpui-kit';
 import { closeOverlay, notify, theme, watchFolder } from 'herdr';
 
+import { focusBorder } from './focus-ring.js';
 import { hinted } from './hint.js';
 import { rebind } from './hotkeys.js';
 import { ICONS } from './icons.js';
@@ -36,15 +38,18 @@ import {
 } from './settings-model.js';
 import { escapeAct, keepPage, pageOnOpen } from './settings-page.js';
 import {
+    boxText,
     nextStep,
     noteHint,
     noteShown,
     noteStored,
     noteWrite,
+    numberTyped,
     settingChange,
     settledPending,
     withoutLostLines,
 } from './settings-store.js';
+import { createSettingsTab } from './settings-tab.js';
 import { isDark, tint } from './tint.js';
 import { SIZE } from './ui-type.js';
 
@@ -109,27 +114,36 @@ export function createSettingsWindow(at, cx) {
     };
     /** keeps which box holds the keyboard @param {any} box */
     const heldBy = (box) => {
-        box.on('focus', () => {
+        box.on('focus', (/** @type {any} */ _e, /** @type {any} */ cx) => {
             s.boxFocus = box;
+            cx.notify();
         });
-        box.on('blur', () => {
+        box.on('blur', (/** @type {any} */ _e, /** @type {any} */ cx) => {
             if (s.boxFocus === box) s.boxFocus = null;
+            cx.notify();
         });
     };
     // a box per note row, made here since a text state is never made while drawing
     for (const r of settingRows) {
-        if (r.control.kind === 'emoji') {
+        if (r.control.kind === 'emoji' || r.control.kind === 'number') {
+            const isNumber = r.control.kind === 'number';
             const box = InputState.new({ placeholder: String(r.default) });
-            // a refused emoji says why on its row and the box takes the kept one back; an empty box is the default
+            // a refused emoji or number says why on its row and the box takes the kept one back; an empty emoji box is the
+            // default, an empty number box the kept number
             /** @param {any} _e @param {any} cx */
             const keep = (_e, cx) => {
-                const typed = String(box.value()).trim() || r.default;
-                // a save still in flight is the kept emoji, so a quick second edit is judged against it
+                // a save still in flight is the kept value, so a quick second edit is judged against it
                 const was = s.pending[r.key] ?? s.values[r.key] ?? r.default;
+                const text = String(box.value()).trim();
+                const typed = isNumber
+                    ? numberTyped(text, was)
+                    : text || r.default;
                 if (!s.isNotesReady) return;
                 if (typed === was) {
                     const { [r.key]: _done, ...rest } = s.notes;
                     s.notes = rest;
+                    if (isNumber && text !== String(was))
+                        box.set_value(String(was));
                     cx.notify();
                     return;
                 }
@@ -179,6 +193,23 @@ export function createSettingsWindow(at, cx) {
         );
         s.noteBoxes.set(r.key, box);
     }
+    // a place per page: one shared by all of them opens the next page where the last one stood
+    const scrolls = new Map(pages.map((p) => [p.id, ScrollHandle.new()]));
+    const tab = createSettingsTab({
+        boxOf: (key) => s.wordBoxes.get(key) ?? s.noteBoxes.get(key),
+        change: (key, value, cx) => change(key, value, cx),
+        cx,
+        heldBox: () => s.boxFocus,
+        page: () => pages.find((p) => p.id === s.page),
+        record(keystroke, cx) {
+            if (!s.recording) return false;
+            recordKey(keystroke, cx);
+            return true;
+        },
+        rowNow: (r) => s.pending[r.key] ?? s.values[r.key] ?? r.default,
+        rows: settingRows,
+        scrollOf: (id) => scrolls.get(id),
+    });
     cx.spawn(async (/** @type {any} */ cx) => {
         s.keys = keysView((await readKeys()).keys);
         cx.notify();
@@ -221,6 +252,15 @@ export function createSettingsWindow(at, cx) {
         );
         const was = JSON.stringify([s.values, s.pending]);
         if (JSON.stringify([shown, pending]) === was) return;
+        for (const [key, box] of s.wordBoxes) {
+            const text = boxText(
+                s.values[key],
+                shown[key],
+                String(box.value()),
+                s.boxFocus === box,
+            );
+            if (text !== null) box.set_value(text);
+        }
         s.values = shown;
         s.pending = pending;
         cx.notify();
@@ -346,6 +386,8 @@ export function createSettingsWindow(at, cx) {
                 ...s,
                 // read at the click, never from this draw: a box's focus draws nothing
                 heldBox: () => s.boxFocus,
+                scrolls,
+                tab,
                 // an accepted change shows at once, before its write is read back
                 values: { ...s.values, ...s.pending },
                 ...view,
@@ -359,6 +401,7 @@ export function createSettingsWindow(at, cx) {
  *   keys: KeysShown, keysNote: string, keyCapture: any, recording: string | null,
  *   change: (key: string, value: unknown, cx: any) => void, close: () => void, pickPage: (id: string, cx: any) => void,
  *   recordKey: (keystroke: string, cx: any) => void, saveNote: (key: string, isReset: boolean, cx: any) => void,
+ *   scrolls: Map<string, import('gpui-base').ScrollHandle>, tab: ReturnType<typeof createSettingsTab>,
  *   startRecording: (key: string, cx: any) => void, windowKeys: any, boxFocus: any, heldBox: () => any }} WindowState
  */
 
@@ -394,7 +437,7 @@ function settingsWindow(t, w) {
                 .child(nav(t, w, page.id))
                 .child(content(t, w, page)),
         );
-    return (
+    return w.tab.window(
         div()
             .id('chat-settings-root')
             .size_full()
@@ -415,7 +458,7 @@ function settingsWindow(t, w) {
                 cx.stop_propagation();
             })
             .on_click(() => w.close())
-            .child(card)
+            .child(card),
     );
 }
 
@@ -582,6 +625,7 @@ function content(t, w, page) {
                 .id(`chat-settings-body-${page.id}`)
                 .size_full()
                 .overflow_y_scroll()
+                .track_scroll(/** @type {any} */ (w.scrolls.get(page.id)))
                 .px(PAGE_X)
                 .pb(22)
                 .children(body),
@@ -653,9 +697,15 @@ function row(t, w, r) {
                     )
                     .when(!isText, (/** @type {any} */ el) =>
                         el.child(
-                            div()
-                                .flex_none()
-                                .child(control(t, w, r)),
+                            w.tab.stop(
+                                div()
+                                    .id(`chat-settings-stop-${r.key}`)
+                                    .relative()
+                                    .flex_none()
+                                    .child(control(t, w, r)),
+                                tabRing(t),
+                                r,
+                            ),
                         ),
                     ),
             )
@@ -671,6 +721,18 @@ function row(t, w, r) {
             )
     );
 }
+
+/** the ring on a control Tab landed on, 3 px clear of it @param {any} t */
+const tabRing = (t) =>
+    div()
+        .absolute()
+        .top(-4.5)
+        .right(-4.5)
+        .bottom(-4.5)
+        .left(-4.5)
+        .rounded(12)
+        .border(1.5)
+        .border_color(t.foreground);
 
 /** @param {any} t @param {WindowState} w @param {Row} r */
 export function control(t, w, r) {
@@ -691,11 +753,37 @@ export function control(t, w, r) {
                 .justify_center()
                 .rounded(8)
                 .border_1()
-                .border_color(t.input)
+                .border_color(focusBorder(w.boxFocus === word, t, t.input))
                 .bg(t.popover)
                 .text_size(TEXT.body)
                 .child(Input.new(word))
         );
+    // the word box's shape, as wide as its longest number, its unit beside it
+    if (c.kind === 'number' && word)
+        return h_flex()
+            .gap(8)
+            .items_center()
+            .text_size(TEXT.body)
+            .child(
+                div()
+                    .id(`chat-settings-${r.key}`)
+                    .w(56)
+                    .h(30)
+                    .px(10)
+                    .flex()
+                    .flex_col()
+                    .justify_center()
+                    .rounded(8)
+                    .border_1()
+                    .border_color(focusBorder(w.boxFocus === word, t, t.input))
+                    .bg(t.popover)
+                    .cursor_text()
+                    .tooltip(
+                        `${c.min}–${c.max} ${c.unit}, default ${r.default}; Enter keeps it`,
+                    )
+                    .child(Input.new(word)),
+            )
+            .child(div().text_color(t.muted).child(c.unit));
     if (c.kind === 'emoji' && word)
         return div()
             .id(`chat-settings-${r.key}`)
@@ -704,7 +792,7 @@ export function control(t, w, r) {
             .py(4)
             .rounded(6)
             .border_1()
-            .border_color(t.input)
+            .border_color(focusBorder(w.boxFocus === word, t, t.input))
             .bg(t.popover)
             .text_size(TEXT.heading)
             .tooltip('one emoji; Enter keeps it, empty brings the default back')
@@ -877,7 +965,11 @@ function noteBox(t, w, r, needs) {
             div()
                 .rounded(6)
                 .border_1()
-                .border_color(hint ? t.blocked : t.input)
+                .border_color(
+                    hint
+                        ? t.blocked
+                        : focusBorder(w.boxFocus === box, t, t.input),
+                )
                 .bg(t.background)
                 .p(10)
                 .text_size(TEXT.body)

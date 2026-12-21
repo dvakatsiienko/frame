@@ -224,6 +224,10 @@ export type StashTurn = {
     isUserTurn: boolean;
     isPinged: boolean;
     afk?: boolean;
+    // who holds 💨 as this turn was last told
+    afkBy?: 'clock' | 'hand';
+    // who had pressed the 💨 this session last knew and has not yet heard the end of
+    awayBy?: 'clock' | 'hand';
     // 💨 went off between turns and no note said so yet
     isBackOwed?: boolean;
 };

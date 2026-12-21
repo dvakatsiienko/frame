@@ -13,6 +13,7 @@ export type LaneChange<T = undefined> = {
 };
 
 export const LANE_OWNER = '🦉 clio';
+export const LANE_WRITERS = `${LANE_OWNER}, 🪼 tilde and a wing`;
 export const LANE_ROLES = ['codie', 'sixth-sense'] as const;
 // read-both: lanes linked before the 10-29 rename keep the old role keys; both words resolve
 const LANE_ROLE_OLD: Readonly<Record<string, (typeof LANE_ROLES)[number]>> = {
@@ -188,12 +189,13 @@ function laneCreate(
     const plan = oneLine(input.plan);
     const expanded = (path: string | undefined) =>
         expandHome(path, oneLine(input.planHome));
-    // the same lane is the same topic or the same lane plan file, whatever the title says
+    // the same lane is the same lane plan file, whatever the titles say; a card with no plan is known by its topic
     const open = lanes.find(
         (l) =>
             !l.endedAt &&
-            (laneTopic(l.title) === laneTopic(title) ||
-                (!!plan && expanded(l.plan) === expanded(plan))),
+            (plan
+                ? expanded(l.plan) === expanded(plan)
+                : laneTopic(l.title) === laneTopic(title)),
     );
     if (open)
         return {

@@ -1,12 +1,14 @@
 {
     "place": "none",
     "shared": [
+        "band-press.js",
         "deck-commands.js",
         "five-hour.js",
         "joined.js",
         "orbit-order.js",
         "phase-rules.js",
         "popup-toggle.js",
+        "press-write.js",
         "session-state.js",
         "shelf.js",
         "thread-facts.js",

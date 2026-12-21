@@ -15,6 +15,7 @@ import {
     marked,
     plant,
     poll,
+    say,
     shelf,
     start,
     world,
@@ -418,12 +419,9 @@ for (const [name, over, want] of [
         ],
     ],
     [
-        "of a wing is the wing's",
+        'a wing opened takes the plan',
         [{ id: 'l1', movedByHand: 100, runner: '🦉🪽 clio: wing 1' }],
-        [
-            ['l1', undefined, 'speak — by hand'],
-            ['l2', 'mods-lane-9', 'mods — lane 9'],
-        ],
+        [['l1', 'mods-lane-9', 'speak — by hand']],
     ],
 ] as const)
     test(`a dispatch and a hand card ${name}`, async ($, on) => {
@@ -796,7 +794,20 @@ test("a lane a wing dispatched opens in that wing's session as its card, never i
         pid: 5001,
         sessionId: CODIE,
     };
-    const main = world(on, dispatched([codie]));
+    const wing = '🦉🪽 clio: wing 2';
+    const main = world(on, {
+        files: {
+            [THREADS_FILE]: threadsFile([
+                { pid: PID, sessionId: SID, ...recordOf(CLIO) },
+                { pid: 5009, sessionId: 'w1w1w1w1-wing', ...recordOf(wing) },
+                { ...codie, role: 'codie' },
+            ]),
+        },
+        peers: [
+            codieAt(CODIE, { pid: 5001 }),
+            { name: wing, pid: 5009, sessionId: 'w1w1w1w1-wing' },
+        ],
+    });
     titled(main, marked('   '));
     await start($);
     await poll(main);
@@ -845,6 +856,266 @@ test('a codie a summon recorded with a lane but no dispatching clio opens no car
     await poll(w);
     expect(kept(w)).toEqual([]);
 });
+
+/* FRM-767: the coordinator of a lane's codie keeps its card, tilde beside clio and a wing */
+
+const TILDE = '🪼 tilde';
+const TILDE_PID = 5009;
+const TILDE_SID = 't1t1t1t1-tilde';
+const BY_TILDE = {
+    coordinator: 'tilde',
+    dispatchedBy: 'tilde',
+    lane: 'mods-lane-9',
+    pid: 5001,
+    sessionId: CODIE,
+};
+const TAKEN = { ...BY_TILDE, dispatchedBy: 'clio-main' };
+// this session under a name, one codie of the lane, and a live tilde beside when this session is not her
+const seated = (
+    on: Parameters<typeof world>[0],
+    name: string,
+    codie: typeof BY_TILDE,
+    {
+        cards = [] as KeptLane[],
+        isTildeUp = true,
+        joiner = undefined as string | undefined,
+    } = {},
+) => {
+    const w = world(on, {
+        files: {
+            [THREADS_FILE]: threadsFile([
+                { pid: PID, sessionId: SID, ...recordOf(name) },
+                ...(name === TILDE
+                    ? []
+                    : [
+                          {
+                              pid: TILDE_PID,
+                              sessionId: TILDE_SID,
+                              ...recordOf(TILDE),
+                          },
+                      ]),
+                { ...codie, dispatchedAt: 200, role: 'codie' },
+                // tilde's newer codie in the same lane, its record synced earlier
+                ...(joiner
+                    ? [
+                          {
+                              ...BY_TILDE,
+                              dispatchedAt: 300,
+                              pid: 5002,
+                              role: 'codie',
+                              sessionId: joiner,
+                          },
+                      ]
+                    : []),
+            ]),
+            ...(cards.length ? shelf(...cards) : {}),
+        },
+        name,
+        peers: [
+            codieAt(CODIE),
+            ...(joiner
+                ? [codieAt(joiner, { name: '⚡ 🔧 mods | FRM-9', pid: 5002 })]
+                : []),
+            ...(name !== TILDE && isTildeUp
+                ? [{ name: TILDE, pid: TILDE_PID, sessionId: TILDE_SID }]
+                : []),
+        ],
+    });
+    titled(w, marked('x  '));
+    return w;
+};
+const open = (w: ReturnType<typeof world>) => kept(w).filter((l) => !l.endedAt);
+const planned = (over: Partial<KeptLane> = {}) =>
+    keptLane({
+        linkedIds: { codie: CODIE },
+        members: { codie: CODIE_NAME },
+        plan: '~/.local/state/x/lanes/mods-lane-9/lane-plan.md',
+        ...over,
+    });
+
+test('a lane tilde dispatched opens its card in her session, codie linked, and she edits and ends it', async ($, on) => {
+    const w = seated(on, TILDE, BY_TILDE);
+    await start($);
+    await poll(w);
+    const [card] = open(w);
+    expect([card?.runner, card?.members.codie, open(w).length]).toEqual([
+        TILDE,
+        CODIE_NAME,
+        1,
+    ]);
+    const id = card?.id;
+    expect([
+        (await lane($, { act: 'edit', id, title: 'hers' })).deny,
+        kept(w)[0]?.title,
+        (await lane($, { act: 'end', id })).deny,
+        open(w).length,
+    ]).toEqual([undefined, 'hers', undefined, 0]);
+});
+
+test("a tilde's lane stays hers while she lives, and is main's once she is gone", async ($, on) => {
+    const w = seated(on, CLIO, BY_TILDE);
+    await start($);
+    await poll(w);
+    const beside = open(w).length;
+    delete w.files[`/home/.claude/sessions/${TILDE_PID}.json`];
+    await poll(w);
+    expect([beside, open(w).length]).toEqual([0, 1]);
+});
+
+for (const role of ['codie', 'sixth-sense'])
+    test(`a ${role} on a lane tilde runs writes no card`, async ($, on) => {
+        const w = seated(on, `⚡ 🔧 mods: ${role}`, BY_TILDE, {
+            cards: [planned()],
+        });
+        w.files[THREADS_FILE] = threadsFile([
+            { lane: 'mods-lane-9', pid: PID, role, sessionId: SID },
+        ]);
+        await start($);
+        const was = w.files[FILE];
+        for (const input of [
+            { act: 'create', items: [{ text: 'a' }], title: 'x' },
+            { act: 'step', current: 1, id: 'l1' },
+            { act: 'end', id: 'l1' },
+        ])
+            expect((await lane($, input)).deny).toContain('write the lanes');
+        expect(w.files[FILE]).toBe(was);
+    });
+
+test("a lane tilde takes over keeps main's one card, its plan followed, its ops hers", async ($, on) => {
+    const w = seated(on, TILDE, TAKEN, { cards: [planned()] });
+    await start($);
+    await poll(w);
+    const followed = open(w).map((l) => [l.id, l.items.length, l.current]);
+    const r = await lane($, { act: 'edit', id: 'l1', title: 'hers' });
+    expect([followed, r.deny]).toEqual([[['l1', 3, 1]], undefined]);
+});
+
+for (const [name, links] of [
+    [TILDE, ['⚡ 🔧 mods | FRM-9']],
+    [CLIO, [CODIE_NAME]],
+] as const)
+    test(`tilde dispatches a second codie into main's lane: polled by ${name}, the card links ${links[0]}`, async ($, on) => {
+        const older = { ...TAKEN, coordinator: 'clio-main' };
+        const w = seated(on, name, older, {
+            cards: [planned()],
+            joiner: 'j0j0j0j0-joiner',
+        });
+        await start($);
+        await poll(w);
+        await poll(w);
+        expect(open(w).map((l) => l.members.codie)).toEqual([...links]);
+    });
+
+for (const [name, deny] of [
+    [CLIO, undefined],
+    [TILDE, expect.stringContaining('lane l1 is not one')],
+] as const)
+    test(`a starry card clio opened, tilde live: ${name} ${deny ? 'is refused' : 'steps it'}`, async ($, on) => {
+        const starry = {
+            ...BY_TILDE,
+            coordinator: 'clio-main',
+            dispatchedBy: 'clio-main',
+            lane: 'starry-batch-3',
+        };
+        seated(on, name, starry, {
+            cards: [planned({ plan: undefined, title: 'starry' })],
+        });
+        await start($);
+        const r = await lane($, { act: 'step', current: 1, id: 'l1' });
+        expect(r.deny).toEqual(deny);
+    });
+
+test('a codie dispatched on into another lane leaves its first card with the coordinator that ran it', async ($, on) => {
+    const w = seated(
+        on,
+        TILDE,
+        { ...TAKEN, coordinator: 'clio-main', lane: 'mods-lane-10' },
+        { cards: [planned({ runner: TILDE })] },
+    );
+    await start($);
+    const r = await lane($, { act: 'end', id: 'l1' });
+    expect([r.deny, open(w)]).toEqual([undefined, []]);
+});
+
+test('a hand card with no plan is taken over too, never doubled', async ($, on) => {
+    const w = seated(on, TILDE, TAKEN, {
+        cards: [planned({ plan: undefined, title: 'by hand' })],
+    });
+    await start($);
+    const r = await lane($, { act: 'step', current: 1, id: 'l1' });
+    await poll(w);
+    expect([r.deny, open(w).map((l) => [l.id, l.title])]).toEqual([
+        undefined,
+        [['l1', 'by hand']],
+    ]);
+});
+
+test('a card tilde took over stays hers to end once its codie has stopped', async ($, on) => {
+    const w = seated(on, TILDE, TAKEN, { cards: [planned()] });
+    await start($);
+    await poll(w);
+    // x drops a stopped codie's record at its next sync
+    w.files[THREADS_FILE] = threadsFile([
+        { pid: PID, sessionId: SID, ...recordOf(TILDE) },
+    ]);
+    delete w.files['/home/.claude/sessions/5001.json'];
+    const r = await lane($, { act: 'end', id: 'l1' });
+    expect([r.deny, open(w)]).toEqual([undefined, []]);
+});
+
+test("a lane whose wing closed before its plan landed opens in main's session", async ($, on) => {
+    const w = seated(on, CLIO, {
+        ...BY_TILDE,
+        coordinator: 'clio-wing-9',
+        dispatchedBy: 'clio-wing-9',
+    });
+    await start($);
+    await poll(w);
+    expect(open(w)).toHaveLength(1);
+});
+
+test('a wing runs again the lane a tilde took from it, once she is gone', async ($, on) => {
+    const wing = '🦉🪽 clio: wing 2';
+    const w = seated(
+        on,
+        wing,
+        { ...BY_TILDE, dispatchedBy: 'clio-wing-2' },
+        { cards: [planned()] },
+    );
+    await start($);
+    const whileUp = await lane($, { act: 'edit', id: 'l1', title: 'x' });
+    delete w.files[`/home/.claude/sessions/${TILDE_PID}.json`];
+    await poll(w);
+    const after = await lane($, { act: 'edit', id: 'l1', title: 'x' });
+    expect([whileUp.deny, after.deny]).toEqual([
+        expect.stringContaining('lane l1 is not one'),
+        undefined,
+    ]);
+});
+
+test("another lane's card on the same topic refuses no dispatched card", async ($, on) => {
+    const w = seated(on, TILDE, BY_TILDE, {
+        cards: [keptLane({ title: 'mods lane 9 — an older one' })],
+    });
+    await start($);
+    await poll(w);
+    expect(open(w).map((l) => l.id)).toEqual(['l1', 'l2']);
+});
+
+for (const [name, codie, heard] of [
+    [TILDE, BY_TILDE, 1],
+    [CLIO, BY_TILDE, 0],
+    [CLIO, { ...BY_TILDE, coordinator: 'clio-main' }, 1],
+] as const)
+    test(`a steer on a lane ${codie.coordinator} runs reaches ${name} ${heard ? 'once' : 'never'}`, async ($, on) => {
+        const w = seated(on, name, codie, { cards: [planned()] });
+        w.store.set('lane-steer:l1', { isTaken: true, steer: 'cut it' });
+        await start($);
+        await say($, 'go');
+        expect(
+            w.contexts.flat().filter((c) => c.includes('lane steer from dima')),
+        ).toHaveLength(heard);
+    });
 
 /* Types */
 

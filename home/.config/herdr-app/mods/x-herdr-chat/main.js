@@ -161,7 +161,6 @@ export default class Chat extends View {
     tab = createTabMember('x-herdr-chat', { layout, setShared, shared });
     /** the quill, its drafts, the files waiting over it and its / menu */
     quill = createQuill({
-        afkTyped: (cx) => this.band.typed(cx),
         column: () => this.list.column(),
         flash: (note, ms, cx) => this.flashNote(note, cx, ms),
         isReduced: () => this.quillMini.isReduced(),
@@ -221,7 +220,6 @@ export default class Chat extends View {
     notesUnder = createNotesByRow((id) => this.rowOf(id));
     /** the box a note is written in, over the list */
     quillMini = createQuillMini({
-        afkTyped: (cx) => this.band.typed(cx),
         back: (id) => this.repliesUnder(id),
         focusQuill: (isSending) => this.quill.focus(isSending),
         isIdle: () => this.band.isIdle(),

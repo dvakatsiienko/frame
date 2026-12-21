@@ -1,50 +1,45 @@
-// 🛼 the glide op (FRM-385): who may write a card — main clio, a wing on a card it created — a plan file's steps taken at
+// 🛼 the glide op (FRM-385): who may write a card — main clio, tilde and a wing on a lane they run — a plan file's steps taken at
 // create, and the op run on the lanes file as its lock holds it; the orbit tool and the dispatch poll both call it
 
 import type { EngineInterface } from 'claude-code';
 
 import type { StashLane } from '../types/stash.d.ts';
+import { laneSeat } from './lanes-owner.ts';
 import { readPlanSteps } from './lanes-reads.ts';
-import { LANE_OWNER, LANE_TEXT_MAX, glideOp } from './lanes-rules.ts';
+import {
+    LANE_OWNER,
+    LANE_TEXT_MAX,
+    LANE_WRITERS,
+    glideOp,
+} from './lanes-rules.ts';
 import { LANES_UNREAD, changeLanes, laneStore } from './lanes-store.ts';
 import { currentOrbit } from './orbit-store.ts';
 import { memberOf, registry } from './roster.ts';
-import {
-    MAIN_ROLE,
-    WING_ROLE,
-    homeDir,
-    runnerOf,
-    selfRecord,
-} from './session-identity.ts';
+import { homeDir, selfRecord } from './session-identity.ts';
 import { markWork } from './turn.ts';
-import { bare, expandHome, oneLine } from './util.ts';
+import { expandHome, oneLine } from './util.ts';
 
 export async function laneCall(
     $: EngineInterface,
     input: Record<string, unknown>,
 ): Promise<{ result: string } | { deny: string }> {
-    // main clio or a wing by its record; a wing's cards carry its display, drawn from that record
+    // main clio, tilde or a wing by its record; the cards tilde and a wing make carry their display, drawn from that record
+    const seat = await laneSeat($);
     const self = await selfRecord($);
-    const isOwner = self?.role === MAIN_ROLE;
-    const side = self?.role === WING_ROLE ? runnerOf(self) : undefined;
-    if (!isOwner && !side)
+    if (!seat || !self)
         return {
-            deny: `orbit glide: only ${LANE_OWNER} writes the lanes; every board shows them`,
+            deny: `orbit glide: only ${LANE_WRITERS} write the lanes; every board shows them`,
         };
+    const { side } = seat;
     const before = await laneStore($);
     if (!before) return { deny: `orbit glide: ${LANES_UNREAD}` };
     const home = (await homeDir($).catch(() => undefined)) ?? '';
-    // a wing writes only a card it created, and an edit never links a plan: asked of the read above, and again of the
-    // file as the lock holds it, where a card made or moved since would otherwise skip it
-    const refusalOn = (lanes: StashLane[]) => {
+    // tilde and a wing write only a lane they run, and an edit never links a plan: asked of the read above, and again of
+    // the file as the lock holds it, where a card made or moved since would otherwise skip it
+    const refusalOn = async (lanes: StashLane[]) => {
         const card = lanes.find((l) => l.id === oneLine(input.id));
-        if (
-            side &&
-            input.act !== 'create' &&
-            card &&
-            bare(card.runner ?? '') !== bare(side)
-        )
-            return `orbit glide: lane ${card.id} is not this wing's; it writes only a card it created, ${LANE_OWNER} the rest`;
+        if (side && input.act !== 'create' && card && !(await seat.runs(card)))
+            return `orbit glide: lane ${card.id} is not one ${side} runs; its own coordinator writes it, or ${LANE_OWNER}`;
         if (
             input.act === 'edit' &&
             typeof input.plan === 'string' &&
@@ -97,14 +92,14 @@ export async function laneCall(
         if (input.act === 'create')
             given = { ...given, items: steps, planHome: home };
     }
-    const early = refusalOn(before);
+    const early = await refusalOn(before);
     if (early) return { deny: early };
     const turns = (await currentOrbit($)).turns;
     const now = await $.clock.now();
     // the op runs on the file as the lock holds it, so a peer's card written since the read above is never lost
     let refused: string | undefined;
-    const done = await changeLanes($, (fresh) => {
-        refused = refusalOn(fresh);
+    const done = await changeLanes($, async (fresh) => {
+        refused = await refusalOn(fresh);
         if (refused) return undefined;
         const op = glideOp(fresh, given, turns, now);
         if ('deny' in op) {

@@ -28,7 +28,7 @@ read this before a change: find the one module that owns the state you touch, an
 - `picture-viewer.js` — the full-window picture viewer
 - `find-bar.js` — the ⌘F bar
 - `blocked-panel.js` — a blocked thread's ask, one button per answer; `blocked-state.js` holds what was read and his one press
-- `settings-window.js` — x-herdr-settings, which the band's 🎛️ and ⌘⇧, open; `settings-page.js` keeps its page through the reload a Keys save starts
+- `settings-window.js` — x-herdr-settings, which the band's 🎛️ and ⌘⇧, open; `settings-page.js` keeps its page through the reload a Keys save starts; `settings-tab.js` is its keyboard: Tab by row, Space and the arrows on a row
 
 ## rules — pure steps, each with its test, no herdr
 
