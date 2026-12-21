@@ -192,12 +192,18 @@ func TestUnreadCheckLeavesAMessageForAStoppedSessionOfAnEndedLane(t *testing.T) 
 			ledger := ledgerOf(t, "sid-reader")
 			write(t, filepath.Join(ledger, "sid-old.jsonl"), c.line+"\n")
 			store := filepath.Join(t.TempDir(), "threads.json")
-			write(t, store, `{"v":1,"threads":[{"sessionId":"sid-reader","name":"`+name+`","role":"coordinator"}`+c.records+`]}`)
+			records := `{"v":1,"threads":[{"sessionId":"sid-reader","name":"` + name + `","role":"coordinator"}` + c.records + `]}`
+			write(t, store, records)
 			t.Setenv("X_DELIVERY_LEDGER", ledger)
 			t.Setenv("X_EVENTS", t.TempDir())
 			t.Setenv("X_THREADS", store)
 
-			got := unreadCheck("sid-reader", "FRM-1", time.Now())
+			got := unreadCheck("sid-reader", "FRM-1", isLandedCheck, time.Now())
+			// the check's own refresh drops these made-up sessions from the store
+			write(t, store, records)
+			if merge := unreadCheck("sid-reader", "FRM-1", isMergeCheck, time.Now()); merge.OK || !strings.Contains(merge.Detail, "unread: answer from ⚡ 🔎 herdr at ") {
+				t.Errorf("before a merge: ok %v, detail %q; want every waiting message to refuse", merge.OK, merge.Detail)
+			}
 
 			if got.OK != c.ok || !strings.Contains(got.Detail, c.want) {
 				t.Errorf("ok %v, detail %q; want ok %v and %q", got.OK, got.Detail, c.ok, c.want)

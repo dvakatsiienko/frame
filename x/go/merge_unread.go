@@ -261,8 +261,15 @@ func unreadSessions(merger, ticket string, records, threads []thread) (reads []u
 	return reads, ""
 }
 
+// a stamp comes after the work is on main, so a message nobody can read any more is only named; before a merge the same
+// message may be the one warning nobody has read, so it refuses
+const (
+	isMergeCheck  = false
+	isLandedCheck = true
+)
+
 // fails closed: no merger session or no ledger refuses, naming what is missing
-func unreadCheck(merger, ticket string, now time.Time) mergeCheck {
+func unreadCheck(merger, ticket string, isLanded bool, now time.Time) mergeCheck {
 	c := mergeCheck{Name: "unread"}
 	if merger == "" {
 		c.Detail = "no session id for the merger (CLAUDE_CODE_SESSION_ID is unset), so its unread messages cannot be read"
@@ -293,7 +300,7 @@ func unreadCheck(merger, ticket string, now time.Time) mergeCheck {
 		for _, l := range waiting {
 			who := cmp.Or(l.Tag, "a message") + " from " + cmp.Or(l.From, l.FromSid, "an unnamed sender")
 			// a lane whose members moved on has none to name: a message held for a stopped session can never be read
-			if ticket != "" && members == nil && u.reader == sid && l.receiver != "" && l.receiver != sid && !u.live[l.receiver] {
+			if isLanded && ticket != "" && members == nil && u.reader == sid && l.receiver != "" && l.receiver != sid && !u.live[l.receiver] {
 				left = append(left, fmt.Sprintf("%s at %s to %s", who, time.UnixMilli(l.At).Format("2006-01-02 15:04"), l.receiver[:min(8, len(l.receiver))]))
 				continue
 			}

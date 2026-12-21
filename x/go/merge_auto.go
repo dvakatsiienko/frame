@@ -56,7 +56,7 @@ func mergeAutoPlan(r *Run, args []string, flags Flags) (plan any, err error) {
 		return nil, err
 	}
 	// an unread warning holds the merge even under override, which skips only his approval
-	unread := unreadCheck(os.Getenv("CLAUDE_CODE_SESSION_ID"), ticketOfPr(read.pr), time.Now())
+	unread := unreadCheck(os.Getenv("CLAUDE_CODE_SESSION_ID"), ticketOfPr(read.pr), isMergeCheck, time.Now())
 	_ = r.Step("unread", "the delivery ledger of the merger and the lane coordinator", func() (string, error) { return unread.Detail, nil })
 	d.Checks = append(d.Checks, unread)
 

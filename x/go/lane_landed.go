@@ -134,7 +134,7 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 	// a message left for a stopped session passes the check: it is named here and in the result, so the stamper sees it
 	left := ""
 	if plan.quick {
-		unread := unreadCheck(os.Getenv("CLAUDE_CODE_SESSION_ID"), plan.id, time.Now())
+		unread := unreadCheck(os.Getenv("CLAUDE_CODE_SESSION_ID"), plan.id, isLandedCheck, time.Now())
 		if !unread.OK {
 			return nil, &Fail{Refused: true, Msg: "nothing was stamped, archived or decamped: " + unread.Detail, Next: "x lane landed " + plan.id + " --apply"}
 		}
