@@ -16,3 +16,5 @@
 - 13:47 · 8253c755 carries the wrong subject («speak: F4…»), its content is the cloud chat copy's removal: the message file `msg2` was an old one of the same name, since the command that should have rewritten it hung first on an `rg --hidden` over all of frame, and the commit read the leftover. pushed, so it stays; the next commit names it. the root: a message file reused by a fixed name, never read back before the commit → a fresh name per commit
 - 15:09 #wishkeeper-caught clio mode's boot script was left behind
 - 16:19 #wishkeeper-caught told dima as fact that Claude Code wakes itself only in turns he opened
+- 16:52 #self-caught told dima a commit was pushed off a background job line, before reading origin/main; corrected the same hour
+- 18:24 answered two woken turns with a report to dima, which reply-check flags: a woken turn stays one line
