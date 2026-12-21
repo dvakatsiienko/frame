@@ -35,6 +35,13 @@ his Biome `organizeImports` groups rebuilt as `sortImports` in `.oxfmtrc.json`, 
 - one custom group per line of his list, `newlinesBetween: false` globally and `{ "newlinesBetween": true }` between his three blocks; `style` is a reserved group name, so the style helpers' group is `styling`
 - his Biome group `["motion"]` matches the bare name only, so `motion/react` sorts among the other packages today; the oxfmt groups name `motion/**` too
 
+## file types and Vite+ (tried and read 2026-12-21)
+
+- `oxfmt` 0.83 and `bun fmt` 1.5.0 both format css, scss, json, jsonc, yaml, toml, html, markdown, vue and graphql besides js, ts and jsx; svg and shell they leave alone. a lint rule set exists for js and ts files only, json too in `bun lint`
+- `oxlint` 1.98 lists 85 react, 36 accessibility, 21 next and 33 import rules
+- Vite+ 1.11.1 pins oxlint 1.98.0 and oxfmt 0.83.0; it reads their config from `vite.config.ts` alone and `vp migrate` takes a whole workspace ([lint](https://viteplus.dev/guide/lint), [migrate](https://viteplus.dev/guide/migrate))
+- undeclared dependencies: only `bun lint` has the rule, so it stays out of the shared config
+
 ## passes, speed and the missing rules (tried 2026-12-21)
 
 - one format and one fix settle all the look rules but one: sorting JSX props moves lines, so it needs a second round
