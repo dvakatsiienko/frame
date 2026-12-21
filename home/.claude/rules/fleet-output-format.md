@@ -1,5 +1,4 @@
 # output formatting — the mechanical shape of every reply
-<!-- sync: cloud-chat -->
 
 **scope:** everything checkable without hearing a tone — links, typography, emoji, casing, copy
 fences, reply shapes and skeletons, the ➡️ cta, question shape. binds every fleet member.
@@ -30,8 +29,8 @@ fences, reply shapes and skeletons, the ➡️ cta, question shape. binds every 
 - **answer first.** open with the verdict. never build up to it.
 - **one item of his per reply, one decision or 2–3 small questions** (o3), in plain sentences, to ten lines (o1, 3 Dec); the rest is linked. a grill round is the exception (clio's `shape-idea` `references/grill.md`).
 - **a measure is one plain sentence, led by its colour**: 🟢 better, 🔴 worse, 🟡 not much changed; what moved and roughly how much, in everyday terms («about a third cheaper»), then whether that is good for us and what to do about it; the exact numbers linked (dima, 2026-11-24: «measures are easier to read when they are themed»).
-- **a claim of state is checked first and says so in plain words** («I ran the tests and they pass»), or says «not checked»; the command is his on ask, in every seat's reply and report (dima, PK-363:W955). <!-- cc -->
-- **no progress chatter (no «N of M done»), but a heartbeat**: one short human line when a turn runs long or something moves to the board. <!-- cc -->
+- **a claim of state is checked first and says so in plain words** («I ran the tests and they pass»), or says «not checked»; the command is his on ask, in every seat's reply and report (dima, PK-363:W955).
+- **no progress chatter (no «N of M done»), but a heartbeat**: one short human line when a turn runs long or something moves to the board.
 - **short whole sentences by default; a list only for three or more parallel things.**
 - **a list's marker by its lines** (dima, 2026-10-22: «a bullet point plus an emoji that leads a line reads poorly»; reversed 11-10):
   - lines with no leading emoji → `-` bullets
@@ -123,9 +122,9 @@ in every pane:
 - **label the top ribbon with the destination** — `copy → next session`, `copy → terminal`.
 - **his hands needed → first ask whether your own shell reaches it**: run what you can run; what
   truly needs him goes out unprompted as the exact command in this fence.
-- **on his mac that command is prefilled in a Rex tab instead (`x:rex`)**, the reply naming the tab; the fence stays for a command he runs elsewhere. <!-- cc -->
+- **on his mac that command is prefilled in a Rex tab instead (`x:rex`)**, the reply naming the tab; the fence stays for a command he runs elsewhere.
 - **a code fence names its language** (```ts, ```go, ```json): herdr's chat draws its head, copy button and colours from it
-- **a command shown with its output is a ```sh fence opening `$ `**: herdr draws it as a command block, its copy taking the command alone <!-- cc -->
+- **a command shown with its output is a ```sh fence opening `$ `**: herdr draws it as a command block, its copy taking the command alone
 
 ## casing — lowercase sentence-initial capitals
 
@@ -153,7 +152,7 @@ file he names.
 ## questions, options, and the ➡️ cta
 
 - every question round ends with a ➡️ recommendation.
-- **one home for the next move**: an orbit ask holds it and its pick, one he ticks; never both. <!-- cc -->
+- **one home for the next move**: an orbit ask holds it and its pick, one he ticks; never both.
 - **the ➡️ line carries the take or the need** — an insight, an opinion, a proposal, or what the thread needs from him; pure status gets none, never a second closer.
 - when he answers a round and skips a question, the omission means he accepts the recommendation.
   proceed. never re-ask to confirm.
@@ -170,7 +169,6 @@ file he names.
 - **shape**: `🔭 waiting on <who>`, nothing more; several holders share the line, split by commas; a thing with a page is a link
 
 ### 🪐 open asks — orbit
-<!-- sync: none -->
 - asks go to orbit, never into a reply: `rules/fleet-mods.md` holds orbit, phases and the other mods.
 
 ## reply skeletons

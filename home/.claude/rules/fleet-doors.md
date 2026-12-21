@@ -1,12 +1,10 @@
 # fleet-doors — the routing table
-<!-- sync: cloud-chat -->
 
 **scope:** which door exists for each external domain. one line each, resident on every surface —
 a door you do not know about is a door you answer «i have no access» to. the details behind each
 door live in `rules/fleet-tooling.md` (cc) and the cloud chat leaf named on the line.
 
 ## 🙋‍♂️ dima's tools, cc only
-<!-- sync: none -->
 
 - **his terminal → `rex`, the `x:rex` skill first**:
   - his pane is read with `rex capture`, before a paste or a screenshot is asked

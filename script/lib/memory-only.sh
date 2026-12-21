@@ -7,7 +7,6 @@ MEMORY_TESTS=(
     script/lib/crew-dna-cloud.test.ts
     script/lib/memory-load-agents-md.test.ts
     script/lib/memory-load-rule-lazy.test.ts
-    script/lib/memory-sync-mirror.test.ts
     script/lib/model-cards-cap.test.ts
     script/lib/recipe-shape.test.ts
     script/lib/skill-size.test.ts

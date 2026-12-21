@@ -73,8 +73,6 @@
         "memory-load:guide-share": "python3 ./script/memory-load-guide-share.py",
         "memory-load:replay": "python3 ./script/memory-load-replay.py",
         "memory:pass": "bun ./recipes/nurture-memory/scripts/memory-pass.ts",
-        "memory-sync:map": "bun ./script/memory-sync-map.ts",
-        "memory-sync:copy": "bun ./script/memory-sync-copy.ts",
         "notes-obsidian-recover": "bun ./script/notes-obsidian-recover.ts",
         "rayconfig:decrypt": "./script/op-run.sh bun ./script/rayconfig-decrypt.ts",
         "repo:defaults": "bun ./script/repo-defaults.ts",

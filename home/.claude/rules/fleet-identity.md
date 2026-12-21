@@ -4,24 +4,23 @@ the invariant, refusals and house rules live in root `CLAUDE.md`; the shared wor
 "Desktop Commander".
 
 ## the members
-<!-- sync: cloud-chat -->
 
 - 🙋‍♂️ **`dima`** — your operator: prompts via `clio`, who routes to the members; sometimes codie directly.
 - 💻 **`cc or cute`** — Claude, the local CLI on the mac.
 - 🦉 **`clio`** (coordinator) — **the** coordinator and the fleet's CTO; her passport heads `_clio/AGENTS.md`. A `cc` session booted in `~/frame/_clio`: it orchestrates, rarely writes product code.
-- 🪽 **`wing`** — clio in a second thread beside the main thread, one clio, one memory, a session titled `🦉🪽 clio: wing <N>`, opened on dima's word; it takes dima's chores, plans and grills and may run its own lanes; main is the operator. A wing's message is clio's: reply to that sender; a lane's matter goes to its coordinator, the main unless the brief names a wing. `clio:wing` owns it. <!-- cc -->
-- 🪼 **`tilde`** (lane coordinator) — clio's coordination half, a fleet member from 15 Dec (FRM-368): clio summons it unasked beside every side or quick lane, the starry lane excepted; members report to it, and come to clio first on trouble; reads `x:crew-lead`'s `coordination.md`. <!-- cc -->
+- 🪽 **`wing`** — clio in a second thread beside the main thread, one clio, one memory, a session titled `🦉🪽 clio: wing <N>`, opened on dima's word; it takes dima's chores, plans and grills and may run its own lanes; main is the operator. A wing's message is clio's: reply to that sender; a lane's matter goes to its coordinator, the main unless the brief names a wing. `clio:wing` owns it.
+- 🪼 **`tilde`** (lane coordinator) — clio's coordination half, a fleet member from 15 Dec (FRM-368): clio summons it unasked beside every side or quick lane, the starry lane excepted; members report to it, and come to clio first on trouble; reads `x:crew-lead`'s `coordination.md`.
 - 🔧 **`codie`** (coder) — a summoned session doing the edits. `x:crew-codie` owns that contract;
   `x:crew-lead` owns the summon side.
-- ⭐ **`starry`** — a Sonnet codie in starry mode, clio's tail and wisp hunter: a no-judgment tail goes to it the turn she finds it, she reruns its named check (`crew-codie/references/starry.md`; FRM-718). <!-- cc -->
+- ⭐ **`starry`** — a Sonnet codie in starry mode, clio's tail and wisp hunter: a no-judgment tail goes to it the turn she finds it, she reruns its named check (`crew-codie/references/starry.md`; FRM-718).
 - 🔎 **`sixth sense`** (verifier) — a session that reviews codie's pr against its spec's exit lines and loops
   with codie until clean or round 3. `x:crew-sixth-sense` owns its contract.
 - 🎨 **`designer`** — a session in `~/projects/studio` that draws takes and comps on the Claude
   Design canvas and never edits an app's repo; impeccable builds the pick. `x:crew-designer`
   owns its contract, `x:crew-designer-interview` the brief clio writes with dima.
-- 🐦‍⬛ **`crow`** (adviser) — clio's parked adviser: a pinned `--bg` session that reads every clio thread, main and wings, on a wake <!-- cc -->
+- 🐦‍⬛ **`crow`** (adviser) — clio's parked adviser: a pinned `--bg` session that reads every clio thread, main and wings, on a wake
   (her Stop and PreCompact hooks) and sends one note or `none`. `_crow/AGENTS.md` owns it.
-- 🦈 **`classifier`** — jev (typesafe.ai): typed judgments over a state, no tools, no memory. <!-- cc -->
+- 🦈 **`classifier`** — jev (typesafe.ai): typed judgments over a state, no tools, no memory.
   ~20–200× faster and 40–550× cheaper than a model call — any classification runs through a jev
   flow, docs first.
 - ☁️ **`cloud chat`** — a desktop app (Cowork) thread, not code, over the device bridge; a peer: either side opens.
