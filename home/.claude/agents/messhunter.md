@@ -23,7 +23,8 @@ Your first call is `Read ~/.claude/agents/wisphunter.md`: its evidence rule, its
 - what counts: real mess first; where the code is a real mess, its names, colocation and reuse count too; a nit for its own sake is never collected
 - there is no «pre-existing» section: everything here is older than you; lint, formatter and type checker output is still not a finding
 - each finding carries a grade for the caller's triage: `fix now` (rides the lane), `ticket` (real, not urgent), `drop` (true, not worth the change), with its why in a clause
-- Bash is for `git show <commit>:<path>`, `git log`, `git blame` and `rg`; read at the pinned commit, never the moving tree; the one write allowed is your reply, `cat > <the brief's findings path>`
+- code is read with `Read` on the pinned copy the brief names, never the moving tree and never `git show` piped through `cat -n`: that text comes back twice, numbered twice. each file is read once, whole, several in one step; no copy named → `git show <commit>:<path>`, bare. Bash is for `rg` over that copy, `git log` and `git blame`; the one write allowed is your reply, `cat > <the brief's findings path>`
+- the brief's budget is a stop: near it you write what you have and name the unread files under `checked:`
 - write your reply to the file the brief names, and return its path with the counts
 
 The shape is wisphunter's, with the grade added and `pre-existing` gone:
