@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-21T16:56:03Z'
+updated_date: '2026-12-21T17:05:00Z'
 field_updated_at:
-  content: '2026-12-21T16:56:03.615Z'
+  content: '2026-12-21T17:05:00.441Z'
 labels:
   - s
   - clio-main
@@ -129,7 +129,11 @@ PK-349:W3166 (2026-12-21 17:07, dima): I go AFK now. The mess hunt put us far ah
 
 PK-349:W3167 (2026-12-21 18:35, dima): Starting to park everyone at 88 % of the 5h window is too early. You can start at 92 %.
 
-PK-349:W3168 (2026-12-21 18:36, dima): At the wind-down point, do everything yourself, so I check in only to approve the halt flush and your stop point.
+PK-349:W3168 (2026-12-21 18:47, dima): At the wind-down point, do everything yourself, so I check in only to approve the halt flush and your stop point.
 
 PK-349:W3169 (2026-12-21 18:55, dima): But make it a graceful halt: codie is never interrupted in the middle of something meaningful. Plan ahead, about 2 % either way is fine.
+
+PK-349:W3170 (2026-12-21 19:04, dima): Stop everyone. Refresh me on the lanes (peek lanes), because I'm confused: I saw the herdr codie move to the cc mods, while in my mind it should first finish iTrout fully, then continue with frame's part of Oxc, then move to bytes.
+
+PK-349:W3171 (2026-12-21 19:04, dima): Beside the picture, tell me what is left on iTrout. I want herdr's codie to finish that job first, so nothing is left on the chat side or on herdr's side overall.
 <!-- SECTION:NOTES:END -->

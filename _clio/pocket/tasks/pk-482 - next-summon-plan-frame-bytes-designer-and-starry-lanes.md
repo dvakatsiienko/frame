@@ -4,9 +4,9 @@ title: 'next summon plan: frame, bytes, designer and starry lanes'
 status: open
 assignee: []
 created_date: '2026-12-09T16:06:42Z'
-updated_date: '2026-12-21T05:10:09Z'
+updated_date: '2026-12-21T17:05:00Z'
 field_updated_at:
-  content: '2026-12-21T05:10:09.611Z'
+  content: '2026-12-21T17:05:00.646Z'
 labels:
   - s
 dependencies: []
@@ -79,4 +79,6 @@ PK-482:W3 (2026-12-17 12:20, dima): i think then, to reduce back and forth: let 
 kept: 2026-12-19 — the order today: herdr's rest → Bun whole → one visit to bytes (BYT-137) → cc mods → cli → home folder; W2 is done (FRM-686 closed), W1 and W3 give way to this order
 
 kept: 2026-12-21 — the order stands: herdr's rest runs since 07:06, then Bun whole, bytes once, cc mods, cli, the home folder
+
+19:10 the order, his words (PK-349:W3170): iTrout whole (FRM-768) → frame on Oxc (FRM-766) → frame tests on Bun (FRM-763) → bytes (BYT-137) → cc mods, the guard fix first (FRM-773). replaces 19 Dec
 <!-- SECTION:NOTES:END -->
