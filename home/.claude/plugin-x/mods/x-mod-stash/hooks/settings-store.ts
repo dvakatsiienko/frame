@@ -2,10 +2,10 @@ import type { EngineInterface } from 'claude-code';
 
 import { emoji } from './emoji-names.ts';
 import { PLAN_MAX } from './orbit.ts';
-import { PACE_SETTINGS, windPairRefusal } from './pace.ts';
 import { isBgSelf } from './session-identity.ts';
 import { tickForget, tickRead } from './tick-reads.ts';
 import { resetObject } from './util.ts';
+import { WAKER_SETTINGS, windPairRefusal } from './waker.ts';
 
 // the 🎛️ settings: every switch, knob and part in one table each, their store keys, and the one reader and writer of each;
 // a leaf: it imports no feature, so any module reads a switch; herdr's rows reach it through herdr-settings.ts
@@ -62,10 +62,10 @@ export const SWITCHES = {
     ring: { key: CTX_RING_KEY, of: true },
     silent: { key: GUARD_SILENT, of: false },
 } as const;
-const settingOf = (key: keyof typeof PACE_SETTINGS) => ({
+const settingOf = (key: keyof typeof WAKER_SETTINGS) => ({
     key,
-    of: PACE_SETTINGS[key].of,
-    range: { max: PACE_SETTINGS[key].max, min: PACE_SETTINGS[key].min },
+    of: WAKER_SETTINGS[key].of,
+    range: { max: WAKER_SETTINGS[key].max, min: WAKER_SETTINGS[key].min },
 });
 export const NUMBERS = {
     'afk-grace': { key: AFK_GRACE, of: 30, range: { max: 600, min: 5 } },
@@ -73,13 +73,13 @@ export const NUMBERS = {
     'hot-late': settingOf('hot-late'),
     'hot-minutes': settingOf('hot-minutes'),
     lines: { key: PHASE_LINES, of: PLAN_MAX, range: LINES },
-    'pace-burn': settingOf('pace-burn'),
-    'pace-over': settingOf('pace-over'),
-    'pace-park': settingOf('pace-park'),
-    'pace-stop': settingOf('pace-stop'),
-    'pace-under': settingOf('pace-under'),
     quietWait: { key: QUIET_WAIT, of: 10, range: WAIT },
     speed: { key: BREATH_SPEED, of: SPEED.of, range: SPEED },
+    'waker-burn': settingOf('waker-burn'),
+    'waker-over': settingOf('waker-over'),
+    'waker-park': settingOf('waker-park'),
+    'waker-stop': settingOf('waker-stop'),
+    'waker-under': settingOf('waker-under'),
     'wind-at': settingOf('wind-at'),
     'wind-notice': settingOf('wind-notice'),
 } as const;
@@ -104,11 +104,10 @@ export const PARTS = [
             return `${emoji('keep-hot')} keep-hot`;
         },
     },
-    { group: 'stash · band', key: 'stash.waker', label: '⏰ waker' },
     {
         group: 'stash · band',
-        key: 'stash.pace-watch',
-        label: '🔋 pace watch: all sessions',
+        key: 'stash.waker-watch',
+        label: '🔋 waker: all sessions',
     },
     {
         group: 'stash · band',

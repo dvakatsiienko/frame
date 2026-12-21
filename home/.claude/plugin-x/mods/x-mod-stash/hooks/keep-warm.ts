@@ -1,27 +1,20 @@
 import type { EngineInterface } from 'claude-code';
 
-import type { StashCap } from '../types/stash.d.ts';
-import {
-    PACE_KEYS,
-    PACE_NEW_WINDOW,
-    type PaceNumbers,
-    type PaceRung,
-    isPaceHeld,
-    isPaceLineDue,
-    isSameWindow,
-    paceLine,
-    paceRung,
-} from './pace.ts';
-import { TRANSCRIPT_TAIL, capOf } from './parse.ts';
 import { isSeated, registry } from './roster.ts';
 import {
     MAIN_ROLE,
     WING_ROLE,
     currentId,
     homeDir,
+    isWatchSeat,
     selfRecord,
 } from './session-identity.ts';
-import { partsShown, readNumber } from './settings-store.ts';
+import {
+    partsShown,
+    readNumber,
+    saveKnobNumber,
+    setPartShown,
+} from './settings-store.ts';
 import {
     type SubmitOutcome,
     isTurnBusy,
@@ -30,13 +23,26 @@ import {
     setTurnAfk,
     turn,
 } from './turn.ts';
-import { paceMeterOf } from './usage.ts';
+import { markRefused, paceMeterOf, usageFile } from './usage.ts';
 import { errorText, resetObject } from './util.ts';
+import {
+    LIMIT_ROWS,
+    WAKER_KEYS,
+    WAKER_LIFTED,
+    type WakerKept,
+    type WakerNumbers,
+    isLineDue,
+    isRungHeld,
+    isSameWindow,
+    limitResetOf,
+    wakerHere,
+    wakerLine,
+    wakerNewWindow,
+    wakerRung,
+} from './waker.ts';
 
-// 💨 and ⏰, fleet-wide: keep-warm writes them, the wiring copies them into the fleet's shelf
+// 💨, fleet-wide: keep-warm writes it, the wiring copies it into the fleet's shelf
 export const AFK_KEY = 'afk';
-// the waker: one global switch, off by default; when on, a session stopped on the 5h cap gets one resume at the reset
-export const WAKER_KEY = 'waker';
 // 🔥 keep warm: `hot:<sid>`, this session's ping clock, `{ since }` on with `hours` its own cool-off, `{ off: true }`
 // dima's off
 export const HOT = 'hot:';
@@ -52,17 +58,15 @@ export type Afk = {
     awayBy?: PressedBy;
     by?: PressedBy;
     on?: boolean;
-    wakerBefore?: boolean;
 };
 async function readAfk($: EngineInterface) {
     return (await $.store.get(AFK_KEY)) as Afk | undefined;
 }
 
-const CAP = { key: 'cap', plugin: 'x-mod-stash' } as const;
 // the last real turn's end, kept in `$.state` so a mod reload never re-arms a cooled thread
 const HOT_REAL_END = { key: 'hotRealEnd', plugin: 'x-mod-stash' } as const;
 
-// the band's three switches as this process holds them: 💨 afk, ⏰ the waker, 🔥 keep-hot; read through `warm`
+// the band's two switches as this process holds them: 💨 afk, 🔥 keep-hot; read through `warm`
 const loaded = () => ({
     afk: false,
     afkBy: undefined as PressedBy | undefined,
@@ -70,7 +74,6 @@ const loaded = () => ({
     hot: undefined as Hot | undefined,
     // the armed 🔥 timer's token: a turn start, a newer ping or a quit takes it over, so an older timer never fires
     hotRun: {},
-    isWaker: false,
     // a poll during a press would read the store before its write lands and undo it, so load and followHot sit it out
     pressing: 0,
     // the last real turn's end: a thread whose every turn since was a keep-hot ping cools past its limit
@@ -84,9 +87,6 @@ export const warm: Readonly<typeof state> = state;
 export const holdAfk = (on: boolean, by?: PressedBy) => {
     state.afk = on;
     state.afkBy = by;
-};
-export const holdWaker = (on: boolean) => {
-    state.isWaker = on;
 };
 export const holdHot = (hot: Hot | undefined) => {
     state.hot = hot;
@@ -126,21 +126,7 @@ export async function setHot(
     await saveHot($);
 }
 
-// ⏰'s one writer: every write stamps its time, so the latest press wins whichever band it came from (FRM-568)
-// `at`: the press's own time, so a later press read in the same poll still outranks it; a cc press stamps now
-export async function writeWaker($: EngineInterface, on: boolean, at?: number) {
-    await $.store.set(WAKER_KEY, { at: at ?? (await $.clock.now()), on });
-}
-
-// ⏰ set, never flipped; a set during afk is what afk off puts back
-export async function setWaker($: EngineInterface, on: boolean, at?: number) {
-    state.isWaker = on;
-    await writeWaker($, on, at);
-    const away = await readAfk($);
-    if (away?.on) await $.store.set(AFK_KEY, { ...away, wakerBefore: on });
-}
-
-// 💨 set, never flipped: afk on turns ⏰ on, afk off puts back what ⏰ was before it; a press on ⏰ meanwhile still counts
+// 💨 set, never flipped
 export async function setAfk(
     $: EngineInterface,
     on: boolean,
@@ -149,25 +135,15 @@ export async function setAfk(
 ) {
     const was = await readAfk($);
     if (by === 'clock' && !(await isClockPressDue($, on, was, at))) return was;
-    const wakerWas = (await $.store.get(WAKER_KEY)) as
-        | { on?: boolean }
-        | undefined;
     holdAfk(on, by);
-    const stamp = at ?? (await $.clock.now());
     await $.store.set(AFK_KEY, {
-        at: stamp,
+        at: at ?? (await $.clock.now()),
         by,
         on,
-        ...(on
-            ? { wakerBefore: was?.on ? was.wakerBefore : wakerWas?.on === true }
-            : { awayBy: was?.on ? was.by : was?.awayBy }),
+        ...(on ? {} : { awayBy: was?.on ? was.by : was?.awayBy }),
     });
     // afk on again: a «afk off» no typed turn took yet is stale
     if (on) await $.store.delete(AFK_OFF_OWED_KEY);
-    if (on || was?.wakerBefore !== undefined) {
-        state.isWaker = on || was?.wakerBefore === true;
-        await writeWaker($, state.isWaker, stamp);
-    }
     return was;
 }
 // the clock turns on only a 💨 that is off, so it never takes his own press, and turns off only one in effect
@@ -271,7 +247,7 @@ async function shiftParks($: EngineInterface) {
     const afk = await readAfk($).catch(() => undefined);
     if (afk?.awayBy !== 'hand' && turn.awayBy !== 'hand') return '';
     const sid = await currentId($);
-    const key = (await $.store.get(PACE + sid).catch(() => undefined)) as
+    const key = (await $.store.get(WAKER + sid).catch(() => undefined)) as
         | { since?: number }
         | undefined;
     return (await isShiftOn($, key))
@@ -304,7 +280,7 @@ async function endAfkByTyping($: EngineInterface, typedAt: number) {
             await $.store.set(AFK_TYPED_KEY, typedAt);
             return false;
         }
-        // his typing's own time: a ⏰ or 💨 press he made after it, read in the same poll, still wins
+        // his typing's own time: a 💨 press he made after it, read in the same poll, still wins
         await setAfk($, false, 'hand', typedAt);
         return true;
     } catch (err) {
@@ -415,126 +391,250 @@ async function sendPing($: EngineInterface, view: ViewDoors) {
     if (outcome !== 'landed') await waiting.giveBack();
     return outcome;
 }
-// a few seconds past the reset, so the window has turned before the resume goes out
-export const WAKE_SLACK_MS = 5000;
+// a few seconds past the reset, so the window has turned before 🔥 is armed again
+const WAKE_SLACK_MS = 5000;
 // the window this process already sent its last ping in: a refused one never retries every poll
 let lateWindow: number | undefined;
 
-// the pace watch (FRM-500): `pace:<id>` not holding `{ off: true }` switches it on for that session, its own stash reads the meter on the idle poll
+// the waker (FRM-500): `waker:<id>` not holding `{ off: true }` switches it on for that session, its own stash reads the meter on the idle poll
 // and tells the session only when the 5h window changes its rung, no model between
-export const PACE = 'pace:';
-export const PACE_RUNG = 'pace-rung:';
-export const PACE_CLAIM = 'pace-claim:';
-export const PACE_WAKER = 'pace-waker:';
-const PACE_CLAIM_MS = 30_000;
-const PACE_LATE_MS = 5 * 60 * MINUTE_MS;
-const PACE_ME = `${Math.random()}`;
-// off is a written value, so the coordinator's default arms only a key never written; `since` marks a shift's start, the one
-// that also moves ⏰
-export const isPaceOn = (key: unknown) =>
+export const WAKER = 'waker:';
+export const WAKER_RUNG = 'waker-rung:';
+export const WAKER_CLAIM = 'waker-claim:';
+// the reset a watched thread that met the 5h limit waits for
+export const WAKER_LIMIT = 'waker-limit:';
+// the reset whose line went out: the meter and a refusal name one reset seconds apart, and it owes one line
+export const WAKER_TOLD = 'waker-told:';
+const WAKER_CLAIM_MS = 30_000;
+const WAKER_LATE_MS = 5 * 60 * MINUTE_MS;
+const WAKER_ME = `${Math.random()}`;
+// off is a written value, so the coordinator's default arms only a key never written; `since` marks a shift's start
+export const isWatchOn = (key: unknown) =>
     Boolean(key) && (key as { off?: boolean }).off !== true;
-// past a reset the waker's own resume fires first, so a shift's expiry never turns ⏰ off under it
-const PACE_EXPIRY_MS = WAKE_SLACK_MS + POLL_MS;
-// a line on its way: a submit may resolve only at its turn's end, and its rung moves after that
-let isPaceSending = false;
-type PaceKept = { resetsAt: number; rung: PaceRung };
-let paceUnsaved: { stored: PaceKept | undefined } | undefined;
+// WAKER_TOLD as this process knows it: a store that refuses the write buys no second line
+let toldReset: number | undefined;
+let wakerUnsaved: { stored: WakerKept | undefined } | undefined;
 
-async function paceNumbers($: EngineInterface) {
-    const out = {} as PaceNumbers;
-    for (const k of PACE_KEYS) out[k] = await readNumber($, k);
+// a line this poll owes and what it changes: a new rung, or the reset it tells of; `kept` is the rung it found
+type WakerDue = {
+    kept?: WakerKept;
+    line: string;
+    reset?: number;
+    stored?: WakerKept;
+};
+
+async function wakerNumbers($: EngineInterface) {
+    const out = {} as WakerNumbers;
+    for (const k of WAKER_KEYS) out[k] = await readNumber($, k);
     return out;
 }
 
-// the line went out: its rung stands, or the reset's line clears it
-async function paceSent(
-    $: EngineInterface,
-    sid: string,
-    stored: PaceKept | undefined,
-) {
+// written before the line goes, since a submit may resolve only at its turn's end: that turn's own steps, or a reload
+// inside it, find the line told
+async function wakerTell($: EngineInterface, sid: string, due: WakerDue) {
     try {
-        if (stored) await $.store.set(PACE_RUNG + sid, stored);
-        else await $.store.delete(PACE_RUNG + sid);
-        paceUnsaved = undefined;
+        if (due.stored) await $.store.set(WAKER_RUNG + sid, due.stored);
+        else {
+            toldReset = due.reset;
+            await $.store.set(WAKER_TOLD + sid, due.reset);
+            await $.store.delete(WAKER_RUNG + sid);
+            await $.store.delete(WAKER_LIMIT + sid);
+        }
+        wakerUnsaved = undefined;
     } catch {
-        // the line went out: a store that refuses the rung must not buy a turn per poll
-        paceUnsaved = { stored };
+        // a store that refuses the rung must not buy a turn per poll
+        wakerUnsaved = { stored: due.stored };
     }
+}
+
+// the line never entered: what it stood on comes back, unless a later line took its place meanwhile; a store that
+// refuses that too leaves it to this process
+async function wakerUntell($: EngineInterface, sid: string, due: WakerDue) {
+    if (due.reset !== undefined) toldReset = 0;
+    wakerUnsaved = { stored: due.kept };
+    try {
+        const now = (await $.store.get(WAKER_RUNG + sid)) as
+            | WakerKept
+            | undefined;
+        if (now?.at === due.stored?.at) {
+            if (due.reset !== undefined) {
+                await $.store.delete(WAKER_TOLD + sid);
+                await $.store.set(WAKER_LIMIT + sid, due.reset);
+            }
+            if (due.kept) await $.store.set(WAKER_RUNG + sid, due.kept);
+            else await $.store.delete(WAKER_RUNG + sid);
+        }
+        wakerUnsaved = undefined;
+    } catch {}
+}
+
+// a turn's end, clean inside the grace or cut by the limit (its end names an error, seen at five cuts on 21 Dec): a
+// watched thread keeps the reset it waits for until its line went out, and any thread tells the fleet's usage file, whose
+// figure may still read under 100 %
+export async function limitAtTurnEnd($: EngineInterface) {
+    const sid = await currentId($);
+    const home = await homeDir($).catch(() => undefined);
+    if (!sid || !home) return;
+    const [meter, file, rows] = await Promise.all([
+        paceMeterOf($),
+        usageFile($),
+        $.process.run(['sh', '-c', LIMIT_ROWS, 'sh', home, sid]),
+    ]);
+    const weekly = file?.rate_limits?.seven_day?.used_percentage;
+    const reset = limitResetOf(
+        rows.stdout,
+        await $.clock.now(),
+        meter && {
+            isWeeklySpent: typeof weekly === 'number' && weekly >= 100,
+            resetsAt: meter.resetsAt,
+        },
+    );
+    if (!isWatchOn(await $.store.get(WAKER + sid)))
+        await $.store.delete(WAKER_LIMIT + sid);
+    else if (reset !== undefined && !(await isTold($, sid, reset)))
+        await $.store.set(WAKER_LIMIT + sid, reset);
+    // a grace note names no quota, so only a refused request speaks for the fleet
+    const refused = limitResetOf(rows.stdout, await $.clock.now());
+    if (refused !== undefined) await markRefused($, refused);
+}
+
+async function isTold($: EngineInterface, sid: string, reset: number) {
+    const told = toldReset ?? (await $.store.get(WAKER_TOLD + sid));
+    return typeof told === 'number' && isSameWindow(told, reset);
+}
+
+async function keptRung($: EngineInterface, sid: string) {
+    return wakerUnsaved
+        ? wakerUnsaved.stored
+        : ((await $.store.get(WAKER_RUNG + sid)) as WakerKept | undefined);
 }
 
 // the line this poll owes, none when the rung stands; the stored rung of another window counts as none
-async function paceDue($: EngineInterface, sid: string) {
-    if (!isPaceOn(await $.store.get(PACE + sid))) return undefined;
-    if (!(await partsShown($))('stash.pace-watch')) return undefined;
-    let kept = paceUnsaved
-        ? paceUnsaved.stored
-        : ((await $.store.get(PACE_RUNG + sid)) as PaceKept | undefined);
+async function wakerDue(
+    $: EngineInterface,
+    sid: string,
+): Promise<WakerDue | undefined> {
+    if (!isWatchOn(await $.store.get(WAKER + sid))) return undefined;
+    if (!(await partsShown($))('stash.waker-watch')) return undefined;
+    let kept = await keptRung($, sid);
+    const isMain = (await selfRecord($))?.role === MAIN_ROLE;
     // the clock says a window ended, never a meter write: a frozen file is what a stopped fleet leaves
     const clockNow = await $.clock.now();
+    // a met limit has no bound: a mac asleep past the reset still wakes who it stopped
+    const limit = (await $.store.get(WAKER_LIMIT + sid)) as number | undefined;
+    if (
+        limit !== undefined &&
+        clockNow >= limit &&
+        !(await isTold($, sid, limit))
+    )
+        return { kept, line: wakerNewWindow(isMain), reset: limit };
     if (kept && clockNow >= kept.resetsAt) {
         // a watch off for a whole window has no reset to tell of
-        if (isPaceHeld(kept.rung) && clockNow - kept.resetsAt < PACE_LATE_MS)
-            return { line: PACE_NEW_WINDOW, stored: undefined };
-        await $.store.delete(PACE_RUNG + sid);
+        if (
+            isRungHeld(kept.rung) &&
+            clockNow - kept.resetsAt < WAKER_LATE_MS &&
+            !(await isTold($, sid, kept.resetsAt))
+        )
+            return {
+                kept,
+                line: wakerNewWindow(isMain),
+                reset: kept.resetsAt,
+            };
+        await $.store.delete(WAKER_RUNG + sid);
         kept = undefined;
     }
     const meter = await paceMeterOf($);
-    if (!meter) return undefined;
+    if (!meter || (await isTold($, sid, meter.resetsAt))) return undefined;
+    // another thread met the limit while this one sat idle
+    if (
+        meter.isRefused &&
+        meter.resetsAt > meter.now &&
+        !(limit !== undefined && isSameWindow(limit, meter.resetsAt))
+    )
+        await $.store.set(WAKER_LIMIT + sid, meter.resetsAt);
     const isSame = kept && isSameWindow(kept.resetsAt, meter.resetsAt);
-    const numbers = await paceNumbers($);
-    const rung = paceRung(meter, isSame ? kept?.rung : undefined, numbers);
+    const was = isSame ? kept : undefined;
+    const told = was?.isMuted ? undefined : was;
+    // 💨 alone makes the fleet park; the rungs are kept as they come, so the reset still owes its line
+    const isAway = Boolean(await afkInEffect($));
+    if (!isAway && told && isRungHeld(told.rung))
+        return {
+            kept: was,
+            line: WAKER_LIFTED,
+            stored: {
+                ...told,
+                at: meter.now,
+                isHereTold: told.rung === 'stop',
+                isMuted: true,
+            },
+        };
+    const numbers = await wakerNumbers($);
+    const rung = wakerRung(meter, told?.rung, numbers);
     // a held rung waits for the clock's reset, whatever a meter a few seconds off says
     const isPastReset = meter.resetsAt <= meter.now;
-    if (kept && (!isSame || (!rung && !(isPastReset && isPaceHeld(kept.rung)))))
-        await $.store.delete(PACE_RUNG + sid);
+    if (kept && (!isSame || (!rung && !(isPastReset && isRungHeld(kept.rung)))))
+        await $.store.delete(WAKER_RUNG + sid);
     if (!rung || rung === 'between') return undefined;
-    if (!isPaceLineDue(rung, isSame ? kept?.rung : undefined)) return undefined;
-    return {
-        line: paceLine(rung, meter, numbers),
-        stored: { resetsAt: meter.resetsAt, rung: rung as PaceRung },
+    // an alarm ends the window's ladder, whoever heard it
+    if (was?.rung === 'stop' && rung !== 'stop') return undefined;
+    if (!isLineDue(rung, meter, told)) return undefined;
+    const stored: WakerKept = {
+        at: meter.now,
+        isAgain: told?.rung === rung,
+        resetsAt: meter.resetsAt,
+        rung,
+        used: meter.used,
     };
+    if (isAway || !isRungHeld(rung))
+        return { kept: was, line: wakerLine(rung, meter, isMain), stored };
+    stored.isMuted = true;
+    if (rung === 'stop' && isMain && !was?.isHereTold) {
+        stored.isHereTold = true;
+        return { kept: was, line: wakerHere(meter.used), stored };
+    }
+    if (rung !== was?.rung) await $.store.set(WAKER_RUNG + sid, stored);
+    return undefined;
 }
 
-// one poller's line: a claim younger than PACE_CLAIM_MS is another process's, and a write it lost reads back as theirs
-async function paceClaim($: EngineInterface, sid: string) {
+// one poller's line: a claim younger than WAKER_CLAIM_MS is another process's, and a write it lost reads back as theirs
+async function wakerClaim($: EngineInterface, sid: string) {
     const now = await $.clock.now();
-    const was = (await $.store.get(PACE_CLAIM + sid)) as
+    const was = (await $.store.get(WAKER_CLAIM + sid)) as
         | { at: number; by: string }
         | undefined;
-    if (was && was.by !== PACE_ME && now - was.at < PACE_CLAIM_MS) return false;
-    await $.store.set(PACE_CLAIM + sid, { at: now, by: PACE_ME });
-    const held = (await $.store.get(PACE_CLAIM + sid)) as
+    if (was && was.by !== WAKER_ME && now - was.at < WAKER_CLAIM_MS)
+        return false;
+    await $.store.set(WAKER_CLAIM + sid, { at: now, by: WAKER_ME });
+    const held = (await $.store.get(WAKER_CLAIM + sid)) as
         | { by: string }
         | undefined;
-    return held?.by === PACE_ME;
+    return held?.by === WAKER_ME;
 }
 
-// idle: the line is the turn; the rung moves only once it entered, so a refused one is sent again by the next poll
-async function paceTick($: EngineInterface, view: ViewDoors) {
+// idle: the line is the turn; a refused one gives its rung back, so the next poll sends it again
+async function wakerTick($: EngineInterface, view: ViewDoors) {
     const sid = await currentId($);
-    if (!sid || isPaceSending || (await isTurnBusy($))) return;
-    const due = await paceDue($, sid);
-    if (!due || !(await paceClaim($, sid))) return;
-    isPaceSending = true;
-    try {
-        const outcome = await selfSubmit($, 'pace', due.line, false, () =>
-            prepareTurn($, view),
-        );
-        if (outcome === 'landed') await paceSent($, sid, due.stored);
-        else await armHot($, view);
-        await $.store.delete(PACE_CLAIM + sid);
-    } finally {
-        isPaceSending = false;
+    if (!sid || (await isTurnBusy($))) return;
+    const due = await wakerDue($, sid);
+    if (!due || !(await wakerClaim($, sid))) return;
+    await wakerTell($, sid, due);
+    const outcome = await selfSubmit($, 'waker', due.line, false, () =>
+        prepareTurn($, view),
+    );
+    if (outcome !== 'landed') {
+        await wakerUntell($, sid, due);
+        await armHot($, view);
     }
+    await $.store.delete(WAKER_CLAIM + sid);
 }
 
 // busy: the line joins the running step
-export async function paceStep($: EngineInterface) {
+export async function wakerStep($: EngineInterface) {
     const sid = await currentId($);
-    const due = sid && !isPaceSending ? await paceDue($, sid) : undefined;
-    if (!sid || !due || !(await paceClaim($, sid))) return undefined;
-    await paceSent($, sid, due.stored);
-    await $.store.delete(PACE_CLAIM + sid);
+    const due = sid ? await wakerDue($, sid) : undefined;
+    if (!sid || !due || !(await wakerClaim($, sid))) return undefined;
+    await wakerTell($, sid, due);
+    await $.store.delete(WAKER_CLAIM + sid);
     return due.line;
 }
 
@@ -544,97 +644,82 @@ export async function isShiftOn(
     key: { since?: number } | undefined,
 ) {
     return (
-        key?.since !== undefined && (await partsShown($))('stash.pace-watch')
+        key?.since !== undefined && (await partsShown($))('stash.waker-watch')
     );
 }
 
-// the ⏰ waker follows the key: on at the start with what it found kept, put back at the end or when the start's window
-// reset; a state dima changed since is his
-async function paceWaker($: EngineInterface, view: ViewDoors) {
-    const sid = await currentId($);
-    if (!sid) return;
-    const key = (await $.store.get(PACE + sid)) as
-        | { off?: boolean; since?: number; was?: unknown }
+// a shift nobody ended goes when the window it started in resets, never before a line that reset still owes: the key goes
+// back to what the start found, and a seat's default fills one it found empty
+async function wakerExpire($: EngineInterface, sid: string, view: ViewDoors) {
+    const key = (await $.store.get(WAKER + sid)) as
+        | { since?: number; until?: number; was?: unknown }
         | undefined;
-    const isWatched = await isShiftOn($, key);
-    const note = (await $.store.get(PACE_WAKER + sid)) as
-        | { since?: number; until?: number; wasOn: boolean }
-        | undefined;
-    const waker = (await $.store.get(WAKER_KEY)) as
-        | { on?: boolean }
-        | undefined;
+    if (!key || !(await isShiftOn($, key))) return;
     const now = await $.clock.now();
-    if (isWatched) {
-        // the window a start expires with: only one still ahead, so an old file never ends a shift it just began
+    if (key.until === undefined) {
+        // only a window still ahead, so an old file never ends a shift it just began
         const ahead = (await paceMeterOf($).catch(() => undefined))?.resetsAt;
-        const until = note?.until ?? (ahead && ahead > now ? ahead : undefined);
-        if (!note) {
-            const wasOn = waker?.on === true;
-            await $.store.set(PACE_WAKER + sid, {
-                since: key?.since,
-                wasOn,
-                ...(until ? { until } : {}),
-            });
-            if (!wasOn) await writeWaker($, true);
-            return;
-        }
-        // a second start means ⏰ on, he may have forgotten it (W1958); the end still restores what the first one found
-        if (key?.since !== note.since) {
-            await $.store.set(PACE_WAKER + sid, { ...note, since: key?.since });
-            if (waker?.on !== true) await writeWaker($, true);
-            // a held afk puts its copy back at its end
-            const away = (await $.store.get(AFK_KEY)) as
-                | { on?: boolean }
-                | undefined;
-            if (away?.on)
-                await $.store.set(AFK_KEY, { ...away, wakerBefore: true });
-            return;
-        }
-        if (until === undefined) return;
-        if (note.until === undefined)
-            await $.store.set(PACE_WAKER + sid, { ...note, until });
-        if (now <= until + PACE_EXPIRY_MS) return;
-        // a shift ends where it found the key; a seat's default fills a key it found empty
-        if (key?.was) await $.store.set(PACE + sid, key.was);
-        else await $.store.delete(PACE + sid);
-        await seatDefaults($, view).catch(() => undefined);
-    }
-    if (!note) return;
-    if (!note.wasOn) {
-        // a held afk puts this back at its end, so its copy is the one to change
-        const away = (await $.store.get(AFK_KEY)) as
-            | { on?: boolean }
-            | undefined;
-        if (away?.on)
-            await $.store.set(AFK_KEY, { ...away, wakerBefore: false });
-        else await writeWaker($, false);
-    }
-    await $.store.delete(PACE_WAKER + sid);
-}
-
-// a coordinator seat that wrote no pace key while the all-sessions part was off: the poll arms it once the part is back
-let isPaceSeatHeld = false;
-// every 4 s in every session, so one with no watch stops at two reads
-export async function pacePoll($: EngineInterface, view: ViewDoors) {
-    const sid = await currentId($);
-    if (sid && isPaceSeatHeld && (await partsShown($))('stash.pace-watch')) {
-        isPaceSeatHeld = false;
-        if ((await $.store.get(PACE + sid)) === undefined)
-            await $.store.set(PACE + sid, { on: true });
-    }
-    if (
-        !sid ||
-        !(
-            (await $.store.get(PACE + sid)) ||
-            (await $.store.get(PACE_WAKER + sid))
-        )
-    )
+        if (ahead && ahead > now)
+            await $.store.set(WAKER + sid, { ...key, until: ahead });
         return;
-    await paceWaker($, view);
-    await paceTick($, view);
+    }
+    const until = key.until;
+    const kept = await keptRung($, sid);
+    // the limit and the rung may name this reset seconds later than the meter did
+    const isOwed = [
+        await $.store.get(WAKER_LIMIT + sid),
+        kept && isRungHeld(kept.rung) ? kept.resetsAt : undefined,
+    ].some((t) => typeof t === 'number' && isSameWindow(t, until));
+    if (now <= until || isOwed) return;
+    if (key.was) await $.store.set(WAKER + sid, key.was);
+    else await $.store.delete(WAKER + sid);
+    await seatDefaults($, view).catch(() => undefined);
 }
 
-// a seat starts on: 🔋 the coordinator's, 🔥 every session's at its start and a seated member's at every turn end too
+// a watched seat that wrote no key while the all-sessions part was off: the poll arms it once the part is back
+let isSeatDeferred = false;
+// every 4 s in every session, so one with no watch stops at two reads
+export async function wakerPoll($: EngineInterface, view: ViewDoors) {
+    const sid = await currentId($);
+    if (sid && isSeatDeferred && (await partsShown($))('stash.waker-watch')) {
+        isSeatDeferred = false;
+        if ((await $.store.get(WAKER + sid)) === undefined)
+            await $.store.set(WAKER + sid, { on: true });
+    }
+    if (!sid || !(await $.store.get(WAKER + sid))) return;
+    await wakerTick($, view);
+    await wakerExpire($, sid, view);
+}
+
+// until 2027-01-21: the waker was named pace. a thread takes its own old keys at its start, before its seat's default, so
+// an old off stands; his numbers and the switch are copied, since a thread not reloaded yet still reads the old ones. a new
+// key already written is never overwritten
+let isPaceTaken = false;
+async function takePaceKeys($: EngineInterface, sid: string) {
+    for (const part of ['', '-rung', '-limit']) {
+        const [was, is] = [`pace${part}:${sid}`, `waker${part}:${sid}`];
+        const old = await $.store.get(was);
+        if (old === undefined) continue;
+        if ((await $.store.get(is)) === undefined) await $.store.set(is, old);
+        await $.store.delete(was);
+    }
+    for (const name of WAKER_KEYS) {
+        if (!name.startsWith('waker-')) continue;
+        const old = await $.store.get(name.replace('waker', 'pace'));
+        if (typeof old === 'number' && (await $.store.get(name)) === undefined)
+            await saveKnobNumber($, name, old);
+    }
+    const shown = (await $.store.get('shown')) as
+        | Record<string, boolean>
+        | undefined;
+    if (
+        shown?.['stash.pace-watch'] === false &&
+        shown['stash.waker-watch'] === undefined
+    )
+        await setPartShown($, 'stash.waker-watch', false);
+}
+
+// a seat starts on: 🔋 main clio's and tilde's, 🔥 every session's at its start and a seated member's at every turn end too
 // (FRM-729:W11); a written key, off included, stands
 export async function seatDefaults(
     $: EngineInterface,
@@ -643,12 +728,18 @@ export async function seatDefaults(
 ) {
     const sid = await currentId($);
     if (!sid) return;
-    const now = await $.clock.now();
     const role = (await selfRecord($))?.role;
-    if (role === MAIN_ROLE && (await $.store.get(PACE + sid)) === undefined) {
-        if ((await partsShown($))('stash.pace-watch'))
-            await $.store.set(PACE + sid, { on: true });
-        else isPaceSeatHeld = true;
+    // a move that failed runs again before a default could stand over his old off
+    if (isStart) isPaceTaken = false;
+    if (!isPaceTaken) {
+        await takePaceKeys($, sid);
+        isPaceTaken = true;
+    }
+    const now = await $.clock.now();
+    if (isWatchSeat(role) && (await $.store.get(WAKER + sid)) === undefined) {
+        if ((await partsShown($))('stash.waker-watch'))
+            await $.store.set(WAKER + sid, { on: true });
+        else isSeatDeferred = true;
     }
     if (
         (isStart || isSeated(role)) &&
@@ -825,7 +916,7 @@ export async function isAutoWind($: EngineInterface) {
         | undefined;
     if ((await selfRecord($))?.role !== MAIN_ROLE) return pressed?.on ?? true;
     const away = await readAfk($);
-    const shift = (await $.store.get(PACE + sid)) as
+    const shift = (await $.store.get(WAKER + sid)) as
         | { since?: number }
         | undefined;
     const starts = [
@@ -837,97 +928,6 @@ export async function isAutoWind($: EngineInterface) {
     return pressed?.on ?? true;
 }
 
-// the 5h cap ends the turn as an API error with this text; the weekly cap and spent credits read otherwise
-// (8 rows in the transcripts, 2026-10-08)
-const CAPPED = /hit your session limit/i;
-const RESUME =
-    'x-mod-stash waker: the 5h window reset. pick up where you stopped.';
-// the last few error-ended turns as the hook saw them, so the cap's real text is measured, never inferred (riders 11-02)
-const CAP_SEEN = 'cap-seen';
-const CAP_SEEN_MAX = 5;
-// the 5h reset as the last session.measure reported it, and this session's cap state
-let fiveHourResetsAt: number | undefined;
-// the 5h window's fill at the last measure: an error end this full is read as the cap when no entry names it (FRM-488)
-let fiveHourPercent: number | undefined;
-const CAP_FULL_PERCENT = 95;
-let cap: StashCap | undefined;
-let capRun: object = {};
-async function keepCapSeen(
-    $: EngineInterface,
-    text: string,
-    isCapped: boolean,
-    isUnread = false,
-) {
-    const kept =
-        ((await $.store.get(CAP_SEEN).catch(() => undefined)) as
-            | { at: number; isCapped: boolean; isUnread?: true; text: string }[]
-            | undefined) ?? [];
-    const seen = {
-        at: await $.clock.now(),
-        isCapped,
-        ...(isUnread ? { isUnread: true as const } : {}),
-        text: text.slice(0, 300),
-    };
-    await $.store
-        .set(CAP_SEEN, [...kept, seen].slice(-CAP_SEEN_MAX))
-        .catch(() => undefined);
-}
-// the reset a cap waits on: the one its entry named, unless that is already past (a text reset read to the minute),
-// then the 5h reset the last measure named
-const resetOf = (named: number | undefined, now: number) =>
-    named !== undefined && named > now ? named : fiveHourResetsAt;
-async function capFromTranscript($: EngineInterface) {
-    const sid = await currentId($);
-    const home = await homeDir($).catch(() => undefined);
-    if (!sid || !home) return undefined;
-    const out = await $.process
-        .run(['sh', '-c', TRANSCRIPT_TAIL, 'sh', home, sid])
-        .catch(() => undefined);
-    return out ? capOf(out.stdout) : undefined;
-}
-// a capped session's resume, armed for the reset it waits on; a turn start or a new cap takes capRun over, so an old timer
-// never fires
-export async function armWake(
-    $: EngineInterface,
-    view: ViewDoors,
-    retryMs = 0,
-    tries = 0,
-) {
-    const mine = {};
-    capRun = mine;
-    const at = cap?.resetsAt;
-    if (at === undefined || cap?.sentFor === at) return;
-    const wait = at + WAKE_SLACK_MS - (await $.clock.now());
-    $.clock.after(Math.max(retryMs, wait), async () => {
-        if (mine !== capRun || turn.isBusy || !cap) return;
-        const waker = (await $.store.get(WAKER_KEY)) as
-            | { on?: boolean }
-            | undefined;
-        const isWaking =
-            waker?.on === true && (await partsShown($))('stash.waker');
-        // the reset is spent at its fire with ⏰ off: flipped on later, it never wakes a reset already past (o102); with ⏰
-        // on, only a resume that landed spends it, so a dropped or refused one is tried again, up to WAKE_TRIES
-        if (isWaking) {
-            const outcome = await selfSubmit($, 'waker', RESUME, false, () =>
-                prepareTurn($, view),
-            );
-            if (outcome !== 'landed' && tries < WAKE_TRIES) {
-                if (mine === capRun)
-                    await armWake($, view, WAKE_RETRY_MS, tries + 1);
-                return;
-            }
-            if (outcome === 'landed')
-                $.ui.log(
-                    'x-mod-stash waker: resumed the session after the 5h reset',
-                );
-        }
-        if (!cap) return;
-        cap = { ...cap, sentFor: at };
-        await $.state.set(CAP, cap).catch(() => undefined);
-    });
-}
-const WAKE_RETRY_MS = 5 * MINUTE_MS;
-const WAKE_TRIES = 6;
 // a start or a reload takes back the last real turn's end `$.state` kept; none kept (a fresh start, a store from before
 // the clock) waits for the next turn end
 export async function restoreHotClock($: EngineInterface) {
@@ -939,58 +939,6 @@ async function holdRealEnd($: EngineInterface, at: number) {
     state.realEndedAt = at;
     await $.state.set(HOT_REAL_END, at).catch(() => undefined);
 }
-// a reload hands back the cap `$.state` kept
-export function holdCap(kept: StashCap | undefined) {
-    cap = kept;
-}
-// a stop on the 5h cap waits for the reset; any other end clears it
-export async function capAtTurnEnd(
-    $: EngineInterface,
-    isError: boolean,
-    answer: string,
-    view: ViewDoors,
-) {
-    // a stop on the 5h cap waits for the reset; any other end clears it. the cap ends the turn with an empty answer,
-    // so an error end reads the transcript's last entry for the cap text and the reset it names (FRM-488)
-    const read =
-        isError && !CAPPED.test(answer)
-            ? await capFromTranscript($)
-            : undefined;
-    // the signals rank: the entry's typed field or its words, the answer's words, then a 5h window this full
-    const isFull = (fiveHourPercent ?? 0) >= CAP_FULL_PERCENT;
-    // a keep-hot ping's end is no stop of the thread's own: an idle thread is never prodded for it, and a cap a real
-    // turn set before it keeps its resume
-    if (turn.pinged) return;
-    cap =
-        isError && (read || CAPPED.test(answer) || isFull)
-            ? { resetsAt: resetOf(read?.resetsAt, await $.clock.now()) }
-            : undefined;
-    await $.state.set(CAP, cap ?? null).catch(() => undefined);
-    // a cap only the full window named is a shape the hook could not read: never silent (dima, 2026-11-02)
-    const isUnread = cap !== undefined && !read && !CAPPED.test(answer);
-    if (isError || /session limit/i.test(answer))
-        await keepCapSeen($, read?.text ?? answer, cap !== undefined, isUnread);
-    if (isUnread) $.ui.toast('⏰ waker: an unrecognised cap — check FRM-488');
-    await armWake($, view);
-}
-// the 5h window's fill and reset, as each measure names them
-export async function capAtMeasure(
-    $: EngineInterface,
-    percentUsed: number | undefined,
-    resetsAt: number | undefined,
-    view: ViewDoors,
-) {
-    if (percentUsed !== undefined) fiveHourPercent = percentUsed;
-    if (resetsAt === undefined) return;
-    fiveHourResetsAt = resetsAt;
-    // capped before any measure named the reset: wait for this one
-    if (cap && cap.resetsAt === undefined) {
-        cap = { ...cap, resetsAt };
-        await $.state.set(CAP, cap).catch(() => undefined);
-        await armWake($, view);
-    }
-}
-
 // 🔥 at a turn's end: the store's key read back, its clock counted from this end, the ping armed
 export async function hotAtTurnEnd($: EngineInterface, view: ViewDoors) {
     // the store is 🔥's truth: crow writes its key after session.start, and a written off turns it off
@@ -1027,11 +975,8 @@ export function resetKeepWarm() {
     resetObject(state, loaded());
     lateWindow = undefined;
     catchUp = undefined;
-    isPaceSending = false;
-    paceUnsaved = undefined;
-    isPaceSeatHeld = false;
-    fiveHourResetsAt = undefined;
-    fiveHourPercent = undefined;
-    cap = undefined;
-    capRun = {};
+    wakerUnsaved = undefined;
+    toldReset = undefined;
+    isPaceTaken = false;
+    isSeatDeferred = false;
 }

@@ -254,15 +254,13 @@ test("a state file whose pid is dead is pruned at the next poll's sweep", async 
     ]).toEqual([false, true, []]);
 });
 
-test('the fleet file holds afk and the waker, each with its time', async ($, on) => {
+test('the fleet file holds afk with its time', async ($, on) => {
     const s = await session($, on);
-    s.store.set('afk', { at: 5, by: 'hand', on: true, wakerBefore: false });
-    s.store.set('waker', { at: 6, on: true });
+    s.store.set('afk', { at: 5, by: 'hand', on: true });
     await s.clock.advance(4_000);
     expect(JSON.parse(s.files.get(`${DIR}/fleet.json`) ?? '{}')).toEqual({
         afk: { at: 5, by: 'hand', from: 30_005, on: true },
         v: 1,
-        waker: { at: 6, on: true },
     });
     // a line typed inside the grace starts it again
     s.store.set('afk-typed', 4_005);
@@ -362,7 +360,7 @@ test('a press dated ahead of now is never taken', async ($, on) => {
     expect(s.store.get(`wind:${A}`)).toBeUndefined();
 });
 
-test('a herdr AFK press turns afk on and ⏰ on, as the cc button does', async ($, on) => {
+test('a herdr AFK press turns afk on, as the cc button does', async ($, on) => {
     // a poll past the first, which writes the whole shelf: the fleet file follows the press on every tick
     const s = await pressed($, on, () => []);
     const now = s.clock.now();
@@ -373,9 +371,8 @@ test('a herdr AFK press turns afk on and ⏰ on, as the cc button does', async (
     await s.clock.advance(4_000);
     expect([
         (s.store.get('afk') as { on?: boolean })?.on,
-        (s.store.get('waker') as { on?: boolean })?.on,
         JSON.parse(s.files.get(`${DIR}/fleet.json`) ?? '{}').afk?.on,
-    ]).toEqual([true, true, true]);
+    ]).toEqual([true, true]);
 });
 
 test('a cc AFK press after a herdr one wins over a thread that reads the herdr line late', async ($, on) => {
@@ -468,14 +465,13 @@ test('a press taken once is never taken again over a later change', async ($, on
 });
 
 // sixth sense round 1 on 9efae626: the latest of two fleet presses in one poll wins; a line dated ahead stays refused
-for (const button of ['afk', 'waker'] as const)
-    test(`two ${button} presses in one poll end as the newer one says`, async ($, on) => {
-        const s = await pressed($, on, (now) => [
-            { at: now - 2_000, button, on: true },
-            { at: now - 1_000, button, on: false },
-        ]);
-        expect((s.store.get(button) as { on?: boolean })?.on).toBe(false);
-    });
+test('two afk presses in one poll end as the newer one says', async ($, on) => {
+    const s = await pressed($, on, (now) => [
+        { at: now - 2_000, button: 'afk', on: true },
+        { at: now - 1_000, button: 'afk', on: false },
+    ]);
+    expect((s.store.get('afk') as { on?: boolean })?.on).toBe(false);
+});
 
 test('a line dated ahead of now is never taken once its time passes', async ($, on) => {
     const s = await pressed($, on, (now) => [

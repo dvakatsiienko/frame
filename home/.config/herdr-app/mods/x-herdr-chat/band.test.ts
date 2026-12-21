@@ -111,7 +111,6 @@ describe("the band's buttons, as his crop showed them (FRM-565 slice 2)", () => 
     const thread: ThreadState = { hot: null, wind: null };
     const fleet: FleetState = {
         afk: { at: null, on: false },
-        waker: { at: null, on: false },
     };
 
     test('with no state file yet the four thread buttons stay greyed', () => {
@@ -119,7 +118,6 @@ describe("the band's buttons, as his crop showed them (FRM-565 slice 2)", () => 
             ['wind', false, false],
             ['auto', false, false],
             ['hot', false, false],
-            ['waker', false, false],
             ['afk', false, false],
             ['override', false, true],
             ['settings', false, true],
@@ -127,12 +125,11 @@ describe("the band's buttons, as his crop showed them (FRM-565 slice 2)", () => 
         ]);
     });
 
-    test("with the thread's state file and fleet.json, wind, hot, waker and AFK are live", () => {
-        expect(keys({ ...off, fleet, thread }).slice(0, 5)).toEqual([
+    test("with the thread's state file and fleet.json, wind, hot and AFK are live", () => {
+        expect(keys({ ...off, fleet, thread }).slice(0, 4)).toEqual([
             ['wind', false, true],
             ['auto', false, false],
             ['hot', false, true],
-            ['waker', false, true],
             ['afk', false, true],
         ]);
     });
@@ -142,16 +139,15 @@ describe("the band's buttons, as his crop showed them (FRM-565 slice 2)", () => 
             ...off,
             fleet: {
                 afk: { at: 5, on: true },
-                waker: { at: 5, on: true },
             },
             thread: { hot: { since: 5 }, wind: 'writing' },
         });
         expect(
             on
                 .filter((b) => b.key !== 'auto')
-                .slice(0, 4)
+                .slice(0, 3)
                 .map((b) => b.isOn),
-        ).toEqual([true, true, true, true]);
+        ).toEqual([true, true, true]);
     });
 
     test('a wind the stash cancelled or refused reads off', () => {
@@ -170,7 +166,6 @@ describe("the band's buttons, as his crop showed them (FRM-565 slice 2)", () => 
             'second wind',
             'second wind auto',
             'keep hot',
-            'waker',
             'afk',
             'operator override',
             'settings',
@@ -179,17 +174,12 @@ describe("the band's buttons, as his crop showed them (FRM-565 slice 2)", () => 
         expect(
             tips({
                 ...off,
-                fleet: { afk: { at: 5, on: true }, waker: { at: 5, on: true } },
+                fleet: { afk: { at: 5, on: true } },
                 override: { isOn: true, since: 'x' },
-                pending: { waker: { at: 1, on: false } },
+                pending: { afk: { at: 1, on: false } },
                 thread: { hot: { since }, wind: null },
-            }).slice(2, 6),
-        ).toEqual([
-            'keep hot: on since 22:20',
-            'waker',
-            'afk',
-            'operator override',
-        ]);
+            }).slice(2, 5),
+        ).toEqual(['keep hot: on since 22:20', 'afk', 'operator override']);
     });
 
     test("the wind button draws the cc band's lifecycle emoji for the thread's wind", () => {
@@ -243,7 +233,7 @@ describe("the band's buttons, as his crop showed them (FRM-565 slice 2)", () => 
     });
 
     test('the board reads off while the deck is hidden', () => {
-        expect(keys({ ...off, isDeckShown: false })[7]).toEqual([
+        expect(keys({ ...off, isDeckShown: false })[6]).toEqual([
             'board',
             false,
             true,
@@ -325,7 +315,6 @@ describe('the band follows a press made on the deck (dima, 23:42)', () => {
         const hot = bandButtons({
             fleet: {
                 afk: { at: null, on: false },
-                waker: { at: null, on: false },
             },
             isDeckShown: true,
             override: { isOn: false },
@@ -480,15 +469,7 @@ describe('🍃 second wind auto sits right of 🐦‍🔥 (FRM-625)', () => {
             bandButtons({ ...base, autoWind: true, hasAutoWind: false }).map(
                 (b) => b.key,
             ),
-        ).toEqual([
-            'wind',
-            'hot',
-            'waker',
-            'afk',
-            'override',
-            'settings',
-            'board',
-        ]);
+        ).toEqual(['wind', 'hot', 'afk', 'override', 'settings', 'board']);
     });
 
     test('with no thread, or before the door answered, it stays greyed', () => {
@@ -538,7 +519,6 @@ describe('🍃 second wind auto sits right of 🐦‍🔥 (FRM-625)', () => {
     test("another thread's state never stays on the band once the shown thread changed", () => {
         const fleet = {
             afk: { at: 1, on: false },
-            waker: { at: 1, on: true },
         };
         const states = {
             fleet,
@@ -595,7 +575,7 @@ describe('🍃 second wind auto sits right of 🐦‍🔥 (FRM-625)', () => {
 describe('a press waits until the state reads it', () => {
     const now = 1_000_000;
     const read = bandButtons({
-        fleet: { afk: { at: null, on: true }, waker: { at: null, on: false } },
+        fleet: { afk: { at: null, on: true } },
         isDeckShown: true,
         override: { isOn: false },
         thread: { hot: null, wind: null },
@@ -634,7 +614,7 @@ describe('a press waits until the state reads it', () => {
     test('a press the stash never answered waits no more after its wait', () => {
         expect(
             pressesWaiting(
-                { waker: { at: now - PENDING_MS, on: true } },
+                { hot: { at: now - PENDING_MS, on: true } },
                 {},
                 read,
                 now,

@@ -71,7 +71,7 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `emoji.ts` — reads the emoji store
 - `held.ts` — `held:<sid>`, every message held for later
 - `joins.ts` — dima's herdr rows joined into a turn; shelf locks
-- `keep-warm.ts` — 💨 afk, ⏰ waker, 🔥 keep-hot, 🍃 auto wind's read, the pace poll
+- `keep-warm.ts` — 💨 afk, 🔥 keep-hot, 🍃 auto wind's read, 🔋 waker
 - `lanes-reads.ts` — 🛼 x's read of a plan's steps and a lane record, cached
 - `lanes-store.ts` — 🛼 `lanes.json`, its archive, lock, lane steers, held moves
 - `orbit-store.ts` — `$.state` orbit and ticks, dima's herdr marks
@@ -92,12 +92,12 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `turn.ts` — the running turn, `startTurn`, `selfSubmit`, `isTurnBusy`
 - `usage.ts` — the 5h usage mirror, the context fill, the word count
 - `wind-store.ts` — `second-wind.json`, its paths and parse
-- `wind.ts` — `wind:`, its one transition and writer
+- `wind.ts` — `wind:`, its one writer
 - `you-should-know.ts` — cc's «you should know» notes, for herdr
 
 ### the pure rules — no `$`
 - `emoji-names.ts` — an emoji by name
-- `fields-rules.ts` — ✍️ a steer box's target, what a typed field draws, an ask's box mounts with
+- `fields-rules.ts` — ✍️ a steer box's target and draw
 - `his-messages.ts` — dima's messages a reaction may land on
 - `lanes-rules.ts` — 🛼 the lane ops, a plan's steps on a card, a card's window
 - `look.ts` — the board's one palette
@@ -105,15 +105,16 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `orbit-ask-kind.ts` — an ask's kind: look or test
 - `orbit-ask-origin.ts` — its area, why and starter
 - `orbit.ts` — orbit's rules over one session's orbit
-- `pace.ts` — the 5h ladder's numbers and words
 - `parse.ts` — a reply's text rules
 - `quiet.ts` — quiet comms' words and the message kinds table
 - `reactions.ts` — dima's reactions' weight and joined lines
 - `slipstream.ts` — the one door dima's channels join a turn through
 - `tree.ts` — `cleanTree`, a tree the engine takes
 - `util.ts` — shared helpers, `serial()`
+- `waker.ts` — the 5h ladder's numbers and words
 
-### the x door
+### the outer doors
+- `script-line.ts` — a script's line, never his
 - `ticket-chunk.ts` — a lane's next chunk as its linear ticket says, cached
 - `x-cli.ts` — `xRead`, every `x … --json` read
 

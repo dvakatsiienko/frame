@@ -6,7 +6,7 @@ describe('a press is one line of the band press file', () => {
     const now = Date.parse('2026-11-10T22:00:00Z');
     const day = 24 * 60 * 60 * 1000;
 
-    test('wind and hot name their thread, waker and AFK do not; AFK says his hand pressed it', () => {
+    test('wind and hot name their thread, AFK does not and says his hand pressed it', () => {
         expect(pressLine('hot', true, 'abc', now)).toEqual({
             at: now,
             button: 'hot',
@@ -30,7 +30,7 @@ describe('a press is one line of the band press file', () => {
     });
 
     test('a press is appended after the lines already there', () => {
-        const old = `${JSON.stringify({ at: now - 5, button: 'waker', on: true })}\n`;
+        const old = `${JSON.stringify({ at: now - 5, button: 'afk', on: true })}\n`;
         const line = pressLine('afk', true, null, now);
         expect(withBandPress(old, line, now)).toBe(
             `${old}${JSON.stringify(line)}\n`,
@@ -43,7 +43,7 @@ describe('a press is one line of the band press file', () => {
             button: 'afk',
             on: true,
         });
-        const line = pressLine('waker', true, null, now);
+        const line = pressLine('afk', true, null, now);
         expect(withBandPress(`${stale}\n{"half\n`, line, now)).toBe(
             `${JSON.stringify(line)}\n`,
         );

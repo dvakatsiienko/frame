@@ -1,5 +1,5 @@
 // what a tool step carries back into the running turn: afk flipped, a tick or a lane steer dima took, the fill and the
-// wind, the phases nudge, the pace rung, herdr's joins; orbit's own calls go to orbit-tool.ts first
+// wind, the phases nudge, the waker's line, herdr's joins; orbit's own calls go to orbit-tool.ts first
 
 import type { Args, EngineInterface, Next } from 'claude-code';
 
@@ -13,9 +13,9 @@ import {
     afkInEffect,
     afkOffByTyping,
     backNote,
-    paceStep,
     shiftBackNote,
     steerTypedAt,
+    wakerStep,
 } from './keep-warm.ts';
 import { takeLaneMoves } from './lanes-follow.ts';
 import { laneSeat } from './lanes-owner.ts';
@@ -109,7 +109,7 @@ async function herdrJoins($: EngineInterface, isLive: () => boolean) {
     ];
 }
 // every tool call: orbit's own ops, then the notes a step carries back — afk flipped, a tick, a lane steer, the
-// fill, the phases nudge, the pace, herdr's joins
+// fill, the phases nudge, the waker, herdr's joins
 export async function onToolCall(
     $: EngineInterface,
     e: Args<'tool.call'>,
@@ -274,8 +274,8 @@ export async function onToolCall(
     }
     // last: the rung moves here, and everything above may still throw
     if (!isPing) {
-        const pace = await paceStep($).catch(() => undefined);
-        if (pace) notes.push(pace);
+        const waker = await wakerStep($).catch(() => undefined);
+        if (waker) notes.push(waker);
     }
     // a join herdr wrote mid-turn lands at the next tool step, as a tick does; taken after every step that could
     // throw, since a taken row is stamped joined at the turn's end

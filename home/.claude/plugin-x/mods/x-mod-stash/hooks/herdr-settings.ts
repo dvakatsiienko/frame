@@ -3,7 +3,6 @@
 
 import type { EngineInterface } from 'claude-code';
 
-import { windPairRefusal } from './pace.ts';
 import { homeDir } from './session-identity.ts';
 import {
     herdrRows,
@@ -13,6 +12,7 @@ import {
     setPartShown,
 } from './settings-store.ts';
 import { markActive } from './turn.ts';
+import { windPairRefusal } from './waker.ts';
 import { WIND_ROWS, WIND_TEXT_EDITS, windEditsOf } from './wind-store.ts';
 
 // herdr is a second editor of the 🎛️ store, never a second store (FRM-634 exit 3, FRM-625:W10): a row herdr changed since

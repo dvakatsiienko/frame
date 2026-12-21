@@ -6,7 +6,6 @@ import {
     AFK_KEY,
     type Afk,
     HOT,
-    WAKER_KEY,
     afkFrom,
     coolHours,
     hotOf,
@@ -162,7 +161,7 @@ export async function dropState($: EngineInterface, sid: string) {
     await $.process.run(['rm', '-f', `${stateDir(home)}/${sid}.json`]);
     stateWritten = undefined;
 }
-// ⏰ and 💨, fleet-wide, beside the session files; each carries its `at`, so herdr draws «on since»
+// 💨, fleet-wide, beside the session files; it carries its `at`, so herdr draws «on since»
 export async function writeFleet($: EngineInterface) {
     const home = await homeDir($).catch(() => undefined);
     if (!home) return;
@@ -180,7 +179,6 @@ export async function writeFleet($: EngineInterface) {
             from: await afkFrom($).catch(() => null),
         },
         v: 1,
-        waker: stamped(await $.store.get(WAKER_KEY).catch(() => undefined)),
     };
     const text = JSON.stringify(fleet);
     if (text === fleetWritten) return;

@@ -271,6 +271,15 @@ test("a prompt and a ping delivered into the running turn count once on it, neve
     ]);
 });
 
+test('a line hc sent starts a member’s turn, never his', async ($, on) => {
+    const w = world(on);
+    await start($);
+    await type($, '<hc from="t1p0 tilde">resume</hc>');
+    await begin($, 't1');
+    await end($, 't1');
+    expect(w.rows()[0]?.starter).toBe('member');
+});
+
 test('a prompt queued under a running turn that starts the next one is that turn, a slipstream', async ($, on) => {
     const w = world(on);
     await start($);

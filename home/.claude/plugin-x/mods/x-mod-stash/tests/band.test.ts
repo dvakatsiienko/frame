@@ -212,7 +212,6 @@ test('every control in the row carries a hover card that names it', async ($, on
         'second wind',
         'second wind auto',
         'keep cache hot',
-        'fleet wake',
         'afk',
         'settings',
         'board',
@@ -640,7 +639,6 @@ const drawnAt = (events: string[], field: string) =>
 
 for (const [press, key, field] of [
     ['afk', 'afk', 'afk'],
-    ['waker', 'waker', 'isWaker'],
     ['hot', `hot:${SID}`, 'isHot'],
 ] as const) {
     test(`${press} draws before its store write`, async ($, on) => {
@@ -694,7 +692,6 @@ for (const [press, field] of [
 
 for (const [press, key, field] of [
     ['afk', 'afk', 'afk'],
-    ['waker', 'waker', 'isWaker'],
     ['hot', `hot:${SID}`, 'isHot'],
 ] as const)
     test(`a poll during the draw leaves the ${press} press standing`, async ($, on) => {
@@ -715,32 +712,11 @@ for (const [press, key, field] of [
         ]).toEqual([true, false, false]);
     });
 
-test('a half-failed afk puts its first write back', async ($, on) => {
-    const { store, views } = pressWorld(on, 'waker');
-    const ui = await band($);
-    await ui.press({ key: 'afk' });
-    expect([
-        views.at(-1)?.afk,
-        (store.get('afk') as { on?: boolean }).on,
-    ]).toEqual([false, false]);
-});
-
-test('a half-failed waker puts its first write back', async ($, on) => {
-    const seeded = new Map<string, unknown>([['afk', { on: true }]]);
-    const { store, views } = pressWorld(on, 'afk', seeded);
-    const ui = await band($);
-    await ui.press({ key: 'waker' });
-    expect([
-        views.at(-1)?.isWaker,
-        (store.get('waker') as { on?: boolean }).on,
-    ]).toEqual([false, false]);
-});
-
 test('a press ending during another keeps the poll off it', async ($, on) => {
     const { clock, hooks, store, views } = pressWorld(on);
     const ui = await band($);
     hooks.onDraw = async () => {
-        await ui.press({ key: 'waker' });
+        await ui.press({ key: 'afk' });
         await clock.advance(10_000);
     };
     await ui.press({ key: 'hot' });
@@ -758,14 +734,14 @@ test('a press landing during another draws the other one still flipped', async (
     let mid: Record<string, unknown> | undefined;
     let drawn: Promise<unknown> | undefined;
     hooks.onDraw = () => {
-        drawn = ui.press({ key: 'waker' }).then(() => {
+        drawn = ui.press({ key: 'afk' }).then(() => {
             mid = views.at(-1);
         });
         return drawn;
     };
     await ui.press({ key: 'hot' });
     await drawn;
-    expect([mid?.isWaker, mid?.isHot]).toEqual([true, true]);
+    expect([mid?.afk, mid?.isHot]).toEqual([true, true]);
 });
 
 test('a press ending during another keeps its own flip until the last one loads', async ($, on) => {

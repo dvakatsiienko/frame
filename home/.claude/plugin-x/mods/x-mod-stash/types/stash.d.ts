@@ -63,9 +63,6 @@ export type RemoteMark = {
     at: number;
 };
 
-// the session's last main turn stopped on the 5h cap: the reset it waits for, and the reset a resume already went for
-export type StashCap = { resetsAt?: number; sentFor?: number };
-
 // one row of the fleet board
 export type StashMember = {
     sid: string;
@@ -100,7 +97,6 @@ export type TurnModReason =
     | 'keep-hot'
     // a due keep-hot ping that found his words waiting and carried them in (FRM-729:W10)
     | 'catch-up'
-    | 'pace'
     | 'waker'
     | 'tick'
     | 'stranded'
@@ -189,8 +185,7 @@ export type StashView = {
     isHot: boolean;
     // operator-override prs is on, so the band draws its 🔓
     isOverrideOn: boolean;
-    isPaced: boolean;
-    isWaker: boolean;
+    isWatched: boolean;
     // this session's 🍃 second wind auto, as it reads after the coordinator's overrides
     isAutoWind?: boolean;
     isBoardOpen: boolean;
@@ -430,8 +425,6 @@ declare module 'claude-code' {
             board: StashBoardView;
             turn: StashTurn;
             meter: StashMeter;
-            // null: the last main turn did not stop on the cap
-            cap: StashCap | null;
             // epoch ms of the last main turn end
             ended: number;
             // epoch ms of the last real turn's end, a /clear or a /resume: keep hot cools past its hours of pings only

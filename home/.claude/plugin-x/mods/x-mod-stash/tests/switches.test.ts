@@ -17,7 +17,6 @@ const PID = 4545;
 const TOOL = 'mcp__x-mod-stash__orbit';
 const NOW = new Date(2026, 9, 12, 15, 0).getTime();
 const MIN = 60_000;
-const CAPPED = "You've hit your session limit · resets 11:40pm (Europe/Kiev)";
 
 // clio's session with the band and the board drawn: `lines` holds every model-only line a prompt or a tool result
 // carried, and every turn the mod started itself
@@ -288,23 +287,6 @@ const SCENARIOS: Record<string, Scenario> = {
         },
         trace: /orbit holds|dima marked/,
     },
-    'stash.pace-watch': {
-        arm: async (_$, w) => {
-            w.files[`/home/.claude/shelf/cc-usage-window.json`] =
-                JSON.stringify({
-                    rate_limits: {
-                        five_hour: {
-                            resets_at: Math.round((NOW + 180 * MIN) / 1000),
-                            used_percentage: 60,
-                        },
-                    },
-                    written_at: Math.round(NOW / 1000),
-                });
-            w.store.set(`pace:${SID}`, { since: NOW });
-        },
-        fire: (_$, w) => w.clock.advance(5_000),
-        trace: /^turn: 🔋 park/,
-    },
     'stash.phases': {
         arm: ($) => orbit($, { lines: ['now: a'], op: 'plan' }),
         fire: async ($, w) => {
@@ -396,34 +378,23 @@ const SCENARIOS: Record<string, Scenario> = {
         name: '⚡ 🔧 codie: x',
         trace: /^🐦‍🔥 context at \d+ %/,
     },
-    // the wake waits out the 5h reset, held as 🔥's ping is: a reset 30 min out sat through every band poll on the way,
-    // past the 10 s hook budget at load 14 (20 Nov). a reset 1 min out times the wake's path alone, and a slowed path still reds
-    'stash.waker': {
-        arm: async ($, w, ui) => {
-            w.store.set(`pace:${SID}`, { off: true });
-            await ui.band.press({ key: 'waker' });
-            await $.session.measure({
-                changed: ['rateLimits'],
-                context: { window: 200_000 },
-                rateLimits: [
-                    {
-                        kind: 'five_hour',
-                        percentUsed: 100,
-                        resetsAt: new Date(NOW + MIN).toISOString(),
+    'stash.waker-watch': {
+        arm: async (_$, w) => {
+            w.files[`/home/.claude/shelf/cc-usage-window.json`] =
+                JSON.stringify({
+                    rate_limits: {
+                        five_hour: {
+                            resets_at: Math.round((NOW + 180 * MIN) / 1000),
+                            used_percentage: 60,
+                        },
                     },
-                ],
-            });
-            await endTurn($, CAPPED, 'error');
+                    written_at: Math.round(NOW / 1000),
+                });
+            w.store.set(`waker:${SID}`, { since: NOW });
+            w.store.set('afk', { at: 0, by: 'clock', on: true });
         },
-        fire: async (_$, w) => {
-            for (
-                let i = 0;
-                i < 2 && !w.lines.some((l) => /^turn: .*waker/.test(l));
-                i++
-            )
-                await w.clock.advance(MIN);
-        },
-        trace: /^turn: .*waker/,
+        fire: (_$, w) => w.clock.advance(5_000),
+        trace: /^turn: 🔋 park/,
     },
 };
 

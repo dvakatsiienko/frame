@@ -275,8 +275,7 @@ test('an afk flip mid-turn reaches the next tool call once', async ($, on) => {
 type World = Awaited<ReturnType<typeof session>>;
 type By = 'clock' | 'hand';
 const afkOn = (s: World, by: By = 'hand') => {
-    s.store.set('afk', { at: s.clock.now(), by, on: true, wakerBefore: false });
-    s.store.set('waker', { at: s.clock.now(), on: true });
+    s.store.set('afk', { at: s.clock.now(), by, on: true });
 };
 // 🔥 on, its ping 2 min after the turn: his 50 of them cost a poll every 4 s of mock time
 const pingSoon = (s: World) => {
@@ -295,7 +294,7 @@ async function isInEffect($: Engine, s: World) {
     return lines(s, s.contexts.length - 1).length > 0;
 }
 
-test('a line typed inside the grace keeps afk pressed but not yet in effect; once in effect the next line switches it off and puts the waker back', async ($, on) => {
+test('a line typed inside the grace keeps afk pressed but not yet in effect; once in effect the next line switches it off', async ($, on) => {
     const s = await session($, on);
     afkOn(s);
     await s.clock.advance(5_000);
@@ -306,17 +305,10 @@ test('a line typed inside the grace keeps afk pressed but not yet in effect; onc
     const inEffect = await isInEffect($, s);
     await s.clock.advance(10_000);
     await say($, 'back');
-    expect([
-        ...early,
-        inEffect,
-        isAfk(s),
-        (s.store.get('waker') as { on?: boolean }).on,
-        lines(s, 2),
-    ]).toEqual([
+    expect([...early, inEffect, isAfk(s), lines(s, 2)]).toEqual([
         true,
         [],
         true,
-        false,
         false,
         [expect.stringMatching(/^afk off: dima typed at \d\d:\d\d$/)],
     ]);
@@ -490,7 +482,6 @@ async function touched(s: World, afterMs = 60_000, by: By = 'hand') {
         at: s.clock.now() - afterMs,
         by,
         on: true,
-        wakerBefore: false,
     });
     await pressed(s, { by: 'clock', on: false });
 }
@@ -513,7 +504,6 @@ test('a clock press turns afk on in effect at once, and its away line says so an
     expect(line).toMatch(
         /^dima is afk since HH:MM, the clock turned it on: run on your own\. a pick with a clear default is yours: .* a real-pointer click still waits for his yes\. .* send no ping\.$/,
     );
-    expect((s.store.get('waker') as { on?: boolean }).on).toBe(true);
 });
 
 test('a press that names nobody counts him away and is no yes of his', async ($, on) => {
@@ -587,7 +577,7 @@ test('afk on again drops an «afk off» a dropped turn left', async ($, on) => {
 const PARKS = '. your shift finishes the step it is in, then parks';
 const BACK = 'dima is back from afk: orbit and pings reach him again';
 const shiftOn = (s: World) =>
-    s.store.set(`pace:${A}`, { on: true, since: s.clock.now() });
+    s.store.set(`waker:${A}`, { on: true, since: s.clock.now() });
 for (const [isShift, by] of [
     [true, 'hand'],
     [true, 'clock'],
@@ -688,21 +678,6 @@ for (const isHeld of [false, true])
                 .map((c) => c.filter((l) => l.startsWith(BACK))),
         ).toEqual([[`${BACK}${PARKS}`], []]);
     });
-
-test('a ⏰ press he made after his touch, read in the same poll, stands', async ($, on) => {
-    const s = await session($, on);
-    afkOn(s, 'clock');
-    const at = s.clock.now();
-    await pressed(
-        s,
-        { at: at + 1_000, by: 'clock', on: false },
-        { at: at + 2_000, button: 'waker', on: true },
-    );
-    expect([isAfk(s), (s.store.get('waker') as { on?: boolean }).on]).toEqual([
-        false,
-        true,
-    ]);
-});
 
 test("a turn the mod starts itself says nothing at its start, so a shift hears «then parks» at that turn's first step", async ($, on) => {
     const s = await session($, on);
@@ -842,4 +817,82 @@ test('a dropped keep-hot ping leaves its «afk off» for the next one, and no st
         told[0]?.includes(PARKS),
         after.includes(BACK),
     ]).toEqual([true, 1, true, false]);
+});
+
+// FRM-765, 21 Dec: `hc send` types an agent's line into a thread's terminal, and the engine calls it his prompt
+const HC_LINE = '<hc from="t1p0 tilde">end your turn at your next step</hc>';
+for (const by of ['clock', 'hand'] as const)
+    for (const [what, text, touchedAgo, isKept] of [
+        ['a line hc sent', HC_LINE, 0, true],
+        ['a rename a script typed', '/rename ⚡ 🔧 herdr', 15 * 60_000, true],
+        ['a rename he typed', '/rename ⚡ 🔧 herdr', 1_000, false],
+        ['a line he typed', 'back', 1_000, false],
+    ] as const)
+        test(`${what} ${isKept ? 'leaves' : 'ends'} an afk his ${by} turned on`, async ($, on) => {
+            const s = await session($, on);
+            await s.clock.advance(60 * 60_000);
+            afkOn(s, by);
+            await s.clock.advance(31_000);
+            s.mac.touchedAt = s.clock.now() - touchedAgo;
+            await say($, text);
+            expect(isAfk(s)).toBe(isKept);
+        });
+
+test('a phone line is his with the Mac untouched: it carries his tick', async ($, on) => {
+    const s = await session($, on);
+    await s.clock.advance(60 * 60_000);
+    s.mac.touchedAt = s.clock.now() - 15 * 60_000;
+    await $.tool.call({
+        asks: [
+            { area: 'mods', pick: 'yes', text: 'ship it', why: 'a test ask' },
+        ],
+        op: 'add',
+        tool: TOOL,
+    } as never);
+    s.files.set(
+        TICKS,
+        `${JSON.stringify({ at: s.clock.now(), id: 'o1', pick: 'yes', text: 'ship it', verdict: 'tick' })}\n`,
+    );
+    // a rename a script typed with 💨 off leaves the tick to him
+    await say($, '/rename x');
+    const script = s.contexts
+        .at(-1)
+        ?.some((l) => /marked|ticked|good to go/.test(l));
+    await endTurn($);
+    await prompt($, 'bridge');
+    expect([
+        script,
+        s.contexts.at(-1)?.some((l) => /marked|ticked|good to go/.test(l)),
+    ]).toEqual([false, true]);
+});
+
+test('his line from herdr’s quill ends afk with no touch read', async ($, on) => {
+    const s = await session($, on);
+    await s.clock.advance(60 * 60_000);
+    afkOn(s);
+    await s.clock.advance(31_000);
+    s.mac.touchedAt = s.clock.now() - 15 * 60_000;
+    s.files.set(JOINS, row('j1', 'back'));
+    s.mtimes.set(JOINS, s.clock.now());
+    await prompt($, 'peer');
+    expect(isAfk(s)).toBe(false);
+});
+
+// a 💨 the code before FRM-765 turned on carries a copy of the old waker
+test('an afk with an old waker copy in its record goes off at his touch and touches no waker', async ($, on) => {
+    const s = await session($, on);
+    s.store.set('afk', {
+        at: s.clock.now(),
+        by: 'clock',
+        on: true,
+        wakerBefore: true,
+    });
+    await s.clock.advance(60_000);
+    const during = isAfk(s);
+    await pressed(s, { by: 'clock', on: false });
+    expect([during, s.store.get('afk'), s.store.get('waker')]).toEqual([
+        true,
+        { at: expect.any(Number), awayBy: 'clock', by: 'clock', on: false },
+        undefined,
+    ]);
 });

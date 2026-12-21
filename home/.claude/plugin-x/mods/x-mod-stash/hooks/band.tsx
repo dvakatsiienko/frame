@@ -10,13 +10,7 @@ import type {
 
 import { flippedOn, pressBandSwitch } from './band-presses.ts';
 import { emoji } from './emoji-names.ts';
-import {
-    type Afk,
-    holdHot,
-    restoreAfk,
-    warm,
-    writeWaker,
-} from './keep-warm.ts';
+import { type Afk, holdHot, restoreAfk, warm } from './keep-warm.ts';
 import {
     BAR_HEIGHT,
     BREATH_MS,
@@ -29,10 +23,9 @@ import {
     span,
 } from './look.ts';
 import { writeOverrideOff } from './override.ts';
-import { paceOf } from './pace.ts';
 import { waitSpans } from './parse.ts';
 import { BOARD, SETTINGS_PANE, isOpen, openBoard } from './roster.ts';
-import { isLaneOwner } from './session-identity.ts';
+import { isWatchSeat, selfRecord } from './session-identity.ts';
 import { hoverTip } from './settings-pane.tsx';
 import {
     SPEED,
@@ -50,6 +43,7 @@ import {
     viewDoors,
     viewOf,
 } from './view.ts';
+import { paceOf } from './waker.ts';
 import { windAfterPress } from './wind.ts';
 import { setAutoWind, windEmoji } from './wind-run.ts';
 
@@ -103,27 +97,6 @@ export async function renderBand(
                         },
                     );
                 };
-                // one switch for every session, kept in the store so a restart keeps it
-                const handleWakerFlip = () => {
-                    const wanted = !view.isWaker;
-                    return pressSwitch(
-                        $,
-                        '⏰',
-                        { isWaker: wanted },
-                        // a poll already past load's guard may have read the old value
-                        () =>
-                            pressBandSwitch(
-                                $,
-                                sid,
-                                { button: 'waker', on: wanted },
-                                viewDoors($),
-                            ),
-                        () =>
-                            writeWaker($, view.isWaker === true).catch(
-                                () => undefined,
-                            ),
-                    );
-                };
                 const handleWindFlip = () =>
                     pressSwitch(
                         $,
@@ -174,9 +147,10 @@ export async function renderBand(
                 ) => hoverTip(ui, key, words, control, place, press);
                 const boardOpen = view.isBoardOpen;
                 const isShown = (key: string) => view.shown?.[key] !== false;
-                const isPaceSeat =
-                    isShown('stash.pace-watch') && (await isLaneOwner($));
-                const isPaceWatched = view.isPaced === true;
+                const hasWatch =
+                    isShown('stash.waker-watch') &&
+                    isWatchSeat((await selfRecord($))?.role);
+                const isWatchLit = view.isWatched === true;
                 const handleSettingsFlip = async () => {
                     const isSettingsOpen = !view.isSettingsOpen;
                     setSettingsOpen(isSettingsOpen);
@@ -402,39 +376,22 @@ export async function renderBand(
                                   </Button>,
                                   leftOf(emoji('keep-hot'), !!view.isHot),
                               )}
-                        {!isPaceSeat
+                        {!hasWatch
                             ? null
                             : tip(
-                                  'pace-watch',
-                                  'pace watch: this session',
+                                  'waker-watch',
+                                  'waker: this session',
                                   <Button
-                                      key='pace-watch'
+                                      key='waker-watch'
                                       onPress={() => void pressPace($)}
-                                      {...(isPaceWatched
+                                      {...(isWatchLit
                                           ? {
                                                 variant: 'secondary' as const,
                                             }
                                           : { plain: true as const })}>
                                       🔋
                                   </Button>,
-                                  leftOf('🔋', isPaceWatched),
-                              )}
-                        {!isShown('stash.waker')
-                            ? null
-                            : tip(
-                                  'waker',
-                                  'fleet wake',
-                                  <Button
-                                      key='waker'
-                                      onPress={() => void handleWakerFlip()}
-                                      {...(view.isWaker
-                                          ? {
-                                                variant: 'secondary' as const,
-                                            }
-                                          : { plain: true as const })}>
-                                      ⏰
-                                  </Button>,
-                                  leftOf('⏰', view.isWaker),
+                                  leftOf('🔋', isWatchLit),
                               )}
                         {!isShown('stash.afk')
                             ? null

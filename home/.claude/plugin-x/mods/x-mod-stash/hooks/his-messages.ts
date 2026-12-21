@@ -4,6 +4,7 @@
 
 import { isAnnotation } from './orbit.ts';
 import { EMOJI, HERDR_WORDS_TAIL } from './quiet.ts';
+import { isHcLine } from './script-line.ts';
 
 export type HisMessage = { id: string; text: string };
 
@@ -57,7 +58,7 @@ function hisOf(entry: Record<string, unknown>): HisMessage[] {
     const said = typed(
         saidIn((entry.message as { content?: unknown } | undefined)?.content),
     );
-    if (!said.trim() || NOT_HIS.test(said)) return [];
+    if (!said.trim() || NOT_HIS.test(said) || isHcLine(said)) return [];
     // a note alone is no message he typed; one folded on top of his prompt, a blank line between, leaves the prompt his
     if (isAnnotation(said) && !said.includes('\n\n')) return [];
     return [{ id: entry.uuid, text: said }];
@@ -111,7 +112,7 @@ function attached(id: string, attachment: unknown): HisMessage[] {
     if (a.type === 'queued_command') {
         const said = saidIn(a.prompt);
         const isHis =
-            a.origin?.kind === 'human' ||
+            (a.origin?.kind === 'human' && !isHcLine(said)) ||
             (isSentAsHis(a.origin) && !isAnnotation(said));
         return isHis && said.trim() ? [{ id, text: said }] : [];
     }

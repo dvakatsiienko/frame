@@ -1,8 +1,8 @@
 import { hisMessages } from '../hooks/his-messages.ts';
 import { statusOf } from '../hooks/look.ts';
-import { PACE_SETTINGS } from '../hooks/pace.ts';
 import { PARTS } from '../hooks/settings-store.ts';
 import { slipstreamNotes } from '../hooks/slipstream.ts';
+import { WAKER_SETTINGS } from '../hooks/waker.ts';
 import { SWAPPED, holdStore } from './emoji-store.ts';
 import { SENT_TEXTS } from './fixtures/sent-texts.ts';
 import { sentTexts } from './sent-texts.ts';
@@ -14,7 +14,7 @@ const typed = [{ at: 0, id: 'r1', kind: 'grade-hot', text: 'a case' }];
 const lookOf = () => [
     PARTS.find((p) => p.key === 'stash.hot')?.label,
     PARTS.find((p) => p.key === 'stash.5h')?.label,
-    PACE_SETTINGS['hot-minutes'].label,
+    WAKER_SETTINGS['hot-minutes'].label,
     slipstreamNotes({ rows: typed as never })[1]?.slice(0, 7),
     statusOf('busy').emoji,
 ];

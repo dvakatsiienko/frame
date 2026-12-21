@@ -182,10 +182,10 @@ const FAMILIES = [
     'join-reactions:',
     'join-taken:',
     'model:',
-    'pace:',
-    'pace-claim:',
-    'pace-rung:',
-    'pace-waker:',
+    'waker:',
+    'waker-claim:',
+    'waker-limit:',
+    'waker-rung:',
     'parked-dialog:',
     'parked-ping:',
     'parked-woke:',
@@ -259,24 +259,24 @@ test("a gone session's 🔥 off outlives it", async ($, on) => {
     });
     // 🔋 off and 🍃 off outlive it the same way: a seat's default would turn each back on at a resume
     w.store.set(`hot:${GONE_SID}`, { off: true });
-    w.store.set(`pace:${GONE_SID}`, { off: true });
+    w.store.set(`waker:${GONE_SID}`, { off: true });
     w.store.set(`second-wind-auto:${GONE_SID}`, { at: 1, on: false });
     await start($);
     expect([
         w.store.has(`hot:${GONE_SID}`),
-        w.store.has(`pace:${GONE_SID}`),
+        w.store.has(`waker:${GONE_SID}`),
         w.store.has(`second-wind-auto:${GONE_SID}`),
         w.store.has('pruned-at'),
     ]).toEqual([true, true, true, true]);
 });
 
-test("a gone session's 🔋 off inside a pace shift outlives it", async ($, on) => {
+test("a gone session's 🔋 off inside a shift outlives it", async ($, on) => {
     const w = world(on, {
         run: (argv) => (argv[0] === 'find' ? RECENT : undefined),
     });
-    w.store.set(`pace:${GONE_SID}`, { since: 1, was: { off: true } });
+    w.store.set(`waker:${GONE_SID}`, { since: 1, was: { off: true } });
     await start($);
-    expect(w.store.has(`pace:${GONE_SID}`)).toBe(true);
+    expect(w.store.has(`waker:${GONE_SID}`)).toBe(true);
 });
 
 test("a gone session's unjoined herdr rows go back before its joined list is dropped", async ($, on) => {
@@ -799,7 +799,7 @@ test('under a shift a silent member wakes clio once', async ($, on) => {
     const w = busyWorld(on);
     const row = turnRows(on, w.files);
     await start($);
-    w.store.set(`pace:${SID}`, { since: EVEN });
+    w.store.set(`waker:${SID}`, { since: EVEN });
     const before = w.contexts.length;
     await w.skip(4 * MIN);
     await $.turn.start({ text: '', turnId: 't' });
@@ -815,7 +815,7 @@ test('under a shift a silent member wakes clio once', async ($, on) => {
 test('under a shift a busy clio takes the wake when her turn ends', async ($, on) => {
     const w = silentWorld(on);
     await start($);
-    w.store.set(`pace:${SID}`, { since: EVEN });
+    w.store.set(`waker:${SID}`, { since: EVEN });
     await say($, 'status?');
     const before = w.contexts.length;
     await w.skip(4 * MIN);
@@ -837,7 +837,7 @@ test('under a shift a refused wake asks again at the next poll', async ($, on) =
         dropSubmit: (t) => t.includes(' silent ') && ++tries === 1,
     });
     await start($);
-    w.store.set(`pace:${SID}`, { since: EVEN });
+    w.store.set(`waker:${SID}`, { since: EVEN });
     await w.clock.advance(6 * MIN);
     expect([tries, silentAlarms(w).length]).toEqual([2, 1]);
 });

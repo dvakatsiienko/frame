@@ -5,11 +5,17 @@ import { steerHoldNote, steerLines } from '../hooks/held.ts';
 import { PING } from '../hooks/keep-warm.ts';
 import { planText, tickLines } from '../hooks/orbit.ts';
 import { orbitAbout } from '../hooks/orbit-tool.ts';
-import { PACE_NEW_WINDOW, PACE_SETTINGS, paceLine } from '../hooks/pace.ts';
 import { backgroundWait } from '../hooks/parse.ts';
 import { MESSAGE_KINDS, type MessageRow } from '../hooks/quiet.ts';
 import { PARTS } from '../hooks/settings-store.ts';
 import { slipstreamNotes } from '../hooks/slipstream.ts';
+import {
+    WAKER_LIFTED,
+    WAKER_SETTINGS,
+    wakerHere,
+    wakerLine,
+    wakerNewWindow,
+} from '../hooks/waker.ts';
 import {
     WIND_DEFAULTS,
     WIND_LINES,
@@ -18,7 +24,9 @@ import {
 import { holdStore } from './emoji-store.ts';
 
 const HOUR = 3600_000;
-const METER = { now: HOUR, resetsAt: 5 * HOUR, used: 31, writtenAt: HOUR };
+// a local hour, so the reset prints the same in every time zone
+const AT = new Date(2026, 10, 3, 12, 0).getTime();
+const METER = { now: AT, resetsAt: AT + 4 * HOUR, used: 31, writtenAt: AT };
 const RUNGS = ['burn', 'park-over', 'park-used', 'resume', 'stop'] as const;
 const CARDS = [
     'helper',
@@ -58,10 +66,10 @@ export function sentTexts(): Record<string, string> {
             ),
         ),
         ...Object.fromEntries(
-            RUNGS.map((r) => [`pace ${r}`, paceLine(r, METER)]),
+            RUNGS.map((r) => [`waker ${r}`, wakerLine(r, METER, true)]),
         ),
         ...Object.fromEntries(
-            Object.entries(PACE_SETTINGS).map(([k, v]) => [
+            Object.entries(WAKER_SETTINGS).map(([k, v]) => [
                 `setting ${k}`,
                 v.label,
             ]),
@@ -88,7 +96,6 @@ export function sentTexts(): Record<string, string> {
         'held past the wind': steerHoldNote('clio', 57),
         'keep-hot ping': PING,
         'orbit tool': orbitAbout([]),
-        'pace new window': PACE_NEW_WINDOW,
         'phases ticked': planText({ at: 0, lines: ['a'], mark: 'accepted' }),
         'press clio': WIND_NOTE_OWNER(),
         'tick accepted': tickLines([
@@ -97,5 +104,9 @@ export function sentTexts(): Record<string, string> {
         'tick rejected': tickLines([
             { ...ask, mark: 'rejected' },
         ] as never).join('\n'),
+        'waker here': wakerHere(95),
+        'waker lifted': WAKER_LIFTED,
+        'waker new window': wakerNewWindow(true),
+        'waker new window, tilde': wakerNewWindow(false),
     };
 }

@@ -75,6 +75,10 @@ export async function isLaneOwner($: EngineInterface) {
     return (await selfRecord($))?.role === MAIN_ROLE;
 }
 
+// the two that resume the fleet at a window's reset, each her own part of it (FRM-765)
+export const isWatchSeat = (role: string | undefined) =>
+    role === MAIN_ROLE || role === TILDE_ROLE;
+
 // the name ListAgents shows lives in the session registry, keyed by the claude process id
 // this session's process, resolved at its first read: a hook can run before a reloaded module's session.start, where
 // a module variable is still unset (clio's glide was refused after a /reload-plugins, 2026-10-12 20:05)

@@ -81,10 +81,6 @@ _Avoid_: stale, warm, cold
 The board's one colour table every card reads: ok, warn, hot, dim, accent, and the ctx meter's calm.
 _Avoid_: theme, colours
 
-**Waker**:
-The ⏰ switch, one for every session: while on, a session stopped on the 5h cap gets one resume at the reset.
-_Avoid_: alarm, auto-resume, wake-up
-
 **Meter**:
 One of the two full-width bars under the row: `🔥 5h`, the window against its pace, and `🧠 ctx`, the context against its compaction point.
 _Avoid_: gauge, tracker, progress bar
@@ -101,8 +97,8 @@ _Avoid_: overage, overspend
 The context % at which cc compacts: the project's `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`, else cc's default.
 _Avoid_: threshold, limit, autocompact %
 
-**Pace watch**:
-a session's own stash telling it, through one line, when the 5h window changes its rung on the ladder, on while `pace:<session id>` sits in the store without `{ off: true }`, the coordinator's thread on by default; no model between the lines.
+**Waker**:
+a session's own stash telling it, through one line, when the 5h window changes its rung on the ladder, on while `waker:<session id>` sits in the store without `{ off: true }`, main clio's and tilde's threads on by default; no model between the lines.
 
 **Quiet comms**:
 clio's thread holding a member's message until her next turn or the idle flush instead of starting one, unless it pushes: it opens `[ask]`, `[done]` or `[escalate]`, opens a later line with `[ask]`, names dima or a decision of hers in words, or is the member's first answer to her within 30 min; the sender's own stash adds the rule to its SendMessage result; on by default, `/quiet off` (or 🎛️) its revert. each of the three tags has its own 🎛️ switch: a **push kind** switched off holds like an untagged line. a **lone shape**, the app's or engine's notice that a member's turn ended, logs one line and goes no further, afk or not or a shift runs.
@@ -182,7 +178,7 @@ The 📊 rows this mod writes, one per main-loop turn of every session, under `~
 _Avoid_: event log, events, telemetry
 
 **Starter**:
-Who started a turn, on its turn log row: typed (dima), member, task, schedule, summon, mod (with its reason: keep-hot, pace, waker, tick, stranded, quiet, parked, steer, wind, command) or unknown. A prompt queued under a running turn either joins it (counted on that row) or starts the next, a slipstream either way.
+Who started a turn, on its turn log row: typed (dima), member, task, schedule, summon, mod (with its reason: keep-hot, waker, tick, stranded, quiet, parked, steer, wind, command) or unknown. A prompt queued under a running turn either joins it (counted on that row) or starts the next, a slipstream either way.
 _Avoid_: origin, source, trigger
 
 **Operator-override**: x's word, defined in `x/GLOSSARY.md`; the band's 🔓 shows it and its one press turns it off.

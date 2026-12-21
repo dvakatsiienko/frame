@@ -15,15 +15,13 @@ import {
     POLL_MS,
     type ViewDoors,
     armHot,
-    armWake,
     followHot,
-    holdCap,
     holdHot,
     hotLate,
     hotOf,
-    pacePoll,
     restoreHotClock,
     seatDefaults,
+    wakerPoll,
 } from './keep-warm.ts';
 import {
     followCodies,
@@ -76,7 +74,6 @@ const IDLE_AFTER_MS = 5 * 60_000;
 const IDLE_POLL_MS = 30_000;
 // when the last main turn ended: 🔥 switched on while idle counts its 50 min from here, so the ping lands inside the cache's hour
 const ENDED = { key: 'ended', plugin: 'x-mod-stash' } as const;
-const CAP = { key: 'cap', plugin: 'x-mod-stash' } as const;
 // 🪐 orbit: the session's asks to dima, ticked in the board instead of pasted back; the session writes them through
 // its own tool, never a reply block
 const ORBIT = { key: 'orbit', plugin: 'x-mod-stash' } as const;
@@ -98,7 +95,6 @@ export async function startSession(
     await armHeldTells($, view).catch(() => undefined);
     // what a reload finds in `$.state`, read once: every get of one dispatch reads the moment it began
     const kept = {
-        cap: (await $.state.get(CAP)).value,
         ended: (await $.state.get(ENDED)).value,
         orbit: (await $.state.get(ORBIT)).value,
         turn: (await $.state.get(TURN)).value,
@@ -116,7 +112,6 @@ export async function startSession(
     await reshowLanes($);
     await registerOrbitTool($);
     await registerReactTools($);
-    holdCap(kept.cap ?? undefined);
     await restoreHotClock($);
     // a mid-turn reload: the turn goes on, busy, and the band keeps what only it held
     restoreTurn(kept.ended ?? undefined, kept.turn ?? undefined);
@@ -128,7 +123,6 @@ export async function startSession(
     armRelease($, view, COMPACT_SETTLE_MS);
     await view.load();
     await armHot($, view);
-    await armWake($, view);
     // a wind its turn end named but never ran: a reload in the beat after that end took its timer (flyway f62)
     if (!turn.isBusy) await windAfterTurn($, view).catch(() => undefined);
     await $.command
@@ -230,11 +224,11 @@ async function pollOnce($: EngineInterface, view: ViewDoors) {
     await step('quiet idle', () => quietIdle($, view));
     if (isBookkept) await step('quiet books', () => quietBooks($, view));
     await step('parked wake', () => wakeForParkedLanes($, view));
-    await step('pace', () => pacePoll($, view));
+    await step('waker', () => wakerPoll($, view));
     await step('keep-hot late', () => hotLate($, view));
     await step('crow relay', () => relayCrowWake($));
     if (isBookkept) await step('you should know', () => copyYouShouldKnow($));
-    // 💨 and ⏰ moved by a herdr press or the pace poll above: the fleet file follows the same tick
+    // 💨 moved by a herdr press above: the fleet file follows the same tick
     await step('fleet', () => writeFleet($));
     if (isBookkept) {
         await step('codies', () => followCodies($));

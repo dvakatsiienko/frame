@@ -573,7 +573,7 @@ test('a dialog still wakes its clio while the pace is parked', async ($, on) => 
         ...asks,
         card: ENDED,
         store: {
-            [`pace-rung:${SID}`]: {
+            [`waker-rung:${SID}`]: {
                 resetsAt: EVEN + 60 * MIN,
                 rung: 'park-over',
             },

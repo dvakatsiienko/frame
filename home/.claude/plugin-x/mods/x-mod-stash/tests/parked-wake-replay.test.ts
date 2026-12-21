@@ -206,9 +206,9 @@ test('a finished card and a second member on a stuck wind: one wake naming both,
 
 const HOLDS = '/home/.claude/shelf/parked-holds/clio-main.json';
 const rungOf = (rung: string, resetsAt = EVEN + 3 * 60 * MIN, sid = SID) => ({
-    [`pace-rung:${sid}`]: { resetsAt, rung },
+    [`waker-rung:${sid}`]: { resetsAt, rung },
 });
-const paceLane = (
+const parkedPaceLane = (
     on: Parameters<typeof parkedWorld>[0],
     store: Record<string, unknown>,
     opts: Parameters<typeof parkedWorld>[2] = {},
@@ -228,13 +228,23 @@ const paceLane = (
 
 for (const rung of ['park-over', 'park-used', 'stop'])
     test(`main's rung ${rung}: a lane idle past the row says nothing, its holds empty`, async ($, on) => {
-        const w = paceLane(on, rungOf(rung));
+        const w = parkedPaceLane(on, rungOf(rung));
         expect(await parked($, w, 15, 20)).toEqual([]);
         expect(JSON.parse(w.files[HOLDS] ?? '{}').holds).toEqual([]);
     });
 
 for (const [why, store] of [
     ['a resume', rungOf('resume')],
+    [
+        'a park reached while dima was here',
+        {
+            [`waker-rung:${SID}`]: {
+                isMuted: true,
+                resetsAt: EVEN + 3 * 60 * MIN,
+                rung: 'park-used',
+            },
+        },
+    ],
     ['a park from a past window', rungOf('park-over', EVEN - MIN)],
     [
         'a park of a seat no longer live',
@@ -242,7 +252,7 @@ for (const [why, store] of [
     ],
 ] as const)
     test(`${why} quiets nothing: the idle lane wakes`, async ($, on) => {
-        const w = paceLane(on, store, {
+        const w = parkedPaceLane(on, store, {
             threads: [
                 {
                     pid: 999,
@@ -289,9 +299,9 @@ for (const isParked of [false, true])
 
 // the want line: 40 parked minutes, no idle line; the rung moves to resume, and the idle lane wakes within one poll
 test('a 40-minute pace park says nothing, the resume wakes an idle lane at the next poll', async ($, on) => {
-    const w = paceLane(on, rungOf('park-over'));
+    const w = parkedPaceLane(on, rungOf('park-over'));
     const parkedFor40 = await parked($, w, 10, 10, 10, 10);
-    w.store.set(`pace-rung:${SID}`, {
+    w.store.set(`waker-rung:${SID}`, {
         resetsAt: EVEN + 3 * 60 * MIN,
         rung: 'resume',
     });

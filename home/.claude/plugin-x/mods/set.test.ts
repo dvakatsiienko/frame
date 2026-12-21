@@ -25,11 +25,11 @@ import {
     windTextRefusal,
     withAutoWind,
     withHot,
-    withPace,
     withPart,
+    withWaker,
     withWindText,
 } from './set.ts';
-import { windPairRefusal } from './x-mod-stash/hooks/pace.ts';
+import { windPairRefusal } from './x-mod-stash/hooks/waker.ts';
 
 test('a switch flips one key and keeps the rest of the store', () => {
     expect(
@@ -48,48 +48,48 @@ test('the switch list reads the keys of the real parts list', () => {
         new URL('./x-mod-stash/hooks/settings-store.ts', import.meta.url),
         'utf8',
     );
-    expect(partKeysOf(source)).toContain('stash.pace-watch');
+    expect(partKeysOf(source)).toContain('stash.waker-watch');
 });
 
 test('a shift over a key never written ends with no key, so a seat default fills it', () => {
-    const on = withPace({ waker: { on: false } }, 's1', 'on', 5);
-    expect([on, withPace(on, 's1', 'end', 6)]).toEqual([
-        { 'pace:s1': { since: 5 }, waker: { on: false } },
-        { waker: { on: false } },
+    const on = withWaker({ afk: { on: false } }, 's1', 'on', 5);
+    expect([on, withWaker(on, 's1', 'end', 6)]).toEqual([
+        { afk: { on: false }, 'waker:s1': { since: 5 } },
+        { afk: { on: false } },
     ]);
 });
 
 test('a shift over a default-on clio ends on', () => {
-    const on = withPace({ 'pace:s1': { on: true } }, 's1', 'on', 5);
-    expect(withPace(on, 's1', 'end', 6)).toEqual({ 'pace:s1': { on: true } });
+    const on = withWaker({ 'waker:s1': { on: true } }, 's1', 'on', 5);
+    expect(withWaker(on, 's1', 'end', 6)).toEqual({ 'waker:s1': { on: true } });
 });
 
 test('a second start keeps what the first found', () => {
-    const one = withPace({ 'pace:s1': { off: true } }, 's1', 'on', 5);
-    const two = withPace(one, 's1', 'on', 6);
-    expect([two, withPace(two, 's1', 'end', 7)]).toEqual([
-        { 'pace:s1': { since: 6, was: { off: true } } },
-        { 'pace:s1': { off: true } },
+    const one = withWaker({ 'waker:s1': { off: true } }, 's1', 'on', 5);
+    const two = withWaker(one, 's1', 'on', 6);
+    expect([two, withWaker(two, 's1', 'end', 7)]).toEqual([
+        { 'waker:s1': { since: 6, was: { off: true } } },
+        { 'waker:s1': { off: true } },
     ]);
 });
 
 test('off is a written off, a running shift or not', () => {
-    const shift = withPace({ 'pace:s1': { on: true } }, 's1', 'on', 5);
-    expect(withPace(shift, 's1', 'off', 6)).toEqual({
-        'pace:s1': { off: true },
+    const shift = withWaker({ 'waker:s1': { on: true } }, 's1', 'on', 5);
+    expect(withWaker(shift, 's1', 'off', 6)).toEqual({
+        'waker:s1': { off: true },
     });
 });
 
 test('end with no shift running changes nothing, so an expired shift leaves the watch on', () => {
-    const store = { 'pace:s1': { on: true } };
-    expect(withPace(store, 's1', 'end', 5)).toEqual(store);
+    const store = { 'waker:s1': { on: true } };
+    expect(withWaker(store, 's1', 'end', 5)).toEqual(store);
 });
 
 test('a number takes only a known key inside its range', () => {
     expect([
-        numberSetting('pace-over', '7'),
-        numberSetting('pace-over', '0'),
-        numberSetting('pace-over', 'x'),
+        numberSetting('waker-over', '7'),
+        numberSetting('waker-over', '0'),
+        numberSetting('waker-over', 'x'),
         numberSetting('nope', '7'),
         numberSetting('constructor', '5'),
         numberSetting('__proto__', '5'),
@@ -126,7 +126,7 @@ test('a notice at or above the wind line is refused, either way round', () => {
         windPairRefusal({ 'wind-notice': 55 }, 'wind-at', 50),
         windPairRefusal({}, 'wind-notice', 70),
         windPairRefusal({}, 'wind-at', 60),
-        windPairRefusal({}, 'pace-park', 99),
+        windPairRefusal({}, 'waker-park', 99),
     ]).toEqual([
         expect.stringContaining('below'),
         expect.stringContaining('below'),

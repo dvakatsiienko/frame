@@ -1,4 +1,6 @@
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, test, vi } from 'vitest';
 
 import {
@@ -306,6 +308,27 @@ describe('the Mac’s log of its devices', () => {
             record(65280, 4, '2026-12-21 16:05:59.000000'),
         );
         expect(at).toBe(new Date(2026, 11, 21, 16, 4, 14, 401).getTime());
+    });
+
+    // the cc mod asks the same of the Mac before it takes a line as typed by him, and neither can import the other
+    test('the stash asks the Mac for his last touch as this clock does', () => {
+        const partsOf = (path: string) => {
+            const source = readFileSync(
+                join(import.meta.dirname, path),
+                'utf8',
+            );
+            return [
+                /DEVICE_EVENTS = (String\.raw`[^`]*`)/.exec(source)?.[1],
+                /HANDS = (.*);/.exec(source)?.[1],
+            ];
+        };
+        const own = partsOf('idle-clock.js');
+        expect(own).not.toContain(undefined);
+        expect(
+            partsOf(
+                '../../../../.claude/plugin-x/mods/x-mod-stash/hooks/script-line.ts',
+            ),
+        ).toEqual(own);
     });
 
     test('a log that names no hand is an error, never a touch', () => {

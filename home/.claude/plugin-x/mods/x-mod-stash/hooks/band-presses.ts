@@ -5,13 +5,12 @@ import type { EngineInterface } from 'claude-code';
 
 import {
     AFK_KEY,
+    type Afk,
     type PressedBy,
     type ViewDoors,
-    WAKER_KEY,
     armHot,
     setAfk,
     setHot,
-    setWaker,
 } from './keep-warm.ts';
 import { PRESS_DIR, bandPressLines } from './orbit.ts';
 import { takeOverridePress } from './override.ts';
@@ -25,11 +24,11 @@ export const BAND_READ = 'band-read:';
 // `band-refused:<sid>`: the times of lines this thread saw dated ahead of now
 export const BAND_REFUSED = 'band-refused:';
 const BAND_REFUSED_MS = 24 * 60 * 60 * 1000;
-// a switch press, from the cc band or herdr's, through one write: 💨 and ⏰ fleet-wide, 🐦‍🔥 and 🔥 for this thread; a
+// a switch press, from the cc band or herdr's, through one write: 💨 fleet-wide, 🐦‍🔥 and 🔥 for this thread; a
 // press with its time loses to a newer state, so the latest press wins whichever band it came from; 💨 gives back what
 // it found, for the cc band's undo
 export type SwitchPress = {
-    button: 'afk' | 'waker' | 'wind' | 'hot';
+    button: 'afk' | 'wind' | 'hot';
     on: boolean;
     at?: number;
     // 💨 alone: who pressed it
@@ -48,15 +47,13 @@ export async function pressBandSwitch(
         await armHot($, view);
         return;
     }
-    const key = p.button === 'waker' ? WAKER_KEY : AFK_KEY;
-    const stored = (await $.store.get(key)) as { at?: number } | undefined;
+    const stored = (await $.store.get(AFK_KEY)) as Afk | undefined;
     if (
         p.at !== undefined &&
         typeof stored?.at === 'number' &&
         stored.at >= p.at
     )
         return;
-    if (p.button === 'waker') return void (await setWaker($, p.on, p.at));
     return setAfk($, p.on, p.by, p.at);
 }
 // what a cc band press on a flip asks for, read from the store: another session may have flipped it since the last poll
@@ -68,8 +65,8 @@ export async function flippedOn(
     if (button === 'wind') return isWindWanted((await windOf($, sid))?.state);
     return !((await $.store.get(AFK_KEY)) as { on?: boolean } | undefined)?.on;
 }
-// herdr's band presses reach this thread as its own band's would: wind and hot only for their sid, ⏰ and 💨 only when
-// newer than the state they set, so the latest press wins whichever band it came from (FRM-568 slice 5)
+// herdr's band presses reach this thread as its own band's would: wind and hot only for their sid, 💨 only when
+// newer than the state it set, so the latest press wins whichever band it came from (FRM-568 slice 5)
 export async function takeBandPresses($: EngineInterface, view: ViewDoors) {
     const sid = await currentId($);
     const home = await homeDir($).catch(() => undefined);

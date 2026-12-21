@@ -19,10 +19,11 @@ import {
 import {
     AUTO_WIND,
     HOT,
-    PACE,
-    PACE_CLAIM,
-    PACE_RUNG,
-    PACE_WAKER,
+    WAKER,
+    WAKER_CLAIM,
+    WAKER_LIMIT,
+    WAKER_RUNG,
+    WAKER_TOLD,
     forgetWarm,
 } from './keep-warm.ts';
 import {
@@ -87,10 +88,11 @@ const SESSION_FAMILIES = [
     JOIN_TAKEN,
     KEPT,
     MODEL,
-    PACE,
-    PACE_CLAIM,
-    PACE_RUNG,
-    PACE_WAKER,
+    WAKER,
+    WAKER_CLAIM,
+    WAKER_LIMIT,
+    WAKER_RUNG,
+    WAKER_TOLD,
     PARKED_PING,
     PARKED_WOKE,
     PREFIX,
@@ -101,14 +103,14 @@ const SESSION_FAMILIES = [
     WIND,
 ] as const;
 // dima's 🔥 and 🔋 off and his 🍃 press outlive their session, so a seat's default never turns them back on at a resume;
-// a pace shift over an off keeps it as `was` (mods/set.ts withPace)
+// a shift over an off keeps it as `was` (mods/set.ts withWaker)
 type Off = { off?: boolean; was?: { off?: boolean } } | undefined;
 const isKeptOff = (family: string, v: unknown) =>
     family === AUTO_WIND
         ? (v as { on?: boolean } | undefined)?.on === false
         : family === HOT
           ? (v as Off)?.off === true
-          : family === PACE &&
+          : family === WAKER &&
             ((v as Off)?.off === true || (v as Off)?.was?.off === true);
 const JOIN_FAMILIES = [
     JOIN_DONE,

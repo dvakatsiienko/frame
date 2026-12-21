@@ -1,20 +1,23 @@
 import type { On } from 'claude-code';
 import { type Engine, mock } from 'claude-code/testing';
 
+import { LIMIT_ROWS } from '../hooks/waker.ts';
 import { storeRead } from './emoji-store.ts';
+import { movedFile } from './moved-file.ts';
 import { pollSkip } from './poll-skip.ts';
 import { appendLog } from './quiet-helpers.ts';
 import { THREADS_FILE, recordOf, threadsFile } from './threads.ts';
 
-// the pace watch (FRM-500): a line to the session that keeps `pace:<id>`, only when the 5h window changes its rung
+// the waker (FRM-500): a line to the session that keeps `waker:<id>`, only when the 5h window changes its rung
 
 export const SID = 'p4c3p4c3-clio';
 export const PID = 4242;
+export const AWAY = { at: 0, by: 'clock', on: true };
 export const MIN = 60_000;
 export const HOUR = 60 * MIN;
 export const NOW = new Date(2026, 10, 3, 14, 0).getTime();
 export const METER = '/home/.claude/shelf/cc-usage-window.json';
-export const WATCH = { [`pace:${SID}`]: { since: NOW } };
+export const WATCH = { [`waker:${SID}`]: { since: NOW } };
 // the poll this file asks for through X_STASH_POLL_MS: 5× fewer ticks than the live 4 s
 export const POLL = 20_000;
 
@@ -26,7 +29,10 @@ export function world(
 ) {
     const skipPolls = pollSkip(on, poll);
     const clock = mock.clock(on, { now });
-    const store = new Map<string, unknown>(Object.entries(initial));
+    // the parks and the alarm speak only while he is away, so he is unless a row says otherwise
+    const store = new Map<string, unknown>(
+        Object.entries({ afk: AWAY, ...initial }),
+    );
     const files: Record<string, string> = {
         [`/home/.claude/sessions/${PID}.json`]: JSON.stringify({
             name: '🦉 clio',
@@ -41,12 +47,15 @@ export function world(
     const state = {
         gate: undefined as Promise<void> | undefined,
         isRefused: false,
+        // the transcript's rows that name a met limit
+        limitRows: '',
         refusedKey: undefined as string | undefined,
         refusesRung: false,
+        weekly: 40,
     };
     on('store.get', (_$, e) => ({ value: store.get(e.key) }));
     on('store.set', (_$, e) => {
-        if (state.refusesRung && e.key.startsWith('pace-rung:'))
+        if (state.refusesRung && e.key.startsWith('waker-rung:'))
             return { deny: 'refused' };
         if (e.key === state.refusedKey) {
             state.refusedKey = undefined;
@@ -95,13 +104,16 @@ export function world(
     }));
     on('process.run', (_$, e) => {
         appendLog(files, e.argv);
+        movedFile(files, e.argv);
         return {
             value: {
                 exitCode: 0,
                 isStderrTruncated: false,
                 isStdoutTruncated: false,
                 stderr: '',
-                stdout: `${PID}\nMon Oct 12 15:00:00 2026\n`,
+                stdout: e.argv.includes(LIMIT_ROWS)
+                    ? state.limitRows
+                    : `${PID}\nMon Oct 12 15:00:00 2026\n`,
             },
         };
     });
@@ -127,6 +139,7 @@ export function world(
                     resets_at: Math.round((t + left) / 1000),
                     used_percentage: used,
                 },
+                seven_day: { used_percentage: state.weekly },
             },
             written_at: Math.round((t - age) / 1000),
         });
@@ -159,21 +172,23 @@ export const seat = (
 };
 export const MEMBER = '⚡ 🔧 codie: mods lane 4';
 
-export const endTurn = ($: Engine) =>
+export const endTurn = ($: Engine, reason: 'answer' | 'error' = 'answer') =>
     $.turn.complete({
-        answer: 'ok',
+        answer: reason === 'error' ? '' : 'ok',
         durationMs: 1,
         isAborted: false,
-        reason: 'answer',
+        reason,
         turnId: 't',
     });
 
 // three hours left is a pace of 40
 export const LEFT = 3 * HOUR;
 export const paces = (w: ReturnType<typeof world>) =>
-    w.turns.filter((t) => t.startsWith('🔋 '));
+    w.turns.filter((t) => /^(🔋|🚨) /u.test(t));
 export const rungs = (w: ReturnType<typeof world>) =>
-    paces(w).map((t) => t.match(/^🔋 (.*?):/)?.[1]);
+    paces(w).map((t) =>
+        t.startsWith('🚨 ') ? 'alarm' : t.match(/^🔋 (.*?)(?: %.*)?:/)?.[1],
+    );
 
 export const settings = ($: Engine) =>
     $.ui.mount({

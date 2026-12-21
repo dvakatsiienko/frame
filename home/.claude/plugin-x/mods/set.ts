@@ -2,7 +2,7 @@
 // `hot [<session id> [on|off]]` reads or writes any session's 🔥, the door its chip uses (FRM-505)
 // `second-wind-auto [<session id> [on|off]]` reads or writes any session's 🍃, the door its band button uses (FRM-634)
 // `second-wind-text [<row> [<text>]]` reads or edits one of the five second wind notes, the door any app calls (FRM-634)
-// `pace on|end` is the pace watch and ⏰ waker for a shift, `pace off` a written off, clio's registry row by default; a number key is a 🎛️ row; `part <key> on|off` a 🎛️ switch, global, bare `part` lists them
+// `waker on|end` is the waker for a shift, `waker off` a written off, clio's registry row by default; a number key is a 🎛️ row; `part <key> on|off` a 🎛️ switch, global, bare `part` lists them
 import { execFileSync } from 'node:child_process';
 import {
     existsSync,
@@ -18,10 +18,10 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 import {
-    PACE_KEYS,
-    PACE_SETTINGS,
+    WAKER_KEYS,
+    WAKER_SETTINGS,
     windPairRefusal,
-} from './x-mod-stash/hooks/pace.ts';
+} from './x-mod-stash/hooks/waker.ts';
 import {
     WIND_ROWS,
     WIND_STORE_FILE,
@@ -31,7 +31,7 @@ import {
     windFileOf,
 } from './x-mod-stash/hooks/wind-store.ts';
 
-const PACE = 'pace:';
+const WAKER = 'waker:';
 
 // this script runs outside cc, so it reads the fleet's emoji store by path; one that does not read draws «?», since the
 // change it reports is already made
@@ -45,26 +45,26 @@ function storeEmoji(name: string): string {
 }
 
 // on: a shift keeps the key it found; end: it puts that back, so a clio on by default stays on, and past an expiry it finds nothing to do; off: a written off
-export function withPace(
+export function withWaker(
     store: Record<string, unknown>,
     sessionId: string,
     verb: 'end' | 'off' | 'on',
     now: number,
 ) {
-    const { [PACE + sessionId]: was, ...rest } = store;
+    const { [WAKER + sessionId]: was, ...rest } = store;
     const shift = was as { since?: number; was?: unknown } | undefined;
     const isShift = shift?.since !== undefined;
-    if (verb === 'off') return { ...rest, [PACE + sessionId]: { off: true } };
+    if (verb === 'off') return { ...rest, [WAKER + sessionId]: { off: true } };
     if (verb === 'end') {
         if (!isShift) return store;
         return shift.was === undefined
             ? rest
-            : { ...rest, [PACE + sessionId]: shift.was };
+            : { ...rest, [WAKER + sessionId]: shift.was };
     }
     const found = isShift ? shift.was : was;
     return {
         ...rest,
-        [PACE + sessionId]: {
+        [WAKER + sessionId]: {
             since: now,
             ...(found === undefined ? {} : { was: found }),
         },
@@ -134,8 +134,8 @@ const isHotOn = (v: unknown) =>
     typeof v === 'object' && v !== null && !('off' in v);
 
 export function numberSetting(key: string, value: string) {
-    if (!Object.hasOwn(PACE_SETTINGS, key)) return undefined;
-    const setting = PACE_SETTINGS[key as keyof typeof PACE_SETTINGS];
+    if (!Object.hasOwn(WAKER_SETTINGS, key)) return undefined;
+    const setting = WAKER_SETTINGS[key as keyof typeof WAKER_SETTINGS];
     const n = Number(value);
     if (!Number.isFinite(n) || n < setting.min || n > setting.max)
         return undefined;
@@ -400,18 +400,20 @@ function main([key, value, id]: string[]) {
         );
         return 0;
     }
-    const isPace =
-        key === 'pace' &&
+    const isWatch =
+        key === 'waker' &&
         (value === 'on' || value === 'off' || value === 'end');
     const n = key && value ? numberSetting(key, value) : undefined;
-    if (!isPace && n === undefined) {
+    if (!isWatch && n === undefined) {
         console.error(
-            `usage: pnpm mods:set pace on|off|end [session id] | pnpm mods:set part [<key> on|off] | pnpm mods:set hot [<session id> [on|off]] | pnpm mods:set second-wind-auto [<session id> [on|off]] | pnpm mods:set second-wind-text [<row> [<text>]] | pnpm mods:set <${PACE_KEYS.join('|')}> <number>`,
+            `usage: pnpm mods:set waker on|off|end [session id] | pnpm mods:set part [<key> on|off] | pnpm mods:set hot [<session id> [on|off]] | pnpm mods:set second-wind-auto [<session id> [on|off]] | pnpm mods:set second-wind-text [<row> [<text>]] | pnpm mods:set <${WAKER_KEYS.join('|')}> <number>`,
         );
         return 2;
     }
-    const sessionId = !isPace ? undefined : (id ?? clioIdOf(liveThreads(home)));
-    if (!path || (isPace && !sessionId)) {
+    const sessionId = !isWatch
+        ? undefined
+        : (id ?? clioIdOf(liveThreads(home)));
+    if (!path || (isWatch && !sessionId)) {
         console.error(`no ${path ? 'live 🦉 clio' : 'x-mod-stash store'}`);
         return 1;
     }
@@ -423,8 +425,8 @@ function main([key, value, id]: string[]) {
         return 2;
     }
     changeStore(path, (now) =>
-        isPace
-            ? withPace(
+        isWatch
+            ? withWaker(
                   now,
                   sessionId ?? '',
                   value as 'end' | 'off' | 'on',

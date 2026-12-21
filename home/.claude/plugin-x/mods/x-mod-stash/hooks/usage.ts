@@ -4,6 +4,7 @@ import type { StashMeter } from '../types/stash.d.ts';
 import { thresholdOf } from './look.ts';
 import { currentId, homeDir, identity, procNow } from './session-identity.ts';
 import { errorText, writeWhole } from './util.ts';
+import { isSameWindow } from './waker.ts';
 
 // the 5h usage mirror every fleet reader takes, this session's context fill, and the band's meter: the one writer of
 // cc-usage-window.json, store `context:`, store `week-read:` and `$.state` meter
@@ -57,6 +58,7 @@ export async function paceMeterOf($: EngineInterface) {
     )
         return undefined;
     return {
+        isRefused: five.refused_at !== undefined,
         now: await $.clock.now(),
         resetsAt: five.resets_at * 1000,
         used: five.used_percentage,
@@ -177,6 +179,40 @@ export async function saveUsage(
         next,
     );
     return five_hour;
+}
+
+// a thread's transcript names the 5h limit as met, whatever figure its last answer carried: the window reads spent until its
+// reset, as a refusal at 100 % does
+export async function markRefused($: EngineInterface, resetsAt: number) {
+    const file = await usageFile($);
+    const was = file?.rate_limits?.five_hour;
+    const isSame =
+        typeof was?.resets_at === 'number' &&
+        isSameWindow(was.resets_at * 1000, resetsAt);
+    // an old row's window never replaces a newer one
+    const isOlder =
+        typeof was?.resets_at === 'number' && was.resets_at * 1000 > resetsAt;
+    if (isSame ? was.refused_at !== undefined : isOlder) return;
+    const now = Math.round((await $.clock.now()) / 1000);
+    await writeWhole(
+        $,
+        identity.proc?.pid ?? 0,
+        `${await homeDir($)}/.claude/shelf/cc-usage-window.json`,
+        JSON.stringify({
+            rate_limits: {
+                five_hour: {
+                    read_at: now,
+                    refused_at: now,
+                    resets_at: isSame
+                        ? was.resets_at
+                        : Math.round(resetsAt / 1000),
+                    used_percentage: 100,
+                },
+                seven_day: file?.rate_limits?.seven_day ?? null,
+            },
+            written_at: now,
+        }),
+    );
 }
 
 // the usage endpoint's weekly reading, the number the desktop app's usage page draws (FRM-720's research):

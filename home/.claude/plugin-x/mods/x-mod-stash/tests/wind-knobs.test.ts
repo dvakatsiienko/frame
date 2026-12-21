@@ -88,10 +88,10 @@ test("💨 afk on turns the coordinator's 🍃 on at read time, and afk off show
 test("a shift turns the coordinator's 🍃 on, and its end turns it back", async ($, on) => {
     const w = coordinator(on);
     w.store.set(AUTO, PRESSED_OFF);
-    w.store.set(`pace:${SID}`, { since: NOW });
+    w.store.set(`waker:${SID}`, { since: NOW });
     await start($);
     await turnAt($, w, 56);
-    w.store.delete(`pace:${SID}`);
+    w.store.delete(`waker:${SID}`);
     await turnAt($, w, 40);
     await turnAt($, w, 56);
     expect(noticesOf(w.lines)).toHaveLength(1);
@@ -196,7 +196,7 @@ test('🍃 switched off in 🎛️ gives the coordinator no propose line', async
 test("a shift, then afk on, then afk off keeps the coordinator's 🍃 on while the shift lasts", async ($, on) => {
     const w = coordinator(on);
     w.store.set(AUTO, PRESSED_OFF);
-    w.store.set(`pace:${SID}`, { since: NOW });
+    w.store.set(`waker:${SID}`, { since: NOW });
     await start($);
     await turnAt($, w, 56);
     w.store.set('afk', { at: NOW + 1, by: 'hand', on: true });

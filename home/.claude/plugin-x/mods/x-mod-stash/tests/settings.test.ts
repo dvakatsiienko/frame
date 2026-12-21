@@ -71,8 +71,8 @@ async function band($: Engine) {
     });
 }
 
-const hasWaker = async (ui: Awaited<ReturnType<typeof band>>) =>
-    (await ui.find({ key: 'waker', type: 'Button' })) !== undefined;
+const hasBoardButton = async (ui: Awaited<ReturnType<typeof band>>) =>
+    (await ui.find({ key: 'board', type: 'Button' })) !== undefined;
 
 // the 🎛️ pane, mounted once per test (a second mount of the same requestId throws)
 const pane = ($: Engine) =>
@@ -99,8 +99,8 @@ test('🎛️ opens the settings pane: a switch per part, grouped under its mod'
     expect([
         opened.includes('stash-settings'),
         (await view.find({ text: 'stash · band', type: 'Text' }))?.text,
-        (await view.find({ key: 'part:stash.waker', type: 'Button' }))?.text,
-    ]).toEqual([true, 'stash · band', '⏰ waker']);
+        (await view.find({ key: 'part:stash.board', type: 'Button' }))?.text,
+    ]).toEqual([true, 'stash · band', '🚦 board button']);
 });
 
 test('the band draws no settings of its own', async ($, on) => {
@@ -108,7 +108,7 @@ test('the band draws no settings of its own', async ($, on) => {
     const ui = await band($);
     await ui.press({ key: 'settings' });
     expect([
-        await ui.find({ key: 'part:stash.waker' }),
+        await ui.find({ key: 'part:stash.board' }),
         await ui.find({ key: 'compact-at' }),
     ]).toEqual([undefined, undefined]);
 });
@@ -119,20 +119,20 @@ test('a shown part is an accent button, a hidden one dim, with no shown or hidde
     const view = await pane($);
     const look = async () => {
         const b = await view.find({
-            key: 'part:stash.waker',
+            key: 'part:stash.board',
             type: 'Button',
         });
         const row = await view.find({
-            key: 'settings:row:stash.waker',
+            key: 'settings:row:stash.board',
             type: 'Box',
         });
         return [b?.props.variant, b?.props.dimColor, row?.text];
     };
     const before = await look();
-    await view.press({ key: 'part:stash.waker' });
+    await view.press({ key: 'part:stash.board' });
     expect([before, await look()]).toEqual([
-        ['primary', undefined, '⏰ waker'],
-        [undefined, true, '⏰ waker'],
+        ['primary', undefined, '🚦 board button'],
+        [undefined, true, '🚦 board button'],
     ]);
 });
 
@@ -158,39 +158,38 @@ test('a second 🎛️ press closes the pane and leaves no transcript rows', asy
     ]).toEqual([true, 0]);
 });
 
-test('hiding the ⏰ waker takes its button off the band and saves the switch', async ($, on) => {
+test('hiding the 🚦 board switch takes its button off the band and saves the switch', async ($, on) => {
     const { store } = world(on);
     const ui = await band($);
     const view = await pane($);
-    await view.press({ key: 'part:stash.waker' });
-    expect([await hasWaker(ui), store.get('shown')]).toEqual([
+    await view.press({ key: 'part:stash.board' });
+    expect([await hasBoardButton(ui), store.get('shown')]).toEqual([
         false,
-        { 'stash.waker': false },
+        { 'stash.board': false },
     ]);
 });
 
 test('a switch another session saved shows here after one poll', async ($, on) => {
     const { clock, store } = world(on);
     const ui = await band($);
-    store.set('shown', { 'stash.waker': false });
+    store.set('shown', { 'stash.board': false });
     await clock.advance(4000);
-    expect(await hasWaker(ui)).toBe(false);
+    expect(await hasBoardButton(ui)).toBe(false);
 });
 
-test('one flip back brings the ⏰ button again', async ($, on) => {
+test('one flip back brings the 🚦 button again', async ($, on) => {
     const { store } = world(on);
-    store.set('shown', { 'stash.waker': false });
+    store.set('shown', { 'stash.board': false });
     const ui = await band($);
     const view = await pane($);
-    await view.press({ key: 'part:stash.waker' });
-    expect(await hasWaker(ui)).toBe(true);
+    await view.press({ key: 'part:stash.board' });
+    expect(await hasBoardButton(ui)).toBe(true);
 });
 
 // each band part: drawn by default, gone one poll after another session hides it
 const BAND_PARTS: [string, { key?: string; text?: RegExp }][] = [
     ['stash.wait', { text: /^🔭 / }],
     ['stash.hot', { key: 'hot' }],
-    ['stash.waker', { key: 'waker' }],
     ['stash.afk', { key: 'afk' }],
     ['stash.board', { key: 'board' }],
 ];
@@ -212,8 +211,8 @@ for (const [part, query] of BAND_PARTS)
 
 test('a switch saved before the session starts holds from its first draw', async ($, on) => {
     const { store } = world(on);
-    store.set('shown', { 'stash.waker': false });
-    expect(await hasWaker(await band($))).toBe(false);
+    store.set('shown', { 'stash.board': false });
+    expect(await hasBoardButton(await band($))).toBe(false);
 });
 
 test("a flip keeps another session's switch it has not polled yet", async ($, on) => {
@@ -221,10 +220,10 @@ test("a flip keeps another session's switch it has not polled yet", async ($, on
     await band($);
     const view = await pane($);
     store.set('shown', { 'stash.pace': false });
-    await view.press({ key: 'part:stash.waker' });
+    await view.press({ key: 'part:stash.board' });
     expect(store.get('shown')).toEqual({
+        'stash.board': false,
         'stash.pace': false,
-        'stash.waker': false,
     });
 });
 
@@ -598,9 +597,9 @@ test('a stored assumed switch loads and writes back without it', async ($, on) =
     await band($);
     const view = await pane($);
     const row = await view.find({ key: 'part:stash.assumed', type: 'Button' });
-    await view.press({ key: 'part:stash.waker' });
+    await view.press({ key: 'part:stash.board' });
     expect([row, store.get('shown')]).toEqual([
         undefined,
-        { 'stash.waker': false },
+        { 'stash.board': false },
     ]);
 });

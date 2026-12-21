@@ -56,7 +56,7 @@ const cardRows = (kind) => [
     },
 ];
 
-// cc's 🎛️ takes any number here (x-mod-stash `PACE_SETTINGS`): the rows hold it, so they can equal the pair that fires
+// cc's 🎛️ takes any number here (x-mod-stash `WAKER_SETTINGS`): the rows hold it, so they can equal the pair that fires
 const WIND_HOLDS = { max: 90, min: 40 };
 // the words a second wind note must keep, or a thread may never compact: the op's name and the handoff step
 const WIND_WORDS = ['second-wind', 'handoff'];

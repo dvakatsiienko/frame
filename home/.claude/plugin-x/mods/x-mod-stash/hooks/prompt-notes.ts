@@ -64,6 +64,7 @@ import { quietFlushed } from './quiet-books.ts';
 import { quietHoldPrompt } from './quiet-receive.ts';
 import { quietNote, quietPutBack, quietTake } from './quiet-release.ts';
 import { settleTask } from './reply-fix.ts';
+import { isScriptLine } from './script-line.ts';
 import { currentId, isLaneOwner } from './session-identity.ts';
 import { keepShelf } from './session-record.ts';
 import { turnParts } from './settings-store.ts';
@@ -279,8 +280,10 @@ export async function composePrompt(
     // a background task's notice may reach the session as a prompt, dequeued when it went idle (the origin's docs)
     if (e.origin?.kind === 'task-notification')
         await settleTask($, e.text, view).catch(() => undefined);
+    const isScript = await isScriptLine($, e.text, e.origin?.kind);
     const isUser =
         !e.isMeta &&
+        !isScript &&
         !(isAppShaped && isAppPrompt(e.text)) &&
         e.text.trim().length > 0 &&
         (DIMA_ORIGINS as readonly string[]).includes(e.origin?.kind ?? '');
@@ -293,7 +296,12 @@ export async function composePrompt(
     // prompt.submit fires when a prompt is queued (engine.md): one queued behind a running turn is no turn of its own yet
     const isQueued = turn.isBusy;
     // 📊 who starts the turn this prompt becomes, or the one it joins (turn-log.ts)
-    notePrompt(e.origin?.kind, isUser, e.turnId !== undefined, e.command?.name);
+    notePrompt(
+        isScript ? 'peer' : e.origin?.kind,
+        isUser,
+        e.turnId !== undefined,
+        e.command?.name,
+    );
     await startTurn($, isUser, e.text === PING, () => prepareTurn($, view));
     // herdr's spinner and antenna's dot read working from the state file, so a turn's start writes it at once
     await keepShelf($);

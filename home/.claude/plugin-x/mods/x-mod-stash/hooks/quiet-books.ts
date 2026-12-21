@@ -11,8 +11,8 @@ import type {
 } from '../types/stash.d.ts';
 import { ledgerNote } from './delivery-books.ts';
 import {
-    PACE,
     type ViewDoors,
+    WAKER,
     armHot,
     isShiftOn,
     prepareTurn,
@@ -373,10 +373,10 @@ export async function quietSilentMembers(
     const home = (await homeDir($)) ?? '';
     const rows = await registry($);
     const me = await currentId($);
-    const pace = me
-        ? ((await $.store.get(PACE + me)) as { since?: number } | undefined)
+    const shift = me
+        ? ((await $.store.get(WAKER + me)) as { since?: number } | undefined)
         : undefined;
-    const isShift = await isShiftOn($, pace);
+    const isShift = await isShiftOn($, shift);
     const lanes = await readLanes($);
     const books = await quietBooksOf($, now, lanes);
     for (const lane of lanes) {

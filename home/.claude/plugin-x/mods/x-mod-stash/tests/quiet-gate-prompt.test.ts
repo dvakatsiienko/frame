@@ -645,7 +645,7 @@ const fromHarness = ($: Engine, text: string) =>
 
 const AWAY = [
     ['afk on', 'afk', { on: true }],
-    ['a shift running', `pace:${SID}`, { since: EVEN }],
+    ['a shift running', `waker:${SID}`, { since: EVEN }],
 ] as const;
 
 for (const [what, submit] of [

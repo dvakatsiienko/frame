@@ -7,14 +7,13 @@ import type { LaneRole, StashLane } from '../types/stash.d.ts';
 import { dialogsSaid, dueDialogs } from './dialog-wake.ts';
 import { isHangDelivering } from './hang-heal.ts';
 import {
-    PACE_RUNG,
     type ViewDoors,
+    WAKER_RUNG,
     armHot,
     isWindowSpent,
     prepareTurn,
 } from './keep-warm.ts';
 import { readLanes } from './lanes-store.ts';
-import { isPaceHeld } from './pace.ts';
 import { logAlarmShadow, writeParkedHolds } from './parked-shelf.ts';
 import { unbold } from './parse.ts';
 import {
@@ -43,6 +42,7 @@ import { REPLY, type Reply } from './store-keys.ts';
 import { CHUNK_SAYS, nextChunk } from './ticket-chunk.ts';
 import { isTurnBusy, selfSubmit } from './turn.ts';
 import { bare, minutesOf } from './util.ts';
+import { isRungHeld } from './waker.ts';
 import { windOf } from './wind.ts';
 import { peekHandoff } from './wind-run.ts';
 
@@ -509,7 +509,7 @@ async function isTildeLane(
 // the one idle alarm of a lane (PK-351:W44, FRM-692): its members are read one by one, and one turn of the clio running it
 // names every rule that holds, each once per silence, shift or not; a busy turn or a refused wake asks again at the next read
 // FRM-729:W26: a pace park or stop is a wait the fleet chose, so no idle line while it stands: a live clio seat's (main or a
-// wing, whose pace watch it is) stored rung for a window not yet reset; the 5h window is the account's, so it quiets
+// wing, whose waker it is) stored rung for a window not yet reset; the 5h window is the account's, so it quiets
 // every lane. a dead seat's rung, or one from a past window, quiets nothing
 async function isPaceParked(
     $: EngineInterface,
@@ -521,15 +521,16 @@ async function isPaceParked(
         if (t.role !== MAIN_ROLE && t.role !== WING_ROLE) continue;
         if (!rows.some((r) => r.base.sid === t.sessionId)) continue;
         const kept = (await $.store
-            .get(PACE_RUNG + t.sessionId)
+            .get(WAKER_RUNG + t.sessionId)
             .catch(() => undefined)) as
-            | { resetsAt?: unknown; rung?: unknown }
+            | { isMuted?: unknown; resetsAt?: unknown; rung?: unknown }
             | undefined;
         if (
             typeof kept?.resetsAt === 'number' &&
             now < kept.resetsAt &&
             typeof kept.rung === 'string' &&
-            isPaceHeld(kept.rung)
+            !kept.isMuted &&
+            isRungHeld(kept.rung)
         )
             return true;
     }

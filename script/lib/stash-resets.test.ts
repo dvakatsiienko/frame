@@ -17,8 +17,8 @@ const FIXED = new Map([
         'orbit-store.ts · EMPTY_ORBIT',
         'every orbit change builds a new object (orbit.ts)',
     ],
-    ['pace.ts · PACE_KEYS', 'a list of keys, read alone'],
-    ['pace.ts · defaults', 'spread into a new object, never written'],
+    ['waker.ts · WAKER_KEYS', 'a list of keys, read alone'],
+    ['waker.ts · defaults', 'spread into a new object, never written'],
     ['settings-store.ts · NUMBERS', 'a table of settings, read alone'],
 ]);
 // a name not reset yet; each reset commit deletes its rows, the last empties this

@@ -11,10 +11,9 @@ import { WIND_DELAY_MS, armRelease } from './held.ts';
 import { joinsLocked, settleJoins } from './joins.ts';
 import { startSendLoop } from './joins-send.ts';
 import {
-    capAtMeasure,
-    capAtTurnEnd,
     holdCatchUp,
     hotAtTurnEnd,
+    limitAtTurnEnd,
     restartHot,
     seatDefaults,
 } from './keep-warm.ts';
@@ -36,6 +35,7 @@ import {
     settleReply,
     stampTurn,
 } from './reply-fix.ts';
+import { isHcLine } from './script-line.ts';
 import { followSeatName } from './seat.ts';
 import { endSession, forget } from './session-end.ts';
 import { currentId, refreshThreads } from './session-identity.ts';
@@ -160,7 +160,10 @@ export const register: Register = (on) => {
     on('session.append', { door: 'delivery' }, async ($, e, next) => {
         const r = await next(e);
         if (!e.agentId) {
-            await noteDelivery($, e.origin).catch(() => undefined);
+            await noteDelivery(
+                $,
+                isHcLine(wordsOf(e)) ? { kind: 'peer' } : e.origin,
+            ).catch(() => undefined);
             await landTyped($, e, 'delivery');
         }
         return r;
@@ -206,7 +209,7 @@ export const register: Register = (on) => {
         if (ownId) await stampTurn($, ownId, endedAt).catch(() => undefined);
         await seatDefaults($, viewDoors($)).catch(() => undefined);
         await followSeatName($).catch(() => undefined);
-        await capAtTurnEnd($, e.reason === 'error', e.answer, viewDoors($));
+        await limitAtTurnEnd($).catch(() => undefined);
         await hotAtTurnEnd($, viewDoors($));
         await load($);
         return r;
@@ -219,11 +222,8 @@ export const register: Register = (on) => {
         return r;
     });
 
-    // the context fill the board shows, and the 5h reset the waker waits on
+    // the context fill the board shows
     on('session.measure', async ($, e, next) => {
-        const w = e.rateLimits.find((r) => r.kind === 'five_hour');
-        const resetsAt = w?.resetsAt ? Date.parse(w.resetsAt) : undefined;
-        await capAtMeasure($, w?.percentUsed, resetsAt, viewDoors($));
         await measureUsage($, e);
         return next(e);
     });
@@ -345,7 +345,8 @@ async function landTyped(
     e: Row & { origin: { kind: string } },
     door: 'delivery' | 'prompt',
 ) {
-    if (starterOf(e.origin.kind, false) !== 'typed') return;
+    if (starterOf(e.origin.kind, false) !== 'typed' || isHcLine(wordsOf(e)))
+        return;
     await landRiding($, wordsOf(e), door).catch(() => undefined);
 }
 type Row = {

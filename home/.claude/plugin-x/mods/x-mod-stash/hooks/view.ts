@@ -16,14 +16,12 @@ import { watcherDownMin } from './hang-heal.ts';
 import {
     AFK_KEY,
     type Afk,
-    PACE,
     type ViewDoors,
-    WAKER_KEY,
+    WAKER,
     armHot,
     holdAfk,
-    holdWaker,
     isAutoWind,
-    isPaceOn,
+    isWatchOn,
     pressBegin,
     pressEnd,
     warm,
@@ -55,12 +53,12 @@ const VIEW = { key: 'view', plugin: 'x-mod-stash' } as const;
 const BOARD_VIEW = { key: 'board', plugin: 'x-mod-stash' } as const;
 
 // the band's own reads between two loads: load refreshes them, a press shows its change at once; this session's own
-// second wind as the store holds it, 🍃 auto wind, 🔋 pace, and what its last reply waits on, its 🔭 line; `held` is the
+// second wind as the store holds it, 🍃 auto wind, 🔋 waker, and what its last reply waits on, its 🔭 line; `held` is the
 // one record of what a band press shows while its write lands, by view field, over every owner's value
 const loaded = () => ({
     held: {} as Partial<StashView>,
     isAutoWindOn: true,
-    isPaced: false,
+    isWatched: false,
     selfWind: undefined as StashWind['state'] | undefined,
     wait: undefined as string | undefined,
     watcherDown: undefined as number | undefined,
@@ -76,14 +74,12 @@ export async function load($: EngineInterface) {
     // afk flipped from any board re-arms keep-hot here, since afk warms a remote-controlled session
     if (warm.afk !== wasAfk || warm.afkBy !== wasBy)
         await armHot($, viewDoors($));
-    const waker = (await $.store.get(WAKER_KEY)) as
-        | { on?: boolean }
-        | undefined;
-    holdWaker(waker?.on === true);
     await refreshShown($);
     // after a /clear the process goes on under a new id, and no session.start fires
     await refreshSelfId($);
-    shown.isPaced = isPaceOn(await $.store.get(PACE + (identity.selfId ?? '')));
+    shown.isWatched = isWatchOn(
+        await $.store.get(WAKER + (identity.selfId ?? '')),
+    );
     shown.selfWind = identity.selfId
         ? (await windOf($, identity.selfId))?.state
         : undefined;
@@ -116,9 +112,8 @@ export function viewOf(isBoardOpen: boolean): StashView {
         isBoardOpen,
         isHot: Boolean(warm.hot),
         isOverrideOn: isOverrideOn(),
-        isPaced: shown.isPaced,
         isSettingsOpen: settings.isSettingsOpen,
-        isWaker: warm.isWaker,
+        isWatched: shown.isWatched,
         selfId: identity.selfId,
         shown: settings.shown,
         wait: shown.wait,
@@ -242,10 +237,10 @@ export async function pressSwitch(
 export async function pressPace($: EngineInterface) {
     const sid = await currentId($);
     if (!sid) return;
-    await pressSwitch($, '🔋', { isPaced: !band.isPaced }, async () =>
+    await pressSwitch($, '🔋', { isWatched: !band.isWatched }, async () =>
         $.store.set(
-            PACE + sid,
-            isPaceOn(await $.store.get(PACE + sid))
+            WAKER + sid,
+            isWatchOn(await $.store.get(WAKER + sid))
                 ? { off: true }
                 : { on: true },
         ),

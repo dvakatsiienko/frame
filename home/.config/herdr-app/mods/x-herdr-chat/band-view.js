@@ -99,7 +99,7 @@ export function createBand({
     let wind = WIND;
     /** the shown thread's band facts, as the stash wrote them @type {(import('./band.js').ThreadState & { sid: string }) | null} */
     let bandThread = null;
-    /** the fleet's afk and waker, as the stash wrote them @type {import('./band.js').FleetState | null} */
+    /** the fleet's afk, as the stash wrote it @type {import('./band.js').FleetState | null} */
     let fleet = null;
 
     /** as wide as its words, so the shimmer never crosses the empty rest of the row
@@ -665,7 +665,7 @@ export function createBand({
     }
 
     /**
-     * 🚦 and 🎛️ act at once; wind, hot, waker, AFK and 🔓 write a press the stash answers, the state it asks for
+     * 🚦 and 🎛️ act at once; wind, hot, AFK and 🔓 write a press the stash answers, the state it asks for
      * shown until then
      * @param {import('./band.js').BandButton} btn
      * @param {Context} cx
@@ -685,7 +685,7 @@ export function createBand({
             return;
         }
         const key = /** @type {import('./band-press.js').PressKey} */ (btn.key);
-        if (!['wind', 'hot', 'waker', 'afk', 'override'].includes(key)) return;
+        if (!['wind', 'hot', 'afk', 'override'].includes(key)) return;
         const sid = bandThread?.sid ?? null;
         if ((key === 'wind' || key === 'hot') && !sid) return;
         const at = Date.now();

@@ -47,7 +47,7 @@ json.dump({'threads':[{'sessionId':sid(i),'pid':pids[i],'name':t[0],'display':t[
 L=lambda id,title,tk,n,cur,done:{'id':id,'title':title,'ticket':tk,'items':[{'text':x,'isDone':j<done} for j,x in enumerate(n)],'current':cur,'endedAt':None}
 json.dump({'lanes':[] if scene=='empty' else [L('l1','herdr — the new look','FRM-100',['the sheet of parts','three drawings','he picks one','the window is built'],2,2),L('l2','speak — a calmer voice','FRM-101',['a list of voices','his pick'],2,2)]},open(S+'/lanes.json','w'))
 json.dump({'rate_limits':{'five_hour':{'used_percentage':34,'resets_at':now//1000+6100},'seven_day':{'used_percentage':40,'resets_at':now//1000+300000}},'at':now},open(S+'/cc-usage-window.json','w'))
-json.dump({'v':1,'afk':{'at':now,'on':False},'waker':{'at':now,'on':True}},open(S+'/herdr-state/fleet.json','w'))
+json.dump({'v':1,'afk':{'at':now,'on':False}},open(S+'/herdr-state/fleet.json','w'))
 json.dump(json.load(open(os.path.expanduser('~/.claude/shelf/second-wind.json'))),open(S+'/second-wind.json','w'))
 rows=json.load(open(os.path.expanduser('~/.claude/shelf/herdr-settings/settings.json')))
 for a in sys.argv[2:]:

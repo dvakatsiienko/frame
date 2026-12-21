@@ -5,9 +5,8 @@ import type { EngineInterface, RenderElement, RenderInput } from 'claude-code';
 
 import { emoji } from './emoji-names.ts';
 import { field } from './fields.ts';
-import { PACE, type ViewDoors, isPaceOn } from './keep-warm.ts';
+import { type ViewDoors, WAKER, isWatchOn } from './keep-warm.ts';
 import { cardBorder } from './look.ts';
-import { PACE_KEYS, PACE_SETTINGS } from './pace.ts';
 import { currentId } from './session-identity.ts';
 import {
     NUMBERS,
@@ -27,6 +26,7 @@ import {
 import { cleanTree } from './tree.ts';
 import { meterNow, setCompactAt } from './usage.ts';
 import { pressPace, publish, viewDoors } from './view.ts';
+import { WAKER_KEYS, WAKER_SETTINGS } from './waker.ts';
 
 // a reload keeps `$.state` and resets the module: what must outlive a mod save lives there (FRM-320)
 // what the band and the board draw: renders read it, and a write redraws them, no invalidate
@@ -133,16 +133,16 @@ export async function drawSettingsPane(
                 // mobile draws no Input
                 const Input = 'Input' in ui ? ui.Input : undefined;
                 // the knobs: a switch saves on its press, a number on each keystroke that makes a valid value
-                const isPaceWatched = isPaceOn(
-                    await $.store.get(PACE + ((await currentId($)) ?? '')),
+                const isWatchLit = isWatchOn(
+                    await $.store.get(WAKER + ((await currentId($)) ?? '')),
                 );
                 const isHotShown = (await partsShown($))('stash.hot');
                 const isAutoWindShown = (await partsShown($))(
                     'stash.second-wind-auto',
                 );
-                const isPaceShown = (await partsShown($))('stash.pace-watch');
+                const isWatchShown = (await partsShown($))('stash.waker-watch');
                 const settingNumbers = await Promise.all(
-                    PACE_KEYS.map(
+                    WAKER_KEYS.map(
                         async (name) =>
                             [name, await readNumber($, name)] as const,
                     ),
@@ -254,17 +254,17 @@ export async function drawSettingsPane(
                         paddingY={air ? 0.5 : 0}
                         rowGap={air ? 0.3 : 0}>
                         <Text bold>stash · knobs</Text>
-                        {isPaceShown ? (
-                            <Box flexDirection='row' key='knob:pace-watch'>
+                        {isWatchShown ? (
+                            <Box flexDirection='row' key='knob:waker-watch'>
                                 <Button
-                                    key='knob:pace-watch'
+                                    key='knob:waker-watch'
                                     onPress={() => void pressPace($)}
-                                    {...(isPaceWatched
+                                    {...(isWatchLit
                                         ? {
                                               variant: 'primary' as const,
                                           }
                                         : { dimColor: true })}>
-                                    🔋 pace watch: this session
+                                    🔋 waker: this session
                                 </Button>
                             </Box>
                         ) : null}
@@ -402,12 +402,12 @@ export async function drawSettingsPane(
                                     ? isHotShown
                                     : name.startsWith('wind-')
                                       ? isAutoWindShown
-                                      : isPaceShown,
+                                      : isWatchShown,
                             )
                             .map(([name, value]) =>
                                 numberJSX(
                                     name,
-                                    PACE_SETTINGS[name].label,
+                                    WAKER_SETTINGS[name].label,
                                     value,
                                     '',
                                 ),

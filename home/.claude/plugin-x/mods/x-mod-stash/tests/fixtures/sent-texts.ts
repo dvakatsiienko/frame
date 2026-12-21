@@ -57,18 +57,6 @@ export const SENT_TEXTS = {
         '["a receipt or a steer; an answer to her question inside its window pushes","step 2 landed",null,null]',
     'orbit tool':
         "orbit: your asks to dima on the fleet board; an ask goes here, never into a reply. 🛎️ tick = pick good to go, 🔁 replay = another round, plus his steer; marked asks reach you model-only; an unmarked ask means nothing yet. a --bg session has no board: its asks go to its coordinator.\nwhen: an ask goes up as soon as it is known, at the turn's start before the work, mid-turn at once: his tick slipstreams into a running turn, and the turn goes on with what does not hang on it; a recommendation, calm, never a rush, but never saved for the turn's end.\nwho: a pick only dima can make, or his hands, is your own ask here, a lane member's too, never a park; a plan question goes to your coordinator.\na pick names its whole outcome, so a tick needs no follow-up: a rename carries the new name, a choice its option, never the verb alone. a reply names an ask by its subject in plain words; its oN id stays on the board, never in the reply. another round is a follow, never a second add.\nguard: a command x-mod-guard refuses, or would: the first ask names its target in plain words, the pick quotes it whole in one backtick span, any length, never in words, and his one tick runs exactly that once within 2 h.\nop add, asks: title: the topic, led by its area's emoji, ≤7 words, ≤45 chars, no backtick; body ≤200 chars, the fact that decides, crew names and deciding words **bold**, readable alone (no «above», «this»), plain: what happens for him, no plan number («(24)») or unexplained label; pick: your recommendation, the action; area, required: one word; why, required: 2+ words; from: a starter not you, { who: crow, wishkeeper, codie, sixth sense, wing N, main clio, designer, dima's rule, plain cc, starry, a card }, a codie or sixth sense + lane and ticket or topic; kind: look (ready, only his check is left) or test (he probes something), both pinned; an ask for his hands: its link opens the place itself, ≤3 steps in the body, more in a steps file whose every place is a link; a fenced block alone draws 📋 copy: only what he must paste and your doors can't do; a code span none; hiddenNote: yours alone, source and a tick's meaning, never what he must read or pick; a list for him is bullets or numbers in the body, a longer one in a file; a file or page in link (https, localhost, obsidian or path), named in words in body; pictures: each by its full path in body or link, never a bare name. irreversible (trash, push, close, merge) → lead with ⚠️, name the exact target.\nop resolve, ids, words { id: closing word }: the asks answered this turn; they leave at its end, a worded one dim a turn more. ticked: «as ticked», or «changed: <what>» plus a follow or add.\nops [{ op, … }]: several ops in one call, a result line each.\nop follow, id, title, body, pick, area, why, from|null: another round on an answered ask, same id and place, marked 🆕; on a look or test a why opening «fixing» hides it, your next follow shows it.\nop plan, lines: your next 7 moves, each ≤90 chars and readable alone; set at each turn end; untouched 3 turns reads stale. step: your lane step. a --bg session sets neither.\nop glide (🦉 clio, 🪼 tilde or a wing on a lane it runs): act create, title, items [{ text, ticket, done }] or plan (path to the lane-plan.md: its «- [ ] NN · FRM-N text» lines are the steps, each with its ticket id, any count, a tick there moves the card, a hand step is refused): a lane's scope as 1–7 plain steps ≤60 chars, no paths, op names or pr numbers; ticket optional; the result names the lane id. act link, id, session, role (codie or sixth-sense): a member's session id; a re-link of a role replaces the old one. act edit, id, title?, items?: the card refreshed in place, a kept step text keeps its done flag. act step, id, current: the step we are on, every step before it done; current = the count finishes it. act end, id: at the siesta or the halt after it finished. a running lane's card stays until every plan line is ticked, a parked lane's through the halt. nothing moved for 8 of your turns reads stale.",
-    'pace burn':
-        '🔋 burn: 31 % used, 11 % over pace, 4h 0m left — unspent usage dies at the reset; run to 97 %',
-    'pace new window':
-        '🔋 new window: reset done, resume the fleet; a hand park stays',
-    'pace park-over':
-        '🔋 park: 31 % used, 11 % over pace, 4h 0m left — park at a pit stop, 🔥 on for all',
-    'pace park-used':
-        '🔋 park: 31 % used, 11 % over pace, 4h 0m left — park at a pit stop, 🔥 on for all',
-    'pace resume':
-        '🔋 resume: 31 % used, 11 % over pace, 4h 0m left — resume the fleet',
-    'pace stop':
-        '🔋 stop: 31 % used, 11 % over pace, 4h 0m left — tell everyone to pause now; they continue from the same spot at the new window; the rest is for small asks',
     'part stash.5h': '🔥 5h bar (desktop)',
     'part stash.afk': '💨 afk',
     'part stash.board': '🚦 board button',
@@ -84,7 +72,6 @@ export const SENT_TEXTS = {
     'part stash.joins': '🍕 herdr joins',
     'part stash.orbit': '🪐 orbit asks',
     'part stash.pace': '🔋 🪫 pace gap',
-    'part stash.pace-watch': '🔋 pace watch: all sessions',
     'part stash.phases': '🌔 phases',
     'part stash.reactions': '🫟 reactions: react and unreact',
     'part stash.reset': '⏳ time to the 5h reset',
@@ -98,7 +85,7 @@ export const SENT_TEXTS = {
     'part stash.tickets': 'bare ticket ids drawn as links',
     'part stash.wait': '🔭 wait line',
     'part stash.waitaside': "a 🔭 line's (aside) dropped",
-    'part stash.waker': '⏰ waker',
+    'part stash.waker-watch': '🔋 waker: all sessions',
     'phases ticked':
         '🌔 phases: dima 🛎️ ticked their order; take it into account in this reply.',
     'press clio':
@@ -106,11 +93,11 @@ export const SENT_TEXTS = {
     'setting hot-hours': '🔥 stop after, hours of pings only',
     'setting hot-late': '🔥 last ping, min before the reset',
     'setting hot-minutes': '🔥 ping every, min',
-    'setting pace-burn': '🔋 burn at, min left',
-    'setting pace-over': '🔋 park at, % over pace',
-    'setting pace-park': '🔋 park at, % used',
-    'setting pace-stop': '🔋 stop at, % used',
-    'setting pace-under': '🔋 resume at, % under pace',
+    'setting waker-burn': '🔋 burn at, min left',
+    'setting waker-over': '🔋 park at, % over pace',
+    'setting waker-park': '🔋 park at, % used',
+    'setting waker-stop': '🔋 alarm at, % used',
+    'setting waker-under': '🔋 resume at, % under pace',
     'setting wind-at': '🐦‍🔥 wind at, % context',
     'setting wind-notice': '🐦‍🔥 notice at, % context',
     'tick accepted': '- o1 🛎️ accepted: ship it (your pick: yes)',
@@ -121,6 +108,24 @@ export const SENT_TEXTS = {
     'wait retro': 'waiting on 🦡 retro',
     'wait scout': 'waiting on 🦅 scout',
     'wait wishkeeper': 'waiting on 🐬 wishkeeper',
+    'waker burn':
+        '🔋 burn: 31 % used, 11 % over pace, 4h 0m left — unspent usage dies at the reset, spend it',
+    'waker here':
+        '🔋 95 % of the 5h window, dima is here: nobody parks, tell him in one line',
+    'waker lifted':
+        '🔋 dima is back: the park is lifted, resume whom you parked; a hand park stays',
+    'waker new window':
+        "🔋 new window: reset done, resume everyone but tilde's members; a hand park stays",
+    'waker new window, tilde':
+        '🔋 new window: reset done, resume your own members; a hand park stays',
+    'waker park-over':
+        '🔋 park: 31 % used, 11 % over pace, 4h 0m left — park at a pit stop, 🔥 on for all',
+    'waker park-used':
+        '🔋 park: 31 % used, 11 % over pace, 4h 0m left — park at a pit stop, 🔥 on for all',
+    'waker resume':
+        "🔋 resume: 31 % used, 11 % over pace, 4h 0m left — resume everyone but tilde's members",
+    'waker stop':
+        "🚨 31 % of the 5h window, dima is AFK: park everyone but tilde's members NOW, no step finished first past a safe commit. what is left keeps them warm until 16:00",
     'wind line cancelled':
         '🐦‍🔥 second wind cancelled: dima took the refresh back. carry on; no handoff needed for it.',
     'wind line compactFailed':

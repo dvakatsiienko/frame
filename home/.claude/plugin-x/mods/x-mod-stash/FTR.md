@@ -15,7 +15,7 @@
   - given a node's child is no node (a function, a bare object, a non-finite number), then a «⚠ a node could not draw» line takes its place and its siblings draw
   - proof: tests/band.test.ts::a control character in a reply never reaches the drawn band; tests/tree.test.ts; tests/lane-steps.test.ts::a lane whose data breaks its draw blanks alone — not asserted: a throw in the band, board or settings pane's own try/catch (the harness routes none)
 
-- ✅ one row of the pace and the time left, packed left, then the 🔭 mark; `🔥`, `⏰`, `💨`, `🎛️` and `🚦` hold the right edge, 🎛️ right before 🚦 (dima's o1, 15:38); the two meters run full width under it
+- ✅ one row of the pace and the time left, packed left, then the 🔭 mark; `🔥`, `💨`, `🎛️` and `🚦` hold the right edge, 🎛️ right before 🚦 (dima's o1, 15:38); the two meters run full width under it
   - decision: the readings pack left, the switches stay right (dima's o6, 22:03)
   - given the band draws
   - when dima looks above the prompt
@@ -23,7 +23,7 @@
   - decision: the meters went back to full width, one a row — the short bars in the row read too small (dima, 20:45: «bring back old wide meters as they were before you started»)
   - decision: the reply-parsed asks list, its per-thread names and counts, `📋 copy all` and the fold folder left with it — orbit, in the board, holds the asks now (FRM-381)
   - decision: icons only, no words — each control's hover card says what it does (dima, 2026-10-05)
-  - decision: an «on» toggle (`🔥`, `⏰`, `💨`, `🚦`) draws as the light `secondary` chip, an «off» one plain — the desktop drew `primary` black, which read badly (dima, 2026-10-05)
+  - decision: an «on» toggle (`🔥`, `💨`, `🚦`) draws as the light `secondary` chip, an «off» one plain — the desktop drew `primary` black, which read badly (dima, 2026-10-05)
   - decision: `b` folds or unfolds the board; the key rides the hover card, never the icon — the card is a dim `Button` with the key and the same press, so the surface draws its own key badge there (desktop) or `b: …` (terminal) (dima, 2026-10-05)
   - 📌 a key fires only while the band holds focus (a click, or ctrl+x tab), never from the prompt
   - decision: no ➡️ prompt suggestion — the built-in suggestion writes a good prompt; one suggestion, no race (dima, 2026-10-05)
@@ -55,8 +55,8 @@
   - decision: everything the band and the board draw is one `view` value in `$.state`, and the running turn one `turn` value; a render reads `view` and redraws when the poll or a hook writes it, so the band calls no `$.ui.invalidate` at all (FRM-348)
 - ✅ every control in the row names itself on hover: a dim card beside it
   - given the row draws
-  - when dima hovers `🔥`, `⏰`, `💨` or `🚦`
-  - then a dim line beside it names the control: `second wind`, `keep cache hot`, `pace watch: this session`, `fleet wake`, `afk`, `settings`, `board`
+  - when dima hovers `🔥`, `💨` or `🚦`
+  - then a dim line beside it names the control: `second wind`, `keep cache hot`, `waker: this session`, `afk`, `settings`, `board`
   - decision: a card names the thing, never its state: the button already draws the state (dima, 2026-11-05, reversing his 10-05 «a toggle's card follows its state»)
 - ✅ every chip and reading in the row names itself on hover, five words or fewer
   - given the row draws
@@ -124,20 +124,21 @@
   - proof: tests/afk.test.ts::an afk flip mid-turn reaches the next tool call once; ::a touch mid-turn tells … (3 rows); ::a line he sent mid-turn parks a running shift the same way, in its «afk off» line
 - ✅ afk takes effect after a quiet grace, and switches itself off when dima types (FRM-751)
   - given 💨 afk pressed on, then it takes effect only after a full grace with no typing (herdr's settings row «AFK grace», default 30 s); each line he types inside it starts the grace again; until then no thread says «dima is afk»
-  - given afk in effect, when he types at the mac (a terminal prompt, a herdr line, a note on selected words, a slash command, a steer in an orbit ask), then afk goes off through the switch's own write, ⏰ goes back to what it was, and that turn carries «afk off: dima typed at HH:MM»
+  - given afk in effect, when he types at the mac (a terminal prompt, a herdr line, a note on selected words, a slash command, a steer in an orbit ask), then afk goes off through the switch's own write, and that turn carries «afk off: dima typed at HH:MM»
+  - given a line a script typed into the terminal with `hc send`, wrapped `<hc from=…>` or bare as x's `/rename`, then it is no typing of his: 💨 stays on and the turn log calls it a member's; a bare one is told by his hands, no mouse, keyboard or trackpad touched in the 10 s before it, 💨 on or off, so his own herdr message that lands later than that, held behind a dialog, reads as a script's too; one queued into a running turn is still counted as typed on its row; it carries no tick or steer of his either, and a line from his phone is always his (FRM-765; 21 Dec: tilde's line ended his 💨 with the Mac idle 15 min)
   - given a phone or web prompt, a member's message, a plugin turn, a plain tick, a reaction or a grade at any time, then afk stays on; pressing afk on again starts a fresh grace
   - decision: a herdr row carries no time, so its file's last write says when he typed; a row typed inside the grace and taken late only pushes the grace
-  - proof: tests/afk.test.ts, its FRM-751 block; tests/settings.test.ts::herdr's 💨 AFK grace row is the grace after one poll
+  - proof: tests/afk.test.ts, its FRM-751 block and its FRM-765 rows; tests/turn-log.test.ts::a line hc sent starts a member’s turn, never his; x-herdr-fleet-stats/idle-clock.test.ts::the stash asks the Mac for his last touch as this clock does; tests/settings.test.ts::herdr's 💨 AFK grace row is the grace after one poll
 - ✅ 💨 knows who turned it on, his hand or the Mac's idle clock (FRM-767)
   - given herdr's idle clock wrote a press (`by: 'clock'`, `herdr/ftr/chat.md` § 🎛️ settings), when the next poll reads it, then 💨 is on and in effect at once, with no grace; a clock press never takes the place of his own, a clock's off inside his own press's grace does nothing, and with the `💨 afk` part off the clock turns nothing on
   - then the away line of a clock-made 💨 says «the clock turned it on» and leaves a real-pointer click waiting for his yes; a press that names nobody counts him away and is no yes either; a running turn hears it at its next step when 💨 passed from his hand to the clock or back
-  - then only his own 💨 warms remote-controlled threads, turns a coordinator's pressed-off 🍃 on, and parks a shift at its end; the clock's counts for every other reader, ⏰ included
+  - then only his own 💨 warms remote-controlled threads, turns a coordinator's pressed-off 🍃 on, and parks a shift at its end; the clock's counts for every other reader
   - and a prompt a lower hook drops leaves the «afk off» line, and a shift's «then parks», for the next turn that runs; afk pressed on again drops the line
   - proof: tests/afk.test.ts, its FRM-767 rows; tests/hot.test.ts::a 💨 the clock turned on warms no remote-controlled session; tests/wind-knobs.test.ts::a 💨 the clock turned on leaves the coordinator's 🍃 pressed off
 - ✅ a band switch answers its press at once (dima, 2026-11-06)
-  - given a press on 🐦‍🔥, 💨, ⏰, 🔥, 🔋, 🎛️ or 🚦, then the chip draws first and the store is written after; 💨 still reads the store, so a flip from another session stays the truth; a failed write puts the switch back, the store too, and logs one line; a poll during a press leaves it alone
-  - proof: tests/band.test.ts::… draws before its store write; ::… goes back when its store write fails; ::afk reads the store, so a flip from another session still wins; ::… draws before its pane opens; ::a poll during the draw leaves the … press standing; ::a half-failed … puts its first write back — not asserted: 🔋's order, its chip draws only in a coordinator's thread
-- ✅ keep-hot switch: `🔥 hot` in the row before `⏰` and afk, on by default for every session from its start, and refilled at each turn end for a seated member, the `secondary` chip when on
+  - given a press on 🐦‍🔥, 💨, 🔥, 🔋, 🎛️ or 🚦, then the chip draws first and the store is written after; 💨 still reads the store, so a flip from another session stays the truth; a failed write puts the switch back, the store too, and logs one line; a poll during a press leaves it alone
+  - proof: tests/band.test.ts::… draws before its store write; ::… goes back when its store write fails; ::afk reads the store, so a flip from another session still wins; ::… draws before its pane opens; ::a poll during the draw leaves the … press standing — not asserted: 🔋's order, its chip draws only in a coordinator's thread
+- ✅ keep-hot switch: `🔥 hot` in the row before afk, on by default for every session from its start, and refilled at each turn end for a seated member, the `secondary` chip when on
   - decision: a keep-alive, not a one-shot — on dima's 2026-10-04 live test the ping fired, then 🔥 went unticked; it stays on until dima switches it off
   - decision: 🔥 lives in the x-mod-stash store under the session's id, not in the mod's memory — a reload or a worker respawn wipes that memory and cancels its timers, and nothing else in the code ever turns 🔥 off
 - ✅ 🔥 stays on across pings and reloads
@@ -155,12 +156,12 @@
   - given the session's last reply ended on a 🔭 line
   - when a keep-hot ping fires and its one-character reply ends
   - then the board still shows that 🔭 wait
-  - decision: the mod's own prompts (the ping, the waker's resume) skip its own `prompt.submit` hook, so each starts its turn where the mod submits it (FRM-400)
+  - decision: the mod's own prompts (the ping, a waker line) skip its own `prompt.submit` hook, so each starts its turn where the mod submits it (FRM-400)
 - ✅ a prompt that never went in loses nothing
-  - given the mod's own prompt (a held release, a quiet push, the waker's resume) or dima's typed one carried held messages, member pings, his marks or steers
+  - given the mod's own prompt (a held release, a quiet push) or dima's typed one carried held messages, member pings, his marks or steers
   - when the engine drops or refuses it, or a hook below drops his
-  - then every item it took is back in its store for the next turn, the session reads idle, and no sender is told «delivered»; a dropped resume is tried again 5 min later
-  - proof: tests/wind-compact.test.ts::a release the engine drops keeps the held message for a retry that lands it; a typed prompt a lower hook drops gives the held message back for his next one; tests/held.test.ts::a held ping his dropped prompt took joins his next one; tests/waker.test.ts::a resume the engine drops at the reset is tried again
+  - then every item it took is back in its store for the next turn, the session reads idle, and no sender is told «delivered»
+  - proof: tests/wind-compact.test.ts::a release the engine drops keeps the held message for a retry that lands it; a typed prompt a lower hook drops gives the held message back for his next one; tests/held.test.ts::a held ping his dropped prompt took joins his next one
 - ✅ the 4 s poll outlives a failed step
   - given one step of the poll throws (a store read past its lock)
   - then that step logs one line naming it, the other steps run, and the next tick comes
@@ -185,36 +186,6 @@
   - given dima switched 🔥 off on the band
   - then the key is gone from the store, so the re-read never switches it back on
   - proof: tests/hot.test.ts::a 🔥 key another session writes while this one idles arms the ping within a minute, no turn taken (+ deletes … cancels the armed ping, deletes a second before the ping is due, written after start arms at turn end)
-- ✅ ⏰ waker: one global switch in the row beside 🔥, off by default; while on, a session stopped on the 5h cap gets one «resume» at the reset (FRM-365)
-  - given ⏰ is off, its default
-  - when the 5h window resets
-  - then nothing is sent
-  - given ⏰ is on and a session's last main turn ended on the cap
-  - when the reset passes
-  - then that session gets one resume prompt; a session that stopped for any other reason gets nothing, and a keep-hot ping stopped on the cap is no stop of the thread's own: it gets nothing (FRM-729:W12; tests/waker.test.ts::a keep-hot ping ending on an error at 96 % gets no resume at the reset)
-  - given the resume went out
-  - when the mod reloads or the clock runs on
-  - then no second resume goes for that reset
-  - given ⏰ was off when the reset passed
-  - when dima switches ⏰ on later
-  - then the session that reset left capped is not woken; ⏰ on before the reset still wakes it (o102)
-  - makes: one `waker` key in x-mod-stash's `$.store`, `{ on }`, so a restart keeps the switch; the cap and the reset it was sent for live in `$.state` (`cap`); a `cap-seen` key keeps the last 5 error-ended or «session limit» turns, `{ at, isCapped, isUnread?, text }`, the text cut at 300
-  - given a session's turn ends in error with an empty answer and its transcript's last assistant entry is the cap (`error: rate_limit`, «hit your session limit · resets 9:30pm (Europe/Kiev)»)
-  - when the hook reads that entry
-  - then the wake arms for the reset the entry names, the 5h reset from the last measure when the entry names none, and `cap-seen` keeps the entry's text (FRM-488)
-  - given an error end whose entry carries no cap signal (a reworded cap) while the 5h window reads ≥ 95 %
-  - when the hook reads it
-  - then the wake still arms at the measured 5h reset, `cap-seen` marks the row `isUnread`, and a toast says «⏰ waker: an unrecognised cap — check FRM-488»; under 95 % nothing arms and nothing toasts
-  - decision: the signals rank, the first that answers wins — the entry's typed `quotaLimits` (`rateLimitType: five_hour`, an exact `resetsAt`), its `error: rate_limit` unless the text names the weekly limit or credits, «session limit» on a `<synthetic>` entry, then the full window; so a reworded message still arms (dima, 2026-11-02: «what if Anthropic changes how this message is shaped?»)
-  - decision: «on the cap» is measured, not inferred: at both caps of 2026-11-02 (20:59, 21:00) the turn ended `reason: error` with `e.answer` empty; the cap's text lives only in the transcript's last assistant entry, so an error end reads it there; the weekly cap and spent credits read otherwise and are left alone
-  - decision: each session wakes itself at the reset its last measure named, a few seconds after; no message crosses sessions, and a capped session that never measured waits for its first measure
-  - decision: off unless dima clicks — «I don't want this to be permanent … gated behind a button, like the hot button, but global» (dima, 2026-10-09)
-- ⬜ 💨 afk turns ⏰ on with it (riders 11-02)
-  - given 💨 afk is switched on
-  - then ⏰ turns on with it
-  - when afk is switched off
-  - then ⏰ goes back to what it was before afk; a press on ⏰ while afk is on still switches it
-  - decision: «so we can test it right away via artificial 100% 5h» (dima, 2026-11-02, o58): away means capped sessions wake on their own
 - ✅ 🔥 stays on through a 5h window reset: only dima's click turns it off
   - given 🔥 is on
   - when the 5h window resets
@@ -248,17 +219,17 @@
   - decision: a pane of its own, dima's pick a of four homes tried side by side (16:20); the band is capped by cc's `maxRows` and the fold-out scrolled the list out of sight, the grid in the band would still shift the layout as parts grow, a dialog-mannered pane looked the same as a plain one, and a tab row inside 🚦 is kept as an idea (`../api-map.md`)
   - decision: a vertical list of on/off buttons, no ☑/☐, more air, full-strength labels (dima, 15:31 «looks ugly», 15:35 «print as a vertical list»); no hover cards inside the pane, it explains itself (dima, 15:36); no shown/hidden words, the button says it (dima, 15:50); the 📦 field moves in (dima, 15:35)
   - when he presses a switch, then that part leaves the band or comes back at once, and every open session follows within one 4 s poll; the switch is kept in stash's store, so a reload or a restart keeps it
-  - given any band part's switch off (`🔋 🪫` pace, `⏳` reset, `🔭` wait line, `🔥` keep-hot, `⏰` waker, `💨` afk, `🚦` board button, the desktop's `🔥 5h` and `🧠 ctx` bars), then that part leaves every band within one poll, and a switch saved before a session starts holds from its first draw
+  - given any band part's switch off (`🔋 🪫` pace, `⏳` reset, `🔭` wait line, `🔥` keep-hot, `💨` afk, `🚦` board button, the desktop's `🔥 5h` and `🧠 ctx` bars), then that part leaves every band within one poll, and a switch saved before a session starts holds from its first draw
   - decision: the band's parts land first, the board's 5 and the replies' 2 follow in their own batch (the advisor's small-batch call, 2026-10-11 15:30; clio's «build the rest of slice 05 meanwhile»)
   - given a board part's switch off (`🪐 orbit asks`, `🌔 phases`, the `🔊 ▶️ ⏹️` speak buttons, the session rows' model, effort and wait), then that part leaves the 🚦 board in every session within one poll (batch 3, 17:20)
   - given any part switched off, then the whole feature is off, for every model too: nothing drawn, no line of it in a prompt or a tool result, no turn it would start, and its orbit op refused in one line naming the switch; switched back on, all of it returns
     - `🌔 phases`, `🛼 glide`: their lines leave, ops `plan` `glide` refused
     - `🪐 orbit asks`: no reminder, no tick joins a prompt or a tool call; `add` `resolve` `follow` refused, and the reminder and the refusal tell the model an ask goes into the reply as one ➡️ line (o152)
-    - `💨 afk`: no away or back note; `🔥 keep-hot`: no ping turn; `⏰ waker`: no resume turn, the reset still spent
+    - `💨 afk`: no away or back note; `🔥 keep-hot`: no ping turn
     - every other part draws only, and `tests/switches.test.ts` names why for each
   - decision: a switch is the whole feature, every mod, future parts too (dima, 2026-10-13, `mods/AGENTS.md` § the rules); `tests/switches.test.ts` walks every registered part, so a new one without a scenario or a reason goes red
   - given a reply switch off (`·-lists drawn as bullets`, `fleet words bold with their badge`), then the reply is both stored and drawn as written: the switch gates the stored rewrite, not only its look (the part list's 📌)
-  - decision: the switches live in stash's own store, the one the 💨 and ⏰ switches already share across sessions — a separate file joins only if another mod's parts do
+  - decision: the switches live in stash's own store, the one the 💨 switch already shares across sessions — a separate file joins only if another mod's parts do
   - proof: tests/settings.test.ts::🎛️ opens the settings pane (+ second press closes, two columns, knobs save, number knob, phase lines 5 to 7, switch per part in every band); tests/switches.test.ts walks every part — not asserted: 0.3-row gap and accent look are only eye
 - ✅ two live meters, full width under the row on the desktop (FRM-366)
   - given the terminal, then no bars draw: sline's own line carries the 5h, the week and the context, the pace number with them (dima, 2026-10-11 15:06); the row's 🔋/🪫 pace and ⏳ reset stay
@@ -302,11 +273,11 @@
 - ✅ x-mod-stash writes `~/.claude/shelf/cc-usage-window.json`, the newest figures any session's response named, to the decimal, in sline's old shape (`rate_limits.five_hour` / `seven_day`, `used_percentage`, `resets_at` and a `read_at` per window in seconds, `written_at`), from a desktop tab too; sline no longer writes it (FRM-679)
   - given a measure after a response of its own session, whatever the engine says moved, when that reading of a window is as new as the window's `read_at` or newer, then the file takes it, higher or lower, and `read_at` is when it was read, `written_at` the newest of them; equal figures move the times alone
   - given an older reading, a request that got no response, or a reload with no response yet, then the file keeps its figure; a time ahead of the clock holds nothing back
-  - given a request of a session that got no response while that session's reading of a window is 100 % or more, then the window carries `refused_at` and reads that figure, a peer's later answer at 99 too, until a request is answered in the next window; the band and the pace watch read it (dima, 23 Nov 19:44)
-  - given a window the response left out, then it keeps its value and its `read_at` until its reset passes, then reads `null`; the pace watch reads that `read_at`, so a kept 5h figure parks no fleet
+  - given a request of a session that got no response while that session's reading of a window is 100 % or more, then the window carries `refused_at` and reads that figure, a peer's later answer at 99 too, until a request is answered in the next window; the band and the waker read it (dima, 23 Nov 19:44)
+  - given a window the response left out, then it keeps its value and its `read_at` until its reset passes, then reads `null`; the waker reads that `read_at`, so a kept 5h figure parks no fleet
   - decision: a reading's time is when its session asked for its last answered response, since a measure carries no time of its own; two headless sessions probed, 8 readings, all named `seven_day` alone, at 41, so `five_hour` reads `null` (cc 2.1.330, 23 Nov)
   - 📌 unprobed: that cc's reading of a refused request is 100 % or more at the cap (no live cap yet)
-  - proof: tests/meters.test.ts::a measure writes the 5h window to the usage file in seconds / a seven-day window and the write time ride the usage file / a newer figure is written to the decimal, though the engine says no window moved / equal figures move only the time they were last confirmed / a measure after no response of its own leaves the figure a newer response wrote / a figure a newer response lowered is written too / a reload with no response yet writes nothing, whatever the engine says moved / a window a response left out keeps its value until its reset passes / a torn usage file is written over / a request that got no response dates no figure / a measure the engine flags late is dated by its response too / a long answer is dated by its ask, never past a newer one of a peer / each window is newer on its own / a time ahead of the clock holds no figure back / an ended window stays null, though an idle session still carries it / a reading older than the file writes nothing / a step that asked before another's answer moves no time back / a 100 % read before a newer reading gives way to it / a request refused at 100 % stands over a later answer at 99 until the window resets / the band reads a refused window 100 %, a later answer at 99 or not / a refusal stands over a 99 a peer asked for after it and wrote first / a failed request under 100 % marks no window spent / a 100 % with no refused request behind it gives way to a newer answer / a refusal of an ended window marks no newer one spent / a newer window with no reset of its own stands against an older reading / a window a response left out keeps the time it was read; tests/pace.test.ts::a kept 5h figure parks nobody on the file’s newer time
+  - proof: tests/meters.test.ts::a measure writes the 5h window to the usage file in seconds / a seven-day window and the write time ride the usage file / a newer figure is written to the decimal, though the engine says no window moved / equal figures move only the time they were last confirmed / a measure after no response of its own leaves the figure a newer response wrote / a figure a newer response lowered is written too / a reload with no response yet writes nothing, whatever the engine says moved / a window a response left out keeps its value until its reset passes / a torn usage file is written over / a request that got no response dates no figure / a measure the engine flags late is dated by its response too / a long answer is dated by its ask, never past a newer one of a peer / each window is newer on its own / a time ahead of the clock holds no figure back / an ended window stays null, though an idle session still carries it / a reading older than the file writes nothing / a step that asked before another's answer moves no time back / a 100 % read before a newer reading gives way to it / a request refused at 100 % stands over a later answer at 99 until the window resets / the band reads a refused window 100 %, a later answer at 99 or not / a refusal stands over a 99 a peer asked for after it and wrote first / a failed request under 100 % marks no window spent / a 100 % with no refused request behind it gives way to a newer answer / a refusal of an ended window marks no newer one spent / a newer window with no reset of its own stands against an older reading / a window a response left out keeps the time it was read; tests/waker.test.ts::a kept 5h figure parks nobody on the file’s newer time
 - ✅ the usage file's weekly number is the one the desktop app's usage page draws: the usage endpoint's `utilization`, read through cc's own `get_usage` with this mac's cc login (FRM-720, its research's «branch draw»)
   - given a session's poll, when the endpoint's last reading is 3 min old, or 20 s old after a response moved the week, then one session of the fleet asks it and writes its whole number to `seven_day`, `read_at` the ask's time; spend outside cc reaches the file within 3 min and a poll tick
   - given the endpoint's reading stands, when a response's figure for the same week is at most a point under it, then the file keeps the endpoint's; a figure past it, or further under it (a week reset early), is written
@@ -552,7 +523,7 @@
   - given 🍃 pressed off, then no 55 % line, no ask; the coordinator's thread at the keyboard hears one line at 65 %, telling it to propose the wind to dima, and afk on past it still gives her the line, then the ask a turn later
   - given `stash.second-wind-auto` switched off in 🎛️, then nothing: no line, no ask, no propose line
   - given the session quits, then its press stays for a resume
-  - given his own 💨 afk on or a shift (`pnpm mods:set pace on|end`), then a coordinator's 🍃 pressed off reads on at read time, never by a write, so afk off or the shift's end shows the stored value again; a press after the override's start wins until the next afk on or shift start
+  - given his own 💨 afk on or a shift (`pnpm mods:set waker on|end`), then a coordinator's 🍃 pressed off reads on at read time, never by a write, so afk off or the shift's end shows the stored value again; a press after the override's start wins until the next afk on or shift start
   - given 🍃 flipped off with the mod's ask pending, before or after its note went out, then the ask goes; an ask dima pressed stays
   - given 🍃 flipped on past both lines, then the line still comes first and the ask a turn later
   - proof: tests/wind-knobs.test.ts::🍃 off draws no notice and no ask (+ the coordinator's thread is 🍃 on by default, her 65 % line with 🍃 off, afk, a shift, a press during afk, a band press, an off taking back the mod's ask, on past both lines) + tests/band.test.ts::every control in the row carries a hover card that names it + tests/switches.test.ts::stash.second-wind-auto on / off
@@ -561,7 +532,7 @@
   - given `pnpm mods:set second-wind-auto`, then it lists every session with a press, on or off; `second-wind-auto <session id>` prints one, the stored press, on where nothing was pressed (a coordinator's pressed-off 🍃 under 💨 afk or a shift still prints off: that override is read by the mod at each turn, never stored); `second-wind-auto <session id> on|off` writes the key the way its band button does, an off taking back the mod's pending ask and keeping one dima pressed; herdr's band 🍃 calls this door
   - proof: set.test.ts::the second-wind-auto door writes any session's 🍃 the way its band button does; ::a 🍃 turned off through the door takes back the mod's pending ask, and keeps one dima pressed
 - ✅ every `pnpm mods:set` write of the store is whole and loses no other writer's change (FRM-634 store exit 4)
-  - given two `pnpm mods:set` writers at once (`part`, `hot`, `second-wind-auto`, `pace`, a number) and a reader mid-write, then the store file is always whole JSON and holds both changes: each write holds `<store>.lock` for its read, change and write, writes a temp file beside the store, then renames it; a lock older than 10 s is a dead writer's and is taken over under a guard file (`<store>.lock.takeover`), the lock looked at again inside it, so a waiter never removes the fresh lock another took meanwhile, and a guard older than 10 s is a dead takeover's and goes too; a wait past 5 s refuses the door in one line, «refused: the store is locked by another writer: <lock>», exit 1, a stale lock that will not go included
+  - given two `pnpm mods:set` writers at once (`part`, `hot`, `second-wind-auto`, `waker`, a number) and a reader mid-write, then the store file is always whole JSON and holds both changes: each write holds `<store>.lock` for its read, change and write, writes a temp file beside the store, then renames it; a lock older than 10 s is a dead writer's and is taken over under a guard file (`<store>.lock.takeover`), the lock looked at again inside it, so a waiter never removes the fresh lock another took meanwhile, and a guard older than 10 s is a dead takeover's and goes too; a wait past 5 s refuses the door in one line, «refused: the store is locked by another writer: <lock>», exit 1, a stale lock that will not go included
   - and the store keeps its mode (0600) through the rename
   - and a store path that is a link is resolved first, so the link stays a link
   - 📌 the engine's own `$.store.set` takes no part in the door's lock: a mod's write can still land between a door's read and its rename, a limit no door can lift. the engine itself replaces the file and keeps two sessions' own keys whole (probed at cc 2.1.325: 400 of 400 kept, the inode changes); only a get-then-set on one shared key loses updates
@@ -934,15 +905,15 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - given a prompt queued behind a running turn, when its own turn begins, then the file reads working from that turn's start; a subagent's start changes nothing
   - given a thread ran `/clear` or ended, then its old id's file is gone and the new id's names the old one as `succ`; given a state file whose pid is dead, then the sweep (every 15th poll) removes it
   - proof: tests/herdr-state.test.ts::a session's state file holds its asks, plan, wait, taken, ctx and model; a reader beside a tight write loop never meets half a file; a /clear drops the old id's file and the new id's names it as its succ; a state file whose pid is dead is pruned at the next poll's sweep; a turn begun from a queued prompt writes the file working at its start; a subagent's start after the turn ended leaves the thread's file idle
-- ✅ the fleet file holds ⏰ and 💨 with their times
-  - makes: `~/.claude/shelf/herdr-state/fleet.json`: `{v, afk: {at, by, on, from}, waker: {at, on}}`, `by` who pressed it, `hand` or `clock`, null when no press said, `from` when 💨's grace is over, null while it is off, rewritten at every set and at the poll
-  - proof: tests/herdr-state.test.ts::the fleet file holds afk and the waker, each with its time
+- ✅ the fleet file holds 💨 with its time
+  - makes: `~/.claude/shelf/herdr-state/fleet.json`: `{v, afk: {at, by, on, from}}`, `by` who pressed it, `hand` or `clock`, null when no press said, `from` when 💨's grace is over, null while it is off, rewritten at every set and at the poll
+  - proof: tests/herdr-state.test.ts::the fleet file holds afk with its time
 
 - ✅ herdr's band presses reach the thread as its own band's would (FRM-568 slice 5)
   - given herdr's band appended a press to `~/.claude/shelf/band-presses/band.jsonl` (`{at, button, on, by?, sid?}`; herdr alone writes and trims it, by habit: no guard fences a thread out since 12 Nov)
   - when a thread polls (every 4 s), then it takes each line past its `band-read:<sid>` watermark, which starts at the thread's registry `startedAt`, so a fresh thread replays nothing older; a line dated ahead of now is never taken, not even once its time passes
-  - then 🐦‍🔥 and 🔥 apply only in the thread their `sid` names, once; ⏰ and 💨 apply only when the line is newer than the state's stamped `at`, so the latest press wins whichever band it came from, two presses inside one poll included (the state takes the press's own time); each sets its state through the cc band's own set-to-state function, never a flip, and an AFK on turns ⏰ on as the cc button does
-  - proof: tests/herdr-state.test.ts::a fresh thread replays no press older than its start; a wind press naming this thread asks for its wind, once; a wind press naming another thread is not taken here; a press dated ahead of now is never taken; a herdr AFK press turns afk on and ⏰ on, as the cc button does; a cc AFK press after a herdr one wins over a thread that reads the herdr line late; a hot press naming this thread sets its hot; a press taken once is never taken again over a later change; two ${button} presses in one poll end as the newer one says; a line dated ahead of now is never taken once its time passes
+  - then 🐦‍🔥 and 🔥 apply only in the thread their `sid` names, once; 💨 applies only when the line is newer than the state's stamped `at`, so the latest press wins whichever band it came from, two presses inside one poll included (the state takes the press's own time); each sets its state through the cc band's own set-to-state function, never a flip
+  - proof: tests/herdr-state.test.ts::a fresh thread replays no press older than its start; a wind press naming this thread asks for its wind, once; a wind press naming another thread is not taken here; a press dated ahead of now is never taken; a herdr AFK press turns afk on, as the cc button does; a cc AFK press after a herdr one wins over a thread that reads the herdr line late; a hot press naming this thread sets its hot; a press taken once is never taken again over a later change; two afk presses in one poll end as the newer one says; a line dated ahead of now is never taken once its time passes
 - ✅ herdr's 🔓 press flips the merge override for the whole fleet (o95)
   - given herdr's band appended `{at, button: "override", on}`, no `sid`: «on» is the state he asked, never a flip
   - when a thread polls, then the newest override line past its watermark writes `operator-override.json` through the guard's own `overrideAfter`: on → the prs grant `by: band`, off → `{}`; a line no newer than the store's last write is skipped, so his typed word or x after the press wins
@@ -1016,7 +987,7 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - and beside a working codie (busy, or a background run up) it keeps 30 min, waiting on the next round; a reviewer that named a wait keeps 30 min; a codie's quiet stall stays 3 min (tilde's narrowing, 17 Dec)
   - proof: tests/parked-wake-records.test.ts::a reviewer beside an idle builder, idle 11 min, named no wait: 1 wake at the row; ::… named a wait on codie: 0 wake at the row; tests/parked-wake.test.ts::a reviewer idle 30 min beside a working builder wakes once …
 - ✅ a pace park says no idle line (FRM-729:W26: a lane parked 40–60 min to catch up with the 5h pace drew hang-heal's idle line again and again)
-  - given a live clio seat (main or a wing: the pace watch is clio's, never tilde's or a member's) whose stored pace rung for a window not yet reset is a park or a stop (`park-over`, `park-used`, `stop`), when the parked wake polls, then no member or lane hold is said and the holds file is written empty, so hang-heal delivers nothing; the 5h window is the account's, so it quiets every lane, a wing's too
+  - given a live clio seat (main or a wing: the rung read is a clio's own, never tilde's or a member's) whose stored pace rung for a window not yet reset is a park or a stop (`park-over`, `park-used`, `stop`) it was told of, when the parked wake polls, then no member or lane hold is said and the holds file is written empty, so hang-heal delivers nothing; the 5h window is the account's, so it quiets every lane, a wing's too
   - and a dialog still wakes its clio; a rung of `resume`, a rung from a past window, or a park held by a seat no longer live quiets nothing, so the next poll after the resume says a member still idle past its row
   - proof: tests/parked-wake-replay.test.ts::main's rung park-over / park-used / stop: a lane idle past the row says nothing, its holds empty; ::a resume / a park from a past window / a park of a seat no longer live quiets nothing; ::a wing's lane stays quiet while main's rung is parked; ::a 40-minute pace park says nothing, the resume wakes an idle lane at the next poll; tests/parked-wake-records.test.ts::a dialog still wakes its clio while the pace is parked
 
@@ -1059,52 +1030,72 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - then the next prompt carries the orbit reminder again; a hot reload keeps the mode as it was
   - decision: only a 🛎️ or ↩️ press ends it; a steer, a speak press or a session row's ↗ never does (dima's o9, 2026-10-11 11:16)
 
-## 🔋 pace watch — the 5h ladder, told while everyone is parked
+## 🔋 waker — the 5h ladder, told while everyone is parked
 
 [FRM-500](https://linear.app/x-com/issue/FRM-500): the mod reads the meter it already polls and tells the session only when a ladder line is crossed, 0 tokens between; acting on a line is clio's (`clio:shift` § the 5h ladder).
-- makes: `pace:<session>` the switch, `pace-rung:<session>` the stored rung and its window, `pace-waker:<session>` the waker state found, `pace-claim:<session>` the sender of the moment
+- makes: `waker:<session>` the switch, `waker-told:<session>` the reset last told, `waker-rung:<session>` the stored rung and its window, `waker-claim:<session>` the sender of the moment, `waker-limit:<session>` the reset a met limit waits for
 
 - ✅ one line per rung change
-  - given `pace:<id>` in the store, not holding `{ off: true }`, and idle, when a poll finds the meter on a rung other than the stored one, then one line starts a turn, within one poll; the highest that holds: stop (97 % used) › burn (≤ 55 min left) › park (90 % used) › park (5 % over pace) › resume (2 % under pace, only after a park)
+  - given `waker:<id>` in the store, not holding `{ off: true }`, and idle, when a poll finds the meter on a rung other than the stored one, then one line starts a turn, within one poll; the highest that holds: alarm (95 % used, the rung `stop`) › burn (≤ 55 min left) › park (90 % used) › park (5 % over pace) › resume (2 % under pace, only after a park)
   - and between the rungs (2 % under to 5 % over) the stored one stands, so +6, +3, −3, −3, +3, +6, +4, +6 reads park, resume, park
   - and a line reads its action word first, then «N % over pace» or «N % under pace», never a signed number, no skill tail: `🔋 park: 91 % used, 31 % over pace, 2h 0m left — park at a pit stop, 🔥 on for all`
-  - and a stop only tells: no turn is aborted, each member pauses on clio's word and continues from the same spot
   - and a busy session takes the line at its next step; the rung moves only once the line entered, so a refused one is sent again by the next poll; a refused rung write is held in memory, one line, not a turn per poll; a claim younger than 30 s keeps a second poller quiet
   - decision: the sender is the mod, so the quiet gate never reads it
-  - proof: tests/pace.test.ts::a +5 crossing sends one line until the rung changes; ::between the rungs the stored one stands: +6, +3, +6 sends one line; ::+6, +3, −3, −3, +3, +6, +4, +6 reads park, resume, park; ::at over 0 after a park no resume, at −2 one; ::a window never parked hears no resume under pace; ::at or under pace past 70 % nothing is said; ::a busy session takes the line at its next step; ::a line the engine refused moves no rung, and the next poll sends it; ::a refused rung write leaves the watch alive: the line once, then the resume; ::a store refusing every rung write costs one line, not a turn per poll; ::a second poller holding the claim sends nothing until it ages; tests/pace-waker.test.ts::a refused line leaves keep-hot armed; tests/pace.test.ts::the line reads (a row per rung); ::a resume reads under pace, no signed number; ::97 % sends one stop and aborts nothing; ::a pace line starts a turn with the quiet gate on: the mod sends it, never a held message
+  - proof: tests/waker.test.ts::a +5 crossing sends one line until the rung changes; ::between the rungs the stored one stands: +6, +3, +6 sends one line; ::+6, +3, −3, −3, +3, +6, +4, +6 reads park, resume, park; ::at over 0 after a park no resume, at −2 one; ::a window never parked hears no resume under pace; ::at or under pace past 70 % nothing is said; ::a busy session takes the line at its next step; ::a line the engine refused moves no rung, and the next poll sends it; ::a refused rung write leaves the watch alive: the line once, then the resume; ::a store refusing every rung write costs one line, not a turn per poll; ::a second poller holding the claim sends nothing until it ages; tests/waker-watch.test.ts::a refused line leaves keep-hot armed; tests/waker.test.ts::the line reads (a row per rung); ::a resume reads under pace, no signed number; ::95 % sends one alarm and aborts nothing; ::a waker line starts a turn with the quiet gate on: the mod sends it, never a held message
+- ✅ the parks and the 95 % alarm speak only while dima is away (FRM-765)
+  - given 💨 in effect, his press or the clock's, and the meter at `waker-stop` or more, whatever time is left, then `🚨 95 % of the 5h window, dima is AFK: park everyone but tilde's members NOW, …` goes to main clio, tilde's naming her own: into a running turn at its next tool call, as a turn of its own in an idle thread; a member hears nothing from the mod
+  - and it is said once more when at least 5 minutes later the meter reads at least 1 point higher, never a third time; after it no lower rung speaks in that window; it refuses no call and ends no turn
+  - given 💨 off, then no park line goes to anyone, and at 95 % main clio alone gets «🔋 95 % of the 5h window, dima is here: nobody parks, tell him in one line», once
+  - given 💨 coming into effect past a line, then the highest line owed goes at the next poll; going off after a park or the alarm went out, then one «dima is back: the park is lifted, …» goes
+  - and a rung reached or lifted while he is here is kept with `isMuted`: the reset still owes its new window line, and the parked wake does not read it as a park
+  - given a request of any thread refused at the cap (`refused_at` in the usage file, a grace note never enough, written by the refused thread's turn end too, off its transcript, whatever its last figure), then a watched idle thread hears the alarm at once and owes its new window line, however late the mac wakes
+  - given no 5h window in the usage file, the $200 plan, then nothing is said and no switch is needed
+  - decision: 95 %, a wider net than the first 97: room must stay for the keep-hot pings (dima, 21 Dec)
+  - decision: 💨 decides, no switch: «when I am nearby the default is all-in» (dima, 21 Dec 17:43)
+  - proof: tests/waker-watch.test.ts, its rows under «the 95 % alarm» and «💨 decides who hears a park»
+- ✅ a thread that met the 5h limit gets one new window line at the reset (FRM-765)
+  - given a watched thread's turn ended, cut by the limit or cleanly inside the grace, when its transcript holds a refused request naming the 5h quota, or a grace note written in this window while the week reads under 100 %, then the reset it waits for is kept in `waker-limit:<session>`
+  - then one `🔋 new window` line goes at the first poll past that reset, however long the mac slept; a reload, a rung change or a clean turn end keeps the mark, the line takes it away
+  - and the line, as a resume's, tells main clio to resume everyone but tilde's members, tilde (or a watched thread on a shift) its own, so nobody is resumed twice; a member with no watch gets none
+  - and the resets a refusal, a rung and the meter name within 10 min are one: one line, none after a reload inside the turn it started
+  - given only the weekly limit's row, a grace note with the week spent, or one of an older window, then no line
+  - proof: tests/waker-watch.test.ts, its rows under «a met limit»
 - ✅ a new window is read from the clock
-  - given the clock past the stored rung's reset, then one `🔋 new window: reset done, resume the fleet; a hand park stays` if that rung was a stop or a park, and the rung clears; a meter write never decides it, and a past reset never reads as burn or stop
-  - decision: a burn overwrites a park, so with the default numbers a park reaches the reset only with `pace-burn` at 0, and in practice the line follows a stop (the stored-rung rule as signed)
-  - proof: tests/pace.test.ts::a frozen 97 % past its reset sends one new window, no burn, no repeat stop; ::a stored park past the reset sends the new window, a hand park named; ::a window never parked or stopped sends no new window
+  - given the clock past the stored rung's reset, then one `🔋 new window: reset done, …; a hand park stays` if that rung was an alarm or a park, and the rung clears; a meter write never decides it, and a past reset never reads as burn or stop
+  - decision: a burn overwrites a park, so with the default numbers a park reaches the reset only with `waker-burn` at 0, and in practice the line follows an alarm (the stored-rung rule as signed)
+  - proof: tests/waker.test.ts::a frozen 97 % past its reset sends one new window, no burn, no second alarm; ::a stored park past the reset sends the new window, a hand park named; ::a window never parked or stopped sends no new window
 - ✅ a session flips any 🎛️ switch through `pnpm mods:set part <key> on|off`, bare `part` lists them with their state; it holds for every session, an unknown key is refused with the list
   - decision: clio tweaks the settings herself (dima, 2026-11-05, his tick on the settings door)
   - proof: set.test.ts::a switch flips one key and keeps the rest of the store; ::the switch list reads the keys of the real parts list
 - ✅ the numbers are 🎛️ rows, read at each poll
-  - given `pnpm mods:set <pace-stop|pace-burn|pace-park|pace-over|pace-under|hot-minutes|hot-late> <number>`, then the next poll uses it with no reload, and the 🎛️ `stash · knobs` row shows it; a number out of its range or an unknown key is refused with the list
-  - proof: tests/pace.test.ts::a retuned number moves the rung at the next poll, no reload; ::🎛️ shows a pace number; set.test.ts::a number takes only a known key inside its range
+  - given `pnpm mods:set <waker-stop|waker-burn|waker-park|waker-over|waker-under|hot-minutes|hot-late> <number>`, then the next poll uses it with no reload, and the 🎛️ `stash · knobs` row shows it; a number out of its range or an unknown key is refused with the list
+  - proof: tests/waker.test.ts::a retuned number moves the rung at the next poll, no reload; ::🎛️ shows a waker number; set.test.ts::a number takes only a known key inside its range
 - ✅ 🔥 on by default for a seated member
   - given clio, a wing, crow, helga or a lane member (its role in x's thread store) with no `hot:` key, then 🔥 starts on; a plain session or a fork stays off; off is a written `{ off: true }`, so a click off stays off
   - and a 🔥 session idle at 45 min left whose last turn + 60 min falls before the reset gets one ping; a cache that outlives the reset gets none; at 100 % used no ping is sent
-  - proof: tests/pace.test.ts::🦉 clio starts 🔥 (+ a row per thread); ::a 🔥 click off is written and stays off across a restart; ::a cache dying before the reset gets one ping at 45 min left; ::a cache that outlives the reset gets no late ping; ::at 100 % no ping is sent
+  - proof: tests/waker.test.ts::🦉 clio starts 🔥 (+ a row per thread); ::a 🔥 click off is written and stays off across a restart; ::a cache dying before the reset gets one ping at 45 min left; ::a cache that outlives the reset gets no late ping; ::at 100 % no ping is sent
 - ✅ a quiet meter is normal while everyone is parked
   - given a meter file older than 10 min, or the first 10 % of a window, then no park rung fires and the stored rung stands, no lower rung sent in its place; its used % stands and the rung moves with the clock, so the resume still does
-  - proof: tests/pace.test.ts::a meter 40 min old still fires the resume once the clock carries pace back; ::a meter 40 min old never fires a park; ::the first 10 % of a fresh window sends no park; ::a stale park stays quiet at 78 % used, no flap through a lower rung; ::a meter written before its window opened clears the rung with no line; ::with no pace key no line ever; ::a pace key deleted before the crossing sends no line
-- ✅ 🔋 in the coordinator's band, on by default
-  - given the coordinator's band (the thread check `isLaneOwner`, so a coming coordinator joins by one edit), then 🔋 sits between 🔥 and ⏰, the `secondary` chip while on, plain while off, and names itself on hover
-  - when dima presses it, then `pace:<id>` flips between `{ on: true }` and `{ off: true }`; a press never turns ⏰ on, and off during a shift ends the shift, putting ⏰ back
+  - proof: tests/waker.test.ts::a meter 40 min old still fires the resume once the clock carries pace back; ::a meter 40 min old never fires a park; ::the first 10 % of a fresh window sends no park; ::a stale park stays quiet at 78 % used, no flap through a lower rung; ::a meter written before its window opened clears the rung with no line; ::with no waker key no line ever; ::a waker key deleted before the crossing sends no line
+- ✅ the waker was named pace: every old value moves once
+  - given a thread's own `pace:`, `pace-rung:` or `pace-limit:` key, when it starts or reloads, then it stands under the new name and the old one goes; a stored `pace-…` number and an off 🎛️ switch are copied; a new key already written is never overwritten, and the deleted ⏰'s bare `waker` key is read by nobody
+  - decision: the copy code goes on 2027-01-21
+  - proof: tests/waker-watch.test.ts, its rows under «the old name's keys»
+- ✅ 🔋 in main clio's band and tilde's, on by default
+  - given either band, then 🔋 sits between 🔥 and 💨, the `secondary` chip while on, plain while off, and names itself on hover
+  - when dima presses it, then `waker:<id>` flips between `{ on: true }` and `{ off: true }`; off during a shift ends the shift
   - given any other thread's band, then no 🔋 and no key
-  - given a coordinator session whose key was never written, at its start, a `/clear` or its first turn end, then it starts on, and a window already past a rung sends that line at once; a written off stands across a restart, from a press or from `mods:set pace off`, a quit included
+  - given either's session whose key was never written, at its start, a `/clear` or its first turn end, then it starts on, and a window already past a rung sends that line at once; a written off stands across a restart, from a press or from `mods:set waker off`, a quit included
   - decision: off is a written value, so the default arms only a key never written (blind critic, FRM-500)
-  - decision: only a key with `since`, a shift's `on`, moves ⏰ (dima, 13:00)
-  - proof: tests/pace-waker.test.ts::a new 🦉 clio session starts on, with no ⏰, and hears the crossing; ::click off, restart with the same id, cross +5: no line; ::🔋 sits between 🔥 and ⏰ and one click flips the key; ::any other thread draws no 🔋 and writes no key; ::🔋 off during a shift ends the shift: ⏰ goes back; ::the door’s off holds across a restart like a click; ::/clear on the coordinator thread arms a key never written; tests/pace.test.ts::a door write redraws 🔋: the next press is the opposite of what it shows; ::a registry row named after the start arms at the first turn end
+  - proof: tests/waker-watch.test.ts::a new session starts on and hears the crossing (a row per seat); ::click off, restart with the same id, cross +5: no line; ::🔋 sits between 🔥 and 💨 on tilde’s band and one click flips the key; ::any other thread draws no 🔋 and writes no key; ::the door’s off holds across a restart (a row per seat); ::/clear on the coordinator thread arms a key never written; tests/waker.test.ts::a door write redraws 🔋: the next press is the opposite of what it shows; ::a registry row named after the start arms at the first turn end
 - ✅ a line reaches a dead target once it is back
   - given a queued send, then it counts as sent, no second line while it waits; given a target refused for 20 polls and revived, then one line; a key whose session ended sends nothing, since only its own session polls it
-  - proof: tests/pace.test.ts::a queued send counts as sent: no second line while it waits; ::a dead target revived after 20 polls gets one line; ::a refused rung write leaves the watch alive: the line once, then the resume; ::a store refusing every rung write costs one line, not a turn per poll; ::a line on its way never rides its own turn as a second line; ::an ended session’s key sends nothing: only its own session polls it
-- ✅ a shift switches it with no click, and ⏰ with it
-  - given `pnpm mods:set pace on` (`end` puts back the key it found, `off` writes `{ off: true }`, clio's registry row by default, crow's door into the store file), then the session's next poll turns ⏰ waker on with the state it found kept, and the end puts that state back, so a clio on by default stays on
-  - and start, start, end changes nothing more; a change of dima's during the shift is kept; a second start turns ⏰ back on, and the end still restores what the first found (W1958: he may forget); a start with no end expires when its window resets, past the waker's own resume; a shift ending during 💨 afk changes what afk off puts back
-  - and the 🎛️ `stash · knobs` row `🔋 pace watch: this session` shows and flips this session's key; the part `🔋 pace watch: all sessions` off draws no row, sends nothing, writes no thread key and puts ⏰ back
-  - proof: tests/pace-waker.test.ts::a shift's end restores the waker its start found; ::a waker found on stays on at the end; ::start, start, end leaves a waker found off, off; ::dima's change during the shift is kept at the end; ::a second start turns ⏰ back on after dima switched it off; ::the end restores the state the first start found, past a second start; ::a start with no end expires when its window resets; ::at the reset ⏰ stays on past the waker's own resume; ::an old meter at the start never ends the shift it just began; ::a start with no meter takes its expiry from a later poll; ::a shift ending during afk changes what afk off puts back; ::the part switched off mid-shift restores the waker; ::the 🎛️ row flips this session's key; ::the part off draws no row; tests/switches.test.ts — not asserted: a `/clear` changes the session id and leaves the key behind, as keep-hot's does
+  - proof: tests/waker.test.ts::a queued send counts as sent: no second line while it waits; ::a dead target revived after 20 polls gets one line; ::a refused rung write leaves the watch alive: the line once, then the resume; ::a store refusing every rung write costs one line, not a turn per poll; ::a line on its way never rides its own turn as a second line; ::an ended session’s key sends nothing: only its own session polls it
+- ✅ a shift switches it with no click
+  - given `pnpm mods:set waker on`, then the session is watched, the key it found kept beside the shift's own; `end` puts that back, so a clio on by default stays on; `off` writes `{ off: true }`; bare, each names clio's registry row; crow's door into the store file. a shift touches no other key
+  - and start, start, end still restores what the first start found; a start with no end expires when its window resets, after the line that reset owes went out
+  - and the 🎛️ `stash · knobs` row `🔋 waker: this session` shows and flips this session's key; the part `🔋 waker: all sessions` off draws no row, sends nothing and writes no thread key
+  - proof: tests/waker-watch.test.ts::a start with no end expires when its window resets; ::a shift its window ends sends the line that reset owes before its key goes; ::an old meter at the start never ends the shift it just began; ::a start with no meter takes its expiry from a later poll; ::the 🎛️ row flips this session's key; ::the part off draws no row; set.test.ts; tests/switches.test.ts — not asserted: a `/clear` changes the session id and leaves the key behind, as keep-hot's does
 
 ## quiet comms — member pings off clio's thread
 

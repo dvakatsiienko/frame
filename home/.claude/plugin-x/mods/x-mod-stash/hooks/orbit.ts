@@ -771,9 +771,9 @@ export const planTaken = (p: StashPlan): StashPlan => ({
     lines: p.lines,
 });
 
-// herdr's band appends dima's presses (🐦‍🔥 🔥 ⏰ 💨) to `~/.claude/shelf/band-presses/band.jsonl` (dima's name, 21:36)
+// herdr's band appends dima's presses (🐦‍🔥 🔥 💨) to `~/.claude/shelf/band-presses/band.jsonl` (dima's name, 21:36)
 export const PRESS_DIR = 'band-presses';
-const BAND_BUTTONS = ['afk', 'hot', 'override', 'waker', 'wind'] as const;
+const BAND_BUTTONS = ['afk', 'hot', 'override', 'wind'] as const;
 // the range the 🎛️ `hot-hours` row holds, so herdr's menu can set no value the default could not
 const isHotHours = (h: unknown): h is number =>
     Number.isInteger(h) && (h as number) >= 1 && (h as number) <= 168;

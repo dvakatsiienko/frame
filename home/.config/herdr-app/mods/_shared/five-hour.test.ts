@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 
-import { paceOf } from '../../../../.claude/plugin-x/mods/x-mod-stash/hooks/pace.ts';
+import { paceOf } from '../../../../.claude/plugin-x/mods/x-mod-stash/hooks/waker.ts';
 import { meterRows } from '../x-herdr-chat/band.js';
 import { fiveHourOf, fivePace, idleWords } from './five-hour.js';
 

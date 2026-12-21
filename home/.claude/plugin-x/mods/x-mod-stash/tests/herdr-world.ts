@@ -3,6 +3,7 @@ import type { On } from 'claude-code';
 import { AGENT_LINE, SENT_LINES } from '../hooks/his-messages.ts';
 import { QUEUED, SKILL_LISTINGS } from '../hooks/joins-send.ts';
 import { HIS_LINES } from '../hooks/reaction-record.ts';
+import { TOUCH_READ } from '../hooks/script-line.ts';
 import { storeRead } from './emoji-store.ts';
 import { heldReader } from './held-reader.ts';
 import { type Engine, mock } from './shared-boot.ts';
@@ -24,6 +25,8 @@ export async function session($: Engine, on: On) {
     const alive = new Set([100]);
     const midway: string[] = [];
     const dirs = new Set<string>();
+    // his last touch of the Mac, as its device log names it; none unless a row sets it
+    const mac = { touchedAt: undefined as number | undefined };
     // destinations a rename fails on, as a full or read-only shelf would
     const failMv = new Set<string>();
     // each prompt's model-only context, and each tool result's
@@ -186,6 +189,13 @@ export async function session($: Engine, on: On) {
             );
             return out(path ? (files.get(path) ?? '') : '');
         }
+        if (cmd === 'sh' && args[1] === TOUCH_READ) {
+            if (mac.touchedAt === undefined) return out('');
+            const t = new Date(mac.touchedAt);
+            const day = [t.getFullYear(), t.getMonth() + 1, t.getDate()];
+            const time = [t.getHours(), t.getMinutes(), t.getSeconds()];
+            return out(`1 6 ${day.join('-')} ${time.join(':')}.000000\n`);
+        }
         // the queue holds what the loop sent; the transcript's own lines are the test's to write
         if (cmd === 'sh' && args[1] === QUEUED) {
             sends.onQueue?.();
@@ -283,6 +293,7 @@ export async function session($: Engine, on: On) {
         failMv,
         files,
         logs,
+        mac,
         midway,
         mtimes,
         read: (id: string) => {

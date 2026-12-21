@@ -200,7 +200,7 @@ export async function startTurn(
     await keepTurn($);
 }
 
-// the mod's own prompt (the keep-hot ping, the waker's resume) skips this plugin's prompt.submit hook
+// the mod's own prompt (the keep-hot ping, a waker line) skips this plugin's prompt.submit hook
 // (mods AGENTS, probe (d)), so its turn starts here. the engine answers a drop as a value and a refusal as a throw; both
 // never became a turn, so either leaves the session idle and its slot goes, or the next turn would be named for it
 export async function selfSubmit(

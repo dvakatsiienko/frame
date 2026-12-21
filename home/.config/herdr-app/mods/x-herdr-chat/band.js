@@ -226,7 +226,7 @@ export function overrideOf(store, now) {
     return { isOn: true, since: prs.at };
 }
 
-// x-mod-stash writes each thread's drawn state to `<STATE_DIR>/<sid>.json` and the fleet-wide afk and waker to
+// x-mod-stash writes each thread's drawn state to `<STATE_DIR>/<sid>.json` and the fleet-wide afk to
 // `fleet.json` beside them; the band writes its presses to PRESS_FILE, which herdr alone
 // writes and the stash reads at its 4 s poll (FRM-568)
 export const STATE_DIR = '.claude/shelf/herdr-state';
@@ -235,7 +235,7 @@ export const STATE_DIR = '.claude/shelf/herdr-state';
 /** @typedef {{ hot: { since: number } | null, wind: string | null, context?: number | null }} ThreadState `context`: how full, in %, as the stash last wrote it */
 /** @typedef {{ at: number, on: boolean }} Press */
 /** @typedef {Partial<Record<PressKey, Press>>} Pending */
-/** `from`: since when AFK is in effect, its grace over, as the stash reckons it @typedef {{ afk: { at: number | null, on: boolean, from?: number | null }, waker: { at: number | null, on: boolean } }} FleetState */
+/** `from`: since when AFK is in effect, its grace over, as the stash reckons it @typedef {{ afk: { at: number | null, on: boolean, from?: number | null } }} FleetState */
 
 /** @param {number | null | undefined} ms */
 const clock = (ms) =>
@@ -359,7 +359,7 @@ export const autoWindFlipped = (all, sid, on, at) =>
 
 /**
  * the row right of «wait», in his order (his crop, 20:59; board last, 21:02): only a button whose press herdr can prove
- * is live; each draws as its emoji alone, its tooltip its name and no press explanation (dima, 23:08). wind, hot, waker
+ * is live; each draws as its emoji alone, its tooltip its name and no press explanation (dima, 23:08). wind, hot
  * and AFK read on from what the stash wrote; a press it has not answered yet shows the state it asked for
  * 🍃 reads its key through the stash's own door (`autoWind`), so it stays greyed until that door answered
  * the 🐦‍🔥 glows once its thread is past the auto wind's heads-up with its 🍃 on, until a wind runs (FRM-620:W47)
@@ -408,11 +408,6 @@ export function bandButtons({
             isOn: override.isOn,
             tip: 'operator override',
         },
-        waker: {
-            isLive: Boolean(fleet),
-            isOn: fleet?.waker?.on === true,
-            tip: 'waker',
-        },
         wind: {
             isLive: Boolean(thread),
             isOn: wind === 'asked' || wind === 'writing',
@@ -455,7 +450,6 @@ export function bandButtons({
                 word: 'second wind auto',
             },
             pressable('hot', emoji('keep-hot'), 'hot'),
-            pressable('waker', '⏰', 'waker'),
             pressable('afk', emoji('afk'), 'AFK'),
             pressable('override', '🔓', 'override'),
             {
@@ -531,8 +525,7 @@ export function pendingOf(text, sid, now) {
             continue;
         }
         const key = /** @type {PressKey} */ (p?.button);
-        if (!['wind', 'hot', 'waker', 'afk', 'override'].includes(key))
-            continue;
+        if (!['wind', 'hot', 'afk', 'override'].includes(key)) continue;
         if ((key === 'wind' || key === 'hot') && p.sid !== sid) continue;
         if (typeof p.at !== 'number') continue;
         const press = { at: p.at, on: p.on === true };
