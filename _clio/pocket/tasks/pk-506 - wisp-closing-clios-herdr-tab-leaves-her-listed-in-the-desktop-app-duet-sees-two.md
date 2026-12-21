@@ -7,9 +7,9 @@ status: open
 assignee:
   - '@clio'
 created_date: '2026-12-21T05:06:02Z'
-updated_date: '2026-12-21T05:10:10Z'
+updated_date: '2026-12-21T05:27:23Z'
 field_updated_at:
-  content: '2026-12-21T05:10:10.565Z'
+  content: '2026-12-21T05:27:23.148Z'
 labels:
   - xs
 dependencies: []
@@ -29,4 +29,6 @@ PK-506:W2 (2026-12-21 07:03, dima): The inbox holds a wisp about your not fully 
 raw drop (19 Dec inbox, dima): when i close your tab in herdr, you stay in c desktop app, and then duet sees two of you. how to solve?
 
 07:12 the cause: herdr's close hard-kills a thread after about 1 s, cc never gets to archive itself; his ⌘W and × bypass thread:stop. the 19 Dec thread c295c82e is marked archived; the fix is a rider in herdr's lane, ~/frame/.scratch/herdr-753/spec.md § the close leak
+
+07:27 correction: codie's probe did not bear out the 1 s kill; small threads closed the old way left the app's list. the fix is built (fb114f1e), live after the sixth sense's clean; open until his next real close of a big thread shows it gone from the Claude app and Duet
 <!-- SECTION:NOTES:END -->
