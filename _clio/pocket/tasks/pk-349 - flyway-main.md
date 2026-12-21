@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-21T13:08:35Z'
+updated_date: '2026-12-21T13:08:53Z'
 field_updated_at:
-  content: '2026-12-21T13:08:35.153Z'
+  content: '2026-12-21T13:08:53.137Z'
 labels:
   - s
   - clio-main
@@ -76,4 +76,7 @@ PK-349:W3137 (2026-12-21 15:07, dima): The habit would be a proposal: you identi
 PK-349:W3138 (2026-12-21 15:10, dima): Do you want a second wind? Does the auto second wind notice reach you correctly at 45 %? ❓
 
 15:14 W3134 done: 21 dates in 5 files, one spec and 11 tickets, by .scratch/dates-push/push.py; idle days read from the prompt log: 12, 18 and 20 Dec
+
+PK-349:W3139 (2026-12-21 15:15, dima): Tilde could not refresh glide when I asked: why, is it a habit you updated today that reaches it at its next boot, so until then you manage glide? ❓
+PK-349:W3140 (2026-12-21 15:15, dima): Even when tilde takes care of glide in the future, keep your own habit to manage glide; just make sure the two of you do not fight over it.
 <!-- SECTION:NOTES:END -->
