@@ -4,9 +4,9 @@ title: 'bun 1.5: borrow the new stuff, measure typecheck, lint and tests'
 status: open
 assignee: []
 created_date: '2026-12-19T14:08:01Z'
-updated_date: '2026-12-21T05:57:31Z'
+updated_date: '2026-12-21T06:19:09Z'
 field_updated_at:
-  content: '2026-12-21T05:57:31.969Z'
+  content: '2026-12-21T06:19:09.071Z'
 labels:
   - s
 dependencies: []
@@ -153,4 +153,7 @@ moved: PK-502:W3 → BYT-38:W4, PK-502:W4 → BYT-38:W5, PK-502:W5 → BYT-38:W6
 PK-502:W74 (2026-12-21 07:57, dima, o4 steer): Your ideas on tests are sound, but our earlier CPU roasting problems were pretty intricate. We spent a lot of time investigating them and fixing them, and I can't recall precisely what the reason was. In my memory it was some tricky details, like the tests spawning a lot of processes, and lots of redundant tests as well.
 PK-502:W75 (2026-12-21 07:57, dima, o4 steer): Adding this to the code guide is a good idea, but I want the lines that truly make sense for the problems we had, and a steer that prevents creating such problems again. They shouldn't be added blindly, but based on the actual CPU roasting and bottleneck problems we had and the solutions we made.
 PK-502:W76 (2026-12-21 07:57, dima, o4 steer): Then merge the corrections into your code guide proposal and repropose it.
+
+21 Dec 07:44 restarted on Bun 1.5 (his o1 tick), measure on 22 Dec with ps -o etime,time,rss: the chords page (com.dima.x-monitor-hotkey-live), Shepherdr (dev.shepherdr.service), the stats collector (com.dima.x-cc-otel); on 1.4.5 they took 35:15, 21:49 and 0:49 of cpu over 3 days 20 h
+21 Dec the researches: docs/research-log/2026-12-21-bun.md (leave Biome for the oxc config) and 2026-12-21-bun-2.md (bun compile: no, not now); full results in ~/frame/.scratch/bun-1.5/r2/; bun compile W23 and W65–W69 answered, browser tests W15 and W67 answered: not in 1.5, no date
 <!-- SECTION:NOTES:END -->
