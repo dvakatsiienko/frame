@@ -78,6 +78,9 @@ vi.mock('gpui-base', () => ({
     h_flex: () => element('row'),
     v_flex: () => element('column'),
 }));
+vi.mock('../_shared/midturn-strip.js', () => ({
+    midturnStrip: () => element('strip'),
+}));
 vi.mock('fs/promises', () => ({ mkdir: vi.fn(), unlink: vi.fn() }));
 vi.mock('herdr', () => ({
     appHome: () => '/app',
@@ -132,6 +135,7 @@ const deps = {
     cards: () => looks,
     chipsOf: () => [],
     files: () => files,
+    isReduced: () => false,
     keyNotes: () => new Map(),
     recordOf: () => undefined,
     rows: () => rows,
@@ -695,7 +699,18 @@ describe('an ask of a thread in a turn', () => {
             thread('c', 'waiting'),
             thread('d', null),
         ];
-        expect(rows.map((r) => textOf(tick(r)))).toEqual(['🛎️', '💨', '🛎️', '🛎️']);
+        expect(rows.map((r) => textOf(tick(r)).trim())).toEqual([
+            '🛎️',
+            '💨',
+            '🛎️',
+            '🛎️',
+        ]);
+        // the busy one's pulses, as the quill's (dima, 21 Dec 10:46)
+        const strips = (r: (typeof rows)[number]) =>
+            all(view.ask(theme, r as never, plain as never)).filter(
+                (d) => d.kind === 'strip',
+            ).length;
+        expect(rows.map(strips)).toEqual([0, 1, 0, 0]);
         for (const r of rows)
             expect(
                 textOf(

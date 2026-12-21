@@ -27,6 +27,7 @@ import { tint } from './tint.js';
  * @property {(t: Theme, key: string, tabIndex: number, isLocked: boolean) => ReturnType<typeof import('./steer-kit.js').steerBox>} steerOf
  * @property {(key: string) => string} steerSent
  * @property {() => Map<string, import('gpui-base').InputState>} steers
+ * @property {() => boolean} isReduced reduce motion is on in macOS
  * @property {() => Map<string, number>} tabAt
  * @property {ReturnType<typeof import('./ticks-file.js').createTurns>} turns
  */
@@ -62,6 +63,7 @@ export function createPhasesView(deps) {
                         { isMidturn },
                     ).tick,
                     lockedTip: LOCKED_TIP,
+                    midturn: isMidturn ? { isStill: deps.isReduced() } : null,
                     onClick: (cx) => cx.spawn((cx) => view.pressPlan(cx, key)),
                     size: 'plan',
                     tip: isTicked

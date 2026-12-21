@@ -15,6 +15,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - given open asks from idle threads and from one mid-turn
   - when orbit draws them
   - then an ask he has not pressed shows 💨 on its tick while its thread's state file reads `working`, 🛎️ otherwise; 🔁 stays, and a pressed one keeps its 🍕 or 😋
+  - and while its thread is in a turn the tick wears the quill's blue strip breathing down its left edge, 🍕 and 😋 too, none under a hold's fill, still with reduce motion on; the phases' tick the same (dima, 21 Dec 10:46)
   - and 💨 only tells: a press on it goes the same way, once, whatever the thread did since the draw; its hover says «tick: agree, it joins the running turn»
 - ⬜ a plain ask's tick is a toggle: 🛎️ → 🍕 → 😋
   - given dima ticked a plain ask and its thread has not taken the press yet

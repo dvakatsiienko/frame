@@ -58,6 +58,7 @@ const MONO = () => String(settings().font_family ?? 'JetBrains Mono');
  * @property {(t: Theme, key: string, isLocked: boolean) => ReturnType<typeof import('./attach-row.js').attachRow>[]} chipsOf
  * @property {() => ReturnType<typeof import('./card-files.js').createCardFiles>} files
  * @property {() => string | null} hoverSid
+ * @property {() => boolean} isReduced reduce motion is on in macOS
  * @property {() => Map<string, { text: string, until: number }>} keyNotes
  * @property {() => import('./orbit-order.js').OrbitPin} pin
  * @property {(cx: AsyncContext, s: Row) => Promise<void>} pressAll
@@ -186,6 +187,10 @@ export function createOrbitView(deps) {
                 isLocked,
                 label,
                 lockedTip: LOCKED_TIP,
+                midturn:
+                    isMidturn && verdict === 'tick'
+                        ? { isStill: deps.isReduced() }
+                        : null,
                 size: 'ask',
                 tip:
                     stands === 'push'

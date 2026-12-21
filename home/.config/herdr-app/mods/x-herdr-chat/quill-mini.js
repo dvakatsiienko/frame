@@ -4,7 +4,7 @@
 
 import { Textarea, TextareaState, h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
-import { exec, settings } from 'herdr';
+import { settings } from 'herdr';
 
 import { createTypingWatch } from './afk-typed.js';
 import { focusBorder } from './focus-ring.js';
@@ -27,6 +27,7 @@ import {
     partAfter,
     withKeys,
 } from './quill-mini-grade.js';
+import { readReducedMotion } from './reduced-motion.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
 /** @typedef {import('./chat-types.js').Theme} Theme */
@@ -457,13 +458,7 @@ export function createQuillMini(deps) {
         for (const part of PARTS) keys.set(part, cx.focus_handle());
         // init's own awaits may run under another mod's store
         cx.timer.after(0, async () => {
-            const out = await exec('defaults', [
-                'read',
-                'com.apple.universalaccess',
-                'reduceMotion',
-            ]).catch(() => null);
-            // no key is off
-            isReduced = out?.code === 0 && out.stdout.trim() === '1';
+            isReduced = await readReducedMotion();
         });
         // each before the text box's own (context `Input`), as the quill's; Shift+Enter is the box's line break
         cx.bind_keys([

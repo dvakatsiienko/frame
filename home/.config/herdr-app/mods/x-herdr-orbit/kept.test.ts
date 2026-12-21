@@ -36,9 +36,9 @@ const boxes: { on: Map<string, Handler>; value: () => string }[] = [];
 vi.mock('herdr', () => ({
     agents: () => [],
     appHome: () => '/app',
-    exec: () =>
+    exec: (program: string) =>
         native(() => ({
-            code: at.psCodes.shift() ?? 0,
+            code: program === 'defaults' ? 0 : (at.psCodes.shift() ?? 0),
             stderr: '',
             stdout: '7 Wed Nov 25 10:00:00 2026\n8 Wed Nov 25 10:00:00 2026',
         })),

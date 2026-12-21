@@ -6,6 +6,7 @@ import { Button } from 'gpui-base';
 import { div } from 'gpui-kit';
 
 import { focusBorder } from './focus-ring.js';
+import { midturnStrip } from './midturn-strip.js';
 import { holdable } from './pitcher-button.js';
 
 /** @typedef {`#${string}`} Color */
@@ -31,9 +32,10 @@ const SIZES = /** @type {const} */ ({
  * @param {PressTheme} t
  * @param {{ id: string, label: string, onClick?: (cx: import('gpui-kit').Context) => void, tip?: string, lockedTip?: string,
  *   variant?: 'primary' | 'outline', size?: keyof typeof SIZES, isLocked?: boolean, isFocused?: boolean, name?: string, fadesLocked?: boolean,
- *   hold?: import('./pitcher-button.js').HoldDoor }} it
+ *   hold?: import('./pitcher-button.js').HoldDoor, midturn?: { isStill: boolean } | null }} it
  *   `tip` none: no tooltip, `name` what a screen reader says when the label is an emoji,
- *   `hold` its press can be held, and then runs the hold, never `onClick`
+ *   `hold` its press can be held, and then runs the hold, never `onClick`,
+ *   `midturn` its thread is in a turn: the blue strip on its left edge, none under a hold's fill
  */
 export function pressButton(
     t,
@@ -45,6 +47,7 @@ export function pressButton(
         isLocked = false,
         label,
         lockedTip,
+        midturn = null,
         name,
         onClick,
         size = 'md',
@@ -55,6 +58,7 @@ export function pressButton(
     const isPrimary = variant === 'primary';
     const s = SIZES[size];
     const isAsk = size === 'ask';
+    const strip = midturn && !hold?.fill ? midturn : null;
     return (
         Button.new(id)
             // a box's own keys press these, so Tab skips them (his 14:12 steer)
@@ -108,6 +112,18 @@ export function pressButton(
             .when(Boolean(hold) && !isLocked, (el) =>
                 hold ? holdable(el.relative().overflow_hidden(), hold) : el,
             )
-            .child(hold ? div().relative().child(label) : label)
+            .when(strip !== null, (el) =>
+                el
+                    .relative()
+                    .overflow_hidden()
+                    .child(
+                        midturnStrip(t, {
+                            height: s.h,
+                            isStill: strip?.isStill ?? true,
+                            radius: s.radius,
+                        }),
+                    ),
+            )
+            .child(hold || strip ? div().relative().child(label) : label)
     );
 }

@@ -64,6 +64,7 @@ import { createOrbitView } from './orbit-view.js';
 import { isPictureName } from './pictures.js';
 import { createDeliver } from './pitcher-send.js';
 import { createPresses, hasPushLanded } from './presses.js';
+import { readReducedMotion } from './reduced-motion.js';
 import {
     SESSIONS,
     SETTINGS,
@@ -266,6 +267,8 @@ export default class Deck extends View {
     steerFiles = createSteerFiles(localStorage, forgetPasted);
     /** the deck's seat in the Tab loop: its drawn steer boxes */
     tab = createTabMember('x-herdr-orbit', { layout, setShared, shared });
+    /** reduce motion is on in macOS: still until it is read */
+    isReduced = true;
     orbitView = createOrbitView({
         act: (cx, s, ask, act) => this.presses.act(cx, s, ask, act),
         addSteerFiles: (cx, key, paths) => this.addSteerFiles(cx, key, paths),
@@ -273,6 +276,7 @@ export default class Deck extends View {
         chipsOf: (t, key, isLocked) => this.chipsOf(t, key, isLocked),
         files: () => this.files,
         hoverSid: () => this.hover?.sid ?? null,
+        isReduced: () => this.isReduced,
         keyNotes: () => this.keyNotes,
         pin: () => this.pin,
         pressAll: (cx, s) => this.presses.pressAll(cx, s),
@@ -372,6 +376,10 @@ export default class Deck extends View {
         // first read would then take for its steer boxes (kept.test.ts); a timer's call is this copy's own
         cx.timer.after(0, (cx) => {
             this.typingInto.publish();
+            cx.spawn(async (cx) => {
+                this.isReduced = await readReducedMotion();
+                cx.notify();
+            });
             // his drafts and rounds the deck kept come over once ever: the deck's store keeps them for good, so a draft
             // sent and cleared here would come back at every load; only from the deck's own block's store, never from
             // a copy's stale one (the glide copy's, last written 30 Nov, holds old drafts)
@@ -433,13 +441,8 @@ export default class Deck extends View {
 
     /** the trout's leap, a frame each 20 ms until its last step @param {AsyncContext} cx */
     async leap(cx) {
-        const motion = await exec('defaults', [
-            'read',
-            'com.apple.universalaccess',
-            'reduceMotion',
-        ]).catch(() => null);
-        // macOS's reduced motion plays none; no key is off
-        if (motion?.code === 0 && motion.stdout.trim() === '1') return;
+        this.isReduced = await readReducedMotion();
+        if (this.isReduced) return;
         const at = Date.now();
         this.leapAt = at;
         const frame = (/** @type {Context} */ later) => {

@@ -26,6 +26,7 @@ import { PIDS_KEY, focusedOf, inReadOrder } from './orbit-order.js';
 import { phasesShown } from './phases-shown.js';
 import { phasesResize } from './phases-size.js';
 import { createPhasesView } from './phases-view.js';
+import { readReducedMotion } from './reduced-motion.js';
 import { SESSIONS, STATES, sessions, states } from './shelf.js';
 import {
     STEER_BACK,
@@ -83,7 +84,10 @@ export default class Phases extends View {
     contentPx = 0;
     /** the layout node phases sizes, the block's `props.block` */
     block = 'phases';
+    /** reduce motion is on in macOS: still until it is read */
+    isReduced = true;
     view = createPhasesView({
+        isReduced: () => this.isReduced,
         planSent: () => this.planSent,
         planTicked: () => this.planTicked,
         rows: () => this.rows,
@@ -128,6 +132,10 @@ export default class Phases extends View {
         // hazards); his plan drafts the deck kept come over once ever, before the first read makes a box: the deck's
         // store keeps them for good, so a draft sent and cleared here would come back at every load
         cx.timer.after(0, (cx) => {
+            cx.spawn(async (cx) => {
+                this.isReduced = await readReducedMotion();
+                cx.notify();
+            });
             cx.spawn(async (cx) => {
                 await carryDeckValues(
                     (key) => key.startsWith('steer:') && isPlanKey(key),

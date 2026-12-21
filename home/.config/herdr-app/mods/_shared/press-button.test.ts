@@ -3,6 +3,10 @@ import { expect, test, vi } from 'vitest';
 const { element } = await vi.hoisted(() => import('./element-recorder.ts'));
 vi.mock('gpui-base', () => ({ Button: { new: () => element() } }));
 vi.mock('gpui-kit', () => ({ div: element }));
+vi.mock('./midturn-strip.js', () => ({
+    midturnStrip: (_t: unknown, at: object) =>
+        (element() as { strip: (at: object) => unknown }).strip(at),
+}));
 const { pressButton } = await import('./press-button.js');
 
 const T = { solid: '#111111', working: '#0000ff' } as never;
@@ -60,4 +64,20 @@ test('with no hold it is pressed by a click', () => {
         [['cx']],
         false,
     ]);
+});
+
+// dima, 21 Dec 10:46: orbit's 💨 button pulses as the quill's does
+test('while its thread is in a turn it wears the strip, none under a hold’s fill', () => {
+    const strips = (more: object) =>
+        drawn({ size: 'ask', ...more })
+            .button.children.map((c) => c.value('strip'))
+            .filter(Boolean);
+    const midturn = { isStill: false };
+    const rest = { ...door(), fill: 0 };
+    expect([
+        strips({ hold: rest, midturn }),
+        strips({ midturn }).length,
+        strips({ hold: door(), midturn }),
+        strips({ hold: rest }),
+    ]).toEqual([[{ height: 28, isStill: false, radius: 8 }], 1, [], []]);
 });
