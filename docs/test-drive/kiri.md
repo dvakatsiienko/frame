@@ -1,7 +1,7 @@
 ---
 status: live
-until: 2027-01-16
-kill-read: 2026-12-12 — read 14 Dec: no failure logged against colima and no real-use round since day 0, so the rule did not fire; kept to its until; next read 2027-01-09
+until: 2027-01-17
+kill-read: 2026-12-12 — read 14 Dec: no failure logged against colima and no real-use round since day 0, so the rule did not fire; kept to its until; next read 2027-01-10
 dies-when: the verdict line below is written
 ---
 
