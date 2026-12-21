@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-21T13:02:27Z'
+updated_date: '2026-12-21T13:08:35Z'
 field_updated_at:
-  content: '2026-12-21T13:02:27.604Z'
+  content: '2026-12-21T13:08:35.153Z'
 labels:
   - s
   - clio-main
@@ -58,4 +58,22 @@ PK-349:W3121 (2026-12-21 14:02, dima): Crow reached 51 % of its context without 
 PK-349:W3122 (2026-12-21 14:11, dima): Make the Turborepo extension update by itself. If that is not possible, delete it fully: it will get old again, and I do not use it much anyway.
 
 PK-349:W3123 (2026-12-21 15:02, dima): Who cleans the shelf, you or codie, when we get to the home folder part? And does codie resume now? ❓
+
+PK-349:W3124 (2026-12-21 15:07, dima, on moving the limit test to a later window): Not a good idea: push the 5-hour window instead, I think we make it.
+PK-349:W3125 (2026-12-21 15:07, dima): The 16:00 reset ends the second 5-hour window we fill today, by my plan. I started the fleet early on purpose: running everything in one batch works better, so I planned codie's day and yours beforehand.
+PK-349:W3126 (2026-12-21 15:07, dima): While codie with tilde runs the lane and you solve your part, the flow is efficient, and I plan my own time this way too.
+PK-349:W3127 (2026-12-21 15:07, dima): I used to spread the weekly usage, about 15 % a day over the whole week. That took my time, thinking and effort every day, because running the fleet costs me too.
+PK-349:W3128 (2026-12-21 15:07, dima): I changed my mind: I now batch and spend the week's usage in saturated sessions like today, then rest about 3 days in the remainder of the week. Today's second window brings us to about 28–30 % of the week; the third one opens at 16:00 and ends at 21:00.
+PK-349:W3129 (2026-12-21 15:07, dima): For you and tilde after 16:00: burn the third window fully and don't stop at all for the 5-hour pace; I have no plans after it, the plan is to go full.
+PK-349:W3130 (2026-12-21 15:07, dima): After 16:00 I'm mostly AFK, cooking. Before I go I'll ask you to check codie's flow for any part that needs my attention up front, and the same for yourself: everyone fully autonomous for the next hour, 2 or 3.
+PK-349:W3131 (2026-12-21 15:07, dima): Today I plan to spend about 45 % of the week if we can; everything after 16:00 is planned by this.
+PK-349:W3132 (2026-12-21 15:07, dima): Today's halt is dynamic, by how far codie gets and my own take; I'll tell you later. Its point is about 90 % of the window after 16:00, maybe earlier.
+PK-349:W3133 (2026-12-21 15:07, dima): I don't run the fleet every day anymore, some days are rest days, which affects the test drives and the date-gated stuff; sometimes I ask you to advance everything dated by the days the fleet was inactive.
+PK-349:W3134 (2026-12-21 15:07, dima): Yesterday had no activity: push all date-awaiting stuff, the test drives and the date-gated stuff, by +1 day.
+PK-349:W3135 (2026-12-21 15:07, dima): I'll ask for this push often, so it should be automated somehow: how hard is it for you to update all your dates, where do you store them, and do you want a tool that pushes them all in one go by a number of days when I ask? ❓
+PK-349:W3136 (2026-12-21 15:07, dima): Can you determine the days of inactivity even without me, so you could push the date-gated stuff yourself? I forget how many there were: yesterday, a mini boot with planning the day before, and Friday before that. ❓
+PK-349:W3137 (2026-12-21 15:07, dima): The habit would be a proposal: you identify the inactive days and propose the push of the test drives and date-gated stuff. ❓
+PK-349:W3138 (2026-12-21 15:10, dima): Do you want a second wind? Does the auto second wind notice reach you correctly at 45 %? ❓
+
+15:14 W3134 done: 21 dates in 5 files, one spec and 11 tickets, by .scratch/dates-push/push.py; idle days read from the prompt log: 12, 18 and 20 Dec
 <!-- SECTION:NOTES:END -->
