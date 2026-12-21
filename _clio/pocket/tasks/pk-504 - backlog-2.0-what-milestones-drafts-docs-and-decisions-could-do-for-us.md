@@ -4,9 +4,9 @@ title: 'backlog 2.0: what milestones, drafts, docs and decisions could do for us
 status: open
 assignee: []
 created_date: '2026-12-19T16:19:51Z'
-updated_date: '2026-12-21T05:10:10Z'
+updated_date: '2026-12-21T06:08:24Z'
 field_updated_at:
-  content: '2026-12-21T05:10:10.380Z'
+  content: '2026-12-21T06:08:24.367Z'
 labels:
   - xs
 dependencies: []
@@ -24,4 +24,11 @@ workflow_history:
 PK-504:W1 (2026-12-19 18:20, dima): The new Backlog has actually quite interesting features, like milestones, drafts, notes and decisions. I didn't explore what they do, but maybe we could utilize them in the future.
 
 kept: 2026-12-21 — his idea for later, no date; he tried a draft, a doc and a decision himself on 20 Dec (PK-505)
+
+PK-504:W2 (2026-12-21 08:08, dima): For later, after we solve Bun. My probes in your pocket: I was exploring the Backlog 2.0 update. It became more flexible: apart from simple ticket tasks in md form it has other doc types, like docs, drafts, decisions and even milestones. When you're ready, take a look yourself at which parts of it you could use.
+PK-504:W3 (2026-12-21 08:08, dima): Decisions, maybe: it would be nice to have some history of them, but what kind of decisions could we log here then? ❓
+PK-504:W4 (2026-12-21 08:08, dima): Docs: we have a lot of docs, so I don't know what we could have here. Maybe researches, or what else? ❓ It would be a nice idea to have docs closer to me: I rarely open Cursor nowadays, and even when I do, our docs are so scattered around that I never read them.
+PK-504:W5 (2026-12-21 08:08, dima): Drafts: I assume it's a tab for drafts of tickets, right? ❓ I suppose it's nearly useless, because I almost never write tickets for you in the pocket, you write them yourself, unless it can be useful for you somehow.
+PK-504:W6 (2026-12-21 08:08, dima): Milestones: it's interesting that they're in the pocket now, but we already have milestones in Linear and in your memories. Tell me yourself if we could use them. It may not be the worst idea, because the pocket is by my hand: I have it open in the first terminal tab, so it could be a visible way for me to track milestones as well.
+PK-504:W7 (2026-12-21 08:08, dima): I'm not a fan of lots of places with duplicated info, but we already have duplicates in your resident memories and in Linear. What more optimal picture could you propose then? ❓
 <!-- SECTION:NOTES:END -->
