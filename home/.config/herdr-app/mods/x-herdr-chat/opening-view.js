@@ -5,6 +5,7 @@ import { h_flex, v_flex } from 'gpui-base';
 import { div, image, svg } from 'gpui-kit';
 import { agents, exec, hc, home, run as runCommand, spaces } from 'herdr';
 
+import { emoji } from './emoji-names.js';
 import { ICONS } from './icons.js';
 import { keyCaps } from './parts.js';
 import { isDark, tint } from './tint.js';
@@ -50,6 +51,12 @@ export function pictureSize(area) {
         width: Math.round(PICTURE.width * scale),
     };
 }
+
+/** the start button's words; clio's badge is the store's, her tab's name never is @param {boolean} isStarting */
+export const startWords = (isStarting) =>
+    isStarting
+        ? `starting ${emoji('badge-clio')} clio…`
+        : `start ${emoji('badge-clio')} clio`;
 
 /**
  * the live main clio's thread, or null: its tab is named «🦉 clio» or «clio», never a wing's
@@ -261,7 +268,7 @@ export function createOpening() {
                     : 'start clio in her own tab',
             )
             .on_click((_e, cx) => startClio(cx))
-            .child(isStarting ? 'starting 🦉 clio…' : 'start 🦉 clio')
+            .child(startWords(isStarting))
             .child(keyCaps(t, ['⏎'], { isOnInk: true }));
     }
 

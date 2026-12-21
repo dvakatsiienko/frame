@@ -1,6 +1,8 @@
 // antenna's knobs (FRM-618 slice A), in the popup's order: kept in the one settings file beside every other row, so a
 // write here keeps the rows it does not name, and a value that does not fit its knob is never written
 
+import { emoji } from './emoji-names.js';
+
 /**
  * @typedef {{ key: string, label: string, default: boolean | string, choices?: { value: string, label: string }[] }} Knob
  */
@@ -26,7 +28,13 @@ export const ANTENNA_KNOBS = [
         label: 'rows',
     },
     { default: true, key: 'antenna.details.wait', label: 'wait line' },
-    { default: true, key: 'antenna.details.hot', label: 'keep hot 🔥' },
+    {
+        default: true,
+        key: 'antenna.details.hot',
+        get label() {
+            return `keep hot ${emoji('keep-hot')}`;
+        },
+    },
 ];
 
 /** @param {Knob} knob @param {unknown} value */

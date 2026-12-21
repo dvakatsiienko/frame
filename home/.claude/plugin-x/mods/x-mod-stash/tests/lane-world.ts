@@ -1,7 +1,7 @@
 import type { On } from 'claude-code';
 import { type Engine, mock } from 'claude-code/testing';
 
-import { EMOJI_STORE, isEmojiStore } from './emoji-store.ts';
+import { storeRead } from './emoji-store.ts';
 import { heldReader } from './held-reader.ts';
 import { movedFile } from './moved-file.ts';
 import {
@@ -168,10 +168,9 @@ export function world(
     on('fs.read', (_$, e) => {
         if (e.path === FILE && shelfReads.good-- <= 0)
             return { deny: 'resource busy' };
-        if (isEmojiStore(e.path)) return { value: EMOJI_STORE };
         return e.path in files
             ? { value: files[e.path] ?? '' }
-            : { deny: 'no such file' };
+            : storeRead(e.path);
     });
     on('fs.exists', (_$, e) => ({ value: e.path in files }));
     on('fs.write', (_$, e) => {

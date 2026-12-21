@@ -964,11 +964,25 @@ describe('the woken-turn line, before the reply (FRM-721)', () => {
         ).toBe('');
     });
 
-    it.each(['🍕', '💨'])('stays silent on his %s words joined through the plugin', (mark) => {
+    // any emoji may head it after a swap in the emoji store, «?» when the store did not read (FRM-759)
+    it.each(['🍕', '💨', '🍇', '🐦‍🔥', '🇺🇦', '1️⃣', '?'])('stays silent on his %s words joined through the plugin', (mark) => {
         expect(
             promptOf(`The x-mod-stash plugin sent a message:\n${mark} dima wrote this in herdr while you worked`),
         ).toBe('');
     });
+
+    it('stays silent on several of his words joined at once', () => {
+        expect(
+            promptOf('The x-mod-stash plugin sent a message:\n🍕 dima wrote these 2, in order, in herdr while you worked'),
+        ).toBe('');
+    });
+
+    it.each(['📌 dima wrote «go» on the pr', '? dima wrote it, not me', 'so dima wrote this in herdr while you worked'])(
+        'a member quoting him keeps the turn woken: %s',
+        (line) => {
+            expect(promptOf(`Another Claude session sent a message:\n${line}`)).toContain('woken turn: nothing for him');
+        },
+    );
 
     it('stays silent on a prompt dima typed', () => {
         expect(promptOf('empty your message box first')).toBe('');

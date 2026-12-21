@@ -1,5 +1,7 @@
 import { afterAll, beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { fixture } from '../_shared/emoji-fixture.ts';
+import { holdEmoji } from '../_shared/emoji-names.js';
 import { addressOf } from '../_shared/orbit-order.js';
 import { pressAct, pressState, pushedWords } from '../_shared/press.js';
 import { createTypingInto, isTypedInto } from '../_shared/typing-into.js';
@@ -30,6 +32,7 @@ function world() {
         log: [] as string[],
         /** what else happens while the ticks folder is made */
         makingDir: async () => {},
+        needingEmoji: async () => {},
         pids: { t7: 7 } as Record<string, number>,
         refusal: null as string | null,
         /** its thread's activity */
@@ -71,6 +74,7 @@ function world() {
         isTypedInto: (address) =>
             isTypedInto('chat', (k) => store.get(k), address),
         makeDir: () => at.makingDir(),
+        needEmoji: () => at.needingEmoji(),
         pressed: () => {},
         steerSent: () => at.steer,
         store: {
@@ -160,6 +164,14 @@ describe('a push', () => {
             ]);
         },
     );
+
+    test('waits for the emoji store before its line is built', async () => {
+        w.at.needingEmoji = async () =>
+            holdEmoji({ ...fixture, 'pitcher-push': '🍇' });
+        await w.press(PUSH);
+        holdEmoji(fixture);
+        expect(w.at.log).toContain('send t7 🍇 o3 ticked');
+    });
 
     test('shows 💥 from the press through every read until a turn took it', async () => {
         await w.press(PUSH);

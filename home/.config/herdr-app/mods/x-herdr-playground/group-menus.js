@@ -15,6 +15,7 @@ import {
 import { div } from 'gpui-kit';
 import { closeOverlay, notify, openOverlay } from 'herdr';
 
+import { emoji } from './emoji-names.js';
 import { SIZE } from './look.js';
 import { stateWords } from './part-card.js';
 import { calendarState } from './typed-new.js';
@@ -216,7 +217,7 @@ export function createMenus(cx) {
                             div()
                                 .text_size(SIZE.secondary)
                                 .text_color(t.accent)
-                                .child('🔧 codie'),
+                                .child(`${emoji('badge-codie')} codie`),
                         )
                         .content(
                             surface(t)

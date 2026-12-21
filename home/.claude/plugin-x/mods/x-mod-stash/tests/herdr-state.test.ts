@@ -5,6 +5,7 @@ import { joinRows } from '../hooks/orbit.ts';
 import { MESSAGE_KINDS } from '../hooks/quiet.ts';
 import { activityOf } from '../hooks/session-record.ts';
 import { slipstreamNotes } from '../hooks/slipstream.ts';
+import { holdStore } from './emoji-store.ts';
 import { GOLDEN_JOINED_TURN } from './fixtures/golden-joined-turn.ts';
 import {
     A,
@@ -1399,6 +1400,7 @@ test('a hot grade read at the prompt and again at a tool step joins once', async
 });
 
 test('a hot grade joins its text whole, under the hot nudge', () => {
+    holdStore();
     expect(
         slipstreamNotes({
             rows: joinRows(

@@ -9,6 +9,7 @@ import { noteIdOf, noteRows } from './note-rows.js';
 import { JOINS_OFF, NEW_NOTE, NOTES } from './notes.js';
 import { FILE, ON, ROW, THREAD, passage, world } from './notes-world.ts';
 import { linkPaths } from './path-links.js';
+import '../_shared/emoji-fixture.ts';
 
 describe('a note joins through the thread’s join file', () => {
     test('ten on one message: a row per live note with its last text, the emptied one out, the taken one closed', async () => {

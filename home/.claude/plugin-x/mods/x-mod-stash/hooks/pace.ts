@@ -1,4 +1,7 @@
 // the 5h ladder's numbers and words, one place: pure, no `$`. acting on a line is clio's (`clio:shift` § the 5h ladder)
+
+import { emoji } from './emoji-names.ts';
+
 const MIN = 60_000;
 const HOUR = 60 * MIN;
 const FIVE_HOUR_MS = 5 * HOUR;
@@ -12,18 +15,29 @@ const SAME_WINDOW_MS = 10 * MIN;
 export const PACE_SETTINGS = {
     // a thread whose every turn for this long was a keep-hot ping cools (FRM-729:W14); a clio seat defaults to 24
     'hot-hours': {
-        label: '🔥 stop after, hours of pings only',
+        get label() {
+            return `${emoji('keep-hot')} stop after, hours of pings only`;
+        },
         max: 168,
         min: 1,
         of: 5,
     },
     'hot-late': {
-        label: '🔥 last ping, min before the reset',
+        get label() {
+            return `${emoji('keep-hot')} last ping, min before the reset`;
+        },
         max: 60,
         min: 0,
         of: 45,
     },
-    'hot-minutes': { label: '🔥 ping every, min', max: 59, min: 1, of: 50 },
+    'hot-minutes': {
+        get label() {
+            return `${emoji('keep-hot')} ping every, min`;
+        },
+        max: 59,
+        min: 1,
+        of: 50,
+    },
     'pace-burn': { label: '🔋 burn at, min left', max: 120, min: 0, of: 55 },
     'pace-over': { label: '🔋 park at, % over pace', max: 100, min: 1, of: 5 },
     'pace-park': { label: '🔋 park at, % used', max: 100, min: 1, of: 90 },
@@ -34,9 +48,18 @@ export const PACE_SETTINGS = {
         min: 0,
         of: 2,
     },
-    'wind-at': { label: '🐦‍🔥 wind at, % context', max: 90, min: 40, of: 65 },
+    'wind-at': {
+        get label() {
+            return `${emoji('second-wind')} wind at, % context`;
+        },
+        max: 90,
+        min: 40,
+        of: 65,
+    },
     'wind-notice': {
-        label: '🐦‍🔥 notice at, % context',
+        get label() {
+            return `${emoji('second-wind')} notice at, % context`;
+        },
         max: 90,
         min: 40,
         of: 55,
@@ -124,7 +147,10 @@ export function paceLine(
     const gap = over
         ? `${Math.abs(over)} % ${over > 0 ? 'over' : 'under'} pace`
         : 'on pace';
-    const park = ['park', 'park at a pit stop, 🔥 on for all'] as const;
+    const park = [
+        'park',
+        `park at a pit stop, ${emoji('keep-hot')} on for all`,
+    ] as const;
     const [word, ask] = {
         burn: [
             'burn',

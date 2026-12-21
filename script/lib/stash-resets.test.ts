@@ -200,13 +200,15 @@ function isConstRooted(n: Node, ref: (n: Node) => boolean): boolean {
     if (n.type === 'MemberExpression') return isConstRooted(n.object, ref);
     return n.type === 'Identifier' && ref(n);
 }
+// a getter holds nothing: it answers anew at each read (the emoji of a table, asked by name)
+const isGetter = (p: Node) => p.kind === 'get';
 // a literal all the way down: an object or a list of fixed values
 function isDeep(f: File, n: Node, ref: (n: Node) => boolean): boolean {
     if (n.type === 'ObjectExpression')
         return n.properties.every((p: Node) =>
             p.type === 'SpreadElement'
                 ? isDeep(f, p.argument, ref)
-                : isDeep(f, p.value, ref),
+                : isGetter(p) || isDeep(f, p.value, ref),
         );
     if (n.type === 'ArrayExpression')
         return n.elements.every(
@@ -224,7 +226,9 @@ const isDeepPlain = (f: File, n: Node | null, ref: (n: Node) => boolean) =>
 const isFlat = (f: File, n: Node, ref: (n: Node) => boolean) =>
     n.type === 'ObjectExpression' &&
     n.properties.every(
-        (p: Node) => p.type === 'Property' && isDeepPlain(f, p.value, ref),
+        (p: Node) =>
+            p.type === 'Property' &&
+            (isGetter(p) || isDeepPlain(f, p.value, ref)),
     );
 
 // the variables a reset gives back whole: a plain function of give-backs alone, each name once, each by the one statement

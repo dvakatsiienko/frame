@@ -3,6 +3,8 @@
     "shared": [
         "band-press.js",
         "deck-commands.js",
+        "emoji-names.js",
+        "emoji.js",
         "five-hour.js",
         "joined.js",
         "orbit-order.js",

@@ -71,10 +71,12 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - decision: inter is his font; geist left the setting, since its bold drew flat for him (dima, 10 Dec 10:37: «geist also nice but lacks bolds so it can go then?»)
   - decision: inter and work sans sit in `home/.config/herdr-app/fonts/` with their OFL licenses, ia quattro comes from its brew cask; its variable file is used, since the static bold calls itself regular and all text drew bold
   - decision: a font file added while herdr runs shows after the next layout switch, no restart (probe, 10 Dec)
-- ✅ one emoji store gives herdr's mods and the cc mod x-mod-stash the same 🔥, 🐦‍🔥 and member badges
-  - makes: `home/.claude/plugin-x/mods/emoji.json`, a name and its emoji: `keep-hot`, `second-wind`, and `badge-<member>` for each fleet member and ask starter
-  - given the store holds a name
-  - when a herdr mod draws that emoji (antenna's 🔥 square and its «🔥 stops after» row read `keep-hot`; the chat band's 🔥 and 🐦‍🔥 read `keep-hot` and `second-wind`), or x-mod-stash draws the band's and the board's 🔥, the wind button's idle 🐦‍🔥, a glide card's member badge, an ask's starter badge or a fleet member's bold badge in a reply
-  - then it shows what the store holds, after the mod's next start (FRM-753); the uses this chunk moved read it, the other emoji are still typed where they draw (their sweep is its own chunk)
+- ✅ one emoji store gives herdr's mods and the cc mods every emoji it names
+  - makes: `home/.claude/plugin-x/mods/emoji.json`, a name and its emoji: one a meaning (`keep-hot`, `usage-5h`, `afk`, `tick`, the five `pitcher-<state>`, …) and `badge-<member>` for each fleet member and ask starter
+  - given one name's emoji swapped there alone
+  - when a mod starts next: antenna and its settings, the chat's band, quill, notes, settings and opening screen, orbit, phases, the fleet stats, the playground, or x-mod-stash's own (its `FTR.md`)
+  - then every place that draws it shows the new one, and no other emoji moves: a glyph with two meanings has two names, so AFK's 💨 is not the pitcher's «midturn» (FRM-759)
+  - and a store emoji typed by hand in either mod tree is a red test naming the file, the line and the store's names for it (`script/lib/emoji-literals.test.ts`); a thread's registry name, his keep-hot reply set and the playground's sample row are typed on purpose, a row each in its allow-list; a name that joins the store joins the tests' copy (`x-mod-stash/tests/emoji-store.ts`) in the same commit, or the test is red
+  - and a fleet stats row names its emoji in `emoji`, or types one the store does not hold in `lead`; its hover line opens with it
   - and a name the store lacks draws «?» and logs once; in herdr a store that never read draws «?» too and logs once, in x-mod-stash it draws «?» and logs nothing, a name asked before the first read nothing yet
-  - decision: one json both mod families read, `_shared/emoji.js` for herdr's and `hooks/emoji.ts` for x-mod-stash's (FRM-753 F)
+  - decision: one json both mod families read, `_shared/emoji.js` for herdr's and `hooks/emoji.ts` for x-mod-stash's (FRM-753 F), each with an `emoji-names` beside it that answers a name with no herdr or cc in reach

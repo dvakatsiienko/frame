@@ -4,7 +4,7 @@ import type { EngineInterface } from 'claude-code';
 
 import type { OrbitAsk, StashLane } from '../types/stash.d.ts';
 import { type BoardKit, LINE_GAP } from './board-kit.tsx';
-import { badge } from './emoji.ts';
+import { badge, emoji } from './emoji-names.ts';
 import { field, writeSteer } from './fields.ts';
 import { steerKey } from './fields-rules.ts';
 import { LANE_ROLES, laneRows, laneSpan } from './lanes-rules.ts';
@@ -160,7 +160,7 @@ export async function glideCards($: EngineInterface, k: BoardKit) {
                                                     void handleLaneTake(lane.id)
                                                 }
                                                 variant='primary'>
-                                                {`${lane.isSteerTaken ? '✅' : '🛎️'} tick`}
+                                                {`${lane.isSteerTaken ? '✅' : emoji('tick')} tick`}
                                             </Button>
                                             {Input ? (
                                                 <Box flexGrow={1} minWidth={0}>

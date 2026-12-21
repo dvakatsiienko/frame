@@ -3,19 +3,17 @@
 // so a match never hangs on the thread's length
 
 import { isAnnotation } from './orbit.ts';
-import { HERDR_WORDS_HEAD } from './quiet.ts';
+import { EMOJI, HERDR_WORDS_TAIL } from './quiet.ts';
 
 export type HisMessage = { id: string; text: string };
 
 // his herdr words that joined a turn, read as herdr reads them back (x-herdr-chat joins.js `joinedTexts`): each quoted
 // line under the head is a message of his, `<uuid>#<n>` past the first; a grade's line is counted but never his words.
-// a line joined before FRM-758 opens with 💨
+// any emoji may open the head, so a line already written is found after a swap in the store, and so does the «?» of a
+// store that did not read
 const GRADE_LEAD = '🎚️ grade: ';
-const literal = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const headOf = (words: string) =>
-    literal(words).replace('\\{n\\}', '\\d+').replace('🍕', '(?:🍕|💨)');
 const JOINED_HEAD = new RegExp(
-    `^(?:${headOf(HERDR_WORDS_HEAD.one)}|${headOf(HERDR_WORDS_HEAD.many)})\\n`,
+    `^(?:${EMOJI}|\\?)+ dima wrote (?:this|these \\d+, in order,) ${HERDR_WORDS_TAIL}\\n`,
     'u',
 );
 

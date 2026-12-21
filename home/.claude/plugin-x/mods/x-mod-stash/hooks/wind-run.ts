@@ -4,7 +4,8 @@
 import type { Args, EngineInterface, Next } from 'claude-code';
 
 import type { StashWind } from '../types/stash.d.ts';
-import { emoji } from './emoji.ts';
+import { loadEmoji } from './emoji.ts';
+import { emoji } from './emoji-names.ts';
 import {
     WIND_DELAY_MS,
     armRelease,
@@ -73,11 +74,8 @@ const WIND_EMOJI = {
 } as const;
 
 /** the wind button's emoji for a state */
-export function windEmoji(
-    $: EngineInterface,
-    state: keyof typeof WIND_EMOJI | 'idle',
-) {
-    return state === 'idle' ? emoji($, 'second-wind') : WIND_EMOJI[state];
+export function windEmoji(state: keyof typeof WIND_EMOJI | 'idle') {
+    return state === 'idle' ? emoji('second-wind') : WIND_EMOJI[state];
 }
 const WIND_SAY = {
     asked: 'asked, waits for its next turn',
@@ -89,11 +87,11 @@ const WIND_SAY = {
 } as const;
 export const windSay = (w: StashWind) =>
     w.isGone ? 'stopped, its handoff left the store' : WIND_SAY[w.state];
-const WIND_NOTE = `🐦‍🔥 second wind: dima asked you to refresh your context at a good stop. ${WIND_WORDS} finish the step you are on, nothing interrupts it; a member mid-round (sixth sense's loop, a designer's take) stops after that round or take. then ${WIND_HOW}`;
+const WIND_NOTE = () =>
+    `${emoji('second-wind')} second wind: dima asked you to refresh your context at a good stop. ${WIND_WORDS} finish the step you are on, nothing interrupts it; a member mid-round (sixth sense's loop, a designer's take) stops after that round or take. then ${WIND_HOW}`;
 // clio's good stop is todo 16's nine steps (dima, 10-13)
-const WIND_NOTE_OWNER = `🐦‍🔥 second wind: dima asked you to checkpoint once the topic you are on is done — no rush, no deadline. ${WIND_WORDS} finish that topic whole first: every lane and agent it started lands, its findings fold, the distill, the print, the log and the commit; a topic is never split across a compact. take nothing new after it. then run clio:checkpoint, and put your «right after the pickup I'd do X» ask into orbit. then ${WIND_HOW}`;
-const windRefused = (what: string) =>
-    `🐦‍🔥 second wind refused: ${what} still runs after you said pending: none, so nothing compacted. stop it with TaskStop or name it in pending, then call ${ORBIT_TOOL} op second-wind again.`;
+export const WIND_NOTE_OWNER = () =>
+    `${emoji('second-wind')} second wind: dima asked you to checkpoint once the topic you are on is done — no rush, no deadline. ${WIND_WORDS} finish that topic whole first: every lane and agent it started lands, its findings fold, the distill, the print, the log and the commit; a topic is never split across a compact. take nothing new after it. then run clio:checkpoint, and put your «right after the pickup I'd do X» ask into orbit. then ${WIND_HOW}`;
 // FRM-505: past the 🎛️ `wind-notice` line a session hears its wind is coming, past `wind-at` the mod asks for it (W1,
 // W2, W1947, W1948); a fill NOTICE_REARM under the notice re-arms it, a fill under the wind line the ask, so dima's ↩️
 // holds until the fill drops; OVERRUN past the wind line the coordinator hears it (W1862)
@@ -109,19 +107,32 @@ type FillMark = {
     windAt?: number;
     overrun?: true;
 };
-const FILL_NOTICE = `🐦‍🔥 context at {fill} %: a second wind is coming. nothing planned and nothing pending: take it now. work in hand: wind at a good point of your own, nothing is urgent, {wind} % is the upper boundary, where the mod asks for it; plan your nearest steps so you finish the meaningful part you are in, commit it and solve its tails, never mid-build or mid-step. the wind: write your handoff with x:handoff (or \`x handoff write\` where that skill is missing), then ${ORBIT_TOOL} op second-wind.`;
-const FILL_PROPOSE =
-    "🐦‍🔥 second wind due at {fill} %: past the {wind} % boundary, and this thread's 🍃 second wind auto is off: propose the wind to dima in orbit at your next good stop, never take it yourself.";
-const WIND_NOTE_AUTO = `🐦‍🔥 second wind: the mod asks you for it, your context is past {wind} %: a must, never a rush. finish the step you are on and commit it, nothing interrupts it; never wind mid-build. then ${WIND_HOW}`;
-const WIND_NOTE_AUTO_OWNER = `🐦‍🔥 second wind: the mod asks you to checkpoint, your context is past {wind} %: a must, never a rush. finish the topic you are on whole first: every lane and agent it started lands, its findings fold, the distill, the print, the log and the commit; a topic is never split across a compact. take nothing new after it. then run clio:checkpoint, and put your «right after the pickup I'd do X» ask into orbit. then ${WIND_HOW}`;
+const FILL_NOTICE = () =>
+    `${emoji('second-wind')} context at {fill} %: a second wind is coming. nothing planned and nothing pending: take it now. work in hand: wind at a good point of your own, nothing is urgent, {wind} % is the upper boundary, where the mod asks for it; plan your nearest steps so you finish the meaningful part you are in, commit it and solve its tails, never mid-build or mid-step. the wind: write your handoff with x:handoff (or \`x handoff write\` where that skill is missing), then ${ORBIT_TOOL} op second-wind.`;
+const FILL_PROPOSE = () =>
+    `${emoji('second-wind')} second wind due at {fill} %: past the {wind} % boundary, and this thread's 🍃 second wind auto is off: propose the wind to dima in orbit at your next good stop, never take it yourself.`;
+const WIND_NOTE_AUTO = () =>
+    `${emoji('second-wind')} second wind: the mod asks you for it, your context is past {wind} %: a must, never a rush. finish the step you are on and commit it, nothing interrupts it; never wind mid-build. then ${WIND_HOW}`;
+const WIND_NOTE_AUTO_OWNER = () =>
+    `${emoji('second-wind')} second wind: the mod asks you to checkpoint, your context is past {wind} %: a must, never a rush. finish the topic you are on whole first: every lane and agent it started lands, its findings fold, the distill, the print, the log and the commit; a topic is never split across a compact. take nothing new after it. then run clio:checkpoint, and put your «right after the pickup I'd do X» ask into orbit. then ${WIND_HOW}`;
 // the five notes dima may rewrite, each a row of the second-wind store; an empty row is the default here (FRM-634).
 // `{fill}` and `{wind}` take the thread's fill and the wind line
-const WIND_DEFAULTS: Readonly<Record<WindRow, string>> = {
-    'stash.wind.text.at': WIND_NOTE_AUTO,
-    'stash.wind.text.at.coordinator': WIND_NOTE_AUTO_OWNER,
-    'stash.wind.text.notice': FILL_NOTICE,
-    'stash.wind.text.press': WIND_NOTE,
-    'stash.wind.text.propose': FILL_PROPOSE,
+export const WIND_DEFAULTS: Readonly<Record<WindRow, string>> = {
+    get 'stash.wind.text.at'() {
+        return WIND_NOTE_AUTO();
+    },
+    get 'stash.wind.text.at.coordinator'() {
+        return WIND_NOTE_AUTO_OWNER();
+    },
+    get 'stash.wind.text.notice'() {
+        return FILL_NOTICE();
+    },
+    get 'stash.wind.text.press'() {
+        return WIND_NOTE();
+    },
+    get 'stash.wind.text.propose'() {
+        return FILL_PROPOSE();
+    },
 };
 const windStorePath = (home: string) =>
     `${home}/.claude/shelf/${WIND_STORE_FILE}`;
@@ -157,17 +168,30 @@ async function windText(
         .replaceAll('{fill}', String(n.fill ?? '{fill}'))
         .replaceAll('{wind}', String(n.wind ?? '{wind}'));
 }
-const WIND_CANCELLED =
-    '🐦‍🔥 second wind cancelled: dima took the refresh back. carry on; no handoff needed for it.';
 const ingestBy = (slug: string) =>
     `run \`x handoff ingest ${slug} --for <your own role token> --json\`, read the printed CST whole (never silence it), run its META first-acts, then go on from its S`;
-// a session with no plugin x skills has no /x:handoff-ingest to queue (crow's pane, FRM-505)
-const windIngest = (slug: string) =>
-    `🐦‍🔥 second wind: this conversation was just compacted onto your handoff «${slug}». before anything else, ${ingestBy(slug)}.`;
-const windGone = (slug: string) =>
-    `🐦‍🔥 second wind stopped before its compact: your handoff «${slug}» left the store, so nothing was compacted and your context is whole. write the handoff again and call ${ORBIT_TOOL} op second-wind with its slug.`;
-const windStopped = (slug: string) =>
-    `🐦‍🔥 second wind stopped before its ingest, so your handoff «${slug}» is still in the store. ${ingestBy(slug)}.`;
+// every other line second wind sends, written here alone; `who` is the wound thread, as its coordinator reads it
+export const WIND_LINES = {
+    cancelled: () =>
+        `${emoji('second-wind')} second wind cancelled: dima took the refresh back. carry on; no handoff needed for it.`,
+    compactFailed: (who: string, why: string, slug: string) =>
+        `${emoji('second-wind')} second wind's compact failed for ${who}: ${why}; its handoff ${slug} was ingested on the full context`,
+    gone: (slug: string) =>
+        `${emoji('second-wind')} second wind stopped before its compact: your handoff «${slug}» left the store, so nothing was compacted and your context is whole. write the handoff again and call ${ORBIT_TOOL} op second-wind with its slug.`,
+    goneFor: (who: string, slug: string) =>
+        `${emoji('second-wind')} second wind stopped for ${who}: its handoff ${slug} left the store before the compact; nothing was compacted`,
+    // a session with no plugin x skills has no /x:handoff-ingest to queue (crow's pane, FRM-505)
+    ingest: (slug: string) =>
+        `${emoji('second-wind')} second wind: this conversation was just compacted onto your handoff «${slug}». before anything else, ${ingestBy(slug)}.`,
+    overrun: (who: string, fill: number) =>
+        `${emoji('second-wind')} second wind overrun: ${who} reads ${fill} %, past its ask; nudge it to wind at its next good stop`,
+    refused: (what: string) =>
+        `${emoji('second-wind')} second wind refused: ${what} still runs after you said pending: none, so nothing compacted. stop it with TaskStop or name it in pending, then call ${ORBIT_TOOL} op second-wind again.`,
+    stopped: (slug: string) =>
+        `${emoji('second-wind')} second wind stopped before its ingest, so your handoff «${slug}» is still in the store. ${ingestBy(slug)}.`,
+    stoppedFor: (who: string, why: string, slug: string) =>
+        `${emoji('second-wind')} second wind stopped for ${who}: ${why}; its handoff ${slug} is still in the store`,
+} as const;
 // a band press: the session's own key, and an off takes back the mod's pending ask, never one dima pressed
 export async function setAutoWind($: EngineInterface, isOn: boolean) {
     const sid = await currentId($);
@@ -271,7 +295,7 @@ async function overrunTold($: EngineInterface, sid: string, fill: number) {
     );
     if (!lead?.sessionId) return;
     await $.session.send({
-        text: `🐦‍🔥 second wind overrun: ${(await sessionName($)) ?? sid} reads ${fill} %, past its ask; nudge it to wind at its next good stop`,
+        text: WIND_LINES.overrun((await sessionName($)) ?? sid, fill),
         to: { sessionId: lead.sessionId },
     });
 }
@@ -308,7 +332,7 @@ async function windLine(
                 $,
                 ['stash.wind.text.press'],
                 n,
-                isOwner ? WIND_NOTE_OWNER : undefined,
+                isOwner ? WIND_NOTE_OWNER() : undefined,
             );
         return windText(
             $,
@@ -318,10 +342,13 @@ async function windLine(
             n,
         );
     }
-    if (was.state === 'refused') return windRefused(was.blocked ?? 'work');
+    if (was.state === 'refused')
+        return WIND_LINES.refused(was.blocked ?? 'work');
     if (was.state === 'stopped' && was.slug)
-        return was.isGone ? windGone(was.slug) : windStopped(was.slug);
-    return was.state === 'cancelled' ? WIND_CANCELLED : undefined;
+        return was.isGone
+            ? WIND_LINES.gone(was.slug)
+            : WIND_LINES.stopped(was.slug);
+    return was.state === 'cancelled' ? WIND_LINES.cancelled() : undefined;
 }
 // the op second-wind: the session names the handoff it wrote; the compact waits for this turn's end
 export async function windReady(
@@ -481,7 +508,7 @@ export async function peekHandoff(
 async function submitIngest($: EngineInterface, slug: string) {
     noteSelfSubmit('wind');
     const r = await $.prompt
-        .submit({ text: windIngest(slug) })
+        .submit({ text: WIND_LINES.ingest(slug) })
         .catch((err: unknown) => {
             dropSelfSubmit('wind');
             throw err;
@@ -541,7 +568,7 @@ async function compactFailedFor(
     await toldLead(
         $,
         sid,
-        `🐦‍🔥 second wind's compact failed for ${(await sessionName($)) ?? sid}: ${why}; its handoff ${slug} was ingested on the full context`,
+        WIND_LINES.compactFailed((await sessionName($)) ?? sid, why, slug),
     );
 }
 // a toast reaches no one in a pane nobody watches: the board shows the stop, the coordinator hears it, and the
@@ -556,7 +583,7 @@ async function windStoppedFor(
     await toldLead(
         $,
         sid,
-        `🐦‍🔥 second wind stopped for ${(await sessionName($)) ?? sid}: ${why}; its handoff ${slug} is still in the store`,
+        WIND_LINES.stoppedFor((await sessionName($)) ?? sid, why, slug),
     );
 }
 async function windGoneFor($: EngineInterface, sid: string, slug: string) {
@@ -564,7 +591,7 @@ async function windGoneFor($: EngineInterface, sid: string, slug: string) {
     await toldLead(
         $,
         sid,
-        `🐦‍🔥 second wind stopped for ${(await sessionName($)) ?? sid}: its handoff ${slug} left the store before the compact; nothing was compacted`,
+        WIND_LINES.goneFor((await sessionName($)) ?? sid, slug),
     );
 }
 async function toldLead($: EngineInterface, sid: string, line: string) {
@@ -605,25 +632,29 @@ export async function syncWindStore($: EngineInterface) {
         others.length && !(windPolls++ % WIND_PRUNE_POLLS)
             ? await deadPids($, others).catch(() => undefined)
             : undefined;
-    const text = `${JSON.stringify(
-        windFileWith(file, {
-            applied: {
-                'second-wind': isOn('stash.second-wind'),
-                'second-wind-auto': isOn('stash.second-wind-auto'),
-                'wind-at': await readNumber($, 'wind-at'),
-                'wind-notice': await readNumber($, 'wind-notice'),
-            },
-            defaults: WIND_DEFAULTS,
-            edits,
-            gone,
-            self:
-                sid && identity.proc
-                    ? { auto: await isAutoWind($), pid: identity.proc.pid, sid }
-                    : undefined,
-        }),
-        null,
-        2,
-    )}\n`;
+    const change = {
+        applied: {
+            'second-wind': isOn('stash.second-wind'),
+            'second-wind-auto': isOn('stash.second-wind-auto'),
+            'wind-at': await readNumber($, 'wind-at'),
+            'wind-notice': await readNumber($, 'wind-notice'),
+        },
+        defaults: WIND_DEFAULTS,
+        edits,
+        gone,
+        keepsDefaults: false,
+        self:
+            sid && identity.proc
+                ? { auto: await isAutoWind($), pid: identity.proc.pid, sid }
+                : undefined,
+    };
+    const textNow = () =>
+        `${JSON.stringify(windFileWith(file, change), null, 2)}\n`;
+    // the defaults hold an emoji: read again before a write, or two sessions either side of a swap in the emoji store
+    // would write over each other at every poll; a store that does not read says nothing, so the file's own stand
+    if (textNow() !== raw)
+        change.keepsDefaults = !(await loadEmoji($).catch(() => false));
+    const text = textNow();
     if (text !== raw) await writeWhole($, identity.proc?.pid ?? 0, path, text);
     if (!Object.keys(edits).length) return;
     // an edit leaves the key only once a pass reads it back from the file: a session that wrote an older file over it

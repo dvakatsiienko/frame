@@ -7,6 +7,7 @@ import type {
     StashPlan,
     StashTick,
 } from '../types/stash.d.ts';
+import { emoji } from './emoji-names.ts';
 import { NO_FIELDS, RETIRED_TEXT, askFields } from './orbit-ask-fields.ts';
 import { hiddenAtTake, isFixing, pastOpening } from './orbit-ask-kind.ts';
 import { type OriginRead, askOrigin } from './orbit-ask-origin.ts';
@@ -470,7 +471,7 @@ export function turnEnded(o: StashOrbit, isLanded = true): StashOrbit {
 }
 
 const markWord = (mark: OrbitAsk['mark']) =>
-    mark === 'accepted' ? '🛎️ accepted' : '↩️ rejected';
+    mark === 'accepted' ? `${emoji('tick')} accepted` : '↩️ rejected';
 
 // a line for each marked ask: the mark, the ask, its pick, both steers; its head is the kinds table's. crow finds his
 // ticks by that head's fixed prefix «orbit: dima marked N asks.», so only the sentence after it is his to reword (herdr's
@@ -754,7 +755,7 @@ export function planText(p: StashPlan) {
         `🌔 phases: dima ${
             [
                 p.isMoved ? 'reordered your phases' : '',
-                p.mark ? '🛎️ ticked their order' : '',
+                p.mark ? `${emoji('tick')} ticked their order` : '',
             ]
                 .filter(Boolean)
                 .join(' and ') || 'left a steer on your phases'

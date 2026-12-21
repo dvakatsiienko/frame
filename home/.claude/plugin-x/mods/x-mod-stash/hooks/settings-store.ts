@@ -1,5 +1,6 @@
 import type { EngineInterface } from 'claude-code';
 
+import { emoji } from './emoji-names.ts';
 import { PLAN_MAX } from './orbit.ts';
 import { PACE_SETTINGS, windPairRefusal } from './pace.ts';
 import { isBgSelf } from './session-identity.ts';
@@ -96,19 +97,43 @@ export const PARTS = [
         label: '⏳ time to the 5h reset',
     },
     { group: 'stash · band', key: 'stash.wait', label: '🔭 wait line' },
-    { group: 'stash · band', key: 'stash.hot', label: '🔥 keep-hot' },
+    {
+        group: 'stash · band',
+        key: 'stash.hot',
+        get label() {
+            return `${emoji('keep-hot')} keep-hot`;
+        },
+    },
     { group: 'stash · band', key: 'stash.waker', label: '⏰ waker' },
     {
         group: 'stash · band',
         key: 'stash.pace-watch',
         label: '🔋 pace watch: all sessions',
     },
-    { group: 'stash · band', key: 'stash.afk', label: '💨 afk' },
+    {
+        group: 'stash · band',
+        key: 'stash.afk',
+        get label() {
+            return `${emoji('afk')} afk`;
+        },
+    },
     { group: 'stash · band', key: 'stash.board', label: '🚦 board button' },
-    { group: 'stash · band', key: 'stash.5h', label: '🔥 5h bar (desktop)' },
+    {
+        group: 'stash · band',
+        key: 'stash.5h',
+        get label() {
+            return `${emoji('usage-5h')} 5h bar (desktop)`;
+        },
+    },
     { group: 'stash · band', key: 'stash.ctx', label: '🧠 ctx bar (desktop)' },
     { group: 'stash · board', key: 'stash.orbit', label: '🪐 orbit asks' },
-    { group: 'stash · board', key: 'stash.joins', label: '🍕 herdr joins' },
+    {
+        group: 'stash · board',
+        key: 'stash.joins',
+        get label() {
+            return `${emoji('pitcher-pitch')} herdr joins`;
+        },
+    },
     {
         group: 'stash · board',
         key: 'stash.reactions',
@@ -144,7 +169,9 @@ export const PARTS = [
     {
         group: 'stash · board',
         key: 'stash.second-wind',
-        label: '🐦‍🔥 second wind',
+        get label() {
+            return `${emoji('second-wind')} second wind`;
+        },
     },
     {
         group: 'stash · band',

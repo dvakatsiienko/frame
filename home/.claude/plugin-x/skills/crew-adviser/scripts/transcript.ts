@@ -231,12 +231,12 @@ function dimaTextOf(entry: TranscriptEntry) {
     return withoutHarness(textOf(entry.message?.content));
 }
 
-// his orbit ticks, and the lines he typed in herdr mid-turn, which the stash slipstreams as hook context (a 🍕 line,
-// 💨 before FRM-758)
+// his orbit ticks, and the lines he typed in herdr mid-turn, which the stash slipstreams as hook context: any emoji heads
+// one, «?» when the emoji store did not read, so a swap there keeps his words his (FRM-759)
 function isDimaContext(line: string) {
     return (
         line.startsWith('orbit: dima marked') ||
-        /^(?:🍕|💨) dima wrote (?:this|these \d+, in order,) in herdr/u.test(
+        /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|\p{Emoji_Modifier}|[\u{E0020}-\u{E007F}]|\u200D|\uFE0F|[0-9#*]\uFE0F?\u20E3|\?)+ dima wrote (?:this|these \d+, in order,) in herdr/u.test(
             line,
         )
     );

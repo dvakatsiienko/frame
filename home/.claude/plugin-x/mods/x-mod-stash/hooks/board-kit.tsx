@@ -5,7 +5,7 @@ import type { EngineInterface, RenderInput } from 'claude-code';
 
 import type { OrbitAsk } from '../types/stash.d.ts';
 import { foldedOf, readFolds, toggleFold } from './board-state.ts';
-import { badge } from './emoji.ts';
+import { badge, emoji } from './emoji-names.ts';
 import {
     askBox,
     flushFields,
@@ -111,7 +111,7 @@ export async function boardKit($: EngineInterface, e: RenderInput<'Pane'>) {
             // take is always the filled button (dima, 17:08); a held mark swaps its emoji for ✅, so the size never
             // changes (dima's o7, 17:16) — one mark per ask, so only one of the two ever shows ✅
             {...(mark === 'accepted' ? { variant: 'primary' as const } : {})}>
-            {`${a.mark === mark ? (a.isLocked ? '🔓' : '✅') : mark === 'accepted' ? '🛎️' : '🔁'} ${mark === 'accepted' ? 'tick' : 'replay'}`}
+            {`${a.mark === mark ? (a.isLocked ? '🔓' : '✅') : mark === 'accepted' ? emoji('tick') : '🔁'} ${mark === 'accepted' ? 'tick' : 'replay'}`}
         </Button>
     );
     // the steer keeps every keystroke, no Enter needed

@@ -10,6 +10,7 @@ import {
     enterHoldStep,
     holdSend,
 } from './pitcher.js';
+import './emoji-fixture.ts';
 
 test('a message has five states, each its emoji and its word (FRM-758:W18, W22)', () => {
     expect(

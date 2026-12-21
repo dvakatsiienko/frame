@@ -18,6 +18,7 @@ import {
     watchFolder,
 } from 'herdr';
 
+import { loadEmoji } from './emoji.js';
 import { keep, kept } from './kept-store.js';
 import { createKeyPress } from './keypress.js';
 import { carryDeckValues } from './legacy.js';
@@ -104,6 +105,7 @@ export default class Phases extends View {
 
     /** @param {unknown} _props @param {Context} cx */
     init(_props, cx) {
+        cx.timer.after(0, (later) => loadEmoji().then(() => later.notify()));
         this.block = props()?.block ?? 'phases';
         cx.bind_keys([
             {

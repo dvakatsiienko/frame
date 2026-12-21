@@ -83,6 +83,8 @@ export function windFileWith(
         defaults: Record<WindRow, string>;
         edits: Record<string, unknown>;
         gone?: ReadonlySet<number>;
+        /** the file's defaults stand, this session's fill only a row with none */
+        keepsDefaults?: boolean;
         self?: { auto: boolean; pid: number; sid: string };
     },
 ) {
@@ -94,7 +96,10 @@ export function windFileWith(
         const edit = change.edits[row];
         rows[row] = {
             ...was,
-            default: change.defaults[row],
+            default:
+                change.keepsDefaults && typeof was.default === 'string'
+                    ? was.default
+                    : change.defaults[row],
             text:
                 typeof edit === 'string' && edit.length <= WIND_TEXT_CAP
                     ? edit

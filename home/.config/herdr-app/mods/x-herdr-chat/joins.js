@@ -178,10 +178,11 @@ export function dropJoin(file, id) {
         .join('\n');
 }
 
-// x-mod-stash hands joins into a turn as one model-only context line (slipstream.ts `slipstreamNotes`), headed 🍕; a
-// transcript from before FRM-758 heads it 💨
+// x-mod-stash hands joins into a turn as one model-only context line (slipstream.ts `slipstreamNotes`), headed by the
+// pitch emoji of its day: any emoji may open it, so a swap in the store hides no line already written, and so does the
+// «?» of a store that did not read; the set is quiet.ts's `EMOJI`
 const JOINED_HEAD =
-    /^(?:🍕|💨) dima wrote (?:this|these \d+, in order,) in herdr while you worked; it joins this turn as his own words:\n/;
+    /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|\p{Emoji_Modifier}|[\u{E0020}-\u{E007F}]|\u200D|\uFE0F|[0-9#*]\uFE0F?\u20E3|\?)+ dima wrote (?:this|these \d+, in order,) in herdr while you worked; it joins this turn as his own words:\n/u;
 
 // a waiting message the stash handed into the turn as his own prompt (FRM-764); any other plugin's prompt is not his
 const HIS_SENDER = 'x-mod-stash';

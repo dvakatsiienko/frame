@@ -27,7 +27,8 @@ import {
 import { busyCounts, busyHint, dotsOf } from './busy.js';
 import { rowDetails, rowFacts } from './details.js';
 import { createListDrag } from './drag-view.js';
-import { emoji, loadEmoji } from './emoji.js';
+import { loadEmoji } from './emoji.js';
+import { emoji } from './emoji-names.js';
 import { HOT_HOURS_ROW_HEIGHT, hotHoursRow } from './hot-hours.js';
 import { contextBar } from './meter.js';
 import {

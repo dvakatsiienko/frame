@@ -7,7 +7,7 @@ import type {
     StashTick,
 } from '../types/stash.d.ts';
 import { isMobile, readFolds, resumeBoard, setMobile } from './board-state.ts';
-import { badge } from './emoji.ts';
+import { badge, emoji } from './emoji-names.ts';
 import { mounted } from './fields-rules.ts';
 import {
     allAsksTicks,
@@ -198,7 +198,7 @@ export async function recordTicks(
         $.ui.log(`x-mod-stash: tick record not written: ${errorText(err)}`);
         if (!isTicked)
             $.ui.toast(
-                '🛎️ untick not recorded: the guard may still honour this tick for 2 h',
+                `${emoji('tick')} untick not recorded: the guard may still honour this tick for 2 h`,
             );
     }
 }

@@ -1,6 +1,7 @@
 import type { On } from 'claude-code';
 import { type Engine, mock } from 'claude-code/testing';
 
+import { storeRead } from './emoji-store.ts';
 import { pollSkip } from './poll-skip.ts';
 import { appendLog } from './quiet-helpers.ts';
 import { THREADS_FILE, recordOf, threadsFile } from './threads.ts';
@@ -72,9 +73,7 @@ export function world(
         value: e.name === 'X_STASH_POLL_MS' ? String(poll) : '/home',
     }));
     on('fs.read', (_$, e) =>
-        e.path in files
-            ? { value: files[e.path] ?? '' }
-            : { deny: 'no such file' },
+        e.path in files ? { value: files[e.path] ?? '' } : storeRead(e.path),
     );
     on('fs.write', (_$, e) => {
         files[e.path] = e.text;

@@ -1,7 +1,9 @@
 // the fleet's last hours as the band draws them, pure: the list file's rows read off `x fleet stats --json`, grouped and
 // worded; one row added to stats.json draws with no code edit (FRM-705, dima: «make it easy to change»)
 
-/** @typedef {{ field?: string, fields?: string[], lead?: string, label?: string, tip?: string, unit: 'count' | 'length' | 'duration', group?: string }} StatRow */
+import { emoji } from './emoji-names.js';
+
+/** @typedef {{ field?: string, fields?: string[], emoji?: string, lead?: string, label?: string, tip?: string, unit: 'count' | 'length' | 'duration', group?: string }} StatRow */
 /** @typedef {{ id: string, lead?: string, join?: string, tip?: string }} StatGroup */
 /** @typedef {{ hours: number, gapSeconds?: number, rows: StatRow[], groups?: StatGroup[] }} StatList `gapSeconds` the least time between two runs of x */
 /** @typedef {{ lead: string, value: string }} BandPiece one number as drawn: its emoji, then its words */
@@ -76,14 +78,12 @@ export function bandParts(list, data) {
         if (value === null) continue;
         const key = row.group ?? `row-${i}`;
         const words = [value, row.label].filter(Boolean).join(' ');
-        pieces.set(key, [
-            ...(pieces.get(key) ?? []),
-            { lead: row.lead ?? '', value: words },
-        ]);
+        const lead = row.emoji ? emoji(row.emoji) : (row.lead ?? '');
+        pieces.set(key, [...(pieces.get(key) ?? []), { lead, value: words }]);
         if (row.tip)
             tips.set(key, [
                 ...(tips.get(key) ?? []),
-                row.tip.replace('{v}', value),
+                [lead, row.tip.replace('{v}', value)].filter(Boolean).join(' '),
             ]);
     }
     const rank = (/** @type {string} */ key) =>

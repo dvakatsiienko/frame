@@ -8,6 +8,7 @@ import { appHome, exec, home, layout, theme, watchFolder, window } from 'herdr';
 
 import { PRESS_DIR, clockPressLine } from './band-press.js';
 import { isBlockShown } from './deck-commands.js';
+import { loadEmoji } from './emoji.js';
 import { fiveHourOf, fivePace, idleWords } from './five-hour.js';
 import { bandParts, skipWords, statsOf } from './fleet-stats.js';
 import {
@@ -135,6 +136,7 @@ export default class FleetStats extends View {
                     ]).catch(() => null),
                 ),
         });
+        cx.timer.after(0, (later) => loadEmoji().then(() => later.notify()));
         cx.timer.after(0, (cx) =>
             cx.spawn(async (cx) => {
                 live = cx;

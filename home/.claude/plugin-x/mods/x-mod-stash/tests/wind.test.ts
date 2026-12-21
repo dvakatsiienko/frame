@@ -1,3 +1,4 @@
+import { withStore, withStoreText } from './emoji-store.ts';
 import { overCap } from './fixtures/second-wind-over-cap.ts';
 import { unknownRow } from './fixtures/second-wind-unknown-row.ts';
 import { expect, test } from './shared-boot.ts';
@@ -376,6 +377,33 @@ test('a start that finds the store as it would write it writes no file again', a
     await start($);
     await start($);
     expect(w.moves.filter((p) => p === WIND_STORE)).toHaveLength(1);
+});
+
+test('a session older than a swap in the emoji store takes the new emoji, never writes its old one back (FRM-759)', async ($, on) => {
+    const w = world(on);
+    await start($);
+    const newer = (w.files[WIND_STORE] ?? '').replaceAll('🐦‍🔥', '🍇');
+    await withStore({ 'second-wind': '🍇' }, async () => {
+        w.files[WIND_STORE] = newer;
+        await w.clock.advance(POLL_MS);
+    });
+    expect(w.files[WIND_STORE]).toBe(newer);
+});
+
+test('while the emoji store does not read, the shared texts keep the emoji they hold and his edit still lands (FRM-759)', async ($, on) => {
+    const w = world(on);
+    await start($);
+    const newer = (w.files[WIND_STORE] ?? '').replaceAll('🐦‍🔥', '🍇');
+    await withStoreText('{ "second-wind": ', async () => {
+        w.files[WIND_STORE] = newer;
+        edit(w, 'stash.wind.text.press', 'my words');
+        await w.clock.advance(POLL_MS);
+    });
+    const { default: kept, text } = storeFile(w).rows['stash.wind.text.press'];
+    expect([kept.startsWith('🍇 second wind: dima'), text]).toEqual([
+        true,
+        'my words',
+    ]);
 });
 
 test('an edited text sits in the store beside its default after the next poll', async ($, on) => {

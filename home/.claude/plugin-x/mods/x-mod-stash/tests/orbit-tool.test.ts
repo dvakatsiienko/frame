@@ -9,6 +9,7 @@ import {
 } from '../hooks/orbit.ts';
 import { strandedLine } from '../hooks/orbit-ask-kind.ts';
 import type { OrbitAsk, StashOrbit } from '../types/stash.d.ts';
+import { holdStore } from './emoji-store.ts';
 import { heldReader } from './held-reader.ts';
 import {
     AREAS,
@@ -362,6 +363,7 @@ test('the old text call lands as before, its line naming title and body', () => 
 });
 
 test('a titled ask draws on one line where one line is read, and an emoji-led merge takes its own 🛎️', () => {
+    holdStore();
     const [a, merge, gated] = ran(
         addOf(
             { kind: 'look' },

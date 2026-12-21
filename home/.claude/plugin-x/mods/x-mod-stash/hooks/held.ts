@@ -4,6 +4,7 @@
 import type { EngineInterface } from 'claude-code';
 
 import type { QuietPing, StashWind } from '../types/stash.d.ts';
+import { emoji } from './emoji-names.ts';
 import { type ViewDoors, prepareTurn } from './keep-warm.ts';
 import {
     MOD_LINES,
@@ -199,15 +200,15 @@ const steerTellLine = (name: string, context: unknown) =>
             ? `at ${Math.round(context)} %`
             : `past ${STEER_HOLD_AT} %`,
     );
-const steerHoldNote = (from: string, context: number) =>
-    `🐦‍🔥 ${from}'s message is held for your second wind: your context reads ${Math.round(context)} %, past ${STEER_HOLD_AT} %. ${WIND_WORDS} finish the step you are on, then ${WIND_HOW} the held message joins your first turn after the pickup.`;
+export const steerHoldNote = (from: string, context: number) =>
+    `${emoji('second-wind')} ${from}'s message is held for your second wind: your context reads ${Math.round(context)} %, past ${STEER_HOLD_AT} %. ${WIND_WORDS} finish the step you are on, then ${WIND_HOW} the held message joins your first turn after the pickup.`;
 // each held message names its kind from the one list (FRM-583), after its sender
 const steerLine = (s: HeldMessage) => {
     const who = `${s.from} (${messageKind(s.text, s.tag)}): ${s.text}`;
     if (s.isQuiet) return `🤫 held by quiet comms, delivered now — ${who}`;
     return s.isCompact
         ? `🌀 held while this thread compacted, delivered now — ${who}`
-        : `🐦‍🔥 held for your second wind, delivered now — ${who}`;
+        : `${emoji('second-wind')} held for your second wind, delivered now — ${who}`;
 };
 const heldWaitingText = (since: number) =>
     `waiting: held messages for this thread's next turn, since ${new Date(since).toTimeString().slice(0, 5)}`;

@@ -21,6 +21,7 @@ import {
 
 import { macExec } from '../_shared/mac-exec.ts';
 import { type PressEvent, type PressRecord, next } from '../_shared/press.js';
+import '../_shared/emoji-fixture.ts';
 
 // FRM-620 slice 7: the card as it draws, on a stand-in for herdr's elements that keeps each call and child
 type Drawn = {

@@ -13,6 +13,7 @@ import {
 } from 'gpui-base';
 import { div } from 'gpui-kit';
 
+import { emoji } from './emoji-names.js';
 import { SIZE } from './look.js';
 import { stateWords } from './part-card.js';
 
@@ -80,7 +81,7 @@ export function createButtons() {
                 presses += 1;
                 cx.notify();
             })
-            .child('🛎️'),
+            .child(emoji('tick')),
         shaped(t, Button.new('off')).disabled(true).opacity(0.5).child('off'),
         stateWords(t, `pressed ${presses} times`),
     ];

@@ -5,6 +5,7 @@ import type { Args, EngineInterface, Next } from 'claude-code';
 
 import type { StashLane } from '../types/stash.d.ts';
 import { isMobile, setMobile } from './board-state.ts';
+import { emoji } from './emoji-names.ts';
 import { carried, flushFields, isTypedHere } from './fields.ts';
 import { takeHangNotes } from './hang-heal.ts';
 import {
@@ -175,7 +176,7 @@ export async function takeLaneSteers($: EngineInterface) {
         const steer = steers[l.id]?.steer?.trim();
         return steer
             ? `lane steer from dima on ${step}: «${steer}»`
-            : `lane tick from dima on ${step}: 🛎️ good to go`;
+            : `lane tick from dima on ${step}: ${emoji('tick')} good to go`;
     });
     return {
         lines,

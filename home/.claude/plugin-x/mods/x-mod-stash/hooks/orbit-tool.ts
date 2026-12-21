@@ -3,6 +3,7 @@
 
 import type { EngineInterface } from 'claude-code';
 
+import { emoji } from './emoji-names.ts';
 import { takeJoinLock } from './joins.ts';
 import { laneCall } from './lanes.ts';
 import {
@@ -93,7 +94,7 @@ const TICKET_ID_ALL = /(?<!\[)\b(?:FRM|BYT)-\d+\b(?!\])/g;
 // raise a card to ask me for anything it wants … no parks! it must ask». guard: `x-mod-guard/FTR.md`
 export const orbitAbout = (areas: AskArea[]) =>
     [
-        'orbit: your asks to dima on the fleet board; an ask goes here, never into a reply. 🛎️ tick = pick good to go, 🔁 replay = another round, plus his steer; marked asks reach you model-only; an unmarked ask means nothing yet. a --bg session has no board: its asks go to its coordinator.',
+        `orbit: your asks to dima on the fleet board; an ask goes here, never into a reply. ${emoji('tick')} tick = pick good to go, 🔁 replay = another round, plus his steer; marked asks reach you model-only; an unmarked ask means nothing yet. a --bg session has no board: its asks go to its coordinator.`,
         "when: an ask goes up as soon as it is known, at the turn's start before the work, mid-turn at once: his tick slipstreams into a running turn, and the turn goes on with what does not hang on it; a recommendation, calm, never a rush, but never saved for the turn's end.",
         "who: a pick only dima can make, or his hands, is your own ask here, a lane member's too, never a park; a plan question goes to your coordinator.",
         'a pick names its whole outcome, so a tick needs no follow-up: a rename carries the new name, a choice its option, never the verb alone. a reply names an ask by its subject in plain words; its oN id stays on the board, never in the reply. another round is a follow, never a second add.',

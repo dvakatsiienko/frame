@@ -5,6 +5,7 @@ import { renderBand } from './band.tsx';
 import { boardCommand, drawBoard } from './board.tsx';
 import { setMobile } from './board-state.ts';
 import { openBoot } from './boot.ts';
+import { needEmoji } from './emoji.ts';
 import { flushFields, leaveBoxes, returnToBoxes } from './fields.ts';
 import { WIND_DELAY_MS, armRelease } from './held.ts';
 import { joinsLocked, settleJoins } from './joins.ts';
@@ -114,6 +115,7 @@ export const register: Register = (on) => {
 
     // a prompt takes his marks, or gives them back when it drops: herdr shows them locked or open at once
     on('prompt.submit', async ($, e, next) => {
+        await needEmoji($);
         const r = await composePrompt($, e, next, viewDoors($));
         await keepShelfIfMoved($);
         return r;
@@ -129,7 +131,10 @@ export const register: Register = (on) => {
         fixDrawnReply($, e, next),
     );
 
-    on('classic.Stop', ($, e, next) => settleReply($, e, next, viewDoors($)));
+    on('classic.Stop', async ($, e, next) => {
+        await needEmoji($);
+        return settleReply($, e, next, viewDoors($));
+    });
 
     on('turn.start', async ($, e, next) => {
         if (!e.agentId) {
@@ -176,6 +181,7 @@ export const register: Register = (on) => {
     });
 
     on('turn.complete', async ($, e, next) => {
+        await needEmoji($);
         await markActive($).catch(() => undefined);
         const r = await next(e);
         // a subagent's turn ending is not the session going idle
@@ -207,6 +213,7 @@ export const register: Register = (on) => {
     });
 
     on('session.compact', async ($, e, next) => {
+        await needEmoji($);
         const r = await compactSession($, e, next, viewDoors($));
         await keepShelf($);
         return r;
@@ -234,9 +241,10 @@ export const register: Register = (on) => {
         return answer;
     });
 
-    on('session.receive', ($, e, next) =>
-        receiveMessage($, e, next, viewDoors($)),
-    );
+    on('session.receive', async ($, e, next) => {
+        await needEmoji($);
+        return receiveMessage($, e, next, viewDoors($));
+    });
 
     on('command.run', { command: 'quiet-delivery-test' }, ($, e) =>
         quietDeliveryTest($, e.args),
@@ -316,6 +324,7 @@ export const register: Register = (on) => {
     // orbit's write door, where the session adds, resolves and follows up its asks and sets its plan; and afk flipped
     // mid-turn: the next tool result carries the new state once
     on('tool.call', async ($, e, next) => {
+        await needEmoji($);
         if (!e.agentId) await noteTool($).catch(() => undefined);
         const r = await onToolCall($, e, next, viewDoors($));
         // an op, a mark heard or a plan mark taken moves what the state file carries

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import '../_shared/emoji-fixture.ts';
 
 type Handler = (...args: unknown[]) => unknown;
 const gpui = vi.hoisted(() => {

@@ -1,4 +1,5 @@
 {
+    "afk": "💨",
     "badge-clio": "🦉",
     "badge-cloud-chat": "☁️",
     "badge-codie": "🔧",
@@ -18,6 +19,18 @@
     "badge-starry": "⭐",
     "badge-wishkeeper": "🐬",
     "badge-wisphunter": "🐆",
+    "board-colour": "🎨",
+    "busy": "🐆",
+    "grade-hot": "🔥",
     "keep-hot": "🔥",
-    "second-wind": "🐦‍🔥"
+    "pitcher-catch": "😋",
+    "pitcher-midturn": "💨",
+    "pitcher-pitch": "🍕",
+    "pitcher-push": "💥",
+    "pitcher-ready": "🛎️",
+    "second-wind": "🐦‍🔥",
+    "tick": "🛎️",
+    "usage-5h": "🔥",
+    "wind-by-mod": "🐣",
+    "wind-by-thread": "🪶"
 }

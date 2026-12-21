@@ -4,7 +4,7 @@
 import { h_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
 
-import { emoji } from './emoji.js';
+import { emoji } from './emoji-names.js';
 import { stepper } from './parts.js';
 import { HOT_ASK } from './thread-facts.js';
 

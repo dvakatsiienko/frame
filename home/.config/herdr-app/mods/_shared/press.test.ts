@@ -9,6 +9,7 @@ import {
     pressState,
     untickDoor,
 } from './press.js';
+import './emoji-fixture.ts';
 
 // FRM-648 step 113: an ask's press is one record, moved only by named events; the board draws from it alone
 const read = (

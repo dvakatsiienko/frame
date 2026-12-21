@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import '../_shared/emoji-fixture.ts';
 
 const { at, make } = await vi.hoisted(() => import('./quill-mini-fakes.ts'));
 

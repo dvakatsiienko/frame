@@ -3,7 +3,7 @@
 // keeps one, and stash-resets.test.ts (script/lib) reds one that is missing here
 
 import { resetDialogWake } from './dialog-wake.ts';
-import { resetEmoji } from './emoji.ts';
+import { resetEmoji } from './emoji-names.ts';
 import { resetFields } from './fields.ts';
 import { resetHangHeal } from './hang-heal.ts';
 import { resetHeld } from './held.ts';

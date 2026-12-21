@@ -1,0 +1,130 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`every settings word, state and pushed line reads as it did before the emoji store (FRM-759 exit 4) 1`] = `
+{
+  "knobs": [
+    "group by space",
+    "show tabs",
+    "sync order with tabs",
+    "idle time",
+    "rows",
+    "wait line",
+    "keep hot 🔥",
+  ],
+  "pitch": [
+    [
+      "catch",
+      "😋",
+      "catch",
+    ],
+    [
+      "midturn",
+      "💨",
+      "midturn",
+    ],
+    [
+      "pitch",
+      "🍕",
+      "pitch",
+    ],
+    [
+      "push",
+      "💥",
+      "push",
+    ],
+    [
+      "ready",
+      "🛎️",
+      "ready",
+    ],
+  ],
+  "push": [
+    "💥 o1 ticked",
+    "💥 o1 replay",
+  ],
+  "settings": [
+    "⚙️ general",
+    "look",
+    "ui.font: font | herdr’s own menus keep the layout’s font",
+    "tabs.status: tab status | the program icon and state dot on each tab",
+    "tabs.look: tabs | the wide pills, or the new white cards being tried",
+    "tabs.emoji: tab emoji | a card’s emoji at the design’s size, or a step bigger",
+    "tabs.size: tab size | a card hugs its name, stands wider, or the cards share the whole strip",
+    "orbit.pin: look and test cards | where they sit in orbit",
+    "opening files",
+    "chatter.pictures.cleanshot: open pictures in | ",
+    "chatter.audio.app: open audio in | ",
+    "numbers",
+    "chatter.metalHud: metal hud | apple’s frame-rate meter over herdr",
+    "fleetStats.skip: leave out of parked | threads with these words in their name, comma-separated",
+    "⚓ dock",
+    "meters",
+    "chatter.meters: meters | the band over the quill: three rows, or one",
+    "chatter.meter.week.warn: 🫙 week number turns red at | 🧠 turns at the second wind’s lines, ⛽ past the pace",
+    "magic send",
+    "chatter.send.holdDelay: hold starts after | let go sooner and the message joins the turn",
+    "chatter.send.holdPush: hold to send | then the message goes at once",
+    "💬 chat",
+    "replies",
+    "chatter.showMore: show more | folds long replies of earlier turns",
+    "🫟 reactions",
+    "react.🚄.label: 🚄 yes | ",
+    "react.👍.label: 👍 yes | ",
+    "react.👎.label: 👎 another round | ",
+    "react.✅.label: ✅ yes | ",
+    "react.👀.label: 👀 mood | ",
+    "react.🤔.label: 🤔 mood | ",
+    "react.🎉.label: 🎉 mood | ",
+    "react.fullPicker: every emoji | off: only these seven",
+    "🧩 claude code mods",
+    "🐦‍🔥 second wind",
+    "stash.second-wind: second wind | threads refresh their own context",
+    "stash.second-wind-auto: auto second wind | a thread’s 🍃 opts it out",
+    "stash.wind.notice: heads-up at | ",
+    "stash.wind.must: second wind at | ",
+    "stash.wind.text.notice: at {at:stash.wind.notice} % context: the heads-up | {fill} = context now, {wind} = the {at:stash.wind.must} % line",
+    "stash.wind.text.at: at {at:stash.wind.must} % context: the must | ",
+    "stash.wind.text.at.coordinator: at {at:stash.wind.must} % context: the must, for Clio | ",
+    "stash.wind.text.propose: past {at:stash.wind.must} % with a thread’s 🍃 off | the thread proposes it to you; {fill} and {wind} as above",
+    "stash.wind.text.press: when you press 🐦‍🔥 | ",
+    "💨 afk",
+    "stash.afk.grace: AFK grace | your own press starts AFK after this long with no line typed; one restarts it",
+    "stash.afk.clock.on: turns on by itself | once nobody has touched the Mac for the minutes below",
+    "stash.afk.clock.minutes: turns on after | ",
+    "stash.afk.clock.off: turns off by itself | at your first key or mouse move; a line you send ends it either way",
+    "🔥 keep hot",
+    "stash.hot.hours: stop pinging after | hours of pings only; Clio stays 24 h, a thread’s own menu sets its own",
+    "🪐 orbit",
+    "stash.orbit.text.tick: when you tick or steer an ask | {n} = how many asks, {tool} = the orbit tool",
+    "stash.orbit.text.plan-stale: when a thread’s plan goes stale | {n} = turns since it was set",
+    "stash.orbit.text.lane-stale: when a lane goes stale | {id} and {title} = the lane, {n} = the turns, {tool} = the orbit tool",
+    "🪐 orbit cards",
+    "stash.orbit.look.emoji: look card emoji | ",
+    "orbit.look.color: {at:stash.orbit.look.emoji} look card colour | ",
+    "stash.orbit.look.how: {at:stash.orbit.look.emoji} how a look ask is written | ",
+    "stash.orbit.test.emoji: test card emoji | ",
+    "orbit.test.color: {at:stash.orbit.test.emoji} test card colour | ",
+    "stash.orbit.test.how: {at:stash.orbit.test.emoji} how a test ask is written | ",
+    "lanes",
+    "stash.park.after: lane idle alarm after | then its coordinator hears about it",
+    "⌨️ keys",
+  ],
+  "stats": [
+    [
+      "🐣1 🐦‍🔥1 🪶1 💫1",
+      "second winds
+🐣 1 auto
+🐦‍🔥 1 by hand
+🪶 1 taken by the thread
+💫 1 on a coordinator's proposal",
+    ],
+    [
+      "🍕1 📣1 🪐1",
+      "messages
+🍕 1 slipstreamed
+📣 1 pushed
+🪐 1 orbit asks",
+    ],
+  ],
+}
+`;

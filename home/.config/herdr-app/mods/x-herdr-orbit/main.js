@@ -39,6 +39,7 @@ import {
     takeCommands,
     tickAsker,
 } from './deck-commands.js';
+import { loadEmoji, needEmoji } from './emoji.js';
 import { keep, kept } from './kept-store.js';
 import { createCmdEnter, createKeyPress } from './keypress.js';
 import {
@@ -223,6 +224,7 @@ export default class Deck extends View {
                     made.stderr.trim() || `mkdir exited ${made.code}`,
                 );
         },
+        needEmoji,
         pressed: (key) => this.updated?.delete(key),
         steerSent: (key) => this.steerSent(key),
         store: localStorage,
@@ -299,6 +301,7 @@ export default class Deck extends View {
     });
     /** @param {unknown} _props @param {Context} cx */
     init(_props, cx) {
+        cx.timer.after(0, (later) => loadEmoji().then(() => later.notify()));
         cx.bind_keys([
             {
                 action: STEER_ENTER,

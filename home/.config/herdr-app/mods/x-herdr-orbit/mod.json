@@ -7,6 +7,8 @@
         "chat-asks.js",
         "deck-commands.js",
         "deck-types.js",
+        "emoji-names.js",
+        "emoji.js",
         "file-links.js",
         "focus-ring.js",
         "hint.js",

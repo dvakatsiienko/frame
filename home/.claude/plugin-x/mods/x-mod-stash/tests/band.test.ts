@@ -1,10 +1,22 @@
 import type { On } from 'claude-code';
 
+import {
+    NOW as BOARD_NOW,
+    HERE,
+    PEER,
+    board,
+    band as boardBand,
+    fleet,
+} from './board-world.ts';
+import { SWAPPED, storeRead, withStore } from './emoji-store.ts';
+import { SENT_TEXTS } from './fixtures/sent-texts.ts';
 import { completedAgent, failedCommand, killedAgent } from './notices.ts';
 import { type Engine, expect, mock, test } from './shared-boot.ts';
+import * as wind from './wind-world.ts';
 
 const SID = 'b1b1b1b1-band';
 const TOOL = 'mcp__x-mod-stash__orbit';
+const STORE = '/home/frame/home/.claude/plugin-x/mods/emoji.json';
 
 function world(on: On, hasStore = true) {
     const clock = mock.clock(on);
@@ -12,6 +24,7 @@ function world(on: On, hasStore = true) {
     if (hasStore) mock.store(on, { [`hot:${SID}`]: { off: true } });
     on('session.id', () => ({ value: SID }));
     on('env.get', () => ({ value: '/home' }));
+    on('fs.read', { path: STORE }, () => storeRead(STORE));
     on('session.start', (_$, e) => ({ cwd: e.cwd }));
     on('session.repo', () => ({ value: null }));
     on('classic.Stop', () => ({}));
@@ -783,7 +796,6 @@ test('an afk press whose first read fails writes nothing back', async ($, on) =>
 });
 
 // FRM-753:W17, W18: the band draws keep hot and second wind from the emoji store, the one json herdr reads too
-const STORE = '/home/frame/home/.claude/plugin-x/mods/emoji.json';
 
 function emojiWorld(on: On, store: Record<string, string> | null) {
     mock.clock(on);
@@ -846,4 +858,176 @@ test('a store that never reads draws «?», never a blank', async ($, on) => {
     emojiWorld(on, null);
     const ui = await emojiBand($);
     expect((await ui.find({ text: /^\?/ }))?.text).toBeDefined();
+});
+
+// FRM-759 exits 1, 4 and 5, the cc half: a swap in the store alone shows everywhere it is drawn, and moves nothing else
+const pane = ($: Engine) =>
+    $.ui.mount({
+        component: 'Pane',
+        plugin: 'x-mod-stash',
+        props: {
+            bodyColumns: 80,
+            isFocused: false,
+            placement: 'dock',
+            scroll: { bodyRows: 40, offset: 0 },
+            title: 'settings',
+            view: {},
+        },
+        requestId: 'stash-settings',
+        surface: 'terminal',
+    });
+const s = (name: string) => SWAPPED[name] ?? 'no such name';
+
+test('a swapped store shows on the band', async ($, on) => {
+    fleet(on);
+    await withStore(SWAPPED, async () => {
+        await $.session.start({
+            cwd: '/tmp',
+            isInteractive: true,
+            surface: 'desktop',
+        });
+        const ui = await boardBand($);
+        const button = async (key: string) =>
+            (await ui.find({ key, type: 'Button' }))?.text;
+        const meters = await ui.find({ key: 'meters', type: 'Box' });
+        expect([
+            await button('wind'),
+            await button('hot'),
+            await button('afk'),
+            meters?.text?.includes(`${s('usage-5h')} 5h`),
+        ]).toEqual([s('second-wind'), s('keep-hot'), s('afk'), true]);
+    });
+});
+
+test('a swapped store shows on the board: a working row, its buttons, a tick and a wind', async ($, on) => {
+    fleet(on, {
+        [`wind:${PEER}`]: { at: BOARD_NOW, state: 'writing' },
+    });
+    await withStore(SWAPPED, async () => {
+        await $.session.start({
+            cwd: '/tmp',
+            isInteractive: true,
+            surface: 'desktop',
+        });
+        await $.tool.call({
+            asks: [
+                { area: 'mods', pick: 'yes', text: 'ship it', why: 'a row' },
+            ],
+            lines: ['one step'],
+            op: 'add',
+            tool: 'mcp__x-mod-stash__orbit',
+        } as never);
+        const ui = await board($);
+        const texts = (await ui.findAll({})).map((n) => n.text ?? '');
+        const has = (text: string) => texts.some((t) => t.includes(text));
+        expect([
+            (await ui.find({ key: `wind:${HERE}`, type: 'Button' }))?.text,
+            has(s('busy')),
+            has(s('keep-hot')),
+            has(`${s('tick')} tick`),
+            has(`${s('second-wind')} second wind: `),
+        ]).toEqual([s('second-wind'), true, true, true, true]);
+    });
+});
+
+test('a swapped store shows on every settings row', async ($, on) => {
+    wind.world(on);
+    await withStore(SWAPPED, async () => {
+        await wind.start($);
+        const ui = await pane($);
+        const texts = (await ui.findAll({})).map((n) => n.text ?? '');
+        const wanted = [
+            `${s('keep-hot')} keep-hot`,
+            `${s('afk')} afk`,
+            `${s('usage-5h')} 5h bar (desktop)`,
+            `${s('pitcher-pitch')} herdr joins`,
+            `${s('second-wind')} second wind`,
+            `${s('board-colour')} board colour`,
+            `${s('usage-5h')} bars`,
+            `${s('usage-5h')} bars breathe while a turn runs`,
+            `${s('usage-5h')} bars breathe all the time`,
+            `${s('usage-5h')} breath speed`,
+            `${s('keep-hot')} stop after, hours of pings only`,
+            `${s('keep-hot')} last ping, min before the reset`,
+            `${s('keep-hot')} ping every, min`,
+            `${s('second-wind')} wind at, % context`,
+            `${s('second-wind')} notice at, % context`,
+        ];
+        expect(wanted.filter((w) => !texts.includes(w))).toEqual([]);
+        expect(texts.filter((t) => /^\?/.test(t))).toEqual([]);
+    });
+});
+
+test('with the store as it is, the knobs cards read as before', async ($, on) => {
+    wind.world(on);
+    await wind.start($);
+    const texts = (await (await pane($)).findAll({})).map((n) => n.text ?? '');
+    const wanted = [
+        '🎨 board colour',
+        '🔥 bars',
+        '🔥 bars breathe while a turn runs',
+        '🔥 bars breathe all the time',
+        '🔥 breath speed',
+    ];
+    expect(wanted.filter((w) => !texts.includes(w))).toEqual([]);
+});
+
+test('a swapped store shows in a second wind note', async ($, on) => {
+    const w = wind.world(on);
+    await withStore(SWAPPED, async () => {
+        w.store.set(`wind:${wind.SID}`, { at: wind.NOW, state: 'asked' });
+        await wind.start($);
+        await wind.say($);
+        expect(w.lines.filter((l) => l.includes('second wind: dima'))).toEqual([
+            expect.stringMatching(new RegExp(`^${s('second-wind')} second`)),
+        ]);
+    });
+});
+
+test('a second wind note asked for before the store was read goes out whole', async ($, on) => {
+    const w = wind.world(on);
+    w.store.set(`wind:${wind.SID}`, { at: wind.NOW, state: 'asked' });
+    await wind.say($);
+    expect(w.lines.filter((l) => l.includes('second wind: dima'))).toEqual([
+        SENT_TEXTS['wind stash.wind.text.press'],
+    ]);
+});
+
+test('a reply that ends before the store was read keeps its wait with the badge', async ($, on) => {
+    const w = wind.world(on);
+    on('classic.Stop', () => ({}));
+    await $.classic.Stop({
+        background_tasks: [
+            {
+                agent_type: 'helper',
+                description: 'a look',
+                id: 'b1',
+                status: 'running',
+                type: 'subagent',
+            },
+        ],
+        last_assistant_message: 'on it',
+        session_id: wind.SID,
+        stop_hook_active: false,
+    } as never);
+    expect(w.store.get(`reply:${wind.SID}`)).toMatchObject({
+        wait: 'waiting on 🐜 helper',
+    });
+});
+
+test('a swapped clio badge still reaches clio by her thread name', async ($, on) => {
+    const to: unknown[] = [];
+    on('session.send', (_$, e) => {
+        to.push(e.to);
+        return { isDelivered: true };
+    });
+    wind.world(on);
+    await withStore({ 'badge-clio': '🍇' }, async () => {
+        await wind.start($);
+        await $.command.run({
+            args: 'c7',
+            command: 'quiet-delivery-test',
+        } as never);
+    });
+    expect(to).toEqual(['🦉 clio']);
 });

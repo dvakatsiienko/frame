@@ -3,6 +3,7 @@
 // mod's file, so this chat holds every page its window shows; settings-store.js keeps their values, settings-window.js
 // draws them. a row joins only once its mod acts on it
 
+import { emoji } from './emoji-names.js';
 import {
     CARD_COLORS,
     CARD_DEFAULTS,
@@ -322,7 +323,9 @@ export const pages = [
     {
         groups: [
             {
-                heading: '🐦‍🔥 second wind',
+                get heading() {
+                    return `${emoji('second-wind')} second wind`;
+                },
                 rows: [
                     {
                         control: { kind: 'toggle' },
@@ -394,12 +397,16 @@ export const pages = [
                         control: { kind: 'text', needs: WIND_WORDS },
                         default: '',
                         key: 'stash.wind.text.press',
-                        title: 'when you press 🐦‍🔥',
+                        get title() {
+                            return `when you press ${emoji('second-wind')}`;
+                        },
                     },
                 ],
             },
             {
-                heading: '💨 afk',
+                get heading() {
+                    return `${emoji('afk')} afk`;
+                },
                 rows: [
                     {
                         control: {
@@ -442,7 +449,9 @@ export const pages = [
                 ],
             },
             {
-                heading: '🔥 keep hot',
+                get heading() {
+                    return `${emoji('keep-hot')} keep hot`;
+                },
                 rows: [
                     {
                         control: {

@@ -174,7 +174,7 @@ A session's 🍃 switch on the band: on, the session hears that its wind is comi
 _Avoid_: refresh, graceful refresh, checkpoint request, molt
 
 **Emoji store**:
-`home/.claude/plugin-x/mods/emoji.json`, the one json of named emoji (`keep-hot`, `second-wind`) that the band and the board read through `hooks/emoji.ts` and herdr's mods read too; a name it lacks draws «?» and logs once to the debug log.
+`home/.claude/plugin-x/mods/emoji.json`, the one json of named emoji, a name a meaning (`keep-hot`, `usage-5h`, `pitcher-pitch`), that every drawn or sent emoji of it is asked from: `hooks/emoji.ts` reads it, `hooks/emoji-names.ts` answers by name, herdr's mods read it too; a name it lacks draws «?» and logs once to the debug log.
 _Avoid_: emoji file, emoji config
 
 **Turn log**:

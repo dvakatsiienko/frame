@@ -1,5 +1,6 @@
 import type { On } from 'claude-code';
 
+import { storeRead } from './emoji-store.ts';
 import { type Engine, expect, mock, test } from './shared-boot.ts';
 
 // the 🎛️ settings view (FRM-391 slice 05): a show/hide switch per part, saved to the store every session reads
@@ -23,9 +24,7 @@ function world(on: On) {
     on('env.get', () => ({ value: '/home' }));
     const files: Record<string, string> = {};
     on('fs.read', (_$, e) =>
-        e.path in files
-            ? { value: files[e.path] ?? '' }
-            : { deny: 'no such file' },
+        e.path in files ? { value: files[e.path] ?? '' } : storeRead(e.path),
     );
     on('session.start', (_$, e) => ({ cwd: e.cwd }));
     on('session.repo', () => ({ value: null }));

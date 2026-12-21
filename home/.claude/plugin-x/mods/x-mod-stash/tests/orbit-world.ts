@@ -1,7 +1,7 @@
 import type { On } from 'claude-code';
 import { type Engine, mock } from 'claude-code/testing';
 
-import { EMOJI_STORE, isEmojiStore } from './emoji-store.ts';
+import { storeRead } from './emoji-store.ts';
 
 export const SID = 'o1o1o1o1-orbit';
 export const TOOL = 'mcp__x-mod-stash__orbit';
@@ -34,11 +34,7 @@ export const gates: { storeKeys?: Promise<void> } = {};
 // `files`: what `$.fs.read` finds, such as the glide shelf file
 export function world(on: On, files: Record<string, string> = {}) {
     on('fs.read', (_$, e) =>
-        e.path in files
-            ? { value: files[e.path] ?? '' }
-            : isEmojiStore(e.path)
-              ? { value: EMOJI_STORE }
-              : { deny: 'no such file' },
+        e.path in files ? { value: files[e.path] ?? '' } : storeRead(e.path),
     );
     const contexts: string[][] = [];
     const appended: string[] = [];

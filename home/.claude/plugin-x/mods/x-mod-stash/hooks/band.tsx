@@ -9,7 +9,7 @@ import type {
 } from 'claude-code';
 
 import { flippedOn, pressBandSwitch } from './band-presses.ts';
-import { emoji } from './emoji.ts';
+import { emoji } from './emoji-names.ts';
 import {
     type Afk,
     holdHot,
@@ -85,7 +85,7 @@ export async function renderBand(
                     let was: Afk | undefined;
                     return pressSwitch(
                         $,
-                        '💨',
+                        emoji('afk'),
                         { afk: !view.afk },
                         async () => {
                             const on = await flippedOn($, sid, 'afk');
@@ -127,7 +127,7 @@ export async function renderBand(
                 const handleWindFlip = () =>
                     pressSwitch(
                         $,
-                        '🐦‍🔥',
+                        emoji('second-wind'),
                         { wind: windAfterPress(view.wind) },
                         async () => {
                             const on = await flippedOn($, sid, 'wind');
@@ -150,7 +150,7 @@ export async function renderBand(
                     const isWanted = !warm.hot;
                     return pressSwitch(
                         $,
-                        '🔥',
+                        emoji('keep-hot'),
                         { isHot: isWanted },
                         // a poll already past followHot's guard may have read the old value
                         () =>
@@ -361,10 +361,10 @@ export async function renderBand(
                                                 variant: 'secondary' as const,
                                             }
                                           : { plain: true as const })}>
-                                      {windEmoji($, view.wind ?? 'idle')}
+                                      {windEmoji(view.wind ?? 'idle')}
                                   </Button>,
                                   leftOf(
-                                      windEmoji($, view.wind ?? 'idle'),
+                                      windEmoji(view.wind ?? 'idle'),
                                       !!view.wind,
                                   ),
                               )}
@@ -398,9 +398,9 @@ export async function renderBand(
                                                 variant: 'secondary' as const,
                                             }
                                           : { plain: true as const })}>
-                                      {emoji($, 'keep-hot')}
+                                      {emoji('keep-hot')}
                                   </Button>,
-                                  leftOf(emoji($, 'keep-hot'), !!view.isHot),
+                                  leftOf(emoji('keep-hot'), !!view.isHot),
                               )}
                         {!isPaceSeat
                             ? null
@@ -449,9 +449,9 @@ export async function renderBand(
                                                 variant: 'secondary' as const,
                                             }
                                           : { plain: true as const })}>
-                                      💨
+                                      {emoji('afk')}
                                   </Button>,
-                                  leftOf('💨', view.afk),
+                                  leftOf(emoji('afk'), view.afk),
                               )}
                         {!view.isOverrideOn
                             ? null
@@ -571,7 +571,7 @@ export async function renderBand(
                             ? null
                             : barJSX(
                                   'meter:5h',
-                                  '🔥 5h',
+                                  `${emoji('usage-5h')} 5h`,
                                   '5h window used',
                                   fiveTint,
                                   five

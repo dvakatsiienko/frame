@@ -33,6 +33,17 @@ import {
 
 const PACE = 'pace:';
 
+// this script runs outside cc, so it reads the fleet's emoji store by path; one that does not read draws «?», since the
+// change it reports is already made
+function storeEmoji(name: string): string {
+    try {
+        const path = join(import.meta.dirname, 'emoji.json');
+        return JSON.parse(readFileSync(path, 'utf8'))[name] ?? '?';
+    } catch {
+        return '?';
+    }
+}
+
 // on: a shift keeps the key it found; end: it puts that back, so a clio on by default stays on, and past an expiry it finds nothing to do; off: a written off
 export function withPace(
     store: Record<string, unknown>,
@@ -318,7 +329,9 @@ function main([key, value, id]: string[]) {
             return 2;
         }
         changeStore(path, (now) => withHot(now, value, id, Date.now()));
-        console.log(`🔥 ${value} ${id}, its next poll takes it`);
+        console.log(
+            `${storeEmoji('keep-hot')} ${value} ${id}, its next poll takes it`,
+        );
         return 0;
     }
     if (key === 'second-wind-auto') {

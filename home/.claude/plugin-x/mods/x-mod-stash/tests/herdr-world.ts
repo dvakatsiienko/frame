@@ -3,6 +3,7 @@ import type { On } from 'claude-code';
 import { AGENT_LINE, SENT_LINES } from '../hooks/his-messages.ts';
 import { QUEUED, SKILL_LISTINGS } from '../hooks/joins-send.ts';
 import { HIS_LINES } from '../hooks/reaction-record.ts';
+import { storeRead } from './emoji-store.ts';
 import { heldReader } from './held-reader.ts';
 import { type Engine, mock } from './shared-boot.ts';
 
@@ -143,7 +144,7 @@ export async function session($: Engine, on: On) {
     on('fs.read', (_$, e) =>
         files.has(e.path)
             ? { value: files.get(e.path) ?? '' }
-            : { deny: 'no such file' },
+            : storeRead(e.path),
     );
     on('fs.list', (_$, e) => ({
         value: [...files.keys()]

@@ -9,6 +9,7 @@ import { noteRows } from './note-rows.js';
 import { isHotWake } from './note-states.js';
 import { gradeLine } from './note-text.js';
 import { FILE, ON, ROW, THREAD, passage, world } from './notes-world.ts';
+import '../_shared/emoji-fixture.ts';
 
 const at = new Date(2026, 10, 26, 17, 20).toISOString();
 

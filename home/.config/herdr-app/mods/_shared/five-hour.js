@@ -27,9 +27,10 @@ export function fiveHourOf(file, now) {
                   Math.max(0, (1 - (resetsAt - now) / FIVE_HOUR_MS) * 100),
               );
     const pace = gone === null ? null : Math.round(gone);
+    const gap = pace === null ? null : Math.round(w.used_percentage - pace);
     return {
-        gap: pace === null ? null : Math.round(w.used_percentage - pace),
-        idle: gone === null ? null : idleMinutes(w.used_percentage - gone),
+        gap,
+        idle: gone === null ? null : idleMinutes(w.used_percentage - gone, gap),
         pace,
         pct: w.used_percentage,
         // whole minutes, the unit ⏳ shows: a raw ms count changes every tick and redraws each one
@@ -40,9 +41,15 @@ export function fiveHourOf(file, now) {
     };
 }
 
-/** a pause spends nothing while the window goes on, so a share over the pace takes that share of the 5 h @param {number} over never rounded */
-const idleMinutes = (over) =>
-    Math.max(0, Math.round((over / 100) * (FIVE_HOUR_MS / 60_000)));
+/**
+ * a pause spends nothing while the window goes on, so a share over the pace takes that share of the 5 h; the shown gap
+ * says which side of the pace it is, so the hover's two lines never disagree
+ * @param {number} over never rounded @param {number | null} gap
+ */
+const idleMinutes = (over, gap) =>
+    gap !== null && gap > 0
+        ? Math.max(1, Math.round((over / 100) * (FIVE_HOUR_MS / 60_000)))
+        : 0;
 
 /** how long a pause brings the pace back, for ⛽'s hover (FRM-767:W2) @param {FiveHour | null} five */
 export function idleWords(five) {

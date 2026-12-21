@@ -24,7 +24,7 @@ describe('how long a pause brings the pace back (FRM-767)', () => {
     test.each([
         ['⌚ 30 min until on pace', 30],
         ['⌚ 34 min until on pace', 31.3],
-        ['⌚ 1 min until on pace', 20.3],
+        ['⌚ on pace', 20.3],
         ['⌚ 1h 30m until on pace', 50],
         ['⌚ 2h until on pace', 60],
         ['⌚ on pace', 20],
@@ -43,6 +43,19 @@ describe('how long a pause brings the pace back (FRM-767)', () => {
         expect([five?.gap, idleWords(five)]).toEqual([
             12,
             '⌚ 34 min until on pace',
+        ]);
+    });
+
+    // 61.2 min in, the pace is 20.4 % and shown as 20, so 20.5 % used is «1% over» and only 0.3 min of pause
+    test('a gap shown over the pace never reads «on pace»', () => {
+        const resetsAt = (NOW + 238.8 * 60_000) / 1000;
+        const five = fiveHourOf(
+            usage({ resets_at: resetsAt, used_percentage: 20.5 }),
+            NOW,
+        );
+        expect([five?.gap, idleWords(five)]).toEqual([
+            1,
+            '⌚ 1 min until on pace',
         ]);
     });
 

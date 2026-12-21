@@ -9,7 +9,7 @@ import { LINE_GAP, boardKit } from './board-kit.tsx';
 import { orbitCard } from './board-orbit.tsx';
 import { phasesCard } from './board-phases.tsx';
 import { toggleFold } from './board-state.ts';
-import { emoji } from './emoji.ts';
+import { emoji } from './emoji-names.ts';
 import { dropKept, takeFieldsOnce } from './fields.ts';
 import { pressHot } from './keep-warm.ts';
 import {
@@ -382,7 +382,7 @@ export async function drawBoard($: EngineInterface, e: RenderInput<'Pane'>) {
                                                     : {
                                                           plain: true as const,
                                                       })}>
-                                                {emoji($, 'keep-hot')}
+                                                {emoji('keep-hot')}
                                             </Button>
                                         </Box>
                                     ) : null}
@@ -396,7 +396,6 @@ export async function drawBoard($: EngineInterface, e: RenderInput<'Pane'>) {
                                                 }
                                                 plain>
                                                 {windEmoji(
-                                                    $,
                                                     m.wind?.state ?? 'idle',
                                                 )}
                                             </Button>
@@ -548,7 +547,7 @@ export async function drawBoard($: EngineInterface, e: RenderInput<'Pane'>) {
                             {m.wind && isPartOn('stash.second-wind') ? (
                                 <Box key={`wind:say:${m.sid}`} paddingLeft={2}>
                                     <Text dimColor wrap='truncate-end'>
-                                        {`🐦‍🔥 second wind: ${windSay(m.wind)} (${span(Math.max(0, now - m.wind.at))})`}
+                                        {`${emoji('second-wind')} second wind: ${windSay(m.wind)} (${span(Math.max(0, now - m.wind.at))})`}
                                     </Text>
                                 </Box>
                             ) : null}

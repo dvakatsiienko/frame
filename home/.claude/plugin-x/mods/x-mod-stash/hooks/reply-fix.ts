@@ -4,7 +4,7 @@
 import type { Args, EngineInterface, Next, RenderInput } from 'claude-code';
 
 import { closeBoot } from './boot.ts';
-import { badge } from './emoji.ts';
+import { badge } from './emoji-names.ts';
 import type { ViewDoors } from './keep-warm.ts';
 import { isShown } from './orbit-ask-kind.ts';
 import { currentOrbit } from './orbit-store.ts';

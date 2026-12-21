@@ -1,6 +1,7 @@
 import type { On } from 'claude-code';
 import { type Engine, mock } from 'claude-code/testing';
 
+import { storeRead } from './emoji-store.ts';
 import { heldReader } from './held-reader.ts';
 import { THREADS_FILE, recordOf, threadsFile } from './threads.ts';
 
@@ -150,9 +151,7 @@ export function world(
             sessionId: `peer-${p.pid}`,
         });
     on('fs.read', (_$, e) =>
-        e.path in files
-            ? { value: files[e.path] ?? '' }
-            : { deny: 'no such file' },
+        e.path in files ? { value: files[e.path] ?? '' } : storeRead(e.path),
     );
     on('fs.write', (_$, e) => {
         files[e.path] = e.text;

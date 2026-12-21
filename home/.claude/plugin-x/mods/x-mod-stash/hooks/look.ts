@@ -1,6 +1,8 @@
 // the board's one palette, every card's colours read from it (dima's o107, 21:17): mid-tones at 3.2:1 or more on a light
 // pane and 4.2:1 on a dark one; `dim` is the theme's own gray; `calm` is the ctx meter's blue
 
+import { emoji } from './emoji-names.ts';
+
 export const PALETTE = {
     accent: '#d97757',
     calm: '#4f83e0',
@@ -34,7 +36,13 @@ export function huesOf(names: string[]) {
 // adds later reads ❔, warn
 const STATUS = {
     blocked: { emoji: '🚧', isWorking: false, tint: PALETTE.hot },
-    busy: { emoji: '🐆', isWorking: true, tint: PALETTE.ok },
+    busy: {
+        get emoji() {
+            return emoji('busy');
+        },
+        isWorking: true,
+        tint: PALETTE.ok,
+    },
     idle: { emoji: '💤', isWorking: false, tint: undefined },
     needs_input: { emoji: '🙋', isWorking: false, tint: PALETTE.warn },
     shell: { emoji: '🐚', isWorking: true, tint: PALETTE.ok },

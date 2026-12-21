@@ -2,6 +2,7 @@ import type { On } from 'claude-code';
 
 import { HIS_LINES } from '../hooks/reaction-record.ts';
 import { PARTS } from '../hooks/settings-store.ts';
+import { storeRead } from './emoji-store.ts';
 import { HIS_TRANSCRIPT } from './fixtures/his-transcript.ts';
 import { movedFile } from './moved-file.ts';
 import { type Engine, expect, mock, test } from './shared-boot.ts';
@@ -64,9 +65,7 @@ function world(on: On, name = '🦉 clio') {
     });
     on('fs.exists', (_$, e) => ({ value: e.path in files }));
     on('fs.read', (_$, e) =>
-        e.path in files
-            ? { value: files[e.path] ?? '' }
-            : { deny: 'no such file' },
+        e.path in files ? { value: files[e.path] ?? '' } : storeRead(e.path),
     );
     on('fs.write', (_$, e) => {
         files[e.path] = e.text;

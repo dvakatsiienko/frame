@@ -21,6 +21,7 @@ import {
     titleSplit,
 } from './ask-card.js';
 import { copyRow } from './copy-press.js';
+import { emoji } from './emoji-names.js';
 import { SIZE, line, markdownText } from './look.js';
 import { openWebLink } from './open-path.js';
 import { cardPaint, cardText, tickAllTakes } from './orbit.js';
@@ -675,7 +676,9 @@ export function createOrbitView(deps) {
                                         .child(
                                             div()
                                                 .font_semibold()
-                                                .child('🛎️ tick all'),
+                                                .child(
+                                                    `${emoji('tick')} tick all`,
+                                                ),
                                         )
                                         .child(
                                             keyCaps(t, ['⌘', '⇧', 'K'], {

@@ -1,6 +1,13 @@
 import { describe, expect, test, vi } from 'vitest';
 
-import { byId, element, parentOf } from '../_shared/element-recorder.ts';
+import {
+    type Drawn,
+    byId,
+    element,
+    parentOf,
+} from '../_shared/element-recorder.ts';
+import { fixture } from '../_shared/emoji-fixture.ts';
+import { holdEmoji } from '../_shared/emoji-names.js';
 import { hotHoursRow, hoursStep, hoursWord } from './hot-hours.js';
 
 vi.mock('gpui-base', async () => {
@@ -52,6 +59,13 @@ describe("the menu steps a thread's cool-off", () => {
 // FRM-753 C: keep hot's row is the ⚙️ popup's choice row, its values read off r5-parts2.dc.html (T11 «rows») and
 // r7-parts4.dc.html (T20 bare icon)
 describe("keep hot's row draws from the popup's parts", () => {
+    test('its label wears the emoji the store holds (FRM-759)', () => {
+        holdEmoji({ ...fixture, 'keep-hot': '🍇' });
+        const label = byId(row(24, true), 'an-hot-hours').children[0] as Drawn;
+        holdEmoji(fixture);
+        expect(label.value('child')).toBe('🍇 stops after');
+    });
+
     test("the row takes T11's choice row: 10 px in on the left, 4 on the right, 10 between, radius 7", () => {
         const r = byId(row(24, true), 'an-hot-hours');
         expect(

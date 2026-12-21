@@ -1,6 +1,7 @@
 // the quiet gate's words, one source for the hold, the sender's line and the 11-03 replay: pure, no `$`
 
 import type { QuietPing } from '../types/stash.d.ts';
+import { emoji } from './emoji-names.ts';
 import { ORBIT_TOOL } from './orbit.ts';
 import { UNCOUNTED } from './parse.ts';
 
@@ -12,9 +13,15 @@ import { UNCOUNTED } from './parse.ts';
 // many), and `joined`, how herdr marks it joined: a fact a test checks, never a value herdr reads
 // his herdr words and his annotations join under this one head: herdr's chat finds a joined line back only under it
 // (`JOINED_HEAD`, x-herdr-chat joins.js)
+export const HERDR_WORDS_TAIL =
+    'in herdr while you worked; it joins this turn as his own words:';
 export const HERDR_WORDS_HEAD = {
-    many: '🍕 dima wrote these {n}, in order, in herdr while you worked; it joins this turn as his own words:',
-    one: '🍕 dima wrote this in herdr while you worked; it joins this turn as his own words:',
+    get many() {
+        return `${emoji('pitcher-pitch')} dima wrote these {n}, in order, ${HERDR_WORDS_TAIL}`;
+    },
+    get one() {
+        return `${emoji('pitcher-pitch')} dima wrote this ${HERDR_WORDS_TAIL}`;
+    },
 } as const;
 // the short wait of a riding line that needs clio: an [answer] to her question, a stop, crow's
 const SHORT_RIDE_MIN = 2;
@@ -125,8 +132,12 @@ export const MESSAGE_KINDS = [
         who: 'x-mod-stash',
     },
     {
-        does: 'his 🛎️ or ↩️ on an orbit ask, its steer inside its line: answered, then resolved or followed',
-        example: '- o1 🛎️ accepted from herdr: ship it (your pick: yes)',
+        get does() {
+            return `his ${emoji('tick')} or ↩️ on an orbit ask, its steer inside its line: answered, then resolved or followed`;
+        },
+        get example() {
+            return `- o1 ${emoji('tick')} accepted from herdr: ship it (your pick: yes)`;
+        },
         joined: "the ask's mark is locked to the turn; herdr reads it in the thread's state file",
         kind: 'tick',
         label: {
@@ -162,8 +173,12 @@ export const MESSAGE_KINDS = [
         label: { many: '', one: '' },
         lands: 'pushes',
         nudge: {
-            many: '🔥 dima graded {n} replies hot: open this reply on those cases, fix each this turn, then write its comms case.',
-            one: '🔥 dima graded a reply hot: open this reply on its case, fix it this turn, then write its comms case.',
+            get many() {
+                return `${emoji('grade-hot')} dima graded {n} replies hot: open this reply on those cases, fix each this turn, then write its comms case.`;
+            },
+            get one() {
+                return `${emoji('grade-hot')} dima graded a reply hot: open this reply on its case, fix it this turn, then write its comms case.`;
+            },
         },
         reads: 'a join row of `kind: "grade"` with `level: "hot"` herdr wrote; herdr wakes the thread for it, as for a slash command',
         who: 'dima',
@@ -188,8 +203,12 @@ export const MESSAGE_KINDS = [
         label: HERDR_WORDS_HEAD,
         lands: 'waits',
         nudge: {
-            many: '🍕 {n} of the lines above opening «dima on» are his notes on words he selected: answer each in this reply.',
-            one: '🍕 the line above opening «dima on» is his note on words he selected: answer it in this reply.',
+            get many() {
+                return `${emoji('pitcher-pitch')} {n} of the lines above opening «dima on» are his notes on words he selected: answer each in this reply.`;
+            },
+            get one() {
+                return `${emoji('pitcher-pitch')} the line above opening «dima on» is his note on words he selected: answer it in this reply.`;
+            },
         },
         reads: 'a join row with no kind whose text opens `dima on "`',
         who: 'dima',
@@ -219,7 +238,7 @@ export type MessageKind = (typeof MESSAGE_KINDS)[number]['kind'];
 const ROWS: readonly MessageRow[] = MESSAGE_KINDS;
 
 // flags are regional indicators and a keycap is a digit with its mark: neither is Extended_Pictographic
-const EMOJI = String.raw`[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\u{E0020}-\u{E007F}\uFE0F\u200D]|[0-9#*]\uFE0F?\u20E3`;
+export const EMOJI = String.raw`[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\u{E0020}-\u{E007F}\uFE0F\u200D]|[0-9#*]\uFE0F?\u20E3`;
 const EMOJI_RUN = String.raw`^(?:\s|${EMOJI})*`;
 const TAG_HEAD = new RegExp(
     String.raw`${EMOJI_RUN}\[(${ROWS.flatMap((r) => (r.isTag ? [r.kind] : [])).join('|')}|🪜 ?escalate)\]`,

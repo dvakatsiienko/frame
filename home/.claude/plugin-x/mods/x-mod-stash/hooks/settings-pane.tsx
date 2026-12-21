@@ -3,6 +3,7 @@
 
 import type { EngineInterface, RenderElement, RenderInput } from 'claude-code';
 
+import { emoji } from './emoji-names.ts';
 import { field } from './fields.ts';
 import { PACE, type ViewDoors, isPaceOn } from './keep-warm.ts';
 import { cardBorder } from './look.ts';
@@ -267,7 +268,11 @@ export async function drawSettingsPane(
                                 </Button>
                             </Box>
                         ) : null}
-                        {switchJSX('colour', '🎨 board colour', knobs.colour)}
+                        {switchJSX(
+                            'colour',
+                            `${emoji('board-colour')} board colour`,
+                            knobs.colour,
+                        )}
                         {/* one of two shapes, so two buttons, the one in use lit (dima, 10-13 17:45) */}
                         <Box
                             alignItems='center'
@@ -332,20 +337,20 @@ export async function drawSettingsPane(
                         paddingX={1}
                         paddingY={air ? 0.5 : 0}
                         rowGap={air ? 0.3 : 0}>
-                        <Text bold>🔥 bars</Text>
+                        <Text bold>{`${emoji('usage-5h')} bars`}</Text>
                         {switchJSX(
                             'breathe',
-                            '🔥 bars breathe while a turn runs',
+                            `${emoji('usage-5h')} bars breathe while a turn runs`,
                             knobs.breathe,
                         )}
                         {switchJSX(
                             'always',
-                            '🔥 bars breathe all the time',
+                            `${emoji('usage-5h')} bars breathe all the time`,
                             knobs.always,
                         )}
                         {numberJSX(
                             'speed',
-                            '🔥 breath speed',
+                            `${emoji('usage-5h')} breath speed`,
                             knobs.speed,
                             '×',
                         )}

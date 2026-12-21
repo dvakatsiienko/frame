@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import { orbitNoteDefaults, pages, rowWords } from './settings-model.js';
 import { settingsText } from './settings-store.js';
+import '../_shared/emoji-fixture.ts';
 
 const rowOf = (key: string) => {
     const row = pages

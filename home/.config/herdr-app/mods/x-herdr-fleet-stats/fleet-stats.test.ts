@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
 import { bandParts, durationText, skipWords, statsOf } from './fleet-stats.js';
+import '../_shared/emoji-fixture.ts';
 
 // FRM-705 exits 1 and 4: the band reads stats.json's rows off a real `x fleet stats --json` answer (3 Dec 14:20, its
 // fleet fields kept, byDima and byMod filled so the two winds differ; asksOpened and reactions added for FRM-735)

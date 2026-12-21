@@ -19,13 +19,13 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 
 ### the wiring
 - `register.tsx` — each `on(...)` calls the modules in order, a long body in its feature's module
-- `session-reset.ts` — a quit resets every module variable
+- `session-reset.ts` — the quit's resets
 
 ### the draws — one draw over the view each
 - `band.tsx` — the row above the prompt
 - `board.tsx` — the fleet board pane, `/board`, its cards in order
 - `board-glide.tsx` — the glide cards
-- `board-kit.tsx` — the shared kit every card draws with
+- `board-kit.tsx` — the kit every card draws with
 - `board-orbit.tsx` — the orbit card
 - `board-phases.tsx` — the phases card
 - `settings-pane.tsx` — the 🎛️ pane's rows and hover cards
@@ -68,7 +68,7 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `board-state.ts` — the board's folds and mobile mode
 - `boot.ts` — clio's `boot:` key
 - `delivery-books.ts` — the delivery ledger
-- `emoji.ts` — the fleet's emoji store
+- `emoji.ts` — reads the emoji store
 - `held.ts` — `held:<sid>`, every message held for later
 - `joins.ts` — dima's herdr rows joined into a turn; shelf locks
 - `keep-warm.ts` — 💨 afk, ⏰ waker, 🔥 keep-hot, 🍃 auto wind's read, the pace poll
@@ -88,7 +88,7 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `speak.ts` — x-speak's play state
 - `store-keys.ts` — the keys more than one layer writes, each saying why
 - `tick-reads.ts` — one read a tick, a write forgets it
-- `turn-log.ts` — the turn log's rows (`shelf/events`)
+- `turn-log.ts` — turn log rows (`shelf/events`)
 - `turn.ts` — the running turn, `startTurn`, `selfSubmit`, `isTurnBusy`
 - `usage.ts` — the 5h usage mirror, the context fill, the word count
 - `wind-store.ts` — `second-wind.json`, its paths and parse
@@ -96,13 +96,14 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `you-should-know.ts` — cc's «you should know» notes, for herdr
 
 ### the pure rules — no `$`
-- `fields-rules.ts` — ✍️ a steer box's target, what a typed field draws, what an ask's box mounts with
+- `emoji-names.ts` — an emoji by name
+- `fields-rules.ts` — ✍️ a steer box's target, what a typed field draws, an ask's box mounts with
 - `his-messages.ts` — dima's messages a reaction may land on
 - `lanes-rules.ts` — 🛼 the lane ops, a plan's steps on a card, a card's window
 - `look.ts` — the board's one palette
 - `orbit-ask-fields.ts` — an ask's title, body and text
 - `orbit-ask-kind.ts` — an ask's kind: look or test
-- `orbit-ask-origin.ts` — an ask's area, why and starter
+- `orbit-ask-origin.ts` — its area, why and starter
 - `orbit.ts` — orbit's rules over one session's orbit
 - `pace.ts` — the 5h ladder's numbers and words
 - `parse.ts` — a reply's text rules

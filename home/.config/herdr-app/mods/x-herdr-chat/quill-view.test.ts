@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import '../_shared/emoji-fixture.ts';
 
 // the bell as the real quill draws it, its presses run by the real hold (FRM-758 B)
 type Run = (...args: unknown[]) => unknown;

@@ -1,10 +1,24 @@
-import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import {
+    mkdirSync,
+    mkdtempSync,
+    readFileSync,
+    readdirSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { describe, expect, test, vi } from 'vitest';
 
-vi.mock('herdr', () => ({ home: () => '/nowhere' }));
+const at = vi.hoisted(() => ({ home: '/nowhere' }));
+vi.mock('herdr', () => ({ home: () => at.home }));
 
-const { emoji, loadEmoji } = await import('./emoji.js');
+const { loadEmoji } = await import('./emoji.js');
+const { emoji } = await import('./emoji-names.js');
+
+const { BADGED } = await import(
+    '../../../../.claude/plugin-x/mods/x-mod-stash/hooks/parse.ts'
+);
 
 const STORE = join(
     import.meta.dirname,
@@ -35,35 +49,57 @@ describe("the herdr mods' emoji reader", () => {
 
     test('every name both mod families ask for is in the store', () => {
         const names = Object.keys(JSON.parse(readFileSync(STORE, 'utf8')));
-        const askedIn = (dir: string, ends: RegExp, call: RegExp) =>
+        const askedIn = (dir: string, ends: RegExp) =>
             readdirSync(dir, { recursive: true })
                 .map(String)
                 .filter((f) => ends.test(f) && !f.includes('.test.'))
-                .flatMap((f) => [
-                    ...readFileSync(join(dir, f), 'utf8').matchAll(call),
-                ])
-                .map(([, name]) => name);
+                .flatMap((f) => {
+                    const text = readFileSync(join(dir, f), 'utf8');
+                    return [
+                        ...[
+                            ...text.matchAll(
+                                /(?:\be|\bstoreE)moji\('([^']+)'\)/g,
+                            ),
+                        ].map(([, name]) => name),
+                        ...[...text.matchAll(/\bbadge\('([^']+)'\)/g)].map(
+                            ([, name]) => `badge-${name}`,
+                        ),
+                    ];
+                });
+        const mods = join(import.meta.dirname, '..');
+        const stats = JSON.parse(
+            readFileSync(join(mods, 'x-herdr-fleet-stats/stats.json'), 'utf8'),
+        ) as { rows: { emoji?: string }[] };
         const asked = [
-            ...askedIn(
-                join(import.meta.dirname, '..'),
-                /\.js$/,
-                /\bemoji\('([^']+)'\)/g,
-            ),
-            ...askedIn(
-                join(STORE, '../x-mod-stash/hooks'),
-                /\.tsx?$/,
-                /\bemoji\(\$, '([^']+)'\)/g,
-            ),
+            ...askedIn(mods, /\.js$/),
+            ...askedIn(join(STORE, '../x-mod-stash/hooks'), /\.tsx?$/),
+            ...askedIn(join(STORE, '..'), /^set\.ts$/),
+            ...BADGED.map((name) => `badge-${name}`),
+            ...stats.rows.flatMap((r) => r.emoji ?? []),
         ];
-        expect(asked.length).toBeGreaterThan(0);
+        expect(asked).toEqual(
+            expect.arrayContaining([
+                'pitcher-pitch',
+                'grade-hot',
+                'wind-by-mod',
+            ]),
+        );
         expect(asked.filter((n) => !names.includes(n))).toEqual([]);
     });
 
     test('a store that never reads draws «?», never a blank', async () => {
         vi.resetModules();
         const fresh = await import('./emoji.js');
+        const names = await import('./emoji-names.js');
         vi.spyOn(console, 'log').mockImplementation(() => {});
         await fresh.loadEmoji('/nowhere/emoji.json');
-        expect(fresh.emoji('keep-hot')).toBe('?');
+        expect(names.emoji('keep-hot')).toBe('?');
+        // repaired since: a line about to be sent reads it again
+        at.home = mkdtempSync(join(tmpdir(), 'emoji-home-'));
+        mkdirSync(dirname(fresh.emojiStore()), { recursive: true });
+        writeFileSync(fresh.emojiStore(), '{ "keep-hot": "🍇" }');
+        await fresh.needEmoji();
+        rmSync(at.home, { force: true, recursive: true });
+        expect(names.emoji('keep-hot')).toBe('🍇');
     });
 });

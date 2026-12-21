@@ -4,6 +4,7 @@ import type { EngineInterface } from 'claude-code';
 
 import type { StashPlan } from '../types/stash.d.ts';
 import { type BoardKit, LINE_GAP } from './board-kit.tsx';
+import { emoji } from './emoji-names.ts';
 import { field, writeSteer } from './fields.ts';
 import { steerKey } from './fields-rules.ts';
 import { METER_TINTS } from './look.ts';
@@ -119,7 +120,7 @@ export async function phasesCard($: EngineInterface, k: BoardKit) {
                                       key='plan:tick'
                                       onPress={handlePlanTick}
                                       variant='primary'>
-                                      {`${o.plan.mark ? '✅' : '🛎️'} tick`}
+                                      {`${o.plan.mark ? '✅' : emoji('tick')} tick`}
                                   </Button>
                                   {Input ? (
                                       <Box

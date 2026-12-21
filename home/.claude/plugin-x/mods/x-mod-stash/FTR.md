@@ -493,18 +493,22 @@
 - ✅ the band's 🐦‍🔥 asks this session for a second wind
   - given the band, then a plain 🐦‍🔥 leads the band's buttons, left of 🔥 keep-hot (dima's o8 and o11, 18:29–18:35); it presses as a row's button does, for this session only, and reads its state (🥚, ✍️, 🌀), its hover naming it (dima, 10-13 18:01)
   - proof: tests/band.test.ts::the band's 🐦‍🔥 asks this session, and reads its state
-- ✅ the band's and the board's 🔥 and the wind button's idle 🐦‍🔥 draw what the emoji store holds
-  - makes: nothing of its own; it reads `home/.claude/plugin-x/mods/emoji.json` (`keep-hot`, `second-wind`), the store herdr's mods read too
-  - given the store holds both names
-  - when the band or the board draws its 🔥 button and the wind button at rest
-  - then each shows the store's emoji, so a tweak in the store shows on the band, the board and in herdr after a start; the wind button's other states (🥚, ✍️, 🌀, ↩️, 🛑, ⚠️) keep their own (FRM-753)
+- ✅ every emoji of the store the stash draws or sends is asked from it by name
+  - makes: nothing of its own; it reads `home/.claude/plugin-x/mods/emoji.json`, the store herdr's mods read too
+  - given a name's emoji swapped in the store alone
+  - when a session starts and draws the band, the board or the 🎛️ pane, or a second wind note, a held message, a joined line, a tick or the orbit tool's own text goes to a thread
+  - then each shows the new one, and no other text moves; the wind button's other states (🥚, ✍️, 🌀, ↩️, 🛑, ⚠️) keep their own (FRM-753, FRM-759)
+  - and one glyph with two meanings has two names, so a swap of one leaves the other: `keep-hot`, `usage-5h` and `grade-hot`; `busy` and `badge-wisphunter`; `tick` and `pitcher-ready`; `afk` and `pitcher-midturn`
+  - and a session older than a swap reads the store again before it writes the second wind texts herdr's settings show, so two sessions never write over each other's emoji
+  - and a text sent before the store was read reads it first, never a blank; a line already written under an old emoji is still read as his words
   - and a name the read store lacks draws «?» and logs one line to the debug log, once; a store that never read draws «?» and logs nothing
-  - proof: tests/band.test.ts::the band draws keep hot and second wind as the store names them; ::a name the store lacks draws «?»; ::a store that never reads draws «?», never a blank; herdr's `_shared/emoji.test.ts` names row reads both mod families
+  - decision: a thread's registry name (`🦉 clio`, 🔧, 🔎, ⭐) and the keep-hot reply set stay literals: a name is an address, minted outside the mods, the set is dima's own palette (his tick, 21 Dec)
+  - proof: tests/band.test.ts::a swapped store shows on …, tests/emoji-swap.test.ts, whose last row holds every sent text as it read before; `script/lib/emoji-literals.test.ts` reds a store emoji typed by hand in either mod tree; tests/band.test.ts::a name the store lacks draws «?»; ::a store that never reads draws «?», never a blank; herdr's `_shared/emoji.test.ts` names row reads both mod families
 - ✅ member badges draw what the emoji store holds
   - makes: nothing of its own; it reads `badge-<name>` from `home/.claude/plugin-x/mods/emoji.json`, one per fleet member and ask starter
   - given the store holds a member's badge
   - when a glide card draws a member's subcard, an ask draws who started it under its pick, or a reply's fleet member is printed bold
-  - then the badge is the store's; the text rules (`parse.ts`, `orbit-ask-origin.ts`) take the reader from their caller, so they read no store themselves; a member the store has no badge for prints bare in a reply, never «?» (FRM-753 exit 8)
+  - then the badge is the store's; a member the store has no badge for prints bare in a reply, never «?» (FRM-753 exit 8)
   - proof: x verify red on tests/emoji-store.ts's `badge-codie` (lane-board.test.ts, 2 rows) and `badge-sixth-sense` (board-orbit.test.ts)
 - ✅ a second press takes a second wind back
   - given the button reads 🥚, when dima presses it again, then the ask is gone unseen and the button reads 🐦‍🔥

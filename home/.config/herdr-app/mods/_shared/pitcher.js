@@ -1,21 +1,48 @@
 // the pitcher: what the quill's send and orbit's ticks share (FRM-758) — a message's five states, and the press that tells
 // a tap from a hold. it keeps no message and sends nothing: each mod owns its store, pitcher-send.js sends
 
+import { emoji } from './emoji-names.js';
+
 /** @typedef {import('gpui-kit').Context} Context */
 /** @typedef {'ready' | 'pitch' | 'push' | 'catch' | 'midturn'} PitchState */
 
-/** each state's emoji and the word for it (FRM-758:W18, W22) @type {Record<PitchState, { emoji: string, word: string }>} */
+/** each state's emoji, read from the store at each draw, and the word for it (FRM-758:W18, W22) @type {Record<PitchState, { emoji: string, word: string }>} */
 export const PITCH = {
     /** a turn took it */
-    catch: { emoji: '😋', word: 'catch' },
+    catch: {
+        get emoji() {
+            return emoji('pitcher-catch');
+        },
+        word: 'catch',
+    },
     /** nothing pitched, its thread in a turn */
-    midturn: { emoji: '💨', word: 'midturn' },
+    midturn: {
+        get emoji() {
+            return emoji('pitcher-midturn');
+        },
+        word: 'midturn',
+    },
     /** it waits for a turn, waking nobody */
-    pitch: { emoji: '🍕', word: 'pitch' },
+    pitch: {
+        get emoji() {
+            return emoji('pitcher-pitch');
+        },
+        word: 'pitch',
+    },
     /** it wakes the thread now */
-    push: { emoji: '💥', word: 'push' },
+    push: {
+        get emoji() {
+            return emoji('pitcher-push');
+        },
+        word: 'push',
+    },
     /** nothing pitched, nothing pushed */
-    ready: { emoji: '🛎️', word: 'ready' },
+    ready: {
+        get emoji() {
+            return emoji('pitcher-ready');
+        },
+        word: 'ready',
+    },
 };
 
 // a hold on send, Enter or cmd-enter this long pushes instead of joining, its disc filling after a short delay so a

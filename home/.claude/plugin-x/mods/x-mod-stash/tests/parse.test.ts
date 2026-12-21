@@ -7,6 +7,7 @@ import {
     parseWait,
     waitSpans,
 } from '../hooks/parse.ts';
+import { holdStore } from './emoji-store.ts';
 
 test('a reply without a 🔭 line waits on nothing', () => {
     expect(parseWait('done.\n\n➡️ next')).toBe(undefined);
@@ -37,6 +38,7 @@ test('one background task reads as waiting on it, three words at most', () => {
 });
 
 test('a fleet subagent reads as its badge and type, never its description', () => {
+    holdStore();
     expect(
         backgroundWait([
             {
@@ -48,6 +50,7 @@ test('a fleet subagent reads as its badge and type, never its description', () =
 });
 
 test('a scout reads as 🦅 scout', () => {
+    holdStore();
     expect(
         backgroundWait([
             { agent_type: 'scout', description: 'find the band code' },
@@ -89,6 +92,7 @@ test('a shell task beside a finished one keeps the tally', () => {
 });
 
 test('a running wishkeeper beside a shell task keeps its badge', () => {
+    holdStore();
     expect(
         backgroundWait([
             { agent_type: 'wishkeeper', description: 'siesta', type: 'agent' },

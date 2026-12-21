@@ -69,9 +69,9 @@ describe('transcriptDelta', () => {
         );
     });
 
+    // any emoji after a swap in the emoji store, «?» when it did not read (FRM-759)
     test.each([
-        ['💨', 'this'],
-        ['🍕', 'this'],
+        ...['💨', '🍇', '🐦‍🔥', '🇺🇦', '1️⃣', '?'].map((head) => [head, 'this']),
         ['🍕', 'these 2, in order,'],
     ])(
         'keeps a line dima typed in herdr mid-turn, headed «%s dima wrote %s»',

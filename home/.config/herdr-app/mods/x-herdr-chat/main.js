@@ -435,6 +435,8 @@ export default class Chat extends View {
     init(_props, cx) {
         // the smiley's popup is drawn from its props alone
         if (props()?.reactSeven) return;
+        // before the settings window's return: its headings ask the store too, and no chat may have read it yet
+        cx.timer.after(0, (later) => loadEmoji().then(() => later.notify()));
         if (props()?.settingsWindow) {
             this.settingsWindow = createSettingsWindow(
                 {
@@ -490,7 +492,6 @@ export default class Chat extends View {
         cx.timer.every(BAND_AGE_MS, (later) => this.ageFacts(later));
         this.feed.start(cx);
         cx.timer.after(0, (later) => this.picks.load(later));
-        cx.timer.after(0, (later) => loadEmoji().then(() => later.notify()));
     }
 
     /** @param {Context} _cx */

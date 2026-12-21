@@ -1,5 +1,8 @@
 // a ·-joined list in prose, rewritten as bullets the way the output rules want it (reply-check blocks the dot);
 // fences, inline code, headings, tables, quotes and the 📄 stamp line keep theirs; a numbered item keeps its number
+
+import { badge } from './emoji-names.ts';
+
 export function bulletDots(text: string) {
     let isFence = false;
     return text
@@ -283,19 +286,19 @@ export function backgroundWaits(
 }
 
 // a fleet subagent is named by its badge and type, the way replies print a member (rules/fleet-identity.md)
-const AGENT_BADGE: Readonly<Record<string, string>> = {
-    helper: '🐜',
-    'helper-lite': '🪶',
-    researcher: '🐝',
-    retro: '🦡',
-    scout: '🦅',
-    wishkeeper: '🐬',
-};
+export const BADGED = [
+    'helper',
+    'helper-lite',
+    'researcher',
+    'retro',
+    'scout',
+    'wishkeeper',
+] as const;
 
 // a shell task's description is the model's own words for a step («Wait for idle»), so it reads as the kind (FRM-729 D)
 const named = (t: BackgroundTask) => {
-    const badge = t.agent_type && AGENT_BADGE[t.agent_type];
-    if (badge) return `${badge} ${t.agent_type}`;
+    const card = BADGED.find((c) => c === t.agent_type);
+    if (card) return `${badge(card)} ${card}`;
     if (t.type === 'shell') return 'a background run';
     return (t.name ?? t.description).trim().split(/\s+/).slice(0, 3).join(' ');
 };

@@ -4,6 +4,7 @@ import { Button, h_flex, v_flex } from 'gpui-base';
 import { View, div } from 'gpui-kit';
 import { layouts, props, run, theme } from 'herdr';
 
+import { loadEmoji } from './emoji.js';
 import { createButtons } from './group-buttons.js';
 import { createCharts } from './group-charts.js';
 import { createInputs } from './group-inputs.js';
@@ -33,6 +34,7 @@ export default class Playground extends View {
 
     /** @param {unknown} _props @param {import('gpui-kit').AsyncContext} cx */
     init(_props, cx) {
+        cx.timer.after(0, (later) => loadEmoji().then(() => later.notify()));
         // a layout block's props come through herdr's props(), never the argument
         const own = props();
         if (own?.view) return;

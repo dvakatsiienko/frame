@@ -3,6 +3,8 @@
     "shared": [
         "cut-line.js",
         "deck-types.js",
+        "emoji-names.js",
+        "emoji.js",
         "focus-ring.js",
         "joined.js",
         "kept-store.js",

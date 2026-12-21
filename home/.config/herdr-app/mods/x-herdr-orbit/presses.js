@@ -2,6 +2,7 @@
 // send that wakes the thread which asked (FRM-757). a push writes the same line a pitch writes, then sends one short line
 // that starts the turn: the turn reads the tick and its steer from the file, so nothing is read twice
 
+import { emoji } from './emoji-names.js';
 import { tickAll, tickAllTakes } from './orbit.js';
 import { SENT_MS, next, pressState, untickDoor } from './press.js';
 import { createTurns, dropPress, pressOf, savePress } from './ticks-file.js';
@@ -38,7 +39,7 @@ const PUSH_WAIT_MS = 20_000;
 
 /** the line a push sends: which ask and what he pressed, never his steer, which the tick carries @param {string} id @param {Verdict} verdict */
 export const pushLine = (id, verdict) =>
-    verdict === 'tick' ? `💥 ${id} ticked` : `💥 ${id} replay`;
+    `${emoji('pitcher-push')} ${id} ${verdict === 'tick' ? 'ticked' : 'replay'}`;
 
 /**
  * a stopped push reached the thread after all: a line of its transcript since the send is that prompt, or Claude Code's
@@ -70,6 +71,7 @@ export const hasPushLanded = (lines, message) =>
  * @param {string} deps.dir the ticks folder
  * @param {import('./ticks-file.js').TicksIo} deps.io
  * @param {() => Promise<unknown>} deps.makeDir throws when the folder could not be made
+ * @param {() => Promise<void>} deps.needEmoji the emoji store read, before a push's line is built
  * @param {(key: string) => string | undefined} deps.steerSent the steer in an ask's box, its files with it, '' for an empty box
  * @param {(key: string) => void} deps.pressed an ask was answered: its 🆕 goes
  * @param {(key: string) => void} deps.takenBack an ask is open again: its box stands
@@ -240,6 +242,7 @@ export function createPresses(deps) {
             const now = records.get(key);
             return now?.at === at && now.phase !== 'catch';
         };
+        await deps.needEmoji();
         const refused = await send(
             cx,
             address,
