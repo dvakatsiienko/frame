@@ -95,6 +95,23 @@ describe('his items wait for his prompt', () => {
         },
     );
 
+    test.each([
+        '🍕 dima wrote this in herdr while you worked; it joins this turn as his own words:',
+        '🪐 dima wrote this in herdr while you worked; it joins this turn as his own words:',
+        '? dima wrote these 2, in order, in herdr while you worked; it joins this turn as his own words:',
+    ])(
+        'his joined words hold the hint off, whatever leads them: %s',
+        (head) => {
+            const home = fixtureHome();
+            const joined = {
+                attachment: { content: `${head}\n«go»`, type: 'hook_context' },
+                type: 'attachment',
+            };
+            const out = stop(home, stopOn(home, [peerRow, joined, orbitAdd]));
+            expect(said(out) ?? '').not.toContain('his items wait');
+        },
+    );
+
     test('a peer-woken turn without an add is not hinted for an earlier turn', () => {
         const home = fixtureHome();
         const earlier = {
