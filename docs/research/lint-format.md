@@ -10,6 +10,8 @@ kept true by `recipes/refresh-lint-format`. first run 2026-12-21; the next one r
 
 ## dima's hand-written rules, mapped (2026-12-21)
 
+borrow order, his word (BYT-38:W42–W46): the ESLint and Prettier configs first, they were tuned by hand; the Biome one only for its import order and what he names.
+
 source: `git -C ~/projects/bytes show be570c75^:packages/eslint-config-polished/…` and `…/prettier-config-polished/…` (deleted 2025-07-27). names matched by script against oxlint 1.98 `--rules` and `@stylistic/eslint-plugin` 6.1.0; an option was run only where it says «tried».
 
 - about 147 of his rules are native in oxlint, 79 formatting ones live in the stylistic plugin, 22 have no name match (some of those are config fields, or covered under another name)
@@ -25,6 +27,13 @@ a package `oxc-config-polished` on a fake install, oxlint 1.98, oxfmt 0.83, bun 
 
 - `oxlint.config.ts` importing the package works in oxlint and `bun lint`, same findings; `oxfmt.config.ts` works in oxfmt and `bun fmt`
 - a json config extending the bare package name fails in both; only a `./node_modules/…` path works, so the consumers use the `.ts` form
+
+## his import order (tried 2026-12-21)
+
+his Biome `organizeImports` groups rebuilt as `sortImports` in `.oxfmtrc.json`, one sample of 14 imports, Biome against oxfmt 0.83 and `bun fmt` 1.5.0:
+
+- one custom group per line of his list, `newlinesBetween: false` globally and `{ "newlinesBetween": true }` between his three blocks; `style` is a reserved group name, so the style helpers' group is `styling`
+- his Biome group `["motion"]` matches the bare name only, so `motion/react` sorts among the other packages today; the oxfmt groups name `motion/**` too
 
 ## the comparison, source lane (2026-12-21)
 
