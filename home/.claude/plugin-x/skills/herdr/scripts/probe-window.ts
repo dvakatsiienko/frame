@@ -702,10 +702,13 @@ function click(opts: Pointer) {
         );
     const was = pointer('where').out.split(' ');
     const front = pointer('front').out;
+    // his hands on the mac: the raise alone would take his focus, so it never runs
+    const isHisNow = awayRefusal(humanIdle(readRun()));
+    if (isHisNow) throw new Error(`refused: ${isHisNow}`);
     if (pointer('raise', pid).code !== 0)
         throw new Error('the probe would not come to the front: no click sent');
     Bun.sleepSync(400);
-    // the focus and his hands are read at the press, never before the raise; his AFK too, read fresh each press
+    // read again at the press: his hands may have come back since the raise; the focus and his AFK too
     console.error(readAfkLine());
     const run = readRun();
     const now = probeNow(run);
