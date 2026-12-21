@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-21T15:07:15Z'
+updated_date: '2026-12-21T16:02:13Z'
 field_updated_at:
-  content: '2026-12-21T15:07:15.137Z'
+  content: '2026-12-21T16:02:13.228Z'
 labels:
   - s
   - clio-main
@@ -15,11 +15,6 @@ priority: now
 type: task
 ordinal: 1000
 ---
-
-## Acceptance Criteria
-<!-- AC:BEGIN -->
-- [ ] #1 f282 Mac overload: read the red-processor log at 18:00, then the paused-sessions test (FRM-525) — parked: 2026-12-21
-<!-- AC:END -->
 
 ## Implementation Notes
 
