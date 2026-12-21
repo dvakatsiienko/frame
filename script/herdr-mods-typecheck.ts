@@ -134,6 +134,12 @@ if (import.meta.main) {
         skipped: [],
     };
     const scratch = mkdtempSync(join(tmpdir(), 'herdr-mods-typecheck-'));
+    // `console` is a global of herdr's runtime, declared only in its type files
+    const runtime = join(scratch, 'runtime.d.ts');
+    writeFileSync(
+        runtime,
+        "declare const console: Record<'error' | 'log' | 'warn', (...parts: unknown[]) => void>;\n",
+    );
     try {
         for (const mod of strictMods(root)) {
             const dir = join(root, mod);
@@ -180,7 +186,7 @@ if (import.meta.main) {
                         target: 'ES2022',
                         types: [],
                     },
-                    files: hasHerdrTypes ? [...files, herdrTypes[0]] : files,
+                    files: [...files, hasHerdrTypes ? herdrTypes[0] : runtime],
                 }),
             );
             const run = Bun.spawnSync([
