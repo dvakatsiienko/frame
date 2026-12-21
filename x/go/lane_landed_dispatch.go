@@ -45,10 +45,11 @@ var (
 // mid-verify, and --apply refuses on this line
 func quickMerged(repo, id, base string, issue landedRead) ([]string, landedLine) {
 	merged := landedLine{name: "merged", fix: "wait for sixth sense's clean, its verified: <sha> comment on " + id}
-	verified := ""
+	verified, verifiedAt := "", ""
+	// linear lists the newest comment first
 	for _, c := range issue.Comments.Nodes {
-		if m := verifiedOf.FindStringSubmatch(c.Body); m != nil {
-			verified = m[1]
+		if m := verifiedOf.FindStringSubmatch(c.Body); m != nil && c.CreatedAt >= verifiedAt {
+			verified, verifiedAt = m[1], c.CreatedAt
 		}
 	}
 	if verified == "" && dispatchOf(issue.Description).hasSixthSense {

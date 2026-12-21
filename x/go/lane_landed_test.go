@@ -628,11 +628,30 @@ func TestLandedCountsOnlyTheLanesCommitsInsideTheRange(t *testing.T) {
 	}
 	// these shas feed the verify trees' match, so another lane's never joins them
 	var issue landedRead
-	issue.Comments.Nodes = append(issue.Comments.Nodes, struct{ Body string }{"verified: " + tip})
+	issue.Comments.Nodes = append(issue.Comments.Nodes, landedComment{Body: "verified: " + tip})
 	commits, _ := quickMerged(w.repo, "FRM-1", dispatchOf(*w.body).base, issue)
 	joined := strings.Join(commits, "\n")
 	if len(commits) != 2 || !strings.Contains(joined, tip) || !strings.Contains(joined, step) || strings.Contains(joined, foreign) {
 		t.Errorf("want %s and %s, never %s:\n%s", tip, step, foreign, joined)
+	}
+}
+
+// linear lists the newest comment first, so the last one read is the oldest round
+func TestLandedReadsTheNewestVerifiedComment(t *testing.T) {
+	t.Parallel()
+	w, _ := quickWorld(t)
+	older := stepCommit(t, w.repo, "round1.txt", "step 1 of FRM-1: ours")
+	newer := stepCommit(t, w.repo, "round2.txt", "step 2 of FRM-1: ours")
+	var issue landedRead
+	issue.Comments.Nodes = []landedComment{
+		{Body: "verified: " + newer, CreatedAt: "2026-12-21T08:34:33.213Z"},
+		{Body: "verified: " + older, CreatedAt: "2026-12-21T08:26:14.431Z"},
+	}
+
+	commits, _ := quickMerged(w.repo, "FRM-1", dispatchOf(*w.body).base, issue)
+
+	if !strings.Contains(strings.Join(commits, "\n"), newer) {
+		t.Errorf("want the range to end on %s, got:\n%s", newer, strings.Join(commits, "\n"))
 	}
 }
 
@@ -685,7 +704,7 @@ func TestLandedCountsEveryStepLineShapeInsideTheRange(t *testing.T) {
 			sha := stepCommit(t, w.repo, "s.txt", c.line)
 			tip := stepCommit(t, w.repo, "tip.txt", "no step here")
 			var issue landedRead
-			issue.Comments.Nodes = append(issue.Comments.Nodes, struct{ Body string }{"verified: " + tip})
+			issue.Comments.Nodes = append(issue.Comments.Nodes, landedComment{Body: "verified: " + tip})
 
 			commits, _ := quickMerged(w.repo, c.id, dispatchOf(*w.body).base, issue)
 

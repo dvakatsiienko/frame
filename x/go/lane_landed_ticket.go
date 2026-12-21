@@ -66,7 +66,7 @@ const (
 )
 
 func (r landedRead) hasLookCard() bool {
-	return slices.ContainsFunc(r.Comments.Nodes, func(c struct{ Body string }) bool { return isLookCard(c.Body) })
+	return slices.ContainsFunc(r.Comments.Nodes, func(c landedComment) bool { return isLookCard(c.Body) })
 }
 
 var (
@@ -110,9 +110,11 @@ type milestoneIssue struct {
 	State struct{ Type string }
 }
 
+type landedComment struct{ Body, CreatedAt string }
+
 type landedRead struct {
 	Description      string
-	Comments         connection[struct{ Body string }]
+	Comments         connection[landedComment]
 	ProjectMilestone *struct {
 		Issues connection[milestoneIssue]
 	}
@@ -139,7 +141,7 @@ func landedIssue(flags Flags, id string) (landedRead, error) {
 	if err != nil {
 		return landedRead{}, err
 	}
-	data, _, err := gql(actor, `query($id: String!) { issue(id: $id) { description comments(first: 100) { nodes { body } }
+	data, _, err := gql(actor, `query($id: String!) { issue(id: $id) { description comments(first: 100) { nodes { body createdAt } }
 		relations(first: 50) { nodes { type relatedIssue { identifier state { type } inverseRelations(first: 50) { nodes { type issue { identifier state { type } } } } } } }
 		projectMilestone { issues(first: 100) { nodes { state { type } } } } } }`, map[string]any{"id": id})
 	if err != nil {
