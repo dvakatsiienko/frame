@@ -304,17 +304,6 @@ export function findSessions(): LiveSession[] {
     return found;
 }
 
-// with the user settings source off, the global rules/ dir is not read; a project rules dir is, but
-// only real files (a symlinked dir or file and an @-import outside the project load nothing, probed 2026-10-06)
-function copyRules() {
-    const from = join(homedir(), '.claude/rules');
-    const to = join(STATE_DIR, '.claude/rules');
-    mkdirSync(to, { recursive: true });
-    for (const name of readdirSync(from).filter((f) => f.endsWith('.md'))) {
-        writeFileSync(join(to, name), readFileSync(join(from, name)));
-    }
-}
-
 // a live crow in a plain interactive pane takes socket lines like a --bg one; a desktop tab does not
 export function takesSocketLines(
     session?: Pick<LiveSession, 'entrypoint' | 'jobId'>,
@@ -370,7 +359,6 @@ export function sessionOfJob(
 
 export async function startCrow(arm: Arm, isPane = false) {
     mkdirSync(STATE_DIR, { recursive: true });
-    copyRules();
     const stash = stashModOf(userPluginDirs());
     const minted = isPane
         ? summonAdviser([

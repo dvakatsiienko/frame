@@ -26,8 +26,7 @@
   - `bun crow:stop` — `claude stop <jobId>`, switches 🔥 off, waits until the process is gone.
     it harvests nothing; the halt reads `notes.jsonl` and `verdicts.jsonl` itself.
 - a start is a herdr pane (`crow:start opus --pane`), `--bg --remote-control` its fallback, from `~/.local/state/crow/`. that home is
-  outside frame, so the global `CLAUDE.md` loads and frame `AGENTS.md` does not; the global
-  `rules/` are copied into the home's `.claude/rules/` at each start (see facts that bite).
+  outside frame, so the global `CLAUDE.md` and `rules/` load through the user settings source, and frame `AGENTS.md` does not.
 - 🔥 is on from the session's start (x-mod-stash, FRM-729:W11), in every mode; nothing writes it by hand.
 - `bun crow:wake --transcript <clio jsonl> [--mode day|systematic] [--precompact]` — gates
   (no `~/.local/state/crow/paused` file — clio's checkpoint holds it; 30 min since the last wake, ≥10 clio steps; `--precompact` waives the steps), copies the
@@ -75,9 +74,6 @@
   `CLAUDE_CODE_PLUGIN_DIRS`; the proof is crow's status line reading «bypass permissions on».
 - **`--settings` hooks merge with the user hooks** — `{"hooks":{}}` blanks nothing, so the user
   source must go to shed them (probed 2026-10-06).
-- **a project `.claude/rules/` loads only real files** — a symlinked dir, symlinked files and
-  `@`-imports from outside the project all loaded nothing, so the start copies the rules in.
-  a rule deleted upstream lingers there until removed by hand.
 - **`claude --bg` ignores `--session-id`** — the session id is known only from the registry
   after the summon. its stdout also colours the job id, so the parse strips ansi first.
 - **the registry entry goes ~2 s before the process** — `crow:stop` waits on the pid.
