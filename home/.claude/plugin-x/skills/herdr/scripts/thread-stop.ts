@@ -103,7 +103,7 @@ if (import.meta.main) {
     process.exit(ended.every(Boolean) ? 0 : 1);
 }
 
-function liveSessions(): Session[] {
+export function liveSessions(): Session[] {
     return readdirSync(SESSIONS)
         .filter((file) => file.endsWith('.json'))
         .flatMap((file) => readSession(join(SESSIONS, file)) ?? [])
@@ -165,7 +165,7 @@ async function isGone(pid: number) {
 
 /* Types */
 
-type Session = { name?: string; pid: number; sessionId: string };
+export type Session = { name?: string; pid: number; sessionId: string };
 
 type Pick =
     { isOk: false; reason: string } | { isOk: true; threads: Session[] };

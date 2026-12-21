@@ -15,6 +15,7 @@ import {
     sendDo,
     shotPoint,
     sideScreen,
+    threadsUnder,
 } from './probe-window.ts';
 
 describe('the side screen a probe opens on', () => {
@@ -397,5 +398,27 @@ describe('a tab the probe makes goes last, behind his threads', () => {
         expect(sent('tab.close', { id: 'tbA' }).calls).toEqual([
             ['tab.close', { id: 'tbA' }],
         ]);
+    });
+});
+
+describe('the threads a run ends at its close', () => {
+    // terminal 10 is the run's: a shell, claude 12 under it; his thread 30 runs in terminal 20, both under herdr-core 5
+    const parents = new Map([
+        [5, 1],
+        [10, 5],
+        [11, 10],
+        [12, 11],
+        [20, 5],
+        [30, 20],
+    ]);
+    const his = { name: 'clio', pid: 30, sessionId: 'his' };
+    const probes = { name: 'wake-probe', pid: 12, sessionId: 'probe' };
+
+    it('ends a thread its tab started and leaves one it did not alone', () => {
+        expect(threadsUnder([10], [his, probes], parents)).toEqual([probes]);
+    });
+
+    it('ends nothing when its terminals are gone', () => {
+        expect(threadsUnder([], [his, probes], parents)).toEqual([]);
     });
 });

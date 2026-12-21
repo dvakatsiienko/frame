@@ -11,6 +11,8 @@ export type ProbeRun = {
     inputAt?: number;
     layouts?: string[];
     made: string[];
+    /** the terminals this run's tabs run in, each with its tab */
+    terminals?: { tab: string; terminal: string }[];
 };
 
 /** how long his hands must have been still before the kit sends a key or click */

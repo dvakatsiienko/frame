@@ -58,6 +58,19 @@ function probe(...args: string[]) {
         throw new Error(
             `probe-window ${args[0]}: ${done.stderr || done.stdout}`,
         );
+    return done.stdout;
+}
+
+// a toast of his threads reads as a dialog for a few seconds, and his hands must rest 30 s: a refused click waits
+function clickOnceClear(...args: string[]) {
+    for (let left = 10; ; left--)
+        try {
+            probe('click', ...args);
+            return;
+        } catch (error) {
+            if (!left || !String(error).includes('refused:')) throw error;
+            spawnSync('sleep', ['4']);
+        }
 }
 
 function main(argv: string[]) {
@@ -92,13 +105,26 @@ function main(argv: string[]) {
         }),
     );
     probe('launch', '--layout', LAYOUT, '--at', '0,40,1500,950');
+    let tab = '';
     try {
-        spawnSync('sleep', ['7']);
-        probe('click', ...EMPTY, 'left', '1');
+        spawnSync('sleep', ['5']);
+        // a click goes only while a tab this run made has the focus
+        const tabArgs = { argv: ['/bin/sleep', '120'], name: 'probe-triple' };
+        tab = JSON.parse(probe('do', 'tab.new', JSON.stringify(tabArgs))).tab;
+        spawnSync('sleep', ['2']);
+        clickOnceClear(...EMPTY, 'left', '1');
         spawnSync('sleep', ['1']);
-        probe('click', ...PARAGRAPH, 'left', '3');
+        clickOnceClear(...PARAGRAPH, 'left', '3');
         spawnSync('sleep', ['1.5']);
     } finally {
+        if (tab)
+            probe(
+                'do',
+                'tab.close',
+                '--expect',
+                tab,
+                JSON.stringify({ id: tab }),
+            );
         probe('close');
     }
     const lines = existsSync(LOG)

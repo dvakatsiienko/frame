@@ -22,6 +22,7 @@ import {
     restRefusal,
     targetRefusal,
 } from './probe-guard.ts';
+import { type Session, liveSessions } from './thread-stop.ts';
 
 // a second herdr on its own scratch home, so a change is clicked by a script before dima's hands: his window kept its
 // process and drew no reload across the first launch (30 Nov, FRM-723). its home is short and under ~: herdr serves its
@@ -99,7 +100,8 @@ its three parts:
      x-herdr-tab-pills.close and .closepane, each but the first two on a tab this run made, named by --expect and matching what herdr
      reports; every other command is refused. a key or click waits for his hands still 30 s, and a click on a dialog
      needs the focus still on the tab its close asked about; a refusal exits 1, so a script under set -e stops there
-  4. the look: shot <file.png> | status | close (the probe's own pid, never his)
+  4. the look: shot <file.png> | status | close (the probe's own pid, never his; it ends and archives the
+     threads this run's tabs started and closes those tabs; do tab.close ends its own tab's)
      a made-up orbit ask: probe-scene/orbit-leap.sh <layout.json> <out dir> fires one into a scene home, never his shelf
      a selection proof: one throwaway click on empty chat, then the aiming shot, then the presses and a shot before
      the right press; probe-shot-changed.py on that shot says «invalid» when the press drew no selection`;
@@ -896,6 +898,8 @@ function probeDo(
         run,
     });
     if (refused) throw new Error(`refused: ${refused}`);
+    // a bare close leaves its thread listed in his Claude app; the pills' close ends it itself, the thing a probe tests
+    if (opts.command === 'tab.close') endThreads(run, opts.expect);
     // sentAt: when the command left, so a script can time it past the guard's own reads
     const sentAt = Date.now();
     const probe = probePid();
@@ -922,6 +926,10 @@ function probeDo(
     if (done.code !== 0) throw new Error(`${opts.command}: ${done.out}`);
     const made = opts.command === 'tab.new' ? JSON.parse(done.out).tab : null;
     if (made) run.made.push(made);
+    const terminal = JSON.parse(done.out || 'null')?.terminal;
+    const tab = made ?? opts.expect;
+    if (terminal && tab)
+        run.terminals = [...(run.terminals ?? []), { tab, terminal }];
     if (
         /\.close(pane)?$/.test(opts.command) &&
         opts.command !== 'overlay.close'
@@ -935,6 +943,49 @@ function probeDo(
         sentAt,
         tab: made,
     };
+}
+
+/** the live threads that run under these terminals: no other thread, his own above all, is ever this run's to end */
+export function threadsUnder(
+    terminalPids: number[],
+    sessions: Session[],
+    parents: Map<number, number>,
+) {
+    const isUnder = (pid: number) => {
+        for (
+            let at: number | undefined = pid;
+            at !== undefined && at > 1;
+            at = parents.get(at)
+        )
+            if (terminalPids.includes(at)) return true;
+        return false;
+    };
+    return sessions.filter((s) => isUnder(s.pid));
+}
+
+/** ends and archives the threads this run started, in one tab or in all of them */
+function endThreads(run: ProbeRun, tab?: string | null) {
+    const pids = (run.terminals ?? [])
+        .filter((t) => !tab || t.tab === tab)
+        .flatMap(({ terminal }) => {
+            const got = spawnRun('hc', ['get', terminal, '--json']);
+            const pid = got.code === 0 ? JSON.parse(got.out).pid : null;
+            return typeof pid === 'number' ? [pid] : [];
+        });
+    if (!pids.length) return;
+    const parents = new Map(
+        spawnRun('ps', ['-Ao', 'pid=,ppid='])
+            .out.trim()
+            .split('\n')
+            .map((l) => l.trim().split(/\s+/).map(Number) as [number, number]),
+    );
+    const threads = threadsUnder(pids, liveSessions(), parents);
+    if (!threads.length) return;
+    const ended = spawnRun('bun', [
+        join(HERE, 'thread-stop.ts'),
+        ...threads.map((t) => String(t.pid)),
+    ]);
+    console.error(ended.out.trim());
 }
 
 function probeKey(
@@ -1014,6 +1065,19 @@ function main(argv: string[]) {
         console.log(spawnRun('herdr-app', ['status'], probe).out);
     else {
         const pid = probePid();
+        const run = readRun();
+        endThreads(run);
+        // a tab this run left open would stay in his window as a bare shell
+        if (pid)
+            for (const { id } of probeTabs().filter((t) =>
+                run.made.includes(t.id),
+            ))
+                spawnRun(
+                    'herdr-app',
+                    ['do', 'tab.close', JSON.stringify({ id })],
+                    PROBE_ENV,
+                );
+        writeRun({ ...run, terminals: [] });
         if (pid) process.kill(Number(pid));
         writeFileSync(join(PROBE_HOME, 'probe.pid'), '');
         console.log(pid ? `closed ${pid}` : 'no probe runs');
