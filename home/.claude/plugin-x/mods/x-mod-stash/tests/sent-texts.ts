@@ -10,9 +10,9 @@ import { MESSAGE_KINDS, type MessageRow } from '../hooks/quiet.ts';
 import { PARTS } from '../hooks/settings-store.ts';
 import { slipstreamNotes } from '../hooks/slipstream.ts';
 import {
-    WAKER_LIFTED,
     WAKER_SETTINGS,
     wakerHere,
+    wakerLifted,
     wakerLine,
     wakerNewWindow,
 } from '../hooks/waker.ts';
@@ -105,8 +105,8 @@ export function sentTexts(): Record<string, string> {
             { ...ask, mark: 'rejected' },
         ] as never).join('\n'),
         'waker here': wakerHere(95),
-        'waker lifted': WAKER_LIFTED,
-        'waker new window': wakerNewWindow(true),
-        'waker new window, tilde': wakerNewWindow(false),
+        'waker lifted': wakerLifted(METER),
+        'waker new window': wakerNewWindow(AT),
+        'waker new window, read': wakerNewWindow(AT, METER),
     };
 }

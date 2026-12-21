@@ -332,9 +332,7 @@ test('a resume reads under pace, no signed number', async ($, on) => {
     await endTurn($);
     w.meter(35, LEFT, 0, w.clock.now());
     await w.clock.advance(POLL);
-    expect(paces(w)[1]).toBe(
-        "🔋 resume: 35 % used, 5 % under pace, 3h 0m left — resume everyone but tilde's members",
-    );
+    expect(paces(w)[1]).toBe('🔋 back on pace: 35 % used, resets 17:00');
 });
 
 test('+6, +3, −3, −3, +3, +6, +4, +6 reads park, resume, park', async ($, on) => {
@@ -408,7 +406,7 @@ test('a frozen 97 % past its reset sends one new window, no burn, no second alar
 });
 
 test(
-    'a stored park past the reset sends the new window, a hand park named',
+    'a stored park past the reset sends the new window',
     { timeoutMs: 10_000 },
     async ($, on) => {
         const w = world(
@@ -426,9 +424,7 @@ test(
         await w.clock.advance(MIN);
         await endTurn($);
         await w.skip(2 * HOUR + MIN);
-        expect(paces(w).at(-1)).toBe(
-            "🔋 new window: reset done, resume everyone but tilde's members; a hand park stays",
-        );
+        expect(paces(w).at(-1)).toBe('🔋 new 5h window: 0 % used');
     },
 );
 
@@ -479,7 +475,9 @@ test(
         await w.clock.advance(MIN);
         await endTurn($);
         await w.skip(40 * MIN);
-        expect(paces(w).some((t) => t.startsWith('🔋 new window'))).toBe(false);
+        expect(paces(w).some((t) => t.startsWith('🔋 new 5h window'))).toBe(
+            false,
+        );
     },
 );
 

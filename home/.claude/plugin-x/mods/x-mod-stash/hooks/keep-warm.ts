@@ -28,7 +28,6 @@ import { errorText, resetObject } from './util.ts';
 import {
     LIMIT_ROWS,
     WAKER_KEYS,
-    WAKER_LIFTED,
     type WakerKept,
     type WakerNumbers,
     isLineDue,
@@ -36,6 +35,7 @@ import {
     isSameWindow,
     limitResetOf,
     wakerHere,
+    wakerLifted,
     wakerLine,
     wakerNewWindow,
     wakerRung,
@@ -527,7 +527,11 @@ async function wakerDue(
         clockNow >= limit &&
         !(await isTold($, sid, limit))
     )
-        return { kept, line: wakerNewWindow(isMain), reset: limit };
+        return {
+            kept,
+            line: wakerNewWindow(limit, await paceMeterOf($)),
+            reset: limit,
+        };
     if (kept && clockNow >= kept.resetsAt) {
         // a watch off for a whole window has no reset to tell of
         if (
@@ -537,7 +541,7 @@ async function wakerDue(
         )
             return {
                 kept,
-                line: wakerNewWindow(isMain),
+                line: wakerNewWindow(kept.resetsAt, await paceMeterOf($)),
                 reset: kept.resetsAt,
             };
         await $.store.delete(WAKER_RUNG + sid);
@@ -560,7 +564,7 @@ async function wakerDue(
     if (!isAway && told && isRungHeld(told.rung))
         return {
             kept: was,
-            line: WAKER_LIFTED,
+            line: wakerLifted(meter),
             stored: {
                 ...told,
                 at: meter.now,

@@ -194,16 +194,22 @@ export function limitResetOf(
     return reset;
 }
 
-// whom a line is about, so nobody is resumed twice: main clio everyone but tilde's, any other watcher its own
+// whom a park line is about, so nobody is parked twice: main clio everyone but tilde's, any other watcher its own
 const membersOf = (isMain: boolean) =>
     isMain ? "everyone but tilde's members" : 'your own members';
-export const wakerNewWindow = (isMain: boolean) =>
-    `🔋 new window: reset done, resume ${membersOf(isMain)}; a hand park stays`;
+const resetTime = (resetsAt: number) =>
+    new Date(resetsAt).toTimeString().slice(0, 5);
+// a line that only states the window: whom to resume is the reader's call (dima, 21 Dec)
+const stateOf = (m: PaceMeter) =>
+    `${m.used} % used, resets ${resetTime(m.resetsAt)}`;
+// right after a reset the usage file still holds the old window, and nothing names the new one's reset yet
+export const wakerNewWindow = (reset: number, m?: PaceMeter) =>
+    `🔋 new 5h window: ${m && m.resetsAt > m.now && !isSameWindow(m.resetsAt, reset) ? stateOf(m) : '0 % used'}`;
+export const wakerLifted = (m: PaceMeter) =>
+    `🔋 dima is back: ${m.used} % of the 5h window used, resets ${resetTime(m.resetsAt)}`;
 
 export const wakerHere = (used: number) =>
     `🔋 ${used} % of the 5h window, dima is here: nobody parks, tell him in one line`;
-export const WAKER_LIFTED =
-    '🔋 dima is back: the park is lifted, resume whom you parked; a hand park stays';
 
 export function wakerLine(
     rung: Exclude<WakerRung, 'between'>,
@@ -211,7 +217,8 @@ export function wakerLine(
     isMain: boolean,
 ) {
     if (rung === 'stop')
-        return `🚨 ${m.used} % of the 5h window, dima is AFK: park ${membersOf(isMain)} NOW, no step finished first past a safe commit. what is left keeps them warm until ${new Date(m.resetsAt).toTimeString().slice(0, 5)}`;
+        return `🚨 ${m.used} % of the 5h window, dima is AFK: park ${membersOf(isMain)} NOW, no step finished first past a safe commit. what is left keeps them warm until ${resetTime(m.resetsAt)}`;
+    if (rung === 'resume') return `🔋 back on pace: ${stateOf(m)}`;
     const over = Math.round(m.used - paceOf(m.resetsAt, m.now));
     const left = Math.max(0, Math.round((m.resetsAt - m.now) / MIN));
     const gap = over
@@ -225,7 +232,6 @@ export function wakerLine(
         burn: ['burn', 'unspent usage dies at the reset, spend it'],
         'park-over': park,
         'park-used': park,
-        resume: ['resume', `resume ${membersOf(isMain)}`],
     }[rung];
     return `🔋 ${word}: ${m.used} % used, ${gap}, ${Math.floor(left / 60)}h ${left % 60}m left — ${ask}`;
 }

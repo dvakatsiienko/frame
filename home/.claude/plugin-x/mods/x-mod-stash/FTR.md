@@ -1046,7 +1046,7 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - given 💨 in effect, his press or the clock's, and the meter at `waker-stop` or more, whatever time is left, then `🚨 95 % of the 5h window, dima is AFK: park everyone but tilde's members NOW, …` goes to main clio, tilde's naming her own: into a running turn at its next tool call, as a turn of its own in an idle thread; a member hears nothing from the mod
   - and it is said once more when at least 5 minutes later the meter reads at least 1 point higher, never a third time; after it no lower rung speaks in that window; it refuses no call and ends no turn
   - given 💨 off, then no park line goes to anyone, and at 95 % main clio alone gets «🔋 95 % of the 5h window, dima is here: nobody parks, tell him in one line», once
-  - given 💨 coming into effect past a line, then the highest line owed goes at the next poll; going off after a park or the alarm went out, then one «dima is back: the park is lifted, …» goes
+  - given 💨 coming into effect past a line, then the highest line owed goes at the next poll; going off after a park or the alarm went out, then one «🔋 dima is back: 85 % of the 5h window used, resets 21:00» goes
   - and a rung reached or lifted while he is here is kept with `isMuted`: the reset still owes its new window line, and the parked wake does not read it as a park
   - given a request of any thread refused at the cap (`refused_at` in the usage file, a grace note never enough, written by the refused thread's turn end too, off its transcript, whatever its last figure), then a watched idle thread hears the alarm at once and owes its new window line, however late the mac wakes
   - given no 5h window in the usage file, the $200 plan, then nothing is said and no switch is needed
@@ -1055,15 +1055,16 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - proof: tests/waker-watch.test.ts, its rows under «the 95 % alarm» and «💨 decides who hears a park»
 - ✅ a thread that met the 5h limit gets one new window line at the reset (FRM-765)
   - given a watched thread's turn ended, cut by the limit or cleanly inside the grace, when its transcript holds a refused request naming the 5h quota, or a grace note written in this window while the week reads under 100 %, then the reset it waits for is kept in `waker-limit:<session>`
-  - then one `🔋 new window` line goes at the first poll past that reset, however long the mac slept; a reload, a rung change or a clean turn end keeps the mark, the line takes it away
-  - and the line, as a resume's, tells main clio to resume everyone but tilde's members, tilde (or a watched thread on a shift) its own, so nobody is resumed twice; a member with no watch gets none
+  - then one `🔋 new 5h window` line goes at the first poll past that reset, however long the mac slept; a reload, a rung change or a clean turn end keeps the mark, the line takes it away
+  - and a member with no watch gets none
+  - decision: this line, a resume's and «dima is back» state the window and name nobody: «resume or not is your side to decide» (dima, 21 Dec 18:35)
   - and the resets a refusal, a rung and the meter name within 10 min are one: one line, none after a reload inside the turn it started
   - given only the weekly limit's row, a grace note with the week spent, or one of an older window, then no line
   - proof: tests/waker-watch.test.ts, its rows under «a met limit»
 - ✅ a new window is read from the clock
-  - given the clock past the stored rung's reset, then one `🔋 new window: reset done, …; a hand park stays` if that rung was an alarm or a park, and the rung clears; a meter write never decides it, and a past reset never reads as burn or stop
+  - given the clock past the stored rung's reset, then one `🔋 new 5h window: 0 % used` if that rung was an alarm or a park, and the rung clears, the reset time joining once the usage file holds the new window; a meter write never decides it, and a past reset never reads as burn or stop
   - decision: a burn overwrites a park, so with the default numbers a park reaches the reset only with `waker-burn` at 0, and in practice the line follows an alarm (the stored-rung rule as signed)
-  - proof: tests/waker.test.ts::a frozen 97 % past its reset sends one new window, no burn, no second alarm; ::a stored park past the reset sends the new window, a hand park named; ::a window never parked or stopped sends no new window
+  - proof: tests/waker.test.ts::a frozen 97 % past its reset sends one new window, no burn, no second alarm; ::a stored park past the reset sends the new window; ::a window never parked or stopped sends no new window
 - ✅ a session flips any 🎛️ switch through `pnpm mods:set part <key> on|off`, bare `part` lists them with their state; it holds for every session, an unknown key is refused with the list
   - decision: clio tweaks the settings herself (dima, 2026-11-05, his tick on the settings door)
   - proof: set.test.ts::a switch flips one key and keeps the rest of the store; ::the switch list reads the keys of the real parts list

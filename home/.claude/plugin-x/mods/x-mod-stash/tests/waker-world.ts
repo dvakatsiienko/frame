@@ -185,10 +185,16 @@ export const endTurn = ($: Engine, reason: 'answer' | 'error' = 'answer') =>
 export const LEFT = 3 * HOUR;
 export const paces = (w: ReturnType<typeof world>) =>
     w.turns.filter((t) => /^(🔋|🚨) /u.test(t));
+const RUNG_NAMES: Record<string, string> = {
+    'back on pace': 'resume',
+    'new 5h window': 'new window',
+};
 export const rungs = (w: ReturnType<typeof world>) =>
-    paces(w).map((t) =>
-        t.startsWith('🚨 ') ? 'alarm' : t.match(/^🔋 (.*?)(?: %.*)?:/)?.[1],
-    );
+    paces(w).map((t) => {
+        if (t.startsWith('🚨 ')) return 'alarm';
+        const word = t.match(/^🔋 (.*?)(?: %.*)?:/)?.[1] ?? '';
+        return RUNG_NAMES[word] ?? word;
+    });
 
 export const settings = ($: Engine) =>
     $.ui.mount({

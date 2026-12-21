@@ -136,14 +136,8 @@ test('a mac asleep 8 h past the reset gets its line, and the mark is gone', asyn
 
 // the want of FRM-765: each seat stopped by the same limit, its key never written
 for (const [name, line] of [
-    [
-        '🦉 clio',
-        "🔋 new window: reset done, resume everyone but tilde's members; a hand park stays",
-    ],
-    [
-        '🪼 tilde',
-        '🔋 new window: reset done, resume your own members; a hand park stays',
-    ],
+    ['🦉 clio', '🔋 new 5h window: 0 % used'],
+    ['🪼 tilde', '🔋 new 5h window: 0 % used'],
     [MEMBER, undefined],
 ] as const)
     test(`${name} stopped by the 5h limit hears at the reset: ${line ?? 'nothing'}`, async ($, on) => {
@@ -172,7 +166,10 @@ test('a meter whose reset trails the limit’s owes no second line and no alarm'
     await w.clock.advance(2 * MIN);
     await endTurn($);
     await w.clock.advance(5 * MIN);
-    expect(rungs(w)).toEqual(['alarm', 'new window']);
+    expect([rungs(w), paces(w)[1]]).toEqual([
+        ['alarm', 'new window'],
+        '🔋 new 5h window: 0 % used',
+    ]);
 });
 
 test('an older window’s refusal leaves a newer window’s reading alone', async ($, on) => {
@@ -363,6 +360,43 @@ for (const name of ['🦉 clio', '🪼 tilde'])
             'new window',
         ]);
     });
+
+test('💨 off after a park tells the window as it stands', async ($, on) => {
+    const w = world(on, QUIET, NOW, MIN);
+    await start($);
+    await reads($, w, 91, RESET);
+    w.store.set('afk', { on: false });
+    await reads($, w, 92, RESET);
+    expect(paces(w).at(-1)).toBe(
+        '🔋 dima is back: 92 % of the 5h window used, resets 16:00',
+    );
+});
+
+test('a usage file two windows old names no share of the new one', async ($, on) => {
+    const w = world(
+        on,
+        { ...WATCH, ...QUIET, [`waker-limit:${SID}`]: NOW + MIN },
+        NOW,
+        MIN,
+    );
+    w.meter(60, -5 * HOUR, 6 * HOUR);
+    await start($);
+    await w.clock.advance(2 * MIN);
+    expect(paces(w)).toEqual(['🔋 new 5h window: 0 % used']);
+});
+
+test('a new window a peer already read names its own share and reset', async ($, on) => {
+    const w = world(
+        on,
+        { ...WATCH, ...QUIET, [`waker-limit:${SID}`]: NOW + MIN },
+        NOW,
+        MIN,
+    );
+    w.meter(2, 5 * HOUR);
+    await start($);
+    await w.clock.advance(2 * MIN);
+    expect(paces(w)).toEqual(['🔋 new 5h window: 2 % used, resets 19:00']);
+});
 
 test('💨 off lifts a park told below the alarm', async ($, on) => {
     const w = world(on, QUIET, NOW, MIN);

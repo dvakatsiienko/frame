@@ -112,18 +112,14 @@ export const SENT_TEXTS = {
         '🔋 burn: 31 % used, 11 % over pace, 4h 0m left — unspent usage dies at the reset, spend it',
     'waker here':
         '🔋 95 % of the 5h window, dima is here: nobody parks, tell him in one line',
-    'waker lifted':
-        '🔋 dima is back: the park is lifted, resume whom you parked; a hand park stays',
-    'waker new window':
-        "🔋 new window: reset done, resume everyone but tilde's members; a hand park stays",
-    'waker new window, tilde':
-        '🔋 new window: reset done, resume your own members; a hand park stays',
+    'waker lifted': '🔋 dima is back: 31 % of the 5h window used, resets 16:00',
+    'waker new window': '🔋 new 5h window: 0 % used',
+    'waker new window, read': '🔋 new 5h window: 31 % used, resets 16:00',
     'waker park-over':
         '🔋 park: 31 % used, 11 % over pace, 4h 0m left — park at a pit stop, 🔥 on for all',
     'waker park-used':
         '🔋 park: 31 % used, 11 % over pace, 4h 0m left — park at a pit stop, 🔥 on for all',
-    'waker resume':
-        "🔋 resume: 31 % used, 11 % over pace, 4h 0m left — resume everyone but tilde's members",
+    'waker resume': '🔋 back on pace: 31 % used, resets 16:00',
     'waker stop':
         "🚨 31 % of the 5h window, dima is AFK: park everyone but tilde's members NOW, no step finished first past a safe commit. what is left keeps them warm until 16:00",
     'wind line cancelled':
