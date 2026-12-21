@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-21T13:09:05Z'
+updated_date: '2026-12-21T13:10:05Z'
 field_updated_at:
-  content: '2026-12-21T13:09:05.034Z'
+  content: '2026-12-21T13:10:05.882Z'
 labels:
   - s
   - clio-main
@@ -81,4 +81,6 @@ PK-349:W3139 (2026-12-21 15:15, dima): Tilde could not refresh glide when I aske
 PK-349:W3140 (2026-12-21 15:15, dima): Even when tilde takes care of glide in the future, keep your own habit to manage glide; just make sure the two of you do not fight over it.
 
 PK-349:W3141 (2026-12-21 15:08, dima): For example starry has a glide too: with tilde up you can still summon starry for some stuff to solve, so if you summon starry, you start a glide for it.
+
+PK-349:W3142 (2026-12-21 15:15, dima, o1 steer): Name the date tool `bun date-gates:push <days>`: that way it is clearer to me what the script does.
 <!-- SECTION:NOTES:END -->
