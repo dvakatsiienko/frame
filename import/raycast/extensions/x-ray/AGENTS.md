@@ -27,8 +27,8 @@ command answers «what runs, when, did it work» and only reads it: the state li
 
 ## conventions — do not break these
 
-- **style** — arrow-function consts, 4-space, single quotes, `/* Helpers */` and `/* Types */`
-  banners, named helpers over logic inlined in jsx
+- **style** — arrow-function consts, 4-space, single quotes, helpers then types last,
+  unlabelled, named helpers over logic inlined in jsx
 - **the `com.dima.` prefix filter** — `schedule` is a window onto what we run, never a launchd
   browser. everything else in `~/Library/LaunchAgents` stays filtered out
 - **the two-read plist trick** — `plutil -convert json` DROPS xml comments, so the prose is read

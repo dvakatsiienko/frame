@@ -65,7 +65,7 @@ Three groups, fixed order — every dependency has one obvious home:
 2. **Components** — local React components
 3. **Instruments** — everything else: api, helpers, styles, assets, type imports
 
-The `/* Core */` · `/* Components */` · `/* Instruments */` comments are optional.
+No label comments (`/* Core */`, `/* Types */`): a formatter misplaces them; drop one you meet.
 
 ## File anatomy
 
@@ -98,7 +98,6 @@ export const Select = (props: SelectProps) => {
   );
 };
 
-/* Styles */
 const triggerCva = cva({
   base: 'grid min-w-25 grid-flow-col gap-1 px-2 text-sm',
   variants: {
@@ -106,7 +105,6 @@ const triggerCva = cva({
   },
 });
 
-/* Types */
 interface SelectProps {
   isLoading?: boolean;
   onValueChange: (value: string) => void;
@@ -119,11 +117,11 @@ interface Option {
 }
 ```
 
-Section meta-comments, in order, only the sections the file has:
+After the component, in this order, only what the file has:
 
-- **`/* Styles */`** — cva variant configs, named `xxxCva`
-- **`/* Helpers */`** — pure functions, configs, small non-component code
-- **`/* Types */`** — every TypeScript shape, dead last; `<Component>Props` first
+- **styles** — cva variant configs, named `xxxCva`
+- **helpers** — pure functions, configs, small non-component code
+- **types** — every TypeScript shape, dead last; `<Component>Props` first
 - Prefer inline `export const X = …`; a trailing `export { … }` block only when regrouping is
   needed
 
