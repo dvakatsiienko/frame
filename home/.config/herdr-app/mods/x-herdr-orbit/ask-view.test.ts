@@ -852,32 +852,35 @@ test('a press that failed says why in red, and «try again» presses it again', 
     act.mockClear();
 });
 
-// FRM-758:W27: 💥 alone read as a slow pitch
+// dima, 21 Dec 11:25: 💥 and the taken card's dim tell a push, never a line of text on the card
 test.each([
     ['tick', false, 'pushed: its turn starts with your tick'],
     ['tick', true, 'pushed: it reads your tick at its next step'],
     ['replay', true, 'pushed: it reads your replay at its next step'],
+    ['tick', undefined, 'sending your tick to its thread'],
 ])(
-    'a pushed %s says so on its card (midturn: %s)',
+    'a pushed %s adds no text to its card, its tooltip says where it is (midturn: %s)',
     (verdict, wasMidturn, said) => {
-        const cardOf = (over: object) =>
-            createOrbitView({
-                ...deps,
-                recordOf: () => ({
-                    isPush: true,
-                    phase: 'read',
-                    sentAt: 1,
-                    verdict,
-                    wasMidturn,
-                    ...over,
-                }),
-            } as never).ask(theme, row, plain as never);
-        const says = (over: object) =>
-            all(cardOf(over)).filter((d) => d.kids.includes(said)).length;
-        expect(says({})).toBe(1);
-        expect(says({ sentAt: undefined })).toBe(0);
-        expect(says({ isPush: false, reason: 'could not reach it' })).toBe(0);
-        expect(says({ phase: 'catch' })).toBe(0);
+        const cardOf = (record: object | null) =>
+            createOrbitView({ ...deps, recordOf: () => record } as never).ask(
+                theme,
+                row,
+                plain as never,
+            );
+        const pushed = cardOf({
+            isPush: true,
+            phase: 'read',
+            verdict,
+            ...(wasMidturn === undefined ? {} : { sentAt: 1, wasMidturn }),
+        });
+        expect(find(pushed, `${verdict}-s1:o3`).calls.get('tooltip')).toEqual([
+            said,
+        ]);
+        const wordsOf = (card: ReturnType<typeof cardOf>) =>
+            all(card)
+                .flatMap((d) => d.kids)
+                .filter((k) => typeof k === 'string' && /[a-z]/.test(k));
+        expect(wordsOf(pushed)).toEqual(wordsOf(cardOf(null)));
     },
 );
 

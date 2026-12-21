@@ -313,15 +313,6 @@ export function createOrbitView(deps) {
                         ),
                 ),
             )
-            // a push that reached its thread says so until a turn takes it, so 💥 never reads as a slow pitch (FRM-758:W27)
-            .when(pushed !== null, (el) =>
-                el.child(
-                    div()
-                        .text_size(SIZE.secondary)
-                        .text_color(t.muted)
-                        .child(pushed ?? ''),
-                ),
-            )
             .when((deps.keyNotes().get(key)?.until ?? 0) > Date.now(), (el) =>
                 el.child(
                     div()
