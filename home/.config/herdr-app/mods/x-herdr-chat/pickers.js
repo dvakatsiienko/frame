@@ -45,7 +45,7 @@ const PICK_WAIT_MS = 12000;
  *   quillBox: () => { focus: () => void } | null,
  *   hasRows: () => boolean,
  *   column: () => number,
- *   typingInto: Set<string>,
+ *   typingInto: import('./typing-into.js').TypingInto,
  * }} deps the quill's taking of dropped files, the shown thread and its status, Claude's settings.json, the quill's box, whether the thread has rows, the
  *   chat's column width, and the threads a send or a pick types into now (one owner: the chat)
  */

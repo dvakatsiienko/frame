@@ -142,11 +142,22 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - when he clicks its 🍕 again
   - then the ask draws open at once, its steer box and 🛎️ tick back, and his next tick lands on the first click (his hand, 14:57)
   - decision: a tick after an untick is a plain new press, never a drop of the old lines; the drop ate his first click
+- ⬜ a push wakes the thread that asked (FRM-757; x-mod-stash's `FTR.md`, «marked asks join the next prompt»)
+  - makes: the press line a pitch writes, then one prompt in the asker's terminal, «💥 o3 ticked» or «💥 o3 replay», never his steer
+  - given an ask of a parked thread
+  - when dima holds 🛎️ or 🔁 until its blue fill reaches the end, or presses ⌘Enter or ⌘⌥Enter in its steer box
+  - then the button reads 💥 and the thread's turn starts, reading the tick and its steer once; once it took it, 😋; a mod reload before that shows 🍕
+  - and a tap or Enter alone still waits as 🍕 and starts no turn; a hold let go midway does nothing; a push on a 🍕 pushes it, and a 💥 is not taken back, though the other button still replaces it
+  - and a thread mid-turn gets it as a quill's push: the running turn's next step reads the tick, the line waits in its queue
+  - and the hold takes the quill's two settings rows; «tick all», ⌘⇧K and the phases' tick stay pitches
+  - given its thread runs in no herdr terminal, or the chat is typing a pick into it, then nothing is written and the card says «could not reach <name>: …» in red
+  - given herdr refuses the send after the press was saved, then the card keeps 🍕 under the red line; «try again» pushes the same press, and the thread reads that answer once, whichever comes first
+  - decision: a pitch stays the default, a push is his pick per press (dima's o2, 16 Dec)
 - ⬜ keys in a steer box tick and replay
   - given dima's focus in an ask's steer box
-  - when he presses Enter, or cmd-enter
-  - then Enter acts as 🛎️ and cmd-enter as 🔁, his steer riding the press; the same key again takes that press back, the button changing in the same frame; two taps act twice; a held Enter acts once, a ⌘Enter held past its first repeat acts twice
-  - and Enter then ⌘Enter takes the replay over the tick at once, with no read of the shelf between; ⌘Enter again takes it back (FRM-628:W1, a fake-clock test)
+  - when he presses Enter, ⌥Enter, ⌘Enter or ⌘⌥Enter
+  - then Enter acts as 🛎️ and ⌥Enter as 🔁, ⌘ pushes either (dima's o9, FRM-757:W6, W9), his steer riding the press; Enter or ⌥Enter again takes its own press back, the button changing in the same frame; two taps act twice; a held Enter or ⌥Enter acts once, and a held push sends once
+  - and Enter then ⌥Enter takes the replay over the tick at once, with no read of the shelf between; ⌥Enter again takes it back (FRM-628:W1, a fake-clock test)
   - and a press that no read shows back in 2 min goes back to what it was and says «No answer in 2 min: press again» under its box for 30 s, never a silent flip back; one saved and waiting on an idle thread stays 🍕 (FRM-628 step 96)
   - decision: dima, 20:34 (FRM-564:W75)
 - 🔎 an ask's id reads plain in every thread (FRM-620:W82)
@@ -155,7 +166,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
 - ⬜ Tab walks orbit, its ring always in sight (FRM-620 slice 4)
   - given orbit's asks, the look and 🧪 cards drawn first
   - when dima presses Tab, or shift+Tab
-  - then focus walks each ask's steer box in the drawn order, the one he is in wearing the held edge (`start_edge`); Enter ticks, ⌘Enter replays
+  - then focus walks each ask's steer box in the drawn order, the one he is in wearing the held edge (`start_edge`); Enter ticks, ⌥Enter replays
   - and no button, asker head or link takes a Tab, so one Tab moves him from one steer box to the next
   - decision: tick and replay take no focus, the steer box's keys press them (his 14:12 steer)
 - ⬜ no ring on a pressed button, and no tooltip on a steer box but ⌘⇧C's

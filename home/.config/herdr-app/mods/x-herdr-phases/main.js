@@ -240,13 +240,15 @@ export default class Phases extends View {
             isFocused: this.steerFocus === key,
             isLocked,
             keyContext: STEER_CONTEXT,
-            onCmdUp: () => this.steerKeys.modifiersReleased(),
             // Enter ticks or unticks the plan; it has no replay, so ⌘Enter does nothing
-            onEnter: (cx, isCmd) => {
-                if (isCmd || this.steerKeys.pressed() === 'repeat') return;
+            onEnter: (cx, { isPush }) => {
+                if (isPush || this.steerKeys.pressed() === 'repeat') return;
                 cx.spawn((cx) => this.view.pressPlan(cx, key));
             },
             onEnterUp: () => this.steerKeys.released(),
+            onModifiers: (isCmd) => {
+                if (!isCmd) this.steerKeys.modifiersReleased();
+            },
             onTab: (isBack) => this.tab.ask(`steer-${key}`, isBack),
             tabIndex,
         });

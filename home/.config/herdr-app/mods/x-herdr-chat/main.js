@@ -75,6 +75,7 @@ import {
 import { TAB_HELD, createTabMember, loopOf } from './tab-loop.js';
 import { START_ROW, createThreadFeed } from './thread-feed.js';
 import { NAMES_KEY } from './thread-keys.js';
+import { createTypingInto } from './typing-into.js';
 import { UI_FONT, sans } from './ui-type.js';
 
 /** @typedef {import('./chat-types.js').Color} Color */
@@ -88,7 +89,7 @@ const NOTE_CLICK = 'chat.note-click';
 
 // the terminals a pick is typing keys into, model, effort or permission: it outlives a thread switch, so a second pick
 // never types beside it
-const typingInto = new Set();
+const typingInto = createTypingInto(setShared);
 // the operator override changes with no event herdr watches, and a deck that stopped publishing changes nothing: the
 // band's facts that age are read again this often
 const BAND_AGE_MS = 5000;
@@ -436,6 +437,8 @@ export default class Chat extends View {
             );
             return;
         }
+        // what the chat before a reload typed into is over
+        cx.timer.after(0, () => typingInto.publish());
         // his settings rows, read at start and at every change of their folder, so a change applies at once
         cx.spawn(async (cx) => {
             for (;;) {

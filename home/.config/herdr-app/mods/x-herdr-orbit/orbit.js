@@ -6,7 +6,7 @@ import { PENDING_MS } from './band-press.js';
 import { keep, kept } from './kept-store.js';
 import { CARD_DEFAULTS } from './orbit-cards.js';
 import { cardKind, isPinnedCard, wordsOf } from './orbit-order.js';
-import { isPitched, pressState } from './press.js';
+import { pressAct } from './press.js';
 import { pressOf, rewrite, withPress } from './ticks-file.js';
 
 /** @typedef {import('./orbit-cards.js').CardLooks} CardLooks */
@@ -30,7 +30,7 @@ import { pressOf, rewrite, withPress } from './ticks-file.js';
 export function cardPaint({ kind, state, round, isHazard, picked = null }) {
     const job = round ? 'round' : (kind ?? (isHazard ? 'hazard' : null));
     const isTaken = state === 'catch';
-    const isWaiting = state === 'pitch';
+    const isWaiting = state === 'pitch' || state === 'push';
     const own = round ? 'working' : kind ? (picked ?? `ask_${kind}`) : null;
     return {
         edge: job ? `ask_${job}_edge` : 'panel_edge',
@@ -234,30 +234,18 @@ export function askRounds(seen, rows) {
 }
 
 /**
- * a key in an ask's steer box: Enter is 🛎️, cmd-enter 🔁, each pressed a second time taking its press back (dima,
- * 20:34)
- * @param {Pressed} press @param {boolean} isCmd
- * @returns {'tick' | 'replay' | 'untick' | null}
- */
-export function steerKeyPress(press, isCmd) {
-    if (pressState(press) === 'catch') return null;
-    const verdict = isCmd ? 'replay' : 'tick';
-    return isPitched(press, verdict) ? 'untick' : verdict;
-}
-
-/**
  * what a key in a steer box does to its ask, read against his press as the one record has it: no shelf read between
- * two keys, so Enter then ⌘Enter takes the replay over the tick at once (FRM-628:W1)
+ * two keys, so Enter then ⌥Enter takes the replay over the tick at once (FRM-628:W1)
  * @template {{ sid: string, asks: Ask[] }} R
- * @param {R[]} rows @param {string} key the box's `sid:id` @param {boolean} isCmd
+ * @param {R[]} rows @param {string} key the box's `sid:id` @param {{ isPush: boolean, verdict: 'tick' | 'replay' }} chord
  * @param {(s: R, id: string | null) => Pressed} pressOf
- * @returns {{ s: R, ask: Ask, act: ReturnType<typeof steerKeyPress> } | null} null: its ask left
+ * @returns {{ s: R, ask: Ask, act: ReturnType<typeof pressAct> } | null} null: its ask left
  */
-export function steerKeyAct(rows, key, isCmd, pressOf) {
+export function steerKeyAct(rows, key, chord, pressOf) {
     for (const s of rows)
         for (const ask of s.asks) {
             if (`${s.sid}:${ask.id}` !== key) continue;
-            return { act: steerKeyPress(pressOf(s, ask.id), isCmd), ask, s };
+            return { act: pressAct(pressOf(s, ask.id), chord), ask, s };
         }
     return null;
 }

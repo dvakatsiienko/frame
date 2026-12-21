@@ -9,7 +9,6 @@ import {
     hotOf,
     hotPresses,
     steerKeyAct,
-    steerKeyPress,
     tickAll,
     tickAllTakes,
 } from './orbit.js';
@@ -282,25 +281,43 @@ describe('an ask updated under its id', () => {
     });
 });
 
-describe('Enter in a steer box ticks, cmd-enter replays, each a second time takes it back (dima, 20:34)', () => {
-    const on = (
-        verdict: 'tick' | 'replay',
-        phase: 'read' | 'catch' = 'read',
-    ) => ({ phase, verdict });
-
-    test('Enter ticks an open or replayed ask, and takes a tick back', () => {
-        expect(steerKeyPress(null, false)).toBe('tick');
-        expect(steerKeyPress(on('replay'), false)).toBe('tick');
-        expect(steerKeyPress(on('tick'), false)).toBe('untick');
+// FRM-757:W5, W6, W9: Enter and ⌘ act as in the quill, ⌥ makes it a replay
+describe('a chord in a steer box against where the ask stands', () => {
+    const CHORDS = {
+        'alt-enter': { isPush: false, verdict: 'replay' },
+        'cmd-alt-enter': { isPush: true, verdict: 'replay' },
+        'cmd-enter': { isPush: true, verdict: 'tick' },
+        enter: { isPush: false, verdict: 'tick' },
+    } as const;
+    const back = { isPush: false, verdict: 'untick' };
+    const on = (verdict: 'tick' | 'replay', isPush = false) => ({
+        isPush,
+        phase: 'read' as const,
+        verdict,
     });
-    test('cmd-enter replays an open or ticked ask, and takes a replay back', () => {
-        expect(steerKeyPress(null, true)).toBe('replay');
-        expect(steerKeyPress(on('tick'), true)).toBe('replay');
-        expect(steerKeyPress(on('replay'), true)).toBe('untick');
-    });
-    test('a locked ask takes no key', () => {
-        expect(steerKeyPress(on('tick', 'catch'), false)).toBeNull();
-        expect(steerKeyPress(on('tick', 'catch'), true)).toBeNull();
+    const { enter } = CHORDS;
+    const alt = CHORDS['alt-enter'];
+    const cmd = CHORDS['cmd-enter'];
+    const both = CHORDS['cmd-alt-enter'];
+    test.each([
+        ['nothing pressed', null, enter, cmd, alt, both],
+        ['a pitched tick', on('tick'), back, cmd, alt, both],
+        ['a pitched replay', on('replay'), enter, cmd, back, both],
+        ['a pushed tick', on('tick', true), null, null, alt, both],
+        ['a pushed replay', on('replay', true), enter, cmd, null, null],
+        [
+            'a caught ask',
+            { phase: 'catch' as const, verdict: 'tick' as const },
+            null,
+            null,
+            null,
+            null,
+        ],
+    ])('%s', (_what, press, ...want) => {
+        const rows = [{ asks: [{ ...ask }], sid: SID }];
+        const act = (chord: (typeof CHORDS)[keyof typeof CHORDS]) =>
+            steerKeyAct(rows, `${SID}:o1`, chord, () => press)?.act;
+        expect([enter, cmd, alt, both].map(act)).toEqual(want);
     });
 });
 
@@ -517,7 +534,7 @@ describe('a reload lands whole and alone: a ticked ask never flips back (FRM-628
 
 // FRM-628's first done test (W1): with an ask's steer box focused, Enter then ⌘Enter: Replay ticked and «ready to send»
 // unticked at once, every time
-describe('Enter then ⌘Enter in a steer box: the replay takes over from the tick at once (FRM-628)', () => {
+describe('Enter then ⌥Enter in a steer box: the replay takes over from the tick at once (FRM-628)', () => {
     const rows = [
         {
             asks: [{ ...ask, isLocked: false, mark: null }],
@@ -538,19 +555,24 @@ describe('Enter then ⌘Enter in a steer box: the replay takes over from the tic
         });
         const keys = createKeyPress();
         const states: string[] = [];
-        for (const [at, isCmd] of [
+        for (const [at, isAlt] of [
             [1_000, false],
             [1_090, true],
             [1_300, true],
         ] as const) {
             keys.released();
             if (keys.pressed() === 'repeat') continue;
-            const step = steerKeyAct(rows, KEY, isCmd, () => record);
+            const step = steerKeyAct(
+                rows,
+                KEY,
+                { isPush: false, verdict: isAlt ? 'replay' : 'tick' },
+                () => record,
+            );
             if (step?.act)
                 record = next(record, {
                     at,
                     type: 'pressed',
-                    verdict: step.act,
+                    verdict: step.act.verdict,
                 });
             states.push(
                 isPitched(record, 'tick')
@@ -560,12 +582,19 @@ describe('Enter then ⌘Enter in a steer box: the replay takes over from the tic
                       : pressState(record),
             );
         }
-        // the third: ⌘Enter again takes the replay back
+        // the third: ⌥Enter again takes the replay back
         expect(states).toEqual(['tick', 'replay', 'ready']);
     });
 
     test('a key in a box whose ask left does nothing', () => {
-        expect(steerKeyAct(rows, `${SID}:gone`, false, () => null)).toBeNull();
+        expect(
+            steerKeyAct(
+                rows,
+                `${SID}:gone`,
+                { isPush: false, verdict: 'tick' },
+                () => null,
+            ),
+        ).toBeNull();
     });
 });
 

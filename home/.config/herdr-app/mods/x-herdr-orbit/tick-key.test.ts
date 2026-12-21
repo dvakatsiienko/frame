@@ -102,7 +102,8 @@ vi.stubGlobal('localStorage', {
 
 const { CHAT_SHOWN, DECK_TOGGLED } = await import('../_shared/chat-asks.js');
 const { PIDS_KEY } = await import('./orbit-order.js');
-const { default: Deck, notSent } = await import('./main.js');
+const { default: Deck } = await import('./main.js');
+const { notSent } = await import('./presses.js');
 
 const cx: Record<string, unknown> = {
     bind_keys: () => {},
@@ -138,12 +139,12 @@ const row = (sid: string, pid: number, ...texts: string[]) => ({
 function createDeck() {
     const deck = new Deck() as unknown as {
         init: (props: unknown, cx: unknown) => void;
-        pressAll: (cx: unknown, row: { sid: string }) => void;
+        presses: { pressAll: (cx: unknown, row: { sid: string }) => void };
         render: (cx: unknown) => { raw: El };
         rows: unknown[];
     };
     const ticked: string[] = [];
-    deck.pressAll = (_cx, s) => ticked.push(s.sid);
+    deck.presses.pressAll = (_cx, s) => ticked.push(s.sid);
     deck.init({}, cx);
     let drawn: El | null = null;
     const all = (el: El | null): El[] =>

@@ -1,5 +1,6 @@
 // 🛎️ dima's presses on the orbit (FRM-662): a tick, a take-back or a steer pressed on the board or herdr's orbit, the
-// marks they leave for the running turn or the next prompt: no press starts a turn of its own (dima, 2026-11-25)
+// marks they leave for the running turn or the next prompt: no press here starts a turn of its own (dima, 2026-11-25); herdr's push does,
+// by a prompt of his that names the ask, and reads its mark as any prompt does (FRM-757)
 
 import type { EngineInterface } from 'claude-code';
 

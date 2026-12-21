@@ -1,9 +1,11 @@
 import {
+    HERDR_FILE,
     askOf,
     herdrPress,
     lastContext,
     lines,
     mobile,
+    press,
     pressRace,
     tickLog,
 } from './orbit-helpers.ts';
@@ -37,6 +39,35 @@ test('check all accepts every open ask', async ($, on) => {
             .match(/o\d 🛎️/g),
     ).toEqual(['o1 🛎️', 'o2 🛎️']);
 });
+
+// FRM-757: herdr's push writes the tick, then sends a prompt of his that names the ask
+for (const [when, isBusy] of [
+    ['idle: the turn it starts', false],
+    ['mid-turn: the running turn, before the line it queued', true],
+] as const)
+    test(`a push from herdr reads its tick and steer once, ${when}`, async ($, on) => {
+        const files: Record<string, string> = {};
+        const w = world(on, files);
+        await start($);
+        await add($, ['push FRM-1', 'yes']);
+        if (isBusy) await say($, 'run the long job');
+        files[HERDR_FILE] = press({
+            at: w.clock.now(),
+            id: 'o1',
+            steer: 'kiwi first',
+            verdict: 'tick',
+        });
+        const step = async () =>
+            (await $.tool.call({ command: 'ls', tool: 'Bash' })).context ?? [];
+        const steps = [...(isBusy ? await step() : [])];
+        await say($, '💥 o1 ticked');
+        steps.push(...(await step()), ...(await step()));
+        const heard = [...joined(w.contexts), ...steps].join('\n');
+        expect([
+            heard.match(/o1 🛎️ accepted from herdr/g)?.length,
+            heard.match(/kiwi first/g)?.length,
+        ]).toEqual([1, 1]);
+    });
 
 test('a tick the running turn never reads starts no turn of its own', async ($, on) => {
     const w = world(on);

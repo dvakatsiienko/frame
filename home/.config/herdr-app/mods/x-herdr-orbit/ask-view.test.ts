@@ -122,16 +122,16 @@ const row = {
     name: '🦉🪽 clio: wing 1',
     sid: 's1',
 } as never;
-const press = vi.fn();
+const act = vi.fn();
 const files = createCardFiles({ audioApp: () => 'VLC' });
 let looks = CARD_DEFAULTS;
 const deps = {
+    act,
     cards: () => looks,
     chipsOf: () => [],
     files: () => files,
     keyNotes: () => new Map(),
-    press,
-    presses: () => new Map(),
+    recordOf: () => undefined,
     steers: () => new Map(),
     tabAt: () => new Map(),
     updated: () => new Set(['s1:o12']),
@@ -174,7 +174,7 @@ const cx = () => ({
     },
     spawn: (job: (cx: unknown) => Promise<unknown>) => job(cx()),
     stop_propagation: vi.fn(),
-    timer: { after: vi.fn() },
+    timer: { after: vi.fn(), every: () => ({ cancel: vi.fn() }) },
     write_to_clipboard: vi.fn(),
 });
 /** a handler the element was given, called as herdr would */
@@ -182,6 +182,11 @@ const fire = (d: Drawn, name: string, e: unknown, c: unknown) => {
     const handler = d.calls.get(name)?.at(-1);
     if (typeof handler !== 'function') throw new Error(`no ${name}`);
     return handler(e, c);
+};
+/** his click on a button that can be held: down and up at once */
+const tap = (d: Drawn) => {
+    fire(d, 'on_mouse_down', {}, cx());
+    fire(d, 'on_mouse_up', {}, cx());
 };
 /** the card as herdr would draw it */
 const drawn = (ask: unknown) => view.ask(theme, row, ask as never);
@@ -312,7 +317,7 @@ describe('the id pill', () => {
         expect(click.write_to_clipboard).toHaveBeenCalledWith('o12');
         expect(down.stop_propagation).toHaveBeenCalled();
         expect(click.stop_propagation).toHaveBeenCalled();
-        expect(press).not.toHaveBeenCalled();
+        expect(act).not.toHaveBeenCalled();
         expect(
             isTicked(find(view.ask(theme, row, look as never), 'id-s1:o12')),
         ).toBe(true);
@@ -381,7 +386,7 @@ describe('the copy presses', () => {
         expect(click.write_to_clipboard).toHaveBeenCalledWith('x-fleet-key');
         expect(down.stop_propagation).toHaveBeenCalled();
         expect(click.stop_propagation).toHaveBeenCalled();
-        expect(press).not.toHaveBeenCalled();
+        expect(act).not.toHaveBeenCalled();
     });
 
     test('a fenced block in the body stays a fence herdr draws as code, never as words', () => {
@@ -583,11 +588,11 @@ describe('an ask his press is on', () => {
     /** what tells a card from an open one, as his presses and each read of the shelf leave it */
     const look = (events: PressEvent[], mark: string | null = null) => {
         const record = events.reduce<PressRecord | null>(next, null);
-        const unpress = vi.fn();
+        const did = vi.fn();
         const own = createOrbitView({
             ...deps,
-            presses: () => new Map([['s1:o3', record]]),
-            unpress,
+            act: did,
+            recordOf: () => record,
         } as never);
         const card = own.ask(colors, row, { ...plain, mark } as never);
         const frame = card as never as Drawn;
@@ -596,23 +601,14 @@ describe('an ask his press is on', () => {
                 const { calls } = find(card, `${id}-s1:o3`);
                 return [calls.get('bg')?.[0], calls.get('opacity')?.[0]];
             }),
+            did,
             faded: frame.calls.get('opacity')?.[0],
             ground: (frame.kids[0] as Drawn).calls.get('bg')?.[0],
             label: ['tick', 'replay'].map((id) =>
-                find(card, `${id}-s1:o3`).kids.join(''),
+                textOf(find(card, `${id}-s1:o3`)),
             ),
-            press: () =>
-                fire(
-                    find(card, 'tick-s1:o3'),
-                    'on_click',
-                    {},
-                    {
-                        ...cx(),
-                        spawn: (job: (c: unknown) => unknown) => job(cx()),
-                    },
-                ),
+            press: () => tap(find(card, 'tick-s1:o3')),
             strip: stripOf(card)?.[0],
-            unpress,
         };
     };
     const read = (over: object) =>
@@ -667,7 +663,9 @@ describe('an ask his press is on', () => {
     test('his second press takes a tick back', () => {
         const ticked = look(pressed('tick'));
         ticked.press();
-        expect(ticked.unpress).toHaveBeenCalledTimes(1);
+        expect(ticked.did.mock.calls.map((c) => c[3])).toEqual([
+            { isPush: false, verdict: 'untick' },
+        ]);
     });
 });
 
@@ -694,18 +692,15 @@ describe('an ask of a thread in a turn', () => {
             thread('c', 'waiting'),
             thread('d', null),
         ];
-        expect(rows.map((r) => tick(r).kids.join(''))).toEqual([
-            '🛎️',
-            '💨',
-            '🛎️',
-            '🛎️',
-        ]);
+        expect(rows.map((r) => textOf(tick(r)))).toEqual(['🛎️', '💨', '🛎️', '🛎️']);
         for (const r of rows)
             expect(
-                find(
-                    view.ask(theme, r as never, plain as never),
-                    `replay-${r.sid}:o3`,
-                ).kids.join(''),
+                textOf(
+                    find(
+                        view.ask(theme, r as never, plain as never),
+                        `replay-${r.sid}:o3`,
+                    ),
+                ),
             ).toBe('🔁');
     });
 
@@ -718,39 +713,98 @@ describe('an ask of a thread in a turn', () => {
             const at = thread('a', was);
             const button = tick(at);
             at.activity = { since: 2, state: now };
-            press.mockClear();
-            fire(button, 'on_click', {}, cx());
+            act.mockClear();
+            tap(button);
             expect(
-                press.mock.calls.map((c) => [c[1].sid, c[2].id, c[3]]),
+                act.mock.calls.map((c) => [c[1].sid, c[2].id, c[3]?.verdict]),
             ).toEqual([['a', 'o3', 'tick']]);
-            press.mockClear();
+            act.mockClear();
         },
     );
+});
+
+// FRM-757:W2, W6: the asker of a held tick wakes
+describe('a hold on an ask’s button', () => {
+    /** a button held for `ms`, then let go; every tick of the hold runs */
+    const held = (id: string, ms: number, record: unknown = undefined) => {
+        vi.useFakeTimers();
+        const did = vi.fn();
+        const own = createOrbitView({
+            ...deps,
+            act: did,
+            recordOf: () => record,
+        } as never);
+        const draw = () => find(own.ask(theme, row, plain as never), id);
+        const clock = {
+            ...cx(),
+            timer: {
+                every: (every: number, run: (c: unknown) => void) => {
+                    const timer = setInterval(() => run(clock), every);
+                    return { cancel: () => clearInterval(timer) };
+                },
+            },
+        };
+        fire(draw(), 'on_mouse_down', {}, clock);
+        vi.advanceTimersByTime(ms);
+        const fills = ['tick', 'replay'].map((b) =>
+            all(find(own.ask(theme, row, plain as never), `${b}-s1:o3`))
+                .map((d) => d.calls.get('w')?.[0])
+                .find((w) => String(w).endsWith('%')),
+        );
+        fire(draw(), 'on_mouse_up', {}, clock);
+        vi.useRealTimers();
+        return { acts: did.mock.calls.map((c) => c[3]), fills };
+    };
+
+    test.each([
+        ['tick-s1:o3', 'tick'],
+        ['replay-s1:o3', 'replay'],
+    ])(
+        '%s: a tap pitches, a whole hold pushes once, one let go midway does nothing',
+        (id, verdict) => {
+            expect(held(id, 60).acts).toEqual([{ isPush: false, verdict }]);
+            expect(held(id, 1500).acts).toEqual([{ isPush: true, verdict }]);
+            expect(held(id, 600).acts).toEqual([]);
+        },
+    );
+
+    test('only the held button fills', () => {
+        const [tick, replay] = held('replay-s1:o3', 600).fills;
+        expect(tick).toBeUndefined();
+        expect(Number.parseInt(String(replay), 10)).toBeGreaterThan(40);
+    });
+
+    test('a hold on a pitched tick pushes it, a tap on a pushed one does nothing', () => {
+        const pitched = { phase: 'read', verdict: 'tick' };
+        expect(held('tick-s1:o3', 1500, pitched).acts).toEqual([
+            { isPush: true, verdict: 'tick' },
+        ]);
+        expect(
+            held('tick-s1:o3', 60, { ...pitched, isPush: true }).acts,
+        ).toEqual([null]);
+    });
 });
 
 // T11: a write that failed says why in red, «try again» under it presses the same verdict again
 test('a press that failed says why in red, and «try again» presses it again', () => {
     const failing = createOrbitView({
         ...deps,
-        presses: () =>
-            new Map([
-                [
-                    's1:o3',
-                    {
-                        phase: 'failed',
-                        reason: 'could not reach it',
-                        verdict: 'replay',
-                    },
-                ],
-            ]),
+        recordOf: () => ({
+            phase: 'failed',
+            reason: 'could not reach it',
+            tried: { isPush: true, verdict: 'replay' },
+            verdict: null,
+        }),
     } as never);
     const card = failing.ask(theme, row, plain as never);
     const why = all(card).find((d) => d.kids.includes('could not reach it'));
     expect(why?.calls.get('text_color')).toEqual(['ansi1']);
-    press.mockClear();
+    act.mockClear();
     fire(find(card, 'retry-s1:o3'), 'on_click', {}, cx());
-    expect(press.mock.calls.map((c) => c[3])).toEqual(['replay']);
-    press.mockClear();
+    expect(act.mock.calls.map((c) => c[3])).toEqual([
+        { isPush: true, verdict: 'replay' },
+    ]);
+    act.mockClear();
 });
 
 test('three threads with an o1 each read o1, and a press reaches its own thread', () => {
@@ -770,11 +824,11 @@ test('three threads with an o1 each read o1, and a press reaches its own thread'
         const old = { id: 'o1', pick: 'go', text: 'old' };
         const oldCard = view.ask(theme, thread, old as never);
         expect(idOf(find(oldCard, `id-${sid}:o1`))).toEqual(['o1']);
-        press.mockClear();
-        fire(find(card, `tick-${sid}:o1`), 'on_click', {}, cx());
-        expect(press.mock.calls.map(([, row]) => row.sid)).toEqual([sid]);
+        act.mockClear();
+        tap(find(card, `tick-${sid}:o1`));
+        expect(act.mock.calls.map(([, row]) => row.sid)).toEqual([sid]);
     }
-    press.mockClear();
+    act.mockClear();
 });
 
 test('a second copy keeps its ✓ its own whole moment', () => {

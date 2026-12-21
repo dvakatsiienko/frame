@@ -275,12 +275,19 @@ describe.each([
 test('a thread back under a new pid, its state file half-written, loses no box and no press on its way', async () => {
     at.scope = 'deck';
     const deck = landed(['step one']) as ReturnType<typeof landed> & {
-        pressMade: (cx: unknown, key: string, act: string, at: number) => void;
-        presses: Map<string, unknown>;
+        presses: {
+            act: (cx: unknown, s: unknown, ask: unknown, act: unknown) => void;
+            records: () => Map<string, unknown>;
+        };
+        rows: { asks: unknown[] }[];
         reload: (c: unknown) => void;
     };
     await settled();
-    deck.pressMade(cx, 'a:o1', 'tick', Date.now());
+    const [row] = deck.rows;
+    deck.presses.act(cx, row, row?.asks[0], {
+        isPush: false,
+        verdict: 'tick',
+    });
     const shelf = '/Users/me/.claude/shelf';
     at.files.set(`${shelf}/herdr-state/a.json`, '{"asks":[{"id":');
     at.files.set(
@@ -292,7 +299,7 @@ test('a thread back under a new pid, its state file half-written, loses no box a
     deck.reload(cx);
     await settled();
     expect(deck.steers.get('a:o1')?.value()).toBe('my unsent words');
-    expect(deck.presses.has('a:o1')).toBe(true);
+    expect(deck.presses.records().has('a:o1')).toBe(true);
 });
 
 test('an ask that left for real takes its steer, its files and its 🆕 with it', async () => {

@@ -35,7 +35,7 @@ const NOT_IN_HERDR = 'this thread does not run in herdr: nothing was sent';
  *   attachments: ReturnType<typeof import('./attachments.js').createAttachments>,
  *   pushed: (text: string, at: number) => void,
  *   say: (note: string | null, cx: Context) => void,
- *   typingInto: Set<string>,
+ *   typingInto: import('./typing-into.js').TypingInto,
  *   popped: () => string[],
  *   resetPopped: () => void,
  *   editorMode: () => unknown,

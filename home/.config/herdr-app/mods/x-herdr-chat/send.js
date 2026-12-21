@@ -59,7 +59,7 @@ function oneBreakMoreAt(value, before) {
 
 /**
  * why a send must wait: a pick typing its keys into the thread would get his words mixed into Claude Code's picker
- * @param {string} address the thread's terminal @param {Set<string>} typingInto the terminals a pick types into
+ * @param {string} address the thread's terminal @param {{ has: (address: string) => boolean }} typingInto the terminals a pick types into
  * @returns {string | null}
  */
 export const sendBlocked = (address, typingInto) =>

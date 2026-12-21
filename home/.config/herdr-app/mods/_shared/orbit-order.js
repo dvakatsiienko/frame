@@ -108,6 +108,12 @@ export function focusedOf(agents, pids) {
     };
 }
 
+/** the terminal a thread runs in, by antenna's map; none: it runs outside herdr, or it is gone @param {unknown} pids `shared(PIDS_KEY)` @param {number} pid */
+export const addressOf = (pids, pid) =>
+    Object.entries(
+        /** @type {Record<string, number> | null} */ (pids) ?? {},
+    ).find(([, p]) => p === pid)?.[0] ?? null;
+
 /** cc's status words ranked: blocked threads first, then working, then the rest @type {Record<string, number>} */
 const RANK = { blocked: 0, busy: 1, working: 1 };
 

@@ -29,7 +29,7 @@ const SIZES = /** @type {const} */ ({
 
 /**
  * @param {PressTheme} t
- * @param {{ id: string, label: string, onClick: (cx: import('gpui-kit').Context) => void, tip?: string, lockedTip?: string,
+ * @param {{ id: string, label: string, onClick?: (cx: import('gpui-kit').Context) => void, tip?: string, lockedTip?: string,
  *   variant?: 'primary' | 'outline', size?: keyof typeof SIZES, isLocked?: boolean, isFocused?: boolean, name?: string, fadesLocked?: boolean,
  *   hold?: import('./pitcher-button.js').HoldDoor }} it
  *   `tip` none: no tooltip, `name` what a screen reader says when the label is an emoji,
@@ -103,7 +103,7 @@ export function pressButton(
                         isPrimary ? st.opacity(0.85) : st.bg(t.hover),
                     )
                     .when(Boolean(tip), (e) => e.tooltip(tip ?? ''))
-                    .when(!hold, (e) => e.on_click((_e, cx) => onClick(cx))),
+                    .when(!hold, (e) => e.on_click((_e, cx) => onClick?.(cx))),
             )
             .when(Boolean(hold) && !isLocked, (el) =>
                 hold ? holdable(el.relative().overflow_hidden(), hold) : el,

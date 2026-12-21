@@ -35,8 +35,10 @@
         "tab-loop.js",
         "thread-facts.js",
         "thread-keys.js",
+        "thread.js",
         "ticks-file.js",
         "tint.js",
+        "typing-into.js",
         "ui-type.js",
         "wind-lines.js"
     ],

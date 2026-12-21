@@ -28,7 +28,8 @@ import { CARD_DEFAULTS } from './orbit-cards.js';
 import { cardKind, orbitSections, orbitTabOrder } from './orbit-order.js';
 import { keyCaps } from './parts.js';
 import { askText } from './pictures.js';
-import { isPitched, pressLabel, pressState } from './press.js';
+import { createHold } from './pitcher.js';
+import { pressAct, pressLabel, pressState } from './press.js';
 import { pressButton } from './press-button.js';
 import { LOCKED_TIP } from './steer-kit.js';
 import { ORDER_KEY } from './thread-keys.js';
@@ -59,9 +60,9 @@ const MONO = () => String(settings().font_family ?? 'JetBrains Mono');
  * @property {() => string | null} hoverSid
  * @property {() => Map<string, { text: string, until: number }>} keyNotes
  * @property {() => import('./orbit-order.js').OrbitPin} pin
- * @property {(cx: AsyncContext, s: Row, ask: Ask, verdict: 'tick' | 'replay') => Promise<void>} press
  * @property {(cx: AsyncContext, s: Row) => Promise<void>} pressAll
- * @property {() => Map<string, import('./press.js').PressRecord>} presses
+ * @property {(s: Row, id: string | null) => import('./press.js').PressRecord | undefined} recordOf his press on an ask
+ * @property {(cx: Context, s: Row, ask: Ask, act: import('./presses.js').Act | null) => void} act
  * @property {() => Row[]} rows
  * @property {(sid: string | null) => void} setHoverSid
  * @property {(stops: string[]) => void} setOrbitStops
@@ -69,7 +70,6 @@ const MONO = () => String(settings().font_family ?? 'JetBrains Mono');
  * @property {(t: Theme, key: string, tabIndex: number, isLocked: boolean) => ReturnType<typeof import('./steer-kit.js').steerBox>} steerOf
  * @property {() => Map<string, import('gpui-base').InputState>} steers
  * @property {() => Map<string, number>} tabAt
- * @property {(cx: AsyncContext, s: Row, ask: Ask) => Promise<void>} unpress
  * @property {() => Set<string> | null | undefined} updated
  */
 
@@ -77,6 +77,10 @@ const MONO = () => String(settings().font_family ?? 'JetBrains Mono');
 export function createOrbitView(deps) {
     /** the id or text copied last, its ✓ shown for a moment; each copy its own record @type {{ key: string } | null} */
     let copied = null;
+    // a tick or replay held to push it, one at a time, and which button it is on
+    const hold = createHold();
+    /** @type {string | null} */
+    let heldId = null;
     /** a copy by one press: the text to the clipboard, its ✓ for `COPIED_MS` @param {Context} cx @param {string} key @param {string} text */
     function copy(cx, key, text) {
         cx.write_to_clipboard(text);
@@ -107,18 +111,17 @@ export function createOrbitView(deps) {
         /** @type {Record<string, Color>} */ (t)[name] ?? t.border;
 
     /** @param {Row} s @param {string | null} id */
-    const stateOf = (s, id) => pressState(deps.presses().get(`${s.sid}:${id}`));
+    const stateOf = (s, id) => pressState(deps.recordOf(s, id));
 
     /** @param {Theme} t @param {Row} s @param {Ask} ask */
     function ask(t, s, ask) {
         const key = `${s.sid}:${ask.id}`;
         const steerTab = deps.tabAt().get(`steer-${key}`) ?? 0;
         const steer = deps.steers().get(key);
-        const record = deps.presses().get(key);
+        const record = deps.recordOf(s, ask.id);
         const state = pressState(record);
         const isMidturn = s.activity?.state === 'working';
-        const failed =
-            record?.phase === 'failed' ? (record.reason ?? '') : null;
+        const failed = record?.reason ?? null;
         const isLocked = state === 'catch';
         const kind = cardKind(ask.text) ?? null;
         const labels = pressLabel(record, { isMidturn, mark: ask.mark });
@@ -134,20 +137,48 @@ export function createOrbitView(deps) {
             round: ask.round,
             state,
         });
-        /** @param {string} id @param {string} label @param {string} tip @param {(cx: Context) => void} onClick @param {boolean} [isPrimary] */
-        const button = (id, label, tip, onClick, isPrimary = false) =>
-            pressButton(t, {
+        /**
+         * a tap pitches or takes back, a hold to its end pushes, as the quill's bell (FRM-757:W6)
+         * @param {string} id @param {string} label @param {'tick' | 'replay'} verdict
+         * @param {{ rest: string, pitch: string, push: string }} tips
+         */
+        const button = (id, label, verdict, tips) => {
+            const stands =
+                record?.verdict === verdict && state !== 'catch'
+                    ? state
+                    : 'ready';
+            /** @param {boolean} isPush */
+            const act = (isPush) => (/** @type {Context} */ cx) =>
+                deps.act(
+                    cx,
+                    s,
+                    ask,
+                    pressAct(deps.recordOf(s, ask.id), { isPush, verdict }),
+                );
+            return pressButton(t, {
                 // tick is black and replay an edge in every state: the emoji and the card's strip tell it (dima, 10 Dec)
                 fadesLocked: false,
+                hold: {
+                    color: paintOf(t, 'working'),
+                    fill: heldId === `${id}-${key}` ? hold.fill() : 0,
+                    press: (cx) => {
+                        heldId = `${id}-${key}`;
+                        hold.press({ join: act(false), push: act(true) }, cx);
+                    },
+                    step: hold.step,
+                },
                 id: `${id}-${key}`,
                 isLocked,
                 label,
                 lockedTip: LOCKED_TIP,
-                onClick,
                 size: 'ask',
-                tip,
-                variant: isPrimary ? 'primary' : 'outline',
+                tip:
+                    stands === 'push'
+                        ? tips.push
+                        : `${stands === 'pitch' ? tips.pitch : tips.rest} · hold to wake it now`,
+                variant: verdict === 'tick' ? 'primary' : 'outline',
             });
+        };
         // T8's card: inside its 1 px edge a 4 px strip that follows the round corner (a left border does; a painted bar
         // under herdr's square clip would not), then the ground and the words
         const card = v_flex()
@@ -207,7 +238,7 @@ export function createOrbitView(deps) {
             )
             .children(deps.chipsOf(t, key, isLocked))
             // T11: a write that failed says why in red, with «try again» under it, until his next press
-            .when(failed !== null && record !== undefined, (el) =>
+            .when(failed !== null, (el) =>
                 el.child(
                     v_flex()
                         .gap(8)
@@ -226,16 +257,7 @@ export function createOrbitView(deps) {
                                 .cursor_pointer()
                                 .hover((st) => st.border_color(t.accent))
                                 .on_click((_e, cx) =>
-                                    cx.spawn((cx) =>
-                                        deps.press(
-                                            cx,
-                                            s,
-                                            ask,
-                                            record?.verdict === 'replay'
-                                                ? 'replay'
-                                                : 'tick',
-                                        ),
-                                    ),
+                                    deps.act(cx, s, ask, record?.tried ?? null),
                                 ),
                         ),
                 ),
@@ -247,37 +269,20 @@ export function createOrbitView(deps) {
                         .pt(3)
                         .items_center()
                         .child(
-                            button(
-                                'tick',
-                                labels.tick,
-                                isPitched(record, 'tick')
-                                    ? 'queued for its next turn: click to take it back'
-                                    : isMidturn
-                                      ? 'tick: agree, it joins the running turn'
-                                      : 'tick: agree',
-                                (cx) =>
-                                    cx.spawn((cx) =>
-                                        isPitched(record, 'tick')
-                                            ? deps.unpress(cx, s, ask)
-                                            : deps.press(cx, s, ask, 'tick'),
-                                    ),
-                                true,
-                            ),
+                            button('tick', labels.tick, 'tick', {
+                                pitch: 'queued for its next turn: click to take it back',
+                                push: 'pushed: its turn starts with your tick',
+                                rest: isMidturn
+                                    ? 'tick: agree, it joins the running turn'
+                                    : 'tick: agree',
+                            }),
                         )
                         .child(
-                            button(
-                                'replay',
-                                labels.replay,
-                                isPitched(record, 'replay')
-                                    ? 'queued for its next turn: click to take it back'
-                                    : 'replay: another round',
-                                (cx) =>
-                                    cx.spawn((cx) =>
-                                        isPitched(record, 'replay')
-                                            ? deps.unpress(cx, s, ask)
-                                            : deps.press(cx, s, ask, 'replay'),
-                                    ),
-                            ),
+                            button('replay', labels.replay, 'replay', {
+                                pitch: 'queued for its next turn: click to take it back',
+                                push: 'pushed: its turn starts with your replay',
+                                rest: 'replay: another round',
+                            }),
                         )
                         .when(Boolean(steer), (row) =>
                             row.child(deps.steerOf(t, key, steerTab, isLocked)),
@@ -673,6 +678,13 @@ export function createOrbitView(deps) {
     }
 
     const view = {
+        /** the quill's two hold rows, read here too: one hold everywhere @param {Record<string, unknown>} values */
+        applySettings(values) {
+            hold.setTiming({
+                delay: Number(values['chatter.send.holdDelay']),
+                push: Number(values['chatter.send.holdPush']),
+            });
+        },
         ask,
         copiesOf,
         copyFirst,

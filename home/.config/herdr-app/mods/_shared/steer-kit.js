@@ -13,6 +13,9 @@ import { SIZE } from './look.js';
 // Enter and ⌘Enter in a steer box are the deck's own actions, ahead of the box's submit (FRM-648 step 111)
 export const STEER_ENTER = 'x_herdr_deck_steer_enter';
 export const STEER_CMD_ENTER = 'x_herdr_deck_steer_cmd_enter';
+// ⌥ makes either a replay (FRM-757:W6, W9)
+export const STEER_ALT_ENTER = 'x_herdr_deck_steer_alt_enter';
+export const STEER_CMD_ALT_ENTER = 'x_herdr_deck_steer_cmd_alt_enter';
 // Tab and shift-Tab in a steer box loop the quill and orbit, never herdr's hidden stops (FRM-620 slice 5c)
 export const STEER_TAB = 'x_herdr_deck_steer_tab';
 export const STEER_BACK = 'x_herdr_deck_steer_back';
@@ -22,13 +25,13 @@ export const STEER_COPY = 'x_herdr_deck_steer_copy';
 export const LOCKED_TIP = 'joined: the session took it';
 
 /**
- * a steer box: its keys are the card's (Enter ticks, ⌘Enter replays, Tab walks the loop); delivered, its steer stays as
+ * a steer box: its keys are the card's (Enter ticks, ⌘ pushes it, ⌥ makes it a replay, Tab walks the loop); delivered, its steer stays as
  * words, no longer editable. `keyContext` is the mod's own: two mods binding one context would each bind the same keys
  * @param {Theme} t
  * @param {{ id: string, box: import('gpui-base').InputState, isFocused: boolean, isLocked?: boolean, tabIndex: number,
  *   keyContext: string,
- *   onEnter: (cx: Context, isCmd: boolean) => void, onTab: (isBack: boolean) => void, onEnterUp: () => void,
- *   onCmdUp: () => void, onCopy?: (cx: Context) => void, tip?: string, height?: number }} it `onCopy` none: ⌘⇧C does nothing here;
+ *   onEnter: (cx: Context, chord: { isPush: boolean, verdict: 'tick' | 'replay' }) => void, onTab: (isBack: boolean) => void, onEnterUp: () => void,
+ *   onModifiers: (isCmd: boolean) => void, onCopy?: (cx: Context) => void, tip?: string, height?: number }} it `onCopy` none: ⌘⇧C does nothing here;
  *   `tip` the box's hover words, none: no tooltip
  */
 export const steerBox = (
@@ -40,10 +43,10 @@ export const steerBox = (
         isFocused,
         isLocked = false,
         keyContext,
-        onCmdUp,
         onCopy,
         onEnter,
         onEnterUp,
+        onModifiers,
         onTab,
         tabIndex,
         tip,
@@ -67,8 +70,18 @@ export const steerBox = (
         .when(!isLocked, (el) => el.cursor_text())
         .on_mouse_down('left', (_e, cx) => cx.stop_propagation())
         .key_context(keyContext)
-        .on_action(STEER_ENTER, (_e, cx) => onEnter(cx, false))
-        .on_action(STEER_CMD_ENTER, (_e, cx) => onEnter(cx, true))
+        .on_action(STEER_ENTER, (_e, cx) =>
+            onEnter(cx, { isPush: false, verdict: 'tick' }),
+        )
+        .on_action(STEER_CMD_ENTER, (_e, cx) =>
+            onEnter(cx, { isPush: true, verdict: 'tick' }),
+        )
+        .on_action(STEER_ALT_ENTER, (_e, cx) =>
+            onEnter(cx, { isPush: false, verdict: 'replay' }),
+        )
+        .on_action(STEER_CMD_ALT_ENTER, (_e, cx) =>
+            onEnter(cx, { isPush: true, verdict: 'replay' }),
+        )
         .on_action(STEER_TAB, () => onTab(false))
         .on_action(STEER_BACK, () => onTab(true))
         .when(Boolean(onCopy), (el) =>
@@ -81,7 +94,7 @@ export const steerBox = (
             if (e.key === 'enter') onEnterUp();
         })
         .on_modifiers_changed((e) => {
-            if (!e.modifiers.platform) onCmdUp();
+            onModifiers(Boolean(e.modifiers.platform));
         })
         .child(
             isLocked

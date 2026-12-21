@@ -4,11 +4,13 @@ read this before a change: find the one module that owns the state you touch, an
 
 ## main.js — the view herdr loads
 
-- `main.js` — the class herdr loads: reads and watches the shelf (`init`, `reload`, `read`), holds orbit's state (the rows, the steer boxes and their keys, the Tab stops, the presses and their writes, 🔥 and ⌘⇧K among them), publishes the threads, builds orbit's view with its deps and draws it in `render`; carries his drafts and the rounds over once from the deck's saved store (`_shared/legacy.js`) before its first read
+- `main.js` — the class herdr loads: reads and watches the shelf (`init`, `reload`, `read`), holds orbit's state (the rows, the steer boxes and their keys, the Tab stops, 🔥 and ⌘⇧K among them), publishes the threads, builds orbit's view with its deps and draws it in `render`; carries his drafts and the rounds over once from the deck's saved store (`_shared/legacy.js`) before its first read
+
+- `presses.js` — his presses on the asks: a record per ask, its write in the ticks file, «tick all», the take-back, and a push's send that wakes the asker
 
 ## views — each owns its state
 
-- `orbit-view.js` — orbit as drawn: an ask's card in its three parts, its id pill, its link line, the pinned cards, a section per thread; owns the drawn widths, the id copied last and the sizes of the two looks
+- `orbit-view.js` — orbit as drawn: an ask's card in its three parts, its id pill, its link line, the pinned cards, a section per thread; owns the hold on a tick or replay, the drawn widths, the id copied last and the sizes of the two looks
 - `card-files.js` — an orbit card's pictures and file rows
 - `copy-press.js` — the copy presses under an ask's words, one per code span and fenced block
 
@@ -30,6 +32,9 @@ what orbit, x-herdr-phases and x-herdr-glide each read since the split into thre
 - `phase-rules.js` — the phases a state holds, one line as drawn
 - `orbit-order.js` — the pinned cards, the sections in agents-list order, the Tab stops, the focused thread, the read's own order
 - `press.js` — an ask's press, one record per ask, moved by named events; its button's label
+- `pitcher.js`, `pitcher-button.js`, `pitcher-send.js` — the states, the hold and the send the quill and orbit share
+- `typing-into.js` — the terminals the chat types a pick into, which a push waits for
+- `thread.js` — where a thread's transcript lives
 - `ticket-link.js` — an ask's link as drawn, a ticket's linear page
 - `kept-store.js` — a value kept in herdr's localStorage across a reload, read and written without a throw
 - `steer-kit.js`, `steer-files.js` — the steer box every card draws and the files it carries

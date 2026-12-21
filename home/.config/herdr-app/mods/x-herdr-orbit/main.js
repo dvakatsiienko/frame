@@ -56,14 +56,14 @@ import {
     roundsKept,
     settingRowsIn,
     steerKeyAct,
-    tickAll,
     tickAllTakes,
 } from './orbit.js';
 import { CARD_DEFAULTS, cardLooks } from './orbit-cards.js';
-import { PIDS_KEY, focusedOf, inReadOrder } from './orbit-order.js';
+import { PIDS_KEY, addressOf, focusedOf, inReadOrder } from './orbit-order.js';
 import { createOrbitView } from './orbit-view.js';
 import { isPictureName } from './pictures.js';
-import { SENT_MS, next, pressState, untickDoor } from './press.js';
+import { createDeliver } from './pitcher-send.js';
+import { createPresses, hasPushLanded } from './presses.js';
 import {
     SESSIONS,
     SETTINGS,
@@ -78,7 +78,9 @@ import {
 } from './shelf.js';
 import { createSteerFiles } from './steer-files.js';
 import {
+    STEER_ALT_ENTER,
     STEER_BACK,
+    STEER_CMD_ALT_ENTER,
     STEER_CMD_ENTER,
     STEER_COPY,
     STEER_ENTER,
@@ -86,6 +88,7 @@ import {
     steerBox,
 } from './steer-kit.js';
 import { createTabMember } from './tab-loop.js';
+import { transcriptPath } from './thread.js';
 import {
     HOT_ASK,
     THREADS_BEAT_MS,
@@ -93,14 +96,9 @@ import {
     nextThreads,
     threadFacts,
 } from './thread-facts.js';
-import {
-    createTurns,
-    dropPress,
-    pressOf,
-    savePress,
-    withPending,
-} from './ticks-file.js';
+import { withPending } from './ticks-file.js';
 import { isFirstAsk, leapStepAt } from './trout-leap.js';
+import { isTypedInto } from './typing-into.js';
 import { sans } from './ui-type.js';
 
 /** @typedef {import('./deck-types.js').Context} Context */
@@ -190,31 +188,41 @@ function leapView(t, step) {
         );
 }
 
-/**
- * a press that never reached its thread, in T11's words («could not reach 🔧 herdr codie: its thread is closed»), never
- * the raw error
- * @param {string} name @param {unknown} err
- */
-export function notSent(name, err) {
-    const said = err instanceof Error ? err.message : String(err);
-    const why = /permission denied|read-only/i.test(said)
-        ? 'its tick file is locked'
-        : /no space/i.test(said)
-          ? 'the disk is full'
-          : 'its tick file could not be written';
-    return `could not reach ${name}: ${why}`;
-}
-
 export default class Deck extends View {
     /** the asker under the pointer, which ⌘⇧K ticks first @type {{ at: number, sid: string } | null} */
     hover = null;
-    // the ticks files, one write at a time
-    turns = createTurns();
-    // his presses, one record per ask by `sid:id` (press.js); an in-flight press owns the timer that gives it up
-    /** @type {Map<string, import('./press.js').PressRecord>} */
-    presses = new Map();
-    /** @type {Map<string, import('gpui-kit').Task>} */
-    pressTimers = new Map();
+    // his presses on the asks, their writes and the sends that wake a thread
+    presses = createPresses({
+        addressOf: (s) => addressOf(shared(PIDS_KEY), s.pid),
+        deliver: (address, message, s) =>
+            this.deliver(
+                address,
+                message,
+                transcriptPath({ cwd: s.cwd, sessionId: s.sid }, home()),
+            ),
+        dir: TICKS,
+        givenUp: (key, cx) => {
+            this.keyNotes.set(key, {
+                text: 'no answer in 2 min: press again',
+                until: Date.now() + GIVEN_UP_NOTE_MS,
+            });
+            cx.timer.after(GIVEN_UP_NOTE_MS + 1, (l) => l.notify());
+        },
+        io: { read: readTextFile, write: writeTextFile },
+        isTypedInto: (address) => isTypedInto(shared, address),
+        makeDir: async () => {
+            const made = await exec('mkdir', ['-p', TICKS]);
+            if (made.code !== 0)
+                throw new Error(
+                    made.stderr.trim() || `mkdir exited ${made.code}`,
+                );
+        },
+        pressed: (key) => this.updated?.delete(key),
+        steerSent: (key) => this.steerSent(key),
+        takenBack: (key) => {
+            if (!this.steers.has(key)) this.makeSteerBox(key);
+        },
+    });
     // reloads one at a time, the newest last: an older read never puts a gone ask back
     reloads = createSerial(Date.now);
     // no read before the deck's drafts are carried: a box made empty would hide its draft until the next load
@@ -228,6 +236,16 @@ export default class Deck extends View {
     // Enter in every steer box, one press at a time: a held key's repeats act once
     steerKeys = createKeyPress();
     steerCmdKeys = createCmdEnter();
+    /** ⌘ is down in a steer box */
+    isCmdDown = false;
+    /** a push's line, as its thread's next prompt */
+    deliver = createDeliver({
+        hasLanded: hasPushLanded,
+        // a mod has no clock of its own past an await
+        sleep: async (ms) => {
+            await exec('sleep', [String(ms / 1000)]);
+        },
+    });
     /** each steer box's Tab place, and the one holding the keyboard @type {Map<string, number>} */
     tabAt = new Map();
     /** orbit's steer stops this draw, published by the render @type {string[]} */
@@ -242,6 +260,7 @@ export default class Deck extends View {
     /** the deck's seat in the Tab loop: its drawn steer boxes */
     tab = createTabMember('x-herdr-orbit', { layout, setShared, shared });
     orbitView = createOrbitView({
+        act: (cx, s, ask, act) => this.presses.act(cx, s, ask, act),
         addSteerFiles: (cx, key, paths) => this.addSteerFiles(cx, key, paths),
         cards: () => this.cards,
         chipsOf: (t, key, isLocked) => this.chipsOf(t, key, isLocked),
@@ -249,9 +268,8 @@ export default class Deck extends View {
         hoverSid: () => this.hover?.sid ?? null,
         keyNotes: () => this.keyNotes,
         pin: () => this.pin,
-        press: (cx, s, ask, verdict) => this.press(cx, s, ask, verdict),
-        pressAll: (cx, s) => this.pressAll(cx, s),
-        presses: () => this.presses,
+        pressAll: (cx, s) => this.presses.pressAll(cx, s),
+        recordOf: (s, id) => this.presses.recordOf(s, id),
         rows: () => this.rows,
         setHoverSid: (sid) => {
             this.hover = sid ? { at: Date.now(), sid } : null;
@@ -266,7 +284,6 @@ export default class Deck extends View {
             this.steerOf(t, key, tabIndex, isLocked),
         steers: () => this.steers,
         tabAt: () => this.tabAt,
-        unpress: (cx, s, ask) => this.unpress(cx, s, ask),
         updated: () => this.updated,
     });
     /** @param {unknown} _props @param {Context} cx */
@@ -281,6 +298,16 @@ export default class Deck extends View {
                 action: STEER_CMD_ENTER,
                 context: `${STEER_CONTEXT} > Input`,
                 keystroke: 'cmd-enter',
+            },
+            {
+                action: STEER_ALT_ENTER,
+                context: `${STEER_CONTEXT} > Input`,
+                keystroke: 'alt-enter',
+            },
+            {
+                action: STEER_CMD_ALT_ENTER,
+                context: `${STEER_CONTEXT} > Input`,
+                keystroke: 'cmd-alt-enter',
             },
             {
                 action: STEER_TAB,
@@ -431,7 +458,7 @@ export default class Deck extends View {
         // a ticked ask's press is written: a file added now would draw and never ride it, so it is refused and said
         const [sid, id] = key.split(':');
         const s = this.rows.find((r) => r.sid === sid);
-        if (s && this.pressStateOf(s, id ?? '') !== 'ready') {
+        if (s && this.presses.stateOf(s, id ?? '') !== 'ready') {
             this.keyNotes.set(key, {
                 text: 'already sent: take the tick back to add a file',
                 until: Date.now() + KEY_NOTE_MS,
@@ -465,7 +492,7 @@ export default class Deck extends View {
             if (
                 !this.steers.has(key) ||
                 !s ||
-                this.pressStateOf(s, id ?? '') === 'catch'
+                this.presses.stateOf(s, id ?? '') === 'catch'
             )
                 return forgetPasted(pasted);
             if (paths.length) {
@@ -528,6 +555,7 @@ export default class Deck extends View {
         this.pin = orbitPinIn(settings);
         this.cards = cardLooks(settingRowsIn(settings));
         this.audioApp = audioAppOf(settingRowsIn(settings));
+        this.orbitView.applySettings(settingRowsIn(settings) ?? {});
         this.week = week;
         this.isStale = listed === null;
         this.rows = listed ? inReadOrder(rows) : rows;
@@ -547,29 +575,7 @@ export default class Deck extends View {
         // a thread whose state file was not read has no ask known to have left: what is kept for one stays
         const isUnread = (/** @type {string} */ key) =>
             shelf?.unread.has(key.split(':')[0] ?? '') ?? true;
-        // every ask's press record hears this read; a record whose ask left goes
-        const seen = new Set();
-        for (const s of this.rows)
-            for (const ask of s.asks) {
-                const key = `${s.sid}:${ask.id}`;
-                seen.add(key);
-                this.pressStep(key, {
-                    isGone: false,
-                    isLocked: ask.isLocked,
-                    mark: ask.mark,
-                    pending: s.pending.get(ask.id ?? ''),
-                    type: 'shelfRead',
-                });
-            }
-        for (const key of [...this.presses.keys()])
-            if (!seen.has(key) && !isUnread(key))
-                this.pressStep(key, {
-                    isGone: true,
-                    isLocked: false,
-                    mark: null,
-                    pending: null,
-                    type: 'shelfRead',
-                });
+        this.presses.shelfRead(this.rows, isUnread);
         // a read that failed knows of no ask that left: what is kept for one stays
         if (!listed) return;
         for (const key of this.steers.keys()) {
@@ -656,88 +662,6 @@ export default class Deck extends View {
         });
     }
 
-    /** what an ask's press shows, from its one record @param {Row} s @param {string | null} id */
-    pressStateOf(s, id) {
-        return pressState(this.presses.get(`${s.sid}:${id}`));
-    }
-
-    /** one event on an ask's press record; a press that left `local` and `written` takes its timer with it @param {string} key @param {import('./press.js').PressEvent} event */
-    pressStep(key, event) {
-        const record = next(this.presses.get(key) ?? null, event);
-        if (record) this.presses.set(key, record);
-        else this.presses.delete(key);
-        if (record?.phase !== 'local' && record?.phase !== 'written') {
-            this.pressTimers.get(key)?.cancel();
-            this.pressTimers.delete(key);
-        }
-        return record;
-    }
-
-    /**
-     * his press, drawn at once; one the session never answers in SENT_MS is given up and says so under its box
-     * @param {Context | AsyncContext} cx @param {string} key @param {import('./press.js').Verdict} verdict @param {number} at
-     */
-    pressMade(cx, key, verdict, at) {
-        const record = this.pressStep(key, { at, type: 'pressed', verdict });
-        if (record?.phase !== 'local') return;
-        this.pressTimers.get(key)?.cancel();
-        this.pressTimers.set(
-            key,
-            cx.timer.after(SENT_MS, (later) => {
-                this.pressTimers.delete(key);
-                if (
-                    this.pressStep(key, { at, type: 'timedOut' })?.phase ===
-                    'given-up'
-                ) {
-                    this.keyNotes.set(key, {
-                        text: 'no answer in 2 min: press again',
-                        until: Date.now() + GIVEN_UP_NOTE_MS,
-                    });
-                    later.timer.after(GIVEN_UP_NOTE_MS + 1, (l) => l.notify());
-                }
-                later.notify();
-            }),
-        );
-    }
-
-    // a click's own cx is the only one valid past an await (herdr's AGENTS.md: never keep a cx), so a press runs as
-    // its own task; every failure, a refused mkdir included, lands in the panel, never silently
-    /** @param {Context} cx @param {Row} s @param {Ask} ask @param {'tick' | 'replay'} verdict */
-    async press(cx, s, ask, verdict) {
-        const { id } = ask;
-        // an ask with no id has no line in the ticks file to name it
-        if (!id) return;
-        const key = `${s.sid}:${id}`;
-        const steer = this.steerSent(key);
-        const at = Date.now();
-        this.updated?.delete(key);
-        this.pressMade(cx, key, verdict, at);
-        cx.notify();
-        try {
-            const made = await exec('mkdir', ['-p', TICKS]);
-            if (made.code !== 0)
-                throw new Error(
-                    made.stderr.trim() || `mkdir exited ${made.code}`,
-                );
-            await this.turns(() =>
-                savePress(
-                    { read: readTextFile, write: writeTextFile },
-                    `${TICKS}/${s.sid}.jsonl`,
-                    pressOf({ ...ask, id }, verdict, at, steer),
-                    s.taken,
-                ),
-            );
-            this.pressStep(key, { at, type: 'writeOk' });
-        } catch (err) {
-            this.pressStep(key, {
-                at,
-                reason: notSent(s.name, err),
-                type: 'writeFailed',
-            });
-        }
-        cx.notify();
-    }
-
     /** a card's steer box, its keys wired to this deck @param {Theme} t @param {string} key @param {number} tabIndex @param {boolean} isLocked */
     steerOf(t, key, tabIndex, isLocked) {
         const [sid] = key.split(':');
@@ -750,12 +674,17 @@ export default class Deck extends View {
             isFocused: this.steerFocus === key,
             isLocked,
             keyContext: STEER_CONTEXT,
-            onCmdUp: () => this.steerKeys.modifiersReleased(),
             onCopy: (cx) => {
                 if (s && ask) this.orbitView.copyFirst(cx, s, ask);
             },
-            onEnter: (cx, isCmd) => this.steerKeyAct(cx, key, isCmd),
+            onEnter: (cx, chord) => this.steerKeyAct(cx, key, chord),
             onEnterUp: () => this.steerKeys.released(),
+            // only ⌘ let go: a ⌥ let go before its Enter would hand the held key's repeats to a plain Enter
+            onModifiers: (isCmd) => {
+                if (this.isCmdDown && !isCmd)
+                    this.steerKeys.modifiersReleased();
+                this.isCmdDown = isCmd;
+            },
             onTab: (isBack) => this.tab.ask(`steer-${key}`, isBack),
             tabIndex,
             tip:
@@ -787,7 +716,7 @@ export default class Deck extends View {
             this.rows.map((r) => ({
                 pid: r.pid,
                 sid: r.sid,
-                takes: tickAllTakes(r.asks, (id) => this.pressStateOf(r, id))
+                takes: tickAllTakes(r.asks, (id) => this.presses.stateOf(r, id))
                     .length,
             })),
             {
@@ -802,51 +731,7 @@ export default class Deck extends View {
             },
         );
         const asker = this.rows.find((r) => r.sid === sid);
-        if (asker) cx.spawn((cx) => this.pressAll(cx, asker));
-    }
-
-    // «tick all» (FRM-589): every open ask of one thread in one write; the asks draw ticked at once, and a
-    // failure takes them back and lands in the panel
-    /** @param {Context} cx @param {Row} s */
-    async pressAll(cx, s) {
-        const at = Date.now();
-        // read before the asks draw ticked below, or the write would find nothing left to take
-        const was = new Map(
-            s.asks.map((a) => [a.id, this.pressStateOf(s, a.id)]),
-        );
-        const stateOf = (/** @type {string} */ id) => was.get(id) ?? 'ready';
-        const takes = tickAllTakes(s.asks, stateOf);
-        for (const a of takes)
-            this.pressMade(cx, `${s.sid}:${a.id}`, 'tick', at);
-        cx.notify();
-        try {
-            const made = await exec('mkdir', ['-p', TICKS]);
-            if (made.code !== 0)
-                throw new Error(
-                    made.stderr.trim() || `mkdir exited ${made.code}`,
-                );
-            await this.turns(() =>
-                tickAll(
-                    { read: readTextFile, write: writeTextFile },
-                    TICKS,
-                    [s],
-                    s.sid,
-                    stateOf,
-                    (id) => this.steerSent(`${s.sid}:${id}`),
-                    at,
-                ),
-            );
-            for (const a of takes)
-                this.pressStep(`${s.sid}:${a.id}`, { at, type: 'writeOk' });
-        } catch (err) {
-            for (const a of takes)
-                this.pressStep(`${s.sid}:${a.id}`, {
-                    at,
-                    reason: notSent(s.name, err),
-                    type: 'writeFailed',
-                });
-        }
-        cx.notify();
+        if (asker) cx.spawn((cx) => this.presses.pressAll(cx, asker));
     }
 
     /** @param {string} key */
@@ -877,60 +762,18 @@ export default class Deck extends View {
         }
     }
 
-    // Enter in a steer box is 🛎️, cmd-enter 🔁, as the buttons beside it (steerKeyPress); a held Enter acts once, every
-    // ⌘Enter tap acts under a held ⌘ (createCmdEnter)
-    /** @param {Context} cx @param {string} key @param {boolean} isCmd */
-    steerKeyAct(cx, key, isCmd) {
-        const said = isCmd
+    // Enter in a steer box is 🛎️, ⌥ makes it 🔁, ⌘ pushes either (pressAct); a held Enter acts once, every ⌘Enter tap acts
+    // under a held ⌘ (createCmdEnter), and ⌘⌥Enter shares its gap, so ⌥ let go first starts no second press
+    /** @param {Context} cx @param {string} key @param {{ isPush: boolean, verdict: 'tick' | 'replay' }} chord */
+    steerKeyAct(cx, key, chord) {
+        const said = chord.isPush
             ? this.steerCmdKeys.pressed(Date.now())
             : this.steerKeys.pressed();
         if (said === 'repeat') return;
-        const step = steerKeyAct(this.rows, key, isCmd, (s, id) =>
-            this.presses.get(`${s.sid}:${id}`),
+        const step = steerKeyAct(this.rows, key, chord, (s, id) =>
+            this.presses.recordOf(s, id),
         );
-        if (!step) return;
-        const { act, ask, s } = step;
-        if (act === 'untick') cx.spawn((cx) => this.unpress(cx, s, ask));
-        else if (act) cx.spawn((cx) => this.press(cx, s, ask, act));
-    }
-
-    // his second click on a ticked or replayed ask takes it back until a turn took it: a press the stash has not read
-    // leaves the ticks file, one it has read gets an untick line (untickDoor), which the stash answers by dropping the
-    // mark (x-mod-stash hooks/orbit.ts herdrTicks)
-    /** @param {Context} cx @param {Row} s @param {Ask} ask */
-    async unpress(cx, s, ask) {
-        const { id } = ask;
-        if (!id) return;
-        const key = `${s.sid}:${id}`;
-        // the steer box comes back with the tick button, at once, never at the next poll
-        if (!this.steers.has(key)) this.makeSteerBox(key);
-        const io = { read: readTextFile, write: writeTextFile };
-        const path = `${TICKS}/${s.sid}.jsonl`;
-        // drawn open at once, before the write: the ticks file's last read may still hold the press
-        const at = Date.now();
-        const isDrop = untickDoor(this.presses.get(key), ask.mark) === 'drop';
-        this.pressMade(cx, key, 'untick', at);
-        cx.notify();
-        try {
-            await this.turns(() =>
-                isDrop
-                    ? dropPress(io, path, id, s.taken)
-                    : savePress(
-                          io,
-                          path,
-                          pressOf({ ...ask, id }, 'untick', at),
-                          s.taken,
-                      ),
-            );
-            this.pressStep(key, { at, type: 'writeOk' });
-        } catch (err) {
-            this.pressStep(key, {
-                at,
-                reason: `not unticked: ${err instanceof Error ? err.message : err}`,
-                type: 'writeFailed',
-            });
-        }
-        cx.notify();
+        if (step) this.presses.act(cx, step.s, step.ask, step.act);
     }
 
     /** @param {Context} cx */

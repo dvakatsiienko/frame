@@ -824,7 +824,8 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - when dima sends a prompt from the prompt box
   - then clio receives his text plus each marked ask with its id and steer, model-only: his prompt shows only what he typed; unmarked asks stay
   - decision: model-only context, never a rewrite of his text — a rewrite once destroyed his typed prompt (the copy-all decision above)
-  - decision: only the prompt box starts a turn; orbit never does (dima, 2026-10-10)
+  - and a push from herdr's orbit (a hold, ⌘Enter, ⌘⌥Enter; herdr's `ftr/orbit.md`) writes the same tick line, then sends «💥 o3 ticked» as a prompt of his: that prompt's turn, or the running one's next step, reads the tick and its steer, once (FRM-757)
+  - decision: a pitch starts no turn, only his prompt or his push does (dima, 2026-10-10; narrowed by his o2, 16 Dec, FRM-757:W2)
 - ✅ a tick while clio works joins the running turn
   - given clio is mid-turn, whoever started the turn — dima, a peer's message or a background task
   - when dima ticks an ask
