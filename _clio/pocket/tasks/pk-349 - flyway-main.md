@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-21T14:03:55Z'
+updated_date: '2026-12-21T14:29:48Z'
 field_updated_at:
-  content: '2026-12-21T14:03:55.030Z'
+  content: '2026-12-21T14:29:48.008Z'
 labels:
   - s
   - clio-main
@@ -115,4 +115,16 @@ PK-349:W3156 (2026-12-21 15:41, dima): Drop nothing from the stack row: all of t
 PK-349:W3157 (2026-12-21 15:41, dima): Once you resume, proceed with everything left.
 
 PK-349:W3158 (2026-12-21 15:41, dima): Take one more turn to truly get blocked, so we see how you, tilde and codie wake up; you are the most important one to be woken.
+
+PK-349:W3159 (2026-12-21 16:09, dima): Claude Code's built-in waker only creates noise and wakes no one: skip it and disable it.
+
+PK-349:W3160 (2026-12-21 16:10, dima): What raised the 5h window to 30 %? Was it the seven mess hunters? Trace it. ❓
+
+PK-349:W3161 (2026-12-21 16:14, dima): If the built-in waker works and only wakes you a bit later, maybe we keep it on and do one more probe with a delayed check; then our other waker is off while we measure it. What do you think? ❓
+
+PK-349:W3162 (2026-12-21 16:14, dima): It reached you at 16:06 but never tilde, codie and crow, right? It is confusing and I don't like it. ❓
+
+PK-349:W3163 (2026-12-21 16:14, dima): Set up a proper probe of the built-in waker for tomorrow, not today; or we skip it entirely right now. What you are not sure of, read in its docs: how it should work.
+
+PK-349:W3164 (2026-12-21 16:29, dima): Let's test AFK turning on by itself today. Once the mess hunt's result is settled for codie, ask me up front about anything that wants my attention, since I go AFK for 1 or 2 hours. I will tell you by message when I go and won't press AFK: it should turn on by itself. I'll peek, but keep an eye on it yourself and tell me afterwards whether it worked.
 <!-- SECTION:NOTES:END -->
