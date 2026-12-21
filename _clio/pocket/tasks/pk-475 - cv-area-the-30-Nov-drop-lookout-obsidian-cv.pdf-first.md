@@ -1,18 +1,23 @@
 ---
 id: PK-475
 title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
-status: open
+status: done
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-21T05:10:09Z'
+updated_date: '2026-12-21T11:43:31Z'
 field_updated_at:
-  content: '2026-12-21T05:10:09.988Z'
+  content: '2026-12-21T11:43:31.487Z'
+  status: '2026-12-21T11:43:31.486Z'
 labels:
   - s
 dependencies: []
 priority: next
 type: task
 ordinal: 11000
+workflow_history:
+  - at: '2026-12-21T11:43:31Z'
+    from: open
+    status: done
 ---
 
 ## Implementation Notes
@@ -731,4 +736,8 @@ kept: 2026-12-17 — his cv topic, waits for the lanes he named first (herdr, mo
 kept: 2026-12-19 — his cv topic, after the lanes he named first
 
 kept: 2026-12-21 — his cv topic, after the lanes he named first
+
+13:43 ticket: BYT-120
+
+close: sorted 21 Dec (dima's o2 steer), .scratch/pk-475-sort.md: 350 done, 72 answered, 43 already in tickets, 7 open, moved whole to BYT-120:W12–W18; the raw drop stays here
 <!-- SECTION:NOTES:END -->

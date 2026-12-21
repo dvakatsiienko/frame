@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-21T11:35:37Z'
+updated_date: '2026-12-21T11:43:31Z'
 field_updated_at:
-  content: '2026-12-21T11:35:37.708Z'
+  content: '2026-12-21T11:43:31.287Z'
 labels:
   - s
   - clio-main
@@ -18,7 +18,7 @@ ordinal: 1000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 f260 🦥 Mac overload hunt: Spotlight under real load, then the paused-sessions test (FRM-525) — later: dima 12:46
+- [ ] #1 f282 Mac overload: read the red-processor log at 18:00, then the paused-sessions test (FRM-525) — parked: 2026-12-21
 <!-- AC:END -->
 
 ## Implementation Notes
