@@ -119,13 +119,19 @@
   - given a session is mid-turn
   - when dima flips afk
   - then the session's next tool call carries a one-line note with the new afk state
+  - and in a thread whose shift runs, the line that says he is back («back from afk» or «afk off») ends with «your shift finishes the step it is in, then parks» (FRM-755)
   - decision: once per flip; the note rides the tool result as context, the model reads it and dima does not see it
+  - proof: tests/afk.test.ts::an afk flip mid-turn reaches the next tool call once; ::a letter press mid-turn reaches … (2 rows); ::a line he sent mid-turn parks a running shift the same way, in its «afk off» line
 - ✅ afk takes effect after a quiet grace, and switches itself off when dima types (FRM-751)
   - given 💨 afk pressed on, then it takes effect only after a full grace with no typing (herdr's settings row «AFK grace», default 30 s); each line he types inside it starts the grace again; until then no thread says «dima is afk»
   - given afk in effect, when he types at the mac (a terminal prompt, a herdr line, a note on selected words, a slash command, a steer in an orbit ask), then afk goes off through the switch's own write, ⏰ goes back to what it was, and that turn carries «afk off: dima typed at HH:MM»
   - given a phone or web prompt, a member's message, a plugin turn, a plain tick, a reaction or a grade at any time, then afk stays on; pressing afk on again starts a fresh grace
   - decision: a herdr row carries no time, so its file's last write says when he typed; a row typed inside the grace and taken late only pushes the grace
   - proof: tests/afk.test.ts, its FRM-751 block; tests/settings.test.ts::herdr's 💨 AFK grace row is the grace after one poll
+- ✅ a letter typed in a herdr chat box can end afk before the line is sent (FRM-755)
+  - given herdr's chat wrote an `afk-typed` press (its «AFK ends» row at «at the first letter», `herdr/ftr/chat.md`), when the next poll reads it with the grace passed, then afk goes off for the whole fleet; inside the grace it only starts the grace again
+  - then the next turn his own typed line starts, in whichever thread, carries «afk off: dima typed at HH:MM» once; a member's message, a task's notice or a tick before it leaves the note waiting, and afk pressed on again drops it
+  - proof: tests/afk.test.ts, its FRM-755 rows; tests/herdr-state.test.ts::a herdr typing press inside the grace keeps afk on
 - ✅ a band switch answers its press at once (dima, 2026-11-06)
   - given a press on 🐦‍🔥, 💨, ⏰, 🔥, 🔋, 🎛️ or 🚦, then the chip draws first and the store is written after; 💨 still reads the store, so a flip from another session stays the truth; a failed write puts the switch back, the store too, and logs one line; a poll during a press leaves it alone
   - proof: tests/band.test.ts::… draws before its store write; ::… goes back when its store write fails; ::afk reads the store, so a flip from another session still wins; ::… draws before its pane opens; ::a poll during the draw leaves the … press standing; ::a half-failed … puts its first write back — not asserted: 🔋's order, its chip draws only in a coordinator's thread

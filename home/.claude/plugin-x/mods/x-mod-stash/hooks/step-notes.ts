@@ -11,6 +11,7 @@ import {
     afkOffByTyping,
     afkSince,
     paceStep,
+    shiftParks,
     steerTypedAt,
 } from './keep-warm.ts';
 import { takeLaneMoves } from './lanes-follow.ts';
@@ -39,7 +40,7 @@ import { orbitTexts, tickSentence } from './turn-notes.ts';
 import { errorText, oneLine } from './util.ts';
 import { noteTaskStop, takeFill, takeWind, windBlock } from './wind-run.ts';
 
-const BACK_NOTE = 'dima is back from afk: orbit and pings reach him again.';
+const BACK_NOTE = 'dima is back from afk: orbit and pings reach him again';
 // the running turn, so a mid-turn reload still knows it is busy
 const TURN = { key: 'turn', plugin: 'x-mod-stash' } as const;
 const NUDGE_AT = 3;
@@ -189,7 +190,10 @@ export async function onToolCall(
         const isAfk = (await afkSince($).catch(() => undefined)) !== undefined;
         if (turn.turnAfk !== isAfk) {
             setTurnAfk(isAfk);
-            if (isOn('stash.afk')) notes.push((await awayNote($)) ?? BACK_NOTE);
+            if (isOn('stash.afk'))
+                notes.push(
+                    (await awayNote($)) ?? `${BACK_NOTE}${await shiftParks($)}`,
+                );
         }
     }
     const boot = await bootNote($, e.tool as string, isOn);

@@ -195,10 +195,22 @@ export async function afkOffByTyping(
     if (await endAfkByTyping($, typedAt)) {
         // the turn already knows: its next step adds no «back from afk» line
         setTurnAfk(false);
-        return afkOffLine(typedAt);
+        return `${afkOffLine(typedAt)}${await shiftParks($)}`;
     }
     const pressAt = await takePressOff($, typedAt);
-    return pressAt === undefined ? undefined : afkOffLine(pressAt);
+    return pressAt === undefined
+        ? undefined
+        : `${afkOffLine(pressAt)}${await shiftParks($)}`;
+}
+// what a line saying he is back adds in a thread whose shift runs (FRM-755): the step it is in ends first, then it parks
+export async function shiftParks($: EngineInterface) {
+    const sid = await currentId($);
+    const key = (await $.store.get(PACE + sid).catch(() => undefined)) as
+        | { since?: number }
+        | undefined;
+    return (await isShiftOn($, key))
+        ? '. your shift finishes the step it is in, then parks'
+        : '';
 }
 const afkOffLine = (at: number) =>
     `afk off: dima typed at ${new Date(at).toTimeString().slice(0, 5)}`;

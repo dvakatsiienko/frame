@@ -521,3 +521,43 @@ test('afk on again drops an «afk off» note no typed turn took', async ($, on) 
     await say($, 'hi');
     expect([isOnAgain, lines(s, 0)]).toEqual([true, []]);
 });
+
+// a shift reads the parks clause at its running step's own end, so the step is never cut short
+const PARKS = '. your shift finishes the step it is in, then parks';
+const BACK = 'dima is back from afk: orbit and pings reach him again';
+const shiftOn = (s: World) =>
+    s.store.set(`pace:${A}`, { on: true, since: s.clock.now() });
+for (const isShift of [true, false])
+    test(`a letter press mid-turn reaches ${isShift ? "a running shift's step with «then parks»" : 'a turn with no shift as a plain «back»'}, once`, async ($, on) => {
+        const s = await session($, on);
+        if (isShift) shiftOn(s);
+        afkOn(s);
+        await s.clock.advance(31_000);
+        await prompt($, 'peer');
+        const during = await step($);
+        await letterPressed(s);
+        const back = `${BACK}${isShift ? PARKS : ''}`;
+        const backs = async () =>
+            (await step($)).split('\n').filter((l) => l.startsWith(BACK));
+        expect([during.includes(BACK), await backs(), await backs()]).toEqual([
+            false,
+            [back],
+            [],
+        ]);
+    });
+
+test('a line he sent mid-turn parks a running shift the same way, in its «afk off» line', async ($, on) => {
+    const s = await session($, on);
+    shiftOn(s);
+    await say($);
+    afkOn(s);
+    await s.clock.advance(60_000);
+    s.files.set(JOINS, row('j1', 'still here'));
+    s.mtimes.set(JOINS, s.clock.now());
+    const off = (await step($))
+        .split('\n')
+        .find((l) => l.startsWith('afk off'));
+    expect(off?.replace(/\d\d:\d\d/, 'HH:MM')).toBe(
+        `afk off: dima typed at HH:MM${PARKS}`,
+    );
+});
