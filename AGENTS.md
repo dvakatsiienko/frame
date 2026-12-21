@@ -9,8 +9,7 @@ Main environment is macOS, managed by symlinks.
 This is where the agent system itself (currently Claude Code CLI) is developed (`home/.claude/`).
 
 🚫 **`_clio/` is the coordinator's home.** A session not booted as the coordinator never cds into
-or reads under `_clio/` — its memory autoloads and quietly rebrands whoever enters. Asked to boot as
-clio from here: load `x:clio-mode`.
+or reads under `_clio/` — its memory autoloads and quietly rebrands whoever enters.
 
 ## the boundary: cc mods, herdr, the cli
 

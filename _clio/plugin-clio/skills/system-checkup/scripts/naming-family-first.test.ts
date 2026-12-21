@@ -20,7 +20,7 @@ test('dima’s own example: every crew skill named *-crew, with no crew head at 
 });
 
 test('two names sharing a last word are no family yet', () => {
-    expect(breaches(list(['clio-mode', 'mobile-mode']))).toEqual([]);
+    expect(breaches(list(['guide-mode', 'mobile-mode']))).toEqual([]);
 });
 
 test('a script list keeps its member tails: three lone heads on one verb pass', () => {

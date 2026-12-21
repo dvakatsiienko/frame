@@ -31,7 +31,6 @@ member's own orbit ask.
   - talks to clio (one ping per spread) and to dima when he drops in
   - hears from clio (the brief) and dima
   - lands as: the canvas link, one line per take
-- **cloud chat** — a peer: either side opens the exchange, the shared store carries the handoffs
 - **duet** — a mini clio, dima's app (dima, 2026-12-14)
   - talks to any thread by a cross-session message to its Remote Control name
   - hears back typed into Duet's window and sent by `x:drive-desktop`'s `duet-send.sh`

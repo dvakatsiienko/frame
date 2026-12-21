@@ -23,7 +23,6 @@ the invariant, refusals and house rules live in root `CLAUDE.md`; the shared wor
 - 🦈 **`classifier`** — jev (typesafe.ai): typed judgments over a state, no tools, no memory.
   ~20–200× faster and 40–550× cheaper than a model call — any classification runs through a jev
   flow, docs first.
-- ☁️ **`cloud chat`** — a desktop app (Cowork) thread, not code, over the device bridge; a peer: either side opens.
 - ☁️ **`cloud code`** — Claude Code on Anthropic's machines, on a test drive (`docs/test-drive/cc-cloud.md`, `x:crew-cloud`).
 - 🕊️ **`duet`** — Claude Duet, dima's mac and iphone app: his door to clio and a helper; memory `_duet/AGENTS.md`, shell the `x-mcp-duet-mac-door` connector; a thread reaches its window through `agent-desktop` (`x:drive-desktop`).
 

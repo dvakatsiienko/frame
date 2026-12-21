@@ -91,7 +91,7 @@ a page you named, never navigates from a site root to the page you meant.
   types from them (dima, 2026-12-13)
 - **a ticket reaches dima as its meaning in plain words, its id an https link at the end**, never bare,
   never leading: `<what it is>, in progress ([FRM-N](https://linear.app/x-com/issue/FRM-N))`. https is the
-  one form every surface renders (cloud chat strips custom schemes); dima opens a
+  one form every surface renders; dima opens a
   ticket in the app with his Hyper+G raycast command.
 - **an issue or pr from another repo is a full link** — `[vhs#787](https://github.com/charmbracelet/vhs/issues/787)`.
   a bare `#787` autolinks to the repo in view.
@@ -108,8 +108,6 @@ boot block, a command. a prompt printed as prose reads fine and gives no way to 
 the ribbons sit **outside** the fence so they never get copied, with **one blank line between
 ribbon and fence — to breathe**. **plain text only — no box-drawing glyphs, no dashes**; an emoji-bold-emoji line renders the same
 in every pane:
-<!-- failure: 2026-09-08, the long ╭───╮ ribbons wrapped in the code tab and were trimmed in cloud chat -->
-
     📋 **copy → terminal** 📋
 
     ```
@@ -156,9 +154,9 @@ file he names.
 - **the ➡️ line carries the take or the need** — an insight, an opinion, a proposal, or what the thread needs from him; pure status gets none, never a second closer.
 - when he answers a round and skips a question, the omission means he accepts the recommendation.
   proceed. never re-ask to confirm.
-- **no board in reach (cloud chat always; cc with orbit off), the reply ends with the asks fence**: «⏳ waiting on
+- **no board in reach (orbit off), the reply ends with the asks fence**: «⏳ waiting on
   your word:», then a fence holding one ask per line, numbered `1.` `2.`: the item, the ➡️ recommendation, and the line's end
-  free for his `←` (dima, 2026-10-20: cloud chat has no orbit).
+  free for his `←`.
 - **a choice prints as `a) … b) …`**, each option with its consequence in his words, ≤15 words; never
   an abstract axis («keep the linear scale or change the truth of the scale» cost an «eli5» turn).
 - **an orbit ask opens with the choice in his words**, the default option first; his «i don't understand your oN» came 4 times on 2026-11-19 (the day's retro, his o2 yes).
