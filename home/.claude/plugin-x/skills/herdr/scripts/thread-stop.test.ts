@@ -1,5 +1,11 @@
-import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import {
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readFileSync,
+    writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
@@ -39,22 +45,104 @@ test('the archive mark lands beside the transcript, and nowhere without one', ()
     expect(markArchived('c', projects)).toBe(false);
 });
 
-test('a thread told to end already and gone is only marked', () => {
+/** a home with one thread's transcript, and a program that stands in for its Claude Code */
+function leavingThread(onTerm: string) {
     const home = mkdtempSync(join(tmpdir(), 'thread-stop-'));
     const project = join(home, '.claude/projects/-frame');
     mkdirSync(project, { recursive: true });
     mkdirSync(join(home, '.claude/sessions'));
     writeFileSync(join(project, 'b.jsonl'), '');
-    const run = spawnSync(
-        'bun',
-        [join(import.meta.dirname, 'thread-stop.ts'), '--leaving', 'b'],
-        {
-            encoding: 'utf8',
-            env: { ...process.env, HOME: home },
-            timeout: 10_000,
-        },
+    const heard = join(home, 'heard');
+    const child = spawn(
+        '/bin/sh',
+        [
+            '-c',
+            `trap 'echo x >> ${heard}; ${onTerm}' TERM; echo up; while :; do sleep 0.1; done`,
+        ],
+        { stdio: ['ignore', 'pipe', 'ignore'] },
     );
-    expect([run.status, run.stderr]).toEqual([0, '']);
-    const mark = readFileSync(join(project, 'b/archived.json'), 'utf8');
-    expect(JSON.parse(mark)).toMatchObject({ archived: true });
+    const pid = child.pid ?? 0;
+    const file = (at: number) => join(home, `.claude/sessions/${at}.json`);
+    return {
+        child,
+        end: () => {
+            child.kill('SIGKILL');
+        },
+        heard: () => (existsSync(heard) ? readFileSync(heard, 'utf8') : ''),
+        isMarked: () => existsSync(join(project, 'b/archived.json')),
+        list: (at = pid) =>
+            writeFileSync(
+                file(at),
+                JSON.stringify({ pid: at, sessionId: 'b' }),
+            ),
+        pid,
+        run: (asked = `${pid}:b`) =>
+            new Promise<{ code: number | null; ms: number }>((done) => {
+                const at = Date.now();
+                spawn(
+                    'bun',
+                    [
+                        join(import.meta.dirname, 'thread-stop.ts'),
+                        '--leaving',
+                        asked,
+                    ],
+                    {
+                        env: { ...process.env, HOME: home },
+                        stdio: 'ignore',
+                        timeout: 10_000,
+                    },
+                ).on('exit', (code) => done({ code, ms: Date.now() - at }));
+            }),
+        up: () => new Promise((done) => child.stdout.once('data', done)),
+    };
+}
+
+test('a thread Claude Code no longer lists is marked only once its process is gone, never told again', async () => {
+    const t = leavingThread('');
+    await t.up();
+    const run = t.run();
+    await new Promise((done) => setTimeout(done, 700));
+    const early = t.isMarked();
+    t.end();
+    const { code } = await run;
+    expect([early, code, t.isMarked(), t.heard()]).toEqual([
+        false,
+        0,
+        true,
+        '',
+    ]);
+});
+
+test('one still listed two seconds on never heard: it is told, then marked', async () => {
+    const t = leavingThread('exit 0');
+    await t.up();
+    t.list();
+    const { code } = await t.run();
+    t.end();
+    expect([code, t.heard(), t.isMarked()]).toEqual([0, 'x\n', true]);
+});
+
+test('one gone already is marked at once', async () => {
+    const t = leavingThread('');
+    await t.up();
+    t.end();
+    await new Promise((done) => t.child.once('exit', done));
+    expect([(await t.run()).code, t.isMarked()]).toEqual([0, true]);
+});
+
+test('one resumed under a new pid since is neither told nor marked', async () => {
+    const t = leavingThread('');
+    await t.up();
+    t.list();
+    const { code } = await t.run('999999:b');
+    const heard = t.heard();
+    t.end();
+    expect([code, heard, t.isMarked()]).toEqual([0, '', false]);
+});
+
+test('a session with no pid is refused, nothing marked', async () => {
+    const t = leavingThread('');
+    const { code } = await t.run('b');
+    t.end();
+    expect([code, t.isMarked()]).toEqual([2, false]);
 });

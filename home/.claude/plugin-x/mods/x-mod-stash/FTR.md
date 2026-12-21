@@ -131,6 +131,7 @@
 - ✅ a letter typed in a herdr chat box can end afk before the line is sent (FRM-755)
   - given herdr's chat wrote an `afk-typed` press (its «AFK ends» row at «at the first letter», `herdr/ftr/chat.md`), when the next poll reads it with the grace passed, then afk goes off for the whole fleet; inside the grace it only starts the grace again
   - then the next turn his own typed line starts, in whichever thread, carries «afk off: dima typed at HH:MM» once; a member's message, a task's notice or a tick before it leaves the note waiting, and afk pressed on again drops it
+  - and a prompt a lower hook drops leaves the «afk off» line, and a shift's «then parks», for the next turn that runs
   - proof: tests/afk.test.ts, its FRM-755 rows; tests/herdr-state.test.ts::a herdr typing press inside the grace keeps afk on
 - ✅ a band switch answers its press at once (dima, 2026-11-06)
   - given a press on 🐦‍🔥, 💨, ⏰, 🔥, 🔋, 🎛️ or 🚦, then the chip draws first and the store is written after; 💨 still reads the store, so a flip from another session stays the truth; a failed write puts the switch back, the store too, and logs one line; a poll during a press leaves it alone

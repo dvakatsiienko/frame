@@ -36,6 +36,7 @@ export function world() {
     const files = new Map<string, string>();
     const writes: string[] = [];
     const said = {
+        afk: 0,
         chat: [] as (string | null)[],
         escapes: 0,
         isSending: null as boolean | null,
@@ -49,6 +50,7 @@ export function world() {
     };
     const now = {
         broken: null as Error | null,
+        clipboard: undefined as string | undefined,
         isHeld: false,
         /** the shown thread runs no turn */
         isIdle: false,
@@ -101,6 +103,7 @@ export function world() {
         notify: () => {
             drawn += 1;
         },
+        read_from_clipboard: () => now.clipboard,
         spawn: (job: (c: unknown) => unknown) => job(cx),
         stop_propagation: () => {},
         timer: {
@@ -117,6 +120,9 @@ export function world() {
         },
     };
     const mini = createQuillMini({
+        afkTyped: () => {
+            said.afk += 1;
+        },
         back: () => 2,
         focusQuill: (isSending: boolean) => {
             said.quill += 1;

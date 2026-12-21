@@ -3,7 +3,27 @@
 
 import { insertOf } from './paste.js';
 
+/** @typedef {import('./chat-types.js').Context} Context */
+
 export const AFK_ENDS = 'stash.afk.ends';
+
+/**
+ * whether a change is a paste of `text`: it stands whole in the box, and what lies before and after it was there before.
+ * the letters that changed are often another stretch: «wow » before «world» reads as «ow w» added
+ * @param {string} was @param {string} now @param {string} text
+ */
+function isPasteOf(was, now, text) {
+    for (let at = now.indexOf(text); at >= 0; at = now.indexOf(text, at + 1)) {
+        const rest = now.slice(at + text.length);
+        if (
+            at + rest.length <= was.length &&
+            was.startsWith(now.slice(0, at)) &&
+            was.endsWith(rest)
+        )
+            return true;
+    }
+    return false;
+}
 
 /**
  * whether a change to the box is his typing: text he added with no ⌘, ⌃ or ⌥ held, or a paste (Wispr dictation lands
@@ -12,9 +32,31 @@ export const AFK_ENDS = 'stash.afk.ends';
  * @param {{ isChord: boolean, clipboard?: string }} keys a modifier held at the change, and the clipboard's text
  */
 export function isTyping(was, now, { isChord, clipboard }) {
-    const added = insertOf(was, now).text;
-    if (!added) return false;
-    return !isChord || Boolean(clipboard && added === clipboard);
+    if (!insertOf(was, now).text) return false;
+    // a box breaks its lines with \n alone
+    const pasted = clipboard?.replace(/\r\n?/g, '\n');
+    return !isChord || Boolean(pasted && isPasteOf(was, now, pasted));
+}
+
+/** one chat box's typing told as it happens @param {(cx: Context) => void} typed */
+export function createTypingWatch(typed) {
+    /** ⌘, ⌃ or ⌥ held now: a change made under one is a command, never his typing */
+    let isChord = false;
+    return {
+        /** @param {string} was @param {string} now @param {Context} cx */
+        changed(was, now, cx) {
+            const clipboard = cx.read_from_clipboard();
+            if (isTyping(was, now, { clipboard, isChord })) typed(cx);
+        },
+        /** a ⌘ let go while another app or box held the keyboard was never told here */
+        focused() {
+            isChord = false;
+        },
+        /** @param {{ platform: boolean, control: boolean, alt: boolean }} held */
+        modifiers({ alt, control, platform }) {
+            isChord = platform || control || alt;
+        },
+    };
 }
 
 // a letter this long after his last one, 💨 still on, is him coming back: the one before fell inside his grace. counted

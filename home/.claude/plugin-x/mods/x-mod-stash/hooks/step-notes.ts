@@ -83,7 +83,7 @@ async function hearMarks(
     const afkOff = await afkOffByTyping($, steerTypedAt(fresh));
     return fresh.length
         ? [
-              ...(afkOff ? [afkOff] : []),
+              ...(afkOff ? [afkOff.line] : []),
               ...slipstreamNotes({
                   asks: fresh,
                   tickSentence: tickSentence(await orbitTexts($), fresh.length),
@@ -259,7 +259,7 @@ export async function onToolCall(
         ? []
         : await joinsLocked(() => takeJoins($)).catch(() => []);
     const afkOff = await afkOffByTyping($, await typedJoinAt($, joins));
-    if (afkOff) notes.push(afkOff);
+    if (afkOff) notes.push(afkOff.line);
     notes.push(...slipstreamNotes({ rows: joins }), ...seat);
     // «afk off» says it already
     if (back && notes.some((n) => n.startsWith(AFK_OFF)))

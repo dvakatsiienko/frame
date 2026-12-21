@@ -216,6 +216,7 @@ export default class Chat extends View {
     notesUnder = createNotesByRow((id) => this.rowOf(id));
     /** the box a note is written in, over the list */
     quillMini = createQuillMini({
+        afkTyped: (cx) => this.band.typed(cx),
         back: (id) => this.repliesUnder(id),
         focusQuill: (isSending) => this.quill.focus(isSending),
         isIdle: () => this.band.isIdle(),

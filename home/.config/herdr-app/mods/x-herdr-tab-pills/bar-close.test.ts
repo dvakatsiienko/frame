@@ -3,21 +3,52 @@ import { beforeEach, expect, test, vi } from 'vitest';
 // the bar takes up a close pressed in one of this mod's popups: it asks about the tab pressed, never the one focused
 // now, once, and after its draw (FRM-723)
 const at = vi.hoisted(() => ({
+    active: false,
     commands: [] as ((command: string) => void)[],
     focused: { pane: 'p-tbB' as string | null, tab: 'tbB' },
     opened: [] as { props: { closeAsk: Record<string, string> } }[],
+    /** the tabs drawn, by their pill's id, in order */
+    pills: [] as string[],
     ran: [] as unknown[][],
     shared: new Map<string, unknown>(),
     waiting: [] as ((cx: unknown) => void)[],
 }));
-vi.mock('gpui-kit', () => {
+const { make } = vi.hoisted(() => {
     const make = (): unknown => {
-        const self: unknown = new Proxy({}, { get: () => () => self });
+        const self: unknown = new Proxy(
+            {},
+            {
+                get:
+                    (_t, name) =>
+                    (...args: unknown[]) => {
+                        const id =
+                            typeof args[0] === 'string' &&
+                            /^pill-(tb.*)/.exec(args[0])?.[1];
+                        if (name === 'id' && id) at.pills.push(id);
+                        else if (name === 'when' && args[0])
+                            (args[1] as (el: unknown) => unknown)(self);
+                        return self;
+                    },
+            },
+        );
         return self;
     };
-    return { View: class {}, div: make, image: make, svg: make };
+    return { make };
 });
-vi.mock('gpui-base', () => ({}));
+vi.mock('gpui-kit', () => ({
+    PathBuilder: { fill: make },
+    View: class {},
+    div: make,
+    image: make,
+    svg: make,
+}));
+vi.mock('gpui-base', () => ({
+    HoverCard: { new: make },
+    TextView: { markdown: make },
+    h_flex: make,
+    v_flex: make,
+}));
+vi.stubGlobal('window', { paint_path: make });
 vi.mock('herdr', () => ({
     closeOverlay: vi.fn(),
     focused: () => at.focused,
@@ -49,7 +80,7 @@ vi.mock('herdr', () => ({
     // no shown space: the bar draws nothing, only its take-up runs
     spaces: () => [
         {
-            active: false,
+            active: at.active,
             id: 'sp1',
             tabs: [
                 { id: 'tbA', name: 'clio' },
@@ -86,6 +117,7 @@ const settle = () => {
 };
 
 beforeEach(() => {
+    at.active = false;
     at.opened.length = 0;
     at.ran.length = 0;
     at.commands.length = 0;
@@ -124,7 +156,9 @@ test('his «close» in the question ends the tab asked about, with no second que
 
 test('with the other tab still closing, the one left is the last and asks for the space too', () => {
     const view = bar();
-    at.shared.set('x-herdr-tab-pills.closing', [{ tab: 'tbB', threads: [] }]);
+    at.shared.set('x-herdr-tab-pills.closing', [
+        { at: 0, pids: [], tab: 'tbB', threads: [] },
+    ]);
     at.shared.set(CLOSE_PRESS, { at: 10, tab: 'tbA' });
     view.render(cx as never);
     settle();
@@ -135,11 +169,52 @@ test('with the other tab still closing, the one left is the last and asks for th
 
 test('a close pressed again on a tab still closing asks nothing', () => {
     const view = bar();
-    at.shared.set('x-herdr-tab-pills.closing', [{ tab: 'tbA', threads: [] }]);
+    at.shared.set('x-herdr-tab-pills.closing', [
+        { at: 0, pids: [], tab: 'tbA', threads: [] },
+    ]);
     at.shared.set(CLOSE_PRESS, { at: 10, tab: 'tbA' });
     view.render(cx as never);
     settle();
     expect(at.opened).toEqual([]);
+});
+
+test.each([
+    ['the pane itself', { pane: 'p-split' }],
+    ['its tab', { tab: 'tbB' }],
+])('⇧⌘W on a pane asks nothing while %s still closes', (_what, target) => {
+    const view = bar();
+    at.shared.set('x-herdr-tab-pills.closing', [
+        { ...target, at: 0, pids: [], threads: [] },
+    ]);
+    at.shared.set(CLOSE_PRESS, { at: 10, pane: 'p-split' });
+    view.render(cx as never);
+    settle();
+    expect(at.opened).toEqual([]);
+});
+
+test('a bar that starts finishes the close an earlier one left', async () => {
+    at.shared.set('x-herdr-tab-pills.closing', [
+        { at: Date.now(), pids: [], tab: 'tbA', threads: [] },
+    ]);
+    new TabPills().init(null, cx as never);
+    settle();
+    await vi.waitFor(() =>
+        expect(at.ran).toEqual([['tab.close', { confirmed: true, id: 'tbA' }]]),
+    );
+});
+
+test('a tab still closing is out of the strip', () => {
+    at.active = true;
+    const view = bar();
+    at.pills.length = 0;
+    view.render(cx as never);
+    expect(at.pills).toEqual(['tbA', 'tbB']);
+    at.shared.set('x-herdr-tab-pills.closing', [
+        { at: 0, pids: [], tab: 'tbA', threads: [] },
+    ]);
+    at.pills.length = 0;
+    view.render(cx as never);
+    expect(at.pills).toEqual(['tbB']);
 });
 
 test('a press from before the bar started asks nothing', () => {

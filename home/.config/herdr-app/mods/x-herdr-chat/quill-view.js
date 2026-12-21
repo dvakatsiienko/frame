@@ -6,7 +6,7 @@ import { Textarea, TextareaState, h_flex, v_flex } from 'gpui-base';
 import { div, svg } from 'gpui-kit';
 import { appHome } from 'herdr';
 
-import { isTyping } from './afk-typed.js';
+import { createTypingWatch } from './afk-typed.js';
 import { chooseFiles, isImagePath } from './attach.js';
 import { readClipboard } from './attach-files.js';
 import { attachRow } from './attach-row.js';
@@ -102,8 +102,8 @@ export function createQuill({
     threadName,
     afkTyped,
 }) {
-    /** ⌘, ⌃ or ⌥ held now: a change made under one is a command, never his typing */
-    let isChord = false;
+    /** his typing or a paste may end 💨 (FRM-755); the band judges his row and the fleet state */
+    const typing = createTypingWatch((cx) => afkTyped(cx));
     /** the box: herdr draws its text itself, so a key typed in it draws nothing of ours; made at start @type {import('gpui-base').TextareaState | null} */
     let box = null;
     // the quill's focus, for its ring (FRM-620 slice 5c)
@@ -140,12 +140,15 @@ export function createQuill({
         made.on('change', (_event, cx) => {
             const was = typedNow;
             const typed = made.value();
-            const clipboard = cx.read_from_clipboard();
-            // his typing or a paste may end 💨 (FRM-755); the band judges his row and the fleet state
-            if (isTyping(was, typed, { clipboard, isChord })) afkTyped(cx);
+            typing.changed(was, typed, cx);
             // a paste reads plain, its list lines with their markers back, written through the quill's owner; that
             // write tells no change, so this one goes on with the fixed text
-            const now = pastedText(was, typed, clipboard, messages);
+            const now = pastedText(
+                was,
+                typed,
+                cx.read_from_clipboard(),
+                messages,
+            );
             if (now !== typed)
                 quills.apply(shownFile(), { text: now, type: 'typed' });
             // a change told twice is one change
@@ -188,8 +191,7 @@ export function createQuill({
         });
         made.on('focus', (_event, cx) => {
             isQuillFocused = true;
-            // a ⌘ let go while another app or box held the keyboard was never told here
-            isChord = false;
+            typing.focused();
             tab.held('quill');
             cx.notify();
         });
@@ -340,11 +342,7 @@ export function createQuill({
                     if (event) sendPath().hold.step(event, cx);
                 })
                 .on_modifiers_changed((e) => {
-                    isChord = Boolean(
-                        e.modifiers.platform ||
-                            e.modifiers.control ||
-                            e.modifiers.alt,
-                    );
+                    typing.modifiers(e.modifiers);
                     if (!e.modifiers.platform) quillKeys.modifiersReleased();
                 })
                 .child(slashList(t))

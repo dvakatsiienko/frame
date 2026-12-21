@@ -12,10 +12,13 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 const USAGE =
-    'usage: thread-stop <name or pid>… — ends each thread and archives it in the claude apps\n       thread-stop --leaving <session id>… — waits for threads already told to end, then archives them';
+    'usage: thread-stop <name or pid>… — ends each thread and archives it in the claude apps\n       thread-stop --leaving <pid>:<session id>… — the same for threads told to end a moment ago: waits, tells again only one that never heard';
 const SESSIONS = join(homedir(), '.claude/sessions');
 const PROJECTS = join(homedir(), '.claude/projects');
 const EXIT_WAIT_MS = 20_000;
+// cc drops its session file as it starts to leave: a file still there this long after was never told
+const HEARD_WAIT_MS = 2_000;
+const LEAVING = /^(\d+):(.+)$/;
 
 /** every asked thread found exactly once and none of them the caller, or the reason to stop nothing at all */
 export function pickThreads(
@@ -60,8 +63,16 @@ export function markArchived(sessionId: string, projects = PROJECTS) {
 
 if (import.meta.main) {
     const asked = process.argv.slice(2);
-    if (asked[0] === '--leaving' && asked.length > 1) {
-        const left = await Promise.all(asked.slice(1).map(markOnceGone));
+    const leaving = asked.slice(1).flatMap((key) => {
+        const [, pid, sessionId = ''] = LEAVING.exec(key) ?? [];
+        return pid ? [{ pid: Number(pid), sessionId }] : [];
+    });
+    if (
+        asked[0] === '--leaving' &&
+        leaving.length > 0 &&
+        leaving.length === asked.length - 1
+    ) {
+        const left = await Promise.all(leaving.map(markOnceGone));
         process.exit(left.every(Boolean) ? 0 : 1);
     }
     if (asked.length === 0 || asked.some((a) => a.startsWith('-'))) {
@@ -101,13 +112,22 @@ function liveSessions(): Session[] {
         .filter((session) => isAlive(session.pid));
 }
 
-async function markOnceGone(sessionId: string) {
-    const live = liveSessions().find((s) => s.sessionId === sessionId);
-    if (live && !(await isGone(live.pid))) {
-        console.log(`🔴 pid ${live.pid} is still alive, not archived`);
+async function markOnceGone({ pid, sessionId }: Session) {
+    const runs = () => liveSessions().filter((s) => s.sessionId === sessionId);
+    const isListed = () => runs().some((s) => s.pid === pid);
+    for (const end = Date.now() + HEARD_WAIT_MS; isListed(); ) {
+        if (Date.now() < end) await Bun.sleep(200);
+        else {
+            process.kill(pid, 'SIGTERM');
+            break;
+        }
+    }
+    if (!(await isGone(pid))) {
+        console.log(`🔴 pid ${pid} is still alive, not archived`);
         return false;
     }
-    markArchived(sessionId);
+    // resumed under a new pid since: it lives, so it keeps its row
+    if (runs().length === 0) markArchived(sessionId);
     return true;
 }
 

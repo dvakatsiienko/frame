@@ -257,13 +257,13 @@ export default class TabPills extends View {
         const tab = spaces()
             .flatMap((s) => s.tabs)
             .find((c) => c.id === id);
-        if (!tab || isClosing(tab.id)) return;
+        if (!tab || isClosing({ tab: tab.id })) return;
         const mine = panes().filter((p) => p.tab === id);
         const lead = leadPane(mine, id);
         const others = mine.filter((p) => p !== lead).map((p) => p.terminal);
         const name = this.nameOf(tab.name, [lead?.terminal, ...others]);
         const space = spaces().find((s) => s.tabs.some((c) => c.id === id));
-        const left = space?.tabs.filter((c) => !isClosing(c.id));
+        const left = space?.tabs.filter((c) => !isClosing({ tab: c.id }));
         this.closeAsking({ tab: id }, mine, name, cx, left?.length === 1);
     }
 
@@ -272,7 +272,8 @@ export default class TabPills extends View {
     closePane(id, cx) {
         const all = panes();
         const pane = all.find((p) => p.pane === id);
-        if (!pane) return;
+        if (!pane || isClosing({ pane: pane.pane })) return;
+        if (isClosing({ tab: pane.tab })) return;
         if (all.filter((p) => p.tab === pane.tab).length === 1)
             return this.closeTab(pane.tab, cx);
         const own = pane.name ?? pane.program?.name ?? pane.title;
@@ -776,7 +777,9 @@ export default class TabPills extends View {
                                 // a tab whose thread still leaves is out of the strip; the others keep their places for
                                 // a drag
                                 space.tabs.flatMap((c, i) =>
-                                    isClosing(c.id) ? [] : [pill(c, i)],
+                                    isClosing({ tab: c.id })
+                                        ? []
+                                        : [pill(c, i)],
                                 ),
                             )
                             .children(

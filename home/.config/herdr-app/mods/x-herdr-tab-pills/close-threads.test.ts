@@ -123,28 +123,105 @@ test('a stop that fails still closes the tab and says so', async () => {
 test('a tab is «closing» while its thread leaves, and no longer after', async () => {
     let during = false;
     at.stop = async () => {
-        during = isClosing('tbA') && !isClosing('tbB');
+        during = isClosing({ tab: 'tbA' }) && !isClosing({ tab: 'tbB' });
         return { code: 0, stderr: '', stdout: '' };
     };
     await closeEndingThreads({ tab: 'tbA' });
-    expect([during, isClosing('tbA')]).toEqual([true, false]);
+    expect([during, isClosing({ tab: 'tbA' })]).toEqual([true, false]);
 });
 
-test('a close its bar never finished is finished by the next bar, once', async () => {
-    // the first bar is gone mid-stop: nothing after its stop ever runs
+/** he closed tbB, and its bar went mid-stop: nothing after its stop ever runs; its thread leaves meanwhile */
+async function halfDone() {
     at.stop = () => new Promise(() => {});
     void closeEndingThreads({ tab: 'tbB' });
     await vi.waitFor(() => expect(at.did).toHaveLength(2));
     at.did = [];
     at.threads = [];
+    at.pids.t2 = { foreground: { pid: 20 }, pid: 20 };
     at.stop = async () => ({ code: 0, stderr: '', stdout: '' });
+}
+const LEAVING = ['bun', 'thread:stop', '--leaving', '22:s-22'];
+
+test('a close its bar never finished is finished by the next bar, once', async () => {
+    await halfDone();
     await resumeCloses();
     await resumeCloses();
-    // told to end already: waited for by its session and marked, never told twice
+    // waited for by its pid: Claude Code no longer lists a thread that leaves
+    expect(at.did).toEqual([LEAVING, tabClose('tbB')]);
+});
+
+test.each([
+    [
+        'a new thread typed into its shell',
+        { foreground: { pid: 44 }, pid: 20 },
+        [44],
+    ],
+    [
+        'a thread started as its own program',
+        { foreground: { pid: 45 }, pid: 45 },
+        [45],
+    ],
+    ['another program', { foreground: { pid: 46 }, pid: 20 }, []],
+])(
+    'a close left half done never ends what he started there since: %s',
+    async (_what, now, threads) => {
+        await halfDone();
+        at.pids.t2 = now;
+        at.threads = threads;
+        await resumeCloses();
+        expect(at.did).toEqual([LEAVING, ['sleep', '1']]);
+        // it is a tab again, and a later bar has nothing left to finish
+        expect(isClosing({ tab: 'tbB' })).toBe(false);
+        at.did = [];
+        await resumeCloses();
+        expect(at.did).toEqual([]);
+    },
+);
+
+test('a shell prompt’s own helper, gone a second later, does not hold the close back', async () => {
+    await halfDone();
+    at.pids.t2 = { foreground: { pid: 47 }, pid: 20 };
+    at.stop = async (arg) => {
+        if (arg === undefined || arg === '')
+            at.pids.t2 = { foreground: { pid: 20 }, pid: 20 };
+        return { code: 0, stderr: '', stdout: '' };
+    };
+    await resumeCloses();
+    expect(at.did).toEqual([LEAVING, ['sleep', '1'], tabClose('tbB')]);
+});
+
+test('a thread still at work in it long after his close is left alone, never told to end', async () => {
+    await halfDone();
+    at.threads = [22];
+    at.pids.t2 = { foreground: { pid: 22 }, pid: 20 };
+    vi.useFakeTimers({ now: Date.now() + 60 * 60_000, toFake: ['Date'] });
+    await resumeCloses();
+    vi.useRealTimers();
+    expect([at.did, isClosing({ tab: 'tbB' })]).toEqual([[], false]);
+});
+
+test('a tab closed while a pane of it still leaves waits for that thread too', async () => {
+    at.stop = () => new Promise(() => {});
+    void closeEndingThreads({ pane: 'pB' });
+    await vi.waitFor(() => expect(at.did).toHaveLength(1));
+    at.did = [];
+    at.threads = [];
+    at.stop = async () => ({ code: 0, stderr: '', stdout: '' });
+    await closeEndingThreads({ tab: 'tbB' });
     expect(at.did).toEqual([
-        ['bun', 'thread:stop', '--leaving', 's-22'],
+        ['tab.settle', { id: 'tbB' }],
+        LEAVING,
         tabClose('tbB'),
     ]);
+});
+
+test('a second close of a pane still closing stops nothing again', async () => {
+    at.stop = () => new Promise(() => {});
+    void closeEndingThreads({ pane: 'pB' });
+    await vi.waitFor(() => expect(at.did).toHaveLength(1));
+    void closeEndingThreads({ pane: 'pB' });
+    await new Promise((done) => setTimeout(done, 20));
+    expect(at.did).toHaveLength(1);
 });
 
 test('a terminal on another machine stops nothing here, though its pid matches a thread', async () => {

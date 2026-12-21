@@ -86,6 +86,10 @@ export function takeBackOwed() {
     state.isBackOwed = false;
     return isOwed;
 }
+// a turn that took it and never ran owes it again
+export const oweBack = () => {
+    state.isBackOwed = true;
+};
 export const markWork = () => {
     state.isWorkTurn = true;
 };

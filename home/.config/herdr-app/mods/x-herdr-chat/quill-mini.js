@@ -6,6 +6,7 @@ import { Textarea, TextareaState, h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
 import { exec, settings } from 'herdr';
 
+import { createTypingWatch } from './afk-typed.js';
 import { focusBorder } from './focus-ring.js';
 import { JOIN_TAKE_MS } from './joins.js';
 import { createCmdEnter, createKeyPress } from './keypress.js';
@@ -107,6 +108,7 @@ export function noteWord(note, isRefused) {
  * @param {() => { width: number, height: number }} deps.room the list's size
  * @param {ReturnType<typeof import('./tab-loop.js').createTabMember>} deps.tab
  * @param {(cx: Context) => void} deps.pressEscape what is on top of the chat closes
+ * @param {(cx: Context) => void} deps.afkTyped his typing here may end 💨, as the quill's does (FRM-755)
  * @param {(isSending: boolean) => void} deps.focusQuill `isSending`: under the ⌘Enter that sent the note, still held
  */
 export function createQuillMini(deps) {
@@ -134,6 +136,7 @@ export function createQuillMini(deps) {
     let shut = null;
     /** why the last press did nothing, while the note stands where it stood; `isKept`: past his next key too @type {{ words: string, at: string, isKept: boolean } | null} */
     let said = null;
+    const typing = createTypingWatch((cx) => deps.afkTyped(cx));
     const enter = createKeyPress();
     const cmdEnter = createCmdEnter();
     /** Enter or space on a part of the row: a held one presses once */
@@ -403,6 +406,7 @@ export function createQuillMini(deps) {
     function type(text, cx) {
         const note = noteNow();
         if (!open || !note || note.text === text) return;
+        typing.changed(note.text, text, cx);
         // no word is taken that would go nowhere
         if (sending.has(note.id)) return box?.set_value(note.text);
         const at = open;
@@ -437,6 +441,7 @@ export function createQuillMini(deps) {
         made.on('focus', (_event, cx) => {
             isFocused = true;
             partHeld = null;
+            typing.focused();
             deps.tab.held(MINI_STOP);
             cx.notify();
         });
@@ -641,6 +646,7 @@ export function createQuillMini(deps) {
                                 partPress.released();
                         })
                         .on_modifiers_changed((e) => {
+                            typing.modifiers(e.modifiers);
                             if (e.modifiers.platform) return;
                             isCmdDown = false;
                             enter.modifiersReleased();

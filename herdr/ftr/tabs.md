@@ -42,7 +42,8 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - and a confirmed close of a tab or a pane with a live Claude Code thread ends that thread through `thread:stop` by its pid, then closes what was captured: the tab leaves the strip at once, the stop runs behind it (PK-506)
   - makes: `archived.json` beside the thread's transcript, the mark the Claude desktop app reads
   - and a shell, another program or a view attached to a background thread closes with no stop; a stop that fails still closes the tab and shows a red notice naming why
-  - and a layout switch or a reload during the stop loses nothing: the next bar finishes the close; a tab still leaving is no tab for the last-tab question
+  - and a layout switch or a reload during the stop loses nothing: the next bar finishes the close once the thread is gone; a tab still leaving is no tab for the last-tab question, and a second close of it does nothing
+  - and whatever he started in that tab since his close keeps it open: a layout with no bar may have stood there for hours
   - and a thread on another machine closes with no stop: its pid means nothing here
   - decision: the bar runs the stop, not the dialog: herdr drops whatever a closed dialog's copy still had to run
   - decision: the tab's close button is our own × in x-herdr-tab-pills, so it follows the same rule; herdr's native tab bar is not drawn in his layouts

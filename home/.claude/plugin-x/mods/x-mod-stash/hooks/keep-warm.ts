@@ -25,6 +25,7 @@ import { partsShown, readNumber } from './settings-store.ts';
 import {
     type SubmitOutcome,
     isTurnBusy,
+    oweBack,
     selfSubmit,
     setTurnAfk,
     turn,
@@ -184,8 +185,8 @@ export const steerTypedAt = (
             ? at
             : latest;
     }, undefined);
-// what he typed last, of the times given, turns 💨 off through `setAfk`; the line that turn says, or undefined when it
-// stays on. it never throws: its callers have already taken his rows and marks
+// what he typed last, of the times given, turns 💨 off through `setAfk`; the line that turn says and when he typed, or
+// undefined when it stays on. a turn that never ran gives it back (`afkOffGivenBack`). it never throws: its callers have already taken his rows and marks
 export async function afkOffByTyping(
     $: EngineInterface,
     ...times: (number | undefined)[]
@@ -195,12 +196,24 @@ export async function afkOffByTyping(
     if (await endAfkByTyping($, typedAt)) {
         // the turn already knows: its next step adds no «back from afk» line
         setTurnAfk(false);
-        return `${afkOffLine(typedAt)}${await shiftParks($)}`;
+        return {
+            at: typedAt,
+            line: `${afkOffLine(typedAt)}${await shiftParks($)}`,
+        };
     }
     const pressAt = await takePressOff($, typedAt);
     return pressAt === undefined
         ? undefined
-        : `${afkOffLine(pressAt)}${await shiftParks($)}`;
+        : {
+              at: pressAt,
+              line: `${afkOffLine(pressAt)}${await shiftParks($)}`,
+          };
+}
+export type AfkOff = NonNullable<Awaited<ReturnType<typeof afkOffByTyping>>>;
+// 💨 stays off, he did type; the line a dropped turn took waits for his next typed one, and a shift hears it sooner
+export async function afkOffGivenBack($: EngineInterface, off: AfkOff) {
+    oweBack();
+    await $.store.set(AFK_PRESS_OFF_KEY, off.at);
 }
 const BACK_NOTE = 'dima is back from afk: orbit and pings reach him again';
 // a turn that knew him away learns he is back

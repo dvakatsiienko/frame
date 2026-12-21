@@ -462,14 +462,14 @@ test('a plain tick after the grace leaves afk on', async ($, on) => {
 // FRM-755 B: his first letter in a herdr chat box ends 💨 outside any turn; the «afk off» note waits for his next typed
 // turn, in whichever thread it lands, and a turn a member's message starts first does not take it
 const PRESSES = '/home/.claude/shelf/band-presses/band.jsonl';
-async function letterPressed(s: World) {
+async function letterPressed(s: World, afterMs = 60_000) {
     // the poll reads presses for a thread the registry knows, from its start on
     s.files.set(
         '/home/.claude/sessions/100.json',
         JSON.stringify({ pid: 100, sessionId: A, startedAt: -60_000 }),
     );
     s.store.set('afk', {
-        at: s.clock.now() - 60_000,
+        at: s.clock.now() - afterMs,
         on: true,
         wakerBefore: false,
     });
@@ -652,4 +652,75 @@ test('💨 on again between turns, its grace running, says no «back»', async (
     afkOn(s);
     await prompt($, 'peer');
     expect(s.contexts.at(-1)?.some((l) => l.startsWith(BACK))).toBe(false);
+});
+
+// sixth sense, round 1: what a dropped prompt took of 💨 is said by the next turn that runs
+test('a dropped line keeps its «afk off» for his next one, 💨 off all the while', async ($, on) => {
+    const s = await session($, on);
+    await letterPressed(s);
+    s.dropped.add('lost');
+    await say($, 'lost');
+    const isStillOff = !isAfk(s);
+    await say($, 'again');
+    await endTurn($);
+    await say($, 'and again');
+    expect([isStillOff, lines(s, 0), lines(s, 1)]).toEqual([
+        true,
+        [expect.stringMatching(/^afk off: /)],
+        [],
+    ]);
+});
+
+test('a dropped line that itself ended afk keeps its «afk off» too', async ($, on) => {
+    const s = await session($, on);
+    afkOn(s);
+    await s.clock.advance(60_000);
+    s.dropped.add('lost');
+    await say($, 'lost');
+    await s.clock.advance(1_000);
+    await say($, 'again');
+    expect([isAfk(s), lines(s, 0)]).toEqual([
+        false,
+        [expect.stringMatching(/^afk off: /)],
+    ]);
+});
+
+for (const [what, lost] of [
+    ["a member's", 'peer'],
+    ['his own', 'composer'],
+] as const)
+    test(`a shift still hears «then parks» after ${what} prompt that took it is dropped, once`, async ($, on) => {
+        const s = await session($, on);
+        shiftOn(s);
+        afkOn(s);
+        await s.clock.advance(31_000);
+        await prompt($, 'peer');
+        await endTurn($);
+        await letterPressed(s);
+        s.dropped.add('hi');
+        await prompt($, lost);
+        s.dropped.clear();
+        for (let i = 0; i < 2; i++) {
+            await prompt($, 'peer');
+            await endTurn($);
+        }
+        expect(
+            s.contexts.map((c) => c.filter((l) => l.startsWith(BACK))),
+        ).toEqual([[], [`${BACK}${PARKS}`], []]);
+    });
+
+// FRM-755 exit 2: he types on as 💨 comes into effect: his one letter press fell inside the grace, the send ends it
+test('a letter press inside the grace keeps afk on, and the line he sends once it is in effect ends it', async ($, on) => {
+    const s = await session($, on);
+    await letterPressed(s, 10_000);
+    const isKept = isAfk(s);
+    await s.clock.advance(60_000);
+    const isKeptInEffect = isAfk(s);
+    await say($, 'the whole line');
+    expect([isKept, isKeptInEffect, isAfk(s), lines(s, 0)]).toEqual([
+        true,
+        true,
+        false,
+        [expect.stringMatching(/^afk off: /)],
+    ]);
 });

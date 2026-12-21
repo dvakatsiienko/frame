@@ -132,7 +132,7 @@ afterEach(() => {
 });
 
 /** a chat box drawn once while 💨 is on since a minute ago, his «AFK ends» row at `ends` */
-function chatBox(ends = 'letter') {
+function chatBox(ends = 'letter', file: string | null = null) {
     const band = createBand({
         column: () => 800,
         pid: () => null,
@@ -162,7 +162,7 @@ function chatBox(ends = 'letter') {
         say: noop,
         sendPath: () => sendPath,
         showPictures: noop,
-        shownFile: () => null,
+        shownFile: () => file,
         tab: noop,
         threadName: () => 'clio',
     } as never);
@@ -222,13 +222,20 @@ describe('«AFK ends at the first letter» writes one afk-typed press (FRM-755 e
         expect(await presses()).toEqual([press, press]);
     });
 
-    test('typing on through the grace asks once, so 💨 is not ended with no pause', async () => {
+    test('typing on through the grace asks once, and again only after a pause of 30 s', async () => {
         const box = chatBox();
         for (let s = 0; s <= 60; s += 10) {
             vi.setSystemTime(NOON + s * 1000);
             box.change('x'.repeat(s + 1));
         }
         expect(await presses()).toEqual([press]);
+        // 30 s after his last letter he is coming back, a moment sooner still typing on
+        vi.setSystemTime(NOON + 89_999);
+        box.change('x'.repeat(80));
+        expect(await presses()).toEqual([press]);
+        vi.setSystemTime(NOON + 119_999);
+        box.change('x'.repeat(81));
+        expect(await presses()).toEqual([press, press]);
     });
 
     test('a period with 💨 off writes none, and the next period its own', async () => {
@@ -250,6 +257,85 @@ describe('«AFK ends at the first letter» writes one afk-typed press (FRM-755 e
         at.clipboard = 'pasted words';
         box.modifiers({ platform: true });
         box.change('pasted words');
+        expect(await presses()).toEqual([press]);
+    });
+
+    // a paste whose letters meet the ones around it: what changed is a shifted or cut stretch of it (sixth sense, round 1)
+    test.each([
+        [
+            'before a word that starts the same',
+            'hello world',
+            'wow ',
+            'hello wow world',
+        ],
+        ['over a selection that starts the same', 'abc', 'abd', 'abd'],
+        [
+            'over a selection that ends the same',
+            'say abc now',
+            'xbc',
+            'say xbc now',
+        ],
+        ['at the end', 'one ', 'one ', 'one one '],
+        ['with a line break from another app', 'a', 'x\r\ny', 'ax\ny'],
+        ['in the middle of twins', 'aa', 'aba', 'aabaa'],
+    ])('a paste under ⌘ %s writes one press', async (_what, was, clip, now) => {
+        const box = chatBox();
+        box.setAfk(false);
+        box.change(was);
+        box.setAfk(true, NOON - 60_000);
+        vi.setSystemTime(NOON + 60_000);
+        at.clipboard = clip;
+        box.modifiers({ platform: true });
+        box.change(now);
+        expect(await presses()).toEqual([press]);
+    });
+
+    test.each([
+        ['a deletion that leaves the clipboard’s words', 'abab', 'ab', 'ab'],
+        [
+            'an undo that changes the words after them',
+            'ab cd gh',
+            'x',
+            'ab x ef',
+        ],
+        [
+            'an undo that changes the words before them',
+            'ab gh cd',
+            'x',
+            'zz x cd',
+        ],
+        ['an undo that doubles what lay around them', 'aba', 'x', 'abxba'],
+        ['an undo that brings other words back', 'one', 'zzz', 'one two'],
+        [
+            'a redo beside the clipboard’s words',
+            'zzz one',
+            'zzz',
+            'zzz one two',
+        ],
+    ])('%s under ⌘ writes none', async (_what, was, clip, now) => {
+        const box = chatBox();
+        box.setAfk(false);
+        box.change(was);
+        box.setAfk(true, NOON - 60_000);
+        vi.setSystemTime(NOON + 60_000);
+        at.clipboard = clip;
+        box.modifiers({ platform: true });
+        box.change(now);
+        expect(await presses()).toEqual([]);
+    });
+
+    test('a restored draft writes none, and the letter after it is counted from it', async () => {
+        const box = chatBox('letter', '/t/a.jsonl');
+        box.quill.quills.apply('/t/a.jsonl', {
+            text: 'kept words',
+            type: 'typed',
+        });
+        at.text = '';
+        box.quill.showDraft();
+        expect(at.text).toBe('kept words');
+        box.change(at.text);
+        expect(await presses()).toEqual([]);
+        box.change(`${at.text}!`);
         expect(await presses()).toEqual([press]);
     });
 

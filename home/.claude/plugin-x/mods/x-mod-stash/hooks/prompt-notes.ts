@@ -22,9 +22,11 @@ import {
     untakeJoins,
 } from './joins.ts';
 import {
+    type AfkOff,
     PING,
     type ViewDoors,
     afkOffByTyping,
+    afkOffGivenBack,
     afkSince,
     prepareTurn,
     shiftBackNote,
@@ -63,6 +65,7 @@ import { slipstreamNotes } from './slipstream.ts';
 import {
     idleTurn,
     markActive,
+    oweBack,
     setPrimed,
     startTurn,
     takeBackOwed,
@@ -191,8 +194,10 @@ export async function pingCatchUp($: EngineInterface) {
         ? await takeMarks($, (o) => o.asks.filter(isFresh))
         : [];
     const joins = await joinsLocked(() => takeJoins($)).catch(() => []);
+    let afkOff: AfkOff | undefined;
     const giveBack = async () => {
         const backs = await Promise.allSettled([
+            afkOff && afkOffGivenBack($, afkOff),
             marked.length && giveBackMarks($, marked),
             joins.length &&
                 joinsLocked(() =>
@@ -209,7 +214,7 @@ export async function pingCatchUp($: EngineInterface) {
                 );
     };
     if (!marked.length && !joins.length) return undefined;
-    const afkOff = await afkOffByTyping(
+    afkOff = await afkOffByTyping(
         $,
         steerTypedAt(marked),
         await typedJoinAt($, joins),
@@ -227,7 +232,7 @@ export async function pingCatchUp($: EngineInterface) {
             text: [
                 CATCH_UP_HEAD,
                 await clockLine($),
-                ...(afkOff ? [afkOff] : []),
+                ...(afkOff ? [afkOff.line] : []),
                 ...(away ? [away] : []),
                 ...notes,
             ].join('\n\n'),
@@ -367,8 +372,11 @@ export async function composePrompt(
         : undefined;
     // what the take emptied goes back if the prompt never went in: a hook below dropped it, or threw; one failed give-back
     // never keeps the others from theirs
+    const isBackOwed = takeBackOwed();
     const giveBack = async () => {
+        if (isBackOwed) oweBack();
         const backs = await Promise.allSettled([
+            afkOff && afkOffGivenBack($, afkOff),
             marked.length && giveBackMarks($, marked),
             laneMovesGivenBack($, laneMoves),
             laneSteersGivenBack($, laneSteers.taken),
@@ -387,7 +395,7 @@ export async function composePrompt(
     };
     const away = isOn('stash.afk') ? await awayNote($) : undefined;
     const back =
-        takeBackOwed() && !afkOff && isOn('stash.afk')
+        isBackOwed && !afkOff && isOn('stash.afk')
             ? await shiftBackNote($)
             : undefined;
     const sent = await next({
@@ -395,7 +403,7 @@ export async function composePrompt(
         context: [
             ...(e.context ?? []),
             clock,
-            ...(afkOff ? [afkOff] : []),
+            ...(afkOff ? [afkOff.line] : []),
             ...(away ? [away] : []),
             ...(back ? [back] : []),
             ...slipstreamNotes({
