@@ -22,19 +22,33 @@ function world() {
         /** herdr's answer to a send, when it takes its time */
         answer: null as Promise<string | null> | null,
         file: null as string | null,
+        isTypingShown: false,
+        isWanted: () => true,
         /** what happened, in order */
         log: [] as string[],
+        /** what else happens while the ticks folder is made */
+        makingDir: async () => {},
         pids: { t7: 7 } as Record<string, number>,
         refusal: null as string | null,
         steer: 'mind the tests' as string | undefined,
+        throws: null as Error | null,
         writeError: null as Error | null,
     };
     const store = new Map<string, unknown>();
-    const typingInto = createTypingInto((key, value) => store.set(key, value));
+    const typer = (who: 'chat' | 'orbit') =>
+        createTypingInto(who, (key, value) => store.set(key, value));
+    const typingInto = typer('chat');
     const presses = createPresses({
         addressOf: (s) => addressOf(at.pids, s.pid),
-        deliver: async (address, message) => {
+        deliver: async (address, message, _s, isWanted) => {
             at.log.push(`send ${address} ${message}`);
+            at.isWanted = isWanted;
+            at.isTypingShown = isTypedInto(
+                'orbit',
+                (k) => store.get(k),
+                address,
+            );
+            if (at.throws) throw at.throws;
             return at.answer ?? at.refusal;
         },
         dir: '/ticks',
@@ -47,11 +61,13 @@ function world() {
                 at.log.push(`write ${path}`);
             },
         },
-        isTypedInto: (address) => isTypedInto((k) => store.get(k), address),
-        makeDir: async () => {},
+        isTypedInto: (address) =>
+            isTypedInto('chat', (k) => store.get(k), address),
+        makeDir: () => at.makingDir(),
         pressed: () => {},
         steerSent: () => at.steer,
         takenBack: () => {},
+        typingInto: typer('orbit'),
     });
     const cx = {
         notify: () => {},
@@ -70,6 +86,7 @@ function world() {
     const record = () => presses.recordOf(row as never, 'o3');
     return {
         at,
+        isPushedInto: () => isTypedInto('orbit', (k) => store.get(k), 't7'),
         lines: () =>
             (at.file ?? '')
                 .split('\n')
@@ -188,6 +205,79 @@ describe('a push that cannot reach its thread', () => {
         w.typingInto.delete('t7');
         await w.press(PUSH);
         expect(w.at.log).toHaveLength(2);
+    });
+
+    test('a pick that opens while the line is written: written, not sent, and «try again» pushes', async () => {
+        w.at.makingDir = async () => w.typingInto.add('t7');
+        await w.press(PUSH);
+        expect(w.at.log).toEqual(['write /ticks/s1.jsonl']);
+        expect(w.record()?.reason).toContain('a switch is typing into it');
+        expect(w.record()?.tried).toEqual(PUSH);
+    });
+
+    test('a send that throws is tried once, its reason on the card', async () => {
+        w.at.throws = new Error('hc is gone');
+        await w.press(PUSH);
+        expect(w.at.log.filter((l) => l.startsWith('send'))).toHaveLength(1);
+        expect(w.record()?.reason).toContain('hc is gone');
+    });
+
+    test('tells the chat it types into the terminal, only while it does', async () => {
+        await w.press(PUSH);
+        expect([w.at.isTypingShown, w.isPushedInto()]).toEqual([true, false]);
+    });
+
+    test.each([
+        ['his next press replaced it', () => w.press(PUSH_REPLAY)],
+        ['a turn took it', async () => w.read({ isLocked: true })],
+        ['its ask left', async () => w.presses.shelfRead([], () => false)],
+    ])('goes no second time once %s', async (_what, meanwhile) => {
+        await w.press(PUSH);
+        const { isWanted } = w.at;
+        expect(isWanted()).toBe(true);
+        await new Promise((done) => setTimeout(done, 2));
+        await meanwhile();
+        expect(isWanted()).toBe(false);
+    });
+
+    test('a steer he cleared since his pitch goes empty, one he never typed not at all', async () => {
+        await w.press(TICK);
+        w.at.steer = undefined;
+        await w.press(PUSH);
+        expect(w.lines().at(-1)).toMatchObject({ steer: '' });
+        w = world();
+        w.at.steer = undefined;
+        await w.press(PUSH);
+        expect(w.lines().at(-1)).not.toHaveProperty('steer');
+    });
+
+    test('waits for the send before it into the same terminal', async () => {
+        let sent = (_why: null) => {};
+        w.at.answer = new Promise((done) => {
+            sent = done;
+        });
+        const sends = () => w.at.log.filter((l) => l.startsWith('send'));
+        await w.press(PUSH);
+        await new Promise((done) => setTimeout(done, 2));
+        await w.press(PUSH_REPLAY);
+        expect(sends()).toHaveLength(1);
+        sent(null);
+        await vi.waitFor(() => expect(sends()).toHaveLength(2));
+    });
+
+    test('a take-back right after a pitch is written after it', async () => {
+        let made = () => {};
+        w.at.makingDir = () =>
+            new Promise((done) => {
+                made = done;
+            });
+        const pitched = w.press(TICK);
+        const back = w.press(pressAct(w.record(), TICK));
+        await Promise.resolve();
+        await Promise.resolve();
+        made();
+        await Promise.all([pitched, back]);
+        expect(w.lines()).toEqual([]);
     });
 
     test('refused by herdr after the write: 🍕 with the reason, through the reads after, until a turn takes it', async () => {

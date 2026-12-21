@@ -110,6 +110,18 @@ export function createOrbitView(deps) {
     const paintOf = (t, name) =>
         /** @type {Record<string, Color>} */ (t)[name] ?? t.border;
 
+    /** @param {Row} s @param {Ask} ask */
+    const isStillAsked = (s, ask) =>
+        deps
+            .rows()
+            .find((r) => r.sid === s.sid)
+            ?.asks.some(
+                (a) =>
+                    a.id === ask.id &&
+                    a.text === ask.text &&
+                    a.pick === ask.pick,
+            ) === true;
+
     /** @param {Row} s @param {string | null} id */
     const stateOf = (s, id) => pressState(deps.recordOf(s, id));
 
@@ -148,13 +160,16 @@ export function createOrbitView(deps) {
                     ? state
                     : 'ready';
             /** @param {boolean} isPush */
-            const act = (isPush) => (/** @type {Context} */ cx) =>
+            const act = (isPush) => (/** @type {Context} */ cx) => {
+                // a hold ends a second after its press: an ask that left or got a new round since is not what he pressed
+                if (!isStillAsked(s, ask)) return;
                 deps.act(
                     cx,
                     s,
                     ask,
                     pressAct(deps.recordOf(s, ask.id), { isPush, verdict }),
                 );
+            };
             return pressButton(t, {
                 // tick is black and replay an edge in every state: the emoji and the card's strip tell it (dima, 10 Dec)
                 fadesLocked: false,
@@ -688,6 +703,8 @@ export function createOrbitView(deps) {
         ask,
         copiesOf,
         copyFirst,
+        /** the pointer let go anywhere: a hold its button did not end is over @param {Context} cx */
+        endHold: (cx) => hold.step('cancel', cx),
         orbit,
     };
     return view;

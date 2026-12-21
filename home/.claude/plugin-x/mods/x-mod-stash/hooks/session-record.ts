@@ -2,7 +2,14 @@ import type { EngineInterface } from 'claude-code';
 
 import type { StashEntry } from '../types/stash.d.ts';
 import { JOIN_OWED, handBackJoins, joinsOf } from './joins.ts';
-import { AFK_KEY, HOT, WAKER_KEY, coolHours, hotOf } from './keep-warm.ts';
+import {
+    AFK_KEY,
+    HOT,
+    WAKER_KEY,
+    afkFrom,
+    coolHours,
+    hotOf,
+} from './keep-warm.ts';
 import { isShown } from './orbit-ask-kind.ts';
 import { PREFIX, currentOrbit, orbitSaves } from './orbit-store.ts';
 import { backgroundWaits } from './parse.ts';
@@ -163,7 +170,10 @@ export async function writeFleet($: EngineInterface) {
         return { at: typeof at === 'number' ? at : null, on: on === true };
     };
     const fleet = {
-        afk: stamped(await $.store.get(AFK_KEY).catch(() => undefined)),
+        afk: {
+            ...stamped(await $.store.get(AFK_KEY).catch(() => undefined)),
+            from: await afkFrom($).catch(() => null),
+        },
         v: 1,
         waker: stamped(await $.store.get(WAKER_KEY).catch(() => undefined)),
     };

@@ -92,6 +92,7 @@ afterEach(() => {
 
 function bell({
     isReduced = false,
+    isPushing = false,
     isTurn = false,
     mark = null as null | 'pending' | 'joined',
 } = {}) {
@@ -100,6 +101,7 @@ function bell({
     const sendPath = {
         click: () => acts.push('pitch'),
         hold,
+        isPushing: () => isPushing,
         magic: { markOf: () => (mark ? { state: mark } : null) },
         press: (_box: unknown, cx: never, by?: 'pointer' | 'enter') =>
             hold.press(
@@ -187,6 +189,12 @@ describe('the bell in each state: its emoji and its tip', () => {
             { isTurn: true, mark: 'pending' },
             '🍕',
             ['take it back', ['⏎'], '· hold to send now'],
+        ],
+        [
+            'on its way',
+            { isPushing: true, isTurn: true },
+            '💥',
+            ['your words are on their way'],
         ],
         ['taken', { mark: 'joined' }, '😋', ['join the turn', ...REST]],
         [

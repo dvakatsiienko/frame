@@ -286,12 +286,13 @@ export async function composePrompt(
     // herdr's spinner and antenna's dot read working from the state file, so a turn's start writes it at once
     await keepShelf($);
     const clock = await clockLine($);
-    // only dima's own prompt carries his marks; each joins once and locks until the turn ends
+    // only dima's own prompt carries his marks; each joins once and locks until the turn ends. one queued behind a running
+    // turn takes none, as with his joins: an Esc would unlock them and the queued turn hear them twice
     await absorbMarks($, isTypedHere);
     await currentOrbit($);
     const isOn = await turnParts($);
     const marked =
-        turn.isUserTurn && isOn('stash.orbit')
+        turn.isUserTurn && !isQueued && isOn('stash.orbit')
             ? await takeMarks($, (o) => o.asks.filter(isFresh))
             : [];
     const tickets = turn.isUserTurn ? await ticketNote($, e.text) : undefined;

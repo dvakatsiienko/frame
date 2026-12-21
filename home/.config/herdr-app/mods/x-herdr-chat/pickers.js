@@ -24,6 +24,7 @@ import {
     permissionIn,
     permissionOf,
     pickIn,
+    pickWaits,
     runsAtAfter,
 } from './picker.js';
 import { tint } from './tint.js';
@@ -46,6 +47,7 @@ const PICK_WAIT_MS = 12000;
  *   hasRows: () => boolean,
  *   column: () => number,
  *   typingInto: import('./typing-into.js').TypingInto,
+ *   isPushedInto?: (address: string) => boolean,
  * }} deps the quill's taking of dropped files, the shown thread and its status, Claude's settings.json, the quill's box, whether the thread has rows, the
  *   chat's column width, and the threads a send or a pick types into now (one owner: the chat)
  */
@@ -58,6 +60,7 @@ export function createPickers({
     hasRows,
     column,
     typingInto,
+    isPushedInto = () => false,
 }) {
     /** the model and effort the shown thread runs at, as its transcript tells them */
     let runsAt = NO_RUNS_AT;
@@ -102,17 +105,14 @@ export function createPickers({
     function pick(kind, value, cx) {
         const address = shownAddress();
         if (!address) return;
-        if (status() === 'blocked' || pending || typingInto.has(address)) {
-            pickNote =
-                pending || typingInto.has(address)
-                    ? 'one switch at a time: wait for this one to land'
-                    : 'answer Claude first, then pick';
-            cx.notify();
-            return;
-        }
+        pickNote = pickWaits({
+            isBlocked: status() === 'blocked',
+            isPending: Boolean(pending) || typingInto.has(address),
+            isPushedInto: isPushedInto(address),
+        });
+        if (pickNote) return cx.notify();
         closePick();
         pending = { kind, until: Date.now() + PICK_WAIT_MS, value };
-        pickNote = null;
         typingInto.add(address);
         cx.notify();
         cx.spawn(async (cx) => {
@@ -507,13 +507,16 @@ export function createPickers({
     function pickPermission(mode, label, cx) {
         const address = shownAddress();
         if (!address || typingInto.has(address)) return;
-        const isBlocked =
-            agents().find((a) => a.address === address)?.status === 'blocked';
         // keys typed into a question would answer it, and keys mixed into a model or effort pick would land in its picker
-        if (isBlocked || pending) {
-            pickNote = isBlocked
-                ? 'answer Claude first, then pick'
-                : 'one switch at a time: wait for this one to land';
+        const waits = pickWaits({
+            isBlocked:
+                agents().find((a) => a.address === address)?.status ===
+                'blocked',
+            isPending: Boolean(pending),
+            isPushedInto: isPushedInto(address),
+        });
+        if (waits) {
+            pickNote = waits;
             isPermsOpen = false;
             cx.notify();
             return;

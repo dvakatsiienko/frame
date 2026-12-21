@@ -34,7 +34,7 @@ export function notSent(name, err) {
 
 /** the line a push sends: which ask and what he pressed, never his steer, which the tick carries @param {string} id @param {Verdict} verdict */
 export const pushLine = (id, verdict) =>
-    `💥 ${id} ${verdict === 'tick' ? 'ticked' : 'replay'}`;
+    verdict === 'tick' ? `💥 ${id} ticked` : `💥 ${id} replay`;
 
 /**
  * a stopped push reached the thread after all: a line of its transcript since the send is that prompt, or Claude Code's
@@ -72,7 +72,8 @@ export const hasPushLanded = (lines, message) =>
  * @param {(key: string, cx: Context) => void} deps.givenUp no turn answered a press in SENT_MS
  * @param {(s: Row) => string | null} deps.addressOf the terminal its thread runs in
  * @param {(address: string) => boolean} deps.isTypedInto the chat types a pick into it now
- * @param {(address: string, message: string, s: Row) => Promise<string | null>} deps.deliver why it did not go
+ * @param {(address: string, message: string, s: Row, isWanted: () => boolean) => Promise<string | null>} deps.deliver why it did not go
+ * @param {import('./typing-into.js').TypingInto} deps.typingInto the terminals a push types into, for the chat's picks
  */
 export function createPresses(deps) {
     /** @type {Map<string, PressRecord>} */
@@ -81,6 +82,31 @@ export function createPresses(deps) {
     const timers = new Map();
     // the ticks files, one write at a time
     const turns = createTurns();
+    /** each terminal's sends, one at a time: two asks pushed together would type into one prompt @type {Map<string, ReturnType<typeof createTurns>>} */
+    const sends = new Map();
+    const typing = 'a switch is typing into it, push again in a moment';
+    /** the asks whose last press brought a steer, so the next press can clear it @type {Set<string>} */
+    const steered = new Set();
+
+    /** @param {string} address @param {string} message @param {Row} s @param {() => boolean} isWanted @returns {Promise<string | null>} */
+    function send(address, message, s, isWanted) {
+        const inTurn = sends.get(address) ?? createTurns();
+        sends.set(address, inTurn);
+        // asked again: a pick may have opened while the line was written. a refusal is caught here, since a turn runs a
+        // throw a second time
+        return inTurn(async () => {
+            if (!isWanted()) return null;
+            if (deps.isTypedInto(address)) return typing;
+            deps.typingInto.add(address);
+            try {
+                return await deps.deliver(address, message, s, isWanted);
+            } catch (err) {
+                return said(err);
+            } finally {
+                deps.typingInto.delete(address);
+            }
+        });
+    }
 
     /** one event on an ask's press record; a press that left `local` and `written` takes its timer with it @param {string} key @param {PressEvent} event */
     function step(key, event) {
@@ -126,7 +152,9 @@ export function createPresses(deps) {
         // an ask with no id has no line in the ticks file to name it
         if (!id) return;
         const key = `${s.sid}:${id}`;
-        const steer = deps.steerSent(key);
+        const steer =
+            deps.steerSent(key) ?? (steered.has(key) ? '' : undefined);
+        if (steer) steered.add(key);
         const at = Date.now();
         deps.pressed(key);
         made(cx, key, { isPush, verdict }, at);
@@ -136,7 +164,7 @@ export function createPresses(deps) {
             : address === null
               ? 'it runs in no herdr terminal'
               : deps.isTypedInto(address)
-                ? 'a switch is typing into it, push again in a moment'
+                ? typing
                 : null;
         if (why) {
             // nothing is written: a tick it could not wake would wait unseen
@@ -149,15 +177,15 @@ export function createPresses(deps) {
         }
         cx.notify();
         try {
-            await deps.makeDir();
-            await turns(() =>
-                savePress(
+            await turns(async () => {
+                await deps.makeDir();
+                await savePress(
                     deps.io,
                     `${deps.dir}/${s.sid}.jsonl`,
                     pressOf({ ...ask, id }, verdict, at, steer),
                     s.taken,
-                ),
-            );
+                );
+            });
             step(key, { at, type: 'writeOk' });
         } catch (err) {
             step(key, {
@@ -169,9 +197,12 @@ export function createPresses(deps) {
         }
         cx.notify();
         if (address === null) return;
-        const refused = await deps
-            .deliver(address, pushLine(id, verdict), s)
-            .catch(said);
+        // his next press, a turn that took it or an ask that left makes this send say what no longer stands
+        const isWanted = () => {
+            const now = records.get(key);
+            return now?.at === at && now.phase !== 'catch';
+        };
+        const refused = await send(address, pushLine(id, verdict), s, isWanted);
         if (!refused) return;
         step(key, {
             at,
@@ -191,6 +222,7 @@ export function createPresses(deps) {
         const key = `${s.sid}:${id}`;
         // the steer box comes back with the tick button, at once, never at the next poll
         deps.takenBack(key);
+        steered.delete(key);
         const path = `${deps.dir}/${s.sid}.jsonl`;
         // drawn open at once, before the write: the ticks file's last read may still hold the press
         const at = Date.now();
@@ -239,13 +271,11 @@ export function createPresses(deps) {
             const was = new Map(s.asks.map((a) => [a.id, stateOf(s, a.id)]));
             const wasOf = (/** @type {string} */ id) => was.get(id) ?? 'ready';
             const takes = tickAllTakes(s.asks, wasOf);
-            for (const a of takes)
-                made(
-                    cx,
-                    `${s.sid}:${a.id}`,
-                    { isPush: false, verdict: 'tick' },
-                    at,
-                );
+            for (const a of takes) {
+                const key = `${s.sid}:${a.id}`;
+                if (deps.steerSent(key)) steered.add(key);
+                made(cx, key, { isPush: false, verdict: 'tick' }, at);
+            }
             cx.notify();
             try {
                 await deps.makeDir();
@@ -290,7 +320,8 @@ export function createPresses(deps) {
                     });
                 }
             for (const key of [...records.keys()])
-                if (!seen.has(key) && !isUnread(key))
+                if (!seen.has(key) && !isUnread(key)) {
+                    steered.delete(key);
                     step(key, {
                         isGone: true,
                         isLocked: false,
@@ -298,6 +329,7 @@ export function createPresses(deps) {
                         pending: null,
                         type: 'shelfRead',
                     });
+                }
         },
         stateOf,
     };

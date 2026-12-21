@@ -98,7 +98,7 @@ import {
 } from './thread-facts.js';
 import { withPending } from './ticks-file.js';
 import { isFirstAsk, leapStepAt } from './trout-leap.js';
-import { isTypedInto } from './typing-into.js';
+import { createTypingInto, isTypedInto } from './typing-into.js';
 import { sans } from './ui-type.js';
 
 /** @typedef {import('./deck-types.js').Context} Context */
@@ -191,14 +191,18 @@ function leapView(t, step) {
 export default class Deck extends View {
     /** the asker under the pointer, which ⌘⇧K ticks first @type {{ at: number, sid: string } | null} */
     hover = null;
+    /** the terminals a push types into now, for the chat's picks to wait on */
+    typingInto = createTypingInto('orbit', setShared);
     // his presses on the asks, their writes and the sends that wake a thread
     presses = createPresses({
         addressOf: (s) => addressOf(shared(PIDS_KEY), s.pid),
-        deliver: (address, message, s) =>
+        deliver: (address, message, s, isWanted) =>
             this.deliver(
                 address,
                 message,
                 transcriptPath({ cwd: s.cwd, sessionId: s.sid }, home()),
+                undefined,
+                isWanted,
             ),
         dir: TICKS,
         givenUp: (key, cx) => {
@@ -209,7 +213,7 @@ export default class Deck extends View {
             cx.timer.after(GIVEN_UP_NOTE_MS + 1, (l) => l.notify());
         },
         io: { read: readTextFile, write: writeTextFile },
-        isTypedInto: (address) => isTypedInto(shared, address),
+        isTypedInto: (address) => isTypedInto('chat', shared, address),
         makeDir: async () => {
             const made = await exec('mkdir', ['-p', TICKS]);
             if (made.code !== 0)
@@ -222,6 +226,7 @@ export default class Deck extends View {
         takenBack: (key) => {
             if (!this.steers.has(key)) this.makeSteerBox(key);
         },
+        typingInto: this.typingInto,
     });
     // reloads one at a time, the newest last: an older read never puts a gone ask back
     reloads = createSerial(Date.now);
@@ -364,6 +369,7 @@ export default class Deck extends View {
         // never in init itself: herdr runs what init queued inside the next call, another mod's, whose store and owner the
         // first read would then take for its steer boxes (kept.test.ts); a timer's call is this copy's own
         cx.timer.after(0, (cx) => {
+            this.typingInto.publish();
             // his drafts and rounds the deck kept come over once ever: the deck's store keeps them for good, so a draft
             // sent and cleared here would come back at every load; only from the deck's own block's store, never from
             // a copy's stale one (the glide copy's, last written 30 Nov, holds old drafts)
@@ -763,13 +769,16 @@ export default class Deck extends View {
     }
 
     // Enter in a steer box is 🛎️, ⌥ makes it 🔁, ⌘ pushes either (pressAct); a held Enter acts once, every ⌘Enter tap acts
-    // under a held ⌘ (createCmdEnter), and ⌘⌥Enter shares its gap, so ⌥ let go first starts no second press
+    // under a held ⌘ (createCmdEnter), and ⌘⌥Enter shares its gap, so ⌥ let go first starts no second press; ⌘ let go
+    // first leaves a plain Enter repeating, which holds the key and presses nothing
     /** @param {Context} cx @param {string} key @param {{ isPush: boolean, verdict: 'tick' | 'replay' }} chord */
     steerKeyAct(cx, key, chord) {
+        const now = Date.now();
+        const isTail = !chord.isPush && this.steerCmdKeys.isTail(now);
         const said = chord.isPush
-            ? this.steerCmdKeys.pressed(Date.now())
+            ? this.steerCmdKeys.pressed(now)
             : this.steerKeys.pressed();
-        if (said === 'repeat') return;
+        if (isTail || said === 'repeat') return;
         const step = steerKeyAct(this.rows, key, chord, (s, id) =>
             this.presses.recordOf(s, id),
         );
@@ -842,6 +851,10 @@ export default class Deck extends View {
         return (
             v_flex()
                 .id('x-herdr-orbit')
+                // a card that moved or left under a held button never hears its release; the button's own comes first
+                .on_window_mouse_up('left', (_event, cx) =>
+                    cx.timer.after(0, (cx) => this.orbitView.endHold(cx)),
+                )
                 .font_family(sans())
                 .size_full()
                 // inside the column's 1 px white edge and 12 px corner (T7): a square ground would poke past the curve

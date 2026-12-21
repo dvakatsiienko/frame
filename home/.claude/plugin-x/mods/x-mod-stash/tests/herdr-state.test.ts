@@ -259,10 +259,17 @@ test('the fleet file holds afk and the waker, each with its time', async ($, on)
     s.store.set('waker', { at: 6, on: true });
     await s.clock.advance(4_000);
     expect(JSON.parse(s.files.get(`${DIR}/fleet.json`) ?? '{}')).toEqual({
-        afk: { at: 5, on: true },
+        afk: { at: 5, from: 30_005, on: true },
         v: 1,
         waker: { at: 6, on: true },
     });
+    // a line typed inside the grace starts it again
+    s.store.set('afk-typed', 4_005);
+    await s.clock.advance(4_000);
+    expect(s.read('fleet')?.afk).toEqual({ at: 5, from: 34_005, on: true });
+    s.store.set('afk', { at: 9_000, on: false });
+    await s.clock.advance(4_000);
+    expect(s.read('fleet')?.afk).toEqual({ at: 9_000, from: null, on: false });
 });
 
 // FRM-568 slice 5: herdr's band appends his presses; each thread takes what is its own, once, from its start on

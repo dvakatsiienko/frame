@@ -133,10 +133,12 @@ export function herdrTicks(text: string, after: number) {
         marks[id] = {
             at,
             mark: HERDR_MARK[verdict],
-            ...(verdict !== 'untick' &&
-            typeof steer === 'string' &&
-            steer.trim()
-                ? { isSteerEdit: true, steer }
+            // an empty steer is one he cleared since his last press
+            ...(verdict !== 'untick' && typeof steer === 'string'
+                ? {
+                      isSteerEdit: true,
+                      ...(steer.trim() ? { steer } : {}),
+                  }
                 : {}),
             ...(typeof asked === 'string' ? { text: asked } : {}),
             ...(typeof pick === 'string' ? { pick } : {}),

@@ -3,7 +3,8 @@
 /** @typedef {{ id: string, verdict: 'tick' | 'replay' | 'untick', steer?: string, text?: string, pick?: string, at: number }} Press */
 
 /**
- * one press line for an ask: its text, and its pick when it has one, so the stash acts on the pick he ticked (FRM-661)
+ * one press line for an ask: its text, and its pick when it has one, so the stash acts on the pick he ticked (FRM-661);
+ * an empty steer clears the one an earlier press of his brought
  * @param {{ id: string, text: string, pick: string | null }} ask @param {Press['verdict']} verdict @param {number} at @param {string} [steer]
  * @returns {Press}
  */
@@ -13,7 +14,7 @@ export const pressOf = (ask, verdict, at, steer) => ({
     text: ask.text,
     verdict,
     ...(ask.pick ? { pick: ask.pick } : {}),
-    ...(steer ? { steer } : {}),
+    ...(steer === undefined ? {} : { steer }),
 });
 
 /**

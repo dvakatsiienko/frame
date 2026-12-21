@@ -67,15 +67,19 @@ vi.mock('gpui-base', () => {
 vi.mock('herdr', async () => {
     const { mkdirSync } = await import('node:fs');
     const herdr: Record<string, unknown> = {
+        agents: () => [],
         appHome: () => at.home,
         exec: async (_cmd: string, args: string[]) => {
             mkdirSync(String(args[1]), { recursive: true });
             return { code: 0, stderr: '', stdout: '' };
         },
         home: () => at.home,
+        layout: () => null,
+        notify: () => {},
         readTextFile: (path: string) => readFile(path, 'utf8'),
         settings: () => ({}),
         shared: () => null,
+        terminals: () => [],
         theme: () => ({}),
         // herdr's compare-and-swap write: a file changed since its read is refused
         writeTextFile: async (
@@ -96,6 +100,7 @@ vi.stubGlobal('localStorage', {
     setItem: () => {},
 });
 const { createBand } = await import('./band-view.js');
+const { bandButtons, pendingOf, pressesWaiting } = await import('./band.js');
 const { createQuill } = await import('./quill-view.js');
 
 const NOON = 1_000_000;
@@ -140,10 +145,15 @@ function chatBox(ends = 'letter', file: string | null = null) {
         turnStart: () => null,
     });
     band.applySettings({ 'stash.afk.ends': ends });
-    const setAfk = (on: boolean, since = NOON - 60_000) =>
+    /** 💨 as the stash writes it, `from` when its grace is over */
+    const setAfk = (
+        on: boolean,
+        since = NOON - 60_000,
+        from: number | null = on ? since + 30_000 : null,
+    ) =>
         band.takeState({
             fleet: {
-                afk: { at: since, on },
+                afk: { at: since, from, on },
                 waker: { at: null, on: false },
             },
             thread: null,
@@ -179,6 +189,12 @@ function chatBox(ends = 'letter', file: string | null = null) {
             at.box.change?.({}, cx);
         },
         focus: () => at.box.focus?.({}, cx),
+        /** 💨 on the band as it draws now */
+        isLit: () =>
+            band
+                .drawn(Date.now())
+                .band.buttons.find((b: { key: string }) => b.key === 'afk')
+                ?.isOn,
         modifiers,
         pasteFile: () => at.box.paste_other?.({}, cx),
         quill,
@@ -202,6 +218,79 @@ const presses = async () => {
     }
 };
 const press = expect.objectContaining({ button: 'afk-typed', on: false });
+
+describe('💨 on the band goes off at the letter that ends it (FRM-755)', () => {
+    test('off at once, and still off once the stash wrote it', async () => {
+        const box = chatBox();
+        expect(box.isLit()).toBe(true);
+        box.change('h');
+        expect(box.isLit()).toBe(false);
+        box.setAfk(false, NOON);
+        expect(box.isLit()).toBe(false);
+        // on again right after, by a press of his: the old letter dims nothing
+        box.setAfk(true, NOON + 1_000);
+        expect(box.isLit()).toBe(true);
+    });
+
+    test('a letter inside the grace leaves it lit', () => {
+        const box = chatBox();
+        box.setAfk(true, NOON - 10_000);
+        box.change('h');
+        expect(box.isLit()).toBe(true);
+    });
+
+    test('with no answer it is back, only after the slowest poll', () => {
+        const box = chatBox();
+        box.change('h');
+        const seen = [20_000, 31_000, 36_000].map((ms) => {
+            vi.setSystemTime(NOON + ms);
+            return box.isLit();
+        });
+        expect(seen).toEqual([false, false, true]);
+    });
+
+    test('at «on send» a letter changes nothing', () => {
+        const box = chatBox('send');
+        box.change('h');
+        expect(box.isLit()).toBe(true);
+    });
+
+    test('a press that could not be written lights it again', async () => {
+        const box = chatBox();
+        at.home = '/dev/null';
+        box.change('h');
+        expect(box.isLit()).toBe(false);
+        await vi.waitFor(() => expect(box.isLit()).toBe(true));
+    });
+
+    test('a letter in another chat window dims this one too, by the press file', () => {
+        const line = `${JSON.stringify({ at: NOON, button: 'afk-typed', on: false })}\n`;
+        const fleet = (from: number | null) => ({
+            afk: { at: NOON - 60_000, from, on: true },
+            waker: { at: null, on: false },
+        });
+        const off = (from: number | null, now: number) => {
+            const read = bandButtons({
+                fleet: fleet(from),
+                isDeckShown: true,
+                override: { isOn: false },
+            });
+            return pressesWaiting(
+                {},
+                pendingOf(line, null, now),
+                read,
+                now,
+                fleet(from),
+            ).afk?.on;
+        };
+        expect([
+            off(NOON - 30_000, NOON + 30_000),
+            off(NOON + 1, NOON),
+            off(null, NOON),
+            off(NOON - 30_000, NOON + 36_000),
+        ]).toEqual([false, undefined, undefined, undefined]);
+    });
+});
 
 describe('«AFK ends at the first letter» writes one afk-typed press (FRM-755 exits 1–3)', () => {
     test('the first letter writes one press asking afk off, the letters after it none', async () => {

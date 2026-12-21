@@ -255,3 +255,17 @@ export async function pickIn(kind, value, io) {
     }
     return false;
 }
+
+/**
+ * why a pick may not type its keys into the thread now, null when it may
+ * @param {{ isBlocked: boolean, isPending: boolean, isPushedInto: boolean }} at a question of Claude's is open, a pick is on
+ *   its way, orbit's push types into the terminal
+ */
+export const pickWaits = ({ isBlocked, isPending, isPushedInto }) =>
+    isPending
+        ? 'one switch at a time: wait for this one to land'
+        : isBlocked
+          ? 'answer Claude first, then pick'
+          : isPushedInto
+            ? 'orbit is waking this thread: pick again in a moment'
+            : null;

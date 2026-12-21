@@ -36,6 +36,7 @@ const NOT_IN_HERDR = 'this thread does not run in herdr: nothing was sent';
  *   pushed: (text: string, at: number) => void,
  *   say: (note: string | null, cx: Context) => void,
  *   typingInto: import('./typing-into.js').TypingInto,
+ *   isPushedInto?: (address: string) => boolean,
  *   popped: () => string[],
  *   resetPopped: () => void,
  *   editorMode: () => unknown,
@@ -55,6 +56,7 @@ export function createSendPath({
     pushed,
     say,
     typingInto,
+    isPushedInto = () => false,
     popped,
     resetPopped,
     editorMode,
@@ -76,6 +78,8 @@ export function createSendPath({
         hasLanded: hasLandedSince,
         sleep: joinIo.sleep,
     });
+    /** his words on their way now, each send its own entry @type {Set<{ address: string }>} */
+    const onWay = new Set();
     let lastKeyAt = 0;
 
     /** the mark of the shown thread against its state: taken by a turn, or by none in a minute @param {Context} cx */
@@ -203,8 +207,12 @@ export function createSendPath({
         if (message.startsWith('/')) pushed(message, Date.now());
         say(note, cx);
         sending(cx);
+        const going = { address };
+        onWay.add(going);
         cx.spawn(async (cx) => {
             const reason = await deliver(address, message, file);
+            onWay.delete(going);
+            cx.notify();
             if (!reason) return;
             // his words come back before what he typed since, and his files with them, never lost, on screen or not
             quills.apply(file, { said: text, type: 'returned' });
@@ -224,11 +232,16 @@ export function createSendPath({
     function unsend(queued, cx, done) {
         const address = shownAddress();
         const file = shownFile();
-        if (!address || !file || typingInto.has(address)) {
+        if (
+            !address ||
+            !file ||
+            typingInto.has(address) ||
+            isPushedInto(address)
+        ) {
             done();
             return say(
                 address && file
-                    ? 'not taken back: the chat is typing into this thread'
+                    ? 'not taken back: herdr is typing into this thread'
                     : 'not taken back: this thread does not run in herdr',
                 cx,
             );
@@ -425,6 +438,9 @@ export function createSendPath({
         click,
         filesUnderMark,
         hold,
+        /** words of his are on their way to the shown thread */
+        isPushing: () =>
+            [...onWay].some((going) => going.address === shownAddress()),
         /** what the shown thread's state lists of its joins */
         joins: () => joins,
         magic,

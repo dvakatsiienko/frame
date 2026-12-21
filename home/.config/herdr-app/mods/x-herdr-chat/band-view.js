@@ -33,6 +33,7 @@ import {
     bandButtons,
     bandOf,
     bandStatus,
+    isAfkEndedAt,
     isIdleStatus,
     isMeterOver,
     meterMarks,
@@ -203,6 +204,7 @@ export function createBand({
             pendingOf(pressText, bandThread?.sid, now),
             bandButtons(state),
             now,
+            fleet,
         );
         return {
             buttons: bandButtons({
@@ -245,6 +247,7 @@ export function createBand({
                 thread: bandThread,
             }),
             Date.now(),
+            fleet,
         );
         cx.spawn(async (cx) => {
             const text = await readTextFile(
@@ -767,7 +770,12 @@ export function createBand({
             const isDue = needsAfkTypedPress(afkEnds, fleet?.afk, letterAt, at);
             letterAt = at;
             if (!isDue) return;
-            cx.spawn(async () => {
+            // the light goes off at the letter, as a pressed button's does; the stash still decides
+            if (isAfkEndedAt(fleet, at)) {
+                pressed = { ...pressed, afk: { at, isTyped: true, on: false } };
+                cx.notify();
+            }
+            cx.spawn(async (cx) => {
                 try {
                     await appendPress(
                         `${home()}/${PRESS_DIR}`,
@@ -775,6 +783,11 @@ export function createBand({
                     );
                 } catch (error) {
                     letterAt = null;
+                    if (pressed.afk?.at === at) {
+                        const { afk: _dropped, ...rest } = pressed;
+                        pressed = rest;
+                        cx.notify();
+                    }
                     notify({
                         body: String(error),
                         level: 'error',

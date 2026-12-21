@@ -149,6 +149,9 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - then the button reads 💥 and the thread's turn starts, reading the tick and its steer once; once it took it, 😋; a mod reload before that shows 🍕
   - and a tap or Enter alone still waits as 🍕 and starts no turn; a hold let go midway does nothing; a push on a 🍕 pushes it, and a 💥 is not taken back, though the other button still replaces it
   - and a thread mid-turn gets it as a quill's push: the running turn's next step reads the tick, the line waits in its queue
+  - and a send his next press replaced, or whose ask a turn took meanwhile, goes no more; two pushes into one thread go one after the other
+  - and a hold ends when he lets go anywhere in the window; an ask that left or got a new round under his hold takes nothing
+  - and a steer he cleared since his pitch is not read; while a push types into a terminal, the chat's picks there wait
   - and the hold takes the quill's two settings rows; «tick all», ⌘⇧K and the phases' tick stay pitches
   - given its thread runs in no herdr terminal, or the chat is typing a pick into it, then nothing is written and the card says «could not reach <name>: …» in red
   - given herdr refuses the send after the press was saved, then the card keeps 🍕 under the red line; «try again» pushes the same press, and the thread reads that answer once, whichever comes first
@@ -157,6 +160,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - given dima's focus in an ask's steer box
   - when he presses Enter, ⌥Enter, ⌘Enter or ⌘⌥Enter
   - then Enter acts as 🛎️ and ⌥Enter as 🔁, ⌘ pushes either (dima's o9, FRM-757:W6, W9), his steer riding the press; Enter or ⌥Enter again takes its own press back, the button changing in the same frame; two taps act twice; a held Enter or ⌥Enter acts once, and a held push sends once
+  - and ⌘ let go before Enter ends nothing: what the held Enter repeats presses nothing until it is let go
   - and Enter then ⌥Enter takes the replay over the tick at once, with no read of the shelf between; ⌥Enter again takes it back (FRM-628:W1, a fake-clock test)
   - and a press that no read shows back in 2 min goes back to what it was and says «No answer in 2 min: press again» under its box for 30 s, never a silent flip back; one saved and waiting on an idle thread stays 🍕 (FRM-628 step 96)
   - decision: dima, 20:34 (FRM-564:W75)

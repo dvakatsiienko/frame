@@ -1,17 +1,22 @@
-// the terminals the chat types keys into now, a pick's or a take-back's: any other keys sent there would land inside
-// Claude Code's picker, so a send from any mod waits. the chat is the one writer, herdr's shared store the door
+// the terminals our mods type keys into now, a pick's, a take-back's or a push's: any other keys sent there would land
+// inside Claude Code's picker, so another mod's keys wait. each mod writes its own list, herdr's shared store the door
 // (FRM-757)
 
-const TYPING_KEY = 'x-herdr-chat.typing-into';
-
+/** @typedef {'chat' | 'orbit'} Typer */
 /** @typedef {{ add: (address: string) => void, delete: (address: string) => void, has: (address: string) => boolean }} TypingInto */
 
-/** @param {(key: string, value: unknown) => unknown} setShared @returns {TypingInto & { publish: () => void }} */
-export function createTypingInto(setShared) {
+/** @type {Record<Typer, string>} */
+const KEYS = {
+    chat: 'x-herdr-chat.typing-into',
+    orbit: 'x-herdr-orbit.typing-into',
+};
+
+/** @param {Typer} who @param {(key: string, value: unknown) => unknown} setShared @returns {TypingInto & { publish: () => void }} */
+export function createTypingInto(who, setShared) {
     /** @type {Set<string>} */
     const into = new Set();
     const publish = () => {
-        setShared(TYPING_KEY, [...into]);
+        setShared(KEYS[who], [...into]);
     };
     return {
         add(address) {
@@ -23,13 +28,13 @@ export function createTypingInto(setShared) {
             publish();
         },
         has: (address) => into.has(address),
-        /** a chat that reloaded mid-pick left its terminal in the store: a new one says what it types into, nothing */
+        /** a mod that reloaded mid-send left its terminal in the store: a new one says what it types into, nothing */
         publish,
     };
 }
 
-/** @param {(key: string) => unknown} shared @param {string} address */
-export function isTypedInto(shared, address) {
-    const into = shared(TYPING_KEY);
+/** that mod types into the terminal now @param {Typer} who @param {(key: string) => unknown} shared @param {string} address */
+export function isTypedInto(who, shared, address) {
+    const into = shared(KEYS[who]);
     return Array.isArray(into) && into.includes(address);
 }

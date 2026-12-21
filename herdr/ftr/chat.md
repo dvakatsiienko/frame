@@ -354,6 +354,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - then the band's card stands 12 px in from the quill's edges, as wide as the ledge under it (dima's o3, 15 Dec 14:19), the band's foot under the quill; the ledge sits 12 px in under it, its top under it; the quill holds his words, then a row of + at the left and, at the right, the model as «opus 5.5», five dots for its effort and a fold, then the bell, 44 × 28, ink, 🛎️ at rest
   - and holding the keyboard, its edge turns ink with a 3 px halo
   - given a turn running, then the working blue strip on the bell's left edge breathes, the bell reading 💨 with no words marked and 🍕 or 😋 with them (dima, 15 Dec 14:30); with reduce motion on it stands still
+  - and while words he pushed are on their way to the thread, the bell reads 💥, its hint «your words are on their way» (FRM-758:W18)
   - given the quill empty, then it reads «write to <the thread's name>…» in dim words, gone at the first key (T7, T11; herdr's own placeholder is fixed at the box's birth, so these are drawn over it)
 - 🔎 the / menu lists commands and every skill (FRM-638 slice 6, FRM-593)
   - given the quill holds «/» at its start, or after a space or a line break, and part of a name
@@ -524,6 +525,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - makes: `stash.park.after` in `settings.json`, minutes, 10 by default, 5 to 60
 - ⬜ an «AFK ends» row on the claude Code mods page, under «AFK grace»: «on send» (the default) or «at the first letter» (FRM-755)
   - given «at the first letter» and 💨 on, when he types a letter or pastes (a dictated line lands as a paste) into any herdr chat box, the quill or the box of a note on selected words, then one press goes to `band-presses/band.jsonl` and 💨 goes off within one poll; the letters after it write none; a letter inside the grace keeps 💨 on, so his first letter after a pause of 30 s asks again
+  - and his letter puts the 💨 light out at once, as a press does; inside the grace it stays lit, and with no answer from the stash it is back after 35 s, past its slowest poll
   - given a chord, an arrow, Tab, Enter or a restored draft, then no press; at «on send», no letter writes one and 💨 goes off when the line is sent
   - not told apart: a paste over a selection that only cuts it shorter reads as a deletion, and an undo that brings back just what the clipboard holds reads as a paste
   - decision: herdr only reports the typing; the stash judges it by its own grace (x-mod-stash `FTR.md`, «a letter typed in a herdr chat box can end afk»)

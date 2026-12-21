@@ -490,13 +490,15 @@ export function createQuill({
     function sendButton(box, t) {
         const mark = sendPath().magic.markOf(shownFile());
         const isTurn = !mark && isTurnRunning();
-        const state = mark
-            ? mark.state === 'joined'
-                ? 'catch'
-                : 'pitch'
-            : isTurn
-              ? 'midturn'
-              : 'ready';
+        const state = sendPath().isPushing()
+            ? 'push'
+            : mark
+              ? mark.state === 'joined'
+                  ? 'catch'
+                  : 'pitch'
+              : isTurn
+                ? 'midturn'
+                : 'ready';
         const { hold, press } = sendPath();
         const bell = holdable(
             div()
@@ -547,16 +549,18 @@ export function createQuill({
             t,
             'chat-send-hint',
             bell,
-            mark?.state === 'pending'
-                ? ['take it back', ['⏎'], '· hold to send now']
-                : [
-                      isTurn
-                          ? 'your words join the running turn'
-                          : 'join the turn',
-                      ['⏎'],
-                      '· hold to send now',
-                      ['⌘', '⏎'],
-                  ],
+            state === 'push'
+                ? ['your words are on their way']
+                : mark?.state === 'pending'
+                  ? ['take it back', ['⏎'], '· hold to send now']
+                  : [
+                        isTurn
+                            ? 'your words join the running turn'
+                            : 'join the turn',
+                        ['⏎'],
+                        '· hold to send now',
+                        ['⌘', '⏎'],
+                    ],
             // the bell sits at the window's foot: its card opens above it
             'bottom_center',
         );

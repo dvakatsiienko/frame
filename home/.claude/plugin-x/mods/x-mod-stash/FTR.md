@@ -825,6 +825,7 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - then clio receives his text plus each marked ask with its id and steer, model-only: his prompt shows only what he typed; unmarked asks stay
   - decision: model-only context, never a rewrite of his text — a rewrite once destroyed his typed prompt (the copy-all decision above)
   - and a push from herdr's orbit (a hold, ⌘Enter, ⌘⌥Enter; herdr's `ftr/orbit.md`) writes the same tick line, then sends «💥 o3 ticked» as a prompt of his: that prompt's turn, or the running one's next step, reads the tick and its steer, once (FRM-757)
+  - and a prompt queued behind a running turn takes no mark, a push's own included: the running turn's next step or the queued turn's first one takes it, so an Esc never hands it in twice; an empty steer on a press clears the one his last press brought (FRM-757)
   - decision: a pitch starts no turn, only his prompt or his push does (dima, 2026-10-10; narrowed by his o2, 16 Dec, FRM-757:W2)
 - ✅ a tick while clio works joins the running turn
   - given clio is mid-turn, whoever started the turn — dima, a peer's message or a background task
@@ -929,7 +930,7 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - given a thread ran `/clear` or ended, then its old id's file is gone and the new id's names the old one as `succ`; given a state file whose pid is dead, then the sweep (every 15th poll) removes it
   - proof: tests/herdr-state.test.ts::a session's state file holds its asks, plan, wait, taken, ctx and model; a reader beside a tight write loop never meets half a file; a /clear drops the old id's file and the new id's names it as its succ; a state file whose pid is dead is pruned at the next poll's sweep; a turn begun from a queued prompt writes the file working at its start; a subagent's start after the turn ended leaves the thread's file idle
 - ✅ the fleet file holds ⏰ and 💨 with their times
-  - makes: `~/.claude/shelf/herdr-state/fleet.json`: `{v, afk: {at, on}, waker: {at, on}}`, rewritten at every set and at the poll
+  - makes: `~/.claude/shelf/herdr-state/fleet.json`: `{v, afk: {at, on, from}, waker: {at, on}}`, `from` when 💨's grace is over, null while it is off, rewritten at every set and at the poll
   - proof: tests/herdr-state.test.ts::the fleet file holds afk and the waker, each with its time
 
 - ✅ herdr's band presses reach the thread as its own band's would (FRM-568 slice 5)

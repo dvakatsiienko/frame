@@ -125,6 +125,8 @@ const row = {
 const act = vi.fn();
 const files = createCardFiles({ audioApp: () => 'VLC' });
 let looks = CARD_DEFAULTS;
+/** the threads as the last read of the shelf has them */
+let rows = [row] as unknown[];
 const deps = {
     act,
     cards: () => looks,
@@ -132,6 +134,7 @@ const deps = {
     files: () => files,
     keyNotes: () => new Map(),
     recordOf: () => undefined,
+    rows: () => rows,
     steers: () => new Map(),
     tabAt: () => new Map(),
     updated: () => new Set(['s1:o12']),
@@ -711,6 +714,7 @@ describe('an ask of a thread in a turn', () => {
         'drawn %s and %s by the press: one tick, to its own thread',
         (was, now) => {
             const at = thread('a', was);
+            rows = [at];
             const button = tick(at);
             at.activity = { since: 2, state: now };
             act.mockClear();
@@ -719,6 +723,7 @@ describe('an ask of a thread in a turn', () => {
                 act.mock.calls.map((c) => [c[1].sid, c[2].id, c[3]?.verdict]),
             ).toEqual([['a', 'o3', 'tick']]);
             act.mockClear();
+            rows = [row];
         },
     );
 });
@@ -726,7 +731,12 @@ describe('an ask of a thread in a turn', () => {
 // FRM-757:W2, W6: the asker of a held tick wakes
 describe('a hold on an ask’s button', () => {
     /** a button held for `ms`, then let go; every tick of the hold runs */
-    const held = (id: string, ms: number, record: unknown = undefined) => {
+    const held = (
+        id: string,
+        ms: number,
+        record: unknown = undefined,
+        meanwhile = (_own: typeof view, _clock: unknown) => {},
+    ) => {
         vi.useFakeTimers();
         const did = vi.fn();
         const own = createOrbitView({
@@ -745,7 +755,9 @@ describe('a hold on an ask’s button', () => {
             },
         };
         fire(draw(), 'on_mouse_down', {}, clock);
-        vi.advanceTimersByTime(ms);
+        vi.advanceTimersByTime(60);
+        meanwhile(own, clock);
+        vi.advanceTimersByTime(ms - 60);
         const fills = ['tick', 'replay'].map((b) =>
             all(find(own.ask(theme, row, plain as never), `${b}-s1:o3`))
                 .map((d) => d.calls.get('w')?.[0])
@@ -772,6 +784,24 @@ describe('a hold on an ask’s button', () => {
         const [tick, replay] = held('replay-s1:o3', 600).fills;
         expect(tick).toBeUndefined();
         expect(Number.parseInt(String(replay), 10)).toBeGreaterThan(40);
+    });
+
+    test('a release its button never heard ends the hold: nothing goes', () => {
+        const letGo = (own: typeof view, clock: unknown) =>
+            own.endHold(clock as never);
+        expect(held('tick-s1:o3', 1500, undefined, letGo).acts).toEqual([]);
+    });
+
+    test.each([
+        ['left', []],
+        ['got a new round', [{ ...(plain as object), text: 'push FRM-2' }]],
+        ['got a new pick', [{ ...(plain as object), pick: 'wait' }]],
+    ])('an ask that %s under the held button takes nothing', (_what, asks) => {
+        const read = () => {
+            rows = [{ ...(row as object), asks }];
+        };
+        expect(held('tick-s1:o3', 1500, undefined, read).acts).toEqual([]);
+        rows = [row];
     });
 
     test('a hold on a pitched tick pushes it, a tap on a pushed one does nothing', () => {
@@ -815,6 +845,7 @@ test('three threads with an o1 each read o1, and a press reaches its own thread'
         ['herdr', '⚡ 🔧 herdr'],
     ]) {
         const thread = { asks: [open], name, sid } as never;
+        rows = [thread];
         const card = view.ask(theme, thread, open as never);
         const pill = find(card, `id-${sid}:o1`);
         expect(idOf(pill)).toEqual(['o1']);
@@ -829,6 +860,7 @@ test('three threads with an o1 each read o1, and a press reaches its own thread'
         expect(act.mock.calls.map(([, row]) => row.sid)).toEqual([sid]);
     }
     act.mockClear();
+    rows = [row];
 });
 
 test('a second copy keeps its ✓ its own whole moment', () => {

@@ -8,6 +8,7 @@ import {
     permissionIn,
     permissionOf,
     pickIn,
+    pickWaits,
     runsAtAfter,
 } from './picker.js';
 
@@ -262,3 +263,19 @@ describe.each([['x-herdr-chat', { permissionIn, permissionOf }]])(
         });
     },
 );
+
+// FRM-757: a pick's keys never land in a terminal a push of orbit's is typing into
+test.each([
+    ['nothing', {}, null],
+    ['a pick on its way', { isPending: true }, 'one switch at a time'],
+    ['a question of Claude’s', { isBlocked: true }, 'answer Claude first'],
+    ['orbit’s push', { isPushedInto: true }, 'orbit is waking this thread'],
+])('a pick waits on %s', (_what, at, why) => {
+    const waits = pickWaits({
+        isBlocked: false,
+        isPending: false,
+        isPushedInto: false,
+        ...at,
+    });
+    expect(waits?.slice(0, why?.length) ?? null).toBe(why);
+});

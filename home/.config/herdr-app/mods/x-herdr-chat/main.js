@@ -75,7 +75,7 @@ import {
 import { TAB_HELD, createTabMember, loopOf } from './tab-loop.js';
 import { START_ROW, createThreadFeed } from './thread-feed.js';
 import { NAMES_KEY } from './thread-keys.js';
-import { createTypingInto } from './typing-into.js';
+import { createTypingInto, isTypedInto } from './typing-into.js';
 import { UI_FONT, sans } from './ui-type.js';
 
 /** @typedef {import('./chat-types.js').Color} Color */
@@ -89,7 +89,7 @@ const NOTE_CLICK = 'chat.note-click';
 
 // the terminals a pick is typing keys into, model, effort or permission: it outlives a thread switch, so a second pick
 // never types beside it
-const typingInto = createTypingInto(setShared);
+const typingInto = createTypingInto('chat', setShared);
 // the operator override changes with no event herdr watches, and a deck that stopped publishing changes nothing: the
 // band's facts that age are read again this often
 const BAND_AGE_MS = 5000;
@@ -189,6 +189,7 @@ export default class Chat extends View {
     sendPath = createSendPath({
         attachments: this.quill.attachments,
         editorMode: () => this.claudeSettings?.editorMode,
+        isPushedInto: (address) => isTypedInto('orbit', shared, address),
         notePulled: (file, words) => this.notes.pulled(file, words),
         popped: () => this.model.popped(),
         pushed: (text, at) => this.model.pushed(text, at),
@@ -261,6 +262,7 @@ export default class Chat extends View {
         claudeSettings: () => this.claudeSettings,
         column: () => this.list.column(),
         hasRows: () => this.model.rows.length > 0,
+        isPushedInto: (address) => isTypedInto('orbit', shared, address),
         quillBox: () => this.quill.box(),
         shownAddress: () => this.feed.address(),
         status: () => this.statusNow(),

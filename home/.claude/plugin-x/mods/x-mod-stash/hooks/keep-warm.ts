@@ -170,6 +170,10 @@ async function awayOf($: EngineInterface) {
     const graceMs = (await readNumber($, 'afk-grace')) * 1000;
     return { from: last + graceMs, last };
 }
+// when 💨 takes or took effect, for herdr's light: null while it is off
+export async function afkFrom($: EngineInterface) {
+    return (await awayOf($))?.from ?? null;
+}
 // since when 💨 is in effect, its grace passed; undefined while he is not away or the grace still runs
 export async function afkSince($: EngineInterface) {
     const a = await awayOf($);

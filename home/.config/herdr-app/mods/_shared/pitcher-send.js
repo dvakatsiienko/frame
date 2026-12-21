@@ -40,9 +40,16 @@ export function createDeliver({ hasLanded, sleep }) {
      * neither has it nor holds it typed
      * @param {string} address @param {string} message @param {string | null} file the thread it went to
      * @param {() => void} [onStopped] herdr stopped the first call, whatever came of it
+     * @param {() => boolean} [isWanted] false once a newer press of his replaced it: a stopped one then goes no second time
      * @returns {Promise<string | null>} why it did not go
      */
-    return async function deliver(address, message, file, onStopped) {
+    return async function deliver(
+        address,
+        message,
+        file,
+        onStopped,
+        isWanted = () => true,
+    ) {
         // where its transcript ended at the send: whatever lands after is read whole, however much follows it
         const size = file
             ? await exec('stat', ['-f', '%z', file]).catch(() => null)
@@ -79,6 +86,7 @@ export function createDeliver({ hasLanded, sleep }) {
             );
             return enter?.code === 0 ? null : notSent(sent);
         }
+        if (!isWanted()) return null;
         const again = await sendOnce(address, message);
         return again.code === 0 ? null : notSent(again);
     };

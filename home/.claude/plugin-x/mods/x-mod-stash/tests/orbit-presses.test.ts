@@ -69,6 +69,70 @@ for (const [when, isBusy] of [
         ]).toEqual([1, 1]);
     });
 
+// the prompt his push sends is queued behind a running turn, its hook run at once: the tick waits for a step
+for (const [how, isStopped] of [
+    ['lands', false],
+    ['is stopped with Esc', true],
+] as const)
+    test(`a push queued before the running turn takes a step, the turn then ${how}: its replay and steer read once`, async ($, on) => {
+        const files: Record<string, string> = {};
+        const w = world(on, files);
+        await start($);
+        await add($, ['push FRM-1', 'yes']);
+        await say($, 'run the long job');
+        files[HERDR_FILE] = press({
+            at: w.clock.now(),
+            id: 'o1',
+            steer: 'kiwi first',
+            verdict: 'replay',
+        });
+        await say($, '💥 o1 replay');
+        await $.turn.complete({
+            answer: '',
+            durationMs: 1,
+            isAborted: isStopped,
+            reason: isStopped ? 'aborted' : 'answer',
+            turnId: 't',
+        });
+        const step = async () =>
+            (await $.tool.call({ command: 'ls', tool: 'Bash' })).context ?? [];
+        const steps = [...(await step()), ...(await step())].join('\n');
+        const heard = [joined(w.contexts).join('\n'), steps];
+        expect(
+            heard.map((h) => h.match(/o1 ↩️ rejected from herdr/g)?.length),
+        ).toEqual([undefined, 1]);
+        expect(heard.map((h) => h.match(/kiwi first/g)?.length)).toEqual([
+            undefined,
+            1,
+        ]);
+    });
+
+test('a steer cleared before the push is not read: the words his pitch brought are gone', async ($, on) => {
+    const files: Record<string, string> = {};
+    const w = world(on, files);
+    await start($);
+    await add($, ['push FRM-1', 'yes']);
+    files[HERDR_FILE] = press({
+        at: w.clock.now(),
+        id: 'o1',
+        steer: 'after tests',
+        verdict: 'tick',
+    });
+    await w.clock.advance(4_000);
+    files[HERDR_FILE] = press({
+        at: w.clock.now(),
+        id: 'o1',
+        steer: '',
+        verdict: 'tick',
+    });
+    await say($, '💥 o1 ticked');
+    const heard = joined(w.contexts).join('\n');
+    expect([
+        heard.includes('o1 🛎️ accepted from herdr'),
+        heard.includes('after tests'),
+    ]).toEqual([true, false]);
+});
+
 test('a tick the running turn never reads starts no turn of its own', async ($, on) => {
     const w = world(on);
     await start($);
@@ -317,8 +381,15 @@ test('a tick on an ask just followed up mid-turn lands at once', async ($, on) =
 
 /* a part switched off in 🎛️ settings is off for the model too (l13 r4) */
 
+// a prompt queued behind a running turn takes no mark, so his prompt's lock is one of a thread at rest
 for (const [site, act] of [
-    ["his prompt's lock", ($: Engine) => say($, 'next')],
+    [
+        "his prompt's lock",
+        async ($: Engine) => {
+            await endTurn($);
+            await say($, 'next');
+        },
+    ],
     [
         "a tool call's lock",
         ($: Engine) => $.tool.call({ command: 'ls', tool: 'Bash' }),

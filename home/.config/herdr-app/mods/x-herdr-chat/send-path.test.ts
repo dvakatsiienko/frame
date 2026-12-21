@@ -49,8 +49,10 @@ function sent(message: string) {
         timer: { after: () => {} },
     };
     path.push({ value: () => message } as never, cx as never);
+    shownPath = path;
     return said;
 }
+let shownPath: ReturnType<typeof createSendPath>;
 
 /** the deliver path's last awaits run out: a second send would be in by then */
 const settled = () => new Promise((done) => setTimeout(done, 20));
@@ -522,6 +524,21 @@ describe('a send herdr stopped at 30 s', () => {
             [null],
             ['send', 'ps running', 'ps running', 'ps gone', 'send'],
         ]);
+    });
+
+    test('his words read as on their way from the push until they landed', async () => {
+        let land = (_sent: never) => {};
+        vi.mocked(exec).mockResolvedValue({ code: 1 } as never);
+        vi.mocked(hc).mockReturnValue(
+            new Promise((done) => {
+                land = done;
+            }),
+        );
+        sent('hello there');
+        await vi.waitFor(() => expect(shownPath.isPushing()).toBe(true));
+        await vi.waitFor(() => expect(hc).toHaveBeenCalled());
+        land({ code: 0, stderr: '' } as never);
+        await vi.waitFor(() => expect(shownPath.isPushing()).toBe(false));
     });
 
     test('his words waiting typed in the box are sent with Enter, never typed twice', async () => {
