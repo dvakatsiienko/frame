@@ -7,9 +7,9 @@ status: open
 assignee:
   - '@clio'
 created_date: '2026-12-21T05:06:02Z'
-updated_date: '2026-12-21T05:27:23Z'
+updated_date: '2026-12-21T06:12:51Z'
 field_updated_at:
-  content: '2026-12-21T05:27:23.148Z'
+  content: '2026-12-21T06:12:51.886Z'
 labels:
   - xs
 dependencies: []
@@ -31,4 +31,6 @@ raw drop (19 Dec inbox, dima): when i close your tab in herdr, you stay in c des
 07:12 the cause: herdr's close hard-kills a thread after about 1 s, cc never gets to archive itself; his ⌘W and × bypass thread:stop. the 19 Dec thread c295c82e is marked archived; the fix is a rider in herdr's lane, ~/frame/.scratch/herdr-753/spec.md § the close leak
 
 07:27 correction: codie's probe did not bear out the 1 s kill; small threads closed the old way left the app's list. the fix is built (fb114f1e), live after the sixth sense's clean; open until his next real close of a big thread shows it gone from the Claude app and Duet
+
+08:12 the new close is live since 08:01; its spec sits in ~/frame/.scratch/_archive/herdr-753/. left: his next real close of a big clio thread, and one known gap: a tab bar reload right after he presses close loses that close, the tab stays open
 <!-- SECTION:NOTES:END -->
