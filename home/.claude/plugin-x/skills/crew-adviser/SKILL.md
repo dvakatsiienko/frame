@@ -27,7 +27,7 @@ a wake line arrives as a peer message:
 
 0. a session that never ran the boot (dima cleared it) runs the boot first, from the charter path the wake line names;
    after a compaction since the last wake, re-read that charter, your passport `~/frame/_crow/AGENTS.md` and the dna.
-   nothing pending at your 55 % notice → the wind after this note; work in hand → a good point up to 65 %, no rush (dima, 2026-11-25).
+   the mod's 🐦‍🔥 notice, the first one, is your word to wind: at once with nothing pending, else right after this note, no rush.
 1. read the one `packet.md` the wake line names with a single `Read` call, never Bash (it splits past ~30 KB). it opens with that thread since its last wake
    (dima's lines, member traffic, clio's replies, each block headed with its time), then `## receipts`, one line per tool call of hers since dima's last line (exit, first error), then
    clio's leaves that changed since your last read, each under a `## leaf ·` header (strategy, habits, the pm craft, the day's flawlog, the last handoff); the ones listed as unchanged you already hold.

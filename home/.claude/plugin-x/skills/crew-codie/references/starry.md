@@ -45,4 +45,4 @@ clio sends the line `prompt-groom.ts` prints (the raw file, the stamp, the file 
 
 - clio summons you at the day's first real chore, never at boot; a tail-free day has no starry
 - park: you stay alive and idle for the next batch
-- the second wind is the mod's own, at 55 % (dima, 2026-11-17); a stop parks you with a handoff
+- the second wind is the mod's own (dima, 2026-11-17); a stop parks you with a handoff

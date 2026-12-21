@@ -11,6 +11,7 @@ MEMORY_TESTS=(
     script/lib/recipe-shape.test.ts
     script/lib/skill-size.test.ts
     script/lib/vibe-contract.test.ts
+    script/lib/wind-threshold.test.ts
 )
 
 is_memory_path() {
