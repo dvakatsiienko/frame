@@ -6,6 +6,8 @@ const at = vi.hoisted(() => ({
     active: false,
     commands: [] as ((command: string) => void)[],
     focused: { pane: 'p-tbB' as string | null, tab: 'tbB' },
+    /** what herdr tells of any terminal */
+    hc: null as { code: number; stdout: string } | null,
     opened: [] as { props: { closeAsk: Record<string, string> } }[],
     /** the tabs drawn, by their pill's id, in order */
     pills: [] as string[],
@@ -52,7 +54,7 @@ vi.stubGlobal('window', { paint_path: make });
 vi.mock('herdr', () => ({
     closeOverlay: vi.fn(),
     focused: () => at.focused,
-    hc: async () => null,
+    hc: async () => at.hc,
     home: () => '/Users/me',
     nextCommand: () => new Promise((take) => at.commands.push(take)),
     notify: vi.fn(),
@@ -118,6 +120,7 @@ const settle = () => {
 
 beforeEach(() => {
     at.active = false;
+    at.hc = null;
     at.opened.length = 0;
     at.ran.length = 0;
     at.commands.length = 0;
@@ -157,7 +160,7 @@ test('his «close» in the question ends the tab asked about, with no second que
 test('with the other tab still closing, the one left is the last and asks for the space too', () => {
     const view = bar();
     at.shared.set('x-herdr-tab-pills.closing', [
-        { at: 0, pids: [], tab: 'tbB', threads: [] },
+        { at: 0, pids: [], tab: 'tbB', terminals: [], threads: [] },
     ]);
     at.shared.set(CLOSE_PRESS, { at: 10, tab: 'tbA' });
     view.render(cx as never);
@@ -170,7 +173,7 @@ test('with the other tab still closing, the one left is the last and asks for th
 test('a close pressed again on a tab still closing asks nothing', () => {
     const view = bar();
     at.shared.set('x-herdr-tab-pills.closing', [
-        { at: 0, pids: [], tab: 'tbA', threads: [] },
+        { at: 0, pids: [], tab: 'tbA', terminals: [], threads: [] },
     ]);
     at.shared.set(CLOSE_PRESS, { at: 10, tab: 'tbA' });
     view.render(cx as never);
@@ -184,7 +187,7 @@ test.each([
 ])('⇧⌘W on a pane asks nothing while %s still closes', (_what, target) => {
     const view = bar();
     at.shared.set('x-herdr-tab-pills.closing', [
-        { ...target, at: 0, pids: [], threads: [] },
+        { ...target, at: 0, pids: [], terminals: [], threads: [] },
     ]);
     at.shared.set(CLOSE_PRESS, { at: 10, pane: 'p-split' });
     view.render(cx as never);
@@ -193,8 +196,15 @@ test.each([
 });
 
 test('a bar that starts finishes the close an earlier one left', async () => {
+    at.hc = { code: 0, stdout: '{"pid":5}' };
     at.shared.set('x-herdr-tab-pills.closing', [
-        { at: Date.now(), pids: [], tab: 'tbA', threads: [] },
+        {
+            at: Date.now(),
+            pids: [5],
+            tab: 'tbA',
+            terminals: ['t-p-tbA'],
+            threads: [],
+        },
     ]);
     new TabPills().init(null, cx as never);
     settle();
@@ -210,7 +220,7 @@ test('a tab still closing is out of the strip', () => {
     view.render(cx as never);
     expect(at.pills).toEqual(['tbA', 'tbB']);
     at.shared.set('x-herdr-tab-pills.closing', [
-        { at: 0, pids: [], tab: 'tbA', threads: [] },
+        { at: 0, pids: [], tab: 'tbA', terminals: [], threads: [] },
     ]);
     at.pills.length = 0;
     view.render(cx as never);

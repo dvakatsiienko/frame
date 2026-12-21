@@ -1,3 +1,4 @@
+import { CATCH_UP_HEAD } from '../hooks/prompt-notes.ts';
 import {
     A,
     JOINS,
@@ -723,4 +724,30 @@ test('a letter press inside the grace keeps afk on, and the line he sends once i
         false,
         [expect.stringMatching(/^afk off: /)],
     ]);
+});
+
+test('a dropped keep-hot ping leaves its «afk off» for the next one, and no step repeats it', async ($, on) => {
+    const s = await session($, on);
+    shiftOn(s);
+    afkOn(s);
+    await s.clock.advance(31_000);
+    await prompt($, 'peer');
+    await endTurn($);
+    s.store.set('hot:' + A, { at: s.clock.now(), on: true });
+    await s.clock.advance(60_000);
+    s.files.set(JOINS, row('j1', 'still here'));
+    s.mtimes.set(JOINS, s.clock.now());
+    s.dropped.add(CATCH_UP_HEAD);
+    await s.clock.advance(51 * 60_000);
+    const isDropped = !isAfk(s) && !s.sent.some((t) => t.includes('afk off'));
+    s.dropped.clear();
+    await s.clock.advance(6 * 60_000);
+    const told = s.sent.filter((t) => t.includes('afk off'));
+    const after = await step($);
+    expect([
+        isDropped,
+        told.length,
+        told[0]?.includes(PARKS),
+        after.includes(BACK),
+    ]).toEqual([true, 1, true, false]);
 });

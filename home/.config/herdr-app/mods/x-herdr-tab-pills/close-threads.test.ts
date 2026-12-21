@@ -178,6 +178,38 @@ test.each([
     },
 );
 
+test.each([
+    [
+        'a pane on another machine',
+        () => at.panes.push({ pane: 'pR', tab: 'tbB', terminal: 'mini/t1' }),
+    ],
+    [
+        'a new pane herdr does not tell of',
+        () => at.panes.push({ pane: 'pN', tab: 'tbB', terminal: 't9' }),
+    ],
+    [
+        'a pane herdr told of before and does not now',
+        () => {
+            delete at.pids.t3;
+        },
+    ],
+])('nor what it cannot read: %s', async (_what, change) => {
+    await halfDone();
+    change();
+    await resumeCloses();
+    expect(at.did).toEqual([LEAVING, ['sleep', '1']]);
+});
+
+test('a thread still at work is seen in another tab, or behind a tool, too', async () => {
+    await halfDone();
+    at.threads = [22];
+    at.panes = at.panes.filter((p) => p.pane !== 'pB');
+    vi.useFakeTimers({ now: Date.now() + 60 * 60_000, toFake: ['Date'] });
+    await resumeCloses();
+    vi.useRealTimers();
+    expect(at.did).toEqual([]);
+});
+
 test('a shell prompt’s own helper, gone a second later, does not hold the close back', async () => {
     await halfDone();
     at.pids.t2 = { foreground: { pid: 47 }, pid: 20 };

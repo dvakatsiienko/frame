@@ -2,6 +2,7 @@
 // cc archives the claude.ai copy on its way out, so it gets SIGTERM and time, never `hc kill`'s hard kill after ~1 s. the
 // desktop app lists an ended terminal thread for two days more, unless its archived.json mark stands beside the transcript
 import {
+    existsSync,
     globSync,
     mkdirSync,
     readFileSync,
@@ -105,16 +106,25 @@ if (import.meta.main) {
 function liveSessions(): Session[] {
     return readdirSync(SESSIONS)
         .filter((file) => file.endsWith('.json'))
-        .map(
-            (file): Session =>
-                JSON.parse(readFileSync(join(SESSIONS, file), 'utf8')),
-        )
+        .flatMap((file) => readSession(join(SESSIONS, file)) ?? [])
         .filter((session) => isAlive(session.pid));
+}
+
+/** cc rewrites and removes these files at any moment: one caught half written is read again, one gone is no session */
+function readSession(path: string): Session | undefined {
+    for (let i = 0; i < 5 && existsSync(path); i++) {
+        try {
+            return JSON.parse(readFileSync(path, 'utf8'));
+        } catch {
+            Bun.sleepSync(20);
+        }
+    }
 }
 
 async function markOnceGone({ pid, sessionId }: Session) {
     const runs = () => liveSessions().filter((s) => s.sessionId === sessionId);
-    const isListed = () => runs().some((s) => s.pid === pid);
+    const isListed = () =>
+        readSession(join(SESSIONS, `${pid}.json`))?.sessionId === sessionId;
     for (const end = Date.now() + HEARD_WAIT_MS; isListed(); ) {
         if (Date.now() < end) await Bun.sleep(200);
         else {

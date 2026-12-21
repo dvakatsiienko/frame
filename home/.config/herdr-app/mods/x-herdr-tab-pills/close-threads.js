@@ -25,8 +25,8 @@ const CLOSING_KEY = 'x-herdr-tab-pills.closing';
 
 /** @typedef {{ pid: number, sid: string }} Thread a live Claude Code thread and the session its archive mark goes by */
 /**
- * @typedef {CloseTarget & { at: number, pids: number[], threads: Thread[] }} Closing what he closed and when, every
- *   program that ran in it then, and its threads
+ * @typedef {CloseTarget & { at: number, pids: number[], terminals: string[], threads: Thread[] }} Closing what he closed
+ *   and when, every terminal and program in it then, and its threads
  */
 
 /** @returns {Closing[]} */
@@ -56,23 +56,37 @@ export const resumeCloses = () => Promise.all(closing().map(resumeClose));
  * @param {Closing} half
  */
 async function resumeClose(half) {
-    const isStale = Date.now() - half.at > STOP_MS;
-    const { threads } = isStale ? await runningIn(half) : { threads: [] };
-    if (threads.length > 0) return forget(half);
+    if (Date.now() - half.at > STOP_MS) {
+        // asked of the threads themselves, wherever their panes are by now
+        const still = await Promise.all(
+            half.threads.map(async (t) => (await sessionOf(t.pid)) === t.sid),
+        );
+        if (still.includes(true)) return forget(half);
+    }
     await stopAll(half, leaving);
     if (await hasNewcomer(half)) forget(half);
     else closeNow(half);
 }
 
-/** a program that was not there at his close, twice a second apart: a prompt's own helper is gone by then @param {Closing} half */
+/**
+ * a terminal or a program that was not there at his close, or one herdr does not tell, twice a second apart: a prompt's
+ * own helper is gone by then
+ * @param {Closing} half
+ */
 async function hasNewcomer(half) {
-    const since = async () =>
-        (await runningIn(half)).pids.filter((pid) => !half.pids.includes(pid));
+    const since = async () => {
+        const { pids, terminals, unread } = await runningIn(half);
+        return [
+            ...unread,
+            ...terminals.filter((t) => !half.terminals.includes(t)),
+            ...pids.filter((pid) => !half.pids.includes(pid)),
+        ];
+    };
     const seen = await since();
     if (seen.length === 0) return false;
     await exec('sleep', ['1']);
     const still = await since();
-    return seen.some((pid) => still.includes(pid));
+    return seen.some((one) => still.includes(one));
 }
 
 /**
@@ -82,7 +96,7 @@ async function hasNewcomer(half) {
  */
 export async function closeEndingThreads(target) {
     if (isClosing(target)) return;
-    const { pids, threads: live } = await runningIn(target);
+    const { pids, terminals, threads: live } = await runningIn(target);
     // a split's pane closed a moment ago: its thread left Claude Code's list as it began to leave, and still does
     const told = closing()
         .filter((c) => 'pane' in c && panesOf(target).some(isIn(c)))
@@ -94,8 +108,8 @@ export async function closeEndingThreads(target) {
     /** @type {Closing} */
     const half =
         'pane' in target
-            ? { at, pane: target.pane, pids, threads }
-            : { at, pids, tab: target.tab, threads };
+            ? { at, pane: target.pane, pids, terminals, threads }
+            : { at, pids, tab: target.tab, terminals, threads };
     if (threads.length > 0) {
         setShared(CLOSING_KEY, [
             ...closing().filter((c) => !isSame(c, half)),
@@ -145,21 +159,26 @@ const panesOf = (target) => panes().filter(isIn(target));
 async function runningIn(target) {
     const found = await Promise.all(
         panesOf(target).map(async ({ program, terminal, title }) => {
-            if (!terminal || terminal.includes('/')) return { pids: [] };
+            if (!terminal) return {};
+            if (terminal.includes('/')) return { terminal };
             const got = await hc(['get', terminal, '--json']).catch(() => null);
             if (got?.code !== 0 && program?.agent)
                 sayUnmarked(`${title}: herdr did not tell its process`);
             const pids = pidsIn(got?.stdout);
             for (const pid of pids) {
                 const sid = await sessionOf(pid);
-                if (sid) return { pids, thread: { pid, sid } };
+                if (sid) return { pids, terminal, thread: { pid, sid } };
             }
-            return { pids };
+            return { isUnread: pids.length === 0, pids, terminal };
         }),
     );
     return {
-        pids: found.flatMap(({ pids }) => pids),
-        threads: found.flatMap(({ thread }) => (thread ? [thread] : [])),
+        pids: found.flatMap(({ pids = [] }) => pids),
+        terminals: found.flatMap(({ terminal }) => terminal ?? []),
+        threads: found.flatMap(({ thread }) => thread ?? []),
+        unread: found.flatMap(({ isUnread, terminal }) =>
+            isUnread && terminal ? [terminal] : [],
+        ),
     };
 }
 

@@ -219,6 +219,8 @@ export async function pingCatchUp($: EngineInterface) {
         steerTypedAt(marked),
         await typedJoinAt($, joins),
     );
+    // «afk off» says he is back, so the turn's first step owes it no more
+    if (afkOff) takeBackOwed();
     const away = isOn('stash.afk') ? await awayNote($) : undefined;
     // a throw past the take would leave them taken for a plain ping's end to mark done unread: they go back first
     try {

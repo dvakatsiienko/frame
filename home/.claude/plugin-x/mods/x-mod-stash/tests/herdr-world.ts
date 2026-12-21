@@ -30,10 +30,11 @@ export async function session($: Engine, on: On) {
     const state = new Map<string, unknown>();
     // the mod's own prompts' texts, a ping's included, in order
     const sent: string[] = [];
-    // the prompts a hook below drops, by their text
+    // the prompts a hook below drops, by how their text opens
     const dropped = new Set<string>();
     on('prompt.submit', (_$, e) => {
-        if (dropped.has(e.text)) return { drop: 'a hook below' };
+        if ([...dropped].some((head) => e.text.startsWith(head)))
+            return { drop: 'a hook below' };
         if (e.origin?.kind === 'plugin') sent.push(e.text);
         contexts.push([...(e.context ?? [])]);
         return { text: e.text };

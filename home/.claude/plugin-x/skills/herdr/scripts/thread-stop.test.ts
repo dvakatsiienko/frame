@@ -64,6 +64,7 @@ function leavingThread(onTerm: string) {
     const pid = child.pid ?? 0;
     const file = (at: number) => join(home, `.claude/sessions/${at}.json`);
     return {
+        breakFile: () => writeFileSync(file(1), '{"pid": 1, "sess'),
         child,
         end: () => {
             child.kill('SIGKILL');
@@ -120,6 +121,14 @@ test('one still listed two seconds on never heard: it is told, then marked', asy
     const { code } = await t.run();
     t.end();
     expect([code, t.heard(), t.isMarked()]).toEqual([0, 'x\n', true]);
+});
+
+test('a session file caught half written or left broken by another thread stops nothing here', async () => {
+    const t = leavingThread('');
+    await t.up();
+    t.breakFile();
+    t.end();
+    expect([(await t.run()).code, t.isMarked()]).toEqual([0, true]);
 });
 
 test('one gone already is marked at once', async () => {
