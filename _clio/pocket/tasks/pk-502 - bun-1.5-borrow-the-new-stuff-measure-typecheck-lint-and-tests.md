@@ -4,9 +4,9 @@ title: 'bun 1.5: borrow the new stuff, measure typecheck, lint and tests'
 status: open
 assignee: []
 created_date: '2026-12-19T14:08:01Z'
-updated_date: '2026-12-21T05:46:14Z'
+updated_date: '2026-12-21T05:57:31Z'
 field_updated_at:
-  content: '2026-12-21T05:46:14.984Z'
+  content: '2026-12-21T05:57:31.969Z'
 labels:
   - s
 dependencies: []
@@ -149,4 +149,8 @@ PK-502:W72 (2026-12-21 07:44, dima): Instead we should pay more attention to app
 PK-502:W73 (2026-12-21 07:44, dima): So, what could you do now? Start the research? ❓
 
 moved: PK-502:W3 → BYT-38:W4, PK-502:W4 → BYT-38:W5, PK-502:W5 → BYT-38:W6, PK-502:W6 → BYT-38:W7, PK-502:W7 → BYT-38:W8, PK-502:W8 → BYT-38:W9, PK-502:W16 → BYT-38:W10, PK-502:W17 → BYT-38:W11, PK-502:W18 → BYT-38:W12, PK-502:W19 → BYT-38:W13, PK-502:W20 → BYT-38:W14, PK-502:W21 → BYT-38:W15, PK-502:W22 → BYT-38:W16, PK-502:W64 → BYT-38:W17
+
+PK-502:W74 (2026-12-21 07:57, dima, o4 steer): Your ideas on tests are sound, but our earlier CPU roasting problems were pretty intricate. We spent a lot of time investigating them and fixing them, and I can't recall precisely what the reason was. In my memory it was some tricky details, like the tests spawning a lot of processes, and lots of redundant tests as well.
+PK-502:W75 (2026-12-21 07:57, dima, o4 steer): Adding this to the code guide is a good idea, but I want the lines that truly make sense for the problems we had, and a steer that prevents creating such problems again. They shouldn't be added blindly, but based on the actual CPU roasting and bottleneck problems we had and the solutions we made.
+PK-502:W76 (2026-12-21 07:57, dima, o4 steer): Then merge the corrections into your code guide proposal and repropose it.
 <!-- SECTION:NOTES:END -->
