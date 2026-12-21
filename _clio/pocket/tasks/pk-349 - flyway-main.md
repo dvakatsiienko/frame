@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-21T13:10:05Z'
+updated_date: '2026-12-21T14:03:55Z'
 field_updated_at:
-  content: '2026-12-21T13:10:05.882Z'
+  content: '2026-12-21T14:03:55.030Z'
 labels:
   - s
   - clio-main
@@ -77,10 +77,42 @@ PK-349:W3138 (2026-12-21 15:10, dima): Do you want a second wind? Does the auto 
 
 15:14 W3134 done: 21 dates in 5 files, one spec and 11 tickets, by .scratch/dates-push/push.py; idle days read from the prompt log: 12, 18 and 20 Dec
 
-PK-349:W3139 (2026-12-21 15:15, dima): Tilde could not refresh glide when I asked: why, is it a habit you updated today that reaches it at its next boot, so until then you manage glide? ❓
-PK-349:W3140 (2026-12-21 15:15, dima): Even when tilde takes care of glide in the future, keep your own habit to manage glide; just make sure the two of you do not fight over it.
+PK-349:W3139 (2026-12-21 15:08, dima): Tilde could not refresh glide when I asked: why, is it a habit you updated today that reaches it at its next boot, so until then you manage glide? ❓
+PK-349:W3140 (2026-12-21 15:08, dima): Even when tilde takes care of glide in the future, keep your own habit to manage glide; just make sure the two of you do not fight over it.
 
 PK-349:W3141 (2026-12-21 15:08, dima): For example starry has a glide too: with tilde up you can still summon starry for some stuff to solve, so if you summon starry, you start a glide for it.
 
-PK-349:W3142 (2026-12-21 15:15, dima, o1 steer): Name the date tool `bun date-gates:push <days>`: that way it is clearer to me what the script does.
+PK-349:W3142 (2026-12-21 15:09, dima, o1 steer): Name the date tool `bun date-gates:push <days>`: that way it is clearer to me what the script does.
+
+PK-349:W3143 (2026-12-21 15:12, dima): Wire the habit, so you do not forget about the date push tool.
+
+PK-349:W3144 (2026-12-21 15:20, dima): Is the 5h pace mod set up well now, aligned with the pace we follow and with what my cc and herdr mods show? ❓
+
+PK-349:W3145 (2026-12-21 15:20, dima): At -10 % of the 5h window it should tell everyone about the cooldown, so everyone goes to a pit stop until the window is back at about the baseline.
+
+PK-349:W3146 (2026-12-21 15:21, dima): We have two mess hunts, the first in iTrout, the second in the home folder. Today is only iTrout, as you propose; the home folder one waits, codie reaches it tomorrow at best, maybe the day after.
+
+PK-349:W3147 (2026-12-21 15:25, dima): Replace the Biome logo in my GitHub profile's stack row with Oxc.
+
+PK-349:W3148 (2026-12-21 15:25, dima): Is the stack icon list in sync with what I use? What did we start to use that is not in it, and did we drop anything in it? ❓
+
+PK-349:W3149 (2026-12-21 15:25, dima): Put Bun ahead of Node.js, and keep Node.js. The two may sit too far down the list, or it is fine since they open the second line.
+
+PK-349:W3150 (2026-12-21 15:25, dima): Vitest stays: moving to Bun does not mean it goes away fully, it is still the best testing tool.
+
+PK-349:W3151 (2026-12-21 15:25, dima): Vitest's logo is slightly off the real one: refresh it with the real one, extracted or redrawn one to one.
+
+PK-349:W3152 (2026-12-21 15:26, dima): I dropped the vitest logo into your folder; remove it there once it is on my GitHub page.
+
+PK-349:W3153 (2026-12-21 15:26, dima): Switch the pace notice on for tilde too; that is enough, extending it to everyone would create confusion.
+
+PK-349:W3154 (2026-12-21 15:27, dima): How should the mod tell about the 97 % stop? It was there because we had no waker and Claude Code had none built in; now both are in, and we even plan to delete ours. My take: get rid of it. If you agree, codie deletes it, only this part. ❓
+
+PK-349:W3155 (2026-12-21 15:41, dima): Add Go and Zod to the stack row.
+
+PK-349:W3156 (2026-12-21 15:41, dima): Drop nothing from the stack row: all of them are good tools, just not installed now, and we will use them at any good opportunity; pnpm is what we would use if not Bun.
+
+PK-349:W3157 (2026-12-21 15:41, dima): Once you resume, proceed with everything left.
+
+PK-349:W3158 (2026-12-21 15:41, dima): Take one more turn to truly get blocked, so we see how you, tilde and codie wake up; you are the most important one to be woken.
 <!-- SECTION:NOTES:END -->
