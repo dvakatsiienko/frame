@@ -15,6 +15,7 @@ import {
     readTextFile,
     run as runCommand,
     setShared,
+    settings,
     shared,
     terminals,
     watchFolder,
@@ -62,6 +63,7 @@ import { cornerStrip } from './parts.js';
 import { pearlMeter } from './pearl-meter.js';
 import { appendPress } from './press-write.js';
 import { USAGE, json, onShelfWrite } from './shelf.js';
+import { stepShimmer } from './step-shimmer.js';
 import { THREADS_KEY } from './thread-facts.js';
 import { sans } from './ui-type.js';
 import { WIND, WIND_STORE, windOf } from './wind-lines.js';
@@ -82,9 +84,18 @@ const AUTO_WIND_DOOR_MS = 10 * 1000;
  *   pid: () => number | null,
  *   turnStart: () => number | null,
  *   column: () => number,
- * }} deps the shown thread's terminal and Claude, when its turn started, the chat's column width
+ *   isReduced: () => boolean,
+ * }} deps the shown thread's terminal and Claude, when its turn started, the chat's column width, reduce motion on in macOS
  */
-export function createBand({ shownAddress, pid, turnStart, column }) {
+export function createBand({
+    shownAddress,
+    pid,
+    turnStart,
+    column,
+    isReduced,
+}) {
+    /** the step line's width as last drawn, the shimmer's way across it */
+    let lineWidth = 0;
     /** how full the week gets before its number turns red: his settings row, its default until read */
     let weekWarn = 80;
     /** his «meters» row: the three stacked, or side by side in one row */
@@ -537,9 +548,18 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
                 .child(
                     div()
                         .id('chat-bar-line')
+                        .relative()
                         .flex_1()
                         .min_w(0)
                         .truncate()
+                        .on_size_change((size, cx) => {
+                            // herdr's sizes are window px, the line's own are not
+                            const drawn =
+                                size.width / (Number(settings().zoom) || 1);
+                            if (Math.abs(drawn - lineWidth) < 1) return;
+                            lineWidth = drawn;
+                            cx.notify();
+                        })
                         .text_size(13)
                         .text_color(t.foreground)
                         .tooltip(line.replaceAll('**', ''))
@@ -558,6 +578,16 @@ export function createBand({ shownAddress, pid, turnStart, column }) {
                                               .font_family(sans())
                                               .text_color(t.muted),
                                       ),
+                        )
+                        .when(
+                            isWorking && lineWidth > 0 && !isReduced(),
+                            (el) =>
+                                el.child(
+                                    stepShimmer(
+                                        lineWidth,
+                                        t.band_ground ?? t.raised,
+                                    ),
+                                ),
                         ),
                 )
                 .when(clock !== null, (el) =>

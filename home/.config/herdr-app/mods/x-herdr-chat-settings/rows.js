@@ -66,15 +66,6 @@ export const ROWS = [
         label: 'tool calls',
     },
     {
-        choices: [
-            ['hover', 'hover'],
-            ['inline', 'inline'],
-        ],
-        key: 'notes',
-        kind: 'pills',
-        label: 'notes',
-    },
-    {
         choices: TEXTS,
         key: 'fg',
         kind: 'colors',

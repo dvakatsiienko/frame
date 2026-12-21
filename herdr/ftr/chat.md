@@ -234,6 +234,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and no «n notes» chip stands beside the dots: the numbered dots already say how many; an emptied note draws no dot
   - when he clicks a dot, then that note's box opens
   - decision: no count beside the dots (dima, 17 Dec, FRM-753 A)
+  - decision: the dots stand beside the cards, always: the version with dots alone and its «notes» row in the chat's settings went (dima, 19 Dec 14:56, FRM-757); a «hover» his store still holds is ignored
 - ⬜ each of his notes is a card under its message, whatever its state (FRM-585:W2, W10; FRM-591 E2)
   - given notes on a message, then under it and its files comes a card for each note with words, in the order he made them, as T7 draws it: an ink ground, a 3 px strip in its state's colour, its number (the one by its words), its words whole at 13 px, and where it stands with the bell's emoji (😋 catch, sending or sent, 🍕 pitch, 🛎️ ready); under a reply drawn with its strip the cards stand at the words' left edge and the strip runs on down beside them, ending 3 px above the last
   - decision: a card for every state — dima, 11 Dec 16:26, «build the annotation cards to T7»; it replaces his 26 Nov «i do not need this» (FRM-585:W73), when a note still his drew none
@@ -411,6 +412,8 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - ⬜ given a thread working, then the ledge's blue strip down its left edge (still, as T11 draws it), what it does, its turn clock in whole minutes («<1 min», «4 min»), the band's buttons, a rule and «stop» far right (FRM-591 D)
   - ⬜ given a thread idle, then the bar reads 🔭 and what it waits on, «○ Idle» with nothing (shots 2026-11-18, the quill crops)
   - ⬜ given a thread asking him, then it reads «○ Waiting on you»; a line cut short is whole on hover
+  - ⬜ given the thread works, then its step line shimmers: a soft patch of the ledge's own ground drifts over the words and back every 4.5 s; idle, or with reduce motion on in macOS, the line is still (PK-422:W3–W5, FRM-758)
+  - ⬜ and Stop is the last thing on the right, after the band's buttons and a rule (PK-422:W12)
   - ⬜ when he presses Stop, then Claude's turn gets Esc; a turn still working 3 s later says for 8 s, with no Stop, that Esc only stops Claude's own turn and a background task is stopped in the terminal
   - decision: whole minutes, never seconds: each redraw drops a text selection in progress
 - ⬜ the meters sit right above the quill, as T8 draws them (FRM-565, FRM-591 D)

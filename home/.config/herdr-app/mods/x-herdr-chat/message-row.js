@@ -240,9 +240,7 @@ export function createMessageRows(deps) {
         if (deps.look().replyLook !== 'bubble') {
             // T7: the strip runs down the words and the line under them, and on down his notes' cards when they follow,
             // to the row's edge, where the first card's row takes it up
-            const hasCards =
-                deps.look().notes !== 'hover' &&
-                deps.notesOn(row).some((n) => !isEmpty(n));
+            const hasCards = deps.notesOn(row).some((n) => !isEmpty(n));
             return column(
                 v_flex()
                     .relative()
@@ -1001,10 +999,7 @@ export function createMessageRows(deps) {
                     fileRows,
                     (row) => {
                         return [
-                            // the hover version draws his notes as dots in the dim line, no card under the message
-                            ...(look.notes === 'hover'
-                                ? []
-                                : noteRows(row, deps.notesOn(row))),
+                            ...noteRows(row, deps.notesOn(row)),
                             ...(sides.get(row.id) ?? []).map((note) => {
                                 const id = `${row.id}#side-${note.shownAt}`;
                                 return sideNoteRow(

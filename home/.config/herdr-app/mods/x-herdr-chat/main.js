@@ -240,6 +240,7 @@ export default class Chat extends View {
     /** the band over the quill and the bar under it */
     band = createBand({
         column: () => this.list.column(),
+        isReduced: () => this.quillMini.isReduced(),
         pid: () => this.feed.pid(),
         shownAddress: () => this.feed.address(),
         turnStart: () => this.model.turnAt(),

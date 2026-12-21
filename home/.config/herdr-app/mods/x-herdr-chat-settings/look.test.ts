@@ -26,7 +26,6 @@ describe('his look reads as he left it', () => {
             fg: 'theme',
             font: 'ui',
             mine: 'bubble',
-            notes: 'hover',
             replies: 'open',
             replyLook: 'strip',
             size: 14,
@@ -52,7 +51,6 @@ describe('his look reads as he left it', () => {
         ['replies', 'closed'],
         ['accent', 'orange'],
         ['mine', 'cloud'],
-        ['notes', 'popup'],
         ['bg', '#12345'],
         ['fg', 'red'],
         ['space', 'huge'],
@@ -61,6 +59,15 @@ describe('his look reads as he left it', () => {
         expect(look[key as keyof typeof look]).toBe(
             LOOK_DEFAULT[key as keyof typeof LOOK_DEFAULT],
         );
+    });
+
+    // his «hover» from before 21 Dec, when the dots-only version went (FRM-757 G)
+    test('a kept value of a row that is gone reads as nothing, and stays in his store', () => {
+        const kept = { ...his, notes: 'hover' };
+        expect(lookOf(kept)).toEqual(lookOf(his));
+        expect(withChange(kept, { size: 17 })).toMatchObject({
+            notes: 'hover',
+        });
     });
 
     test('a colour he typed reads as itself', () => {
@@ -82,7 +89,6 @@ describe('a change to one row changes only that value', () => {
         ['replyLook', 'bubble'],
         ['accent', 'claude'],
         ['mine', 'bar'],
-        ['notes', 'inline'],
         ['bg', '#1e1e1e'],
         ['fg', '#f0dfbf'],
         ['space', 'roomy'],

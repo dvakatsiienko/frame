@@ -67,11 +67,11 @@ const NOTES = [
     note('n3', 'why twice'),
 ];
 
-function rowsWith(notes: 'hover' | 'inline') {
+function rowsWith(kept = {}) {
     const model = createRowModel();
     model.add(TRANSCRIPT);
     const find = createFind();
-    const look = { notes, space: 'normal', tools: 'show' };
+    const look = { ...kept, space: 'normal', tools: 'show' };
     const view = createMessageRows({
         column: () => 700,
         find: () => find,
@@ -99,14 +99,19 @@ describe('his notes as dots in the dim line', () => {
         ]);
     });
 
-    test('the hover version draws no card under the message; inline does', () => {
-        const cards = (look: 'hover' | 'inline') =>
-            rowsWith(look).rows.filter((r) => r.kind === 'note').length;
-        expect([cards('hover'), cards('inline')]).toEqual([0, 2]);
-    });
+    test.each([
+        ['nothing kept', {}],
+        ['a kept «hover»', { notes: 'hover' }],
+    ])(
+        'each live note draws its card under the message too, with %s',
+        (_what, kept) => {
+            const cards = rowsWith(kept).rows.filter((r) => r.kind === 'note');
+            expect(cards.map((r) => r.note?.number)).toEqual([1, 3]);
+        },
+    );
 
     test('the reply’s dim line draws a dot per live note and no count, each dot pressed as its note', () => {
-        const { rows, view } = rowsWith('hover');
+        const { rows, view } = rowsWith();
         const reply = rows.find((r) => r.id === 'r1');
         const pressed: string[] = [];
         gpui.words.length = 0;
@@ -128,7 +133,7 @@ describe('his notes as dots in the dim line', () => {
     });
 
     test('a dot’s press opens its note’s box', () => {
-        const { rows, view } = rowsWith('hover');
+        const { rows, view } = rowsWith();
         expect([
             view.press(rows, 'r1', 'note-dot:n3'),
             dotNoteOf('react:icon'),

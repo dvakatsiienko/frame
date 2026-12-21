@@ -12,7 +12,6 @@ describe('the popover’s rows', () => {
                 'width',
                 'replyLook',
                 'tools',
-                'notes',
                 'fg',
                 'space',
             ]),
