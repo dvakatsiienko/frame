@@ -48,7 +48,11 @@ test('a thread told to end already and gone is only marked', () => {
     const run = spawnSync(
         'bun',
         [join(import.meta.dirname, 'thread-stop.ts'), '--leaving', 'b'],
-        { encoding: 'utf8', env: { ...process.env, HOME: home } },
+        {
+            encoding: 'utf8',
+            env: { ...process.env, HOME: home },
+            timeout: 10_000,
+        },
     );
     expect([run.status, run.stderr]).toEqual([0, '']);
     const mark = readFileSync(join(project, 'b/archived.json'), 'utf8');
