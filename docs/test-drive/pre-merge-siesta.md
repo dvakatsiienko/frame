@@ -291,3 +291,4 @@ Ticket: none
 - 2026-12-21 08:18, main, the boot-to-Bun-report batch, medium on the plan · ~236k tokens · 2 high, 4 medium, 2 low · both highs real (a claim of agreement, a claim of one round) · 2 highs and 4 mediums acted, lows not read
 - 2026-12-21 10:18, main, the oxc-and-TypeScript batch, medium on the plan · ~186k tokens · 1 high, 5 medium, 3 low · the high real (a rule he called an error only warned) · 1 high and 5 mediums acted, lows not read
 - 2026-12-21 11:03, main, the checkpoint read of main-21-dec-3, medium on the plan · ~118k tokens · 0 high, 8 medium · no high · 8 of 8 acted
+- 2026-12-21 13:08, main, the F4, mess hunt and Railway batch, medium on the plan · ~134k tokens · 0 high, 5 medium, 0 low · no high · 5 of 5 acted

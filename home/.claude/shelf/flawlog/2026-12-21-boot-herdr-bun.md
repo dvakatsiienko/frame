@@ -9,3 +9,7 @@
 - 08:18 #wishkeeper-caught 2
 - 08:18 #wishkeeper-caught fixed
 - 08:18 #wishkeeper-caught told to dima with the costs
+- 10:21 #wishkeeper-caught props changed in place only warned in the merged oxc config, W82
+- 12:31 #dima-caught the same reply printed twice: reply-check called the first one lost, since a stop hook had opened the turn again; I trusted the hint without checking. fixed in the check, cb8e6b9c
+- 13:00 #dima-caught Railway failed three builds after my #231, and I called the deploy green: our watch read GitHub runs and Vercel alone. the app fixed c6461aa5, the watch reads Railway since 274f3591
+- 13:08 #wishkeeper-caught told him 79 KB of always-loaded rules, about 72 KB is right; the mess hunt left the cc mods out, now in
