@@ -26,14 +26,6 @@ export const ICONS = {
     picture: '🖼️',
     /** a bubble's add-a-reaction button on its dim line: T7's smile */
     react: 'mods/x-herdr-chat/smile.svg',
-    /** the send button while the quill's words are marked to join a turn */
-    sendReady: '🍕',
-    /** the send button at rest */
-    sendRest: '🛎️',
-    /** the send button for a moment after a turn took the words */
-    sendTaken: '😋',
-    /** the send button while a turn runs: his words join it cheaply (T11) */
-    sendTurn: '💨',
     /** the ledge's Stop: T11's square */
     stop: 'mods/x-herdr-chat/stop.svg',
     /** a run of tool calls, folded (PK-432:W3): T7's kit */

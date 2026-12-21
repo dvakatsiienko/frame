@@ -105,7 +105,10 @@ const noop: unknown = new Proxy(() => undefined, {
 // the send path as a quill with nothing sent or held reads it
 const sendPath = new Proxy(
     {},
-    { get: (_t, name) => (name === 'magic' ? noop : () => null) },
+    {
+        get: (_t, name) =>
+            name === 'magic' || name === 'hold' ? noop : () => null,
+    },
 );
 const cx = {
     bind_keys: () => {},

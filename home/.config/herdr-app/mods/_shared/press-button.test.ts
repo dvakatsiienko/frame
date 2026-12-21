@@ -1,0 +1,63 @@
+import { expect, test, vi } from 'vitest';
+
+const { element } = await vi.hoisted(() => import('./element-recorder.ts'));
+vi.mock('gpui-base', () => ({ Button: { new: () => element() } }));
+vi.mock('gpui-kit', () => ({ div: element }));
+const { pressButton } = await import('./press-button.js');
+
+const T = { solid: '#111111', working: '#0000ff' } as never;
+function drawn(more: object) {
+    const onClick = vi.fn();
+    const button = pressButton(T, { id: 'b', label: '🛎️', onClick, ...more });
+    return {
+        button: (
+            button as unknown as {
+                drawn: import('./element-recorder.ts').Drawn;
+            }
+        ).drawn,
+        onClick,
+    };
+}
+const door = () => ({
+    color: '#0000ff' as const,
+    fill: 0.4,
+    press: vi.fn(),
+    step: vi.fn(),
+});
+
+test('a button that can be held runs its hold and no click, its fill under the label', () => {
+    const hold = door();
+    const { button } = drawn({ hold });
+    button.handler('on_mouse_down')?.({}, 'cx');
+    button.handler('on_mouse_up')?.({}, 'cx');
+    button.handler('on_hover')?.(true, 'cx');
+    button.handler('on_hover')?.(false, 'cx');
+    expect([hold.press.mock.calls, hold.step.mock.calls]).toEqual([
+        [['cx']],
+        [
+            ['release', 'cx'],
+            ['cancel', 'cx'],
+        ],
+    ]);
+    expect(button.has('on_click')).toBe(false);
+    expect(
+        button.children.map((c) => c.value('w') ?? c.value('child')),
+    ).toEqual(['40%', '🛎️']);
+});
+
+test('a locked one takes no hold', () => {
+    const { button } = drawn({ hold: door(), isLocked: true });
+    expect([button.has('on_mouse_down'), button.children.length]).toEqual([
+        false,
+        1,
+    ]);
+});
+
+test('with no hold it is pressed by a click', () => {
+    const { button, onClick } = drawn({});
+    button.handler('on_click')?.({}, 'cx');
+    expect([onClick.mock.calls, button.has('on_mouse_down')]).toEqual([
+        [['cx']],
+        false,
+    ]);
+});

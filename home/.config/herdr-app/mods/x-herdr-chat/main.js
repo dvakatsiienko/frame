@@ -413,7 +413,7 @@ export default class Chat extends View {
         // no button shows or presses a thread no longer on screen; the fleet's facts stay
         this.band.clear();
         this.pickers.clear();
-        this.sendPath.cancelHold();
+        this.sendPath.hold.cancel();
         this.quill.showDraft();
         this.list.reset();
     }

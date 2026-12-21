@@ -58,7 +58,7 @@ dima's values are standing rules here (PRODUCT.md § the values quotes them). a 
 ## hazards
 
 - `init`'s own awaits can run under another mod's store: start async work from `cx.timer.after(0)`
-- vim normal mode has no screen marker: empty Claude's prompt via `clearKeys` (chatter `queued.js`)
+- vim normal mode has no screen marker: empty Claude's prompt via `clearKeys` (`_shared/queued.js`)
 - a helper green in vitest can lack a herdr global (`TextEncoder`); `check` renders one frame: shoot a view that ran it
 - a land never removes a file the build dropped: trash it from the live mod by hand
 - a `_shared` file goes in mod.json `shared` with its imports, imported `./x.js`: `../_shared/` fails

@@ -1,49 +1,30 @@
 // the send path: a click or Enter marks the quill's words to join the thread's turn (the magic send), a hold or
 // cmd+Enter pushes them now; the hold's fill, the marks against the thread's state, a send that did not go coming
-// back. the rules live in magic.js, joins.js and send.js
+// back. the rules live in magic.js, joins.js and send.js, the hold and the sending in
+// _shared/pitcher.js and pitcher-send.js
 
-import { exec, hc, home } from 'herdr';
+import { hc, home } from 'herdr';
 
 import { withPaths } from './attach.js';
 import { joinIo, newId } from './join-io.js';
-import {
-    HOLD_DELAY_MS,
-    HOLD_PUSH_MS,
-    JOINED_SHOWN_MS,
-    JOINS_DIR,
-    JOIN_TAKE_MS,
-    holdSend,
-} from './joins.js';
+import { JOINED_SHOWN_MS, JOINS_DIR, JOIN_TAKE_MS } from './joins.js';
 import { createMagic, retextWait } from './magic.js';
+import { createHold } from './pitcher.js';
+import { createDeliver } from './pitcher-send.js';
 import {
     clearKeys,
     isVimNormal,
     promptLeft,
     pulledBack,
-    sendArgs,
     unwrapPastes,
 } from './queued.js';
 import { sendBlocked } from './send.js';
-import {
-    afterStop,
-    hasLandedSince,
-    isSendRunning,
-    isStopped,
-} from './send-retry.js';
+import { hasLandedSince } from './send-landed.js';
 import { sidOf } from './thread.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
 
 const NOT_IN_HERDR = 'this thread does not run in herdr: nothing was sent';
-
-/** herdr's window answers only inside a call it made; a timer tick may get a throw, read as «still active» */
-function isWindowActive() {
-    try {
-        return window.is_window_active() !== false;
-    } catch {
-        return true;
-    }
-}
 
 /**
  * @param {{
@@ -89,13 +70,12 @@ export function createSendPath({
     });
     /** what the shown thread's state lists of its joins; null: joins are off for it @type {import('./magic.js').Joins | null} */
     let joins = null;
-    /** a press on send under way @type {import('./joins.js').Hold | null} */
-    let hold = null;
-    let holdFill = 0;
-    /** @type {{ cancel: () => void } | null} */
-    let holdTask = null;
-    /** how long a hold takes to push: his two settings rows */
-    let timing = { delay: HOLD_DELAY_MS, push: HOLD_PUSH_MS };
+    /** a press on send under way */
+    const hold = createHold();
+    const deliver = createDeliver({
+        hasLanded: hasLandedSince,
+        sleep: joinIo.sleep,
+    });
     let lastKeyAt = 0;
 
     /** the mark of the shown thread against its state: taken by a turn, or by none in a minute @param {Context} cx */
@@ -178,81 +158,6 @@ export function createSendPath({
             // and the quill empties, never keeping words that already went
             send(box.value().trim() || text, note, cx);
         });
-    }
-
-    /** @param {string} address @param {string} message */
-    const sendOnce = (address, message) =>
-        hc(sendArgs(address, message)).catch(
-            (/** @type {unknown} */ error) => ({
-                code: 1,
-                stderr: String(error),
-            }),
-        );
-
-    /** @param {{ stderr: string }} sent */
-    const notSent = (sent) =>
-        `Not sent: ${sent.stderr.trim() || 'herdr refused it'}`;
-
-    /** the stopped send's process is gone, read a beat apart, 10 s at most @param {string} address */
-    async function stoppedSendGone(address) {
-        for (let i = 0; i < 20; i++) {
-            // ww: an unwidened line cuts the address off a long hc path
-            const ps = await exec('ps', ['-axwwo', 'command=']).catch(
-                () => null,
-            );
-            if (ps?.code === 0 && !isSendRunning(ps.stdout, address))
-                return true;
-            await joinIo.sleep(500);
-        }
-        return false;
-    }
-
-    /**
-     * a message to a thread, as its Claude's next prompt; one herdr stopped at 30 s goes again once, only when the thread
-     * neither has it nor holds it typed
-     * @param {string} address @param {string} message @param {string | null} file the thread it went to
-     * @param {() => void} [onStopped] herdr stopped the first call, whatever came of it
-     * @returns {Promise<string | null>} why it did not go
-     */
-    async function deliver(address, message, file, onStopped) {
-        // where its transcript ended at the send: whatever lands after is read whole, however much follows it
-        const size = file
-            ? await exec('stat', ['-f', '%z', file]).catch(() => null)
-            : null;
-        const sent = await sendOnce(address, message);
-        if (sent.code === 0) return null;
-        if (!isStopped(sent.stderr)) return notSent(sent);
-        onStopped?.();
-        if (!(await stoppedSendGone(address))) return notSent(sent);
-        // a send that landed late reaches the transcript a beat after its process ends
-        await joinIo.sleep(1000);
-        const screen = await hc(['read', address, '--lines', '40']).catch(
-            () => null,
-        );
-        const start = Number(size?.code === 0 ? size.stdout.trim() : NaN);
-        const added =
-            file && Number.isInteger(start)
-                ? await exec('tail', ['-c', `+${start + 1}`, file]).catch(
-                      () => null,
-                  )
-                : null;
-        const what = afterStop(
-            message,
-            screen?.code === 0 ? screen.stdout : null,
-            added?.code === 0
-                ? hasLandedSince(added.stdout.split('\n'), message)
-                : null,
-        );
-        if (what === 'landed') return null;
-        if (what === 'unknown') return notSent(sent);
-        if (what === 'typed') {
-            const enter = await hc(['keys', address, 'enter']).catch(
-                () => null,
-            );
-            return enter?.code === 0 ? null : notSent(sent);
-        }
-        const again = await sendOnce(address, message);
-        return again.code === 0 ? null : notSent(again);
     }
 
     /**
@@ -495,61 +400,31 @@ export function createSendPath({
      * a press on send starts the hold: a release before its delay is a click, a hold to its end pushes
      * @param {import('gpui-base').TextareaState} box
      * @param {Context} cx
-     * @param {import('./joins.js').Hold['by']} [by]
+     * @param {import('./pitcher.js').Hold['by']} [by]
      */
     function press(box, cx, by = 'pointer') {
         // an empty quill has nothing to send: no hold, no disc
         const file = shownFile();
         if (!file || (!box.value().trim() && !waitingPaths(file).length))
             return;
-        cancelHold();
-        hold = holdSend(null, 'press', Date.now(), timing, by).hold;
-        holdTask = cx.timer.every(33, (later) => holdStep(box, 'tick', later));
-    }
-
-    /**
-     * @param {import('gpui-base').TextareaState} box
-     * @param {'tick' | 'release' | 'cancel'} event
-     * @param {Context} cx
-     */
-    function holdStep(box, event, cx) {
-        if (!hold) return;
-        // a window that lost focus cuts the hold, as a pointer that left the button does
-        const step = holdSend(
-            hold,
-            event === 'tick' && !isWindowActive() ? 'cancel' : event,
-            Date.now(),
-            timing,
+        hold.press(
+            { join: (cx) => click(box, cx), push: (cx) => push(box, cx) },
+            cx,
+            by,
         );
-        hold = step.hold;
-        holdFill = step.hold ? step.fill : 0;
-        if (!step.hold) cancelHold();
-        if (step.act === 'push') push(box, cx);
-        else if (step.act === 'join') click(box, cx);
-        cx.notify();
-    }
-
-    function cancelHold() {
-        holdTask?.cancel();
-        holdTask = null;
-        hold = null;
-        holdFill = 0;
     }
 
     return {
         /** his settings rows the hold reads @param {Record<string, unknown>} values */
         applySettings(values) {
-            timing = {
+            hold.setTiming({
                 delay: Number(values['chatter.send.holdDelay']),
                 push: Number(values['chatter.send.holdPush']),
-            };
+            });
         },
-        cancelHold,
         click,
         filesUnderMark,
-        hold: () => hold,
-        holdFill: () => holdFill,
-        holdStep,
+        hold,
         /** what the shown thread's state lists of its joins */
         joins: () => joins,
         magic,

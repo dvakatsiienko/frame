@@ -21,8 +21,8 @@ read this before a change: find the one module that owns the state you touch, an
 - `message-row-files.js` — a message's pictures and files as rows draw them, a file row, and the dim line under a bubble
 - `opening-view.js` — the opening screen while no thread shows (T10): the salmon run, the start card in the quill's place, «+ new thread» and «start 🦉 clio», its Enter
 - `quill-view.js` — the quill: the text box, each thread's draft, the files over it, the + picker, the / menu
-- `send-path.js` — a send: a note's own, the magic send's marks, the hold, a push, a send that did not go coming back
-- `send-retry.js` — what a send herdr stopped at 30 s did: landed, typed in Claude's box, or lost and sent again
+- `send-path.js` — a send: a note's own, the magic send's marks, what the bell's tap and hold do, a send that did not go coming back
+- `send-landed.js` — whether a send herdr stopped at 30 s reached the thread, read off its transcript
 - `band-view.js` — the band over the quill and the bar under it: meters, 🍃 auto wind, the deck button, Stop
 - `pickers.js` — the model, effort and permission pickers under the quill
 - `picture-viewer.js` — the full-window picture viewer
@@ -34,9 +34,10 @@ read this before a change: find the one module that owns the state you touch, an
 
 - reading: `reader.js` (new lines of a file), `pages.js` (older pages), `row-model.js` (lines in, rows out), `thread.js`, `shown.js`
 - the list: `place.js` (his reading place), `follow.js`, `heights.js`, `fold.js`, `tool-folds.js`, `files.js`, `disk.js` (is a path there, asked of the shell), `path-links.js` (the paths a reply names, links once found on disk), `details.js`, `blocks.js`, `drawn.js` (the markdown each row draws, which find reads too), `relay.js`
-- the quill and sending: `quill.js`, `send.js`, `magic.js`, `joins.js`, `queued.js`, `attach.js`, `attachments.js`, `shots.js`, `sent-pictures.js`, `paste.js`, `lists.js` (a paste reads plain, its lists keep their markers), `typed.js`, `slash.js`, `commands.js`, `skills.js`
+- the quill and sending: `quill.js`, `send.js`, `magic.js`, `joins.js`, `attach.js`, `attachments.js`, `shots.js`, `sent-pictures.js`, `paste.js`, `lists.js` (a paste reads plain, its lists keep their markers), `typed.js`, `slash.js`, `commands.js`, `skills.js`
 - reactions: `reactions.js` (the agent's, read from the stash's record), `his-reactions.js` (his rows in the join file, a pick's add or remove, his own bubble's list), `react-picks.js` (the picker on a bubble's react icon, where his pick is kept)
 - side notes: `side-notes.js` (cc's «You should know» notes from the stash's record, each placed under the reply it followed, by time), `side-row.js` (a note's bubble: its fold, its head as a Tab stop)
 - notes: `notes.js` (every note, its join row and its record), `note-states.js` (a note's states, what each event makes of it), `join-io.js` (the join files' doors in herdr), `note-marks.js` (where a note's words stand in its message as drawn now, and the hue of where it stands), `note-rows.js` (the row a message has for each), `note-text.js` (the one line a thread gets of a note: the quote cut short, the message's id, the note; a reply-grade's line), `grades.js` (a reply-grade's raw line in the grades file)
 - the rest: `band.js`, `blocked.js` (claude code's permission frame, read off the screen into its parts and answers), `picker.js`, `effort.js`, `find.js`, `menu.js`, `selection.js` (the words he selected and when, read at a right press and at F6), `viewer.js`, `look.js`, `hotkeys.js`, `settings-model.js`, `settings-store.js`, `settings-io.js`, `icons.js`, `contrast.js` (a background he can read on, whatever the theme), `chat-types.js`
+- the pitcher, shared with orbit (`../_shared/`): `pitcher.js` (a message's five states with their emoji and words, the press that tells a tap from a hold), `pitcher-button.js` (a button that can be held, its fill), `pitcher-send.js` (a message sent as the thread's next prompt), over `queued.js` (Claude Code's queue and box) and `send-retry.js` (a send herdr stopped at 30 s: landed, typed in Claude's box, or lost and sent again)
 - shared with the other mods: each file in `mod.json`'s `shared` (`band-press.js`, `chat-asks.js`, `joined.js`, …) lives in `../_shared/` and lands beside the mod; vitest resolves the same import through `vitest.config.ts`'s `herdr-shared` resolver

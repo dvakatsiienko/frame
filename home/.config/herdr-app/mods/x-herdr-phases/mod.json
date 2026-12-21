@@ -10,6 +10,7 @@
         "look.js",
         "orbit-order.js",
         "phase-rules.js",
+        "pitcher-button.js",
         "press-button.js",
         "press.js",
         "session-state.js",

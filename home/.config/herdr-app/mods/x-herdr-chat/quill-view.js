@@ -15,10 +15,11 @@ import { DOCK_INSET, LEDGE } from './band.js';
 import { focusBorder } from './focus-ring.js';
 import { hinted } from './hint.js';
 import { ICONS } from './icons.js';
-import { enterHoldStep } from './joins.js';
 import { createKeyPress } from './keypress.js';
 import { pastedText } from './lists.js';
 import { cornerStrip, keyCaps } from './parts.js';
+import { PITCH, enterHoldStep } from './pitcher.js';
+import { holdable } from './pitcher-button.js';
 import { createQuills } from './quill.js';
 import { submitted } from './send.js';
 import {
@@ -197,8 +198,8 @@ export function createQuill({
             tab.left('quill', (run) => cx.timer.after(0, run));
             cx.notify();
             quillKeys.blurred();
-            const event = enterHoldStep(sendPath().hold(), 'blur');
-            if (event) sendPath().holdStep(made, event, cx);
+            const event = enterHoldStep(sendPath().hold.hold(), 'blur');
+            if (event) sendPath().hold.step(event, cx);
         });
         box = made;
         // Enter in the quill is ours before the text box's own (context `Input`): no line break typed, so no scroll to
@@ -332,8 +333,11 @@ export function createQuill({
                 .on_key_up((e, cx) => {
                     if (e.key !== 'enter') return;
                     quillKeys.released();
-                    const event = enterHoldStep(sendPath().hold(), 'keyUp');
-                    if (event) sendPath().holdStep(box, event, cx);
+                    const event = enterHoldStep(
+                        sendPath().hold.hold(),
+                        'keyUp',
+                    );
+                    if (event) sendPath().hold.step(event, cx);
                 })
                 .on_modifiers_changed((e) => {
                     isChord = Boolean(
@@ -488,52 +492,42 @@ export function createQuill({
     function sendButton(box, t) {
         const mark = sendPath().magic.markOf(shownFile());
         const isTurn = !mark && isTurnRunning();
-        const icon = mark
+        const state = mark
             ? mark.state === 'joined'
-                ? ICONS.sendTaken
-                : ICONS.sendReady
+                ? 'catch'
+                : 'pitch'
             : isTurn
-              ? ICONS.sendTurn
-              : ICONS.sendRest;
-        const fill = sendPath().holdFill();
-        const bell = div()
-            .id('chat-send')
-            .relative()
-            .flex_none()
-            .w(BELL.w)
-            .h(BELL.h)
-            .rounded(8)
-            .border(1)
-            .border_color(t.solid)
-            .bg(t.solid)
-            .flex()
-            .items_center()
-            .justify_center()
-            .overflow_hidden()
-            .cursor_pointer()
-            .hover((style) => style.opacity(0.85))
-            .on_mouse_down('left', (_event, cx) => sendPath().press(box, cx))
-            .on_mouse_up('left', (_event, cx) =>
-                sendPath().holdStep(box, 'release', cx),
-            )
-            .on_hover((isOver, cx) => {
-                if (!isOver) sendPath().holdStep(box, 'cancel', cx);
-            })
-            // a hold fills the bell with the working blue, left to right, until it sends
-            .when(fill > 0, (el) =>
-                el.child(
-                    div()
-                        .absolute()
-                        .left(0)
-                        .top(0)
-                        .h_full()
-                        .w(`${Math.round(fill * 100)}%`)
-                        .bg(t.working),
-                ),
-            )
+              ? 'midturn'
+              : 'ready';
+        const { hold, press } = sendPath();
+        const bell = holdable(
+            div()
+                .id('chat-send')
+                .relative()
+                .flex_none()
+                .w(BELL.w)
+                .h(BELL.h)
+                .rounded(8)
+                .border(1)
+                .border_color(t.solid)
+                .bg(t.solid)
+                .flex()
+                .items_center()
+                .justify_center()
+                .overflow_hidden()
+                .cursor_pointer()
+                .hover((style) => style.opacity(0.85)),
+            {
+                // a hold fills the bell with the working blue, left to right, until it sends
+                color: t.working,
+                fill: hold.fill(),
+                press: (cx) => press(box, cx),
+                step: hold.step,
+            },
+        )
             // T11: mid-turn the working strip breathes on the bell's left edge, 🍕 and 😋 too while the turn runs (dima,
             // 15 Dec 14:30); with reduce motion on it stands still
-            .when(isTurnRunning() && fill === 0, (el) =>
+            .when(isTurnRunning() && hold.fill() === 0, (el) =>
                 el.child(
                     div()
                         .absolute()
@@ -550,7 +544,7 @@ export function createQuill({
                 ),
             )
             // herdr draws an emoji a fifth larger than a browser: 11.7 draws T11's 14
-            .child(div().relative().text_size(11.7).child(icon));
+            .child(div().relative().text_size(11.7).child(PITCH[state].emoji));
         return hinted(
             t,
             'chat-send-hint',

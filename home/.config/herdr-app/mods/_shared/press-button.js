@@ -3,8 +3,10 @@
 // kit's button has; a locked one stays, still
 
 import { Button } from 'gpui-base';
+import { div } from 'gpui-kit';
 
 import { focusBorder } from './focus-ring.js';
+import { holdable } from './pitcher-button.js';
 
 /** @typedef {`#${string}`} Color */
 /** @typedef {{ accent: Color, border: Color, foreground: Color, hover: Color, solid: Color, solid_foreground: Color, raised: Color, surface?: Color, input?: Color }} PressTheme */
@@ -28,13 +30,16 @@ const SIZES = /** @type {const} */ ({
 /**
  * @param {PressTheme} t
  * @param {{ id: string, label: string, onClick: (cx: import('gpui-kit').Context) => void, tip?: string, lockedTip?: string,
- *   variant?: 'primary' | 'outline', size?: keyof typeof SIZES, isLocked?: boolean, isFocused?: boolean, name?: string, fadesLocked?: boolean }} it
- *   `tip` none: no tooltip, `name` what a screen reader says when the label is an emoji
+ *   variant?: 'primary' | 'outline', size?: keyof typeof SIZES, isLocked?: boolean, isFocused?: boolean, name?: string, fadesLocked?: boolean,
+ *   hold?: import('./pitcher-button.js').HoldDoor }} it
+ *   `tip` none: no tooltip, `name` what a screen reader says when the label is an emoji,
+ *   `hold` its press can be held, and then runs the hold, never `onClick`
  */
 export function pressButton(
     t,
     {
         fadesLocked = true,
+        hold,
         id,
         isFocused = false,
         isLocked = false,
@@ -98,8 +103,11 @@ export function pressButton(
                         isPrimary ? st.opacity(0.85) : st.bg(t.hover),
                     )
                     .when(Boolean(tip), (e) => e.tooltip(tip ?? ''))
-                    .on_click((_e, cx) => onClick(cx)),
+                    .when(!hold, (e) => e.on_click((_e, cx) => onClick(cx))),
             )
-            .child(label)
+            .when(Boolean(hold) && !isLocked, (el) =>
+                hold ? holdable(el.relative().overflow_hidden(), hold) : el,
+            )
+            .child(hold ? div().relative().child(label) : label)
     );
 }

@@ -17,7 +17,9 @@ the words `herdr/FTR.md` and our herdr mods use, each defined once (dima settled
 - **dock** — the stack under the Chat view's log, inside x-herdr-chat: the band on top, the quill, the ledge under it
 - **band** — the dock's top card: the thread's meters (5-hour window, context, weekly use); not cc's own band, the row cc draws in the Terminal view
 - **jellyfish** — the blue mark riding ⛽'s bar where the 5-hour pace stands (T8)
-- **bell** — the quill's send button, 🛎️ at rest, 💨 while a turn runs, 🍕 and 😋 for a marked send (T11)
+- **bell** — the quill's send button, its emoji the message's pitcher state (T11)
+- **pitcher** — the one engine behind a send, in `_shared/pitcher*.js`: a message's five states, a press told from a hold, the sending
+- **ready**, **pitch**, **push**, **catch**, **midturn** — a message's states: 🛎️ nothing pitched or pushed, 🍕 it waits for a turn, 💥 it wakes the thread now, 😋 a turn took it, 💨 nothing pitched and its thread in a turn (dima, FRM-758:W18, W22)
 - **quill** — the dock's text box, where dima writes to a thread
 - **picture viewer** — the chat's one in-app viewer, over the whole Chat view: a click on a picture in a message, a reply or an orbit card's **preview** opens it, ← → steps through that message's or ask's pictures
 - **ledge** — the dock's bottom card: the thread's status line with its clock and Stop, the buttons, the agent's progress

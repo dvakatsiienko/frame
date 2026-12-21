@@ -1,19 +1,7 @@
-// a send herdr stopped at 30 s (FRM-713:W3, a `/plugin` dialog held the thread) may still land late, or sit typed in
-// Claude Code's box: once the stopped call is gone, the thread's transcript since the send and the box say whether to
-// send again
+// whether a send herdr stopped at 30 s reached the thread after all, read off its transcript (send-retry.js decides by it)
 
-import { asTyped, promptLeft, unwrapPastes } from './queued.js';
+import { asTyped, unwrapPastes } from './queued.js';
 import { wordsAndPaths } from './row-model.js';
-
-/** herdr's words for a call it stopped @param {string} stderr */
-export const isStopped = (stderr) =>
-    /took longer than .* and was stopped/.test(stderr);
-
-/** a `ps -axwwo command=` print still holding the stopped send to this thread @param {string} ps @param {string} address */
-export const isSendRunning = (ps, address) =>
-    ps
-        .split('\n')
-        .some((l) => /(^|\/)hc send /.test(l) && l.includes(` ${address} -- `));
 
 /** @param {string} text */
 const flat = (text) => text.replace(/\s+/g, ' ').trim();
@@ -57,22 +45,4 @@ export function hasLandedSince(lines, message) {
             return false;
         }
     });
-}
-
-/**
- * what a stopped send did, read once its call is gone: `landed` the thread has it since the send, `typed` it waits in
- * Claude's box with no Enter, `lost` neither, so it goes again; `unknown` when the transcript or the screen could not be
- * read
- * @param {string} message @param {string | null} screen @param {boolean | null} isLanded null: the transcript unread
- * @returns {'landed' | 'typed' | 'lost' | 'unknown'}
- */
-export function afterStop(message, screen, isLanded) {
-    if (isLanded) return 'landed';
-    const box = screen === null ? null : promptLeft(screen);
-    if (box === null) return 'unknown';
-    if (box && flat(box) === flat(message)) return 'typed';
-    // a box holding other words may be his message shown another way (a long paste reads «[Pasted text #1]»): never
-    // typed over, only an empty box takes it again
-    if (box) return 'unknown';
-    return isLanded === null ? 'unknown' : 'lost';
 }
