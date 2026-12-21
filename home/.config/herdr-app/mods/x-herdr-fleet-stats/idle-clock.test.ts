@@ -289,6 +289,7 @@ describe('the Mac’s log of its devices', () => {
             stdout: execFileSync('/usr/bin/awk', [DEVICE_EVENTS], {
                 encoding: 'utf8',
                 input: records.join('\n'),
+                timeout: 10_000,
             }),
         });
 
