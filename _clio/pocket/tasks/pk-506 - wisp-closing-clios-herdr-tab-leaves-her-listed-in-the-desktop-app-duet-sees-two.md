@@ -7,9 +7,9 @@ status: open
 assignee:
   - '@clio'
 created_date: '2026-12-21T05:06:02Z'
-updated_date: '2026-12-21T06:44:45Z'
+updated_date: '2026-12-21T17:07:12Z'
 field_updated_at:
-  content: '2026-12-21T06:44:45.155Z'
+  content: '2026-12-21T17:07:12.713Z'
 labels:
   - xs
 dependencies: []
@@ -39,4 +39,8 @@ raw drop (19 Dec inbox, dima): when i close your tab in herdr, you stay in c des
 08:20 evidence at last (tilde, ~/frame/.scratch/_archive/herdr-753/close-leak/evidence.md): the three probe rows still listed at 08:19 are the ones closed the old way, with no archive mark; the five closed the new way are gone. reading, not proven: an unmarked row drops, then returns at a later refresh. so the first cause (the bare close leaves no mark) holds, thread size aside
 
 2026-12-21 08:45, from tilde (codie 08:32): the three old-way probe rows still stood 11 min after a late archive mark, and resume + thread:stop did not clear them; a mark set late clears no listed row, threads marked as they ended had not come back by 08:21. guess, untested: the app re-reads its list only at a restart. dima clears a row by right click › Archive
+
+PK-506:W3 (2026-12-21 19:04, dima): A wisp: someone left a bunch of probes in the Claude desktop app again, while the herdr antenna is clean. (shot: ~/Desktop/screenshots/CleanShot 2026-12-21 at 19.04.39.jpg)
+
+19:15 the cause: nine probe threads closed with no archive mark (6 surf-sense, 2 mods-live, 1 surface-probe), exactly the nine rows he shot; their marked twins are gone since the app restarted at 13:28. the marks are written now. unproven: a late mark clears a row only at the app restart. next, with codie: `mods:live` and any thread ended by `hc kill` write the mark by thread-stop.ts markArchived, so no door skips it; remote control off does not help, the app lists unbridged ones too
 <!-- SECTION:NOTES:END -->
