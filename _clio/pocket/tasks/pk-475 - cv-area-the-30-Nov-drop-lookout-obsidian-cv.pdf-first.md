@@ -4,10 +4,10 @@ title: 'cv area: the 30 Nov drop, lookout + obsidian, cv.pdf first'
 status: done
 assignee: []
 created_date: '2026-11-30T11:06:37Z'
-updated_date: '2026-12-21T11:43:31Z'
+updated_date: '2026-12-21T11:43:41Z'
 field_updated_at:
-  content: '2026-12-21T11:43:31.487Z'
   status: '2026-12-21T11:43:31.486Z'
+  content: '2026-12-21T11:43:41.472Z'
 labels:
   - s
 dependencies: []
@@ -740,4 +740,6 @@ kept: 2026-12-21 — his cv topic, after the lanes he named first
 13:43 ticket: BYT-120
 
 close: sorted 21 Dec (dima's o2 steer), .scratch/pk-475-sort.md: 350 done, 72 answered, 43 already in tickets, 7 open, moved whole to BYT-120:W12–W18; the raw drop stays here
+
+13:43 close: PK-475:W1–W472 done, moved or answered, one verdict a line in .scratch/pk-475-sort.md; the 7 open ones, W107, W413, W414, W423, W441, W451, W464, moved to BYT-120:W12–W18
 <!-- SECTION:NOTES:END -->
